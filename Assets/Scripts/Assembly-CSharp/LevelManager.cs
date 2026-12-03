@@ -445,10 +445,10 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		get
 		{
-			GameObject gameObject = GameObject.FindGameObjectWithTag("Goal");
-			if (gameObject)
+			GameObject goalObject = GameObject.FindGameObjectWithTag("Goal");
+			if (goalObject)
 			{
-				return gameObject.transform;
+				return goalObject.transform;
 			}
 			return null;
 		}
@@ -535,26 +535,26 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 				episodeType = GameManager.EpisodeType.Normal;
 			}
 		}
-		bool flag = false;
+		bool hasCakeRaceTrack = false;
 		if (episodeType != GameManager.EpisodeType.Normal)
 		{
 			if (episodeType == GameManager.EpisodeType.Race || episodeType == GameManager.EpisodeType.Sandbox)
 			{
 				string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-				flag = (WPFMonoBehaviour.gameData.m_cakeRaceData.GetTrackCount(currentLevelIdentifier) > 0);
+				hasCakeRaceTrack = (WPFMonoBehaviour.gameData.m_cakeRaceData.GetTrackCount(currentLevelIdentifier) > 0);
 			}
 		}
 		else
 		{
 			int currentEpisodeIndex = Singleton<GameManager>.Instance.CurrentEpisodeIndex;
 			int currentLevel = Singleton<GameManager>.Instance.CurrentLevel;
-			flag = (WPFMonoBehaviour.gameData.m_cakeRaceData.GetTrackCount(currentEpisodeIndex, currentLevel) > 0);
+			hasCakeRaceTrack = (WPFMonoBehaviour.gameData.m_cakeRaceData.GetTrackCount(currentEpisodeIndex, currentLevel) > 0);
 		}
 		if (gameModeIndex != 1)
 		{
 			return new BaseGameMode();
 		}
-		if (flag)
+		if (hasCakeRaceTrack)
 		{
 			return new CakeRaceMode();
 		}
@@ -573,77 +573,77 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		Instantiate<GameObject>(m_gameData.effectManager);
 		if (m_inGameGuiPrefab)
 		{
-			GameObject gameObject = Instantiate<GameObject>(m_inGameGuiPrefab);
-			gameObject.name = m_inGameGuiPrefab.name;
-			m_inGameGui = gameObject.GetComponent<InGameGUI>();
-			Vector3 position = WPFMonoBehaviour.hudCamera.transform.position;
-			m_inGameGui.transform.position = new Vector3(position.x, position.y, m_inGameGui.transform.position.z);
+			GameObject guiInstance = Instantiate<GameObject>(m_inGameGuiPrefab);
+			guiInstance.name = m_inGameGuiPrefab.name;
+			m_inGameGui = guiInstance.GetComponent<InGameGUI>();
+			Vector3 hudPosition = WPFMonoBehaviour.hudCamera.transform.position;
+			m_inGameGui.transform.position = new Vector3(hudPosition.x, hudPosition.y, m_inGameGui.transform.position.z);
 		}
 		m_gameMode.InitGameMode();
 		if (m_constructionUI != null)
 		{
 			m_constructionUI.SetMoveButtonStates();
 		}
-		DynamicObject[] array = FindObjectsByType<DynamicObject>();
-		DynamicObject.SortInCloneOrder(array);
-		foreach (DynamicObject dynamicObject in array)
+		DynamicObject[] dynamicObjects = FindObjectsByType<DynamicObject>();
+		DynamicObject.SortInCloneOrder(dynamicObjects);
+		foreach (DynamicObject dynamicObject in dynamicObjects)
 		{
-			GameObject gameObject2 = dynamicObject.gameObject;
-			gameObject2.SetActive(false);
-			m_dynamicObjects.Add(gameObject2);
+			GameObject dynamicObjectRoot = dynamicObject.gameObject;
+			dynamicObjectRoot.SetActive(false);
+			m_dynamicObjects.Add(dynamicObjectRoot);
 		}
 		SetGameState(LevelManager.GameState.Preview);
 		if (GetComponent<AudioSource>() == null)
 		{
 			gameObject.AddComponent<AudioSource>();
 		}
-		GameObject gameObject3 = GameObject.FindGameObjectWithTag("World");
-		string value = string.Empty;
-		PositionSerializer component = gameObject3.GetComponent<PositionSerializer>();
-		if (component && component.prefab)
+		GameObject worldRoot = GameObject.FindGameObjectWithTag("World");
+		string backgroundName = string.Empty;
+		PositionSerializer positionSerializer = worldRoot.GetComponent<PositionSerializer>();
+		if (positionSerializer && positionSerializer.prefab)
 		{
-			value = component.prefab.name;
+			backgroundName = positionSerializer.prefab.name;
 		}
 		else
 		{
-			value = gameObject3.name;
+			backgroundName = worldRoot.name;
 		}
-		GameProgress.SetString("MenuBackground", value, GameProgress.Location.Local);
+		GameProgress.SetString("MenuBackground", backgroundName, GameProgress.Location.Local);
 		KeyListener.keyReleased += HandleKeyListenerkeyReleased;
-		GameObject gameObject4 = null;
+		GameObject ambientClip = null;
 		if (GameObject.Find("Background_Jungle_01_SET"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientJungle;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientJungle;
 		}
 		else if (GameObject.Find("Background_Plateau_01_SET"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientPlateau;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientPlateau;
 		}
 		else if (m_darkLevel || GameObject.Find("Background_Cave_01_SET 1"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientCave;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientCave;
 		}
 		else if (GameObject.Find("Background_Night_01_SET 1"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientNight;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientNight;
 		}
 		else if (GameObject.Find("Background_Forest_01_SET 1"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMorning;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMorning;
 		}
 		else if (GameObject.Find("Background_Halloween"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientHalloween;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientHalloween;
 		}
 		else if (GameObject.Find("Background_MM_01_SET"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
 		}
 		else if (GameObject.Find("Background_MM_Temple_01_SET_01"))
 		{
-			gameObject4 = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
+			ambientClip = WPFMonoBehaviour.gameData.commonAudioCollection.AmbientMaya;
 		}
-		AudioSource audioSource = (!gameObject4) ? null : gameObject4.GetComponent<AudioSource>();
+		AudioSource audioSource = (!ambientClip) ? null : ambientClip.GetComponent<AudioSource>();
 		if (audioSource)
 		{
 			m_ambientSource = Singleton<AudioManager>.Instance.SpawnLoopingEffect(audioSource, transform);
@@ -655,8 +655,8 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		TimeReward = 0f;
 		if (m_darkLevel)
 		{
-			GameObject gameObject5 = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/LightManager"));
-			lightManager = gameObject5.GetComponent<LightManager>();
+			GameObject lightManagerObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/LightManager"));
+			lightManager = lightManagerObject.GetComponent<LightManager>();
 			lightManager.Init(this);
 		}
 		m_gameMode.OnDataLoadedDone();
@@ -743,47 +743,50 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public void PlaceBuildArea()
 	{
-		float x = m_gameMode.ContraptionProto.FindPig().transform.localPosition.x;
-		Vector3 position = m_gameMode.ContraptionRunning.FindPig().transform.position;
-		Vector3 vector = position;
+		const float groundProbeDistance = 100f;
+		const float buildAreaGroundClearance = 1.1f;
+		const float gridCellClearanceProbeRadius = 0.55f;
+		float pigLocalX = m_gameMode.ContraptionProto.FindPig().transform.localPosition.x;
+		Vector3 pigPosition = m_gameMode.ContraptionRunning.FindPig().transform.position;
+		Vector3 buildPosition = pigPosition;
 		int layerMask = 1 << LayerMask.NameToLayer("Ground");
-		RaycastHit raycastHit;
-		if (GamePhysics.Raycast(new Ray(position, new Vector3(0f, -1f, 0f)), out raycastHit, 100f, layerMask))
+		RaycastHit groundHit;
+		if (GamePhysics.Raycast(new Ray(pigPosition, new Vector3(0f, -1f, 0f)), out groundHit, groundProbeDistance, layerMask))
 		{
-			vector.y = position.y - raycastHit.distance + 1.1f;
+			buildPosition.y = pigPosition.y - groundHit.distance + buildAreaGroundClearance;
 		}
-		vector.x = position.x - x;
-		int num = 0;
-		int num2 = 0;
-		for (int i = GridXMin; i <= GridXMax; i++)
+		buildPosition.x = pigPosition.x - pigLocalX;
+		int bestColumnScore = 0;
+		int bestColumn = 0;
+		for (int column = GridXMin; column <= GridXMax; column++)
 		{
-			int num3 = 0;
-			for (int j = 0; j < GridHeight; j++)
+			int columnScore = 0;
+			for (int row = 0; row < GridHeight; row++)
 			{
-				for (int k = GridXMin - 1; k <= GridXMax + 1; k++)
+				for (int checkColumn = GridXMin - 1; checkColumn <= GridXMax + 1; checkColumn++)
 				{
-					bool flag = !GamePhysics.CheckSphere(vector + new Vector3((float)(k + i), (float)j, 0f), 0.55f, layerMask);
-					if (flag)
+					bool freeCell = !GamePhysics.CheckSphere(buildPosition + new Vector3((float)(checkColumn + column), (float)row, 0f), gridCellClearanceProbeRadius, layerMask);
+					if (freeCell)
 					{
-						num3++;
+						columnScore++;
 					}
 				}
 			}
-			int num4 = num3;
-			if (i == 0)
+			int score = columnScore;
+			if (column == 0)
 			{
-				num4++;
+				score++;
 			}
-			if (num4 > num)
+			if (score > bestColumnScore)
 			{
-				num = num4;
-				num2 = i;
+				bestColumnScore = score;
+				bestColumn = column;
 			}
 		}
-		vector.x += (float)num2;
-		vector.z = 0f;
-		m_constructionUI.transform.position = vector;
-		m_gameMode.ContraptionProto.transform.position = vector;
+		buildPosition.x += (float)bestColumn;
+		buildPosition.z = 0f;
+		m_constructionUI.transform.position = buildPosition;
+		m_gameMode.ContraptionProto.transform.position = buildPosition;
 	}
 
 	public void ShowPurchaseDialog(ShopProduct iapType)
@@ -852,30 +855,30 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public void SetGameState(GameState newState)
 	{
-		GameState gameState = this.gameState;
+		GameState previousState = this.gameState;
 		this.gameState = m_gameMode.SetGameState(this.gameState, newState);
-		EventManager.Send(new GameStateChanged(this.gameState, gameState));
+		EventManager.Send(new GameStateChanged(this.gameState, previousState));
 	}
 
 	public void SetupDynamicObjects()
 	{
-		foreach (GameObject gameObject in m_dynamicObjectClones)
+		foreach (GameObject clone in m_dynamicObjectClones)
 		{
-			gameObject.SetActive(false);
-			Destroy(gameObject);
+			clone.SetActive(false);
+			Destroy(clone);
 		}
 		m_dynamicObjectClones.Clear();
-		foreach (GameObject gameObject2 in m_temporaryDynamicObjects)
+		foreach (GameObject temporaryObject in m_temporaryDynamicObjects)
 		{
-			gameObject2.SetActive(false);
-			Destroy(gameObject2);
+			temporaryObject.SetActive(false);
+			Destroy(temporaryObject);
 		}
 		m_temporaryDynamicObjects.Clear();
-		foreach (GameObject original in m_dynamicObjects)
+		foreach (GameObject template in m_dynamicObjects)
 		{
-			GameObject gameObject3 = Instantiate<GameObject>(original);
-			gameObject3.SetActive(true);
-			m_dynamicObjectClones.Add(gameObject3);
+			GameObject instance = Instantiate<GameObject>(template);
+			instance.SetActive(true);
+			m_dynamicObjectClones.Add(instance);
 		}
 	}
 
@@ -883,22 +886,22 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	{
 		GameProgress.AddDesserts(eventData.dessert.saveId, 1);
 		m_CollectedDessertsCount++;
-		string key = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
+		string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
 		if (m_UsedDessertPlaces.Remove(eventData.dessert.place.name))
 		{
-			string value = string.Empty;
+			string placementValue = string.Empty;
 			if (m_UsedDessertPlaces.Count > 0)
 			{
-				int num = 0;
-				string[] array = new string[m_UsedDessertPlaces.Count];
-				foreach (KeyValuePair<string, string> x in m_UsedDessertPlaces)
+				int placementIndex = 0;
+				string[] placements = new string[m_UsedDessertPlaces.Count];
+				foreach (KeyValuePair<string, string> placementPair in m_UsedDessertPlaces)
 				{
-					array[num] = x.Key + ":" + x.Value;
-					num++;
+					placements[placementIndex] = placementPair.Key + ":" + placementPair.Value;
+					placementIndex++;
 				}
-				value = string.Join(";", array);
+				placementValue = string.Join(";", placements);
 			}
-			GameProgress.SetString(key, value, GameProgress.Location.Local);
+			GameProgress.SetString(placementKey, placementValue, GameProgress.Location.Local);
 		}
 	}
 
@@ -908,53 +911,53 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return false;
 		}
-		string key = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
+		string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
 		m_UsedDessertPlaces.Clear();
-		string @string = GameProgress.GetString(key, null, GameProgress.Location.Local, null);
-		if (string.IsNullOrEmpty(@string))
+		string storedPlacements = GameProgress.GetString(placementKey, null, GameProgress.Location.Local, null);
+		if (string.IsNullOrEmpty(storedPlacements))
 		{
 			return false;
 		}
-		string[] array = @string.Split(new char[]
+		string[] placementEntries = storedPlacements.Split(new char[]
 		{
 			';'
 		});
-		if (array == null || array.Length <= 0)
+		if (placementEntries == null || placementEntries.Length <= 0)
 		{
 			return false;
 		}
-		DessertPlacePair[] array2 = new DessertPlacePair[array.Length];
-		int num = 0;
-		for (int i = 0; i < array.Length; i++)
+		DessertPlacePair[] pairs = new DessertPlacePair[placementEntries.Length];
+		int pairCount = 0;
+		for (int entryIndex = 0; entryIndex < placementEntries.Length; entryIndex++)
 		{
-			string[] placeDessert = array[i].Split(new char[]
+			string[] placementParts = placementEntries[entryIndex].Split(new char[]
 			{
 				':'
 			}, 2);
-			if (placeDessert == null || placeDessert.Length < 2 || string.IsNullOrEmpty(placeDessert[0]) || string.IsNullOrEmpty(placeDessert[1]))
+			if (placementParts == null || placementParts.Length < 2 || string.IsNullOrEmpty(placementParts[0]) || string.IsNullOrEmpty(placementParts[1]))
 			{
 				m_UsedDessertPlaces.Clear();
 				return false;
 			}
-			Transform transform = dessertPlacesRoot.transform.Find(placeDessert[0]);
-			GameObject gameObject = WPFMonoBehaviour.gameData.m_desserts.Find((GameObject dessert) => dessert != null && dessert.GetComponent<Dessert>().saveId == placeDessert[1]);
-			if (!(transform != null) || !(gameObject != null))
+			Transform placeTransform = dessertPlacesRoot.transform.Find(placementParts[0]);
+			GameObject dessertPrefab = WPFMonoBehaviour.gameData.m_desserts.Find((GameObject dessert) => dessert != null && dessert.GetComponent<Dessert>().saveId == placementParts[1]);
+			if (!(placeTransform != null) || !(dessertPrefab != null))
 			{
 				m_UsedDessertPlaces.Clear();
 				return false;
 			}
-			array2[num].dessert = gameObject;
-			array2[num].place = transform;
-			num++;
-			m_UsedDessertPlaces.Add(placeDessert[0], placeDessert[1]);
+			pairs[pairCount].dessert = dessertPrefab;
+			pairs[pairCount].place = placeTransform;
+			pairCount++;
+			m_UsedDessertPlaces.Add(placementParts[0], placementParts[1]);
 		}
-		for (int j = 0; j < num; j++)
+		for (int pairIndex = 0; pairIndex < pairCount; pairIndex++)
 		{
-			GameObject dessert2 = array2[j].dessert;
-			Transform place = array2[j].place;
-			GameObject gameObject2 = Instantiate<GameObject>(dessert2, place.position, place.rotation);
-			gameObject2.name = dessert2.name;
-			gameObject2.GetComponent<Dessert>().place = place.GetComponent<DessertPlace>();
+			GameObject dessertPrefab = pairs[pairIndex].dessert;
+			Transform placeTransform = pairs[pairIndex].place;
+			GameObject dessertInstance = Instantiate<GameObject>(dessertPrefab, placeTransform.position, placeTransform.rotation);
+			dessertInstance.name = dessertPrefab.name;
+			dessertInstance.GetComponent<Dessert>().place = placeTransform.GetComponent<DessertPlace>();
 		}
 		return true;
 	}
@@ -976,21 +979,22 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public bool IsPartTransported(BasePart.PartType partType)
 	{
-		BasePart basePart = m_gameMode.ContraptionRunning.FindPart(partType);
-		if (basePart == null)
+		const float transportedPartProximityDistance = 2.5f;
+		BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(partType);
+		if (transportedPart == null)
 		{
 			return false;
 		}
-		if (m_gameMode.ContraptionRunning.IsConnectedToPig(basePart, null))
+		if (m_gameMode.ContraptionRunning.IsConnectedToPig(transportedPart, null))
 		{
 			return true;
 		}
-		if (basePart)
+		if (transportedPart)
 		{
-			int connectedComponent = m_gameMode.ContraptionRunning.FindPig().ConnectedComponent;
-			for (int i = 0; i < m_gameMode.ContraptionRunning.Parts.Count; i++)
+			int pigComponent = m_gameMode.ContraptionRunning.FindPig().ConnectedComponent;
+			for (int partIndex = 0; partIndex < m_gameMode.ContraptionRunning.Parts.Count; partIndex++)
 			{
-				if (m_gameMode.ContraptionRunning.Parts[i] != null && m_gameMode.ContraptionRunning.Parts[i].ConnectedComponent == connectedComponent && Vector3.Distance(basePart.Position, m_gameMode.ContraptionRunning.Parts[i].Position) < 2.5f)
+				if (m_gameMode.ContraptionRunning.Parts[partIndex] != null && m_gameMode.ContraptionRunning.Parts[partIndex].ConnectedComponent == pigComponent && Vector3.Distance(transportedPart.Position, m_gameMode.ContraptionRunning.Parts[partIndex].Position) < transportedPartProximityDistance)
 				{
 					return true;
 				}
@@ -1013,12 +1017,12 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		m_levelStart = position;
 		if (WPFMonoBehaviour.gameData.m_constructionUIPrefab)
 		{
-			Transform transform = Instantiate<Transform>(WPFMonoBehaviour.gameData.m_constructionUIPrefab);
-			transform.gameObject.name = WPFMonoBehaviour.gameData.m_constructionUIPrefab.name;
-			if (transform)
+			Transform constructionUI = Instantiate<Transform>(WPFMonoBehaviour.gameData.m_constructionUIPrefab);
+			constructionUI.gameObject.name = WPFMonoBehaviour.gameData.m_constructionUIPrefab.name;
+			if (constructionUI)
 			{
-				m_constructionUI = transform.GetComponent<ConstructionUI>();
-				transform.position = position;
+				m_constructionUI = constructionUI.GetComponent<ConstructionUI>();
+				constructionUI.position = position;
 			}
 		}
 	}
@@ -1029,24 +1033,24 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return false;
 		}
-		int index = m_gridHeight - y - 1;
-		int num = x - m_gridXmin;
-		int num2 = CurrentConstructionGridRows[index];
-		return (num2 & 1 << num) != 0;
+		int rowIndex = m_gridHeight - y - 1;
+		int column = x - m_gridXmin;
+		int rowMask = CurrentConstructionGridRows[rowIndex];
+		return (rowMask & 1 << column) != 0;
 	}
 
 	public BasePart BuildPart(ContraptionDataset.ContraptionDatasetUnit cdu, BasePart partPrefab)
 	{
-		BasePart basePart = WPFMonoBehaviour.levelManager.ConstructionUI.SetPartAt(cdu.x, cdu.y, partPrefab, false);
+		BasePart placedPart = WPFMonoBehaviour.levelManager.ConstructionUI.SetPartAt(cdu.x, cdu.y, partPrefab, false);
 		if (cdu.flipped)
 		{
-			basePart.SetFlipped(true);
+			placedPart.SetFlipped(true);
 		}
 		else
 		{
-			basePart.SetRotation((BasePart.GridRotation)cdu.rot);
+			placedPart.SetRotation((BasePart.GridRotation)cdu.rot);
 		}
-		return basePart;
+		return placedPart;
 	}
 
 	public int GetPartTypeCount(BasePart.PartType type)
@@ -1055,22 +1059,22 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			return m_gameMode.GetPartCount(type);
 		}
-		int num = 0;
-		foreach (PartCount partCount in m_partTypeCounts)
+		int count = 0;
+		foreach (PartCount partCountEntry in m_partTypeCounts)
 		{
-			if (partCount.type == type)
+			if (partCountEntry.type == type)
 			{
-				num += partCount.count;
+				count += partCountEntry.count;
 				break;
 			}
 		}
 		if (m_useSecondStarParts)
 		{
-			foreach (PartCount partCount2 in m_extraPartsForSecondStar)
+			foreach (PartCount extraPartCount in m_extraPartsForSecondStar)
 			{
-				if (partCount2.type == type)
+				if (extraPartCount.type == type)
 				{
-					num += partCount2.count;
+					count += extraPartCount.count;
 					break;
 				}
 			}
@@ -1079,15 +1083,16 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			if (!m_collectPartBoxesSandbox)
 			{
-				num += GameProgress.GetSandboxPartCount(type);
+				count += GameProgress.GetSandboxPartCount(type);
 			}
-			num += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
+			count += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
 		}
-		return num;
+		return count;
 	}
 
 	public void OnDrawGizmosSelected()
 	{
+		const float radiansPerDegree = 0.0174532924f;
 		LevelStart levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
 		Transform goalPosition = GoalPosition;
 		if (levelStart && goalPosition)
@@ -1100,33 +1105,33 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			Gizmos.color = Color.green;
 			Vector3 constructionOffset = m_constructionOffset;
 			constructionOffset.z = 0f;
-			Vector3 center = levelStart.transform.position + constructionOffset;
-			float num = 1.33333337f;
-			Camera component = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-			float num2 = Mathf.Tan(component.fieldOfView * 0.0174532924f);
-			float num3 = num2 * Mathf.Abs(m_constructionOffset.z);
-			Vector3 size = new Vector3(num3, num3 / num, 0f);
-			Gizmos.DrawWireCube(center, size);
+			Vector3 constructionCenter = levelStart.transform.position + constructionOffset;
+			float aspect = 1.33333337f;
+			Camera sceneCamera = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
+			float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * radiansPerDegree);
+			float constructionHeight = fovTangent * Mathf.Abs(m_constructionOffset.z);
+			Vector3 constructionSize = new Vector3(constructionHeight, constructionHeight / aspect, 0f);
+			Gizmos.DrawWireCube(constructionCenter, constructionSize);
 		}
 		if (goalPosition)
 		{
 			Gizmos.color = Color.green;
 			Vector3 previewOffset = m_previewOffset;
 			previewOffset.z = 0f;
-			Vector3 center2 = goalPosition.transform.position + previewOffset;
-			float num4 = 1.33333337f;
-			Camera component2 = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-			float num5 = Mathf.Tan(component2.fieldOfView * 0.0174532924f);
-			float num6 = num5 * Mathf.Abs(m_previewOffset.z);
-			Vector3 size2 = new Vector3(num6, num6 / num4, 0f);
-			Gizmos.DrawWireCube(center2, size2);
+			Vector3 previewCenter = goalPosition.transform.position + previewOffset;
+			float aspect = 1.33333337f;
+			Camera sceneCamera = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
+			float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * radiansPerDegree);
+			float previewHeight = fovTangent * Mathf.Abs(m_previewOffset.z);
+			Vector3 previewSize = new Vector3(previewHeight, previewHeight / aspect, 0f);
+			Gizmos.DrawWireCube(previewCenter, previewSize);
 		}
 	}
 
 	public void Update()
 	{
-		GameState gameState = this.gameState;
-		switch (gameState)
+		GameState currentState = this.gameState;
+		switch (currentState)
 		{
 			case LevelManager.GameState.Preview:
 				UpdatePreview();
@@ -1155,8 +1160,8 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	private void UpdatePreview()
 	{
 		m_previewTime += Time.deltaTime * m_previewSpeed;
-		bool flag = Touch.activeTouches.Count > 0 || Mouse.current?.leftButton.wasPressedThisFrame == true;
-		if (m_previewTime > m_previewWaitTime || flag)
+		bool inputPressed = Touch.activeTouches.Count > 0 || Mouse.current?.leftButton.wasPressedThisFrame == true;
+		if (m_previewTime > m_previewWaitTime || inputPressed)
 		{
 			SetGameState(LevelManager.GameState.PreviewMoving);
 		}
@@ -1169,11 +1174,12 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void UpdateRunning()
 	{
+		const float timerStartDistanceFromSpawn = 1f;
 		if (m_timeStarted)
 		{
 			TimeElapsed += Time.deltaTime;
 		}
-		else if (Vector3.Distance(ContraptionRunning.FindPig().transform.position, PigStartPosition) >= 1f)
+		else if (Vector3.Distance(ContraptionRunning.FindPig().transform.position, PigStartPosition) >= timerStartDistanceFromSpawn)
 		{
 			m_timeStarted = true;
 		}
@@ -1185,13 +1191,13 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			m_unlockedPartBackground = new GameObject();
 			m_unlockedPartBackground.transform.position = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 2f);
-			float num = WPFMonoBehaviour.hudCamera.orthographicSize * 0.15f;
-			m_unlockedPartBackground.transform.localScale = new Vector3(num, num, num);
-			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partAppearBackground);
-			gameObject.transform.parent = m_unlockedPartBackground.transform;
-			gameObject.transform.localPosition = Vector3.zero;
-			gameObject.transform.localScale = Vector3.one;
-			gameObject.GetComponent<Animation>().Play("BringInPartBox");
+			float backgroundScale = WPFMonoBehaviour.hudCamera.orthographicSize * 0.15f;
+			m_unlockedPartBackground.transform.localScale = new Vector3(backgroundScale, backgroundScale, backgroundScale);
+			GameObject background = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_partAppearBackground);
+			background.transform.parent = m_unlockedPartBackground.transform;
+			background.transform.localPosition = Vector3.zero;
+			background.transform.localScale = Vector3.one;
+			background.GetComponent<Animation>().Play("BringInPartBox");
 		}
 		m_partShowTimer += Time.deltaTime;
 		if (m_unlockedPartIndex == -1)
@@ -1209,35 +1215,35 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			if (!m_dragIcon)
 			{
 				m_dragIcon = new GameObject();
-				float num2 = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
-				m_dragIcon.transform.localScale = new Vector3(num2, num2, num2);
+				float iconScale = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
+				m_dragIcon.transform.localScale = new Vector3(iconScale, iconScale, iconScale);
 				m_dragIcon.transform.position = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
-				GameObject gameObject2 = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
-				gameObject2.transform.parent = m_dragIcon.transform;
-				gameObject2.transform.localScale = Vector3.one;
-				gameObject2.transform.localPosition = Vector3.zero;
-				gameObject2.AddComponent<Animation>();
-				gameObject2.GetComponent<Animation>().AddClip(WPFMonoBehaviour.gameData.m_partAppearAnimation, "PartAppear");
-				gameObject2.GetComponent<Animation>().Play("PartAppear");
+				GameObject icon = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
+				icon.transform.parent = m_dragIcon.transform;
+				icon.transform.localScale = Vector3.one;
+				icon.transform.localPosition = Vector3.zero;
+				icon.AddComponent<Animation>();
+				icon.GetComponent<Animation>().AddClip(WPFMonoBehaviour.gameData.m_partAppearAnimation, "PartAppear");
+				icon.GetComponent<Animation>().Play("PartAppear");
 			}
 			if (m_partShowTimer > 0.75f)
 			{
-				Vector3 item = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
-				GameObject gameObject3 = m_constructionUI.FindPartButton(partDesc.part.m_partType);
-				if (gameObject3 == null)
+				Vector3 iconStart = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
+				GameObject partButton = m_constructionUI.FindPartButton(partDesc.part.m_partType);
+				if (partButton == null)
 				{
 					return;
 				}
-				Vector3 position = gameObject3.transform.position;
-				position.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
-				position.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
-				List<Vector3> list = new List<Vector3>();
-				list.Add(item);
-				list.Add(item);
-				list.Add(new Vector3(0.4f * item.x + 0.6f * position.x, 0.2f * item.y + 0.8f * position.y, item.z));
-				list.Add(position);
-				float t = MathsUtil.EaseInOutQuad(m_partShowTimer - 0.75f, 0f, 1f, 0.5f);
-				m_dragIcon.transform.position = Tutorial.PositionOnSpline(list, t);
+				Vector3 partButtonPosition = partButton.transform.position;
+				partButtonPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+				partButtonPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+				List<Vector3> spline = new List<Vector3>();
+				spline.Add(iconStart);
+				spline.Add(iconStart);
+				spline.Add(new Vector3(0.4f * iconStart.x + 0.6f * partButtonPosition.x, 0.2f * iconStart.y + 0.8f * partButtonPosition.y, iconStart.z));
+				spline.Add(partButtonPosition);
+				float curveT = MathsUtil.EaseInOutQuad(m_partShowTimer - 0.75f, 0f, 1f, 0.5f);
+				m_dragIcon.transform.position = Tutorial.PositionOnSpline(spline, curveT);
 			}
 		}
 		else
@@ -1263,29 +1269,34 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void UpdateAutoBuild()
 	{
+		const float mechanicOffscreenOffset = 2.5f;
+		const float mechanicTravelSeconds = 0.7f;
+		const float mechanicDustIntervalSeconds = 0.125f;
+		const float mechanicArrivalPhaseSeconds = 1f;
+		const float partPlacementSeconds = 0.2f;
 		m_autoBuildTimer += Time.deltaTime;
 		if (m_autoBuildPhase == 0)
 		{
-			Vector3 b = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
-			Vector3 a = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
-			a.x += 2.5f;
-			a.y = b.y;
-			a.z = b.z;
-			if (m_autoBuildTimer <= ((!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride))
+			Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
+			Vector3 offscreenStart = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
+			offscreenStart.x += mechanicOffscreenOffset;
+			offscreenStart.y = gridCorner.y;
+			offscreenStart.z = gridCorner.z;
+			if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
 			{
-				float t = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride);
-				GameObject gameObject = GameObject.Find("PigMechanic");
-				gameObject.transform.position = Vector3.Slerp(a, b, t);
+				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
+				GameObject mechanic = GameObject.Find("PigMechanic");
+				mechanic.transform.position = Vector3.Slerp(offscreenStart, gridCorner, curveT);
 				m_mechanicDustTimer += Time.deltaTime;
-				if (m_mechanicDustTimer > 0.125f)
+				if (m_mechanicDustTimer > mechanicDustIntervalSeconds)
 				{
 					m_mechanicDustTimer = 0f;
-					Vector3 position = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(gameObject.transform.position + Vector3.down);
-					Vector3 position2 = Camera.main.ScreenToWorldPoint(position);
-					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, position2, false);
+					Vector3 mechanicScreen = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
+					Vector3 mechanicWorld = Camera.main.ScreenToWorldPoint(mechanicScreen);
+					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
 				}
 			}
-			else if (m_autoBuildTimer > ((!fastBuilding) ? 1f : mechanicAnimationTimerOverride))
+			else if (m_autoBuildTimer > ((!fastBuilding) ? mechanicArrivalPhaseSeconds : mechanicAnimationTimerOverride))
 			{
 				m_autoBuildPhase = 1;
 			}
@@ -1294,13 +1305,13 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		{
 			if (m_autoBuildPart == null)
 			{
-				if (m_autoBuildTimer > ((!fastBuilding) ? 0.2f : animationTimerOverride))
+				if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
 				{
 					m_autoBuildTimer = 0f;
 					if (m_autoBuildIndex < m_autoBuildData.ContraptionDatasetList.Count)
 					{
-						ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
-						ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc((BasePart.PartType)contraptionDatasetUnit.partType);
+						ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
+						ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc((BasePart.PartType)datasetUnit.partType);
 						if (partDesc != null)
 						{
 							partDesc.useCount++;
@@ -1308,8 +1319,8 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 						}
 						m_autoBuildPart = partDesc;
 						m_dragIcon = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);
-						float num = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
-						m_dragIcon.transform.localScale = new Vector3(num, num, num);
+						float iconScale = Vector3.Distance(m_constructionUI.GridPositionToGuiPosition(0, 0), m_constructionUI.GridPositionToGuiPosition(1, 0));
+						m_dragIcon.transform.localScale = new Vector3(iconScale, iconScale, iconScale);
 					}
 					else
 					{
@@ -1317,31 +1328,31 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 					}
 				}
 			}
-			else if (m_autoBuildTimer < ((!fastBuilding) ? 0.2f : animationTimerOverride))
+			else if (m_autoBuildTimer < ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
 			{
-				ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit2 = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
-				GameObject gameObject2 = GameObject.Find("PartSelector").GetComponent<PartSelector>().FindPartButton(m_autoBuildPart);
-				Vector3 position3 = gameObject2.transform.position;
-				position3.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
-				Vector3 item = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)contraptionDatasetUnit2.x, (float)contraptionDatasetUnit2.y, 0f));
-				item.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
-				List<Vector3> list = new List<Vector3>();
-				list.Add(position3);
-				list.Add(new Vector3(0.4f * position3.x + 0.6f * item.x, 0.2f * position3.y + 0.8f * item.y, position3.z));
-				list.Add(item);
-				float t2 = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, 0.2f);
-				m_dragIcon.transform.position = Tutorial.PositionOnSpline(list, t2);
+				ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
+				GameObject partButton = GameObject.Find("PartSelector").GetComponent<PartSelector>().FindPartButton(m_autoBuildPart);
+				Vector3 partButtonPosition = partButton.transform.position;
+				partButtonPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+				Vector3 partIconPosition = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)datasetUnit.x, (float)datasetUnit.y, 0f));
+				partIconPosition.z = WPFMonoBehaviour.hudCamera.transform.position.z + 1f;
+				List<Vector3> spline = new List<Vector3>();
+				spline.Add(partButtonPosition);
+				spline.Add(new Vector3(0.4f * partButtonPosition.x + 0.6f * partIconPosition.x, 0.2f * partButtonPosition.y + 0.8f * partIconPosition.y, partButtonPosition.z));
+				spline.Add(partIconPosition);
+				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, partPlacementSeconds);
+				m_dragIcon.transform.position = Tutorial.PositionOnSpline(spline, curveT);
 			}
-			else if (m_autoBuildTimer > ((!fastBuilding) ? 0.2f : animationTimerOverride))
+			else if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
 			{
 				Destroy(m_dragIcon);
-				ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit3 = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
-				BasePart basePart = BuildPart(contraptionDatasetUnit3, m_autoBuildPart.part);
-				basePart.GetComponent<BasePart>().ChangeVisualConnections();
-				ContraptionProto.RefreshNeighbours(basePart.m_coordX, basePart.m_coordY);
-				Vector3 position4 = m_constructionUI.GridPositionToWorldPosition(contraptionDatasetUnit3.x, contraptionDatasetUnit3.y);
-				position4.z += -1f;
-				WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_constructionParticles, position4, false);
+				ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
+				BasePart placedPart = BuildPart(datasetUnit, m_autoBuildPart.part);
+				placedPart.GetComponent<BasePart>().ChangeVisualConnections();
+				ContraptionProto.RefreshNeighbours(placedPart.m_coordX, placedPart.m_coordY);
+				Vector3 worldPosition = m_constructionUI.GridPositionToWorldPosition(datasetUnit.x, datasetUnit.y);
+				worldPosition.z += -1f;
+				WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_constructionParticles, worldPosition, false);
 				m_autoBuildIndex++;
 				m_autoBuildPart = null;
 				m_autoBuildTimer = 0f;
@@ -1349,23 +1360,23 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 		}
 		else if (m_autoBuildPhase == 2)
 		{
-			Vector3 a2 = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
-			Vector3 b2 = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
-			b2.x += 2.5f;
-			b2.y = a2.y;
-			b2.z = a2.z;
-			if (m_autoBuildTimer <= ((!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride))
+			Vector3 gridCorner = m_constructionUI.RelativeLevelPositionToHudPosition(new Vector3((float)WPFMonoBehaviour.levelManager.GridXMax + 0.5f, -0.5f, 0f));
+			Vector3 offscreenStart = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(new Vector3((float)Screen.width, 0f, 0f));
+			offscreenStart.x += mechanicOffscreenOffset;
+			offscreenStart.y = gridCorner.y;
+			offscreenStart.z = gridCorner.z;
+			if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
 			{
-				float t3 = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? 0.7f : mechanicAnimationTimerOverride);
-				GameObject gameObject3 = GameObject.Find("PigMechanic");
-				gameObject3.transform.position = Vector3.Slerp(a2, b2, t3);
+				float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
+				GameObject mechanic = GameObject.Find("PigMechanic");
+				mechanic.transform.position = Vector3.Slerp(gridCorner, offscreenStart, curveT);
 				m_mechanicDustTimer += Time.deltaTime;
-				if (m_mechanicDustTimer > 0.125f)
+				if (m_mechanicDustTimer > mechanicDustIntervalSeconds)
 				{
 					m_mechanicDustTimer = 0f;
-					Vector3 position5 = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(gameObject3.transform.position + Vector3.down);
-					Vector3 position6 = Camera.main.ScreenToWorldPoint(position5);
-					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, position6, false);
+					Vector3 mechanicScreen = WPFMonoBehaviour.hudCamera.WorldToScreenPoint(mechanic.transform.position + Vector3.down);
+					Vector3 mechanicWorld = Camera.main.ScreenToWorldPoint(mechanicScreen);
+					WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
 				}
 			}
 			else
@@ -1379,21 +1390,21 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	public void SetAutoBuildOrder(ContraptionDataset data)
 	{
-		int num = -1;
-		List<ContraptionDataset.ContraptionDatasetUnit> contraptionDatasetList = data.ContraptionDatasetList;
-		for (int i = 0; i < contraptionDatasetList.Count; i++)
+		int targetPartIndex = -1;
+		List<ContraptionDataset.ContraptionDatasetUnit> datasetUnits = data.ContraptionDatasetList;
+		for (int unitIndex = 0; unitIndex < datasetUnits.Count; unitIndex++)
 		{
-			if (contraptionDatasetList[i].partType == 10)
+			if (datasetUnits[unitIndex].partType == 10)
 			{
-				num = i;
+				targetPartIndex = unitIndex;
 				break;
 			}
 		}
-		if (num != -1)
+		if (targetPartIndex != -1)
 		{
-			ContraptionDataset.ContraptionDatasetUnit value = contraptionDatasetList[contraptionDatasetList.Count - 1];
-			contraptionDatasetList[contraptionDatasetList.Count - 1] = contraptionDatasetList[num];
-			contraptionDatasetList[num] = value;
+			ContraptionDataset.ContraptionDatasetUnit lastUnit = datasetUnits[datasetUnits.Count - 1];
+			datasetUnits[datasetUnits.Count - 1] = datasetUnits[targetPartIndex];
+			datasetUnits[targetPartIndex] = lastUnit;
 		}
 	}
 
@@ -1431,27 +1442,27 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	public void AddToTimeLimit(float time)
 	{
 		TimeReward = time;
-		for (int i = 0; i < m_timeLimits.Count; i++)
+		for (int timeLimitIndex = 0; timeLimitIndex < m_timeLimits.Count; timeLimitIndex++)
 		{
 			List<float> timeLimits = m_timeLimits;
-			int index = i;
+			int index = timeLimitIndex;
 			timeLimits[index] = timeLimits[index] + time;
 			m_timeLimit += time;
 		}
-		for (int j = 0; j < m_challenges.Count; j++)
+		for (int challengeIndex = 0; challengeIndex < m_challenges.Count; challengeIndex++)
 		{
-			if (m_challenges[j].Type == Challenge.ChallengeType.Time)
+			if (m_challenges[challengeIndex].Type == Challenge.ChallengeType.Time)
 			{
-				(m_challenges[j] as TimeChallenge).TargetTime += time;
+				(m_challenges[challengeIndex] as TimeChallenge).TargetTime += time;
 			}
 		}
 	}
 
 	public bool IsTimeChallengesCompleted()
 	{
-		for (int i = 0; i < m_challenges.Count; i++)
+		for (int challengeIndex = 0; challengeIndex < m_challenges.Count; challengeIndex++)
 		{
-			if (m_challenges[i].Type == Challenge.ChallengeType.Time && GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[i].ChallengeNumber) && m_challenges[i].IsCompleted())
+			if (m_challenges[challengeIndex].Type == Challenge.ChallengeType.Time && GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[challengeIndex].ChallengeNumber) && m_challenges[challengeIndex].IsCompleted())
 			{
 				return true;
 			}

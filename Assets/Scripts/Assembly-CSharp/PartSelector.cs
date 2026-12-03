@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PartSelector : WPFMonoBehaviour, WidgetListener
 {
@@ -9,13 +10,13 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 	{
 		get
 		{
-			return m_scrollList.UsedRows;
+			return m_partButtonScrollList.UsedRows;
 		}
 	}
 
 	public void SetMaxRows(int rows)
 	{
-		m_scrollList.SetMaxRows(rows);
+		m_partButtonScrollList.SetMaxRows(rows);
 	}
 
 	public void SetConstructionUI(ConstructionUI constructionUI)
@@ -25,14 +26,14 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	public GameObject FindPartButton(ConstructionUI.PartDesc partDesc)
 	{
-		return m_scrollList.FindButton(partDesc);
+		return m_partButtonScrollList.FindButton(partDesc);
 	}
 
 	public void SetSelection(ConstructionUI.PartDesc targetObject)
 	{
 		if (WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.AutoBuilding)
 		{
-			m_scrollList.SetSelection(targetObject);
+			m_partButtonScrollList.SetSelection(targetObject);
 		}
 	}
 
@@ -66,31 +67,31 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	public void SetParts(List<ConstructionUI.PartDesc> partDescs)
 	{
-		m_partDescs = new List<ConstructionUI.PartDesc>(partDescs);
-		foreach (ConstructionUI.PartDesc partDesc in m_partDescs)
+		m_partDescriptors = new List<ConstructionUI.PartDesc>(partDescs);
+		foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 		{
 			partDesc.sortKey = m_partOrder[partDesc.part.m_partType];
 		}
-		m_partDescs.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
+		m_partDescriptors.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
 		CreatePartList(false);
 	}
 
 	public void ResetSelection()
 	{
-		m_scrollList.ResetSelection();
+		m_partButtonScrollList.ResetSelection();
 	}
 
 	private void Awake()
 	{
-		m_scrollList = transform.Find("ScrollList").GetComponent<ExtendedScrollList>();
-		m_scrollList.SetListener(this);
+		m_partButtonScrollList = transform.Find("ScrollList").GetComponent<ExtendedScrollList>();
+		m_partButtonScrollList.SetListener(this);
 		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 		{
-			m_scrollList.SetMaxRows(2);
+			m_partButtonScrollList.SetMaxRows(2);
 		}
 		else
 		{
-			m_scrollList.SetButtonScale(1.5f);
+			m_partButtonScrollList.SetButtonScale(1.5f);
 			transform.Translate(new Vector3(0f, 0.5f, 0f));
 		}
 		ReadPartOrder();
@@ -108,11 +109,11 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void OnPartCustomized(CustomizePartUI.PartCustomizationEvent data)
 	{
-		if (m_partDescs == null)
+		if (m_partDescriptors == null)
 		{
 			return;
 		}
-		foreach (ConstructionUI.PartDesc partDesc in m_partDescs)
+		foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 		{
 			if (partDesc.part.m_partType == data.customizedPart)
 			{
@@ -143,17 +144,17 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void LateUpdate()
 	{
-		Vector3 position = m_toolBox.position;
-		if (m_scrollList.leftButton.transform.position.y > position.y)
+		Vector3 position = m_toolboxControl.position;
+		if (m_partButtonScrollList.leftButton.transform.position.y > position.y)
 		{
-			position.y = m_scrollList.leftButton.transform.position.y;
-			m_toolBox.position = position;
+			position.y = m_partButtonScrollList.leftButton.transform.position.y;
+			m_toolboxControl.position = position;
 		}
-		position = m_partList.position;
-		if (m_scrollList.rightButton.transform.position.y > position.y)
+		position = m_partListControl.position;
+		if (m_partButtonScrollList.rightButton.transform.position.y > position.y)
 		{
-			position.y = m_scrollList.rightButton.transform.position.y;
-			m_partList.position = position;
+			position.y = m_partButtonScrollList.rightButton.transform.position.y;
+			m_partListControl.position = position;
 		}
 	}
 
@@ -190,8 +191,8 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void CreatePartList(bool handleDragIcons)
 	{
-		m_scrollList.Clear();
-		foreach (ConstructionUI.PartDesc partDesc in m_partDescs)
+		m_partButtonScrollList.Clear();
+		foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 		{
 			BasePart part = partDesc.part;
 			GameObject gameObject = part.m_constructionIconSprite.gameObject;
@@ -240,9 +241,9 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 					}
 				}
 			}
-			GameObject original = (!flag) ? m_partUnavailableButtonPrefab : m_partButtonPrefab;
+			GameObject original = (!flag) ? m_unavailablePartButtonPrefab : m_partButtonPrefab;
 			GameObject gameObject2 = Instantiate<GameObject>(original);
-			gameObject2.transform.parent = m_scrollList.transform;
+			gameObject2.transform.parent = m_partButtonScrollList.transform;
 			ConstructionUI.SetSortingOrder(gameObject2, 1, string.Empty);
 			if (flag)
 			{
@@ -280,14 +281,14 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 				gameObject2.GetComponent<DraggableButton>().Icon = gameObject3;
 				if (flag2)
 				{
-					GameObject gameObject4 = Instantiate<GameObject>(m_partUnlockAnimatedLock);
+					GameObject gameObject4 = Instantiate<GameObject>(m_animatedUnlockLockPrefab);
 					gameObject4.transform.parent = gameObject2.transform;
 					gameObject4.transform.localPosition = new Vector3(0f, 0.6f, -1f);
 				}
 			}
-			m_scrollList.AddButton(gameObject2.GetComponent<Widget>());
+			m_partButtonScrollList.AddButton(gameObject2.GetComponent<Widget>());
 		}
-		foreach (ConstructionUI.PartDesc partDesc2 in m_partDescs)
+		foreach (ConstructionUI.PartDesc partDesc2 in m_partDescriptors)
 		{
 			if (partDesc2 != null && !(partDesc2.part == null))
 			{
@@ -302,16 +303,16 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	private void CreateTestPartList()
 	{
-		m_partDescs = new List<ConstructionUI.PartDesc>();
+		m_partDescriptors = new List<ConstructionUI.PartDesc>();
 		foreach (GameObject gameObject in m_gameData.m_parts)
 		{
 			ConstructionUI.PartDesc partDesc = new ConstructionUI.PartDesc();
 			partDesc.part = gameObject.GetComponent<BasePart>();
 			partDesc.sortKey = m_partOrder[gameObject.GetComponent<BasePart>().m_partType];
 			partDesc.maxCount = UnityEngine.Random.Range(0, 20);
-			m_partDescs.Add(partDesc);
+			m_partDescriptors.Add(partDesc);
 		}
-		m_partDescs.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
+		m_partDescriptors.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
 		CreatePartList(true);
 	}
 
@@ -382,19 +383,23 @@ public class PartSelector : WPFMonoBehaviour, WidgetListener
 
 	public GameObject m_partButtonPrefab;
 
-	public GameObject m_partUnavailableButtonPrefab;
+	[FormerlySerializedAs("m_partUnavailableButtonPrefab")]
+	public GameObject m_unavailablePartButtonPrefab;
 
-	public GameObject m_partUnlockAnimatedLock;
+	[FormerlySerializedAs("m_partUnlockAnimatedLock")]
+	public GameObject m_animatedUnlockLockPrefab;
 
 	public GameData m_gameData;
 
-	public Transform m_toolBox;
+	[FormerlySerializedAs("m_toolBox")]
+	public Transform m_toolboxControl;
 
-	public Transform m_partList;
+	[FormerlySerializedAs("m_partList")]
+	public Transform m_partListControl;
 
-	private ExtendedScrollList m_scrollList;
+	private ExtendedScrollList m_partButtonScrollList;
 
-	private List<ConstructionUI.PartDesc> m_partDescs;
+	private List<ConstructionUI.PartDesc> m_partDescriptors;
 
 	private ConstructionUI m_constructionUI;
 

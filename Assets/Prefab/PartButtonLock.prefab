@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 4210480640567613}
   - component: {fileID: 23436144224106374}
   - component: {fileID: 33554316593173620}
-  - component: {fileID: 111864330403934280}
   - component: {fileID: 114129050010985025}
   - component: {fileID: 114623279079142772}
+  - component: {fileID: 1224051377550868978}
   m_Layer: 10
   m_Name: PartButtonLock
   m_TagString: Untagged
@@ -93,23 +93,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1111757525503453}
   m_Mesh: {fileID: 0}
---- !u!111 &111864330403934280
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1111757525503453}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114129050010985025
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,8 +103,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3e8ce896483b31be4c110d176fdc90a3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!114 &114623279079142772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132,11 +115,36 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: a9426014-9dd4-493f-ae03-826667ba8fd2
   m_scaleX: 1
   m_scaleY: 1
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &1224051377550868978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111757525503453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: f7e50d18b7123bb0426967319c5ed0cd, type: 2}
+  m_ClipNames:
+  - LevelCompleteLockAnimation
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves: []

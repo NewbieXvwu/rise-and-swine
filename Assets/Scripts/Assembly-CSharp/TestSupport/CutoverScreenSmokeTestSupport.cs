@@ -459,8 +459,12 @@ public static class CutoverScreenSmokeTestSupport
 				LootCrateType.Wood, 1, WPFMonoBehaviour.hudCamera, null,
 				new LootCrate.AnalyticData("smoke", "0", LootCrate.AdWatched.NotApplicaple));
 			Require(dialog != null, "LootCrate.SpawnLootCrateOpeningDialog returned no dialog.");
-			yield return Settle(ScreenFrames);
-			ValidateActive("loot crate dialog", new[] { dialog.gameObject }, new Expect { Compact = 8, Tmp = 1 });
+			// The dialog hides its close button and its text until the crate
+			// intro has finished and the crate has opened. Waiting on the
+			// dialog's own flags keeps the check off a frame-count race.
+			yield return WaitFor(
+				() => LootCrateOpenDialog.DialogOpen && dialog.gameObject.activeInHierarchy,
+				"the loot crate dialog to open", 20f);
 
 			LootCrateButton crate = dialog.GetComponentInChildren<LootCrateButton>(true);
 			Require(crate != null, "The loot crate dialog has no LootCrateButton.");
@@ -468,6 +472,11 @@ public static class CutoverScreenSmokeTestSupport
 			Require(canBeHit != null, "LootCrateButton has no canBeHit field.");
 			var crateCollider = crate.GetComponent<Collider>();
 			Require(crateCollider != null, "The loot crate button has no Collider.");
+			yield return WaitFor(
+				() => (bool)canBeHit.GetValue(crate) || !crateCollider.enabled,
+				"the loot crate intro to finish", 20f);
+			ValidateActive("loot crate dialog", new[] { dialog.gameObject }, new Expect { Compact = 8 });
+
 			int taps = 0;
 			while (crateCollider.enabled)
 			{
@@ -486,10 +495,21 @@ public static class CutoverScreenSmokeTestSupport
 				yield return null;
 			}
 			FieldInfo crateOpened = typeof(LootCrateOpenDialog).GetField("crateOpened", PrivateInstance);
-			Require(crateOpened != null, "LootCrateOpenDialog has no crateOpened field.");
-			yield return WaitFor(() => (bool)crateOpened.GetValue(dialog), "the crate to open", 20f);
-			yield return Settle(ScreenFrames * 2);
-			ValidateActive("loot crate reward reveal", new[] { dialog.gameObject }, new Expect { Compact = 8 });
+			FieldInfo closeButton = typeof(LootCrateOpenDialog).GetField("closeButton", PrivateInstance);
+			FieldInfo closeButtonGfx = typeof(LootCrateOpenDialog).GetField("closeButtonGfx", PrivateInstance);
+			Require(crateOpened != null && closeButton != null && closeButtonGfx != null,
+				"LootCrateOpenDialog is missing its opening state fields.");
+			GameObject closeButtonObject = (GameObject)closeButton.GetValue(dialog);
+			GameObject closeButtonGfxObject = (GameObject)closeButtonGfx.GetValue(dialog);
+			Require(closeButtonObject != null && closeButtonGfxObject != null,
+				"LootCrateOpenDialog has no close button objects.");
+			yield return WaitFor(
+				() => (bool)crateOpened.GetValue(dialog) && closeButtonObject.activeSelf && closeButtonGfxObject.activeSelf,
+				"the crate opening and its close button", 20f);
+			yield return WaitFor(
+				() => ActiveTmpCount(dialog.gameObject) > 0,
+				"the loot crate's close text", 20f);
+			ValidateActive("loot crate reward reveal", new[] { dialog.gameObject }, new Expect { Compact = 8, Tmp = 1 });
 			CountPresent("loot crate dialog (all rewards)", new[] { dialog.gameObject }, out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
 			m_report.Append("loot crate present: compact=").Append(compactPresent).Append(" playback=").Append(playbackPresent)
 				.Append(" tmp=").Append(tmpPresent).Append(" textmesh=").Append(textPresent).Append(" baked=").Append(bakedPresent).Append('\n');
@@ -737,6 +757,11 @@ public static class CutoverScreenSmokeTestSupport
 			tmp = ComponentsIn<TMP_Text>(allRoots).Length;
 			textMesh = TextMeshesIn(allRoots).Length;
 			baked = ComponentsIn<SpineBakedRenderer>(allRoots).Length;
+		}
+
+		private static int ActiveTmpCount(GameObject root)
+		{
+			return root.GetComponentsInChildren<TMP_Text>(true).Count(IsActive);
 		}
 
 		private static T[] ComponentsIn<T>(GameObject[] roots) where T : Component

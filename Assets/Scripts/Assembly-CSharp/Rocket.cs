@@ -32,11 +32,12 @@ public class Rocket : BasePropulsion
 		{
 			m_visualization = bottle.gameObject;
 		}
-		m_origScale = base.transform.localScale;
-		m_timeBoostStarted = -1000f;
+		m_initialScale = base.transform.localScale;
+		const float unstartedBoostTime = -1000f;
+		m_timeBoostStarted = unstartedBoostTime;
 		m_boostUsed = false;
 		m_currentAlpha = 1f;
-		m_currentAlpha2 = 1f;
+		m_bottleContentFadeOutAlpha = 1f;
 		m_enabled = false;
 		if (m_content2)
 		{
@@ -111,14 +112,14 @@ public class Rocket : BasePropulsion
 		{
 			return;
 		}
-		if (m_boostUsed && m_content2 && m_currentAlpha2 > 0f)
+		if (m_boostUsed && m_content2 && m_bottleContentFadeOutAlpha > 0f)
 		{
-			m_currentAlpha2 -= Time.deltaTime;
-			if (m_currentAlpha2 < 0f)
+			m_bottleContentFadeOutAlpha -= Time.deltaTime;
+			if (m_bottleContentFadeOutAlpha < 0f)
 			{
-				m_currentAlpha2 = 0f;
+				m_bottleContentFadeOutAlpha = 0f;
 			}
-			Color fadeColor = new Color(m_currentAlpha2, m_currentAlpha2, m_currentAlpha2, m_currentAlpha2);
+			Color fadeColor = new Color(m_bottleContentFadeOutAlpha, m_bottleContentFadeOutAlpha, m_bottleContentFadeOutAlpha, m_bottleContentFadeOutAlpha);
 			m_content2.material.color = fadeColor;
 		}
 	}
@@ -134,7 +135,8 @@ public class Rocket : BasePropulsion
 		{
 			if (m_visualization)
 			{
-				m_visualization.transform.localPosition = UnityEngine.Random.insideUnitCircle * 0.1f;
+				const float ignitionShakeRadius = 0.1f;
+				m_visualization.transform.localPosition = UnityEngine.Random.insideUnitCircle * ignitionShakeRadius;
 			}
 			return;
 		}
@@ -153,7 +155,10 @@ public class Rocket : BasePropulsion
 					if (cork)
 					{
 						cork.parent = base.transform.parent;
-						cork.GetComponent<Cork>().Fly(-20f * base.transform.right, 200f, 0.75f);
+						const float corkEjectionSpeed = 20f;
+						const float corkSpinSpeed = 200f;
+						const float corkLifetime = 0.75f;
+						cork.GetComponent<Cork>().Fly(-corkEjectionSpeed * base.transform.right, corkSpinSpeed, corkLifetime);
 					}
 				}
 			}
@@ -252,13 +257,13 @@ public class Rocket : BasePropulsion
 
 	private IEnumerator ShineRocketLight()
 	{
-		pls = GetComponentInChildren<PointLightSource>();
-		if (pls)
+		m_rocketLight = GetComponentInChildren<PointLightSource>();
+		if (m_rocketLight)
 		{
 			yield return new WaitForSeconds(m_ignitionTime);
-			pls.isEnabled = true;
+			m_rocketLight.isEnabled = true;
 			yield return new WaitForSeconds(m_boostDuration + m_boostEndDuration);
-			pls.isEnabled = false;
+			m_rocketLight.isEnabled = false;
 		}
 		yield break;
 	}
@@ -268,7 +273,7 @@ public class Rocket : BasePropulsion
 		Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 		foreach (Collider hitCollider in overlaps)
 		{
-			GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+			GameObject hitObject = FindParentWithRigidbody(hitCollider.gameObject);
 			if (hitObject != null)
 			{
 				int childColliderCount = CountChildColliders(hitObject, 0);
@@ -280,13 +285,14 @@ public class Rocket : BasePropulsion
 				tnt.Explode();
 			}
 		}
-		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * 12f, true);
+		const float explosionSmokeDepthOffset = 12f;
+		WPFMonoBehaviour.effectManager.CreateParticles(m_smokeCloud, transform.position - Vector3.forward * explosionSmokeDepthOffset, true);
 		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
 		CachedRenderer.enabled = false;
 		StartCoroutine(ShineExplosionLight());
 	}
 
-	private GameObject FindParentWithRigidBody(GameObject obj)
+	private GameObject FindParentWithRigidbody(GameObject obj)
 	{
 		if (obj.GetComponent<Rigidbody>())
 		{
@@ -294,7 +300,7 @@ public class Rocket : BasePropulsion
 		}
 		if (obj.transform.parent)
 		{
-			return FindParentWithRigidBody(obj.transform.parent.gameObject);
+			return FindParentWithRigidbody(obj.transform.parent.gameObject);
 		}
 		return null;
 	}
@@ -316,15 +322,19 @@ public class Rocket : BasePropulsion
 	{
 		Vector3 offset = target.transform.position - transform.position;
 		float distance = Mathf.Max(offset.magnitude, 1f);
-		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+		const float impulseFalloffExponent = 1.5f;
+		float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, impulseFalloffExponent);
 		Rigidbody targetBody = target.GetComponent<Rigidbody>();
-		if (targetBody.mass < 0.1f)
+		const float veryLightBodyMass = 0.1f;
+		const float fullImpulseMass = 0.4f;
+		// The lightest bodies get an extra reduction compared with the normal mass scaling.
+		if (targetBody.mass < veryLightBodyMass)
 		{
 			impulse *= targetBody.mass;
 		}
-		else if (targetBody.mass < 0.4f)
+		else if (targetBody.mass < fullImpulseMass)
 		{
-			impulse *= targetBody.mass / 0.4f;
+			impulse *= targetBody.mass / fullImpulseMass;
 		}
 		targetBody.AddForce(impulse * offset.normalized, ForceMode.Impulse);
 	}
@@ -393,7 +403,7 @@ public class Rocket : BasePropulsion
 
 	protected bool m_boostUsed;
 
-	protected Vector3 m_origScale;
+	protected Vector3 m_initialScale;
 
 	protected float m_timeBoostStarted;
 
@@ -423,7 +433,7 @@ public class Rocket : BasePropulsion
 
 	private float m_currentAlpha;
 
-	private float m_currentAlpha2;
+	private float m_bottleContentFadeOutAlpha;
 
-	private PointLightSource pls;
+	private PointLightSource m_rocketLight;
 }

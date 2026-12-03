@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace NameCheck;
 
@@ -104,6 +104,7 @@ internal static class Program
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
+		LegacyAnimationChecks.Run(root, model, problems);
 		return problems;
 	}
 

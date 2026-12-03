@@ -36,7 +36,7 @@ public class Engine : BasePart
 	{
 		contraption.m_enginesAmount++;
 		m_visualizationPart = transform.GetChild(0);
-		m_visualizationPartPosition = m_visualizationPart.localPosition;
+		m_restVisualPosition = m_visualizationPart.localPosition;
 	}
 
 	public override void OnDetach()
@@ -47,13 +47,13 @@ public class Engine : BasePart
 			SetEnabled(false);
 		}
 		contraption.m_enginesAmount--;
-		audioManager.RemoveCombinedLoopingEffect(m_engineSound, loopingSound);
+		m_audioManager.RemoveCombinedLoopingEffect(m_engineSound, m_loopingSound);
 		base.OnDetach();
 	}
 
 	private void Start()
 	{
-		audioManager = Singleton<AudioManager>.Instance;
+		m_audioManager = Singleton<AudioManager>.Instance;
 		BasePart.PartType partType = m_partType;
 		if (partType != BasePart.PartType.EngineSmall)
 		{
@@ -81,27 +81,30 @@ public class Engine : BasePart
 
 	private void Update()
 	{
-		if (m_running && !loopingSound)
+		if (m_running && !m_loopingSound)
 		{
-			loopingSound = audioManager.SpawnCombinedLoopingEffect(m_engineSound, gameObject.transform);
-			loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(0.8f + 0.1f * (float)contraption.m_enginesAmount, 0f, 1f);
+			m_loopingSound = m_audioManager.SpawnCombinedLoopingEffect(m_engineSound, gameObject.transform);
+			const float engineLoopBasePitch = 0.8f;
+			const float pitchGainPerEngine = 0.1f;
+			m_loopingSound.GetComponent<AudioSource>().pitch = Mathf.Clamp(engineLoopBasePitch + pitchGainPerEngine * (float)contraption.m_enginesAmount, 0f, 1f);
 		}
-		else if (!m_running && loopingSound)
+		else if (!m_running && m_loopingSound)
 		{
-			audioManager.RemoveCombinedLoopingEffect(m_engineSound, loopingSound);
-			loopingSound = null;
+			m_audioManager.RemoveCombinedLoopingEffect(m_engineSound, m_loopingSound);
+			m_loopingSound = null;
 		}
 		if (m_running)
 		{
-			PlayEngineAnimation();
+			JitterEngineVisual();
 		}
 	}
 
-	private void PlayEngineAnimation()
+	private void JitterEngineVisual()
 	{
 		if (Time.deltaTime > 0f)
 		{
-			m_visualizationPart.localPosition = m_visualizationPartPosition + (Vector3)UnityEngine.Random.insideUnitCircle * 0.1f;
+			const float engineVibrationRadius = 0.1f;
+			m_visualizationPart.localPosition = m_restVisualPosition + (Vector3)UnityEngine.Random.insideUnitCircle * engineVibrationRadius;
 		}
 	}
 
@@ -144,15 +147,15 @@ public class Engine : BasePart
 
 	private Transform m_visualizationPart;
 
-	private Vector3 m_visualizationPartPosition;
+	private Vector3 m_restVisualPosition;
 
 	private bool m_engineBroken;
 
-	private GameObject loopingSound;
+	private GameObject m_loopingSound;
 
 	private AudioSource m_engineSound;
 
-	private AudioManager audioManager;
+	private AudioManager m_audioManager;
 
 	public ParticleSystem smokeEmitter;
 

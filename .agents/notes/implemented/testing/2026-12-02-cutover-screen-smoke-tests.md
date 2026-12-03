@@ -19,7 +19,7 @@ Status: implemented
 - R-1 的蛋糕赛结算界面（真实建车、开跑、超时）；
 - 1-1 通关后的 `LevelComplete`。
 
-每个界面跑若干帧后检查：
+每个界面在它自己的就绪条件满足后检查：
 
 - 活跃的 `SpineCompactPlayback` 有 clip、已初始化、有 `State`、有 `MeshRenderer`；
 - 活跃的 `AnimationPlayback` 有 clip，`m_Clips` 和 curve 里没有 null，名称/循环数组长度匹配；
@@ -34,6 +34,7 @@ Status: implemented
 - **复用真实流程，不直接实例化预制件**：只有真实按钮/场景才会执行 `Awake`、`OnEnable`、`MethodCaller`、资源加载和存档逻辑，直接 `Instantiate` 会漏掉这些。只有赛季结算和设置弹窗按游戏自己的入口打开。
 - **离线 fresh-save**：沿用 `TestProfile.Use` 的临时存档目录、`HatchManager.SkipOnlineLoginForTests` 和静音；另外把 `NetworkManager` 的 `lastCheck` 设成未来时间、`connected` 设成 false，让 `CheckAccess` 同步返回离线，而不是发 `UnityWebRequest`。这样 `CakeRaceMenu`、`FreeLootCrate`、每日挑战和 Hatch 都不会碰网络。
 - **战利品箱的 `EpisodeLootCrate`**：它由 `CompactEpisodeSelector` 作为 `m_preButtons` 实例化，普通和 sandbox 模式都会检查到；真实的箱子对话框另走 `LootCrate.SpawnLootCrateOpeningDialog` 并用 GuiManager 的 raycast 点开。
+- **战利品箱的就绪信号**：对话框打开后 `closeButton` 和它的文字先被隐藏，`LootCrateButton` 的介绍动画结束后才可点，开箱后 `closeButton` / `closeButtonGfx` 才重新显示。测试先等 `LootCrateOpenDialog.DialogOpen`、`LootCrateButton.canBeHit`、`crateOpened` 加两个 close 对象的 `activeSelf`，再等活跃 `TMP_Text` 大于零；每一步都是 20 秒超时，超时就带 stage 失败。此前固定等 24 帧后就要求箱内 TMP≥1，介绍动画偶尔还没走完，于是偶发 0；现在不再用帧数猜时机。
 - **制作人员名单的 TMP 切换还没有合进 main**：测试按 `TextMesh` 和 `TextMeshPro` 的总数断言（≥400），两种代际都覆盖；清单的实际数量写进报告。切换合入后同一断言继续成立，不需要改测试。
 - **结算界面的播放组件**：#193 把 `LevelComplete` 的动画切换完成后，通关结算有 27 个活跃的 `AnimationPlayback` 和 30 个 present；测试断言至少 20 个活跃、30 个 present，并逐个检查 clip 和 material curve。蛋糕赛结算的三个 compact 玩家全部断言 active。
 
@@ -58,4 +59,4 @@ python3 -I tools/check.py
 Unity -batchmode -projectPath "$PWD" -runTests -testPlatform PlayMode -testFilter CutoverScreenSmokeTests -testResults /tmp/cutover.xml
 ```
 
-本机结果：`EveryCutoverScreenRuns` 32.6 秒通过；每个界面的 present/active 数量见测试日志里的 `Cutover screen smoke:` 报告。
+本机结果：`EveryCutoverScreenRuns` 单次约 32 秒通过；修复就绪信号后连续 10 次 `-batchmode` 运行全部通过（31.99–33.46 秒）；每个界面的 present/active 数量见测试日志里的 `Cutover screen smoke:` 报告。

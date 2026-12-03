@@ -1,4 +1,5 @@
 ﻿using System;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 [RequireComponent(typeof(Sprite))]
@@ -7,24 +8,24 @@ public class UnavailablePartButton : Widget
 {
 	private void Start()
 	{
-		m_lockAnimation = transform.Find("Lock").GetComponent<Animation>();
-		m_starAnimation = transform.Find("Star").GetComponent<Animation>();
-		m_starlimitAnimation = transform.Find("Starlimit").GetComponent<Animation>();
+		m_lockAnimation = FindPlayback("Lock");
+		m_starAnimation = FindPlayback("Star");
+		m_starlimitAnimation = FindPlayback("Starlimit");
 	}
 
 	protected override void OnInput(InputEvent input)
 	{
 		if (input.type == InputEvent.EventType.Press)
 		{
-			if (m_lockAnimation != null && !m_lockAnimation.isPlaying)
+			if (m_lockAnimation != null && !m_lockAnimation.IsPlaying)
 			{
 				m_lockAnimation.Play();
 			}
-			if (m_starAnimation != null && !m_starAnimation.isPlaying)
+			if (m_starAnimation != null && !m_starAnimation.IsPlaying)
 			{
 				m_starAnimation.Play();
 			}
-			if (m_starlimitAnimation != null && !m_starlimitAnimation.isPlaying)
+			if (m_starlimitAnimation != null && !m_starlimitAnimation.IsPlaying)
 			{
 				m_starlimitAnimation.Play();
 			}
@@ -35,11 +36,27 @@ public class UnavailablePartButton : Widget
 		}
 	}
 
+	private AnimationPlayback FindPlayback(string child)
+	{
+		Transform target = transform.Find(child);
+		if (!target)
+		{
+			Debug.LogError($"UnavailablePartButton is missing the '{child}' child.", this);
+			return null;
+		}
+		AnimationPlayback playback = target.GetComponent<AnimationPlayback>();
+		if (!playback)
+		{
+			Debug.LogError($"UnavailablePartButton's '{child}' child has no AnimationPlayback.", target);
+		}
+		return playback;
+	}
+
 	public Action OnPress;
 
-	private Animation m_lockAnimation;
+	private AnimationPlayback m_lockAnimation;
 
-	private Animation m_starAnimation;
+	private AnimationPlayback m_starAnimation;
 
-	private Animation m_starlimitAnimation;
+	private AnimationPlayback m_starlimitAnimation;
 }

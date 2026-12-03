@@ -260,7 +260,8 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool IsMovementStopped()
 	{
-		return m_stopTimer > 0.5f;
+		const float stoppedSpeedHoldTime = 0.5f;
+		return m_stopTimer > stoppedSpeedHoldTime;
 	}
 
 	public float PowerConsumption
@@ -346,12 +347,14 @@ public class Contraption : WPFMonoBehaviour
 				MotorWheel motorWheel = component.motorWheels[i];
 				if (!motorWheel.HasContact)
 				{
-					effectivePowerConsumption -= 0.9f * motorWheel.m_powerConsumption;
+					const float airborneWheelPowerDiscount = 0.9f;
+					effectivePowerConsumption -= airborneWheelPowerDiscount * motorWheel.m_powerConsumption;
 				}
 			}
 			if (effectivePowerConsumption > 1f)
 			{
-				powerRatio = Mathf.Min(component.enginePower / effectivePowerConsumption, 10f);
+				const float maxEnginePowerRatio = 10f;
+				powerRatio = Mathf.Min(component.enginePower / effectivePowerConsumption, maxEnginePowerRatio);
 			}
 			else if (component.enginePower > 0f)
 			{
@@ -359,11 +362,13 @@ public class Contraption : WPFMonoBehaviour
 			}
 			if (powerRatio > 1f)
 			{
-				return Mathf.Pow(powerRatio, 0.585f);
+				const float surplusPowerExponent = 0.585f;
+				return Mathf.Pow(powerRatio, surplusPowerExponent);
 			}
 			else
 			{
-				return Mathf.Pow(powerRatio, 0.75f);
+				const float limitedPowerExponent = 0.75f;
+				return Mathf.Pow(powerRatio, limitedPowerExponent);
 			}
 		}
 		return 0f;
@@ -705,9 +710,11 @@ public class Contraption : WPFMonoBehaviour
 			}
 			if (part.m_partType == BasePart.PartType.KingPig || part.m_partType == BasePart.PartType.GoldenPig)
 			{
+				const int wingColumnDistance = 2;
+				const int wingColumnStride = 4;
 				for (int rowOffset = 0; rowOffset <= 1; rowOffset++)
 				{
-					for (int wingColumnOffset = -2; wingColumnOffset <= 2; wingColumnOffset += 4)
+					for (int wingColumnOffset = -wingColumnDistance; wingColumnOffset <= wingColumnDistance; wingColumnOffset += wingColumnStride)
 					{
 						BasePart wingNeighbour = FindPartAt(coordX + wingColumnOffset, coordY + rowOffset);
 						if (wingNeighbour && (wingNeighbour.m_partType == BasePart.PartType.Wings || wingNeighbour.m_partType == BasePart.PartType.MetalWing))
@@ -1421,8 +1428,9 @@ public class Contraption : WPFMonoBehaviour
 			hingeJoint.anchor = part.transform.InverseTransformPoint(other.transform.position) * 0.5f;
 			hingeJoint.connectedAnchor = other.transform.InverseTransformPoint(part.transform.position) * 0.5f;
 			JointLimits limits = hingeJoint.limits;
-			limits.min = -0.1f;
-			limits.max = 0.1f;
+			const float hingeAngleLimitDegrees = 0.1f;
+			limits.min = -hingeAngleLimitDegrees;
+			limits.max = hingeAngleLimitDegrees;
 			hingeJoint.limits = limits;
 			hingeJoint.axis = Vector3.forward;
 			hingeJoint.useLimits = true;
@@ -1479,8 +1487,11 @@ public class Contraption : WPFMonoBehaviour
 		{
 			part.m_coordX = x;
 			part.m_coordY = y;
-			float gridDepthOffset = -(float)(x + 2 * y) / 100000f;
-			part.transform.localPosition = new Vector3((float)x, (float)y, -0.1f + part.m_ZOffset + gridDepthOffset);
+			const int gridDepthRowWeight = 2;
+			const float gridDepthDivisor = 100000f;
+			const float basePartDepth = -0.1f;
+			float gridDepthOffset = -(float)(x + gridDepthRowWeight * y) / gridDepthDivisor;
+			part.transform.localPosition = new Vector3((float)x, (float)y, basePartDepth + part.m_ZOffset + gridDepthOffset);
 		}
 		if (part == null || part.m_enclosedInto == null)
 		{
@@ -1835,7 +1846,8 @@ public class Contraption : WPFMonoBehaviour
 		bool orientationChanged = false;
 		if (part.m_autoAlign == BasePart.AutoAlignType.FlipVertically)
 		{
-			for (int flipAttempt = 0; flipAttempt < 3; flipAttempt++)
+			const int maxFlipAttempts = 3;
+			for (int flipAttempt = 0; flipAttempt < maxFlipAttempts; flipAttempt++)
 			{
 				part.SetFlipped(!part.IsFlipped());
 				orientationChanged = (flipAttempt != 1);
@@ -1856,10 +1868,12 @@ public class Contraption : WPFMonoBehaviour
 			}
 			else
 			{
-				for (int rotationAttempt = 0; rotationAttempt < 5; rotationAttempt++)
+				const int maxRotationAttempts = 5;
+				const int originalRotationAttemptIndex = 3;
+				for (int rotationAttempt = 0; rotationAttempt < maxRotationAttempts; rotationAttempt++)
 				{
 					part.RotateClockwise();
-					orientationChanged = (rotationAttempt != 3);
+					orientationChanged = (rotationAttempt != originalRotationAttemptIndex);
 					if (part.GetComponent<Rope>())
 					{
 						if (part.m_gridRotation == BasePart.GridRotation.Deg_0 || part.m_gridRotation == BasePart.GridRotation.Deg_270)
@@ -1939,7 +1953,8 @@ public class Contraption : WPFMonoBehaviour
 		m_jointDetached >>= 1;
 		if (m_pig != null)
 		{
-			if (m_pig.CachedRigidbody.linearVelocity.magnitude < 0.2f)
+			const float stoppedPigSpeedThreshold = 0.2f;
+			if (m_pig.CachedRigidbody.linearVelocity.magnitude < stoppedPigSpeedThreshold)
 			{
 				m_stopTimer += Time.deltaTime;
 			}
@@ -2046,7 +2061,8 @@ public class Contraption : WPFMonoBehaviour
 
 	public bool ConsiderCollided()
 	{
-		return Time.time - m_timeLastCollided < 0.3f;
+		const float recentCollisionWindow = 0.3f;
+		return Time.time - m_timeLastCollided < recentCollisionWindow;
 	}
 
 	public bool ValidateContraption()

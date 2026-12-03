@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -122,6 +122,8 @@ internal sealed class CodeModel
 	private readonly Dictionary<SyntaxTree, SemanticModel> _semanticModels = new();
 
 	public IReadOnlyList<ModelType> Types => _types;
+
+	public IEnumerable<SyntaxTree> SyntaxTrees => _compilation?.SyntaxTrees ?? Enumerable.Empty<SyntaxTree>();
 	/// <summary>[LevelDataName] attributes the model could not read.</summary>
 	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;

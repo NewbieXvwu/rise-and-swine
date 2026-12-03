@@ -79,7 +79,8 @@ public abstract class GameMode
 		switch (data.type)
 		{
 			case UIEvent.Type.Building:
-				if (resourceUnloadTimer > 600f)
+				const float unusedAssetUnloadIntervalSeconds = 600f;
+				if (resourceUnloadTimer > unusedAssetUnloadIntervalSeconds)
 				{
 					resourceUnloadTimer = 0f;
 					Resources.UnloadUnusedAssets();

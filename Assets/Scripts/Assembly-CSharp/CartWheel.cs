@@ -5,19 +5,20 @@ public class CartWheel : BasePart
 {
 	private void Start()
 	{
+		const float radiansPerRevolution = 6.28318548f;
 		m_wheelPivot = transform.Find("WheelPivot");
 		m_fakeWheelPivot = transform.Find("FakeWheelPivot");
 		if (m_wheelPivot)
 		{
 			m_axle = m_wheelPivot;
 			m_radius = m_wheelPivot.GetComponent<SphereCollider>().radius;
-			m_circumference = 6.28318548f * m_radius;
+			m_circumference = radiansPerRevolution * m_radius;
 		}
 		else
 		{
 			m_axle = m_fakeWheelPivot;
 			m_radius = m_fakeWheelPivot.GetComponent<SphereCollider>().radius;
-			m_circumference = 6.28318548f * m_radius;
+			m_circumference = radiansPerRevolution * m_radius;
 		}
 		if (transform.Find("SupportCollider"))
 		{
@@ -36,24 +37,24 @@ public class CartWheel : BasePart
 				{
 					if (wheelType == BasePart.PartType.ObsoleteWheel)
 					{
-						loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
+						m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
 					}
 				}
 				else
 				{
-					loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.normalWheelLoop, transform).GetComponent<AudioSource>();
+					m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.normalWheelLoop, transform).GetComponent<AudioSource>();
 				}
 			}
 			else
 			{
-				loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.smallWheelLoop, transform).GetComponent<AudioSource>();
+				m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.smallWheelLoop, transform).GetComponent<AudioSource>();
 			}
 		}
 		else
 		{
-			loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
+			m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
 		}
-		loopingWheelSound.volume = 0f;
+		m_loopingWheelSound.volume = 0f;
 	}
 
 	public override void OnCollisionStay(Collision collisionInfo)
@@ -88,7 +89,10 @@ public class CartWheel : BasePart
 		}
 		if (m_fakeWheelPivot)
 		{
-			float fakeWheelAngle = -eulerZ + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			const float wobbleCyclesPerRevolution = 2f;
+			const float radiansPerDegree = 0.0174532924f;
+			const float wobbleAmplitudeDegrees = 8f;
+			float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 			m_fakeWheelPivot.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 		}
 		UpdateSoundEffect();
@@ -99,15 +103,15 @@ public class CartWheel : BasePart
 		float referenceSpeed = 1f;
 		if (Mathf.Abs(m_spinSpeed) > referenceSpeed && m_grounded)
 		{
-			if (!loopingWheelSound)
+			if (!m_loopingWheelSound)
 			{
 				SpawnSound();
 			}
-			loopingWheelSound.volume = 0.2f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
+			m_loopingWheelSound.volume = 0.2f * (Mathf.Abs(m_spinSpeed) / referenceSpeed - 1f);
 		}
-		else if (loopingWheelSound)
+		else if (m_loopingWheelSound)
 		{
-			loopingWheelSound.volume = 0f;
+			m_loopingWheelSound.volume = 0f;
 		}
 	}
 
@@ -119,9 +123,10 @@ public class CartWheel : BasePart
 		}
 		m_lastPosition = m_axle.position;
 		RaycastHit raycastHit;
-		if (GamePhysics.Raycast(m_axle.position, m_lastContactDirection, out raycastHit, m_radius + 0.1f) && raycastHit.collider != m_supportCollider)
+		const float contactProbeMargin = 0.1f;
+		if (GamePhysics.Raycast(m_axle.position, m_lastContactDirection, out raycastHit, m_radius + contactProbeMargin) && raycastHit.collider != m_supportCollider)
 		{
-			colliderRigidbody = ((raycastHit.collider.gameObject.layer != BasePart.m_groundLayer) ? raycastHit.rigidbody : null);
+			m_contactRigidbody = ((raycastHit.collider.gameObject.layer != BasePart.m_groundLayer) ? raycastHit.rigidbody : null);
 			Vector3 lastForceDirection = Vector3.Cross(raycastHit.normal, Vector3.forward);
 			m_lastForceDirection = lastForceDirection;
 			m_spinSpeed = 0f;
@@ -129,8 +134,9 @@ public class CartWheel : BasePart
 		}
 		else
 		{
-			m_spinSpeed *= 0.98f;
-			colliderRigidbody = null;
+			const float airborneSpinRetention = 0.98f;
+			m_spinSpeed *= airborneSpinRetention;
+			m_contactRigidbody = null;
 			m_grounded = false;
 		}
 	}
@@ -138,9 +144,9 @@ public class CartWheel : BasePart
 	private float SpeedInDirection(Vector3 direction)
 	{
 		Vector3 partVelocity = CachedRigidbody.linearVelocity;
-		if (colliderRigidbody)
+		if (m_contactRigidbody)
 		{
-			partVelocity -= colliderRigidbody.linearVelocity;
+			partVelocity -= m_contactRigidbody.linearVelocity;
 		}
 		return Vector3.Dot(partVelocity, direction);
 	}
@@ -165,11 +171,11 @@ public class CartWheel : BasePart
 
 	private float m_angle;
 
-	private AudioSource loopingWheelSound;
+	private AudioSource m_loopingWheelSound;
 
 	private Collider m_supportCollider;
 
-	private Rigidbody colliderRigidbody;
+	private Rigidbody m_contactRigidbody;
 
 	private bool m_grounded;
 }

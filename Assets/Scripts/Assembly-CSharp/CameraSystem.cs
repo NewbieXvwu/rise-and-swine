@@ -6,7 +6,8 @@ public class CameraSystem : MonoBehaviour
 	private void Awake()
 	{
 		Vector3 cameraPosition = transform.position;
-		cameraPosition.z += -100f;
+		const float cameraSpawnDepthOffset = -100f;
+		cameraPosition.z += cameraSpawnDepthOffset;
 		foreach (GameObject cameraPrefab in m_cameraPrefabs)
 		{
 			GameObject cameraObject = Instantiate<GameObject>(cameraPrefab);

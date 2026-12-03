@@ -104,6 +104,7 @@ namespace RiseAndSwine.Modding
 				{
 					state.SetWeightImmediate(0f);
 					StopState(state, true);
+					StateCompleted?.Invoke(state);
 				}
 			}
 		}
@@ -299,7 +300,7 @@ namespace RiseAndSwine.Modding
 
 		private void EvaluateNow()
 		{
-			if (m_GraphBlocked || !HasWeight())
+			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked || !HasWeight())
 			{
 				return;
 			}
@@ -340,6 +341,7 @@ namespace RiseAndSwine.Modding
 
 		private void ApplyMaterialCurves()
 		{
+			ApplyPlaybackCurves();
 			if (m_MaterialCurves == null || m_MaterialCurves.Length == 0)
 			{
 				return;
@@ -429,6 +431,107 @@ namespace RiseAndSwine.Modding
 			}
 		}
 
+		private void ApplyPlaybackCurves()
+		{
+			if (m_PlaybackCurves == null || m_PlaybackCurves.Length == 0)
+			{
+				return;
+			}
+			PlaybackState target = null;
+			int active = 0;
+			for (int i = 0; i < m_States.Count; i++)
+			{
+				PlaybackState state = m_States[i];
+				if (state.IsActive && state.Weight > 0f && HasPlaybackCurves(state))
+				{
+					active++;
+					target = state;
+				}
+			}
+			for (int i = 0; i < m_TransientStates.Count; i++)
+			{
+				PlaybackState state = m_TransientStates[i];
+				if (state.IsActive && state.Weight > 0f && HasPlaybackCurves(state))
+				{
+					active++;
+					target = state;
+				}
+			}
+			if (active > 1)
+			{
+				if (!m_PlaybackBlendErrorLogged)
+				{
+					Debug.LogError("AnimationPlayback cannot blend Animation.m_Enabled curves from more than one active clip.", this);
+					m_PlaybackBlendErrorLogged = true;
+				}
+				return;
+			}
+			m_PlaybackBlendErrorLogged = false;
+			if (target == null)
+			{
+				return;
+			}
+			float time = EvaluateTime(target);
+			for (int i = 0; i < m_PlaybackCurves.Length; i++)
+			{
+				PlaybackCurveBinding binding = m_PlaybackCurves[i];
+				if (binding == null || binding.clip != target.Name || binding.curve == null)
+				{
+					continue;
+				}
+				if (binding.property == "m_Enabled" && string.IsNullOrEmpty(binding.path))
+				{
+					enabled = binding.curve.Evaluate(time) > 0.5f;
+					continue;
+				}
+				if (!binding.property.StartsWith("color.", StringComparison.Ordinal) || string.IsNullOrEmpty(binding.path))
+				{
+					continue;
+				}
+				Transform targetTransform = transform.Find(binding.path);
+				IPlaybackColorTarget colorTarget = null;
+				if (targetTransform)
+				{
+					foreach (MonoBehaviour behaviour in targetTransform.GetComponents<MonoBehaviour>())
+					{
+						if (behaviour is IPlaybackColorTarget candidate)
+						{
+							colorTarget = candidate;
+							break;
+						}
+					}
+				}
+				if (colorTarget == null)
+				{
+					Debug.LogError($"AnimationPlayback could not resolve IPlaybackColorTarget at '{binding.path}'.", this);
+					continue;
+				}
+				Color color = colorTarget.PlaybackColor;
+				float value = binding.curve.Evaluate(time);
+				switch (binding.property)
+				{
+					case "color.r": color.r = value; break;
+					case "color.g": color.g = value; break;
+					case "color.b": color.b = value; break;
+					case "color.a": color.a = value; break;
+				}
+				colorTarget.PlaybackColor = color;
+			}
+		}
+
+		private bool HasPlaybackCurves(PlaybackState state)
+		{
+			for (int i = 0; i < m_PlaybackCurves.Length; i++)
+			{
+				PlaybackCurveBinding binding = m_PlaybackCurves[i];
+				if (binding != null && binding.clip == state.Name)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		private bool HasMaterialCurves(PlaybackState state)
 		{
 			for (int i = 0; i < m_MaterialCurves.Length; i++)
@@ -489,9 +592,25 @@ namespace RiseAndSwine.Modding
 			return false;
 		}
 
+		private void EvaluateDetached()
+		{
+			// A never-awoken object cannot own a PlayableGraph without leaking
+			// it. Legacy Animation still writes a pose for Sample(), so use the
+			// clip's direct sampler and keep no graph or Animator behind.
+			foreach (PlaybackState state in AllStates())
+			{
+				if (state.IsActive && state.Weight > 0f && state.Clip)
+				{
+					state.Clip.SampleAnimation(gameObject, state.Time);
+				}
+			}
+			ApplyMaterialCurves();
+		}
+
+
 		private bool EnsureGraph()
 		{
-			if (m_GraphBlocked)
+			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked)
 			{
 				return false;
 			}
@@ -766,6 +885,8 @@ namespace RiseAndSwine.Modding
 
 		private bool m_MaterialBlendErrorLogged;
 
+		private bool m_PlaybackBlendErrorLogged;
+
 		private Animator m_Animator;
 
 		private Renderer[] m_Renderers;
@@ -777,5 +898,9 @@ namespace RiseAndSwine.Modding
 		private bool m_GraphDirty = true;
 
 		private bool m_GraphBlocked;
+
+		private bool m_StatesBuilt;
+
+		private bool m_Awoken;
 	}
 }

@@ -419,6 +419,7 @@ public class Shop : WPFMonoBehaviour
 
 	private void OnPageChanged(int oldPage, int newPage)
 	{
+		const float selectedTabHeight = 0.4f;
 		Transform pages = m_ShopToolBar.transform.Find("Pages");
 		if (oldPage >= 0)
 		{
@@ -431,7 +432,7 @@ public class Shop : WPFMonoBehaviour
 		{
 			Transform newPageTransform = pages.GetChild(newPage);
 			Vector3 newPagePosition = newPageTransform.localPosition;
-			newPagePosition.y = 0.4f;
+			newPagePosition.y = selectedTabHeight;
 			StartCoroutine(MoveTo(newPageTransform, newPageTransform.localPosition, newPagePosition));
 		}
 		UpdateLowerButtons(newPage);
@@ -593,8 +594,9 @@ public class Shop : WPFMonoBehaviour
 	{
 		if (dialogPrefab != null && m_confirmDialog == null)
 		{
+			const float confirmationDepthFromHudCamera = 5f;
 			GameObject popup = Instantiate<GameObject>(dialogPrefab);
-			popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+			popup.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * confirmationDepthFromHudCamera;
 			m_confirmDialog = popup.GetComponent<PurchaseProductConfirmDialog>();
 			m_confirmDialog.Close();
 		}
@@ -673,10 +675,11 @@ public class Shop : WPFMonoBehaviour
 
 	private IEnumerator MoveTo(Transform target, Vector3 from, Vector3 to)
 	{
+		const float tabSlideSeconds = 0.15f;
 		float elapsed = 0f;
-		while (target.gameObject.activeInHierarchy && elapsed < 0.15f)
+		while (target.gameObject.activeInHierarchy && elapsed < tabSlideSeconds)
 		{
-			target.localPosition = Vector3.Lerp(from, to, elapsed / 0.15f);
+			target.localPosition = Vector3.Lerp(from, to, elapsed / tabSlideSeconds);
 			yield return null;
 			elapsed += Time.unscaledDeltaTime;
 		}

@@ -1,0 +1,912 @@
+[
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeLabel.get",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentLevelIdentifier.get",
+    "old": "text",
+    "new": "identifier",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.ScreenFlurryIdentifier.get",
+    "old": "num",
+    "new": "pageIndex",
+    "line": 194
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.ScreenFlurryIdentifier.get",
+    "old": "gameObject",
+    "new": "levelSelectorObject",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.ScreenFlurryIdentifier.get",
+    "old": "text",
+    "new": "flurryPrefix",
+    "line": 200
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.SetLoadingLevelGameState(GameState)",
+    "old": "gameObject",
+    "new": "notifierObject",
+    "line": 337
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.NextLevel()",
+    "old": "num",
+    "new": "nextLevel",
+    "line": 400
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "num",
+    "new": "nextLevel",
+    "line": 419
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "flag",
+    "new": "nextUnlocked",
+    "line": 420
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "flag2",
+    "new": "unlockAllowed",
+    "line": 421
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "flag3",
+    "new": "nextPageComingSoon",
+    "line": 422
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "flag4",
+    "new": "startsNewPage",
+    "line": 423
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "num2",
+    "new": "pageStartLevel",
+    "line": 424
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "flag6",
+    "new": "pageStartUnlocked",
+    "line": 425
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "num3",
+    "new": "pageIndex",
+    "line": 451
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadNextLevel()",
+    "old": "num4",
+    "new": "rowIndex",
+    "line": 452
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentLevelLoader()",
+    "old": "text",
+    "new": "loaderPath",
+    "line": 468
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentLevelLoader()",
+    "old": "startIndex",
+    "new": "extensionIndex",
+    "line": 492
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentLevelLoader()",
+    "old": "gameObject",
+    "new": "loaderObject",
+    "line": 494
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadLevel(string)",
+    "old": "i",
+    "new": "levelIndex",
+    "line": 507
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadRaceLevelFromLevelCompleteMenu(string)",
+    "old": "levelData",
+    "new": "raceLevelData",
+    "line": 547
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.LoadStarLevelTransition(string)",
+    "old": "i",
+    "new": "levelIndex",
+    "line": 573
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentStarLevelUnlocked()",
+    "old": "num",
+    "new": "starCount",
+    "line": 685
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentStarLevelUnlocked()",
+    "old": "num2",
+    "new": "rowStart",
+    "line": 686
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentStarLevelUnlocked()",
+    "old": "i",
+    "new": "levelIndex",
+    "line": 691
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarred()",
+    "old": "flag",
+    "new": "allThreeStarred",
+    "line": 702
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarred()",
+    "old": "num",
+    "new": "levelIndex",
+    "line": 703
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarred()",
+    "old": "flag2",
+    "new": "allThreeStarred",
+    "line": 713
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarred()",
+    "old": "i",
+    "new": "raceLevelIndex",
+    "line": 714
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarredNormalLevels()",
+    "old": "flag",
+    "new": "allThreeStarred",
+    "line": 733
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarredNormalLevels()",
+    "old": "num",
+    "new": "levelIndex",
+    "line": 734
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarredSpecialLevels()",
+    "old": "flag",
+    "new": "allThreeStarred",
+    "line": 753
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentEpisodeThreeStarredSpecialLevels()",
+    "old": "num",
+    "new": "specialLevelIndex",
+    "line": 754
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.GetCurrentRowJokerLevel()",
+    "old": "num",
+    "new": "rowStart",
+    "line": 770
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.GetCurrentRowJokerLevelIndex()",
+    "old": "num",
+    "new": "rowStart",
+    "line": 776
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "array",
+    "new": "levelLoaders",
+    "line": 783
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "array2",
+    "new": "levelManagers",
+    "line": 788
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "levelData",
+    "new": "sandboxLevel",
+    "line": 804
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "levelData2",
+    "new": "raceLevel",
+    "line": 815
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "i",
+    "new": "episodeIndex",
+    "line": 826
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "levelInfos",
+    "new": "episodeLevels",
+    "line": 828
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.InitializeTestLevelState()",
+    "old": "j",
+    "new": "levelIndex",
+    "line": 829
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.OnReceivedUIEvent(UIEvent)",
+    "old": "gameObject",
+    "new": "unlockPopup",
+    "line": 901
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CreateMenuBackground()",
+    "old": "string",
+    "new": "backgroundName",
+    "line": 908
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CreateMenuBackground()",
+    "old": "gameObject",
+    "new": "backgroundPrefab",
+    "line": 909
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.NextRaceLevel()",
+    "old": "i",
+    "new": "raceLevelIndex",
+    "line": 923
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/GameManager.cs",
+    "member": "GameManager.CurrentLevelLeaderboard()",
+    "old": "levelData",
+    "new": "raceLevelData",
+    "line": 935
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Update()",
+    "old": "num",
+    "new": "pointScale",
+    "line": 34
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Update()",
+    "old": "vector",
+    "new": "safeInsets",
+    "line": 41
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Update()",
+    "old": "flag",
+    "new": "wide",
+    "line": 46
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Add(string,string,string,string,string)",
+    "old": "item",
+    "new": "newItem",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item",
+    "new": "starItem",
+    "line": 247
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "num",
+    "new": "skipLevelIndex",
+    "line": 259
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "j",
+    "new": "levelIndex",
+    "line": 260
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item2",
+    "new": "playerLevelItem",
+    "line": 276
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item3",
+    "new": "snoutCoinItem",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item4",
+    "new": "scrapItem",
+    "line": 297
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item5",
+    "new": "blueprintItem",
+    "line": 303
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item6",
+    "new": "lootCrateItem",
+    "line": 309
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item7",
+    "new": "powerUpItem",
+    "line": 322
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "count",
+    "new": "dessertCount",
+    "line": 339
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "num",
+    "new": "dessertAmount",
+    "line": 340
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "j",
+    "new": "dessertIndex",
+    "line": 341
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item8",
+    "new": "rewardTimerItem",
+    "line": 346
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item9",
+    "new": "tierItem",
+    "line": 378
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "j",
+    "new": "tier",
+    "line": 405
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "allTierParts",
+    "new": "tierParts",
+    "line": 407
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "k",
+    "new": "partIndex",
+    "line": 408
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "levelData",
+    "new": "sandboxLevel",
+    "line": 418
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item10",
+    "new": "specialSandboxItem",
+    "line": 426
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "levelData",
+    "new": "sandboxLevel",
+    "line": 437
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "j",
+    "new": "starBoxIndex",
+    "line": 439
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "obj",
+    "new": "partTypeValue",
+    "line": 447
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "levels",
+    "new": "raceLevels",
+    "line": 474
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "j",
+    "new": "raceLevelIndex",
+    "line": 475
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item11",
+    "new": "cupItem",
+    "line": 489
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "text",
+    "new": "cupName",
+    "line": 492
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "value",
+    "new": "nextCup",
+    "line": 506
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item12",
+    "new": "cupRankItem",
+    "line": 518
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item13",
+    "new": "leaderboardItem",
+    "line": 525
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "int",
+    "new": "entryCount",
+    "line": 528
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item14",
+    "new": "leaderboardRankItem",
+    "line": 562
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item15",
+    "new": "gcItem",
+    "line": 606
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "text",
+    "new": "nullText",
+    "line": 631
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item16",
+    "new": "appUpdateItem",
+    "line": 640
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item17",
+    "new": "notificationItem",
+    "line": 653
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.DefineItems()",
+    "old": "item18",
+    "new": "forceLocalConfigItem",
+    "line": 656
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.ForAllLevels(Action<Episode,int>)",
+    "old": "i",
+    "new": "levelIndex",
+    "line": 664
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Build()",
+    "old": "uitheme",
+    "new": "theme",
+    "line": 827
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Build()",
+    "old": "rootVisualElement",
+    "new": "documentRoot",
+    "line": 829
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Build()",
+    "old": "visualElement",
+    "new": "contentRow",
+    "line": 837
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Build()",
+    "old": "array",
+    "new": "category",
+    "line": 858
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "visualElement",
+    "new": "header",
+    "line": 883
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "visualElement2",
+    "new": "titleBlock",
+    "line": 892
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "label",
+    "new": "titleLabel",
+    "line": 895
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "text",
+    "new": "versionText",
+    "line": 898
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "svnrevisionNumber",
+    "new": "revision",
+    "line": 902
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "visualElement3",
+    "new": "searchField",
+    "line": 918
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "hint",
+    "new": "searchHint",
+    "line": 929
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildHeader(UiTheme)",
+    "old": "visualElement4",
+    "new": "backButton",
+    "line": 945
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.FlatButton(UiTheme,string,Color,Action)",
+    "old": "visualElement",
+    "new": "button",
+    "line": 953
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildSection(UiTheme,string,string)",
+    "old": "label",
+    "new": "sectionTitle",
+    "line": 986
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildSection(UiTheme,string,string)",
+    "old": "item",
+    "new": "entry",
+    "line": 993
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildSection(UiTheme,string,string)",
+    "old": "hint",
+    "new": "collapseHint",
+    "line": 1003
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildSection(UiTheme,string,string)",
+    "old": "sync",
+    "new": "syncHint",
+    "line": 1006
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildRow(UiTheme,CheatsUtility.Item)",
+    "old": "visualElement",
+    "new": "row",
+    "line": 1041
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildRow(UiTheme,CheatsUtility.Item)",
+    "old": "visualElement2",
+    "new": "textBlock",
+    "line": 1051
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildRow(UiTheme,CheatsUtility.Item)",
+    "old": "visualElement3",
+    "new": "titleRow",
+    "line": 1056
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildRow(UiTheme,CheatsUtility.Item)",
+    "old": "text",
+    "new": "description",
+    "line": 1071
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildRow(UiTheme,CheatsUtility.Item)",
+    "old": "label",
+    "new": "descriptionLabel",
+    "line": 1074
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildRow(UiTheme,CheatsUtility.Item)",
+    "old": "visualElement4",
+    "new": "controlsRow",
+    "line": 1079
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildControl(UiTheme,CheatsUtility.Item,CheatsUtility.Control)",
+    "old": "label",
+    "new": "entryLabel",
+    "line": 1095
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildControl(UiTheme,CheatsUtility.Item,CheatsUtility.Control)",
+    "old": "toggle",
+    "new": "switchControl",
+    "line": 1098
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildControl(UiTheme,CheatsUtility.Item,CheatsUtility.Control)",
+    "old": "text",
+    "new": "controlLabel",
+    "line": 1130
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildControl(UiTheme,CheatsUtility.Item,CheatsUtility.Control)",
+    "old": "button",
+    "new": "controlButton",
+    "line": 1131
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.BuildControl(UiTheme,CheatsUtility.Item,CheatsUtility.Control)",
+    "old": "armed",
+    "new": "armedForConfirmation",
+    "line": 1132
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Run(string,Action)",
+    "old": "ex",
+    "new": "exception",
+    "line": 1179
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Toast(string,Color)",
+    "old": "serial",
+    "new": "toastSerial",
+    "line": 1194
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Refresh()",
+    "old": "flag",
+    "new": "searching",
+    "line": 1207
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Refresh()",
+    "old": "num",
+    "new": "visibleCount",
+    "line": 1208
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Refresh()",
+    "old": "flag2",
+    "new": "sectionVisible",
+    "line": 1211
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Refresh()",
+    "old": "num2",
+    "new": "sectionCount",
+    "line": 1212
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Refresh()",
+    "old": "flag3",
+    "new": "entryVisible",
+    "line": 1215
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Refresh()",
+    "old": "action",
+    "new": "refresher",
+    "line": 1224
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Matches(CheatsUtility.Item)",
+    "old": "array",
+    "new": "searchFields",
+    "line": 1246
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.Matches(CheatsUtility.Item)",
+    "old": "text",
+    "new": "searchFieldText",
+    "line": 1247
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.UnlockParts(BasePart.PartTier,CustomizationManager.PartFlags)",
+    "old": "allTierParts",
+    "new": "tierParts",
+    "line": 1299
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.UnlockParts(BasePart.PartTier,CustomizationManager.PartFlags)",
+    "old": "i",
+    "new": "partIndex",
+    "line": 1304
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.SetStarsCompletion(EpisodeLevelInfo,int)",
+    "old": "num",
+    "new": "clampedStars",
+    "line": 1312
+  },
+  {
+    "file": "Assets/Scripts/Assembly-CSharp/CheatsUtility.cs",
+    "member": "CheatsUtility.SetStarsCompletion(EpisodeLevelInfo,int)",
+    "old": "i",
+    "new": "starIndex",
+    "line": 1315
+  }
+]

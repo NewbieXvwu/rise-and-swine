@@ -1,59 +1,343 @@
 ﻿using System;
 using System.Collections;
+using System.IO;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.TestTools;
 
-// Edit Mode tests that enter Play mode themselves. Strict replay aligns the
-// native clock from the start of a Play session, so it cannot share a session
-// with Play Mode tests that ran before it. See tools/physics-replay/README.md.
+// Edit Mode tests that enter Play mode themselves. Strict and Statistical
+// replays split work into Play-session batches so each attempt starts from a
+// deterministic Time.time determined by its canonical level/blueprint slot.
+// See tools/physics-replay/README.md.
 public sealed class PhysicsReplayTests
 {
 	private const string FailureKey = "RiseAndSwine.PhysicsReplay.Failure";
 	private const string MuteKey = "RiseAndSwine.PhysicsReplay.WasMuted";
+	private const string SessionPathKey = "RiseAndSwine.PhysicsReplay.SessionPath";
+	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
+	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
 
 	[UnityTest]
 	[Timeout(1_800_000)]
-	public IEnumerator Strict() => InOwnPlaySession(false);
+	public IEnumerator Strict() => RunReplaySession(false, null);
+
+	[UnityTest]
+	[Timeout(300_000)]
+	public IEnumerator FilteredStrictMatchesBaseline() =>
+		// episode_1/level_14 (canonical index > 0 in batch 0), episode_4/scenario_56
+		// (birds reacting to 3D collision noise), and episode_6/episode_6_level_30
+		// (a later batch) test intra-batch, audio-reset, and cross-batch determinism
+		// directly against the full-campaign baseline.
+		RunReplaySession(false, @"^(episode_1/level_14|episode_4/scenario_56|episode_6/episode_6_level_30)_loader\.prefab$");
+
+	[UnityTest]
+	[Timeout(300_000)]
+	public IEnumerator DarkLevelInitializesLightCollidersBeforeFirstStep() =>
+		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, true);
+
+	[UnityTest]
+	[Timeout(300_000)]
+	public IEnumerator DarkLevelFailsBeforeFirstStepWithoutLightColliders() =>
+		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, false,
+			@"reached physics step 1 without (?:an )?initialized light colliders? on ");
+
+	[Test]
+	public void CanonicalBatchSlotsMatchFullCampaign()
+	{
+		const string Filter = @"^episode_6/episode_6_level_30_loader\.prefab$";
+		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var cleanupMethod = replayType.GetMethod("CleanupSession");
+		var prepareMethod = replayType.GetMethod("PrepareSession", BindingFlags.Static | BindingFlags.NonPublic);
+
+		string fullSessionPath = null;
+		string filteredSessionPath = null;
+		string previousRecord = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD");
+		string previousFilter = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER");
+		string previousBaseline = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_RECORD", "1");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", null);
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_BASELINE", null);
+		try
+		{
+			object[] fullArgs = { false, ".*", false, 0 };
+			fullSessionPath = (string)InvokeReplay(prepareMethod, fullArgs);
+			object[] filteredArgs = { false, Filter, false, 0 };
+			filteredSessionPath = (string)InvokeReplay(prepareMethod, filteredArgs);
+
+			var fullJson = UnityEngine.JsonUtility.FromJson<SessionPlanSnapshot>(File.ReadAllText(fullSessionPath));
+			var filteredJson = UnityEngine.JsonUtility.FromJson<SessionPlanSnapshot>(File.ReadAllText(filteredSessionPath));
+
+			Assert.That(filteredJson.batches.Count, Is.EqualTo(1));
+			var filteredBatch = filteredJson.batches[0];
+			int targetCanonicalIndex = filteredBatch.levelIndices[0];
+			var matchingFullBatch = fullJson.batches.Find(batch => batch.levelIndices.Contains(targetCanonicalIndex));
+			Assert.That(matchingFullBatch, Is.Not.Null);
+			Assert.That(filteredBatch.startLevelIndex, Is.EqualTo(matchingFullBatch.startLevelIndex),
+				"Filtered level must keep its canonical batch startLevelIndex so Time.time matches full-campaign runs.");
+
+			// Guard single-precision float32 Time.time resolution and BasePart's 0.25s collision cooldown.
+			float dt = UnityEngine.Time.fixedDeltaTime;
+			const BindingFlags PrivateConst = BindingFlags.Static | BindingFlags.NonPublic;
+			int startOffset = (int)replayType.GetField("StartOffsetSteps", PrivateConst).GetRawConstantValue();
+			int headroom = (int)replayType.GetField("SlotHeadroomSteps", PrivateConst).GetRawConstantValue();
+			int maxSolutions = (int)replayType.GetField("MaxSolutionsPerLevel", PrivateConst).GetRawConstantValue();
+			int strictBatchSize = (int)replayType.GetField("StrictBatchSize", PrivateConst).GetRawConstantValue();
+			int statBatchSize = (int)replayType.GetField("StatisticalBatchSize", PrivateConst).GetRawConstantValue();
+			Assert.That(startOffset * dt, Is.GreaterThan(0.5f));
+			Assert.That(headroom * dt, Is.GreaterThan(0.5f));
+			Assert.That((startOffset + strictBatchSize * maxSolutions * (120 + headroom)) * dt, Is.LessThan(16_384f));
+			Assert.That((startOffset + statBatchSize * maxSolutions * 50 * (1000 + headroom)) * dt, Is.LessThan(16_384f));
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_RECORD", previousRecord);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", previousFilter);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_BASELINE", previousBaseline);
+			cleanupMethod.Invoke(null, new object[] { fullSessionPath });
+			cleanupMethod.Invoke(null, new object[] { filteredSessionPath });
+		}
+	}
+
+	[Test]
+	public void PrepareSessionRejectsCoarseFloat32ClockPrecision()
+	{
+		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var prepareMethod = replayType.GetMethod("PrepareSession", new[] { typeof(bool), typeof(int).MakeByRefType() });
+
+		string previousRecord = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD");
+		string previousFilter = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER");
+		string previousBaseline = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
+		string previousSteps = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEPS");
+		string previousSeeds = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_SEEDS");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_RECORD", "1");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", @"^episode_1/level_05_loader\.prefab$");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_BASELINE", null);
+		try
+		{
+			// 3,000 seeds in a 6-solution slot pushes lastStartTime > 360,000 s where
+			// float32 spacing (0.03125 s) >= Time.fixedDeltaTime (~0.02 s).
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_STEPS", "1000");
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_SEEDS", "3000");
+			var statError = Assert.Throws<InvalidOperationException>(() => InvokeReplay(prepareMethod, new object[] { true, 0 }));
+			StringAssert.Contains("float32 Time.time resolution", statError.Message);
+
+			// Huge step count in a multi-level strict batch also exceeds float32 resolution.
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", null);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_STEPS", "200000");
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_SEEDS", null);
+			var strictError = Assert.Throws<InvalidOperationException>(() => InvokeReplay(prepareMethod, new object[] { false, 0 }));
+			StringAssert.Contains("float32 Time.time resolution", strictError.Message);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_RECORD", previousRecord);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", previousFilter);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_BASELINE", previousBaseline);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_STEPS", previousSteps);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_SEEDS", previousSeeds);
+		}
+	}
+
+	[Test]
+	public void PrepareSessionRejectsStaleStatisticalClockEntries()
+	{
+		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var prepareMethod = replayType.GetMethod("PrepareSession", new[] { typeof(bool), typeof(int).MakeByRefType() });
+
+		string tempBaseline = Path.Combine(Path.GetTempPath(), $"stale-stat-{Guid.NewGuid():N}.json");
+		string platform = $"{UnityEngine.Application.platform}-{System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+		File.WriteAllText(tempBaseline,
+			$"{{\"unity\":\"{UnityEngine.Application.unityVersion}\",\"platform\":\"{platform}\"," +
+			$"\"selection\":\".*\",\"steps\":1000,\"timestep\":{UnityEngine.Time.fixedDeltaTime.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}," +
+			"\"seconds\":0,\"results\":[{\"key\":\"episode_1/level_05/one-star\",\"missing\":false,\"staleClock\":true,\"runs\":50,\"passes\":0,\"hash\":\"\",\"simulatedSteps\":0,\"startTicks\":0}]}\n");
+
+		string previousRecord = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD");
+		string previousFilter = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER");
+		string previousBaseline = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
+		string previousSteps = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEPS");
+		string previousSeeds = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_SEEDS");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_RECORD", null);
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", @"^episode_1/level_05_loader\.prefab$");
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_BASELINE", tempBaseline);
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_STEPS", null);
+		Environment.SetEnvironmentVariable("PHYSICS_REPLAY_SEEDS", null);
+		try
+		{
+			var err = Assert.Throws<InvalidOperationException>(() => InvokeReplay(prepareMethod, new object[] { true, 0 }));
+			StringAssert.Contains("staleClock", err.Message);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_RECORD", previousRecord);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_FILTER", previousFilter);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_BASELINE", previousBaseline);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_STEPS", previousSteps);
+			Environment.SetEnvironmentVariable("PHYSICS_REPLAY_SEEDS", previousSeeds);
+			if (File.Exists(tempBaseline))
+			{
+				File.Delete(tempBaseline);
+			}
+		}
+	}
 
 	// Hours for all levels; run it on purpose (see tools/physics-replay/README.md).
 	[UnityTest]
 	[Explicit]
 	[Timeout(43_200_000)]
-	public IEnumerator Statistical() => InOwnPlaySession(true);
+	public IEnumerator Statistical() => RunReplaySession(true, null);
+
+	[TearDown]
+	public void CleanupAfterTest()
+	{
+		string sessionPath = SessionState.GetString(SessionPathKey, string.Empty);
+		if (!string.IsNullOrEmpty(sessionPath))
+		{
+			var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp");
+			replayType?.GetMethod("CleanupSession")?.Invoke(null, new object[] { sessionPath });
+		}
+		int previousMute = SessionState.GetInt(MuteKey, -1);
+		if (previousMute >= 0)
+		{
+			EditorUtility.audioMasterMute = previousMute != 0;
+			SessionState.EraseInt(MuteKey);
+		}
+		SessionState.EraseString(FailureKey);
+		SessionState.EraseString(SessionPathKey);
+		SessionState.EraseInt(BatchIndexKey);
+		SessionState.EraseInt(BatchCountKey);
+	}
 
 	// Entering and leaving Play mode reload the scripting domain. The test
 	// runner then resumes this iterator at its last yield with its locals
-	// lost, so state crosses the reloads in SessionState.
-	private static IEnumerator InOwnPlaySession(bool statistical)
+	// lost, so setup must happen inside this iterator before the first yield,
+	// and state must cross reloads in SessionState and the temp session file.
+	private static IEnumerator RunReplaySession(bool statistical, string filteredCheckPattern,
+		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null)
 	{
 		SessionState.EraseString(FailureKey);
+		SessionState.EraseString(SessionPathKey);
+		SessionState.EraseInt(BatchIndexKey);
+		SessionState.EraseInt(BatchCountKey);
 		// Thousands of attempts would otherwise play their sounds on the
-		// machine's speakers. PhysicsReplay.Begin also switches AudioOutput to
+		// machine's speakers. PhysicsReplay also switches AudioOutput to
 		// its silent clock; this master mute is belt-and-braces.
-		SessionState.SetBool(MuteKey, EditorUtility.audioMasterMute);
+		SessionState.SetInt(MuteKey, EditorUtility.audioMasterMute ? 1 : 0);
 		EditorUtility.audioMasterMute = true;
-		// Play mode starts from the open scenes; an empty one boots nothing.
-		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-		yield return new EnterPlayMode();
 
 		// Test asmdefs cannot reference the predefined Assembly-CSharp.
-		var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
-		replay.GetMethod("Begin").Invoke(null, new object[] { statistical });
-		while (!(bool)replay.GetProperty("Finished").GetValue(null))
+		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		string sessionPath;
+		int batchCount;
+		if (darkCheckSteps > 0)
 		{
-			yield return null;
+			object[] args = { filteredCheckPattern, darkCheckSteps, flushLights, 0 };
+			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareDarkLevelLightCheck",
+				BindingFlags.Static | BindingFlags.NonPublic), args);
+			batchCount = (int)args[3];
 		}
-		SessionState.SetString(FailureKey, (string)replay.GetProperty("Failure").GetValue(null) ?? string.Empty);
-		yield return new ExitPlayMode();
+		else if (filteredCheckPattern != null)
+		{
+			object[] args = { filteredCheckPattern, null, 0 };
+			if (!(bool)InvokeReplay(replayType.GetMethod("TryPrepareFilteredStrictCheck",
+				BindingFlags.Static | BindingFlags.NonPublic), args))
+			{
+				Assert.Ignore("No strict physics replay baseline checked in for this Linux CPU.");
+			}
+			sessionPath = (string)args[1];
+			batchCount = (int)args[2];
+		}
+		else
+		{
+			object[] args = { statistical, 0 };
+			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareSession"), args);
+			batchCount = (int)args[1];
+		}
+
+		SessionState.SetString(SessionPathKey, sessionPath);
+		SessionState.SetInt(BatchCountKey, batchCount);
+		SessionState.SetInt(BatchIndexKey, 0);
+
+		while (SessionState.GetInt(BatchIndexKey, 0) < SessionState.GetInt(BatchCountKey, 0))
+		{
+			// Play mode starts from the open scenes; an empty one boots nothing.
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			yield return new EnterPlayMode();
+
+			var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+			string activeSessionPath = SessionState.GetString(SessionPathKey, string.Empty);
+			int activeBatch = SessionState.GetInt(BatchIndexKey, 0);
+			InvokeReplay(replay.GetMethod("BeginBatch"), new object[] { activeSessionPath, activeBatch });
+			while (!(bool)replay.GetProperty("Finished").GetValue(null))
+			{
+				yield return null;
+			}
+			SessionState.SetString(FailureKey, (string)replay.GetProperty("Failure").GetValue(null) ?? string.Empty);
+			yield return new ExitPlayMode();
+
+			string batchFailure = SessionState.GetString(FailureKey, string.Empty);
+			if (batchFailure.Length != 0)
+			{
+				break;
+			}
+			SessionState.SetInt(BatchIndexKey, SessionState.GetInt(BatchIndexKey, 0) + 1);
+		}
 
 		string failure = SessionState.GetString(FailureKey, string.Empty);
+		string finalSessionPath = SessionState.GetString(SessionPathKey, string.Empty);
 		SessionState.EraseString(FailureKey);
-		EditorUtility.audioMasterMute = SessionState.GetBool(MuteKey, false);
+		SessionState.EraseString(SessionPathKey);
+		SessionState.EraseInt(BatchIndexKey);
+		SessionState.EraseInt(BatchCountKey);
+		int savedMute = SessionState.GetInt(MuteKey, -1);
+		if (savedMute >= 0)
+		{
+			EditorUtility.audioMasterMute = savedMute != 0;
+			SessionState.EraseInt(MuteKey);
+		}
+
 		if (failure.Length != 0)
 		{
+			var cleanupReplay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+			InvokeReplay(cleanupReplay.GetMethod("CleanupSession"), new object[] { finalSessionPath });
+			if (expectedFailurePattern != null)
+			{
+				StringAssert.IsMatch(expectedFailurePattern, failure,
+					"Dark level must fail before physics step 1 when deferred light colliders are uninitialized.");
+				yield break;
+			}
 			Assert.Fail(failure);
+		}
+
+		var completeReplay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		InvokeReplay(completeReplay.GetMethod("CompleteSession"), new object[] { finalSessionPath });
+	}
+
+	[Serializable]
+	private sealed class SessionBatchSnapshot
+	{
+		public int startLevelIndex;
+		public System.Collections.Generic.List<int> levelIndices = new();
+	}
+
+	[Serializable]
+	private sealed class SessionPlanSnapshot
+	{
+		public System.Collections.Generic.List<SessionBatchSnapshot> batches = new();
+	}
+
+	private static object InvokeReplay(MethodInfo method, object[] args)
+	{
+		try
+		{
+			return method.Invoke(null, args);
+		}
+		catch (TargetInvocationException e) when (e.InnerException != null)
+		{
+			ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+			throw;
 		}
 	}
 }

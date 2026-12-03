@@ -166,7 +166,8 @@ public static class TrackpadInput
 	// Converts a scroll in lines into screen pixels (one line ~= 10 points).
 	public static float LinesToPixels(float lines)
 	{
-		return lines * 10f * DisplayMetrics.PixelsPerPoint;
+		const float pointsPerScrollLine = 10f;
+		return lines * pointsPerScrollLine * DisplayMetrics.PixelsPerPoint;
 	}
 
 	private static void Refresh()
@@ -190,11 +191,13 @@ public static class TrackpadInput
 			// Notched wheels report whole lines on a single axis; trackpads report
 			// fractional values and horizontal motion. Keep the verdict for a short
 			// while so a gesture does not flip modes when a value happens to be whole.
-			bool preciseScroll = mouseScrollDelta.x != 0f || Mathf.Abs(mouseScrollDelta.y - Mathf.Round(mouseScrollDelta.y)) > 0.001f;
+			const float wholeScrollLineTolerance = 0.001f;
+			bool preciseScroll = mouseScrollDelta.x != 0f || Mathf.Abs(mouseScrollDelta.y - Mathf.Round(mouseScrollDelta.y)) > wholeScrollLineTolerance;
 			float unscaledTime = Time.unscaledTime;
 			if (preciseScroll)
 			{
-				TrackpadInput.s_preciseUntil = unscaledTime + 0.5f;
+				const float preciseScrollHoldSeconds = 0.5f;
+				TrackpadInput.s_preciseUntil = unscaledTime + preciseScrollHoldSeconds;
 			}
 			TrackpadInput.s_precise = preciseScroll || unscaledTime < TrackpadInput.s_preciseUntil;
 		}

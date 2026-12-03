@@ -31,23 +31,23 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			return;
 		}
-		float num = RuntimeUi.PointScale(360f, 300f);
-		if (m_document.panelSettings.scale != num)
+		float pointScale = RuntimeUi.PointScale(360f, 300f);
+		if (m_document.panelSettings.scale != pointScale)
 		{
-			m_document.panelSettings.scale = num;
+			m_document.panelSettings.scale = pointScale;
 		}
 		if (m_root != null)
 		{
-			Vector4 vector = RuntimeUi.SafeInsets(num);
-			m_root.style.paddingLeft = vector.x;
-			m_root.style.paddingTop = vector.y;
-			m_root.style.paddingRight = vector.z;
-			m_root.style.paddingBottom = vector.w;
-			bool flag = m_root.layout.width >= 720f;
-			if (flag != m_wide)
+			Vector4 safeInsets = RuntimeUi.SafeInsets(pointScale);
+			m_root.style.paddingLeft = safeInsets.x;
+			m_root.style.paddingTop = safeInsets.y;
+			m_root.style.paddingRight = safeInsets.z;
+			m_root.style.paddingBottom = safeInsets.w;
+			bool wide = m_root.layout.width >= 720f;
+			if (wide != m_wide)
 			{
-				m_wide = flag;
-				RuntimeUi.SetVisible(m_nav, flag);
+				m_wide = wide;
+				RuntimeUi.SetVisible(m_nav, wide);
 			}
 		}
 		if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
@@ -122,7 +122,7 @@ public class CheatsUtility : WPFMonoBehaviour
 
 	private CheatsUtility.Item Add(string category, string en, string zh, string descEn, string descZh)
 	{
-		CheatsUtility.Item item = new CheatsUtility.Item
+		CheatsUtility.Item newItem = new CheatsUtility.Item
 		{
 			category = category,
 			en = en,
@@ -130,8 +130,8 @@ public class CheatsUtility : WPFMonoBehaviour
 			descEn = descEn,
 			descZh = descZh
 		};
-		m_items.Add(item);
-		return item;
+		m_items.Add(newItem);
+		return newItem;
 	}
 
 	private static CheatsUtility.Item Button(CheatsUtility.Item item, string en, string zh, Action action)
@@ -244,42 +244,42 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			CheatsUtility.SetLocalBool("UnlockAllFreeLevels", on);
 		});
-		CheatsUtility.Item item = Add("progress", "Level stars", "关卡星数", "Marks episode levels as completed with that many stars", "把章节关卡标记为已完成，并给出对应星数");
-		CheatsUtility.Button(item, "1 star on all", "全部 1 星", delegate ()
+		CheatsUtility.Item starItem = Add("progress", "Level stars", "关卡星数", "Marks episode levels as completed with that many stars", "把章节关卡标记为已完成，并给出对应星数");
+		CheatsUtility.Button(starItem, "1 star on all", "全部 1 星", delegate ()
 		{
 			ForAllLevels(delegate (Episode episode, int i)
 			{
 				SetStarsCompletion(episode.LevelInfos[i], 1);
 			});
 		});
-		CheatsUtility.Button(item, "3 stars on all but one", "除一关外 3 星", delegate ()
+		CheatsUtility.Button(starItem, "3 stars on all but one", "除一关外 3 星", delegate ()
 		{
 			foreach (Episode episode in WPFMonoBehaviour.gameData.m_episodeLevels)
 			{
-				int num = UnityEngine.Random.Range(0, episode.LevelInfos.Count - 3);
-				for (int j = 0; j < episode.LevelInfos.Count - 2; j++)
+				int skipLevelIndex = UnityEngine.Random.Range(0, episode.LevelInfos.Count - 3);
+				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count - 2; levelIndex++)
 				{
-					if (j != num)
+					if (levelIndex != skipLevelIndex)
 					{
-						SetStarsCompletion(episode.LevelInfos[j], 3);
+						SetStarsCompletion(episode.LevelInfos[levelIndex], 3);
 					}
 				}
 			}
 		});
-		CheatsUtility.Button(item, "3 stars on all", "全部 3 星", delegate ()
+		CheatsUtility.Button(starItem, "3 stars on all", "全部 3 星", delegate ()
 		{
 			ForAllLevels(delegate (Episode episode, int i)
 			{
 				SetStarsCompletion(episode.LevelInfos[i], 3);
 			});
 		});
-		CheatsUtility.Item item2 = Add("progress", "Player level", "玩家等级", null, null);
-		item2.status = (() => GameProgress.GetInt("player_level", 1, GameProgress.Location.Local, null).ToString());
-		CheatsUtility.Button(item2, "Reset to 1", "重置为 1", delegate ()
+		CheatsUtility.Item playerLevelItem = Add("progress", "Player level", "玩家等级", null, null);
+		playerLevelItem.status = (() => GameProgress.GetInt("player_level", 1, GameProgress.Location.Local, null).ToString());
+		CheatsUtility.Button(playerLevelItem, "Reset to 1", "重置为 1", delegate ()
 		{
 			CheatsUtility.SetPlayerLevel(1);
 		});
-		CheatsUtility.Button(item2, "Set to 5", "设为 5", delegate ()
+		CheatsUtility.Button(playerLevelItem, "Set to 5", "设为 5", delegate ()
 		{
 			CheatsUtility.SetPlayerLevel(5);
 		});
@@ -288,46 +288,46 @@ public class CheatsUtility : WPFMonoBehaviour
 			CheatsUtility.SetLocalBool("PermanentBlueprint", on);
 		});
 		// Items & currency
-		CheatsUtility.Item item3 = Add("items", "Snout coins", "猪鼻币", null, null);
-		item3.status = (() => GameProgress.SnoutCoinCount().ToString());
-		CheatsUtility.Button(item3, "+1000", "+1000", delegate ()
+		CheatsUtility.Item snoutCoinItem = Add("items", "Snout coins", "猪鼻币", null, null);
+		snoutCoinItem.status = (() => GameProgress.SnoutCoinCount().ToString());
+		CheatsUtility.Button(snoutCoinItem, "+1000", "+1000", delegate ()
 		{
 			GameProgress.AddSnoutCoins(1000);
 		});
-		CheatsUtility.Item item4 = Add("items", "Scrap", "废料", null, null);
-		item4.status = (() => GameProgress.ScrapCount().ToString());
-		CheatsUtility.Button(item4, "+100", "+100", delegate ()
+		CheatsUtility.Item scrapItem = Add("items", "Scrap", "废料", null, null);
+		scrapItem.status = (() => GameProgress.ScrapCount().ToString());
+		CheatsUtility.Button(scrapItem, "+100", "+100", delegate ()
 		{
 			GameProgress.AddScrap(100);
 		});
-		CheatsUtility.Item item5 = Add("items", "Autobuilds", "自动搭建", null, null);
-		item5.status = (() => GameProgress.BluePrintCount().ToString());
-		CheatsUtility.Button(item5, "+10", "+10", delegate ()
+		CheatsUtility.Item blueprintItem = Add("items", "Autobuilds", "自动搭建", null, null);
+		blueprintItem.status = (() => GameProgress.BluePrintCount().ToString());
+		CheatsUtility.Button(blueprintItem, "+10", "+10", delegate ()
 		{
 			GameProgress.AddBluePrints(10);
 		});
-		CheatsUtility.Item item6 = Add("items", "Loot crates", "宝箱", "Adds one crate of that kind", "添加一个对应的宝箱");
-		CheatsUtility.Button(item6, "Wooden", "木箱", delegate ()
+		CheatsUtility.Item lootCrateItem = Add("items", "Loot crates", "宝箱", "Adds one crate of that kind", "添加一个对应的宝箱");
+		CheatsUtility.Button(lootCrateItem, "Wooden", "木箱", delegate ()
 		{
 			GameProgress.AddLootcrate(LootCrateType.Wood, 1);
 		});
-		CheatsUtility.Button(item6, "Metal", "铁箱", delegate ()
+		CheatsUtility.Button(lootCrateItem, "Metal", "铁箱", delegate ()
 		{
 			GameProgress.AddLootcrate(LootCrateType.Metal, 1);
 		});
-		CheatsUtility.Button(item6, "Golden", "金箱", delegate ()
+		CheatsUtility.Button(lootCrateItem, "Golden", "金箱", delegate ()
 		{
 			GameProgress.AddLootcrate(LootCrateType.Gold, 1);
 		});
-		CheatsUtility.Item item7 = Add("items", "Power-ups", "道具", "Super glue, magnet, turbo charge and night vision", "超级胶水、超级磁铁、涡轮增压和夜视镜");
-		item7.status = (() => string.Format("{0} / {1} / {2} / {3}", new object[]
+		CheatsUtility.Item powerUpItem = Add("items", "Power-ups", "道具", "Super glue, magnet, turbo charge and night vision", "超级胶水、超级磁铁、涡轮增压和夜视镜");
+		powerUpItem.status = (() => string.Format("{0} / {1} / {2} / {3}", new object[]
 		{
 			GameProgress.SuperGlueCount(),
 			GameProgress.SuperMagnetCount(),
 			GameProgress.TurboChargeCount(),
 			GameProgress.NightVisionCount()
 		}));
-		CheatsUtility.Button(item7, "+10 each", "各 +10", delegate ()
+		CheatsUtility.Button(powerUpItem, "+10 each", "各 +10", delegate ()
 		{
 			GameProgress.AddSuperGlue(10);
 			GameProgress.AddSuperMagnet(10);
@@ -336,16 +336,16 @@ public class CheatsUtility : WPFMonoBehaviour
 		});
 		CheatsUtility.Button(Add("items", "Desserts", "甜点", "Adds a random handful of desserts", "随机添加若干甜点"), "Add some", "添加", delegate ()
 		{
-			int count = WPFMonoBehaviour.gameData.m_desserts.Count;
-			int num = UnityEngine.Random.Range(1, count);
-			for (int j = 0; j < num; j++)
+			int dessertCount = WPFMonoBehaviour.gameData.m_desserts.Count;
+			int dessertAmount = UnityEngine.Random.Range(1, dessertCount);
+			for (int dessertIndex = 0; dessertIndex < dessertAmount; dessertIndex++)
 			{
-				GameProgress.AddDesserts(WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, count)].name, UnityEngine.Random.Range(1, 6));
+				GameProgress.AddDesserts(WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, dessertCount)].name, UnityEngine.Random.Range(1, 6));
 			}
 		});
-		CheatsUtility.Item item8 = Add("items", "Reward timer", "奖励计时", "Reward time / reset time of the daily reward", "每日奖励的领取间隔 / 重置间隔");
-		item8.visible = (() => Singleton<RewardSystem>.IsInstantiated());
-		item8.status = delegate ()
+		CheatsUtility.Item rewardTimerItem = Add("items", "Reward timer", "奖励计时", "Reward time / reset time of the daily reward", "每日奖励的领取间隔 / 重置间隔");
+		rewardTimerItem.visible = (() => Singleton<RewardSystem>.IsInstantiated());
+		rewardTimerItem.status = delegate ()
 		{
 			switch (Singleton<RewardSystem>.Instance.GetTimerMode())
 			{
@@ -363,7 +363,7 @@ public class CheatsUtility : WPFMonoBehaviour
 					return "?";
 			}
 		};
-		CheatsUtility.Button(item8, "Next", "切换", delegate ()
+		CheatsUtility.Button(rewardTimerItem, "Next", "切换", delegate ()
 		{
 			Singleton<RewardSystem>.Instance.ChangeTimerMode();
 		});
@@ -375,20 +375,20 @@ public class CheatsUtility : WPFMonoBehaviour
 			UnlockParts(BasePart.PartTier.Epic);
 			UnlockParts(BasePart.PartTier.Legendary);
 		});
-		CheatsUtility.Item item9 = Add("parts", "Unlock parts by tier", "按稀有度解锁零件", null, null);
-		CheatsUtility.Button(item9, "Common", "普通", delegate ()
+		CheatsUtility.Item tierItem = Add("parts", "Unlock parts by tier", "按稀有度解锁零件", null, null);
+		CheatsUtility.Button(tierItem, "Common", "普通", delegate ()
 		{
 			UnlockParts(BasePart.PartTier.Common);
 		});
-		CheatsUtility.Button(item9, "Rare", "稀有", delegate ()
+		CheatsUtility.Button(tierItem, "Rare", "稀有", delegate ()
 		{
 			UnlockParts(BasePart.PartTier.Rare);
 		});
-		CheatsUtility.Button(item9, "Epic", "史诗", delegate ()
+		CheatsUtility.Button(tierItem, "Epic", "史诗", delegate ()
 		{
 			UnlockParts(BasePart.PartTier.Epic);
 		});
-		CheatsUtility.Button(item9, "Legendary", "传说", delegate ()
+		CheatsUtility.Button(tierItem, "Legendary", "传说", delegate ()
 		{
 			UnlockParts(BasePart.PartTier.Legendary);
 		});
@@ -402,12 +402,12 @@ public class CheatsUtility : WPFMonoBehaviour
 		});
 		CheatsUtility.Button(Add("parts", "All customizations but one", "除一件外的全部定制", "Leaves one per tier locked, to test unlocking the last one", "每个稀有度留一件不解锁，用来测试最后一件的解锁流程"), "Unlock", "解锁", delegate ()
 		{
-			for (int j = 1; j < 4; j++)
+			for (int tier = 1; tier < 4; tier++)
 			{
-				List<BasePart> allTierParts = CustomizationManager.GetAllTierParts((BasePart.PartTier)j, CustomizationManager.PartFlags.Locked | CustomizationManager.PartFlags.Craftable | CustomizationManager.PartFlags.Rewardable);
-				for (int k = 0; k < allTierParts.Count - 1; k++)
+				List<BasePart> tierParts = CustomizationManager.GetAllTierParts((BasePart.PartTier)tier, CustomizationManager.PartFlags.Locked | CustomizationManager.PartFlags.Craftable | CustomizationManager.PartFlags.Rewardable);
+				for (int partIndex = 0; partIndex < tierParts.Count - 1; partIndex++)
 				{
-					CustomizationManager.UnlockPart(allTierParts[k], "Cheat");
+					CustomizationManager.UnlockPart(tierParts[partIndex], "Cheat");
 				}
 			}
 		});
@@ -415,38 +415,38 @@ public class CheatsUtility : WPFMonoBehaviour
 		CheatsUtility.Button(Add("sandbox", "Unlock all sandboxes", "解锁全部沙盒", "Except Field of Dreams and Little Pig Adventure", "不含 Field of Dreams 和 Little Pig Adventure"), "Unlock", "解锁", delegate ()
 		{
 			GameProgress.UnlockButton("EpisodeButtonSandbox");
-			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+			foreach (SandboxLevels.LevelData sandboxLevel in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 			{
-				if (levelData.m_identifier != "S-F" && levelData.m_identifier != "S-M")
+				if (sandboxLevel.m_identifier != "S-F" && sandboxLevel.m_identifier != "S-M")
 				{
-					GameProgress.SetSandboxUnlocked(levelData.m_identifier, true);
+					GameProgress.SetSandboxUnlocked(sandboxLevel.m_identifier, true);
 				}
 			}
 		});
-		CheatsUtility.Item item10 = Add("sandbox", "Special sandboxes", "特殊沙盒", null, null);
-		CheatsUtility.Button(item10, "Field of Dreams", "Field of Dreams", delegate ()
+		CheatsUtility.Item specialSandboxItem = Add("sandbox", "Special sandboxes", "特殊沙盒", null, null);
+		CheatsUtility.Button(specialSandboxItem, "Field of Dreams", "Field of Dreams", delegate ()
 		{
 			GameProgress.SetSandboxUnlocked("S-F", true);
 		});
-		CheatsUtility.Button(item10, "Little Pig Adventure", "Little Pig Adventure", delegate ()
+		CheatsUtility.Button(specialSandboxItem, "Little Pig Adventure", "Little Pig Adventure", delegate ()
 		{
 			GameProgress.SetSandboxUnlocked("S-M", true);
 		});
 		CheatsUtility.Button(Add("sandbox", "All star boxes", "全部星星箱", "Collects every star box in every sandbox", "收集所有沙盒里的全部星星箱"), "Collect", "收集", delegate ()
 		{
-			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+			foreach (SandboxLevels.LevelData sandboxLevel in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 			{
-				for (int j = 0; j < levelData.m_starBoxCount; j++)
+				for (int starBoxIndex = 0; starBoxIndex < sandboxLevel.m_starBoxCount; starBoxIndex++)
 				{
-					GameProgress.AddSandboxStar(levelData.SceneName, ((j >= 10) ? "StarBox" : "StarBox0") + j, false);
+					GameProgress.AddSandboxStar(sandboxLevel.SceneName, ((starBoxIndex >= 10) ? "StarBox" : "StarBox0") + starBoxIndex, false);
 				}
 			}
 		});
 		CheatsUtility.Button(Add("sandbox", "Unlimited sandbox parts", "无限沙盒零件", "Tops every part up to 99", "把每种零件补到 99 个"), "Fill", "补满", delegate ()
 		{
-			foreach (object obj in Enum.GetValues(typeof(BasePart.PartType)))
+			foreach (object partTypeValue in Enum.GetValues(typeof(BasePart.PartType)))
 			{
-				BasePart.PartType partType = (BasePart.PartType)obj;
+				BasePart.PartType partType = (BasePart.PartType)partTypeValue;
 				if (partType != BasePart.PartType.Unknown && partType != BasePart.PartType.ObsoleteWheel && partType != BasePart.PartType.JetEngine)
 				{
 					GameProgress.AddSandboxParts(partType, 99 - GameProgress.GetSandboxPartCount(partType), false);
@@ -471,12 +471,12 @@ public class CheatsUtility : WPFMonoBehaviour
 		});
 		CheatsUtility.Button(Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate ()
 		{
-			List<RaceLevels.LevelData> levels = WPFMonoBehaviour.gameData.m_raceLevels.Levels;
-			for (int j = 0; j < levels.Count - 1; j++)
+			List<RaceLevels.LevelData> raceLevels = WPFMonoBehaviour.gameData.m_raceLevels.Levels;
+			for (int raceLevelIndex = 0; raceLevelIndex < raceLevels.Count - 1; raceLevelIndex++)
 			{
-				GameProgress.SetInt(levels[j].m_identifier + "_stars", 3, GameProgress.Location.Local);
-				GameProgress.SetBestTime(levels[j].SceneName, 10f);
-				GameProgress.SetRaceLevelUnlocked(levels[j].m_identifier, true);
+				GameProgress.SetInt(raceLevels[raceLevelIndex].m_identifier + "_stars", 3, GameProgress.Location.Local);
+				GameProgress.SetBestTime(raceLevels[raceLevelIndex].SceneName, 10f);
+				GameProgress.SetRaceLevelUnlocked(raceLevels[raceLevelIndex].m_identifier, true);
 			}
 		});
 		CheatsUtility.Button(Add("cakerace", "Skip the Cake Race tutorial", "跳过蛋糕赛教程", null, null), "Skip", "跳过", delegate ()
@@ -486,49 +486,49 @@ public class CheatsUtility : WPFMonoBehaviour
 				GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
 			}
 		});
-		CheatsUtility.Item item11 = Add("cakerace", "Cup", "奖杯", "Advancing sets the cup used at the next Cake Race", "提升后，下一场蛋糕赛使用新的奖杯档位");
-		item11.status = delegate ()
+		CheatsUtility.Item cupItem = Add("cakerace", "Cup", "奖杯", "Advancing sets the cup used at the next Cake Race", "提升后，下一场蛋糕赛使用新的奖杯档位");
+		cupItem.status = delegate ()
 		{
-			string text = CakeRaceMenu.GetCurrentLeaderboardCup().ToString();
+			string cupName = CakeRaceMenu.GetCurrentLeaderboardCup().ToString();
 			if (GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null))
 			{
-				text = text + " → " + ((PlayFabLeaderboard.Leaderboard)GameProgress.GetInt("cup_advance_cheat", 1, GameProgress.Location.Local, null)).ToString();
+				cupName = cupName + " → " + ((PlayFabLeaderboard.Leaderboard)GameProgress.GetInt("cup_advance_cheat", 1, GameProgress.Location.Local, null)).ToString();
 			}
-			return text;
+			return cupName;
 		};
-		item11.controls.Add(new CheatsUtility.Control
+		cupItem.controls.Add(new CheatsUtility.Control
 		{
 			en = "Advance",
 			zh = "升到下一档",
 			visible = (() => !GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null)),
 			action = delegate ()
 			{
-				int value = (int)(1 + CakeRaceMenu.GetCurrentLeaderboardCup());
-				value = Mathf.Clamp(value, (int)PlayFabLeaderboard.LowestCup(), (int)PlayFabLeaderboard.HighestCup());
-				GameProgress.SetInt("cup_advance_cheat", value, GameProgress.Location.Local);
+				int nextCup = (int)(1 + CakeRaceMenu.GetCurrentLeaderboardCup());
+				nextCup = Mathf.Clamp(nextCup, (int)PlayFabLeaderboard.LowestCup(), (int)PlayFabLeaderboard.HighestCup());
+				GameProgress.SetInt("cup_advance_cheat", nextCup, GameProgress.Location.Local);
 				CheatsUtility.ResetKey("cup_rank_cheat");
 			}
 		});
-		CheatsUtility.Button(item11, "Reset", "重置", delegate ()
+		CheatsUtility.Button(cupItem, "Reset", "重置", delegate ()
 		{
 			CheatsUtility.ResetKey("cup_advance_cheat");
 			CheatsUtility.ResetKey("cup_rank_cheat");
 			GameProgress.SetInt("cake_race_current_cup", CakeRaceMenu.GetCupIndexFromPlayerLevel(), GameProgress.Location.Local);
 		});
-		CheatsUtility.Item item12 = Add("cakerace", "Cup rank", "奖杯排名", "Pretends to finish the cup at this rank", "假定以这个排名结束本档奖杯");
-		item12.visible = (() => GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null));
-		item12.status = (() => (!GameProgress.HasKey("cup_rank_cheat", GameProgress.Location.Local, null)) ? CheatsUtility.T("Off", "未启用") : GameProgress.GetInt("cup_rank_cheat", 0, GameProgress.Location.Local, null).ToString());
-		CheatsUtility.Button(item12, "Lower", "降低排名", delegate ()
+		CheatsUtility.Item cupRankItem = Add("cakerace", "Cup rank", "奖杯排名", "Pretends to finish the cup at this rank", "假定以这个排名结束本档奖杯");
+		cupRankItem.visible = (() => GameProgress.HasKey("cup_advance_cheat", GameProgress.Location.Local, null));
+		cupRankItem.status = (() => (!GameProgress.HasKey("cup_rank_cheat", GameProgress.Location.Local, null)) ? CheatsUtility.T("Off", "未启用") : GameProgress.GetInt("cup_rank_cheat", 0, GameProgress.Location.Local, null).ToString());
+		CheatsUtility.Button(cupRankItem, "Lower", "降低排名", delegate ()
 		{
 			GameProgress.SetInt("cup_rank_cheat", CheatsUtility.NextCupRank(GameProgress.GetInt("cup_rank_cheat", 0, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 		});
-		CheatsUtility.Item item13 = Add("cakerace", "Test leaderboard", "测试排行榜", "Fills the leaderboard with fake entries", "用假数据填充排行榜");
-		item13.status = delegate ()
+		CheatsUtility.Item leaderboardItem = Add("cakerace", "Test leaderboard", "测试排行榜", "Fills the leaderboard with fake entries", "用假数据填充排行榜");
+		leaderboardItem.status = delegate ()
 		{
-			int @int = GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null);
-			return (@int >= 0) ? CheatsUtility.T(@int + " entries", @int + " 条") : CheatsUtility.T("Off", "未生成");
+			int entryCount = GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null);
+			return (entryCount >= 0) ? CheatsUtility.T(entryCount + " entries", entryCount + " 条") : CheatsUtility.T("Off", "未生成");
 		};
-		item13.controls.Add(new CheatsUtility.Control
+		leaderboardItem.controls.Add(new CheatsUtility.Control
 		{
 			en = "Generate",
 			zh = "生成",
@@ -538,7 +538,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				GameProgress.SetInt("cheat_leaderboard_test", 0, GameProgress.Location.Local);
 			}
 		});
-		item13.controls.Add(new CheatsUtility.Control
+		leaderboardItem.controls.Add(new CheatsUtility.Control
 		{
 			en = "More",
 			zh = "增加",
@@ -548,7 +548,7 @@ public class CheatsUtility : WPFMonoBehaviour
 				GameProgress.SetInt("cheat_leaderboard_test", CheatsUtility.NextLeaderboardAmount(GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 			}
 		});
-		item13.controls.Add(new CheatsUtility.Control
+		leaderboardItem.controls.Add(new CheatsUtility.Control
 		{
 			en = "Clear",
 			zh = "清除",
@@ -559,10 +559,10 @@ public class CheatsUtility : WPFMonoBehaviour
 				GameProgress.DeleteKey("cheat_leaderboard_test_local_rank", GameProgress.Location.Local);
 			}
 		});
-		CheatsUtility.Item item14 = Add("cakerace", "Your test leaderboard rank", "测试排行榜中的名次", null, null);
-		item14.visible = (() => GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null) >= 0);
-		item14.status = (() => (GameProgress.GetInt("cheat_leaderboard_test_local_rank", -1, GameProgress.Location.Local, null) + 1).ToString());
-		CheatsUtility.Button(item14, "Next", "切换", delegate ()
+		CheatsUtility.Item leaderboardRankItem = Add("cakerace", "Your test leaderboard rank", "测试排行榜中的名次", null, null);
+		leaderboardRankItem.visible = (() => GameProgress.GetInt("cheat_leaderboard_test", -1, GameProgress.Location.Local, null) >= 0);
+		leaderboardRankItem.status = (() => (GameProgress.GetInt("cheat_leaderboard_test_local_rank", -1, GameProgress.Location.Local, null) + 1).ToString());
+		CheatsUtility.Button(leaderboardRankItem, "Next", "切换", delegate ()
 		{
 			GameProgress.SetInt("cheat_leaderboard_test_local_rank", CheatsUtility.NextLeaderboardRank(GameProgress.GetInt("cheat_leaderboard_test_local_rank", -1, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 		});
@@ -603,9 +603,9 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			Application.targetFrameRate = ((i != 0) ? 60 : 25);
 		});
-		CheatsUtility.Item item15 = Add("diagnostics", "Garbage collection", "垃圾回收", "Forces a full collection", "强制执行一次完整回收");
-		item15.status = (() => string.Format("{0:0.0} MB", (double)GC.GetTotalMemory(false) / 1048576.0));
-		CheatsUtility.Button(item15, "Collect", "回收", delegate ()
+		CheatsUtility.Item gcItem = Add("diagnostics", "Garbage collection", "垃圾回收", "Forces a full collection", "强制执行一次完整回收");
+		gcItem.status = (() => string.Format("{0:0.0} MB", (double)GC.GetTotalMemory(false) / 1048576.0));
+		CheatsUtility.Button(gcItem, "Collect", "回收", delegate ()
 		{
 			GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 		});
@@ -628,8 +628,8 @@ public class CheatsUtility : WPFMonoBehaviour
 		});
 		CheatsUtility.Danger(Add("danger", "Throw an exception", "抛出异常", "Throws a NullReferenceException, to test error reporting", "抛出 NullReferenceException，用来测试错误上报"), "Throw", "抛出", delegate ()
 		{
-			string text = null;
-			text.ToString();
+			string nullText = null;
+			nullText.ToString();
 		});
 		// Legacy (mobile-era services)
 		CheatsUtility.Button(Add("legacy", "Pretend to be installed as 1.8.0", "模拟 1.8.0 安装版本", "Takes effect after restarting the game", "重启游戏后生效"), "Apply", "应用", delegate ()
@@ -637,12 +637,12 @@ public class CheatsUtility : WPFMonoBehaviour
 			GameProgress.SetString("InstallVersion", "1.8.0", GameProgress.Location.Local);
 			GameProgress.DeleteKey("LastKnownVersion", GameProgress.Location.Local);
 		});
-		CheatsUtility.Item item16 = Add("legacy", "App update prompt", "应用更新提示", "Takes effect after restarting the game", "重启游戏后生效");
-		CheatsUtility.Button(item16, "Forced", "强制更新", delegate ()
+		CheatsUtility.Item appUpdateItem = Add("legacy", "App update prompt", "应用更新提示", "Takes effect after restarting the game", "重启游戏后生效");
+		CheatsUtility.Button(appUpdateItem, "Forced", "强制更新", delegate ()
 		{
 			GameProgress.SetInt(CheatsUtility.versionStatusCheat, 3, GameProgress.Location.Local);
 		});
-		CheatsUtility.Button(item16, "Optional", "可选更新", delegate ()
+		CheatsUtility.Button(appUpdateItem, "Optional", "可选更新", delegate ()
 		{
 			GameProgress.SetInt(CheatsUtility.versionStatusCheat, 1, GameProgress.Location.Local);
 		});
@@ -650,20 +650,20 @@ public class CheatsUtility : WPFMonoBehaviour
 		{
 			CheatsUtility.SetLocalBool("fast_notifications", on);
 		});
-		CheatsUtility.Item item17 = Add("legacy", "Last tapped notification", "最近点开的通知", null, null);
-		item17.visible = (() => GameProgress.HasKey("notification_clicked", GameProgress.Location.Local, null));
-		item17.status = (() => GameProgress.GetString("notification_clicked", "null", GameProgress.Location.Local, null));
-		CheatsUtility.Item item18 = Add("legacy", "Force local game configuration", "强制使用本地游戏配置", "Read-only; set elsewhere, takes effect after a restart", "只读；在别处设置，重启后生效");
-		item18.status = (() => CheatsUtility.OnOff(CheatsUtility.LocalBool("ForceLocalGameConfiguration", false)));
+		CheatsUtility.Item notificationItem = Add("legacy", "Last tapped notification", "最近点开的通知", null, null);
+		notificationItem.visible = (() => GameProgress.HasKey("notification_clicked", GameProgress.Location.Local, null));
+		notificationItem.status = (() => GameProgress.GetString("notification_clicked", "null", GameProgress.Location.Local, null));
+		CheatsUtility.Item forceLocalConfigItem = Add("legacy", "Force local game configuration", "强制使用本地游戏配置", "Read-only; set elsewhere, takes effect after a restart", "只读；在别处设置，重启后生效");
+		forceLocalConfigItem.status = (() => CheatsUtility.OnOff(CheatsUtility.LocalBool("ForceLocalGameConfiguration", false)));
 	}
 
 	private void ForAllLevels(Action<Episode, int> action)
 	{
 		foreach (Episode episode in WPFMonoBehaviour.gameData.m_episodeLevels)
 		{
-			for (int i = 0; i < episode.LevelInfos.Count; i++)
+			for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
 			{
-				action(episode, i);
+				action(episode, levelIndex);
 			}
 		}
 	}
@@ -824,22 +824,22 @@ public class CheatsUtility : WPFMonoBehaviour
 
 	private void Build()
 	{
-		UiTheme uitheme = Theme();
-		m_theme = uitheme;
-		VisualElement rootVisualElement = m_document.rootVisualElement;
-		rootVisualElement.Clear();
+		UiTheme theme = Theme();
+		m_theme = theme;
+		VisualElement documentRoot = m_document.rootVisualElement;
+		documentRoot.Clear();
 		m_root = new VisualElement();
 		RuntimeUi.Fill(m_root);
 		m_root.style.backgroundColor = CheatsUtility.Background;
-		m_root.style.unityFontDefinition = uitheme.font;
-		rootVisualElement.Add(m_root);
-		m_root.Add(BuildHeader(uitheme));
-		VisualElement visualElement = RuntimeUi.Box();
-		visualElement.style.flexDirection = FlexDirection.Row;
-		visualElement.style.flexGrow = 1f;
-		visualElement.style.flexShrink = 1f;
-		visualElement.style.flexBasis = 0f;
-		m_root.Add(visualElement);
+		m_root.style.unityFontDefinition = theme.font;
+		documentRoot.Add(m_root);
+		m_root.Add(BuildHeader(theme));
+		VisualElement contentRow = RuntimeUi.Box();
+		contentRow.style.flexDirection = FlexDirection.Row;
+		contentRow.style.flexGrow = 1f;
+		contentRow.style.flexShrink = 1f;
+		contentRow.style.flexBasis = 0f;
+		m_root.Add(contentRow);
 		m_nav = RuntimeUi.Scroller();
 		m_nav.style.flexGrow = 0f;
 		m_nav.style.flexBasis = StyleKeyword.Auto;
@@ -847,17 +847,17 @@ public class CheatsUtility : WPFMonoBehaviour
 		m_nav.style.borderRightWidth = 1f;
 		m_nav.style.borderRightColor = CheatsUtility.Line;
 		m_nav.contentContainer.style.paddingTop = 8f;
-		visualElement.Add(m_nav);
+		contentRow.Add(m_nav);
 		m_list = RuntimeUi.Scroller();
 		m_list.contentContainer.style.paddingLeft = 16f;
 		m_list.contentContainer.style.paddingRight = 26f;
 		m_list.contentContainer.style.paddingBottom = 24f;
-		visualElement.Add(m_list);
+		contentRow.Add(m_list);
 		RuntimeUi.AddScrollBar(m_list, new Color(1f, 1f, 1f, 0.06f), new Color(1f, 1f, 1f, 0.32f));
 		m_sections.Clear();
-		foreach (string[] array in CheatsUtility.Categories)
+		foreach (string[] category in CheatsUtility.Categories)
 		{
-			BuildSection(uitheme, array[0], CheatsUtility.T(array[1], array[2]));
+			BuildSection(theme, category[0], CheatsUtility.T(category[1], category[2]));
 		}
 		m_empty = RuntimeUi.Text(CheatsUtility.T("Nothing matches.", "没有匹配的项目。"), 15f, CheatsUtility.Muted);
 		m_empty.style.marginTop = 40f;
@@ -880,33 +880,33 @@ public class CheatsUtility : WPFMonoBehaviour
 
 	private VisualElement BuildHeader(UiTheme theme)
 	{
-		VisualElement visualElement = RuntimeUi.Box();
-		visualElement.style.flexDirection = FlexDirection.Row;
-		visualElement.style.flexWrap = Wrap.Wrap;
-		visualElement.style.alignItems = Align.Center;
-		visualElement.style.backgroundColor = CheatsUtility.Surface;
-		visualElement.style.borderBottomWidth = 1f;
-		visualElement.style.borderBottomColor = CheatsUtility.Line;
-		RuntimeUi.Padding(visualElement, 10f, 16f);
-		visualElement.style.flexShrink = 0f;
-		VisualElement visualElement2 = RuntimeUi.Box();
-		visualElement2.style.marginRight = 16f;
-		visualElement2.style.flexShrink = 0f;
-		Label label = RuntimeUi.Text(CheatsUtility.T("Debug menu", "调试菜单"), 20f, CheatsUtility.Text);
-		label.style.unityFontStyleAndWeight = FontStyle.Bold;
-		visualElement2.Add(label);
-		string text = string.Empty;
+		VisualElement header = RuntimeUi.Box();
+		header.style.flexDirection = FlexDirection.Row;
+		header.style.flexWrap = Wrap.Wrap;
+		header.style.alignItems = Align.Center;
+		header.style.backgroundColor = CheatsUtility.Surface;
+		header.style.borderBottomWidth = 1f;
+		header.style.borderBottomColor = CheatsUtility.Line;
+		RuntimeUi.Padding(header, 10f, 16f);
+		header.style.flexShrink = 0f;
+		VisualElement titleBlock = RuntimeUi.Box();
+		titleBlock.style.marginRight = 16f;
+		titleBlock.style.flexShrink = 0f;
+		Label titleLabel = RuntimeUi.Text(CheatsUtility.T("Debug menu", "调试菜单"), 20f, CheatsUtility.Text);
+		titleLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+		titleBlock.Add(titleLabel);
+		string versionText = string.Empty;
 		if (Singleton<BuildCustomizationLoader>.IsInstantiated())
 		{
-			text = "v" + Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion;
-			string svnrevisionNumber = Singleton<BuildCustomizationLoader>.Instance.SVNRevisionNumber;
-			if (!string.IsNullOrEmpty(svnrevisionNumber))
+			versionText = "v" + Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion;
+			string revision = Singleton<BuildCustomizationLoader>.Instance.SVNRevisionNumber;
+			if (!string.IsNullOrEmpty(revision))
 			{
-				text = text + " (" + svnrevisionNumber + ")";
+				versionText = versionText + " (" + revision + ")";
 			}
 		}
-		visualElement2.Add(RuntimeUi.Text(text, 12f, CheatsUtility.Muted));
-		visualElement.Add(visualElement2);
+		titleBlock.Add(RuntimeUi.Text(versionText, 12f, CheatsUtility.Muted));
+		header.Add(titleBlock);
 		m_search = new TextField();
 		m_search.style.flexGrow = 1f;
 		m_search.style.flexBasis = 200f;
@@ -915,48 +915,48 @@ public class CheatsUtility : WPFMonoBehaviour
 		m_search.style.marginBottom = 4f;
 		m_search.textSelection.cursorColor = CheatsUtility.Text;
 		m_search.textSelection.selectionColor = new Color(0.36f, 0.61f, 1f, 0.4f);
-		VisualElement visualElement3 = m_search.Q(null, TextField.inputUssClassName) ?? m_search;
-		visualElement3.style.backgroundColor = CheatsUtility.Background;
-		RuntimeUi.Border(visualElement3, 1f, CheatsUtility.Line);
-		RuntimeUi.Radius(visualElement3, 8f);
-		RuntimeUi.Padding(visualElement3, 0f, 12f);
-		visualElement3.style.minHeight = theme.controlHeight;
-		visualElement3.style.justifyContent = Justify.Center;
-		visualElement3.style.color = CheatsUtility.Text;
-		visualElement3.style.fontSize = 15f;
+		VisualElement searchField = m_search.Q(null, TextField.inputUssClassName) ?? m_search;
+		searchField.style.backgroundColor = CheatsUtility.Background;
+		RuntimeUi.Border(searchField, 1f, CheatsUtility.Line);
+		RuntimeUi.Radius(searchField, 8f);
+		RuntimeUi.Padding(searchField, 0f, 12f);
+		searchField.style.minHeight = theme.controlHeight;
+		searchField.style.justifyContent = Justify.Center;
+		searchField.style.color = CheatsUtility.Text;
+		searchField.style.fontSize = 15f;
 		// A grey hint instead of the built-in placeholder, whose colour needs a
 		// style sheet.
-		Label hint = RuntimeUi.Text(CheatsUtility.T("Search", "搜索"), 15f, CheatsUtility.Muted);
-		hint.style.position = Position.Absolute;
-		hint.style.left = 13f;
-		hint.style.top = 0f;
-		hint.style.bottom = 0f;
-		hint.style.unityTextAlign = TextAnchor.MiddleLeft;
-		visualElement3.Add(hint);
+		Label searchHint = RuntimeUi.Text(CheatsUtility.T("Search", "搜索"), 15f, CheatsUtility.Muted);
+		searchHint.style.position = Position.Absolute;
+		searchHint.style.left = 13f;
+		searchHint.style.top = 0f;
+		searchHint.style.bottom = 0f;
+		searchHint.style.unityTextAlign = TextAnchor.MiddleLeft;
+		searchField.Add(searchHint);
 		RuntimeUi.TrackTextInput(m_search);
 		m_search.RegisterValueChangedCallback(delegate (ChangeEvent<string> e)
 		{
-			RuntimeUi.SetVisible(hint, string.IsNullOrEmpty(e.newValue));
+			RuntimeUi.SetVisible(searchHint, string.IsNullOrEmpty(e.newValue));
 			m_query = ((e.newValue == null) ? string.Empty : e.newValue.Trim());
 			Refresh();
 			RuntimeUi.ScrollTo(m_list, 0f);
 		});
-		visualElement.Add(m_search);
-		VisualElement visualElement4 = FlatButton(theme, CheatsUtility.T("Back to main menu", "返回主菜单"), CheatsUtility.ButtonFace, new Action(CheatsUtility.BackToMenu));
-		visualElement4.style.flexShrink = 0f;
-		visualElement.Add(visualElement4);
-		return visualElement;
+		header.Add(m_search);
+		VisualElement backButton = FlatButton(theme, CheatsUtility.T("Back to main menu", "返回主菜单"), CheatsUtility.ButtonFace, new Action(CheatsUtility.BackToMenu));
+		backButton.style.flexShrink = 0f;
+		header.Add(backButton);
+		return header;
 	}
 
 	private VisualElement FlatButton(UiTheme theme, string text, Color face, Action onTap)
 	{
-		VisualElement visualElement = UiControls.Pill(theme, text, face, face, CheatsUtility.Text, onTap);
-		RuntimeUi.Radius(visualElement, 8f);
-		RuntimeUi.Padding(visualElement, 0f, 14f);
-		visualElement.style.marginLeft = 6f;
-		visualElement.style.marginTop = 3f;
-		visualElement.style.marginBottom = 3f;
-		return visualElement;
+		VisualElement button = UiControls.Pill(theme, text, face, face, CheatsUtility.Text, onTap);
+		RuntimeUi.Radius(button, 8f);
+		RuntimeUi.Padding(button, 0f, 14f);
+		button.style.marginLeft = 6f;
+		button.style.marginTop = 3f;
+		button.style.marginBottom = 3f;
+		return button;
 	}
 
 	private sealed class Section
@@ -983,37 +983,37 @@ public class CheatsUtility : WPFMonoBehaviour
 		section.header.style.marginTop = 18f;
 		section.header.style.marginBottom = 8f;
 		section.header.style.minHeight = 28f;
-		Label label = RuntimeUi.Text(title, 14f, (id != "danger") ? CheatsUtility.Accent : CheatsUtility.Red);
-		label.style.unityFontStyleAndWeight = FontStyle.Bold;
-		label.style.flexGrow = 1f;
-		section.header.Add(label);
+		Label sectionTitle = RuntimeUi.Text(title, 14f, (id != "danger") ? CheatsUtility.Accent : CheatsUtility.Red);
+		sectionTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+		sectionTitle.style.flexGrow = 1f;
+		section.header.Add(sectionTitle);
 		m_list.Add(section.header);
 		section.body = RuntimeUi.Box();
 		m_list.Add(section.body);
-		foreach (CheatsUtility.Item item in m_items)
+		foreach (CheatsUtility.Item entry in m_items)
 		{
-			if (item.category == id)
+			if (entry.category == id)
 			{
-				section.items.Add(item);
-				section.body.Add(BuildRow(theme, item));
+				section.items.Add(entry);
+				section.body.Add(BuildRow(theme, entry));
 			}
 		}
 		if (collapsible)
 		{
-			Label hint = RuntimeUi.Text(string.Empty, 13f, CheatsUtility.Muted);
-			section.header.Add(hint);
+			Label collapseHint = RuntimeUi.Text(string.Empty, 13f, CheatsUtility.Muted);
+			section.header.Add(collapseHint);
 			section.header.pickingMode = PickingMode.Position;
-			Action sync = delegate ()
+			Action syncHint = delegate ()
 			{
-				hint.text = ((!m_legacyOpen) ? CheatsUtility.T("Show", "展开") : CheatsUtility.T("Hide", "收起"));
+				collapseHint.text = ((!m_legacyOpen) ? CheatsUtility.T("Show", "展开") : CheatsUtility.T("Hide", "收起"));
 			};
 			section.header.AddManipulator(new Clickable(delegate ()
 			{
 				m_legacyOpen = !m_legacyOpen;
-				sync();
+				syncHint();
 				Refresh();
 			}));
-			sync();
+			syncHint();
 		}
 		section.navItem = RuntimeUi.Tappable(delegate ()
 		{
@@ -1038,26 +1038,26 @@ public class CheatsUtility : WPFMonoBehaviour
 
 	private VisualElement BuildRow(UiTheme theme, CheatsUtility.Item item)
 	{
-		VisualElement visualElement = RuntimeUi.Box();
-		visualElement.style.flexDirection = FlexDirection.Row;
-		visualElement.style.flexWrap = Wrap.Wrap;
-		visualElement.style.alignItems = Align.Center;
-		visualElement.style.backgroundColor = CheatsUtility.Card;
-		RuntimeUi.Radius(visualElement, 10f);
-		RuntimeUi.Padding(visualElement, 8f, 14f);
-		visualElement.style.marginBottom = 6f;
-		visualElement.style.minHeight = 56f;
-		visualElement.style.flexShrink = 0f;
-		VisualElement visualElement2 = RuntimeUi.Box();
-		visualElement2.style.flexGrow = 1f;
-		visualElement2.style.flexShrink = 1f;
-		visualElement2.style.flexBasis = 220f;
-		visualElement2.style.marginRight = 12f;
-		VisualElement visualElement3 = RuntimeUi.Box();
-		visualElement3.style.flexDirection = FlexDirection.Row;
-		visualElement3.style.flexWrap = Wrap.Wrap;
-		visualElement3.style.alignItems = Align.Center;
-		visualElement3.Add(RuntimeUi.Text(CheatsUtility.T(item.en, item.zh), theme.titleSize, CheatsUtility.Text));
+		VisualElement row = RuntimeUi.Box();
+		row.style.flexDirection = FlexDirection.Row;
+		row.style.flexWrap = Wrap.Wrap;
+		row.style.alignItems = Align.Center;
+		row.style.backgroundColor = CheatsUtility.Card;
+		RuntimeUi.Radius(row, 10f);
+		RuntimeUi.Padding(row, 8f, 14f);
+		row.style.marginBottom = 6f;
+		row.style.minHeight = 56f;
+		row.style.flexShrink = 0f;
+		VisualElement textBlock = RuntimeUi.Box();
+		textBlock.style.flexGrow = 1f;
+		textBlock.style.flexShrink = 1f;
+		textBlock.style.flexBasis = 220f;
+		textBlock.style.marginRight = 12f;
+		VisualElement titleRow = RuntimeUi.Box();
+		titleRow.style.flexDirection = FlexDirection.Row;
+		titleRow.style.flexWrap = Wrap.Wrap;
+		titleRow.style.alignItems = Align.Center;
+		titleRow.Add(RuntimeUi.Text(CheatsUtility.T(item.en, item.zh), theme.titleSize, CheatsUtility.Text));
 		if (item.status != null)
 		{
 			item.statusLabel = RuntimeUi.Text(string.Empty, 13f, CheatsUtility.Accent);
@@ -1065,57 +1065,57 @@ public class CheatsUtility : WPFMonoBehaviour
 			item.statusLabel.style.backgroundColor = new Color(0.36f, 0.61f, 1f, 0.12f);
 			RuntimeUi.Radius(item.statusLabel, 6f);
 			RuntimeUi.Padding(item.statusLabel, 2f, 8f);
-			visualElement3.Add(item.statusLabel);
+			titleRow.Add(item.statusLabel);
 		}
-		visualElement2.Add(visualElement3);
-		string text = CheatsUtility.T(item.descEn, item.descZh);
-		if (!string.IsNullOrEmpty(text))
+		textBlock.Add(titleRow);
+		string description = CheatsUtility.T(item.descEn, item.descZh);
+		if (!string.IsNullOrEmpty(description))
 		{
-			Label label = RuntimeUi.Text(text, theme.descriptionSize, CheatsUtility.Muted);
-			label.style.marginTop = 3f;
-			visualElement2.Add(label);
+			Label descriptionLabel = RuntimeUi.Text(description, theme.descriptionSize, CheatsUtility.Muted);
+			descriptionLabel.style.marginTop = 3f;
+			textBlock.Add(descriptionLabel);
 		}
-		visualElement.Add(visualElement2);
-		VisualElement visualElement4 = RuntimeUi.Box();
-		visualElement4.style.flexDirection = FlexDirection.Row;
-		visualElement4.style.flexWrap = Wrap.Wrap;
-		visualElement4.style.alignItems = Align.Center;
-		visualElement4.style.flexShrink = 0f;
+		row.Add(textBlock);
+		VisualElement controlsRow = RuntimeUi.Box();
+		controlsRow.style.flexDirection = FlexDirection.Row;
+		controlsRow.style.flexWrap = Wrap.Wrap;
+		controlsRow.style.alignItems = Align.Center;
+		controlsRow.style.flexShrink = 0f;
 		foreach (CheatsUtility.Control control in item.controls)
 		{
-			visualElement4.Add(BuildControl(theme, item, control));
+			controlsRow.Add(BuildControl(theme, item, control));
 		}
-		visualElement.Add(visualElement4);
-		item.row = visualElement;
-		return visualElement;
+		row.Add(controlsRow);
+		item.row = row;
+		return row;
 	}
 
 	private VisualElement BuildControl(UiTheme theme, CheatsUtility.Item item, CheatsUtility.Control control)
 	{
-		string label = CheatsUtility.T(item.en, item.zh);
+		string entryLabel = CheatsUtility.T(item.en, item.zh);
 		if (control.isOn != null)
 		{
-			UiControls.Switch toggle = null;
-			toggle = new UiControls.Switch(theme, control.isOn(), delegate (bool on)
+			UiControls.Switch switchControl = null;
+			switchControl = new UiControls.Switch(theme, control.isOn(), delegate (bool on)
 			{
-				Run(label + ": " + CheatsUtility.OnOff(on), delegate
+				Run(entryLabel + ": " + CheatsUtility.OnOff(on), delegate
 				{
 					control.setOn(on);
 				});
 			});
-			toggle.style.marginLeft = 6f;
+			switchControl.style.marginLeft = 6f;
 			item.refreshers.Add(delegate ()
 			{
-				toggle.Set(control.isOn());
+				switchControl.Set(control.isOn());
 			});
-			return toggle;
+			return switchControl;
 		}
 		if (control.choices != null)
 		{
 			UiControls.Segmented segmented = null;
 			segmented = new UiControls.Segmented(theme, control.choices, control.selected(), delegate (int i)
 			{
-				Run(label + ": " + control.choices[i], delegate
+				Run(entryLabel + ": " + control.choices[i], delegate
 				{
 					control.select(i);
 				});
@@ -1127,45 +1127,45 @@ public class CheatsUtility : WPFMonoBehaviour
 			});
 			return segmented;
 		}
-		string text = CheatsUtility.T(control.en, control.zh);
-		VisualElement button = null;
-		bool armed = false;
-		button = FlatButton(theme, text, (!control.danger) ? CheatsUtility.ButtonFace : CheatsUtility.DangerFace, delegate ()
+		string controlLabel = CheatsUtility.T(control.en, control.zh);
+		VisualElement controlButton = null;
+		bool armedForConfirmation = false;
+		controlButton = FlatButton(theme, controlLabel, (!control.danger) ? CheatsUtility.ButtonFace : CheatsUtility.DangerFace, delegate ()
 		{
-			if (control.danger && !armed)
+			if (control.danger && !armedForConfirmation)
 			{
 				// First tap arms the button; a second tap within 3 s runs it.
-				armed = true;
-				UiControls.SetPillText(button, CheatsUtility.T("Tap again to confirm", "再点一次确认"));
-				button.style.backgroundColor = CheatsUtility.Red;
-				button.schedule.Execute((Action)delegate ()
+				armedForConfirmation = true;
+				UiControls.SetPillText(controlButton, CheatsUtility.T("Tap again to confirm", "再点一次确认"));
+				controlButton.style.backgroundColor = CheatsUtility.Red;
+				controlButton.schedule.Execute((Action)delegate ()
 				{
-					armed = false;
-					UiControls.SetPillText(button, text);
-					button.style.backgroundColor = CheatsUtility.DangerFace;
+					armedForConfirmation = false;
+					UiControls.SetPillText(controlButton, controlLabel);
+					controlButton.style.backgroundColor = CheatsUtility.DangerFace;
 				}).ExecuteLater(3000L);
 				return;
 			}
-			armed = false;
-			UiControls.SetPillText(button, text);
+			armedForConfirmation = false;
+			UiControls.SetPillText(controlButton, controlLabel);
 			if (control.danger)
 			{
-				button.style.backgroundColor = CheatsUtility.DangerFace;
+				controlButton.style.backgroundColor = CheatsUtility.DangerFace;
 			}
-			Run(label + (string.IsNullOrEmpty(text) ? string.Empty : (" · " + text)), control.action);
+			Run(entryLabel + (string.IsNullOrEmpty(controlLabel) ? string.Empty : (" · " + controlLabel)), control.action);
 		});
 		if (control.danger)
 		{
-			button.Q<Label>("text").style.color = (Color)new Color32(byte.MaxValue, 180, 178, byte.MaxValue);
+			controlButton.Q<Label>("text").style.color = (Color)new Color32(byte.MaxValue, 180, 178, byte.MaxValue);
 		}
 		if (control.visible != null)
 		{
 			item.refreshers.Add(delegate ()
 			{
-				RuntimeUi.SetVisible(button, control.visible());
+				RuntimeUi.SetVisible(controlButton, control.visible());
 			});
 		}
-		return button;
+		return controlButton;
 	}
 
 	// Runs an action, then shows what happened and refreshes every value.
@@ -1176,9 +1176,9 @@ public class CheatsUtility : WPFMonoBehaviour
 			action();
 			Toast(CheatsUtility.T("Done: ", "已完成：") + what, new Color32(46, 125, 50, 240));
 		}
-		catch (Exception ex)
+		catch (Exception exception)
 		{
-			Toast(CheatsUtility.T("Failed: ", "失败：") + ex.GetType().Name, new Color32(198, 40, 40, 240));
+			Toast(CheatsUtility.T("Failed: ", "失败：") + exception.GetType().Name, new Color32(198, 40, 40, 240));
 			Refresh();
 			throw;
 		}
@@ -1191,10 +1191,10 @@ public class CheatsUtility : WPFMonoBehaviour
 		m_toast.style.backgroundColor = color;
 		RuntimeUi.SetVisible(m_toast, true);
 		m_toastSerial++;
-		int serial = m_toastSerial;
+		int toastSerial = m_toastSerial;
 		m_toast.schedule.Execute((Action)delegate ()
 		{
-			if (serial == m_toastSerial)
+			if (toastSerial == m_toastSerial)
 			{
 				RuntimeUi.SetVisible(m_toast, false);
 			}
@@ -1204,28 +1204,28 @@ public class CheatsUtility : WPFMonoBehaviour
 	// Applies the search, the legacy group's state and every entry's value.
 	private void Refresh()
 	{
-		bool flag = !string.IsNullOrEmpty(m_query);
-		int num = 0;
+		bool searching = !string.IsNullOrEmpty(m_query);
+		int visibleCount = 0;
 		foreach (CheatsUtility.Section section in m_sections)
 		{
-			bool flag2 = section.id != "legacy" || m_legacyOpen || flag;
-			int num2 = 0;
+			bool sectionVisible = section.id != "legacy" || m_legacyOpen || searching;
+			int sectionCount = 0;
 			foreach (CheatsUtility.Item item in section.items)
 			{
-				bool flag3 = CheatsUtility.Safe(item.visible, true) && (!flag || Matches(item));
-				RuntimeUi.SetVisible(item.row, flag3 && flag2);
-				if (flag3)
+				bool entryVisible = CheatsUtility.Safe(item.visible, true) && (!searching || Matches(item));
+				RuntimeUi.SetVisible(item.row, entryVisible && sectionVisible);
+				if (entryVisible)
 				{
-					num2++;
+					sectionCount++;
 					if (item.statusLabel != null)
 					{
 						item.statusLabel.text = CheatsUtility.SafeText(item.status);
 					}
-					foreach (Action action in item.refreshers)
+					foreach (Action refresher in item.refreshers)
 					{
 						try
 						{
-							action();
+							refresher();
 						}
 						catch (Exception)
 						{
@@ -1233,20 +1233,20 @@ public class CheatsUtility : WPFMonoBehaviour
 					}
 				}
 			}
-			RuntimeUi.SetVisible(section.header, num2 > 0);
-			RuntimeUi.SetVisible(section.body, num2 > 0 && flag2);
-			RuntimeUi.SetVisible(section.navItem, num2 > 0);
-			num += num2;
+			RuntimeUi.SetVisible(section.header, sectionCount > 0);
+			RuntimeUi.SetVisible(section.body, sectionCount > 0 && sectionVisible);
+			RuntimeUi.SetVisible(section.navItem, sectionCount > 0);
+			visibleCount += sectionCount;
 		}
-		RuntimeUi.SetVisible(m_empty, num == 0);
+		RuntimeUi.SetVisible(m_empty, visibleCount == 0);
 	}
 
 	private bool Matches(CheatsUtility.Item item)
 	{
-		string[] array = new string[] { item.en, item.zh, item.descEn, item.descZh };
-		foreach (string text in array)
+		string[] searchFields = new string[] { item.en, item.zh, item.descEn, item.descZh };
+		foreach (string searchFieldText in searchFields)
 		{
-			if (text != null && text.IndexOf(m_query, StringComparison.OrdinalIgnoreCase) >= 0)
+			if (searchFieldText != null && searchFieldText.IndexOf(m_query, StringComparison.OrdinalIgnoreCase) >= 0)
 			{
 				return true;
 			}
@@ -1296,25 +1296,25 @@ public class CheatsUtility : WPFMonoBehaviour
 
 	private void UnlockParts(BasePart.PartTier tier, CustomizationManager.PartFlags flags)
 	{
-		List<BasePart> allTierParts = CustomizationManager.GetAllTierParts(tier, flags);
-		if (allTierParts == null)
+		List<BasePart> tierParts = CustomizationManager.GetAllTierParts(tier, flags);
+		if (tierParts == null)
 		{
 			return;
 		}
-		for (int i = 0; i < allTierParts.Count; i++)
+		for (int partIndex = 0; partIndex < tierParts.Count; partIndex++)
 		{
-			CustomizationManager.UnlockPart(allTierParts[i], "Cheat");
+			CustomizationManager.UnlockPart(tierParts[partIndex], "Cheat");
 		}
 	}
 
 	private void SetStarsCompletion(EpisodeLevelInfo level, int starCount)
 	{
-		int num = Mathf.Clamp(starCount, 0, 3);
-		GameProgress.SetInt(level.sceneName + "_stars", num, GameProgress.Location.Local);
+		int clampedStars = Mathf.Clamp(starCount, 0, 3);
+		GameProgress.SetInt(level.sceneName + "_stars", clampedStars, GameProgress.Location.Local);
 		GameProgress.SetLevelCompleted(level.sceneName);
-		for (int i = 0; i < num; i++)
+		for (int starIndex = 0; starIndex < clampedStars; starIndex++)
 		{
-			GameProgress.SetChallengeCompleted(level.sceneName, i, true, true);
+			GameProgress.SetChallengeCompleted(level.sceneName, starIndex, true, true);
 		}
 	}
 

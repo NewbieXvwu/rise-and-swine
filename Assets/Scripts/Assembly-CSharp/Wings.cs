@@ -76,10 +76,11 @@ public class Wings : BasePart
 		{
 			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		CachedRigidbody.constraints = (RigidbodyConstraints)56;
+		CachedRigidbody.constraints = RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY;
 		CachedRigidbody.mass = m_mass;
 		CachedRigidbody.linearDamping = 1f;
-		CachedRigidbody.angularDamping = 0.2f;
+		const float wingAngularDamping = 0.2f;
+		CachedRigidbody.angularDamping = wingAngularDamping;
 		CachedRigidbody.interpolation = GraphicsOptions.ContraptionInterpolation;
 	}
 
@@ -98,7 +99,8 @@ public class Wings : BasePart
 		float liftCoefficient = liftCoefficients.Get(attackAngle);
 		Vector3 liftDirection = Vector3.Cross(transform.forward, airVelocity.normalized);
 		Vector3 liftForce = liftConstant * airVelocity.sqrMagnitude * liftCoefficient * liftDirection;
-		liftForce = Vector3.ClampMagnitude(liftForce, 100f);
+		const float maxLiftForce = 100f;
+		liftForce = Vector3.ClampMagnitude(liftForce, maxLiftForce);
 		CachedRigidbody.AddForce(liftForce, ForceMode.Force);
 	}
 

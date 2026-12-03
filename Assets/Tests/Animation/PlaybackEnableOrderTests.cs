@@ -23,7 +23,7 @@ public sealed class PlaybackEnableOrderTests
 	[UnityTest]
 	public IEnumerator ParentOnEnableThenChildEnableKeepsPlaybackRegistered()
 	{
-		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim");
+		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim");
 		Assert.IsNotNull(clip);
 		var root = new GameObject("Parent");
 		root.SetActive(false);
@@ -54,7 +54,7 @@ public sealed class PlaybackEnableOrderTests
 	[UnityTest]
 	public IEnumerator RewardViewRestoresTimeByClipWhenItsChildEnables()
 	{
-		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim");
+		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim");
 		Assert.IsNotNull(clip);
 		var viewObject = new GameObject("Reward");
 		viewObject.SetActive(false);

@@ -14,7 +14,7 @@ public class AlienTNT : TNT
 		Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 		foreach (Collider hitCollider in overlaps)
 		{
-			GameObject hitObject = FindParentWithRigidBody(hitCollider.gameObject);
+			GameObject hitObject = FindParentWithRigidbody(hitCollider.gameObject);
 			if (hitObject != null)
 			{
 				int childColliderCount = CountChildColliders(hitObject, 0);

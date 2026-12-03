@@ -83,6 +83,9 @@ public static class SpineBatchCutover
 		// it to "Alien" at run time.
 		new Rig { Name = "Craft_Machine", Data = "Assets/ScriptableObject/Craft_Machine_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/Workshop.unity" }, Folder = "Batch8/Craft_Machine", InitialSkin = "Normal" },
 		new Rig { Name = "Crafting_Curtain", Data = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", Scenes = new[] { "Assets/Scene/Scenes/UI/Workshop.unity" }, Folder = "Batch8/Crafting_Curtain" },
+		new Rig { Name = "Loot_Box", Data = "Assets/ScriptableObject/Loot_Box_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/LootCrateAnimation.prefab", "Assets/Prefab/UnlockLootCrateSlot.prefab", "Assets/Prefab/SeasonEndDialog.prefab", "Assets/Prefab/NoFreeSlotsPopup.prefab" }, Folder = "Batch8/Loot_Box" },
+		new Rig { Name = "EndScreen_Horn", Data = "Assets/ScriptableObject/EndScreen_Horn_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/InGameCakeRaceCompleteMenu.prefab" }, Scenes = new[] { "Assets/Scene/Scenes/UI/MainMenu.unity" }, Folder = "Batch8/EndScreen_Horn" },
+		new Rig { Name = "WhenPigsFly", Data = "Assets/ScriptableObject/WhenPigsFly_SkeletonData.asset", Prefabs = new[] { "Assets/Prefab/EpisodeButtonPlateau.prefab" }, Folder = "Batch8/WhenPigsFly" },
 	};
 
 	/// <summary>Rebakes every converted rig except the loot wheel pilot (batch 9) and refreshes its consumers.</summary>
@@ -103,6 +106,14 @@ public static class SpineBatchCutover
 		if (rig == null) throw new ArgumentException("No converted rig named " + rigName, nameof(rigName));
 		BakeAndCutOver(rig);
 		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Spine Bake/Batch 8 Crates")]
+	public static void BakeAndCutOverCrates()
+	{
+		BakeAndCutOver("Loot_Box");
+		BakeAndCutOver("EndScreen_Horn");
+		BakeAndCutOver("WhenPigsFly");
 	}
 
 	private static void BakeAndCutOver(Rig rig)
@@ -239,7 +250,18 @@ public static class SpineBatchCutover
 			}
 		}
 		HashSet<Component> removed = RemovedComponents(cuts);
-		List<FieldReference> fields = RemovedReferences(roots, removed);
+		var fields = new List<FieldReference>();
+		if (rig.Name == "EndScreen_Horn")
+		{
+			foreach (Transform root in roots)
+			{
+				foreach (CakeRaceComplete screen in root.GetComponentsInChildren<CakeRaceComplete>(true))
+				{
+					BackfillHornFields(screen, cuts, fields);
+				}
+			}
+		}
+		fields.AddRange(RemovedReferences(roots, removed));
 		var players = new Dictionary<GameObject, SpineCompactPlayback>();
 		foreach (CutTarget cut in cuts)
 		{
@@ -260,6 +282,24 @@ public static class SpineBatchCutover
 			players[cut.Target.gameObject] = playback;
 		}
 		AssignPlaybackFields(fields, players);
+		if (rig.Name == "Loot_Box")
+		{
+			foreach (SpineCompactPlayback player in players.Values)
+			{
+				if (player.GetComponent<SpineCompactLootCrate>() == null) player.gameObject.AddComponent<SpineCompactLootCrate>();
+			}
+			foreach (Transform root in roots)
+			{
+				foreach (LeaderboardSeasonEndDialog dialog in root.GetComponentsInChildren<LeaderboardSeasonEndDialog>(true))
+				{
+					BackfillCrateField(dialog);
+				}
+				foreach (UnlockLootCrateSlotDialog dialog in root.GetComponentsInChildren<UnlockLootCrateSlotDialog>(true))
+				{
+					BackfillCrateField(dialog);
+				}
+			}
+		}
 		foreach (Component component in removed)
 		{
 			if (component is SkeletonUtilityBone) UnityEngine.Object.DestroyImmediate(component);
@@ -282,6 +322,56 @@ public static class SpineBatchCutover
 			}
 		}
 		return cuts.Count;
+	}
+
+	private static void BackfillHornFields(CakeRaceComplete screen, List<CutTarget> cuts, List<FieldReference> fields)
+	{
+		using var serialized = new SerializedObject(screen);
+		SerializedProperty legacy = serialized.FindProperty("hornAnimations");
+		SerializedProperty compact = serialized.FindProperty("compactHornAnimations");
+		SerializedProperty source = legacy.arraySize > 0 ? legacy : compact;
+		if (source.arraySize != 6) throw new InvalidOperationException(screen.name + " must have six horn players.");
+		compact.arraySize = source.arraySize;
+		for (int i = 0; i < source.arraySize; i++)
+		{
+			// The original array played HornAnimation1 through HornAnimation6
+			// in order, and subscribed to events on the first horn only.
+			string name = "HornAnimation" + (i + 1);
+			var player = source.GetArrayElementAtIndex(i).objectReferenceValue as Component;
+			if (player == null || player.gameObject.name != name ||
+			    !player.transform.IsChildOf(screen.transform) || !cuts.Exists(cut => cut.Target == player.transform))
+			{
+				throw new InvalidOperationException(screen.name + " expected " + name + " in horn slot " + i + ".");
+			}
+			fields.Add(new FieldReference
+			{
+				Consumer = screen,
+				Path = compact.GetArrayElementAtIndex(i).propertyPath,
+				Owner = player.gameObject,
+			});
+		}
+		legacy.ClearArray();
+		serialized.ApplyModifiedPropertiesWithoutUndo();
+	}
+
+	private static void BackfillCrateField(Component dialog)
+	{
+		using var serialized = new SerializedObject(dialog);
+		SerializedProperty property = dialog is LeaderboardSeasonEndDialog
+			? serialized.FindProperty("lootCrate")
+			: serialized.FindProperty("skeletonAnimation");
+		if (property != null && property.objectReferenceValue == null)
+		{
+			SpineCompactLootCrate[] markers = dialog.GetComponentsInChildren<SpineCompactLootCrate>(true);
+			if (markers.Length == 1)
+			{
+				property.objectReferenceValue = markers[0].GetComponent<SpineCompactPlayback>();
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+				serialized.Update();
+			}
+		}
+		if (property?.objectReferenceValue is SpineCompactPlayback player && player != null && player.GetComponent<SpineCompactLootCrate>() != null) return;
+		throw new InvalidOperationException(dialog.name + " has no unambiguous converted crate player.");
 	}
 
 	/// <summary>The serialized SkeletonAnimation configuration, not its runtime state.</summary>
