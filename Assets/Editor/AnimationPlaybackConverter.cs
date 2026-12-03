@@ -149,6 +149,17 @@ public static class AnimationPlaybackConverter
 		"PartboxCollect",
 	};
 
+	private static readonly string[] LegacyBatch3Assets =
+	{
+		"Assets/Resources/prefabs/pigduo.prefab",
+		"Assets/Prefab/Bird_Black_01.prefab",
+		"Assets/Prefab/Bird_Blue_01.prefab",
+		"Assets/Prefab/Bird_Red_01.prefab",
+		"Assets/Prefab/Bird_Yellow_01.prefab",
+	};
+
+	private static readonly string[] LegacyBatch3Clips = { "BirdSleep", "PigDuoError" };
+
 	private static readonly string[] LegacyBatch4Assets =
 	{
 		"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
@@ -528,6 +539,17 @@ public static class AnimationPlaybackConverter
 			EditorUtility.SetDirty(clip);
 		}
 		AssetDatabase.SaveAssets();
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 3")]
+	public static void ConvertLegacyBatch3()
+	{
+		ConvertLegacyBatch3Batch();
+	}
+
+	public static ConversionReport[] ConvertLegacyBatch3Batch()
+	{
+		return ConvertBatch("Legacy batch 3", LegacyBatch3Assets, LegacyBatch3Clips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 4")]
