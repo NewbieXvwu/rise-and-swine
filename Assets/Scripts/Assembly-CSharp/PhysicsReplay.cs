@@ -91,7 +91,10 @@ public static class PhysicsReplay
 	// first loaded from its binary data, then from its baked prefab
 	// (LevelLoader.DataSource). CompleteLevelSourceCheck compares the two, and
 	// the binary runs with the strict baseline when this machine has one.
-	internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount)
+	// borrowedBlueprint: a contraption (TextAsset path) to replay a level that
+	// has no blueprint of its own (a sandbox) with, as "<level>/borrowed"; the
+	// baseline has no such entry, so only the two loaders are compared.
+	internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null)
 	{
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
 		string machine = Application.platform == RuntimePlatform.LinuxEditor ?
@@ -110,6 +113,7 @@ public static class PhysicsReplay
 					levelIndices = new List<int>(batch.levelIndices),
 					loaderPaths = new List<string>(batch.loaderPaths),
 					levelSource = source,
+					borrowedBlueprint = borrowedBlueprint ?? string.Empty,
 				});
 			}
 		}
@@ -180,7 +184,7 @@ public static class PhysicsReplay
 					errors.Add($"{key}: the physics traces differ: {traceDifference}");
 				}
 			}
-			if (expected != null && (a == null || c == null || a.missing != c.missing ||
+			if (expected != null && !key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) && (a == null || c == null || a.missing != c.missing ||
 				(!a.missing && (a.hash != c.hash || a.simulatedSteps != c.simulatedSteps || a.passes != c.passes))))
 			{
 				errors.Add($"{key}: binary {Show(a)} differs from the baseline {Show(c)}");
@@ -257,6 +261,7 @@ public static class PhysicsReplay
 		row == null ? "not run" : row.missing ? "no blueprint" : $"{row.hash}, {row.simulatedSteps}, {(row.passes > 0 ? "pass" : "fail")}";
 
 	private const string BakedKeyPrefix = "baked:";
+	private const string BorrowedSuffix = "/borrowed";
 
 	private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
 		int? stepsOverride, bool writeReport, bool? recordOverride, bool flushDeferredLightInit)
@@ -668,6 +673,10 @@ public static class PhysicsReplay
 							$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
 						var blueprints = manager.m_threeStarContraption
 							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+						TextAsset borrowed = !manager.m_oneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
+							AssetDatabase.LoadAssetAtPath<TextAsset>(batch.borrowedBlueprint) : null;
+						Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.m_oneStarContraption || blueprints.Length > 0,
+							$"The borrowed blueprint {batch.borrowedBlueprint} does not exist.");
 						Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
 							$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
 						if (solution == 0 && sample == 0)
@@ -682,6 +691,10 @@ public static class PhysicsReplay
 								string label = blueprintIndex == 0 ? "three-star" : $"three-star-{blueprintIndex + 1}";
 								entries.Add(new Result { key = $"{keyPrefix}{level}/{label}" });
 							}
+							if (borrowed)
+							{
+								entries.Add(new Result { key = $"{keyPrefix}{level}{BorrowedSuffix}" });
+							}
 						}
 						var result = entries[solution];
 						if (!statistical)
@@ -689,7 +702,8 @@ public static class PhysicsReplay
 							result.startTicks = startTicks;
 						}
 						var blueprint = solution == 0 ? manager.m_oneStarContraption :
-							solution - 1 < blueprints.Length ? blueprints[solution - 1] : null;
+							solution - 1 < blueprints.Length ? blueprints[solution - 1] :
+							result.key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) ? borrowed : null;
 						if (blueprint)
 						{
 							// Observe the goal transition without running the results/rewards screen.
@@ -1189,6 +1203,9 @@ public static class PhysicsReplay
 		// A LevelLoader.DataSource name for every level of the batch, or empty
 		// for each loader's own setting.
 		public string levelSource = string.Empty;
+		// The blueprint a level without one of its own replays as
+		// "<level>/borrowed" (PrepareLevelSourceCheck), or empty.
+		public string borrowedBlueprint = string.Empty;
 	}
 
 	[Serializable]

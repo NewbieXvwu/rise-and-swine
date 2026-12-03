@@ -1,13 +1,26 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 // The root of a level prefab made by the Editor level baker
-// (Assets/Editor/LevelBake) from a level's binary data. The root is inactive;
-// below it are the level's objects as the binary loader (LevelLoader) leaves
-// them before it sends OnDataLoaded, and Records lists them in the order that
-// loader creates them. BakedLevelLoader instantiates them one record at a
-// time in that order, never the whole prefab at once.
+// (Assets/Editor/LevelBake) from a level's binary data. Records lists every
+// record of that data in the binary loader's order (an index here is
+// DynamicObject.LoaderRecord), and BakedLevelLoader creates them one at a time
+// in that order:
+//
+// - a group, empty, as LevelLoader creates it;
+// - a record without prefab overrides, as a copy of its template that
+//   LevelLoader's own code makes and places. A terrain record's meshes are
+//   built from its section of Terrain, which holds the level data's terrain
+//   sections as they were;
+// - a record with prefab overrides, from its object below this root: a nested
+//   instance of its template with the level's values as prefab overrides,
+//   except the engine values (Overrides).
+//
+// The root is inactive. Below it are the groups and the records with prefab
+// overrides, where the binary loader puts them; the other records exist only
+// in the table, which keeps the prefab small.
 public sealed class BakedLevel : MonoBehaviour
 {
 	// The level this was baked from (LevelLoader.SceneName).
@@ -15,11 +28,26 @@ public sealed class BakedLevel : MonoBehaviour
 
 	public IReadOnlyList<Record> Records => m_records;
 
+	// One for each record with prefab overrides, in record order.
+	public IReadOnlyList<Override> Overrides => m_overrides;
+
+	// The terrain sections of the level data, one for each terrain record in
+	// record order, each as LevelLoader reads it after the record's type byte;
+	// null when the level has no terrain.
+	public TextAsset Terrain => m_terrain;
+
+	// The assets the terrain sections refer to by index: the level loader's
+	// references, in its order.
+	public IReadOnlyList<Object> References => m_references;
+
 	// The baker fills a new prefab with these.
-	public void Initialize(string sceneName, List<Record> records)
+	public void Initialize(string sceneName, List<Record> records, List<Override> overrides, TextAsset terrain, List<Object> references)
 	{
 		m_sceneName = sceneName;
 		m_records = records;
+		m_overrides = overrides;
+		m_terrain = terrain;
+		m_references = references;
 	}
 
 	[SerializeField]
@@ -28,58 +56,60 @@ public sealed class BakedLevel : MonoBehaviour
 	[SerializeField]
 	private List<Record> m_records = new List<Record>();
 
-	// One record of the binary level data, in the loader's depth-first order:
-	// a record's index here is DynamicObject.LoaderRecord.
+	[SerializeField]
+	private List<Override> m_overrides = new List<Override>();
+
+	[SerializeField]
+	private TextAsset m_terrain;
+
+	[SerializeField]
+	private List<Object> m_references = new List<Object>();
+
+	// One record of the binary level data.
 	[Serializable]
 	public sealed class Record
 	{
-		// The object under the baked root, with the level's values. Its name
-		// is the record's name.
-		public GameObject Object;
+		public string Name;
 
 		// More than zero for a record that only groups the ChildCount records
-		// after it (and their children); the binary loader creates it empty.
+		// after it (and their children).
 		public int ChildCount;
 
+		// The prefab the record is a copy of; null for a group.
+		public GameObject Template;
+
+		// What the level data has for the record after its place.
+		public LevelLoader.DataType Data;
+
 		// Where the level data places the record, as the binary loader sets
-		// it: position and rotation in world space, scale local.
+		// it: position and rotation in world space, scale local. A group has
+		// a position only.
 		public Vector3 Position;
 
 		public Vector3 Euler;
 
 		public Vector3 Scale = Vector3.one;
+	}
 
-		// For a prefab record, the template prefab the binary loader copies:
-		// its name (during Awake and OnEnable the copy is called
-		// "<template>(Clone)"; Challenge sorts the level's challenges by name in
-		// Awake) and its root's local place, where the copy wakes.
-		public string TemplateName;
+	// A record with prefab overrides.
+	[Serializable]
+	public sealed class Override
+	{
+		// The record's index in Records.
+		public int Record;
 
-		public Vector3 TemplatePosition;
+		// The record's object below the baked root: its template with the
+		// level's values, but the template's own place and engine values (the
+		// Transform, collider, rigidbody, Behaviour.enabled, camera and
+		// particle values the level data sets).
+		public GameObject Object;
 
-		public Quaternion TemplateRotation = Quaternion.identity;
-
-		public Vector3 TemplateScale = Vector3.one;
-
-		// The engine values the record's prefab overrides change, as they were
-		// on the template (set before the copy wakes) and as the binary loader
-		// sets them after it woke, in its order. PhysX keeps state from the
-		// place and shape a body had when it was created, so the copy must go
-		// through the same values as the binary loader's, not start from the
-		// level's.
-		public List<EngineValue> TemplateValues = new List<EngineValue>();
-
+		// The engine values the level data sets, in its order. The binary
+		// loader sets them after its copy of the template woke and was placed,
+		// and PhysX keeps state from the place and shape a body had when it
+		// was created and how it was moved, so BakedLevelLoader sets them at
+		// the same point, not before the copy wakes.
 		public List<EngineValue> LevelValues = new List<EngineValue>();
-
-		// The record had prefab overrides, so the binary loader sent the
-		// object OnDataLoaded right after reading it.
-		public bool SendsDataLoaded;
-
-		// Terrain colliders (indices into GetComponentsInChildren<MeshCollider>
-		// with inactive objects) that the binary loader enables at the end of
-		// the record, once their mesh and place are set. They are baked
-		// disabled.
-		public int[] LateColliders = Array.Empty<int>();
 	}
 
 	// One engine value of a component in a record: the component is the

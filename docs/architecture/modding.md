@@ -64,14 +64,18 @@ Today a level is a `*_loader.prefab` in `Resources/levels/`. Its `LevelLoader` r
 **Bake each level into a level prefab**, not a scene:
 - The `LevelStub` scene and its loading flow stay, so the singleton, loading-screen and `GameState` logic is untouched (`Loader.cs:31-113`).
 - Prefabs are what the game already instantiates per level, so ordering and `Awake` timing stay close to today.
-- 277 prefabs are diffable YAML, editable in Prefab Mode, and can go into AssetBundles one per episode as now.
+- 277 prefabs are diffable YAML whose prefab overrides are editable in Prefab Mode, and can go into AssetBundles one per episode as now.
 
 The baker is an Editor tool that runs the real `LevelLoader` and `ObjectDeserializer` in the Editor and saves the result with `PrefabUtility.SaveAsPrefabAsset`:
-- e2d terrain meshes become `Mesh` assets next to the prefab.
-- Control textures become texture assets.
+- A table on the prefab's root lists every record in the loader's order (name, template, place, data type).
+- Only a record with prefab overrides is a nested instance of its template, with the level's values as prefab overrides. A record without them is a table row, which `BakedLevelLoader` makes with `LevelLoader`'s own code; a nested instance per record would take about 3 KB of YAML each.
+- e2d terrain stays in its binary form: each terrain record's section of the level data is copied unchanged into one file per level, which `LevelLoader`'s terrain reader turns into meshes at load. Saved as `Mesh`, material and texture assets the same terrain takes about eight times the bytes.
 - References resolve to the same assets.
 - It works on copies, so it cannot dirty the source prefabs. It writes an import report that accounts for every source file, object and field, and lists every override it could not express.
 - `LevelManager` fields that held `TextAsset` contraptions keep them as asset references.
+- Rebaking an unchanged level writes the same bytes: the prefab's file IDs are derived from the records instead of Unity's random ones.
+
+All 277 levels bake this way, with no failure, into 12.3 MB in git (today's `.bytes`: 12.1 MB) and 40 MB on disk (24 MB).
 
 **Initialization timing is the hard part.** Today the loader sets a "loading" flag, instantiates each object, applies its overrides and sends it `OnDataLoaded` right after that object's block (`LevelLoader.cs:106-198`).
 - `LevelManager.Awake` and `Bridge.Awake` branch on the loading flag (`LevelManager.cs:470-509`, `Bridge.cs:5-34`).
@@ -82,7 +86,7 @@ Activating a whole baked hierarchy at once can change what each initializer sees
 
 Start with a pilot of three levels before converting all 277: one terrain-heavy level, one override-heavy level with late initialization, and one race or sandbox level. Keep both loaders selectable until full parity.
 
-The pilot (`episode_6_level_iii`, `episode_6_level_24`, `level_race_02`) matches the binary loader bit for bit in strict replay ([note](../../.agents/notes/implemented/architecture/2026-12-04-level-baker-pilot.md)). It showed that `Awake` timing is not the only thing to keep: PhysX keeps state from the place a body or collider is created at and how it is moved there (centre of mass, inertia and auto-configured joint anchors are computed from world-space poses). So `BakedLevelLoader` wakes each record at its template's root pose with the template's engine values, then repeats `LevelLoader`'s Transform calls and sets the level's engine values again in the data's order (Transform, `BoxCollider`, `Rigidbody.isKinematic`, `Behaviour.enabled`, camera and particle values). Values on MonoBehaviour fields are baked, so `Awake` and `OnEnable` see the level's values; every type whose initializer reads one of them needs a look before its levels convert. Each bake writes a report next to its prefab that accounts for every value the level data sets.
+The pilot (`episode_6_level_iii`, `episode_6_level_24`, `level_race_02`, then `episode_6_level_17`, `episode_3/level_01` and the dark sandbox) matches the binary loader bit for bit in strict replay ([note](../../.agents/notes/implemented/architecture/2026-12-04-level-baker-pilot.md)). It showed that `Awake` timing is not the only thing to keep: PhysX keeps state from the place a body or collider is created at and how it is moved there (centre of mass, inertia and auto-configured joint anchors are computed from world-space poses). So a baked record's instance keeps its template's root pose and engine values bit for bit (some template rotations change in the last bit when set through `Transform`), `BakedLevelLoader` wakes a copy of it where the binary loader's copy of the template woke, repeats `LevelLoader`'s Transform calls, and then sets the level's engine values in the data's order (Transform, `BoxCollider`, `Rigidbody.isKinematic`, `Behaviour.enabled`, camera and particle values). Values on MonoBehaviour fields are baked, so `Awake` and `OnEnable` see the level's values; `tools/namecheck` lists every read of such a value in the initializers of the level components (`LevelInitReads`), and none happens while a level loads. Each bake writes a report next to its prefab that accounts for every value the level data sets.
 
 `LevelDefinition : ScriptableObject` holds the ID, the episode, the label (`1-5`, `1-I`), the legacy scene name, the prefab reference, the star limits (today on `Episode` components, `Episode.cs`), the bundled contraptions (`m_oneStarContraption`, …) and the unlock rule. `EpisodeDefinition` replaces the six `Episode*Levels.prefab` and the hand-written index map in `Bundle.GetAssetBundleID` (`Bundle.cs:184-201`).
 
@@ -213,7 +217,7 @@ The loader runs from the same `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` b
 2. **Assemblies:** asmdef split, `RiseAndSwine.Modding` skeleton, `PublicAPI.txt` and `harmony-targets.txt` tooling.
 3. **Registries:** `ResourceId`, `Registry<T>`, `LegacyPartType` table, `PartDefinition` assets generated from `GameData`/`PartOrder`/`PartReactions`, call sites migrated, contraption `part` attribute.
 4. **Level baking:**
-   - Build the baker and run the three-level pilot with both loaders selectable. Done: `Assets/Editor/LevelBake`, `LevelLoader.DataSource`, `PhysicsReplayTests.BakedPilotLevelsMatchBytes`.
+   - Build the baker and run the pilot with both loaders selectable. Done: `Assets/Editor/LevelBake`, `LevelLoader.DataSource`, `PhysicsReplayTests.BakedPilotLevelsMatchBytes`, the compact format, deterministic rebakes (`LevelBakeTests`) and the initializer audit (`LevelInitReads`).
    - Convert all 277 levels, add `LevelDefinition`/`EpisodeDefinition`, and prove hash and screenshot equality.
    - Then delete `ObjectDeserializer` and the `.bytes` files.
 5. **Public API:** events, services, settings hooks, localization tables.

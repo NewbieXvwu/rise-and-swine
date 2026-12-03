@@ -296,6 +296,28 @@ is keyed by the member it is in, as declared, and its receiver and first
 argument; RenameMembers keys the calls it finds with the compiler the same
 way (this file is linked into it), and finds no call this check misses.
 
+### 12. Level initializers and baked levels
+
+A baked level (`Assets/Editor/LevelBake`) stores a record's level values in
+its prefab, so the record's components already have them in `Awake`; the
+binary loader sets them with `ObjectDeserializer` after the copy of the
+template woke. `LevelInitReads` lists every read of a member the level data
+sets (the members check 1 resolves, and the fields the setters of such
+properties write) in code Unity runs before the binary loader sets them:
+`Awake`, `OnEnable`, `OnAfterDeserialize` and `OnTransformParentChanged` of
+every component on a level loader's templates (and the prefabs nested in
+them) or named by the level data, followed into the game's methods, property
+accessors and constructors. Lambdas and methods passed as delegates run later
+and are not followed, nor is a branch that needs
+`LevelLoader.IsLoadingLevel()` to be false (both loaders set the flag). A read
+is `own` (through `this`), `other` (through another reference: another
+component of the same record, or an object loaded before) or `unbound` (a name
+of a set member on a receiver the checker cannot type; it compiles the scripts
+with a small `UnityEngine` stub for `GetComponent` and friends). The list is
+the snapshot `expected/level-init-reads.txt`; a new read fails until it is
+reviewed for baked levels. `--level-init-report` prints the components, the
+members the data sets on each, their initializers and the reads as Markdown.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.

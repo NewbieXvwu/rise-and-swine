@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -9,23 +10,28 @@ using Object = UnityEngine.Object;
 //
 // The physics only stays the same if every object goes through what the
 // binary loader does to it, so this repeats LevelLoader's steps record by
-// record, in its order (never the whole prefab at once):
+// record, in its order (never the whole prefab at once). Groups and records
+// without prefab overrides are made by LevelLoader's own code from the table
+// (terrain from the level data's terrain sections), exactly as from the
+// binary data. A record with prefab overrides is copied from its baked
+// object, which has the level's values but the template's place and engine
+// values, and is put through the binary loader's steps:
 //
 // 1. The copy wakes as the binary loader's copy of the template woke: at the
-//    template root's place at the scene root, named "<template>(Clone)", with
-//    the template's engine values (BakedLevel.Record.TemplateValues).
+//    template root's place at the scene root (Instantiate copies it bit for
+//    bit, as from the template), named "<template>(Clone)".
 // 2. It is placed with the same Transform calls and values as LevelLoader.
-// 3. The engine values the level data sets are set again in the data's
-//    order (LevelValues). PhysX keeps state from the place and shape a body
-//    had when it was created and moved: a door created where it ends up gets
-//    a different centre of mass and hinge anchor, in the last bits, than one
+// 3. The engine values the level data sets are set in the data's order
+//    (LevelValues). PhysX keeps state from the place and shape a body had
+//    when it was created and moved: a door created where it ends up gets a
+//    different centre of mass and hinge anchor, in the last bits, than one
 //    created at the template's place and turned there.
-// 4. DynamicObject.LoaderRecord, OnDataLoaded for a record that had prefab
-//    overrides, and terrain colliders enabled at the end, as LevelLoader.
+// 4. DynamicObject.LoaderRecord and OnDataLoaded, as LevelLoader.
 //
-// What differs is what Awake and OnEnable see of MonoBehaviour fields: the
-// level's values, where the binary loader's copies still had the template's
-// when they woke. The baker's report lists those fields per type.
+// What differs is what Awake and OnEnable see of MonoBehaviour fields on
+// those records: the level's values, where the binary loader's copies still
+// had the template's when they woke. tools/namecheck lists every such read
+// (LevelInitReads); none happens while a level loads.
 public static class BakedLevelLoader
 {
 	public static BakedLevel LoadAsset(BundleDataObject reference)
@@ -46,112 +52,126 @@ public static class BakedLevelLoader
 		return prefab != null ? prefab.GetComponent<BakedLevel>() : null;
 	}
 
-	public static void Load(BakedLevel level)
+	public static void Load(BakedLevel level, LevelLoader loader)
 	{
-		IReadOnlyList<BakedLevel.Record> records = level.Records;
-		GameObject staging = null;
-		try
+		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
+		using (var stream = new MemoryStream(terrain, false))
 		{
-			int index = 0;
-			while (index < records.Count)
+			var loading = new Loading(level, loader, new BinaryReader(stream));
+			try
 			{
-				index = LoadRecord(records, index, null, ref staging);
+				int index = 0;
+				while (index < level.Records.Count)
+				{
+					index = loading.LoadRecord(index, null);
+				}
+				if (stream.Position != stream.Length || loading.OverridesUsed != level.Overrides.Count)
+				{
+					Debug.LogError("BakedLevelLoader: " + level.SceneName + " left terrain data or prefab overrides unused; rebake the level.");
+				}
 			}
-		}
-		finally
-		{
-			if (staging != null)
+			finally
 			{
-				Object.DestroyImmediate(staging);
+				loading.DestroyStaging();
 			}
 		}
 	}
 
-	// Loads the record at index, and the records it groups; returns the index
-	// of the next record.
-	private static int LoadRecord(IReadOnlyList<BakedLevel.Record> records, int index, GameObject parent, ref GameObject staging)
+	private sealed class Loading
 	{
-		BakedLevel.Record record = records[index];
-		if (record.ChildCount > 0)
+		private readonly BakedLevel m_level;
+		private readonly LevelLoader m_loader;
+		private readonly BinaryReader m_terrain;
+		private GameObject m_staging;
+
+		public Loading(BakedLevel level, LevelLoader loader, BinaryReader terrain)
 		{
-			// As LevelLoader.ReadParentObject.
-			GameObject group = new GameObject();
-			group.name = record.Object.name;
+			m_level = level;
+			m_loader = loader;
+			m_terrain = terrain;
+		}
+
+		public int OverridesUsed { get; private set; }
+
+		// Loads the record at index, and the records it groups; returns the
+		// index of the next record.
+		public int LoadRecord(int index, GameObject parent)
+		{
+			BakedLevel.Record record = m_level.Records[index];
+			if (record.ChildCount > 0)
+			{
+				GameObject group = LevelLoader.CreateGroup(record.Name, parent, record.Position);
+				int next = index + 1;
+				for (int i = 0; i < record.ChildCount; i++)
+				{
+					next = LoadRecord(next, group);
+				}
+				return next;
+			}
+			if (record.Data == LevelLoader.DataType.PrefabOverrides)
+			{
+				LoadOverrides(index, record, parent);
+			}
+			else
+			{
+				m_loader.LoadPrefabInstance(index, record.Template, record.Name, parent, record.Position, record.Euler, record.Scale, record.Data, m_terrain, m_level.References);
+			}
+			return index + 1;
+		}
+
+		private void LoadOverrides(int index, BakedLevel.Record record, GameObject parent)
+		{
+			BakedLevel.Override data = OverridesUsed < m_level.Overrides.Count ? m_level.Overrides[OverridesUsed] : null;
+			if (data == null || data.Record != index)
+			{
+				throw new InvalidOperationException("BakedLevelLoader: record " + index + " (" + record.Name + ") of " + m_level.SceneName + " has no baked object; rebake the level.");
+			}
+			OverridesUsed++;
+			if (m_staging == null)
+			{
+				m_staging = new GameObject("BakedLevelLoaderInactiveRoot");
+				m_staging.SetActive(false);
+			}
+			GameObject template = record.Template;
+			GameObject obj = Object.Instantiate(data.Object, m_staging.transform, false);
+			Transform transform = obj.transform;
+			RequireTemplatePlace(template, obj);
+			obj.name = template.name + "(Clone)";
+			transform.SetParent(null, false);
+			obj.name = record.Name;
 			if (parent != null)
 			{
-				group.transform.parent = parent.transform;
+				transform.parent = parent.transform;
 			}
-			group.transform.position = record.Position;
-			int next = index + 1;
-			for (int i = 0; i < record.ChildCount; i++)
+			transform.position = record.Position;
+			transform.rotation = Quaternion.Euler(record.Euler);
+			transform.localScale = record.Scale;
+			foreach (BakedLevel.EngineValue value in data.LevelValues)
 			{
-				next = LoadRecord(records, next, group, ref staging);
+				Set(obj, value);
 			}
-			return next;
-		}
-
-		if (staging == null)
-		{
-			staging = new GameObject("BakedLevelLoaderInactiveRoot");
-			staging.SetActive(false);
-		}
-		GameObject obj = Object.Instantiate(record.Object, staging.transform, false);
-		Transform transform = obj.transform;
-		transform.localPosition = record.TemplatePosition;
-		transform.localRotation = record.TemplateRotation;
-		transform.localScale = record.TemplateScale;
-		foreach (BakedLevel.EngineValue value in record.TemplateValues)
-		{
-			Set(obj, value);
-		}
-		obj.name = record.TemplateName + "(Clone)";
-		transform.SetParent(null, false);
-		obj.name = record.Object.name;
-		if (parent != null)
-		{
-			transform.parent = parent.transform;
-		}
-		transform.position = record.Position;
-		transform.rotation = Quaternion.Euler(record.Euler);
-		transform.localScale = record.Scale;
-		foreach (BakedLevel.EngineValue value in record.LevelValues)
-		{
-			Set(obj, value);
-		}
-		RequirePlacedAsBaked(record, obj);
-		LevelLoader.MarkTemplate(index, obj);
-		if (record.SendsDataLoaded)
-		{
+			LevelLoader.MarkTemplate(index, obj);
 			MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
 		}
-		if (record.LateColliders.Length > 0)
+
+		public void DestroyStaging()
 		{
-			MeshCollider[] colliders = obj.GetComponentsInChildren<MeshCollider>(true);
-			TerrainColliderCooking.Apply(obj);
-			foreach (int collider in record.LateColliders)
+			if (m_staging != null)
 			{
-				colliders[collider].enabled = true;
+				Object.DestroyImmediate(m_staging);
+				m_staging = null;
 			}
 		}
-		return index + 1;
 	}
 
-	// The copy must end where the baker saw the binary loader's copy: the same
-	// local values, bit for bit, on every transform the record moves.
-	private static void RequirePlacedAsBaked(BakedLevel.Record record, GameObject obj)
+	// The copy must wake where a copy of the template wakes, bit for bit: the
+	// baked object keeps the template root's place from the bake, so a
+	// template moved since then needs a rebake.
+	private static void RequireTemplatePlace(GameObject template, GameObject obj)
 	{
-		if (!SamePlace(record.Object.transform, obj.transform))
+		if (!SamePlace(template.transform, obj.transform))
 		{
-			Debug.LogError("BakedLevelLoader: " + record.Object.name + " did not end where the baker placed it; rebake the level.");
-			return;
-		}
-		foreach (BakedLevel.EngineValue value in record.LevelValues)
-		{
-			if (value.Member <= BakedLevel.EngineMember.LocalScale && !SamePlace(Find(record.Object, value.Path), Find(obj, value.Path)))
-			{
-				Debug.LogError("BakedLevelLoader: a child of " + record.Object.name + " did not end where the baker placed it; rebake the level.");
-				return;
-			}
+			Debug.LogError("BakedLevelLoader: " + obj.name + " does not start where its template " + template.name + " does; rebake the level.");
 		}
 	}
 
