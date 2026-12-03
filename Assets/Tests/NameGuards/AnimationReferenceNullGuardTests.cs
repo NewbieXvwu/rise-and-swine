@@ -30,6 +30,8 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 	public void AnimationTypedFieldsAreNotNull()
 	{
 		var failures = new List<string>();
+		Type handlerType = Type.GetType("AnimationHandler, Assembly-CSharp", true);
+		var handlerPrefabs = new HashSet<string>(StringComparer.Ordinal);
 		foreach (string path in NameGuardAssets.Paths(".prefab").Concat(NameGuardAssets.Paths(".unity")))
 		{
 			string text = File.ReadAllText(path);
@@ -44,6 +46,10 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 				if (type == null)
 				{
 					continue;
+				}
+				if (type == handlerType && path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+				{
+					handlerPrefabs.Add(path);
 				}
 				foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
 				{
@@ -65,6 +71,28 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 				}
 			}
 		}
+		NameGuardAssets.ForEachPrefab(handlerPrefabs, (path, prefab) =>
+		{
+			foreach (Component handler in prefab.GetComponentsInChildren(handlerType, true))
+			{
+				using var serialized = new SerializedObject(handler);
+				SerializedProperty states = serialized.FindProperty("m_states");
+				for (int state = 0; state < states.arraySize; state++)
+				{
+					SerializedProperty entries = states.GetArrayElementAtIndex(state).FindPropertyRelative("animations");
+					for (int animation = 0; animation < entries.arraySize; animation++)
+					{
+						SerializedProperty entry = entries.GetArrayElementAtIndex(animation);
+						var legacy = entry.FindPropertyRelative("animation").objectReferenceValue as Animation;
+						var playback = entry.FindPropertyRelative("playback").objectReferenceValue as AnimationPlayback;
+						if (!legacy && !playback)
+						{
+							failures.Add($"{path}: {NameGuardAssets.HierarchyPath(handler.transform)} {entry.propertyPath} has no resolvable animation or playback");
+						}
+					}
+				}
+			}
+		});
 		Assert.IsEmpty(failures, "Animation-typed serialized fields became null:\n" + string.Join("\n", failures));
 	}
 
