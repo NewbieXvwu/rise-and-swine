@@ -197,6 +197,7 @@ internal sealed class SimAttempt
 
 		// Observe the goal transition without running the results/rewards screen.
 		Manager.InGameGUI.LevelCompleteMenu.enabled = false;
+		Manager.m_autoBuildUnlocked = false;
 		Manager.SetGameState(LevelManager.GameState.Building);
 		Manager.ConstructionUI.ClearContraption();
 		Dataset = WPFPrefs.LoadContraptionDataset(slot.Value);
@@ -290,7 +291,8 @@ internal sealed class SimAttempt
 			}
 			else if (Manager.gameState == LevelManager.GameState.Building)
 			{
-				End("building");
+				var recent = string.Join(",", Events.Skip(recorded).Select(item => (string)item["type"]));
+				End(recent.Length == 0 ? "building" : $"building ({recent})");
 			}
 			else if (GameTime.IsPaused())
 			{
