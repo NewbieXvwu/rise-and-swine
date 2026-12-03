@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using Spine.Unity;
 using UnityEngine;
 using TMPro;
 
@@ -78,9 +77,9 @@ public class UnlockLootCrateSlotDialog : TextDialog
 		}
 		if (skeletonAnimation)
 		{
-			skeletonAnimation.initialSkinName = lootCrate.ToString();
+			skeletonAnimation.InitialSkinName = lootCrate.ToString();
 			skeletonAnimation.Initialize(true);
-			skeletonAnimation.state.AddAnimation(0, "Idle", true, 0f);
+			skeletonAnimation.State.AddAnimation(0, "Idle", true, 0f);
 		}
 		InitRewardItems(lootCrate);
 	}
@@ -213,7 +212,7 @@ public class UnlockLootCrateSlotDialog : TextDialog
 	private GameObject randomItemPrefab;
 
 	[SerializeField]
-	private SkeletonAnimation skeletonAnimation;
+	private SpineCompactPlayback skeletonAnimation;
 
 	[SerializeField]
 	private GameObject openNowControls;
