@@ -167,6 +167,26 @@ internal sealed class SimAttempt
 		}
 	}
 
+	// Build the blueprint directly from its dataset. The menu's BuildContraption
+	// looks parts up through ConstructionUI, which is not populated when the
+	// player starts with the GUI disabled.
+	private void BuildBlueprint(ContraptionDataset dataset)
+	{
+		foreach (var unit in dataset.ContraptionDatasetList)
+		{
+			BasePart prefab = WPFMonoBehaviour.gameData.GetCustomPart((BasePart.PartType)unit.partType, unit.customPartIndex);
+			if (prefab == null)
+			{
+				GameObject part = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+				prefab = part ? part.GetComponent<BasePart>() : null;
+			}
+			if (prefab != null)
+			{
+				Manager.BuildPart(unit, prefab);
+			}
+		}
+	}
+
 	private IEnumerator Launch()
 	{
 		PrepareAttempt();
@@ -202,7 +222,7 @@ internal sealed class SimAttempt
 		Manager.ConstructionUI.ClearContraption();
 		Dataset = WPFPrefs.LoadContraptionDataset(slot.Value);
 		SimHost.Require(Dataset.ContraptionDatasetList.Count != 0, $"Empty blueprint for {Level}/{Blueprint}.");
-		Manager.CurrentGameMode.BuildContraption(Dataset);
+		BuildBlueprint(Dataset);
 		SimHost.Require(Manager.ContraptionProto.FindPig(), $"The blueprint for {Level}/{Blueprint} did not build a pig.");
 		foreach (var pig in Manager.ContraptionProto.GetComponentsInChildren<Pig>())
 		{
