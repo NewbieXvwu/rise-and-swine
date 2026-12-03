@@ -654,6 +654,28 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
+				"enable UseFastMidphase on terrain MeshCollider",
+				() => ReplaceAfter(
+					Path.Combine(fixture, "Assets/Prefab/e2dTerrainBase.prefab"),
+					"MeshCollider:",
+					"  m_CookingOptions: 14",
+					"  m_CookingOptions: 30"),
+				null,
+				"Assets/Prefab/e2dTerrainBase.prefab: MeshCollider has m_CookingOptions=30 (expected 14 without UseFastMidphase; line");
+
+			Check(
+				fixture,
+				failures,
+				"override m_CookingOptions to 30 on a scene PrefabInstance",
+				() => File.AppendAllText(
+					Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity"),
+					"\n--- !u!1001 &999999999\nPrefabInstance:\n  m_Modification:\n    m_Modifications:\n    - target: {fileID: 0}\n      propertyPath: m_CookingOptions\n      value: 30\n      objectReference: {fileID: 0}\n"),
+				null,
+				"Assets/Scene/Scenes/UI/Workshop.unity: PrefabInstance overrides m_CookingOptions=30 (expected 14 without UseFastMidphase; line");
+
+			Check(
+				fixture,
+				failures,
 				"query the default physics scene directly",
 				() => Replace(
 					Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/TNT.cs"),
@@ -1018,6 +1040,7 @@ internal static class SelfTest
 					 "Assets/Prefab/CrossPromotionOverlay.prefab", "Assets/Prefab/CrossPromotionOverlay.prefab.meta",
 					 "Assets/AnimationClip/CrossPromotionOverlayFadeIn.anim", "Assets/AnimationClip/CrossPromotionOverlayFadeIn.anim.meta",
 					 "Assets/AnimationClip/CrossPromotionOverlayFadeOut.anim", "Assets/AnimationClip/CrossPromotionOverlayFadeOut.anim.meta",
+					 "Assets/Prefab/e2dTerrainBase.prefab",
 				 })
 		{
 			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));

@@ -73,6 +73,10 @@ internal static class YamlChecks
 			CheckMethodCallers(relative, documents, model, config, problems);
 			CheckPullButtons(relative, documents, model, config, problems);
 			CheckDraggableButtons(relative, documents, model, problems);
+			if (!relative.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
+			{
+				CheckMeshColliderCookingOptions(relative, documents, problems);
+			}
 		}
 
 		if (unknownScripts.Count > 0)
@@ -504,6 +508,56 @@ internal static class YamlChecks
 			if (checkedAnyScript && !found)
 			{
 				problems.Add($"{relative}: PullButton.methodToCall \"{method}\" has no receiver on callObject {callObjectId} (line {methodNode.Line})");
+			}
+		}
+	}
+
+	private static void CheckMeshColliderCookingOptions(
+		string relative,
+		List<YamlDocument> documents,
+		List<string> problems)
+	{
+		foreach (var document in documents)
+		{
+			if (document.TypeName == "MeshCollider")
+			{
+				var cooking = document.Child("m_CookingOptions");
+				if (cooking == null)
+				{
+					problems.Add($"{relative}: MeshCollider is missing m_CookingOptions (expected 14 without UseFastMidphase; line {document.Line})");
+					continue;
+				}
+				var raw = cooking.Value.Trim();
+				if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) || value != 14)
+				{
+					problems.Add($"{relative}: MeshCollider has m_CookingOptions={raw} (expected 14 without UseFastMidphase; line {cooking.Line})");
+				}
+				continue;
+			}
+			if (document.TypeName != "PrefabInstance")
+			{
+				continue;
+			}
+			var modifications = document.Child("m_Modification")?.Child("m_Modifications");
+			if (modifications == null)
+			{
+				continue;
+			}
+			foreach (var item in modifications.Items)
+			{
+				var propertyPath = item.ChildValue("propertyPath")?.Trim();
+				if (propertyPath == null ||
+					(!propertyPath.Equals("m_CookingOptions", StringComparison.Ordinal) &&
+					 !propertyPath.EndsWith(".m_CookingOptions", StringComparison.Ordinal)))
+				{
+					continue;
+				}
+				var valueNode = item.Child("value");
+				var raw = valueNode?.Value.Trim() ?? string.Empty;
+				if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) || value != 14)
+				{
+					problems.Add($"{relative}: PrefabInstance overrides {propertyPath}={raw} (expected 14 without UseFastMidphase; line {valueNode?.Line ?? item.Line})");
+				}
 			}
 		}
 	}
