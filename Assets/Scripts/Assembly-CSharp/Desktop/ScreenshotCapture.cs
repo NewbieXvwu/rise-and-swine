@@ -439,21 +439,6 @@ public class ScreenshotCapture : MonoBehaviour
 			playback.State.SetAnimation(0, "ElPorkado_Idle", true);
 			playback.Update(4.87f);
 		}
-		foreach (Spine.Unity.SkeletonAnimation animation in FindObjectsByType<Spine.Unity.SkeletonAnimation>(FindObjectsSortMode.None))
-		{
-			if (animation.GetComponentInParent<EpisodeButton>() == null)
-			{
-				continue;
-			}
-			Spine.SkeletonData data = animation.skeletonDataAsset != null ? animation.skeletonDataAsset.GetSkeletonData(false) : null;
-			if (data == null || data.FindAnimation("ElPorkado_Idle") == null)
-			{
-				continue;
-			}
-			animation.state.ClearTracks();
-			animation.state.SetAnimation(0, "ElPorkado_Idle", true);
-			animation.Update(4.87f);
-		}
 		yield return Settle(2);
 		yield return Capture(id);
 	}

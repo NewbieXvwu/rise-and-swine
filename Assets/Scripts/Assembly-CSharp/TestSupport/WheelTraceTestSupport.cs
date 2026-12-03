@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text;
-using Spine.Unity;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;

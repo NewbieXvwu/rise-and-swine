@@ -788,7 +788,7 @@ public sealed class SpineCompactSkeleton
 			{
 				// The parent can rotate even when the animation did not touch this bone.
 				Vector3 eulerAngles = m_Root.rotation.eulerAngles;
-				bone.Transform.rotation = Quaternion.Euler(eulerAngles.x, eulerAngles.y, eulerAngles.z + Spine.MathUtils.Atan2(bone.C, bone.A) * 57.2957764f * 1f);
+				bone.Transform.rotation = Quaternion.Euler(eulerAngles.x, eulerAngles.y, eulerAngles.z + SpineCompactMath.Atan2(bone.C, bone.A) * 57.2957764f * 1f);
 			}
 			else if (dirty)
 			{
@@ -824,10 +824,10 @@ public sealed class SpineCompactSkeleton
 	{
 		bone.AppliedRotation = rotation;
 		float degrees = rotation + 90f + shearY;
-		float num = Spine.MathUtils.CosDeg(rotation + shearX) * scaleX;
-		float num2 = Spine.MathUtils.CosDeg(degrees) * scaleY;
-		float num3 = Spine.MathUtils.SinDeg(rotation + shearX) * scaleX;
-		float num4 = Spine.MathUtils.SinDeg(degrees) * scaleY;
+		float num = SpineCompactMath.CosDeg(rotation + shearX) * scaleX;
+		float num2 = SpineCompactMath.CosDeg(degrees) * scaleY;
+		float num3 = SpineCompactMath.SinDeg(rotation + shearX) * scaleX;
+		float num4 = SpineCompactMath.SinDeg(degrees) * scaleY;
 		BoneState parent = bone.Parent;
 		if (parent == null)
 		{
@@ -865,8 +865,8 @@ public sealed class SpineCompactSkeleton
 			BoneState ancestor = parent;
 			do
 			{
-				float cos = Spine.MathUtils.CosDeg(ancestor.AppliedRotation);
-				float sin = Spine.MathUtils.SinDeg(ancestor.AppliedRotation);
+				float cos = SpineCompactMath.CosDeg(ancestor.AppliedRotation);
+				float sin = SpineCompactMath.SinDeg(ancestor.AppliedRotation);
 				float num11 = num5 * cos + num6 * sin;
 				num6 = num6 * cos - num5 * sin;
 				num5 = num11;
@@ -891,8 +891,8 @@ public sealed class SpineCompactSkeleton
 			BoneState ancestor = parent;
 			do
 			{
-				float cos = Spine.MathUtils.CosDeg(ancestor.AppliedRotation);
-				float sin = Spine.MathUtils.SinDeg(ancestor.AppliedRotation);
+				float cos = SpineCompactMath.CosDeg(ancestor.AppliedRotation);
+				float sin = SpineCompactMath.SinDeg(ancestor.AppliedRotation);
 				float ancestorScaleX = ancestor.Scale.x;
 				float ancestorScaleY = ancestor.Scale.y;
 				float num16 = cos * ancestorScaleX;
@@ -944,7 +944,7 @@ public sealed class SpineCompactSkeleton
 		float num3 = targetY - parent.WorldY;
 		float x = (num2 * parent.D - num3 * parent.B) * num - bone.Position.x;
 		float y = (num3 * parent.A - num2 * parent.C) * num - bone.Position.y;
-		float num4 = Spine.MathUtils.Atan2(y, x) * 57.2957764f - bone.ShearX - bone.Rotation;
+		float num4 = SpineCompactMath.Atan2(y, x) * 57.2957764f - bone.ShearX - bone.Rotation;
 		if (bone.Scale.x < 0f)
 		{
 			num4 += 180f;
@@ -988,8 +988,8 @@ public sealed class SpineCompactSkeleton
 				if (rotation > 3.14159274f) rotation -= 6.28318548f;
 				else if (rotation < -3.14159274f) rotation += 6.28318548f;
 				rotation *= rotateMix;
-				float cos = Spine.MathUtils.Cos(rotation);
-				float sin = Spine.MathUtils.Sin(rotation);
+				float cos = SpineCompactMath.Cos(rotation);
+				float sin = SpineCompactMath.Sin(rotation);
 				bone.A = cos * a2 - sin * c2;
 				bone.B = cos * b2 - sin * d2;
 				bone.C = sin * a2 + cos * c2;
@@ -1020,14 +1020,14 @@ public sealed class SpineCompactSkeleton
 			{
 				float b2 = bone.B;
 				float d2 = bone.D;
-				float angle = Spine.MathUtils.Atan2(d2, b2);
-				float delta = Spine.MathUtils.Atan2(d, b) - Spine.MathUtils.Atan2(c, a) - (angle - Spine.MathUtils.Atan2(bone.C, bone.A));
+				float angle = SpineCompactMath.Atan2(d2, b2);
+				float delta = SpineCompactMath.Atan2(d, b) - SpineCompactMath.Atan2(c, a) - (angle - SpineCompactMath.Atan2(bone.C, bone.A));
 				if (delta > 3.14159274f) delta -= 6.28318548f;
 				else if (delta < -3.14159274f) delta += 6.28318548f;
 				delta = angle + (delta + data.OffsetShearY * 0.0174532924f) * shearMix;
 				float length = (float)Math.Sqrt(b2 * b2 + d2 * d2);
-				bone.B = Spine.MathUtils.Cos(delta) * length;
-				bone.D = Spine.MathUtils.Sin(delta) * length;
+				bone.B = SpineCompactMath.Cos(delta) * length;
+				bone.D = SpineCompactMath.Sin(delta) * length;
 			}
 		}
 	}
@@ -1140,15 +1140,15 @@ public sealed class SpineCompactSkeleton
 				}
 				else
 				{
-					r = Spine.MathUtils.Atan2(dy, dx);
+					r = SpineCompactMath.Atan2(dy, dx);
 				}
-				r -= Spine.MathUtils.Atan2(c, a) - offsetRotation * 0.0174532924f;
+				r -= SpineCompactMath.Atan2(c, a) - offsetRotation * 0.0174532924f;
 				float cos;
 				float sin;
 				if (tip)
 				{
-					cos = Spine.MathUtils.Cos(r);
-					sin = Spine.MathUtils.Sin(r);
+					cos = SpineCompactMath.Cos(r);
+					sin = SpineCompactMath.Sin(r);
 					float length = bone.Length;
 					boneX += (length * (cos * a - sin * c) - dx) * rotateMix;
 					boneY += (length * (sin * a + cos * c) - dy) * rotateMix;
@@ -1162,8 +1162,8 @@ public sealed class SpineCompactSkeleton
 					r += 6.28318548f;
 				}
 				r *= rotateMix;
-				cos = Spine.MathUtils.Cos(r);
-				sin = Spine.MathUtils.Sin(r);
+				cos = SpineCompactMath.Cos(r);
+				sin = SpineCompactMath.Sin(r);
 				bone.A = cos * a - sin * c;
 				bone.B = cos * b - sin * d;
 				bone.C = sin * a + cos * c;
@@ -1491,9 +1491,9 @@ public sealed class SpineCompactSkeleton
 		float y1 = temp[i + 1];
 		float x2 = temp[i + 2] - x1;
 		float y2 = temp[i + 3] - y1;
-		float angle = Spine.MathUtils.Atan2(y2, x2);
-		output[o] = x1 + p * Spine.MathUtils.Cos(angle);
-		output[o + 1] = y1 + p * Spine.MathUtils.Sin(angle);
+		float angle = SpineCompactMath.Atan2(y2, x2);
+		output[o] = x1 + p * SpineCompactMath.Cos(angle);
+		output[o + 1] = y1 + p * SpineCompactMath.Sin(angle);
 		output[o + 2] = angle;
 	}
 
@@ -1503,9 +1503,9 @@ public sealed class SpineCompactSkeleton
 		float y1 = temp[i + 3];
 		float x2 = x1 - temp[i];
 		float y2 = y1 - temp[i + 1];
-		float angle = Spine.MathUtils.Atan2(y2, x2);
-		output[o] = x1 + p * Spine.MathUtils.Cos(angle);
-		output[o + 1] = y1 + p * Spine.MathUtils.Sin(angle);
+		float angle = SpineCompactMath.Atan2(y2, x2);
+		output[o] = x1 + p * SpineCompactMath.Cos(angle);
+		output[o + 1] = y1 + p * SpineCompactMath.Sin(angle);
 		output[o + 2] = angle;
 	}
 

@@ -15405,9 +15405,6 @@ MonoBehaviour:
   commonTierIndicator: {fileID: 50}
   rareTierIndicator: {fileID: 87}
   epicTierIndicator: {fileID: 23}
-  lamp1: {fileID: 0}
-  lamp2: {fileID: 0}
-  lamp3: {fileID: 0}
 --- !u!114 &377
 MonoBehaviour:
   m_ObjectHideFlags: 0

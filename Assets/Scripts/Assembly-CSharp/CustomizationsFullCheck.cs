@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using Spine.Unity;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class CustomizationsFullCheck : WPFMonoBehaviour
 {
@@ -38,30 +36,6 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 		commonTierIndicator.SetActive(AllCommon);
 		rareTierIndicator.SetActive(AllRare);
 		epicTierIndicator.SetActive(AllEpic);
-		if (!lamp1Disabled && AllCommon)
-		{
-			StartCoroutine(CreateOverride(lamp1));
-			lamp1Disabled = true;
-		}
-		if (!lamp2Disabled && AllRare)
-		{
-			StartCoroutine(CreateOverride(lamp2));
-			lamp2Disabled = true;
-		}
-		if (!lamp3Disabled && AllEpic)
-		{
-			StartCoroutine(CreateOverride(lamp3));
-			lamp3Disabled = true;
-		}
-	}
-
-	private IEnumerator CreateOverride(SkeletonUtilityBone target)
-	{
-		yield return null;
-		GameObject overrideBone = target.skeletonUtility.SpawnBone(target.bone, target.transform.parent, SkeletonUtilityBone.Mode.Override, target.position, target.rotation, target.scale);
-		overrideBone.name += " [Override]";
-		overrideBone.transform.position = new Vector3(10000f, 0f, 0f);
-		yield break;
 	}
 
 	[SerializeField]
@@ -72,19 +46,4 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 
 	[SerializeField]
 	private GameObject epicTierIndicator;
-
-	[SerializeField]
-	private SkeletonUtilityBone lamp1;
-
-	[SerializeField]
-	private SkeletonUtilityBone lamp2;
-
-	[SerializeField]
-	private SkeletonUtilityBone lamp3;
-
-	private bool lamp1Disabled;
-
-	private bool lamp2Disabled;
-
-	private bool lamp3Disabled;
 }
