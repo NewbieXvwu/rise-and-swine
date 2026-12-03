@@ -579,22 +579,18 @@ public static class LevelBaker
 			};
 			foreach (var set in m_pendingEngine)
 			{
-				var value = new BakedLevel.EngineValue
-				{
-					Path = SiblingPath(obj.transform, set.Component.transform),
-					Component = Array.IndexOf(set.Component.GetComponents<Component>(), set.Component),
-					Member = set.Member,
-				};
+				// The target is the component the reader set; saving the prefab
+				// turns the reference into one to the saved instance's component.
+				var value = new BakedLevel.EngineValue { Target = set.Component, Member = set.Member, Value = set.Value };
 				// The value before the first set is the template's (or a
 				// component's default, for one the data adds), which the saved
 				// instance gets back; the record's root place is the template's.
 				bool rootPlace = set.Component == obj.transform;
-				bool first = !info.TemplateValues.Any(v => v.Member == value.Member && v.Component == value.Component && v.Path.SequenceEqual(value.Path));
+				bool first = !info.TemplateValues.Any(v => v.Member == value.Member && v.Target == value.Target);
 				if (first && !rootPlace)
 				{
-					info.TemplateValues.Add(new BakedLevel.EngineValue { Path = value.Path, Component = value.Component, Member = value.Member, Value = set.Before });
+					info.TemplateValues.Add(new BakedLevel.EngineValue { Target = set.Component, Member = set.Member, Value = set.Before });
 				}
-				value.Value = set.Value;
 				info.LevelValues.Add(value);
 			}
 			info.Unreplayable.AddRange(m_pendingUnreplayable);
@@ -782,7 +778,7 @@ public static class LevelBaker
 			}
 			foreach (BakedLevel.EngineValue value in record.TemplateValues)
 			{
-				Component component = Find(root, value.Path).GetComponents<Component>()[value.Component];
+				Component component = value.Target;
 				if (PrefabUtility.IsAddedComponentOverride(component))
 				{
 					BakedLevelLoader.Write(component, value.Member, value.Value);

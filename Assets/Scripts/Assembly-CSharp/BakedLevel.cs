@@ -112,16 +112,15 @@ public sealed class BakedLevel : MonoBehaviour
 		public List<EngineValue> LevelValues = new List<EngineValue>();
 	}
 
-	// One engine value of a component in a record: the component is the
-	// Component'th of the object at Path (sibling indices from the record's
-	// object). Value holds a Vector3 in xyz, a Quaternion or a Color in xyzw,
-	// a float in x and a bool as x = 0 or 1.
+	// One engine value of a component in a record. Target is the component
+	// in the record's baked object; the reference follows the template's
+	// component when the template changes, where a path and an index would
+	// point at whatever took their place. Value holds a Vector3 in xyz, a
+	// Quaternion or a Color in xyzw, a float in x and a bool as x = 0 or 1.
 	[Serializable]
 	public sealed class EngineValue
 	{
-		public int[] Path = Array.Empty<int>();
-
-		public int Component;
+		public Component Target;
 
 		public EngineMember Member;
 

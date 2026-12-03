@@ -12,7 +12,7 @@ Status: implemented
 
 一关烘焙成三个文件，放在同一目录：
 
-- `<关卡>.prefab`：未激活的根对象上挂 `BakedLevel`。`m_records` 按二进制加载器的深度优先顺序列出全部记录（下标就是 `DynamicObject.LoaderRecord`）：名字、子记录数（分组）、模板（直接引用模板 prefab）、`LevelLoader.DataType`、位置、欧拉角、缩放。只有 `DataType.PrefabOverrides` 的记录在根下有对象：模板的嵌套 prefab 实例，关卡值是 prefab override；`m_overrides` 按记录顺序给出这些对象和数据设置的引擎值（`LevelValues`）。分组也保存成空对象，带覆盖的对象挂在它们的分组下。
+- `<关卡>.prefab`：未激活的根对象上挂 `BakedLevel`。`m_records` 按二进制加载器的深度优先顺序列出全部记录（下标就是 `DynamicObject.LoaderRecord`）：名字、子记录数（分组）、模板（直接引用模板 prefab）、`LevelLoader.DataType`、位置、欧拉角、缩放。只有 `DataType.PrefabOverrides` 的记录在根下有对象：模板的嵌套 prefab 实例，关卡值是 prefab override；`m_overrides` 按记录顺序给出这些对象和数据设置的引擎值（`LevelValues`，每条直接引用它所在的组件）。分组也保存成空对象，带覆盖的对象挂在它们的分组下。
 - `<关卡>_terrain.bytes`：每条地形记录在关卡数据里的地形段（类型字节之后的网格、颜色、按下标引用的纹理、控制纹理），按记录顺序原样拼接。没有地形的关卡没有这个文件。
 - `<关卡>.bake.md`：报告。
 
@@ -24,14 +24,16 @@ Status: implemented
 - 复制模板时只给带覆盖的记录建嵌套 prefab 实例（`PrefabUtility.InstantiatePrefab`），其余记录用 `Object.Instantiate` 复制，全部在未激活的 holder 下创建，烘焙中不运行任何 Awake/OnEnable。loader 的模板可以是 prefab 里的子对象（`episode_6_level_8` 和 `episode_6_level_vi` 的 `MayanArt9` 是 `Stone5_2.prefab` 的子对象），它不能成为嵌套实例，游戏里也只是 `Instantiate` 这个子对象。
 - 带覆盖的实例保存前，把读取器给它的根位姿和数据改过的引擎值换回模板的值：从模板的同一组件按序列化属性原样拷回（`SerializedObject.CopyFromSerializedProperty`），拷回后逐位核对。这些值因此不是 prefab override，模板以后的改动会同时到达两条路径。实例里保存的是"模板 + 关卡的 MonoBehaviour 值 + 数据新增的组件"。
 - 稳定的 file ID（`StableFileIds`）：`SaveAsPrefabAsset` 之后，根对象和组件、每个分组、每个嵌套实例的 `PrefabInstance`、数据新增到实例上的组件，各按"它在关卡里是什么"（记录下标、实例内的兄弟路径、组件类型与序号）取 SHA-256 的前 63 位做新 ID；实例内对象的 stripped 文档按 Unity 的规则 `(PrefabInstance ^ 源对象 ID) & 0x7FFFFFFFFFFFFFFF` 重算；改写文件内全部本地引用后重新导入，再让 Unity 用 `ForceReserializeAssets` 按自己的顺序和格式重写一次，最后加载保存结果做全量比对。其余文件只由数据决定；已存在的文件原地覆盖，GUID 不变。
-- 失败即停（`LevelBakeReport`）：读取器打出的错误、任何源资产被弄脏、无法重放的引擎值、引擎值换不回模板值、带覆盖的记录引用运行时生成的网格或材质、记录之间的引用、以及保存再加载后任何一个序列化属性（浮点逐位）或被设置成员的值发生变化。报告列出每个被设置的名字、被游戏丢弃的覆盖文本、数据新增的组件、地形段大小和带覆盖的记录。
+- 失败即停（`LevelBakeReport`）：读取器打出的错误（包括它读不懂的值类型或对象级块、找不到的名字，`ObjectDeserializer` 现在都记错误日志；`tools/namecheck` 证明发货数据里没有前两种）、任何源资产被弄脏、无法重放的引擎值（字段分支也上报引擎组件上的赋值）、引擎值换不回模板值、数据新增的组件不在审过的名单里（只有 `CameraPreview`，见下）、带覆盖的记录引用运行时生成的网格或材质、记录之间的引用、通过只写属性设置的值和 `[SerializeReference]` 值（读不回来，无法核对）、以及保存再加载后任何一个序列化属性（浮点逐位）或被设置成员的值发生变化。报告列出每个被设置的名字、被游戏丢弃的覆盖文本、数据新增的组件、地形段大小和带覆盖的记录。
+- 保存后的核对按身份而不是名字：引用（表里的对象、每条引擎值的目标）按相对根的兄弟路径和组件在对象上的序号比较（`level_24` 有三条都叫 `Bridge` 的记录），所以每条引擎值都要解析回读取器实际设置的那个组件；带覆盖的记录必须仍是其模板的嵌套实例，分组不能落在任何实例里。
+- 失败的烘焙把它写过的 prefab、地形段和报告恢复原样（先存快照，失败或抛异常就写回），不改 loader 的引用，报告写到 `Library/LevelBake/`；只有核对通过的烘焙才写报告、改 loader。
 - 烘焙器把关卡的烘焙位置写进 loader prefab 的 `m_bakedLevel`；试点关卡不在 episode bundle 里，所以写的是项目路径，只有 Editor 能加载（`BakedLevelLoader.LoadAsset`）。`LevelBaker.Bake(loader, folder, setLoaderReference: false)` 只烘焙、不改 loader。
 
 ### 运行时（`LevelLoader.DataSource`、`BakedLevelLoader`、`BakedLevel`）
 
-- 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供测试和截图强制选源。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。
+- 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供截图强制选源；回放测试改用 loader 副本上序列化的开关，走的是 player 会走的路。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。加载烘焙关卡时 loading 标志在 `finally` 里复位，烘焙关卡加载失败不会让下一关的 `LevelManager`、`Bridge` 一直等不到 `OnDataLoaded`。
 - `LevelLoader.LoadPrefabInstance`（复制模板、命名、放置、读取记录数据）和 `LevelLoader.CreateGroup` 由两条路径共用：二进制读取器从 `.bytes` 读参数后调用它们，`BakedLevelLoader` 从记录表读参数后调用它们，分组、无覆盖记录和地形记录（从地形段读取）因此走完全相同的代码。
-- 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的），核对它与模板根位姿相同（不同就报错要求重烘），改名为 `<模板名>(Clone)`，在场景根激活（Awake/OnEnable 在这里运行）；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段或覆盖条目没有用完也报错。
+- 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的），核对它与模板根位姿相同（不同就报错要求重烘），改名为 `<模板名>(Clone)`，在场景根激活（Awake/OnEnable 在这里运行）；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`：目标组件在副本里的位置，按它此刻在烘焙对象里的兄弟路径和组件序号找；目标已不存在就报错要求重烘）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段或覆盖条目没有用完也报错。
 - `BakedLevel.EngineMember`、`LevelLoader.DataType` 与 `LevelLoader.DataSource` 以整数存进 prefab，`tools/namecheck` 的 `baked-level-enums` 快照禁止重排或改号。
 
 ### 初始化顺序：查到的事实
@@ -39,7 +41,7 @@ Status: implemented
 - **PhysX 记住创建时的位姿。** 直接在最终位置激活烘焙对象时，`episode_6_level_24` 的两条哈希变了：`ActivatedHingeDoor` 的门被创建在最终位置，而二进制加载器把门创建在模板位姿后再旋转移动。PhysX 用世界坐标下的形状位姿计算质心与惯量，最低位舍入不同（质心 x `36000000` 对 `37000000`，惯量、`HingeJoint` 自动计算的 `connectedAnchor`、刚体位置差 1 ulp）。所以副本必须在模板位姿醒来，引擎值必须在醒来和放置之后按数据顺序设置。
 - **Transform setter 会归一化旋转，`Instantiate` 和序列化不会。** `WindArea` 的 `WindEffect1..3` 子物体模板旋转是 `(3e9fbd31,3f22724b,be9fbd31,3f22724d)`，经 setter 写回变成 `(3e9fbd32,3f22724c,be9fbd32,3f22724e)`；`FloatingStarBox`/`FloatingPartBox` 的根旋转 `(0,0,3ec3ef17,3f6c8360)` 也会变。它们都带物理，所以模板值只能通过序列化原样保存在实例里，不能在运行时用 setter 设回。
 - **Awake 读名字。** `Challenge.Awake` 按 GameObject 名字排序本关的挑战并编号，所以副本醒来时名叫 `<模板名>(Clone)`，与二进制加载器的副本相同。
-- **数据新增的组件只有一种。** 全部 277 关里，数据只给 `CameraSystem` 的 `GameCamera` 新增 `CameraPreview`。二进制路径里它在 `ObjectDeserializer` 读到时才创建，烘焙路径里它随记录一起醒来；它的 `Awake` 为空，没有 `OnEnable`/`OnDisable`，`IngameCamera` 在 `Start` 里才找它，两条路径时刻相同。它的 `m_Enabled` 在实例里是 `AddComponent` 时的值，关卡值同样在醒来后设置。
+- **数据新增的组件只有一种，别的会让烘焙失败。** 全部 277 关里，数据只给 `CameraSystem` 的 `GameCamera` 新增 `CameraPreview`；名单之外的组件（例如带物理的 `Rigidbody`、`BoxCollider`、`HingeJoint`、`LevelRigidbody`，或在 Awake 里看名字和位姿的 `Challenge`、`AreaAchievement`、`CollectBoxAchievement`）一旦被数据新增，烘焙失败，直到加载器像二进制路径一样在放置之后再加它。二进制路径里它在 `ObjectDeserializer` 读到时才创建，烘焙路径里它随记录一起醒来；它的 `Awake` 为空，没有 `OnEnable`/`OnDisable`，`IngameCamera` 在 `Start` 里才找它，两条路径时刻相同。它的 `m_Enabled` 在实例里是 `AddComponent` 时的值，关卡值同样在醒来后设置。
 - **数据设置的引擎值（全部 277 关）：** Transform 本地位置（277 关）与旋转（267）、缩放（9）；`CameraPreview.enabled`（277）、`LevelManager.enabled`（274）；`Camera` 正交大小（277）与背景色（171）；`BoxCollider` 尺寸（17）与中心（10）；`Rigidbody.isKinematic`（12）；`ParticleSystem` 起始速度与寿命（5）。都在 `EngineMember` 里，没有一关有无法重放的引擎值。
 - **MonoBehaviour 字段在 Awake 时已是关卡值**，见下面的审计。
 - 竞速关的 `TimeChallenge.m_targetTime` 被烘焙成当前字段名 `TargetTime` 的 prefab override：H3 改名与烘焙可以并行，`[LevelDataName]` 随 `ObjectDeserializer` 一起删除。
@@ -86,12 +88,25 @@ Status: implemented
 |---|---|---|---|---|
 | 今天的 `.bytes` | 624 KB | 307 KB | 24.1 MB | 12.1 MB |
 | 试点第一版：每条记录一个嵌套实例，地形存成 `Mesh`/材质/纹理 `.asset` | 7.5 MB | 1.04 MB | 约 290 MB（按 `.bytes` 比例推算） | 约 41 MB（推算） |
-| 现行：记录表 + 带覆盖的嵌套实例 + 地形段 | 951 KB | 317 KB | 40.0 MB（实测全量） | 12.3 MB（实测全量） |
+| 现行：记录表 + 带覆盖的嵌套实例 + 地形段 | 964 KB | 318 KB | 40.6 MB（实测全量） | 12.3 MB（实测全量） |
 | 现行的报告 `.bake.md` | 29 KB | 4 KB | 2.0 MB | 0.09 MB |
 
-单项成本（实测）：一条记录做成嵌套实例约 3.1 KB YAML（`PrefabInstance` 文档加两个 stripped 文档），277 关有 2.4 万条无覆盖记录，都做成实例要多约 75 MB；一条表行约 258 字节；地形存成 Unity 资产是地形段的 8.3 倍（网格 YAML 把顶点流写成十六进制，一个曲线顶点 36 字节数据、72 个字符，地形段里一个顶点 8 字节）。现行格式 277 关 19.3 MB 的 prefab YAML 里，带覆盖的实例占 8.7 MB（其中 Unity 对嵌套实例根总要写的位置、旋转、欧拉提示默认 override 3.3 MB，`LevelManager.m_partTypeCounts` 2.2 MB），表行 7.0 MB，分组 1.2 MB，stripped 文档 0.9 MB，引用与引擎值各约 0.6 MB；地形段 20.6 MB，与 `.bytes` 里的地形部分一字节不差。
+单项成本（实测）：一条记录做成嵌套实例约 3.1 KB YAML（`PrefabInstance` 文档加两个 stripped 文档），277 关有 2.4 万条无覆盖记录，都做成实例要多约 75 MB；一条表行约 258 字节；地形存成 Unity 资产是地形段的 8.3 倍（网格 YAML 把顶点流写成十六进制，一个曲线顶点 36 字节数据、72 个字符，地形段里一个顶点 8 字节）。现行格式 277 关 19.9 MB 的 prefab YAML 里，带覆盖的实例占 8.7 MB（其中 Unity 对嵌套实例根总要写的位置、旋转、欧拉提示默认 override 3.3 MB，`LevelManager.m_partTypeCounts` 2.2 MB），表行 7.0 MB，分组 1.2 MB，stripped 文档约 1.5 MB（引擎值改成直接引用组件后，每个被引用的实例组件都要一个），引用与引擎值各约 0.6 MB；地形段 20.6 MB，与 `.bytes` 里的地形部分一字节不差。
 
 player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临时的序列化文件，要测得真的构建 bundle，留给全量转换（见下）。
+
+### 侧表与模板改动
+
+试点第一版的侧表（模板位姿与名字、`TemplateValues`、引擎值的路径和组件下标、地形的 `LateColliders`）是烘焙时模板状态的快照，模板一改就和模板对不上：例如给 `Fan.prefab` 在 `BoxCollider` 前面加一个组件，存下的下标就指向新组件。现行格式：
+
+- 模板位姿、名字和引擎值不再另存：实例里保存的就是模板自己的值（不是 override），模板改了它们跟着变；只有实例根的位姿是 Unity 必写的默认 override，加载时与模板逐位核对，不同就报错要求重烘。
+- 引擎值直接引用目标组件。引用指向模板里那个组件的身份（嵌套实例里对象的 ID 由 `PrefabInstance` 和源对象 ID 推出），模板加组件、挪组件都不会让它指错；加载时按目标此刻的位置找副本里的对应组件。实测：在 `Fan.prefab` 的 `BoxCollider` 前面插入第二个 `BoxCollider` 后，`level_24` 风扇的尺寸值仍然落在原来那个碰撞体上（它的序号从 2 变成 3），新插入的不受影响。
+- `LateColliders` 不存在了：地形记录由 `LevelLoader` 自己的代码在运行时建，禁用空网格碰撞体、不论如何做 cooking、`hasCollision` 为假时延迟 `Destroy`，都与二进制路径逐行相同；烘焙里的 `DestroyImmediate` 只作用于不保存的对象。
+- 模板改动后要重烘：试点由 `RebakingThePilotChangesNoFile` 守住，它在每个动到 Unity 读取的文件的 PR 上随 EditMode 测试运行，产物过期就失败；全量转换后见计划第 5 步。
+
+### 截图门槛
+
+`docs/architecture/modding.md` 要求烘焙关卡与二进制关卡的截图差异为空，但截图工具两次二进制运行本身就不同：构建界面零件按钮的底色（青或灰）和桥绳的摆动。决定：全量转换切换数据源之前，先消除这两处跑与跑之间的差异，门槛就是差异为空；在那之前，一个目标只在烘焙运行与二进制运行的每个不同像素也在两次二进制运行之间不同（`tools/screenshots/compare.py --noise`）时才算通过，任何新的差异都是失败，不设别的容差。
 
 ### 重烘确定性
 
@@ -109,10 +124,10 @@ player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临�
 ### 全量转换（277 关）计划
 
 1. 加 `LevelBaker.BakeAll()`，按 episode 输出到 `Assets/LevelBaked/<episode>/`（本机约 100 秒），loader 的 `m_bakedLevel` 一并写好，数据源仍是 `Bytes`。烘焙产物单独一个提交，代码改动另一个。
-2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；`PHYSICS_REPLAY_TRACE` 只在出现差异时开。再按 `docs/architecture/modding.md` 的要求跑全量截图对比。
+2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；完整物理轨迹照样逐字节比较，只在不同时保留。截图按上面的门槛：先修掉截图工具的两处噪声，再要求差异为空。
 3. 决定烘焙产物放在哪里并实测包体：表行直接引用模板 prefab，带覆盖的记录在 player 里是完整对象；烘焙 prefab 进 episode bundle 时，模板必须在共享 bundle 或 Resources 里，否则会被复制进每个 episode bundle。今天模板在 Resources（loader 引用它们），`.bytes` 在 episode bundle。
 4. 按 episode 把 `m_dataSource` 切到 `Baked`，回放和截图都通过后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
-5. 守护：`level-init-reads` 快照拦住新的初始化读取；`RebakingThePilotChangesNoFile` 只烘试点（约 8 秒），全量重烘比对放到改了模板、关卡数据或烘焙器的 PR 上（`tools/ci/affected.py` 选择）。模板的引擎值与子对象改动会自动到达烘焙关卡（它们不是 override）；模板根位姿改了，`BakedLevelLoader` 报错要求重烘。
+5. 守护：`level-init-reads` 快照拦住新的初始化读取；`RebakingThePilotChangesNoFile` 只烘试点（约 8 秒），全量重烘比对（约 200 秒）放到改了模板、关卡数据或烘焙器的 PR 上（`tools/ci/affected.py` 选择），产物过期就失败。模板的引擎值与子对象改动会自动到达烘焙关卡（它们不是 override），引擎值的目标跟着组件走；模板根位姿改了或目标组件没了，`BakedLevelLoader` 报错要求重烘。烘焙 prefab 进 bundle 后 `m_bakedLevel` 存裸资产名，不再存项目路径。
 6. 之后再做 `LevelDefinition`/`EpisodeDefinition`（里程碑 4 第二项）。
 
 ## Alternatives considered
@@ -123,6 +138,7 @@ player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临�
 - **二进制记录表。** 原始体积少约 5.5 MB；但表不再可读、不能 diff，而 YAML 在 git 里压缩十倍以上（277 关的 prefab YAML 19.3 MB 打包后 1.1 MB），打包后省不了多少。
 - **每个 episode 一个共享资产。** 文件数从约 1400 降到几十，字节不变；关卡之间的改动互相冲突，按关加载也更粗。
 - **表行用模板下标而不是直接引用。** 原始体积少约 1.8 MB；直接引用可读、可在 Inspector 里拖拽替换、模板列表变了也不会错位。
+- **引擎值按路径和组件下标定位（试点第一版）。** 存的是数字，可读也简单；但模板加组件或挪组件后下标指向别的组件，要么写错组件（同类组件），要么类型转换异常，而回放可能看不出来。
 - **醒来前用 setter 把引擎值设回模板值（试点第一版的 `TemplateValues`）。** 不改 prefab 里的显示；但 setter 会归一化旋转，277 关里 9 关有旋转不是不动点又带物理的记录，烘焙只能失败。
 - **用 `PrefabUtility.RevertPropertyOverride` 把引擎值和根位姿换回模板值。** 语义最直接；但还原根的旋转时也还原了它的父对象，实例跳回创建它的 holder 下，随 holder 一起被删，保存的 prefab 里没有这些记录，随后 Editor 在清场景时崩溃。改用序列化属性拷贝，父对象不动、比特不变。
 - **稳定 ID 的其它做法。** 在原 prefab 上就地更新（`LoadPrefabContents` 后保存）能保住已有对象的 ID，但第一次烘焙仍是随机的，删掉产物重烘又全变；自己生成整份 prefab YAML 要重现 Unity 的 override 列表；按路径派生新文件的 GUID 违反仓库"新文件用随机 GUID"的规定，而原地覆盖已经让 GUID 稳定。
@@ -135,12 +151,12 @@ player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临�
 ## Consequences
 
 - **收益**：全部 277 关都能烘焙（0 失败，约 100 秒），git 里与今天的 `.bytes` 几乎一样大（12.3 MB 对 12.1 MB）；重烘逐字节相同，评审只看到真正的变化；六个试点关卡在严格回放里与二进制路径逐位一致，完整物理轨迹逐字节相同；默认路径不变；初始化审计变成随代码更新的检查。
-- **代价**：工作区原始体积 40 MB 对 24 MB（加报告 2 MB）。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。player 包体的变化还没测。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
-- 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按计划重跑。
+- **代价**：工作区原始体积 40.6 MB 对 24 MB（加报告 2 MB）。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。player 包体的变化还没测。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
+- 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按上面的门槛重跑。
 
 ## Verification
 
-- `PhysicsReplayTests.BakedPilotLevelsMatchBytes`（[物理回放测试](../../implemented/testing/2026-11-29-physics-replay-tests.md)）：每个试点关卡先二进制后烘焙各跑一遍（同样的规范 `startTicks`），逐条比较哈希、步数、结果，二进制结果再与 `osxeditor-arm64.strict.json` 比较。macOS（Unity 6000.7.0b11，arm64）实测：
+- `PhysicsReplayTests.BakedPilotLevelsMatchBytes`（[物理回放测试](../../implemented/testing/2026-11-29-physics-replay-tests.md)）：每个试点关卡先二进制后烘焙各跑一遍（同样的规范 `startTicks`，都通过 loader 副本上序列化的 `m_dataSource` 选源），逐条比较哈希、步数、结果和完整物理轨迹（逐字节），二进制结果再与 `osxeditor-arm64.strict.json` 比较。macOS（Unity 6000.7.0b11，arm64）实测：
 
   | 关卡 / 蓝图 | 二进制 | 烘焙 | 基线 |
   |---|---|---|---|
@@ -156,9 +172,11 @@ player 里的体积（bundle）没有测：Unity 不肯把资产对象写进临�
   | `level_race_02/one-star` | `74e40f87dc56562f`, 120, fail | 相同 | 相同 |
 
   `level_01`、`level_race_02` 与暗沙盒没有三星蓝图，暗沙盒也没有一星蓝图，两边都记为无蓝图。
-- 设置 `PHYSICS_REPLAY_TRACE=<目录>` 后同一测试为每次尝试写出完整物理轨迹（`PhysicsTrace`：第 1 步前每个刚体、碰撞体、关节的全部参数，之后每步每个刚体的位姿与速度）：十对轨迹逐字节相同，包括暗沙盒里连着 `FloatingStarBox` 的 `SpringJoint` 和铰链。
+- 完整物理轨迹（`PhysicsTrace`：第 1 步前每个刚体、碰撞体、关节的全部参数，包括质量、质心、惯量和 cooking 选项，之后每步每个刚体的位姿与速度）由测试写出并逐字节比较，十对全部相同，包括暗沙盒里连着 `FloatingStarBox` 的 `SpringJoint` 和铰链；比较函数在只差一个浮点位的两份轨迹上报出那一行，缺一份轨迹也报错。
 - `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。
 - `LevelBakeTests.RebakingThePilotChangesNoFile` 通过；往一份提交的报告里加一行后它失败并指出该文件，且把文件留在原状。
-- 全量烘焙到临时目录（不提交）：277 关 0 失败；重烘后 1679 个文件逐字节相同；空目录重新烘焙只差新地形文件的 GUID。
+- 全量烘焙到临时目录（不提交），用上面全部的失败规则（审过的新增组件、读不懂的值类型和块、引擎字段、只写属性、prefab 关联、按身份核对引用）：277 关 0 失败；重烘后 1679 个文件逐字节相同；空目录重新烘焙只差新地形文件的 GUID。
+- 失败恢复：把一次失败的烘焙模拟成写坏的 prefab、删掉的地形文件夹和一个多出来的文件后恢复快照，19 个文件逐字节回到原样，多出来的文件被删掉。
+- 模板改动：见"侧表与模板改动"，在 `Fan.prefab` 里插入 `BoxCollider` 后引擎值仍落在原来的碰撞体上（测完把模板恢复原样）。
 - `LevelBaker.BakePilot()`：六关 0 失败；保存后比较的序列化属性从 1.3 万（`level_01`）到 4.5 万（`level_24`）。
 - `python3 -I tools/check.py`：通过，含 `level-init-reads` 与 `baked-level-enums` 快照。

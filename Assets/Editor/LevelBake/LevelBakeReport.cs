@@ -106,8 +106,19 @@ public sealed class LevelBakeReport
 			}
 			if (record.IsParent)
 			{
+				if (PrefabUtility.IsPartOfPrefabInstance(saved.gameObject))
+				{
+					Fail($"{where}: the group was saved inside a prefab instance.");
+				}
 				CompareObject(where, record.Object.transform, saved, record.Object.transform, saved, false);
 				continue;
+			}
+			// A record with prefab overrides must stay a nested instance of
+			// its template, or it would stop following the template.
+			if (PrefabUtility.GetNearestPrefabInstanceRoot(saved.gameObject) != saved.gameObject ||
+				PrefabUtility.GetCorrespondingObjectFromSource(saved.gameObject) != record.Template)
+			{
+				Fail($"{where}: the saved object is not a nested instance of its template {AssetDatabase.GetAssetPath(record.Template)}.");
 			}
 			foreach (Transform live in record.Object.GetComponentsInChildren<Transform>(true))
 			{
@@ -260,7 +271,9 @@ public sealed class LevelBakeReport
 	}
 
 	// A reference, independent of the copy it is read from: an asset by path
-	// and file ID, a part of the level by its path from the record.
+	// and file ID, a part of the level by its sibling indices from the record
+	// (names repeat: level_24 has three records called Bridge) and the
+	// component's index on its object, with the names for the reader.
 	private static string Describe(Object target, Transform record, out bool crossRecord)
 	{
 		crossRecord = false;
@@ -269,15 +282,15 @@ public sealed class LevelBakeReport
 			return "null";
 		}
 		Transform transform = target is GameObject go ? go.transform : target is Component c ? c.transform : null;
+		string component = target is Component part ? "#" + Array.IndexOf(part.GetComponents<Component>(), part) : string.Empty;
 		if (transform != null && (transform == record || transform.IsChildOf(record)))
 		{
-			string index = target is Component component ? "#" + Array.IndexOf(component.GetComponents(component.GetType()), component) : string.Empty;
-			return "record:" + LevelBaker.Session.RelativePath(record, transform) + ":" + target.GetType().Name + index;
+			return $"record:{string.Join(".", SiblingPath(record, transform))} ({LevelBaker.Session.RelativePath(record, transform)}):{target.GetType().Name}{component}";
 		}
 		if (transform != null && (record.root == transform.root))
 		{
 			crossRecord = true;
-			return "level:" + LevelBaker.Session.RelativePath(record.root, transform) + ":" + target.GetType().Name;
+			return $"level:{string.Join(".", SiblingPath(record.root, transform))} ({LevelBaker.Session.RelativePath(record.root, transform)}):{target.GetType().Name}{component}";
 		}
 		if (EditorUtility.IsPersistent(target) && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(target, out string guid, out long fileId))
 		{

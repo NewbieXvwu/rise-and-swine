@@ -148,7 +148,7 @@ public static class BakedLevelLoader
 			transform.localScale = record.Scale;
 			foreach (BakedLevel.EngineValue value in data.LevelValues)
 			{
-				Set(obj, value);
+				Set(data.Object, obj, value);
 			}
 			LevelLoader.MarkTemplate(index, obj);
 			MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
@@ -190,19 +190,29 @@ public static class BakedLevelLoader
 			BitConverter.SingleToInt32Bits(a.w) == BitConverter.SingleToInt32Bits(b.w);
 	}
 
-	private static Transform Find(GameObject root, int[] path)
+	// Sets an engine value on the copy: on the component at the place in the
+	// copy where the value's target is in the baked object now, so a template
+	// edit that moves or adds components moves the value with its target.
+	private static void Set(GameObject baked, GameObject copy, BakedLevel.EngineValue value)
 	{
-		Transform transform = root.transform;
-		foreach (int child in path)
+		Component target = value.Target;
+		var path = new List<int>();
+		Transform current = target != null ? target.transform : null;
+		for (; current != null && current != baked.transform; current = current.parent)
 		{
-			transform = transform.GetChild(child);
+			path.Add(current.GetSiblingIndex());
 		}
-		return transform;
-	}
-
-	private static void Set(GameObject root, BakedLevel.EngineValue value)
-	{
-		Write(Find(root, value.Path).GetComponents<Component>()[value.Component], value.Member, value.Value);
+		if (current == null)
+		{
+			Debug.LogError("BakedLevelLoader: an engine value of " + baked.name + " refers to a component its template no longer has; rebake the level.");
+			return;
+		}
+		Transform counterpart = copy.transform;
+		for (int i = path.Count - 1; i >= 0; i--)
+		{
+			counterpart = counterpart.GetChild(path[i]);
+		}
+		Write(counterpart.GetComponents<Component>()[Array.IndexOf(target.GetComponents<Component>(), target)], value.Member, value.Value);
 	}
 
 	// The engine value ObjectDeserializer sets for this name, if it is one.
