@@ -17,7 +17,6 @@ internal sealed class ReplayAttempt
 	private readonly bool statistical;
 	private readonly float timestep;
 	private readonly bool allowOutsideActors;
-	private int lastStepFrame = -1;
 	private int hostFrame = -1;
 	private int lastHostFrame = -1;
 	private readonly List<GameObject> roots = new();
@@ -100,22 +99,13 @@ internal sealed class ReplayAttempt
 
 	public void Step()
 	{
-		if (hostFrame >= 0)
-		{
-			if (lastHostFrame == hostFrame)
-			{
-				return;
-			}
-			lastHostFrame = hostFrame;
-		}
-		else if (lastStepFrame == Time.frameCount)
+		// FixedUpdate may run several times before the host frame begins, and
+		// several times within it. Only the host frame's first call steps.
+		if (hostFrame < 0 || lastHostFrame == hostFrame)
 		{
 			return;
 		}
-		else
-		{
-			lastStepFrame = Time.frameCount;
-		}
+		lastHostFrame = hostFrame;
 		if (!allowOutsideActors)
 		{
 			RequireNoOutsideActors();
