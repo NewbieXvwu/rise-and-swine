@@ -62,7 +62,7 @@ Unless a task explicitly says it changes behaviour:
 
 ## Code style
 
-- New code: modern C# that Unity's compiler accepts, .NET naming (`PascalCase` types and members, `camelCase` locals and parameters, `m_` prefix only where the surrounding class already uses it for fields). No `this.` unless needed. Use `+=`/`-=` for events.
+- New code: modern C# that Unity's compiler accepts. One naming convention for all first-party code: `m_camelCase` for private and protected instance fields, `s_camelCase` for private static fields, `PascalCase` for types, constants and all other members, `camelCase` for locals and parameters. A MonoBehaviour or ScriptableObject has no public fields: use `[SerializeField] private` with a property. Plain data structs and DTOs may keep `PascalCase` public fields. No `this.` unless needed. Use `+=`/`-=` for events. The reasons and the plan for existing code are in `docs/plans/phase-h.md` (H3).
 - Indent with tabs, as most existing files do. Keep the file's existing encoding (most `.cs` files have a UTF-8 BOM) and line endings.
 - Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
