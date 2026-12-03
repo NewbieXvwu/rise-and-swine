@@ -2879,7 +2879,11 @@ public class ScreenshotCapture : MonoBehaviour
 		return text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", string.Empty);
 	}
 
-	// One physics step (Time.fixedDeltaTime, 0.02 s) per frame.
+	// One physics step per frame. 0.02f floors to 2822399 ticks at the
+	// project's 141120000 ticks per second, exactly the fixed step
+	// (2822399/141120000 s), while Time.fixedDeltaTime converts to one tick
+	// less (see PhysicsReplay.cs), so do not replace this with
+	// Time.fixedDeltaTime.
 	private const float Step = 0.02f;
 
 	private const int Seed = 0x5EED;
