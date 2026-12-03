@@ -177,7 +177,7 @@ public PressAction Action => m_action;
 | 7. Workshop 与剩余 | `Workshop.unity`（7，含 2 个 PullButton）、`KingPigFeed.unity`（5）、`PartListing`（3）、`ScrapButton`（1）、`WorkshopIntroduction`（1）、`Slot`（1）、`UnlockRoadHogsPartsDialog`（3）、`RoadHogsUnlockDialog`（3）、`SandboxUnlock`（3）、`SpecialSandboxUnlock`（3） | 30 | WorkshopMenuAction、KingPigFeedLevelAction、PartListingAction、ScrollListAction、SandboxUnlockDialogAction |
 | 8. 收尾 | `SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常）；删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
 
-表中用目录或通配写的行，完整资产集合就是 [methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt) 的 Assets 表里该前缀下的全部资产；括号里的数字是该资产的 active + runtime 站点数。批次之间共享动作组件；一个 family 在它第一次出现的批次里新增。第 1 批先验证两类难点：`ConfirmationPopup`/`NotificationPopup` 是 Prefab，`ContentNotAvailable` 目标是 `TooltipInfo` 的父/子关系；第 2 批验证 24 个同方法的 `Shop.ConfirmPurchase` 参数；第 3 批验证运行时改 kind 和 `ScreenshotCapture`；第 4 批验证 6 个场景和 `LevelSelector` 的参数复用；第 7 批验证 `PullButton`。每批结束重跑 inventory：旧键为 0、动作数等于基线、`--strict` 无新增问题。
+表中用目录或通配写的行，完整资产集合就是 [methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt) 的 Assets 表里该前缀下的全部资产；括号里的数字是该资产的 active + runtime 站点数。批次之间共享动作组件；一个 family 在它第一次出现的批次里新增。第 1 批先验证两类难点：`ConfirmationPopup`/`NotificationPopup` 是 Prefab，`ContentNotAvailable` 的目标是同一物体上的 `TooltipInfo` 组件；第 2 批验证 24 个同方法的 `Shop.ConfirmPurchase` 参数；第 3 批验证运行时改 kind 和 `ScreenshotCapture`；第 4 批验证 6 个场景和 `LevelSelector` 的参数复用；第 7 批验证 `PullButton`。每批结束重跑 inventory：旧键为 0、动作数等于基线、`--strict` 无新增问题。
 
 ## 未决问题
 
