@@ -33,12 +33,18 @@ using Object = UnityEngine.Object;
 //   curve data the level format never stored, and write them into the saved
 //   materials.
 //
+// For every prefab record it also keeps what BakedLevelLoader needs to put
+// the copy through the binary loader's steps: the template's root place and
+// the engine values the data sets, before and after (see BakedLevelLoader).
+//
 // The bake reads copies only and fails if any source asset ends up modified.
 // Its report (<level>.bake.md next to the prefab) accounts for every record
-// and every name the data sets, and the bake fails on anything a prefab
-// cannot hold: a value that is not serialized, data the reader never reached
-// that would otherwise be lost silently, or a value that does not survive
-// saving and loading the prefab.
+// and every name the data sets, including the override text the reader never
+// reaches (the game never applies it either). The bake fails on anything a
+// prefab cannot hold or BakedLevelLoader cannot repeat: a value that is not
+// serialized or does not survive saving and loading the prefab, an engine
+// value it cannot set again, a reference between records, or a template
+// rotation the Transform setter would change on a record with physics.
 public static class LevelBaker
 {
 	public const string PilotFolder = "Assets/LevelBaked/Pilot";

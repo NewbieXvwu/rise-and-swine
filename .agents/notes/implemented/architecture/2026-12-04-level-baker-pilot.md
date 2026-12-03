@@ -59,6 +59,7 @@ Status: implemented
   - 沙盒关没有蓝图：要用不带装置的物理快照对比（`PHYSICS_REPLAY_TRACE` 的第 1 步前快照）或截图证明。
   - 把烘焙 prefab 放进 episode bundle（`m_bakedLevel` 改成 bundle 与资产名），加 `LevelDefinition`/`EpisodeDefinition`，逐关把 `m_dataSource` 切到 `Baked`，最后删除 `ObjectDeserializer`、`.bytes`、`[LevelDataName]` 和 `IBakeSession`。
   - 决定体积对策（去掉欧拉角提示 override、地形几何用更紧凑的存法，或接受体积）。
+  - 让重新烘焙的输出可比对：同样的数据重新烘焙，内容与 GUID 不变，但 Unity 每次给 prefab 和地形 `.asset` 里的对象分配新的随机 local file ID，YAML 整体重排；全量转换后模板一改就要重烘，需要在原 prefab 上就地更新或其他稳定 ID 的办法，否则评审看不出真正的变化。
 
 ## Verification
 
