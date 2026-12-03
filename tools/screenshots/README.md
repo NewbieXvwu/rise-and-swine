@@ -20,6 +20,7 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `ui/main_menu`, `ui/settings_panel` | the main menu, then the settings panel (UI Toolkit) over it |
 | `ui/episode_selection`, `ui/level_selection/<scene>` | episode selection and every level selection page, sandbox and race included |
 | `ui/cake_race_menu`, `ui/cheats_panel` | the cake race menu and the cheats panel (UI Toolkit) |
+| `ui/credits` | the top of the credits list, after the menu opens it |
 | `level/<episode scene>/<NN>` | every episode level's construction screen, once the preview has finished |
 | `level/sandbox/<id>`, `level/race/<id>` | the same for sandbox and race levels |
 | `<level id>/run` | 25 frames (0.5 s) after starting the level's own one-star blueprint, built by the auto-build (episode and race levels; sandbox levels have no blueprint) |
@@ -48,6 +49,15 @@ before each target, the development FPS counter hidden, the daily challenge set
 up before the first target and its loot crates removed from levels, and its own
 save data, wiped before each run. Construction screens and menus come out
 bit-identical, or within a few pixel levels, from run to run.
+
+For the main menu and Cake Race menu, both clocks stop until the contraption
+exists or the loading overlay clears. The main menu, its dialogs and credits
+hold the decorative contraption at its spawn pose so its physics cannot move
+the backdrop camera. The credits settle from the scroller's first active frame.
+The offscreen renderer breaks coplanar transparent draw ties in hierarchy
+order for these menus. Compare these targets with a zero pixel threshold.
+The Editor's offline option skips login and live network checks so the free
+crate badge cannot appear when a connectivity probe finishes mid-capture.
 
 The `/run` frames are not that stable: when a contraption crashes or explodes,
 PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD
@@ -125,7 +135,9 @@ unless `--allow-settings-mismatch` is given (for example to compare RCAS on
 and off on purpose). A shot that either run was asked for but lacks fails,
 also when both lack it, with the stage each run stopped at. A pair is not
 comparable, and fails, when a wait timed out in either run or the scene or
-level state differs. A noise report must have been computed with the same
+level state differs. A recorded failure also rejects the pair when a PNG
+exists. `capture.py` exits nonzero if a shot fails or a wait times out.
+A noise report must have been computed with the same
 `--pixel-threshold`.
 
 Per image: mean absolute difference (0-255, over all pixels and RGB channels),
@@ -168,3 +180,6 @@ menus that follow real time and the `/run` frames show up as "different
 pixels" and are judged with compare.py instead.
 
 Needs Python 3 with Pillow and numpy.
+
+`baselines/menus.json` records the exact URP menu shots, including `ui/credits`.
+Use the filter and offline options in its note to rebuild it in the batch Editor.

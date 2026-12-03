@@ -9,9 +9,11 @@ Status: implemented
 ## Decision
 
 - `Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs`（只在开发版和 Editor 里编译）按固定顺序走完开屏、主菜单、设置面板、章节和关卡选择、蛋糕赛菜单、作弊面板、过场动画、每个关卡的建造画面，以及每个关卡按自身一星蓝图开跑 0.5 秒后的画面（沙盒关没有一星蓝图，不跑）。
-- 确定性由截图工具自己保证，游戏代码不改：每帧固定 0.02 s（`Time.captureDeltaTime`），加载时冻结游戏时间，每个目标前重设全局随机数和粒子种子，等每日挑战初始化完，用自己的存档并在每次运行前清空，静音、关垂直同步、关开发控制台。
+- 截图专用模式把每帧固定为 0.02 s（`Time.captureDeltaTime`），加载时冻结游戏时间，每个目标前重设全局随机数和粒子种子，等每日挑战初始化完，用自己的存档并在每次运行前清空，静音、关垂直同步、关开发控制台。`GameTime` 的时钟覆盖在截图结束时清除。
+- 主菜单等载具生成，蛋糕赛菜单等加载遮罩结束，然后开始计算固定帧数。等待期间，海岸泡沫的游戏时钟和蛋糕赛云层的实时钟均停止。主菜单及其对话框、制作人员名单取景时把装饰载具留在生成姿势，避免物理碰撞带动背景相机。制作人员名单从滚动组件首个启用帧固定列表位置和循环动画。离屏渲染按原有排序层、顺序和深度绘制，并以层级顺序打破半透明网格的排序并列。
 - 两种取帧方式：Editor 离屏合成（`--editor`，可在 batch 模式和锁屏下跑），和开发版播放器读真实后台缓冲（`--app`，需要解锁的桌面）。
-- `tools/screenshots/capture.py` 要求播放器退出码为 0 且写出新的 `capture.json`；`capture.json` 记下应拍的镜头（`expected`）和没拍成的镜头及停在哪一步（`failed`）。
+- Editor 离线采集同时跳过登录和联网探测，避免主菜单商店的免费箱标记随探测完成时机出现。
+- `tools/screenshots/capture.py` 要求播放器退出码为 0 且写出新的 `capture.json`；`capture.json` 记下应拍的镜头（`expected`）和没拍成的镜头及停在哪一步（`failed`）。子协程失败或等待超时会结束整个目标，跳过该目标的 PNG。拍摄和对比命令都返回非零状态，即使旧运行留下了同名截图。
 - `compare.py` 规则：拍摄方式（模式、尺寸、图形设备、画质选项）不同就拒绝对比；任一方缺图都算失败，两方都缺也算；等待超时或场景、关卡状态不一致的一对不可比，也算失败；用两次同版本运行的差异作噪声底（`--noise`），噪声报告的像素阈值必须一致。
 - 世界空间文字转换（[T1 试点](../feature/2026-12-01-world-text-pilot.md)）的验收用 `text/` 目标（提示框、零件和甜点计数、排行榜、玩家页金币、换语言后的主菜单）。T2 加了按区域的 `text/<区域>/` 目标（如 `text/menus/` 打开主菜单的各个对话框）。每次截图同时写 `text-samples.json`，记下每个文字（`TextMesh` 或 TMP）在每张图里的屏幕矩形；`text_pairs.py` 按它裁切前后两次运行并报告平均差、超阈值比例、平坦区差异（`% flat`）、对齐位移和 bounds 差。`-rs-capture-locale` 指定语言，`-rs-capture-sharp-text` 指定 `TextSharpener` 开关，`-rs-capture-offline`（仅 Editor）不登录。语言和 `sharpText` 记在 `capture.json` 的 `options` 里，所以 `compare.py` 不会拿不同语言的两次运行做对比。在此之前的运行没有这两项，`compare.py`（`run_settings.py`）按当时的默认值补齐：锐化开、`en-EN`，旧基线仍可直接对比；`tools/check.py` 运行 `test_run_settings.py`。纹理压缩（[comics and wheel](../architecture/2026-12-01-texture-compression.md)）另外加了蛋糕赛和每日挑战两段过场（`cutscene/CakeRaceIntro`、`cutscene/DailyChallenge`）和转盘弹窗（`ui/loot_wheel`），放在世界文字目标之后，前面目标的时序不变。`LootWheelPopup.Open()` 最后播放的 `CommonAudio.jokerLevelUnlocked` 在游戏数据里没有赋值，会抛 `UnassignedReferenceException`（此时弹窗已经打开），截图工具只记一条警告。
 - 图片不进仓库（没有 LFS），`baselines/*.json` 只记每张图解码后像素的 SHA-256 和拍摄设置，可以按记录重建并核对。
