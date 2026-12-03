@@ -6,7 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Unity.IntegerTime;
 using UnityEngine;
+using UnityEngine.LowLevel;
+using UnityEngine.PlayerLoop;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -35,16 +38,20 @@ using UnityEngine.UIElements;
 // - Time.captureDeltaTime = 0.02, so every frame advances game time by exactly
 //   one physics step whatever the real frame rate is;
 // - while a scene loads, which takes a different number of frames each run,
-//   game time almost stops, and one frame afterwards brings it to exactly one
-//   step past the moment the load began. Every capture therefore happens at
-//   the same Time.time in every run, with the same physics step phase.
+//   game time advances by one clock tick per frame, and one frame afterwards
+//   brings it to exactly one step past the moment the load began, in whole
+//   ticks. Every capture therefore happens at the same Time.time in every
+//   run, with the same physics step phase.
 // - GameTime.CaptureRealtime makes the realtime deltas (RealtimeSkeletonAnimation,
 //   the menu shine, scrolling textures) advance by captureDeltaTime too, so
 //   they no longer differ by wall-clock time between runs. The optional
 //   -rs-capture-pin-realtime also pins Update during startup;
-// - UnityEngine.Random is reseeded before every target, so blinking, facial
-//   expressions and the other random visuals replay the same sequence;
-// - particle systems are restarted with a fixed seed when a target is ready;
+// - UnityEngine.Random is seeded before the first scene loads, so every run
+//   starts from the same main menu, and reseeded before every target, so
+//   blinking, facial expressions and the other random visuals replay the same
+//   sequence;
+// - every particle system gets a fixed seed before it first simulates, and
+//   particle systems are restarted when a target is ready;
 // - the run uses its own save data (the capture build has its own bundle
 //   identifier, see CaptureBuild) and -rs-capture-fresh wipes it first.
 // The clock override and render setup are active only during capture. Sound
@@ -90,6 +97,12 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			ScreenshotCapture.DeleteSaveData();
 		}
+		// The main menu shuffles its decorative contraptions and picks their
+		// part skins at random as soon as it loads, before any target has
+		// reseeded. Unseeded, every run builds a different one, and the level
+		// a filtered run loads first inherits its random draws and the physics
+		// engine's state.
+		UnityEngine.Random.InitState(Seed);
 		GameObject gameObject = new GameObject("RS Screenshot Capture");
 		DontDestroyOnLoad(gameObject);
 		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
@@ -109,7 +122,8 @@ public class ScreenshotCapture : MonoBehaviour
 #endif
 		// Held still until the main menu is up, like every later load.
 		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
-		Time.captureDeltaTime = FrozenStep;
+		ScreenshotCapture.Freeze();
+		ScreenshotCapture.InstallParticleSeeding();
 		Application.runInBackground = true;
 		capture.m_directory = Path.GetFullPath(directory);
 		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
@@ -135,7 +149,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Start()
 	{
-		double start = Time.timeAsDouble;
+		RationalTime start = Time.timeAsRational;
 		Directory.CreateDirectory(m_directory);
 		Log("capture to " + m_directory + " at " + m_width + "x" + m_height);
 		yield return WaitForWindow();
@@ -215,6 +229,7 @@ public class ScreenshotCapture : MonoBehaviour
 		GameTime.CaptureRealtime = false;
 		GameTime.CaptureRealtimeFrozen = false;
 		Time.captureDeltaTime = 0f;
+		ScreenshotCapture.UninstallParticleSeeding();
 	}
 
 	// The splash screen is only shown while the game starts up, until the main
@@ -2134,8 +2149,8 @@ public class ScreenshotCapture : MonoBehaviour
 	// lets exactly one step of game time pass since the load began.
 	private IEnumerator Load(Action load, Func<bool> loaded)
 	{
-		double start = Time.timeAsDouble;
-		Time.captureDeltaTime = FrozenStep;
+		RationalTime start = Time.timeAsRational;
+		ScreenshotCapture.Freeze();
 		load();
 		yield return WaitFor(loaded, LoadTimeoutFrames);
 		yield return Thaw(start);
@@ -2217,9 +2232,32 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return null;
 	}
 
-	private IEnumerator Thaw(double start)
+	// Game time advances by one clock tick per frame, the least capture time
+	// can (zero switches it off).
+	private static void Freeze()
 	{
-		Time.captureDeltaTime = (float)((double)Step - (Time.timeAsDouble - start));
+		Time.captureDeltaTimeRational = new RationalTime(1, Time.timeAsRational.Ticks);
+	}
+
+	// Brings game time to exactly one step past start, counted in whole clock
+	// ticks: a float remainder converts to one tick more or less depending on
+	// how many frames the load took, and that tick then stays in Time.time for
+	// the rest of the run.
+	private IEnumerator Thaw(RationalTime start)
+	{
+		Time.captureDeltaTime = Step;
+		RationalTime step = Time.captureDeltaTimeRational;
+		RationalTime now = Time.timeAsRational;
+		if (!step.Ticks.Equals(now.Ticks) || !start.Ticks.Equals(now.Ticks))
+		{
+			throw new InvalidOperationException("The capture step and game time count different clock ticks");
+		}
+		long remaining = step.Count - (now.Count - start.Count);
+		if (remaining <= 0)
+		{
+			throw new InvalidOperationException("Game time moved a whole step while it was held");
+		}
+		Time.captureDeltaTimeRational = new RationalTime(remaining, now.Ticks);
 		yield return null;
 		Time.captureDeltaTime = Step;
 	}
@@ -2572,6 +2610,84 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 	}
 
+	// A particle system draws its own random seed when it is created, from a
+	// generator UnityEngine.Random does not drive, so the dust, debris and
+	// smoke a run spawns would scatter differently in every run. This step
+	// runs every frame just before the particle systems update and gives each
+	// system that still picks its own seed the fixed one, before it first
+	// simulates.
+	private static void SeedNewParticleSystems()
+	{
+		foreach (ParticleSystem particleSystem in FindObjectsByType<ParticleSystem>())
+		{
+			if (!particleSystem.useAutoRandomSeed)
+			{
+				continue;
+			}
+			bool isPlaying = particleSystem.isPlaying;
+			particleSystem.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+			particleSystem.useAutoRandomSeed = false;
+			particleSystem.randomSeed = (uint)Seed;
+			if (isPlaying)
+			{
+				particleSystem.Play(false);
+			}
+		}
+	}
+
+	private static void InstallParticleSeeding()
+	{
+		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		for (int i = 0; i < loop.subSystemList.Length; i++)
+		{
+			if (loop.subSystemList[i].type != typeof(PreLateUpdate))
+			{
+				continue;
+			}
+			PlayerLoopSystem phase = loop.subSystemList[i];
+			List<PlayerLoopSystem> systems = new List<PlayerLoopSystem>(phase.subSystemList);
+			int index = systems.FindIndex(system => system.type == typeof(PreLateUpdate.ParticleSystemBeginUpdateAll));
+			if (index < 0)
+			{
+				break;
+			}
+			systems.Insert(index, new PlayerLoopSystem { type = typeof(ParticleSeeding), updateDelegate = SeedNewParticleSystems });
+			phase.subSystemList = systems.ToArray();
+			loop.subSystemList[i] = phase;
+			PlayerLoop.SetPlayerLoop(loop);
+#if UNITY_EDITOR
+			// The player loop would keep calling into the unloaded domain.
+			UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += UninstallParticleSeeding;
+#endif
+			return;
+		}
+		throw new InvalidOperationException("Unity's player loop has no particle update to seed particle systems before");
+	}
+
+	private static void UninstallParticleSeeding()
+	{
+#if UNITY_EDITOR
+		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= UninstallParticleSeeding;
+#endif
+		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		for (int i = 0; i < loop.subSystemList.Length; i++)
+		{
+			PlayerLoopSystem phase = loop.subSystemList[i];
+			if (phase.subSystemList != null && Array.Exists(phase.subSystemList, system => system.type == typeof(ParticleSeeding)))
+			{
+				phase.subSystemList = Array.FindAll(phase.subSystemList, system => system.type != typeof(ParticleSeeding));
+				loop.subSystemList[i] = phase;
+				PlayerLoop.SetPlayerLoop(loop);
+				return;
+			}
+		}
+	}
+
+	// Names the seeding step in the player loop.
+	private struct ParticleSeeding
+	{
+	}
+
 	// Only for the capture build: its bundle identifier ends in ".capture" (see
 	// CaptureBuild), so this can never touch a player's real progress.
 	private static void DeleteSaveData()
@@ -2673,9 +2789,6 @@ public class ScreenshotCapture : MonoBehaviour
 
 	// One physics step (Time.fixedDeltaTime, 0.02 s) per frame.
 	private const float Step = 0.02f;
-
-	// Game time per frame while a scene loads.
-	private const float FrozenStep = 1e-7f;
 
 	private const int Seed = 0x5EED;
 

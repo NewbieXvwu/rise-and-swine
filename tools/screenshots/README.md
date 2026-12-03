@@ -43,12 +43,52 @@ timed out. Sound is muted and VSync is off while capturing.
 
 The harness, never the game, pins what varies between runs (details in
 `ScreenshotCapture.cs`): one 0.02 s physics step per frame
-(`Time.captureDeltaTime`), game time held still while a scene loads, the global
-`UnityEngine.Random` reseeded and particle systems restarted with a fixed seed
-before each target, the development FPS counter hidden, the daily challenge set
-up before the first target and its loot crates removed from levels, and its own
-save data, wiped before each run. Construction screens and menus come out
-bit-identical, or within a few pixel levels, from run to run.
+(`Time.captureDeltaTime`); game time advancing by one clock tick per frame
+while a scene loads, then set to exactly one step past the start of the load in
+whole ticks, so every shot happens at the same `Time.time` in every run; the
+global `UnityEngine.Random` seeded before the first scene loads (the main menu
+shuffles its decorative contraptions and picks their part skins as it loads)
+and reseeded before each target; a fixed seed for every particle system before
+it first simulates (the dust, debris and smoke a run spawns) and a restart of
+all of them when a target is ready; the development FPS counter hidden; the
+daily challenge set up before the first target and its loot crates removed from
+levels; and its own save data, wiped before each run.
+
+Measured in a batch Editor (2026-12-04), with each level captured as the first
+one its Play session loads, in a freshly started Editor, again in the same
+Editor and in another fresh one: 6-15 came out bit-identical every time,
+construction screen and `/run` frame; 1-33, 1-41, 1-45, 6-29 and R-5 differed
+in up to about 900 pixels (the foam at 1-41's shore, for example). Before the
+seed and particle fixes, the first level of a filtered run depended on which
+contraption the unseeded main menu had built (the 6-15 bridge swung
+differently, 1,341 pixels) and the particles of its run scattered differently.
+A full run is less stable, before these fixes and after: two runs in freshly
+started Editors agree exactly on about 210 of 277 construction screens, all 16
+cutscenes, and only a few dozen of 263 `/run` frames. What still varies:
+
+- Physics engine state carries over from level to level in a Play session.
+  Every rigidbody, joint, mass property and the clock can be equal at the first
+  physics step after Play and the step's results still differ: PhysX keeps
+  internal state from what the session created and destroyed before (most
+  likely the order of its bodies and constraints), and the harness cannot
+  reset it. Once one level's run diverges, the runs after it differ too, and
+  so do construction screens where something moves during the preview (the
+  6-15 bridge rebuilds its joints then).
+- In dark levels the darkness mask and the lanterns flicker with
+  `Time.realtimeSinceStartup`, which the harness does not pin (6-22, 6-25, the
+  dark sandbox).
+- Coplanar translucent sprites that tie in the pipeline's sort (overlapping
+  ground pieces and props) do not always draw in the same order: a few pixel
+  levels at their seams, more of them later in a run. The menus below pin
+  these ties in hierarchy order, but neither that order nor sibling order is
+  the game's elsewhere: applied to every scene, both hide the episode cards'
+  pictures on the episode selection.
+- `ui/credits` frames the list from its text bounds and differs by a few
+  hundred faint pixels between Editor processes, so the credits entry of
+  `baselines/menus.json` does not reproduce.
+
+So no capture gives an empty difference for every target yet; compare
+against the noise floor of two runs of the same build (below).
 
 For the main menu and Cake Race menu, both clocks stop until the contraption
 exists or the loading overlay clears. The main menu, its dialogs and credits
@@ -59,12 +99,11 @@ order for these menus. Compare these targets with a zero pixel threshold.
 The Editor's offline option skips login and live network checks so the free
 crate badge cannot appear when a connectivity probe finishes mid-capture.
 
-The `/run` frames are not that stable: when a contraption crashes or explodes,
-PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD
-state (the gadget buttons, for example) follows real time or the network.
-Those frames still show rendering of moving parts and particles, but judge
-them against the noise floor (two runs of the same build, compare.py's
-`--noise`) and by eye, not against the plain threshold.
+Judge the `/run` frames against the noise floor (two runs of the same build,
+compare.py's `--noise`) and by eye, not against the plain threshold: when a
+contraption crashes or explodes, PhysX contact order amplifies the smallest
+difference, including the state carried over from earlier levels, within the
+0.5 s, and with it HUD state such as the gadget buttons.
 
 Captures taken before the level teardown fix
 (`.agents/notes/implemented/bug-fix/2026-11-30-level-teardown-events.md`),
@@ -75,6 +114,11 @@ sessions), and in most runs (three of the four baseline sizes) the night
 levels 6-06 to 6-10, 6-21 to 6-25 and 6-36 to 6-40 failed their `/run` shots
 at the "start" stage with a `NullReferenceException`. Compare `/run` frames from such a run with a newer
 one by eye.
+
+Captures taken before these seed, clock and particle fixes reach the first
+level of a filtered run through a randomly built main menu and seed run
+particles at random; compare such captures with newer ones against the noise
+floor.
 
 Captures taken before the cutscene targets loaded the episode bundles drew
 the comic pages kept in those bundles blank (the chapter 6 cutscenes, for
