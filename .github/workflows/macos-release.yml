@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '23 17 * * *'
   workflow_dispatch:
+    inputs:
+      strict_replay:
+        description: Compare strict replay in the Editor, IL2CPP and Mono players
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,6 +27,7 @@ concurrency:
 jobs:
   changes:
     name: Unity inputs changed
+    if: ${{ !inputs.strict_replay }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -39,7 +45,7 @@ jobs:
   build:
     name: Build macOS arm64
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: ${{ !cancelled() && (inputs.strict_replay || needs.changes.outputs.run == 'true') }}
     runs-on: macos-26
     timeout-minutes: 90
     concurrency:
@@ -92,7 +98,16 @@ jobs:
         run: bash .github/scripts/unity-macos.sh activate
 
       - name: Build the app
+        if: ${{ !inputs.strict_replay }}
         run: bash .github/scripts/unity-macos.sh build
+
+      - name: Compare strict replay in the Editor and macOS players
+        if: inputs.strict_replay
+        env:
+          RS_REPLAY_OUTPUT: ${{ runner.temp }}/strict-replay
+        run: |
+          bash .github/scripts/unity-macos.sh build replay
+          python3 -I tools/physics-replay/compare_macos_players.py
 
       - name: Return the Unity license
         if: always()
@@ -102,6 +117,7 @@ jobs:
         run: bash .github/scripts/unity-macos.sh return-license
 
       - name: Package the macOS app
+        if: ${{ !inputs.strict_replay }}
         shell: bash
         run: |
           mkdir -p dist
@@ -115,17 +131,24 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$app" dist/rise-and-swine-macos-arm64.zip
 
       - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !inputs.strict_replay }}
         with:
           name: macos-arm64
           path: dist/rise-and-swine-macos-arm64.zip
           if-no-files-found: error
           compression-level: 0
 
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ always() && inputs.strict_replay }}
+        with:
+          name: macos-strict-replay
+          path: ${{ runner.temp }}/strict-replay/evidence
+
   publish:
     name: Publish GitHub Release
     needs: build
     # Manual runs on other branches only build (the app stays a workflow artifact).
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.strict_replay
     runs-on: ubuntu-latest
     permissions:
       contents: write

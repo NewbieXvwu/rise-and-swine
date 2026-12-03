@@ -5,7 +5,7 @@ using UnityEngine.Networking;
 
 public class NetworkManager : Singleton<NetworkManager>
 {
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 	// Keeps headless test sessions from leaving live UnityWebRequests in flight across domain reloads.
 	internal static bool SkipNetworkChecksForTests;
 #endif
@@ -26,7 +26,7 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void OnApplicationFocus(bool focusStatus)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (SkipNetworkChecksForTests)
 		{
 			return;
@@ -50,7 +50,7 @@ public class NetworkManager : Singleton<NetworkManager>
 		{
 			return;
 		}
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (SkipNetworkChecksForTests)
 		{
 			OnResponse(false);
@@ -77,7 +77,7 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void Update()
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (SkipNetworkChecksForTests)
 		{
 			return;

@@ -1,5 +1,5 @@
 using UnityEngine;
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using System.Reflection;
 #endif
@@ -14,7 +14,7 @@ using System.Reflection;
 // to its scene, with the defaults the Physics overloads pass.
 public static class GamePhysics
 {
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 	private static Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, Collider[]> overlapSphere;
 	private static Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, bool> checkSphere;
 
@@ -23,7 +23,7 @@ public static class GamePhysics
 
 	public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			return scene.Raycast(origin, direction, out hitInfo, float.PositiveInfinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.UseGlobal);
@@ -34,7 +34,7 @@ public static class GamePhysics
 
 	public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			return scene.Raycast(origin, direction, out hitInfo, maxDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.UseGlobal);
@@ -45,7 +45,7 @@ public static class GamePhysics
 
 	public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance, int layerMask)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			return scene.Raycast(origin, direction, out hitInfo, maxDistance, layerMask, QueryTriggerInteraction.UseGlobal);
@@ -56,7 +56,7 @@ public static class GamePhysics
 
 	public static bool Raycast(Ray ray, out RaycastHit hitInfo)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			return scene.Raycast(ray.origin, ray.direction, out hitInfo, float.PositiveInfinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.UseGlobal);
@@ -67,7 +67,7 @@ public static class GamePhysics
 
 	public static bool Raycast(Ray ray, out RaycastHit hitInfo, float maxDistance, int layerMask)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			return scene.Raycast(ray.origin, ray.direction, out hitInfo, maxDistance, layerMask, QueryTriggerInteraction.UseGlobal);
@@ -78,7 +78,7 @@ public static class GamePhysics
 
 	public static bool SphereCast(Vector3 origin, float radius, Vector3 direction, out RaycastHit hitInfo, float maxDistance, int layerMask)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			return scene.SphereCast(origin, radius, direction, out hitInfo, maxDistance, layerMask, QueryTriggerInteraction.UseGlobal);
@@ -89,7 +89,7 @@ public static class GamePhysics
 
 	public static Collider[] OverlapSphere(Vector3 position, float radius)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			// PhysicsScene has no allocating overlap. This is the native query
@@ -103,7 +103,7 @@ public static class GamePhysics
 
 	public static bool CheckSphere(Vector3 position, float radius, int layerMask)
 	{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		if (ReplayScene is PhysicsScene scene)
 		{
 			checkSphere ??= Bind<Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, bool>>("CheckSphere_Internal");
@@ -113,7 +113,7 @@ public static class GamePhysics
 		return Physics.CheckSphere(position, radius, layerMask);
 	}
 
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 	private static T Bind<T>(string name) where T : Delegate
 	{
 		var method = typeof(Physics).GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);

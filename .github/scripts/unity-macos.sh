@@ -85,6 +85,7 @@ case "${1:-}" in
         patch_llabs_header "$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
         case "${2:-mac}" in
             mac) target=StandaloneOSX method=MacReleaseBuild.Build ;;
+            replay) target=StandaloneOSX method=MacReplayBuild.Build ;;
             ios) target=iOS method=IosReleaseBuild.Build ;;
             *) echo "Unknown build target: $2" >&2; exit 2 ;;
         esac
@@ -191,7 +192,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo "Usage: $0 {install [mac-il2cpp|ios]|activate|build [mac|ios]|xcode-ios|return-license}" >&2
+        echo "Usage: $0 {install [mac-il2cpp|ios]|activate|build [mac|replay|ios]|xcode-ios|return-license}" >&2
         exit 2
         ;;
 esac

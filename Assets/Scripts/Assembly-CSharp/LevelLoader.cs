@@ -6,6 +6,10 @@ using UnityEngine;
 
 public class LevelLoader : MonoBehaviour
 {
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+	internal GameObject ReplaySpawner => m_singletonSpawner;
+#endif
+
 	public string AssetBundleName
 	{
 		get

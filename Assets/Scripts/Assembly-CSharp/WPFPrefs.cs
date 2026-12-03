@@ -19,6 +19,12 @@ public class WPFPrefs : UnityEngine.Object
 	{
 		get
 		{
+#if RS_PLAYER_REPLAY && !UNITY_EDITOR
+			if (PhysicsReplay.ProfilePath is { } replayProfile)
+			{
+				return replayProfile;
+			}
+#endif
 #if UNITY_EDITOR
 			return TestProfilePath ?? PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
 #elif UNITY_STANDALONE_OSX

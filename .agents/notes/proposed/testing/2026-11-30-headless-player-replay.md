@@ -19,6 +19,12 @@ Status: proposed
 
 播放器构建一次后，在任何机器上运行都不需要 Editor 和许可证，测的也是玩家实际拿到的后端。编辑器内回放保留给本地调试。
 
+## macOS 后端对照
+
+`macOS Release` 的手动输入 `strict_replay=true` 在一个 arm64 作业内共用许可证和一份暂存资源。对照 Editor、IL2CPP 和 Mono。Editor 导出实际执行的严格回放计划，两个播放器按相同的规范批次和时钟各启一个新进程，复用现有场景驱动和哈希逻辑。三个进程都走已暂存的资源包，便于区分运行时差异和资源加载差异。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
+
+试跑的六关覆盖动力轮、黏轮、风扇及普通对照。试跑完成后在同一作业内运行全量，逐条记录轨迹哈希、步数和通关结果。原版 Android HD 2.3.6 的 E5 APK 用 Mono，现代 macOS Mono 与它共享脚本后端类型，PhysX 版本、系统和处理器仍有差异。 [零售包证据](../../../../docs/research/retail-save.md#where-the-files-came-from)
+
 ## Alternatives considered
 
 - **只跑物理、跳过游戏循环** — 已否，见 [被否的提案](../../rejected/testing/2026-11-30-physics-only-replay.md)。

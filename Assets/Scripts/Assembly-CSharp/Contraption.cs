@@ -562,7 +562,7 @@ public class Contraption : WPFMonoBehaviour
 	public void StartContraption()
 	{
 		int seed =
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 			PhysicsReplay.AttemptSeed ??
 #endif
 			UnityEngine.Random.Range(0, int.MaxValue);
