@@ -38,9 +38,9 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		{
 			retryButton.SetActive(false);
 		}
-		for (int i = 0; i < hornAnimations.Length; i++)
+		for (int i = 0; i < compactHornAnimations.Length; i++)
 		{
-			hornAnimations[i].gameObject.SetActive(false);
+			compactHornAnimations[i].gameObject.SetActive(false);
 		}
 		StartCoroutine(CakeRaceEndScreenSequence());
 	}
@@ -51,7 +51,7 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		{
 			bannerRenderer.enabled = false;
 		}
-		hornAnimations[0].State.Event -= OnAnimationEvent;
+		compactHornAnimations[0].State.Event -= OnAnimationEvent;
 	}
 
 	private void OnDestroy()
@@ -157,13 +157,13 @@ public class CakeRaceComplete : WPFMonoBehaviour
 		bannerRenderer.enabled = true;
 		if (winner)
 		{
-			for (int i = 0; i < hornAnimations.Length; i++)
+			for (int i = 0; i < compactHornAnimations.Length; i++)
 			{
-				hornAnimations[i].gameObject.SetActive(true);
-				hornAnimations[i].State.SetAnimation(0, hornAnimationPlayerWins, false);
+				compactHornAnimations[i].gameObject.SetActive(true);
+				compactHornAnimations[i].State.SetAnimation(0, hornAnimationPlayerWins, false);
 			}
 			pillowRenderer.enabled = true;
-			hornAnimations[0].State.Event += OnAnimationEvent;
+			compactHornAnimations[0].State.Event += OnAnimationEvent;
 			yield return null;
 		}
 		nextOpponentButton.SetActive(!cakeRaceMode.LocalPlayerIsWinner);
@@ -311,7 +311,11 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	private string scoreAnimationOpponentWins;
 
 	[SerializeField]
-	private SpineCompactPlayback[] hornAnimations;
+	private SpineCompactPlayback[] compactHornAnimations;
+
+	// Preserve the source array's order when the baker first replaces its players.
+	[SerializeField, HideInInspector]
+	private Spine.Unity.SkeletonAnimation[] hornAnimations;
 
 	[SerializeField]
 	private string hornAnimationPlayerWins;

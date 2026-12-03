@@ -6,10 +6,9 @@ using UnityEngine;
 /// <summary>
 /// A tiny little-endian binary encoding for SpineCompactClipData. Keeping the
 /// arrays in one byte[] avoids Unity serialising 30 field names and array
-/// headers for every bone track. Version 7 ("SBC7") is the one the baker
-/// writes: skins, slot setup keys, raw region offsets and bone lengths on top
-/// of the bone, constraint, slot, colour, draw-order, geometry and event data.
-/// Version 8 extends that layout with deform timelines.
+/// headers for every bone track. SBC7 adds skins, slot setup keys, raw region
+/// offsets and bone lengths to the earlier track, geometry and event data.
+/// The baker writes SBC8 when any clip has deform timelines, and SBC7 otherwise.
 /// Older versions are read while rebaking their consumers and for the
 /// loot wheel pilot, which still carries its version 2 clip.
 /// </summary>

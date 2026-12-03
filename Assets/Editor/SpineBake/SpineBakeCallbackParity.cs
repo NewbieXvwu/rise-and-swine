@@ -612,7 +612,7 @@ internal static class SpineBakeCallbackParity
 					}
 					string boneError = SpineBakeParity.CompareBones(at, live.Animation.skeleton, baked.Playback.Skeleton);
 					if (boneError != null) return boneError;
-					string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error);
+					string poseError = SpineBakeParity.ComparePose(at, live.Animation.skeleton, baked.Playback, error, exactVertices: true);
 					if (poseError != null)
 					{
 						return poseError;

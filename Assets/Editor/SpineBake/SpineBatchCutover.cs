@@ -250,7 +250,18 @@ public static class SpineBatchCutover
 			}
 		}
 		HashSet<Component> removed = RemovedComponents(cuts);
-		List<FieldReference> fields = RemovedReferences(roots, removed);
+		var fields = new List<FieldReference>();
+		if (rig.Name == "EndScreen_Horn")
+		{
+			foreach (Transform root in roots)
+			{
+				foreach (CakeRaceComplete screen in root.GetComponentsInChildren<CakeRaceComplete>(true))
+				{
+					BackfillHornFields(screen, cuts, fields);
+				}
+			}
+		}
+		fields.AddRange(RemovedReferences(roots, removed));
 		var players = new Dictionary<GameObject, SpineCompactPlayback>();
 		foreach (CutTarget cut in cuts)
 		{
@@ -271,16 +282,6 @@ public static class SpineBatchCutover
 			players[cut.Target.gameObject] = playback;
 		}
 		AssignPlaybackFields(fields, players);
-		if (rig.Name == "EndScreen_Horn")
-		{
-			foreach (Transform root in roots)
-			{
-				foreach (CakeRaceComplete screen in root.GetComponentsInChildren<CakeRaceComplete>(true))
-				{
-					BackfillHornFields(screen, players);
-				}
-			}
-		}
 		if (rig.Name == "Loot_Box")
 		{
 			foreach (SpineCompactPlayback player in players.Values)
@@ -323,26 +324,33 @@ public static class SpineBatchCutover
 		return cuts.Count;
 	}
 
-	private static void BackfillHornFields(CakeRaceComplete screen, Dictionary<GameObject, SpineCompactPlayback> players)
+	private static void BackfillHornFields(CakeRaceComplete screen, List<CutTarget> cuts, List<FieldReference> fields)
 	{
 		using var serialized = new SerializedObject(screen);
-		SerializedProperty horns = serialized.FindProperty("hornAnimations");
-		if (horns.arraySize != 6) throw new InvalidOperationException(screen.name + " must have six horn players.");
-		for (int i = 0; i < horns.arraySize; i++)
+		SerializedProperty legacy = serialized.FindProperty("hornAnimations");
+		SerializedProperty compact = serialized.FindProperty("compactHornAnimations");
+		SerializedProperty source = legacy.arraySize > 0 ? legacy : compact;
+		if (source.arraySize != 6) throw new InvalidOperationException(screen.name + " must have six horn players.");
+		compact.arraySize = source.arraySize;
+		for (int i = 0; i < source.arraySize; i++)
 		{
 			// The original array played HornAnimation1 through HornAnimation6
 			// in order, and subscribed to events on the first horn only.
 			string name = "HornAnimation" + (i + 1);
-			SpineCompactPlayback match = null;
-			foreach (SpineCompactPlayback player in players.Values)
+			var player = source.GetArrayElementAtIndex(i).objectReferenceValue as Component;
+			if (player == null || player.gameObject.name != name ||
+			    !player.transform.IsChildOf(screen.transform) || !cuts.Exists(cut => cut.Target == player.transform))
 			{
-				if (player.name != name || !player.transform.IsChildOf(screen.transform)) continue;
-				if (match != null) throw new InvalidOperationException(screen.name + " has duplicate players named " + name + ".");
-				match = player;
+				throw new InvalidOperationException(screen.name + " expected " + name + " in horn slot " + i + ".");
 			}
-			if (match == null) throw new InvalidOperationException(screen.name + " is missing " + name + ".");
-			horns.GetArrayElementAtIndex(i).objectReferenceValue = match;
+			fields.Add(new FieldReference
+			{
+				Consumer = screen,
+				Path = compact.GetArrayElementAtIndex(i).propertyPath,
+				Owner = player.gameObject,
+			});
 		}
+		legacy.ClearArray();
 		serialized.ApplyModifiedPropertiesWithoutUndo();
 	}
 

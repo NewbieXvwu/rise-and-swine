@@ -287,6 +287,12 @@ public sealed class SpineCompactSkeleton
 	/// <summary>The slot's current attachment name, or null when the slot is empty.</summary>
 	public string GetAttachment(int slotIndex) => m_Attachments[slotIndex]?.Name;
 
+	public ReadOnlySpan<float> GetSlotDeform(int slotIndex)
+	{
+		SpineCompactExposedList<float> deform = m_Deforms[slotIndex];
+		return deform == null ? ReadOnlySpan<float>.Empty : deform.Items.AsSpan(0, deform.Count);
+	}
+
 	public Color GetSlotColor(int slotIndex) => m_Colors[slotIndex];
 
 	/// <summary>Slot indices from back to front.</summary>

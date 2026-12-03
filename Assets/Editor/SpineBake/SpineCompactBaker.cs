@@ -420,6 +420,7 @@ public static class SpineCompactBaker
 			// identity in the source instead of treating names as interchangeable.
 			if (pair.Key.ApplyDeform(mesh)) indices.Add(pair.Value);
 		}
+		if (indices.Count == 0) throw new InvalidOperationException("No baked mesh accepts deform for " + mesh.Name + ".");
 		int count = timeline.FrameCount;
 		var track = new SpineCompactDeformTrack
 		{
