@@ -101,7 +101,7 @@ public class Pig : BasePart
 		{
 			CachedRigidbody = gameObject.AddComponent<Rigidbody>();
 		}
-		CachedRigidbody.constraints = (RigidbodyConstraints)56;
+		CachedRigidbody.constraints = RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY;
 		CachedRigidbody.mass = m_mass;
 		CachedRigidbody.linearDamping = 0.2f;
 		CachedRigidbody.angularDamping = 0.05f;
@@ -120,15 +120,19 @@ public class Pig : BasePart
 			return;
 		}
 		float speed = CachedRigidbody.linearVelocity.magnitude;
-		if (speed < 1f)
+		const float lowSpeedDampingCutoff = 1f;
+		const float defaultLinearDamping = 0.2f;
+		if (speed < lowSpeedDampingCutoff)
 		{
-			CachedRigidbody.linearDamping = 0.2f + 2.5f * (1f - speed);
-			CachedRigidbody.angularDamping = 0.2f + 2.5f * (1f - speed);
+			const float lowSpeedDampingGain = 2.5f;
+			CachedRigidbody.linearDamping = defaultLinearDamping + lowSpeedDampingGain * (lowSpeedDampingCutoff - speed);
+			CachedRigidbody.angularDamping = defaultLinearDamping + lowSpeedDampingGain * (lowSpeedDampingCutoff - speed);
 		}
 		else
 		{
-			CachedRigidbody.linearDamping = 0.2f;
-			CachedRigidbody.angularDamping = 0.05f;
+			const float defaultAngularDamping = 0.05f;
+			CachedRigidbody.linearDamping = defaultLinearDamping;
+			CachedRigidbody.angularDamping = defaultAngularDamping;
 		}
 	}
 

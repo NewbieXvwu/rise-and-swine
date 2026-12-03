@@ -24,10 +24,12 @@ public class BalloonBalancer : MonoBehaviour
 			configurableJoint.angularYMotion = ConfigurableJointMotion.Locked;
 			configurableJoint.angularZMotion = ConfigurableJointMotion.Locked;
 			SoftJointLimit lowAngularXLimit = configurableJoint.lowAngularXLimit;
-			lowAngularXLimit.limit = -1f;
+			const float lowerTiltLimitDegrees = -1f;
+			lowAngularXLimit.limit = lowerTiltLimitDegrees;
 			configurableJoint.lowAngularXLimit = lowAngularXLimit;
 			SoftJointLimitSpring angularXLimitSpring = configurableJoint.angularXLimitSpring;
-			angularXLimitSpring.spring = 100f;
+			const float initialBalanceStiffness = 100f;
+			angularXLimitSpring.spring = initialBalanceStiffness;
 			configurableJoint.angularXLimitSpring = angularXLimitSpring;
 			configurableJoint.enablePreprocessing = false;
 			m_joint = configurableJoint;
@@ -49,7 +51,8 @@ public class BalloonBalancer : MonoBehaviour
 		if (m_joint)
 		{
 			SoftJointLimitSpring angularXLimitSpring = m_joint.angularXLimitSpring;
-			angularXLimitSpring.spring = (float)m_balloonCount * 20f * powerFactor;
+			const float balanceStiffnessPerBalloon = 20f;
+			angularXLimitSpring.spring = (float)m_balloonCount * balanceStiffnessPerBalloon * powerFactor;
 			m_joint.angularXLimitSpring = angularXLimitSpring;
 		}
 	}

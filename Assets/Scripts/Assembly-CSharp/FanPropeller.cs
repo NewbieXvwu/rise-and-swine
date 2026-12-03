@@ -56,14 +56,17 @@ public class FanPropeller : BasePropulsion
 		m_powerFactor = contraption.GetEnginePowerFactor(this);
 		if (m_powerFactor > 1f)
 		{
-			m_powerFactor = Mathf.Pow(m_powerFactor, 0.75f);
+			const float surplusPowerExponent = 0.75f;
+			m_powerFactor = Mathf.Pow(m_powerFactor, surplusPowerExponent);
 		}
 		m_maximumSpeed = m_powerFactor * m_defaultSpeed;
 		m_maximumForce = m_force * m_powerFactor;
-		m_maximumRotationSpeed = 1000f * m_powerFactor;
+		const float rotationSpeedPerPower = 1000f;
+		m_maximumRotationSpeed = rotationSpeedPerPower * m_powerFactor;
 		if (m_maximumRotationSpeed > 0f)
 		{
-			m_maximumRotationSpeed += 700f;
+			const float poweredRotationSpeedOffset = 700f;
+			m_maximumRotationSpeed += poweredRotationSpeedOffset;
 		}
 		else
 		{
@@ -77,6 +80,7 @@ public class FanPropeller : BasePropulsion
 
 	public void FixedUpdate()
 	{
+		const float fastSpinThreshold = 450f;
 		if (!contraption || !contraption.IsRunning)
 		{
 			return;
@@ -85,13 +89,15 @@ public class FanPropeller : BasePropulsion
 		{
 			m_rotationSpeed = m_maximumRotationSpeed;
 		}
-		else if (m_rotationSpeed < 450f)
+		else if (m_rotationSpeed < fastSpinThreshold)
 		{
-			m_rotationSpeed *= 0.9f;
+			const float slowSpinRetention = 0.9f;
+			m_rotationSpeed *= slowSpinRetention;
 		}
 		else
 		{
-			m_rotationSpeed *= 0.98f;
+			const float fastSpinRetention = 0.98f;
+			m_rotationSpeed *= fastSpinRetention;
 		}
 		m_angle += m_rotationSpeed * Time.deltaTime;
 		if (m_angle > 180f)
@@ -108,11 +114,13 @@ public class FanPropeller : BasePropulsion
 		}
 		if (m_isRotor)
 		{
-			CachedRigidbody.angularDamping = 1000f;
+			const float poweredRotorAngularDamping = 1000f;
+			CachedRigidbody.angularDamping = poweredRotorAngularDamping;
 		}
 		Vector3 forceDirectionVector = BasePart.GetDirectionVector(m_forceDirection);
 		Vector3 thrustDirection = transform.TransformDirection(forceDirectionVector);
-		Vector3 forcePosition = transform.position + thrustDirection * 0.5f;
+		const float thrustApplicationOffset = 0.5f;
+		Vector3 forcePosition = transform.position + thrustDirection * thrustApplicationOffset;
 		Vector3 forceVector = thrustDirection;
 		if (m_isRotor)
 		{
@@ -127,13 +135,17 @@ public class FanPropeller : BasePropulsion
 		if (m_forceDirection == BasePart.Direction.Left)
 		{
 			float forwardSpeed = Vector3.Dot(CachedRigidbody.linearVelocity, -forceVector);
-			float speedOffset = Mathf.Clamp(forwardSpeed, -2f, 2f);
+			const float proximityBoostSpeedCap = 2f;
+			float speedOffset = Mathf.Clamp(forwardSpeed, -proximityBoostSpeedCap, proximityBoostSpeedCap);
 			Vector3 groundCheckPosition = transform.position;
 			groundCheckPosition.z = 0f;
 			RaycastHit raycastHit;
-			if (GamePhysics.Raycast(groundCheckPosition, -forceVector, out raycastHit, 1f) && m_enabled)
+			const float proximityBoostRange = 1f;
+			if (GamePhysics.Raycast(groundCheckPosition, -forceVector, out raycastHit, proximityBoostRange) && m_enabled)
 			{
-				proximityBoost = 1f + (2f + speedOffset) * Mathf.Pow(1f - raycastHit.distance, 1.5f);
+				const float proximityBoostAtRest = 2f;
+				const float proximityBoostFalloffExponent = 1.5f;
+				proximityBoost = 1f + (proximityBoostAtRest + speedOffset) * Mathf.Pow(proximityBoostRange - raycastHit.distance, proximityBoostFalloffExponent);
 			}
 		}
 		if (m_partType == BasePart.PartType.Rotor && m_enabled)
@@ -142,7 +154,8 @@ public class FanPropeller : BasePropulsion
 			if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(forceVector, velocity) > 0f)
 			{
 				float excessSpeed = velocity.magnitude - m_maximumSpeed;
-				CachedRigidbody.AddForceAtPosition(-4f * excessSpeed * excessSpeed * velocity.normalized, forcePosition, ForceMode.Force);
+				const float rotorOverspeedDrag = 4f;
+				CachedRigidbody.AddForceAtPosition(-rotorOverspeedDrag * excessSpeed * excessSpeed * velocity.normalized, forcePosition, ForceMode.Force);
 			}
 		}
 		CachedRigidbody.AddForceAtPosition(limitedForce * proximityBoost * forceVector, forcePosition, ForceMode.Force);
@@ -177,8 +190,10 @@ public class FanPropeller : BasePropulsion
 		m_enabled = toggle;
 		if (!m_enabled)
 		{
-			m_rotationSpeed = 800f;
-			m_angle = 292.3f;
+			const float coastStartSpeed = 800f;
+			const float coastStartAngleDegrees = 292.3f;
+			m_rotationSpeed = coastStartSpeed;
+			m_angle = coastStartAngleDegrees;
 			if (smokeCloud)
 			{
 				smokeCloud.Stop();

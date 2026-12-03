@@ -31,7 +31,8 @@ public class StickyWheel : BasePart
 		m_wheelPivot = transform.Find("WheelPivot");
 		m_fakeWheelPivot = transform.Find("FakeWheelPivot");
 		m_radius = GetComponent<SphereCollider>().radius;
-		m_circumference = 6.28318548f * m_radius;
+		const float radiansPerRevolution = 6.28318548f;
+		m_circumference = radiansPerRevolution * m_radius;
 		if (transform.Find("SupportCollider"))
 		{
 			m_supportCollider = transform.Find("SupportCollider").GetComponent<Collider>();
@@ -110,7 +111,10 @@ public class StickyWheel : BasePart
 		}
 		if (m_fakeWheelPivot)
 		{
-			float fakeWheelAngle = -eulerZ + Mathf.Sin(2f * m_angle * 0.0174532924f) * 8f;
+			const float wobbleCyclesPerRevolution = 2f;
+			const float radiansPerDegree = 0.0174532924f;
+			const float wobbleAmplitudeDegrees = 8f;
+			float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 			m_fakeWheelPivot.transform.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 		}
 		if (m_connected)
@@ -166,7 +170,8 @@ public class StickyWheel : BasePart
 		{
 			m_thrustTimer += Time.deltaTime * 1f;
 			m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
-			m_thrust = Mathf.Pow(m_thrustTimer, 0.4f);
+			const float thrustRampExponent = 0.4f;
+			m_thrust = Mathf.Pow(m_thrustTimer, thrustRampExponent);
 			if (contraption.ConnectedToGearbox(this) && contraption.GetGearbox(this).IsEnabled())
 			{
 				m_thrust = -m_thrust;
@@ -179,7 +184,8 @@ public class StickyWheel : BasePart
 		}
 		m_lastPosition = m_wheelPivot.transform.position;
 		RaycastHit raycastHit;
-		hasHit = GamePhysics.Raycast(m_lastPosition, m_lastContactDirection, out raycastHit, m_radius + 0.1f, ~m_nonCollidingLayerMask);
+		const float contactProbeMargin = 0.1f;
+		hasHit = GamePhysics.Raycast(m_lastPosition, m_lastContactDirection, out raycastHit, m_radius + contactProbeMargin, ~m_nonCollidingLayerMask);
 		if (hasHit && raycastHit.collider != m_supportCollider && CanCollide(raycastHit.collider.gameObject.layer))
 		{
 			int hitLayer = raycastHit.collider.gameObject.layer;
@@ -192,7 +198,8 @@ public class StickyWheel : BasePart
 			if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 			{
 				float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
-				forceFactor = Mathf.Pow(forceFactor, 0.5f);
+				const float forceFalloffExponent = 0.5f;
+				forceFactor = Mathf.Pow(forceFactor, forceFalloffExponent);
 				float force = m_thrust * m_maximumForce * forceFactor;
 				CachedRigidbody.AddForceAtPosition(forceDirection * force, raycastHit.point, ForceMode.Force);
 				if (!m_contactRigidbody && hitLayer != BasePart.m_groundLayer && raycastHit.collider.transform.parent != null)
@@ -222,7 +229,8 @@ public class StickyWheel : BasePart
 			}
 			else
 			{
-				m_spinSpeed *= 0.98f;
+				const float airborneSpinRetention = 0.98f;
+				m_spinSpeed *= airborneSpinRetention;
 			}
 		}
 		if (hasHit && raycastHit.collider != m_supportCollider && raycastHit.collider.gameObject.layer != m_contraptionLayer && CanCollide(raycastHit.collider.gameObject.layer) && m_connected)
