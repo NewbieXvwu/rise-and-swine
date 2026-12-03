@@ -252,6 +252,10 @@ internal sealed class SimAttempt
 		ReplayFixture.ContraptionInput = ApplyTouches;
 		observers = new SimObservers(this);
 		Record("Launch", new JObject { ["level"] = Level, ["blueprint"] = Blueprint, ["seed"] = Seed });
+		// The game clock stands still between commands; a running clock let
+		// the menu and camera transition the fresh attempt back to Building
+		// while the controller was still setting up.
+		Time.timeScale = 0;
 	}
 
 	// Runs frames until n have run, the attempt ends or one of the `until`
@@ -265,6 +269,7 @@ internal sealed class SimAttempt
 			Frame++;
 			physics.BeginHostFrame(Frame);
 			yield return NextFrame();
+			Time.timeScale = 0;
 			if (physics.Steps != Frame && !GameTime.IsPaused())
 			{
 				// In a player the inserted fixed-update system can be absent
