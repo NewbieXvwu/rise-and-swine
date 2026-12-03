@@ -27,6 +27,11 @@ public static class PhysicsReplay
 	private const string LevelDirectory = "Assets/Resources/levels/";
 	private const string LoaderSuffix = "_loader.prefab";
 	private const int StrictSeed = 20261129;
+	private const int MaxSolutionsPerLevel = 6;
+	private const int StrictBatchSize = 20;
+	private const int StatisticalBatchSize = 1;
+	private const int StartOffsetSteps = 64;
+	private const int SlotHeadroomSteps = 32;
 	private static Attempt attempt;
 	private static Exception stepFailure;
 	private static Scene stagingScene;
@@ -49,44 +54,277 @@ public static class PhysicsReplay
 
 	public static string Failure { get; private set; }
 
-	// Starts a replay in the current Play session. The tests enter Play mode
-	// themselves, because strict replay aligns the native clock from its start
-	// and an earlier test in the same session would have moved it on.
-	public static void Begin(bool statistical) => BeginRun(statistical, null, null, true, true);
+	// Plans a batched replay session before Play mode starts, returning the temp
+	// session file path. Splitting across Play sessions resets Time.time and
+	// static cooldowns cleanly so filtered runs match full-campaign startTicks.
+	public static string PrepareSession(bool statistical, out int batchCount) =>
+		PrepareSession(statistical, null, false, out batchCount);
 
-	// Entry point for regression tests verifying dark-level light-collider readiness before step 1.
-	public static void BeginDarkLevelLightCheck(string filterPattern, int steps, bool flushDeferredLightInit) =>
-		BeginRun(false, filterPattern, steps, flushDeferredLightInit, false);
+	internal static bool TryPrepareFilteredStrictCheck(string filterOverride, out string sessionPath, out int batchCount)
+	{
+		Require(Application.isBatchMode, "Run the physics replays in a batch-mode Editor.");
+		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+		string machine = Application.platform == RuntimePlatform.LinuxEditor ?
+			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
+		string baselinePath = Path.Combine("tools", "physics-replay", "baselines", $"{machine}.strict.json");
+		if (Application.platform == RuntimePlatform.LinuxEditor && !File.Exists(baselinePath))
+		{
+			sessionPath = null;
+			batchCount = 0;
+			return false;
+		}
+		sessionPath = PrepareSession(false, filterOverride, true, out batchCount);
+		return true;
+	}
 
-	private static void BeginRun(bool statistical, string filterOverride, int? stepsOverride, bool flushDeferredLightInit, bool writeReport)
+	// Test-only: plans one strict-level batch of the given step count without
+	// writing a report or comparing a baseline, for the dark-level light checks.
+	// The flush flag lets the failing variant skip the deferred-light flush.
+	internal static string PrepareDarkLevelLightCheck(string filterPattern, int steps, bool flushDeferredLightInit, out int batchCount) =>
+		PrepareSessionCore(false, filterPattern, false, out batchCount, steps, false, true, flushDeferredLightInit);
+
+	private static string PrepareSession(bool statistical, string filterOverride, bool forceCompare, out int batchCount) =>
+		PrepareSessionCore(statistical, filterOverride, forceCompare, out batchCount, null, true, null, true);
+
+	private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
+		int? stepsOverride, bool writeReport, bool? recordOverride, bool flushDeferredLightInit)
+	{
+		if (!Application.isBatchMode)
+		{
+			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
+		}
+
+		int steps = stepsOverride ?? (forceCompare ? 120 : ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120));
+		int samples = statistical ? (forceCompare ? 50 : ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50)) : 1;
+		bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
+		writeReport &= !forceCompare;
+		string layer = statistical ? "statistical" : "strict";
+		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+		// GitHub's Linux runners come with different CPUs, and the strict hashes
+		// depend on the CPU vendor (AMD EPYC runners give 202 hashes that differ
+		// from an Intel Xeon 6975P-C's, and the same ones at commits far apart),
+		// so Linux strict baselines are also keyed by CPU. macOS runs on the
+		// maintainer's Mac only.
+		string machine = !statistical && Application.platform == RuntimePlatform.LinuxEditor ?
+			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
+		string reportName = $"{machine}.{layer}.json";
+		string chosenBaseline = forceCompare ? null : Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
+		string baselinePath = chosenBaseline ?? Path.Combine("tools", "physics-replay", "baselines", reportName);
+		string outputPath = Path.Combine(ReportDirectory, reportName);
+		Report baseline = null;
+		if (!record && chosenBaseline == null && machine != platform && !File.Exists(baselinePath))
+		{
+			// A CPU without its own baseline records its report. The Linux CI step
+			// then requires it to match one of the other Linux baselines exactly
+			// (tools/physics-replay/match_baseline.py): CPUs of the same vendor
+			// have given identical hashes so far.
+			Debug.LogWarning($"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
+				$"{baselinePath}. This run records {outputPath} and compares nothing itself; compare it with " +
+				"tools/physics-replay/match_baseline.py (tools/physics-replay/README.md).");
+			record = true;
+		}
+		if (!record)
+		{
+			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
+			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
+		}
+		string explicitFilter = filterOverride ?? (forceCompare ? null : Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER"));
+		string selection = explicitFilter ?? baseline?.selection ?? ".*";
+		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+		string[] allPaths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
+			.Select(AssetDatabase.GUIDToAssetPath)
+			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal))
+			.OrderBy(path => path, StringComparer.Ordinal)
+			.ToArray();
+		var selected = allPaths
+			.Select((path, canonicalIndex) => (path, canonicalIndex))
+			.Where(entry => filter.IsMatch(entry.path.Substring(LevelDirectory.Length)))
+			.ToArray();
+		Require(selected.Length > 0, "The replay filter selected no levels.");
+
+		float timestep = Time.fixedDeltaTime;
+		if (baseline != null)
+		{
+			Require(baseline.platform == platform, $"Replay platform differs from {baselinePath}.");
+			Require(baseline.steps == steps && baseline.timestep == timestep, $"Replay timing differs from {baselinePath}.");
+			Require(statistical || baseline.unity == Application.unityVersion, $"Strict replay baseline uses Unity {baseline.unity}.");
+			var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
+			var selectedLevels = selected.Select(entry => entry.path.Substring(LevelDirectory.Length));
+			var selectedLevelSet = selectedLevels.ToHashSet(StringComparer.Ordinal);
+			bool subsetAllowed = statistical ||
+				(explicitFilter != null && !string.Equals(explicitFilter, baseline.selection ?? ".*", StringComparison.Ordinal));
+			Require(subsetAllowed ? recordedLevels.IsSupersetOf(selectedLevels) : recordedLevels.SetEquals(selectedLevels),
+				subsetAllowed ? $"The {layer} baseline does not cover all selected levels." :
+				"Strict replay requires a baseline recorded with the same level selection.");
+			if (statistical)
+			{
+				var staleKeys = baseline.results
+					.Where(row => !row.missing && row.staleClock && selectedLevelSet.Contains(LoaderPath(row.key)))
+					.Select(row => row.key)
+					.ToArray();
+				Require(staleKeys.Length == 0,
+					$"The {layer} baseline marks {staleKeys.Length} selected entries as staleClock " +
+					$"(for example {string.Join(", ", staleKeys.Take(3))}). Re-record them under the batched clock before comparing.");
+			}
+		}
+
+		int batchSize = statistical ? StatisticalBatchSize : StrictBatchSize;
+		var batches = new List<BatchPlan>();
+		BatchPlan currentBatch = null;
+		int currentGroup = -1;
+		foreach (var (path, canonicalIndex) in selected)
+		{
+			int group = canonicalIndex / batchSize;
+			if (group != currentGroup)
+			{
+				currentGroup = group;
+				currentBatch = new BatchPlan { startLevelIndex = group * batchSize };
+				batches.Add(currentBatch);
+			}
+			currentBatch.levelIndices.Add(canonicalIndex);
+			currentBatch.loaderPaths.Add(path);
+		}
+		int maxLocalLevel = batches.Max(batch => batch.levelIndices[^1] - batch.startLevelIndex);
+		ValidateClockPrecision(steps, samples, maxLocalLevel, timestep);
+
+		string sessionId = Guid.NewGuid().ToString("N");
+		string profileRoot = Path.GetFullPath(Path.Combine(ReportDirectory, $"profiles.{sessionId}"));
+		Directory.CreateDirectory(profileRoot);
+		var session = new SessionStateData
+		{
+			statistical = statistical,
+			record = record,
+			writeReport = writeReport,
+			flushDeferredLightInit = flushDeferredLightInit,
+			steps = steps,
+			samples = samples,
+			levelCount = selected.Length,
+			baselinePath = baselinePath,
+			outputPath = outputPath,
+			profileRoot = profileRoot,
+			platform = platform,
+			selection = selection,
+			timestep = timestep,
+			batches = batches,
+		};
+		batchCount = session.batches.Count;
+		Directory.CreateDirectory(ReportDirectory);
+		string sessionPath = Path.Combine(ReportDirectory, $"session.{sessionId}.json");
+		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+		return sessionPath;
+	}
+
+	internal static void ValidateClockPrecision(int steps, int samples, int maxLocalLevel, float timestep)
+	{
+		double slotSteps = (double)steps + SlotHeadroomSteps;
+		double maxSlot = ((double)maxLocalLevel * MaxSolutionsPerLevel + (MaxSolutionsPerLevel - 1)) * samples + (samples - 1);
+		double lastStartSteps = StartOffsetSteps + maxSlot * slotSteps;
+		double lastStartSeconds = lastStartSteps * timestep;
+		float spacing = Float32StepSpacing(lastStartSeconds);
+		Require(double.IsFinite(lastStartSeconds) && lastStartSteps <= long.MaxValue && spacing < timestep,
+			$"Replay configuration exceeds float32 Time.time resolution ({steps} steps, {samples} seeds, " +
+			$"last slot start {lastStartSeconds:0.###} s has float32 spacing {spacing:0.######} s >= timestep {timestep:0.######} s).");
+	}
+
+	private static float Float32StepSpacing(double seconds)
+	{
+		float value = (float)seconds;
+		if (!float.IsFinite(value) || value < 0f)
+		{
+			return float.PositiveInfinity;
+		}
+		if (value < 1f)
+		{
+			return (float)Math.Pow(2.0, -23);
+		}
+		int bits = BitConverter.SingleToInt32Bits(value);
+		int exponent = ((bits >> 23) & 0xff) - 127;
+		return (float)Math.Pow(2.0, exponent - 23);
+	}
+
+	// Removes temporary session state and scratch profile folders after completion or failure.
+	public static void CleanupSession(string sessionPath)
+	{
+		if (string.IsNullOrEmpty(sessionPath))
+		{
+			return;
+		}
+		string profileRoot = null;
+		if (File.Exists(sessionPath))
+		{
+			try
+			{
+				profileRoot = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath))?.profileRoot;
+			}
+			catch
+			{
+				// Always remove the temp file even if a batch wrote invalid JSON.
+			}
+			File.Delete(sessionPath);
+		}
+		if (!string.IsNullOrEmpty(profileRoot) && Directory.Exists(profileRoot))
+		{
+			Directory.Delete(profileRoot, true);
+		}
+	}
+
+	// Starts one batch of a prepared replay in the current Play session.
+	public static void BeginBatch(string sessionPath, int batchIndex)
 	{
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
-		// Tests must not open the audio device. Set RS_REAL_AUDIO=1 to run the
-		// same replay with real AudioSource playback for the behaviour check.
 		previousSilentMode = AudioOutput.SilentMode;
 		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 		Finished = false;
 		Failure = null;
+		attempt = null;
+		stagingScene = default;
 		var host = new GameObject("Physics replay");
 		Object.DontDestroyOnLoad(host);
-		var driver = host.AddComponent<Host>();
-		driver.Statistical = statistical;
-		driver.FilterOverride = filterOverride;
-		driver.StepsOverride = stepsOverride;
-		driver.FlushDeferredLightInit = flushDeferredLightInit;
-		driver.WriteReport = writeReport;
+		host.AddComponent<Host>().StartBatch(sessionPath, batchIndex);
+	}
+
+	public static void CompleteSession(string sessionPath)
+	{
+		SessionStateData session;
+		try
+		{
+			session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
+		}
+		finally
+		{
+			CleanupSession(sessionPath);
+		}
+
+		string layer = session.statistical ? "statistical" : "strict";
+		var report = new Report
+		{
+			unity = Application.unityVersion,
+			platform = session.platform,
+			selection = session.selection,
+			steps = session.steps,
+			timestep = session.timestep,
+			seconds = session.totalSeconds,
+			results = session.results,
+		};
+		if (session.writeReport)
+		{
+			Directory.CreateDirectory(ReportDirectory);
+			File.WriteAllText(session.outputPath, JsonUtility.ToJson(report, true) + "\n");
+		}
+		Debug.Log($"Physics replay {layer}: {session.levelCount} levels, {report.results.Sum(row => row.runs)} attempts " +
+			$"in {report.seconds:0.00}s.{(session.writeReport ? $" Report: {session.outputPath}" : string.Empty)}");
+		Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
+		if (!session.record)
+		{
+			Report baseline = JsonUtility.FromJson<Report>(File.ReadAllText(session.baselinePath));
+			var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+			Compare(report, baseline, session.statistical, filter);
+		}
 	}
 
 	private sealed class Host : MonoBehaviour
 	{
-		public bool Statistical;
-		public string FilterOverride;
-		public int? StepsOverride;
-		public bool FlushDeferredLightInit = true;
-		public bool WriteReport = true;
-
-		// Start runs inside the player loop, as a PlayMode test's coroutine did.
-		private void Start() => StartCoroutine(Drive(Run(Statistical, FilterOverride, StepsOverride, FlushDeferredLightInit, WriteReport)));
+		public void StartBatch(string sessionPath, int batchIndex) => StartCoroutine(Drive(RunBatch(sessionPath, batchIndex)));
 
 		// Steps nested iterators itself, as Unity would, so that an exception
 		// anywhere ends the replay with its message instead of a stalled coroutine.
@@ -131,55 +369,13 @@ public static class PhysicsReplay
 		}
 	}
 
-	private static IEnumerator Run(bool statistical, string filterOverride, int? stepsOverride, bool flushDeferredLightInit, bool writeReport)
+	private static IEnumerator RunBatch(string sessionPath, int batchIndex)
 	{
-		if (!Application.isBatchMode)
-		{
-			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
-		}
-
-		int steps = stepsOverride ?? ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120);
-		int samples = statistical ? ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50) : 1;
-		bool record = !writeReport || Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1";
-		string layer = statistical ? "statistical" : "strict";
-		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
-		// GitHub's Linux runners come with different CPUs, and the strict hashes
-		// depend on the CPU vendor (AMD EPYC runners give 202 hashes that differ
-		// from an Intel Xeon 6975P-C's, and the same ones at commits far apart),
-		// so Linux strict baselines are also keyed by CPU. macOS runs on the
-		// maintainer's Mac only.
-		string machine = !statistical && Application.platform == RuntimePlatform.LinuxEditor ?
-			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
-		string reportName = $"{machine}.{layer}.json";
-		string chosenBaseline = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
-		string baselinePath = chosenBaseline ?? Path.Combine("tools", "physics-replay", "baselines", reportName);
-		string outputPath = Path.Combine(ReportDirectory, reportName);
-		Report baseline = null;
-		if (!record && chosenBaseline == null && machine != platform && !File.Exists(baselinePath))
-		{
-			// A CPU without its own baseline records its report. The Linux CI step
-			// then requires it to match one of the other Linux baselines exactly
-			// (tools/physics-replay/match_baseline.py): CPUs of the same vendor
-			// have given identical hashes so far.
-			Debug.LogWarning($"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
-				$"{baselinePath}. This run records {outputPath} and compares nothing itself; compare it with " +
-				"tools/physics-replay/match_baseline.py (tools/physics-replay/README.md).");
-			record = true;
-		}
-		if (!record)
-		{
-			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
-			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
-		}
-		string selection = filterOverride ?? Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER") ?? baseline?.selection ?? ".*";
-		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-		string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
-			.Select(AssetDatabase.GUIDToAssetPath)
-			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal) &&
-				filter.IsMatch(path.Substring(LevelDirectory.Length)))
-			.OrderBy(path => path, StringComparer.Ordinal)
-			.ToArray();
-		Require(paths.Length > 0, "The replay filter selected no levels.");
+		SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
+		BatchPlan batch = session.batches[batchIndex];
+		bool statistical = session.statistical;
+		int steps = session.steps;
+		int samples = session.samples;
 
 		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 		var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
@@ -193,26 +389,18 @@ public static class PhysicsReplay
 		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
+		bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
 		bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
 		bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
-		float timestep = Time.fixedDeltaTime;
-		var report = new Report { platform = platform, selection = selection, unity = Application.unityVersion, steps = steps, timestep = timestep };
-		if (baseline != null)
-		{
-			Require(baseline.platform == platform, $"Replay platform differs from {baselinePath}.");
-			Require(baseline.steps == report.steps && baseline.timestep == report.timestep, $"Replay timing differs from {baselinePath}.");
-			Require(statistical || baseline.unity == report.unity, $"Strict replay baseline uses Unity {baseline.unity}.");
-			var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
-			var selectedLevels = paths.Select(path => path.Substring(LevelDirectory.Length));
-			Require(statistical ? recordedLevels.IsSupersetOf(selectedLevels) : recordedLevels.SetEquals(selectedLevels),
-				statistical ? "The statistical baseline does not cover all selected levels." :
-				"Strict replay requires a baseline recorded with the same level selection.");
-		}
+		float timestep = session.timestep;
+		bool flushDeferredLightInit = session.flushDeferredLightInit;
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
+		var batchResults = new List<Result>();
 
 		try
 		{
+			AudioManager.ReplayDeterministicAudioClock = true;
 			Physics.simulationMode = SimulationMode.Script;
 			// The float timestep converts to one clock tick less than the fixed
 			// step, so a frame would skip its physics step every 2.8M frames.
@@ -221,29 +409,23 @@ public static class PhysicsReplay
 			Time.captureDeltaTimeRational = new RationalTime(
 				(long)Math.Round(timestep * (double)clock.Numerator / clock.Denominator), clock);
 			Time.maximumDeltaTime = timestep;
-			if (!statistical)
-			{
-				Time.timeScale = 0;
-			}
+			Time.timeScale = 0;
 			PlayerLoop.SetPlayerLoop(replayLoop);
 			AnimationPlayback.RefreshPlayerLoopInstallation();
 			OnDemandRendering.renderFrameInterval = 1000;
 
 			NetworkManager.SkipNetworkChecksForTests = true;
 			HatchManager.SkipOnlineLoginForTests = true;
-			if (!stagingScene.IsValid())
-			{
-				Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
-				ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
-				Directory.CreateDirectory(ProfilePath);
-				stagingScene = SceneManager.CreateScene("SplashScreen");
-				SceneManager.SetActiveScene(stagingScene);
-				var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
-				Object.Instantiate(spawner);
-				Singleton<GuiManager>.Instance.IsEnabled = false;
-				// The fixture has local progress and no account to log in to.
-				Singleton<HatchManager>.Instance.enabled = false;
-			}
+			Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
+			ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
+			Directory.CreateDirectory(ProfilePath);
+			stagingScene = SceneManager.CreateScene("SplashScreen");
+			SceneManager.SetActiveScene(stagingScene);
+			var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+			Object.Instantiate(spawner);
+			Singleton<GuiManager>.Instance.IsEnabled = false;
+			// The fixture has local progress and no account to log in to.
+			Singleton<HatchManager>.Instance.enabled = false;
 
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = int.MaxValue;
@@ -256,15 +438,12 @@ public static class PhysicsReplay
 			Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
 
 			var interval = Time.captureDeltaTimeRational;
-			if (!statistical)
-			{
-				// Start the native scaled clock at the same fixed tick regardless of
-				// how many editor frames bootstrap used before the capture clock.
-				yield return AdvanceClock(interval.Count * 64, interval);
-			}
+			long slotSteps = steps + SlotHeadroomSteps;
 
-			foreach (string path in paths)
+			for (int i = 0; i < batch.loaderPaths.Count; i++)
 			{
+				string path = batch.loaderPaths[i];
+				int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
 				var loader = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
 				string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
 				// Each attempt begins with freshly instantiated level objects and joints.
@@ -273,7 +452,17 @@ public static class PhysicsReplay
 				{
 					for (int sample = 0; sample < samples; sample++)
 					{
+						long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
+						long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
+						// Pin each attempt's starting scaled clock deterministically from its
+						// canonical slot within the batch so filtered and full-campaign runs match.
+						yield return AdvanceClock(targetTicks, interval);
+						if (Singleton<AudioManager>.Instance)
+						{
+							Singleton<AudioManager>.Instance.ResetForReplay();
+						}
 						long startTicks = Time.timeAsRational.Count;
+						Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
 						int seed = statistical ? StrictSeed + sample : StrictSeed;
 						Random.InitState(seed);
 						GameTime.Pause(false);
@@ -295,6 +484,8 @@ public static class PhysicsReplay
 							$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
 						var blueprints = manager.m_threeStarContraption
 							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+						Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
+							$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
 						if (solution == 0 && sample == 0)
 						{
 							entries.Add(new Result { key = $"{level}/one-star" });
@@ -302,9 +493,9 @@ public static class PhysicsReplay
 							{
 								entries.Add(new Result { key = $"{level}/three-star", missing = true });
 							}
-							for (int i = 0; i < blueprints.Length; i++)
+							for (int blueprintIndex = 0; blueprintIndex < blueprints.Length; blueprintIndex++)
 							{
-								string label = i == 0 ? "three-star" : $"three-star-{i + 1}";
+								string label = blueprintIndex == 0 ? "three-star" : $"three-star-{blueprintIndex + 1}";
 								entries.Add(new Result { key = $"{level}/{label}" });
 							}
 						}
@@ -393,9 +584,10 @@ public static class PhysicsReplay
 
 						GamePhysics.ReplayScene = null;
 						SceneManager.SetActiveScene(stagingScene);
-						if (!statistical)
+						Time.timeScale = 0;
+						if (Singleton<AudioManager>.Instance)
 						{
-							Time.timeScale = 0;
+							Singleton<AudioManager>.Instance.ResetForReplay();
 						}
 						yield return SceneManager.UnloadSceneAsync(replayScene);
 						replayScene = default;
@@ -405,7 +597,7 @@ public static class PhysicsReplay
 						}
 					}
 				}
-				report.results.AddRange(entries);
+				batchResults.AddRange(entries);
 			}
 		}
 		finally
@@ -413,6 +605,11 @@ public static class PhysicsReplay
 			attempt = null;
 			stepFailure = null;
 			GamePhysics.ReplayScene = null;
+			AudioManager.ReplayDeterministicAudioClock = oldDeterministicAudioClock;
+			if (Singleton<AudioManager>.Instance)
+			{
+				Singleton<AudioManager>.Instance.ResetForReplay();
+			}
 			if (replayScene.IsValid())
 			{
 				SceneManager.SetActiveScene(stagingScene);
@@ -432,19 +629,9 @@ public static class PhysicsReplay
 			HatchManager.SkipOnlineLoginForTests = oldSkipOnlineLogin;
 		}
 
-		report.seconds = stopwatch.Elapsed.TotalSeconds;
-		if (writeReport)
-		{
-			Directory.CreateDirectory(ReportDirectory);
-			File.WriteAllText(outputPath, JsonUtility.ToJson(report, true) + "\n");
-			Debug.Log($"Physics replay {layer}: {paths.Length} levels, {report.results.Sum(row => row.runs)} attempts " +
-				$"in {report.seconds:0.00}s. Report: {outputPath}");
-		}
-		Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
-		if (writeReport && !record)
-		{
-			Compare(report, baseline, statistical, filter);
-		}
+		session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
+		session.results.AddRange(batchResults);
+		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 	}
 
 	private static void FlushPendingLightUpdates(LightManager lightManager)
@@ -562,6 +749,10 @@ public static class PhysicsReplay
 				current.missing != prior.missing)
 			{
 				errors.Add($"{key}: blueprint inventory changed");
+			}
+			else if (!current.missing && statistical && prior.staleClock)
+			{
+				errors.Add($"{key}: baseline entry uses stale pre-batch clock; re-record under the batched clock before comparing");
 			}
 			else if (!current.missing && statistical)
 			{
@@ -774,6 +965,35 @@ public static class PhysicsReplay
 	}
 
 	[Serializable]
+	private sealed class BatchPlan
+	{
+		public int startLevelIndex;
+		public List<int> levelIndices = new();
+		public List<string> loaderPaths = new();
+	}
+
+	[Serializable]
+	private sealed class SessionStateData
+	{
+		public bool statistical;
+		public bool record;
+		public bool writeReport;
+		public bool flushDeferredLightInit = true;
+		public int steps;
+		public int samples;
+		public int levelCount;
+		public string baselinePath;
+		public string outputPath;
+		public string profileRoot;
+		public string platform;
+		public string selection;
+		public float timestep;
+		public double totalSeconds;
+		public List<BatchPlan> batches = new();
+		public List<Result> results = new();
+	}
+
+	[Serializable]
 	private sealed class Report
 	{
 		public string unity;
@@ -790,6 +1010,7 @@ public static class PhysicsReplay
 	{
 		public string key;
 		public bool missing;
+		public bool staleClock;
 		public int runs;
 		public int passes;
 		public string hash;

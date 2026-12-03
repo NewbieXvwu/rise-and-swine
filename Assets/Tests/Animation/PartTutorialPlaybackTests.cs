@@ -12,7 +12,7 @@ public sealed class PartTutorialPlaybackTests
 	[UnityTest]
 	public IEnumerator AnimationStateRestoreResumesTheCopyStateAndAdvances()
 	{
-		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/LevelCompleteUnlockPartAnimation_Playback.anim");
+		AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/LevelCompleteUnlockPartAnimation.anim");
 		Assert.IsNotNull(clip);
 		var root = new GameObject("Restore");
 		root.SetActive(false);

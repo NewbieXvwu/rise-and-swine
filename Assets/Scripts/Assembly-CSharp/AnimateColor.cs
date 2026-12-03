@@ -1,11 +1,18 @@
 ﻿using System;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 [ExecuteInEditMode]
-public class AnimateColor : MonoBehaviour
+public class AnimateColor : MonoBehaviour, IPlaybackColorTarget
 {
 	private void Awake()
 	{
+		// AtlasMaterials only exists at runtime; running this in the Editor
+		// disables the component when prefab contents are loaded and saved.
+		if (!Application.isPlaying)
+		{
+			return;
+		}
 		Reset();
 	}
 
@@ -44,6 +51,12 @@ public class AnimateColor : MonoBehaviour
 
 	// Sandbox_Toggle.anim animates this field by name.
 	public Color color = Color.white;
+
+	public Color PlaybackColor
+	{
+		get => color;
+		set => color = value;
+	}
 
 	private MeshRenderer m_renderer;
 

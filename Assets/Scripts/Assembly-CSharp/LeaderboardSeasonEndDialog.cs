@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using TMPro;
-using Spine.Unity;
 using UnityEngine;
 
 public class LeaderboardSeasonEndDialog : TextDialog
@@ -56,9 +55,9 @@ public class LeaderboardSeasonEndDialog : TextDialog
 		barrelContainer.SetActive(crateType == LootCrateType.None);
 		if (crateType != LootCrateType.None)
 		{
-			lootCrate.initialSkinName = crateType.ToString();
+			lootCrate.InitialSkinName = crateType.ToString();
 			lootCrate.Initialize(true);
-			lootCrate.state.SetAnimation(0, "Idle", true);
+			lootCrate.State.SetAnimation(0, "Idle", true);
 			lootCrate.Update(Time.deltaTime);
 		}
 		SetLoading(false);
@@ -111,7 +110,7 @@ public class LeaderboardSeasonEndDialog : TextDialog
 	private GameObject loadingState;
 
 	[SerializeField]
-	private SkeletonAnimation lootCrate;
+	private SpineCompactPlayback lootCrate;
 
 	[SerializeField]
 	private GameObject barrelContainer;

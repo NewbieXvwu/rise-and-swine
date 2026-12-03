@@ -12,7 +12,7 @@ GPT 在 `f138d6ed` 上发现三处已合并批次的问题：
 
 ## Decision
 
-- **材质曲线**：`StarLevelTransition` 的 Hat 带有三条 `_Color` 曲线，`RepairMaterialCurves` 可重建它们。曲线写入与校验使用 `m_ClipNames` 中的播放名，共享片段另存为副本后仍能按同一个名字采样。场景测试逐项核对片段名、路径、颜色通道、关键帧和外推模式。`MaterialCurvePlaybackTests` 用原片段和材质核对 t=0 与 t=2 的颜色。
+- **材质曲线**：`StarLevelTransition` 的 Hat 带有三条 `_Color` 曲线，`RepairMaterialCurves` 可重建它们。材质曲线和主线新增的组件曲线都使用 `m_ClipNames` 中的播放名。共享片段另存为副本后，写入、校验和运行时采样仍使用同一个名字。场景测试逐项核对片段名、路径、颜色通道、关键帧和外推模式。`MaterialCurvePlaybackTests` 用原片段和材质核对 t=0 与 t=2 的颜色。
 - **Player loop**：新增 `AnimationPlayback.RefreshPlayerLoopInstallation()` / `AnimationPlaybackPlayerLoop.RefreshInstallation()`，从实际 `PlayerLoop.GetCurrentPlayerLoop()` 重读安装状态。`PhysicsReplay` 在设置 replay loop 和恢复 prior loop 时都调用它；`PlayMode` 测试不再反射改 `s_Installed`，而是调用真实的 `PhysicsReplay.RestorePlayerLoop(without)`。
 - **MainMenu gear**：转换器从旧引用定位动画的原宿主，可以跨场景根对象。引用检查仅为这次明确重绑的字段减去一条本地引用，其他引用照常拦截。确认 GearButton 和 PartSecret 的替换组件后才保存对应资产。已有的播放引用可以直接保留。
 - `AnimationReferenceNullGuardTests` 检查预制体和场景 YAML 中的顶层动画字段。对照 pre-A2 `f24cde47` 后当前没有合法的空字段。鸟类预制体的 `AnimationHandler` 用 `SerializedProperty` 检查嵌套条目，每项至少要解析到旧动画或新播放组件之一。

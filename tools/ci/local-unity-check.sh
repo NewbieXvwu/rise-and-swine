@@ -32,6 +32,19 @@ fail() {
     exit 1
 }
 
+# A pull request that changes no file Unity reads (notes, docs, workflows,
+# most of tools/) cannot change what Unity compiles or tests: report success
+# without checking it out. The rule and its exceptions are in affected.py.
+# Set LOCAL_UNITY_CHECK_FORCE=1 to run anyway.
+if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]]; then
+    changed="$(gh pr diff "$pr" --name-only)" || changed=""
+    if [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"$changed")" == no ]]; then
+        status success "Skipped: the PR changes no file Unity reads"
+        echo "Skipped: the PR changes no file Unity reads"
+        exit 0
+    fi
+fi
+
 status pending "Running Unity compile and tests on the maintainer's Mac"
 
 git -C "$project" fetch --quiet origin "$head"

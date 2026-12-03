@@ -85,9 +85,20 @@ public class LevelLoader : MonoBehaviour
 	{
 		int objectCount = reader.ReadInt32();
 		m_recordCount = 0;
-		for (int i = 0; i < objectCount; i++)
+		try
 		{
-			ReadObject(null, reader);
+			for (int i = 0; i < objectCount; i++)
+			{
+				ReadObject(null, reader);
+			}
+		}
+		finally
+		{
+			if (m_inactiveTerrainRoot != null)
+			{
+				DestroyImmediate(m_inactiveTerrainRoot);
+				m_inactiveTerrainRoot = null;
+			}
 		}
 	}
 
@@ -113,7 +124,7 @@ public class LevelLoader : MonoBehaviour
 		Vector3 position = ReadVector3(reader);
 		Vector3 euler = ReadVector3(reader);
 		Vector3 localScale = ReadVector3(reader);
-		GameObject gameObject = Instantiate<GameObject>(original);
+		GameObject gameObject = InstantiatePrefabInstance(original, out List<MeshCollider> disabledColliders);
 		gameObject.name = name;
 		if (parent != null)
 		{
@@ -123,6 +134,56 @@ public class LevelLoader : MonoBehaviour
 		gameObject.transform.rotation = Quaternion.Euler(euler);
 		gameObject.transform.localScale = localScale;
 		ReadData(record, gameObject, reader);
+		if (original.GetComponent<e2dTerrain>() != null)
+		{
+			TerrainColliderCooking.Apply(gameObject);
+		}
+		if (disabledColliders != null)
+		{
+			foreach (MeshCollider collider in disabledColliders)
+			{
+				if (collider != null && collider.sharedMesh != null && collider.sharedMesh.vertexCount > 0)
+				{
+					collider.enabled = true;
+				}
+			}
+		}
+	}
+
+	private GameObject InstantiatePrefabInstance(GameObject original, out List<MeshCollider> disabledColliders)
+	{
+		disabledColliders = null;
+		if (original.GetComponent<e2dTerrain>() == null)
+		{
+			return Instantiate<GameObject>(original);
+		}
+		if (m_inactiveTerrainRoot == null)
+		{
+			m_inactiveTerrainRoot = new GameObject("LevelLoaderInactiveRoot");
+			m_inactiveTerrainRoot.SetActive(false);
+		}
+		GameObject instance = Instantiate<GameObject>(original, m_inactiveTerrainRoot.transform);
+		foreach (MeshCollider meshCollider in instance.GetComponentsInChildren<MeshCollider>(true))
+		{
+			TerrainColliderCooking.Apply(meshCollider);
+			if (meshCollider.enabled && meshCollider.sharedMesh == null)
+			{
+				// e2dTerrain.OnEnable() calls RebuildAllMaterials() before RebuildAllMeshes(),
+				// assigning a 0-vertex Mesh() to _collider. Keep the collider disabled until
+				// real mesh data and transforms are set so BVH33 does not cook an empty mesh
+				// and no placeholder shape ever registers in PhysX.
+				meshCollider.enabled = false;
+				if (disabledColliders == null)
+				{
+					disabledColliders = new List<MeshCollider>(1);
+				}
+				disabledColliders.Add(meshCollider);
+			}
+		}
+		// Match Instantiate(original): activate at scene root before setting parent and transforms.
+		instance.transform.SetParent(null, false);
+		TerrainColliderCooking.Apply(instance);
+		return instance;
 	}
 
 	private void ReadParentObject(short childCount, GameObject parent, BinaryReader reader)
@@ -295,7 +356,18 @@ public class LevelLoader : MonoBehaviour
 		}
 		else if (obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME))
 		{
-			Destroy(obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME).gameObject);
+			GameObject colliderObject = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME).gameObject;
+			MeshCollider meshCollider = colliderObject.GetComponent<MeshCollider>();
+			Mesh unusedColliderMesh = meshCollider != null ? meshCollider.sharedMesh : null;
+			if (meshCollider != null)
+			{
+				meshCollider.sharedMesh = null;
+			}
+			if (unusedColliderMesh != null)
+			{
+				DestroyImmediate(unusedColliderMesh);
+			}
+			Destroy(colliderObject);
 		}
 	}
 
@@ -391,6 +463,7 @@ public class LevelLoader : MonoBehaviour
 		}
 		Transform transform = obj.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
 		MeshCollider collider = transform.GetComponent<MeshCollider>();
+		TerrainColliderCooking.Apply(collider);
 		collider.sharedMesh = new Mesh
 		{
 			vertices = vertices,
@@ -430,6 +503,8 @@ public class LevelLoader : MonoBehaviour
 	// Records read so far, parents and children alike: the sequence in which this
 	// loader creates the level's objects.
 	private int m_recordCount;
+
+	private GameObject m_inactiveTerrainRoot;
 
 	public enum DataType
 	{
