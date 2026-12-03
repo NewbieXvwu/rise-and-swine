@@ -15,7 +15,8 @@ public static class I6Build
 		var implementation = Enum.Parse<ScriptingImplementation>(backend);
 		PlayerSettings.SetScriptingBackend(standalone, implementation);
 		PlayerSettings.SetApiCompatibilityLevel(standalone, ApiCompatibilityLevel.NET_Standard);
-		PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Minimal);
+		PlayerSettings.SetManagedStrippingLevel(standalone, implementation == ScriptingImplementation.Mono2x
+			? ManagedStrippingLevel.Disabled : ManagedStrippingLevel.Minimal);
 		if (implementation == ScriptingImplementation.IL2CPP)
 		{
 			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, Il2CppCompilerConfiguration.Release);

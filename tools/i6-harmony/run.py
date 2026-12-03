@@ -4,6 +4,7 @@ from pathlib import Path
 import platform
 import plistlib
 import re
+import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
@@ -54,8 +55,9 @@ def play(app, backend, variant, harmony=None):
     return rows, status, summary
 
 
-def disassemble_il2cpp(app):
-    for library in app.rglob("*GameAssembly*.dylib"):
+def disassemble_il2cpp():
+    build = ROOT / "Player/Library/Bee/artifacts/MacStandalonePlayerBuildProgram"
+    for library in build.glob("*/GameAssembly.dylib"):
         result = subprocess.run(["xcrun", "nm", "-an", library], capture_output=True, text=True)
         names = [line.split()[-1] for line in result.stdout.splitlines()
                  if re.search(r" _I6Probe_\w+_m[0-9A-Fa-f]+$", line)]
@@ -77,6 +79,8 @@ def main():
     for backend in BACKENDS:
         app = TEMP / backend / "I6Probe.app"
         app.parent.mkdir(parents=True, exist_ok=True)
+        if backend == "CoreCLR":
+            shutil.copyfile(ROOT / "coreclr-link.xml", ROOT / "Player/Assets/link.xml")
         status = run(["bash", ".github/scripts/unity-macos.sh", "build", "i6"],
                      LOGS / f"{backend}-build.log",
                      env=dict(os.environ, I6_BACKEND=backend, I6_OUTPUT=str(app)), timeout=30 * 60)
@@ -84,7 +88,7 @@ def main():
             summary.append(f"{backend}: build exit {status}")
             continue
         if backend == "IL2CPP":
-            disassemble_il2cpp(app)
+            disassemble_il2cpp()
             harmony = None
         else:
             framework = "net10.0" if backend == "CoreCLR" else "net472"

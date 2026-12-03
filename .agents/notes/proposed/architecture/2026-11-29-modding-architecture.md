@@ -16,7 +16,7 @@ Status: proposed
 - 程序集拆成 ThirdParty / Modding / Game / Desktop；`RiseAndSwine.Modding` 按 SemVer 管理，可以引用 UnityEngine；事件同步分发，单个处理函数出异常不影响其他；覆盖冲突按加载顺序取胜；每个版本公布可打补丁方法签名的完整差异。
 - 模组使用独立的存档档案，原版存档完全不碰；缺零件的装置不构建、不改文件。
 - I6 先验证 Unity 6.7 的桌面 Mono 候选版，保留 IL2CPP 作为物理对照和发行回退。6.7 Beta 已提供实验性桌面 CoreCLR，7.0 Alpha 已移除桌面 Mono，并提供 macOS arm64、Windows x64 和 Linux x64 的 CoreCLR 播放器。7.0 兼容构建单独验证 CoreCLR，按播放器实际通过的能力开放代码模组。程序集按进程生命周期加载，启用、停用和更新在重启后生效。iOS、Android 和 Web 继续用 IL2CPP，加载纯数据模组，检测到代码模组时提示不支持。[后端调研](../../../../docs/research/harmony-and-backends.md)
-- I6 用独立的小型 Unity 工程运行三后端探针，共用 macOS 手动构建的许可证队列。探针单独采集真实表达式的浮点位和 Harmony 调用结果，再用项目播放器回放评价手感与完整发行包。
+- I6 在 macOS arm64 的 CI 上用独立 Unity 6.7 b11 工程运行 IL2CPP、Mono 和 CoreCLR。手动构建传入 `harmony_probe=true`，由 CI 的 `unity-license` 并发组排队。浮点对照复用游戏表达式，另用两条诊断式区分中间精度与乘加融合。Harmony 从播放器外加载，检查首次调用前打补丁、预热后打补丁、循环中的直接调用，以及一个封闭值类型泛型实例。运行记录分别保留 Unity 原始签名与临时加固签名的结果。
 - 必须在阶段 H 的大规模改名之后开放模组（Harmony 按方法名打补丁）。
 
 ## Alternatives considered
@@ -31,4 +31,6 @@ Status: proposed
 
 ## Risks
 
-关卡烘焙可能改变实例化时序。切换后端可能改变浮点运算和分支结果，当前严格回放还需要播放器入口才能做同机对照。独立 .NET 8 的 Apple Silicon 前置补丁试验已通过，Unity 播放器中的签名、写入保护、分层编译和内联仍待实测。
+关卡烘焙可能改变实例化时序。探针出现浮点位差异时，可据此定位后端代码生成差异，手感仍由项目播放器回放判定。补丁目标都禁用了内联，热循环可观测补丁是否持续生效，实际升层须从反汇编确认。发行签名、游戏调用点和 Unity 7.0 由各自的播放器验证。
+
+Unity 6.7 b11 的 macOS arm64 对照中，CoreCLR 的 74 个值与 IL2CPP 逐位相等，Mono 有 8 个差异。Mono 的反汇编证实诊断乘加保留了双精度中间值。两种 JIT 播放器在最小裁剪下均执行了动态方法，随后因外置程序集依赖解析失败而未安装补丁，因而这次运行无法判断所需签名权限。 [实测及日志](../../../../docs/research/harmony-and-backends.md#results-with-minimal-stripping-2026-12-03)
