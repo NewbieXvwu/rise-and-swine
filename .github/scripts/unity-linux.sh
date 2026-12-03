@@ -246,11 +246,6 @@ case "${1:-}" in
         shopt -s nullglob
         for report in Library/PhysicsReplay/*.strict.json; do
             name="${report##*/}"
-            if [[ "$status" != 0 && -f "tools/physics-replay/baselines/$name" ]]; then
-                echo "::error title=Strict physics replay::$name differs from tools/physics-replay/baselines/$name; investigate the regression above or, after an intentional physics change, re-record the baseline from the uploaded physics-replay-linuxeditor-x64 artifact (tools/physics-replay/README.md)."
-                echo "**Strict physics replay: failed** against \`tools/physics-replay/baselines/$name\`. If an intentional physics change caused this shift, re-record from the \`physics-replay-linuxeditor-x64\` artifact (tools/physics-replay/README.md)." >>"$GITHUB_STEP_SUMMARY"
-                continue
-            fi
             [[ "$status" == 0 && ! -f "tools/physics-replay/baselines/$name" ]] || continue
             cpu="${name#linuxeditor-x64.}"
             cpu="${cpu%.strict.json}"
@@ -315,6 +310,34 @@ case "${1:-}" in
             web)
                 [[ -f Builds/Web/index.html ]] || { echo "::error::No index.html in Builds/Web."; exit 1; }
                 (cd Builds/Web && zip -qr -X ../../dist/rise-and-swine-web.zip .)
+                ;;
+            linux-simhost)
+                # The existing Linux player already contains SimHostBootstrap;
+                # -rs-sim-port switches it into the lockstep host. Package the
+                # player with the stdlib controller, guides and slot supervisor.
+                command -v zstd >/dev/null || { echo "::error::zstd is needed for the sandbox archive."; exit 1; }
+                [[ -f Builds/Linux/RiseAndSwine.x86_64 ]] ||
+                    { echo "::error::Builds/Linux/RiseAndSwine.x86_64 is missing."; exit 1; }
+                stage="$RUNNER_TEMP/rise-and-swine-linux-simhost-build"
+                package="$stage/rise-and-swine-linux-simhost"
+                rm -rf "$stage"
+                mkdir -p "$package/tools/physics-replay" "$package/Assets/Resources"
+                cp -a Builds/Linux "$package/player"
+                cp -a tools/physics-replay/sim "$package/tools/physics-replay/sim"
+                cp -a tools/physics-replay/guides "$package/tools/physics-replay/guides"
+                cp -a tools/physics-replay/sandbox "$package/tools/physics-replay/sandbox"
+                cp tools/physics-replay/README.md "$package/tools/physics-replay/README.md"
+                cp tools/physics-replay/sandbox/README.md "$package/README.md"
+                # guide_header.py checks that every guide names a real loader.
+                cp -a Assets/Resources/levels "$package/Assets/Resources/levels"
+                find "$package" -name __pycache__ -type d -prune -exec rm -rf {} +
+                tar --zstd -cf dist/rise-and-swine-linux-simhost.tar.zst -C "$stage" rise-and-swine-linux-simhost
+                size=$(stat -c%s dist/rise-and-swine-linux-simhost.tar.zst)
+                if (( size > 512 * 1024 * 1024 )); then
+                    echo "::error::The SimHost sandbox archive is $size bytes, over the 512 MB sandbox limit."
+                    exit 1
+                fi
+                echo "SimHost sandbox archive: $size bytes"
                 ;;
             *) echo "Unknown build target: $2" >&2; exit 2 ;;
         esac

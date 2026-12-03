@@ -1,6 +1,19 @@
-<linker>
+﻿<linker>
     <!-- AssetBundle components and MethodCaller events can reference script methods by name. -->
     <assembly fullname="Assembly-CSharp" preserve="all"/>
+
+    <!-- SimHost's describe reads engine component fields and properties by
+         reflection; IL2CPP must not strip the modules those components live in. -->
+    <assembly fullname="UnityEngine.CoreModule" preserve="all"/>
+    <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+    <assembly fullname="UnityEngine.AudioModule" preserve="all"/>
+    <assembly fullname="UnityEngine.AnimationModule" preserve="all"/>
+    <assembly fullname="UnityEngine.ParticleSystemModule" preserve="all"/>
+    <assembly fullname="UnityEngine.UIModule" preserve="all"/>
+    <assembly fullname="UnityEngine.TextRenderingModule" preserve="all"/>
+    <assembly fullname="UnityEngine.IMGUIModule" preserve="all"/>
+    <assembly fullname="UnityEngine.ImageConversionModule" preserve="all"/>
+    <assembly fullname="UnityEngine.ScreenCaptureModule" preserve="all"/>
 
     <!-- Fix animation curves in levels -->
 

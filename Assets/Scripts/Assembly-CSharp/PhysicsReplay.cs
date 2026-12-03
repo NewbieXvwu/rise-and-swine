@@ -54,6 +54,42 @@ public static class PhysicsReplay
 
 	public static string Failure { get; private set; }
 
+	// BundleDataObject reads episode assets from the Asset Database while a
+	// SimHost session runs in the Editor, instead of from staged bundles.
+	internal static bool ReadsEpisodeAssets { get; private set; }
+
+	// Starts the SimHost in this Play session, serving controllers on a local
+	// port until one sends "shutdown".
+	public static void BeginSimHost(int port)
+	{
+		Require(Application.isPlaying, "Begin the SimHost in Play mode.");
+		previousSilentMode = AudioOutput.SilentMode;
+		AudioOutput.SilentMode = true;
+		Finished = false;
+		Failure = null;
+		var host = new GameObject("Physics replay");
+		Object.DontDestroyOnLoad(host);
+		host.AddComponent<Host>().StartSimHost(SimHost.Run(port, StartSession));
+	}
+
+	public static void StopSimHost() => SimHost.StopRequested = true;
+
+	public static bool SimHostRestart => SimHost.RestartRequested;
+
+	private static void StartSession()
+	{
+		Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
+		ReplayFixture.ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
+		Directory.CreateDirectory(ReplayFixture.ProfilePath);
+		stagingScene = SceneManager.CreateScene("SplashScreen");
+		SceneManager.SetActiveScene(stagingScene);
+		var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+		Object.Instantiate(spawner);
+		Singleton<GuiManager>.Instance.IsEnabled = false;
+		Singleton<HatchManager>.Instance.enabled = false;
+		ReadsEpisodeAssets = true;
+	}
+
 	// Plans a batched replay session before Play mode starts, returning the temp
 	// session file path. Splitting across Play sessions resets Time.time and
 	// static cooldowns cleanly so filtered runs match full-campaign startTicks.
@@ -326,6 +362,8 @@ public static class PhysicsReplay
 	{
 		public void StartBatch(string sessionPath, int batchIndex) => StartCoroutine(Drive(RunBatch(sessionPath, batchIndex)));
 
+		public void StartSimHost(IEnumerator routine) => StartCoroutine(Drive(routine));
+
 		// Steps nested iterators itself, as Unity would, so that an exception
 		// anywhere ends the replay with its message instead of a stalled coroutine.
 		private static IEnumerator Drive(IEnumerator run)
@@ -470,7 +508,7 @@ public static class PhysicsReplay
 						// attempt or the session added and removed would change it.
 						replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 						SceneManager.SetActiveScene(replayScene);
-						GamePhysics.ReplayScene = replayScene.GetPhysicsScene();
+						ReplayFixture.Scene = replayScene.GetPhysicsScene();
 						Object.Instantiate(loader);
 						yield return null;
 
@@ -582,7 +620,7 @@ public static class PhysicsReplay
 							result.missing = true;
 						}
 
-						GamePhysics.ReplayScene = null;
+						ReplayFixture.Scene = null;
 						SceneManager.SetActiveScene(stagingScene);
 						Time.timeScale = 0;
 						if (Singleton<AudioManager>.Instance)
@@ -604,7 +642,7 @@ public static class PhysicsReplay
 		{
 			attempt = null;
 			stepFailure = null;
-			GamePhysics.ReplayScene = null;
+			ReplayFixture.Scene = null;
 			AudioManager.ReplayDeterministicAudioClock = oldDeterministicAudioClock;
 			if (Singleton<AudioManager>.Instance)
 			{

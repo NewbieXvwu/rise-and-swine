@@ -1,0 +1,48 @@
+name: Linux SimHost smoke
+
+# Test an already-built `linux-simhost` artifact in the offline sandbox image.
+# The workflow is dispatch-only (and reusable from linux-unity.yml); it needs no
+# Unity license and takes a few minutes instead of rebuilding the player.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Linux Unity run whose linux-simhost artifact to test
+        required: true
+        type: string
+      use_checkout_scripts:
+        description: Overlay the checkout's sandbox scripts (for older artifacts)
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  smoke:
+    name: Debian 13 offline smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: linux-simhost
+          path: ${{ runner.temp }}/simhost
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run the offline sandbox smoke
+        run: bash .github/scripts/simhost-smoke.sh "$RUNNER_TEMP/simhost" "$PWD/ci-output" "${{ inputs.use_checkout_scripts }}"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: simhost-smoke
+          path: ci-output
+          if-no-files-found: ignore

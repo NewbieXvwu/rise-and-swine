@@ -1,0 +1,301 @@
+"""Supervise one headless Linux SimHost player, behind the shared slot cap.
+
+The player exits when the controller sends "shutdown" or asks for a fresh Play
+session ("restart"). This supervisor waits for the state file and starts a new
+player process on the same port for a restart, so `rs_sim.py` reconnects as it
+does to the Editor host. One supervisor holds one of the four slots in
+/mnt/data/rs-sim-slots for its whole lifetime; the slot gives it a unique
+port, save/state root and log, and all processes are killed as one group.
+
+`--daemon` returns within the sandbox's 45-second tool limit: the parent waits
+for a ready file, then exits while the detached supervisor keeps running.
+"""
+import argparse
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import slots
+
+
+def port_is_free(port):
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+        return True
+
+
+def wait_port(port, deadline):
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False
+
+
+def die_with_parent(parent_pid):
+    """preexec_fn: SIGTERM the child when the supervisor disappears."""
+    def preexec():
+        try:
+            import ctypes
+            libc = ctypes.CDLL(None)
+            libc.prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+        except Exception:
+            pass
+        if os.getppid() != parent_pid:
+            os.kill(os.getpid(), signal.SIGTERM)
+    return preexec
+
+
+class SandboxPlayer:
+    def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None):
+        self.binary = os.path.abspath(binary)
+        self.requested_port = port
+        self.requested_root = root
+        self.port = port
+        self.root = os.path.abspath(root) if root else None
+        self.slot_directory = slots.SlotDirectory(slot_dir)
+        self.ready_file = ready_file
+        self.extra = list(extra)
+        self.slot = None
+        self.process = None
+        self.xvfb = None
+        self.log_handle = None
+        self.display = None
+        self.stopping = False
+        self.thread = None
+        self.restarts = 0
+
+    @property
+    def address(self):
+        return f"127.0.0.1:{self.port}"
+
+    @property
+    def log_path(self):
+        return os.path.join(self.root, "player.log")
+
+    @property
+    def state_path(self):
+        return os.path.join(self.root, "state.txt")
+
+    def _start_xvfb(self, log):
+        if os.environ.get("DISPLAY"):
+            self.display = os.environ["DISPLAY"]
+            return
+        number = 90 + (self.slot.index if self.slot else 0)
+        self.display = f":{number}"
+        self.xvfb = subprocess.Popen(
+            ["Xvfb", self.display, "-screen", "0", "1920x1080x24", "-nolisten", "tcp"],
+            stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+            start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
+        socket_path = f"/tmp/.X11-unix/X{number}"
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if os.path.exists(socket_path):
+                return
+            if self.xvfb.poll() is not None:
+                raise RuntimeError(f"Xvfb {self.display} exited with {self.xvfb.returncode}")
+            time.sleep(0.1)
+        raise RuntimeError(f"Xvfb {self.display} did not create {socket_path}")
+
+    def _spawn(self):
+        os.makedirs(self.root, exist_ok=True)
+        try:
+            os.remove(self.state_path)
+        except FileNotFoundError:
+            pass
+        if self.log_handle:
+            self.log_handle.close()
+        self.log_handle = open(self.log_path, "a", encoding="utf-8")
+        if self.xvfb is None:
+            self._start_xvfb(self.log_handle)
+        env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", DISPLAY=self.display)
+        command = [self.binary, "-force-glcore", "-screen-fullscreen", "0",
+                   "-screen-width", "1920", "-screen-height", "1080",
+                   "-rs-sim-port", str(self.port), "-rs-sim-root", self.root,
+                   "-rs-sim-state", self.state_path] + self.extra
+        self.process = subprocess.Popen(
+            command, env=env, cwd=self.root, stdout=self.log_handle, stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL, start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.stop()
+
+    def start(self, timeout=180.0):
+        self.slot = self.slot_directory.acquire(timeout=timeout)
+        self.port = self.requested_port or self.slot.port
+        if self.port != self.slot.port and not port_is_free(self.port):
+            self.stop()
+            raise RuntimeError(f"port {self.port} is already in use; slot {self.slot.index} owns {self.slot.port}")
+        self.root = os.path.abspath(self.requested_root or self.slot.root)
+        os.makedirs(self.root, exist_ok=True)
+        try:
+            self._spawn()
+            if not wait_port(self.port, time.monotonic() + timeout):
+                raise TimeoutError(f"the SimHost player did not listen on {self.address}; see {self.log_path}")
+        except Exception:
+            self.stop()
+            raise
+        if self.ready_file:
+            with open(self.ready_file, "w", encoding="utf-8") as handle:
+                json.dump({"address": self.address, "slot": self.slot.index, "pid": os.getpid(),
+                           "root": self.root, "log": self.log_path}, handle)
+        self.thread = threading.Thread(target=self._watch, daemon=True)
+        self.thread.start()
+        return self
+
+    def _watch(self):
+        while not self.stopping:
+            code = self.process.wait()
+            if self.stopping:
+                return
+            try:
+                reason = open(self.state_path, encoding="utf-8").read().strip()
+            except OSError:
+                reason = "crash"
+            if reason == "shutdown":
+                self.stopping = True
+                return
+            if reason == "restart":
+                self.restarts += 1
+                self._spawn()
+                if not wait_port(self.port, time.monotonic() + 180):
+                    self.stopping = True
+                    return
+                continue
+            self.restarts += 1
+            if self.restarts > 3:
+                self.stopping = True
+                return
+            time.sleep(1.0)
+            self._spawn()
+            if not wait_port(self.port, time.monotonic() + 180):
+                self.stopping = True
+                return
+
+    @staticmethod
+    def _terminate(process):
+        if process is None or process.poll() is not None:
+            return
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+        except OSError:
+            process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except OSError:
+                process.kill()
+
+    def stop(self):
+        self.stopping = True
+        self._terminate(self.process)
+        self._terminate(self.xvfb)
+        self.process = None
+        self.xvfb = None
+        if self.log_handle:
+            self.log_handle.close()
+            self.log_handle = None
+        if self.slot:
+            self.slot.release()
+            self.slot = None
+
+    def run_forever(self):
+        while not self.stopping:
+            time.sleep(0.5)
+        self.stop()
+
+
+def daemonize(player_factory, ready_file, timeout):
+    """Fork, start one supervisor in the child, and return once it is ready."""
+    pid = os.fork()
+    if pid:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if os.path.exists(ready_file):
+                with open(ready_file, encoding="utf-8") as handle:
+                    print(handle.read(), flush=True)
+                return 0
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                break
+            time.sleep(0.2)
+        print(f"error: the player supervisor did not become ready in {timeout} s", file=sys.stderr)
+        return 1
+
+    os.setsid()
+    devnull = os.open(os.devnull, os.O_RDWR)
+    os.dup2(devnull, 0)
+    os.dup2(devnull, 1)
+    os.dup2(devnull, 2)
+    os.close(devnull)
+    player = player_factory(ready_file)
+    try:
+        player.start()
+        player.run_forever()
+    except Exception as error:
+        with open(ready_file + ".error", "w", encoding="utf-8") as handle:
+            handle.write(str(error))
+        player.stop()
+        os._exit(1)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--binary", required=True, help="the built RiseAndSwine.x86_64")
+    parser.add_argument("--port", type=int, help="default: the port owned by the acquired slot")
+    parser.add_argument("--root", help="save/state directory, default: the acquired slot's root")
+    parser.add_argument("--slot-dir", help="shared slot directory, default /mnt/data/rs-sim-slots")
+    parser.add_argument("--ready-file", help="write the address here once the player listens")
+    parser.add_argument("--daemon", action="store_true", help="detach; return once ready (45 s tool limit)")
+    parser.add_argument("--startup-timeout", type=float, default=40.0)
+    parser.add_argument("extra", nargs="*", help="extra player arguments")
+    args = parser.parse_args()
+    if args.daemon and not args.ready_file:
+        parser.error("--daemon needs --ready-file")
+
+    def factory(ready_file):
+        return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file)
+
+    if args.daemon:
+        return daemonize(factory, args.ready_file, args.startup_timeout)
+
+    player = factory(args.ready_file)
+    try:
+        player.start()
+    except Exception as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps({"address": player.address, "slot": player.slot.index if player.slot else None,
+                      "root": player.root}), flush=True)
+
+    def shutdown(*_):
+        player.stop()
+
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    player.run_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
