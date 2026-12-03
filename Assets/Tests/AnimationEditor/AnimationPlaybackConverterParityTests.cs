@@ -51,7 +51,7 @@ public sealed class AnimationPlaybackConverterParityTests
 			Assert.IsTrue(EditorSceneManager.SaveScene(fixture, scenePath));
 			ulong id = GlobalObjectId.GetGlobalObjectIdSlow(original).targetObjectId;
 			string guid = AssetDatabase.AssetPathToGUID(scenePath);
-			EditorSceneManager.CloseScene(fixture, true);
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			string yaml = File.ReadAllText(scenePath);
 			StringAssert.Contains("gearButtonAnimation: {fileID: 0}", yaml);
 			File.WriteAllText(scenePath, yaml.Replace("gearButtonAnimation: {fileID: 0}",
