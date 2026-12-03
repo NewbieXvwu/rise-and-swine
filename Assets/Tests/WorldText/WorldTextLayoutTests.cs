@@ -181,7 +181,7 @@ public class WorldTextLayoutTests
 	public void FallbackChainIsIndependentOfLaterTableEdits()
 	{
 		var asset = Resources.Load<TMP_FontAsset>("Localization/Fonts/CCBattleCryRegular SDF");
-		var firstFallback = Resources.Load<TMP_FontAsset>("Localization/Fonts/CCBattleCryRegular-ja-JP SDF");
+		var firstFallback = Resources.Load<TMP_FontAsset>("Localization/Fonts/AngryBirds-Regular-ja-JP SDF");
 		Assert.That(asset, Is.Not.Null);
 		Assert.That(firstFallback, Is.Not.Null);
 		var table = new List<TMP_FontAsset> { firstFallback };
