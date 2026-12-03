@@ -645,12 +645,15 @@ def inventory(root: str) -> Inventory:
         for name in names:
             if name.endswith(ASSET_EXTENSIONS):
                 assets.append(os.path.relpath(os.path.join(directory, name), root))
+    assets = [
+        asset
+        for asset in assets
+        if not (asset.startswith(os.path.join("Assets", "Tests")) and os.sep + "Fixtures" + os.sep in asset)
+    ]
     assets.sort()
     result.assets = assets
 
     for asset in assets:
-        if asset.startswith(os.path.join("Assets", "Tests")) and os.sep + "Fixtures" + os.sep in asset:
-            continue
         context = AssetContext(os.path.join(root, asset))
         for document in context.documents:
             owner = owner_type_for(context, document, guid_to_path, code)

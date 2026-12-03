@@ -14,7 +14,7 @@ Inventory（[methodcaller-inventory.txt](../../../../tools/analysis/methodcaller
 
 | 项 | 数量 |
 |---|---:|
-| 扫描的 `.prefab` / `.unity` / `.asset` | 3189 |
+| 扫描的 `.prefab` / `.unity` / `.asset` | 3188（`Assets/Tests/**/Fixtures/` 跳过） |
 | 含 MethodCaller/PullButton 的资产 | 105 |
 | 全部站点 | 483（481 MethodCaller + 2 PullButton） |
 | 有调用目标的 active 站点 | 290（288 MethodCaller + 2 PullButton） |
