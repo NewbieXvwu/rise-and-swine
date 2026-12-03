@@ -35,11 +35,7 @@ public class AnimationHandler : MonoBehaviour
 
 	private static GameObject AnimationObject(AnimationInfo info)
 	{
-		if (info.playback)
-		{
-			return info.playback.gameObject;
-		}
-		return info.animation ? info.animation.gameObject : null;
+		return info.playback ? info.playback.gameObject : null;
 	}
 
 	private void OnPlay(string name)
@@ -67,16 +63,9 @@ public class AnimationHandler : MonoBehaviour
 						break;
 					}
 				}
-				if (flag)
+				if (flag && animationInfo.playback)
 				{
-					if (animationInfo.playback)
-					{
-						animationInfo.playback.Stop();
-					}
-					else if (animationInfo.animation)
-					{
-						animationInfo.animation.Stop();
-					}
+					animationInfo.playback.Stop();
 				}
 			}
 		}
@@ -89,10 +78,6 @@ public class AnimationHandler : MonoBehaviour
 			if (animationInfo3.playback)
 			{
 				animationInfo3.playback.CrossFade(animationInfo3.name, animationInfo3.crossFadeTime);
-			}
-			else if (animationInfo3.animation)
-			{
-				animationInfo3.animation.CrossFade(animationInfo3.name, animationInfo3.crossFadeTime);
 			}
 		}
 		m_currentState = animationState;
@@ -114,7 +99,9 @@ public class AnimationHandler : MonoBehaviour
 	{
 		public string name = string.Empty;
 
-		public Animation animation;
+		// Kept so older serialized AnimationHandler data still has a field;
+		// converted assets drive the playback field instead.
+		public UnityEngine.Object animation;
 
 		public AnimationPlayback playback;
 

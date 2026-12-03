@@ -39,7 +39,6 @@ public class ButtonAnimation : MonoBehaviour
 	{
 		cachedButton = GetComponent<Button>();
 		m_playback = GetComponent<AnimationPlayback>();
-		m_legacyAnimation = m_playback ? null : GetComponent<Animation>();
 		if (cachedButton != null)
 		{
 			cachedButton.SetInputDelegate(new Button.InputDelegate(InputHandler));
@@ -76,18 +75,6 @@ public class ButtonAnimation : MonoBehaviour
 			}
 			return;
 		}
-		if (m_legacyAnimation == null)
-		{
-			return;
-		}
-		AnimationState animationState = m_legacyAnimation[activateAnimationName];
-		if (animationState != null)
-		{
-			animationState.enabled = true;
-			animationState.time = 0f;
-			m_legacyAnimation.Sample();
-			StopAnimation();
-		}
 	}
 
 	public void PlayAnimation(string animationName)
@@ -95,10 +82,6 @@ public class ButtonAnimation : MonoBehaviour
 		if (m_playback)
 		{
 			m_playback.Play(animationName);
-		}
-		else if (m_legacyAnimation)
-		{
-			m_legacyAnimation.Play(animationName);
 		}
 	}
 
@@ -108,15 +91,11 @@ public class ButtonAnimation : MonoBehaviour
 		{
 			m_playback.Stop();
 		}
-		else if (m_legacyAnimation)
-		{
-			m_legacyAnimation.Stop();
-		}
 	}
 
 	private float GetAnimationClipLength(string clipName)
 	{
-		AnimationClip clip = m_playback ? m_playback.GetClip(clipName) : m_legacyAnimation ? m_legacyAnimation.GetClip(clipName) : null;
+		AnimationClip clip = m_playback ? m_playback.GetClip(clipName) : null;
 		return clip ? clip.length : 0f;
 	}
 
@@ -165,8 +144,6 @@ public class ButtonAnimation : MonoBehaviour
 	private Button cachedButton;
 
 	private AnimationPlayback m_playback;
-
-	private Animation m_legacyAnimation;
 
 	private bool mouseOver;
 
