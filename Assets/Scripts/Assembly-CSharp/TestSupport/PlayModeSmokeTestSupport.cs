@@ -165,8 +165,15 @@ public static class PlayModeSmokeTestSupport
 			episodeButton.Activate();
 
 			yield return WaitFor(
-				() => SceneManager.GetActiveScene().name == LevelSelectionScene &&
-					UnityEngine.Object.FindAnyObjectByType<LevelSelector>()?.Levels.Count > 0,
+				() =>
+				{
+					if (SceneManager.GetActiveScene().name != LevelSelectionScene)
+					{
+						return false;
+					}
+					LevelSelector activeSelector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
+					return activeSelector != null && activeSelector.Levels.Count > 0;
+				},
 				"episode 1 level selection", 30f);
 
 			Button levelButton = FindLevelButton(0);
@@ -184,7 +191,11 @@ public static class PlayModeSmokeTestSupport
 			levelButton.Activate();
 
 			yield return WaitFor(
-				() => ActiveLevelManager()?.gameState == LevelManager.GameState.Building,
+				() =>
+				{
+					LevelManager activeManager = ActiveLevelManager();
+					return activeManager != null && activeManager.gameState == LevelManager.GameState.Building;
+				},
 				"level 1-1 to reach the build screen", 30f);
 
 			LevelManager manager = ActiveLevelManager();
@@ -195,8 +206,11 @@ public static class PlayModeSmokeTestSupport
 			// solution completes all three objectives, so the result screen
 			// still records three stars.
 			TextAsset blueprint = manager.m_threeStarContraption
-				.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption)
-				?? manager.m_oneStarContraption;
+				.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption);
+			if (blueprint == null)
+			{
+				blueprint = manager.m_oneStarContraption;
+			}
 			Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 			ContraptionDataset dataset = WPFPrefs.LoadContraptionDataset(blueprint);
 			Require(dataset.ContraptionDatasetList.Count > 0, "The shipped contraption for level 1-1 is empty.");

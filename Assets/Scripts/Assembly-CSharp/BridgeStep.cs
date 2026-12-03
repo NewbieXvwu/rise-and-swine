@@ -71,7 +71,10 @@ public class BridgeStep : LevelRigidbody
 
 	private void ResetTransform()
 	{
-		m_transform = (m_transform ?? transform);
+		if (m_transform == null)
+		{
+			m_transform = transform;
+		}
 		m_transform.localPosition = m_originalPosition;
 		m_transform.localRotation = m_originalRotation;
 	}

@@ -139,7 +139,8 @@ public sealed class LevelBakeReport
 		}
 		Component[] liveComponents = a.GetComponents<Component>();
 		Component[] savedComponents = b.GetComponents<Component>();
-		if (!liveComponents.Select(c => c?.GetType()).SequenceEqual(savedComponents.Select(c => c?.GetType())))
+		if (!liveComponents.Select(component => component != null ? component.GetType() : null)
+			.SequenceEqual(savedComponents.Select(component => component != null ? component.GetType() : null)))
 		{
 			Fail($"{where}: {path} has different components after saving.");
 			return;
