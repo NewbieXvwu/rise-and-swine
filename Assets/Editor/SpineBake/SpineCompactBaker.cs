@@ -73,7 +73,8 @@ public static class SpineCompactBaker
 			skeleton.UpdateWorldTransform();
 			var bones = CreateHierarchy(root, skeleton, data, result);
 			var geometry = new List<SpineCompactGeometry>();
-			result.RendererCount = CreateRenderers(root, data, result, bones, geometry, out SpineCompactSkin[] skins);
+			var meshes = new Dictionary<MeshAttachment, int>();
+			result.RendererCount = CreateRenderers(root, data, result, bones, geometry, meshes, out SpineCompactSkin[] skins);
 			SpineCompactConstraint[] constraints = BuildConstraints(data, root, bones);
 			var slotAttachments = new string[data.Slots.Count];
 			for (int i = 0; i < slotAttachments.Length; i++)
@@ -83,7 +84,7 @@ public static class SpineCompactBaker
 			var built = new List<SpineCompactClipData>();
 			foreach (Animation animation in data.Animations)
 			{
-				SpineCompactClipData clip = BuildClip(data, animation, root, bones, constraints);
+				SpineCompactClipData clip = BuildClip(data, animation, root, bones, constraints, meshes);
 				clip.SlotAttachments = slotAttachments;
 				clip.Skins = skins;
 				clip.Geometry = geometry.ToArray();
@@ -178,10 +179,9 @@ public static class SpineCompactBaker
 	/// one's object name gets its skin appended, so every renderer keeps a
 	/// unique path.
 	/// </summary>
-	private static int CreateRenderers(GameObject root, SkeletonData data, SpineBakeResult result, Dictionary<string, Transform> bones, List<SpineCompactGeometry> geometry, out SpineCompactSkin[] skins)
+	private static int CreateRenderers(GameObject root, SkeletonData data, SpineBakeResult result, Dictionary<string, Transform> bones, List<SpineCompactGeometry> geometry, Dictionary<MeshAttachment, int> meshes, out SpineCompactSkin[] skins)
 	{
 		var regions = new Dictionary<string, int>(StringComparer.Ordinal);
-		var meshes = new Dictionary<Attachment, int>();
 		var names = new HashSet<string>(StringComparer.Ordinal);
 		var compactSkins = new List<SpineCompactSkin>();
 		int count = 0;
@@ -237,11 +237,11 @@ public static class SpineCompactBaker
 						regions[key] = meshIndex;
 					}
 				}
-				else if (!meshes.TryGetValue(attachment, out meshIndex))
+				else if (!meshes.TryGetValue((MeshAttachment)attachment, out meshIndex))
 				{
 					meshIndex = geometry.Count;
 					geometry.Add(BuildMeshGeometry((MeshAttachment)attachment, data, root, bones));
-					meshes[attachment] = meshIndex;
+					meshes[(MeshAttachment)attachment] = meshIndex;
 				}
 				string objectName = "Baked_" + Sanitize(slotData.Name) + "_" + Sanitize(attachment.Name);
 				string bonePath = AnimationUtility.CalculateTransformPath(bone, root.transform);
@@ -291,7 +291,7 @@ public static class SpineCompactBaker
 		return count;
 	}
 
-	private static SpineCompactClipData BuildClip(SkeletonData data, Animation animation, GameObject root, Dictionary<string, Transform> bones, SpineCompactConstraint[] constraints)
+	private static SpineCompactClipData BuildClip(SkeletonData data, Animation animation, GameObject root, Dictionary<string, Transform> bones, SpineCompactConstraint[] constraints, Dictionary<MeshAttachment, int> meshes)
 	{
 		var clip = new SpineCompactClipData
 		{
@@ -312,6 +312,7 @@ public static class SpineCompactBaker
 		var boneTracks = new List<SpineCompactBoneTrack>();
 		var slotTracks = new List<SpineCompactSlotTrack>();
 		var colorTracks = new List<SpineCompactColorTrack>();
+		var deformTracks = new List<SpineCompactDeformTrack>();
 		var eventRecords = new List<SpineCompactEvent>();
 		var constraintTracks = new List<SpineCompactConstraintTrack>();
 		foreach (Timeline timeline in animation.Timelines)
@@ -345,6 +346,10 @@ public static class SpineCompactBaker
 			else if (timeline is ColorTimeline color)
 			{
 				colorTracks.Add(BuildColorTrack(color, catalog));
+			}
+			else if (timeline is DeformTimeline deform && deform.Attachment is MeshAttachment mesh)
+			{
+				deformTracks.Add(BuildDeformTrack(deform, mesh, meshes, catalog));
 			}
 			else if (timeline is DrawOrderTimeline drawOrder)
 			{
@@ -400,9 +405,42 @@ public static class SpineCompactBaker
 		clip.ConstraintTracks = constraintTracks.ToArray();
 		clip.Slots = slotTracks.ToArray();
 		clip.Colors = colorTracks.ToArray();
+		clip.Deforms = deformTracks.ToArray();
 		clip.CurveCatalog = catalog.Data.ToArray();
 		clip.Events = eventRecords.ToArray();
 		return clip;
+	}
+
+	private static SpineCompactDeformTrack BuildDeformTrack(DeformTimeline timeline, MeshAttachment mesh, Dictionary<MeshAttachment, int> meshes, CurveCatalog catalog)
+	{
+		var indices = new List<int>();
+		foreach (var pair in meshes)
+		{
+			// Linked meshes can inherit their parent's deform. Match attachment
+			// identity in the source instead of treating names as interchangeable.
+			if (pair.Key.ApplyDeform(mesh)) indices.Add(pair.Value);
+		}
+		if (indices.Count == 0) throw new InvalidOperationException("No baked mesh accepts deform for " + mesh.Name + ".");
+		int count = timeline.FrameCount;
+		var track = new SpineCompactDeformTrack
+		{
+			SlotIndex = timeline.SlotIndex,
+			MeshIndices = indices.ToArray(),
+			Times = timeline.Frames,
+			Vertices = timeline.Vertices,
+			CurveTypes = new byte[count - 1],
+			CurveOffsets = new int[count - 1],
+		};
+		int vertexCount = mesh.Bones == null ? mesh.Vertices.Length : mesh.Vertices.Length / 3 * 2;
+		for (int i = 0; i < count; i++)
+		{
+			if (track.Vertices[i].Length != vertexCount)
+			{
+				throw new InvalidOperationException(mesh.Name + " has an invalid deform vertex count.");
+			}
+			AddCurve(track.CurveTypes, track.CurveOffsets, timeline, i, count, catalog);
+		}
+		return track;
 	}
 
 	private static SpineCompactConstraint[] BuildConstraints(SkeletonData data, GameObject root, Dictionary<string, Transform> bones)

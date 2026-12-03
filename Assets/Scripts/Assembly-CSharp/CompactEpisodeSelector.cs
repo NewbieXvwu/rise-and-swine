@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class CompactEpisodeSelector : MonoBehaviour
@@ -156,22 +157,28 @@ public class CompactEpisodeSelector : MonoBehaviour
 		Transform toggleTransform = base.transform.Find("RightButtons/SandboxToggle/SandBox_Toggle(Clone)");
 		if (toggleTransform != null)
 		{
-			m_buttonToggleAnimation = toggleTransform.GetComponent<Animation>();
+			m_buttonToggleAnimation = toggleTransform.GetComponent<AnimationPlayback>();
 		}
 		if (m_buttonToggleAnimation != null)
 		{
-			AnimationClip toggleClip = m_buttonToggleAnimation.GetClip("Sandbox_Toggle");
-			if (toggleClip != null)
+			PlaybackState toggleState = m_buttonToggleAnimation["Sandbox_Toggle"];
+			if (toggleState == null)
 			{
-				m_buttonToggleAnimation.clip = toggleClip;
-				AnimationState toggleState = m_buttonToggleAnimation["Sandbox_Toggle"];
-				toggleState.enabled = true;
-				toggleState.speed = 0f;
-				toggleState.normalizedTime = ((!m_isRotated) ? 0.5f : 1f);
-				m_buttonToggleAnimation.Play();
+				Debug.LogError("CompactEpisodeSelector has no Sandbox_Toggle state.", this);
+			}
+			else
+			{
+				toggleState.Enabled = true;
+				toggleState.Weight = 1f;
+				toggleState.Speed = 0f;
+				toggleState.NormalizedTime = ((!m_isRotated) ? 0.5f : 1f);
 				m_buttonToggleAnimation.Sample();
 				m_buttonToggleAnimation.Stop();
 			}
+		}
+		else
+		{
+			Debug.LogError("CompactEpisodeSelector has no Sandbox_Toggle playback.", this);
 		}
 	}
 
@@ -660,19 +667,16 @@ public class CompactEpisodeSelector : MonoBehaviour
 		}
 		float fromTime = (!m_isRotated) ? 0.5f : 0f;
 		float toTime = (!m_isRotated) ? 1f : 0.5f;
-		AnimationState toggleState = null;
-		AnimationClip toggleClip = null;
+		PlaybackState toggleState = null;
 		if (m_buttonToggleAnimation != null)
 		{
-			toggleClip = m_buttonToggleAnimation.GetClip("Sandbox_Toggle");
-			if (toggleClip != null)
+			toggleState = m_buttonToggleAnimation["Sandbox_Toggle"];
+			if (toggleState != null)
 			{
-				m_buttonToggleAnimation.clip = toggleClip;
-				toggleState = m_buttonToggleAnimation["Sandbox_Toggle"];
-				toggleState.enabled = true;
-				toggleState.speed = 0f;
-				toggleState.normalizedTime = 0f;
-				m_buttonToggleAnimation.Play();
+				toggleState.Enabled = true;
+				toggleState.Weight = 1f;
+				toggleState.Speed = 0f;
+				toggleState.Time = 0f;
 			}
 		}
 		float blend = 0f;
@@ -680,7 +684,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 		{
 			if (m_buttonToggleAnimation != null && toggleState != null)
 			{
-				toggleState.time = Mathf.Lerp(fromTime, toTime, blend);
+				toggleState.Time = Mathf.Lerp(fromTime, toTime, blend);
 				m_buttonToggleAnimation.Sample();
 			}
 			rotation = Mathf.Lerp(rotation, targetRotation, blend);
@@ -690,7 +694,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 		}
 		if (m_buttonToggleAnimation != null && toggleState != null)
 		{
-			toggleState.normalizedTime = toTime;
+			toggleState.NormalizedTime = toTime;
 			m_buttonToggleAnimation.Sample();
 			m_buttonToggleAnimation.Stop();
 		}
@@ -838,7 +842,7 @@ public class CompactEpisodeSelector : MonoBehaviour
 
 	private bool isInitialized;
 
-	private Animation m_buttonToggleAnimation;
+	private AnimationPlayback m_buttonToggleAnimation;
 
 	private float xVelocity;
 

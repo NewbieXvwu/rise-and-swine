@@ -90,6 +90,20 @@ public static class SpineBakeParity
 		new Rig { Name = "Crafting_Curtain", DataPath = "Assets/ScriptableObject/Crafting_Curtain_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/Crafting_Curtain/Crafting_Curtain_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
 	};
 
+	internal static readonly Rig[] Batch8Crates =
+	{
+		new Rig { Name = "EndScreen_Horn", DataPath = "Assets/ScriptableObject/EndScreen_Horn_SkeletonData.asset", PrefabPath = "Assets/SpineBaked/Batch8/EndScreen_Horn/EndScreen_Horn_Baked.prefab", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+		new Rig { Name = "WhenPigsFly", DataPath = "Assets/ScriptableObject/WhenPigsFly_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonPlateau.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
+	};
+
+	internal static IEnumerable<Rig> CrateRigs()
+	{
+		foreach (string skin in new[] { "Bronze", "Cardboard", "Glass", "Gold", "Marble", "Metal", "Wood" })
+		{
+			yield return new Rig { Name = "Loot_Box (" + skin + ")", DataPath = "Assets/ScriptableObject/Loot_Box_SkeletonData.asset", PrefabPath = "Assets/Prefab/LootCrateAnimation.prefab", PlayerPath = "Root", SkinName = skin, PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit };
+		}
+	}
+
 	internal static readonly Rig[] Batch7Constraints =
 	{
 		new Rig { Name = "RoadHogs", DataPath = "Assets/ScriptableObject/RoadHogs_SkeletonData.asset", PrefabPath = "Assets/Prefab/EpisodeButtonRace.prefab", PlayerPath = "EpisodeAnimation", PixelsPerUnit = SpineBakeAcceptance.TilePixelsPerUnit },
@@ -133,6 +147,7 @@ public static class SpineBakeParity
 			RunBatch7Constraints,
 			RunBatch7,
 			RunBatch8Ik,
+			RunBatch8Crates,
 			CheckBatchSetup,
 			CheckFollowerTransforms,
 			SpineBakeCallbackParity.Run,
@@ -369,7 +384,7 @@ public static class SpineBakeParity
 	/// Spine's attachments in Spine's draw order with its vertices
 	/// (accumulated) and FillVerts colours (exact bytes).
 	/// </summary>
-	internal static string ComparePose(string label, Skeleton reference, SpineCompactPlayback playback, VertexError error)
+	internal static string ComparePose(string label, Skeleton reference, SpineCompactPlayback playback, VertexError error, bool exactVertices = false)
 	{
 		SpineCompactSkeleton compact = playback.Skeleton;
 		if (compact.SlotCount != reference.Slots.Count)
@@ -384,6 +399,15 @@ public static class SpineBakeParity
 			if (expected != actual)
 			{
 				return label + ": slot " + slot.Data.Name + " has attachment '" + (actual ?? "<none>") + "', Spine has '" + (expected ?? "<none>") + "'";
+			}
+			ReadOnlySpan<float> deform = compact.GetSlotDeform(s);
+			if (deform.Length != slot.AttachmentVertices.Count) return label + ": deform count differs on " + slot.Data.Name;
+			for (int i = 0; i < deform.Length; i++)
+			{
+				if (!BitEqual(deform[i], slot.AttachmentVertices.Items[i]))
+				{
+					return label + ": deform value " + i + " differs on " + slot.Data.Name;
+				}
 			}
 		}
 		IReadOnlyList<int> order = compact.DrawOrder;
@@ -433,6 +457,10 @@ public static class SpineBakeParity
 				for (int k = 0; k < 4; k++)
 				{
 					Vector3 vertex = vertices[vertexCursor + k];
+					if (exactVertices && (!BitEqual(corners[k].x, vertex.x) || !BitEqual(corners[k].y, vertex.y)))
+					{
+						return label + ": region vertex " + k + " differs on " + slot.Data.Name + "/" + region.Name;
+					}
 					error.Add(Vector2.Distance(corners[k], new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + region.Name);
 					Color32 color = colors[vertexCursor + k];
 					if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
@@ -450,6 +478,11 @@ public static class SpineBakeParity
 				for (int k = 0; k < world.Length / 2; k++)
 				{
 					Vector3 vertex = vertices[vertexCursor + k];
+					if ((exactVertices || slot.AttachmentVertices.Count != 0) &&
+					    (!BitEqual(world[k * 2], vertex.x) || !BitEqual(world[k * 2 + 1], vertex.y)))
+					{
+						return label + ": mesh vertex " + k + " differs on " + slot.Data.Name + "/" + attachment.Name;
+					}
 					error.Add(Vector2.Distance(new Vector2(world[k * 2], world[k * 2 + 1]), new Vector2(vertex.x, vertex.y)), label + " " + slot.Data.Name + "/" + attachment.Name);
 					Color32 color = colors[vertexCursor + k];
 					if (expectedColor.r != color.r || expectedColor.g != color.g || expectedColor.b != color.b || expectedColor.a != color.a)
@@ -541,6 +574,8 @@ public static class SpineBakeParity
 				return attachment.Frames;
 			case ColorTimeline color:
 				return Every(color.Frames, 5);
+			case DeformTimeline deform:
+				return deform.Frames;
 			case DrawOrderTimeline drawOrder:
 				return drawOrder.Frames;
 			case EventTimeline eventTimeline:
@@ -859,6 +894,102 @@ public static class SpineBakeParity
 			if (error != null) return error;
 		}
 		return null;
+	}
+
+	public static string RunBatch8Crates()
+	{
+		foreach (Rig rig in Batch8Crates.Concat(CrateRigs()))
+		{
+			string error = RunRigSampling(rig);
+			if (error != null) return error;
+		}
+		return CheckBatch8Consumers() ?? CheckCrateSkinSwitch();
+	}
+
+	private static string CheckBatch8Consumers()
+	{
+		const string hornClip = "Assets/SpineBaked/Batch8/EndScreen_Horn/Clips/EndScreen_Horn_Baked_Compact.bytes";
+		const string mainMenu = "Assets/Scene/Scenes/UI/MainMenu.unity";
+		if (!AssetDatabase.GetDependencies(mainMenu).Contains(hornClip)) return mainMenu + " has no compact horn clip.";
+
+		CakeRaceComplete finish = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/InGameCakeRaceCompleteMenu.prefab")
+			.GetComponent<CakeRaceComplete>();
+		using (var serialized = new SerializedObject(finish))
+		{
+			SerializedProperty horns = serialized.FindProperty("compactHornAnimations");
+			if (horns.arraySize != 6) return finish.name + " does not have all six compact horns.";
+			for (int i = 0; i < horns.arraySize; i++)
+			{
+				var player = horns.GetArrayElementAtIndex(i).objectReferenceValue as SpineCompactPlayback;
+				if (player == null || player.name != "HornAnimation" + (i + 1) || AssetDatabase.GetAssetPath(player.Clip) != hornClip)
+				{
+					return finish.name + " has a wrong player in compact horn slot " + i + ".";
+				}
+			}
+		}
+
+		foreach (string name in new[] { "SeasonEndDialog", "UnlockLootCrateSlot", "NoFreeSlotsPopup" })
+		{
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/" + name + ".prefab");
+			Component dialog = name == "SeasonEndDialog"
+				? prefab.GetComponentInChildren<LeaderboardSeasonEndDialog>(true)
+				: prefab.GetComponentInChildren<UnlockLootCrateSlotDialog>(true);
+			using var serialized = new SerializedObject(dialog);
+			SerializedProperty field = name == "SeasonEndDialog" ? serialized.FindProperty("lootCrate") : serialized.FindProperty("skeletonAnimation");
+			if (!(field.objectReferenceValue is SpineCompactPlayback player) || player.GetComponent<SpineCompactLootCrate>() == null)
+			{
+				return name + " is missing its compact crate player.";
+			}
+		}
+		return null;
+	}
+
+	public static string CheckCrateSkinSwitch()
+	{
+		Rig[] rigs = CrateRigs().ToArray();
+		Rig rig = rigs[0];
+		SkeletonDataAsset asset = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+		SkeletonData data = asset.GetSkeletonData(false);
+		using var baked = new BakedInstance(rig.PrefabPath, asset, playerPath: rig.PlayerPath, skinName: rig.SkinName);
+		Animation open = data.FindAnimation("Open_6items");
+		List<float> times = SampleTimes(open, open.Duration);
+		var error = new VertexError();
+		foreach (Rig from in rigs)
+		{
+			foreach (Rig to in rigs)
+			{
+				if (from == to) continue;
+				var reference = new Skeleton(data);
+				reference.SetSkin(from.SkinName);
+				baked.Playback.InitialSkinName = from.SkinName;
+				baked.Playback.Initialize(true);
+				SpineCompactSkeleton compact = baked.Playback.Skeleton;
+				SpineCompactClipData clip = baked.Playback.State.Data.FindAnimation(open.Name);
+				float last = -1f;
+				foreach (float time in times)
+				{
+					open.Apply(reference, last, time, false, null);
+					reference.UpdateWorldTransform();
+					compact.Apply(clip, last, time, false, null, 1f);
+					compact.UpdateTransforms();
+					reference.SetSkin(to.SkinName);
+					compact.SetSkin(to.SkinName);
+					baked.Playback.LateUpdate();
+					string label = from.SkinName + " to " + to.SkinName + " at " + time.ToString("R", CultureInfo.InvariantCulture);
+					string mismatch = ComparePose(label, reference, baked.Playback, error, exactVertices: true);
+					if (mismatch != null) return mismatch;
+					reference.SetSkin(from.SkinName);
+					compact.SetSkin(from.SkinName);
+					last = time;
+				}
+				reference.SetSlotsToSetupPose();
+				compact.SetSlotsToSetupPose();
+				baked.Playback.LateUpdate();
+				string setupMismatch = ComparePose(from.SkinName + " slots setup", reference, baked.Playback, error, exactVertices: true);
+				if (setupMismatch != null) return setupMismatch;
+			}
+		}
+		return error.Check("crate skin switches", rig.PixelsPerUnit);
 	}
 
 	public static string RunBatch7()

@@ -3807,8 +3807,8 @@ GameObject:
   - component: {fileID: 4953971984974056}
   - component: {fileID: 23390676407360514}
   - component: {fileID: 33201113504250131}
-  - component: {fileID: 111624433171295448}
   - component: {fileID: 114662962943322982}
+  - component: {fileID: 4421716509727954564}
   m_Layer: 10
   m_Name: Pig_Shadow
   m_TagString: Untagged
@@ -3888,23 +3888,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1082433853107310}
   m_Mesh: {fileID: 0}
---- !u!111 &111624433171295448
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1082433853107310}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 0
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114662962943322982
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3923,6 +3906,31 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &4421716509727954564
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082433853107310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: ff0d156fe501d6824eca2caa1df838a7, type: 2}
+  m_ClipNames:
+  - LevelCompleteShadowAnimation
+  m_ClipWrapModes: 00000000i
+  m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1082962649814354
 GameObject:
   m_ObjectHideFlags: 0
@@ -7074,6 +7082,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1127399722519361
 GameObject:
   m_ObjectHideFlags: 0
@@ -15019,6 +15028,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1272266718919538
 GameObject:
   m_ObjectHideFlags: 0
@@ -15577,9 +15587,9 @@ GameObject:
   - component: {fileID: 23547610673741442}
   - component: {fileID: 33084465644164464}
   - component: {fileID: 114677437897400918}
-  - component: {fileID: 111011068908998121}
   - component: {fileID: 114751966057294148}
   - component: {fileID: 114057312791597199}
+  - component: {fileID: 5762277180070013233}
   m_Layer: 10
   m_Name: PigJumping
   m_TagString: Untagged
@@ -15673,23 +15683,6 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   m_minBlinkAnimationDelay: 1
   m_maxBlinkAnimationDelay: 5
---- !u!111 &111011068908998121
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1280750861059564}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
 --- !u!114 &114751966057294148
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15737,6 +15730,31 @@ MonoBehaviour:
   m_AutoPlay: 0
   m_AutoPlayName:
   m_useTestKeys: 0
+--- !u!114 &5762277180070013233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1280750861059564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
+  m_Clips:
+  - {fileID: 7400000, guid: a66fd90b53c82db743fd96ae820b8f64, type: 2}
+  m_ClipNames:
+  - PigLevelCompleteAnimation
+  m_ClipWrapModes: 02000000i
+  m_PlayAutomatically: 1
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
+  m_AnimatePhysics: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1281835796996793
 GameObject:
   m_ObjectHideFlags: 0

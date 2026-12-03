@@ -68,17 +68,48 @@ For `MethodCaller` and `PullButton`, retain legacy names or migrate every stored
 
 The member rename tool and its guards are in place (`tools/format/README.md`, "Renaming members"; [H3 member rename guards](../../.agents/notes/implemented/process/2026-12-01-h3-member-rename-guards.md)). The Audio pilot is merged. A batch is one PR of at most about 1,500 changed lines. It follows the README workflow: `RenameMembers list`, a mapping, `apply`, three commits, the token proof and `compare_il.py --member-renames`.
 
-**What to rename.** Decompiled member names are the original source names. Locals were lost in decompilation; member names were not. So H3 fixes style and clarity, not decompiler noise. Rename:
+**The goal (rewritten 2026-12-03).** When H ends, no first-party file reads like decompiler output. The earlier rule (move each class's fields to that class's majority style, and leave serialized fields alone) is withdrawn: 104 of the 617 classes with instance fields mix styles, and a per-class rule keeps the mix across the repository forever. The decision and the reasons are in the [H3 uniform naming note](../../.agents/notes/proposed/process/2026-12-03-h3-uniform-naming.md).
 
-- private `SCREAMING_CASE` constants and static fields to PascalCase;
-- fields that break their class's own convention (some `m_`, some not) to the class's majority style;
-- leading underscores (`_IsMusicPlaying`), misleading names and typos (`HandleKeyListenerkeyPressed`).
+**One convention for all first-party code.**
+
+- Private and protected instance fields: `m_camelCase`. Private static fields: `s_camelCase`. Constants and every other member: `PascalCase`. Locals and parameters: `camelCase`.
+- A MonoBehaviour or ScriptableObject has no public fields. Inspector data is `[SerializeField] private` with a read-only property. Run-time state that other classes change becomes a property or a method. Plain data structs and DTOs may keep `PascalCase` public fields.
+- Leading underscores (`_IsMusicPlaying`), misleading names and typos (`HandleKeyListenerkeyPressed`) are renamed as before.
+
+**Serialized fields are renamed too.** The tool adds `[FormerlySerializedAs]`. The attribute is temporary:
+
+1. Rename the serialized fields subsystem by subsystem. A field that an `.anim` curve binds needs its curve paths rewritten in the same PR, because curves ignore `[FormerlySerializedAs]`.
+2. When every serialized field has its final name, run one Reserialize All in the 6.7 integration Editor, with all other work paused, and rebuild the AssetBundles.
+3. A check confirms that no prefab, scene or asset still holds an old key, including the `propertyPath` of prefab overrides.
+4. One separate commit then deletes every `[FormerlySerializedAs]`.
+
+`[LevelDataName]` is used as described above. The level baker (Phase I, `docs/architecture/modding.md` milestone 4) writes the new field names into the baked prefabs, so the attribute is deleted together with `ObjectDeserializer`. Renames therefore do not wait for the baker, and the two can run in parallel.
+
+**Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` move to typed calls: an interface, or one small component per action, with an Editor script that migrates the prefabs. Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely. Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.
+
+**Rewrites that compile but change behaviour.** The style check rejects them:
+
+- `?.`, `??` and `is null` on a `UnityEngine.Object`: they skip Unity's destroyed-object check.
+- A mutating call (`Bounds.Encapsulate`, `Vector3.Normalize()`, `Set(...)`) on a struct property that used to be a public field: it changes a copy.
+- A named physics constant as `static readonly`: use `const`, so the IL stays the same and `compare_il.py` proves it.
+
+**A measurable finish.** A style check in `tools/namecheck` counts these marks of decompiled code: field names outside the convention, `num`/`flag` style locals, types without a namespace, public mutable fields on MonoBehaviour and ScriptableObject, public types without a summary comment, and the remaining `[FormerlySerializedAs]` and `[LevelDataName]`. Today's violations go into an allowlist, and `tools/check.py` lets the allowlist only shrink. H3 is done when the allowlist is empty.
+
+**One subsystem at a time, completely.** Names are only part of it. Measured on `main` at `b7cbbcf3` (third-party code excluded): the 518 files at the root of `Assembly-CSharp/` have 692 comment lines in 92,000 lines (about 0.75 %, against about 10 % in `Desktop/`), none has a namespace, `num`/`flag` locals still have about 2,600 references, and old forms outnumber new ones (`get { return ... }` 529 against `=>` 183, `string.Format` 187 against `$""` 77, 207 anonymous `delegate`s, about 1,250 unnamed float literals). So a subsystem batch does, in order: locals, members, serialized fields, IL-neutral syntax modernisation, named constants, and summary comments on its types and non-trivial methods. Then the subsystem leaves the allowlist.
+
+**Order.**
+
+1. This rule, the style check and its allowlist.
+2. Finish the migrations in progress (13 legacy Animation components in 10 files, TextMesh in 2 files, Spine runtime in 19 prefabs). Do not rename code that is about to be deleted.
+3. Folder layout and namespaces (the H4 "Namespaces" row) as one serial mechanical pass before the large batches. Unity 6.7 has C# 9 and no file-scoped namespaces, so a namespace re-indents the whole file; later batches should start on the final layout. `internal` is decided with the asmdefs and the Modding API, because inside one assembly it changes nothing.
+4. Subsystem batches. In parallel: level baking and typed `MethodCaller`.
+5. Reserialize All, then delete `[FormerlySerializedAs]`.
+6. Split the large classes and gather the global state as the I1 architecture decides.
 
 Leave alone:
 
-- names that are already clear;
-- every entry `list` gives a `note`;
-- Unity-serialized fields, unless the name misleads. Each one needs `[FormerlySerializedAs]`, which stays until Unity reserializes its assets.
+- every entry `list` gives a `note`, until its data contract is removed or guarded;
+- names in the seven lists of `AGENTS.md` that the rename tool cannot protect.
 
 Never add a line to `reflection-sites.txt` to get a rename through.
 

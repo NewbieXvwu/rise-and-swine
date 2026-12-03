@@ -101,8 +101,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: cb47cdc8-08b3-4bb6-aa4b-ffcb1592d76e
   m_scaleX: 1
   m_scaleY: 1
@@ -119,7 +119,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4957758244713306}
   - component: {fileID: 114016915475923000}
-  - component: {fileID: 111219107594418783}
+  - component: {fileID: 4681407734983949909}
   m_Layer: 10
   m_Name: tooltip
   m_TagString: Untagged
@@ -154,26 +154,35 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 32b9c059803f8ebf4b71110f97f3ab66, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!111 &111219107594418783
-Animation:
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &4681407734983949909
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1288906485218578}
   m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 0}
-  m_Animations:
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
+  m_Clip: {fileID: 0}
+  m_Clips:
   - {fileID: 7400000, guid: 06d19b511011408345ffdc0dc28e2db4, type: 2}
   - {fileID: 7400000, guid: 6072c8383d0c7aa34754b497e693807e, type: 2}
-  m_WrapMode: 0
+  m_ClipNames:
+  - TooltipOpen
+  - TooltipClose
+  m_ClipWrapModes: 0100000001000000i
   m_PlayAutomatically: 0
+  m_WrapMode: 0
+  m_Clock: 0
+  m_Culling: 0
   m_AnimatePhysics: 0
-  m_UpdateMode: 0
-  m_CullingType: 0
+  m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1489939099156086
 GameObject:
   m_ObjectHideFlags: 0
@@ -277,8 +286,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac33d3deec056280496ee4d4fbec6a29, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_id: 48dad6bc-4fdf-4d28-a639-5bf77c264f91
   m_scaleX: 1
   m_scaleY: 1
@@ -295,8 +304,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 527065a2fcced8984a8b7ac238144e7a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   m_width: 7
   m_height: 3
 --- !u!1 &1862712861719574
@@ -349,7 +358,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -409,7 +418,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 
+  m_ActiveFontFeatures:
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -445,10 +454,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
   anchor: 4
   alignment: 1
+  offsetZ: 0
 --- !u!23 &23043220763550946
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -508,5 +518,5 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:

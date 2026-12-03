@@ -4,6 +4,62 @@ using UnityEngine;
 
 public class AudioManager : Singleton<AudioManager>
 {
+#if UNITY_EDITOR
+	// Used by PhysicsReplay so per-clip 0.15 s rate limiting depends on the
+	// attempt's deterministic game clock rather than wall-clock timing.
+	internal static bool ReplayDeterministicAudioClock { get; set; }
+
+	internal void ResetForReplay()
+	{
+		StopAllCoroutines();
+		m_previousPlayTimes.Clear();
+		ClearActiveSources(m_activeLoopingSounds);
+		ClearActiveSources(m_active3dOneShotSounds);
+		ClearActiveSources(m_active2dOneShotSounds);
+		foreach (CombinedLoopingEffect combined in m_combinedLoops.Values)
+		{
+			if (combined.activeSound)
+			{
+				AudioSource source = combined.activeSound.GetComponent<AudioSource>();
+				if (source)
+				{
+					AudioOutput.Stop(source);
+				}
+				DestroyImmediate(combined.activeSound);
+			}
+			foreach (GameObject loop in combined.sources)
+			{
+				if (loop)
+				{
+					AudioSource source = loop.GetComponent<AudioSource>();
+					if (source)
+					{
+						AudioOutput.Stop(source);
+					}
+					DestroyImmediate(loop);
+				}
+			}
+		}
+		m_combinedLoops.Clear();
+		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+		m_frameCounter = 0;
+		m_paused = false;
+	}
+
+	private static void ClearActiveSources(List<AudioSource> sources)
+	{
+		foreach (AudioSource source in sources)
+		{
+			if (source)
+			{
+				AudioOutput.Stop(source);
+				DestroyImmediate(source.gameObject);
+			}
+		}
+		sources.Clear();
+	}
+#endif
+
 	public static event OnAudioMuted onAudioMuted;
 
 	public bool AudioMuted
@@ -403,12 +459,16 @@ public class AudioManager : Singleton<AudioManager>
 	private bool CheckRepeatLimit(ref AudioClip audioClip)
 	{
 		EntityId clipId = audioClip.GetEntityId();
+#if UNITY_EDITOR
+		float now = ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
+#else
+		float now = Time.realtimeSinceStartup;
+#endif
 		if (!m_previousPlayTimes.ContainsKey(clipId))
 		{
-			m_previousPlayTimes[clipId] = Time.realtimeSinceStartup;
+			m_previousPlayTimes[clipId] = now;
 			return true;
 		}
-		float now = Time.realtimeSinceStartup;
 		if (m_previousPlayTimes[clipId] < now - 0.15f)
 		{
 			m_previousPlayTimes[clipId] = now;
@@ -420,12 +480,16 @@ public class AudioManager : Singleton<AudioManager>
 	private bool CheckRepeatLimit(ref AudioSource audioSource)
 	{
 		EntityId clipId = audioSource.clip.GetEntityId();
+#if UNITY_EDITOR
+		float now = ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
+#else
+		float now = Time.realtimeSinceStartup;
+#endif
 		if (!m_previousPlayTimes.ContainsKey(clipId))
 		{
-			m_previousPlayTimes[clipId] = Time.realtimeSinceStartup;
+			m_previousPlayTimes[clipId] = now;
 			return true;
 		}
-		float now = Time.realtimeSinceStartup;
 		if (m_previousPlayTimes[clipId] < now - 0.15f)
 		{
 			m_previousPlayTimes[clipId] = now;
