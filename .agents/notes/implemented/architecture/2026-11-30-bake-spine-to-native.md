@@ -28,7 +28,7 @@ Status: implemented
 
 ## 验收上限（维护者）
 
-这些上限只写在一处：`Assets/Editor/SpineBake/SpineBakeAcceptance.cs`；`SpineBakeParityTests` 断言常量，parity 检查执行这些上限。
+迁移时，参考对照通过[第九批的验收常量](https://github.com/NewbieXvwu/rise-and-swine/blob/b61ee5503ba946b98023f04d1a032ecdd16ed5b8/Assets/Editor/SpineBake/SpineBakeAcceptance.cs)执行这些上限。第十批删除了依赖旧运行库的对照代码。
 
 - **像素换算**：菜单由 `HUDCamera`（正交尺寸 10）绘制，2560×1600 屏幕上 1 个骨架单位 = `1600 / (2 × 10) = 80` 屏幕像素。episode tile 的 `EpisodeAnimation` 本地缩放是 2.5，所以 tile 的 1 个骨架单位 = 200 像素；wheel 的缩放是 1，所以是 80 像素。
 - **纯视觉动画**：顶点位置 worst ≤ 0.5 px、RMS ≤ 0.1 px（上述屏幕像素），这同时约束帧间抖动。离散变化（附件切换、draw order、stepped 颜色、事件）必须在与 Spine 参考相同的 60 Hz 帧上；stepped 通道保持步进，不能变成斜坡。这两个试点没有 `DrawOrderTimeline`，检查遇到它会直接失败而不是悄悄压平；真正使用 draw order 的资产要先补曲线才能通过。颜色和 alpha 在步进边界之外 ≤ 1/255 每通道。循环接缝（0、duration 和前后采样）也满足同样的顶点/颜色上限，不能有 pop。E6 截图平均绝对差 ≤ 0.5（0–255），超过 `compare.py` 阈值的像素 ≤ 0.5%；任何超限帧都要人工看过后才能接受。
@@ -48,7 +48,7 @@ Status: implemented
 - **初始 attachment**：`MeshRenderer.enabled` 只表示整体可见（消费者的开关）；槽当前附件是 `SpineCompactSkeleton` 内部状态，`Awake` 时按 setup 写入，绘制成同一张网格。
 - **真实流程 trace**：`WheelTraceTests` 走 SplashScreen -> MainMenu，暂停时间，raycast 真实 Spin 按钮，发送 Press/Release，seed 在点击 FixedUpdate 内立即设置，记录到 payout 结束，并断言奖励。每个 FixedUpdate 记录 root、rootBone、BN_Shake、Wheel Rigidbody、全部 root collider 和 `GuiManager.RayCast`。headless PlayMode 的 Update/Fixed 调度仍让两次运行相差一个 fixed step。四次自然调度、全新 Editor 会话（baseline 两次、candidate 两次）原始 trace 均不一致：baseline F 734/673、candidate 661/722，首次分叉 fixed 0/1/2，奖励均为 `Dessert:40`。因此该偏移是 harness 的 Update/Fixed 相位噪声，不是 cutover 时序变化；对齐比较才是验收标准。奖励断言已改为校验实际 inventory 变化，并加 seed 1 的 Part 奖励覆盖 Shake 路径。
 - **AnimateColor**：`SpineBakedRenderer` 暴露 `AnimateColor`，cutover 复制它；Shock renderer 为 1，`pilot/tile_flash` 在 4.87 s 截帧，基线与候选平均差 0.0002。
-- **工具**：旧 `Bake Pilot Assets`、`Capture Pilot E6` 和 `Assets/SpineBaked/Pilot` 已删除；`SpineBatchCutover` 按路径更新 tile/wheel 层级和已有 slot 数据。
+- **工具**：试点工具和资源已删除。第九批历史中的 `SpineBatchCutover` 按路径更新图块和转盘层级及已有槽数据。
 - **设置按钮**：cutover 还原了 NeatLayout 改动的三个位置（FacebookButton -4.5、FilmButton 1.5、TwitterButton -1.5）。
 - **高密度 E6**：匹配的 2560×1600 `ui/main_menu`、`ui/episode_selection`、七个 level-selection 页面 **10/10 通过**，中位平均差 0.000，最坏 0.028（Episode6LevelSelection，最大通道 45）。菜单的 cross-promotion cart 是异步的；匹配基线使用没有 cart 的一次 capture（`/tmp/e6-review-before/2560x1600`），候选 `/tmp/e6-review-after/2560x1600`，报告 `/tmp/e6-review-report/report.md`。
 - **事件**：`Unlock`/`Unlock2` 在 `CakeRace_MenuButton`，不在 `Wheel_Parent` 的 PopUp/Shake 里；MainMenu 现有订阅仍属于第三个 rig。compact wheel 没有 LockBreak 可重接；`EventFired` 已存在但没有 cutover 消费者。
@@ -93,6 +93,8 @@ SBC7 存储 Spine 算出的原始 region 角点和骨骼长度。角点及 UV �
 
 运行模式的引用检查覆盖所有已加载场景和 `DontDestroyOnLoad`，包括移入后者的主菜单转盘。测试临时清空真实转盘播放器的动画文件引用，确认检查会报错后立即恢复。预制件与场景检查同时遍历嵌套字段及数组元素。骨骼覆盖的 `Source` 为空时使用骨骼自身。
 
+工坊迁移曾丢掉三档收藏完成提示对 `Lamp1`、`Lamp2`、`Lamp3` 的绑定。三档分别集齐后仍等待一帧，再由对应的紧凑覆盖驱动把灯移到世界坐标 `(10000, 0, 0)`。实景测试逐档写入收藏进度，检查同帧位置不变、次帧灯移出画面以及未集齐的灯保持原位。播放器的变换表和渲染槽遍历都在嵌套播放器边界停止。
+
 ## Alternatives considered
 
 - **在第一版播放器上逐个修补评审问题** — 改动小；但每修一处都要重新推导 Spine 的时序，评审列出的七类 P1 说明这条路会一直漏，维护者否决，改为逐行移植状态机。
@@ -103,4 +105,4 @@ SBC7 存储 Spine 算出的原始 region 角点和骨骼长度。角点及 UV �
 
 ## Consequences
 
-转盘的骨骼、碰撞体、运动学刚体和两类奖励由参考对照与实景测试覆盖。现有工程继续用引用守卫检查动画、挂点和材质，并用离屏截图检查渲染。工坊留用三档收藏齐全提示，旧骨骼字段早在工坊迁移时已置空。模组无法直接导入原始 Spine 文件，重跑旧运行库对照需要第九批源码。仓库历史仍保留之前的运行库和导入资产，烘焙动画及保留代码的来源见许可说明。
+转盘的骨骼、碰撞体、运动学刚体和两类奖励由参考对照与实景测试覆盖。现有工程继续用引用守卫检查动画、挂点和材质，并用离屏截图检查渲染。工坊三档收藏齐全提示及其灯骨行为由实景测试覆盖。模组无法直接导入原始 Spine 文件，重跑旧运行库对照需要第九批源码。仓库历史仍保留之前的运行库和导入资产，烘焙动画及保留代码的来源见许可说明。

@@ -955,6 +955,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 161}
+  - component: {fileID: 339}
   m_Layer: 0
   m_Name: Lamp1
   m_TagString: Untagged
@@ -1025,6 +1026,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 165}
+  - component: {fileID: 343}
   m_Layer: 0
   m_Name: Lamp2
   m_TagString: Untagged
@@ -1393,6 +1395,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 187}
+  - component: {fileID: 363}
   m_Layer: 0
   m_Name: Lamp3
   m_TagString: Untagged
@@ -15405,6 +15408,66 @@ MonoBehaviour:
   commonTierIndicator: {fileID: 50}
   rareTierIndicator: {fileID: 87}
   epicTierIndicator: {fileID: 23}
+  m_lamp1: {fileID: 339}
+  m_lamp2: {fileID: 343}
+  m_lamp3: {fileID: 363}
+--- !u!114 &339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 59}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  Source: {fileID: 0}
+  Position: 0
+  Rotation: 0
+  Scale: 0
+  Alpha: 1
+  ParentReference: {fileID: 0}
+  FlipX: 0
+--- !u!114 &343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 63}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  Source: {fileID: 0}
+  Position: 0
+  Rotation: 0
+  Scale: 0
+  Alpha: 1
+  ParentReference: {fileID: 0}
+  FlipX: 0
+--- !u!114 &363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  Source: {fileID: 0}
+  Position: 0
+  Rotation: 0
+  Scale: 0
+  Alpha: 1
+  ParentReference: {fileID: 0}
+  FlipX: 0
 --- !u!114 &377
 MonoBehaviour:
   m_ObjectHideFlags: 0

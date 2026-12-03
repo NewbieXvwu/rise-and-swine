@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 
 public class CustomizationsFullCheck : WPFMonoBehaviour
 {
@@ -33,9 +34,35 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 
 	public void Check()
 	{
-		commonTierIndicator.SetActive(AllCommon);
-		rareTierIndicator.SetActive(AllRare);
-		epicTierIndicator.SetActive(AllEpic);
+		bool allCommon = AllCommon;
+		bool allRare = AllRare;
+		bool allEpic = AllEpic;
+		commonTierIndicator.SetActive(allCommon);
+		rareTierIndicator.SetActive(allRare);
+		epicTierIndicator.SetActive(allEpic);
+		HideCompletedLamp(allCommon, m_lamp1, ref m_lamp1Hidden);
+		HideCompletedLamp(allRare, m_lamp2, ref m_lamp2Hidden);
+		HideCompletedLamp(allEpic, m_lamp3, ref m_lamp3Hidden);
+	}
+
+	private void HideCompletedLamp(bool complete, SpineCompactBoneOverride lamp, ref bool hidden)
+	{
+		if (!complete || hidden) return;
+		hidden = true;
+		StartCoroutine(HideLamp(lamp));
+	}
+
+	private static IEnumerator HideLamp(SpineCompactBoneOverride lamp)
+	{
+		yield return null;
+		Transform bone = lamp.transform;
+		Transform driver = new GameObject(bone.name + " [Override]").transform;
+		driver.SetParent(bone.parent, false);
+		driver.localRotation = bone.localRotation;
+		driver.localScale = bone.localScale;
+		driver.position = new Vector3(10000f, 0f, 0f);
+		lamp.Source = driver;
+		lamp.Position = lamp.Rotation = lamp.Scale = true;
 	}
 
 	[SerializeField]
@@ -46,4 +73,17 @@ public class CustomizationsFullCheck : WPFMonoBehaviour
 
 	[SerializeField]
 	private GameObject epicTierIndicator;
+
+	[SerializeField]
+	private SpineCompactBoneOverride m_lamp1;
+
+	[SerializeField]
+	private SpineCompactBoneOverride m_lamp2;
+
+	[SerializeField]
+	private SpineCompactBoneOverride m_lamp3;
+
+	private bool m_lamp1Hidden;
+	private bool m_lamp2Hidden;
+	private bool m_lamp3Hidden;
 }

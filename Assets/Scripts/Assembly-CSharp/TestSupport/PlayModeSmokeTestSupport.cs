@@ -321,6 +321,7 @@ public static class PlayModeSmokeTestSupport
 			var machine = (SpineCompactPlayback)serialized.FindProperty("m_craftingMachineAnimation").objectReferenceValue;
 			Require(machine != null && machine.Valid && machine.Skeleton.SkinName == "Normal",
 				"The Workshop did not initialize the normal crafting machine.");
+			yield return CheckWorkshopLamps(machine);
 			converter.ConvertToAlien();
 			Require(machine.Valid && machine.Skeleton.SkinName == "Alien" &&
 				machine.Skeleton.Drawn.Any(renderer => renderer.AttachmentName == "machine2_short"),
@@ -331,6 +332,40 @@ public static class PlayModeSmokeTestSupport
 			manager.LoadMainMenu(false);
 			yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel,
 				"the main menu after leaving the Workshop", 30f);
+		}
+
+		private static IEnumerator CheckWorkshopLamps(SpineCompactPlayback machine)
+		{
+			const string meter = "root/Machine_Base/Meter_Base/";
+			CustomizationsFullCheck check = InActiveScene<CustomizationsFullCheck>().Single();
+			var tiers = new[] { BasePart.PartTier.Common, BasePart.PartTier.Rare, BasePart.PartTier.Epic };
+			Transform[] lamps = Enumerable.Range(1, 3).Select(index => machine.transform.Find(meter + "Lamp" + index)).ToArray();
+			Require(lamps.All(lamp => lamp != null), "The Workshop is missing one or more lamp bones.");
+			Vector3[] original = lamps.Select(lamp => lamp.position).ToArray();
+			for (int index = 0; index < tiers.Length; index++)
+			{
+				string path = meter + lamps[index].name;
+				Require(machine.Skeleton.Drawn.Any(renderer => renderer.BonePath == path), lamps[index].name + " must be drawn before completion.");
+				foreach (BasePart part in CustomizationManager.GetAllTierParts(tiers[index], CustomizationManager.PartFlags.Craftable))
+				{
+					GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+				}
+				check.Check();
+				machine.Update(0f);
+				Require((lamps[index].position - original[index]).sqrMagnitude < 0.001f, lamps[index].name + " moved before the next frame.");
+				yield return null;
+				machine.Update(0f);
+				machine.LateUpdate();
+				SpineCompactBoneOverride driver = lamps[index].GetComponent<SpineCompactBoneOverride>();
+				Require(driver != null && driver.Source != null && driver.Source.position == new Vector3(10000f, 0f, 0f) &&
+					Mathf.Abs(lamps[index].position.x - 10000f) < 0.05f && machine.GetComponent<MeshRenderer>().bounds.max.x > 9990f,
+					lamps[index].name + " did not move its geometry offscreen on the next frame.");
+				for (int remaining = index + 1; remaining < lamps.Length; remaining++)
+				{
+					Require((lamps[remaining].position - original[remaining]).sqrMagnitude < 0.001f, lamps[remaining].name + " moved before its tier was complete.");
+				}
+			}
+			Require(check.AllCommon && check.AllRare && check.AllEpic, "The test profile did not complete the three tiers.");
 		}
 
 		private static Button FindButton(Func<Button, bool> predicate)

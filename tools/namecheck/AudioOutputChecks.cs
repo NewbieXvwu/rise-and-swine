@@ -139,7 +139,7 @@ internal static class AudioOutputChecks
 		{
 			return true;
 		}
-		foreach (var thirdParty in new[] { "Spine/", "PlayFab/", "Ionic/", "SharpJson/", "MentalTools/" })
+		foreach (var thirdParty in new[] { "PlayFab/", "Ionic/", "MentalTools/" })
 		{
 			if (path.StartsWith("Assets/Scripts/Assembly-CSharp/" + thirdParty, StringComparison.Ordinal))
 			{

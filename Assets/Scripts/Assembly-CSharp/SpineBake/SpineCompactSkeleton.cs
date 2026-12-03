@@ -204,7 +204,9 @@ public sealed class SpineCompactSkeleton
 		}
 		m_Root = root;
 		m_SetupClip = clips[0];
-		foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+		m_Transforms[string.Empty] = root;
+		if (root.TryGetComponent(out SpineCompactBoneOverride rootOverride)) m_Overrides[string.Empty] = rootOverride;
+		foreach (Transform child in OwnDescendants(root))
 		{
 			string path = AnimationPath(root, child);
 			m_Transforms[path] = child;
@@ -2436,16 +2438,7 @@ public sealed class SpineCompactSkeleton
 
 	private Transform Find(string path)
 	{
-		if (m_Transforms.TryGetValue(path, out Transform transform))
-		{
-			return transform;
-		}
-		transform = m_Root.Find(path);
-		if (transform != null)
-		{
-			m_Transforms[path] = transform;
-		}
-		return transform;
+		return m_Transforms.TryGetValue(path, out Transform transform) ? transform : null;
 	}
 
 	private static string AnimationPath(Transform root, Transform transform)
@@ -2466,6 +2459,16 @@ public sealed class SpineCompactSkeleton
 	public static SpineBakedRenderer[] CollectOwnRenderers(Transform root)
 	{
 		var renderers = new List<SpineBakedRenderer>();
+		foreach (Transform child in OwnDescendants(root))
+		{
+			SpineBakedRenderer renderer = child.GetComponent<SpineBakedRenderer>();
+			if (renderer != null) renderers.Add(renderer);
+		}
+		return renderers.ToArray();
+	}
+
+	private static IEnumerable<Transform> OwnDescendants(Transform root)
+	{
 		var stack = new Stack<Transform>();
 		for (int i = root.childCount - 1; i >= 0; i--)
 		{
@@ -2478,16 +2481,11 @@ public sealed class SpineCompactSkeleton
 			{
 				continue;
 			}
-			SpineBakedRenderer renderer = current.GetComponent<SpineBakedRenderer>();
-			if (renderer != null)
-			{
-				renderers.Add(renderer);
-			}
+			yield return current;
 			for (int i = current.childCount - 1; i >= 0; i--)
 			{
 				stack.Push(current.GetChild(i));
 			}
 		}
-		return renderers.ToArray();
 	}
 }

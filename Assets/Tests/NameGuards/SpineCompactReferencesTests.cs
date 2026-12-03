@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -14,6 +15,8 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 		["PPtr<$SpineCompactBoneOverride>"] = Type.GetType("SpineCompactBoneOverride, Assembly-CSharp", true),
 		["PPtr<$SpineCompactSpecialBone>"] = Type.GetType("SpineCompactSpecialBone, Assembly-CSharp", true),
 	};
+	private static readonly FieldInfo s_runtimeData = s_referenceTypes["PPtr<$SpineCompactPlayback>"]
+		.GetField("m_Data", BindingFlags.Instance | BindingFlags.NonPublic);
 
 	[Test]
 	public void CompactSpineReferencesAreWired()
@@ -74,6 +77,7 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 					{
 						case ("SpineCompactPlayback", "m_Clip"):
 							expected = typeof(TextAsset);
+								optional = s_runtimeData.GetValue(component) is byte[] { Length: > 0 };
 							break;
 						case ("SpineBakedRenderer", "Material"):
 							expected = typeof(Material);
@@ -83,7 +87,10 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 							optional = true;
 							break;
 						default:
-							continue;
+								UnityEngine.Object reference = property.objectReferenceValue;
+								if (reference is null || !s_referenceTypes.ContainsValue(reference.GetType())) continue;
+								expected = reference.GetType();
+								break;
 					}
 				}
 				CheckReference(path, component, property, expected, optional, failures);
