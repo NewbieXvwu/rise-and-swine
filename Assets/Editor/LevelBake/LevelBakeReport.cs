@@ -572,7 +572,7 @@ public sealed class LevelBakeReport
 		text.AppendLine("## Terrain");
 		text.AppendLine();
 		text.AppendLine(m_terrainSections == 0 ? "None." :
-			string.Format(CultureInfo.InvariantCulture, "{0} sections, {1} bytes, copied unchanged from the level data into `{2}`.", m_terrainSections, m_terrainBytes, m_terrainPath));
+			string.Format(CultureInfo.InvariantCulture, "{0} sections, {1} bytes, copied unchanged from the level data into `{2}`. Each section, read back through the game's reader, consumed exactly its bytes and built the same terrain as the level data did; the table keeps where each one starts and ends and a hash of its bytes, which BakedLevelLoader checks.", m_terrainSections, m_terrainBytes, m_terrainPath));
 		text.AppendLine();
 
 		text.AppendLine("## Records with prefab overrides");

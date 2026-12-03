@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -440,8 +442,9 @@ public static class LevelBaker
 
 			GameObject root = session.BuildRoot(levelName, report);
 			session.BuildTable(report, out List<BakedLevel.Record> records, out List<BakedLevel.Override> overrides);
-			TextAsset terrain = SaveTerrain(session, bytes, terrainPath, report);
-			root.AddComponent<BakedLevel>().Initialize(loader.SceneName, session.TopLevelCount, records, overrides, terrain, loader.References.ToList());
+			TextAsset terrain = SaveTerrain(session, bytes, terrainPath, report, out List<BakedLevel.TerrainSection> sections);
+			VerifyTerrain(loaderPrefab, session, terrain, sections, report);
+			root.AddComponent<BakedLevel>().Initialize(loader.SceneName, session.TopLevelCount, records, overrides, terrain, sections, loader.References.ToList());
 
 			GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out bool success);
 			Require(success && saved != null, "Unity could not save " + prefabPath + ".");
@@ -581,19 +584,26 @@ public static class LevelBaker
 	}
 
 	// The terrain records' sections of the level data, unchanged and in record
-	// order, in one file next to the prefab; none when the level has no
-	// terrain.
-	private static TextAsset SaveTerrain(Session session, byte[] data, string path, LevelBakeReport report)
+	// order, in one file next to the prefab, and where each one is in it; none
+	// when the level has no terrain.
+	private static TextAsset SaveTerrain(Session session, byte[] data, string path, LevelBakeReport report, out List<BakedLevel.TerrainSection> sections)
 	{
 		var terrain = new MemoryStream();
-		int sections = 0;
-		foreach (Session.RecordInfo record in session.Records.Where(r => r.DataType == LevelLoader.DataType.Terrain))
+		sections = new List<BakedLevel.TerrainSection>();
+		foreach (Session.RecordInfo record in session.Records.Where(r => !r.IsParent && r.DataType == LevelLoader.DataType.Terrain))
 		{
+			int start = (int)terrain.Length;
 			terrain.Write(data, record.DataStart, record.DataEnd - record.DataStart);
-			sections++;
+			sections.Add(new BakedLevel.TerrainSection
+			{
+				Record = record.Index,
+				Start = start,
+				End = (int)terrain.Length,
+				Hash = BakedLevel.TerrainSection.HashOf(data, record.DataStart, record.DataEnd),
+			});
 		}
-		report.Terrain(path, sections, (int)terrain.Length);
-		if (sections == 0)
+		report.Terrain(path, sections.Count, (int)terrain.Length);
+		if (sections.Count == 0)
 		{
 			if (AssetDatabase.LoadMainAssetAtPath(path) != null)
 			{
@@ -607,6 +617,188 @@ public static class LevelBaker
 		Require(asset != null && asset.bytes.Length == terrain.Length, "Unity did not import " + path + " as the terrain data it was written with.");
 		return asset;
 	}
+
+	// Reads every terrain section back from the saved terrain data through the
+	// game's own reader and compares the terrain it builds with the one the
+	// reader built from the level data: the section has to be exactly the
+	// record's data, which the reader then reads to its end and no further.
+	private static void VerifyTerrain(GameObject loaderPrefab, Session session, TextAsset terrain, List<BakedLevel.TerrainSection> sections, LevelBakeReport report)
+	{
+		if (terrain == null)
+		{
+			return;
+		}
+		LevelLoader reader = Object.Instantiate(loaderPrefab).GetComponent<LevelLoader>();
+		try
+		{
+			using (var stream = new MemoryStream(terrain.bytes, false))
+			{
+				var data = new BinaryReader(stream);
+				foreach (BakedLevel.TerrainSection section in sections)
+				{
+					Session.RecordInfo record = session.Records[section.Record];
+					stream.Position = section.Start;
+					GameObject copy = reader.ReadTerrainForBake(record.Index, record.Template, record.Name, record.Position, record.Euler, record.Scale, data, reader.References, new SectionSession());
+					if (stream.Position != section.End)
+					{
+						report.Fail($"Terrain record {record.Index} ({record.Name}): the reader read {stream.Position - section.Start} bytes of its {section.End - section.Start}-byte section.");
+					}
+					else if (TerrainFingerprint(copy) != record.TerrainFingerprint)
+					{
+						report.Fail($"Terrain record {record.Index} ({record.Name}): its section builds a different terrain than the level data did.");
+					}
+					Object.DestroyImmediate(copy);
+				}
+			}
+		}
+		finally
+		{
+			Object.DestroyImmediate(reader.gameObject);
+		}
+	}
+
+	// Reads a terrain section only: a terrain template is copied by the
+	// reader itself, and nothing is reported.
+	private sealed class SectionSession : LevelLoader.IBakeSession
+	{
+		public GameObject InstantiateTemplate(GameObject template, LevelLoader.DataType dataType) =>
+			throw new InvalidOperationException("LevelBaker: a terrain record's template has no e2dTerrain.");
+
+		public void ParentRead(int record, GameObject obj, Vector3 position, int childCount)
+		{
+		}
+
+		public void PrefabRead(int record, GameObject obj, GameObject template, LevelLoader.DataType dataType, Vector3 position, Vector3 euler, Vector3 localScale, int dataStart, int dataEnd, string unread)
+		{
+		}
+	}
+
+	// What the terrain reader built, as a hash: every object below the
+	// record's root (the root's place comes from the table), with its meshes,
+	// collider, materials and the e2dTerrain values the section sets.
+	internal static string TerrainFingerprint(GameObject obj)
+	{
+		var text = new StringBuilder();
+		foreach (Transform t in obj.GetComponentsInChildren<Transform>(true))
+		{
+			text.Append('\n').Append(Session.RelativePath(obj.transform, t));
+			if (t != obj.transform)
+			{
+				text.Append(' ').Append(t.gameObject.activeSelf).Append(' ').Append(t.gameObject.layer)
+					.Append(' ').Append(Bits(t.localPosition)).Append(' ').Append(Bits(new Vector4(t.localRotation.x, t.localRotation.y, t.localRotation.z, t.localRotation.w))).Append(' ').Append(Bits(t.localScale));
+			}
+			foreach (Component component in t.GetComponents<Component>())
+			{
+				text.Append(" |").Append(component == null ? "missing" : component.GetType().Name);
+				switch (component)
+				{
+					case MeshFilter filter:
+						Fingerprint(text, filter.sharedMesh);
+						break;
+					case MeshCollider collider:
+						text.Append(collider.enabled).Append(collider.convex).Append((int)collider.cookingOptions);
+						Fingerprint(text, collider.sharedMesh);
+						break;
+					case Renderer renderer:
+						text.Append(renderer.enabled);
+						foreach (Material material in renderer.sharedMaterials)
+						{
+							Fingerprint(text, material);
+						}
+						break;
+					case e2dTerrain terrain:
+						text.Append(Bits(new Vector2(terrain.FillTextureTileOffsetX, terrain.FillTextureTileOffsetY)));
+						foreach (e2dCurveTexture curve in terrain.CurveTextures)
+						{
+							Fingerprint(text, curve.texture);
+							text.Append(Bits(curve.size)).Append(curve.fixedAngle).Append(Bits(new Vector2(curve.fadeThreshold, 0f)));
+						}
+						foreach (Texture2D control in terrain.CurveMesh?.ControlTextures ?? new List<Texture2D>())
+						{
+							Fingerprint(text, control);
+						}
+						break;
+				}
+			}
+		}
+		using (var sha = SHA256.Create())
+		{
+			return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-", string.Empty);
+		}
+	}
+
+	private static void Fingerprint(StringBuilder text, Mesh mesh)
+	{
+		if (mesh == null || Persistent(text, mesh))
+		{
+			text.Append(mesh == null ? " null" : string.Empty);
+			return;
+		}
+		text.Append(" mesh ").Append(mesh.vertexCount);
+		foreach (Vector3 v in mesh.vertices)
+		{
+			text.Append(Bits(v));
+		}
+		foreach (Vector2 uv in mesh.uv)
+		{
+			text.Append(Bits(uv));
+		}
+		foreach (Color color in mesh.colors)
+		{
+			text.Append(Bits((Vector4)color));
+		}
+		foreach (int index in mesh.triangles)
+		{
+			text.Append(index).Append(',');
+		}
+	}
+
+	private static void Fingerprint(StringBuilder text, Material material)
+	{
+		if (material == null || Persistent(text, material))
+		{
+			text.Append(material == null ? " null" : string.Empty);
+			return;
+		}
+		text.Append(" material ").Append(material.shader != null ? material.shader.name : "null");
+		if (material.HasProperty("_Color"))
+		{
+			text.Append(Bits((Vector4)material.color));
+		}
+		Fingerprint(text, material.mainTexture);
+	}
+
+	private static void Fingerprint(StringBuilder text, Texture texture)
+	{
+		if (texture == null || Persistent(text, texture))
+		{
+			text.Append(texture == null ? " null" : string.Empty);
+			return;
+		}
+		text.Append(" texture ").Append(texture.width).Append('x').Append(texture.height);
+		if (texture is Texture2D texture2D)
+		{
+			text.Append(' ').Append(texture2D.format);
+			using (var sha = SHA256.Create())
+			{
+				text.Append(' ').Append(BitConverter.ToString(sha.ComputeHash(texture2D.GetRawTextureData())));
+			}
+		}
+	}
+
+	// An asset, by its GUID and file ID.
+	private static bool Persistent(StringBuilder text, Object obj)
+	{
+		if (!EditorUtility.IsPersistent(obj) || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj, out string guid, out long fileId))
+		{
+			return false;
+		}
+		text.Append(" asset ").Append(guid).Append(':').Append(fileId);
+		return true;
+	}
+
+	private static string Bits(Vector4 v) =>
+		$"({BitConverter.SingleToInt32Bits(v.x):x8},{BitConverter.SingleToInt32Bits(v.y):x8},{BitConverter.SingleToInt32Bits(v.z):x8},{BitConverter.SingleToInt32Bits(v.w):x8})";
 
 	// The meshes, materials and textures the record's objects refer to that
 	// exist only in memory, and the ones those refer to (a material's
@@ -692,6 +884,8 @@ public static class LevelBaker
 			public Vector3 FinalPosition;
 			public Quaternion FinalRotation = Quaternion.identity;
 			public Vector3 FinalScale = Vector3.one;
+			// TerrainFingerprint of what the reader built, for a terrain record.
+			public string TerrainFingerprint;
 			public readonly List<BakedLevel.EngineValue> TemplateValues = new List<BakedLevel.EngineValue>();
 			public readonly List<BakedLevel.EngineValue> LevelValues = new List<BakedLevel.EngineValue>();
 			public readonly List<string> Unreplayable = new List<string>();
@@ -775,6 +969,7 @@ public static class LevelBaker
 				FinalPosition = obj.transform.localPosition,
 				FinalRotation = obj.transform.localRotation,
 				FinalScale = obj.transform.localScale,
+				TerrainFingerprint = dataType == LevelLoader.DataType.Terrain ? LevelBaker.TerrainFingerprint(obj) : null,
 				Unread = unread,
 			};
 			foreach (var set in m_pendingEngine)

@@ -236,6 +236,23 @@ public class LevelLoader : MonoBehaviour
 		}
 	}
 
+	// Reads one terrain record's section of a baked level's terrain data for
+	// the Editor level baker, which reads every section it saved back this
+	// way and compares the terrain with the one ReadForBake built.
+	public GameObject ReadTerrainForBake(int record, GameObject original, string name, Vector3 position, Vector3 euler, Vector3 localScale, BinaryReader data, IReadOnlyList<UnityEngine.Object> references, IBakeSession session)
+	{
+		m_bake = session;
+		try
+		{
+			return LoadPrefabInstance(record, original, name, null, position, euler, localScale, LevelLoader.DataType.Terrain, data, references);
+		}
+		finally
+		{
+			DestroyInactiveTerrainRoot();
+			m_bake = null;
+		}
+	}
+
 	private void ReadLevel(BinaryReader reader)
 	{
 		int objectCount = reader.ReadInt32();

@@ -40,13 +40,17 @@ public sealed class BakedLevel : MonoBehaviour
 	// null when the level has no terrain.
 	public TextAsset Terrain => m_terrain;
 
+	// Where each terrain record's section is in Terrain, in record order.
+	public IReadOnlyList<TerrainSection> TerrainSections => m_terrainSections;
+
 	// The assets the terrain sections refer to by index: the level loader's
 	// references, in its order.
 	public IReadOnlyList<Object> References => m_references;
 
 	// The baker fills a new prefab with these.
-	public void Initialize(string sceneName, int topLevelCount, List<Record> records, List<Override> overrides, TextAsset terrain, List<Object> references)
+	public void Initialize(string sceneName, int topLevelCount, List<Record> records, List<Override> overrides, TextAsset terrain, List<TerrainSection> terrainSections, List<Object> references)
 	{
+		m_terrainSections = terrainSections;
 		m_sceneName = sceneName;
 		m_topLevelCount = topLevelCount;
 		m_records = records;
@@ -69,6 +73,9 @@ public sealed class BakedLevel : MonoBehaviour
 
 	[SerializeField]
 	private TextAsset m_terrain;
+
+	[SerializeField]
+	private List<TerrainSection> m_terrainSections = new List<TerrainSection>();
 
 	[SerializeField]
 	private List<Object> m_references = new List<Object>();
@@ -127,6 +134,31 @@ public sealed class BakedLevel : MonoBehaviour
 		public Quaternion FinalRotation = Quaternion.identity;
 
 		public Vector3 FinalScale = Vector3.one;
+	}
+
+	// A terrain record's section of Terrain: from Start up to End, and the
+	// FNV-1a hash of those bytes as the bake's reader read them from the level
+	// data, so a section that moved or changed does not build a terrain.
+	[Serializable]
+	public sealed class TerrainSection
+	{
+		public int Record;
+
+		public int Start;
+
+		public int End;
+
+		public long Hash;
+
+		public static long HashOf(byte[] bytes, int start, int end)
+		{
+			ulong hash = 14695981039346656037UL;
+			for (int i = start; i < end; i++)
+			{
+				hash = (hash ^ bytes[i]) * 1099511628211UL;
+			}
+			return unchecked((long)hash);
+		}
 	}
 
 	// One engine value of a component in a record. Target is the component

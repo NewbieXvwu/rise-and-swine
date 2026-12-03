@@ -65,19 +65,19 @@ public static class BakedLevelLoader
 	// returns why it could not.
 	public static string TryLoad(BakedLevel level, LevelLoader loader)
 	{
-		string problem = Validate(level.Records, level.Overrides, level.TopLevelCount);
+		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
+		string problem = Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrain.Length);
 		if (problem != null)
 		{
 			return problem;
 		}
-		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
 		// Whatever the load creates is a new root object of the active scene,
 		// even one a record's code made before it failed.
 		Scene scene = SceneManager.GetActiveScene();
 		var before = new HashSet<GameObject>(scene.GetRootGameObjects());
 		using (var stream = new MemoryStream(terrain, false))
 		{
-			var loading = new Loading(level, loader, new BinaryReader(stream));
+			var loading = new Loading(level, loader, new BinaryReader(stream), terrain);
 			try
 			{
 				int index = 0;
@@ -114,7 +114,8 @@ public static class BakedLevelLoader
 	// groups and records (every record once, the level's top-level count),
 	// the records with prefab overrides and their objects, and the engine
 	// values; null when it can be loaded.
-	public static string Validate(IReadOnlyList<BakedLevel.Record> records, IReadOnlyList<BakedLevel.Override> overrides, int topLevelCount)
+	public static string Validate(IReadOnlyList<BakedLevel.Record> records, IReadOnlyList<BakedLevel.Override> overrides, int topLevelCount,
+		IReadOnlyList<BakedLevel.TerrainSection> sections, int terrainLength)
 	{
 		int index = 0;
 		int topLevel = 0;
@@ -136,6 +137,28 @@ public static class BakedLevelLoader
 		if (overrideCount != overrides.Count)
 		{
 			return "it has " + overrides.Count + " baked objects for " + overrideCount + " records with prefab overrides";
+		}
+		// One section for each terrain record, in its order, together the
+		// whole terrain data.
+		int section = 0;
+		int end = 0;
+		for (int i = 0; i < records.Count; i++)
+		{
+			if (records[i].ChildCount != 0 || records[i].Data != LevelLoader.DataType.Terrain)
+			{
+				continue;
+			}
+			BakedLevel.TerrainSection data = section < sections.Count ? sections[section] : null;
+			section++;
+			if (data == null || data.Record != i || data.Start != end || data.End < data.Start)
+			{
+				return "terrain record " + i + " (" + records[i].Name + ") has no section where the one before it ended";
+			}
+			end = data.End;
+		}
+		if (section != sections.Count || end != terrainLength)
+		{
+			return "its terrain data has " + terrainLength + " bytes and " + sections.Count + " sections for " + section + " terrain records ending at " + end;
 		}
 		return null;
 	}
@@ -299,14 +322,17 @@ public static class BakedLevelLoader
 		private readonly BakedLevel m_level;
 		private readonly LevelLoader m_loader;
 		private readonly BinaryReader m_terrain;
+		private readonly byte[] m_terrainBytes;
 		private int m_overridesUsed;
+		private int m_sectionsUsed;
 		private GameObject m_staging;
 
-		public Loading(BakedLevel level, LevelLoader loader, BinaryReader terrain)
+		public Loading(BakedLevel level, LevelLoader loader, BinaryReader terrain, byte[] terrainBytes)
 		{
 			m_level = level;
 			m_loader = loader;
 			m_terrain = terrain;
+			m_terrainBytes = terrainBytes;
 		}
 
 		// Loads the record at index, and the records it groups; returns the
@@ -327,6 +353,21 @@ public static class BakedLevelLoader
 			if (record.Data == LevelLoader.DataType.PrefabOverrides)
 			{
 				LoadOverrides(index, record, parent);
+			}
+			else if (record.Data == LevelLoader.DataType.Terrain)
+			{
+				// The section must hold the bytes the bake read from the level
+				// data, and the reader must read exactly them.
+				BakedLevel.TerrainSection section = m_level.TerrainSections[m_sectionsUsed++];
+				if (m_terrain.BaseStream.Position != section.Start || BakedLevel.TerrainSection.HashOf(m_terrainBytes, section.Start, section.End) != section.Hash)
+				{
+					throw new InvalidOperationException("terrain record " + index + " (" + record.Name + ") does not have the terrain data it was baked from");
+				}
+				m_loader.LoadPrefabInstance(index, record.Template, record.Name, parent, record.Position, record.Euler, record.Scale, record.Data, m_terrain, m_level.References);
+				if (m_terrain.BaseStream.Position != section.End)
+				{
+					throw new InvalidOperationException("terrain record " + index + " (" + record.Name + ") read " + (m_terrain.BaseStream.Position - section.Start) + " bytes of its " + (section.End - section.Start));
+				}
 			}
 			else
 			{

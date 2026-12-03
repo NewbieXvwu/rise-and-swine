@@ -22,7 +22,8 @@ public static class BakedLevelChecks
 			return Level + " is not a baked level.";
 		}
 		var problems = new List<string>();
-		string valid = BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount);
+		int terrainLength = level.Terrain != null ? level.Terrain.bytes.Length : 0;
+		string valid = BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrainLength);
 		if (valid != null)
 		{
 			problems.Add("The committed table is rejected: " + valid);
@@ -32,6 +33,11 @@ public static class BakedLevelChecks
 		int engine = IndexOf(level.Overrides, o => o.LevelValues.Any(v => !(v.Target is Transform)));
 		var cases = new List<(string Name, Func<List<BakedLevel.Record>, List<BakedLevel.Override>, int> Break)>
 		{
+			("a terrain record turned into a plain one", (records, overrides) =>
+			{
+				records[IndexOf(records, r => r.Data == LevelLoader.DataType.Terrain)].Data = LevelLoader.DataType.None;
+				return level.TopLevelCount;
+			}),
 			("a group that lost a child", (records, overrides) => { records[group].ChildCount--; return level.TopLevelCount; }),
 			("a group with more children than the table", (records, overrides) => { records[group].ChildCount = records.Count; return level.TopLevelCount; }),
 			("a different number of top-level records", (records, overrides) => level.TopLevelCount + 1),
@@ -60,7 +66,22 @@ public static class BakedLevelChecks
 			List<BakedLevel.Record> records = level.Records.Select(Copy).ToList();
 			List<BakedLevel.Override> overrides = level.Overrides.Select(Copy).ToList();
 			int topLevel = test.Break(records, overrides);
-			if (BakedLevelLoader.Validate(records, overrides, topLevel) == null)
+			if (BakedLevelLoader.Validate(records, overrides, topLevel, level.TerrainSections, terrainLength) == null)
+			{
+				problems.Add("Validate accepts " + test.Name + ".");
+			}
+		}
+		var sectionCases = new List<(string Name, Action<List<BakedLevel.TerrainSection>> Break)>
+		{
+			("a terrain section that starts a byte late", sections => sections[1].Start++),
+			("a missing terrain section", sections => sections.RemoveAt(sections.Count - 1)),
+			("a terrain section for another record", sections => sections[0].Record++),
+		};
+		foreach (var test in sectionCases)
+		{
+			List<BakedLevel.TerrainSection> sections = level.TerrainSections.Select(t => new BakedLevel.TerrainSection { Record = t.Record, Start = t.Start, End = t.End, Hash = t.Hash }).ToList();
+			test.Break(sections);
+			if (BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, sections, terrainLength) == null)
 			{
 				problems.Add("Validate accepts " + test.Name + ".");
 			}
