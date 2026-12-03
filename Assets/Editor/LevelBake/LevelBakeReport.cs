@@ -196,6 +196,11 @@ public sealed class LevelBakeReport
 			{
 				continue;
 			}
+			if (pa.propertyType == SerializedPropertyType.ManagedReference)
+			{
+				Fail($"{where}: {pa.propertyPath} is a [SerializeReference] value, which the bake does not compare.");
+				continue;
+			}
 			m_comparedProperties++;
 			string valueA = Value(pa, liveRecord, out bool crossA);
 			string valueB = Value(pb, savedRecord, out _);
@@ -283,6 +288,11 @@ public sealed class LevelBakeReport
 			return;
 		}
 		Component saved = candidates[index];
+		if (member.Info is PropertyInfo property && !property.CanRead)
+		{
+			Fail($"{where}: {member.Path} {member.Owner}.{member.Name} is set through a write-only property, so the bake cannot read back whether the prefab holds its value.");
+			return;
+		}
 		m_comparedMembers++;
 		object a = MemberValue(live, member);
 		object b = MemberValue(saved, member);

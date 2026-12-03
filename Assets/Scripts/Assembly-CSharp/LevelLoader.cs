@@ -76,6 +76,14 @@ public class LevelLoader : MonoBehaviour
 	{
 		m_bakedLevel = level;
 	}
+
+	// The physics replay's level source check sets the serialized switch on
+	// a copy before it wakes, so the level loads as a loader prefab with this
+	// setting would.
+	public void SetDataSource(DataSource source)
+	{
+		m_dataSource = source;
+	}
 	#endif
 
 	public string AssetBundleName
@@ -169,8 +177,17 @@ public class LevelLoader : MonoBehaviour
 			return;
 		}
 		LevelLoader.m_isLoadingLevel = true;
-		BakedLevelLoader.Load(level);
-		LevelLoader.m_isLoadingLevel = false;
+		try
+		{
+			BakedLevelLoader.Load(level);
+		}
+		finally
+		{
+			// A baked level that fails to load must not leave the flag set:
+			// the next level's LevelManager and Bridges would wait for an
+			// OnDataLoaded that never comes.
+			LevelLoader.m_isLoadingLevel = false;
+		}
 	}
 
 	// Reads the level data for the Editor level baker, see IBakeSession.
@@ -653,10 +670,12 @@ public class LevelLoader : MonoBehaviour
 
 	private string m_unread;
 
+	// What follows a prefab record in the level data, as the byte the data
+	// stores: never renumber it.
 	public enum DataType
 	{
-		None,
-		Terrain,
-		PrefabOverrides
+		None = 0,
+		Terrain = 1,
+		PrefabOverrides = 2
 	}
 }

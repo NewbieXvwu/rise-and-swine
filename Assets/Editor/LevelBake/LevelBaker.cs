@@ -43,8 +43,12 @@ using Object = UnityEngine.Object;
 // reaches (the game never applies it either). The bake fails on anything a
 // prefab cannot hold or BakedLevelLoader cannot repeat: a value that is not
 // serialized or does not survive saving and loading the prefab, an engine
-// value it cannot set again, a reference between records, or a template
-// rotation the Transform setter would change on a record with physics.
+// value it cannot set again, a component the data adds that must not wake
+// with its record, a reference between records, a template rotation the
+// Transform setter would change on a record with physics, or anything the
+// reader logs (a value or block it does not read, a name that matches
+// nothing). A failed bake puts back the files it wrote and leaves the loader
+// as it was; its report goes to Library/LevelBake.
 public static class LevelBaker
 {
 	public const string PilotFolder = "Assets/LevelBaked/Pilot";
@@ -84,12 +88,59 @@ public static class LevelBaker
 		levelName = levelName.EndsWith("_loader", StringComparison.Ordinal) ? levelName.Substring(0, levelName.Length - "_loader".Length) : levelName;
 		string prefabPath = $"{outputFolder}/{levelName}.prefab";
 		string terrainFolder = $"{outputFolder}/{levelName}";
+		string reportPath = Path.ChangeExtension(prefabPath, ".bake.md");
 		var report = new LevelBakeReport(levelName, loaderPath, dataPath, prefabPath);
 
 		EnsureFolder(outputFolder);
 		List<Object> sources = SourceAssets(loaderPrefab, loader);
 		Require(sources.All(source => !EditorUtility.IsDirty(source)), "A source asset of " + loaderPath + " has unsaved changes; save or revert them before baking.");
 
+		// A bake keeps what it wrote only when it is verified: a bake that fails
+		// or throws puts the prefab, the terrain assets and the report back as
+		// they were, and points the loader at nothing new.
+		Dictionary<string, byte[]> previous = Snapshot(prefabPath, terrainFolder, reportPath);
+		bool kept = false;
+		try
+		{
+			BakeInto(loaderPrefab, loader, data, levelName, prefabPath, terrainFolder, report);
+			foreach (Object source in sources)
+			{
+				if (source != null && EditorUtility.IsDirty(source))
+				{
+					report.Fail("The bake modified the source asset " + AssetDatabase.GetAssetPath(source) + " (" + source.name + ").");
+				}
+			}
+			EditorUtility.UnloadUnusedAssetsImmediate();
+			if (report.Failures.Count == 0)
+			{
+				report.Write(reportPath);
+				AssetDatabase.ImportAsset(reportPath);
+				SetBakedLevelReference(loaderPath, prefabPath);
+				kept = true;
+			}
+		}
+		finally
+		{
+			if (!kept)
+			{
+				Restore(previous, prefabPath, terrainFolder, reportPath);
+			}
+		}
+		if (!kept)
+		{
+			string failed = Path.Combine("Library", "LevelBake", Path.GetFileName(reportPath));
+			Directory.CreateDirectory(Path.GetDirectoryName(failed));
+			report.Write(failed);
+			throw new InvalidOperationException("LevelBaker: " + report.Summary + "\n" + string.Join("\n", report.Failures) +
+				"\nThe bake's files were put back as they were; its report is " + failed + ".");
+		}
+		return report;
+	}
+
+	// Reads the level in a scratch scene and saves the prefab and the terrain
+	// assets, then compares the saved prefab with what the reader built.
+	private static void BakeInto(GameObject loaderPrefab, LevelLoader loader, TextAsset data, string levelName, string prefabPath, string terrainFolder, LevelBakeReport report)
+	{
 		Scene previousActive = SceneManager.GetActiveScene();
 		Scene scene = OpenScratchScene(out bool replacedUntitled);
 		var session = new Session(scene);
@@ -146,20 +197,58 @@ public static class LevelBaker
 				EditorSceneManager.CloseScene(scene, true);
 			}
 		}
+	}
 
-		foreach (Object source in sources)
+	// The files at these asset paths (a file, or a folder and every file in
+	// it, each with its .meta) and their bytes.
+	private static Dictionary<string, byte[]> Snapshot(params string[] paths)
+	{
+		var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+		foreach (string file in Files(paths))
 		{
-			if (source != null && EditorUtility.IsDirty(source))
+			files[file] = File.ReadAllBytes(file);
+		}
+		return files;
+	}
+
+	private static List<string> Files(string[] paths)
+	{
+		var files = new List<string>();
+		foreach (string path in paths)
+		{
+			if (File.Exists(path))
 			{
-				report.Fail("The bake modified the source asset " + AssetDatabase.GetAssetPath(source) + " (" + source.name + ").");
+				files.Add(path);
+			}
+			if (Directory.Exists(path))
+			{
+				files.AddRange(Directory.GetFiles(path, "*", SearchOption.AllDirectories).Select(file => file.Replace('\\', '/')));
+			}
+			if (File.Exists(path + ".meta"))
+			{
+				files.Add(path + ".meta");
 			}
 		}
-		EditorUtility.UnloadUnusedAssetsImmediate();
-		SetBakedLevelReference(loaderPath, prefabPath);
-		report.Write(Path.ChangeExtension(prefabPath, ".bake.md"));
-		AssetDatabase.ImportAsset(Path.ChangeExtension(prefabPath, ".bake.md"));
-		Require(report.Failures.Count == 0, report.Summary + "\n" + string.Join("\n", report.Failures));
-		return report;
+		return files;
+	}
+
+	// Puts the files at these paths back as the snapshot has them.
+	private static void Restore(Dictionary<string, byte[]> snapshot, params string[] paths)
+	{
+		foreach (string file in Files(paths).Where(file => !snapshot.ContainsKey(file)))
+		{
+			File.Delete(file);
+		}
+		foreach (string path in paths.Where(path => Directory.Exists(path) && !snapshot.ContainsKey(path + ".meta")))
+		{
+			Directory.Delete(path, true);
+		}
+		foreach (KeyValuePair<string, byte[]> file in snapshot)
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(file.Key));
+			File.WriteAllBytes(file.Key, file.Value);
+		}
+		AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 	}
 
 	// The reader creates objects in the active scene, so it gets a scratch
@@ -352,6 +441,16 @@ public static class LevelBaker
 		private readonly List<string> m_pendingUnreplayable = new List<string>();
 		private Component m_lastComponent;
 		private string m_lastMember;
+
+		// Components the level data may add to a record. The binary loader
+		// adds such a component after it placed the record, so its Awake and
+		// OnEnable run at the record's place and name; BakedLevelLoader wakes
+		// it with the rest of the record, at the template's. A component is
+		// listed only when that cannot matter: CameraPreview's Awake is empty,
+		// it has no OnEnable, and IngameCamera finds it in Start. It is the
+		// only one the 277 levels add; any other fails the bake (a physics
+		// component would be created at the wrong place).
+		private static readonly HashSet<Type> s_addedComponentsThatMayWakeWithTheRecord = new HashSet<Type> { typeof(CameraPreview) };
 
 		public Session(Scene scene)
 		{
@@ -553,6 +652,10 @@ public static class LevelBaker
 				foreach (string unreplayable in record.Unreplayable)
 				{
 					report.Fail($"Record {record.Index} ({record.Name}): the level data sets the engine value {unreplayable}, which BakedLevelLoader cannot set again.");
+				}
+				foreach (Component added in record.AddedComponents.Where(c => c != null && !s_addedComponentsThatMayWakeWithTheRecord.Contains(c.GetType())))
+				{
+					report.Fail($"Record {record.Index} ({record.Name}): the level data adds a {added.GetType().Name}, which the binary loader creates after it placed the record and BakedLevelLoader would wake with the template's place and name.");
 				}
 				// BakedLevelLoader sets the template's rotations with the Transform
 				// setter, which normalizes them; Instantiate copies them as they are. A

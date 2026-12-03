@@ -93,8 +93,9 @@ internal static class StringChecks
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; contraption XML stores its numbers (update {nameof(StringChecks)}.{nameof(PartTypeName)} if it moved)");
 		}
 
-		// A baked level (BakedLevel, Assets/LevelBaked) stores the engine values a
-		// record sets, and a level loader prefab its data source, as numbers.
+		// Level data stores a record's data type as a byte, a baked level
+		// (BakedLevel, Assets/LevelBaked) the engine values a record sets, and
+		// a level loader prefab its data source, as numbers.
 		foreach (var (label, typeName) in BakedLevelEnums)
 		{
 			if (model.ResolveQualifiedTypeName(typeName, null) is { IsEnum: true } bakedEnum)
@@ -265,6 +266,7 @@ internal static class StringChecks
 	{
 		("engine-member", "BakedLevel.EngineMember"),
 		("data-source", "LevelLoader.DataSource"),
+		("data-type", "LevelLoader.DataType"),
 	};
 
 	// "gameprogress" or "usersettings" for a key/value call on GameProgress,

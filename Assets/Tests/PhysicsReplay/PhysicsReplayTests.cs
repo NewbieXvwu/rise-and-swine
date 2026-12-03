@@ -34,8 +34,9 @@ public sealed class PhysicsReplayTests
 		RunReplaySession(false, @"^(episode_1/level_14|episode_4/scenario_56|episode_6/episode_6_level_30)_loader\.prefab$");
 
 	// The level baker pilot (Assets/Editor/LevelBake, docs/architecture/modding.md
-	// I3): each pilot level loaded from its baked prefab gives exactly the binary
-	// loader's strict hashes, step counts and results for every blueprint, and
+	// I3): each pilot level loaded from its baked prefab, through the loader's
+	// serialized data source, gives exactly the binary loader's strict hashes,
+	// step counts, results and full physics traces for every blueprint, and
 	// the binary loader still matches the baseline. episode_6_level_iii has the
 	// most terrain, episode_6_level_24 the most setup in OnDataLoaded (bridges,
 	// hinge doors and their pressure button, a collectable, fans) and

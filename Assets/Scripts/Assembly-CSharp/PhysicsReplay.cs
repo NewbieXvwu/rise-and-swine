@@ -114,15 +114,25 @@ public static class PhysicsReplay
 			}
 		}
 		session.batches = batches;
+		// Both loaders write their full physics traces, and the comparison
+		// requires them to be the same byte for byte: the hash covers only
+		// bodies, the trace also colliders, joints, mass, centre of mass,
+		// inertia and cooking options before the first step.
+		session.traceFolder = Path.Combine(ReportDirectory, "level-source-traces");
+		if (Directory.Exists(session.traceFolder))
+		{
+			Directory.Delete(session.traceFolder, true);
+		}
 		batchCount = batches.Count;
 		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 		return sessionPath;
 	}
 
 	// Compares the two loaders of a PrepareLevelSourceCheck session entry by
-	// entry (hash, simulated steps, result), and the binary loader's entries
-	// with the strict baseline unless this machine has none. Returns the
-	// comparison as a Markdown table.
+	// entry (hash, simulated steps, result, and the full physics trace byte
+	// for byte), and the binary loader's entries with the strict baseline
+	// unless this machine has none. Returns the comparison as a Markdown
+	// table.
 	public static string CompleteLevelSourceCheck(string sessionPath)
 	{
 		SessionStateData session;
@@ -161,6 +171,15 @@ public static class PhysicsReplay
 			{
 				errors.Add($"{key}: binary {Show(a)}, baked {Show(b)}");
 			}
+			else if (!a.missing)
+			{
+				string traceDifference = TraceDifference(TracePath(key, session.traceFolder), TracePath(BakedKeyPrefix + key, session.traceFolder));
+				if (traceDifference != null)
+				{
+					same = false;
+					errors.Add($"{key}: the physics traces differ: {traceDifference}");
+				}
+			}
 			if (expected != null && (a == null || c == null || a.missing != c.missing ||
 				(!a.missing && (a.hash != c.hash || a.simulatedSteps != c.simulatedSteps || a.passes != c.passes))))
 			{
@@ -180,15 +199,52 @@ public static class PhysicsReplay
 		Directory.CreateDirectory(ReportDirectory);
 		File.WriteAllText(Path.Combine(ReportDirectory, "level-source-check.md"), table.ToString());
 		Require(errors.Count == 0, string.Join("\n", errors));
+		// Kept when they differ, for the diff; PHYSICS_REPLAY_TRACE keeps them
+		// anyway.
+		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")) && Directory.Exists(session.traceFolder))
+		{
+			Directory.Delete(session.traceFolder, true);
+		}
 		return table.ToString();
+	}
+
+	// Where two trace files first differ, or null when they are the same
+	// byte for byte.
+	private static string TraceDifference(string bytesPath, string bakedPath)
+	{
+		if (bytesPath == null || !File.Exists(bytesPath) || bakedPath == null || !File.Exists(bakedPath))
+		{
+			return $"a trace is missing ({bytesPath}, {bakedPath})";
+		}
+		if (File.ReadAllBytes(bytesPath).AsSpan().SequenceEqual(File.ReadAllBytes(bakedPath)))
+		{
+			return null;
+		}
+		string[] a = File.ReadAllLines(bytesPath);
+		string[] b = File.ReadAllLines(bakedPath);
+		for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+		{
+			string lineA = i < a.Length ? a[i] : "(end)";
+			string lineB = i < b.Length ? b[i] : "(end)";
+			if (lineA != lineB)
+			{
+				return $"line {i + 1} of {bytesPath} is \"{lineA}\", baked \"{lineB}\" (both kept)";
+			}
+		}
+		return $"{bytesPath} and {bakedPath} differ in their line endings (both kept)";
 	}
 
 	// With PHYSICS_REPLAY_TRACE set to a folder, every attempt writes its
 	// physics state there (PhysicsTrace): diff two runs to find the first body
-	// that differs.
-	private static string TracePath(string key)
+	// that differs. A level source check writes them to its own folder
+	// otherwise.
+	private static string TracePath(string key, string sessionFolder)
 	{
 		string folder = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE");
+		if (string.IsNullOrEmpty(folder))
+		{
+			folder = sessionFolder;
+		}
 		if (string.IsNullOrEmpty(folder))
 		{
 			return null;
@@ -510,13 +566,9 @@ public static class PhysicsReplay
 		bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
 		float timestep = session.timestep;
 		bool flushDeferredLightInit = session.flushDeferredLightInit;
-		LevelLoader.DataSource? oldDataSource = LevelLoader.EditorDataSourceOverride;
-		string keyPrefix = string.Empty;
-		if (!string.IsNullOrEmpty(batch.levelSource))
-		{
-			LevelLoader.EditorDataSourceOverride = (LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
-			keyPrefix = LevelLoader.EditorDataSourceOverride == LevelLoader.DataSource.Baked ? BakedKeyPrefix : string.Empty;
-		}
+		LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
+			(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
+		string keyPrefix = levelSource == LevelLoader.DataSource.Baked ? BakedKeyPrefix : string.Empty;
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
 		var batchResults = new List<Result>();
@@ -568,7 +620,7 @@ public static class PhysicsReplay
 				string path = batch.loaderPaths[i];
 				int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
 				var loader = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
-				Require(loader.ActiveDataSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
+				Require(levelSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
 					$"{path} has no baked level to load.");
 				string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
 				// Each attempt begins with freshly instantiated level objects and joints.
@@ -596,7 +648,14 @@ public static class PhysicsReplay
 						replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 						SceneManager.SetActiveScene(replayScene);
 						GamePhysics.ReplayScene = replayScene.GetPhysicsScene();
-						Object.Instantiate(loader);
+						if (levelSource.HasValue)
+						{
+							InstantiateWithDataSource(loader, levelSource.Value);
+						}
+						else
+						{
+							Object.Instantiate(loader);
+						}
 						yield return null;
 
 						var manager = Object.FindAnyObjectByType<LevelManager>();
@@ -663,7 +722,7 @@ public static class PhysicsReplay
 							}
 							stepFailure = null;
 							attempt = new Attempt(replayScene, statistical, timestep);
-							attempt.TracePath = TracePath(result.key);
+							attempt.TracePath = TracePath(result.key, session.traceFolder);
 							for (int tick = 1; tick <= steps; tick++)
 							{
 								yield return null;
@@ -753,12 +812,24 @@ public static class PhysicsReplay
 			Application.runInBackground = oldBackground;
 			NetworkManager.SkipNetworkChecksForTests = oldSkipNetwork;
 			HatchManager.SkipOnlineLoginForTests = oldSkipOnlineLogin;
-			LevelLoader.EditorDataSourceOverride = oldDataSource;
 		}
 
 		session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
 		session.results.AddRange(batchResults);
 		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+	}
+
+	// Loads the level through the copy's own serialized m_dataSource, as a
+	// player would, not LevelLoader.EditorDataSourceOverride: the copy is
+	// made under an inactive parent, switched, and woken at the scene root.
+	private static void InstantiateWithDataSource(LevelLoader loader, LevelLoader.DataSource source)
+	{
+		var holder = new GameObject("PhysicsReplayInactiveLoaderHolder");
+		holder.SetActive(false);
+		LevelLoader copy = Object.Instantiate(loader, holder.transform);
+		copy.SetDataSource(source);
+		copy.transform.SetParent(null, false);
+		Object.DestroyImmediate(holder);
 	}
 
 	private static void FlushPendingLightUpdates(LightManager lightManager)
@@ -1137,6 +1208,7 @@ public static class PhysicsReplay
 		public string selection;
 		public float timestep;
 		public double totalSeconds;
+		public string traceFolder = string.Empty;
 		public List<BatchPlan> batches = new();
 		public List<Result> results = new();
 	}

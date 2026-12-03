@@ -225,6 +225,7 @@ internal sealed class ObjectDataCheck
 			var typeAndName = ParseTypeAndName(child.Text);
 			if (typeAndName == null)
 			{
+				AddProblem(path, $"\"{child.Text}\" is not a \"<type> <name>\" line, which ObjectDeserializer.ReadObject cannot read");
 				continue;
 			}
 			if (typeAndName.Value.Type == "Component")
@@ -248,6 +249,12 @@ internal sealed class ObjectDataCheck
 			else if (typeAndName.Value.Type == "GameObject")
 			{
 				CheckObject(path, child);
+			}
+			else
+			{
+				// ObjectDeserializer.ReadObject reads only these two and logs
+				// an error for anything else.
+				AddProblem(path, $"a {typeAndName.Value.Type} block ({typeAndName.Value.Name}) where ObjectDeserializer reads only components and child objects; it is ignored");
 			}
 		}
 	}
@@ -305,8 +312,9 @@ internal sealed class ObjectDataCheck
 					CheckGeneric(path, component, componentDisplay, name, property.Value.Type, child);
 					break;
 				default:
-					// Unknown property type: the reader would loop forever or
-					// NRE. No such line exists in the shipped data.
+					// ObjectDeserializer.ReadComponent logs an error and ignores
+					// a value of a type it does not read.
+					AddProblem(path, $"{componentDisplay}.{name} has a value of type {property.Value.Type}, which ObjectDeserializer does not read; it is ignored");
 					break;
 			}
 		}
@@ -442,6 +450,10 @@ internal sealed class ObjectDataCheck
 			case "16":
 			case "Quaternion":
 				CheckGeneric(path, owner, ownerDisplay, property.Value.Name, property.Value.Type, node);
+				break;
+			default:
+				// Nested values are read by ObjectDeserializer.ReadComponent too.
+				AddProblem(path, $"{ownerDisplay}.{property.Value.Name} has a value of type {property.Value.Type}, which ObjectDeserializer does not read; it is ignored");
 				break;
 		}
 	}

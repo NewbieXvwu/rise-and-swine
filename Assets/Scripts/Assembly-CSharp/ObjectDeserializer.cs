@@ -20,8 +20,9 @@ public class ObjectDeserializer
 		void Applied(object target, string name, MemberInfo member);
 
 		// A name the reader drops, as the game always has: the ignore list,
-		// HingeJoint blocks, ParticleSystem values it never used, and names
-		// that match nothing (logged unless they are known mismatches).
+		// HingeJoint blocks, ParticleSystem values it never used, names that
+		// match nothing (logged unless they are known mismatches), and values
+		// and blocks of types it does not read (logged).
 		void Skipped(object target, string name);
 
 		// The data names a component the object does not have, so the reader
@@ -101,6 +102,14 @@ public class ObjectDeserializer
 				{
 					ObjectDeserializer.ReadObject(gameObject, depth + 1, reader);
 				}
+			}
+			else
+			{
+				// Only components and child objects are read here; anything
+				// else is passed over, as it always was, but not silently. The
+				// shipped levels have none (tools/namecheck).
+				ObjectDeserializer.Observer?.Skipped(obj, propertyData.type + " " + propertyData.name);
+				UnityEngine.Debug.LogError("ObjectDeserializer: level data for " + obj.name + " has a " + propertyData.type + " block (" + propertyData.name + "), which the reader does not read; it is ignored.");
 			}
 		}
 	}
@@ -239,6 +248,14 @@ public class ObjectDeserializer
 					ObjectDeserializer.ReportMissing(component, propertyData.name);
 				}
 			}
+			else
+			{
+				// A value of a type this reader does not read: its line is
+				// consumed and the value ignored, as it always was, but not
+				// silently. The shipped levels have none (tools/namecheck).
+				ObjectDeserializer.Observer?.Skipped(component, propertyData.name);
+				UnityEngine.Debug.LogError("ObjectDeserializer: level data gives " + component.GetType().Name + "." + propertyData.name + " a value of type " + propertyData.type + ", which the reader does not read; it is ignored.");
+			}
 		}
 	}
 
@@ -316,6 +333,10 @@ public class ObjectDeserializer
 		if (field != null)
 		{
 			ObjectDeserializer.Observer?.Applied(obj, name, field);
+			if (ObjectDeserializer.Observer != null && obj is Component engine && !(obj is MonoBehaviour))
+			{
+				ObjectDeserializer.Observer.EngineSet(engine, name, value);
+			}
 			field.SetValue(obj, value);
 		}
 		else
@@ -328,9 +349,9 @@ public class ObjectDeserializer
 			if (property != null)
 			{
 				ObjectDeserializer.Observer?.Applied(obj, name, property);
-				if (ObjectDeserializer.Observer != null && obj is Component engine && !(obj is MonoBehaviour))
+				if (ObjectDeserializer.Observer != null && obj is Component engineComponent && !(obj is MonoBehaviour))
 				{
-					ObjectDeserializer.Observer.EngineSet(engine, name, value);
+					ObjectDeserializer.Observer.EngineSet(engineComponent, name, value);
 				}
 				property.SetValue(obj, value, null);
 			}
