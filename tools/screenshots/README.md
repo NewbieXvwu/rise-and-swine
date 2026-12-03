@@ -43,16 +43,22 @@ timed out. Sound is muted and VSync is off while capturing.
 
 The harness, never the game, pins what varies between runs (details in
 `ScreenshotCapture.cs`): one 0.02 s physics step per frame
-(`Time.captureDeltaTime`); game time advancing by one clock tick per frame
-while a scene loads, then set to exactly one step past the start of the load in
-whole ticks, so every shot happens at the same `Time.time` in every run; the
-global `UnityEngine.Random` seeded before the first scene loads (the main menu
-shuffles its decorative contraptions and picks their part skins as it loads)
-and reseeded before each target; a fixed seed for every particle system before
-it first simulates (the dust, debris and smoke a run spawns) and a restart of
-all of them when a target is ready; the development FPS counter hidden; the
-daily challenge set up before the first target and its loot crates removed from
+(`Time.captureDeltaTime`); a scene or level load (except the main menu and
+Cake Race menu, which load with `Time.timeScale = 0`) advancing game time by
+one clock tick per frame, then set to exactly one step past the start of the
+load in whole ticks, so every shot after the first thaw happens at the same
+`Time.time` in every run; the global `UnityEngine.Random` seeded before the
+first scene loads (the main menu shuffles its decorative contraptions and
+picks their part skins as it loads) and reseeded before each target; a fixed
+seed for every particle system before its first player-loop particle update
+(one that already simulated in `Update` is reset, so that frame is redone) and
+a restart of all of them when a target is ready, which pins the dust, debris
+and smoke a run spawns; the development FPS counter hidden; the daily
+challenge set up before the first target and its loot crates removed from
 levels; and its own save data, wiped before each run.
+
+`ui/splash` is the one shot taken before the first thaw, so its `Time.time`
+still depends on how many frames startup took.
 
 Measured in a batch Editor (2026-12-04), with each level captured as the first
 one its Play session loads, in a freshly started Editor, again in the same

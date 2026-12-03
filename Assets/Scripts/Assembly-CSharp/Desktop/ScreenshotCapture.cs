@@ -37,11 +37,13 @@ using UnityEngine.UIElements;
 // Capture mode pins the clocks and render state that vary between runs:
 // - Time.captureDeltaTime = 0.02, so every frame advances game time by exactly
 //   one physics step whatever the real frame rate is;
-// - while a scene loads, which takes a different number of frames each run,
-//   game time advances by one clock tick per frame, and one frame afterwards
+// - a load through Load(), which takes a different number of frames each run,
+//   advances game time by one clock tick per frame, and one frame afterwards
 //   brings it to exactly one step past the moment the load began, in whole
-//   ticks. Every capture therefore happens at the same Time.time in every
-//   run, with the same physics step phase.
+//   ticks. Every capture after the first thaw therefore happens at the same
+//   Time.time in every run, with the same physics step phase. The main menu
+//   and Cake Race menu load with Time.timeScale = 0 instead, and ui/splash is
+//   taken before the first thaw, at whatever time startup reached.
 // - GameTime.CaptureRealtime makes the realtime deltas (RealtimeSkeletonAnimation,
 //   the menu shine, scrolling textures) advance by captureDeltaTime too, so
 //   they no longer differ by wall-clock time between runs. The optional
@@ -50,8 +52,10 @@ using UnityEngine.UIElements;
 //   starts from the same main menu, and reseeded before every target, so
 //   blinking, facial expressions and the other random visuals replay the same
 //   sequence;
-// - every particle system gets a fixed seed before it first simulates, and
-//   particle systems are restarted when a target is ready;
+// - every particle system gets a fixed seed before its first player-loop
+//   particle update (a system that already simulated in Update is reset, so
+//   that one frame is redone), and particle systems are restarted when a
+//   target is ready;
 // - the run uses its own save data (the capture build has its own bundle
 //   identifier, see CaptureBuild) and -rs-capture-fresh wipes it first.
 // The clock override and render setup are active only during capture. Sound
