@@ -254,8 +254,13 @@ internal sealed class SimAttempt
 			yield return NextFrame();
 			if (physics.Steps != Frame && !GameTime.IsPaused())
 			{
-				throw new InvalidOperationException($"Expected physics step {Frame}, got {physics.Steps}.");
+				// In a player the inserted fixed-update system can be absent
+				// for the first frames after a scene load; step the attempt's
+				// own physics scene rather than losing the frame.
+				physics.Step();
 			}
+			SimHost.Require(physics.Steps == Frame || GameTime.IsPaused(),
+				$"Expected physics step {Frame}, got {physics.Steps}.");
 			// Ids are assigned every frame, whether or not a query asks for
 			// them, so a later describe cannot renumber an earlier observation.
 			Ids.IndexRoots();
