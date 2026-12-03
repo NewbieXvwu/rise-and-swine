@@ -58,6 +58,10 @@ The offscreen renderer breaks coplanar transparent draw ties in hierarchy
 order for these menus. Compare these targets with a zero pixel threshold.
 The Editor's offline option skips login and live network checks so the free
 crate badge cannot appear when a connectivity probe finishes mid-capture.
+Cake Race must initialize its lock state before a cleared loading indicator
+counts as ready. A pending season reward blocks the plain menu screenshot and
+is reported immediately. Startup stops with a manifest failure if the settings,
+initial main menu, or daily challenge do not load.
 
 The `/run` frames are not that stable: when a contraption crashes or explodes,
 PhysX contact order amplifies tiny differences within the 0.5 s, and some HUD
@@ -181,5 +185,7 @@ pixels" and are judged with compare.py instead.
 
 Needs Python 3 with Pillow and numpy.
 
-`baselines/menus.json` records the exact URP menu shots, including `ui/credits`.
+`baselines/urp.json` and `baselines/birp.json` are historical full runs from
+before the `ui/credits` target. `baselines/menus.json` records the exact URP
+menu shots, including `ui/credits`.
 Use the filter and offline options in its note to rebuild it in the batch Editor.

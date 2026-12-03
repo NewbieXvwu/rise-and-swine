@@ -21,6 +21,10 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	internal bool HasLockScreen => lockScreen != null && lockScreenLoading != null;
 
+	internal bool HasInitializedLock { get; private set; }
+
+	internal bool HasPendingSeasonReward => isRewardingPlayer || (seasonEndDialog != null && seasonEndDialog.gameObject.activeInHierarchy);
+
 	public static bool CakeRaceDisabled
 	{
 		get
@@ -75,6 +79,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	private void OnEnable()
 	{
+		HasInitializedLock = false;
 		closed = false;
 		// A menu that is opened again must not inherit the previous attempt's
 		// derived week; CheckAccess will enter offline mode again if needed.
@@ -240,6 +245,7 @@ public class CakeRaceMenu : WPFMonoBehaviour
 		{
 			lockScreenLoading.SetActive(loading);
 		}
+		HasInitializedLock = true;
 	}
 
 	private void UpdateCupIcon()
