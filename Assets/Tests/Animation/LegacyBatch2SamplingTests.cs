@@ -192,6 +192,64 @@ public sealed class LegacyBatch2SamplingTests
 		return root;
 	}
 
+	[UnityTest]
+	public IEnumerator ToolboxReopensOnThePlaybackStopFrame()
+	{
+		InitializeGameProgress();
+		Time.captureDeltaTime = 0.02f;
+		System.Type toolboxType = System.Type.GetType("ToolboxButton, Assembly-CSharp", throwOnError: true);
+		var parent = new GameObject("On");
+		parent.SetActive(false);
+		GameObject instance = Instantiate("Assets/Prefab/InGameBuildMenu.prefab", parent.transform, "ToolBoxButton", out AnimationPlayback playback, keep: toolboxType);
+		try
+		{
+			new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+			parent.SetActive(true);
+			Component toolbox = instance.GetComponentInChildren(toolboxType, true);
+			Assert.IsNotNull(toolbox, "ToolboxButton");
+			var type = toolbox.GetType();
+			var toggleList = (List<GameObject>)type.GetField("m_toggleList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).GetValue(toolbox);
+			foreach (GameObject toggle in toggleList)
+			{
+				toggle.SetActive(false);
+			}
+			type.GetField("m_powerupTutorialShown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(toolbox, true);
+			type.GetMethod("OnPressed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).Invoke(toolbox, null);
+			Assert.IsTrue(playback.IsPlaying, "OnPressed must start playback");
+			type.GetField("isButtonOut", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(toolbox, false);
+			bool wasPlaying = true;
+			for (int frame = 0; frame < 200; frame++)
+			{
+				bool playing = playback.IsPlaying;
+				if (wasPlaying && !playing)
+				{
+					foreach (GameObject toggle in toggleList)
+					{
+						Assert.IsTrue(toggle.activeSelf, "the stop frame must reopen the toggle list");
+					}
+					yield break;
+				}
+				wasPlaying = playing;
+				yield return null;
+			}
+			Assert.Fail("playback never stopped");
+		}
+		finally
+		{
+			Time.captureDeltaTime = 0f;
+			Object.DestroyImmediate(instance);
+			Object.DestroyImmediate(parent);
+		}
+	}
+
+	private static void InitializeGameProgress()
+	{
+		System.Type settingsType = System.Type.GetType("SettingsData, Assembly-CSharp", throwOnError: true);
+		object data = System.Activator.CreateInstance(settingsType, System.IO.Path.GetTempFileName(), false, string.Empty);
+		System.Type progressType = System.Type.GetType("GameProgress, Assembly-CSharp", throwOnError: true);
+		progressType.GetField("m_data", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, data);
+	}
+
 	private static GameObject Instantiate(string asset, Transform parent, string clipName, out AnimationPlayback playback, bool legacy = false, System.Type keep = null)
 	{
 		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
