@@ -7,8 +7,10 @@ using System.Xml.Linq;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 // World text converted from TextMesh to TextMeshPro must not move, change
 // colour or change what it is drawn over (docs/plans/animation-and-text.md, T1).
@@ -123,6 +125,72 @@ public class WorldTextLayoutTests
 		MethodInfo remove = Converter.GetMethod("RemoveSceneComponents", BindingFlags.NonPublic | BindingFlags.Static);
 		string actual = (string)remove.Invoke(null, new object[] { owner + pointer + transform + shader, new HashSet<string> { "30" } });
 		Assert.AreEqual(owner + transform, actual);
+	}
+
+	// A scene edit rewrites the file from the original YAML; the in-memory
+	// scene the edit dirtied must not be left open for the Editor to prompt
+	// about, or a later save would write the layout changes back over it.
+	[Test]
+	public void ConverterLeavesTheEditedSceneClean()
+	{
+		const string folder = "Assets/WorldTextConverterTest";
+		const string scenePath = folder + "/DirtyScene.unity";
+		AssetDatabase.CreateFolder("Assets", "WorldTextConverterTest");
+		try
+		{
+			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			var root = new GameObject("Root");
+			var removed = root.AddComponent<BoxCollider>();
+			var kept = root.AddComponent<SphereCollider>();
+			Assert.IsTrue(EditorSceneManager.SaveScene(scene, scenePath));
+			string original = File.ReadAllText(scenePath);
+			string removedId = GlobalObjectId.GetGlobalObjectIdSlow(removed).targetObjectId.ToString();
+			string keptId = GlobalObjectId.GetGlobalObjectIdSlow(kept).targetObjectId.ToString();
+			string removedDocument = "--- !u!65 &" + removedId + "\n";
+			Assert.That(original, Does.Contain(removedDocument));
+
+			var removedComponents = new HashSet<string>();
+			Func<GameObject[], List<UnityEngine.Object>> edit = roots =>
+			{
+				var component = roots[0].GetComponent<BoxCollider>();
+				removedComponents.Add(GlobalObjectId.GetGlobalObjectIdSlow(component).targetObjectId.ToString());
+				UnityEngine.Object.DestroyImmediate(component, true);
+				return new List<UnityEngine.Object> { roots[0] };
+			};
+			MethodInfo apply = Converter.GetMethod("Edit", BindingFlags.NonPublic | BindingFlags.Static);
+			apply.Invoke(null, new object[] { scenePath, edit, removedComponents });
+
+			Assert.That(EditorSceneManager.GetActiveScene().isDirty, Is.False, "the edited scene is left dirty");
+			string expected = (string)Converter.GetMethod("RemoveSceneComponents", BindingFlags.NonPublic | BindingFlags.Static)
+				.Invoke(null, new object[] { original, removedComponents });
+			string after = File.ReadAllText(scenePath);
+			Assert.That(after, Is.EqualTo(expected));
+			Assert.That(after, Does.Not.Contain(removedDocument));
+			Assert.That(after, Does.Contain("--- !u!135 &" + keptId + "\n"));
+		}
+		finally
+		{
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			AssetDatabase.DeleteAsset(folder);
+		}
+	}
+
+	// The chain WithFallbacks builds is a snapshot: later edits of the table it
+	// was given must not change it.
+	[Test]
+	public void FallbackChainIsIndependentOfLaterTableEdits()
+	{
+		var asset = Resources.Load<TMP_FontAsset>("Localization/Fonts/CCBattleCryRegular SDF");
+		var firstFallback = Resources.Load<TMP_FontAsset>("Localization/Fonts/CCBattleCryRegular-ja-JP SDF");
+		Assert.That(asset, Is.Not.Null);
+		Assert.That(firstFallback, Is.Not.Null);
+		var table = new List<TMP_FontAsset> { firstFallback };
+		var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static)
+			.Invoke(null, new object[] { asset, table, new Dictionary<TMP_FontAsset, TMP_FontAsset>(), new List<TMP_FontAsset>() });
+		var snapshot = chain.ToList();
+		table.Clear();
+		table.Add(asset);
+		Assert.That(chain, Is.EqualTo(snapshot));
 	}
 
 	// TextMesh draws exactly what the layout model says, pixel for pixel
