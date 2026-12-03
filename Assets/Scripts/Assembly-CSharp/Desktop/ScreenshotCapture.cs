@@ -148,6 +148,9 @@ public class ScreenshotCapture : MonoBehaviour
 		// Held still until the main menu is up, like every later load.
 		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
 		ScreenshotCapture.Freeze();
+		// The first thaw counts from here, not from the first frame of Start:
+		// startup takes a different number of frames in every run.
+		capture.m_epoch = Time.timeAsRational;
 		ScreenshotCapture.InstallParticleSeeding();
 		Application.runInBackground = true;
 		if (UnityEngine.Screen.width != capture.m_width || UnityEngine.Screen.height != capture.m_height)
@@ -170,7 +173,6 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Start()
 	{
-		RationalTime start = Time.timeAsRational;
 		Directory.CreateDirectory(m_directory);
 		Log("capture to " + m_directory + " at " + m_width + "x" + m_height);
 		yield return WaitForWindow();
@@ -187,7 +189,10 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return WaitForDailyChallenge();
 		// The splash screen needs its realtime configuration timeout to elapse.
 		GameTime.CaptureRealtime = true;
-		yield return Thaw(start);
+		// Splash and the waits before the main menu run on the frozen clock;
+		// thaw to one step past the epoch Bootstrap recorded, so the time every
+		// later target sees does not depend on how many frames startup took.
+		yield return Thaw(m_epoch);
 		List<Target> targets = BuildTargets();
 		foreach (Target target in targets)
 		{
@@ -2852,6 +2857,8 @@ public class ScreenshotCapture : MonoBehaviour
 	private const int AutoBuildTimeoutFrames = 3000;
 
 	private const float DailyChallengeTimeoutSeconds = 30f;
+
+	private RationalTime m_epoch;
 
 	private string m_directory;
 
