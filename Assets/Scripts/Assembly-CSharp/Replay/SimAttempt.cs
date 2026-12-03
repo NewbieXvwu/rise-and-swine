@@ -181,7 +181,18 @@ internal sealed class SimAttempt
 				prefab = part ? part.GetComponent<BasePart>() : null;
 			}
 			SimHost.Require(prefab != null, $"{Level}/{Blueprint} has no prefab for part type {unit.partType}.");
-			SimHost.Require(Manager.BuildPart(unit, prefab) != null, $"{Level}/{Blueprint} could not place part type {unit.partType}.");
+			BasePart instance = Object.Instantiate(prefab.gameObject).GetComponent<BasePart>();
+			instance.gameObject.SetActive(true);
+			instance.PrePlaced();
+			BasePart placed = Manager.ContraptionProto.SetPartAt(unit.x, unit.y, instance, false);
+			if (unit.flipped)
+			{
+				placed.SetFlipped(true);
+			}
+			else
+			{
+				placed.SetRotation((BasePart.GridRotation)unit.rot);
+			}
 		}
 	}
 
