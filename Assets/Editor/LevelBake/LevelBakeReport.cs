@@ -120,6 +120,19 @@ public sealed class LevelBakeReport
 			{
 				Fail($"{where}: the saved object is not a nested instance of its template {AssetDatabase.GetAssetPath(record.Template)}.");
 			}
+			// It keeps only the level's overrides, so every other value of the
+			// template reaches it, as it reaches the binary loader's copy.
+			foreach (PropertyModification modification in PrefabUtility.GetPropertyModifications(saved.gameObject) ?? Array.Empty<PropertyModification>())
+			{
+				if (!LevelBaker.Session.IsLevelOverride(modification))
+				{
+					Fail($"{where}: the saved instance overrides {modification.target?.GetType().Name}.{modification.propertyPath}, which is not a value the level data sets on a MonoBehaviour.");
+				}
+			}
+			if (PrefabUtility.GetRemovedComponents(saved.gameObject).Count > 0 || PrefabUtility.GetRemovedGameObjects(saved.gameObject).Count > 0)
+			{
+				Fail($"{where}: the saved instance removes part of its template, which the level data cannot do.");
+			}
 			foreach (Transform live in record.Object.GetComponentsInChildren<Transform>(true))
 			{
 				Transform counterpart = Find(saved, SiblingPath(record.Object.transform, live));
@@ -482,7 +495,7 @@ public sealed class LevelBakeReport
 		var text = new StringBuilder();
 		text.AppendLine($"# Baked level {m_level}");
 		text.AppendLine();
-		text.AppendLine("Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do not edit. Rebake with `LevelBaker.BakePilot()`; an unchanged level rebakes to the same bytes.");
+		text.AppendLine("Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do not edit. Rebake with `LevelBaker.BakeAll()`; an unchanged level rebakes to the same bytes.");
 		text.AppendLine();
 		text.AppendLine($"- Loader: `{m_loader}`");
 		text.AppendLine($"- Level data: `{m_data}`");

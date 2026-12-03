@@ -29,7 +29,10 @@ using Object = UnityEngine.Object;
 //   the data sets and the place the reader gives the record go back to the
 //   template's before saving: BakedLevelLoader wakes a copy where and as the
 //   binary loader's copy of the template woke and sets them after, in the
-//   data's order. The groups are saved too, as the level has them.
+//   data's order. The instance keeps only the overrides the level needs: the
+//   values the data sets on its MonoBehaviours, and the root's name and place
+//   that every nested instance overrides. The groups are saved too, as the
+//   level has them.
 // - A record without prefab overrides is a row only: BakedLevelLoader makes
 //   it with LevelLoader's own code, as from the binary data. A terrain
 //   record's section of the level data (meshes, colour, textures by index,
@@ -57,10 +60,17 @@ using Object = UnityEngine.Object;
 //
 // Rebaking an unchanged level writes the same bytes: the prefab's objects get
 // file IDs derived from their records (StableFileIds) instead of Unity's
-// random ones, and everything else is written from the data alone.
+// random ones, and everything else is written from the data alone. Every
+// level is baked (BakeAll) into Assets/LevelBaked/<its loader's folder>;
+// LevelBakeTests rebakes them and fails on any byte that differs, so a
+// change to a level's data, a template or the baker comes with its rebake.
 public static class LevelBaker
 {
-	public const string PilotFolder = "Assets/LevelBaked/Pilot";
+	public const string OutputRoot = "Assets/LevelBaked";
+
+	// The files a change to which can change what BakeAll writes, for
+	// tools/ci/affected.py (see WriteInputs). BakeAll writes it.
+	public const string InputsPath = "tools/ci/level-bake-inputs.txt";
 
 	// The pilot: the level with the most terrain, the one whose objects finish
 	// their setup in OnDataLoaded most (bridges, hinge doors and their pressure
@@ -78,62 +88,142 @@ public static class LevelBaker
 		"Assets/Resources/levels/episode_6_sandbox/episode_6_dark sandbox_loader.prefab",
 	};
 
+	// The folder a level's bake goes to: its loader's folder name under
+	// OutputRoot (Assets/Resources/levels/episode_6/x_loader.prefab bakes to
+	// Assets/LevelBaked/episode_6/x.prefab).
+	public static string OutputFolder(string loaderPath) =>
+		OutputRoot + "/" + Path.GetFileName(Path.GetDirectoryName(loaderPath));
+
+	// Every level loader prefab, in path order.
+	public static string[] AllLoaders() =>
+		AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Resources/levels" })
+			.Select(AssetDatabase.GUIDToAssetPath)
+			.Where(path => path.EndsWith("_loader.prefab", StringComparison.Ordinal))
+			.Where(path => AssetDatabase.LoadAssetAtPath<GameObject>(path)?.GetComponent<LevelLoader>() != null)
+			.Distinct()
+			.OrderBy(path => path, StringComparer.Ordinal)
+			.ToArray();
+
 	// unity command script eval 'return LevelBaker.BakePilot();'
 	public static string BakePilot()
 	{
+		RequireScratchableScene();
 		var lines = new List<string>();
 		foreach (string loader in PilotLoaders)
 		{
-			LevelBakeReport report = Bake(loader, PilotFolder);
+			LevelBakeReport report = Bake(loader, OutputFolder(loader));
 			lines.Add(report.Summary);
 		}
 		return string.Join("\n", lines);
 	}
 
+	// Bakes every level, deletes the baked files of levels that no longer
+	// exist and writes the input list (InputsPath). About 100 seconds.
+	// unity command script eval 'return LevelBaker.BakeAll();' --timeout 1800
+	public static string BakeAll()
+	{
+		RequireScratchableScene();
+		string[] loaders = AllLoaders();
+		var lines = new List<string>();
+		var written = new HashSet<string>(StringComparer.Ordinal);
+		foreach (string loader in loaders)
+		{
+			LevelBakeReport report = Bake(loader, OutputFolder(loader));
+			lines.Add(report.Summary);
+			written.UnionWith(OutputFiles(loader));
+		}
+		foreach (string file in OutputRootFiles().Where(file => !file.EndsWith(".meta", StringComparison.Ordinal) && !written.Contains(file)))
+		{
+			lines.Add("Deleted " + file + ": no level loader bakes it any more.");
+			AssetDatabase.DeleteAsset(file);
+		}
+		foreach (string folder in Directory.GetDirectories(OutputRoot).Select(path => path.Replace('\\', '/')).Where(path => !Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Any()))
+		{
+			AssetDatabase.DeleteAsset(folder);
+		}
+		WriteInputs(loaders);
+		return string.Join("\n", lines);
+	}
+
+	// The files a level's bake writes (those that exist), with their .meta.
+	private static IEnumerable<string> OutputFiles(string loaderPath)
+	{
+		string folder = OutputFolder(loaderPath);
+		string level = LevelName(loaderPath);
+		foreach (string path in new[] { $"{folder}/{level}.prefab", $"{folder}/{level}_terrain.bytes", $"{folder}/{level}.bake.md" })
+		{
+			if (File.Exists(path))
+			{
+				yield return path;
+				yield return path + ".meta";
+			}
+		}
+	}
+
+	private static List<string> OutputRootFiles() =>
+		Directory.Exists(OutputRoot)
+			? Directory.GetFiles(OutputRoot, "*", SearchOption.AllDirectories).Select(path => path.Replace('\\', '/')).ToList()
+			: new List<string>();
+
 	// Rebakes the pilot twice and compares every file the bakes write (and the
 	// loaders they point at their bakes) with what was there before, and the
 	// second bake with the first; puts the files back as they were and returns
 	// what differed, or null. A difference from before is a stale bake (rebake
-	// with BakePilot()); one between the two bakes is a baker that is not
+	// with BakeAll()); one between the two bakes is a baker that is not
 	// deterministic. LevelBakeTests runs it.
 	public static string CheckRebake()
 	{
-		Scene active = SceneManager.GetActiveScene();
-		if (SceneManager.sceneCount == 1 && string.IsNullOrEmpty(active.path))
-		{
-			// The bake needs a scene of its own (OpenScratchScene). Only a batch
-			// Editor's untitled scene is thrown away for it.
-			if (active.isDirty && !Application.isBatchMode)
-			{
-				return "Save or close the untitled scene before rebaking the pilot.";
-			}
-			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-		}
-		Dictionary<string, byte[]> before = PilotFiles();
+		return CheckRebake(PilotFiles, () => BakePilot(), twice: true);
+	}
+
+	// Rebakes every level and compares every file BakeAll writes (the baked
+	// levels, the loaders that point at them and the input list) with what
+	// was there before; puts the files back and returns what differed, or
+	// null. LevelBakeTests runs it on pull requests that change what the
+	// baker reads (tools/ci/affected.py level-bake): about two minutes.
+	public static string CheckRebakeAll()
+	{
+		return CheckRebake(AllFiles, () => BakeAll(), twice: false);
+	}
+
+	private static string CheckRebake(Func<Dictionary<string, byte[]>> files, Action bake, bool twice)
+	{
 		try
 		{
-			BakePilot();
-			Dictionary<string, byte[]> first = PilotFiles();
-			BakePilot();
-			Dictionary<string, byte[]> second = PilotFiles();
+			RequireScratchableScene();
+		}
+		catch (InvalidOperationException e)
+		{
+			return e.Message;
+		}
+		Dictionary<string, byte[]> before = files();
+		try
+		{
+			bake();
+			Dictionary<string, byte[]> first = files();
 			var problems = new List<string>();
 			foreach (string path in Changed(before, first))
 			{
-				problems.Add($"{path} is not what the baker writes now: rebake with LevelBaker.BakePilot().");
+				problems.Add($"{path} is not what the baker writes now: rebake with LevelBaker.BakeAll().");
 			}
-			foreach (string path in Changed(first, second))
+			if (twice)
 			{
-				problems.Add($"{path} changed between two bakes of the same data: the baker is not deterministic.");
+				bake();
+				foreach (string path in Changed(first, files()))
+				{
+					problems.Add($"{path} changed between two bakes of the same data: the baker is not deterministic.");
+				}
 			}
 			return problems.Count == 0 ? null : string.Join("\n", problems);
 		}
 		finally
 		{
-			Dictionary<string, byte[]> after = PilotFiles();
+			Dictionary<string, byte[]> after = files();
 			foreach (string path in Changed(before, after))
 			{
 				if (before.TryGetValue(path, out byte[] bytes))
 				{
+					Directory.CreateDirectory(Path.GetDirectoryName(path));
 					File.WriteAllBytes(path, bytes);
 				}
 				else
@@ -141,19 +231,72 @@ public static class LevelBaker
 					File.Delete(path);
 				}
 			}
+			// A folder the bake created goes with its .meta.
+			foreach (string folder in Directory.Exists(OutputRoot) ? Directory.GetDirectories(OutputRoot, "*", SearchOption.AllDirectories).OrderByDescending(f => f.Length) : Enumerable.Empty<string>())
+			{
+				if (!Directory.EnumerateFileSystemEntries(folder).Any())
+				{
+					Directory.Delete(folder);
+				}
+			}
 			AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 		}
 	}
 
-	// The files the pilot bake writes: the output folder and the loaders.
+	// The files the pilot bake writes: the pilot levels' baked files and
+	// their loaders.
 	private static Dictionary<string, byte[]> PilotFiles()
 	{
+		return Read(PilotLoaders.SelectMany(OutputFiles).Concat(PilotLoaders));
+	}
+
+	// The files BakeAll writes: everything below OutputRoot, the loaders and
+	// the input list.
+	private static Dictionary<string, byte[]> AllFiles()
+	{
+		var paths = OutputRootFiles().Concat(AllLoaders());
+		return Read(File.Exists(InputsPath) ? paths.Append(InputsPath) : paths);
+	}
+
+	private static Dictionary<string, byte[]> Read(IEnumerable<string> paths)
+	{
 		var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-		foreach (string path in Directory.GetFiles(PilotFolder).Select(p => p.Replace('\\', '/')).Concat(PilotLoaders))
+		foreach (string path in paths)
 		{
 			files[path] = File.ReadAllBytes(path);
 		}
 		return files;
+	}
+
+	// The files whose changes can change what BakeAll writes, sorted, for
+	// tools/ci/affected.py: every loader, its level data, its templates with
+	// the prefabs they nest or derive from, and the scripts on all of them (a
+	// renamed field moves an override). Assets the templates only refer to are
+	// not inputs: the baked level refers to them the same way. The baker's
+	// and the loaders' own code are listed in affected.py.
+	private static void WriteInputs(string[] loaders)
+	{
+		var inputs = new SortedSet<string>(StringComparer.Ordinal);
+		foreach (string loaderPath in loaders)
+		{
+			inputs.Add(loaderPath);
+			LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(loaderPath).GetComponent<LevelLoader>();
+			inputs.Add(DataPath(loader));
+			foreach (GameObject template in loader.Prefabs.Where(template => template != null))
+			{
+				AddPrefabInputs(AssetDatabase.GetAssetPath(template), inputs);
+			}
+		}
+		// A component the level data adds is saved whole.
+		foreach (MonoScript script in MonoImporter.GetAllRuntimeMonoScripts().Where(script => Session.AddedComponentsThatMayWakeWithTheRecord.Contains(script.GetClass())))
+		{
+			inputs.Add(AssetDatabase.GetAssetPath(script));
+		}
+		File.WriteAllText(InputsPath,
+			"# Written by LevelBaker.BakeAll() (Assets/Editor/LevelBake/LevelBaker.cs); do not edit.\n" +
+			"# The files a change to which can change the baked levels; tools/ci/affected.py reads it.\n" +
+			string.Concat(inputs.Select(input => input + "\n")),
+			new System.Text.UTF8Encoding(false));
 	}
 
 	private static IEnumerable<string> Changed(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b) =>
@@ -171,8 +314,7 @@ public static class LevelBaker
 		TextAsset data = AssetDatabase.LoadAssetAtPath<TextAsset>(dataPath);
 		Require(data != null, $"{loaderPath} names level data {dataPath}, which does not exist.");
 
-		string levelName = Path.GetFileNameWithoutExtension(loaderPath);
-		levelName = levelName.EndsWith("_loader", StringComparison.Ordinal) ? levelName.Substring(0, levelName.Length - "_loader".Length) : levelName;
+		string levelName = LevelName(loaderPath);
 		string prefabPath = $"{outputFolder}/{levelName}.prefab";
 		string terrainPath = $"{outputFolder}/{levelName}_terrain.bytes";
 		string reportPath = Path.ChangeExtension(prefabPath, ".bake.md");
@@ -225,6 +367,39 @@ public static class LevelBaker
 				"\nThe bake's files were put back as they were; its report is " + failed + ".");
 		}
 		return report;
+	}
+
+	// A prefab, the prefabs it nests or derives from, and its scripts.
+	private static void AddPrefabInputs(string path, SortedSet<string> inputs)
+	{
+		if (!inputs.Add(path))
+		{
+			return;
+		}
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+		foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
+		{
+			Object source = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject);
+			if (source != null && AssetDatabase.GetAssetPath(source) is string sourcePath && sourcePath != path)
+			{
+				AddPrefabInputs(sourcePath, inputs);
+			}
+			foreach (MonoBehaviour behaviour in t.GetComponents<MonoBehaviour>())
+			{
+				MonoScript script = behaviour != null ? MonoScript.FromMonoBehaviour(behaviour) : null;
+				if (script != null)
+				{
+					inputs.Add(AssetDatabase.GetAssetPath(script));
+				}
+			}
+		}
+	}
+
+	// The level's name: its loader's file name without "_loader".
+	private static string LevelName(string loaderPath)
+	{
+		string name = Path.GetFileNameWithoutExtension(loaderPath);
+		return name.EndsWith("_loader", StringComparison.Ordinal) ? name.Substring(0, name.Length - "_loader".Length) : name;
 	}
 
 	// Reads the level in a scratch scene and saves the prefab and the terrain
@@ -342,6 +517,18 @@ public static class LevelBaker
 			File.WriteAllBytes(file.Key, file.Value);
 		}
 		AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+	}
+
+	// The bake needs a scene of its own (OpenScratchScene) next to the open
+	// one. Only a batch Editor's untitled scene is thrown away for it.
+	private static void RequireScratchableScene()
+	{
+		Scene active = SceneManager.GetActiveScene();
+		if (SceneManager.sceneCount == 1 && string.IsNullOrEmpty(active.path) && active.rootCount > 0)
+		{
+			Require(!active.isDirty || Application.isBatchMode, "Save or close the untitled scene before baking.");
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+		}
 	}
 
 	// The reader creates objects in the active scene, so it gets a scratch
@@ -531,7 +718,7 @@ public static class LevelBaker
 		// it has no OnEnable, and IngameCamera finds it in Start. It is the
 		// only one the 277 levels add; any other fails the bake (a physics
 		// component would be created at the wrong place).
-		private static readonly HashSet<Type> s_addedComponentsThatMayWakeWithTheRecord = new HashSet<Type> { typeof(CameraPreview) };
+		internal static readonly HashSet<Type> AddedComponentsThatMayWakeWithTheRecord = new HashSet<Type> { typeof(CameraPreview) };
 
 		public Session(Scene scene)
 		{
@@ -693,7 +880,7 @@ public static class LevelBaker
 				{
 					report.Fail($"Record {record.Index} ({record.Name}) refers to a {generated.GetType().Name} built at run time, which a prefab cannot hold.");
 				}
-				RestoreTemplateValues(record, report);
+				RestoreTemplateValues(record);
 				record.Object.SetActive(record.TemplateWasActive);
 			}
 			foreach (RecordInfo record in Records.Where(r => r.HasOverrides))
@@ -709,9 +896,52 @@ public static class LevelBaker
 						}
 					}
 				}
+				KeepLevelOverridesOnly(record.Object);
+				VerifyTemplateValues(record, report);
 			}
 			Object.DestroyImmediate(m_holder);
 			return root;
+		}
+
+		// The serialized properties every component has that are not a
+		// script's fields: an override of one is not a value the level data
+		// sets on a MonoBehaviour (m_Enabled is an engine value).
+		private static readonly HashSet<string> s_builtInMonoBehaviourProperties = new HashSet<string>(StringComparer.Ordinal)
+		{
+			"m_Enabled", "m_Script", "m_Name", "m_EditorHideFlags", "m_EditorClassIdentifier", "m_ObjectHideFlags", "m_GameObject",
+		};
+
+		// Whether an override of a nested instance is one a baked level keeps:
+		// a value the level data sets on a MonoBehaviour, or the root's name
+		// and place, which Unity overrides on every nested instance.
+		internal static bool IsLevelOverride(PropertyModification modification)
+		{
+			if (PrefabUtility.IsDefaultOverride(modification))
+			{
+				return true;
+			}
+			string property = modification.propertyPath.Split('.')[0];
+			return modification.target is MonoBehaviour && !s_builtInMonoBehaviourProperties.Contains(property);
+		}
+
+		// Drops every override of the instance that is not a level override:
+		// restoring the engine values to the template's records them as
+		// overrides with the template's values, which would keep them when the
+		// template changes. Without them the instance follows the template, as
+		// the binary loader's copies do, and BakedLevelLoader sets the level's
+		// engine values after the copy wakes.
+		private static void KeepLevelOverridesOnly(GameObject instance)
+		{
+			PropertyModification[] modifications = PrefabUtility.GetPropertyModifications(instance);
+			if (modifications == null)
+			{
+				return;
+			}
+			PropertyModification[] kept = modifications.Where(IsLevelOverride).ToArray();
+			if (kept.Length != modifications.Length)
+			{
+				PrefabUtility.SetPropertyModifications(instance, kept);
+			}
 		}
 
 		public void BuildTable(LevelBakeReport report, out List<BakedLevel.Record> records, out List<BakedLevel.Override> overrides)
@@ -729,7 +959,7 @@ public static class LevelBaker
 				{
 					report.Fail($"Record {record.Index} ({record.Name}): the level data sets the engine value {unreplayable}, which BakedLevelLoader cannot set again.");
 				}
-				foreach (Component added in record.AddedComponents.Where(c => c != null && !s_addedComponentsThatMayWakeWithTheRecord.Contains(c.GetType())))
+				foreach (Component added in record.AddedComponents.Where(c => c != null && !AddedComponentsThatMayWakeWithTheRecord.Contains(c.GetType())))
 				{
 					report.Fail($"Record {record.Index} ({record.Name}): the level data adds a {added.GetType().Name}, which the binary loader creates after it placed the record and BakedLevelLoader would wake with the template's place and name.");
 				}
@@ -767,15 +997,9 @@ public static class LevelBaker
 		// have rotations it changes in the last bit (WindArea's WindEffect
 		// children). Reverting the overrides instead would also move an
 		// instance root back under the object it was instantiated in.
-		private static void RestoreTemplateValues(RecordInfo record, LevelBakeReport report)
+		private static void RestoreTemplateValues(RecordInfo record)
 		{
-			Transform root = record.Object.transform;
-			CopyFromTemplate(root, "m_LocalPosition", "m_LocalRotation", "m_LocalEulerAnglesHint", "m_LocalScale");
-			Transform template = record.Template.transform;
-			if (!SameBits(root.localPosition, template.localPosition) || !SameBits(root.localRotation, template.localRotation) || !SameBits(root.localScale, template.localScale))
-			{
-				report.Fail($"Record {record.Index} ({record.Name}): the saved instance did not get back its template's place.");
-			}
+			CopyFromTemplate(record.Object.transform, "m_LocalPosition", "m_LocalRotation", "m_LocalEulerAnglesHint", "m_LocalScale");
 			foreach (BakedLevel.EngineValue value in record.TemplateValues)
 			{
 				Component component = value.Target;
@@ -791,6 +1015,22 @@ public static class LevelBaker
 				{
 					CopyFromTemplate(component, PropertyPath(value.Member));
 				}
+			}
+		}
+
+		// The instance, as saved, has its template's place and the values the
+		// data's engine values replace, bit for bit.
+		private static void VerifyTemplateValues(RecordInfo record, LevelBakeReport report)
+		{
+			Transform root = record.Object.transform;
+			Transform template = record.Template.transform;
+			if (!SameBits(root.localPosition, template.localPosition) || !SameBits(root.localRotation, template.localRotation) || !SameBits(root.localScale, template.localScale))
+			{
+				report.Fail($"Record {record.Index} ({record.Name}): the saved instance did not get back its template's place.");
+			}
+			foreach (BakedLevel.EngineValue value in record.TemplateValues)
+			{
+				Component component = value.Target;
 				if (!SameBits(BakedLevelLoader.Read(component, value.Member), value.Value))
 				{
 					report.Fail($"Record {record.Index} ({record.Name}): {component.GetType().Name}.{value.Member} on `{RelativePath(root, component.transform)}` did not get back the value it had before the level data set it.");

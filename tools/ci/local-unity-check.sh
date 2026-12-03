@@ -36,8 +36,8 @@ fail() {
 # most of tools/) cannot change what Unity compiles or tests: report success
 # without checking it out. The rule and its exceptions are in affected.py.
 # Set LOCAL_UNITY_CHECK_FORCE=1 to run anyway.
+changed="$(gh pr diff "$pr" --name-only)" || changed=""
 if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]]; then
-    changed="$(gh pr diff "$pr" --name-only)" || changed=""
     if [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"$changed")" == no ]]; then
         status success "Skipped: the PR changes no file Unity reads"
         echo "Skipped: the PR changes no file Unity reads"
@@ -127,6 +127,19 @@ for mode in editor playmode; do
         summary="$summary, $passed $mode tests passed"
     fi
 done
+
+# The full level rebake is [Explicit]: it takes about two minutes, and only a
+# change to what the level baker reads can fail it. The PR's own affected.py
+# decides, with the input list its baker wrote; older heads have neither.
+bake="$(python3 -I "$project/tools/ci/affected.py" level-bake <<<"$changed" 2>/dev/null || true)"
+if [[ "$bake" == yes ]]; then
+    state="$(run_tests --mode editor --filter LevelBakeTests.RebakingEveryLevelChangesNoFile --include-explicit true)"
+    printf '%s\n' "$state" >"$results/level-bake.json"
+    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "The full level rebake did not finish within 2 hours"
+    [[ "$(jq '.summary.passed' <<<"$state")" == 1 ]] ||
+        fail "Rebaking every level changed files: run LevelBaker.BakeAll() and commit what it writes"
+    summary="$summary, every level rebaked to the same bytes"
+fi
 
 # Smoke test: splash screen to main menu without console errors.
 unity command script eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' "${target[@]}" >/dev/null

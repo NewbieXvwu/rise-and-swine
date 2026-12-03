@@ -18,4 +18,18 @@ public sealed class LevelBakeTests
 		string error = (string)baker.GetMethod("CheckRebake").Invoke(null, null);
 		Assert.IsNull(error, error);
 	}
+
+	// Rebaking every level writes exactly the committed files: a change to a
+	// level's data, a template or the baker comes with its rebake. About two
+	// minutes, so the local Unity check runs it only for a pull request that
+	// changes what the baker reads (tools/ci/affected.py level-bake).
+	[Test]
+	[Explicit("Run by tools/ci/local-unity-check.sh when tools/ci/affected.py level-bake says so.")]
+	[Timeout(1_800_000)]
+	public void RebakingEveryLevelChangesNoFile()
+	{
+		Type baker = Type.GetType("LevelBaker, Assembly-CSharp-Editor", true);
+		string error = (string)baker.GetMethod("CheckRebakeAll").Invoke(null, null);
+		Assert.IsNull(error, error);
+	}
 }
