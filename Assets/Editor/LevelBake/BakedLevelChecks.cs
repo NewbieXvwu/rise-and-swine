@@ -89,6 +89,53 @@ public static class BakedLevelChecks
 		return problems.Count == 0 ? null : string.Join("\n", problems);
 	}
 
+	// A loader prefab saved with m_dataSource: 1 selects its baked level: the
+	// value goes through Unity's own serialization (a copy of a pilot loader
+	// is written with it and imported again from disk), with no Editor
+	// override, and its reference loads a baked level that validates. The
+	// committed loaders all keep 0 (Bytes) until the switch.
+	public static string CheckSerializedSwitchSelectsBaked()
+	{
+		const string Loader = "Assets/Resources/levels/episode_6/episode_6_level_24_loader.prefab";
+		const string Copy = "Assets/Editor/LevelBake/SerializedSwitchCheck_loader.prefab";
+		LevelLoader.DataSource? overridden = LevelLoader.EditorDataSourceOverride;
+		LevelLoader.EditorDataSourceOverride = null;
+		try
+		{
+			if (!AssetDatabase.CopyAsset(Loader, Copy))
+			{
+				return "Could not copy " + Loader + ".";
+			}
+			var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>());
+			SerializedProperty source = serialized.FindProperty("m_dataSource");
+			if (source == null || source.intValue != (int)LevelLoader.DataSource.Bytes)
+			{
+				return Loader + " is not serialized with m_dataSource Bytes.";
+			}
+			source.intValue = (int)LevelLoader.DataSource.Baked;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			AssetDatabase.SaveAssets();
+			AssetDatabase.ImportAsset(Copy, ImportAssetOptions.ForceUpdate);
+			LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
+			if (loader.ActiveDataSource != LevelLoader.DataSource.Baked)
+			{
+				return "A loader saved with m_dataSource: 1 loads from " + loader.ActiveDataSource + ".";
+			}
+			BakedLevel level = BakedLevelLoader.LoadAsset(loader.BakedLevel);
+			if (level == null)
+			{
+				return "The baked level " + loader.BakedLevel.AssetName + " of a switched loader does not load.";
+			}
+			int terrainLength = level.Terrain != null ? level.Terrain.bytes.Length : 0;
+			return BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrainLength);
+		}
+		finally
+		{
+			AssetDatabase.DeleteAsset(Copy);
+			LevelLoader.EditorDataSourceOverride = overridden;
+		}
+	}
+
 	private static int IndexOf<T>(IReadOnlyList<T> list, Func<T, bool> match)
 	{
 		for (int i = 0; i < list.Count; i++)

@@ -30,6 +30,15 @@ public sealed class LevelBakeTests
 		Assert.IsNull(error, error);
 	}
 
+	// A loader prefab saved with m_dataSource: 1 selects its baked level.
+	[Test]
+	public void SerializedSwitchSelectsBaked()
+	{
+		Type checks = Type.GetType("BakedLevelChecks, Assembly-CSharp-Editor", true);
+		string error = (string)checks.GetMethod("CheckSerializedSwitchSelectsBaked").Invoke(null, null);
+		Assert.IsNull(error, error);
+	}
+
 	// Rebaking every level writes exactly the committed files: a change to a
 	// level's data, a template or the baker comes with its rebake. About two
 	// minutes, so the local Unity check runs it only for a pull request that
