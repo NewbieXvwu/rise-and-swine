@@ -93,6 +93,26 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			return;
 		}
+		// Validate every argument before installing the capture clock or the
+		// player-loop step: a typo must leave the game untouched instead of
+		// leaving it at one clock tick per frame with the particle step
+		// installed.
+		string fullDirectory = Path.GetFullPath(directory);
+		string filter = ScreenshotCapture.Argument("-rs-capture-filter");
+		if (!ScreenshotCapture.ValidFilter(filter))
+		{
+			return;
+		}
+		if (!ScreenshotCapture.TryParseSize(ScreenshotCapture.Argument("-rs-capture-size"), out int width, out int height))
+		{
+			return;
+		}
+		string msaa = ScreenshotCapture.Argument("-rs-capture-msaa");
+		if (msaa != null && !int.TryParse(msaa, out _))
+		{
+			Debug.LogError("-rs-capture-msaa must be an integer, not " + msaa);
+			return;
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-fresh"))
 		{
 			ScreenshotCapture.DeleteSaveData();
@@ -120,15 +140,16 @@ public class ScreenshotCapture : MonoBehaviour
 			PlayerPrefs.Save();
 		}
 #endif
+		capture.m_directory = fullDirectory;
+		capture.m_filter = filter;
+		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
+		capture.m_width = width;
+		capture.m_height = height;
 		// Held still until the main menu is up, like every later load.
 		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
 		ScreenshotCapture.Freeze();
 		ScreenshotCapture.InstallParticleSeeding();
 		Application.runInBackground = true;
-		capture.m_directory = Path.GetFullPath(directory);
-		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
-		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
-		ScreenshotCapture.ParseSize(ScreenshotCapture.Argument("-rs-capture-size"), out capture.m_width, out capture.m_height);
 		if (UnityEngine.Screen.width != capture.m_width || UnityEngine.Screen.height != capture.m_height)
 		{
 			UnityEngine.Screen.SetResolution(capture.m_width, capture.m_height, FullScreenMode.Windowed);
@@ -2734,21 +2755,41 @@ public class ScreenshotCapture : MonoBehaviour
 		return (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null) ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name : "BuiltIn";
 	}
 
-	private static void ParseSize(string text, out int width, out int height)
+	private static bool ValidFilter(string filter)
+	{
+		if (string.IsNullOrEmpty(filter))
+		{
+			return true;
+		}
+		try
+		{
+			Regex.IsMatch(string.Empty, filter);
+			return true;
+		}
+		catch (ArgumentException exception)
+		{
+			Debug.LogError("-rs-capture-filter is not a valid regular expression: " + exception.Message);
+			return false;
+		}
+	}
+
+	private static bool TryParseSize(string text, out int width, out int height)
 	{
 		width = 1920;
 		height = 1080;
 		if (string.IsNullOrEmpty(text))
 		{
-			return;
+			return true;
 		}
 		string[] array = text.ToLowerInvariant().Split('x');
-		if (array.Length != 2 || !int.TryParse(array[0], out width) || !int.TryParse(array[1], out height))
+		if (array.Length != 2 || !int.TryParse(array[0], out width) || !int.TryParse(array[1], out height) || width <= 0 || height <= 0)
 		{
 			Debug.LogError("-rs-capture-size must look like 1920x1080, not " + text);
 			width = 1920;
 			height = 1080;
+			return false;
 		}
+		return true;
 	}
 
 	// The player reads the command line. In the Editor (CaptureInEditor) the
