@@ -174,7 +174,7 @@ internal sealed class SimAttempt
 	{
 		if (!Manager.ContraptionProto)
 		{
-			GameObject prefab = WPFMonoBehaviour.gameData.m_contraptionPrefab;
+			Transform prefab = WPFMonoBehaviour.gameData.m_contraptionPrefab;
 			SimHost.Require(prefab, "The game data has no contraption prefab.");
 			Contraption proto = Object.Instantiate(prefab, Manager.transform).GetComponent<Contraption>();
 			var property = typeof(GameMode).GetProperty("ContraptionProto", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
