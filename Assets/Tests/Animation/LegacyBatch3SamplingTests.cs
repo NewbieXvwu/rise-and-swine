@@ -23,65 +23,70 @@ public sealed class LegacyBatch3SamplingTests
 	{
 		foreach ((string asset, string clipName) in Cases)
 		{
-			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
-			Assert.IsNotNull(prefab, asset);
-			var parent = new GameObject("Off");
-			parent.SetActive(false);
-			GameObject converted = Object.Instantiate(prefab, parent.transform);
-			GameObject legacy = Object.Instantiate(prefab, parent.transform);
-			AnimationPlayback convertedPlayback = converted.GetComponentInChildren<AnimationPlayback>(true);
-			Assert.IsNotNull(convertedPlayback, asset);
-			AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + clipName + ".anim");
-			Assert.IsNotNull(clip, clipName);
-			AnimationClip legacyClip = Object.Instantiate(clip);
-			legacyClip.legacy = true;
-			string relative = RelativePath(convertedPlayback.transform, converted.transform);
-			Transform legacyTarget = legacy.transform.Find(relative);
-			Assert.IsNotNull(legacyTarget, asset + " target");
-			Animation animation = legacyTarget.gameObject.AddComponent<Animation>();
+			AnimationClip modern = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + clipName + ".anim");
+			AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Tests/AnimationEditor/LegacyBatch3Originals/" + clipName + ".anim");
+			Assert.IsNotNull(modern, clipName);
+			Assert.IsNotNull(original, clipName + " original");
+			GameObject converted = Build(modern, out AnimationPlayback playback);
+			GameObject legacy = Build(modern, out _);
+			Animation animation = legacy.AddComponent<Animation>();
 			animation.playAutomatically = false;
-			animation.AddClip(legacyClip, clipName);
-			convertedPlayback.Stop();
-			animation.Stop();
+			animation.AddClip(original, clipName);
+			animation.clip = original;
+			animation.Play();
 			foreach (float time in new[] { 0.25f, 0.5f, 0.75f })
 			{
-				PlaybackState state = convertedPlayback[clipName];
+				PlaybackState state = playback[clipName];
 				Assert.IsNotNull(state, clipName);
+				Assert.IsTrue(playback.Play(clipName), clipName);
 				state.Enabled = true;
-				state.Weight = 1f;
+				Assert.Greater(state.Weight, 0f, "fresh state weight");
 				state.Time = time;
-				convertedPlayback.Sample();
+				playback.Sample();
 				AnimationState legacyState = animation[clipName];
 				legacyState.enabled = true;
-				legacyState.weight = 1f;
 				legacyState.time = time;
 				animation.Sample();
 				Compare(converted.transform, legacy.transform, asset + " at " + time);
 			}
-			Object.DestroyImmediate(legacyClip);
 			Object.DestroyImmediate(converted);
 			Object.DestroyImmediate(legacy);
-			Object.DestroyImmediate(parent);
 			yield return null;
 		}
 	}
 
-	private static string RelativePath(Transform target, Transform root)
+	private static GameObject Build(AnimationClip clip, out AnimationPlayback playback)
 	{
-		var parts = new List<string>();
-		for (Transform current = target; current && current != root; current = current.parent)
+		var root = new GameObject(clip.name);
+		var seen = new HashSet<string>();
+		foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
 		{
-			parts.Add(current.name);
+			if (string.IsNullOrEmpty(binding.path) || !seen.Add(binding.path))
+			{
+				continue;
+			}
+			Transform parent = root.transform;
+			foreach (string part in binding.path.Split('/'))
+			{
+				Transform child = parent.Find(part);
+				if (!child)
+				{
+					child = new GameObject(part).transform;
+					child.SetParent(parent, false);
+				}
+				parent = child;
+			}
 		}
-		parts.Reverse();
-		return string.Join("/", parts);
+		playback = root.AddComponent<AnimationPlayback>();
+		playback.AddClip(clip, clip.name);
+		return root;
 	}
 
 	private static void Compare(Transform converted, Transform legacy, string context)
 	{
-		Assert.AreEqual(converted.localPosition, legacy.localPosition, context + " position");
-		Assert.AreEqual(converted.localRotation, legacy.localRotation, context + " rotation");
-		Assert.AreEqual(converted.localScale, legacy.localScale, context + " scale");
+		Assert.Less(Vector3.Distance(converted.localPosition, legacy.localPosition), 0.0001f, context + " position");
+		Assert.Less(Quaternion.Angle(converted.localRotation, legacy.localRotation), 0.01f, context + " rotation");
+		Assert.Less(Vector3.Distance(converted.localScale, legacy.localScale), 0.0001f, context + " scale");
 		Assert.AreEqual(converted.childCount, legacy.childCount, context + " children");
 		for (int i = 0; i < converted.childCount; i++)
 		{

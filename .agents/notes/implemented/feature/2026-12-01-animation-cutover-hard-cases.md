@@ -66,4 +66,4 @@ Status: implemented
 - `known-legacy-animation-assets.txt`：`path|fileID,...`，组件集合变化或归零未删都会失败。
 
 
-Batch 3 已完成：四个 Bird_*_01 和 pigduo 转换，BirdSleep/PigDuoError 非 legacy，strict replay 1/1。
+Batch 3 已完成（active Playables graph + 原始 clip 对照）：四个 Bird_*_01 和 pigduo 转换，BirdSleep/PigDuoError 非 legacy，strict replay 1/1。
