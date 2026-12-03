@@ -57,14 +57,9 @@ public sealed class PartTutorialCutoverTests
 		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton",
 		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/Schematics/Button",
 		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/Schematics/SchematicsButton",
-		"Assets/Prefab/CreditsMenu.prefab|CreditsMenu/CreditsScrollerNew/11HeadofAudio/GameObject/PigJumpingParent/PigJumping",
-		"Assets/Prefab/CreditsMenu.prefab|CreditsMenu/CreditsScrollerNew/11HeadofAudio/GameObject/PigJumpingParent/Pig_Shadow",
 	};
 
-	private static readonly string[] LevelCompleteLegacyOwners =
-	{
-		"InGameLevelCompleteMenu/EpisodeThreeStarStamp",
-	};
+	private static readonly string[] LevelCompleteLegacyOwners = Array.Empty<string>();
 
 	[Test]
 	public void EveryConvertedOwnerHasItsDefaultClipAndStateName()

@@ -378,6 +378,14 @@ public class AnimationNameTests : NameGuardTest
 			{
 				continue;
 			}
+			if (binding.type == typeof(Animation) && binding.propertyName == "m_Enabled")
+			{
+				if (!AnimationNameTests.PlaybackCurveResolves(animated, clip, binding))
+				{
+					yield return binding;
+				}
+				continue;
+			}
 			if (binding.type != null && typeof(Material).IsAssignableFrom(binding.type))
 			{
 				if (!AnimationNameTests.MaterialCurveResolves(animated, binding))
@@ -413,6 +421,34 @@ public class AnimationNameTests : NameGuardTest
 			   bindings.Any(rotation => rotation.type == typeof(Transform) && rotation.path == binding.path &&
 										(rotation.propertyName.StartsWith("m_LocalRotation.", StringComparison.Ordinal) ||
 										 rotation.propertyName.StartsWith("localEulerAngles", StringComparison.Ordinal)));
+	}
+
+	private static bool PlaybackCurveResolves(GameObject animated, AnimationClip clip, EditorCurveBinding binding)
+	{
+		AnimationPlayback playback = animated.GetComponent<AnimationPlayback>();
+		if (!playback)
+		{
+			return false;
+		}
+		using (var serialized = new SerializedObject(playback))
+		{
+			SerializedProperty curves = serialized.FindProperty("m_PlaybackCurves");
+			if (curves == null)
+			{
+				return false;
+			}
+			for (int i = 0; i < curves.arraySize; i++)
+			{
+				SerializedProperty entry = curves.GetArrayElementAtIndex(i);
+				if (entry.FindPropertyRelative("clip").stringValue == clip.name
+					&& entry.FindPropertyRelative("path").stringValue == binding.path
+					&& entry.FindPropertyRelative("property").stringValue == binding.propertyName)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	// Legacy clips from Unity 3 animate a material directly (class ID 21).

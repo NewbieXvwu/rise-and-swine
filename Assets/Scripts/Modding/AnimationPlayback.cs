@@ -131,6 +131,9 @@ namespace RiseAndSwine.Modding
 
 		public event Action<PlaybackState, PlaybackEvent> EventFired;
 
+		/// <summary>Raised after a Once state reaches its end and is stopped.</summary>
+		public event Action<PlaybackState> StateCompleted;
+
 		public AnimationClip GetClip(string name)
 		{
 			EnsureStates();
@@ -1019,6 +1022,24 @@ namespace RiseAndSwine.Modding
 		// weights as the transform curves.
 		[SerializeField]
 		private MaterialCurveBinding[] m_MaterialCurves = Array.Empty<MaterialCurveBinding>();
+
+		// A legacy clip can animate the Animation component's own m_Enabled.
+		// The converter keeps those curves typed here and applies them to this
+		// adapter after sampling.
+		[SerializeField]
+		private PlaybackCurveBinding[] m_PlaybackCurves = Array.Empty<PlaybackCurveBinding>();
+
+		[Serializable]
+		private sealed class PlaybackCurveBinding
+		{
+			public string clip;
+
+			public string path;
+
+			public string property;
+
+			public AnimationCurve curve;
+		}
 
 		[Serializable]
 		private sealed class MaterialCurveBinding

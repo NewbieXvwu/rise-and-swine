@@ -122,6 +122,40 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] ButtonShakeClips = { "ButtonShake" };
 
+	private static readonly string[] HardCaseAssets =
+	{
+		"Assets/Prefab/InGameLevelCompleteMenu.prefab",
+	};
+
+	private static readonly string[] HardCaseClips = { "EpisodeThreeStarStamp" };
+
+	private static readonly string[] LevelCompleteSharedAssets =
+	{
+		"Assets/Prefab/PartButtonLock.prefab",
+		"Assets/Prefab/EpisodeButtonPlateauSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonJungleSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonSkullSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonForestSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonFODSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonMMSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonNightSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonStatueSandbox.prefab",
+		"Assets/Prefab/EpisodeButtonLPASandbox.prefab",
+		"Assets/Prefab/CreditsMenu.prefab",
+		"Assets/Scene/Scenes/UI/KingPigFeed.unity",
+		"Assets/Prefab/Reward.prefab",
+		"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+		"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+	};
+
+	private static readonly string[] LevelCompleteSharedClips =
+	{
+		"LevelCompleteLockAnimation",
+		"LevelCompleteShadowAnimation",
+		"LevelCompleteUnlockPartAnimation",
+		"PigLevelCompleteAnimation",
+	};
+
 	private static readonly string[] MainMenuAssets =
 	{
 		"Assets/Resources/ui/notificationpopup.prefab",
@@ -271,15 +305,12 @@ public static class AnimationPlaybackConverter
 	// that owner; otherwise the old code throws after the component is gone.
 	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"ButtonLock",
 		"CompactEpisodeSelector",
 		"DessertsCounter",
-		"DisableAfterAnimation",
 		"Effector",
 		"LevelManager",
 		"MainMenu",
 		"PartBox",
-		"PartButtonLock",
 		"PlayOnEnable",
 		"RandomAnimPlay",
 		"RewardPigRescuePopup",
@@ -422,6 +453,28 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLevelComplete()
 	{
 		return ConvertBatch("Level complete", LevelCompleteAssets, LevelCompleteClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert LevelComplete Shared")]
+	public static void ConvertLevelCompleteShared()
+	{
+		ConvertLevelCompleteSharedBatch();
+	}
+
+	public static ConversionReport[] ConvertLevelCompleteSharedBatch()
+	{
+		return ConvertBatch("LevelComplete shared clips", LevelCompleteSharedAssets, LevelCompleteSharedClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Animation Hard Cases")]
+	public static void ConvertAnimationHardCases()
+	{
+		ConvertAnimationHardCasesBatch();
+	}
+
+	public static ConversionReport[] ConvertAnimationHardCasesBatch()
+	{
+		return ConvertBatch("Animation hard cases", HardCaseAssets, HardCaseClips);
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Part Tutorial")]
@@ -1056,7 +1109,7 @@ public static class AnimationPlaybackConverter
 			}
 			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(clip))
 			{
-				if (binding.type == typeof(Animation))
+				if (binding.type == typeof(Animation) && binding.propertyName != "m_Enabled")
 				{
 					return $"Animation.{binding.propertyName} in {clip.name}";
 				}
@@ -1249,6 +1302,8 @@ public static class AnimationPlaybackConverter
 				serialized.FindProperty("m_AnimatePhysics").boolValue = animation.animatePhysics;
 				WriteMaterialCurves(serialized, clips, mapped);
 				ValidateMaterialCurves(serialized, clips, mapped);
+				WritePlaybackCurves(serialized, clips, mapped);
+				ValidatePlaybackCurves(serialized, clips, mapped);
 				serialized.ApplyModifiedPropertiesWithoutUndo();
 			}
 
@@ -1320,6 +1375,92 @@ public static class AnimationPlaybackConverter
 			entry.FindPropertyRelative("path").stringValue = entries[i].Path;
 			entry.FindPropertyRelative("property").stringValue = entries[i].Property;
 			entry.FindPropertyRelative("curve").animationCurveValue = entries[i].Curve;
+		}
+	}
+
+	// Animation.m_Enabled is a legacy component binding, not a renderer or
+	// material binding. Keep it typed so the adapter can apply it after its
+	// own sampling without a permanent legacy Animation exception.
+	private static void WritePlaybackCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	{
+		var entries = new List<MaterialCurveData>();
+		for (int i = 0; i < originals.Count; i++)
+		{
+			AnimationClip original = originals[i];
+			if (!original)
+			{
+				continue;
+			}
+			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
+			{
+				if (binding.type != typeof(Animation) || binding.propertyName != "m_Enabled")
+				{
+					continue;
+				}
+				if (!string.IsNullOrEmpty(binding.path))
+				{
+					throw new InvalidOperationException($"{original.name} animates Animation.m_Enabled at child path '{binding.path}', which AnimationPlayback cannot apply.");
+				}
+				AnimationCurve curve = AnimationUtility.GetEditorCurve(original, binding);
+				if (curve == null)
+				{
+					continue;
+				}
+				entries.Add(new MaterialCurveData
+				{
+					Clip = mapped[i] ? mapped[i].name : original.name,
+					Path = binding.path,
+					Property = "m_Enabled",
+					Curve = curve,
+				});
+			}
+		}
+		SerializedProperty curves = serialized.FindProperty("m_PlaybackCurves");
+		curves.arraySize = entries.Count;
+		for (int i = 0; i < entries.Count; i++)
+		{
+			SerializedProperty entry = curves.GetArrayElementAtIndex(i);
+			entry.FindPropertyRelative("clip").stringValue = entries[i].Clip;
+			entry.FindPropertyRelative("path").stringValue = entries[i].Path;
+			entry.FindPropertyRelative("property").stringValue = entries[i].Property;
+			entry.FindPropertyRelative("curve").animationCurveValue = entries[i].Curve;
+		}
+	}
+
+	private static void ValidatePlaybackCurves(SerializedObject serialized, List<AnimationClip> originals, List<AnimationClip> mapped)
+	{
+		SerializedProperty curves = serialized.FindProperty("m_PlaybackCurves");
+		for (int i = 0; i < originals.Count; i++)
+		{
+			AnimationClip original = originals[i];
+			if (!original)
+			{
+				continue;
+			}
+			foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
+			{
+				if (binding.type != typeof(Animation) || binding.propertyName != "m_Enabled")
+				{
+					continue;
+				}
+				string clipName = mapped[i] ? mapped[i].name : original.name;
+				bool found = false;
+				for (int j = 0; j < curves.arraySize; j++)
+				{
+					SerializedProperty entry = curves.GetArrayElementAtIndex(j);
+					if (entry.FindPropertyRelative("clip").stringValue == clipName
+						&& entry.FindPropertyRelative("path").stringValue == binding.path
+						&& entry.FindPropertyRelative("property").stringValue == "m_Enabled")
+					{
+						found = true;
+						break;
+					}
+				}
+				if (!found)
+				{
+					throw new InvalidOperationException($"{original.name} has Animation.m_Enabled curve {binding.path} but the Playback target is missing it.");
+				}
+			}
 		}
 	}
 

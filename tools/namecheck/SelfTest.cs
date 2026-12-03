@@ -71,12 +71,21 @@ internal static class SelfTest
 				"AudioSource.Play bypasses AudioOutput",
 				"AudioListener.pause bypasses AudioOutput");
 
-			CheckClean(
+			var legacyAnimationProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestLegacyAnimationProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a UnityEngine.Animation field",
+				() => File.WriteAllText(legacyAnimationProbe, "using UnityEngine;\nusing UE = UnityEngine;\npublic class SelfTestLegacyAnimationProbe : MonoBehaviour\n{\n\tprivate Animation m_animation;\n\n\tprivate void Probe()\n\t{\n\t\tGetComponent<Animation>();\n\t\tGetComponent(\"Animation\");\n\t\t_ = typeof(global::UnityEngine.Animation);\n\t\t_ = typeof(UE.Animation);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyAnimationProbe),
+				"uses UnityEngine.Animation 5 time(s)");
+			Check(
 				fixture,
 				failures,
 				"call ParticleSystem.Play and Animation.Play",
 				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
-				() => File.Delete(audioProbe));
+				() => File.Delete(audioProbe),
+				"uses UnityEngine.Animation");
 
 			var audioOutput = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs");
 			CheckClean(
@@ -944,7 +953,7 @@ internal static class SelfTest
 			{
 				if (!problems.Any(p => p.Contains(expectedText, StringComparison.Ordinal)))
 				{
-					failures.Add($"{name}: expected a problem containing \"{expectedText}\"");
+					failures.Add($"{name}: expected a problem containing \"{expectedText}\"; got: {string.Join(" | ", problems)}");
 				}
 			}
 		}
@@ -1014,9 +1023,24 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));
 		}
 
+		// Legacy-animation allowlist: copy each listed asset so its exact
+		// component IDs can be checked in the fixture.
+		foreach (string line in File.ReadLines(Path.Combine(root, "tools/namecheck/known-legacy-animation-assets.txt")))
+		{
+			string trimmed = line.Trim();
+			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+			{
+				continue;
+			}
+			string path = trimmed.Split('|')[0];
+			CopyFile(Path.Combine(root, path), Path.Combine(fixture, path));
+			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
+		}
+
 		foreach (var name in new[]
 				 {
 					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt",
+					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{
 			CopyFile(
