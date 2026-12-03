@@ -4405,6 +4405,38 @@ MonoBehaviour:
   anchor: 4
   alignment: 1
   offsetZ: 0
+--- !u!1 &3574767923799751801
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7203132836635897478}
+  m_Layer: 10
+  m_Name: Prize
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7203132836635897478
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3574767923799751801}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7799060326960550228}
+  m_Father: {fileID: 5743785560225758093}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3592200022555264799
 GameObject:
   m_ObjectHideFlags: 0
@@ -5159,6 +5191,8 @@ MonoBehaviour:
   SlotIndex: 0
   SlotName: bg
   AttachmentName: bg
+  Skin: 
+  BonePath: 
   MeshIndex: 0
   SetupEnabled: 1
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
@@ -5284,8 +5318,7 @@ GameObject:
   - component: {fileID: 1163681441600294306}
   - component: {fileID: 8760601237904936012}
   - component: {fileID: 2701271580628300000}
-  - component: {fileID: 3135448240347982111}
-  - component: {fileID: 3633932409243223768}
+  - component: {fileID: 946236874637462663}
   m_Layer: 10
   m_Name: RewardAnimation
   m_TagString: Untagged
@@ -5307,6 +5340,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3362545460712231176}
+  - {fileID: 5743785560225758093}
   m_Father: {fileID: 5334160643347525211}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8760601237904936012
@@ -5366,7 +5400,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &3135448240347982111
+--- !u!114 &946236874637462663
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5375,37 +5409,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 3803426286176974441}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ac517423aea41a64a3fd17274539d98, type: 3}
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: cf239bd609a80eb14485af2b027a92ca, type: 2}
-  initialSkinName: default
-  separatorSlotNames: []
-  zSpacing: 0
-  renderMeshes: 1
-  immutableTriangles: 0
-  pmaVertexColors: 1
-  calculateNormals: 0
-  calculateTangents: 0
-  logErrors: 0
-  disableRenderingOnOverride: 1
-  _animationName: 
-  loop: 0
-  timeScale: 1
---- !u!114 &3633932409243223768
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3803426286176974441}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d9915420b39c7ba24a4e669d06e343e5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  boneRoot: {fileID: 3362545460712231176}
-  skeletonRenderer: {fileID: 3135448240347982111}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: a2365701f37c4409b806c1a490fb7dc8, type: 3}
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &3824839347013741942
 GameObject:
   m_ObjectHideFlags: 0
@@ -6472,7 +6485,7 @@ MonoBehaviour:
   rewardAnimationName: Intro
   rewardParticles: {fileID: 1994441274541471, guid: 10ac60dfb4da30bb45f3cb811232bbde, type: 3}
   confettiParticles: {fileID: 1492229544592580, guid: 46a08e20b2e512aa4f26e2b933a6dc1c, type: 3}
-  rewardAnimation: {fileID: 3135448240347982111}
+  rewardAnimation: {fileID: 946236874637462663}
   epicRewardBackground: {fileID: 1632338473579062, guid: fd07d65a7adc1c87476bbc2397822a55, type: 3}
   rareRewardBackground: {fileID: 1409699248959512, guid: fd830bede9c5a78b4e954ad5243e2257, type: 3}
   commonRewardBackground: {fileID: 1740059361226513, guid: c15117d9d94d8ba9464840707fb6140d, type: 3}
@@ -8421,6 +8434,7 @@ MonoBehaviour:
   m_TimeScale: 1
   m_TimeSource: 0
   m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &5501461252620166132
 GameObject:
   m_ObjectHideFlags: 0
@@ -11885,6 +11899,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2986137362143781547}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7841989648166179030
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5743785560225758093}
+  m_Layer: 10
+  m_Name: root
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5743785560225758093
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7841989648166179030}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7203132836635897478}
+  m_Father: {fileID: 1163681441600294306}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7857840810009068448
 GameObject:
   m_ObjectHideFlags: 0
@@ -14070,6 +14116,60 @@ Transform:
   - {fileID: 1008493036274781966}
   m_Father: {fileID: 4188212810706308897}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9073949019650324478
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7799060326960550228}
+  - component: {fileID: 5084237168459527404}
+  m_Layer: 10
+  m_Name: Baked_Prize_jackpot_icon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7799060326960550228
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9073949019650324478}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7203132836635897478}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5084237168459527404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9073949019650324478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: Prize
+  AttachmentName: jackpot_icon
+  Skin: default
+  BonePath: root/Prize
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 1a988600950a0ead408a88dde38038bc, type: 2}
 --- !u!1 &9180112169064362652
 GameObject:
   m_ObjectHideFlags: 0

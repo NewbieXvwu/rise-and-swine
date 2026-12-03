@@ -1,117 +1,109 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 public sealed class SpineCompactReferencesTests : NameGuardTest
 {
+	private static readonly Type Playback = Type.GetType("SpineCompactPlayback, Assembly-CSharp", true);
+	private static readonly Type Renderer = Type.GetType("SpineBakedRenderer, Assembly-CSharp", true);
+	private static readonly Type BoneOverride = Type.GetType("SpineCompactBoneOverride, Assembly-CSharp", true);
+	private static readonly Type AnimationLoop = Type.GetType("AnimationLoop, Assembly-CSharp", true);
 	private static readonly HashSet<Type> CompactTypes = new()
 	{
-		Type.GetType("SpineCompactPlayback, Assembly-CSharp", throwOnError: true),
-		Type.GetType("SpineBakedRenderer, Assembly-CSharp", throwOnError: true),
-		Type.GetType("SpineCompactBoneOverride, Assembly-CSharp", throwOnError: true),
-		Type.GetType("SpineCompactSpecialBone, Assembly-CSharp", throwOnError: true),
+		Playback,
+		Renderer,
+		BoneOverride,
+		Type.GetType("SpineCompactSpecialBone, Assembly-CSharp", true),
 	};
-
-	// Keys are (asset path, MonoBehaviour file ID, field name). Each exception
-	// must document how the consumer handles the intentional null.
-	private static readonly Dictionary<(string, string, string), string> AllowedNulls = new();
 
 	[Test]
 	public void CompactSpineReferencesAreWired()
 	{
-		var fieldsByScript = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+		var fields = new Dictionary<Type, Dictionary<string, Type>>();
 		var failures = new List<string>();
-		foreach (string extension in new[] { ".unity", ".prefab" })
-		{
-			foreach (string asset in NameGuardAssets.Paths(extension))
-			{
-				CheckAsset(asset, fieldsByScript, failures);
-			}
-		}
+		NameGuardAssets.ForEachPrefab(NameGuardAssets.Paths(".prefab"),
+			(path, root) => CheckHierarchy(path, root, fields, failures));
 		Assert.That(failures, Is.Empty, string.Join("\n", failures));
 	}
 
-	// Unity writes these fields as a flow mapping or as an indentless sequence
-	// of mappings. Read the MonoBehaviour documents without opening the scene.
-	private static void CheckAsset(string asset, Dictionary<string, HashSet<string>> fieldsByScript, List<string> failures)
+	// Called by the Play Mode smoke test with the scene the game already loaded.
+	public static string CheckLoadedScene(GameObject[] roots)
 	{
-		const string MonoBehaviourHeader = "--- !u!114 &";
-		const string ScriptField = "  m_Script: ";
-		const string NullReference = "{fileID: 0}";
-		string fileId = null;
-		HashSet<string> fields = null;
-		string field = null;
-		int number = 0;
-		string assetFile = Path.Combine(Application.dataPath, asset.Substring("Assets/".Length));
-		foreach (string line in File.ReadLines(assetFile))
+		var fields = new Dictionary<Type, Dictionary<string, Type>>();
+		var failures = new List<string>();
+		foreach (GameObject root in roots)
 		{
-			number++;
-			if (line.StartsWith("--- ", StringComparison.Ordinal))
-			{
-				fileId = line.StartsWith(MonoBehaviourHeader, StringComparison.Ordinal) ? line.Substring(MonoBehaviourHeader.Length) : null;
-				fields = null;
-				field = null;
-				continue;
-			}
-			if (fileId == null) continue;
-			if (line.StartsWith(ScriptField, StringComparison.Ordinal))
-			{
-				int start = line.IndexOf("guid: ", StringComparison.Ordinal);
-				if (start < 0) continue;
-				string guid = line.Substring(start + 6, 32);
-				if (!fieldsByScript.TryGetValue(guid, out fields))
-				{
-					fields = ReadCompactFields(guid);
-					fieldsByScript.Add(guid, fields);
-				}
-				continue;
-			}
-			if (fields == null || fields.Count == 0 || line.Length < 3 || line[0] != ' ' || line[1] != ' ' || line[2] == ' ') continue;
+			CheckHierarchy(root.scene.path, root, fields, failures);
+		}
+		return failures.Count == 0 ? null : string.Join("\n", failures);
+	}
 
-			string value;
-			if (line.StartsWith("  - ", StringComparison.Ordinal))
+	private static void CheckHierarchy(string path, GameObject root, Dictionary<Type, Dictionary<string, Type>> cache, List<string> failures)
+	{
+		foreach (MonoBehaviour component in root.GetComponentsInChildren<MonoBehaviour>(true))
+		{
+			if (component == null) continue;
+			Type type = component.GetType();
+			if (!cache.TryGetValue(type, out var fields))
 			{
-				value = line.Substring(4);
+				fields = ReadCompactFields(type);
+				cache.Add(type, fields);
 			}
-			else
+			if (fields.Count == 0) continue;
+			using var serialized = new SerializedObject(component);
+			SerializedProperty property = serialized.GetIterator();
+			while (property.Next(true))
 			{
-				int colon = line.IndexOf(':', 2);
-				if (colon < 0) continue;
-				field = line.Substring(2, colon - 2);
-				value = line.Substring(colon + 1).Trim();
-			}
-			if (value == NullReference && field != null && fields.Contains(field) &&
-				!AllowedNulls.ContainsKey((asset, fileId, field)))
-			{
-				failures.Add($"{asset}:{number} (MonoBehaviour {fileId}): {field} has a null compact Spine reference.");
+				if (property.depth != 0 || !fields.TryGetValue(property.name, out Type expected)) continue;
+				bool optional = (type == BoneOverride && property.name == "ParentReference") ||
+					(type == AnimationLoop && property.name == "compactAnimation" &&
+					 serialized.FindProperty("skeletonAnimation").objectReferenceValue != null);
+				if (property.isArray)
+				{
+					for (int i = 0; i < property.arraySize; i++)
+					{
+						CheckReference(path, component, property.GetArrayElementAtIndex(i), expected, false, failures);
+					}
+				}
+				else
+				{
+					CheckReference(path, component, property, expected, optional, failures);
+				}
 			}
 		}
 	}
 
-	private static HashSet<string> ReadCompactFields(string guid)
+	private static void CheckReference(string path, MonoBehaviour owner, SerializedProperty property, Type expected, bool optional, List<string> failures)
 	{
-		var names = new HashSet<string>(StringComparer.Ordinal);
-		string scriptPath = AssetDatabase.GUIDToAssetPath(guid);
-		Type type = AssetDatabase.LoadAssetAtPath<MonoScript>(scriptPath)?.GetClass();
-		for (; type != null && type != typeof(MonoBehaviour) && typeof(MonoBehaviour).IsAssignableFrom(type); type = type.BaseType)
+		UnityEngine.Object value = property.objectReferenceValue;
+		if (value != null && expected.IsInstanceOfType(value)) return;
+		if (value == null && optional && !property.objectReferenceEntityIdValue.IsValid()) return;
+		failures.Add(path + ": " + NameGuardAssets.HierarchyPath(owner.transform) + " " +
+			owner.GetType().Name + "." + property.propertyPath + " must resolve to " + expected.Name +
+			(value == null ? "." : ", found " + value.GetType().Name + "."));
+	}
+
+	private static Dictionary<string, Type> ReadCompactFields(Type componentType)
+	{
+		var fields = new Dictionary<string, Type>(StringComparer.Ordinal);
+		for (Type type = componentType; type != typeof(MonoBehaviour) && type != null; type = type.BaseType)
 		{
 			foreach (FieldInfo field in type.GetFields(BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
 			{
 				if (field.IsInitOnly || field.IsDefined(typeof(NonSerializedAttribute), false) ||
 					(!field.IsPublic && !field.IsDefined(typeof(SerializeField), false))) continue;
-				Type fieldType = field.FieldType;
-				if (fieldType.IsArray) fieldType = fieldType.GetElementType();
-				else if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(List<>)) fieldType = fieldType.GetGenericArguments()[0];
-				if (!CompactTypes.Contains(fieldType)) continue;
-				names.Add(field.Name);
-				foreach (var alias in field.GetCustomAttributes<FormerlySerializedAsAttribute>()) names.Add(alias.oldName);
+				Type target = field.FieldType;
+				if (target.IsArray) target = target.GetElementType();
+				else if (target.IsGenericType && target.GetGenericTypeDefinition() == typeof(List<>)) target = target.GetGenericArguments()[0];
+				bool internalReference = (type == Playback && field.Name == "m_Clip") ||
+					(type == Renderer && field.Name == "Material") ||
+					(type == BoneOverride && (field.Name == "Source" || field.Name == "ParentReference"));
+				if (internalReference || CompactTypes.Contains(target)) fields.Add(field.Name, target);
 			}
 		}
-		return names;
+		return fields;
 	}
 }

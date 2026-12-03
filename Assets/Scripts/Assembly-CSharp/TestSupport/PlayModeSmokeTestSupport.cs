@@ -326,6 +326,11 @@ public static class PlayModeSmokeTestSupport
 				machine.Skeleton.Drawn.Any(renderer => renderer.AttachmentName == "machine2_short"),
 				"The alien conversion did not draw the Alien skin's machine.");
 
+			CutoverScreenSmokeTestSupport.CheckSceneSpineReferences();
+			Type parity = Type.GetType("SpineBakeParity, Assembly-CSharp-Editor", true);
+			string failure = (string)parity.GetMethod("CheckWorkshopScene").Invoke(null, null);
+			Require(failure == null, failure);
+
 			manager.LoadMainMenu(false);
 			yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && !Loader.isLoadingLevel,
 				"the main menu after leaving the Workshop", 30f);

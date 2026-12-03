@@ -54,6 +54,7 @@ public sealed class SpineCompactSkeleton
 		public float WorldX;
 		public float WorldY;
 		public float WorldSignX;
+		public float WorldSignY;
 		public bool PositionDirty;
 		public bool RotationDirty;
 		public bool ScaleDirty;
@@ -190,7 +191,7 @@ public sealed class SpineCompactSkeleton
 
 	private readonly List<Material> m_Materials = new List<Material>();
 
-	private Material[] m_SharedMaterials = Array.Empty<Material>();
+	private Material[] m_SharedMaterials;
 
 	private Mesh m_Mesh;
 
@@ -212,6 +213,7 @@ public sealed class SpineCompactSkeleton
 		}
 		m_Filter = root.GetComponent<MeshFilter>();
 		m_MeshRenderer = root.GetComponent<MeshRenderer>();
+		m_SharedMaterials = m_MeshRenderer != null ? m_MeshRenderer.sharedMaterials : Array.Empty<Material>();
 		m_Renderers = CollectOwnRenderers(root);
 		int slotCount = 0;
 		foreach (SpineCompactClipData clip in clips)
@@ -775,28 +777,25 @@ public sealed class SpineCompactSkeleton
 		UpdateWorldTransform();
 		foreach (BoneState bone in m_BoneOrder)
 		{
-			if (!bone.PositionDirty && !bone.RotationDirty && !bone.ScaleDirty)
-			{
-				Vector3 unchanged = bone.Transform.localScale;
-				bone.Transform.localScale = new Vector3(unchanged.x, unchanged.y, bone.WorldSignX);
-				continue;
-			}
 			// SkeletonUtilityBone Follow mode: position is the bone's local
 			// x/y, rotation the applied rotation (what IK left), a
 			// non-inheriting rotation is written in world space, and the z
 			// scale carries WorldSignX (the collider under a negative-scale
 			// follower depends on it).
-			bone.Transform.localPosition = bone.Position;
-			if (bone.InheritRotation)
+			bool dirty = bone.PositionDirty || bone.RotationDirty || bone.ScaleDirty;
+			if (dirty) bone.Transform.localPosition = bone.Position;
+			if (!bone.InheritRotation)
 			{
-				bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.AppliedRotation);
-			}
-			else
-			{
+				// The parent can rotate even when the animation did not touch this bone.
 				Vector3 eulerAngles = m_Root.rotation.eulerAngles;
 				bone.Transform.rotation = Quaternion.Euler(eulerAngles.x, eulerAngles.y, eulerAngles.z + Spine.MathUtils.Atan2(bone.C, bone.A) * 57.2957764f * 1f);
 			}
-			bone.Transform.localScale = new Vector3(bone.Scale.x, bone.Scale.y, bone.WorldSignX);
+			else if (dirty)
+			{
+				bone.Transform.localRotation = Quaternion.Euler(0f, 0f, bone.AppliedRotation);
+			}
+			Vector3 scale = dirty ? bone.Scale : bone.Transform.localScale;
+			bone.Transform.localScale = new Vector3(scale.x, scale.y, bone.WorldSignX);
 			bone.PositionDirty = bone.RotationDirty = bone.ScaleDirty = false;
 		}
 	}
@@ -839,6 +838,7 @@ public sealed class SpineCompactSkeleton
 			bone.WorldX = x;
 			bone.WorldY = y;
 			bone.WorldSignX = (float)Math.Sign(scaleX);
+			bone.WorldSignY = (float)Math.Sign(scaleY);
 			return;
 		}
 		float num5 = parent.A;
@@ -848,6 +848,7 @@ public sealed class SpineCompactSkeleton
 		bone.WorldX = num5 * x + num6 * y + parent.WorldX;
 		bone.WorldY = num7 * x + num8 * y + parent.WorldY;
 		bone.WorldSignX = parent.WorldSignX * (float)Math.Sign(scaleX);
+		bone.WorldSignY = parent.WorldSignY * (float)Math.Sign(scaleY);
 		if (bone.InheritRotation && bone.InheritScale)
 		{
 			bone.A = num5 * num + num6 * num3;
@@ -1630,7 +1631,8 @@ public sealed class SpineCompactSkeleton
 	}
 
 	/// <summary>The baked bone's world matrix, for parity against Spine.</summary>
-	public bool GetBoneWorld(string path, out float a, out float b, out float c, out float d, out float worldX, out float worldY)
+	public bool GetBoneWorld(string path, out float a, out float b, out float c, out float d,
+		out float worldX, out float worldY, out float worldSignX, out float worldSignY)
 	{
 		if (m_Bones.TryGetValue(path, out BoneState bone))
 		{
@@ -1640,9 +1642,11 @@ public sealed class SpineCompactSkeleton
 			d = bone.D;
 			worldX = bone.WorldX;
 			worldY = bone.WorldY;
+			worldSignX = bone.WorldSignX;
+			worldSignY = bone.WorldSignY;
 			return true;
 		}
-		a = b = c = d = worldX = worldY = 0f;
+		a = b = c = d = worldX = worldY = worldSignX = worldSignY = 0f;
 		return false;
 	}
 

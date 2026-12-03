@@ -4,6 +4,7 @@ using System.Linq;
 using System.Globalization;
 using Spine;
 using Spine.Unity;
+using Spine.Unity.MeshGeneration;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -280,6 +281,7 @@ public static class SpineBakeParity
 			{
 				Animation = Root.AddComponent<SkeletonAnimation>();
 				Animation.skeletonDataAsset = dataAsset;
+				Animation.initialSkinName = baked.InitialSkinName;
 				Animation.Initialize(true);
 				Utility = AttachFollowers(Root, Animation, baked, out m_OverrideDrivers);
 			}
@@ -423,13 +425,24 @@ public static class SpineBakeParity
 		Mesh mesh = compact.Mesh;
 		var vertices = new List<Vector3>();
 		var colors = new List<Color32>();
+		var uvs = new List<Vector2>();
+		var materials = new List<Material>();
+		var triangles = new List<int>();
 		mesh.GetVertices(vertices);
 		mesh.GetColors(colors);
+		mesh.GetUVs(0, uvs);
+		playback.GetComponent<MeshRenderer>().GetSharedMaterials(materials);
+		if (uvs.Count != vertices.Count) return label + ": the mesh UV and vertex counts differ";
 		IReadOnlyList<SpineBakedRenderer> drawn = compact.Drawn;
 		// Both meshes are in the skeleton's own space: Spine's skeleton sits at
 		// the SkeletonRenderer's origin, the baked mesh at the player's.
 		int vertexCursor = 0;
 		int drawnIndex = 0;
+		int submesh = -1;
+		int firstSlot = 0;
+		int firstVertex = 0;
+		int triangleCount = 0;
+		Material previousMaterial = null;
 		for (int i = 0; i < reference.DrawOrder.Count; i++)
 		{
 			Slot slot = reference.DrawOrder.Items[i];
@@ -444,6 +457,23 @@ public static class SpineBakeParity
 			{
 				return label + ": mesh quad " + drawnIndex + " is " + (drawnIndex < drawn.Count ? drawn[drawnIndex].SlotName + "/" + drawn[drawnIndex].AttachmentName : "missing") + ", Spine draws " + slot.Data.Name + "/" + slot.Attachment.Name;
 			}
+			Material material = SpineBaker.GetMaterial(slot.Attachment);
+			if (submesh < 0 || material != previousMaterial)
+			{
+				if (submesh >= 0 && !TrianglesMatch(reference, mesh, triangles, submesh, triangleCount, firstVertex, firstSlot, i))
+				{
+					return label + ": triangle indices differ in submesh " + submesh;
+				}
+				submesh++;
+				if (submesh >= materials.Count || materials[submesh] != material)
+				{
+					return label + ": material differs in submesh " + submesh + " at " + slot.Data.Name;
+				}
+				firstSlot = i;
+				firstVertex = vertexCursor;
+				triangleCount = 0;
+				previousMaterial = material;
+			}
 			Color32 expectedColor = FillVertsColor(reference, slot, slot.Attachment);
 			if (slot.Attachment is RegionAttachment region)
 			{
@@ -456,6 +486,8 @@ public static class SpineBakeParity
 				};
 				for (int k = 0; k < 4; k++)
 				{
+					int uvIndex = RegionVertexOffsets[k];
+					if (!UvMatches(uvs[vertexCursor + k], region.UVs, uvIndex)) return label + ": UV differs on " + slot.Data.Name;
 					Vector3 vertex = vertices[vertexCursor + k];
 					if (exactVertices && (!BitEqual(corners[k].x, vertex.x) || !BitEqual(corners[k].y, vertex.y)))
 					{
@@ -469,6 +501,7 @@ public static class SpineBakeParity
 					}
 				}
 				vertexCursor += 4;
+				triangleCount += 6;
 			}
 			else
 			{
@@ -477,6 +510,7 @@ public static class SpineBakeParity
 				attachment.ComputeWorldVertices(slot, world);
 				for (int k = 0; k < world.Length / 2; k++)
 				{
+					if (!UvMatches(uvs[vertexCursor + k], attachment.UVs, k * 2)) return label + ": UV differs on " + slot.Data.Name;
 					Vector3 vertex = vertices[vertexCursor + k];
 					if ((exactVertices || slot.AttachmentVertices.Count != 0) &&
 					    (!BitEqual(world[k * 2], vertex.x) || !BitEqual(world[k * 2 + 1], vertex.y)))
@@ -491,6 +525,7 @@ public static class SpineBakeParity
 					}
 				}
 				vertexCursor += world.Length / 2;
+				triangleCount += attachment.Triangles.Length;
 			}
 			drawnIndex++;
 		}
@@ -498,7 +533,36 @@ public static class SpineBakeParity
 		{
 			return label + ": the mesh draws " + drawn.Count + " attachments (" + vertices.Count + " vertices), Spine " + drawnIndex;
 		}
+		if (submesh + 1 != materials.Count || submesh + 1 != mesh.subMeshCount)
+		{
+			return $"{label}: Spine draws {submesh + 1} submeshes, compact has {mesh.subMeshCount} submeshes and {materials.Count} materials";
+		}
+		if (submesh >= 0 && !TrianglesMatch(reference, mesh, triangles, submesh, triangleCount, firstVertex, firstSlot, reference.DrawOrder.Count))
+		{
+			return label + ": triangle indices differ in submesh " + submesh;
+		}
 		return null;
+	}
+
+	private static readonly int[] RegionVertexOffsets = { 0, 6, 2, 4 };
+
+	private static bool UvMatches(Vector2 actual, float[] expected, int index)
+	{
+		return BitEqual(actual.x, expected[index]) && BitEqual(actual.y, expected[index + 1]);
+	}
+
+	private static bool TrianglesMatch(Skeleton reference, Mesh mesh, List<int> actual, int submesh,
+		int count, int firstVertex, int firstSlot, int endSlot)
+	{
+		mesh.GetTriangles(actual, submesh);
+		if (actual.Count != count) return false;
+		int[] expected = new int[count];
+		ArraysMeshGenerator.FillTriangles(ref expected, reference, count, firstVertex, firstSlot, endSlot, false);
+		for (int i = 0; i < count; i++)
+		{
+			if (expected[i] != actual[i]) return false;
+		}
+		return true;
 	}
 
 	/// <summary>ArraysMeshGenerator.FillVerts for a region with pmaVertexColors.</summary>
@@ -850,13 +914,18 @@ public static class SpineBakeParity
 
 	private static string CompareBone(string label, Bone bone, SpineCompactSkeleton compact, string path)
 	{
-		if (!compact.GetBoneWorld(path, out float a, out float b, out float c, out float d, out float x, out float y))
+		if (!compact.GetBoneWorld(path, out float a, out float b, out float c, out float d, out float x, out float y,
+		    out float signX, out float signY))
 		{
 			return label + ": compact skeleton has no bone " + path;
 		}
 		if (!BitEqual(a, bone.A) || !BitEqual(b, bone.B) || !BitEqual(c, bone.C) || !BitEqual(d, bone.D) || !BitEqual(x, bone.WorldX) || !BitEqual(y, bone.WorldY))
 		{
 			return string.Format(CultureInfo.InvariantCulture, "{0}: bone {1} compact ({2:R},{3:R},{4:R},{5:R},{6:R},{7:R}) Spine ({8:R},{9:R},{10:R},{11:R},{12:R},{13:R}) local Spine rot={14:R} scale={15:R},{16:R}", label, path, a, b, c, d, x, y, bone.A, bone.B, bone.C, bone.D, bone.WorldX, bone.WorldY, bone.Rotation, bone.ScaleX, bone.ScaleY);
+		}
+		if (!BitEqual(signX, bone.WorldSignX) || !BitEqual(signY, bone.WorldSignY))
+		{
+			return label + ": bone " + path + " world signs differ";
 		}
 		return null;
 	}
@@ -990,6 +1059,71 @@ public static class SpineBakeParity
 			}
 		}
 		return error.Check("crate skin switches", rig.PixelsPerUnit);
+	}
+
+	/// <summary>Invoked by the Play Mode smoke test after it reaches the real Workshop scene.</summary>
+	public static string CheckWorkshopScene()
+	{
+		Scene scene = SceneManager.GetActiveScene();
+		if (scene.name != "Workshop") return "Workshop scene parity requires the loaded Workshop.";
+		SpineCompactPlayback[] players = scene.GetRootGameObjects()
+			.SelectMany(root => root.GetComponentsInChildren<SpineCompactPlayback>(true)).ToArray();
+		foreach (Rig rig in new[] { Batch8Ik[0], Batch8Ik[2] })
+		{
+			SpineCompactPlayback player = players.SingleOrDefault(candidate => candidate.Clip != null &&
+				candidate.Clip.name == rig.Name + "_Baked_Compact");
+			if (player == null) return "Workshop has no " + rig.Name + " scene player.";
+			SkeletonDataAsset data = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(rig.DataPath);
+			Transform parent = player.transform.parent;
+			Quaternion originalRotation = parent.rotation;
+			MeshRenderer renderer = player.GetComponent<MeshRenderer>();
+			bool rendererWasEnabled = renderer.enabled;
+			try
+			{
+				parent.rotation = Quaternion.Euler(11f, -17f, 39f) * originalRotation;
+				// The curtain is hidden until crafting starts, but its sampled mesh is still testable.
+				renderer.enabled = true;
+				player.Initialize(true);
+				using var live = new LiveInstance(data, player);
+				live.Root.transform.SetParent(parent, false);
+				live.Root.transform.localPosition = player.transform.localPosition;
+				live.Root.transform.localRotation = player.transform.localRotation;
+				live.Root.transform.localScale = player.transform.localScale;
+				var sockets = player.Skeleton.Setup.Where(bone => !bone.InheritRotation).ToArray();
+				if (sockets.Length == 0) return rig.Name + " has no non-inheriting socket bones.";
+				Animation animation = data.GetSkeletonData(false).Animations.Items[0];
+				var geometry = new VertexError();
+				foreach (float fraction in new[] { 0f, 0.25f, 0.75f })
+				{
+					float time = fraction * animation.Duration;
+					live.Sample(animation, time, false);
+					SampleCompact(animation, player, time, false);
+					string label = "Workshop " + rig.Name + " at " + time.ToString("R", CultureInfo.InvariantCulture);
+					string error = CompareBones(label, live.Skeleton, player.Skeleton) ?? ComparePose(label, live.Skeleton, player, geometry);
+					if (error != null) return error;
+					foreach (SpineCompactBoneSetup socket in sockets)
+					{
+						Transform actual = player.transform.Find(socket.Path);
+						SkeletonUtilityBone expected = live.Utility.utilityBones.First(bone => bone.boneName == actual.name);
+					float positionError = (actual.position - expected.transform.position).sqrMagnitude;
+					float rotationDot = Mathf.Abs(Quaternion.Dot(actual.rotation, expected.transform.rotation));
+					if (positionError > 1e-8f || rotationDot < 0.999999f)
+						{
+						return $"{label}: socket {socket.Path} differs under a rotated parent (position squared {positionError:R}, rotation dot {rotationDot:R}).";
+						}
+					}
+				}
+				string vertexError = geometry.Check("Workshop " + rig.Name, rig.PixelsPerUnit);
+				if (vertexError != null) return vertexError;
+			}
+			finally
+			{
+				parent.rotation = originalRotation;
+				renderer.enabled = rendererWasEnabled;
+				player.Initialize(true);
+			}
+		}
+		return null;
 	}
 
 	public static string RunBatch7()
