@@ -94,6 +94,10 @@ Record the set as complete in `progress.json` only after that check passes.
 - **Deliverables** are the guides and the acceptance reports the tools write
   (`guides --report`, `coverage --report`). Prose summaries, strategy notes
   and self-written evidence files are not requested and do not count.
+- **Your acceptance runs are a pre-check.** The maintainer commits every
+  delivered guide to the repository and re-runs acceptance on it in CI, with
+  new seeds and the maintainer's own grader. Only that run counts: a guide
+  that passes only in your sandbox is rejected.
 - A guide is a Python program under `tools/physics-replay/guides/`; its header
   (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`) is described in
   `tools/physics-replay/README.md`.

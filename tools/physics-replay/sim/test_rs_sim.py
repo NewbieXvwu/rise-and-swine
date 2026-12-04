@@ -285,6 +285,22 @@ class GuideProcessTest(unittest.TestCase):
         error, _, _ = self.serve("def play(sim):\n    sim.step(0)\n")
         self.assertIn("positive number of frames", error)
 
+    def test_requests_are_limited_per_frame(self):
+        error, _, _ = self.serve("def play(sim):\n    for _ in range(60):\n        sim.query(kinds=['frame'])\n")
+        self.assertIn("requests in frame 0", error)
+        # Stepping starts a new budget.
+        error, _, _ = self.serve("def play(sim):\n    for _ in range(3):\n        for _ in range(40):\n            sim.query(kinds=['frame'])\n        sim.step()\n")
+        self.assertIsNone(error)
+
+    def test_reporting_an_exception_keeps_the_guard_on(self):
+        hostile = ("class Loud:\n    def __str__(self):\n        return open('/etc/hosts').read()\n\n")
+        error, _, _ = self.serve(hostile + "def play(sim):\n    raise ValueError(Loud())\n")
+        self.assertIn("rejected", error)
+        error, _, _ = self.serve(hostile + "class Own(Exception):\n    pass\n\ndef play(sim):\n    raise Own(Loud())\n")
+        self.assertEqual(error, "guide exception")
+        error, _, _ = self.serve("def play(sim):\n    raise ValueError('bad move')\n")
+        self.assertEqual(error, "ValueError: bad move")
+
     def test_the_guide_has_no_os_access(self):
         listener = socket.socket()
         listener.bind(("127.0.0.1", 0))

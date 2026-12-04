@@ -33,6 +33,7 @@ import random
 import re
 import select
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -128,6 +129,9 @@ class Connection:
     def __init__(self, address=None, timeout=120.0):
         self.address = address
         self.timeout = timeout
+        # A monotonic time by which every reply must have come (an
+        # acceptance attempt's deadline), or None to wait as long as it takes.
+        self.deadline = None
         self.connect()
 
     def connect(self):
@@ -148,9 +152,17 @@ class Connection:
     def request(self, command, **fields):
         message = {"cmd": command}
         message.update({key: value for key, value in fields.items() if value is not None})
-        self.file.write((json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8"))
-        self.file.flush()
-        line = self.file.readline()
+        self.socket.settimeout(None if self.deadline is None else max(0.1, self.deadline - time.monotonic()))
+        try:
+            self.file.write((json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8"))
+            self.file.flush()
+            line = self.file.readline()
+        except TimeoutError:
+            # A reply that may still come would answer the next request:
+            # start over on a new connection (the host ends the attempt).
+            self.deadline = None
+            self.reconnect()
+            raise SimError(f"The SimHost did not answer {command} before the attempt's deadline") from None
         if not line:
             raise SimError(f"The SimHost closed the connection during {command}")
         reply = json.loads(line)
@@ -834,19 +846,27 @@ def acceptance_seeds(count):
     return seeds
 
 
-def _limit_guide():
-    """preexec_fn of a guide process: cap what it can write and allocate.
+def _guide_preexec(grader):
+    """preexec_fn of a guide process: cap what it can write and allocate, and
+    die with the grader.
 
-    Both limits hold on Linux (the sandbox); macOS refuses RLIMIT_AS, and a
-    development run there goes on without it.
+    On Linux (the sandbox) the kernel kills the guide when the grader exits
+    however it exits (PR_SET_PDEATHSIG survives exec); macOS has neither
+    that nor RLIMIT_AS, and a development run there goes on without them.
+    The grader also kills the guide's process group on every way out.
     """
-    import resource
-    resource.setrlimit(resource.RLIMIT_FSIZE, (GUIDE_LOG_BYTES, GUIDE_LOG_BYTES))
-    try:
+    def preexec():
+        import resource
+        resource.setrlimit(resource.RLIMIT_FSIZE, (GUIDE_LOG_BYTES, GUIDE_LOG_BYTES))
+        if not sys.platform.startswith("linux"):
+            return
         resource.setrlimit(resource.RLIMIT_AS, (GUIDE_MEMORY_BYTES, GUIDE_MEMORY_BYTES))
-    except (ValueError, OSError):
-        if sys.platform.startswith("linux"):
-            raise
+        import ctypes
+        if ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL) != 0:  # PR_SET_PDEATHSIG
+            os._exit(71)
+        if os.getppid() != grader:
+            os._exit(72)
+    return preexec
 
 
 class GuideProcess:
@@ -871,7 +891,7 @@ class GuideProcess:
                 [sys.executable, "-I", "-B", GUIDE_RUNNER, str(to_guide_read), str(from_guide_write)],
                 cwd=self.directory, env={"PATH": os.defpath, "LC_ALL": "C.UTF-8"}, stdin=subprocess.DEVNULL,
                 stdout=log, stderr=log, pass_fds=(to_guide_read, from_guide_write), start_new_session=True,
-                preexec_fn=_limit_guide)
+                preexec_fn=_guide_preexec(os.getpid()))
         finally:
             os.close(to_guide_read)
             os.close(from_guide_write)
@@ -906,8 +926,11 @@ class GuideProcess:
         return message if isinstance(message, dict) else {"op": "error", "error": "the guide broke the protocol"}
 
     def reply(self, message, timeout=GUIDE_TIMEOUT):
-        """Sends one message; False when the guide does not take it in time."""
+        """Sends one message: True, False when the guide does not take it in
+        time, None when it is over GUIDE_MESSAGE_BYTES (nothing is sent)."""
         data = (json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8")
+        if len(data) > GUIDE_MESSAGE_BYTES:
+            return None
         end = time.monotonic() + self._left(timeout)
         while data:
             left = end - time.monotonic()
@@ -942,7 +965,7 @@ class GuideProcess:
 
 def serve_guide(guide, sim, max_frames):
     """Answers one guide process until it ends; returns its error or None."""
-    requests = 0
+    requests, requests_frame = 0, sim.frame
     while True:
         message = guide.receive()
         if message is None:
@@ -952,10 +975,12 @@ def serve_guide(guide, sim, max_frames):
             return None
         if op == "error":
             return str(message.get("error"))
+        if sim.frame != requests_frame:
+            requests, requests_frame = 0, sim.frame
         requests += 1
         try:
-            if requests > GUIDE_REQUESTS_PER_FRAME * (max_frames + 1):
-                raise SimError(f"the guide sent over {GUIDE_REQUESTS_PER_FRAME} requests per frame")
+            if requests > GUIDE_REQUESTS_PER_FRAME:
+                raise SimError(f"the guide sent over {GUIDE_REQUESTS_PER_FRAME} requests in frame {sim.frame}")
             if op == "observe":
                 kinds = message.get("kinds") or list(GUIDE_KINDS)
                 if not isinstance(kinds, list) or any(kind not in GUIDE_KINDS for kind in kinds):
@@ -982,7 +1007,12 @@ def serve_guide(guide, sim, max_frames):
         except SimError as error:
             guide.reply({"ok": False, "error": str(error)})
             return str(error)
-        if not guide.reply(answer):
+        result = guide.reply(answer)
+        if result is None:
+            error = f"a reply over {GUIDE_MESSAGE_BYTES} bytes; observe fewer kinds, ids or fields"
+            guide.reply({"ok": False, "error": error})
+            return error
+        if not result:
             return "the guide did not take a reply in time"
 
 
@@ -1000,10 +1030,14 @@ def grade_guide(header, source, seed, connection, log):
     sim = Sim(header.level, header.blueprint, seed, max_frames=header.max_frames, connection=connection,
               perturbation=perturbation)
     started = time.monotonic()
+    deadline = started + GUIDE_ATTEMPT_SECONDS
     guide = None
+    # The deadline covers the host too: a step that never answers ends the
+    # attempt (Connection.request).
+    connection.deadline = deadline
     try:
         sim.load()
-        guide = GuideProcess(header.path, source, log, time.monotonic() + GUIDE_ATTEMPT_SECONDS)
+        guide = GuideProcess(header.path, source, log, deadline)
         error = serve_guide(guide, sim, header.max_frames)
         status = guide.close()
         guide = None
@@ -1012,7 +1046,14 @@ def grade_guide(header, source, seed, connection, log):
                 sim.finish(header.max_frames)
             except SimError as failure:
                 error = str(failure)
-        result = sim.result
+        try:
+            result = sim.result
+        except SimError as failure:
+            # The host connection was reset (the attempt's deadline): no
+            # host result, and the attempt failed.
+            result = {"level": header.level, "blueprint": header.blueprint, "frame": sim.frame, "ended": "deadline",
+                      "completed": False, "completionTime": None, "challenges": [], "actions": []}
+            error = error or str(failure)
         result["error"] = error
         result["guideExit"] = status
         result["reached"] = error is None and target_reached(result, header.target)
@@ -1022,10 +1063,11 @@ def grade_guide(header, source, seed, connection, log):
     finally:
         if guide is not None:
             guide.close()
+        connection.deadline = None
         if sim.loaded:
             try:
                 sim.request("end")
-            except SimError:
+            except (SimError, OSError):
                 pass
             sim.loaded = False
 

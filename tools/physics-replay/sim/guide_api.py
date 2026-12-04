@@ -28,7 +28,6 @@ import json
 import math  # noqa: F401  loaded before the Guard, so a guide's import math opens no file
 import os
 import sys
-import traceback
 
 
 class SimError(Exception):
@@ -279,6 +278,8 @@ def main():
     guard = Guard(abort)
     sys.addaudithook(guard)
     guard.active = True
+    # The hook stays on to the end: everything below runs with it, the
+    # reporting of the guide's own exceptions included.
     try:
         guard.exec_allowed = 1
         exec(code, module)
@@ -287,16 +288,27 @@ def main():
             raise SimError("the guide defines no play(sim)")
         play(sim)
     except SimError as error:
-        guard.active = False
         send({"op": "error", "error": str(error)})
         return 0
     except BaseException as error:
-        guard.active = False
-        send({"op": "error", "error": "".join(traceback.format_exception_only(type(error), error)).strip()})
+        send({"op": "error", "error": describe_exception(error)})
         return 0
-    guard.active = False
     send({"op": "end"})
     return 0
+
+
+def describe_exception(error):
+    """A guide's exception as the grader may see it: the type's name and, for
+    a built-in type, its message. A guide's own exception class could run
+    code in __str__; it is named, not printed."""
+    kind = type(error)
+    if kind.__module__ != "builtins":
+        return "guide exception"
+    try:
+        message = str(error)
+    except BaseException:
+        message = ""
+    return f"{kind.__name__}: {message}"[:2000]
 
 
 if __name__ == "__main__":
