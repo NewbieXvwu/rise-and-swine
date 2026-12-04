@@ -15,7 +15,7 @@ A maintained fork of a decompiled Bad Piggies 2.3.6. It is on Unity 6 (Universal
 
 | Path | What it is |
 |---|---|
-| `Assets/Scripts/Assembly-CSharp/` | Decompiled game code (about 640 files) plus our own code. `Desktop/` is new code written for this fork. Also holds decompiled third-party code: `Spine/`, `PlayFab/`, `Ionic/`, `SharpJson/`, `MentalTools/` and the `e2d*` terrain files. |
+| `Assets/Scripts/Assembly-CSharp/` | Decompiled game code (about 640 files) plus our own code. `Desktop/` is new code written for this fork. Also holds decompiled third-party code: `PlayFab/`, `Ionic/`, `MentalTools/` and the `e2d*` terrain files. |
 | `Assets/BundledAssets/` | Content shipped in AssetBundles, including level data (`*_data.bytes`). |
 | `Assets/Editor/` | Build scripts used by CI (`MacReleaseBuild`, `IosReleaseBuild`, `ReleaseBuildSteps`, `CreateAssetBundles`) and Editor tools such as the level baker (`LevelBake/`). |
 | `Assets/LevelBaked/` | Every level baked by `LevelBake`, one folder per episode: a prefab with the record table and the records that have prefab overrides, the level's terrain sections, and a report per level; not in the bundles yet, so only the Editor can load them, and the game still loads the binary data. Rebake them with `LevelBaker.BakeAll()` after changing a level's data, a template or the baker, never edit them by hand: an unchanged level rebakes to the same bytes, every Unity check rebakes the pilot levels, and when a change can alter the bakes (`tools/ci/affected.py level-bake`) it rebakes every level and fails on any difference. |
@@ -68,7 +68,7 @@ Unless a task explicitly says it changes behaviour:
 - Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
 - Decompiled code: do not reformat or rename outside the task you were given. Repository-wide mechanical rewrites (formatting, reserialization) are done as separate tasks, one at a time, never in parallel with other work.
-- Third-party code (Spine, e2dTerrain, PlayFab, Ionic, SharpJson, MentalTools) is not edited except to delete it or replace it with upstream source.
+- Third-party code (e2dTerrain, PlayFab, Ionic, MentalTools) is not edited except to delete it or replace it with upstream source.
 
 ## Unity
 

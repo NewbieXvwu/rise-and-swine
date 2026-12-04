@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using Spine.Unity;
 using TMPro;
 using UnityEngine;
 
@@ -19,17 +18,7 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		}
 		else
 		{
-			// The LootWheel_Baked pilot still carries its original horn players.
-			legacyHornAnimations = horns.GetComponentsInChildren<SkeletonAnimation>();
-			if (legacyHornAnimations.Length > 0)
-			{
-				if (legacyHornAnimations[0].state == null) legacyHornAnimations[0].Initialize(true);
-				legacyHornAnimations[0].state.Event += OnAnimationEvent;
-			}
-			else
-			{
-				Debug.LogError("Loot wheel reward on " + name + " has no horn player.", this);
-			}
+			Debug.LogError("Loot wheel reward on " + name + " has no horn player.", this);
 		}
 		horns.gameObject.SetActive(false);
 		rewardParticleSystem = CreateParticles(rewardParticles, Vector3.zero, transform);
@@ -119,10 +108,6 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		{
 			if (horn) horn.State?.ClearTracks();
 		}
-		foreach (SkeletonAnimation horn in legacyHornAnimations)
-		{
-			if (horn) horn.state?.ClearTracks();
-		}
 		if (rewardAnimation != null && rewardAnimation.State != null)
 		{
 			rewardAnimation.State.End -= OnAnimationEnd;
@@ -199,11 +184,6 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 		HandleAnimationEnd();
 	}
 
-	private void OnAnimationEnd(Spine.AnimationState state, int trackIndex)
-	{
-		HandleAnimationEnd();
-	}
-
 	private void HandleAnimationEnd()
 	{
 		if (icon != null)
@@ -222,11 +202,6 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 	private void OnAnimationEvent(SpineCompactAnimationState state, int trackIndex, SpineCompactEvent e)
 	{
 		HandleAnimationEvent(e.Name);
-	}
-
-	private void OnAnimationEvent(Spine.AnimationState state, int trackIndex, Spine.Event e)
-	{
-		HandleAnimationEvent(e.Data.Name);
 	}
 
 	private void HandleAnimationEvent(string eventName)
@@ -284,11 +259,6 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 			horn.State.ClearTracks();
 			horn.State.AddAnimation(0, hornAnimation, false, 0f);
 		}
-		foreach (SkeletonAnimation horn in legacyHornAnimations)
-		{
-			horn.state.ClearTracks();
-			horn.state.AddAnimation(0, hornAnimation, false, 0f);
-		}
 		yield return null;
 		for (int k = 0; k < hornRenderers.Length; k++)
 		{
@@ -345,8 +315,6 @@ public class LootWheelRewardingRoutine : WPFMonoBehaviour
 	private GameObject icon;
 
 	private SpineCompactPlayback[] hornAnimations = Array.Empty<SpineCompactPlayback>();
-
-	private SkeletonAnimation[] legacyHornAnimations = Array.Empty<SkeletonAnimation>();
 
 	private Renderer[] hornRenderers;
 

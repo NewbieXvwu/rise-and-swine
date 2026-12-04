@@ -4,44 +4,57 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public sealed class SpineCompactReferencesTests : NameGuardTest
 {
-	private static readonly Type Playback = Type.GetType("SpineCompactPlayback, Assembly-CSharp", true);
-	private static readonly Type Renderer = Type.GetType("SpineBakedRenderer, Assembly-CSharp", true);
-	private static readonly Type BoneOverride = Type.GetType("SpineCompactBoneOverride, Assembly-CSharp", true);
-	private static readonly Type AnimationLoop = Type.GetType("AnimationLoop, Assembly-CSharp", true);
-	private static readonly HashSet<Type> CompactTypes = new()
+	private static readonly Dictionary<string, Type> s_referenceTypes = new()
 	{
-		Playback,
-		Renderer,
-		BoneOverride,
-		Type.GetType("SpineCompactSpecialBone, Assembly-CSharp", true),
+		["PPtr<$SpineCompactPlayback>"] = Type.GetType("SpineCompactPlayback, Assembly-CSharp", true),
+		["PPtr<$SpineBakedRenderer>"] = Type.GetType("SpineBakedRenderer, Assembly-CSharp", true),
+		["PPtr<$SpineCompactBoneOverride>"] = Type.GetType("SpineCompactBoneOverride, Assembly-CSharp", true),
+		["PPtr<$SpineCompactSpecialBone>"] = Type.GetType("SpineCompactSpecialBone, Assembly-CSharp", true),
 	};
+	private static readonly FieldInfo s_runtimeData = s_referenceTypes["PPtr<$SpineCompactPlayback>"]
+		.GetField("m_Data", BindingFlags.Instance | BindingFlags.NonPublic);
 
 	[Test]
 	public void CompactSpineReferencesAreWired()
 	{
-		var fields = new Dictionary<Type, Dictionary<string, Type>>();
 		var failures = new List<string>();
 		NameGuardAssets.ForEachPrefab(NameGuardAssets.Paths(".prefab"),
-			(path, root) => CheckHierarchy(path, root, fields, failures));
+			(path, root) => CheckHierarchy(path, root, failures));
 		Assert.That(failures, Is.Empty, string.Join("\n", failures));
 	}
 
-	// Called by the Play Mode smoke test with the scene the game already loaded.
-	public static string CheckLoadedScene(GameObject[] roots)
+	public static string CheckLoadedScenes()
 	{
-		var fields = new Dictionary<Type, Dictionary<string, Type>>();
 		var failures = new List<string>();
-		foreach (GameObject root in roots)
+		for (int index = 0; index < SceneManager.sceneCount; index++)
 		{
-			CheckHierarchy(root.scene.path, root, fields, failures);
+			Scene scene = SceneManager.GetSceneAt(index);
+			if (scene.isLoaded)
+			{
+				foreach (GameObject root in scene.GetRootGameObjects())
+				{
+					CheckHierarchy(scene.path, root, failures);
+				}
+			}
+		}
+		foreach (Transform transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
+		{
+			Scene scene = transform.gameObject.scene;
+			if (!scene.IsValid() || scene.name != "DontDestroyOnLoad") continue;
+			foreach (GameObject root in scene.GetRootGameObjects())
+			{
+				CheckHierarchy(scene.name, root, failures);
+			}
+			break;
 		}
 		return failures.Count == 0 ? null : string.Join("\n", failures);
 	}
 
-	private static void CheckHierarchy(string path, GameObject root, Dictionary<Type, Dictionary<string, Type>> cache, List<string> failures)
+	private static void CheckHierarchy(string path, GameObject root, List<string> failures)
 	{
 		foreach (MonoBehaviour component in root.GetComponentsInChildren<MonoBehaviour>(true))
 		{
@@ -52,31 +65,35 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 				failures.Add(path + ": " + NameGuardAssets.HierarchyPath(component.transform) + " still has " + type.Name + ".");
 				continue;
 			}
-			if (!cache.TryGetValue(type, out var fields))
-			{
-				fields = ReadCompactFields(type);
-				cache.Add(type, fields);
-			}
-			if (fields.Count == 0) continue;
 			using var serialized = new SerializedObject(component);
 			SerializedProperty property = serialized.GetIterator();
 			while (property.Next(true))
 			{
-				if (property.depth != 0 || !fields.TryGetValue(property.name, out Type expected)) continue;
-				bool optional = (type == BoneOverride && property.name == "ParentReference") ||
-					(type == AnimationLoop && property.name == "compactAnimation" &&
-					 serialized.FindProperty("skeletonAnimation").objectReferenceValue != null);
-				if (property.isArray)
+				if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
+				bool optional = false;
+				if (!s_referenceTypes.TryGetValue(property.type, out Type expected))
 				{
-					for (int i = 0; i < property.arraySize; i++)
+					switch (type.Name, property.propertyPath)
 					{
-						CheckReference(path, component, property.GetArrayElementAtIndex(i), expected, false, failures);
+						case ("SpineCompactPlayback", "m_Clip"):
+							expected = typeof(TextAsset);
+								optional = s_runtimeData.GetValue(component) is byte[] { Length: > 0 };
+							break;
+						case ("SpineBakedRenderer", "Material"):
+							expected = typeof(Material);
+							break;
+						case ("SpineCompactBoneOverride", "Source" or "ParentReference"):
+							expected = typeof(Transform);
+							optional = true;
+							break;
+						default:
+								UnityEngine.Object reference = property.objectReferenceValue;
+								if (reference is null || !s_referenceTypes.ContainsValue(reference.GetType())) continue;
+								expected = reference.GetType();
+								break;
 					}
 				}
-				else
-				{
-					CheckReference(path, component, property, expected, optional, failures);
-				}
+				CheckReference(path, component, property, expected, optional, failures);
 			}
 		}
 	}
@@ -91,24 +108,4 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 			(value == null ? "." : ", found " + value.GetType().Name + "."));
 	}
 
-	private static Dictionary<string, Type> ReadCompactFields(Type componentType)
-	{
-		var fields = new Dictionary<string, Type>(StringComparer.Ordinal);
-		for (Type type = componentType; type != typeof(MonoBehaviour) && type != null; type = type.BaseType)
-		{
-			foreach (FieldInfo field in type.GetFields(BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-			{
-				if (field.IsInitOnly || field.IsDefined(typeof(NonSerializedAttribute), false) ||
-					(!field.IsPublic && !field.IsDefined(typeof(SerializeField), false))) continue;
-				Type target = field.FieldType;
-				if (target.IsArray) target = target.GetElementType();
-				else if (target.IsGenericType && target.GetGenericTypeDefinition() == typeof(List<>)) target = target.GetGenericArguments()[0];
-				bool internalReference = (type == Playback && field.Name == "m_Clip") ||
-					(type == Renderer && field.Name == "Material") ||
-					(type == BoneOverride && (field.Name == "Source" || field.Name == "ParentReference"));
-				if (internalReference || CompactTypes.Contains(target)) fields.Add(field.Name, target);
-			}
-		}
-		return fields;
-	}
 }

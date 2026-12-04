@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using CakeRace;
-using Spine.Unity;
 using TMPro;
 using UnityEngine;
 

@@ -7,7 +7,6 @@ using System.Reflection;
 using System.Text;
 using CakeRace;
 using RiseAndSwine.Modding;
-using Spine.Unity;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -29,10 +28,14 @@ public static class CutoverScreenSmokeTestSupport
 {
 	internal static void CheckSceneSpineReferences()
 	{
-		Type guard = Type.GetType("SpineCompactReferencesTests, RiseAndSwine.Tests.NameGuards", true);
-		GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
-		string failure = (string)guard.GetMethod("CheckLoadedScene").Invoke(null, new object[] { roots });
+		string failure = FindBrokenSpineReferences();
 		if (failure != null) throw new InvalidOperationException(failure);
+	}
+
+	private static string FindBrokenSpineReferences()
+	{
+		Type guard = Type.GetType("SpineCompactReferencesTests, RiseAndSwine.Tests.NameGuards", true);
+		return (string)guard.GetMethod("CheckLoadedScenes").Invoke(null, null);
 	}
 
 	private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -259,6 +262,7 @@ public static class CutoverScreenSmokeTestSupport
 		private IEnumerator MainMenuScreens()
 		{
 			CheckSceneSpineReferences();
+			CheckPersistentWheelClip();
 			Stage("settings popup");
 			SettingsPopup settings = UnityEngine.Object.FindAnyObjectByType<SettingsPopup>(FindObjectsInactive.Include);
 			Require(settings != null, "The main menu has no SettingsPopup.");
@@ -292,6 +296,31 @@ public static class CutoverScreenSmokeTestSupport
 			menu.CloseCredits();
 			yield return Settle(2);
 			CheckNoErrors("the credits");
+		}
+
+		private static void CheckPersistentWheelClip()
+		{
+			LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
+			Require(popup != null && popup.gameObject.scene.name == "DontDestroyOnLoad", "The MainMenu wheel did not move to DontDestroyOnLoad.");
+			LootWheel wheel = popup.GetComponentInChildren<LootWheel>(true);
+			SpineCompactPlayback player = wheel != null ? wheel.GetComponentInParent<SpineCompactPlayback>(true) : null;
+			Require(player != null && player.Clip != null, "The MainMenu wheel has no compact player or clip.");
+			using var serialized = new SerializedObject(player);
+			SerializedProperty clip = serialized.FindProperty("m_Clip");
+			TextAsset original = player.Clip;
+			try
+			{
+				clip.objectReferenceValue = null;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+				string failure = FindBrokenSpineReferences();
+				Require(failure != null && failure.Contains("DontDestroyOnLoad: LootWheel", StringComparison.Ordinal) &&
+					failure.Contains("SpineCompactPlayback.m_Clip", StringComparison.Ordinal), "The guard missed the persistent wheel's missing clip.");
+			}
+			finally
+			{
+				clip.objectReferenceValue = original;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+			}
 		}
 
 		private IEnumerator ShopScreen()
@@ -684,14 +713,12 @@ public static class CutoverScreenSmokeTestSupport
 			TMP_Text[] allTmp = ComponentsIn<TMP_Text>(allRoots);
 			TextMesh[] allTextMesh = TextMeshesIn(allRoots);
 			SpineBakedRenderer[] allBaked = ComponentsIn<SpineBakedRenderer>(allRoots);
-			SkeletonAnimation[] allSkeleton = ComponentsIn<SkeletonAnimation>(allRoots);
 
 			SpineCompactPlayback[] compact = allCompact.Where(IsActive).ToArray();
 			AnimationPlayback[] playback = allPlayback.Where(IsActive).ToArray();
 			TMP_Text[] tmp = allTmp.Where(IsActive).ToArray();
 			TextMesh[] textMesh = allTextMesh.Where(IsActiveText).ToArray();
 			SpineBakedRenderer[] baked = allBaked.Where(IsActive).ToArray();
-			SkeletonAnimation[] skeleton = allSkeleton.Where(IsActive).ToArray();
 
 			m_report.Append(stage)
 				.Append(": active compact=").Append(compact.Length)
@@ -699,13 +726,11 @@ public static class CutoverScreenSmokeTestSupport
 				.Append(" tmp=").Append(tmp.Length)
 				.Append(" textmesh=").Append(textMesh.Length)
 				.Append(" baked=").Append(baked.Length)
-				.Append(" legacySpine=").Append(skeleton.Length)
 				.Append(" | present compact=").Append(allCompact.Length)
 				.Append(" playback=").Append(allPlayback.Length)
 				.Append(" tmp=").Append(allTmp.Length)
 				.Append(" textmesh=").Append(allTextMesh.Length)
 				.Append(" baked=").Append(allBaked.Length)
-				.Append(" legacySpine=").Append(allSkeleton.Length)
 				.Append('\n');
 
 			foreach (SpineCompactPlayback player in compact)
@@ -743,13 +768,6 @@ public static class CutoverScreenSmokeTestSupport
 			{
 				string path = PathOf(renderer.transform);
 				Require(renderer.Material != null, stage + ": " + path + " has no baked material.");
-			}
-
-			foreach (SkeletonAnimation animation in skeleton)
-			{
-				string path = PathOf(animation.transform);
-				Require(animation.skeletonDataAsset != null, stage + ": " + path + " has no SkeletonDataAsset.");
-				Require(animation.state != null, stage + ": " + path + " has no Spine state.");
 			}
 
 			Require(compact.Length >= expect.Compact, stage + ": expected at least " + expect.Compact + " active compact Spine players, found " + compact.Length + ".");

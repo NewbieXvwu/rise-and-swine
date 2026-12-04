@@ -366,6 +366,11 @@ public class ScreenshotCapture : MonoBehaviour
 			list.Add(new Target("batch8/horn", () => CakeRaceEnd("batch8/horn", ScreenFrames * 8)));
 			list.Add(new Target("batch8/plateau", () => EpisodeIndex("batch8/plateau", 2)));
 		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-workshop-lamps"))
+		{
+			list.Add(new Target("batch10/workshop_lamps_incomplete", () => WorkshopMachine("batch10/workshop_lamps_incomplete")));
+			list.Add(new Target("batch10/workshop_lamps_complete", () => WorkshopMachine("batch10/workshop_lamps_complete", true)));
+		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
@@ -541,21 +546,6 @@ public class ScreenshotCapture : MonoBehaviour
 			playback.State.ClearTracks();
 			playback.State.SetAnimation(0, "ElPorkado_Idle", true);
 			playback.Update(4.87f);
-		}
-		foreach (Spine.Unity.SkeletonAnimation animation in FindObjectsByType<Spine.Unity.SkeletonAnimation>(FindObjectsSortMode.None))
-		{
-			if (animation.GetComponentInParent<EpisodeButton>() == null)
-			{
-				continue;
-			}
-			Spine.SkeletonData data = animation.skeletonDataAsset != null ? animation.skeletonDataAsset.GetSkeletonData(false) : null;
-			if (data == null || data.FindAnimation("ElPorkado_Idle") == null)
-			{
-				continue;
-			}
-			animation.state.ClearTracks();
-			animation.state.SetAnimation(0, "ElPorkado_Idle", true);
-			animation.Update(4.87f);
 		}
 		yield return Settle(2);
 		yield return Capture(id);
@@ -1231,7 +1221,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// introduction over the machine first (the workshop target captures it),
 	// so the introduction is taken down here and the machine's own buttons
 	// show.
-	private IEnumerator WorkshopMachine(string id)
+	private IEnumerator WorkshopMachine(string id, bool completeCollection = false)
 	{
 		Stage(id, "load");
 		yield return Load(() => Singleton<GameManager>.Instance.LoadWorkshop(false), () => SceneIs("Workshop") && !Loader.isLoadingLevel);
@@ -1247,6 +1237,24 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 5);
+		if (completeCollection)
+		{
+			foreach (BasePart.PartTier tier in new[] { BasePart.PartTier.Common, BasePart.PartTier.Rare, BasePart.PartTier.Epic })
+			{
+				foreach (BasePart part in CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.Craftable))
+				{
+					GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+				}
+			}
+			CustomizationsFullCheck check = FindAnyObjectByType<CustomizationsFullCheck>();
+			if (check == null)
+			{
+				Fail(id, "collection", "the Workshop has no customization completion display");
+				yield break;
+			}
+			check.Check();
+			yield return Settle(2);
+		}
 		yield return Capture(id);
 	}
 

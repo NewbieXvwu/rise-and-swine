@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using Spine.Unity;
 using TMPro;
 using UnityEngine;
 
@@ -280,14 +279,7 @@ public class LootWheel : WPFMonoBehaviour
 		{
 			SetStarsEnabled((BasePart.PartTier)slot.RewardIndex, true, delegate
 			{
-				if (shakePlayback != null)
-				{
-					shakePlayback.State.AddAnimation(0, shakeAnimationName, false, 0f);
-				}
-				else
-				{
-					shakeAnimation.state.AddAnimation(0, shakeAnimationName, false, 0f);
-				}
+				shakePlayback.State.AddAnimation(0, shakeAnimationName, false, 0f);
 				CoroutineRunner.Instance.DelayAction(delegate
 				{
 					ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
@@ -546,9 +538,6 @@ public class LootWheel : WPFMonoBehaviour
 
 	[SerializeField]
 	private LootWheelRewardingRoutine rewardRoutine;
-
-	[SerializeField]
-	private SkeletonAnimation shakeAnimation;
 
 	private SpineCompactPlayback shakePlayback;
 
