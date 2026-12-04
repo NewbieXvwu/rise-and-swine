@@ -20,6 +20,9 @@ public static class SimHostBootstrap
 		// The host always uses the same silent audio clock as the Editor
 		// acceptance path; real playback changes bird wake-ups.
 		AudioOutput.SilentMode = true;
+		// The player never goes online, not even before or after SimHost.Run
+		// (ReplayFixture.Offline); SimHost.Run sets it again for the Editor.
+		ReplayFixture.Offline = true;
 		// A fresh attempt launches at a fixed tick of the game clock. The
 		// startup frames before the host runs must not move it: a slow start
 		// (four players starting at once on four cores) passed that tick.

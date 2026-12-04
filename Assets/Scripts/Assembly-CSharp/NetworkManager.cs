@@ -12,6 +12,23 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	public bool HasNetworkAccess => connected;
 
+	// No request at all: headless Editor tests, and a SimHost, which must not
+	// reach the network (ReplayFixture.Offline). Every check then answers
+	// "offline", as it does when the player has no connection.
+	private static bool Offline
+	{
+		get
+		{
+#if UNITY_EDITOR
+			if (SkipNetworkChecksForTests)
+			{
+				return true;
+			}
+#endif
+			return ReplayFixture.Offline;
+		}
+	}
+
 	private void Awake()
 	{
 		connected = false;
@@ -26,12 +43,10 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void OnApplicationFocus(bool focusStatus)
 	{
-#if UNITY_EDITOR
-		if (SkipNetworkChecksForTests)
+		if (Offline)
 		{
 			return;
 		}
-#endif
 		// Returning from the background can change connectivity, so the next
 		// CheckAccess must not reuse the cached result.
 		if (focusStatus)
@@ -50,13 +65,11 @@ public class NetworkManager : Singleton<NetworkManager>
 		{
 			return;
 		}
-#if UNITY_EDITOR
-		if (SkipNetworkChecksForTests)
+		if (Offline)
 		{
 			OnResponse(false);
 			return;
 		}
-#endif
 		// lastCheck is negative until the first check has finished.
 		if (lastCheck >= 0f && Time.realtimeSinceStartup - lastCheck < NetworkManager.MinimumInterval)
 		{
@@ -77,12 +90,10 @@ public class NetworkManager : Singleton<NetworkManager>
 
 	private void Update()
 	{
-#if UNITY_EDITOR
-		if (SkipNetworkChecksForTests)
+		if (Offline)
 		{
 			return;
 		}
-#endif
 		if (!continousCheck || checking)
 		{
 			return;

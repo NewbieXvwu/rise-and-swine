@@ -183,6 +183,13 @@ public class PlayFabRest
 
 	private IEnumerator Send(string endpoint, JObject body, bool authorized, Action<JObject> onSuccess, Action<string> onError)
 	{
+		// A SimHost must not reach the network (ReplayFixture.Offline): the
+		// call fails as it does when PlayFab cannot be reached, unsent.
+		if (ReplayFixture.Offline)
+		{
+			Fail(endpoint, "the SimHost is offline", onError);
+			yield break;
+		}
 		string json = (body == null) ? "{}" : body.ToString(Formatting.None);
 		using (UnityWebRequest request = new UnityWebRequest(BaseUrl + endpoint, "POST"))
 		{

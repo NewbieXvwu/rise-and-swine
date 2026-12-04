@@ -13,6 +13,7 @@ Status: proposed
 - **CI 打包**：`.github/scripts/unity-linux.sh package linux-simhost` 把 `Builds/Linux`（不含 IL2CPP 的 `*_BackUpThisFolder_ButDontShipItWithYourGame` 等 do-not-ship 目录，包里出现就失败）、`tools/physics-replay/sim`、`guides`、`sandbox`、自带的 Xvfb 和说明打成一个 `tar.zst`，检查不超过 512 MB；`linux-unity.yml` 上传 `linux-simhost` artifact。
 - **自带 Xvfb + 系统 Mesa**：沙箱有 Mesa 和 X 客户端库，但没有 Xvfb，也没有 root。`.github/scripts/simhost-xvfb.sh` 在 `debian:13` 容器里装 `xvfb`、`x11-xkb-utils`、`xkb-data`，把 `Xvfb`、`xkbcomp`、`ldd` 列出的库（除 glibc 和 libGL，后者用沙箱自己的 Mesa）、`/usr/share/X11/xkb`、每个包的 copyright、copyright 引用的完整许可证正文（`/usr/share/common-licenses/*`，如 Nettle 的 GPL/LGPL）、版本清单和 `SOURCES.txt`（每个包的 Debian 源码包名、版本和 snapshot.debian.org 地址）放进包的 `xvfb/`（约 14 MB 未压缩）。Debian 的 Xvfb 把 `/usr/bin/xkbcomp` 编进了二进制，没有选项能改；脚本把唯一一个独立的 `/usr/bin` 字符串（`XKB_BIN_DIRECTORY`，检查必须恰好一个）换成等长的 `./bin`，`player.py` 在 `xvfb/` 里启动它，并给 `LD_LIBRARY_PATH` 和 `-xkbdir`。脚本卸掉系统的 `xvfb` 和 `xkbcomp` 后再启动一次副本作为自检；冒烟镜像也不装 Xvfb。播放器用 `-force-glcore` 和 `LIBGL_ALWAYS_SOFTWARE=1`；不打包 Mesa，不使用 lavapipe/OSMesa。
 - **每个播放器一个显示，主机不因失焦暂停**：`player.py` 总是自己起 Xvfb，用 `-displayfd` 选空闲显示号并等它报告（非 root 时 Xvfb 建不了 `/tmp/.X11-unix`，只听抽象 socket，原来轮询 socket 文件的做法会误判），忽略继承来的 `DISPLAY`。共用一个显示时，播放器启动会互相抢焦点，`LevelManager.OnApplicationFocus(false)` 发 `UIEvent.Pause`、`MusicManager` 暂停静音音频时钟，尝试就停了。`SimHost.Run` 期间设 `ReplayFixture.IgnoreFocusLoss`，这两个回调直接返回；正常游戏里它是 false，行为不变。
+- **完全不联网**：真实沙箱会审查出站连接，原先的播放器启动时 `NetworkManager` 收到 `OnApplicationFocus(true)` 就对 `27DC.playfabapi.com` 发 HEAD 探测（unity.log 里 `Curl error 6: Could not resolve`），GPT Pro 的会话因此被终止。游戏的联网面只有两处：`NetworkManager` 的可达性检查（启动时的焦点回调、`continousCheck`、`CheckAccess` 的各个调用方）和 `PlayFabRest.Send`（登录、title data、排行榜、统计、用户数据、cloud script）；本 fork 没有广告、IAP、统计、新闻或云存档代码，`Bundle` 只读本地文件，`URLManager.OpenURL` 只在菜单按钮上。新增 `ReplayFixture.Offline`：播放器在 `PrepareHost`（BeforeSceneLoad）就设上，整个进程都离线；`SimHost.Run` 在启动会话前也设上并在结束时还原，Editor 里的 SimHost 同样离线。设上时 `NetworkManager` 走 Editor 测试已有的 `SkipNetworkChecksForTests` 路径（检查直接回答“离线”，焦点回调和 `Update` 不发请求），`PlayFabRest.Send` 不建请求、按失败回调。`HatchManager` 仍由 `StartGameSession` 关掉。`Run` 打一行 `SimHost offline: kept off ...` 列出关掉的子系统；冒烟测试在每个播放器重启前和停止后读它的 `unity.log`，出现 `playfabapi.com`、`Curl error` 或 UnityWebRequest 的连接错误，或者监听了端口却没有那一行，就失败。普通游戏里 `Offline` 是 false，严格和统计回放不经过 `SimHost.Run`，行为都不变。
 - **存档只进夹具目录**：`WPFPrefs.PersistentDataPath` 在 Editor 里依次取 `TestProfilePath`、`PhysicsReplay.ProfilePath`、`ReplayFixture.ProfilePath`，macOS 播放器也先取 `ReplayFixture.ProfilePath`；原来 Editor 的 SimHost 只设后者，会加载并保存日常 `Progress.dat`。`WithSimHost` 测试前后比较 Editor 日常存档目录的文件、大小、写入时间和 SHA-256，必须完全相同。
 - **只有玩家界面能做的动作**：没有可见且启用的 run-bar 按钮时，gadget 动作被拒绝（`rejected`），不再按零件类型直接广播 `GadgetControlEvent`。
 - **每个运行中零件一个 id**：Balloons2/3、Sandbag2/3 在发射时于同一格子加出额外的气球/沙袋，它们原来同 id，`touch` 选不中单个。同格同类型的零件编为 `part:<x>,<y>:<type>:<k>`（按运行装置零件顺序，首次出现时固定），只有唯一时才用原 id；共享原 id 的 touch 被拒绝并列出编号。run-bar 的气球/沙袋按钮一次放掉离猪所在连通块中心最远的那个（`Contraption.ActivateOnePartOfType`），这是游戏行为，不改。
@@ -29,6 +30,9 @@ Status: proposed
 - **让 Xvfb 用系统的 xkbcomp，或用 `LD_PRELOAD`/`proot` 把 `/usr/bin/xkbcomp` 重定向** — 沙箱不一定有 xkbcomp；`LD_PRELOAD` 要另编一个 .so，`proot` 依赖 ptrace，沙箱可能禁止。改二进制里的一个路径字符串最简单，脚本会检查它恰好出现一次，Debian 更新后若不再成立就构建失败。
 - **在 Python 里按蓝图文件推断结构规则** — `BuildContraption` 会跳过关卡不提供的零件，关卡还可能预放静态零件，只看蓝图文件会误判；读主机里真实的原型和运行中装置才可靠。
 - **共用一个显示，只在游戏里设 `runInBackground`** — `runInBackground` 已经是 true，暂停来自游戏自己的 `OnApplicationFocus` 处理；每个播放器一个显示消除焦点竞争，`IgnoreFocusLoss` 兜住剩下的情况。
+
+- **用网络命名空间或防火墙挡住出站连接（GPT Pro 在沙箱里的临时办法）** — 连接仍会被尝试，审查看到的是尝试本身；而且要求每个使用者自己搭命名空间。在入口处不发请求才是根治。
+- **只关 `HatchManager` 登录** — 原来就关了，但 `NetworkManager` 的焦点回调自己就会探测 title 端点；入口必须是 `NetworkManager` 和 `PlayFabRest` 这两个真正发请求的地方。
 
 - **让 splash 照常生成单例、再卸载菜单场景** — 曾这样做：splash 的 `RunStartUpChecks` 仍会用常驻的 `Loader` 加载 MainMenu，菜单的相机和猪留在 attempt 旁边。菜单里的猪看到关卡处于 Running，就按关卡相机边界发 `PigOutOfBounds`，每次发射都被打回 Building（CI 冒烟 47244667488 的 probe：第 0 帧 `PigOutOfBounds`，`ext:MenuCameraSystem/BackgroundCamera`）。随后为这个症状加的补丁（绕过 ConstructionUI 直接放零件、第二套蓝图 XML 解析、前 3 帧重新发射、每帧冻结时钟、在协程阶段补物理步）都偏离了游戏路径，已全部撤掉。现在 describe 的 level 记录列出已加载场景，冒烟测试要求只有 staging 场景（`SplashScreen`）和 attempt 场景。
 - **播放器里直接 `yield return SimHost.Run(...)`，交给 Unity 处理嵌套协程** — Unity 在嵌套迭代器结束后下一帧才恢复父协程，于是每条命令都多跑一帧、游戏时钟前进一个固定步。带断点和观察的运行因此比无暂停的运行晚发射风箱，selftest 的“暂停不改变轨迹”和 rewind 全部失败（CI 47256257987）。无命令差异时各次 fresh load 完全一致，说明问题只在帧数。
@@ -48,6 +52,7 @@ Status: proposed
 - 4 个 supervisor 能占满 4 个槽，第 5 个等待；杀掉一个后槽位立即可用。
 - `restart` 会换一个新播放器进程且端口不变；`shutdown` 停止 supervisor。
 - 普通 Linux 播放器不带 `-rs-sim-port` 时行为不变。
+- 冒烟测试读到的每个 `unity.log` 都没有 `playfabapi.com`、`Curl error` 等联网迹象，并且每个开始监听的播放器都打了 `SimHost offline:` 那一行。
 
 ## Risks
 
@@ -56,5 +61,6 @@ Status: proposed
 - IL2CPP 的裁剪/反射可能影响事件订阅和 `describe`；`link.xml` 已保留整个 Assembly-CSharp，仍要在 CI 播放器里跑一次真实请求。
 - Linux 播放器必须包含 OpenGLCore；如果构建只带 Vulkan，`-force-glcore` 会失败。
 - 播放器包的大小接近 512 MB 时 CI 会失败；构建后要检查。
+- 离线时跳过的在线值都不进物理和关卡加载：`HasNetworkAccess` 保持 false（只影响 `VisibilityConditionManager` 的一个 UI 条件），每日挑战本来就因夹具存档关闭，蛋糕赛的 King's Favorite 种子来自 PlayFab title data，离线时 `CurrentFavorite` 保持 null，只在蛋糕赛模式里起作用（零件表和计分），SimHost 加载关卡用普通模式，不进蛋糕赛模式。
 - 槽位目录在网络文件系统上时 `flock` 语义可能不同；沙箱是本地 `/mnt/data`。
 - supervisor 的重启次数上限是 3；连续崩溃会停掉，控制器看到连接关闭而不是无限循环。
