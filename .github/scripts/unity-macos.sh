@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="$(awk '/^m_EditorVersion:/ { print $2 }' ProjectSettings/ProjectVersion.txt)"
+version_file="${UNITY_VERSION_FILE:-ProjectSettings/ProjectVersion.txt}"
+version="$(awk '/^m_EditorVersion:/ { print $2 }' "$version_file")"
 editor_root="/Applications/Unity/Hub/Editor"
 unity_app="$editor_root/$version/Unity.app"
 editor="$unity_app/Contents/MacOS/Unity"
@@ -26,16 +27,18 @@ patch_llabs_header() {
 
 case "${1:-}" in
     install)
-        # mac-il2cpp (default) or ios.
-        module="${2:-mac-il2cpp}"
-        revision="$(awk '/^m_EditorVersionWithRevision:/ { gsub(/[()]/, "", $3); print $3 }' ProjectSettings/ProjectVersion.txt)"
+        shift
+        if [[ $# == 0 ]]; then
+            set -- mac-il2cpp
+        fi
+        revision="$(awk '/^m_EditorVersionWithRevision:/ { gsub(/[()]/, "", $3); print $3 }' "$version_file")"
         unity_cli="$RUNNER_TEMP/unity-cli"
         mkdir -p "$unity_cli" "$editor_root"
         curl --fail --silent --show-error --location --retry 3 \
             https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh -o "$unity_cli/install.sh"
         UNITY_CLI_HOME="$unity_cli" bash "$unity_cli/install.sh"
         "$unity_cli/bin/unity" install-path --set "$editor_root" --non-interactive
-        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "$module" \
+        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "$@" \
             --architecture arm64 --child-modules --accept-eula --yes --non-interactive
         ;;
     activate)
@@ -83,13 +86,15 @@ case "${1:-}" in
         ;;
     build)
         patch_llabs_header "$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
+        project="$PWD"
         case "${2:-mac}" in
             mac) target=StandaloneOSX method=MacReleaseBuild.Build ;;
             ios) target=iOS method=IosReleaseBuild.Build ;;
+            i6) target=StandaloneOSX method=I6Build.Run project="$PWD/tools/i6-harmony/Player" ;;
             *) echo "Unknown build target: $2" >&2; exit 2 ;;
         esac
         "$editor" -batchmode -nographics -quit -logFile - \
-            -projectPath "$PWD" -buildTarget "$target" -executeMethod "$method"
+            -projectPath "$project" -buildTarget "$target" -executeMethod "$method"
         ;;
     xcode-ios)
         # Compile the exported Xcode project without code signing, strip the
@@ -191,7 +196,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo "Usage: $0 {install [mac-il2cpp|ios]|activate|build [mac|ios]|xcode-ios|return-license}" >&2
+        echo "Usage: $0 {install [module ...]|activate|build [mac|ios|i6]|xcode-ios|return-license}" >&2
         exit 2
         ;;
 esac
