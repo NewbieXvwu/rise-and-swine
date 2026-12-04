@@ -199,7 +199,8 @@ class State:
         else:
             found = [p for p in self.parts if p["type"] == key]
         if len(found) != 1:
-            raise SimError(f"{len(found)} parts match {key}: {[p['id'] for p in found] or 'none'}")
+            raise SimError(f"{len(found)} parts match {key}: {[p['id'] for p in found] or 'none'}; "
+                           f"frame {self.frame_record.get('frame')} has {[p['id'] for p in self.parts] or 'no parts'}")
         return found[0]
 
     def parts_of(self, part_type):
