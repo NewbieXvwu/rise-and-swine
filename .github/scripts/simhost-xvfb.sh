@@ -18,7 +18,8 @@
 #
 # Debian's Xvfb runs /usr/bin/xkbcomp, a path built into it that no option
 # changes. The copy here runs ./bin/xkbcomp instead (the same nine bytes,
-# NUL-padded), so player.py starts it in this directory.
+# NUL-padded), so player.py starts it in this directory. It also writes its
+# compiled keymaps to ./xkb-output instead of /var/lib/xkb or /tmp.
 set -euo pipefail
 
 dest=${1:?usage: simhost-xvfb.sh <directory>}
@@ -56,8 +57,8 @@ docker run --rm -v "$dest:/out" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" de
   {
     echo "# Debian 13 source of every package in this directory. The exact source is"
     echo "# on snapshot.debian.org at the URL given, or: apt-get source <source>=<version>"
-    echo "# bin/Xvfb is the xvfb package'"'"'s binary with one string changed, XKB_BIN_DIRECTORY"
-    echo "# /usr/bin -> ./bin, by .github/scripts/simhost-xvfb.sh in"
+    echo "# bin/Xvfb is the xvfb package'"'"'s binary with two strings changed, XKB_BIN_DIRECTORY"
+    echo "# /usr/bin -> ./bin and XKM_OUTPUT_DIR /var/lib/xkb -> ./xkb-output, by .github/scripts/simhost-xvfb.sh in"
     echo "# https://github.com/NewbieXvwu/rise-and-swine (the script rebuilds this directory)."
     echo "# binary-package binary-version source-package source-version url"
   } > /out/SOURCES.txt
@@ -78,10 +79,18 @@ docker run --rm -v "$dest:/out" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" de
   # Run ./bin/xkbcomp: the only standalone "/usr/bin" string in the binary is
   # XKB_BIN_DIRECTORY (checked: exactly one).
   perl -0777 -i -pe '"'"'$n = s{(?<=\0)/usr/bin\0}{./bin\0\0\0\0}g; END { die "Xvfb has $n standalone /usr/bin strings, not 1\n" if $n != 1 }'"'"' /out/bin/Xvfb
+  # Write compiled keymaps to ./xkb-output: XKM_OUTPUT_DIR /var/lib/xkb is
+  # root-only, and the fallback /tmp is not writable in every sandbox (the
+  # first GPT Pro run failed there). Same length, so nothing else moves.
+  perl -0777 -i -pe '"'"'$n = s{(?<=\0)/var/lib/xkb(?=/?\0)}{./xkb-output}g; END { die "Xvfb has $n standalone /var/lib/xkb strings, not 1\n" if $n != 1 }'"'"' /out/bin/Xvfb
+  mkdir -p /out/xkb-output
 
   # The copy must start with only its own files on a system without xvfb.
   apt-get purge -y -qq xvfb x11-xkb-utils >/dev/null
   cd /out
+  # Block the /tmp fallback: a directory where a keymap would go makes that
+  # write fail, so the server starts only if it writes to ./xkb-output.
+  for n in $(seq 0 20); do mkdir -p "/tmp/server-$n.xkm"; done
   LD_LIBRARY_PATH=/out/lib ./bin/Xvfb -displayfd 3 -screen 0 64x64x24 -nolisten tcp -xkbdir /out/share/X11/xkb 3>/tmp/display 2>/tmp/xvfb.log &
   for _ in $(seq 100); do [[ -s /tmp/display ]] && break; sleep 0.1; done
   [[ -s /tmp/display ]] || { cat /tmp/xvfb.log >&2; echo "the bundled Xvfb did not start" >&2; exit 1; }
