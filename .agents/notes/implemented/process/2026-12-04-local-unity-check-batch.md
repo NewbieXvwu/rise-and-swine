@@ -49,6 +49,7 @@ Status: implemented
 - **收益**：8–10 个不冲突的 PR 从 1.5 小时降到约 10 分钟；成功状态仍覆盖每个 PR 的 head；冲突 PR 不会被误测，也不会被误发状态。
 - **代价与已知上限**：批量失败时没有逐 PR 归因，调用者要把列表里的 PR 逐个重跑（每个最多 10 分钟）；这是有意的，因为归因需要人的判断，也需要额外测试。合并顺序会影响冲突结果：后面的 PR 可能只是和前面的 PR 冲突，报告只说“单独跑”，不自动换顺序重试。运行期间被 force-push 的 PR，状态仍贴在开始时测过的旧 head 上；新 head 没有状态，需要重跑。
 - **单 PR 也测合并树**：状态贴在 head 上，但测的是 `origin/main` + head；检查之后 main 又前进时，合并前不会重测（与批量相同）。和 main 冲突的 PR 得到 failure 状态，要先把 main 合进分支。运行结束时 worktree 回到 detached `origin/main`。失败详情（失败的测试、编译错误、控制台错误）打印到调用者的日志，因为 `Logs/local-unity-check/` 会被下一次运行覆盖。
+- **改动文件列表在本地算**：`gh pr diff` 对超过 300 个文件的 PR 返回 406（#241），以前会退回“全部重跑”并让 level-bake 探测失效；现在 fetch `refs/pull/<pr>/head` 后用 `git diff origin/main...head`。所有 `script eval` 走 `editor_eval`，超时 300 秒：CLI 默认 30 秒，Editor 在导入大检出时会超时（#241 的单独运行因此失败一次）。
 - **对 level-bake 的前向依赖**：当前 main 的 `affected.py` 还没有 `level-bake`；在它出现之前，探测会以非零退出，脚本把 stderr 丢掉并按“不需要”处理。level baker 的 PR 把该检查合入后，这段代码会自动生效；如果那个检查改名或改语义，这里要同步。
 - **合并提交只存在于 detached HEAD**：脚本不建分支也不推送，进程被强杀时合并提交会留在 worktree 的 reflog/对象库中，靠退出清理和下一次运行覆盖；集成 worktree 不是交付物，这些对象可以随时被 gc。
 
