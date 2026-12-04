@@ -108,8 +108,15 @@ faint pixels across separate Editor processes.
 The Editor's offline option skips login and live network checks so the free
 crate badge cannot appear when a connectivity probe finishes mid-capture.
 Cake Race must initialize its lock state before a cleared loading indicator
-counts as ready. A pending season reward blocks the plain menu screenshot and
-is reported immediately. The season-end target can capture that reward dialog.
+counts as ready. A season reward that is still waiting for another popup or
+for input blocks both Cake Race menu targets and is reported immediately.
+When the menu is otherwise ready and the game's own season-end dialog is
+already on screen, the season-end target captures it as it is, with the save's
+real season, rank and reward; without one it opens a fixture with fixed data
+(season 42, a Wood crate, rank 3, 100 coins). `capture.py` always passes
+`-rs-capture-fresh`, so an automated run starts from a fresh save and always
+captures the fixture. The save-dependent dialog only appears in a manual run
+on a save that has one on screen.
 Startup stops with a manifest failure if the settings, initial main menu, or
 daily challenge do not load.
 
