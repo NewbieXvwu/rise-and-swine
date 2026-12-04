@@ -15,8 +15,10 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
+| `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
+| `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly. |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -552,3 +554,143 @@ constructors (also two constructions of one generic type), a hidden field,
 generic return types compared as the wrong kind of number, boxing once versus
 twice, a dropped `readonly.` prefix, a type from another assembly, signed and
 unsigned loads, ambiguous or merged strings, and any loop.
+
+## Folders and namespaces (H3 step 3)
+
+One serial mechanical pass puts every first-party file under `Assets/Scripts`
+in its final folder and namespace, so the later asmdef split only adds
+`.asmdef` files. The decision, the namespace map, the names-are-data audit and
+the prerequisites are in
+`.agents/notes/proposed/architecture/2026-12-04-folders-and-namespaces.md`.
+Third-party code stays where it is and is never edited.
+
+### 1. The layout
+
+`namespaces/layout.json` lists every first-party file under `Assets/Scripts`
+once, by its current path, under the namespace and folder it goes to; a file
+keeps its name. `namespaceRenames` renames a namespace files already declare
+(`CakeRace` -> `RiseAndSwine.CakeRace`), with every `using` of it.
+`uncertain` is for the reviewer. No namespace segment may be the name of a
+type the sources can see (`Cameras`, not `Camera`): inside `RiseAndSwine.*`
+the namespace would be found first.
+
+### 2. Check, audit, apply
+
+```sh
+dotnet build tools/format/NamespacePass/NamespacePass.csproj -c Release
+NP="dotnet tools/format/NamespacePass/bin/Release/net8.0/NamespacePass.dll"
+$NP audit --root . --layout tools/format/namespaces/layout.json --player-dag 200000P > /tmp/ns-audit.md
+$NP apply --root . --layout tools/format/namespaces/layout.json --player-dag 200000P --map /tmp/ns-map.json
+$NP apply --root . --layout tools/format/namespaces/layout.json --player-dag 200000P --map /tmp/ns-map.json \
+    --write --commit-moves "Move the first-party scripts into their H3 folders"
+```
+
+`apply` compiles every Editor response file of the snapshot, and with
+`--player-dag` also the macOS and iOS IL2CPP configurations. For each file it:
+
+- wraps the types in `namespace N { ... }` after the usings (C# 9 has no
+  file-scoped namespaces), indenting every non-blank line one level except
+  lines inside a multi-line string and preprocessor directives at column 0;
+  a file inside one `#if` gets the namespace inside it;
+- adds a `using` for each namespace whose types the file names by a simple
+  name or whose extension methods it calls (from the semantic model in every
+  configuration; in code no configuration compiles, from its identifiers);
+- writes the new full name into a string literal that names a moved type as
+  `Type.GetType` reads it (`"PhysicsReplay, Assembly-CSharp"`);
+- compiles the result and compares, in every file of every assembly and
+  configuration, what each simple name binds to before and after (an old type
+  name compared as its new name). A name the new usings make ambiguous gets a
+  using alias (`using Sprite = RiseAndSwine.Ui.Sprite;`); a generic type, or
+  `global::Sprite`, gets its namespace written in front of it. Anything else
+  is refused.
+
+What the pass does not rewrite, it refuses, so the real run must not need it:
+
+- code that no configuration compiles (an `#if` branch for Android, WebGL,
+  Windows, Linux ...) and that mentions a moved type or a renamed namespace in
+  any form: a simple name, an attribute without its `Attribute` suffix, after
+  `global::` or after a renamed namespace, or in a `"Type, Assembly"` string.
+  No compiler sees that code, so no rewrite of it could be proven. A member
+  after a dot (`string.Empty` when a type `Empty` moves) is not a mention;
+- a `using static` or an alias whose target is a moved type or a renamed
+  namespace (rewrite it by hand first);
+- a `"Type, Assembly"` string that names a moved type but reaches anything
+  other than the name parameter of `Type.GetType` or `Assembly.GetType`
+  (directly, or as the value of a constant used only there), or that names it
+  through an escape sequence. A plain `"Type"` that `GetType` reads gets the
+  namespace too.
+
+It also refuses a layout that misses a first-party file under
+`Assets/Scripts`, a partial type split over namespaces, a third-party file
+that would need an edit (`--allow-third-party` lets a dry run go on and
+prints it as a BLOCKER), an `#if` the namespace braces would cross, any
+compile error, and more warnings of any kind in a file than before. Each
+rewritten file must pass `TextProof`: the same tokens apart from the added
+usings, the namespace wrapper, renamed namespaces and inserted qualifiers;
+the same comments, directives and inactive code apart from leading
+whitespace; the same line terminators. It keeps each file's encoding mark.
+
+`--write` moves each file with its `.meta` (`git mv`, so the GUID and every
+reference to the script stay), adds a `.meta` with a new GUID for each new
+folder and removes the folders it empties. The moves are all or nothing: first
+every file and its `.meta` must be tracked and neither destination may exist
+(a stale `.meta` there would give the script another GUID), and if a step then
+fails, every step done is undone. A `#define` or `#undef` stays the first
+thing in its file. `--commit-moves` commits the moves alone first, naming
+exactly the paths they touched, and refuses to start while the index holds
+anything staged: Git then records every file as renamed without changes, and
+`git log --follow` and `git blame` follow it. The rewrite is the next commit;
+record its hash in `.git-blame-ignore-revs`. Reviewers rerunning `apply`
+compare everything but the new folders' GUIDs.
+
+If the shrink-only style baseline (`tools/namecheck/known-style-debt.txt`,
+keyed by path and category) exists, the rewrite commit also regenerates it
+with `NameCheck --write-style-baseline`: a moved file's debt otherwise shows
+up as growth under its new path. The PR shows, with the map's file moves
+applied to the old baseline, that no file's count grew in any category and
+that `global-type` is gone for every placed file (prerequisite P8 in the
+note).
+
+### 3. Prove
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --namespace-map /tmp/ns-map.json \
+    --base <before the moves> --head <the rewrite> --work /tmp/format-il
+```
+
+The head is compiled with each moved file at its new path, sorted by path as
+Unity sorts them. `SourceProof il --namespace-map` writes the base's moved
+types under their new names everywhere a type is named (signatures, operands,
+attributes, `typeof`, explicit interface implementation names, Unity's
+`StubBodyIfTypeNotInstantiated` strings, `"Type, Assembly"` strings and
+constants), and compares the tables Unity's source generators compile into
+each assembly decoded: the MonoScript table (each source file and its types)
+and the `TypeManagerV2` factory registrations (`*__SFR`, named by what they do
+and for which type, and their calls as one sorted list). Top-level types and
+assembly references are compared in name order, because moves change the
+order they are defined in; the proof prints how many moved. Constants passed
+to `[CallerFilePath]` and `[CallerLineNumber]` parameters are where a call is
+written, which the pass moves; they are counted, not compared. Every other
+difference fails, in every assembly and configuration.
+
+What the proof does not prove, and why the pass accepts it:
+
+- **Type definition order.** Unity compiles sources sorted by path and
+  Roslyn emits types namespace by namespace, so moved types are defined in
+  another order; the proof compares them sorted. Code that depends on the
+  order `Assembly.GetTypes()` lists types in, or on the order of
+  `[RuntimeInitializeOnLoadMethod]` methods, is found by `audit` and checked
+  separately (prerequisite P6 in the note).
+- **Factory registration order.** The `TypeManagerV2` registrations are
+  compared as a sorted list on the reasoning that each call registers one
+  type under its own handle; the order of the calls is not compared.
+- **Caller paths and lines.** Counted, not compared (above).
+- **Same-named types of different arity.** The MonoScript table writes a
+  generic type without its arity (`|Singleton` for `Singleton`1`); if a
+  generic and a non-generic type, or two generics of different arity, had the
+  same name in one assembly, their table entries would collapse to one name
+  and the mapping would pick one. The game has no such pair.
+- **Attribute string arguments.** Only `StubBodyIfTypeNotInstantiated`'s type
+  name strings are mapped. Any other attribute string that names a moved type
+  by its full name is a difference, which the proof reports; `audit` lists
+  such strings as "type name literal".

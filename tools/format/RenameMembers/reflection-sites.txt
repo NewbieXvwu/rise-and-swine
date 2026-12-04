@@ -45,16 +45,13 @@ PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test:
 CutoverScreenSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 CutoverScreenSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-SpineBakeParityTests.AssertConst(Type,string,object)	type.GetField(name)	test: constant names are string constants at the callers
-SpineBatchCutover.AssignPlaybackFields(List<FieldReference>,Dictionary<GameObject,SpineCompactPlayback>)	serialized.FindProperty(field.Path)	reads the property path captured from the same object during reference discovery before its skeleton is replaced
-SpineCompactReferencesTests.ReadCompactFields(string)	type.GetFields()	test: lists serialized fields by compact component type on the MonoBehaviour bound by the asset's script GUID
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
 WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	behaviour.GetType().GetMethods()	animation event names come from clip data; unsupported receiver signatures are reported, not invoked
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	behaviour.GetType().GetMethods()	animation event names come from clip data; unsupported receiver signatures are reported, not invoked
 AnimationReferenceNullGuardTests.AnimationTypedFieldsAreNotNull()	type.GetFields()	test: serialized Animation/AnimationPlayback field names come from Unity YAML and script fields
 LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type.GetFields()	test: checks no serialized Animation fields remain on converted LevelComplete/RewardView
 PlaybackEnableOrderTests.SetField(object,string,object)	target.GetType().GetField(name)	test: RewardView private fields are set by literal names to reproduce the parent/child enable order
@@ -64,3 +61,5 @@ SimAttempt.EventData(object)	data.GetType().GetFields()	every public field of ev
 SimIds.InstanceFields(Type)	current.GetFields()	every instance field of a game type, for describe and the generic get query
 SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public property of an engine physics component, for describe
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
+LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
+LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up

@@ -18,15 +18,35 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false)
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null)
 	{
 		List<string> a, b;
 		var renamed = "";
+		if (namespaceMap != null && (memberRenames != null || generatedNames || skipBodies is { Count: > 0 }))
+			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
 		if (memberRenames != null && skipBodies is { Count: > 0 })
 			throw new ArgumentException("--member-renames and --skip-body are separate proofs; run them one at a time");
 		if (generatedNames && memberRenames != null)
 			throw new ArgumentException("--generated-names and --member-renames are separate proofs; run them one at a time");
-		if (memberRenames == null)
+		if (namespaceMap != null)
+		{
+			var problems = new List<string>();
+			var moved = 0;
+			var baseOrder = new List<string>();
+			var headOrder = new List<string>();
+			a = Dump(basePath, search, localNames, namespaceMap: namespaceMap, problems: problems, moved: m => moved = m, order: baseOrder);
+			b = Dump(headPath, search, localNames, namespaceMap: namespaceMap, mapBase: false, problems: problems, order: headOrder);
+			foreach (var problem in problems)
+				Console.WriteLine($"{Path.GetFileName(basePath)}: {problem}");
+			if (problems.Count > 0)
+				return 1;
+			// Unity compiles the sources sorted by path, so moves reorder the type
+			// definitions: how many top-level types are in another place.
+			var places = baseOrder.Zip(headOrder).Count(p => p.First != p.Second);
+			renamed = $", {moved} types under their new names, MonoScript tables compared decoded, types compared in name order"
+				+ $" ({places} of {baseOrder.Count} top-level type definitions in another place)";
+		}
+		else if (memberRenames == null)
 		{
 			GeneratedNames.Map? baseNames = null, headNames = null;
 			if (generatedNames)
@@ -108,6 +128,20 @@ internal static class IlProof
 	[ThreadStatic]
 	private static GeneratedNames.Map? s_generatedMap;
 
+	// Set while the base of a namespace pass is dumped (IlNamespaces): the new
+	// full name of each moved top-level type, by assembly and old full name,
+	// and the name of the assembly being dumped.
+	[ThreadStatic]
+	private static Dictionary<(string Assembly, string Name), string>? s_typeMap;
+
+	[ThreadStatic]
+	private static string? s_thisAssembly;
+
+	// Set while either side of a namespace pass is dumped: types are dumped in
+	// name order, followed by the decoded MonoScript table.
+	[ThreadStatic]
+	private static List<string>? s_monoScript;
+
 	// With localNames, the fields the compiler names after locals are compared
 	// without those names: locals hoisted into an iterator or async state
 	// machine (`<name>5__2`) and locals captured by a lambda (a display-class
@@ -118,9 +152,10 @@ internal static class IlProof
 	// transform changes the module in memory before it is dumped (IlRenames).
 	public static List<string> Dump(string path, List<string> search, bool localNames = false, Action<ModuleDefinition>? transform = null,
 		Func<ICustomAttributeProvider, CustomAttribute, bool>? skipAttribute = null, IReadOnlyCollection<string>? skipBodies = null,
-		GeneratedNames.Map? generatedMap = null)
+		GeneratedNames.Map? generatedMap = null, IlNamespaces.Map? namespaceMap = null, bool mapBase = true, List<string>? problems = null,
+		Action<int>? moved = null, List<string>? order = null)
 	{
-		using var resolver = new DefaultAssemblyResolver();
+		using var resolver = namespaceMap != null ? new IlNamespaces.ReferenceResolver(search) : new DefaultAssemblyResolver();
 		foreach (var directory in search)
 			resolver.AddSearchDirectory(directory);
 		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
@@ -130,6 +165,25 @@ internal static class IlProof
 		s_skipAttribute = skipAttribute;
 		s_skipBodies = skipBodies == null ? null : new HashSet<string>(skipBodies, StringComparer.Ordinal);
 		s_generatedMap = generatedMap;
+		if (namespaceMap != null)
+		{
+			s_monoScript = IlNamespaces.MonoScript(assembly.MainModule, mapBase ? namespaceMap : null, problems ?? new List<string>());
+			s_thisAssembly = assembly.Name.Name;
+			if (mapBase)
+			{
+				s_typeMap = namespaceMap.Types;
+				moved?.Invoke(assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
+			}
+			order?.AddRange(assembly.MainModule.Types.Select(t => Name(t)));
+			s_monoScript.AddRange(IlNamespaces.FactoryRegistrations(assembly.MainModule, mapBase ? namespaceMap : null, Name,
+				problems ?? new List<string>()));
+			s_monoScript.Add(IlNamespaces.CallerInfo(assembly.MainModule));
+			if (mapBase)
+			{
+				IlNamespaces.MapStubAttributes(assembly.MainModule, namespaceMap);
+				IlNamespaces.MapQualifiedNameStrings(assembly.MainModule, namespaceMap);
+			}
+		}
 		try
 		{
 			return DumpModule(assembly);
@@ -140,6 +194,9 @@ internal static class IlProof
 			s_skipAttribute = null;
 			s_skipBodies = null;
 			s_generatedMap = null;
+			s_typeMap = null;
+			s_thisAssembly = null;
+			s_monoScript = null;
 		}
 	}
 
@@ -167,6 +224,7 @@ internal static class IlProof
 	}
 
 	private static string FieldName(TypeReference declaringType, string name) =>
+		s_typeMap != null ? IlNamespaces.MapDisplayNames(name, s_typeMap, member: true) :
 		s_localFields != null && s_localFields.TryGetValue((declaringType.GetElementType().FullName, name), out var normalized) ? normalized : name;
 
 	private static List<string> DumpModule(AssemblyDefinition assembly)
@@ -178,10 +236,12 @@ internal static class IlProof
 		AddAttributes(lines, "", assembly);
 		AddSecurity(lines, "", assembly);
 		AddAttributes(lines, "", module);
-		foreach (var reference in module.AssemblyReferences)
-			lines.Add($"assemblyref {reference.FullName} {reference.Attributes}");
-		foreach (var reference in module.ModuleReferences)
-			lines.Add($"moduleref {reference.Name}");
+		// The compiler lists references in the order the code first uses them,
+		// which moved sources change: a namespace pass compares them as a set.
+		var references = module.AssemblyReferences.Select(r => $"assemblyref {r.FullName} {r.Attributes}");
+		lines.AddRange(s_monoScript == null ? references : references.OrderBy(r => r, StringComparer.Ordinal));
+		var modules = module.ModuleReferences.Select(r => $"moduleref {r.Name}");
+		lines.AddRange(s_monoScript == null ? modules : modules.OrderBy(r => r, StringComparer.Ordinal));
 		foreach (var exported in module.ExportedTypes)
 			lines.Add($"exported {exported.FullName} {exported.Attributes} from {Scope(exported.Scope)}");
 		foreach (var resource in module.Resources)
@@ -195,9 +255,27 @@ internal static class IlProof
 			};
 			lines.Add($"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}");
 		}
-		foreach (var type in module.GetTypes())
-			AddType(lines, type);
+		if (s_monoScript == null)
+		{
+			foreach (var type in module.GetTypes())
+				AddType(lines, type);
+			return lines;
+		}
+		foreach (var type in module.Types.OrderBy(t => Name(t), StringComparer.Ordinal))
+		{
+			foreach (var nested in WithNested(type))
+				AddType(lines, nested);
+		}
+		lines.AddRange(s_monoScript);
 		return lines;
+	}
+
+	// A type and its nested types, in the order Cecil's GetTypes lists them.
+	private static IEnumerable<TypeDefinition> WithNested(TypeDefinition type)
+	{
+		yield return type;
+		foreach (var nested in type.NestedTypes.SelectMany(WithNested))
+			yield return nested;
 	}
 
 	private static void AddType(List<string> lines, TypeDefinition type)
@@ -223,14 +301,14 @@ internal static class IlProof
 		foreach (var property in type.Properties)
 		{
 			var parameters = string.Join(", ", property.Parameters.Select(p => Name(p.ParameterType)));
-			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {property.Name}[{parameters}] "
+			lines.Add($"  property {property.Attributes} {(property.HasThis ? "instance " : "")}{Name(property.PropertyType)} {Member(property.Name)}[{parameters}] "
 				+ $"get={Short(property.GetMethod)} set={Short(property.SetMethod)} other=[{string.Join(", ", property.OtherMethods.Select(Short))}]"
 				+ (property.HasConstant ? " = " + Value(property.Constant) : ""));
 			AddAttributes(lines, "    ", property);
 		}
 		foreach (var e in type.Events)
 		{
-			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {e.Name} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
+			lines.Add($"  event {e.Attributes} {Name(e.EventType)} {Member(e.Name)} add={Short(e.AddMethod)} remove={Short(e.RemoveMethod)} "
 				+ $"raise={Short(e.InvokeMethod)} other=[{string.Join(", ", e.OtherMethods.Select(Short))}]");
 			AddAttributes(lines, "    ", e);
 		}
@@ -239,6 +317,11 @@ internal static class IlProof
 	}
 
 	private static string Short(MethodReference? method) => method == null ? "-" : Name(method);
+
+	// A member name, with the base's type names in an explicit interface
+	// implementation's name (`IEnumerator<AudioOutput.Playback>.Current`)
+	// written as the namespace pass renames them.
+	private static string Member(string name) => s_typeMap != null ? IlNamespaces.MapDisplayNames(name, s_typeMap, member: true) : name;
 
 	private static void AddMethod(List<string> lines, MethodDefinition method)
 	{
@@ -322,6 +405,8 @@ internal static class IlProof
 		_ when s_generatedMap != null && s_generatedMap.Types.TryGetValue(type.FullName, out var canonical) =>
 			type.DeclaringType != null ? Name(type.DeclaringType) + "/" + canonical : $"[{Scope(type.Scope)}]{canonical}",
 		_ when type.DeclaringType != null => Name(type.DeclaringType) + "/" + type.Name,
+		_ when s_typeMap != null && s_typeMap.TryGetValue((type.Scope is ModuleDefinition ? s_thisAssembly! : type.Scope.Name, type.FullName), out var moved) =>
+			$"[{Scope(type.Scope)}]{moved}",
 		_ => $"[{Scope(type.Scope)}]{type.FullName}",
 	};
 
@@ -332,7 +417,7 @@ internal static class IlProof
 		if (method.HasThis)
 			builder.Append(method.ExplicitThis ? "instance explicit " : "instance ");
 		var name = s_generatedMap != null && s_generatedMap.Methods.TryGetValue(method.FullName, out var canonical)
-			? canonical : method.Name;
+			? canonical : Member(method.Name);
 		builder.Append(Name(method.ReturnType)).Append(' ').Append(Name(method.DeclaringType)).Append("::").Append(name);
 		if (method is GenericInstanceMethod generic)
 			builder.Append('<').Append(string.Join(", ", generic.GenericArguments.Select(Name))).Append('>');

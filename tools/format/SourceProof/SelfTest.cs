@@ -192,6 +192,7 @@ internal static class SelfTest
 		failures += IlCases();
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
+		failures += NamespaceCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
@@ -651,12 +652,140 @@ internal static class SelfTest
 		return failures;
 	}
 
-	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references)
+	// --namespace-map (the namespace pass): the base is compared under the new
+	// type names, Unity's MonoScript table and factory registrations are
+	// compared decoded and sorted, and caller paths and lines are not
+	// compared; anything else that changes is still a difference.
+	private static int NamespaceCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			var mapPath = Path.Combine(directory, "map.json");
+			File.WriteAllText(mapPath, """
+				{ "types": [ { "assembly": "Client", "old": "Widget", "new": "Game.Ui.Widget" },
+				             { "assembly": "Client", "old": "Old.Helper", "new": "Game.Core.Helper" } ],
+				  "files": [ { "old": "Assets/Scripts/Assembly-CSharp/Widget.cs", "new": "Assets/Scripts/Game/Ui/Widget.cs" } ] }
+				""");
+			var map = IlNamespaces.Load(mapPath);
+			var failures = 0;
+			string? Difference(string name, string before, string after)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime, unsafeCode: true);
+				Compile(Path.Combine(folder, "head"), "Client", after, runtime, unsafeCode: true);
+				var problems = new List<string>();
+				var a = IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search, namespaceMap: map, problems: problems);
+				var b = IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search, namespaceMap: map, mapBase: false, problems: problems);
+				return problems.Count > 0 ? string.Join("; ", problems) : IlProof.FirstDifference(a, b);
+			}
+			void Check(string name, string? difference, bool same)
+			{
+				var ok = same ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (namespaces): {name}: {difference?.Replace("\n", " ") ?? "identical"}");
+				failures += ok ? 0 : 1;
+			}
+
+			// The same program with Widget and Old.Helper in their new namespaces,
+			// Widget's file moved, Unity's generated tables written for the new
+			// paths and names, in another order, and the caller line moved.
+			string Program(string widgetNs, string helperNs, string path, string[] tableOrder, string key, string typeString, string call, string line, string[] hashes) => $$"""
+				using System;
+				using System.Collections;
+				using System.Collections.Generic;
+				using System.Runtime.CompilerServices;
+				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, bool b) { } } }
+				namespace {{widgetNs}} { public class Widget : IEnumerable<Widget.Item> { public class Item { }
+					public IEnumerator<Item> GetEnumerator() { yield break; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } }
+				namespace {{helperNs}} { [AttributeUsage(AttributeTargets.All)] public class Helper : Attribute { public Helper(Type t) { }
+					public static void Log(string m, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) { } } }
+				[{{helperNs}}.Helper(typeof({{widgetNs}}.Widget))]
+				public class Caller { public object Make() { {{helperNs}}.Helper.Log("x", "{{path}}", {{line}}); return Type.GetType("{{typeString}}"); }
+					public int Count({{widgetNs}}.Widget w) { int n = 0; foreach (var i in w) n++; {{call}}; return n; } }
+				internal class UnitySourceGeneratedAssemblyMonoScriptTypes_v1
+				{
+					private struct MonoScriptData { public byte[] FilePathsData; public byte[] TypesData; public int TotalTypes; public int TotalFiles; public bool IsEditorOnly; }
+					private static MonoScriptData Get()
+					{
+						MonoScriptData result = default;
+						result.FilePathsData = new byte[] { {{Table(tableOrder, paths: true)}} };
+						result.TypesData = new byte[] { {{Table(tableOrder, paths: false)}} };
+						result.TotalFiles = 2;
+						result.TotalTypes = 3;
+						result.IsEditorOnly = false;
+						return result;
+					}
+				}
+				internal static unsafe class Client__SFR
+				{
+					private static object {{hashes[0]}}() => new {{widgetNs}}.Widget();
+					private static void {{hashes[1]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{widgetNs}}.Widget).TypeHandle, "{{key}}", (IntPtr)(delegate*<object>)&{{hashes[0]}}, false);
+					private static object {{hashes[2]}}() => new Caller();
+					private static void {{hashes[3]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof(Caller).TypeHandle, "Client____Caller", (IntPtr)(delegate*<object>)&{{hashes[2]}}, false);
+					private static void Register_0() { {{(hashes[1].CompareTo(hashes[3]) < 0 ? hashes[1] + "(); " + hashes[3] + "();" : hashes[3] + "(); " + hashes[1] + "();")}} }
+				}
+				""";
+			// "path|types;..." entries of a MonoScript table, encoded as the generator does.
+			string Table(string[] entries, bool paths)
+			{
+				var bytes = new List<byte>();
+				foreach (var entry in entries)
+				{
+					var parts = entry.Split('|', 2);
+					var types = parts[1].Split(';');
+					if (paths)
+					{
+						var path = Encoding.UTF8.GetBytes("\\tmp\\tree\\" + parts[0].Replace('/', '\\'));
+						bytes.AddRange(BitConverter.GetBytes(types.Length).Reverse());
+						bytes.AddRange(BitConverter.GetBytes(path.Length).Reverse());
+						bytes.AddRange(path);
+					}
+					else
+					{
+						foreach (var type in types)
+						{
+							var text = Encoding.UTF8.GetBytes(type);
+							bytes.AddRange(new byte[4]);
+							bytes.Add((byte)text.Length);
+							bytes.AddRange(text);
+						}
+					}
+				}
+				return string.Join(", ", bytes);
+			}
+			var oldTable = new[] { "Assets/Scripts/Assembly-CSharp/Caller.cs||Caller", "Assets/Scripts/Assembly-CSharp/Widget.cs||Widget;Widget|Item" };
+			var newTable = new[] { "Assets/Scripts/Assembly-CSharp/Caller.cs||Caller", "Assets/Scripts/Game/Ui/Widget.cs|Game.Ui|Widget;Game.Ui.Widget|Item" };
+			var before = Program("Glob", "Old", "/tmp/tree/Assets/Scripts/Assembly-CSharp/Widget.cs", oldTable, "Client____Widget", "Widget, Client",
+				"w.GetEnumerator()", "10", new[] { "FAAAA", "FBBBB", "FCCCC", "FDDDD" }).Replace("namespace Glob { ", "").Replace("Glob.", "")
+				.Replace("} }\nnamespace Old", "}\nnamespace Old");
+			string After(string table = "", string key = "Client____Game__Ui__Widget", string typeString = "Game.Ui.Widget, Client", string call = "w.GetEnumerator()") =>
+				Program("Game.Ui", "Game.Core", "/tmp/tree/Assets/Scripts/Game/Ui/Widget.cs", table == "" ? newTable.Reverse().ToArray() : newTable.Select(t => t.Replace("Item", table)).ToArray(),
+					key, typeString, call, "12", new[] { "FZZZZ", "FYYYY", "FCCCC", "FDDDD" });
+			Check("types in new namespaces, a file moved, generated tables reordered and renamed", Difference("same", before, After()), same: true);
+			Check("a call that changed", Difference("call", before, After(call: "w.ToString()")), same: false);
+			Check("a MonoScript table that names another nested type", Difference("table", before, After(table: "Other")), same: false);
+			Check("a factory key for another type", Difference("key", before, After(key: "Client____Game__Ui__Other")), same: false);
+			Check("a type name string for another namespace", Difference("string", before, After(typeString: "Game.Other.Widget, Client")), same: false);
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references, bool unsafeCode = false)
 	{
 		var compilation = CSharpCompilation.Create(name,
 			new[] { CSharpSyntaxTree.ParseText(source) },
 			references,
-			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true));
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true, allowUnsafe: unsafeCode));
 		var path = Path.Combine(directory, name + ".dll");
 		var result = compilation.Emit(path);
 		if (!result.Success)

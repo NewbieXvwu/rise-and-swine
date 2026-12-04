@@ -17,6 +17,7 @@ public static class SpineCompactFormat
 	private const int Magic8 = 0x53424338;
 	private const int Magic7 = 0x53424337;
 	private const int Magic2 = 0x53424332;
+	private const int Magic6 = 0x53424336;
 
 	public static byte[] Pack(SpineCompactClipData[] clips)
 	{
@@ -48,7 +49,7 @@ public static class SpineCompactFormat
 		using (var reader = new BinaryReader(stream, Encoding.UTF8))
 		{
 			int magic = reader.ReadInt32();
-			if (magic < Magic2 || magic > Magic8)
+			if (magic < Magic2 || magic > Magic8 || magic == Magic6)
 			{
 				Debug.LogError("SpineCompactFormat: invalid compact clip file; rebake it.");
 				return new SpineCompactClipData[0];
@@ -287,8 +288,8 @@ public static class SpineCompactFormat
 			TranslateMix = r.ReadSingle(),
 			ScaleMix = r.ReadSingle(),
 			ShearMix = r.ReadSingle(),
-			Mix = version >= 6 ? r.ReadSingle() : 1f,
-			BendDirection = version >= 6 ? r.ReadInt32() : 1,
+			Mix = current ? r.ReadSingle() : 1f,
+			BendDirection = current ? r.ReadInt32() : 1,
 			Position = r.ReadSingle(),
 			Spacing = r.ReadSingle(),
 			PositionMode = r.ReadInt32(),
@@ -352,7 +353,7 @@ public static class SpineCompactFormat
 			Scale = ReadVector3(r),
 		});
 		clip.CurveCatalog = ReadFloats(reader);
-		string[] geometryBones = version >= 6 ? ReadArray(reader, r => r.ReadString()) : null;
+		string[] geometryBones = current ? ReadArray(reader, r => r.ReadString()) : null;
 		clip.Geometry = ReadArray(reader, r =>
 		{
 			var geometry = new SpineCompactGeometry
@@ -364,7 +365,7 @@ public static class SpineCompactFormat
 			};
 			if (version >= 4 && r.ReadBoolean())
 			{
-				geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => version >= 6 ? geometryBones[rrr.ReadInt32()] : rrr.ReadString()));
+				geometry.BonePaths = ReadArray(r, rr => ReadArray(rr, rrr => current ? geometryBones[rrr.ReadInt32()] : rrr.ReadString()));
 				geometry.BoneWeights = ReadArray(r, rr => ReadArray(rr, rrr => rrr.ReadSingle()));
 				geometry.BoneOffsets = ReadArray(r, rr => ReadArray(rr, rrr => new Vector2(rrr.ReadSingle(), rrr.ReadSingle())));
 			}

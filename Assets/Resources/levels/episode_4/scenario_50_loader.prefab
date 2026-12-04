@@ -191,3 +191,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_4_Levels
     assetName: scenario_50_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/episode_4/scenario_50.prefab

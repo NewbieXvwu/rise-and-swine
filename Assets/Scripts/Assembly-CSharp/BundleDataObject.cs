@@ -10,6 +10,12 @@ public class BundleDataObject
 		assetName = string.Empty;
 	}
 
+	public BundleDataObject(string assetBundle, string assetName)
+	{
+		this.assetBundle = assetBundle;
+		this.assetName = assetName;
+	}
+
 	public string AssetBundle
 	{
 		get

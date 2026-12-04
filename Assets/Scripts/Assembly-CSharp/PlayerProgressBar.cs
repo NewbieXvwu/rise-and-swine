@@ -92,13 +92,14 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 
 	private void OnReceivedUIEvent(UIEvent data)
 	{
-		if (!Singleton<GameManager>.IsInstantiated())
+		ResourceBar resourceBar = ResourceBar.Existing;
+		if (resourceBar == null || !Singleton<GameManager>.IsInstantiated())
 		{
 			return;
 		}
 		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu)
 		{
-			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, false, false);
+			resourceBar.ShowItem(ResourceBar.Item.PlayerProgress, false, false);
 			return;
 		}
 		UIEvent.Type eventType = data.type;
@@ -106,11 +107,11 @@ public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, I
 		{
 			if (eventType == UIEvent.Type.ClosedLootWheel)
 			{
-				if (Singleton<PlayerProgress>.Instance.LevelUpPending && ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+				if (Singleton<PlayerProgress>.Instance.LevelUpPending && resourceBar.IsItemEnabled(ResourceBar.Item.PlayerProgress))
 				{
 					SetState(PlayerProgressBar.State.WaitingLevelActive);
 				}
-				else if (Singleton<PlayerProgress>.Instance.LevelUpPending && !ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+				else if (Singleton<PlayerProgress>.Instance.LevelUpPending && !resourceBar.IsItemEnabled(ResourceBar.Item.PlayerProgress))
 				{
 					SetState(PlayerProgressBar.State.WaitingLevelInactive);
 				}

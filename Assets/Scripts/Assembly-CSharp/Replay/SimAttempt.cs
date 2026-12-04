@@ -182,7 +182,11 @@ internal sealed class SimAttempt
 		SceneManager.SetActiveScene(Scene);
 		ReplayFixture.Scene = Scene.GetPhysicsScene();
 		Ids.Bind(Scene);
-		Object.Instantiate(loader);
+		// The physics replay's own path: the loader's serialized data source,
+		// which a player reads from the binary data (LevelLoader.DataSource). A
+		// baked level that fails after it began to load leaves nothing.
+		LevelLoader copy = Object.Instantiate(loader);
+		SimHost.Require(copy.LoadedDataSource != null, $"{Level} loaded nothing (LevelLoader.LoadedDataSource).");
 		yield return NextFrame();
 
 		Manager = Object.FindAnyObjectByType<LevelManager>();

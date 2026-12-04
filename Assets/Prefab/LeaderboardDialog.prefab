@@ -188,7 +188,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  - {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -469,6 +469,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1025021510418799
 GameObject:
   m_ObjectHideFlags: 0
@@ -2052,8 +2053,7 @@ GameObject:
   - component: {fileID: 114428334991207152}
   - component: {fileID: 33467042622824854}
   - component: {fileID: 23723372746060873}
-  - component: {fileID: 114041240600492658}
-  - component: {fileID: 114156521945941109}
+  - component: {fileID: 6710027522363722004}
   m_Layer: 10
   m_Name: LeaderboardDialog
   m_TagString: Untagged
@@ -2170,7 +2170,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &114041240600492658
+--- !u!114 &6710027522363722004
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2179,37 +2179,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 1076652655785845}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ac517423aea41a64a3fd17274539d98, type: 3}
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 23c81ee7cbe950a44e2895f76076bb8a, type: 2}
-  initialSkinName: default
-  separatorSlotNames: []
-  zSpacing: 0
-  renderMeshes: 1
-  immutableTriangles: 0
-  pmaVertexColors: 1
-  calculateNormals: 0
-  calculateTangents: 0
-  logErrors: 0
-  disableRenderingOnOverride: 1
-  _animationName: 
-  loop: 0
-  timeScale: 1
---- !u!114 &114156521945941109
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1076652655785845}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d9915420b39c7ba24a4e669d06e343e5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  boneRoot: {fileID: 4554804396519326}
-  skeletonRenderer: {fileID: 114041240600492658}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: fb65e6b3002fa4ae3bcb56799b59e600, type: 3}
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1082322245917027
 GameObject:
   m_ObjectHideFlags: 0
@@ -5631,6 +5610,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1187316725954096
 GameObject:
   m_ObjectHideFlags: 0
@@ -6380,6 +6360,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1208409707031590
 GameObject:
   m_ObjectHideFlags: 0
@@ -7344,6 +7325,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1234052272108203
 GameObject:
   m_ObjectHideFlags: 0
@@ -9672,7 +9654,7 @@ MonoBehaviour:
   m_text: HIGH_SCORE_DESCRIPTION
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4935d39af58aa40b1be85754aee68716, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -9853,7 +9835,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  - {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -13157,7 +13139,7 @@ MonoBehaviour:
   m_text: HIGH_SCORE_TITLE
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4935d39af58aa40b1be85754aee68716, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -13485,7 +13467,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  - {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -16483,6 +16465,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1479868891174895
 GameObject:
   m_ObjectHideFlags: 0
@@ -18098,7 +18081,7 @@ MonoBehaviour:
   m_text: HIGH_SCORE_DESCRIPTION
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4935d39af58aa40b1be85754aee68716, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -18282,7 +18265,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  - {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -21509,7 +21492,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4268072015669403}
-  - component: {fileID: 114074997224049926}
   m_Layer: 0
   m_Name: BN_Shake
   m_TagString: Untagged
@@ -21540,30 +21522,9 @@ Transform:
   - {fileID: 4145084912927320}
   - {fileID: 4482748659378812}
   - {fileID: 4211784821724173}
+  - {fileID: 5754773484934521400}
   m_Father: {fileID: 4057167777165683}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114074997224049926
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1611321603388291}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Shake
-  parentReference: {fileID: 0}
 --- !u!1 &1611328618287859
 GameObject:
   m_ObjectHideFlags: 0
@@ -24707,7 +24668,7 @@ MonoBehaviour:
   m_text: BEST_RANK_TITLE
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4935d39af58aa40b1be85754aee68716, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -24910,7 +24871,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  - {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -27291,7 +27252,7 @@ MonoBehaviour:
   m_text: COINS_WON_TITLE
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4935d39af58aa40b1be85754aee68716, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -27460,7 +27421,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  - {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -30775,6 +30736,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1868143915975886
 GameObject:
   m_ObjectHideFlags: 0
@@ -32754,7 +32716,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4057167777165683}
-  - component: {fileID: 114504783288685028}
   m_Layer: 0
   m_Name: root
   m_TagString: Untagged
@@ -32778,28 +32739,6 @@ Transform:
   - {fileID: 4268072015669403}
   m_Father: {fileID: 4554804396519326}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114504783288685028
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897588380967276}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: root
-  parentReference: {fileID: 0}
 --- !u!1 &1899361299823545
 GameObject:
   m_ObjectHideFlags: 0
@@ -33358,7 +33297,7 @@ MonoBehaviour:
   m_text: RANK_REWARD_TITLE
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4935d39af58aa40b1be85754aee68716, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 905667cec214b42cea23b00f3946ba2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 1f6930c4f22b04fef9926bb7a1c78e27, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -36114,6 +36053,7 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
 --- !u!1 &1968839503567111
 GameObject:
   m_ObjectHideFlags: 0
@@ -36784,3 +36724,57 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb0a56f85af4988740e3958ba6094e8b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &4008902463374188553
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5754773484934521400}
+  - component: {fileID: 3495238767921668117}
+  m_Layer: 10
+  m_Name: Baked_bg_bg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5754773484934521400
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4008902463374188553}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4268072015669403}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3495238767921668117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4008902463374188553}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: bg
+  AttachmentName: bg
+  Skin: default
+  BonePath: SkeletonUtility-Root/root/BN_Shake
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 86b8dbfa319be7994390cfcd644d1b67, type: 2}

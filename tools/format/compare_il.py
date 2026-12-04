@@ -3,8 +3,8 @@
 
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
-      [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--paths TYPE::METHOD ...] \
-      --base REV --head REV --work DIR
+      [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
+      [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -34,6 +34,11 @@ symbols). The script prints every symbol the sources test with `#if` and its
 value in each configuration: only those symbols can change what compiles, and
 the table is how to check the edited define sets are right for them. The
 player configurations use the Editor's references.
+
+With --namespace-map (the map NamespacePass apply --map writes), the head is
+the namespace pass: its sources are the base's with each moved file at its new
+path, sorted by path as Unity sorts them, and SourceProof compares the base
+under the new type names (IlNamespaces).
 """
 import argparse
 import json
@@ -174,7 +179,20 @@ def in_player(name, platform, defines, definitions):
     return True
 
 
-def check_snapshot(snapshot, revs):
+def load_moves(path):
+    """old path -> new path from a NamespacePass map, or {}."""
+    if not path:
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {m["old"]: m["new"] for m in json.load(f)["files"]}
+
+
+def moved(sources, moves):
+    """The sources after the moves, sorted by path as Bee sorts them."""
+    return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
+
+
+def check_snapshot(snapshot, revs, moves=None):
     """Explain a stale snapshot before csc fails with a wall of missing types."""
     if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
         return
@@ -185,6 +203,8 @@ def check_snapshot(snapshot, revs):
             for arg in read_rsp(os.path.join(dag, name)):
                 if not arg.startswith(("-", "/")) and arg.endswith(".cs"):
                     sources.add(arg)
+                    if moves and arg in moves:
+                        sources.add(moves[arg])
     for rev in revs:
         tracked = {p for p in subprocess.run(
             ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
@@ -197,13 +217,16 @@ def check_snapshot(snapshot, revs):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players):
+def plan(unity_project, dag, players, moves=None):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
-    first_party = set(first_party_files.classify(ROOT)[0])
+    moves = moves or {}
+    back = {new: old for old, new in moves.items()}
+    first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
     definitions = asmdefs()
     nodes = csc_nodes(unity_project, dag)
     # A DAG from a revision with fewer files still compiles, without them.
     compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
+    compiled |= {moves[a] for a in compiled if a in moves}
     tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
                              capture_output=True, check=True).stdout.decode("utf-8").split("\0")
     missing = sorted(p for p in tracked if p and p not in compiled)
@@ -216,7 +239,8 @@ def plan(unity_project, dag, players):
         sources = [a for a in args if is_source(a)]
         if not first_party.intersection(sources):
             continue
-        if any(not os.path.isfile(os.path.join(ROOT, s)) for s in sources):
+        if any(not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))
+               for s in sources):
             sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files this checkout does not have; "
                      "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
@@ -227,9 +251,10 @@ def plan(unity_project, dag, players):
     return jobs
 
 
-def print_symbols(jobs, dotnet):
+def print_symbols(jobs, dotnet, moves=None):
     """The symbols the compiled sources test, and whether Assembly-CSharp defines them in each configuration."""
-    sources = sorted({s for job in jobs for s in job[4]})
+    moves = moves or {}
+    sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]})
     listed = subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", ROOT, *sources],
                             capture_output=True, text=True, check=True).stdout.split()
     configurations = {}
@@ -270,9 +295,11 @@ def build_order(jobs):
     return ordered
 
 
-def build(jobs, unity_project, tree, out_root):
+def build(jobs, unity_project, tree, out_root, moves=None):
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
+        if moves:
+            sources = moved(sources, moves)
         out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
@@ -311,6 +338,9 @@ def main():
                         help="ignore the compiler's ordinal in compiler-generated type names, for a deleted method that renumbers them")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
+    parser.add_argument("--namespace-map",
+                        help="NamespacePass map (H3 folders and namespaces): the head compiles the moved files at their new "
+                             "paths, and the base is compared under the new type names")
     parser.add_argument("--paths", action="append", default=[], metavar="TYPE::METHOD",
                         help="a method of Assembly-CSharp rewritten for control flow (H4): its body is left out of "
                              "Assembly-CSharp's IL comparison and SourceProof paths compares its paths instead, "
@@ -322,21 +352,24 @@ def main():
     work = os.path.abspath(args.work)
     if work == ROOT or work.startswith(ROOT + os.sep):
         sys.exit("compare_il.py: --work must be outside the repository")
+    if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
+        sys.exit("compare_il.py: --namespace-map is a proof of its own")
+    moves = load_moves(args.namespace_map)
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
     if not args.unity_project:
-        check_snapshot(unity_project, (args.base, args.head))
+        check_snapshot(unity_project, (args.base, args.head), moves)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players)
+    jobs = plan(unity_project, args.dag, players, moves)
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
-    print_symbols(jobs, dotnet)
+    print_symbols(jobs, dotnet, moves)
     tree = os.path.join(work, "tree")
     for side, rev in (("base", args.base), ("head", args.head)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(jobs, unity_project, tree, os.path.join(work, side))
+        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None)
     shutil.rmtree(tree)
 
     failed = 0
@@ -353,6 +386,7 @@ def main():
              *(["--local-names"] if args.local_names else []),
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
+             *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
              # Only Assembly-CSharp, where the paths are compared below; every
              # other assembly must stay identical.
              *[a for method in (args.paths if name == "Assembly-CSharp" else []) for a in ("--skip-body", method)],

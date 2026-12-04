@@ -79,9 +79,9 @@ public class RefreshLocalizer : IDisposable
 			TMP_FontAsset textFont = Singleton<Localizer>.Instance.GetTextFont(localeName);
 			if (textFont)
 			{
-				Color color = targetText.fontSharedMaterial.GetColor(ShaderUtilities.ID_FaceColor);
+				Material material = targetText.fontSharedMaterial;
 				targetText.font = textFont;
-				targetText.fontSharedMaterial = WorldText.LocaleMaterial(textFont, color);
+				targetText.fontSharedMaterial = WorldText.LocaleMaterial(textFont, material);
 				// The same put-back the legacy path does below: code that swaps
 				// the renderer's material (TextDialog, LootWheelPopup) must keep
 				// TextMeshPro's own material and the renderer in step.
