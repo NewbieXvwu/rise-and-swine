@@ -876,9 +876,6 @@ public static class PhysicsReplay
 								File.AppendAllText(stepHashPath, result.key + "\t" + string.Join(",",
 									attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 							}
-#if !UNITY_EDITOR
-							Debug.Log($"Physics replay {result.key}: {result.hash}, {attempt.Steps} steps, {(manager.HasCompleted ? "pass" : "fail")}.");
-#endif
 							attempt = null;
 						}
 						else
