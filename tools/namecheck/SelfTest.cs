@@ -17,6 +17,7 @@ internal static class SelfTest
 		{
 			var parity = GameCodeParity(root);
 			BuildFixture(root, fixture);
+			WriteLevelInitReads(fixture);
 			var baseline = Program.CheckAll(fixture);
 			if (baseline.Count > 0)
 			{
@@ -174,6 +175,125 @@ internal static class SelfTest
 				Restorer(audioOutput));
 
 			var levelManager = Script(fixture, "LevelManager.cs");
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in Awake",
+				() => Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\t_ = m_constructionGridRows;\n"),
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in a lambda in Awake",
+				() => Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tSystem.Action read = () => { _ = m_constructionGridRows; };\n"),
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in OnDisable",
+				() => Replace(levelManager, "\tprivate void OnDisable()\n\t{\n", "\tprivate void OnDisable()\n\t{\n\t\t_ = m_constructionGridRows;\n"),
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.OnDisable: LevelManager.m_constructionGridRows (own) in LevelManager.OnDisable\" is new");
+
+			var wpfBehaviour = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/WPFMonoBehaviour.cs");
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in a base class method called through base.X()",
+				() =>
+				{
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n");
+					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
+				},
+				Restorer(wpfBehaviour, levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
+
+			var basePartSource = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
+			var fanPropeller = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/FanPropeller.cs");
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in an override a virtual call on another object can run",
+				() =>
+				{
+					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
+				},
+				Restorer(basePartSource, fanPropeller, levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
+
+			// The snapshot names types without their namespace, and the callers
+			// that do not import it yet still bind: moving LevelManager into a
+			// namespace changes no line but the new read.
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in Awake of a component moved into a namespace",
+				() =>
+				{
+					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\t_ = m_constructionGridRows;\n");
+					if (NamespacePrefix(levelManager).Length == 0)
+					{
+						File.WriteAllText(levelManager, "namespace SelfTest.Levels\n{\n" + File.ReadAllText(levelManager) + "\n}\n");
+					}
+				},
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
+
+			// The fixture has no level loaders; these add one with one template.
+			Check(
+				fixture,
+				failures,
+				"put a package script the checker cannot follow, and that is not exempt, on a level template",
+				// TextMeshPro: a real package script (package-scripts.txt), so
+				// only this check objects to it.
+				() => WriteLevel(fixture, "9541d86e2fd84c1d9990edf0852d74ab"),
+				() => RemoveLevel(fixture),
+				"level-init-reads: a component of this level template has a script (9541d86e2fd84c1d9990edf0852d74ab)");
+
+			CheckClean(
+				fixture,
+				failures,
+				"put URP's camera data, an exempt package script, on a level template",
+				() => WriteLevel(fixture, "a79441f348de89743a2939f4d699eac1"),
+				() => RemoveLevel(fixture));
+
+			Check(
+				fixture,
+				failures,
+				"name a template that is no prefab under Assets in a level loader",
+				() =>
+				{
+					WriteLevel(fixture, "a79441f348de89743a2939f4d699eac1");
+					File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab.meta"));
+				},
+				() => RemoveLevel(fixture),
+				$"level-init-reads: template {SelfTestTemplateGuid} is no prefab under Assets");
+
+			var unseenBase = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestUnseenBase.cs");
+			Check(
+				fixture,
+				failures,
+				"put a component whose base class the checker cannot see on a level template",
+				() =>
+				{
+					File.WriteAllText(unseenBase, "public class SelfTestUnseenBase : UnityEngine.EventSystems.UIBehaviour\n{\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(unseenBase + ".meta", "fileFormatVersion: 2\nguid: 5e1f7e57c0de4e5a9d0e000000000002\n");
+					WriteLevel(fixture, "5e1f7e57c0de4e5a9d0e000000000002");
+				},
+				() =>
+				{
+					File.Delete(unseenBase);
+					File.Delete(unseenBase + ".meta");
+					RemoveLevel(fixture);
+				},
+				"level-init-reads: SelfTestUnseenBase derives from UIBehaviour, which the checker cannot see");
+
 			Check(
 				fixture,
 				failures,
@@ -1041,9 +1161,15 @@ internal static class SelfTest
 		Action cleanup)
 	{
 		s_cleanChanges++;
+		// The reviewed initializer reads name the members they read, so a
+		// change that renames one is checked against the snapshot regenerated
+		// from the changed code, as its author would regenerate it.
+		var initReads = Path.Combine(fixture, "tools/namecheck/expected/level-init-reads.txt");
+		var restoreInitReads = Restorer(initReads);
 		mutate();
 		try
 		{
+			WriteLevelInitReads(fixture);
 			foreach (var problem in Program.CheckAll(fixture))
 			{
 				failures.Add($"{name}: unexpected problem: {problem}");
@@ -1052,6 +1178,7 @@ internal static class SelfTest
 		finally
 		{
 			cleanup();
+			restoreInitReads();
 		}
 	}
 
@@ -1077,9 +1204,20 @@ internal static class SelfTest
 		params string[] expected)
 	{
 		s_breakages++;
+		// A breakage aimed at another check can also change which members
+		// level initializers read (a renamed field); its author would
+		// regenerate that snapshot, as CheckClean does. A case about the
+		// initializer reads themselves keeps the committed snapshot.
+		var initReads = Path.Combine(fixture, "tools/namecheck/expected/level-init-reads.txt");
+		var restoreInitReads = Restorer(initReads);
+		bool aboutInitReads = expected.Any(e => e.Contains(LevelInitReads.Category + ":", StringComparison.Ordinal));
 		mutate();
 		try
 		{
+			if (!aboutInitReads)
+			{
+				WriteLevelInitReads(fixture);
+			}
 			var problems = Program.CheckAll(fixture);
 			foreach (var expectedText in expected)
 			{
@@ -1099,6 +1237,7 @@ internal static class SelfTest
 		finally
 		{
 			cleanup?.Invoke();
+			restoreInitReads();
 		}
 	}
 
@@ -1289,6 +1428,52 @@ internal static class SelfTest
 			throw new InvalidOperationException($"self-test fixture: {found.Count} files are called {fileName}");
 		}
 		return found[0];
+	}
+
+	private const string SelfTestTemplateGuid = "5e1f7e57c0de4e5a9d0e000000000001";
+
+	// A level loader in the fixture whose one template has a component with
+	// this script GUID.
+	private static void WriteLevel(string fixture, string scriptGuid)
+	{
+		var levelLoaderGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelLoader.cs.meta"))
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
+		var template = Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab");
+		File.WriteAllText(template, Prefab("SelfTestTemplate", scriptGuid, ""));
+		File.WriteAllText(template + ".meta", $"fileFormatVersion: 2\nguid: {SelfTestTemplateGuid}\nPrefabImporter:\n  externalObjects: {{}}\n");
+		var loader = Path.Combine(fixture, "Assets/Resources/levels/selftest/selftest_loader.prefab");
+		Directory.CreateDirectory(Path.GetDirectoryName(loader)!);
+		File.WriteAllText(loader, Prefab("selftest_loader", levelLoaderGuid,
+			$"  m_sceneName: selftest\n  m_prefabs:\n  - {{fileID: 100, guid: {SelfTestTemplateGuid}, type: 3}}\n"));
+	}
+
+	private static void RemoveLevel(string fixture)
+	{
+		File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab"));
+		File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab.meta"));
+		Directory.Delete(Path.Combine(fixture, "Assets/Resources/levels"), true);
+	}
+
+	// A prefab of one object with a Transform and one MonoBehaviour.
+	private static string Prefab(string name, string scriptGuid, string fields) =>
+		"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+		"--- !u!1 &100\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 400}\n  - component: {fileID: 11400}\n" +
+		$"  m_Layer: 0\n  m_Name: {name}\n  m_IsActive: 1\n" +
+		"--- !u!4 &400\nTransform:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Children: []\n  m_Father: {fileID: 0}\n" +
+		"--- !u!114 &11400\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n" +
+		$"  m_Script: {{fileID: 11500000, guid: {scriptGuid}, type: 3}}\n  m_Name: \n  m_EditorClassIdentifier: \n" + fields;
+
+	// The initializer reads depend on every level and loader prefab, which
+	// the fixture does not copy, so it keeps a snapshot of its own; the real
+	// one is checked against the whole repository.
+	private static void WriteLevelInitReads(string fixture)
+	{
+		var problems = new List<string>();
+		var config = Config.Load(fixture, problems);
+		var model = CodeModel.Load(fixture, problems);
+		var data = new ObjectDataCheck(fixture, model, config, problems);
+		data.Run();
+		LevelInitReads.Run(fixture, model, config, data, problems, updateSnapshots: true, report: null);
 	}
 
 	private static void BuildFixture(string root, string fixture)
