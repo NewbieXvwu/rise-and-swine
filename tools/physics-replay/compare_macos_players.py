@@ -42,7 +42,7 @@ def record(editor, scope, selection):
     plan_path = evidence / "plan.json"
     REPORT.unlink(missing_ok=True)
     subprocess.run(
-        [editor, "-batchmode", "-nographics", "-projectPath", str(Path.cwd()),
+        [editor, "-batchmode", "-projectPath", str(Path.cwd()),
          "-buildTarget", "StandaloneOSX", "-logFile", evidence / "editor.log",
          "-runTests", "-testPlatform", "EditMode", "-testFilter", r"^PhysicsReplayTests\.Strict$",
          "-testResults", evidence / "editor-tests.xml"],
@@ -62,7 +62,8 @@ def record(editor, scope, selection):
         session_path.write_text(json.dumps(session))
         for index in range(len(session["batches"])):
             print(f"{scope} {backend} batch {index + 1}/{len(session['batches'])}", flush=True)
-            subprocess.run([executable, "-batchmode", "-nographics", "-rsReplaySession", session_path,
+            # NullGfxDevice could not initialize the shop's material atlas.
+            subprocess.run([executable, "-batchmode", "-rsReplaySession", session_path,
                             str(index), "-logFile", evidence / f"{backend}-{index:02}.log"],
                            check=True, timeout=180)
 
