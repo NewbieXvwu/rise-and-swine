@@ -129,6 +129,26 @@ public static class AnimationPlaybackConverter
 
 	private static readonly string[] HardCaseClips = { "EpisodeThreeStarStamp" };
 
+	private static readonly string[] LegacyBatch2Assets =
+	{
+		"Assets/Prefab/PartBox.prefab",
+		"Assets/Prefab/InGameBuildMenu.prefab",
+		"Assets/Prefab/RewardPopup.prefab",
+	};
+
+	private static readonly string[] LegacyBatch2Clips =
+	{
+		"BringInPartBox",
+		"BringOutPartBox",
+		"ToolBoxButton",
+		"ToolBoxButtonSlide",
+		"SchematicsButtonSlide",
+		"RewardShow",
+		"RewardClaim",
+		"PartAppear",
+		"PartboxCollect",
+	};
+
 	private static readonly string[] LegacyBatch1Assets =
 	{
 		"Assets/Resources/ui/tooltip.prefab",
@@ -318,16 +338,10 @@ public static class AnimationPlaybackConverter
 	// that owner; otherwise the old code throws after the component is gone.
 	private static readonly HashSet<string> LegacyAnimationConsumers = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"CompactEpisodeSelector",
 		"Effector",
-		"LevelManager",
 		"MainMenu",
-		"PartBox",
 		"PlayOnEnable",
 		"RandomAnimPlay",
-		"RewardPigRescuePopup",
-		"SchematicButton",
-		"ToolboxButton",
 	};
 
 	private static readonly string[] PilotAssets =
@@ -407,6 +421,43 @@ public static class AnimationPlaybackConverter
 	public static ConversionReport[] ConvertLevelComplete()
 	{
 		return ConvertBatch("Level complete", LevelCompleteAssets, LevelCompleteClips);
+	}
+
+	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 2")]
+	public static void ConvertLegacyBatch2()
+	{
+		ConvertLegacyBatch2Batch();
+	}
+
+	public static ConversionReport[] ConvertLegacyBatch2Batch()
+	{
+		ConversionReport[] reports = ConvertBatch("Legacy batch 2", LegacyBatch2Assets, LegacyBatch2Clips);
+		ConvertStandaloneClips(LegacyBatch2Clips);
+		return reports;
+	}
+
+	// PartAppear and PartboxCollect are reached through AddClip at run time and
+	// have no legacy Animation owner, so the owner-driven pass cannot flip them.
+	private static void ConvertStandaloneClips(IEnumerable<string> names)
+	{
+		var owned = new HashSet<string>(names, StringComparer.Ordinal);
+		foreach (string guid in AssetDatabase.FindAssets("t:AnimationClip"))
+		{
+			string path = AssetDatabase.GUIDToAssetPath(guid);
+			AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+			if (!clip || !owned.Contains(clip.name) || !clip.legacy)
+			{
+				continue;
+			}
+			float length = clip.length;
+			clip.legacy = false;
+			AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+			settings.startTime = 0f;
+			settings.stopTime = length;
+			AnimationUtility.SetAnimationClipSettings(clip, settings);
+			EditorUtility.SetDirty(clip);
+		}
+		AssetDatabase.SaveAssets();
 	}
 
 	[MenuItem("Tools/Rise and Swine/Animation/Convert Legacy Batch 1")]
