@@ -16,6 +16,8 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
 
+namespace RiseAndSwine.Replay
+{
 /// <summary>
 /// The lockstep simulation host for guide controllers
 /// (tools/physics-replay/sim/rs_sim.py). It is player code that does nothing
@@ -574,4 +576,5 @@ public static class SimHost
 			return (int)request[name];
 		}
 	}
+}
 }

@@ -5,6 +5,8 @@ using System.IO;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 
+namespace RiseAndSwine.Replay
+{
 /// <summary>
 /// Starts the SimHost inside a standalone player when the player is launched
 /// with -rs-sim-port. The Editor starts the same host from PhysicsReplay; the
@@ -152,5 +154,6 @@ public sealed class ReplayInputPump : MonoBehaviour
 			ReplayFixture.HudInput();
 		}
 	}
+}
 }
 #endif

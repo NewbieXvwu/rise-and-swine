@@ -8,6 +8,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
+namespace RiseAndSwine.Replay
+{
 // Stable ids for the objects of one SimHost attempt, and the read-only JSON
 // form of game values.
 //
@@ -334,4 +336,5 @@ internal sealed class SimIds
 		string space = type.Namespace ?? string.Empty;
 		return space == "UnityEngine" || space.StartsWith("UnityEngine.", StringComparison.Ordinal);
 	}
+}
 }

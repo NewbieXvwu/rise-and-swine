@@ -7,6 +7,8 @@ using UnityEngine.PlayerLoop;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
+namespace RiseAndSwine.Replay
+{
 // One attempt of the physics replay or the SimHost: the attempt's own physics
 // scene, stepped once per frame at the usual 3D simulation phase, and the
 // trajectory hash of the strict replay (tools/physics-replay/README.md).
@@ -207,4 +209,5 @@ internal sealed class ReplayAttempt
 			}
 		}
 	}
+}
 }

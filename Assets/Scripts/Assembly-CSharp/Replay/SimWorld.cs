@@ -8,6 +8,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
+namespace RiseAndSwine.Replay
+{
 // What the SimHost tells a controller about an attempt, all read-only: the
 // per-frame state, the full description of the level and the generic query.
 // Every record is one JSON object with a "kind" and, for things in the
@@ -813,4 +815,5 @@ internal sealed class SimObservers
 		}
 		m_partsInGoal = inGoal.Count;
 	}
+}
 }

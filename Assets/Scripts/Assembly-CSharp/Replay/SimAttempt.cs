@@ -11,6 +11,8 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
+namespace RiseAndSwine.Replay
+{
 // One SimHost attempt: a level and blueprint built and launched as the
 // physics replay does it (ReplayAttempt), stepped one frame at a time when
 // the controller asks. The controller's actions are what a player can do,
@@ -661,4 +663,5 @@ internal sealed class SimAttempt
 			yield return SceneManager.UnloadSceneAsync(Scene);
 		}
 	}
+}
 }

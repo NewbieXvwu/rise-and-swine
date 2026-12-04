@@ -1,6 +1,8 @@
 ﻿using System;
 using UnityEngine;
 
+namespace RiseAndSwine.Replay
+{
 /// <summary>
 /// The places where the physics replay (PhysicsReplay, Editor) and the SimHost
 /// (player code) reach into a game session. Every member is null in the game,
@@ -45,4 +47,5 @@ public static class ReplayFixture
 
 	internal static bool HasRealTime => RealTime != null;
 	internal static float RealTimeSinceStartup => RealTime is double time ? (float)time : Time.realtimeSinceStartup;
+}
 }

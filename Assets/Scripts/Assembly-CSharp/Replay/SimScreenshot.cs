@@ -6,6 +6,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
+namespace RiseAndSwine.Replay
+{
 // The SimHost's picture of the current frame, rendered by the game's own
 // cameras and pipeline into an image of the asked size, as
 // ScreenshotCapture's offscreen mode renders it. It runs between frames,
@@ -299,4 +301,5 @@ internal static class SimScreenshot
 		});
 		return sorted;
 	}
+}
 }
