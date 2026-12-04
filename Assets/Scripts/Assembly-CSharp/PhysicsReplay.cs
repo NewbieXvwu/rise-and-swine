@@ -87,6 +87,28 @@ public static class PhysicsReplay
 		ReadsEpisodeAssets = true;
 	}
 
+	// Every attempt starts from the same fresh save: in-level collection and
+	// statue writes must not carry into the next attempt. WPFPrefs prefers
+	// PhysicsReplay.ProfilePath over ReplayFixture.ProfilePath, so the attempt
+	// folder must be set on both.
+	private static void PrepareAttempt(string profileRoot)
+	{
+		string attemptProfile = Path.Combine(profileRoot, "attempt");
+		if (Directory.Exists(attemptProfile))
+		{
+			Directory.Delete(attemptProfile, true);
+		}
+		Directory.CreateDirectory(attemptProfile);
+		ProfilePath = attemptProfile;
+		ReplayFixture.ProfilePath = attemptProfile;
+		GameProgress.ReloadForReplay();
+		PlayerProgress playerProgress = Singleton<PlayerProgress>.Instance;
+		if (playerProgress)
+		{
+			playerProgress.ReloadForReplay();
+		}
+	}
+
 	// Plans a batched replay session before Play mode starts, returning the temp
 	// session file path. Splitting across Play sessions resets Time.time and
 	// static cooldowns cleanly so filtered runs match full-campaign startTicks.
@@ -477,6 +499,7 @@ public static class PhysicsReplay
 			Directory.Delete(profileRoot, true);
 		}
 		ReplayFixture.ProfilePath = null;
+		ProfilePath = null;
 	}
 
 	// Starts one batch of a prepared replay in the current Play session.
@@ -607,6 +630,7 @@ public static class PhysicsReplay
 			ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
 			Directory.CreateDirectory(ProfilePath);
 			ReplayFixture.ProfilePath = ProfilePath;
+			string batchProfile = ProfilePath;
 			stagingScene = SceneManager.CreateScene("SplashScreen");
 			SceneManager.SetActiveScene(stagingScene);
 			var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
@@ -654,6 +678,7 @@ public static class PhysicsReplay
 						long startTicks = Time.timeAsRational.Count;
 						Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
 						int seed = statistical ? StrictSeed + sample : StrictSeed;
+						PrepareAttempt(session.profileRoot);
 						Random.InitState(seed);
 						GameTime.Pause(false);
 						// Each attempt gets a new PhysX scene. Actors that an earlier
@@ -732,13 +757,27 @@ public static class PhysicsReplay
 							}
 							yield return null;
 
+							// Play goes out in the input phase of the launch frame,
+							// as a player's Play does: GuiManager.Update sends it
+							// before IngameCamera.Update, so scene fans, dynamic
+							// collectables and RigidbodyFreezer see it and the
+							// camera follows from that same frame.
 							AttemptSeed = seed;
+							ReplayFixture.HudInput = () =>
+							{
+								EventManager.Send(new UIEvent(UIEvent.Type.Play));
+								if (!manager.ContraptionRunning && manager.gameState == LevelManager.GameState.Building)
+								{
+									manager.SetGameState(LevelManager.GameState.Running);
+								}
+							};
 							try
 							{
-								manager.SetGameState(LevelManager.GameState.Running);
+								yield return null;
 							}
 							finally
 							{
+								ReplayFixture.HudInput = null;
 								AttemptSeed = null;
 							}
 							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
@@ -802,6 +841,8 @@ public static class PhysicsReplay
 						}
 						yield return SceneManager.UnloadSceneAsync(replayScene);
 						replayScene = default;
+						ProfilePath = batchProfile;
+						ReplayFixture.ProfilePath = batchProfile;
 						if (result.missing)
 						{
 							break;
