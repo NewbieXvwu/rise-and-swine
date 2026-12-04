@@ -21,9 +21,11 @@ Status: proposed
 
 ## macOS 后端对照
 
-`macOS Release` 的手动输入 `strict_replay=true` 在一个 arm64 作业内共用许可证和一份暂存资源。对照 Editor、IL2CPP 和 Mono。Editor 导出实际执行的严格回放计划，两个播放器按相同的规范批次和时钟各启一个新进程，复用现有场景驱动和哈希逻辑。三个进程都走已暂存的资源包，便于区分运行时差异和资源加载差异。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
+`macOS Release` 的手动输入 `strict_replay=true` 在一个 arm64 作业内共用许可证和一份暂存资源，对照 Editor 与 IL2CPP、Mono、CoreCLR（6.7 实验版）三个播放器。播放器沿用发版设置，不开开发版，只多一个 `RS_PLAYER_REPLAY` 宏把回放编进去。Editor 导出实际执行的严格回放计划，每个播放器按相同的规范批次和时钟每批起一个新进程，复用现有场景驱动和哈希逻辑。Editor 和播放器都走已暂存的资源包，便于区分运行时差异和资源加载差异。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
 
-试跑的六关覆盖动力轮、黏轮、风扇及普通对照。试跑完成后在同一作业内运行全量，逐条记录轨迹哈希、步数和通关结果。原版 Android HD 2.3.6 的 E5 APK 用 Mono，现代 macOS Mono 与它共享脚本后端类型，PhysX 版本、系统和处理器仍有差异。 [零售包证据](../../../../docs/research/retail-save.md#where-the-files-came-from)
+试跑的六关覆盖动力轮、黏轮、风扇及普通对照，试跑后同一作业跑全量。每个进程记录每一步之后的轨迹哈希，表格给出各后端与 Editor 相同和不同的行数、按战役顺序的首个不同行及其首个不同物理步。某个后端构建失败或中途退出只记入表格，其他后端照常跑；死掉的播放器附上 macOS 崩溃报告。原版 Android HD 2.3.6 的 E5 APK 用 Mono，现代 macOS Mono 与它共享脚本后端类型，PhysX 版本、系统和处理器仍有差异。 [零售包证据](../../../../docs/research/retail-save.md#where-the-files-came-from)
+
+前两次运行的 IL2CPP 开发版播放器都在启动后几秒内以 SIGTRAP 退出，日志里没有托管异常；第一次用 Null 图形设备时还先在商店材质初始化处报了空引用。改用发版配置，并收集崩溃报告定位。 [第二次运行](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47245662683)
 
 ## Alternatives considered
 

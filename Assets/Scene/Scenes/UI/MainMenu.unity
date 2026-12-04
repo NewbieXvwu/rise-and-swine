@@ -44216,7 +44216,6 @@ MonoBehaviour:
     m_collectedIndicator: {fileID: 197}
     m_collectableIcon: {fileID: 493}
   rewardRoutine: {fileID: 1806}
-  shakeAnimation: {fileID: 0}
   starAnimationName: JackPot
   shakeAnimationName: Shake
   epicPartRoot: {fileID: 837}

@@ -1,0 +1,1899 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3537153178712216392
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 720194088893039436}
+  - component: {fileID: 4412678211706583086}
+  m_Layer: 0
+  m_Name: scenario_55
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &720194088893039436
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3537153178712216392}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8409490376938900625}
+  - {fileID: 6882973957191990200}
+  - {fileID: 4226479605056521663}
+  - {fileID: 414393300177805217}
+  - {fileID: 1793520245460043051}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4412678211706583086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3537153178712216392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e081b5429b5b44a2bff099dae4d5a552, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BakedLevel
+  m_sceneName: scenario_55
+  m_topLevelCount: 16
+  m_records:
+  - Name: CameraSystem
+    ChildCount: 0
+    Template: {fileID: 1158805876776606, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+    Data: 2
+    Position: {x: -7.459648, y: -2.0766048, z: -15}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Background_Halloween
+    ChildCount: 0
+    Template: {fileID: 1221720706265747, guid: bb1aa328b2fd59b64a77325c358156c8, type: 3}
+    Data: 0
+    Position: {x: 0, y: 0, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: LevelStart
+    ChildCount: 0
+    Template: {fileID: 1051952405657032, guid: 0d2dae134631d8864232fcb6706a687f, type: 3}
+    Data: 0
+    Position: {x: -41.269135, y: 2.1563182, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: GoalArea_Halloween
+    ChildCount: 0
+    Template: {fileID: 1624178774736777, guid: d78cfcd2570bfea043dd64ffd3b74fc0, type: 3}
+    Data: 0
+    Position: {x: 29.357868, y: 22.860739, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Challenges
+    ChildCount: 2
+    Template: {fileID: 0}
+    Data: 0
+    Position: {x: 0.084388316, y: 1.9291427, z: -5.7567406}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: BoxChallenge2
+    ChildCount: 0
+    Template: {fileID: 1084419343403507, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+    Data: 2
+    Position: {x: 21.54478, y: 21.431017, z: 0}
+    Euler: {x: 0, y: 0, z: 295.30264}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: BoxChallenge
+    ChildCount: 0
+    Template: {fileID: 1084419343403507, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+    Data: 2
+    Position: {x: 28.759197, y: 27.721483, z: 0}
+    Euler: {x: 0.00000014488978, y: -0.00000031730625, z: 298.53586}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Bird_Red
+    ChildCount: 0
+    Template: {fileID: 1955878088292874, guid: d5722f45dcf286be446faf6fe556e4a4, type: 3}
+    Data: 0
+    Position: {x: 17.770483, y: 11.1865835, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Slingshot
+    ChildCount: 0
+    Template: {fileID: 1358808764405430, guid: 1b87c0e6e784d6ad4b89f90cefb895f7, type: 3}
+    Data: 0
+    Position: {x: 16.356216, y: 13.405194, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlaces
+    ChildCount: 15
+    Template: {fileID: 0}
+    Data: 0
+    Position: {x: 0, y: 0, z: 0}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace15
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: -5.517338, y: -4.3511868, z: -1.0000002}
+    Euler: {x: 0, y: 0, z: 350.7976}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace05
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: -2.0991173, y: -4.8529296, z: -1}
+    Euler: {x: 0, y: 0, z: 352.19363}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace09
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 6.2522163, y: 8.163683, z: -1}
+    Euler: {x: 0, y: 0, z: 356.56247}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace06
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 4.370985, y: -5.317678, z: -1}
+    Euler: {x: 0, y: 0, z: 359.35574}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace03
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: -22.79821, y: -0.81788063, z: -1.0000002}
+    Euler: {x: 0, y: 0, z: 347.52878}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace04
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: -3.8212357, y: -4.6168337, z: -1.0000002}
+    Euler: {x: 0, y: 0, z: 352.19363}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace02
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: -24.900393, y: -0.35294437, z: -1.0000001}
+    Euler: {x: 0, y: 0, z: 347.52878}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace10
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 7.852211, y: 8.289009, z: -1.0000001}
+    Euler: {x: -0, y: 0, z: 14.297946}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace11
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 17.031109, y: -2.9362602, z: -1.0000004}
+    Euler: {x: -0, y: 0, z: 22.915628}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace08
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 4.622692, y: 8.431282, z: -1.0000004}
+    Euler: {x: 0, y: 0, z: 345.5674}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace13
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 25.398796, y: 21.545778, z: -0.99999964}
+    Euler: {x: -0, y: 0, z: 4.033108}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace01
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 14.240059, y: 14.346916, z: -1}
+    Euler: {x: -0, y: 0, z: 3.3324826}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace12
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 18.756275, y: -2.18116, z: -0.9999997}
+    Euler: {x: -0, y: 0, z: 24.862629}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace07
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 6.3658295, y: -5.2750854, z: -1}
+    Euler: {x: -0, y: 0, z: 1.7804004}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: DessertPlace14
+    ChildCount: 0
+    Template: {fileID: 1319849493993288, guid: 7838285ab569ca864e093c6957d0722a, type: 3}
+    Data: 0
+    Position: {x: 8.159773, y: -5.081529, z: -0.9999999}
+    Euler: {x: -0, y: 0, z: 6.3091464}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: LevelManager
+    ChildCount: 0
+    Template: {fileID: 1385069778123721, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+    Data: 2
+    Position: {x: -1.4030762, y: -3.6937866, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: e2dTerrainBase_05_night
+    ChildCount: 0
+    Template: {fileID: 1461265552792771, guid: 5093502d61fead8049f7a82205c93574, type: 3}
+    Data: 1
+    Position: {x: -27.29528, y: -8.945557, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: e2dTerrainBase_05_night
+    ChildCount: 0
+    Template: {fileID: 1461265552792771, guid: 5093502d61fead8049f7a82205c93574, type: 3}
+    Data: 1
+    Position: {x: 29.573606, y: 30.392954, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: e2dTerrainDark_05_night(150)
+    ChildCount: 0
+    Template: {fileID: 1785852901305818, guid: 6f6ad7be4084159f49be127a0b2ea7e3, type: 3}
+    Data: 1
+    Position: {x: 30.832792, y: 6.013079, z: 5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: CloudHalloweenSet
+    ChildCount: 0
+    Template: {fileID: 1599045193400245, guid: 88e98e2c598f85ae4de9833ecf9e160f, type: 3}
+    Data: 0
+    Position: {x: -7, y: 11, z: 12}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 80, y: 60, z: 1}
+  - Name: Decoration - props - Halloween
+    ChildCount: 123
+    Template: {fileID: 0}
+    Data: 0
+    Position: {x: 70.8974, y: 0, z: 0}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 10.947033, y: 25.798433, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.6020966, y: 5.03039, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.8696594, y: 4.7354517, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.7712479, y: 5.2005253, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Crumbs_Line_01
+    ChildCount: 0
+    Template: {fileID: 1796463794578052, guid: 544ce76013b62f91481f231ca19bca33, type: 3}
+    Data: 0
+    Position: {x: -4.9551086, y: -6.674112, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: -1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Chocholate_Ball_Small
+    ChildCount: 0
+    Template: {fileID: 1010668077453199, guid: 9cd8f4dcb786718f49847dd50bf2740a, type: 3}
+    Data: 0
+    Position: {x: -4.022537, y: 0.51460963, z: -5.088555}
+    Euler: {x: 0, y: 0, z: 350.77335}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.447777, y: 3.7562473, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.6227112, y: 5.118985, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Gummy_Teeth_01
+    ChildCount: 0
+    Template: {fileID: 1444086280016860, guid: f491a114f3e6429d4a3d0451af2c5391, type: 3}
+    Data: 0
+    Position: {x: -3.4544525, y: 0.74134284, z: -5}
+    Euler: {x: -0, y: -0, z: 160.67853}
+    Scale: {x: 1.194955, y: 1.194955, z: 1.194955}
+  - Name: Crumbs_03
+    ChildCount: 0
+    Template: {fileID: 1822028112683790, guid: 7db5e8de1a4a288043b97432cdb79bdd, type: 3}
+    Data: 0
+    Position: {x: 12.766563, y: -6.5955796, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Cream_Line_01
+    ChildCount: 0
+    Template: {fileID: 1747758898478560, guid: 7680ef94af4ef88544bb7b89ee6a7611, type: 3}
+    Data: 0
+    Position: {x: -5.276451, y: 22.500086, z: -5}
+    Euler: {x: -0, y: 0, z: 5.591081}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Chocholate_Ball
+    ChildCount: 0
+    Template: {fileID: 1501257751911915, guid: 252c9c29ad417d854121ca06298af1b9, type: 3}
+    Data: 0
+    Position: {x: -3.556656, y: 2.0420797, z: -5}
+    Euler: {x: 0, y: 0, z: 335.51385}
+    Scale: {x: 0.8376393, y: 0.8376393, z: 0.83763933}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -5.058716, y: 5.0028872, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Strawberry
+    ChildCount: 0
+    Template: {fileID: 1244289950910387, guid: b6bd177700d21dba4344f9dc7e08eed8, type: 3}
+    Data: 0
+    Position: {x: 9.973442, y: 23.245047, z: -4.979848}
+    Euler: {x: -0, y: 0, z: 18.172136}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Crumbs_Line_02
+    ChildCount: 0
+    Template: {fileID: 1861915880529905, guid: bf64fd28fd6e12a9448d848076932353, type: 3}
+    Data: 0
+    Position: {x: 4.993881, y: -6.7154427, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: -1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Gummy_Teeth_02
+    ChildCount: 0
+    Template: {fileID: 1578777645409598, guid: 88d2a3a259b718b8450d267988f7f454, type: 3}
+    Data: 0
+    Position: {x: -3.0658417, y: 0.7427825, z: -4.937772}
+    Euler: {x: -0, y: -0, z: 171.16513}
+    Scale: {x: 1.1541419, y: 1.154142, z: 1.154142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.7458115, y: 3.605196, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.8631439, y: 4.734225, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cherry_Cut
+    ChildCount: 0
+    Template: {fileID: 1830713856402914, guid: 8c46ee6414c2eba540086ac87aa93040, type: 3}
+    Data: 0
+    Position: {x: -9.003471, y: 0.67173684, z: 4}
+    Euler: {x: 0, y: 0, z: 344.74768}
+    Scale: {x: 1.5000001, y: 1.5, z: 1.5}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.3217163, y: 3.4994614, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Cupcake_Top_02
+    ChildCount: 0
+    Template: {fileID: 1213038880956599, guid: 0cfb933cbbf7bd9542cefa3d9d5f3ef8, type: 3}
+    Data: 0
+    Position: {x: 38.259304, y: 31.929514, z: -5}
+    Euler: {x: 0, y: 0, z: 352.56406}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.9282532, y: 3.3263564, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Gummy_Teeth_01
+    ChildCount: 0
+    Template: {fileID: 1444086280016860, guid: f491a114f3e6429d4a3d0451af2c5391, type: 3}
+    Data: 0
+    Position: {x: -4.207901, y: 0.916892, z: -5}
+    Euler: {x: -0, y: -0, z: 170.68407}
+    Scale: {x: 1.3131379, y: 1.313138, z: 1.313137}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 5.8692017, y: 23.422354, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.6396179, y: 4.887457, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 11.217648, y: 25.793907, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Chocholate_Ball_Small
+    ChildCount: 0
+    Template: {fileID: 1010668077453199, guid: 9cd8f4dcb786718f49847dd50bf2740a, type: 3}
+    Data: 0
+    Position: {x: -2.9049225, y: 0.72192675, z: -5.088555}
+    Euler: {x: 0, y: 0, z: 350.77335}
+    Scale: {x: 0.265431, y: 0.265431, z: 0.265431}
+  - Name: Chocholate_Ball_Small
+    ChildCount: 0
+    Template: {fileID: 1010668077453199, guid: 9cd8f4dcb786718f49847dd50bf2740a, type: 3}
+    Data: 0
+    Position: {x: -2.9184265, y: 0.59424245, z: -5.088555}
+    Euler: {x: 0, y: 0, z: 350.77335}
+    Scale: {x: 0.64, y: 0.64, z: 0.64}
+  - Name: BonBon_03
+    ChildCount: 0
+    Template: {fileID: 1549693560748581, guid: e17e3d287b65148744d78abcfeb7cb0e, type: 3}
+    Data: 0
+    Position: {x: -4.5874557, y: 3.1205788, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.9879303, y: 4.893146, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.5957031, y: 4.776206, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Chocholate_Ball_Small
+    ChildCount: 0
+    Template: {fileID: 1010668077453199, guid: 9cd8f4dcb786718f49847dd50bf2740a, type: 3}
+    Data: 0
+    Position: {x: -5.0565033, y: 0.86905664, z: -5}
+    Euler: {x: 0, y: 0, z: 344.04572}
+    Scale: {x: 1.252298, y: 1.252298, z: 1.252298}
+  - Name: Cream_Line_02
+    ChildCount: 0
+    Template: {fileID: 1829100808675280, guid: bdabe7ec36f99d8b4adf12c30604f57b, type: 3}
+    Data: 0
+    Position: {x: 30.688736, y: 28.766165, z: -5}
+    Euler: {x: -0, y: 0, z: 8.860492}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cherry_Cut
+    ChildCount: 0
+    Template: {fileID: 1830713856402914, guid: 8c46ee6414c2eba540086ac87aa93040, type: 3}
+    Data: 0
+    Position: {x: -14.633911, y: 0.7599747, z: 4}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.5, y: 1.5, z: 1.5}
+  - Name: Crumbs_03
+    ChildCount: 0
+    Template: {fileID: 1822028112683790, guid: 7db5e8de1a4a288043b97432cdb79bdd, type: 3}
+    Data: 0
+    Position: {x: 36.22638, y: -6.7179265, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: -1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.9976425, y: 3.450991, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cream_Line_03
+    ChildCount: 0
+    Template: {fileID: 1411848788278182, guid: 5910243155e4cdac4571bed5b9f6865a, type: 3}
+    Data: 0
+    Position: {x: 18.290577, y: 10.576635, z: -5}
+    Euler: {x: -0, y: 0, z: 4.9013844}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.0518646, y: 5.0869226, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Chocholate_Ball_Small
+    ChildCount: 0
+    Template: {fileID: 1010668077453199, guid: 9cd8f4dcb786718f49847dd50bf2740a, type: 3}
+    Data: 0
+    Position: {x: -2.9707031, y: 0.7091342, z: -5.088555}
+    Euler: {x: 0, y: 0, z: 350.77335}
+    Scale: {x: 0.435319, y: 0.435319, z: 0.435319}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.1689148, y: 3.4478087, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Crumbs_02
+    ChildCount: 0
+    Template: {fileID: 1455747240159972, guid: 06861d113732239c41043d6a90bbe3cc, type: 3}
+    Data: 0
+    Position: {x: 11.76408, y: -6.8277197, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Crumbs_01
+    ChildCount: 0
+    Template: {fileID: 1806058333995303, guid: 38137724eb81c1ab442d6105993fbb48, type: 3}
+    Data: 0
+    Position: {x: 17.156212, y: -6.8796062, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Cream_Line_01
+    ChildCount: 0
+    Template: {fileID: 1747758898478560, guid: 7680ef94af4ef88544bb7b89ee6a7611, type: 3}
+    Data: 0
+    Position: {x: 33.370556, y: 29.853018, z: -5}
+    Euler: {x: 0, y: 0, z: 353.83005}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cream_Line_02
+    ChildCount: 0
+    Template: {fileID: 1829100808675280, guid: bdabe7ec36f99d8b4adf12c30604f57b, type: 3}
+    Data: 0
+    Position: {x: -0.2586441, y: -5.316667, z: -5}
+    Euler: {x: 0, y: 0, z: 355.4268}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.7461395, y: 4.83822, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cream_Line_02
+    ChildCount: 0
+    Template: {fileID: 1829100808675280, guid: bdabe7ec36f99d8b4adf12c30604f57b, type: 3}
+    Data: 0
+    Position: {x: 39.254387, y: 29.668678, z: -4.9386773}
+    Euler: {x: 0, y: 0, z: 346.91803}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.466423, y: 3.5265367, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Candy_03_Blue
+    ChildCount: 0
+    Template: {fileID: 1792093312881937, guid: cbf1f2486cc4cf804534c2777d6341c7, type: 3}
+    Data: 0
+    Position: {x: 15.209255, y: -5.2821674, z: -5}
+    Euler: {x: 0, y: 0, z: 326.7186}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.6168747, y: 3.4845169, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -5.1899185, y: 4.870086, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.312294, y: 3.8447134, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.0142365, y: 5.134866, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Cherry
+    ChildCount: 0
+    Template: {fileID: 1708139421568771, guid: ab633192435a86b848e3ced085105d23, type: 3}
+    Data: 0
+    Position: {x: -43.949432, y: 2.412385, z: -5.0950465}
+    Euler: {x: 0, y: 0, z: 340.6424}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 5.068527, y: 23.48721, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.8559265, y: 5.0968046, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: IceCream_01
+    ChildCount: 0
+    Template: {fileID: 1964146991687209, guid: cc886c60e541fa9a46c6f128f18241df, type: 3}
+    Data: 0
+    Position: {x: 10.769661, y: 25.126701, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.4678726, y: 4.956768, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Pumpkin_Plant_01
+    ChildCount: 0
+    Template: {fileID: 1486068871946630, guid: 9078f0c5b872a4ae46bb64030513c717, type: 3}
+    Data: 0
+    Position: {x: 40.57313, y: 29.43553, z: -5}
+    Euler: {x: 0, y: 0, z: 263.1778}
+    Scale: {x: 1.8822865, y: 1.8822864, z: 1.8822865}
+  - Name: Cream_Line_01
+    ChildCount: 0
+    Template: {fileID: 1747758898478560, guid: 7680ef94af4ef88544bb7b89ee6a7611, type: 3}
+    Data: 0
+    Position: {x: 11.24659, y: -4.6591897, z: -5}
+    Euler: {x: -0, y: 0, z: 16.608912}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 11.152988, y: 25.414137, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cream_Line_02
+    ChildCount: 0
+    Template: {fileID: 1829100808675280, guid: bdabe7ec36f99d8b4adf12c30604f57b, type: 3}
+    Data: 0
+    Position: {x: -44.5336, y: 1.6431193, z: -5.027395}
+    Euler: {x: -0, y: 0, z: 7.2945952}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Candy_01_Red
+    ChildCount: 0
+    Template: {fileID: 1262537043894428, guid: a51d198535f166bf4c31e1d108a4d073, type: 3}
+    Data: 0
+    Position: {x: 12.706261, y: -5.1537333, z: -5}
+    Euler: {x: 0, y: 0, z: 331.57446}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 11.013714, y: 25.523222, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.0346527, y: 4.785853, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.7444305, y: 5.0470734, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.61277, y: 3.8066483, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Crumbs_Line_02
+    ChildCount: 0
+    Template: {fileID: 1861915880529905, guid: bf64fd28fd6e12a9448d848076932353, type: 3}
+    Data: 0
+    Position: {x: 24.977852, y: -6.7041893, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.627434, y: 5.151068, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cherry_Cut
+    ChildCount: 0
+    Template: {fileID: 1830713856402914, guid: 8c46ee6414c2eba540086ac87aa93040, type: 3}
+    Data: 0
+    Position: {x: 10.826363, y: -1.0184872, z: 4}
+    Euler: {x: -0, y: 0, z: 26.402847}
+    Scale: {x: 1.5000002, y: 1.4999998, z: 1.5}
+  - Name: Chocholate_Ball
+    ChildCount: 0
+    Template: {fileID: 1501257751911915, guid: 252c9c29ad417d854121ca06298af1b9, type: 3}
+    Data: 0
+    Position: {x: -3.9986649, y: 2.1105616, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.216858, y: 5.137324, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.045349, y: 5.0856957, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cream_Line_03
+    ChildCount: 0
+    Template: {fileID: 1411848788278182, guid: 5910243155e4cdac4571bed5b9f6865a, type: 3}
+    Data: 0
+    Position: {x: 43.438015, y: 22.61124, z: -5}
+    Euler: {x: -0, y: 0, z: 3.772848}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.9159393, y: 5.098701, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.2856674, y: 5.0708117, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Cream_Line_01
+    ChildCount: 0
+    Template: {fileID: 1747758898478560, guid: 7680ef94af4ef88544bb7b89ee6a7611, type: 3}
+    Data: 0
+    Position: {x: -43.579887, y: 1.6262869, z: -5}
+    Euler: {x: 0, y: 0, z: 343.70062}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cream_Line_03
+    ChildCount: 0
+    Template: {fileID: 1411848788278182, guid: 5910243155e4cdac4571bed5b9f6865a, type: 3}
+    Data: 0
+    Position: {x: 2.037239, y: -5.4888706, z: -5}
+    Euler: {x: 0, y: 0, z: 357.3155}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 5.0475616, y: 23.635817, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Chocholate_Ball_Small
+    ChildCount: 0
+    Template: {fileID: 1010668077453199, guid: 9cd8f4dcb786718f49847dd50bf2740a, type: 3}
+    Data: 0
+    Position: {x: -3.0044403, y: 0.6104331, z: -5.088555}
+    Euler: {x: 0, y: 0, z: 350.77335}
+    Scale: {x: 0.340296, y: 0.340296, z: 0.340296}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.750946, y: 5.0483003, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.3069305, y: 5.045334, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.4010468, y: 5.152309, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.6046753, y: 5.2229996, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.156639, y: 3.7555847, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Gummy_Teeth_01
+    ChildCount: 0
+    Template: {fileID: 1444086280016860, guid: f491a114f3e6429d4a3d0451af2c5391, type: 3}
+    Data: 0
+    Position: {x: -4.5478973, y: 0.9394434, z: -4.964735}
+    Euler: {x: -0, y: -0, z: 177.96432}
+    Scale: {x: 1.194955, y: 1.194955, z: 1.194955}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.4413223, y: 5.15994, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.8439941, y: 5.0581822, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.7833557, y: 3.6994748, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cherry_Cut
+    ChildCount: 0
+    Template: {fileID: 1830713856402914, guid: 8c46ee6414c2eba540086ac87aa93040, type: 3}
+    Data: 0
+    Position: {x: -4.1707, y: -2.5480552, z: 4}
+    Euler: {x: -0, y: 0, z: 26.402847}
+    Scale: {x: 1.5000002, y: 1.4999998, z: 1.5}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 10.172688, y: 25.663267, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Crumbs_Line_02
+    ChildCount: 0
+    Template: {fileID: 1861915880529905, guid: bf64fd28fd6e12a9448d848076932353, type: 3}
+    Data: 0
+    Position: {x: 33.957924, y: -6.6518073, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: -1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Gummy_Teeth_02
+    ChildCount: 0
+    Template: {fileID: 1578777645409598, guid: 88d2a3a259b718b8450d267988f7f454, type: 3}
+    Data: 0
+    Position: {x: -4.902252, y: 1.0047433, z: -4.904562}
+    Euler: {x: -0, y: -0, z: 171.16513}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Crumbs_Line_01
+    ChildCount: 0
+    Template: {fileID: 1796463794578052, guid: 544ce76013b62f91481f231ca19bca33, type: 3}
+    Data: 0
+    Position: {x: -42.562256, y: -6.649142, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Candy_02_Green
+    ChildCount: 0
+    Template: {fileID: 1372203031700866, guid: f271cf76f7b832ad4ed53f054f2e9cca, type: 3}
+    Data: 0
+    Position: {x: 14.558876, y: -5.549337, z: -5}
+    Euler: {x: -0, y: 0, z: 19.977102}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.3624878, y: 4.798386, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 4.9390717, y: 23.541172, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: BonBon_03
+    ChildCount: 0
+    Template: {fileID: 1549693560748581, guid: e17e3d287b65148744d78abcfeb7cb0e, type: 3}
+    Data: 0
+    Position: {x: -2.6469498, y: 2.756767, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.3162636, y: 1.3162636, z: 1.3162636}
+  - Name: IceCream_Cone
+    ChildCount: 0
+    Template: {fileID: 1791805855948301, guid: 9fedd40f299541a04b5ab52213d8cc22, type: 3}
+    Data: 0
+    Position: {x: 10.449619, y: 23.628279, z: -4.877601}
+    Euler: {x: 0, y: 0, z: 345.9822}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cracker_03_Part_02
+    ChildCount: 0
+    Template: {fileID: 1779159657033200, guid: 729efc64c1179c8f471b423561437117, type: 3}
+    Data: 0
+    Position: {x: -35.883575, y: -5.152159, z: -5}
+    Euler: {x: 0, y: 0, z: 346.9814}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 6.0418243, y: 23.666473, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Pumpkin_Leaf
+    ChildCount: 0
+    Template: {fileID: 1371811652978121, guid: 8f09b5ff49b6c492448e6989cd162b19, type: 3}
+    Data: 0
+    Position: {x: 40.967667, y: 30.406126, z: -5}
+    Euler: {x: -0, y: 0, z: 40.797977}
+    Scale: {x: 1.2344657, y: 1.2344657, z: 1.2344657}
+  - Name: Cream_Line_02
+    ChildCount: 0
+    Template: {fileID: 1829100808675280, guid: bdabe7ec36f99d8b4adf12c30604f57b, type: 3}
+    Data: 0
+    Position: {x: 9.896191, y: 22.76697, z: -5.0469484}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cherry_Cut
+    ChildCount: 0
+    Template: {fileID: 1830713856402914, guid: 8c46ee6414c2eba540086ac87aa93040, type: 3}
+    Data: 0
+    Position: {x: -12.630333, y: -1.0730666, z: 4}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.5, y: 1.5, z: 1.5}
+  - Name: Cream_Line_03
+    ChildCount: 0
+    Template: {fileID: 1411848788278182, guid: 5910243155e4cdac4571bed5b9f6865a, type: 3}
+    Data: 0
+    Position: {x: -34.170547, y: 1.2459356, z: -5}
+    Euler: {x: 0, y: 0, z: 356.4067}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cracker_02_Part_01
+    ChildCount: 0
+    Template: {fileID: 1845414815239778, guid: 2c45dd61a76d9b8a43105061aa04a2dc, type: 3}
+    Data: 0
+    Position: {x: -51.50579, y: -1.5702667, z: -5}
+    Euler: {x: -0, y: 0, z: 9.807149}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -3.8998413, y: 5.208056, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Colorful_Sparkles_02
+    ChildCount: 0
+    Template: {fileID: 1318002533222855, guid: 505bdfcdc60244b14f153611b9fbe6cd, type: 3}
+    Data: 0
+    Position: {x: 5.709717, y: 23.477549, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Cream_Line_03
+    ChildCount: 0
+    Template: {fileID: 1411848788278182, guid: 5910243155e4cdac4571bed5b9f6865a, type: 3}
+    Data: 0
+    Position: {x: 35.83672, y: 29.763515, z: -5}
+    Euler: {x: -0, y: 0, z: 3.6846309}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -1.5110245, y: 4.8799257, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Gummy_Teeth_01
+    ChildCount: 0
+    Template: {fileID: 1444086280016860, guid: f491a114f3e6429d4a3d0451af2c5391, type: 3}
+    Data: 0
+    Position: {x: -3.8506317, y: 0.8274415, z: -5.045538}
+    Euler: {x: -0, y: -0, z: 170.68407}
+    Scale: {x: 1.378796, y: 1.3787961, z: 1.378794}
+  - Name: Cream_Line_03
+    ChildCount: 0
+    Template: {fileID: 1411848788278182, guid: 5910243155e4cdac4571bed5b9f6865a, type: 3}
+    Data: 0
+    Position: {x: 5.4911346, y: 23.391268, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Pumpkin_Leaf
+    ChildCount: 0
+    Template: {fileID: 1371811652978121, guid: 8f09b5ff49b6c492448e6989cd162b19, type: 3}
+    Data: 0
+    Position: {x: 40.491314, y: 28.341528, z: -5.063932}
+    Euler: {x: 0, y: 0, z: 301.2866}
+    Scale: {x: 1.385597, y: 1.3855971, z: 1.3855971}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -4.3596344, y: 5.0415096, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -2.1435852, y: 4.9822736, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: Cream_Line_01
+    ChildCount: 0
+    Template: {fileID: 1747758898478560, guid: 7680ef94af4ef88544bb7b89ee6a7611, type: 3}
+    Data: 0
+    Position: {x: -37.694733, y: 1.3254391, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Cupcake_Top_01
+    ChildCount: 0
+    Template: {fileID: 1287993571118761, guid: 62e3d256f20917bb401d1cdcd4706308, type: 3}
+    Data: 0
+    Position: {x: 31.776558, y: 31.43956, z: -5}
+    Euler: {x: -0, y: 0, z: 21.846088}
+    Scale: {x: 2, y: 2, z: 2}
+  - Name: Crumbs_01
+    ChildCount: 0
+    Template: {fileID: 1806058333995303, guid: 38137724eb81c1ab442d6105993fbb48, type: 3}
+    Data: 0
+    Position: {x: -8.442474, y: -6.65741, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: -1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -5.144562, y: 3.543545, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 0.914142, y: 0.914142, z: 0.914142}
+  - Name: Crumbs_02
+    ChildCount: 0
+    Template: {fileID: 1455747240159972, guid: 06861d113732239c41043d6a90bbe3cc, type: 3}
+    Data: 0
+    Position: {x: -23.066628, y: -6.6285453, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: -1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Candy_03_Blue
+    ChildCount: 0
+    Template: {fileID: 1792093312881937, guid: cbf1f2486cc4cf804534c2777d6341c7, type: 3}
+    Data: 0
+    Position: {x: 14.245453, y: -6.544496, z: -5}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: Pumpkin_Leaf
+    ChildCount: 0
+    Template: {fileID: 1371811652978121, guid: 8f09b5ff49b6c492448e6989cd162b19, type: 3}
+    Data: 0
+    Position: {x: 41.66998, y: 28.60604, z: -5}
+    Euler: {x: 0, y: 0, z: 280.26382}
+    Scale: {x: 0.8960457, y: 0.89604574, z: 0.8960457}
+  - Name: Crumbs_Line_01
+    ChildCount: 0
+    Template: {fileID: 1796463794578052, guid: 544ce76013b62f91481f231ca19bca33, type: 3}
+    Data: 0
+    Position: {x: 15.29715, y: -6.7112856, z: -5.1}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.4971476, y: 1.4971476, z: 1.4971476}
+  - Name: Colorful_Sparkles_04
+    ChildCount: 0
+    Template: {fileID: 1660455440295223, guid: 3c5fe57a3c0aa38341be3b50ece69000, type: 3}
+    Data: 0
+    Position: {x: -5.016571, y: 3.677295, z: -5.2}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1.202427, y: 1.202427, z: 1.202427}
+  - Name: e2dTerrainBase_05_night
+    ChildCount: 0
+    Template: {fileID: 1461265552792771, guid: 5093502d61fead8049f7a82205c93574, type: 3}
+    Data: 1
+    Position: {x: -22.370323, y: -11.022402, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  - Name: e2dTerrainBase_05_night
+    ChildCount: 0
+    Template: {fileID: 1461265552792771, guid: 5093502d61fead8049f7a82205c93574, type: 3}
+    Data: 1
+    Position: {x: -22.370323, y: -11.022402, z: 0}
+    Euler: {x: -0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  m_overrides:
+  - Record: 0
+    Object: {fileID: 8412347394217548890}
+    LevelValues:
+    - Target: {fileID: 8427074034174918678}
+      Member: 7
+      Value: {x: 0.2627451, y: 0.2784314, z: 0.3294118, w: 0}
+    - Target: {fileID: 8427074034174918678}
+      Member: 8
+      Value: {x: 9.430499, y: 0, z: 0, w: 0}
+    - Target: {fileID: 6616506350793887622}
+      Member: 6
+      Value: {x: 1, y: 0, z: 0, w: 0}
+    FinalPosition: {x: -7.459648, y: -2.0766048, z: -15}
+    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
+    FinalScale: {x: 1, y: 1, z: 1}
+  - Record: 5
+    Object: {fileID: 1152858040085251086}
+    LevelValues:
+    - Target: {fileID: 1147580307680809473}
+      Member: 1
+      Value: {x: 0, y: 0, z: -0.5350705, w: 0.8448074}
+    - Target: {fileID: 1147580307680809473}
+      Member: 0
+      Value: {x: 21.46039, y: 19.50187, z: 5.756741, w: 0}
+    FinalPosition: {x: 21.46039, y: 19.50187, z: 5.756741}
+    FinalRotation: {x: 0, y: 0, z: -0.53507054, w: 0.84480745}
+    FinalScale: {x: 1, y: 1, z: 1}
+  - Record: 6
+    Object: {fileID: 3810844581817392101}
+    LevelValues:
+    - Target: {fileID: 3814573653262257642}
+      Member: 1
+      Value: {x: 0.000000002501873, y: -0.000000001734016, z: -0.5110243, w: 0.8595663}
+    - Target: {fileID: 3814573653262257642}
+      Member: 0
+      Value: {x: 28.67481, y: 25.79234, z: 5.756741, w: 0}
+    FinalPosition: {x: 28.67481, y: 25.79234, z: 5.756741}
+    FinalRotation: {x: 0.000000002501873, y: -0.000000001734016, z: -0.5110243, w: 0.8595663}
+    FinalScale: {x: 1, y: 1, z: 1}
+  - Record: 25
+    Object: {fileID: 417351895494167750}
+    LevelValues:
+    - Target: {fileID: 313377590953564118}
+      Member: 6
+      Value: {x: 1, y: 0, z: 0, w: 0}
+    FinalPosition: {x: -1.4030762, y: -3.6937866, z: 0}
+    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
+    FinalScale: {x: 1, y: 1, z: 1}
+  m_terrain: {fileID: 4900000, guid: f44c8973bc24d4b269a14e21c6360df4, type: 3}
+  m_terrainSections:
+  - Record: 26
+    Start: 0
+    End: 22093
+    Hash: 3234101386884446724
+  - Record: 27
+    Start: 22093
+    End: 28200
+    Hash: -1830339630054591309
+  - Record: 28
+    Start: 28200
+    End: 32980
+    Hash: 1750899621471820360
+  - Record: 154
+    Start: 32980
+    End: 37095
+    Hash: 5345421741799948189
+  - Record: 155
+    Start: 37095
+    End: 40444
+    Hash: 444679175611822514
+  m_references:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 11500000, guid: d70ce997c2e4dd9042d4df7be68cf357, type: 3}
+  - {fileID: 1390872631955860, guid: c3348073437581a74d890172c7b93b32, type: 3}
+  - {fileID: 4900000, guid: a67c931c0e0966b045ce41bf4c9c4f70, type: 3}
+  - {fileID: 4900000, guid: 53f6304024c1ad8842d1c20a812088c5, type: 3}
+  - {fileID: 2800000, guid: d3e2c0cc9fb321af40057511249fa805, type: 3}
+  - {fileID: 2800000, guid: b1166fc3b0bb6eab4ec3d24c4e170eee, type: 3}
+  - {fileID: 2800000, guid: d2f621392c0b8bb74760c6f819a08e48, type: 3}
+  - {fileID: 2800000, guid: d3e2c0cc9fb321af40057511249fa805, type: 3}
+  - {fileID: 2800000, guid: b1166fc3b0bb6eab4ec3d24c4e170eee, type: 3}
+  - {fileID: 2800000, guid: d2f621392c0b8bb74760c6f819a08e48, type: 3}
+  - {fileID: 2800000, guid: b2515ce4a02cc8b444525f7d9fcc2a5c, type: 3}
+  - {fileID: 2800000, guid: b1166fc3b0bb6eab4ec3d24c4e170eee, type: 3}
+  - {fileID: 2800000, guid: d2f621392c0b8bb74760c6f819a08e48, type: 3}
+  - {fileID: 2800000, guid: d3e2c0cc9fb321af40057511249fa805, type: 3}
+  - {fileID: 2800000, guid: b1166fc3b0bb6eab4ec3d24c4e170eee, type: 3}
+  - {fileID: 2800000, guid: d2f621392c0b8bb74760c6f819a08e48, type: 3}
+  - {fileID: 2800000, guid: d3e2c0cc9fb321af40057511249fa805, type: 3}
+  - {fileID: 2800000, guid: b1166fc3b0bb6eab4ec3d24c4e170eee, type: 3}
+  - {fileID: 2800000, guid: d2f621392c0b8bb74760c6f819a08e48, type: 3}
+--- !u!1 &3615937013479300961
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4226479605056521663}
+  m_Layer: 0
+  m_Name: DessertPlaces
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4226479605056521663
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3615937013479300961}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 720194088893039436}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7853054866202533209
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1793520245460043051}
+  m_Layer: 0
+  m_Name: Decoration - props - Halloween
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1793520245460043051
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7853054866202533209}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 70.8974, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 720194088893039436}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8822933184076154420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6882973957191990200}
+  m_Layer: 0
+  m_Name: Challenges
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6882973957191990200
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8822933184076154420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.084388316, y: 1.9291427, z: -5.7567406}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1147580307680809473}
+  - {fileID: 3814573653262257642}
+  m_Father: {fileID: 720194088893039436}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &418360741705889551
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 720194088893039436}
+    m_Modifications:
+    - target: {fileID: 1385069778123721, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_Name
+      value: LevelManager
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -32.03012
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_DessertsCount
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_previewZoomOut
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_previewMoveTime
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_previewOffset.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_previewOffset.z
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_previewWaitTime
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_oneStarContraption
+      value: 
+      objectReference: {fileID: 4900000, guid: a67c931c0e0966b045ce41bf4c9c4f70, type: 3}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_cameraLimits.size.x
+      value: 101.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_cameraLimits.size.y
+      value: 49.47
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_constructionOffset.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_constructionOffset.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_constructionOffset.z
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_cameraLimits.topLeft.x
+      value: -56.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_cameraLimits.topLeft.y
+      value: 36.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_tutorialBookPagePrefab
+      value: 
+      objectReference: {fileID: 1390872631955860, guid: c3348073437581a74d890172c7b93b32, type: 3}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.size
+      value: 43
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_constructionGridRows.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_threeStarContraption.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: 'm_constructionGridRows.Array.data[0]'
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: 'm_constructionGridRows.Array.data[1]'
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: 'm_constructionGridRows.Array.data[2]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: 'm_constructionGridRows.Array.data[3]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[0].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[1].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[2].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[35].type
+      value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[36].type
+      value: 37
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[37].type
+      value: 38
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[38].type
+      value: 39
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[39].type
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[3].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[40].type
+      value: 41
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[41].type
+      value: 42
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[42].type
+      value: 43
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[4].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[5].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[6].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[7].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[9].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: 'm_threeStarContraption.Array.data[0]'
+      value: 
+      objectReference: {fileID: 4900000, guid: 53f6304024c1ad8842d1c20a812088c5, type: 3}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[10].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[11].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[12].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[13].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[14].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[15].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[16].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[17].count
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[18].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[19].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[20].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[21].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[22].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[23].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[24].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[25].count
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[26].count
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[27].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[28].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[29].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[30].count
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+      propertyPath: m_partTypeCounts.Array.data[41].count
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+--- !u!114 &313377590953564118 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 114568711914119385, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+  m_PrefabInstance: {fileID: 418360741705889551}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 417351895494167750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52ca99132434dc8c4ece74be9fb7527a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &414393300177805217 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4055419978737838, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+  m_PrefabInstance: {fileID: 418360741705889551}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &417351895494167750 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1385069778123721, guid: 7cb02f0029f289804a27dbbd351631fe, type: 3}
+  m_PrefabInstance: {fileID: 418360741705889551}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1151826397711060477
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6882973957191990200}
+    m_Modifications:
+    - target: {fileID: 1084419343403507, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_Name
+      value: BoxChallenge2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 12.68
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.42
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9992718
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.03815526
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 4.373332
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+--- !u!4 &1147580307680809473 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+  m_PrefabInstance: {fileID: 1151826397711060477}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1152858040085251086 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1084419343403507, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+  m_PrefabInstance: {fileID: 1151826397711060477}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3810340721944351254
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6882973957191990200}
+    m_Modifications:
+    - target: {fileID: 1084419343403507, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_Name
+      value: BoxChallenge
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 12.68
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.42
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9992718
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.03815526
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 4.373332
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+--- !u!1 &3810844581817392101 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1084419343403507, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+  m_PrefabInstance: {fileID: 3810340721944351254}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3814573653262257642 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4813885797310460, guid: 5bf44e56d4d1eeba4685d71e9ddcb36d, type: 3}
+  m_PrefabInstance: {fileID: 3810340721944351254}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &8411233784286085828
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 720194088893039436}
+    m_Modifications:
+    - target: {fileID: 1158805876776606, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_Name
+      value: CameraSystem
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 14.71651
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.076605
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -15
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1499513823356193, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6616506350793887622}
+  m_SourcePrefab: {fileID: 100100000, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+--- !u!4 &8409490376938900625 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4000567296872021, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8412347394217548890 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1158805876776606, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8412696904703797221 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1499513823356193, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6616506350793887622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8412696904703797221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d70ce997c2e4dd9042d4df7be68cf357, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraPreview
+  m_easing: 0
+  m_controlPoints:
+  - position: {x: 29.1513, y: 23.17653}
+    zoom: 6
+    easing: 3
+  - position: {x: -6.463439, y: 7.6804}
+    zoom: 18
+    easing: 3
+  - position: {x: -40.78669, y: 2.845776}
+    zoom: 3.5
+    easing: 3
+  m_animationTime: 6
+--- !u!20 &8427074034174918678 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 20353749449507538, guid: d434ea96d18ae3bc427df3b2a351df72, type: 3}
+  m_PrefabInstance: {fileID: 8411233784286085828}
+  m_PrefabAsset: {fileID: 0}

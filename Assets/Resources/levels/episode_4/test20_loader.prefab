@@ -164,3 +164,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_4_Levels
     assetName: test20_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/episode_4/test20.prefab

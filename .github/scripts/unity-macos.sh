@@ -26,8 +26,9 @@ patch_llabs_header() {
 
 case "${1:-}" in
     install)
-        # mac-il2cpp (default) or ios.
-        module="${2:-mac-il2cpp}"
+        # mac-il2cpp (default), ios, or several modules (mac-il2cpp mac-coreclr).
+        shift
+        modules=("${@:-mac-il2cpp}")
         revision="$(awk '/^m_EditorVersionWithRevision:/ { gsub(/[()]/, "", $3); print $3 }' ProjectSettings/ProjectVersion.txt)"
         unity_cli="$RUNNER_TEMP/unity-cli"
         mkdir -p "$unity_cli" "$editor_root"
@@ -35,7 +36,7 @@ case "${1:-}" in
             https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh -o "$unity_cli/install.sh"
         UNITY_CLI_HOME="$unity_cli" bash "$unity_cli/install.sh"
         "$unity_cli/bin/unity" install-path --set "$editor_root" --non-interactive
-        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "$module" \
+        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "${modules[@]}" \
             --architecture arm64 --child-modules --accept-eula --yes --non-interactive
         ;;
     activate)
@@ -192,7 +193,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo "Usage: $0 {install [mac-il2cpp|ios]|activate|build [mac|replay|ios]|xcode-ios|return-license}" >&2
+        echo "Usage: $0 {install [module ...]|activate|build [mac|replay|ios]|xcode-ios|return-license}" >&2
         exit 2
         ;;
 esac

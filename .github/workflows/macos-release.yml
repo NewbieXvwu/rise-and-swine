@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       strict_replay:
-        description: Compare strict replay in the Editor, IL2CPP and Mono players
+        description: Compare strict replay in the Editor and the IL2CPP, Mono and CoreCLR players
         type: boolean
         default: false
 
@@ -47,7 +47,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (inputs.strict_replay || needs.changes.outputs.run == 'true') }}
     runs-on: macos-26
-    timeout-minutes: 90
+    # Three replay players and two Editor and player campaigns take longer.
+    timeout-minutes: ${{ inputs.strict_replay && 150 || 90 }}
     concurrency:
       group: unity-license
       queue: max
@@ -86,7 +87,7 @@ jobs:
             ${{ steps.import-key.outputs.prefix }}
 
       - name: Install Unity and macOS IL2CPP
-        run: bash .github/scripts/unity-macos.sh install
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp ${{ inputs.strict_replay && 'mac-coreclr' || '' }}
 
       - name: Activate Unity
         id: activate
@@ -105,6 +106,7 @@ jobs:
         if: inputs.strict_replay
         env:
           RS_REPLAY_OUTPUT: ${{ runner.temp }}/strict-replay
+          RS_REPLAY_BACKENDS: IL2CPP Mono2x CoreCLR
         run: |
           bash .github/scripts/unity-macos.sh build replay
           python3 -I tools/physics-replay/compare_macos_players.py

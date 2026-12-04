@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.Modding;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -1197,7 +1198,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			background.transform.parent = m_unlockedPartBackground.transform;
 			background.transform.localPosition = Vector3.zero;
 			background.transform.localScale = Vector3.one;
-			background.GetComponent<Animation>().Play("BringInPartBox");
+			background.GetComponent<AnimationPlayback>().Play("BringInPartBox");
 		}
 		m_partShowTimer += Time.deltaTime;
 		if (m_unlockedPartIndex == -1)
@@ -1222,9 +1223,9 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 				icon.transform.parent = m_dragIcon.transform;
 				icon.transform.localScale = Vector3.one;
 				icon.transform.localPosition = Vector3.zero;
-				icon.AddComponent<Animation>();
-				icon.GetComponent<Animation>().AddClip(WPFMonoBehaviour.gameData.m_partAppearAnimation, "PartAppear");
-				icon.GetComponent<Animation>().Play("PartAppear");
+				icon.AddComponent<AnimationPlayback>();
+				icon.GetComponent<AnimationPlayback>().AddClip(WPFMonoBehaviour.gameData.m_partAppearAnimation, "PartAppear");
+				icon.GetComponent<AnimationPlayback>().Play("PartAppear");
 			}
 			if (m_partShowTimer > 0.75f)
 			{
@@ -1259,7 +1260,7 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 			m_dragIcon = null;
 			if (m_unlockedPartIndex >= m_unlockedParts.Count)
 			{
-				m_unlockedPartBackground.transform.GetChild(0).GetComponent<Animation>().Play("BringOutPartBox");
+				m_unlockedPartBackground.transform.GetChild(0).GetComponent<AnimationPlayback>().Play("BringOutPartBox");
 				Destroy(m_unlockedPartBackground, 1f);
 				m_unlockedPartBackground = null;
 				SetGameState(LevelManager.GameState.Building);

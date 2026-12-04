@@ -81,3 +81,5 @@ crashlytics-build.properties
 
 # AssetBundles built by Assets > Build AssetBundles and the release builds
 /[Aa]ssets/[Ss]treaming[Aa]ssets/AssetBundles/*
+
+__pycache__/

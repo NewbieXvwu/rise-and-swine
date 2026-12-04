@@ -46,11 +46,7 @@ public class GoalBox : Goal
 			playback.Play();
 			return;
 		}
-		Animation animation = target.GetComponent<Animation>();
-		if (animation)
-		{
-			animation.Play();
-		}
+		Debug.LogError($"GoalBox found no AnimationPlayback on {target.name}.", target);
 	}
 
 	protected void Update()

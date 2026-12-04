@@ -1,4 +1,22 @@
-"""Record the same strict replay in the Editor and two macOS player builds."""
+"""Record the same strict replay in the Editor and the macOS replay players, and compare them.
+
+Run by the `macOS Release` workflow with `strict_replay=true`, after
+`unity-macos.sh build replay` (MacReplayBuild) has built one player per
+scripting backend under $RS_REPLAY_OUTPUT/<backend>/StrictReplay.app.
+
+For a scope (the pilot, then the full campaign) the Editor runs
+PhysicsReplayTests.Strict as a recording and exports its batch plan
+(PHYSICS_REPLAY_EXPORT_PLAN); every player then runs each batch of that plan
+in a fresh process. Every process also writes the trajectory hash after each
+step (PHYSICS_REPLAY_STEP_HASHES), so a differing row shows the first step at
+which it parts from the Editor. The evidence directory gets each report, log
+and step-hash file, the crash reports of players that died, comparison.csv and
+summary.md (also the job summary).
+
+Differences are the measurement, not a failure. The script exits with 1 when
+the measurement is incomplete: the Editor failed, or a backend did not build
+or did not finish a scope.
+"""
 
 import csv
 import json
@@ -7,104 +25,208 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import signal
 import subprocess
+import time
 
 
-PILOT = (
-    r"^(episode_1/level_(05|15|22|30)|episode_2/scenario_69|episode_3/level_09)_loader\.prefab$"
-)
-BACKENDS = {"il2cpp": "IL2CPP", "mono": "Mono2x"}
+PILOT = r"^(episode_1/level_(05|15|22|30)|episode_2/scenario_69|episode_3/level_09)_loader\.prefab$"
+SCOPES = (("pilot", PILOT), ("full", ".*"))
+BACKENDS = os.environ.get("RS_REPLAY_BACKENDS", "IL2CPP Mono2x CoreCLR").split()
 PLATFORM = "osxeditor-arm64"
 REPORT = Path(f"Library/PhysicsReplay/{PLATFORM}.strict.json")
+BASELINE = Path(f"tools/physics-replay/baselines/{PLATFORM}.strict.json")
 OUTPUT = Path(os.environ["RS_REPLAY_OUTPUT"])
 EVIDENCE = OUTPUT / "evidence"
+CRASH_REPORTS = Path.home() / "Library/Logs/DiagnosticReports"
+BATCH_TIMEOUT = 300
 
 
 def load_json(path):
     return json.loads(path.read_text())
 
 
-def rows(report):
-    return {row["key"]: row for row in report["results"]}
+def step_hashes(path):
+    """Each key's trajectory hash after every step, from a PHYSICS_REPLAY_STEP_HASHES file."""
+    if not path.exists():
+        return {}
+    rows = {}
+    for line in path.read_text().splitlines():
+        key, _, hashes = line.partition("\t")
+        rows[key] = hashes.split(",") if hashes else []
+    return rows
+
+
+def describe_exit(code):
+    if code < 0:
+        try:
+            return f"died with {signal.Signals(-code).name}"
+        except ValueError:
+            return f"died with signal {-code}"
+    return f"exited with {code}"
+
+
+def collect_crash_reports(since, destination):
+    """Copies the macOS crash reports written since `since` (the players' native stacks)."""
+    if not CRASH_REPORTS.is_dir():
+        return
+    for report in CRASH_REPORTS.iterdir():
+        if report.is_file() and report.stat().st_mtime >= since:
+            destination.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(report, destination / report.name)
+
+
+def record_editor(editor, evidence, selection, env):
+    """Runs the Editor's strict recording; returns an error, or None."""
+    plan_path = evidence / "plan.json"
+    REPORT.unlink(missing_ok=True)
+    try:
+        subprocess.run(
+            [editor, "-batchmode", "-projectPath", str(Path.cwd()),
+             "-buildTarget", "StandaloneOSX", "-logFile", evidence / "editor.log",
+             "-runTests", "-testPlatform", "EditMode", "-testFilter", r"^PhysicsReplayTests\.Strict$",
+             "-testResults", evidence / "editor-tests.xml"],
+            env=dict(env, PHYSICS_REPLAY_RECORD="1", PHYSICS_REPLAY_STEPS="120",
+                     PHYSICS_REPLAY_FILTER=selection, PHYSICS_REPLAY_EXPORT_PLAN=str(plan_path),
+                     PHYSICS_REPLAY_STEP_HASHES=str(evidence / "editor.steps.tsv")),
+            check=True, timeout=1800,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        return f"the Editor recording failed: {error}"
+    if not REPORT.exists() or not plan_path.exists():
+        return "the Editor wrote no report or plan"
+    shutil.copyfile(REPORT, evidence / "editor.json")
+    return None
+
+
+def run_player(backend, scope, evidence, plan, env):
+    """Runs every batch of the plan in a fresh player process; returns an error, or None."""
+    app = OUTPUT / backend / "StrictReplay.app"
+    if not app.exists():
+        failed = OUTPUT / backend / "build-failed.txt"
+        return "did not build" + (f": {failed.read_text().splitlines()[0]}" if failed.exists() else "")
+    with (app / "Contents/Info.plist").open("rb") as info:
+        executable = app / "Contents/MacOS" / plistlib.load(info)["CFBundleExecutable"]
+    session_path = OUTPUT / f"{scope}-{backend}-session.json"
+    session = dict(plan, platform=f"osxplayer-arm64-{backend.lower()}", outputPath=str(evidence / f"{backend}.json"),
+                   profileRoot=str(OUTPUT / f"{scope}-{backend}-profiles"))
+    session_path.write_text(json.dumps(session))
+    batches = len(session["batches"])
+    for index in range(batches):
+        print(f"{scope} {backend} batch {index + 1}/{batches}", flush=True)
+        started = time.time()
+        log = evidence / f"{backend}-{index:02}.log"
+        try:
+            with (evidence / f"{backend}-{index:02}.out").open("w") as output:
+                process = subprocess.run(
+                    [executable, "-batchmode", "-logFile", log, "-rsReplaySession", session_path, str(index)],
+                    env=dict(env, PHYSICS_REPLAY_STEP_HASHES=str(evidence / f"{backend}.steps.tsv")),
+                    stdout=output, stderr=subprocess.STDOUT, timeout=BATCH_TIMEOUT)
+            code = process.returncode
+            problem = None if code == 0 else describe_exit(code)
+        except subprocess.TimeoutExpired:
+            problem = f"timed out after {BATCH_TIMEOUT} s"
+        if problem:
+            time.sleep(5)  # ReportCrash writes its report after the process has gone.
+            collect_crash_reports(started - 1, evidence / f"{backend}-crash")
+            return f"batch {index + 1}/{batches} {problem}"
+    if not (evidence / f"{backend}.json").exists():
+        return "finished every batch but wrote no report"
+    return None
 
 
 def outcome(row):
     if row is None:
-        return ("", "", "absent")
-    if row["missing"]:
-        return ("", "", "missing")
-    return (row["hash"], row["simulatedSteps"], "pass" if row["passes"] else "fail")
+        return None
+    if row.get("missing"):
+        return ("missing",)
+    return (row.get("hash"), row.get("simulatedSteps"), bool(row.get("passes")))
 
 
-def record(editor, scope, selection):
-    evidence = EVIDENCE / scope
-    evidence.mkdir()
-    plan_path = evidence / "plan.json"
-    REPORT.unlink(missing_ok=True)
-    subprocess.run(
-        [editor, "-batchmode", "-projectPath", str(Path.cwd()),
-         "-buildTarget", "StandaloneOSX", "-logFile", evidence / "editor.log",
-         "-runTests", "-testPlatform", "EditMode", "-testFilter", r"^PhysicsReplayTests\.Strict$",
-         "-testResults", evidence / "editor-tests.xml"],
-        env=dict(os.environ, PHYSICS_REPLAY_RECORD="1", PHYSICS_REPLAY_STEPS="120",
-                 PHYSICS_REPLAY_FILTER=selection, PHYSICS_REPLAY_EXPORT_PLAN=str(plan_path)),
-        check=True, timeout=900,
-    )
-    shutil.copyfile(REPORT, evidence / "editor.json")
-    plan = load_json(plan_path)
-    for backend, folder in BACKENDS.items():
-        app = OUTPUT / folder / "StrictReplay.app"
-        with (app / "Contents/Info.plist").open("rb") as info:
-            executable = app / "Contents/MacOS" / plistlib.load(info)["CFBundleExecutable"]
-        session_path = OUTPUT / f"{scope}-{backend}-session.json"
-        session = dict(plan, platform="osxplayer-arm64", outputPath=str(evidence / f"{backend}.json"),
-                       profileRoot=str(OUTPUT / f"{scope}-{backend}-profiles"))
-        session_path.write_text(json.dumps(session))
-        for index in range(len(session["batches"])):
-            print(f"{scope} {backend} batch {index + 1}/{len(session['batches'])}", flush=True)
-            # NullGfxDevice could not initialize the shop's material atlas.
-            subprocess.run([executable, "-batchmode", "-rsReplaySession", session_path,
-                            str(index), "-logFile", evidence / f"{backend}-{index:02}.log"],
-                           check=True, timeout=180)
+def compare_rows(order, reference, other, reference_steps, other_steps):
+    """Identical, differing and absent rows of `other` against `reference`, with the first difference."""
+    identical = differing = absent = 0
+    first = None
+    for key in order:
+        if key not in other:
+            absent += 1
+            continue
+        if outcome(reference.get(key)) == outcome(other[key]):
+            identical += 1
+            continue
+        differing += 1
+        if first is None:
+            first = key
+            a, b = reference_steps.get(key), other_steps.get(key)
+            if a is not None and b is not None:
+                step = next((i + 1 for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+                if step is None and len(a) != len(b):
+                    step = min(len(a), len(b)) + 1
+                first += f" (step {step})" if step else " (same steps, different result)"
+    return identical, differing, absent, first
 
 
-def compare(scope):
-    evidence = EVIDENCE / scope
-    reports = {label: load_json(evidence / f"{label}.json") for label in ("editor", *BACKENDS)}
-    editor = reports["editor"]
-    for name, report in reports.items():
-        if any(report[field] != editor[field] for field in ("unity", "selection", "steps", "timestep")):
-            raise ValueError(f"{scope} {name} used a different engine, selection or timestep")
-    reference = load_json(Path(f"tools/physics-replay/baselines/{PLATFORM}.strict.json"))
-    data = {label: rows(report) for label, report in reports.items()}
+def compare(scope, evidence, errors):
+    editor = load_json(evidence / "editor.json")
+    order = [row["key"] for row in editor["results"]]
+    runs = {"editor": {row["key"]: row for row in editor["results"]}}
+    steps = {"editor": step_hashes(evidence / "editor.steps.tsv")}
+    for backend in BACKENDS:
+        path = evidence / f"{backend}.json"
+        if path.exists():
+            report = load_json(path)
+            if any(report[field] != editor[field] for field in ("unity", "selection", "steps", "timestep")):
+                errors.append(f"{scope} {backend}: the report used a different engine, selection or timestep")
+            runs[backend] = {row["key"]: row for row in report["results"]}
+        else:
+            # A player that died part-way still wrote the step hashes of the
+            # attempts it finished.
+            runs[backend] = {}
+        steps[backend] = step_hashes(evidence / f"{backend}.steps.tsv")
+
     selection = re.compile(editor["selection"], re.IGNORECASE)
-    data["baseline"] = {key: row for key, row in rows(reference).items()
-                        if selection.search(f"{key.rsplit('/', 1)[0]}_loader.prefab")}
-    keys = sorted(set().union(*data.values()))
-    pairs = [("baseline", "editor"), ("editor", "il2cpp"), ("editor", "mono"), ("mono", "il2cpp")]
-    mismatches = dict.fromkeys(pairs, 0)
-    clock_mismatches = dict.fromkeys(pairs, 0)
+    baseline = {row["key"]: row for row in load_json(BASELINE)["results"]
+                if selection.search(f"{row['key'].rsplit('/', 1)[0]}_loader.prefab")}
+
+    lines = [f"### {scope}: {len(order)} rows", "",
+             "| Run | Status | Identical to the Editor | Differing | Not run | First differing row (step) |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    identical, differing, absent, first = compare_rows(order, runs["editor"], baseline, {}, {})
+    lines.append(f"| Editor vs checked-in baseline | | {identical} | {differing} | {absent} | {first or ''} |")
+    for backend in BACKENDS:
+        status = errors_for(errors, scope, backend) or "finished"
+        identical, differing, absent, first = compare_rows(order, runs["editor"], runs[backend], steps["editor"], steps[backend])
+        if not runs[backend]:
+            # Without a report, count the attempts that wrote step hashes.
+            done = [key for key in order if key in steps[backend]]
+            same = sum(steps[backend][key] == steps["editor"].get(key) for key in done)
+            identical, differing, absent = same, len(done) - same, len(order) - len(done)
+            first = next((key for key in done if steps[backend][key] != steps["editor"].get(key)), None)
+            status += " (counted from step hashes)"
+        lines.append(f"| {backend} player | {status} | {identical} | {differing} | {absent} | {first or ''} |")
+    players = [backend for backend in BACKENDS if runs[backend]]
+    for i, a in enumerate(players):
+        for b in players[i + 1:]:
+            identical, differing, absent, first = compare_rows(order, runs[a], runs[b], steps[a], steps[b])
+            lines.append(f"| {b} vs {a} player | | {identical} (to {a}) | {differing} | {absent} | {first or ''} |")
+
+    labels = ["baseline", "editor", *BACKENDS]
+    tables = dict(runs, baseline=baseline)
     with (evidence / "comparison.csv").open("w", newline="") as csv_file:
         writer = csv.writer(csv_file)
-        writer.writerow(["key", *(f"{label}_{field}" for label in data
-                                   for field in ("hash", "steps", "result", "startTicks")),
-                         *(f"{a}_vs_{b}_differs" for a, b in pairs)])
-        for key in keys:
-            current = {label: entries.get(key) for label, entries in data.items()}
-            values = {label: outcome(row) for label, row in current.items()}
-            clocks = {label: row.get("startTicks") if row else None for label, row in current.items()}
-            different = [values[a] != values[b] for a, b in pairs]
-            for pair, differs in zip(pairs, different):
-                a, b = pair
-                mismatches[pair] += differs
-                clock_mismatches[pair] += clocks[a] != clocks[b]
-            writer.writerow([key, *(field for label in data for field in (*values[label], clocks[label])),
-                             *different])
-    lines = [f"### {scope}: {len(keys)} entries", ""]
-    for a, b in pairs:
-        pair = (a, b)
-        lines.append(f"- {a} vs {b}: {mismatches[pair]} results differ, "
-                     f"{clock_mismatches[pair]} start clocks differ.")
+        writer.writerow(["key", *(f"{label}_{field}" for label in labels for field in ("hash", "steps", "result", "startTicks"))])
+        for key in order:
+            cells = []
+            for label in labels:
+                row = tables[label].get(key)
+                if row is None:
+                    cells += ["", "", "absent", ""]
+                elif row.get("missing"):
+                    cells += ["", "", "missing", row.get("startTicks", "")]
+                else:
+                    cells += [row.get("hash"), row.get("simulatedSteps"), "pass" if row.get("passes") else "fail", row.get("startTicks", "")]
+            writer.writerow([key, *cells])
+
     summary = "\n".join(lines) + "\n\n"
     (evidence / "summary.md").write_text(summary)
     print(summary, end="")
@@ -113,13 +235,40 @@ def compare(scope):
             output.write(summary)
 
 
+def errors_for(errors, scope, backend):
+    prefix = f"{scope} {backend}: "
+    return "; ".join(error[len(prefix):] for error in errors if error.startswith(prefix))
+
+
 def main():
     version = Path("ProjectSettings/ProjectVersion.txt").read_text().split()[1]
     editor = f"/Applications/Unity/Hub/Editor/{version}/Unity.app/Contents/MacOS/Unity"
-    EVIDENCE.mkdir(parents=True, exist_ok=True)
-    for scope, selection in (("pilot", PILOT), ("full", ".*")):
-        record(editor, scope, selection)
-        compare(scope)
+    env = {name: value for name, value in os.environ.items() if not name.startswith("PHYSICS_REPLAY_")}
+    errors = []
+    failed_backends = set()
+    for scope, selection in SCOPES:
+        evidence = EVIDENCE / scope
+        evidence.mkdir(parents=True, exist_ok=True)
+        if error := record_editor(editor, evidence, selection, env):
+            errors.append(f"{scope} Editor: {error}")
+            break
+        plan = load_json(evidence / "plan.json")
+        for backend in BACKENDS:
+            if backend in failed_backends:
+                errors.append(f"{scope} {backend}: skipped after the pilot failed")
+                continue
+            if error := run_player(backend, scope, evidence, plan, env):
+                errors.append(f"{scope} {backend}: {error}")
+                failed_backends.add(backend)
+        compare(scope, evidence, errors)
+    if errors:
+        text = "Incomplete measurement:\n" + "".join(f"- {error}\n" for error in errors)
+        print(text)
+        (EVIDENCE / "errors.txt").write_text(text)
+        if summary_file := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary_file, "a") as output:
+                output.write(text)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
