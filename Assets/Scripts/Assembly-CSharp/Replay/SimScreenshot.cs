@@ -101,6 +101,9 @@ internal static class SimScreenshot
 				}
 				Read(final, pixels, active);
 			}
+			// A blank picture says why: what a clear, the game camera and a
+			// plain camera leave in a texture, and what the camera could see.
+			JObject diagnostics = IsBlank(pixels) ? Diagnose(game, cameras, width, height, active) : null;
 			string png = Convert.ToBase64String(pixels.EncodeToPNG());
 			return new JObject
 			{
@@ -110,6 +113,7 @@ internal static class SimScreenshot
 				// What drew the picture, for a blank or odd screenshot.
 				["cameras"] = rendered,
 				["method"] = method,
+				["diagnostics"] = diagnostics,
 				["pipeline"] = pipeline != null ? pipeline.name : null,
 				["graphicsDevice"] = SystemInfo.graphicsDeviceType.ToString(),
 				// Clip space of the game camera: pixel x = (ndc.x + 1) / 2 * width,
@@ -138,6 +142,92 @@ internal static class SimScreenshot
 			}
 		}
 	}
+
+	private static JObject Diagnose(Camera game, List<Camera> cameras, int width, int height, RenderTexture active)
+	{
+		var result = new JObject
+		{
+			["pipelineInstance"] = RenderPipelineManager.currentPipeline?.GetType().Name,
+			["renderFrameInterval"] = OnDemandRendering.renderFrameInterval,
+			["frameCount"] = Time.frameCount,
+		};
+		var probe = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+		var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+		var plain = new GameObject("SimHost probe camera").AddComponent<Camera>();
+		try
+		{
+			RenderTexture.active = probe;
+			GL.Clear(true, true, Color.magenta);
+			RenderTexture.active = active;
+			Read(probe, texture, active);
+			result["afterClear"] = Pixel(texture);
+			var previous = game.targetTexture;
+			game.targetTexture = probe;
+			game.Render();
+			game.targetTexture = previous;
+			Read(probe, texture, active);
+			result["afterGameCamera"] = Pixel(texture);
+			result["gameCameraUniform"] = IsBlank(texture);
+			plain.CopyFrom(game);
+			plain.clearFlags = CameraClearFlags.SolidColor;
+			plain.backgroundColor = Color.green;
+			plain.cullingMask = ~0;
+			plain.targetTexture = probe;
+			plain.Render();
+			Read(probe, texture, active);
+			result["afterPlainCamera"] = Pixel(texture);
+			result["plainCameraUniform"] = IsBlank(texture);
+		}
+		catch (Exception e)
+		{
+			result["error"] = e.ToString();
+		}
+		finally
+		{
+			plain.targetTexture = null;
+			UnityEngine.Object.DestroyImmediate(plain.gameObject);
+			RenderTexture.ReleaseTemporary(probe);
+			UnityEngine.Object.Destroy(texture);
+		}
+		result["cameras"] = new JArray(cameras.Select(camera =>
+		{
+			camera.TryGetComponent<UniversalAdditionalCameraData>(out var data);
+			return new JObject
+			{
+				["name"] = camera.name,
+				["enabled"] = camera.enabled,
+				["cullingMask"] = camera.cullingMask,
+				["clearFlags"] = camera.clearFlags.ToString(),
+				["background"] = ColorUtility.ToHtmlStringRGBA(camera.backgroundColor),
+				["near"] = camera.nearClipPlane,
+				["far"] = camera.farClipPlane,
+				["rect"] = camera.rect.ToString(),
+				["renderType"] = data ? data.renderType.ToString() : null,
+				["stack"] = data && data.cameraStack != null ? data.cameraStack.Count : 0,
+			};
+		}));
+		var planes = GeometryUtility.CalculateFrustumPlanes(game);
+		var renderers = UnityEngine.Object.FindObjectsByType<Renderer>();
+		var visible = renderers.Where(renderer => renderer.enabled && renderer.gameObject.activeInHierarchy &&
+			GeometryUtility.TestPlanesAABB(planes, renderer.bounds)).ToList();
+		result["renderers"] = renderers.Length;
+		result["inFrustum"] = visible.Count;
+		result["inCullingMask"] = visible.Count(renderer => (game.cullingMask & (1 << renderer.gameObject.layer)) != 0);
+		result["samples"] = new JArray(visible.Take(8).Select(renderer => new JObject
+		{
+			["name"] = renderer.name,
+			["type"] = renderer.GetType().Name,
+			["layer"] = renderer.gameObject.layer,
+			["shader"] = renderer.sharedMaterial ? renderer.sharedMaterial.shader.name : null,
+			["supported"] = renderer.sharedMaterial && renderer.sharedMaterial.shader.isSupported,
+			["texture"] = renderer.sharedMaterial && renderer.sharedMaterial.mainTexture ? renderer.sharedMaterial.mainTexture.name : null,
+			["z"] = renderer.bounds.center.z,
+		}));
+		return result;
+	}
+
+	private static string Pixel(Texture2D texture) =>
+		ColorUtility.ToHtmlStringRGB(texture.GetPixel(texture.width / 2, texture.height / 2));
 
 	private static void Read(RenderTexture source, Texture2D pixels, RenderTexture active)
 	{
