@@ -5,11 +5,11 @@
 #
 # Usage: tools/ci/local-unity-check.sh <pr-number> [<pr-number> ...] [integration-worktree]
 #
-# One PR is checked out and tested at its head, as before. Several PRs are
-# merged in the given order onto origin/main in the worktree (detached, never
-# pushed) and the checks run once on the result; a PR that conflicts is
-# skipped and must be run alone. Either way the worktree is returned to a
-# detached origin/main at the end.
+# The PRs are merged in the given order onto origin/main in the worktree
+# (detached, never pushed) and the checks run once on the result, so what is
+# tested is what merging puts on main. One PR that conflicts with main fails;
+# in a batch, a PR that conflicts is skipped and must be run alone. Either way
+# the worktree is returned to a detached origin/main at the end.
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
@@ -138,8 +138,19 @@ if [[ "$batch" == false ]]; then
     check_heads=("${batch_heads[0]}")
     check_changes=("${batch_changes[0]}")
     status "$head" pending "Running Unity compile and tests on the maintainer's Mac"
-    git -C "$project" fetch --quiet origin "$head"
-    git -C "$project" checkout --quiet --detach "$head"
+    # Test what merging would put on main, not the head alone: a PR that is
+    # green on its own can still break main together with what merged since
+    # it branched (two PRs that each pass and fail together).
+    git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
+    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
+    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
+    if ! git -C "$project" -c user.name="local-unity-check" \
+        -c user.email="local-unity-check@localhost" \
+        -c commit.gpgsign=false \
+        merge --no-ff --no-edit "$head" >/dev/null 2>&1; then
+        git -C "$project" merge --abort >/dev/null 2>&1 || true
+        fail "Conflicts with main: merge main into the branch"
+    fi
 else
     # A temporary merge commit per PR, in the given order, on a detached
     # origin/main. A throwaway identity keeps the maintainer's config out of
