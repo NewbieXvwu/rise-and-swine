@@ -70,9 +70,40 @@ public sealed class BirdSampleTests
 			Assert.AreEqual(2, playbacks.Length, path + " should have the visualization and root playback components");
 			foreach (AnimationPlayback playback in playbacks)
 			{
-				Assert.IsNotNull(playback.GetClip("JumpToSlingshot") ?? playback.GetClip("BirdNormal"), path + " has an empty playback");
+				Assert.IsTrue(HasSampleClip(playback), path + " has an empty playback");
 			}
 		}
+	}
+
+	[Test]
+	public void DestroyedClipDoesNotSatisfyPrefabCheck()
+	{
+		var root = new GameObject("BirdSampleClip");
+		root.SetActive(false);
+		var clip = new AnimationClip();
+		try
+		{
+			AnimationPlayback playback = root.AddComponent<AnimationPlayback>();
+			playback.AddClip(clip, "JumpToSlingshot");
+			UnityEngine.Object.DestroyImmediate(clip);
+
+			Assert.AreSame(clip, playback.GetClip("JumpToSlingshot"));
+			Assert.IsTrue(clip == null);
+			Assert.IsFalse(HasSampleClip(playback));
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(root);
+			if (clip != null)
+			{
+				UnityEngine.Object.DestroyImmediate(clip);
+			}
+		}
+	}
+
+	private static bool HasSampleClip(AnimationPlayback playback)
+	{
+		return playback.GetClip("JumpToSlingshot") != null || playback.GetClip("BirdNormal") != null;
 	}
 
 	[UnityTest]

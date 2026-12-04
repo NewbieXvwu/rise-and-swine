@@ -407,7 +407,11 @@ public static class CutoverScreenSmokeTestSupport
 				() => SceneManager.GetActiveScene().name == LevelSelectionScene && !Loader.isLoadingLevel,
 				"episode 1 level selection", 30f);
 			yield return WaitFor(
-				() => UnityEngine.Object.FindAnyObjectByType<LevelSelector>()?.Levels.Count > 0,
+				() =>
+				{
+					LevelSelector selector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
+					return selector != null && selector.Levels.Count > 0;
+				},
 				"the level buttons", 15f);
 			yield return Settle(ScreenFrames);
 			ValidateActive("level selection", ActiveSceneRoots(), new Expect { Playback = 3 });
@@ -650,8 +654,11 @@ public static class CutoverScreenSmokeTestSupport
 			Require(manager != null && manager.gameState == LevelManager.GameState.Building, "Level 1-1 did not reach the build screen.");
 
 			TextAsset blueprint = manager.m_threeStarContraption
-				.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption)
-				?? manager.m_oneStarContraption;
+				.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption);
+			if (blueprint == null)
+			{
+				blueprint = manager.m_oneStarContraption;
+			}
 			Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 			manager.ConstructionUI.ClearContraption();
 			manager.CurrentGameMode.BuildContraption(WPFPrefs.LoadContraptionDataset(blueprint));
