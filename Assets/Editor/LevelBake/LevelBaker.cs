@@ -453,6 +453,14 @@ public static class LevelBaker
 			StableFileIds.Renumber(prefabPath, objects, instances);
 			saved = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
 			report.VerifyRoundTrip(root, saved, session.Records);
+			// The game loads what was saved: its checks before a baked level
+			// makes anything accept it, among them that the terrain scan reads
+			// every section exactly as far as the reader did above.
+			string unloadable = BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(saved.GetComponent<BakedLevel>()), loader.SceneName);
+			if (unloadable != null)
+			{
+				report.Fail("The game would not load the baked level: " + unloadable + ".");
+			}
 		}
 		finally
 		{

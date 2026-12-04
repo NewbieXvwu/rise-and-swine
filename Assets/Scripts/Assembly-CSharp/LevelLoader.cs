@@ -62,8 +62,10 @@ public class LevelLoader : MonoBehaviour
 	}
 
 	// Where the level's objects came from: Bytes also when it was set to
-	// Baked and its baked level could not load (LoadBakedLevel).
-	public DataSource LoadedDataSource { get; private set; }
+	// Baked and its baked level failed before it made anything
+	// (LoadBakedLevel); null until a level has loaded, and when a baked level
+	// failed after it began to make its objects.
+	public DataSource? LoadedDataSource { get; private set; }
 
 	// The level's binary data, its templates and the assets the data refers
 	// to by index, for the level baker.
@@ -167,7 +169,6 @@ public class LevelLoader : MonoBehaviour
 
 	private void LoadBinaryLevel()
 	{
-		LoadedDataSource = LevelLoader.DataSource.Bytes;
 		TextAsset textAsset = m_data.LoadValue<TextAsset>();
 		using (MemoryStream memoryStream = new MemoryStream(textAsset.bytes, false))
 		{
@@ -185,31 +186,46 @@ public class LevelLoader : MonoBehaviour
 				LevelLoader.m_isLoadingLevel = false;
 			}
 		}
+		LoadedDataSource = LevelLoader.DataSource.Bytes;
 		Resources.UnloadAsset(textAsset);
 	}
 
-	// A baked level that is missing or no longer fits what it was baked from
-	// (BakedLevelLoader.TryLoad) loads nothing; while both sources exist the
-	// level then loads from its binary data, which it was baked from.
+	// A baked level that is missing or fails BakedLevelLoader's checks
+	// (Validate) has made nothing yet; while both sources exist the level then
+	// loads from its binary data, which it was baked from. One that fails
+	// after it began to make the level's objects stops there with an error:
+	// BakedLevelLoader destroys what it made, but not what their code did to
+	// the rest of the game, and the binary data's objects would do it again.
 	private void LoadBakedLevel()
 	{
-		BakedLevel level = BakedLevelLoader.LoadAsset(m_bakedLevel);
-		string problem = level == null ? m_bakedLevel.AssetBundle + "/" + m_bakedLevel.AssetName + " is not a baked level" : null;
+		string problem;
+		bool started = false;
+		LevelLoader.m_isLoadingLevel = true;
+		try
+		{
+			BakedLevel level = BakedLevelLoader.LoadAsset(m_bakedLevel);
+			problem = level == null
+				? m_bakedLevel.AssetBundle + "/" + m_bakedLevel.AssetName + " is not a baked level"
+				: BakedLevelLoader.TryLoad(level, this, out started);
+		}
+		catch (Exception exception)
+		{
+			problem = exception.ToString();
+		}
+		finally
+		{
+			DestroyInactiveTerrainRoot();
+			LevelLoader.m_isLoadingLevel = false;
+		}
 		if (problem == null)
 		{
-			LevelLoader.m_isLoadingLevel = true;
-			try
-			{
-				problem = BakedLevelLoader.TryLoad(level, this);
-				LoadedDataSource = LevelLoader.DataSource.Baked;
-			}
-			finally
-			{
-				DestroyInactiveTerrainRoot();
-				LevelLoader.m_isLoadingLevel = false;
-			}
+			LoadedDataSource = LevelLoader.DataSource.Baked;
 		}
-		if (problem != null)
+		else if (started)
+		{
+			Debug.LogError("LevelLoader: " + m_sceneName + " stopped loading its baked level (" + problem + "; rebake it with LevelBaker.BakeAll()). It destroyed what it had made and loads nothing else.");
+		}
+		else
 		{
 			Debug.LogError("LevelLoader: " + m_sceneName + " did not load its baked level (" + problem + "; rebake it with LevelBaker.BakeAll()), so it loads its binary data instead.");
 			LoadBinaryLevel();
@@ -590,6 +606,60 @@ public class LevelLoader : MonoBehaviour
 				Destroy(colliderObject);
 			}
 		}
+	}
+
+	// Reads past one terrain section as ReadTerrain reads it, without building
+	// anything, so BakedLevelLoader can check a baked level's terrain data
+	// before it makes the level (and the level baker's checks can break it):
+	// adds the indices of the references the section uses and returns whether
+	// it builds a collider. A section that ends early throws
+	// EndOfStreamException, and a count ReadTerrain cannot use
+	// InvalidDataException.
+	public static bool ScanTerrain(BinaryReader reader, List<int> references)
+	{
+		reader.ReadSingle();
+		reader.ReadSingle();
+		ScanMesh(reader);
+		reader.ReadUInt32();
+		references.Add(reader.ReadInt32());
+		ScanMesh(reader);
+		int curveTextureCount = reader.ReadInt32();
+		for (int i = 0; i < curveTextureCount; i++)
+		{
+			references.Add(reader.ReadInt32());
+			reader.ReadSingle();
+			reader.ReadSingle();
+			reader.ReadBoolean();
+			reader.ReadSingle();
+		}
+		int hasControlTexture = reader.ReadInt32();
+		if (hasControlTexture > 0)
+		{
+			Skip(reader, reader.ReadInt32(), 1);
+		}
+		return reader.ReadBoolean();
+	}
+
+	// ReadMesh's reads with readUV false, as ReadTerrain calls it: vertices of
+	// two floats, then triangles of one short.
+	private static void ScanMesh(BinaryReader reader)
+	{
+		Skip(reader, reader.ReadInt32(), 8);
+		Skip(reader, reader.ReadInt32(), 2);
+	}
+
+	private static void Skip(BinaryReader reader, int count, int size)
+	{
+		if (count < 0)
+		{
+			throw new InvalidDataException("negative count " + count);
+		}
+		Stream stream = reader.BaseStream;
+		if ((long)count * size > stream.Length - stream.Position)
+		{
+			throw new EndOfStreamException();
+		}
+		stream.Seek((long)count * size, SeekOrigin.Current);
 	}
 
 	private Mesh ReadMesh(bool readUV, bool fillMesh, bool readColor, BinaryReader reader, e2dTerrain terrain)

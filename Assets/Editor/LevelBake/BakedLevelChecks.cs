@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -9,85 +10,153 @@ using UnityEngine;
 // returns what went wrong, or null.
 public static class BakedLevelChecks
 {
-	// The level with groups, records with prefab overrides and engine values.
+	// The level with groups, records with prefab overrides and engine values,
+	// and its loader.
 	private const string Level = "Assets/LevelBaked/episode_6/episode_6_level_24.prefab";
+	private const string Loader = "Assets/Resources/levels/episode_6/episode_6_level_24_loader.prefab";
+
+	// Another level's baked prefab, valid for its own loader.
+	private const string OtherLevel = "Assets/LevelBaked/episode_6/episode_6_level_23.prefab";
 
 	// BakedLevelLoader.Validate accepts the committed table and rejects each
-	// way a stale or broken one can differ from it, before anything is made.
+	// way a stale or broken one can differ from it, before anything is made;
+	// where another check would also reject the break, for the check's own
+	// reason.
 	public static string CheckBrokenTablesAreRejected()
 	{
 		BakedLevel level = AssetDatabase.LoadAssetAtPath<GameObject>(Level)?.GetComponent<BakedLevel>();
-		if (level == null)
+		BakedLevel other = AssetDatabase.LoadAssetAtPath<GameObject>(OtherLevel)?.GetComponent<BakedLevel>();
+		LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(Loader)?.GetComponent<LevelLoader>();
+		if (level == null || other == null || loader == null)
 		{
-			return Level + " is not a baked level.";
+			return Level + ", " + OtherLevel + " or " + Loader + " is missing.";
 		}
 		var problems = new List<string>();
-		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
-		string valid = BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrain);
+		string valid = BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(level), loader.SceneName);
 		if (valid != null)
 		{
 			problems.Add("The committed table is rejected: " + valid);
 		}
 		int group = IndexOf(level.Records, r => r.ChildCount > 1);
 		int plain = IndexOf(level.Records, r => r.ChildCount == 0 && r.Data == LevelLoader.DataType.None);
+		int terrain = IndexOf(level.Records, r => r.ChildCount == 0 && r.Data == LevelLoader.DataType.Terrain);
 		int engine = IndexOf(level.Overrides, o => o.LevelValues.Any(v => !(v.Target is Transform)));
-		var cases = new List<(string Name, Func<List<BakedLevel.Record>, List<BakedLevel.Override>, int> Break)>
+		// The terrain template's copies below are made asleep, below an
+		// inactive object, and destroyed with it.
+		var holder = new GameObject("BakedLevelChecksInactiveRoot");
+		holder.SetActive(false);
+		try
 		{
-			("a terrain record turned into a plain one", (records, overrides) =>
+			var cases = new List<(string Name, string Reason, Func<BakedLevelLoader.Table, BakedLevelLoader.Table> Break)>
 			{
-				records[IndexOf(records, r => r.Data == LevelLoader.DataType.Terrain)].Data = LevelLoader.DataType.None;
-				return level.TopLevelCount;
-			}),
-			("a group that lost a child", (records, overrides) => { records[group].ChildCount--; return level.TopLevelCount; }),
-			("a group with more children than the table", (records, overrides) => { records[group].ChildCount = records.Count; return level.TopLevelCount; }),
-			("a different number of top-level records", (records, overrides) => level.TopLevelCount + 1),
-			("a record without its template", (records, overrides) => { records[plain].Template = null; return level.TopLevelCount; }),
-			("a baked object for another record", (records, overrides) => { overrides[0].Record++; return level.TopLevelCount; }),
-			("a missing baked object", (records, overrides) => { overrides.RemoveAt(overrides.Count - 1); return level.TopLevelCount; }),
-			("a record whose template is another prefab", (records, overrides) =>
+				("the baked level of another level", "is the baked level of", table => BakedLevelLoader.Table.Of(other)),
+				("an empty table", "is empty", table => new BakedLevelLoader.Table
+				{
+					SceneName = table.SceneName,
+					Records = new List<BakedLevel.Record>(),
+					Overrides = new List<BakedLevel.Override>(),
+					TerrainSections = new List<BakedLevel.TerrainSection>(),
+					Terrain = Array.Empty<byte>(),
+					References = table.References,
+				}),
+				("a terrain record turned into a plain one", null, table => Records(table, records => records[terrain].Data = LevelLoader.DataType.None)),
+				("a group that lost a child", null, table => Records(table, records => records[group].ChildCount--)),
+				("a group with more children than the table", null, table => Records(table, records => records[group].ChildCount = records.Count)),
+				("a different number of top-level records", null, table => { table.TopLevelCount++; return table; }),
+				("a record without its template", null, table => Records(table, records => records[plain].Template = null)),
+				("a baked object for another record", null, table => Overrides(table, overrides => overrides[0].Record++)),
+				("a missing baked object", null, table => Overrides(table, overrides => overrides.RemoveAt(overrides.Count - 1))),
+				("a record whose template is another prefab", null, table => Records(table, records => records[level.Overrides[0].Record].Template = records[plain].Template)),
+				("an engine value on a component of the wrong type", null, table => Overrides(table, overrides =>
+				{
+					BakedLevel.EngineValue value = overrides[engine].LevelValues.First(v => !(v.Target is Transform));
+					value.Target = value.Target.transform;
+				})),
+				("an engine value on another record's object", null, table => Overrides(table, overrides =>
+					overrides[engine].LevelValues[0].Target = overrides[(engine + 1) % overrides.Count].Object.transform)),
+				("a terrain section that starts a byte late", null, table => Sections(table, sections => sections[1].Start++)),
+				("a missing terrain section", null, table => Sections(table, sections => sections.RemoveAt(sections.Count - 1))),
+				("a terrain section for another record", null, table => Sections(table, sections => sections[0].Record++)),
+				("a terrain section whose bytes changed", null, table => Sections(table, sections => sections[2].Hash++)),
+				("a terrain section that ends where it starts", "has no section where", table => Sections(table, sections =>
+				{
+					sections[0].End = sections[0].Start;
+					sections[0].Hash = BakedLevel.TerrainSection.HashOf(table.Terrain, sections[0].Start, sections[0].Start);
+				})),
+				("a terrain record whose template is not a terrain", "is not a terrain", table => Records(table, records => records[terrain].Template = records[plain].Template)),
+				("a terrain template without _fill", "is not a terrain", table => Records(table, records => records[terrain].Template = Without(records[terrain].Template, "_fill", holder))),
+				("a terrain template without _curve", "is not a terrain", table => Records(table, records => records[terrain].Template = Without(records[terrain].Template, "_curve", holder))),
+				("a level without references", "has no references", table => { table.References = new List<UnityEngine.Object>(); return table; }),
+				("a terrain section that refers to a texture the level does not have", "refers to texture", table =>
+				{
+					table.References = table.References.Take(HighestReference(table)).ToList();
+					return table;
+				}),
+			};
+			foreach (var test in cases)
 			{
-				records[overrides[0].Record].Template = records[plain].Template;
-				return level.TopLevelCount;
-			}),
-			("an engine value on a component of the wrong type", (records, overrides) =>
-			{
-				BakedLevel.EngineValue value = overrides[engine].LevelValues.First(v => !(v.Target is Transform));
-				value.Target = value.Target.transform;
-				return level.TopLevelCount;
-			}),
-			("an engine value on another record's object", (records, overrides) =>
-			{
-				overrides[engine].LevelValues[0].Target = overrides[(engine + 1) % overrides.Count].Object.transform;
-				return level.TopLevelCount;
-			}),
-		};
-		foreach (var test in cases)
-		{
-			List<BakedLevel.Record> records = level.Records.Select(Copy).ToList();
-			List<BakedLevel.Override> overrides = level.Overrides.Select(Copy).ToList();
-			int topLevel = test.Break(records, overrides);
-			if (BakedLevelLoader.Validate(records, overrides, topLevel, level.TerrainSections, terrain) == null)
-			{
-				problems.Add("Validate accepts " + test.Name + ".");
+				string problem = BakedLevelLoader.Validate(test.Break(BakedLevelLoader.Table.Of(level)), loader.SceneName);
+				if (problem == null)
+				{
+					problems.Add("Validate accepts " + test.Name + ".");
+				}
+				else if (test.Reason != null && !problem.Contains(test.Reason))
+				{
+					problems.Add("Validate rejects " + test.Name + " for another reason: " + problem);
+				}
 			}
 		}
-		var sectionCases = new List<(string Name, Action<List<BakedLevel.TerrainSection>> Break)>
+		finally
 		{
-			("a terrain section that starts a byte late", sections => sections[1].Start++),
-			("a missing terrain section", sections => sections.RemoveAt(sections.Count - 1)),
-			("a terrain section for another record", sections => sections[0].Record++),
-			("a terrain section whose bytes changed", sections => sections[2].Hash++),
-		};
-		foreach (var test in sectionCases)
-		{
-			List<BakedLevel.TerrainSection> sections = level.TerrainSections.Select(t => new BakedLevel.TerrainSection { Record = t.Record, Start = t.Start, End = t.End, Hash = t.Hash }).ToList();
-			test.Break(sections);
-			if (BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, sections, terrain) == null)
-			{
-				problems.Add("Validate accepts " + test.Name + ".");
-			}
+			UnityEngine.Object.DestroyImmediate(holder);
 		}
 		return problems.Count == 0 ? null : string.Join("\n", problems);
+	}
+
+	private static BakedLevelLoader.Table Records(BakedLevelLoader.Table table, Action<List<BakedLevel.Record>> change)
+	{
+		List<BakedLevel.Record> records = table.Records.Select(Copy).ToList();
+		change(records);
+		table.Records = records;
+		return table;
+	}
+
+	private static BakedLevelLoader.Table Overrides(BakedLevelLoader.Table table, Action<List<BakedLevel.Override>> change)
+	{
+		List<BakedLevel.Override> overrides = table.Overrides.Select(Copy).ToList();
+		change(overrides);
+		table.Overrides = overrides;
+		return table;
+	}
+
+	private static BakedLevelLoader.Table Sections(BakedLevelLoader.Table table, Action<List<BakedLevel.TerrainSection>> change)
+	{
+		List<BakedLevel.TerrainSection> sections = table.TerrainSections.Select(t => new BakedLevel.TerrainSection { Record = t.Record, Start = t.Start, End = t.End, Hash = t.Hash }).ToList();
+		change(sections);
+		table.TerrainSections = sections;
+		return table;
+	}
+
+	// A copy of a template without one of its children, asleep below holder.
+	private static GameObject Without(GameObject template, string child, GameObject holder)
+	{
+		GameObject copy = UnityEngine.Object.Instantiate(template, holder.transform);
+		UnityEngine.Object.DestroyImmediate(copy.transform.Find(child).gameObject);
+		return copy;
+	}
+
+	// The highest reference index the table's terrain sections use.
+	private static int HighestReference(BakedLevelLoader.Table table)
+	{
+		var indices = new List<int>();
+		foreach (BakedLevel.TerrainSection section in table.TerrainSections)
+		{
+			using (var stream = new MemoryStream(table.Terrain, section.Start, section.End - section.Start, false))
+			{
+				LevelLoader.ScanTerrain(new BinaryReader(stream), indices);
+			}
+		}
+		return indices.Max();
 	}
 
 	// A loader prefab saved with m_dataSource: 1 selects its baked level: the
@@ -97,7 +166,6 @@ public static class BakedLevelChecks
 	// committed loaders all keep 0 (Bytes) until the switch.
 	public static string CheckSerializedSwitchSelectsBaked()
 	{
-		const string Loader = "Assets/Resources/levels/episode_6/episode_6_level_24_loader.prefab";
 		const string Copy = "Assets/Editor/LevelBake/SerializedSwitchCheck_loader.prefab";
 		LevelLoader.DataSource? overridden = LevelLoader.EditorDataSourceOverride;
 		LevelLoader.EditorDataSourceOverride = null;
@@ -127,7 +195,7 @@ public static class BakedLevelChecks
 			{
 				return "The baked level " + loader.BakedLevel.AssetName + " of a switched loader does not load.";
 			}
-			return BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>());
+			return BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(level), loader.SceneName);
 		}
 		finally
 		{

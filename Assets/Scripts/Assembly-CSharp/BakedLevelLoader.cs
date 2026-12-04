@@ -12,11 +12,15 @@ using Object = UnityEngine.Object;
 // A baked level that no longer fits what it was baked from must not load as a
 // different level. The table and the terrain data are checked before anything
 // is created (Validate), and every record with prefab overrides after it is
-// made; on any failure the objects made so far are destroyed and TryLoad says
-// why, so LevelLoader can load the binary data instead while both exist. What
-// the destroyed objects' own code did to the rest of the game (singletons,
-// event subscriptions) is not undone, which is why everything that can be
-// checked is checked before the first object is created.
+// made. A level that fails before its first object loads its binary data
+// instead (LevelLoader), while both exist. One that fails after it stops with
+// an error, and the objects made so far are destroyed: what their own code
+// did to the rest of the game (singletons, event subscriptions) cannot be
+// undone, so loading the binary data on top would add a second level's worth
+// of it. That is why everything that can be checked is checked before the
+// first object is created. Whether the baked level is still what the level
+// data and the templates would bake to is the rebake check's job
+// (LevelBakeTests), which runs on every pull request that changes either.
 //
 // The physics only stays the same if every object goes through what the
 // binary loader does to it, so this repeats LevelLoader's steps record by
@@ -65,16 +69,52 @@ public static class BakedLevelLoader
 		return prefab != null ? prefab.GetComponent<BakedLevel>() : null;
 	}
 
-	// Loads the level and returns null, or destroys whatever it made and
-	// returns why it could not.
-	public static string TryLoad(BakedLevel level, LevelLoader loader)
+	// What Validate checks: a baked level's table, or a changed copy of one.
+	public sealed class Table
 	{
-		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
-		string problem = Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrain);
+		public string SceneName;
+		public int TopLevelCount;
+		public IReadOnlyList<BakedLevel.Record> Records;
+		public IReadOnlyList<BakedLevel.Override> Overrides;
+		public IReadOnlyList<BakedLevel.TerrainSection> TerrainSections;
+		public byte[] Terrain;
+		public IReadOnlyList<Object> References;
+
+		public static Table Of(BakedLevel level) => new Table
+		{
+			SceneName = level.SceneName,
+			TopLevelCount = level.TopLevelCount,
+			Records = level.Records,
+			Overrides = level.Overrides,
+			TerrainSections = level.TerrainSections,
+			Terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>(),
+			References = level.References,
+		};
+	}
+
+	// Loads the level and returns null, or returns why it could not. started
+	// says whether it had begun to make the level's objects: then it destroyed
+	// them again, but their code has run.
+	public static string TryLoad(BakedLevel level, LevelLoader loader, out bool started)
+	{
+		started = false;
+		Table table;
+		string problem;
+		try
+		{
+			table = Table.Of(level);
+			problem = Validate(table, loader.SceneName);
+		}
+		catch (Exception exception)
+		{
+			return "its table could not be checked: " + exception;
+		}
 		if (problem != null)
 		{
 			return problem;
 		}
+		started = true;
+		byte[] terrain = table.Terrain;
 		// Whatever the load creates is a new root object of the active scene,
 		// even one a record's code made before it failed.
 		Scene scene = SceneManager.GetActiveScene();
@@ -114,13 +154,26 @@ public static class BakedLevelLoader
 		}
 	}
 
-	// What makes a table unloadable, checked before anything is created: its
-	// groups and records (every record once, the level's top-level count),
-	// the records with prefab overrides and their objects, and the engine
-	// values; null when it can be loaded.
-	public static string Validate(IReadOnlyList<BakedLevel.Record> records, IReadOnlyList<BakedLevel.Override> overrides, int topLevelCount,
-		IReadOnlyList<BakedLevel.TerrainSection> sections, byte[] terrain)
+	// What makes a table unloadable, checked before anything is created: the
+	// level it was baked from, its groups and records (every record once, the
+	// level's top-level count), the records with prefab overrides and their
+	// objects, the engine values, and the terrain sections, their templates
+	// and the textures they refer to; null when it can be loaded.
+	public static string Validate(Table table, string loaderSceneName)
 	{
+		if (table.SceneName != loaderSceneName)
+		{
+			return "it is the baked level of " + table.SceneName + ", not of " + loaderSceneName;
+		}
+		IReadOnlyList<BakedLevel.Record> records = table.Records;
+		IReadOnlyList<BakedLevel.Override> overrides = table.Overrides;
+		IReadOnlyList<BakedLevel.TerrainSection> sections = table.TerrainSections;
+		byte[] terrain = table.Terrain;
+		if (records.Count == 0)
+		{
+			return "its table is empty";
+		}
+		int topLevelCount = table.TopLevelCount;
 		int index = 0;
 		int topLevel = 0;
 		int overrideCount = 0;
@@ -155,19 +208,75 @@ public static class BakedLevelLoader
 			}
 			BakedLevel.TerrainSection data = section < sections.Count ? sections[section] : null;
 			section++;
-			if (data == null || data.Record != i || data.Start != end || data.End < data.Start || data.End > terrain.Length)
+			string where = "terrain record " + i + " (" + records[i].Name + ")";
+			if (data == null || data.Record != i || data.Start != end || data.End <= data.Start || data.End > terrain.Length)
 			{
-				return "terrain record " + i + " (" + records[i].Name + ") has no section where the one before it ended";
+				return where + " has no section where the one before it ended";
 			}
 			if (BakedLevel.TerrainSection.HashOf(terrain, data.Start, data.End) != data.Hash)
 			{
-				return "terrain record " + i + " (" + records[i].Name + ") does not have the terrain data it was baked from";
+				return where + " does not have the terrain data it was baked from";
+			}
+			string reading = ValidateTerrain(records[i].Template, terrain, data, table.References);
+			if (reading != null)
+			{
+				return where + " " + reading;
 			}
 			end = data.End;
 		}
 		if (section != sections.Count || end != terrain.Length)
 		{
 			return "its terrain data has " + terrain.Length + " bytes and " + sections.Count + " sections for " + section + " terrain records ending at " + end;
+		}
+		return null;
+	}
+
+	// The terrain reader (LevelLoader.ReadTerrain) can build this section on a
+	// copy of this template: the template is a terrain with the children the
+	// reader fills (their materials are made by e2dTerrain when the copy
+	// wakes), the section reads to its end, and the textures it refers to by
+	// index exist.
+	private static string ValidateTerrain(GameObject template, byte[] terrain, BakedLevel.TerrainSection section, IReadOnlyList<Object> references)
+	{
+		Transform fill = template.transform.Find("_fill");
+		Transform curve = template.transform.Find("_curve");
+		if (template.GetComponent<e2dTerrain>() == null || fill == null || curve == null ||
+			fill.GetComponent<MeshFilter>() == null || fill.GetComponent<Renderer>() == null || curve.GetComponent<MeshFilter>() == null)
+		{
+			return "has a template " + template.name + " that is not a terrain with _fill and _curve";
+		}
+		var indices = new List<int>();
+		bool collision;
+		using (var stream = new MemoryStream(terrain, section.Start, section.End - section.Start, false))
+		{
+			try
+			{
+				collision = LevelLoader.ScanTerrain(new BinaryReader(stream), indices);
+			}
+			catch (Exception exception) when (exception is EndOfStreamException || exception is InvalidDataException)
+			{
+				return "has a section the terrain reader cannot read";
+			}
+			if (stream.Position != stream.Length)
+			{
+				return "has a section the terrain reader stops reading " + (stream.Length - stream.Position) + " bytes before its end";
+			}
+		}
+		if (references == null || references.Count == 0)
+		{
+			return "uses textures by index, but the level has no references";
+		}
+		foreach (int index in indices)
+		{
+			if (index < 0 || index >= references.Count)
+			{
+				return "refers to texture " + index + " of the level's " + references.Count;
+			}
+		}
+		Transform collider = template.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
+		if (collision && (collider == null || collider.GetComponent<MeshCollider>() == null))
+		{
+			return "builds a collider, but its template " + template.name + " has no " + e2dConstants.COLLIDER_MESH_NAME + " with a MeshCollider";
 		}
 		return null;
 	}

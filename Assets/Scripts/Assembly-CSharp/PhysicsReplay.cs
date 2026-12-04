@@ -656,9 +656,10 @@ public static class PhysicsReplay
 						if (levelSource.HasValue)
 						{
 							LevelLoader copy = InstantiateWithDataSource(loader, levelSource.Value);
-							// A baked level that cannot load falls back to its binary
-							// data, which would compare the binary data with itself.
-							Require(copy.LoadedDataSource == levelSource.Value, $"{level} loaded from {copy.LoadedDataSource}, not {levelSource.Value}.");
+							// A baked level that fails its checks falls back to its
+							// binary data, which would compare the binary data with
+							// itself, and one that fails later loads nothing.
+							Require(copy.LoadedDataSource == levelSource.Value, $"{level} loaded from {copy.LoadedDataSource?.ToString() ?? "nothing"}, not {levelSource.Value}.");
 						}
 						else
 						{
