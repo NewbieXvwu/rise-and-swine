@@ -22,8 +22,8 @@ public static class BakedLevelChecks
 			return Level + " is not a baked level.";
 		}
 		var problems = new List<string>();
-		int terrainLength = level.Terrain != null ? level.Terrain.bytes.Length : 0;
-		string valid = BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrainLength);
+		byte[] terrain = level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>();
+		string valid = BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrain);
 		if (valid != null)
 		{
 			problems.Add("The committed table is rejected: " + valid);
@@ -66,7 +66,7 @@ public static class BakedLevelChecks
 			List<BakedLevel.Record> records = level.Records.Select(Copy).ToList();
 			List<BakedLevel.Override> overrides = level.Overrides.Select(Copy).ToList();
 			int topLevel = test.Break(records, overrides);
-			if (BakedLevelLoader.Validate(records, overrides, topLevel, level.TerrainSections, terrainLength) == null)
+			if (BakedLevelLoader.Validate(records, overrides, topLevel, level.TerrainSections, terrain) == null)
 			{
 				problems.Add("Validate accepts " + test.Name + ".");
 			}
@@ -76,12 +76,13 @@ public static class BakedLevelChecks
 			("a terrain section that starts a byte late", sections => sections[1].Start++),
 			("a missing terrain section", sections => sections.RemoveAt(sections.Count - 1)),
 			("a terrain section for another record", sections => sections[0].Record++),
+			("a terrain section whose bytes changed", sections => sections[2].Hash++),
 		};
 		foreach (var test in sectionCases)
 		{
 			List<BakedLevel.TerrainSection> sections = level.TerrainSections.Select(t => new BakedLevel.TerrainSection { Record = t.Record, Start = t.Start, End = t.End, Hash = t.Hash }).ToList();
 			test.Break(sections);
-			if (BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, sections, terrainLength) == null)
+			if (BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, sections, terrain) == null)
 			{
 				problems.Add("Validate accepts " + test.Name + ".");
 			}
@@ -126,8 +127,7 @@ public static class BakedLevelChecks
 			{
 				return "The baked level " + loader.BakedLevel.AssetName + " of a switched loader does not load.";
 			}
-			int terrainLength = level.Terrain != null ? level.Terrain.bytes.Length : 0;
-			return BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, terrainLength);
+			return BakedLevelLoader.Validate(level.Records, level.Overrides, level.TopLevelCount, level.TerrainSections, level.Terrain != null ? level.Terrain.bytes : Array.Empty<byte>());
 		}
 		finally
 		{
