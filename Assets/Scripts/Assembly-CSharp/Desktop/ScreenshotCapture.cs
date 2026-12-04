@@ -1334,6 +1334,8 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		bool favoriteSet = false;
 		BasePart previousFavorite = null;
+		string contraptionPath = null;
+		byte[] previousContraption = null;
 		try
 		{
 			Stage(id, "load");
@@ -1369,6 +1371,11 @@ public class ScreenshotCapture : MonoBehaviour
 				yield break;
 			}
 			Stage(id, "run");
+			// Starting the race saves the contraption to the track's slot, and
+			// the next cake race on R-1 (the preview, the end screen) would
+			// build it before its own shot.
+			contraptionPath = Path.Combine(WPFPrefs.PersistentDataPath, "contraptions", WPFPrefs.ContraptionFileName(levelManager.CurrentGameMode.GetCurrentContraptionName()));
+			previousContraption = File.Exists(contraptionPath) ? File.ReadAllBytes(contraptionPath) : null;
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
 			EventManager.Send(new UIEvent(UIEvent.Type.Play));
@@ -1384,6 +1391,17 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		finally
 		{
+			if (contraptionPath != null)
+			{
+				if (previousContraption != null)
+				{
+					File.WriteAllBytes(contraptionPath, previousContraption);
+				}
+				else if (File.Exists(contraptionPath))
+				{
+					File.Delete(contraptionPath);
+				}
+			}
 			if (favoriteSet)
 			{
 				ScreenshotCapture.SetKingsFavorite(previousFavorite);
