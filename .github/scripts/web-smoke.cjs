@@ -3,6 +3,7 @@ const { chromium } = require("playwright-core");
 
 const url = "http://127.0.0.1:8000/?ci-smoke";
 const ready = "Web smoke: MainMenu ready with ";
+const probe = "Web smoke: banner probe";
 
 // Unity's loader sets SystemInfo.hasWebGPU from navigator.gpu.requestAdapter()
 // before it starts the engine, so a browser can lack WebGPU in two ways.
@@ -13,6 +14,12 @@ const browsers = [
   // Browsers that do not ship WebGPU have no navigator.gpu at all.
   { name: "no WebGPU", gpu: "hidden", api: "OpenGLES3" },
 ];
+
+// The page template shows startup errors as a red banner, not on the console.
+function readBanners(page) {
+  return page.$$eval("#unity-warning > div", (divs) => divs.map((div) =>
+    ({ text: div.textContent, error: div.style.background.includes("red") })));
+}
 
 async function loadMenu(browser, setup) {
   console.log(`--- ${setup.name}`);
@@ -59,10 +66,18 @@ async function loadMenu(browser, setup) {
     const api = message.text().split(ready)[1].match(/^\w+/)[0];
     console.log(`Main menu reached using ${api}`);
     assert.equal(api, setup.api);
+
+    // Prove the banner check can see an error before trusting it saw none.
+    await page.evaluate((text) => unityShowBanner(text, "error"), probe);
+    assert.ok((await readBanners(page)).some((banner) => banner.error && banner.text === probe),
+      "The banner check did not see the template's error banner");
+    await page.evaluate((text) => {
+      for (const div of document.querySelectorAll("#unity-warning > div")) {
+        if (div.textContent === text) div.remove();
+      }
+    }, probe);
   } finally {
-    // The page template shows startup errors as a red banner, not on the console.
-    const banners = await page.$$eval("#unity-warning > div", (divs) => divs.map((div) =>
-      ({ text: div.textContent, error: div.style.background.includes("red") }))).catch(() => []);
+    const banners = await readBanners(page).catch(() => []);
     for (const banner of banners) {
       console.log(`[banner] ${banner.text}`);
       if (banner.error) errors.add(banner.text);
