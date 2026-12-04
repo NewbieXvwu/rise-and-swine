@@ -28,10 +28,6 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		get
 		{
-			if (enabledConfirmButtonTxt != null && enabledConfirmButtonTxt.Length > 0)
-			{
-				return enabledConfirmButtonTxt[0].text;
-			}
 			if (enabledConfirmButtonTmp != null && enabledConfirmButtonTmp.Length > 0)
 			{
 				return enabledConfirmButtonTmp[0].text;
@@ -40,22 +36,6 @@ public class TextDialog : WPFMonoBehaviour
 		}
 		set
 		{
-			if (enabledConfirmButtonTxt != null)
-			{
-				for (int i = 0; i < enabledConfirmButtonTxt.Length; i++)
-				{
-					enabledConfirmButtonTxt[i].text = value;
-					TextUpdatedMessage.Send(enabledConfirmButtonTxt[i]);
-				}
-			}
-			if (disabledConfirmButtonTxt != null)
-			{
-				for (int j = 0; j < disabledConfirmButtonTxt.Length; j++)
-				{
-					disabledConfirmButtonTxt[j].text = value;
-					TextUpdatedMessage.Send(disabledConfirmButtonTxt[j]);
-				}
-			}
 			if (enabledConfirmButtonTmp != null)
 			{
 				for (int i = 0; i < enabledConfirmButtonTmp.Length; i++)
@@ -95,13 +75,11 @@ public class TextDialog : WPFMonoBehaviour
 	{
 		if (enabledConfirmButton)
 		{
-			enabledConfirmButtonTxt = enabledConfirmButton.GetComponentsInChildren<TextMesh>();
 			enabledConfirmButtonTmp = enabledConfirmButton.GetComponentsInChildren<TMP_Text>();
 			enabledConfirmButton.SetActive(true);
 		}
 		if (disabledConfirmButton)
 		{
-			disabledConfirmButtonTxt = disabledConfirmButton.GetComponentsInChildren<TextMesh>();
 			disabledConfirmButtonTmp = disabledConfirmButton.GetComponentsInChildren<TMP_Text>();
 			disabledConfirmButton.SetActive(false);
 		}
@@ -301,11 +279,6 @@ public class TextDialog : WPFMonoBehaviour
 
 	public void UpdateTextMeshSpriteIcons()
 	{
-		TextMesh[] componentsInChildren = gameObject.GetComponentsInChildren<TextMesh>(true);
-		for (int i = 0; i < componentsInChildren.Length; i++)
-		{
-			TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren[i]);
-		}
 		TMP_Text[] converted = gameObject.GetComponentsInChildren<TMP_Text>(true);
 		for (int i = 0; i < converted.Length; i++)
 		{
@@ -338,12 +311,8 @@ public class TextDialog : WPFMonoBehaviour
 
 	private SpineCompactPlayback compactAppearAnimation;
 
-	private TextMesh[] enabledConfirmButtonTxt;
 
-	private TextMesh[] disabledConfirmButtonTxt;
 
-	// A dialog's texts are TextMesh or, once its area is converted (T2),
-	// TextMeshPro.
 	private TMP_Text[] enabledConfirmButtonTmp;
 
 	private TMP_Text[] disabledConfirmButtonTmp;
@@ -374,52 +343,23 @@ public class TextDialog : WPFMonoBehaviour
 		[SerializeField]
 		public string localizationKey;
 
-		// A TextMesh, or a TextMeshPro once the dialog's area is converted
-		// (T2); one type again when every dialog is.
 		[SerializeField]
-		public Component textMesh;
+		public TMP_Text textMesh;
 
 		public string Text
 		{
-			get
-			{
-				return (textMesh is TextMesh legacy) ? legacy.text : ((TMP_Text)textMesh).text;
-			}
-			set
-			{
-				if (textMesh is TextMesh legacy)
-				{
-					legacy.text = value;
-				}
-				else
-				{
-					((TMP_Text)textMesh).text = value;
-				}
-			}
+			get => textMesh.text;
+			set => textMesh.text = value;
 		}
 
 		public void Wrap(int maxCharacters)
 		{
-			if (textMesh is TextMesh legacy)
-			{
-				TextMeshHelper.Wrap(legacy, maxCharacters, false);
-			}
-			else
-			{
-				TextMeshHelper.Wrap((TMP_Text)textMesh, maxCharacters, false);
-			}
+			TextMeshHelper.Wrap(textMesh, maxCharacters, false);
 		}
 
 		public void EnsureSpriteIcon()
 		{
-			if (textMesh is TextMesh legacy)
-			{
-				TextMeshSpriteIcons.EnsureSpriteIcon(legacy);
-			}
-			else
-			{
-				TextMeshSpriteIcons.EnsureSpriteIcon((TMP_Text)textMesh);
-			}
+			TextMeshSpriteIcons.EnsureSpriteIcon(textMesh);
 		}
 	}
 

@@ -106,8 +106,8 @@ unity command script eval 'return CaptureBuild.BuildTo(System.IO.Path.GetFullPat
 python3 -I tools/screenshots/capture.py --app "Builds/capture/Rise and Swine Capture.app" --out ~/rs-screenshots/player
 
 # Options: --sizes 1920x1080 --filter '^level/Episode1' --extra "-rs-capture-msaa 0 -rs-capture-rcas 0"
-# World text in one language, TextSharpener off (the vanilla TextMesh layout):
-# --filter '^(ui/main_menu|text/)' --extra "-rs-capture-locale zh-CN -rs-capture-sharp-text 0"
+# World text in one language:
+# --filter '^(ui/main_menu|text/)' --extra "-rs-capture-locale zh-CN"
 # --front: bring the player window to the front once; macOS stops drawing a covered window.
 ```
 
@@ -161,9 +161,9 @@ share of pixels over the threshold, the share that differ on flat pixels
 that best aligns the two crops (a layout difference) and how far the
 renderer bounds moved; `report.md` lists them with before, after and the
 difference amplified 4x side by side. Compare two runs of the same build
-the same way for the noise floor. The locale and the TextSharpener setting
-are run options, so `compare.py` refuses to compare runs that differ in
-them.
+the same way for the noise floor. The locale and historical TextSharpener
+setting are run options. New captures record `sharpText: false` so they can
+be compared with older captures taken with sharpening off.
 
 ## Baselines
 

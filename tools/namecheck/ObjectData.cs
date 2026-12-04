@@ -230,6 +230,11 @@ internal sealed class ObjectDataCheck
 			if (typeAndName.Value.Type == "Component")
 			{
 				var component = typeAndName.Value.Name;
+				if (component is "TextMesh" or "UnityEngine.TextMesh")
+				{
+					AddProblem(path, $"legacy TextMesh component on {node.Text}; use TextMeshPro");
+					continue;
+				}
 				var simple = component.Contains('.') ? component[(component.LastIndexOf('.') + 1)..] : component;
 				var resolved = ResolveComponent(simple);
 				if (resolved == null)

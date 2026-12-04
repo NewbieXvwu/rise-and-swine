@@ -53,13 +53,6 @@ public static class GraphicsOptions
 		set { GraphicsOptions.s_physicsInterpolation.Value = value; }
 	}
 
-	// Re-rasterises TextMesh glyphs at a higher resolution (see TextSharpener).
-	public static bool SharpText
-	{
-		get { return GraphicsOptions.s_sharpText.Value; }
-		set { GraphicsOptions.s_sharpText.Value = value; }
-	}
-
 	// Desktop-only: phones have no settings panel, and the counter would only
 	// cost frames there. The stored value is ignored on mobile so a Settings.xml
 	// copied from a desktop machine cannot turn it on.
@@ -202,7 +195,6 @@ public static class GraphicsOptions
 
 	private static readonly Option<bool> s_physicsInterpolation = new Option<bool>("rs_gfx_physics_interpolation", true);
 
-	private static readonly Option<bool> s_sharpText = new Option<bool>("rs_gfx_sharp_text", true);
 
 	private static readonly Option<bool> s_showFps = new Option<bool>("rs_overlay_fps", false);
 
@@ -223,7 +215,6 @@ public static class GraphicsOptions
 		GraphicsOptions.s_rcasStops,
 		GraphicsOptions.s_bicubic,
 		GraphicsOptions.s_physicsInterpolation,
-		GraphicsOptions.s_sharpText,
 		GraphicsOptions.s_showFps,
 		GraphicsOptions.s_vsync,
 		GraphicsOptions.s_frameRateCap,
