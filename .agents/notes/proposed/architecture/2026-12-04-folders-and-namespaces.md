@@ -96,7 +96,7 @@ Status: proposed
 
 ### 正式执行前的前置任务
 
-- **P1** namecheck 不依赖目录和 namespace：路径范围改成按类型或按 `first_party_files.py`；`LevelDataNameAttribute`、`BasePart.PartType` 按源码里的类型找；`expected/*.txt`、`reflection-sites.txt`、`known-unresolved.txt` 写不带 namespace 的名字；`known-legacy-animation-code.txt` 按类型而不是路径；namecheck 自测 fixture 按类型找文件。
+- **P1**（#240）namecheck 不依赖目录和 namespace：路径范围改成按类型或按 `first_party_files.py`；`LevelDataNameAttribute`、`BasePart.PartType` 按源码里的类型找；`expected/*.txt`、`reflection-sites.txt`、`known-unresolved.txt` 写不带 namespace 的名字；`known-legacy-animation-code.txt` 按类型而不是路径；namecheck 自测 fixture 按类型找文件。
 - **P2** `InputManager.cs` 转成 LF（全仓唯一的 CRLF 一方文件），删掉 `.gitattributes` 里按路径的那一行。
 - **P3** Spine 运行时删除（进行中的迁移）；若届时未删，正式执行前单独决定。
 - **P4** EditMode 测试（NameGuards Probes）证明 `GetComponent("ShortName")` 能找到带 namespace 的组件。
@@ -106,8 +106,19 @@ Status: proposed
   - `BeforeSceneLoad` 8 个：`TerrainColliderCooking.RegisterSceneHook`、`InputManager.EnableTouchInput`、`DesktopGraphicsPipeline.ConfigureLogging`、`SilentAudioWatcher.InstallIfSilent`、`WorldTextFontFallbacks.Install`、`ScreenshotCapture.Bootstrap`（只在 Editor/Development Build 编译）、`GuiManager.RegisterSceneCounter`、`CjkFontFallback.RegisterSceneHook`。
   - `AfterSceneLoad` 3 个：`DesktopGraphicsPipeline.Bootstrap`、`WorldTextFontFallbacks.ApplyCurrentLocale`、`OverlayCameraStacking.Initialize`。
   同一加载类型里的方法之间没有读写同一个状态：`sceneLoaded` 的处理器（`TerrainColliderCooking`、`CjkFontFallback`、`GuiManager`、`SilentAudioWatcher`）互不依赖，`GuiManager.s_sceneLoadCount` 只在之后读取；`DesktopGraphicsPipeline.ConfigureLogging` 的日志过滤只影响日志，不影响其它方法的行为。仅有的两处跨加载类型依赖是 `WorldTextFontFallbacks.Install`→`ApplyCurrentLocale` 和 `DesktopGraphicsPipeline.ConfigureLogging`→`Bootstrap`，Unity 按加载类型固定顺序执行，已满足。
-- **P7** 用正式执行时的 `main` 刷新 compile-input snapshot（dry run 用的是从旧快照派生的输入）。
+- **P7** 用正式执行时的 `main` 刷新 compile-input snapshot（dry run 用的是从旧快照派生的输入）。2026-12-04 已为 `91ac6ecf` 生成 `b6c4be6b`；正式执行时按当时的 `main` 再刷新一次。
 - **P8** 风格基线随路径迁移：PR #230（`feat/h3-style-check`，未合并）加入只许缩小的 `tools/namecheck/known-style-debt.txt`，按 `路径|类别|数量` 记录，`global-type`（没有 namespace 的类型）今天约 1012 条。文件移动后，旧路径的条目变成过期、新路径的同样债务变成"增长"。所以改写提交必须用 `NameCheck --write-style-baseline` 重新生成基线，和改写放在同一个机械性提交里；#230 合并后给 `NamespacePass` 加一个基线核对：用 `--map` 的文件映射把旧基线换成新路径，与新生成的基线逐文件逐类别比较，任何一项都不许增加，被放进 namespace 的文件 `global-type` 必须为 0，未移动文件的条目必须不变，并打印各类别总数的前后对比放进 PR 描述。
+
+### 工具拒绝的情况
+
+审阅（DeepSeek）后补上：工具不改写的就拒绝，正式执行时不能遇到。
+
+- 三个配置都不编译的 `#if` 分支（Android、WebGL 等）里以任何形式提到被移动的类型或改名的 namespace：简单名、省略 `Attribute` 的 attribute 写法、`global::` 后、改名 namespace 加点之后、`"Type, Assembly"` 字符串。没有编译器看这些代码，改写无法证明。点号后的成员（`string.Empty`）不算。
+- `using static` 或别名的目标是被移动的类型或改名的 namespace。
+- `"Type, Assembly"` 字符串除了 `Type.GetType`/`Assembly.GetType` 的名字参数（直接，或经只在那里使用的常量）之外还有别的用途，或者含转义。`GetType` 读的不带程序集的 `"Type"` 也一起改写。
+- 移动全有或全无：先确认每个文件和 `.meta` 都已跟踪、目标和目标 `.meta` 都不存在，任何一步失败就逆序撤销；`--commit-moves` 只提交移动涉及的路径，暂存区有别的改动时拒绝开始。`#define`/`#undef` 保持在文件最前。
+
+现有仓库上这些拒绝一条都不触发（`91ac6ecf`，0 个问题，仍只有 P3 的 Spine 阻断项）。
 
 ### Dry run（`b492ac85`）
 

@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class SchematicButton : SliderButton
@@ -133,7 +134,7 @@ public class SchematicButton : SliderButton
 
 	public void OnPressed()
 	{
-		if (GetComponent<Animation>().isPlaying || coroutineRunning)
+		if (GetComponent<AnimationPlayback>().IsPlaying || coroutineRunning)
 		{
 			return;
 		}
@@ -144,13 +145,13 @@ public class SchematicButton : SliderButton
 			selectedSlotSprites[i].GetComponent<Renderer>().enabled = (@int == i);
 		}
 		bool flag = isButtonOut;
-		InitAnimationStates(flag, new AnimationState[]
+		InitPlaybackStates(flag, new PlaybackState[]
 		{
-			GetComponent<Animation>()["SchematicsButtonSlide"],
-			button.GetComponent<Animation>()["ToolBoxButton"]
+			GetComponent<AnimationPlayback>()["SchematicsButtonSlide"],
+			button.GetComponent<AnimationPlayback>()["ToolBoxButton"]
 		});
-		button.GetComponent<Animation>().Play();
-		GetComponent<Animation>().Play();
+		button.GetComponent<AnimationPlayback>().Play();
+		GetComponent<AnimationPlayback>().Play();
 		isButtonOut = !isButtonOut;
 		if (isButtonOut)
 		{
@@ -170,7 +171,7 @@ public class SchematicButton : SliderButton
 
 	private void Update()
 	{
-		if (!GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
+		if (!GetComponent<AnimationPlayback>().IsPlaying && lastIsPlaying && !isButtonOut)
 		{
 			ActivateToggleList(true);
 		}
@@ -179,7 +180,7 @@ public class SchematicButton : SliderButton
 			OnPressed();
 			m_openList = false;
 		}
-		lastIsPlaying = GetComponent<Animation>().isPlaying;
+		lastIsPlaying = GetComponent<AnimationPlayback>().IsPlaying;
 	}
 
 	private void ActivateToggleList(bool state)
@@ -190,12 +191,12 @@ public class SchematicButton : SliderButton
 		}
 	}
 
-	private void InitAnimationStates(bool reverse, params AnimationState[] states)
+	private void InitPlaybackStates(bool reverse, params PlaybackState[] states)
 	{
-		foreach (AnimationState animationState in states)
+		foreach (PlaybackState state in states)
 		{
-			animationState.speed = (float)((!reverse) ? 1 : -1);
-			animationState.time = ((!reverse) ? 0f : animationState.length);
+			state.Speed = (float)((!reverse) ? 1 : -1);
+			state.Time = ((!reverse) ? 0f : state.Length);
 		}
 	}
 
