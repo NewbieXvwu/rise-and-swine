@@ -88,6 +88,10 @@ class SandboxPlayer:
         return os.path.join(self.root, "player.log")
 
     @property
+    def unity_log_path(self):
+        return os.path.join(self.root, "unity.log")
+
+    @property
     def state_path(self):
         return os.path.join(self.root, "state.txt")
 
@@ -121,6 +125,10 @@ class SandboxPlayer:
             os.remove(self.state_path)
         except FileNotFoundError:
             pass
+        # Unity truncates -logFile on start; keep the previous run's log
+        # (a crash or a requested restart) next to the new one.
+        if os.path.exists(self.unity_log_path):
+            os.replace(self.unity_log_path, self.unity_log_path + ".previous")
         if self.log_handle:
             self.log_handle.close()
         self.log_handle = open(self.log_path, "a", encoding="utf-8")
@@ -130,7 +138,7 @@ class SandboxPlayer:
         command = [self.binary, "-force-glcore", "-screen-fullscreen", "0",
                    "-screen-width", "1920", "-screen-height", "1080",
                    "-rs-sim-port", str(self.port), "-rs-sim-root", self.root,
-                   "-rs-sim-state", self.state_path] + self.extra
+                   "-rs-sim-state", self.state_path, "-logFile", self.unity_log_path] + self.extra
         self.process = subprocess.Popen(
             command, env=env, cwd=self.root, stdout=self.log_handle, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
@@ -167,7 +175,8 @@ class SandboxPlayer:
             raise
         endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index,
                     "pid": os.getpid(), "pgid": os.getpgid(self.process.pid),
-                    "root": self.root, "log": self.log_path, "state": self.state_path}
+                    "root": self.root, "log": self.log_path, "unity_log": self.unity_log_path,
+                    "state": self.state_path}
         with open(self.endpoint_path, "w", encoding="utf-8") as handle:
             json.dump(endpoint, handle, sort_keys=True)
             handle.write("\n")

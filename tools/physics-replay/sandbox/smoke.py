@@ -8,6 +8,7 @@ and starts two players/sessions at once to prove the slot directory works.
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -92,7 +93,24 @@ class Smoke:
             pass
         return 0
 
+    def collect_logs(self):
+        """Copy every slot's supervisor and Unity logs into the output."""
+        for index in range(slots.SLOT_COUNT):
+            root = os.path.join("/mnt/data", f"rs-simhost-slot-{index}")
+            for name in ("player.log", "unity.log", "unity.log.previous", "state.txt"):
+                source = os.path.join(root, name)
+                if os.path.exists(source):
+                    target = os.path.join(self.out, f"slot-{index}")
+                    os.makedirs(target, exist_ok=True)
+                    shutil.copyfile(source, os.path.join(target, name))
+
     def run(self):
+        try:
+            self.run_checks()
+        finally:
+            self.collect_logs()
+
+    def run_checks(self):
         with self.start("single") as single:
             self.log(f"single player {single.address} slot {single.slot.index} endpoint {single.endpoint_path}")
             self.command(single.endpoint_path, "selftest", "--pause", "0.05", "--shutdown")

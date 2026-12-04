@@ -246,6 +246,11 @@ case "${1:-}" in
         shopt -s nullglob
         for report in Library/PhysicsReplay/*.strict.json; do
             name="${report##*/}"
+            if [[ "$status" != 0 && -f "tools/physics-replay/baselines/$name" ]]; then
+                echo "::error title=Strict physics replay::$name differs from tools/physics-replay/baselines/$name; investigate the regression above or, after an intentional physics change, re-record the baseline from the uploaded physics-replay-linuxeditor-x64 artifact (tools/physics-replay/README.md)."
+                echo "**Strict physics replay: failed** against \`tools/physics-replay/baselines/$name\`. If an intentional physics change caused this shift, re-record from the \`physics-replay-linuxeditor-x64\` artifact (tools/physics-replay/README.md)." >>"$GITHUB_STEP_SUMMARY"
+                continue
+            fi
             [[ "$status" == 0 && ! -f "tools/physics-replay/baselines/$name" ]] || continue
             cpu="${name#linuxeditor-x64.}"
             cpu="${cpu%.strict.json}"

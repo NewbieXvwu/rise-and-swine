@@ -1,4 +1,4 @@
-﻿#if UNITY_STANDALONE_LINUX
+#if UNITY_STANDALONE_LINUX
 using System.IO;
 using System.Linq;
 using UnityEditor;
