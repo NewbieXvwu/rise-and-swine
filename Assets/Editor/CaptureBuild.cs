@@ -50,7 +50,10 @@ public static class CaptureBuild
 		{
 			PlayerSettings.productName = ProductName;
 			PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, identifier + IdentifierSuffix);
-			PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+			// Unity 7.0 evidence spike: RS_CAPTURE_BACKEND picks another backend (7.0 has no Mono player).
+			string backend = System.Environment.GetEnvironmentVariable("RS_CAPTURE_BACKEND");
+			PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, string.IsNullOrEmpty(backend)
+				? ScriptingImplementation.Mono2x : System.Enum.Parse<ScriptingImplementation>(backend));
 			// Keep running while the window is in the background or covered.
 			PlayerSettings.runInBackground = true;
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;

@@ -863,6 +863,11 @@ public static class PhysicsReplay
 							if (manager.HasCompleted)
 							{
 								result.passes++;
+								// Unity 7.0 evidence spike: completion time per passing seed.
+								if (statistical)
+								{
+									result.CompletionSteps.Add(attempt.Steps);
+								}
 							}
 							if (!statistical)
 							{
@@ -1382,6 +1387,7 @@ public static class PhysicsReplay
 		public string hash;
 		public int simulatedSteps;
 		public long startTicks;
+		public List<int> CompletionSteps = new();
 	}
 }
 #endif
