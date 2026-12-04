@@ -126,7 +126,7 @@ public sealed class LevelBakeReport
 			{
 				if (!LevelBaker.Session.IsLevelOverride(modification))
 				{
-					Fail($"{where}: the saved instance overrides {modification.target?.GetType().Name}.{modification.propertyPath}, which is not a value the level data sets on a MonoBehaviour.");
+					Fail($"{where}: the saved instance overrides {(modification.target != null ? modification.target.GetType().Name : null)}.{modification.propertyPath}, which is not a value the level data sets on a MonoBehaviour.");
 				}
 			}
 			if (PrefabUtility.GetRemovedComponents(saved.gameObject).Count > 0 || PrefabUtility.GetRemovedGameObjects(saved.gameObject).Count > 0)

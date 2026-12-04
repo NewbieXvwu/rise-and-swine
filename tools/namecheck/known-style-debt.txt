@@ -15,13 +15,10 @@ Assets/Editor/IosReleaseBuild.cs|missing-summary|2
 Assets/Editor/IosReleaseBuild.cs|property-name|1
 Assets/Editor/LevelBake/BakedLevelChecks.cs|global-type|1
 Assets/Editor/LevelBake/BakedLevelChecks.cs|missing-summary|1
-Assets/Editor/LevelBake/BakedLevelChecks.cs|unity-null|3
 Assets/Editor/LevelBake/LevelBakeReport.cs|global-type|1
 Assets/Editor/LevelBake/LevelBakeReport.cs|missing-summary|1
-Assets/Editor/LevelBake/LevelBakeReport.cs|unity-null|3
 Assets/Editor/LevelBake/LevelBaker.cs|global-type|5
 Assets/Editor/LevelBake/LevelBaker.cs|missing-summary|1
-Assets/Editor/LevelBake/LevelBaker.cs|unity-null|1
 Assets/Editor/LevelBake/StableFileIds.cs|global-type|2
 Assets/Editor/LinuxPlayerBuild.cs|global-type|1
 Assets/Editor/LinuxPlayerBuild.cs|missing-summary|1
@@ -39,7 +36,6 @@ Assets/Editor/WindowsPlayerBuild.cs|missing-summary|1
 Assets/Editor/WorldText/WorldTextConverter.cs|field-name|14
 Assets/Editor/WorldText/WorldTextConverter.cs|global-type|3
 Assets/Editor/WorldText/WorldTextConverter.cs|missing-summary|1
-Assets/Editor/WorldText/WorldTextConverter.cs|unity-null|1
 Assets/Editor/WorldText/WorldTextFontBuilder.cs|field-name|2
 Assets/Editor/WorldText/WorldTextFontBuilder.cs|global-type|2
 Assets/Editor/WorldText/WorldTextFontBuilder.cs|missing-summary|1
@@ -48,7 +44,6 @@ Assets/Editor/WorldText/WorldTextIconBuilder.cs|missing-summary|1
 Assets/Editor/WorldText/WorldTextParity.cs|field-name|1
 Assets/Editor/WorldText/WorldTextParity.cs|global-type|2
 Assets/Editor/WorldText/WorldTextParity.cs|missing-summary|2
-Assets/Editor/WorldText/WorldTextParity.cs|unity-null|1
 Assets/Editor/WorldText/WorldTextSettings.cs|global-type|1
 Assets/Editor/WorldText/WorldTextSettings.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/ActivatedHingeDoor.cs|decompiler-local|1
@@ -195,7 +190,6 @@ Assets/Scripts/Assembly-CSharp/Bridge.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/Bridge.cs|public-unity-field|6
 Assets/Scripts/Assembly-CSharp/BridgeStep.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/BridgeStep.cs|missing-summary|1
-Assets/Scripts/Assembly-CSharp/BridgeStep.cs|unity-null|1
 Assets/Scripts/Assembly-CSharp/BuildConfiguration.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/BuildConfiguration.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/BuildConfigurationReader.cs|global-type|1
@@ -298,7 +292,6 @@ Assets/Scripts/Assembly-CSharp/CakeRaceMeter.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs|field-name|11
 Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs|missing-summary|1
-Assets/Scripts/Assembly-CSharp/CakeRaceMode.cs|struct-property-mutation|1
 Assets/Scripts/Assembly-CSharp/CakeRacePersonalBestDialog.cs|field-name|3
 Assets/Scripts/Assembly-CSharp/CakeRacePersonalBestDialog.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/CakeRacePersonalBestDialog.cs|missing-summary|1
@@ -974,7 +967,6 @@ Assets/Scripts/Assembly-CSharp/LevelRigidbody.cs|global-type|2
 Assets/Scripts/Assembly-CSharp/LevelRigidbody.cs|method-name|2
 Assets/Scripts/Assembly-CSharp/LevelRigidbody.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/LevelRigidbody.cs|public-unity-field|9
-Assets/Scripts/Assembly-CSharp/LevelRigidbody.cs|unity-null|1
 Assets/Scripts/Assembly-CSharp/LevelSelector.cs|field-name|12
 Assets/Scripts/Assembly-CSharp/LevelSelector.cs|global-type|2
 Assets/Scripts/Assembly-CSharp/LevelSelector.cs|method-name|1
@@ -1794,7 +1786,6 @@ Assets/Scripts/Assembly-CSharp/TestSupport/CakeRaceReplayTestSupport.cs|global-t
 Assets/Scripts/Assembly-CSharp/TestSupport/CakeRaceReplayTestSupport.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/CutoverScreenSmokeTestSupport.cs|global-type|3
 Assets/Scripts/Assembly-CSharp/TestSupport/CutoverScreenSmokeTestSupport.cs|missing-summary|1
-Assets/Scripts/Assembly-CSharp/TestSupport/CutoverScreenSmokeTestSupport.cs|unity-null|2
 Assets/Scripts/Assembly-CSharp/TestSupport/GoalAreaTestSupport.cs|decompiler-local|1
 Assets/Scripts/Assembly-CSharp/TestSupport/GoalAreaTestSupport.cs|global-type|4
 Assets/Scripts/Assembly-CSharp/TestSupport/GoalAreaTestSupport.cs|missing-summary|2
@@ -1806,7 +1797,6 @@ Assets/Scripts/Assembly-CSharp/TestSupport/LevelDataTestSupport.cs|missing-summa
 Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs|global-type|2
 Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs|public-unity-field|1
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs|unity-null|3
 Assets/Scripts/Assembly-CSharp/TestSupport/SaveCompatTestSupport.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/TestSupport/SaveCompatTestSupport.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/TestProfile.cs|global-type|1
@@ -2045,7 +2035,6 @@ Assets/Tests/Animation/BirdSampleBaseline.cs|global-type|1
 Assets/Tests/Animation/BirdSampleTests.cs|field-name|1
 Assets/Tests/Animation/BirdSampleTests.cs|global-type|1
 Assets/Tests/Animation/BirdSampleTests.cs|missing-summary|1
-Assets/Tests/Animation/BirdSampleTests.cs|unity-null|1
 Assets/Tests/Animation/DisableAfterAnimationTests.cs|global-type|1
 Assets/Tests/Animation/DisableAfterAnimationTests.cs|missing-summary|1
 Assets/Tests/Animation/GoalAreaPlaybackTests.cs|field-name|1
@@ -2148,7 +2137,6 @@ Assets/Tests/LevelData/LevelDataNameTests.cs|global-type|1
 Assets/Tests/LevelData/LevelDataNameTests.cs|missing-summary|1
 Assets/Tests/LevelData/TerrainColliderCookingTests.cs|global-type|1
 Assets/Tests/LevelData/TerrainColliderCookingTests.cs|missing-summary|1
-Assets/Tests/LevelData/TerrainColliderCookingTests.cs|unity-null|1
 Assets/Tests/Messages/MessageDispatchTests.cs|global-type|1
 Assets/Tests/Messages/MessageDispatchTests.cs|missing-summary|1
 Assets/Tests/Messages/MessageProbe.cs|field-name|1
@@ -2187,7 +2175,6 @@ Assets/Tests/NameGuards/ScriptBindingTests.cs|global-type|1
 Assets/Tests/NameGuards/ScriptBindingTests.cs|missing-summary|1
 Assets/Tests/NameGuards/SpineCompactReferencesTests.cs|global-type|1
 Assets/Tests/NameGuards/SpineCompactReferencesTests.cs|missing-summary|1
-Assets/Tests/NameGuards/SpineCompactReferencesTests.cs|unity-null|1
 Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs|field-name|3
 Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs|global-type|3
 Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs|missing-summary|1
