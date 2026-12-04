@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Modding;
+using TMPro;
 using UnityEngine;
 
 public class CreditsScroller : MonoBehaviour
@@ -19,8 +20,8 @@ public class CreditsScroller : MonoBehaviour
 	{
 		foreach (CreditsCluster creditsCluster in GetComponentsInChildren<CreditsCluster>())
 		{
-			TextMesh[] componentsInChildren2 = creditsCluster.GetComponentsInChildren<TextMesh>();
-			foreach (TextMesh textMesh in componentsInChildren2)
+			TMP_Text[] componentsInChildren2 = creditsCluster.GetComponentsInChildren<TMP_Text>();
+			foreach (TMP_Text textMesh in componentsInChildren2)
 			{
 				DestroyImmediate(textMesh.gameObject);
 			}
@@ -51,8 +52,8 @@ public class CreditsScroller : MonoBehaviour
 		PlayLoop(GameObject.Find("PigJumping"), "PigLevelCompleteAnimation");
 		PlayLoop(GameObject.Find("Pig_Shadow"), "LevelCompleteShadowAnimation");
 		string text = string.Format("Version {0} - {1}", Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion, Singleton<BuildCustomizationLoader>.Instance.SVNRevisionNumber);
-		GameObject.Find("VersionID").GetComponent<TextMesh>().text = text;
-		GameObject.Find("VersionIDShadow").GetComponent<TextMesh>().text = text;
+		GameObject.Find("VersionID").GetComponent<TMP_Text>().text = text;
+		GameObject.Find("VersionIDShadow").GetComponent<TMP_Text>().text = text;
 	}
 
 	private void OnEnable()
