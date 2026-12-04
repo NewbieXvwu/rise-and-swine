@@ -542,7 +542,12 @@ public class LevelLoader : MonoBehaviour
 		int index = reader.ReadInt32();
 		filter.sharedMesh = sharedMesh;
 		fill.GetComponent<Renderer>().sharedMaterial.color = color;
-		fill.GetComponent<Renderer>().sharedMaterial.mainTexture = (references[index] as Texture2D);
+		Texture2D fillTexture = references[index] as Texture2D;
+		if (fillTexture == null)
+		{
+			Debug.LogError("LevelLoader: " + m_sceneName + " terrain " + obj.name + " uses reference " + index + " as its fill texture, which is not a Texture2D.");
+		}
+		fill.GetComponent<Renderer>().sharedMaterial.mainTexture = fillTexture;
 		GameObject curve = obj.transform.Find("_curve").gameObject;
 		filter = curve.GetComponent<MeshFilter>();
 		sharedMesh = ReadMesh(false, false, true, reader, terrain);
@@ -555,7 +560,12 @@ public class LevelLoader : MonoBehaviour
 				terrain.CurveTextures.Add(new e2dCurveTexture(null));
 			}
 			int index2 = reader.ReadInt32();
-			terrain.CurveTextures[i].texture = (references[index2] as Texture);
+			Texture curveTexture = references[index2] as Texture;
+			if (curveTexture == null)
+			{
+				Debug.LogError("LevelLoader: " + m_sceneName + " terrain " + obj.name + " uses reference " + index2 + " as a curve texture, which is not a Texture.");
+			}
+			terrain.CurveTextures[i].texture = curveTexture;
 			terrain.CurveTextures[i].size = ReadVector2(reader);
 			terrain.CurveTextures[i].fixedAngle = reader.ReadBoolean();
 			terrain.CurveTextures[i].fadeThreshold = reader.ReadSingle();
@@ -613,22 +623,23 @@ public class LevelLoader : MonoBehaviour
 	// Reads past one terrain section as ReadTerrain reads it, without building
 	// anything, so BakedLevelLoader can check a baked level's terrain data
 	// before it makes the level (and the level baker's checks can break it):
-	// adds the indices of the references the section uses and returns whether
-	// it builds a collider. A section that ends early throws
+	// what the section uses and builds. A section that ends early throws
 	// EndOfStreamException, and a count ReadTerrain cannot use
-	// InvalidDataException.
-	public static bool ScanTerrain(BinaryReader reader, List<int> references)
+	// InvalidDataException; that includes an empty control texture, which
+	// Texture2D.LoadImage rejects.
+	public static TerrainScan ScanTerrain(BinaryReader reader)
 	{
+		var scan = new TerrainScan();
 		reader.ReadSingle();
 		reader.ReadSingle();
 		ScanMesh(reader);
 		reader.ReadUInt32();
-		references.Add(reader.ReadInt32());
+		scan.FillTextures.Add(reader.ReadInt32());
 		ScanMesh(reader);
 		int curveTextureCount = reader.ReadInt32();
 		for (int i = 0; i < curveTextureCount; i++)
 		{
-			references.Add(reader.ReadInt32());
+			scan.CurveTextures.Add(reader.ReadInt32());
 			reader.ReadSingle();
 			reader.ReadSingle();
 			reader.ReadBoolean();
@@ -637,9 +648,30 @@ public class LevelLoader : MonoBehaviour
 		int hasControlTexture = reader.ReadInt32();
 		if (hasControlTexture > 0)
 		{
-			Skip(reader, reader.ReadInt32(), 1);
+			scan.ControlTextureCountAt = reader.BaseStream.Position;
+			int count = reader.ReadInt32();
+			if (count == 0)
+			{
+				throw new InvalidDataException("empty control texture");
+			}
+			Skip(reader, count, 1);
 		}
-		return reader.ReadBoolean();
+		scan.Collision = reader.ReadBoolean();
+		return scan;
+	}
+
+	public sealed class TerrainScan
+	{
+		// The reference indices the section uses as its fill texture (a
+		// Texture2D) and as curve textures (a Texture).
+		public readonly List<int> FillTextures = new List<int>();
+		public readonly List<int> CurveTextures = new List<int>();
+
+		// Where in the stream the control texture's byte count is, or -1.
+		public long ControlTextureCountAt = -1;
+
+		// Whether the section builds a collider.
+		public bool Collision;
 	}
 
 	// ReadMesh's reads with readUV false, as ReadTerrain calls it: vertices of

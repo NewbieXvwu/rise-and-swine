@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -14,10 +15,11 @@ using Object = UnityEngine.Object;
 // is created (Validate), and every record with prefab overrides after it is
 // made. A level that fails before its first object loads its binary data
 // instead (LevelLoader), while both exist. One that fails after it stops with
-// an error, and the objects made so far are destroyed: what their own code
-// did to the rest of the game (singletons, event subscriptions) cannot be
-// undone, so loading the binary data on top would add a second level's worth
-// of it. That is why everything that can be checked is checked before the
+// an error, and the new root objects of the active scene are destroyed;
+// objects its code moved under an existing object or into
+// DontDestroyOnLoad survive, and so does what that code did to the rest of
+// the game (singletons, event subscriptions). Loading the binary data on top
+// would add a second level's worth of it, so the game stops there anyway. That is why everything that can be checked is checked before the
 // first object is created. Whether the baked level is still what the level
 // data and the templates would bake to is the rebake check's job
 // (LevelBakeTests), which runs on every pull request that changes either.
@@ -245,13 +247,12 @@ public static class BakedLevelLoader
 		{
 			return "has a template " + template.name + " that is not a terrain with _fill and _curve";
 		}
-		var indices = new List<int>();
-		bool collision;
+		LevelLoader.TerrainScan scan;
 		using (var stream = new MemoryStream(terrain, section.Start, section.End - section.Start, false))
 		{
 			try
 			{
-				collision = LevelLoader.ScanTerrain(new BinaryReader(stream), indices);
+				scan = LevelLoader.ScanTerrain(new BinaryReader(stream));
 			}
 			catch (Exception exception) when (exception is EndOfStreamException || exception is InvalidDataException)
 			{
@@ -266,15 +267,24 @@ public static class BakedLevelLoader
 		{
 			return "uses textures by index, but the level has no references";
 		}
-		foreach (int index in indices)
+		foreach (int index in scan.FillTextures.Concat(scan.CurveTextures))
 		{
 			if (index < 0 || index >= references.Count)
 			{
 				return "refers to texture " + index + " of the level's " + references.Count;
 			}
 		}
+		// The reader casts with `as`, which would leave the texture empty.
+		foreach (int index in scan.FillTextures.Where(i => !(references[i] is Texture2D)))
+		{
+			return "uses reference " + index + " as its fill texture, which is not a Texture2D";
+		}
+		foreach (int index in scan.CurveTextures.Where(i => !(references[i] is Texture)))
+		{
+			return "uses reference " + index + " as a curve texture, which is not a Texture";
+		}
 		Transform collider = template.transform.Find(e2dConstants.COLLIDER_MESH_NAME);
-		if (collision && (collider == null || collider.GetComponent<MeshCollider>() == null))
+		if (scan.Collision && (collider == null || collider.GetComponent<MeshCollider>() == null))
 		{
 			return "builds a collider, but its template " + template.name + " has no " + e2dConstants.COLLIDER_MESH_NAME + " with a MeshCollider";
 		}

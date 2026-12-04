@@ -92,6 +92,23 @@ public static class BakedLevelChecks
 					table.References = table.References.Take(HighestReference(table)).ToList();
 					return table;
 				}),
+				("a fill texture reference that is no Texture2D", "which is not a Texture2D", table =>
+				{
+					var references = table.References.ToList();
+					references[Scans(table).First().Scan.FillTextures[0]] = level.Records[terrain].Template;
+					table.References = references;
+					return table;
+				}),
+				("a terrain section with an empty control texture", "cannot read", table =>
+				{
+					var (index, scan) = Scans(table).First(s => s.Scan.ControlTextureCountAt >= 0);
+					BakedLevel.TerrainSection section = table.TerrainSections[index];
+					byte[] bytes = (byte[])table.Terrain.Clone();
+					BitConverter.GetBytes(0).CopyTo(bytes, section.Start + (int)scan.ControlTextureCountAt);
+					table.Terrain = bytes;
+					// The hash matches, so only the scan can reject it.
+					return Sections(table, sections => sections[index].Hash = BakedLevel.TerrainSection.HashOf(bytes, section.Start, section.End));
+				}),
 			};
 			foreach (var test in cases)
 			{
@@ -146,17 +163,20 @@ public static class BakedLevelChecks
 	}
 
 	// The highest reference index the table's terrain sections use.
-	private static int HighestReference(BakedLevelLoader.Table table)
+	private static int HighestReference(BakedLevelLoader.Table table) =>
+		Scans(table).SelectMany(s => s.Scan.FillTextures.Concat(s.Scan.CurveTextures)).Max();
+
+	// Each terrain section's scan, by section index.
+	private static IEnumerable<(int Index, LevelLoader.TerrainScan Scan)> Scans(BakedLevelLoader.Table table)
 	{
-		var indices = new List<int>();
-		foreach (BakedLevel.TerrainSection section in table.TerrainSections)
+		for (int i = 0; i < table.TerrainSections.Count; i++)
 		{
+			BakedLevel.TerrainSection section = table.TerrainSections[i];
 			using (var stream = new MemoryStream(table.Terrain, section.Start, section.End - section.Start, false))
 			{
-				LevelLoader.ScanTerrain(new BinaryReader(stream), indices);
+				yield return (i, LevelLoader.ScanTerrain(new BinaryReader(stream)));
 			}
 		}
-		return indices.Max();
 	}
 
 	// A loader prefab saved with m_dataSource: 1 selects its baked level: the
