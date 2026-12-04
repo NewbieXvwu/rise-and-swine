@@ -213,6 +213,9 @@ unity recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
 unity status --until-ready "${target[@]}" >/dev/null
 compile="$(unity command script recompile_status "${target[@]}" --format json)"
 if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
+    # The details go to the caller's log: the files under $results are
+    # overwritten by the next run.
+    jq '.errors' <<<"$compile" >&2
     fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
 fi
 
@@ -262,6 +265,7 @@ for mode in editor playmode; do
             [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish within 2 hours"
             failed="$(jq '.summary.failed' <<<"$state")"
             if [[ "$failed" != 0 ]]; then
+                jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
                 fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
             fi
             passed=$((passed + $(jq '.summary.passed' <<<"$state")))
@@ -287,7 +291,7 @@ if [[ "$bake" == yes ]]; then
     printf '%s\n' "$state" >"$results/level-bake.json"
     [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "The full level rebake did not finish within 2 hours"
     [[ "$(jq '.summary.passed' <<<"$state")" == 1 ]] ||
-        fail "Rebaking every level changed files: run LevelBaker.BakeAll() and commit what it writes"
+        { jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2; fail "Rebaking every level changed files: run LevelBaker.BakeAll() and commit what it writes"; }
     summary="$summary, every level rebaked to the same bytes"
 fi
 
@@ -317,6 +321,7 @@ unity command editor.playmode stop "${target[@]}" >/dev/null
 count="$(jq '.entries | length' <<<"$errors")"
 [[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
 if [[ "$count" -gt 0 ]]; then
+    jq '.entries' <<<"$errors" >&2
     fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
 fi
 summary="$summary, main menu and level 1-1 reached with no errors"
