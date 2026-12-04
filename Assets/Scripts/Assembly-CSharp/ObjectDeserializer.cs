@@ -9,6 +9,33 @@ using UnityEngine;
 
 public class ObjectDeserializer
 {
+	// Lets the Editor level baker (Assets/Editor/LevelBake) account for every
+	// name the level data sets, so its report can show where each value went.
+	// The game never sets one.
+	public interface IObserver
+	{
+		// A value was written: to this field or property, or, when member is
+		// null, through one of the engine cases below (Transform, Camera,
+		// BoxCollider, Behaviour.enabled, a ParticleSystem module).
+		void Applied(object target, string name, MemberInfo member);
+
+		// A name the reader drops, as the game always has: the ignore list,
+		// HingeJoint blocks, ParticleSystem values it never used, names that
+		// match nothing (logged unless they are known mismatches), and values
+		// and blocks of types it does not read (logged).
+		void Skipped(object target, string name);
+
+		// The data names a component the object does not have, so the reader
+		// added it.
+		void ComponentAdded(Component component);
+
+		// Right before the reader sets a value of an engine component (anything
+		// but a MonoBehaviour field), with the exact value it passes.
+		void EngineSet(Component component, string name, object value);
+	}
+
+	public static IObserver Observer { get; set; }
+
 	public static void ReadFile(GameObject obj, ObjectDeserializer.ObjectReader reader)
 	{
 		ObjectDeserializer.PropertyData propertyData = reader.ReadTypeAndName();
@@ -44,11 +71,16 @@ public class ObjectDeserializer
 						// is skipped here, so it must not be silent. The name checker
 						// (tools/namecheck) fails on this before it ships.
 						Debug.LogError("ObjectDeserializer: level data for " + obj.name + " names component " + propertyData.name + ", which is not a component type");
+						ObjectDeserializer.Observer?.Skipped(obj, propertyData.name);
 					}
 					component = (componentTypeByName == null) ? null : obj.AddComponent(componentTypeByName);
 					if (component is Joint)
 					{
 						JointDefaults.ResetAnchor((Joint)component);
+					}
+					if (component != null)
+					{
+						ObjectDeserializer.Observer?.ComponentAdded(component);
 					}
 				}
 				if (component != null)
@@ -70,6 +102,14 @@ public class ObjectDeserializer
 				{
 					ObjectDeserializer.ReadObject(gameObject, depth + 1, reader);
 				}
+			}
+			else
+			{
+				// Only components and child objects are read here; anything
+				// else is passed over, as it always was, but not silently. The
+				// shipped levels have none (tools/namecheck).
+				ObjectDeserializer.Observer?.Skipped(obj, propertyData.type + " " + propertyData.name);
+				UnityEngine.Debug.LogError("ObjectDeserializer: level data for " + obj.name + " has a " + propertyData.type + " block (" + propertyData.name + "), which the reader does not read; it is ignored.");
 			}
 		}
 	}
@@ -137,6 +177,7 @@ public class ObjectDeserializer
 				FieldInfo field = component.GetType().GetField(propertyData.name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ObjectDeserializer.LegacyField(component.GetType(), propertyData.name);
 				if (field != null)
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, field);
 					object value = field.GetValue(component);
 					ObjectDeserializer.ReadGeneric(value, depth + 1, reader);
 					if (field.FieldType.IsValueType)
@@ -146,52 +187,74 @@ public class ObjectDeserializer
 				}
 				else if (component is Camera && propertyData.name == "m_BackGroundColor")
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 					object obj = default(Color);
 					ObjectDeserializer.ReadGeneric(obj, depth + 1, reader);
+					ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj);
 					((Camera)component).backgroundColor = (Color)obj;
 				}
 				else if (component is BoxCollider && propertyData.name == "m_Center")
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 					Vector3 center = ((BoxCollider)component).center;
 					object obj2 = new Vector3(center.x, center.y, center.z);
 					ObjectDeserializer.ReadGeneric(obj2, depth + 1, reader);
+					ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj2);
 					((BoxCollider)component).center = (Vector3)obj2;
 				}
 				else if (component is BoxCollider && propertyData.name == "m_Size")
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 					Vector3 size = ((BoxCollider)component).size;
 					object obj3 = new Vector3(size.x, size.y, size.z);
 					ObjectDeserializer.ReadGeneric(obj3, depth + 1, reader);
+					ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj3);
 					((BoxCollider)component).size = (Vector3)obj3;
 				}
 				else if (component is Transform && propertyData.name == "m_LocalRotation")
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 					Quaternion localRotation = ((Transform)component).localRotation;
 					object obj4 = new Quaternion(localRotation.x, localRotation.y, localRotation.z, localRotation.w);
 					ObjectDeserializer.ReadGeneric(obj4, depth + 1, reader);
+					ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj4);
 					((Transform)component).localRotation = (Quaternion)obj4;
 				}
 				else if (component is Transform && propertyData.name == "m_LocalPosition")
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 					Vector3 localPosition = ((Transform)component).localPosition;
 					object obj5 = new Vector3(localPosition.x, localPosition.y, localPosition.z);
 					ObjectDeserializer.ReadGeneric(obj5, depth + 1, reader);
+					ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj5);
 					((Transform)component).localPosition = (Vector3)obj5;
 				}
 				else if (component is Transform && propertyData.name == "m_LocalScale")
 				{
+					ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 					Vector3 localScale = ((Transform)component).localScale;
 					object obj6 = new Vector3(localScale.x, localScale.y, localScale.z);
 					ObjectDeserializer.ReadGeneric(obj6, depth + 1, reader);
+					ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj6);
 					((Transform)component).localScale = (Vector3)obj6;
 				}
 				else if (component is HingeJoint)
 				{
+					ObjectDeserializer.Observer?.Skipped(component, propertyData.name);
 				}
 				else
 				{
+					ObjectDeserializer.Observer?.Skipped(component, propertyData.name);
 					ObjectDeserializer.ReportMissing(component, propertyData.name);
 				}
+			}
+			else
+			{
+				// A value of a type this reader does not read: its line is
+				// consumed and the value ignored, as it always was, but not
+				// silently. The shipped levels have none (tools/namecheck).
+				ObjectDeserializer.Observer?.Skipped(component, propertyData.name);
+				UnityEngine.Debug.LogError("ObjectDeserializer: level data gives " + component.GetType().Name + "." + propertyData.name + " a value of type " + propertyData.type + ", which the reader does not read; it is ignored.");
 			}
 		}
 	}
@@ -208,6 +271,8 @@ public class ObjectDeserializer
 					if (reader.GetIndentation() == depth + 1)
 					{
 						propertyData = reader.ReadProperty();
+						ObjectDeserializer.Observer?.Applied(particleSystem, module + ".startLifetime", null);
+						ObjectDeserializer.Observer?.EngineSet(particleSystem, module + ".startLifetime", propertyData.FloatValue);
 						ParticleSystem.MainModule main = particleSystem.main;
 						main.startLifetimeMultiplier = propertyData.FloatValue;
 					}
@@ -215,19 +280,29 @@ public class ObjectDeserializer
 				else if (propertyData.type == "Generic" && propertyData.name == "startSpeed" && reader.GetIndentation() == depth + 1)
 				{
 					propertyData = reader.ReadProperty();
+					ObjectDeserializer.Observer?.Applied(particleSystem, module + ".startSpeed", null);
+					ObjectDeserializer.Observer?.EngineSet(particleSystem, module + ".startSpeed", propertyData.FloatValue);
 					ParticleSystem.MainModule main = particleSystem.main;
 					main.startSpeedMultiplier = propertyData.FloatValue;
+				}
+				else
+				{
+					ObjectDeserializer.Observer?.Skipped(particleSystem, module + "." + propertyData.name);
 				}
 			}
 			else if (module == "EmissionModule")
 			{
+				string name = propertyData.name;
 				if (propertyData.type == "Generic" && propertyData.name == "rate" && reader.GetIndentation() == depth + 1)
 				{
 					propertyData = reader.ReadProperty();
 				}
+				ObjectDeserializer.Observer?.Skipped(particleSystem, module + "." + name);
 			}
-			else if (!(module == "ShapeModule") || propertyData.type != "Boolean" || propertyData.name != "enabled" || !propertyData.BoolValue)
+			else
 			{
+				// The game never applied the ShapeModule's values either.
+				ObjectDeserializer.Observer?.Skipped(particleSystem, module + "." + propertyData.name);
 			}
 		}
 	}
@@ -241,6 +316,10 @@ public class ObjectDeserializer
 			{
 				ObjectDeserializer.ReadParticleSystemModule(particleSystem, propertyData.name, depth + 1, reader);
 			}
+			else
+			{
+				ObjectDeserializer.Observer?.Skipped(particleSystem, propertyData.name);
+			}
 		}
 	}
 
@@ -253,6 +332,11 @@ public class ObjectDeserializer
 		FieldInfo field = obj.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 		if (field != null)
 		{
+			ObjectDeserializer.Observer?.Applied(obj, name, field);
+			if (ObjectDeserializer.Observer != null && obj is Component engine && !(obj is MonoBehaviour))
+			{
+				ObjectDeserializer.Observer.EngineSet(engine, name, value);
+			}
 			field.SetValue(obj, value);
 		}
 		else
@@ -264,41 +348,56 @@ public class ObjectDeserializer
 			PropertyInfo property = obj.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 			if (property != null)
 			{
+				ObjectDeserializer.Observer?.Applied(obj, name, property);
+				if (ObjectDeserializer.Observer != null && obj is Component engineComponent && !(obj is MonoBehaviour))
+				{
+					ObjectDeserializer.Observer.EngineSet(engineComponent, name, value);
+				}
 				property.SetValue(obj, value, null);
 			}
 			// A renamed member, by its old name: fields before properties, as
 			// for current names, and before the engine cases below.
 			else if ((field = ObjectDeserializer.LegacyField(obj.GetType(), name)) != null)
 			{
+				ObjectDeserializer.Observer?.Applied(obj, name, field);
 				field.SetValue(obj, value);
 			}
 			else if ((property = ObjectDeserializer.LegacyProperty(obj.GetType(), name)) != null)
 			{
+				ObjectDeserializer.Observer?.Applied(obj, name, property);
 				property.SetValue(obj, value, null);
 			}
 			else if (obj is Behaviour && name == "m_Enabled")
 			{
+				ObjectDeserializer.Observer?.Applied(obj, name, null);
+				ObjectDeserializer.Observer?.EngineSet((Component)obj, name, value);
 				((Behaviour)obj).enabled = (bool)value;
 			}
 			else if (obj is Camera && name == "orthographic size")
 			{
+				ObjectDeserializer.Observer?.Applied(obj, name, null);
+				ObjectDeserializer.Observer?.EngineSet((Component)obj, name, value);
 				((Camera)obj).orthographicSize = (float)value;
 			}
 			else if (obj is Keyframe && name == "inSlope")
 			{
 				field = obj.GetType().GetField("m_InTangent", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				ObjectDeserializer.Observer?.Applied(obj, name, field);
 				field.SetValue(obj, value);
 			}
 			else if (obj is Keyframe && name == "outSlope")
 			{
 				field = obj.GetType().GetField("m_OutTangent", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				ObjectDeserializer.Observer?.Applied(obj, name, field);
 				field.SetValue(obj, value);
 			}
 			else if (name == "m_ObjectHideFlags" || name == "m_EditorHideFlags" || name == "m_Name" || name == "m_PrefabParentObject" || name == "m_PrefabInternal" || name == "m_GameObject" || name == "m_EditorClassIdentifier" || name == "m_Script" || name == "m_Mesh" || name == "m_ConnectedBody" || name == "m_RootOrder" || name == "m_Mass")
 			{
+				ObjectDeserializer.Observer?.Skipped(obj, name);
 			}
 			else
 			{
+				ObjectDeserializer.Observer?.Skipped(obj, name);
 				ObjectDeserializer.ReportMissing(obj, name);
 			}
 		}
@@ -587,9 +686,11 @@ public class ObjectDeserializer
 		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ObjectDeserializer.LegacyField(component.GetType(), fieldName);
 		if (field == null)
 		{
+			ObjectDeserializer.Observer?.Skipped(component, fieldName);
 			ObjectDeserializer.ReportMissing(component, fieldName);
 			return;
 		}
+		ObjectDeserializer.Observer?.Applied(component, fieldName, field);
 		object obj = field.GetValue(component);
 		if (obj == null)
 		{
@@ -677,9 +778,11 @@ public class ObjectDeserializer
 		FieldInfo field = component.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ObjectDeserializer.LegacyField(component.GetType(), fieldName);
 		if (field == null)
 		{
+			ObjectDeserializer.Observer?.Skipped(component, fieldName);
 			ObjectDeserializer.ReportMissing(component, fieldName);
 			return;
 		}
+		ObjectDeserializer.Observer?.Applied(component, fieldName, field);
 		object obj = field.GetValue(component);
 		if (obj == null)
 		{
