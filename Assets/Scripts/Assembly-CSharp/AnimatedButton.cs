@@ -1,5 +1,4 @@
 ﻿using System;
-using Spine.Unity;
 using UnityEngine;
 
 public class AnimatedButton : Widget

@@ -87,7 +87,7 @@ Status: proposed
 | `Type.GetType("X, Assembly-CSharp")` 字面量（72 处）| 改 namespace 后运行时返回 null | 工具改写字面量，IL 证明按映射核对 |
 | `Type.GetType(name + ", Assembly-CSharp")`（2 处测试）| 名字运行时拼出，工具改不了 | 先改代码（P5）|
 | `Type.FullName`/`ToString()` 读取（15 处）| 日志、测试消息、`WorldTextConverter` 的转换记录 | 安全或随迁移收尾；见审计输出 |
-| `[RuntimeInitializeOnLoadMethod]`（12 个）| 同一加载阶段的执行顺序 Unity 不保证，可能随类名或类型顺序变 | 先确认依赖顺序的几个（P6）|
+| `[RuntimeInitializeOnLoadMethod]`（12 个）| 同一加载阶段的执行顺序 Unity 不保证，可能随类名或类型顺序变 | P6 已核对 12 个，没有同一加载类型内的依赖 |
 | `ComponentHelper` 遍历 `GetTypes()` | 同一短名先到先得；只有测试支撑里的嵌套 `Runner` 重名，关卡数据不用 | 安全 |
 | namecheck | 按路径限定范围（`AudioOutputChecks`、`PhysicsQueryChecks`、`LegacyAnimationChecks`）、按全局元数据名找 `LevelDataNameAttribute` 和 `BasePart.PartType`、快照和白名单写类型全名 | 先改代码（P1）；否则移动后有的检查报错，有的悄悄失效 |
 | `.gitattributes` 按路径给 `InputManager.cs` 设 `cr-at-eol` | 移动后 `git diff --check` 报 58 行 | 先改（P2）|
@@ -101,7 +101,11 @@ Status: proposed
 - **P3** Spine 运行时删除（进行中的迁移）；若届时未删，正式执行前单独决定。
 - **P4** EditMode 测试（NameGuards Probes）证明 `GetComponent("ShortName")` 能找到带 namespace 的组件。
 - **P5** 两个 cutover 测试改为不拼程序集限定名（同一测试程序集里加按短名找类型的辅助）。
-- **P6** 检查 12 个 `[RuntimeInitializeOnLoadMethod]` 之间是否依赖顺序；依赖的合并成一个入口或用不同的加载阶段固定下来。
+- **P6** 12 个 `[RuntimeInitializeOnLoadMethod]` 已逐个核对，没有同一加载类型内的执行顺序依赖，不需要合并入口，也没有代码改动：
+  - `SubsystemRegistration` 1 个：`AnimationPlaybackPlayerLoop.ResetStatics`。
+  - `BeforeSceneLoad` 8 个：`TerrainColliderCooking.RegisterSceneHook`、`InputManager.EnableTouchInput`、`DesktopGraphicsPipeline.ConfigureLogging`、`SilentAudioWatcher.InstallIfSilent`、`WorldTextFontFallbacks.Install`、`ScreenshotCapture.Bootstrap`（只在 Editor/Development Build 编译）、`GuiManager.RegisterSceneCounter`、`CjkFontFallback.RegisterSceneHook`。
+  - `AfterSceneLoad` 3 个：`DesktopGraphicsPipeline.Bootstrap`、`WorldTextFontFallbacks.ApplyCurrentLocale`、`OverlayCameraStacking.Initialize`。
+  同一加载类型里的方法之间没有读写同一个状态：`sceneLoaded` 的处理器（`TerrainColliderCooking`、`CjkFontFallback`、`GuiManager`、`SilentAudioWatcher`）互不依赖，`GuiManager.s_sceneLoadCount` 只在之后读取；`DesktopGraphicsPipeline.ConfigureLogging` 的日志过滤只影响日志，不影响其它方法的行为。仅有的两处跨加载类型依赖是 `WorldTextFontFallbacks.Install`→`ApplyCurrentLocale` 和 `DesktopGraphicsPipeline.ConfigureLogging`→`Bootstrap`，Unity 按加载类型固定顺序执行，已满足。
 - **P7** 用正式执行时的 `main` 刷新 compile-input snapshot（dry run 用的是从旧快照派生的输入）。2026-12-04 已为 `91ac6ecf` 生成 `b6c4be6b`；正式执行时按当时的 `main` 再刷新一次。
 - **P8** 风格基线随路径迁移：PR #230（`feat/h3-style-check`，未合并）加入只许缩小的 `tools/namecheck/known-style-debt.txt`，按 `路径|类别|数量` 记录，`global-type`（没有 namespace 的类型）今天约 1012 条。文件移动后，旧路径的条目变成过期、新路径的同样债务变成"增长"。所以改写提交必须用 `NameCheck --write-style-baseline` 重新生成基线，和改写放在同一个机械性提交里；#230 合并后给 `NamespacePass` 加一个基线核对：用 `--map` 的文件映射把旧基线换成新路径，与新生成的基线逐文件逐类别比较，任何一项都不许增加，被放进 namespace 的文件 `global-type` 必须为 0，未移动文件的条目必须不变，并打印各类别总数的前后对比放进 PR 描述。
 
@@ -146,7 +150,7 @@ Status: proposed
 ## Risks
 
 - **`GetComponent(string)` 的匹配规则未在 Unity 里验证**：如果它比较带 namespace 的名字，关卡数据和 `MethodCaller` 会静默找不到组件。P4 之前不能执行。
-- **IL 证明里有几条按推理放行的差异**：工厂注册的调用顺序、`[CallerFilePath]`/`[CallerLineNumber]` 常量、类型定义顺序。前两项已在证明输出里计数；类型定义顺序变化会影响依赖 `GetTypes()` 顺序或 `[RuntimeInitializeOnLoadMethod]` 顺序的代码，靠审计和 P6 兜住，物理回放和 PlayMode 冒烟做最后确认。
+- **IL 证明里有几条按推理放行的差异**：工厂注册的调用顺序、`[CallerFilePath]`/`[CallerLineNumber]` 常量、类型定义顺序。前两项已在证明输出里计数；类型定义顺序变化会影响依赖 `GetTypes()` 顺序的代码；`[RuntimeInitializeOnLoadMethod]` 的顺序已由 P6 核对（12 个方法没有同一加载类型内的依赖）。物理回放和 PlayMode 冒烟做最后确认。
 - **Unity 用自己的规则排序源文件**：dry run 按字节序排序，与 snapshot 里的 rsp 一致；正式执行用新 snapshot 复核。
 - **进行中的分支冲突**：改写触及 621 个文件，必须在其他源码工作全部暂停时执行，其他分支随后在新结构上 rebase。
 - **文档里的源码链接全部过期**：docs 和 notes 引用旧路径，当作历史保留；需要时再单独批量改。

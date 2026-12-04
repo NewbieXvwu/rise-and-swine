@@ -1,2 +1,3 @@
 # Legacy UnityEngine.Animation users that still own unconverted content.
 # Remove a line when its batch lands; the check refuses any new file.
+# Format: file name|declared types|count. A file is named by its file name and the top-level types it declares, without folder or namespace, so a move keeps the entry.

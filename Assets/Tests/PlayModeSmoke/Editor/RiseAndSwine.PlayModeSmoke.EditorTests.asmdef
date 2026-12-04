@@ -1,0 +1,6 @@
+{
+    "name": "RiseAndSwine.PlayModeSmoke.EditorTests",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

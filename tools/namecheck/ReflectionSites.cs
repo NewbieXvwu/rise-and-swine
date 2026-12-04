@@ -47,7 +47,8 @@ internal static class ReflectionSites
 	/// <summary>Calls that take a name only when given a string.</summary>
 	public static readonly HashSet<string> MaybeNameCalls = new(StringComparer.Ordinal) { "Invoke", "StartCoroutine", "StopCoroutine" };
 
-	public sealed record Site(string File, int Line, int Position, string Member, string Call);
+	// Namespace is the namespace of the member, which the key leaves out.
+	public sealed record Site(string File, int Line, int Position, string Member, string Call, string Namespace = "");
 
 	public static string CalledName(InvocationExpressionSyntax call) => call.Expression switch
 	{
@@ -59,7 +60,7 @@ internal static class ReflectionSites
 
 	/// <summary>
 	/// How reflection-sites.txt names a call: the member it is in, written as
-	/// declared (`UrpMigration.Set(SerializedObject,string,int)`,
+	/// declared without the namespace (`UrpMigration.Set(SerializedObject,string,int)`,
 	/// `Outer.Inner..ctor(Type)`, a property with its accessor), and the call
 	/// with its receiver and its first argument for a call by name
 	/// (`component.GetType().GetField(propertyData.name)`, `type.GetFields()`).
@@ -100,9 +101,10 @@ internal static class ReflectionSites
 			};
 			if (name != null)
 			{
+				// The types around it, without the namespace, so a move into
+				// another namespace keeps the listed line.
 				var owner = string.Join(".", ancestor.Ancestors().Reverse().Select(a => a switch
 				{
-					BaseNamespaceDeclarationSyntax ns => ns.Name.ToString(),
 					BaseTypeDeclarationSyntax type => type.Identifier.ValueText,
 					_ => null,
 				}).Where(n => n != null));
@@ -151,6 +153,13 @@ internal static class ReflectionSites
 		}
 		var listed = Read(root, problems).GroupBy(l => (l.Member, l.Call)).ToDictionary(g => g.Key, g => g.Count());
 		var found = Find(root).GroupBy(s => (s.Member, s.Call)).ToDictionary(g => g.Key, g => g.ToList());
+		// The key leaves the namespace out, so calls of two namespaces' members
+		// of the same name would share one line.
+		foreach (var ((member, call), sites) in found.Where(f => f.Value.Select(s => s.Namespace).Distinct().Count() > 1))
+		{
+			problems.Add($"{sites[0].File}:{sites[0].Line}: {call} in {member} is also in {string.Join(", ", sites.Select(s => s.Namespace).Distinct().Select(n => n.Length == 0 ? "the global namespace" : n))}; "
+				+ $"{ListPath} names members without their namespace, so these cannot be told apart");
+		}
 		foreach (var ((member, call), sites) in found.OrderBy(f => f.Value[0].File, StringComparer.Ordinal).ThenBy(f => f.Value[0].Line))
 		{
 			foreach (var site in sites.Skip(listed.GetValueOrDefault((member, call))))
@@ -212,7 +221,8 @@ internal static class ReflectionSites
 					if (IsSite(call, declared, constants) && !found.ContainsKey((relative, call.SpanStart)))
 					{
 						var (member, text) = Key(call);
-						found[(relative, call.SpanStart)] = new Site(relative, call.GetLocation().GetLineSpan().StartLinePosition.Line + 1, call.SpanStart, member, text);
+						found[(relative, call.SpanStart)] = new Site(relative, call.GetLocation().GetLineSpan().StartLinePosition.Line + 1, call.SpanStart, member, text,
+							GameCode.NamespaceOf(call));
 					}
 				}
 			}

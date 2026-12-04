@@ -144,7 +144,7 @@ internal static class YamlChecks
 				unknownScripts.Add(scriptPath);
 				continue;
 			}
-			if (type.FullName == "CakeRaceMenu")
+			if (type.NameWithoutNamespace == "CakeRaceMenu")
 			{
 				foreach (var name in new[] { "lockScreen", "lockScreenLoading" })
 				{
@@ -183,9 +183,9 @@ internal static class YamlChecks
 		var field = model.FindSerializedField(owner, node.Key);
 		if (field == null)
 		{
-			if (!config.KnownUnresolved.ContainsKey((owner.FullName, node.Key)))
+			if (!config.KnownUnresolved.ContainsKey((owner.NameWithoutNamespace, node.Key)))
 			{
-				problems.Add($"{relative}: {owner.FullName}.{node.Key} is not a serialized field (line {node.Line})");
+				problems.Add($"{relative}: {owner.NameWithoutNamespace}.{node.Key} is not a serialized field (line {node.Line})");
 			}
 			return;
 		}
@@ -257,7 +257,7 @@ internal static class YamlChecks
 					: null;
 				if (member == null)
 				{
-					problems.Add($"{relative}: EventProperty.m_eventType {stored} is not a value of {enums.EventType.FullName} (line {valueNode.Line})");
+					problems.Add($"{relative}: EventProperty.m_eventType {stored} is not a value of {enums.EventType.NameWithoutNamespace} (line {valueNode.Line})");
 					continue;
 				}
 				if (member.Name != "UI")
@@ -275,7 +275,7 @@ internal static class YamlChecks
 					: enums.UiValues.Any(m => m.Member.Name == argument));
 				if (!valid)
 				{
-					problems.Add($"{relative}: UI event sends \"{argument}\", which is not a {enums.UiType.FullName} value (line {valueNode.Line})");
+					problems.Add($"{relative}: UI event sends \"{argument}\", which is not a {enums.UiType.NameWithoutNamespace} value (line {valueNode.Line})");
 				}
 			}
 		}

@@ -20,7 +20,7 @@ dotnet_style_qualification_for_event = false:suggestion
 # sets `generated_code = true`. That setting makes Roslyn analyzers, code fixes
 # and dotnet format treat the files as generated and leave them alone. The tab
 # settings above still describe them: most vendored files are tab-indented.
-[**/{Spine,SharpJson,MentalTools,Ionic,PlayFab}/**.cs]
+[**/{MentalTools,Ionic,PlayFab}/**.cs]
 generated_code = true
 
 [**/e2d*.cs]
