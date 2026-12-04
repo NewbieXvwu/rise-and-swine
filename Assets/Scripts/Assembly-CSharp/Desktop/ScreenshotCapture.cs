@@ -3,9 +3,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using RiseAndSwine.Modding;
+using Unity.IntegerTime;
 using UnityEngine;
+using UnityEngine.LowLevel;
+using UnityEngine.PlayerLoop;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -30,24 +35,32 @@ using UnityEngine.UIElements;
 //   stops ticking and the Game view's own image comes out partly upside down.
 //   It does not see IMGUI or the final copy to the screen.
 //
-// To make two runs comparable, the harness, not the game, pins everything
-// that varies between runs:
+// Capture mode pins the clocks and render state that vary between runs:
 // - Time.captureDeltaTime = 0.02, so every frame advances game time by exactly
 //   one physics step whatever the real frame rate is;
-// - while a scene loads, which takes a different number of frames each run,
-//   game time almost stops, and one frame afterwards brings it to exactly one
-//   step past the moment the load began. Every capture therefore happens at
-//   the same Time.time in every run, with the same physics step phase.
-// - -rs-capture-pin-realtime applies the capture step to GameTime.RealTimeDelta
-//   so both crate players advance their real-time animations frame for frame;
-// - UnityEngine.Random is reseeded before every target, so blinking, facial
-//   expressions and the other random visuals replay the same sequence;
-// - particle systems are restarted with a fixed seed when a target is ready;
+// - a load through Load(), which takes a different number of frames each run,
+//   advances game time by one clock tick per frame, and one frame afterwards
+//   brings it to exactly one step past the moment the load began, in whole
+//   ticks. Every capture after the first thaw therefore happens at the same
+//   Time.time in every run, with the same physics step phase. The main menu
+//   and Cake Race menu load with Time.timeScale = 0 instead, and ui/splash is
+//   taken before the first thaw, at whatever time startup reached.
+// - GameTime.CaptureRealtime makes the realtime deltas (RealtimeSkeletonAnimation,
+//   the menu shine, scrolling textures) advance by captureDeltaTime too, so
+//   they no longer differ by wall-clock time between runs. The optional
+//   -rs-capture-pin-realtime also pins Update during startup;
+// - UnityEngine.Random is seeded before the first scene loads, so every run
+//   starts from the same main menu, and reseeded before every target, so
+//   blinking, facial expressions and the other random visuals replay the same
+//   sequence;
+// - every particle system gets a fixed seed before its first player-loop
+//   particle update (a system that already simulated in Update is reset, so
+//   that one frame is redone), and particle systems are restarted when a
+//   target is ready;
 // - the run uses its own save data (the capture build has its own bundle
 //   identifier, see CaptureBuild) and -rs-capture-fresh wipes it first.
-// Apart from the capture-only GameTime branch, the game's own code is not
-// changed for any of this. Sound is muted, VSync
-// is off and the development console is kept closed while capturing.
+// The clock override and render setup are active only during capture. Sound
+// is muted, VSync is off and the development console is kept closed.
 //
 // capture.json lists every shot the run was asked for ("expected") and every
 // shot that could not be taken with the stage it stopped at ("failed"), so
@@ -64,8 +77,10 @@ using UnityEngine.UIElements;
 //   -rs-capture-offscreen      composite offscreen instead of reading the screen
 //   -rs-capture-locale <id>    play in this locale (en-EN, zh-CN...) instead of
 //                              the system's, through the settings override
-//   -rs-capture-offline        (Editor) never log in, as the PlayMode smoke
-//                              test does, so no online data reaches the shots
+//   -rs-capture-level-source <bytes|baked>
+//                              (Editor) load every level from this source
+//                              (LevelLoader.DataSource)
+//   -rs-capture-offline        (Editor) skip login and live network checks
 //   -rs-capture-sharp-text <0|1>
 //                              override the GraphicsOptions default
 //   -rs-capture-list           write the target ids to targets.txt and quit
@@ -86,15 +101,56 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			return;
 		}
+		// Validate every argument before installing the capture clock or the
+		// player-loop step: a typo must leave the game untouched instead of
+		// leaving it at one clock tick per frame with the particle step
+		// installed.
+		string fullDirectory = Path.GetFullPath(directory);
+		string filter = ScreenshotCapture.Argument("-rs-capture-filter");
+		if (!ScreenshotCapture.ValidFilter(filter))
+		{
+			return;
+		}
+		if (!ScreenshotCapture.TryParseSize(ScreenshotCapture.Argument("-rs-capture-size"), out int width, out int height))
+		{
+			return;
+		}
+		string msaa = ScreenshotCapture.Argument("-rs-capture-msaa");
+		if (msaa != null && !int.TryParse(msaa, out _))
+		{
+			Debug.LogError("-rs-capture-msaa must be an integer, not " + msaa);
+			return;
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-fresh"))
 		{
 			ScreenshotCapture.DeleteSaveData();
 		}
+		// The main menu shuffles its decorative contraptions and picks their
+		// part skins at random as soon as it loads, before any target has
+		// reseeded. Unseeded, every run builds a different one, and the level
+		// a filtered run loads first inherits its random draws and the physics
+		// engine's state.
+		UnityEngine.Random.InitState(Seed);
+		GameObject gameObject = new GameObject("RS Screenshot Capture");
+		DontDestroyOnLoad(gameObject);
+		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
 #if UNITY_EDITOR
+		// The level baker pilot compares levels loaded from their baked
+		// prefabs with the binary loader's (LevelLoader.DataSource).
+		string levelSource = ScreenshotCapture.Argument("-rs-capture-level-source");
+		if (!string.IsNullOrEmpty(levelSource))
+		{
+			capture.m_restoresDataSource = true;
+			capture.m_previousDataSource = LevelLoader.EditorDataSourceOverride;
+			LevelLoader.EditorDataSourceOverride = (LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), levelSource, true);
+			Debug.Log("Screenshot capture: every level loads from " + LevelLoader.EditorDataSourceOverride);
+		}
 		// Online data (leaderboards, offers) changes between runs.
 		if (ScreenshotCapture.HasFlag("-rs-capture-offline"))
 		{
+			capture.m_previousNetworkOverrides = (HatchManager.SkipOnlineLoginForTests, NetworkManager.SkipNetworkChecksForTests);
 			HatchManager.SkipOnlineLoginForTests = true;
+			NetworkManager.SkipNetworkChecksForTests = true;
 			// The settings popup shows the install ID as the support ID, new
 			// in every fresh run; offline, a fixed one keeps the text the same.
 			// Never online: every run would log into one shared guest account.
@@ -102,17 +158,24 @@ public class ScreenshotCapture : MonoBehaviour
 			PlayerPrefs.Save();
 		}
 #endif
+		capture.m_directory = fullDirectory;
+		capture.m_filter = filter;
+		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
+		capture.m_width = width;
+		capture.m_height = height;
 		// Held still until the main menu is up, like every later load.
 		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
-		Time.captureDeltaTime = FrozenStep;
+		ScreenshotCapture.Freeze();
+		// The first thaw counts from here, not from the first frame of Start:
+		// startup takes a different number of frames in every run.
+		capture.m_epoch = Time.timeAsRational;
+		if (!ScreenshotCapture.InstallParticleSeeding())
+		{
+			// Keep capturing, but make capture.json say the run is unusable:
+			// without the seeding step particles differ between runs.
+			capture.m_failures.Add(ScreenshotCapture.Failure("capture", "bootstrap", "particle seeding could not be installed, so the capture is not deterministic"));
+		}
 		Application.runInBackground = true;
-		GameObject gameObject = new GameObject("RS Screenshot Capture");
-		DontDestroyOnLoad(gameObject);
-		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
-		capture.m_directory = Path.GetFullPath(directory);
-		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
-		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
-		ScreenshotCapture.ParseSize(ScreenshotCapture.Argument("-rs-capture-size"), out capture.m_width, out capture.m_height);
 		if (UnityEngine.Screen.width != capture.m_width || UnityEngine.Screen.height != capture.m_height)
 		{
 			UnityEngine.Screen.SetResolution(capture.m_width, capture.m_height, FullScreenMode.Windowed);
@@ -133,22 +196,38 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Start()
 	{
-		double start = Time.timeAsDouble;
 		Directory.CreateDirectory(m_directory);
 		Log("capture to " + m_directory + " at " + m_width + "x" + m_height);
 		yield return WaitForWindow();
 		// The graphics options are saved settings, readable once UserSettings
 		// has loaded, which happens within the first frames of the splash.
 		yield return WaitFor(() => UserSettings.IsReady, LoadTimeoutFrames);
+		if (m_timedOut)
+		{
+			FinishStartupFailure("settings", "user settings did not load");
+			yield break;
+		}
 		ApplyGraphicsOverrides();
 		ApplyLocale();
 		yield return Splash();
 		yield return WaitFor(() => SceneIs("MainMenu") && !Loader.isLoadingLevel, LoadTimeoutFrames);
-		// The offline startup waits for the login to give up; that delay is not
-		// an unsettled target frame, so do not flag the first capture with it.
-		m_timedOut = false;
+		if (m_timedOut)
+		{
+			FinishStartupFailure("main-menu", "the initial main menu did not load");
+			yield break;
+		}
 		yield return WaitForDailyChallenge();
-		yield return Thaw(start);
+		if (m_timedOut)
+		{
+			FinishStartupFailure("daily-challenge", "the daily challenge did not initialize");
+			yield break;
+		}
+		// The splash screen needs its realtime configuration timeout to elapse.
+		GameTime.CaptureRealtime = true;
+		// Splash and the waits before the main menu run on the frozen clock;
+		// thaw to one step past the epoch Bootstrap recorded, so the time every
+		// later target sees does not depend on how many frames startup took.
+		yield return Thaw(m_epoch);
 		List<Target> targets = BuildTargets();
 		foreach (Target target in targets)
 		{
@@ -183,11 +262,49 @@ public class ScreenshotCapture : MonoBehaviour
 				continue;
 			}
 			Log("target " + target.id);
+			m_targetFailed = false;
+			m_timedOut = false;
+			Stage(target.id, "start");
 			ScreenshotCapture.HideFrameCounter();
 			UnityEngine.Random.InitState(Seed);
+			SimulationMode simulationMode = Physics.simulationMode;
 			yield return Guard(target.run(), target.id);
+			if (Physics.simulationMode != simulationMode)
+			{
+				Physics.simulationMode = simulationMode;
+			}
 		}
 		Finish();
+	}
+
+	private void FinishStartupFailure(string stage, string reason)
+	{
+		const string id = "startup";
+		m_expected.Add(id);
+		Fail(id, stage, reason);
+		Finish();
+	}
+
+	private void OnDestroy()
+	{
+#if UNITY_EDITOR
+		if (m_previousNetworkOverrides is { } previous)
+		{
+			HatchManager.SkipOnlineLoginForTests = previous.skipLogin;
+			NetworkManager.SkipNetworkChecksForTests = previous.skipNetworkChecks;
+		}
+		if (m_restoresDataSource)
+		{
+			LevelLoader.EditorDataSourceOverride = m_previousDataSource;
+		}
+#endif
+		PinRealtime = false;
+		GameTime.CaptureRealtime = false;
+		GameTime.CaptureRealtimeFrozen = false;
+		// Reset both views of the capture clock: GameTime reads the float one.
+		Time.captureDeltaTimeRational = new RationalTime(0, Time.timeAsRational.Ticks);
+		Time.captureDeltaTime = 0f;
+		ScreenshotCapture.UninstallParticleSeeding();
 	}
 
 	// The splash screen is only shown while the game starts up, until the main
@@ -270,6 +387,11 @@ public class ScreenshotCapture : MonoBehaviour
 			list.Add(new Target("batch8/horn", () => CakeRaceEnd("batch8/horn", ScreenFrames * 8)));
 			list.Add(new Target("batch8/plateau", () => EpisodeIndex("batch8/plateau", 2)));
 		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-workshop-lamps"))
+		{
+			list.Add(new Target("batch10/workshop_lamps_incomplete", () => WorkshopMachine("batch10/workshop_lamps_incomplete")));
+			list.Add(new Target("batch10/workshop_lamps_complete", () => WorkshopMachine("batch10/workshop_lamps_complete", true)));
+		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
 		{
@@ -289,6 +411,7 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("ui/level_selection/SandboxLevelSelection", () => MenuScreen("ui/level_selection/SandboxLevelSelection", "SandboxLevelSelection", () => Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true))));
 		list.Add(new Target("ui/level_selection/RaceLevelSelection", () => MenuScreen("ui/level_selection/RaceLevelSelection", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection())));
 		list.Add(new Target("ui/cake_race_menu", () => MenuScreen("ui/cake_race_menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
+		list.Add(new Target("ui/credits", () => CreditsScreen("ui/credits")));
 		list.Add(new Target("ui/king_pig_feed", () => MenuScreen("ui/king_pig_feed", "KingPigFeed", () => Singleton<GameManager>.Instance.LoadKingPigFeed(false))));
 		if (ScreenshotCapture.HasFlag("-rs-capture-batch1"))
 		{
@@ -416,6 +539,12 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/cakerace/Complete", () => CakeRaceEnd("text/cakerace/Complete", ScreenFrames * 8)));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
+		for (int page = 0; page < 18; page++)
+		{
+			int pageIndex = page;
+			string id = $"text/credits/{page:00}";
+			list.Add(new Target(id, () => CreditsScreen(id, pageIndex)));
+		}
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -438,21 +567,6 @@ public class ScreenshotCapture : MonoBehaviour
 			playback.State.ClearTracks();
 			playback.State.SetAnimation(0, "ElPorkado_Idle", true);
 			playback.Update(4.87f);
-		}
-		foreach (Spine.Unity.SkeletonAnimation animation in FindObjectsByType<Spine.Unity.SkeletonAnimation>(FindObjectsSortMode.None))
-		{
-			if (animation.GetComponentInParent<EpisodeButton>() == null)
-			{
-				continue;
-			}
-			Spine.SkeletonData data = animation.skeletonDataAsset != null ? animation.skeletonDataAsset.GetSkeletonData(false) : null;
-			if (data == null || data.FindAnimation("ElPorkado_Idle") == null)
-			{
-				continue;
-			}
-			animation.state.ClearTracks();
-			animation.state.SetAnimation(0, "ElPorkado_Idle", true);
-			animation.Update(4.87f);
 		}
 		yield return Settle(2);
 		yield return Capture(id);
@@ -502,7 +616,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// run's locale comes back afterwards.
 	private IEnumerator RelocalizedMenu(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 		string locale = Singleton<Localizer>.Instance.CurrentLocale;
 		Stage(id, "switch");
 		Singleton<Localizer>.Instance.SetLocaleOverride(locale == "zh-TW" ? "fr-FR" : "zh-TW");
@@ -569,7 +683,7 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		GameProgress.SetInt("cake_race_coins_won", 2500, GameProgress.Location.Local);
 		Stage(id, "load");
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		yield return LoadCakeRaceMenu();
 		Stage(id, "open");
 		FindAnyObjectByType<CakeRaceMenu>().OpenLeaderboardDialog();
 		yield return WaitFor(() => FindObjectsByType<LeaderboardEntry>().Length > 5, LoadTimeoutFrames);
@@ -826,58 +940,59 @@ public class ScreenshotCapture : MonoBehaviour
 	// captured once their rewards have settled.
 	private IEnumerator RaceCompleted(string id, int settleFrames = -1, bool timeOut = false)
 	{
-		Stage(id, "load");
-		yield return Load(() =>
+		try
 		{
-			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
-			LevelManager.GameModeIndex = 1;
-			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
-		ScreenshotCapture.RemoveDailyLootCrates();
-		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
-		LevelManager levelManager = WPFMonoBehaviour.levelManager;
-		if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			LevelManager.GameModeIndex = 0;
-			CakeRaceMode.OpponentReplay = null;
-			Fail(id, "build", "R-1 did not load as a cake race");
-			yield break;
+			Stage(id, "load");
+			yield return Load(() =>
+			{
+				CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
+				LevelManager.GameModeIndex = 1;
+				Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+			}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			ScreenshotCapture.RemoveDailyLootCrates();
+			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
+			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
+			{
+				Fail(id, "build", "R-1 did not load as a cake race");
+				yield break;
+			}
+			Stage(id, "auto-build");
+			UnityEngine.Random.InitState(Seed);
+			if (levelManager.m_oneStarContraption != null)
+			{
+				levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+			}
+			Stage(id, "run");
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			EventManager.Send(new UIEvent(UIEvent.Type.Play));
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+			{
+				Fail(id, "run", "the cake race did not start");
+				yield break;
+			}
+			Stage(id, "complete");
+			if (timeOut)
+			{
+				var mode = (CakeRaceMode)levelManager.CurrentGameMode;
+				typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(mode, 0.01f);
+				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceCompleted, PreviewTimeoutFrames * 4);
+			}
+			else
+			{
+				levelManager.SetGameState(LevelManager.GameState.Completed);
+			}
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(settleFrames < 0 ? ScreenFrames * 3 : settleFrames);
+			yield return Capture(id);
 		}
-		Stage(id, "auto-build");
-		UnityEngine.Random.InitState(Seed);
-		if (levelManager.m_oneStarContraption != null)
+		finally
 		{
-			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
-			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+			ResetCakeRaceMode();
 		}
-		Stage(id, "run");
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		EventManager.Send(new UIEvent(UIEvent.Type.Play));
-		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
-		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
-		{
-			LevelManager.GameModeIndex = 0;
-			CakeRaceMode.OpponentReplay = null;
-			Fail(id, "run", "the cake race did not start");
-			yield break;
-		}
-		Stage(id, "complete");
-		if (timeOut)
-		{
-			var mode = (CakeRaceMode)levelManager.CurrentGameMode;
-			typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(mode, 0.01f);
-			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceCompleted, PreviewTimeoutFrames * 4);
-		}
-		else
-		{
-			levelManager.SetGameState(LevelManager.GameState.Completed);
-		}
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(settleFrames < 0 ? ScreenFrames * 3 : settleFrames);
-		yield return Capture(id);
-		LevelManager.GameModeIndex = 0;
-		CakeRaceMode.OpponentReplay = null;
 	}
 
 	// A cake race's preview menu: its personal-best dialog only exists in that
@@ -885,32 +1000,35 @@ public class ScreenshotCapture : MonoBehaviour
 	// level preview never shows those three labels.
 	private IEnumerator CakeRacePreview(string id)
 	{
-		Stage(id, "load");
-		yield return Load(() =>
+		try
 		{
-			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
-			LevelManager.GameModeIndex = 1;
-			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
-		ScreenshotCapture.RemoveDailyLootCrates();
-		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-		if (WPFMonoBehaviour.levelManager == null || !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			LevelManager.GameModeIndex = 0;
-			CakeRaceMode.OpponentReplay = null;
-			Fail(id, "build", "R-1 did not load as a cake race");
-			yield break;
+			Stage(id, "load");
+			yield return Load(() =>
+			{
+				CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int>());
+				LevelManager.GameModeIndex = 1;
+				Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+			}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			ScreenshotCapture.RemoveDailyLootCrates();
+			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			if (WPFMonoBehaviour.levelManager == null || !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+			{
+				Fail(id, "build", "R-1 did not load as a cake race");
+				yield break;
+			}
+			Stage(id, "preview");
+			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
 		}
-		Stage(id, "preview");
-		WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.PreviewWhileBuilding);
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
+		finally
+		{
+			ResetCakeRaceMode();
+		}
 		Stage(id, "close");
-		LevelManager.GameModeIndex = 0;
-		CakeRaceMode.OpponentReplay = null;
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 	}
 
 	// The real cake-race end screen. A cake race needs a Pig in the
@@ -919,139 +1037,138 @@ public class ScreenshotCapture : MonoBehaviour
 	// is built directly, and the race is timed out to reach the end screen.
 	private IEnumerator CakeRaceEnd(string id, int settleFrames, CakeRaceShot shot = CakeRaceShot.EndScreen)
 	{
-		Stage(id, "load");
-		yield return Load(() =>
+		try
 		{
-			// A fixed score for the opponent: with both scores zero the meter's fill
-			// ratio is undefined and the opponent name under it lands at a
-			// different x on every run.
-			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
-			LevelManager.GameModeIndex = 1;
-			CakeRace.CakeRaceInfo? info;
-			if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo("R-1", 0, out info) && info.HasValue)
+			Stage(id, "load");
+			yield return Load(() =>
 			{
-				CakeRaceMode.CurrentCakeRaceInfo = info.Value;
-			}
-			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
-		ScreenshotCapture.RemoveDailyLootCrates();
-		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
-		LevelManager levelManager = WPFMonoBehaviour.levelManager;
-		if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			ResetCakeRaceMode();
-			Fail(id, "build", "R-1 did not load as a cake race");
-			yield break;
-		}
-		Stage(id, "build");
-#if UNITY_EDITOR
-		TextAsset blueprint = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/TextAsset/Level_Race_01_contraption.bytes");
-		if (blueprint == null)
-		{
-			ResetCakeRaceMode();
-			Fail(id, "build", "missing Level_Race_01_contraption.bytes");
-			yield break;
-		}
-		UnityEngine.Random.InitState(Seed);
-		// A forced cake race does not run the menu flow that spawns the
-		// favourite-part singleton; every PrePlaced part reads it.
-		if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
-		{
-			new GameObject("CakeRaceKingsFavorite").AddComponent<CakeRaceKingsFavorite>();
-		}
-		CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
-		if (favorite != null && favorite.CurrentFavorite == null)
-		{
-			GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
-			BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
-			if (favoriteComponent != null)
+				// A fixed score for the opponent: with both scores zero the meter's fill
+				// ratio is undefined and the opponent name under it lands at a
+				// different x on every run.
+				CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
+				LevelManager.GameModeIndex = 1;
+				CakeRace.CakeRaceInfo? info;
+				if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo("R-1", 0, out info) && info.HasValue)
+				{
+					CakeRaceMode.CurrentCakeRaceInfo = info.Value;
+				}
+				Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+			}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			ScreenshotCapture.RemoveDailyLootCrates();
+			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode, PreviewTimeoutFrames);
+			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			if (levelManager == null || !(levelManager.CurrentGameMode is CakeRaceMode))
 			{
-				typeof(CakeRaceKingsFavorite).GetField("<CurrentFavorite>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(favorite, favoriteComponent);
+				Fail(id, "build", "R-1 did not load as a cake race");
+				yield break;
 			}
-		}
-		foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
-		{
-			GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
-			if (prefab == null)
+			Stage(id, "build");
+	#if UNITY_EDITOR
+			TextAsset blueprint = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/TextAsset/Level_Race_01_contraption.bytes");
+			if (blueprint == null)
 			{
-				Debug.LogError("[cake-race-end] no prefab for part " + unit.partType);
-				continue;
+				Fail(id, "build", "missing Level_Race_01_contraption.bytes");
+				yield break;
 			}
-			levelManager.BuildPart(unit, prefab.GetComponent<BasePart>());
-			levelManager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
-		}
-#endif
-		yield return WaitFor(() => levelManager == null || (levelManager.gameState == LevelManager.GameState.Building && levelManager.ContraptionProto != null && levelManager.ContraptionProto.FindPig() != null), PreviewTimeoutFrames);
-		if (levelManager == null || levelManager.ContraptionProto == null || levelManager.ContraptionProto.FindPig() == null)
-		{
-			ResetCakeRaceMode();
-			Fail(id, "build", "the race contraption has no Pig");
-			yield break;
-		}
-		Stage(id, "run");
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		EventManager.Send(new UIEvent(UIEvent.Type.Play));
-		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
-		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
-		{
-			ResetCakeRaceMode();
-			Fail(id, "run", "the cake race did not start");
-			yield break;
-		}
-		if (shot == CakeRaceShot.Meters)
-		{
-			Stage(id, "meters");
+			UnityEngine.Random.InitState(Seed);
+			// A forced cake race does not run the menu flow that spawns the
+			// favourite-part singleton; every PrePlaced part reads it.
+			if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
+			{
+				new GameObject("CakeRaceKingsFavorite").AddComponent<CakeRaceKingsFavorite>();
+			}
+			CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+			if (favorite != null && favorite.CurrentFavorite == null)
+			{
+				GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
+				BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
+				if (favoriteComponent != null)
+				{
+					typeof(CakeRaceKingsFavorite).GetField("<CurrentFavorite>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(favorite, favoriteComponent);
+				}
+			}
+			foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
+			{
+				GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+				if (prefab == null)
+				{
+					Debug.LogError("[cake-race-end] no prefab for part " + unit.partType);
+					continue;
+				}
+				levelManager.BuildPart(unit, prefab.GetComponent<BasePart>());
+				levelManager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
+			}
+	#endif
+			yield return WaitFor(() => levelManager == null || (levelManager.gameState == LevelManager.GameState.Building && levelManager.ContraptionProto != null && levelManager.ContraptionProto.FindPig() != null), PreviewTimeoutFrames);
+			if (levelManager == null || levelManager.ContraptionProto == null || levelManager.ContraptionProto.FindPig() == null)
+			{
+				Fail(id, "build", "the race contraption has no Pig");
+				yield break;
+			}
+			Stage(id, "run");
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			EventManager.Send(new UIEvent(UIEvent.Type.Play));
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+			{
+				Fail(id, "run", "the cake race did not start");
+				yield break;
+			}
+			if (shot == CakeRaceShot.Meters)
+			{
+				Stage(id, "meters");
+				ScreenshotCapture.RestartParticles();
+				yield return Settle(settleFrames);
+				yield return Capture(id);
+				yield break;
+			}
+			if (shot == CakeRaceShot.Timer || shot == CakeRaceShot.TimesUp)
+			{
+				// Give the clock a short budget and start it the way CakeRaceMode
+				// does when the Pig first moves; the HUD schedules its critical
+				// mode from the timer-started event.
+				var timerMode = (CakeRaceMode)levelManager.CurrentGameMode;
+				typeof(CakeRaceMode).GetField("timeRunning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(timerMode, true);
+				typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(timerMode, 12f);
+				EventManager.Send(new UIEvent(UIEvent.Type.CakeRaceTimerStarted));
+				if (shot == CakeRaceShot.Timer)
+				{
+					yield return WaitFor(() => timerMode == null || timerMode.RaceTimeLeft <= 2.2f, PreviewTimeoutFrames * 6);
+					Stage(id, "critical");
+				}
+				else
+				{
+					yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceExploding, PreviewTimeoutFrames * 6);
+					Stage(id, "times-up");
+				}
+				ScreenshotCapture.RestartParticles();
+				yield return Settle(settleFrames);
+				yield return Capture(id);
+				yield break;
+			}
+			Stage(id, "time-out");
+			var mode = (CakeRaceMode)levelManager.CurrentGameMode;
+			// Update only decrements once the Pig has moved; a forced race may not
+			// move, so start the timer explicitly and let the real time-out path run.
+			typeof(CakeRaceMode).GetField("timeRunning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(mode, true);
+			typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(mode, 0.01f);
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceCompleted, PreviewTimeoutFrames * 6);
+			if (levelManager == null || levelManager.gameState != LevelManager.GameState.CakeRaceCompleted)
+			{
+				Fail(id, "time-out", "the cake race did not complete");
+				yield break;
+			}
+			Stage(id, "end-screen");
+			yield return WaitFor(() => FindAnyObjectByType<CakeRaceComplete>() != null, PreviewTimeoutFrames);
 			ScreenshotCapture.RestartParticles();
 			yield return Settle(settleFrames);
 			yield return Capture(id);
-			ResetCakeRaceMode();
-			yield break;
 		}
-		if (shot == CakeRaceShot.Timer || shot == CakeRaceShot.TimesUp)
-		{
-			// Give the clock a short budget and start it the way CakeRaceMode
-			// does when the Pig first moves; the HUD schedules its critical
-			// mode from the timer-started event.
-			var timerMode = (CakeRaceMode)levelManager.CurrentGameMode;
-			typeof(CakeRaceMode).GetField("timeRunning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(timerMode, true);
-			typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(timerMode, 12f);
-			EventManager.Send(new UIEvent(UIEvent.Type.CakeRaceTimerStarted));
-			if (shot == CakeRaceShot.Timer)
-			{
-				yield return WaitFor(() => timerMode == null || timerMode.RaceTimeLeft <= 2.2f, PreviewTimeoutFrames * 6);
-				Stage(id, "critical");
-			}
-			else
-			{
-				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceExploding, PreviewTimeoutFrames * 6);
-				Stage(id, "times-up");
-			}
-			ScreenshotCapture.RestartParticles();
-			yield return Settle(settleFrames);
-			yield return Capture(id);
-			ResetCakeRaceMode();
-			yield break;
-		}
-		Stage(id, "time-out");
-		var mode = (CakeRaceMode)levelManager.CurrentGameMode;
-		// Update only decrements once the Pig has moved; a forced race may not
-		// move, so start the timer explicitly and let the real time-out path run.
-		typeof(CakeRaceMode).GetField("timeRunning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(mode, true);
-		typeof(CakeRaceMode).GetProperty("RaceTimeLeft").SetValue(mode, 0.01f);
-		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.CakeRaceCompleted, PreviewTimeoutFrames * 6);
-		if (levelManager == null || levelManager.gameState != LevelManager.GameState.CakeRaceCompleted)
+		finally
 		{
 			ResetCakeRaceMode();
-			Fail(id, "time-out", "the cake race did not complete");
-			yield break;
 		}
-		Stage(id, "end-screen");
-		yield return WaitFor(() => FindAnyObjectByType<CakeRaceComplete>() != null, PreviewTimeoutFrames);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(settleFrames);
-		yield return Capture(id);
-		ResetCakeRaceMode();
 	}
 
 	private enum CakeRaceShot
@@ -1111,16 +1228,22 @@ public class ScreenshotCapture : MonoBehaviour
 	// the customization screen opens the listing the same way.
 	private IEnumerator FoDBanner(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 		Stage(id, "open");
 		PartListing listing = PartListing.Create();
-		listing.Open(null);
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		listing.Close();
+		try
+		{
+			listing.Open(null);
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			listing.Close();
+		}
 		yield return Settle(2);
 	}
 
@@ -1128,7 +1251,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// introduction over the machine first (the workshop target captures it),
 	// so the introduction is taken down here and the machine's own buttons
 	// show.
-	private IEnumerator WorkshopMachine(string id)
+	private IEnumerator WorkshopMachine(string id, bool completeCollection = false)
 	{
 		Stage(id, "load");
 		yield return Load(() => Singleton<GameManager>.Instance.LoadWorkshop(false), () => SceneIs("Workshop") && !Loader.isLoadingLevel);
@@ -1144,6 +1267,24 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 5);
+		if (completeCollection)
+		{
+			foreach (BasePart.PartTier tier in new[] { BasePart.PartTier.Common, BasePart.PartTier.Rare, BasePart.PartTier.Epic })
+			{
+				foreach (BasePart part in CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.Craftable))
+				{
+					GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+				}
+			}
+			CustomizationsFullCheck check = FindAnyObjectByType<CustomizationsFullCheck>();
+			if (check == null)
+			{
+				Fail(id, "collection", "the Workshop has no customization completion display");
+				yield break;
+			}
+			check.Check();
+			yield return Settle(2);
+		}
 		yield return Capture(id);
 	}
 
@@ -1153,49 +1294,50 @@ public class ScreenshotCapture : MonoBehaviour
 	// collects no cakes, so its meter stays at zero.
 	private IEnumerator CakeRaceHud(string id, string opponentName)
 	{
-		Stage(id, "load");
-		yield return Load(() =>
+		try
 		{
-			CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", opponentName, 42, false, new Dictionary<int, int>());
-			LevelManager.GameModeIndex = 1;
-			Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
-		}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
-		ScreenshotCapture.RemoveDailyLootCrates();
-		yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
-		LevelManager levelManager = WPFMonoBehaviour.levelManager;
-		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || !(levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			LevelManager.GameModeIndex = 0;
-			CakeRaceMode.OpponentReplay = null;
-			Fail(id, "build", "R-1 did not load as a cake race");
-			yield break;
+			Stage(id, "load");
+			yield return Load(() =>
+			{
+				CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", opponentName, 42, false, new Dictionary<int, int>());
+				LevelManager.GameModeIndex = 1;
+				Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
+			}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			ScreenshotCapture.RemoveDailyLootCrates();
+			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
+			LevelManager levelManager = WPFMonoBehaviour.levelManager;
+			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || !(levelManager.CurrentGameMode is CakeRaceMode))
+			{
+				Fail(id, "build", "R-1 did not load as a cake race");
+				yield break;
+			}
+			Stage(id, "auto-build");
+			UnityEngine.Random.InitState(Seed);
+			if (levelManager.m_oneStarContraption != null)
+			{
+				levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
+				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+			}
+			Stage(id, "run");
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			EventManager.Send(new UIEvent(UIEvent.Type.Play));
+			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
+			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
+			{
+				Fail(id, "run", "the cake race did not start");
+				yield break;
+			}
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
 		}
-		Stage(id, "auto-build");
-		UnityEngine.Random.InitState(Seed);
-		if (levelManager.m_oneStarContraption != null)
+		finally
 		{
-			levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
-			yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+			ResetCakeRaceMode();
 		}
-		Stage(id, "run");
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		EventManager.Send(new UIEvent(UIEvent.Type.Play));
-		yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Running, PreviewTimeoutFrames);
-		if (levelManager == null || levelManager.gameState != LevelManager.GameState.Running)
-		{
-			LevelManager.GameModeIndex = 0;
-			CakeRaceMode.OpponentReplay = null;
-			Fail(id, "run", "the cake race did not start");
-			yield break;
-		}
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
 		Stage(id, "close");
-		LevelManager.GameModeIndex = 0;
-		CakeRaceMode.OpponentReplay = null;
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 	}
 
 	// The skull or statue popup, which a hidden collectable opens over the
@@ -1263,19 +1405,25 @@ public class ScreenshotCapture : MonoBehaviour
 	// selector opens; the cost label is set the way the selector sets it.
 	private IEnumerator RoadHogsParts(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 		Stage(id, "open");
 		UnlockRoadHogsParts dialog = Instantiate(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
-		dialog.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
-		dialog.Cost = "[snout] 250";
-		dialog.Open();
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		dialog.Close();
-		Destroy(dialog.gameObject);
+		try
+		{
+			dialog.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
+			dialog.Cost = "[snout] 250";
+			dialog.Open();
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			dialog.Close();
+			Destroy(dialog.gameObject);
+		}
 		yield return Settle(2);
 	}
 
@@ -1336,26 +1484,32 @@ public class ScreenshotCapture : MonoBehaviour
 	// persistent object).
 	private IEnumerator ShopPage(string id, string page, Action<Shop> open)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 		Stage(id, "open");
-		FindAnyObjectByType<MainMenu>().OpenShop();
 		Shop shop = Singleton<ShopManager>.Instance.GetShop();
-		if (page != null)
+		try
 		{
-			shop.Open(null, page);
+			FindAnyObjectByType<MainMenu>().OpenShop();
+			if (page != null)
+			{
+				shop.Open(null, page);
+			}
+			if (open != null)
+			{
+				open(shop);
+			}
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
 		}
-		if (open != null)
+		finally
 		{
-			open(shop);
-		}
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		if (shop != null && shop.gameObject.activeSelf)
-		{
-			shop.Close();
+			Stage(id, "close");
+			if (shop != null && shop.gameObject.activeSelf)
+			{
+				shop.Close();
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1392,36 +1546,48 @@ public class ScreenshotCapture : MonoBehaviour
 			Fail(id, "open", "no loot crate dialog");
 			yield break;
 		}
-		if (lift && WPFMonoBehaviour.hudCamera != null)
+		try
 		{
-			dialog.transform.position += Vector3.up * (WPFMonoBehaviour.hudCamera.orthographicSize * 0.12f);
-		}
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		if (reveal)
-		{
-			Stage(id, "reveal");
-			LootCrateButton button = dialog.GetComponentInChildren<LootCrateButton>();
-			const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-			var canBeHit = typeof(LootCrateButton).GetField("canBeHit", flags);
-			var opened = typeof(LootCrateOpenDialog).GetField("crateOpened", flags);
-			yield return WaitFor(() => (bool)canBeHit.GetValue(button), PreviewTimeoutFrames);
-			Collider collider = button.GetComponent<Collider>();
-			for (int press = 0; press < 12 && collider.enabled; press++)
+			if (lift && WPFMonoBehaviour.hudCamera != null)
 			{
-				button.SendInput(new InputEvent(InputEvent.EventType.Press, button.transform.position));
-				yield return Settle(ScreenFrames);
+				dialog.transform.position += Vector3.up * (WPFMonoBehaviour.hudCamera.orthographicSize * 0.12f);
 			}
-			yield return WaitFor(() => (bool)opened.GetValue(dialog), PreviewTimeoutFrames);
-			if (!(bool)opened.GetValue(dialog)) Fail(id, "reveal", "the crate did not open");
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			if (reveal)
+			{
+				Stage(id, "reveal");
+				LootCrateButton button = dialog.GetComponentInChildren<LootCrateButton>();
+				const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+				var canBeHit = typeof(LootCrateButton).GetField("canBeHit", flags);
+				var opened = typeof(LootCrateOpenDialog).GetField("crateOpened", flags);
+				yield return WaitFor(() => (bool)canBeHit.GetValue(button), PreviewTimeoutFrames);
+				Collider collider = button.GetComponent<Collider>();
+				for (int press = 0; press < 12 && collider.enabled; press++)
+				{
+					button.SendInput(new InputEvent(InputEvent.EventType.Press, button.transform.position));
+					yield return Settle(ScreenFrames);
+				}
+				yield return WaitFor(() => (bool)opened.GetValue(dialog), PreviewTimeoutFrames);
+				if (!(bool)opened.GetValue(dialog)) Fail(id, "reveal", "the crate did not open");
+				else yield return Capture(id);
+			}
 			else yield return Capture(id);
 		}
-		else yield return Capture(id);
-		Stage(id, "close");
-		if (dialog != null)
+		finally
 		{
-			dialog.Close();
-			Destroy(dialog.gameObject);
+			Stage(id, "close");
+			if (dialog != null)
+			{
+				try
+				{
+					dialog.Close();
+				}
+				finally
+				{
+					Destroy(dialog.gameObject);
+				}
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1429,22 +1595,28 @@ public class ScreenshotCapture : MonoBehaviour
 	// The daily challenge dialog, which the main menu's button opens.
 	private IEnumerator DailyChallenge(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu();
 		Stage(id, "open");
 		DailyChallengeDialog dialog = DailyChallengeDialog.Create();
-		dialog.Open();
-		// The countdown is a live timer; give it a fixed 1h 30m so two runs show
-		// the same text (the dialog notices the changed minute and refreshes).
-		yield return Settle(30);
-		Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
-		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
-		yield return Settle(10);
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		dialog.Close();
+		try
+		{
+			dialog.Open();
+			// The countdown is a live timer; give it a fixed 1h 30m so two runs show
+			// the same text (the dialog notices the changed minute and refreshes).
+			yield return Settle(30);
+			Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
+			Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
+			yield return Settle(10);
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			dialog.Close();
+		}
 		yield return Settle(2);
 	}
 
@@ -1454,9 +1626,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator CakeRaceScreen(string id)
 	{
 		Stage(id, "load");
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
@@ -1469,9 +1639,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator KingsFavorite(string id)
 	{
 		Stage(id, "load");
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
 		{
 			Fail(id, "favorite", "the cake race favorite singleton is not available");
@@ -1497,16 +1665,22 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		Stage(id, "open");
-		bubble.OpenDialog();
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 2);
-		yield return Capture(id);
-		Stage(id, "close");
-		foreach (KingsFavoriteDialog dialog in FindObjectsByType<KingsFavoriteDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		try
 		{
-			dialog.Close();
-			Destroy(dialog.gameObject);
+			bubble.OpenDialog();
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames * 2);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			foreach (KingsFavoriteDialog dialog in FindObjectsByType<KingsFavoriteDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				dialog.Close();
+				Destroy(dialog.gameObject);
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1520,9 +1694,7 @@ public class ScreenshotCapture : MonoBehaviour
 		// the progress text the same between the before and after runs.
 		GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
 		CakeRaceMenu.WinCount = 7;
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 8);
@@ -1533,9 +1705,7 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		GameProgress.SetInt("cake_race_total_wins", 7, GameProgress.Location.Local);
 		CakeRaceMenu.WinCount = 7;
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>(FindObjectsInactive.Include);
 		if (menu == null)
 		{
@@ -1582,36 +1752,49 @@ public class ScreenshotCapture : MonoBehaviour
 	// at the position the menu uses when the season closes.
 	private IEnumerator CakeRaceSeasonEnd(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
-		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>(FindObjectsInactive.Include);
-		GameObject popup = menu == null ? null : (GameObject)typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(menu);
-		if (popup == null)
-		{
-			Fail(id, "menu", "no season end popup on the cake race menu");
-			yield break;
-		}
+		Stage(id, "load");
+		yield return LoadCakeRaceMenu(allowPendingSeasonReward: true);
+		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>();
 		Stage(id, "open");
-		GameObject go = Instantiate(popup, Vector3.zero, Quaternion.identity);
-		go.transform.position += Vector3.back * 20f;
-		LeaderboardSeasonEndDialog dialog = go.GetComponent<LeaderboardSeasonEndDialog>();
-		dialog.SetSeason(42);
-		dialog.SetCrateRankAndReward(LootCrateType.Wood, 3, 100);
-		dialog.Open();
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 4);
-		yield return Capture(id);
+		GameObject captureDialog = null;
+		try
+		{
+			// An existing settlement already owns the screen. Use the fixture
+			// for fresh saves and rewards that are waiting for another popup.
+			if (menu == null || menu.ActiveSeasonEndDialog == null)
+			{
+				GameObject popup = menu == null ? null : (GameObject)typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(menu);
+				if (popup == null)
+				{
+					Fail(id, "open", "no season end popup on the cake race menu");
+					yield break;
+				}
+				captureDialog = Instantiate(popup, Vector3.zero, Quaternion.identity);
+				captureDialog.transform.position += Vector3.back * 20f;
+				LeaderboardSeasonEndDialog dialog = captureDialog.GetComponent<LeaderboardSeasonEndDialog>();
+				dialog.SetSeason(42);
+				dialog.SetCrateRankAndReward(LootCrateType.Wood, 3, 100);
+				dialog.Open();
+			}
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames * 4);
+			yield return Capture(id);
+		}
+		finally
+		{
+			if (captureDialog != null)
+			{
+				Destroy(captureDialog);
+			}
+		}
 	}
 
 	// The "cake race locked" dialog the main menu shows when the player is
 	// under the required level.
 	private IEnumerator CakeRaceLockedPopup(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		GameObject popup = WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup;
 		if (popup == null)
 		{
@@ -1633,9 +1816,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// The "cake race unlocked" dialog, opened after a race unlocks it.
 	private IEnumerator CakeRaceUnlockedPopup(string id)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		GameObject popup = WPFMonoBehaviour.gameData.m_cakeRaceUnlockedPopup;
 		if (popup == null)
 		{
@@ -1653,37 +1834,27 @@ public class ScreenshotCapture : MonoBehaviour
 	}
 
 	// Waits, bounded, until the menu's loading lock is gone.
-	private IEnumerator CakeRaceMenuSettled()
-	{
-		for (int i = 0; i < ScreenFrames * 6; i++)
-		{
-			GameObject lockObject = GameObject.Find("CakeRaceLock");
-			if (lockObject == null || !lockObject.activeInHierarchy)
-			{
-				yield break;
-			}
-			yield return null;
-		}
-		Log("warning: the cake race menu stayed locked; its dialog is captured over the lock overlay");
-	}
-
 	// A dialog that the cake race menu's crate slots open: the unlock dialog,
 	// or the one it shows when every slot is full.
 	private IEnumerator CakeRaceDialog(string id, Action<LootCrateSlots> open)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
-		Stage(id, "settle");
-		yield return CakeRaceMenuSettled();
+		yield return LoadCakeRaceMenu();
 		Stage(id, "open");
-		open(FindAnyObjectByType<LootCrateSlots>());
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		foreach (UnlockLootCrateSlotDialog dialog in FindObjectsByType<UnlockLootCrateSlotDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		try
 		{
-			dialog.Close();
+			open(FindAnyObjectByType<LootCrateSlots>());
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			foreach (UnlockLootCrateSlotDialog dialog in FindObjectsByType<UnlockLootCrateSlotDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				dialog.Close();
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1691,12 +1862,12 @@ public class ScreenshotCapture : MonoBehaviour
 	// The main menu, then a call that opens something on it.
 	private IEnumerator MainMenuCall(string id, Action<MainMenu> open)
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu(holdContraption: true);
 		Stage(id, "open");
 		open(FindAnyObjectByType<MainMenu>());
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
+		yield return Settle(MenuFrames);
 		yield return Capture(id);
 	}
 
@@ -1731,6 +1902,31 @@ public class ScreenshotCapture : MonoBehaviour
 		return path;
 	}
 
+	private static string SiblingPath(Transform transform)
+	{
+		string index = transform.GetSiblingIndex().ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
+		return transform.parent == null ? index : SiblingPath(transform.parent) + "/" + index;
+	}
+
+	private static bool TryTextBounds(Renderer renderer, out Bounds bounds)
+	{
+		bounds = default;
+		if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+		{
+			return false;
+		}
+		bounds = renderer.bounds;
+		foreach (TMPro.TMP_SubMesh subMesh in renderer.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+		{
+			// Its own sprites and fallback glyphs, not a shadow's below it.
+			if (subMesh.textComponent != null && subMesh.textComponent.gameObject == renderer.gameObject)
+			{
+				bounds.Encapsulate(subMesh.renderer.bounds);
+			}
+		}
+		return true;
+	}
+
 	// Where each text is on the screen (tools/screenshots/text_pairs.py cuts
 	// them out), in image pixels from the top left: the box of its renderers (TextMesh: the layout box; TextMeshPro:
 	// the glyph quads, padding included) seen through the camera that draws
@@ -1740,18 +1936,9 @@ public class ScreenshotCapture : MonoBehaviour
 		foreach (Renderer renderer in FindObjectsByType<Renderer>())
 		{
 			string path = ScreenshotCapture.PathOf(renderer.transform);
-			if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+			if (!TryTextBounds(renderer, out Bounds bounds))
 			{
 				continue;
-			}
-			Bounds bounds = renderer.bounds;
-			foreach (TMPro.TMP_SubMesh subMesh in renderer.GetComponentsInChildren<TMPro.TMP_SubMesh>())
-			{
-				// Its own sprites and fallback glyphs, not a shadow's below it.
-				if (subMesh.textComponent != null && subMesh.textComponent.gameObject == renderer.gameObject)
-				{
-					bounds.Encapsulate(subMesh.renderer.bounds);
-				}
 			}
 			Camera camera = ScreenshotCapture.CameraForLayer(renderer.gameObject.layer);
 			if (camera == null)
@@ -1816,14 +2003,71 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
+	// The credits list at its top, for the realtime-pin verification and the
+	// credits text cutover.
+	private IEnumerator CreditsScreen(string id, int page = 0)
+	{
+		yield return LoadMainMenu(holdContraption: true);
+		MainMenu menu = FindAnyObjectByType<MainMenu>();
+		if (menu == null)
+		{
+			Fail(id, "credits", "no main menu");
+			yield break;
+		}
+		Stage(id, "open");
+		menu.OpenCredits();
+		CreditsScroller scroller = FindAnyObjectByType<CreditsScroller>();
+		if (scroller == null)
+		{
+			Fail(id, "credits", "no credits scroller");
+			yield break;
+		}
+		// Start positions the list on its first active frame. The target entry
+		// already seeds Random, and rewinding the pig and shadow needs no new seed.
+		yield return null;
+		scroller.m_disableScrolling = true;
+		foreach (AnimationPlayback playback in scroller.transform.root.GetComponentsInChildren<AnimationPlayback>())
+		{
+			if (playback.IsPlaying)
+			{
+				playback.Rewind();
+			}
+		}
+		ScreenshotCapture.RestartParticles();
+		Camera camera = WPFMonoBehaviour.hudCamera;
+		Stage(id, "framing");
+		if (camera == null)
+		{
+			Fail(id, "framing", "no HUD camera");
+			yield break;
+		}
+		float top = float.MinValue;
+		foreach (Renderer renderer in scroller.GetComponentsInChildren<Renderer>())
+		{
+			if (TryTextBounds(renderer, out Bounds bounds))
+			{
+				top = Mathf.Max(top, bounds.max.y);
+			}
+		}
+		if (top == float.MinValue)
+		{
+			Fail(id, "framing", "no active credit text renderer");
+			yield break;
+		}
+		float pageOffset = page * camera.orthographicSize * 2f;
+		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top + pageOffset);
+		yield return Settle(MenuFrames);
+		yield return Capture(id);
+	}
+
 	private IEnumerator MenuScreen(string id, string scene, Action load)
 	{
 		Stage(id, "load");
-		yield return Load(load, () => SceneIs(scene) && !Loader.isLoadingLevel);
+		yield return LoadScreen(scene, load, holdContraption: scene == "MainMenu");
 		Stage(id, "settle");
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
+		yield return Settle(scene == "MainMenu" ? MenuFrames : ScreenFrames);
 		yield return Capture(id);
 	}
 
@@ -1834,7 +2078,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator ShowMainMenu(string id)
 	{
 		Stage(id, "menu");
-		yield return Load(() => Singleton<GameManager>.Instance.LoadMainMenu(false), () => SceneIs("MainMenu") && !Loader.isLoadingLevel);
+		yield return LoadMainMenu(holdContraption: true);
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames);
@@ -1843,7 +2087,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private IEnumerator SettledMenu(string id, string scene, Action load)
 	{
 		Stage(id, "load");
-		yield return Load(load, () => SceneIs(scene) && !Loader.isLoadingLevel);
+		yield return LoadScreen(scene, load);
 		Stage(id, "settle");
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
@@ -1879,15 +2123,18 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator SettingsPanel(string id)
 	{
-		if (!SceneIs("MainMenu"))
-		{
-			yield return ShowMainMenu(id);
-		}
+		yield return ShowMainMenu(id);
 		Stage(id, "open");
-		DesktopSettingsPanel.Open();
-		yield return Settle(PanelFrames);
-		yield return Capture(id);
-		DesktopSettingsPanel.Close();
+		try
+		{
+			DesktopSettingsPanel.Open();
+			yield return Settle(PanelFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			DesktopSettingsPanel.Close();
+		}
 		yield return Settle(2);
 	}
 
@@ -1914,7 +2161,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// The season-end dialog with a fixed season, rank and reward.
 	private IEnumerator SeasonEndDialog()
 	{
-		yield return Load(() => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), () => SceneIs("CakeRaceMenu") && !Loader.isLoadingLevel);
+		yield return LoadCakeRaceMenu();
 		var menu = FindAnyObjectByType<CakeRaceMenu>();
 		var field = typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 		GameObject prefab = (GameObject)field.GetValue(menu);
@@ -1930,10 +2177,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator LootWheelPrize(string id)
 	{
-		if (!SceneIs("MainMenu"))
-		{
-			yield return ShowMainMenu(id);
-		}
+		yield return ShowMainMenu(id);
 		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
 		LootWheel wheel = popup != null ? popup.GetComponentInChildren<LootWheel>(true) : null;
 		if (wheel == null)
@@ -1942,25 +2186,28 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		UnityEngine.Random.InitState(Seed);
-		try { popup.Open(); } catch (UnassignedReferenceException exception) { Log("warning: " + exception.Message); }
-		yield return WaitFor(() => wheel.Initialized, LoadTimeoutFrames);
-		var slotsField = typeof(LootWheel).GetField("wheelSlots", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-		var slots = (System.Array)slotsField.GetValue(wheel);
-		object slot = slots.GetValue(0);
-		var show = typeof(LootWheel).GetMethod("ShowRewardRoutine", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-		show.Invoke(wheel, new object[] { slot, 100, LootWheelRewards.RewardType.Scrap, null });
-		yield return Settle(2);
-		yield return Capture(id);
-		popup.Close();
+		try
+		{
+			try { popup.Open(); } catch (UnassignedReferenceException exception) { Log("warning: " + exception.Message); }
+			yield return WaitFor(() => wheel.Initialized, LoadTimeoutFrames);
+			var slotsField = typeof(LootWheel).GetField("wheelSlots", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			var slots = (System.Array)slotsField.GetValue(wheel);
+			object slot = slots.GetValue(0);
+			var show = typeof(LootWheel).GetMethod("ShowRewardRoutine", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			show.Invoke(wheel, new object[] { slot, 100, LootWheelRewards.RewardType.Scrap, null });
+			yield return Settle(2);
+			yield return Capture(id);
+		}
+		finally
+		{
+			popup.Close();
+		}
 		yield return Settle(2);
 	}
 
 	private IEnumerator LootWheelPanel(string id)
 	{
-		if (!SceneIs("MainMenu"))
-		{
-			yield return ShowMainMenu(id);
-		}
+		yield return ShowMainMenu(id);
 		Stage(id, "open");
 		LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
 		LootWheel wheel = popup != null ? popup.GetComponentInChildren<LootWheel>(true) : null;
@@ -1972,19 +2219,25 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		try
 		{
-			popup.Open();
+			try
+			{
+				popup.Open();
+			}
+			catch (UnassignedReferenceException exception)
+			{
+				// Open() ends with a sound, CommonAudio.jokerLevelUnlocked, that
+				// the game data leaves unassigned; the popup is open by then.
+				Log("warning: " + exception.Message);
+			}
+			yield return WaitFor(() => wheel.Initialized, LoadTimeoutFrames);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(PanelFrames);
+			yield return Capture(id);
 		}
-		catch (UnassignedReferenceException exception)
+		finally
 		{
-			// Open() ends with a sound, CommonAudio.jokerLevelUnlocked, that
-			// the game data leaves unassigned; the popup is open by then.
-			Log("warning: " + exception.Message);
+			popup.Close();
 		}
-		yield return WaitFor(() => wheel.Initialized, LoadTimeoutFrames);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(PanelFrames);
-		yield return Capture(id);
-		popup.Close();
 		yield return Settle(2);
 	}
 
@@ -2051,7 +2304,7 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			if (Time.realtimeSinceStartup > deadline)
 			{
-				Log("warning: the daily challenge did not set itself up; later targets may differ between runs");
+				m_timedOut = true;
 				yield break;
 			}
 			yield return null;
@@ -2073,16 +2326,140 @@ public class ScreenshotCapture : MonoBehaviour
 	// lets exactly one step of game time pass since the load began.
 	private IEnumerator Load(Action load, Func<bool> loaded)
 	{
-		double start = Time.timeAsDouble;
-		Time.captureDeltaTime = FrozenStep;
-		load();
-		yield return WaitFor(loaded, LoadTimeoutFrames);
-		yield return Thaw(start);
+		RationalTime start = Time.timeAsRational;
+		try
+		{
+			ScreenshotCapture.Freeze();
+			load();
+			yield return WaitFor(loaded, LoadTimeoutFrames);
+			yield return Thaw(start);
+		}
+		finally
+		{
+			Time.captureDeltaTime = Step;
+		}
+		if (m_timedOut)
+		{
+			throw new InvalidOperationException("The requested scene or level did not finish loading");
+		}
 	}
 
-	private IEnumerator Thaw(double start)
+	private static bool CakeRaceMenuReady(bool allowPendingSeasonReward)
 	{
-		Time.captureDeltaTime = (float)((double)Step - (Time.timeAsDouble - start));
+		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>();
+		if (menu == null || !menu.isActiveAndEnabled)
+		{
+			return false;
+		}
+		if (!menu.HasLockScreen)
+		{
+			throw new InvalidOperationException("Cake Race has no assigned lock screen or loading indicator");
+		}
+		if (!menu.HasInitializedLock)
+		{
+			return false;
+		}
+		// This target needs a clear menu. Season rewards may wait for another
+		// popup or require input, neither of which can complete under the freeze.
+		if (menu.HasPendingSeasonReward)
+		{
+			if (allowPendingSeasonReward)
+			{
+				return true;
+			}
+			throw new InvalidOperationException("Cake Race is waiting for a season reward to be presented or dismissed");
+		}
+		if (menu.IsLoading)
+		{
+			return false;
+		}
+		if (menu.IsLocked)
+		{
+			throw new InvalidOperationException("Cake Race stayed locked after loading");
+		}
+		return true;
+	}
+
+	private IEnumerator LoadMainMenu(bool holdContraption = false)
+	{
+		return LoadScreen("MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false), holdContraption);
+	}
+
+	private IEnumerator LoadCakeRaceMenu(bool allowPendingSeasonReward = false)
+	{
+		return LoadScreen("CakeRaceMenu", () => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), allowPendingSeasonReward: allowPendingSeasonReward);
+	}
+
+	private IEnumerator LoadScreen(string scene, Action load, bool holdContraption = false, bool allowPendingSeasonReward = false)
+	{
+		bool Loaded() => SceneIs(scene) && !Loader.isLoadingLevel;
+		if (scene != "MainMenu" && scene != "CakeRaceMenu")
+		{
+			yield return Load(load, Loaded);
+			yield break;
+		}
+
+		// OceanFoamAnimation and the race clouds accumulate even the tiny load
+		// step. Freeze both clocks until the scene and its content are ready.
+		float timeScale = Time.timeScale;
+		GameTime.CaptureRealtimeFrozen = true;
+		Time.timeScale = 0f;
+		try
+		{
+			load();
+			yield return WaitFor(() => Loaded() && (scene == "MainMenu"
+				? FindAnyObjectByType<MenuContraptionController>() != null
+				: CakeRaceMenuReady(allowPendingSeasonReward)), LoadTimeoutFrames);
+		}
+		finally
+		{
+			Time.timeScale = timeScale;
+			GameTime.CaptureRealtimeFrozen = false;
+		}
+		if (m_timedOut)
+		{
+			throw new InvalidOperationException(scene + " did not become ready");
+		}
+		if (holdContraption)
+		{
+			// PhysX contact order can move the decorative vehicle differently
+			// enough to shift the camera that follows it. Settle the UI with
+			// the vehicle at its spawn pose and restore simulation after the shot.
+			Physics.simulationMode = SimulationMode.Script;
+		}
+		yield return null;
+	}
+
+	// Game time advances by one clock tick per frame, the least capture time
+	// can (zero switches it off).
+	private static void Freeze()
+	{
+		RationalTime.TicksPerSecond ticks = Time.timeAsRational.Ticks;
+		// GameTime reads the float view, so keep it at the same one-tick
+		// delta; assigning the rational view last leaves the delta exact.
+		Time.captureDeltaTime = (float)((double)ticks.Denominator / ticks.Numerator);
+		Time.captureDeltaTimeRational = new RationalTime(1, ticks);
+	}
+
+	// Brings game time to exactly one step past start, counted in whole clock
+	// ticks: a float remainder converts to one tick more or less depending on
+	// how many frames the load took, and that tick then stays in Time.time for
+	// the rest of the run.
+	private IEnumerator Thaw(RationalTime start)
+	{
+		Time.captureDeltaTime = Step;
+		RationalTime step = Time.captureDeltaTimeRational;
+		RationalTime now = Time.timeAsRational;
+		if (!step.Ticks.Equals(now.Ticks) || !start.Ticks.Equals(now.Ticks))
+		{
+			throw new InvalidOperationException("The capture step and game time count different clock ticks");
+		}
+		long remaining = step.Count - (now.Count - start.Count);
+		if (remaining <= 0)
+		{
+			throw new InvalidOperationException("Game time moved a whole step while it was held");
+		}
+		Time.captureDeltaTimeRational = new RationalTime(remaining, now.Ticks);
 		yield return null;
 		Time.captureDeltaTime = Step;
 	}
@@ -2091,25 +2468,43 @@ public class ScreenshotCapture : MonoBehaviour
 	// thrown by game code (an event handler, say) ends that target only.
 	private IEnumerator Guard(IEnumerator routine, string id)
 	{
-		while (true)
+		try
 		{
-			object current;
-			try
+			while (!m_targetFailed)
 			{
-				if (!routine.MoveNext())
+				object current;
+				try
 				{
+					if (!routine.MoveNext())
+					{
+						yield break;
+					}
+					current = routine.Current;
+				}
+				catch (Exception exception)
+				{
+					Debug.LogException(exception);
+					Fail(m_stageShot ?? id, m_stage, exception.GetType().Name + ": " + exception.Message);
 					yield break;
 				}
-				current = routine.Current;
+				yield return current is IEnumerator nested ? Guard(nested, id) : current;
+			}
+		}
+		finally
+		{
+			try
+			{
+				(routine as IDisposable)?.Dispose();
 			}
 			catch (Exception exception)
 			{
+				// A failed child already recorded the stage that stopped the shot.
 				Debug.LogException(exception);
-				Fail(m_stageShot ?? id, m_stage, exception.GetType().Name + ": " + exception.Message);
-				yield break;
+				if (!m_targetFailed)
+				{
+					Fail(m_stageShot ?? id, m_stage, exception.GetType().Name + ": " + exception.Message);
+				}
 			}
-			IEnumerator nested = current as IEnumerator;
-			yield return (nested != null) ? Guard(nested, id) : current;
 		}
 	}
 
@@ -2130,8 +2525,14 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private void Fail(string shot, string stage, string reason)
 	{
+		m_targetFailed = true;
 		Log("failed " + shot + " at " + stage + ": " + reason);
-		m_failures.Add(string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason)));
+		m_failures.Add(ScreenshotCapture.Failure(shot, stage, reason));
+	}
+
+	private static string Failure(string shot, string stage, string reason)
+	{
+		return string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason));
 	}
 
 	private IEnumerator WaitForWindow()
@@ -2176,6 +2577,14 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Capture(string id)
 	{
+		if (m_timedOut && !m_targetFailed)
+		{
+			Fail(id, m_stage, "The target did not become ready before the capture timeout");
+		}
+		if (m_targetFailed)
+		{
+			yield break;
+		}
 		Texture2D texture = null;
 		if (m_offscreen)
 		{
@@ -2228,11 +2637,30 @@ public class ScreenshotCapture : MonoBehaviour
 		RenderTexture.active = composite;
 		GL.Clear(true, true, Color.black);
 		RenderTexture.active = active;
-		foreach (Camera camera in ScreenshotCapture.ScreenCameras())
+		List<(Renderer renderer, int order)> menuOrder = m_renderedScene == "MainMenu" || m_renderedScene == "CakeRaceMenu"
+			? PinMenuRenderOrder()
+			: null;
+		try
 		{
-			camera.targetTexture = composite;
-			camera.Render();
-			camera.targetTexture = null;
+			foreach (Camera camera in ScreenshotCapture.ScreenCameras())
+			{
+				camera.targetTexture = composite;
+				camera.Render();
+				camera.targetTexture = null;
+			}
+		}
+		finally
+		{
+			if (menuOrder != null)
+			{
+				foreach ((Renderer renderer, int order) in menuOrder)
+				{
+					if (renderer != null)
+					{
+						renderer.sortingOrder = order;
+					}
+				}
+			}
 		}
 		Graphics.Blit(composite, final);
 		RenderTexture.ReleaseTemporary(composite);
@@ -2262,6 +2690,31 @@ public class ScreenshotCapture : MonoBehaviour
 		RenderTexture.active = active;
 		RenderTexture.ReleaseTemporary(final);
 		done(texture);
+	}
+
+	private static List<(Renderer renderer, int order)> PinMenuRenderOrder()
+	{
+		// The orthographic menu cameras see coplanar translucent meshes. Use
+		// hierarchy order to break ties between draws such as layered text shadows.
+		// TMP's hidden fallback meshes are absent from FindObjectsByType. Sort
+		// them with the visible renderers so fallback glyphs stay above buttons.
+		var fallbackRenderers = FindObjectsByType<TMPro.TextMeshPro>()
+			.SelectMany(text => text.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+			.Select(mesh => mesh.renderer);
+		var order = FindObjectsByType<Renderer>().Concat(fallbackRenderers).Distinct()
+			.Where(renderer => renderer.enabled && renderer.sharedMaterial != null && renderer.sharedMaterial.renderQueue >= RenderQueueRange.transparent.lowerBound)
+			.OrderBy(renderer => renderer.sortingOrder)
+			.ThenBy(renderer => renderer.sharedMaterial.renderQueue)
+			.ThenByDescending(renderer => renderer.bounds.center.z)
+			.ThenBy(renderer => PathOf(renderer.transform), StringComparer.Ordinal)
+			.ThenBy(renderer => SiblingPath(renderer.transform), StringComparer.Ordinal)
+			.Select(renderer => (renderer, renderer.sortingOrder))
+			.ToList();
+		for (int i = 0; i < order.Count; i++)
+		{
+			order[i].renderer.sortingOrder = i;
+		}
+		return order;
 	}
 
 	// Enabled Base cameras that draw to the screen, in the order the screen
@@ -2305,7 +2758,11 @@ public class ScreenshotCapture : MonoBehaviour
 		stringBuilder.Append("\"graphicsDevice\":\"").Append(ScreenshotCapture.Json(SystemInfo.graphicsDeviceType.ToString())).Append("\",\n");
 		stringBuilder.Append("\"mode\":\"").Append(m_offscreen ? "offscreen" : "screen").Append("\",\n");
 		stringBuilder.Append("\"size\":\"").Append(m_width).Append('x').Append(m_height).Append("\",\n");
-		stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append(",\"sharpText\":").Append(GraphicsOptions.SharpText ? "true" : "false").Append(",\"locale\":\"").Append(ScreenshotCapture.Json(Singleton<Localizer>.Instance.CurrentLocale)).Append("\"},\n");
+		if (UserSettings.IsReady)
+		{
+			string locale = Singleton<Localizer>.IsInstantiated() ? Singleton<Localizer>.Instance.CurrentLocale : null;
+			stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append(",\"sharpText\":").Append(GraphicsOptions.SharpText ? "true" : "false").Append(",\"locale\":\"").Append(ScreenshotCapture.Json(locale ?? string.Empty)).Append("\"},\n");
+		}
 		stringBuilder.Append("\"expected\":[");
 		for (int i = 0; i < m_expected.Count; i++)
 		{
@@ -2385,6 +2842,114 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 	}
 
+	// A particle system draws its own random seed when it is created, from a
+	// generator UnityEngine.Random does not drive, so the dust, debris and
+	// smoke a run spawns would scatter differently in every run. This step
+	// runs every frame just before the particle systems update and gives each
+	// system that still picks its own seed the fixed one, before it first
+	// simulates.
+	private static void SeedNewParticleSystems()
+	{
+		foreach (ParticleSystem particleSystem in FindObjectsByType<ParticleSystem>())
+		{
+			if (!particleSystem.useAutoRandomSeed)
+			{
+				continue;
+			}
+			bool isPlaying = particleSystem.isPlaying;
+			particleSystem.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+			particleSystem.useAutoRandomSeed = false;
+			particleSystem.randomSeed = (uint)Seed;
+			if (isPlaying)
+			{
+				particleSystem.Play(false);
+			}
+		}
+	}
+
+	private static bool InstallParticleSeeding()
+	{
+		// A second Bootstrap must not insert the step twice.
+		UninstallParticleSeeding();
+		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		for (int i = 0; i < loop.subSystemList.Length; i++)
+		{
+			if (loop.subSystemList[i].type != typeof(PreLateUpdate))
+			{
+				continue;
+			}
+			PlayerLoopSystem phase = loop.subSystemList[i];
+			if (phase.subSystemList == null)
+			{
+				Debug.LogError("The capture cannot seed particle systems: Unity's PreLateUpdate phase has no steps.");
+				return false;
+			}
+			List<PlayerLoopSystem> systems = new List<PlayerLoopSystem>(phase.subSystemList);
+			int index = systems.FindIndex(system => system.type == typeof(PreLateUpdate.ParticleSystemBeginUpdateAll));
+			if (index < 0)
+			{
+				Debug.LogError("The capture cannot seed particle systems: PreLateUpdate has no ParticleSystemBeginUpdateAll step.");
+				return false;
+			}
+			systems.Insert(index, new PlayerLoopSystem { type = typeof(ParticleSeeding), updateDelegate = SeedNewParticleSystems });
+			phase.subSystemList = systems.ToArray();
+			loop.subSystemList[i] = phase;
+			PlayerLoop.SetPlayerLoop(loop);
+#if UNITY_EDITOR
+			// The player loop would keep calling into the unloaded domain.
+			UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
+#endif
+			return true;
+		}
+		Debug.LogError("The capture cannot seed particle systems: Unity's player loop has no PreLateUpdate phase.");
+		return false;
+	}
+
+	private static void UninstallParticleSeeding()
+	{
+#if UNITY_EDITOR
+		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
+#endif
+		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		bool changed = false;
+		for (int i = 0; i < loop.subSystemList.Length; i++)
+		{
+			PlayerLoopSystem phase = loop.subSystemList[i];
+			if (phase.subSystemList == null)
+			{
+				continue;
+			}
+			int count = phase.subSystemList.Length;
+			phase.subSystemList = Array.FindAll(phase.subSystemList, system => system.type != typeof(ParticleSeeding));
+			if (phase.subSystemList.Length == count)
+			{
+				continue;
+			}
+			loop.subSystemList[i] = phase;
+			changed = true;
+		}
+		if (changed)
+		{
+			PlayerLoop.SetPlayerLoop(loop);
+		}
+	}
+
+#if UNITY_EDITOR
+	// A reload mid-capture cannot reinstall the step in the new domain, so the
+	// capture loses particle determinism. Say so rather than continuing as if
+	// the frames were still reproducible.
+	private static void OnBeforeAssemblyReload()
+	{
+		UninstallParticleSeeding();
+		Debug.LogError("The capture lost particle determinism: an assembly reload removed its seeding step, and a capture does not survive a reload. Restart the capture.");
+	}
+#endif
+
+	// Names the seeding step in the player loop.
+	private struct ParticleSeeding
+	{
+	}
+
 	// Only for the capture build: its bundle identifier ends in ".capture" (see
 	// CaptureBuild), so this can never touch a player's real progress.
 	private static void DeleteSaveData()
@@ -2431,21 +2996,41 @@ public class ScreenshotCapture : MonoBehaviour
 		return (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null) ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name : "BuiltIn";
 	}
 
-	private static void ParseSize(string text, out int width, out int height)
+	private static bool ValidFilter(string filter)
+	{
+		if (string.IsNullOrEmpty(filter))
+		{
+			return true;
+		}
+		try
+		{
+			Regex.IsMatch(string.Empty, filter);
+			return true;
+		}
+		catch (ArgumentException exception)
+		{
+			Debug.LogError("-rs-capture-filter is not a valid regular expression: " + exception.Message);
+			return false;
+		}
+	}
+
+	private static bool TryParseSize(string text, out int width, out int height)
 	{
 		width = 1920;
 		height = 1080;
 		if (string.IsNullOrEmpty(text))
 		{
-			return;
+			return true;
 		}
 		string[] array = text.ToLowerInvariant().Split('x');
-		if (array.Length != 2 || !int.TryParse(array[0], out width) || !int.TryParse(array[1], out height))
+		if (array.Length != 2 || !int.TryParse(array[0], out width) || !int.TryParse(array[1], out height) || width <= 0 || height <= 0)
 		{
 			Debug.LogError("-rs-capture-size must look like 1920x1080, not " + text);
 			width = 1920;
 			height = 1080;
+			return false;
 		}
+		return true;
 	}
 
 	// The player reads the command line. In the Editor (CaptureInEditor) the
@@ -2484,17 +3069,20 @@ public class ScreenshotCapture : MonoBehaviour
 		return text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", string.Empty);
 	}
 
-	// One physics step (Time.fixedDeltaTime, 0.02 s) per frame.
+	// One physics step per frame. 0.02f floors to 2822399 ticks at the
+	// project's 141120000 ticks per second, exactly the fixed step
+	// (2822399/141120000 s), while Time.fixedDeltaTime converts to one tick
+	// less (see PhysicsReplay.cs), so do not replace this with
+	// Time.fixedDeltaTime.
 	private const float Step = 0.02f;
-
-	// Game time per frame while a scene loads.
-	private const float FrozenStep = 1e-7f;
 
 	private const int Seed = 0x5EED;
 
 	private const int SplashFrames = 1;
 
 	private const int ScreenFrames = 100;
+
+	private const int MenuFrames = 25;
 
 	private const int PanelFrames = 20;
 
@@ -2510,6 +3098,8 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private const float DailyChallengeTimeoutSeconds = 30f;
 
+	private RationalTime m_epoch;
+
 	private string m_directory;
 
 	private string m_filter;
@@ -2520,7 +3110,17 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private bool m_timedOut;
 
+	private bool m_targetFailed;
+
 	private bool m_offscreen;
+
+#if UNITY_EDITOR
+	private (bool skipLogin, bool skipNetworkChecks)? m_previousNetworkOverrides;
+
+	private bool m_restoresDataSource;
+
+	private LevelLoader.DataSource? m_previousDataSource;
+#endif
 
 	private double m_frameMilliseconds;
 

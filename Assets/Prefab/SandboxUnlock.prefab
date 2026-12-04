@@ -2937,7 +2937,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4740016191348759}
-  - component: {fileID: 114782649547640129}
   m_Layer: 0
   m_Name: BN_Shake
   m_TagString: Untagged
@@ -2971,30 +2970,9 @@ Transform:
   - {fileID: 4574095787044720}
   - {fileID: 4056334923135014}
   - {fileID: 4239842852500198}
+  - {fileID: 7600488214413624006}
   m_Father: {fileID: 4355986104576004}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114782649547640129
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600071421374245}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: BN_Shake
-  parentReference: {fileID: 0}
 --- !u!1 &1607506993018998
 GameObject:
   m_ObjectHideFlags: 0
@@ -3597,8 +3575,7 @@ GameObject:
   - component: {fileID: 65767547233415492}
   - component: {fileID: 33124161951644730}
   - component: {fileID: 23516498236169021}
-  - component: {fileID: 114083237706659993}
-  - component: {fileID: 114643687135136037}
+  - component: {fileID: 5226896939836397212}
   m_Layer: 10
   m_Name: SandboxUnlock
   m_TagString: Untagged
@@ -3765,7 +3742,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &114083237706659993
+--- !u!114 &5226896939836397212
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3774,37 +3751,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 1785814559710038}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ac517423aea41a64a3fd17274539d98, type: 3}
+  m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 23c81ee7cbe950a44e2895f76076bb8a, type: 2}
-  initialSkinName: default
-  separatorSlotNames: []
-  zSpacing: 0
-  renderMeshes: 1
-  immutableTriangles: 0
-  pmaVertexColors: 1
-  calculateNormals: 0
-  calculateTangents: 0
-  logErrors: 0
-  disableRenderingOnOverride: 1
-  _animationName: 
-  loop: 0
-  timeScale: 1
---- !u!114 &114643687135136037
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1785814559710038}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d9915420b39c7ba24a4e669d06e343e5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  boneRoot: {fileID: 4936131824605435}
-  skeletonRenderer: {fileID: 114083237706659993}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_Clip: {fileID: 4900000, guid: fb65e6b3002fa4ae3bcb56799b59e600, type: 3}
+  m_AnimationName: 
+  m_Loop: 0
+  m_TimeScale: 1
+  m_TimeSource: 0
+  m_DefaultMix: 0.2
+  m_InitialSkinName: default
 --- !u!1 &1797451595813141
 GameObject:
   m_ObjectHideFlags: 0
@@ -4428,7 +4384,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4355986104576004}
-  - component: {fileID: 114504640381771989}
   m_Layer: 0
   m_Name: root
   m_TagString: Untagged
@@ -4452,25 +4407,57 @@ Transform:
   - {fileID: 4740016191348759}
   m_Father: {fileID: 4936131824605435}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &114504640381771989
+--- !u!1 &2551245654792776831
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7600488214413624006}
+  - component: {fileID: 1590763753203768541}
+  m_Layer: 10
+  m_Name: Baked_bg_bg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7600488214413624006
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2551245654792776831}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4740016191348759}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1590763753203768541
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1983647512979943}
+  m_GameObject: {fileID: 2551245654792776831}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bb27c3a46c7b89a64195cf05139db99c, type: 3}
+  m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  zPosition: 1
-  position: 1
-  rotation: 1
-  scale: 1
-  flip: 0
-  flipX: 0
-  overrideAlpha: 1
-  boneName: root
-  parentReference: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  SlotIndex: 0
+  SlotName: bg
+  AttachmentName: bg
+  Skin: default
+  BonePath: SkeletonUtility-Root/root/BN_Shake
+  MeshIndex: 0
+  SetupEnabled: 1
+  SlotColor: {r: 1, g: 1, b: 1, a: 1}
+  AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
+  Material: {fileID: 2100000, guid: 86b8dbfa319be7994390cfcd644d1b67, type: 2}

@@ -3497,7 +3497,6 @@ MonoBehaviour:
   - {fileID: 2375288984284316309}
   - {fileID: 598026471303911874}
   - {fileID: 4184176142425507163}
-  hornAnimations: []
   hornAnimationPlayerWins: Horn_Doot
   confettiParticlesPrefab: {fileID: 1492229544592580, guid: 46a08e20b2e512aa4f26e2b933a6dc1c, type: 3}
   leftScore:

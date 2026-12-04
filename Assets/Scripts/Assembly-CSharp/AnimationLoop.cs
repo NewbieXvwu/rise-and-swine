@@ -1,5 +1,4 @@
-﻿using Spine.Unity;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class AnimationLoop : MonoBehaviour
 {
@@ -31,14 +30,6 @@ public class AnimationLoop : MonoBehaviour
 			animationPlaying = true;
 			return;
 		}
-		if (skeletonAnimation != null && skeletonAnimation.state != null)
-		{
-			skeletonAnimation.state.SetAnimation(0, animationName, false);
-			skeletonAnimation.state.End -= OnAnimationEnd;
-			skeletonAnimation.state.End += OnAnimationEnd;
-			animationPlaying = true;
-			return;
-		}
 		if (!reportedMissingPlayer)
 		{
 			reportedMissingPlayer = true;
@@ -52,16 +43,6 @@ public class AnimationLoop : MonoBehaviour
 		{
 			compactAnimation.State.End -= OnCompactAnimationEnd;
 		}
-		if (skeletonAnimation != null && skeletonAnimation.state != null)
-		{
-			skeletonAnimation.state.End -= OnAnimationEnd;
-		}
-	}
-
-	private void OnAnimationEnd(Spine.AnimationState state, int trackIndex)
-	{
-		counter = interval;
-		animationPlaying = false;
 	}
 
 	private void OnCompactAnimationEnd(SpineCompactAnimationState state, int trackIndex)
@@ -69,9 +50,6 @@ public class AnimationLoop : MonoBehaviour
 		counter = interval;
 		animationPlaying = false;
 	}
-
-	[SerializeField]
-	private SkeletonAnimation skeletonAnimation;
 
 	[SerializeField]
 	private SpineCompactPlayback compactAnimation;

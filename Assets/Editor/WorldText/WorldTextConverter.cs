@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -182,7 +183,7 @@ public static class WorldTextConverter
 		{
 			"Assets/Prefab/CreditsMenu.prefab",
 			"Assets/Prefab/CreditsLabelText.prefab",
-		}, false),
+		}, true),
 	};
 
 	[Serializable]
@@ -466,6 +467,7 @@ public static class WorldTextConverter
 			}
 			foreach (string asset in area.Assets)
 			{
+				var removedComponents = asset.EndsWith(".unity", StringComparison.Ordinal) ? new HashSet<string>() : null;
 				Edit(asset, roots =>
 				{
 					var touched = new List<UnityEngine.Object>();
@@ -473,13 +475,20 @@ public static class WorldTextConverter
 					{
 						foreach (Component component in root.GetComponentsInChildren(shaderType, true))
 						{
-							touched.Add(component);
+							// Prefab instances store added and removed components in a separate override list.
+							if (component.GetComponent<TMP_Text>() == null ||
+								(removedComponents != null && PrefabUtility.IsPartOfPrefabInstance(component)))
+							{
+								continue;
+							}
+							touched.Add(component.gameObject);
+							removedComponents?.Add(GlobalObjectId.GetGlobalObjectIdSlow(component).targetObjectId.ToString());
 							UnityEngine.Object.DestroyImmediate(component, true);
 						}
 					}
 					removed += touched.Count;
 					return touched.Count > 0 ? touched : null;
-				});
+				}, removedComponents);
 			}
 		}
 		return "removed " + removed;
@@ -682,7 +691,7 @@ public static class WorldTextConverter
 	// Opens a prefab or scene, runs the edit on its root objects and, when it
 	// returns the objects it changed, saves. A ScriptableObject asset has no
 	// roots.
-	private static void Edit(string asset, Func<GameObject[], List<UnityEngine.Object>> edit)
+	private static void Edit(string asset, Func<GameObject[], List<UnityEngine.Object>> edit, HashSet<string> removedComponents = null)
 	{
 		if (asset.EndsWith(".prefab", StringComparison.Ordinal))
 		{
@@ -707,9 +716,23 @@ public static class WorldTextConverter
 			List<UnityEngine.Object> touched = edit(scene.GetRootGameObjects());
 			if (touched != null)
 			{
-				EditorSceneManager.MarkSceneDirty(scene);
-				EditorSceneManager.SaveScene(scene);
-				KeepOnly(asset, original, touched);
+				if (removedComponents != null)
+				{
+					File.WriteAllText(asset, RemoveSceneComponents(original, removedComponents));
+					AssetDatabase.ImportAsset(asset, ImportAssetOptions.ForceSynchronousImport);
+				}
+				else
+				{
+					EditorSceneManager.MarkSceneDirty(scene);
+					EditorSceneManager.SaveScene(scene);
+					KeepOnly(asset, original, touched);
+				}
+				// The edit destroyed components in the in-memory scene; the
+				// file was rewritten from the original YAML. Discard the
+				// in-memory scene without saving before reopening it, so the
+				// Editor is not left dirty and a later save cannot overwrite
+				// the rewritten file with the layout changes.
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 				EditorSceneManager.OpenScene(asset, OpenSceneMode.Single);
 			}
 			return;
@@ -721,6 +744,29 @@ public static class WorldTextConverter
 				EditorUtility.SetDirty(holder);
 			}
 		}
+	}
+
+	// Opening a scene can run layout code. Start with the original documents
+	// and remove only the selected components and their owner-list entries.
+	private static string RemoveSceneComponents(string original, HashSet<string> removedComponents)
+	{
+		Dictionary<string, string> documents = YamlDocuments(original, out List<string> order);
+		var merged = new StringBuilder(documents[string.Empty]);
+		foreach (string id in order)
+		{
+			if (removedComponents.Contains(id))
+			{
+				continue;
+			}
+			string document = documents[id];
+			if (document.StartsWith("--- !u!1 ", StringComparison.Ordinal))
+			{
+				document = Regex.Replace(document, @"(?m)^  - component: \{fileID: (-?\d+)\}\r?\n",
+					match => removedComponents.Contains(match.Groups[1].Value) ? string.Empty : match.Value);
+			}
+			merged.Append(document);
+		}
+		return merged.ToString();
 	}
 
 	// Edit-mode scripts in a scene (GridLayout, NeatLayout...) move objects

@@ -150,11 +150,12 @@ namespace RiseAndSwine.Modding
 			m_StatesBuilt = false;
 			EnsureStates();
 			string resolved = string.IsNullOrEmpty(name) ? (clip ? clip.name : string.Empty) : name;
-			PlaybackWrapMode recorded = RecordedWrap(clip);
 			if (clip && clip.legacy)
 			{
-				clip.legacy = false;
+				Debug.LogError($"AnimationPlayback.AddClip cannot use legacy clip '{clip.name}'. Convert the clip before adding it.", this);
+				return;
 			}
+			PlaybackWrapMode recorded = RecordedWrap(clip);
 
 			int index = IndexOfName(resolved);
 			if (index >= 0)

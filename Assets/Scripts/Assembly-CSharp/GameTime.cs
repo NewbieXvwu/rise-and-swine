@@ -2,6 +2,13 @@
 
 public class GameTime : MonoBehaviour
 {
+	// The screenshot harness advances game time by Time.captureDeltaTime per
+	// frame; realtime-driven animations must follow the same clock or they
+	// move by wall-clock time between two captures of the same frame.
+	public static bool CaptureRealtime { get; internal set; }
+
+	internal static bool CaptureRealtimeFrozen { get; set; }
+
 	public static float RealTimeDelta
 	{
 		get
@@ -71,6 +78,11 @@ public class GameTime : MonoBehaviour
 	private void Update()
 	{
 		GameTime.m_isFixedUpdate = false;
+		if (GameTime.CaptureRealtime)
+		{
+			GameTime.m_realTimeDelta = CaptureRealtimeFrozen ? 0f : Time.captureDeltaTime;
+			return;
+		}
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
 		if (ScreenshotCapture.PinRealtime)
 		{
@@ -87,6 +99,11 @@ public class GameTime : MonoBehaviour
 	private void FixedUpdate()
 	{
 		GameTime.m_isFixedUpdate = true;
+		if (GameTime.CaptureRealtime)
+		{
+			GameTime.m_fixedUpdateRealTimeDelta = Time.fixedDeltaTime;
+			return;
+		}
 		float realtimeSinceStartup = Time.realtimeSinceStartup;
 		GameTime.m_fixedUpdateRealTimeDelta = realtimeSinceStartup - GameTime.m_previousFixedUpdateTime;
 		GameTime.m_fixedUpdateRealTimeDelta = Mathf.Clamp(GameTime.m_fixedUpdateRealTimeDelta, 0f, 1f);

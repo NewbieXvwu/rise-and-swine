@@ -336,27 +336,27 @@ public class MainMenu : MonoBehaviour
 		}
 		GameObject gameObject = GameObject.Find("SocialButton");
 		GameObject gameObject2 = GameObject.Find("BackgroundSocialBtn");
-		if (gameObject.GetComponent<Animation>().isPlaying)
+		if (gameObject.GetComponent<AnimationPlayback>().IsPlaying)
 		{
 			return;
 		}
 		bool reverse = bSocialButtonsOut;
-		InitAnimationStates(reverse, new AnimationState[]
+		InitAnimationStates(reverse, new PlaybackState[]
 		{
-			gameObject.GetComponent<Animation>()["SocialButtonSlide"],
-			gameObject2.GetComponent<Animation>()["MainMenuArrowAnimation"]
+			gameObject.GetComponent<AnimationPlayback>()["SocialButtonSlide"],
+			gameObject2.GetComponent<AnimationPlayback>()["MainMenuArrowAnimation"]
 		});
-		gameObject2.GetComponent<Animation>().Play();
-		gameObject.GetComponent<Animation>().Play();
+		gameObject2.GetComponent<AnimationPlayback>().Play();
+		gameObject.GetComponent<AnimationPlayback>().Play();
 		bSocialButtonsOut = !bSocialButtonsOut;
 	}
 
-	private void InitAnimationStates(bool reverse, params AnimationState[] states)
+	private void InitAnimationStates(bool reverse, params PlaybackState[] states)
 	{
-		foreach (AnimationState animationState in states)
+		foreach (PlaybackState state in states)
 		{
-			animationState.speed = (float)((!reverse) ? 1 : -1);
-			animationState.time = ((!reverse) ? 0f : animationState.length);
+			state.Speed = (float)((!reverse) ? 1 : -1);
+			state.Time = ((!reverse) ? 0f : state.Length);
 		}
 	}
 

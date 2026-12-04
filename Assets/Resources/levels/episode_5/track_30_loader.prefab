@@ -139,3 +139,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_5_Levels
     assetName: track_30_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/episode_5/track_30.prefab

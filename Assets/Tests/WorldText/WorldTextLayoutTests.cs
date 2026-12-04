@@ -7,8 +7,10 @@ using System.Xml.Linq;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 // World text converted from TextMesh to TextMeshPro must not move, change
 // colour or change what it is drawn over (docs/plans/animation-and-text.md, T1).
@@ -27,6 +29,169 @@ public class WorldTextLayoutTests
 	private static readonly Type Fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
 
 	private const string Localization = "Assets/Resources/localization/localization_data.bytes";
+
+	[Test]
+	public void CakeRaceNameLabelDoesNotParseRichText()
+	{
+		var owner = new GameObject("Race name");
+		try
+		{
+			var label = owner.AddComponent<TextMeshPro>();
+			label.font = Resources.Load<TMP_FontAsset>("localization/fonts/CCBattleCryRegular SDF");
+			label.richText = true;
+			Type type = Type.GetType("CakeRaceMeter, Assembly-CSharp", true);
+			Component meter = owner.AddComponent(type);
+			using var serialized = new SerializedObject(meter);
+			SerializedProperty names = serialized.FindProperty("nameLabel");
+			names.arraySize = 1;
+			names.GetArrayElementAtIndex(0).objectReferenceValue = label;
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			type.GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(meter, null);
+			label.text = "A<br>B";
+			label.ForceMeshUpdate();
+			Assert.IsFalse(label.richText);
+			Assert.AreEqual(1, label.textInfo.lineCount);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(owner);
+		}
+	}
+
+	[Test]
+	public void LeaderboardDepthIsKeptWhenChangingTheFontAtlas()
+	{
+		var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/LeaderboardDialog.prefab");
+		var keys = new HashSet<string> { "HIGH_SCORE_DESCRIPTION", "HIGH_SCORE_TITLE", "BEST_RANK_TITLE", "COINS_WON_TITLE", "RANK_REWARD_TITLE" };
+		var labels = prefab.GetComponentsInChildren<TextMeshPro>(true)
+			.Where(label => keys.Contains(label.text) || label.text.Contains("Under construction")).ToArray();
+		Assert.AreEqual(7, labels.Length);
+		foreach (TextMeshPro label in labels)
+		{
+			Assert.AreEqual((float)CompareFunction.LessEqual, label.fontSharedMaterial.GetFloat("_ZTestMode"), label.text);
+		}
+
+		var font = Resources.Load<TMP_FontAsset>("localization/fonts/AngryBirds-Regular SDF");
+		MethodInfo swap = Type.GetType("WorldText, Assembly-CSharp", true).GetMethod("LocaleMaterial");
+		var depth = (Material)swap.Invoke(null, new object[] { font, labels[0].fontSharedMaterial });
+		var always = (Material)swap.Invoke(null, new object[] { font, font.material });
+		try
+		{
+			Assert.AreEqual(font.material.mainTexture, depth.mainTexture);
+			Assert.AreEqual((float)CompareFunction.LessEqual, depth.GetFloat("_ZTestMode"));
+			Assert.AreEqual((float)CompareFunction.Always, always.GetFloat("_ZTestMode"));
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(depth);
+			UnityEngine.Object.DestroyImmediate(always);
+		}
+	}
+
+	[Test]
+	public void LegacyLocaleShaderLeavesTmpMaterialAloneOnRepeatedUpdates()
+	{
+		var owner = new GameObject("Localized label");
+		try
+		{
+			var label = owner.AddComponent<TextMeshPro>();
+			label.font = Resources.Load<TMP_FontAsset>("localization/fonts/CCBattleCryRegular SDF");
+			Material material = label.fontSharedMaterial;
+			Assert.IsNotNull(material);
+			Type type = Type.GetType("TextMeshLocaleShader, Assembly-CSharp", true);
+			Component shader = owner.AddComponent(type);
+			using var serialized = new SerializedObject(shader);
+			serialized.FindProperty("shader").objectReferenceValue =
+				AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shader/_CustomText Shader With Z Test.shader");
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			MethodInfo update = type.GetMethod("TextUpdated");
+			update.Invoke(shader, new object[] { owner });
+			update.Invoke(shader, new object[] { owner });
+			Assert.AreEqual(material, label.renderer.sharedMaterial);
+		}
+		finally
+		{
+			UnityEngine.Object.DestroyImmediate(owner);
+		}
+	}
+
+	[Test]
+	public void LegacyLocaleShaderCleanupOnlyRemovesTheComponentAndItsListEntry()
+	{
+		const string owner = "%YAML 1.1\n--- !u!1 &10\nGameObject:\n  m_IsActive: 0\n  m_Component:\n  - component: {fileID: 20}\n";
+		const string pointer = "  - component: {fileID: 30}\n";
+		const string transform = "--- !u!4 &20\nTransform:\n  m_LocalPosition: {x: 2, y: 3, z: 4}\n";
+		const string shader = "--- !u!114 &30\nMonoBehaviour:\n  m_GameObject: {fileID: 10}\n";
+		MethodInfo remove = Converter.GetMethod("RemoveSceneComponents", BindingFlags.NonPublic | BindingFlags.Static);
+		string actual = (string)remove.Invoke(null, new object[] { owner + pointer + transform + shader, new HashSet<string> { "30" } });
+		Assert.AreEqual(owner + transform, actual);
+	}
+
+	// A scene edit rewrites the file from the original YAML; the in-memory
+	// scene the edit dirtied must not be left open for the Editor to prompt
+	// about, or a later save would write the layout changes back over it.
+	[Test]
+	public void ConverterLeavesTheEditedSceneClean()
+	{
+		const string folder = "Assets/WorldTextConverterTest";
+		const string scenePath = folder + "/DirtyScene.unity";
+		AssetDatabase.CreateFolder("Assets", "WorldTextConverterTest");
+		try
+		{
+			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			var root = new GameObject("Root");
+			var removed = root.AddComponent<BoxCollider>();
+			var kept = root.AddComponent<SphereCollider>();
+			Assert.IsTrue(EditorSceneManager.SaveScene(scene, scenePath));
+			string original = File.ReadAllText(scenePath);
+			string removedId = GlobalObjectId.GetGlobalObjectIdSlow(removed).targetObjectId.ToString();
+			string keptId = GlobalObjectId.GetGlobalObjectIdSlow(kept).targetObjectId.ToString();
+			string removedDocument = "--- !u!65 &" + removedId + "\n";
+			Assert.That(original, Does.Contain(removedDocument));
+
+			var removedComponents = new HashSet<string>();
+			Func<GameObject[], List<UnityEngine.Object>> edit = roots =>
+			{
+				var component = roots[0].GetComponent<BoxCollider>();
+				removedComponents.Add(GlobalObjectId.GetGlobalObjectIdSlow(component).targetObjectId.ToString());
+				UnityEngine.Object.DestroyImmediate(component, true);
+				return new List<UnityEngine.Object> { roots[0] };
+			};
+			MethodInfo apply = Converter.GetMethod("Edit", BindingFlags.NonPublic | BindingFlags.Static);
+			apply.Invoke(null, new object[] { scenePath, edit, removedComponents });
+
+			Assert.That(EditorSceneManager.GetActiveScene().isDirty, Is.False, "the edited scene is left dirty");
+			string expected = (string)Converter.GetMethod("RemoveSceneComponents", BindingFlags.NonPublic | BindingFlags.Static)
+				.Invoke(null, new object[] { original, removedComponents });
+			string after = File.ReadAllText(scenePath);
+			Assert.That(after, Is.EqualTo(expected));
+			Assert.That(after, Does.Not.Contain(removedDocument));
+			Assert.That(after, Does.Contain("--- !u!135 &" + keptId + "\n"));
+		}
+		finally
+		{
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			AssetDatabase.DeleteAsset(folder);
+		}
+	}
+
+	// The chain WithFallbacks builds is a snapshot: later edits of the table it
+	// was given must not change it.
+	[Test]
+	public void FallbackChainIsIndependentOfLaterTableEdits()
+	{
+		var asset = Resources.Load<TMP_FontAsset>("Localization/Fonts/CCBattleCryRegular SDF");
+		var firstFallback = Resources.Load<TMP_FontAsset>("Localization/Fonts/AngryBirds-Regular-ja-JP SDF");
+		Assert.That(asset, Is.Not.Null);
+		Assert.That(firstFallback, Is.Not.Null);
+		var table = new List<TMP_FontAsset> { firstFallback };
+		var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static)
+			.Invoke(null, new object[] { asset, table, new Dictionary<TMP_FontAsset, TMP_FontAsset>(), new List<TMP_FontAsset>() });
+		var snapshot = chain.ToList();
+		table.Clear();
+		table.Add(asset);
+		Assert.That(chain, Is.EqualTo(snapshot));
+	}
 
 	// TextMesh draws exactly what the layout model says, pixel for pixel
 	// (one level of rasterisation noise), in every locale font: anchors,
@@ -368,7 +533,7 @@ public class WorldTextLayoutTests
 			{
 				problems.Add(twin.name + ": is not built from the same source font as " + asset.name);
 			}
-			var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset, new Dictionary<TMP_FontAsset, TMP_FontAsset> { { asset, twin } }, new List<TMP_FontAsset>() });
+			var chain = (List<TMP_FontAsset>)Fallbacks.GetMethod("WithFallbacks", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { asset, asset.fallbackFontAssetTable, new Dictionary<TMP_FontAsset, TMP_FontAsset> { { asset, twin } }, new List<TMP_FontAsset>() });
 			if (chain.Count == 0 || chain[0] != twin)
 			{
 				problems.Add(asset.name + ": its runtime chain does not start with the dynamic fallback");

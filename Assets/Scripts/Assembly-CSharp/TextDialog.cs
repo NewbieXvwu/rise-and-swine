@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using Spine.Unity;
 using TMPro;
 using UnityEngine;
 
@@ -106,7 +105,6 @@ public class TextDialog : WPFMonoBehaviour
 			disabledConfirmButton.SetActive(false);
 		}
 		hidden = false;
-		appearAnimation = GetComponent<SkeletonAnimation>();
 		compactAppearAnimation = GetComponent<SpineCompactPlayback>();
 		Transform transform = base.transform.Find("SkeletonUtility-Root/root/BN_Shake");
 		if (transform)
@@ -226,31 +224,19 @@ public class TextDialog : WPFMonoBehaviour
 
 	protected void PlayAppearAnimation()
 	{
-		if ((appearAnimation != null || compactAppearAnimation != null) && dialogRoot != null)
+		if (compactAppearAnimation != null && dialogRoot != null)
 		{
 			List<Renderer> renderers = GetActiveComponents<Renderer>();
 			for (int i = 0; i < renderers.Count; i++)
 			{
 				renderers[i].enabled = false;
 			}
-			if (compactAppearAnimation != null)
+			if (compactAppearAnimation.State == null)
 			{
-				if (compactAppearAnimation.State == null)
-				{
-					compactAppearAnimation.Initialize(true);
-				}
-				compactAppearAnimation.State.ClearTracks();
-				compactAppearAnimation.State.SetAnimation(0, "PopUp", false);
+				compactAppearAnimation.Initialize(true);
 			}
-			else
-			{
-				if (appearAnimation.state == null)
-				{
-					appearAnimation.Initialize(true);
-				}
-				appearAnimation.state.ClearTracks();
-				appearAnimation.state.SetAnimation(0, "PopUp", false);
-			}
+			compactAppearAnimation.State.ClearTracks();
+			compactAppearAnimation.State.SetAnimation(0, "PopUp", false);
 			StartCoroutine(CoroutineRunner.DelayFrames(delegate
 			{
 				for (int j = 0; j < renderers.Count; j++)
@@ -333,8 +319,6 @@ public class TextDialog : WPFMonoBehaviour
 
 	[SerializeField]
 	private SoftCurrencyButton.Position softCurrencyPosition;
-
-	private SkeletonAnimation appearAnimation;
 
 	private SpineCompactPlayback compactAppearAnimation;
 

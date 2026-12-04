@@ -25,7 +25,7 @@ Status: implemented
 - **复用 `[FormerlySerializedAs]` 当关卡别名** — 一个特性管两条路径，最省事。但它只能挂字段，而标量路径也写属性；更要紧的是两条路径的生命周期不同：Unity 重新序列化预制体后，`[FormerlySerializedAs]` 看起来可以删，删了却会让关卡静默丢值。两个特性分开，各自的检查各管各的。
 - **把发布的 `.bytes` 改写成新名字** — 运行时不需要任何别名。但要改写 277 个 Rovio 二进制文件里的文本块，玩家手里或模组带来的旧关卡仍是旧名，而且改数据比改代码更难证明行为不变。
 - **启动时扫描整个程序集建别名表** — 实现最直接。但每次启动都要对所有类型读特性，而绝大多数关卡名能直接命中；按类型懒建表，只在第一次未命中时付出代价。
-- **长期：把关卡烘焙成预制体并删掉 `ObjectDeserializer`**（[模组架构提案](../../proposed/architecture/2026-11-29-modding-architecture.md)）— 那之后这些名字就是普通序列化字段。但那要等全部关卡的回放哈希和截图都一致，阶段 H 的改名等不了。
+- **长期：把关卡烘焙成预制体并删掉 `ObjectDeserializer`**（[模组架构提案](../../proposed/architecture/2026-11-29-modding-architecture.md)）— 那之后这些名字就是普通序列化字段。但那要等全部关卡的回放哈希和截图都一致，阶段 H 的改名等不了。[关卡烘焙试点](2026-12-04-level-baker-pilot.md) 证实烘焙器把别名写成当前字段名（`m_targetTime` → `TargetTime` 的 prefab override），两件事可以并行。
 
 ## Consequences
 

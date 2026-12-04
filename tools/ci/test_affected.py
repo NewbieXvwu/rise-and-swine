@@ -1,5 +1,7 @@
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +49,47 @@ class ToolTests(unittest.TestCase):
         self.assertFalse(needed("actionlint", "tools/check.py"))
 
 
+class LevelBakeTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory)
+        self.inputs = os.path.join(directory, "level-bake-inputs.txt")
+        with open(self.inputs, "w", encoding="utf-8") as f:
+            f.write("# header\nAssets/Prefab/Fan.prefab\nAssets/Scripts/Assembly-CSharp/Fan.cs\n")
+
+    def bake(self, *paths, inputs=None):
+        return affected("level-bake", list(paths), inputs or self.inputs)[0]
+
+    def test_inputs_the_baker_lists_run(self):
+        self.assertTrue(self.bake("Assets/Prefab/Fan.prefab"))
+        self.assertTrue(self.bake("Assets/Prefab/Fan.prefab.meta"))
+        self.assertTrue(self.bake("Assets/Scripts/Assembly-CSharp/Fan.cs"))
+
+    def test_baker_loaders_and_outputs_run(self):
+        for path in ("Assets/Editor/LevelBake/LevelBaker.cs", "Assets/LevelBaked/episode_1/level_01.prefab",
+                     "Assets/Resources/levels/episode_1/level_01_loader.prefab", "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
+                     "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
+            self.assertTrue(self.bake(path), path)
+
+    def test_unity_version_and_packages_run(self):
+        for path in ("Packages/manifest.json", "Packages/packages-lock.json", "ProjectSettings/ProjectVersion.txt"):
+            self.assertTrue(self.bake(path), path)
+
+    def test_other_files_skip(self):
+        self.assertFalse(self.bake("Assets/Prefab/UI/Button.prefab", "Assets/Scripts/Assembly-CSharp/MainMenu.cs", "docs/x.md"))
+        # The pilot's double bake covers the other settings.
+        self.assertFalse(self.bake("ProjectSettings/EditorSettings.asset", "ProjectSettings/ProjectSettings.asset"))
+
+    def test_without_the_list_any_prefab_script_or_data_runs(self):
+        missing = os.path.join(os.path.dirname(self.inputs), "missing.txt")
+        self.assertTrue(self.bake("Assets/Prefab/UI/Button.prefab", inputs=missing))
+        self.assertTrue(self.bake("Assets/BundledAssets/x.unity3d/Level_01_data.bytes", inputs=missing))
+        self.assertFalse(self.bake("Assets/Textures/a.png", "docs/x.md", inputs=missing))
+
+    def test_the_list_counts_for_unity(self):
+        self.assertTrue(needed("unity", "tools/ci/level-bake-inputs.txt"))
+
+
 class AnyTests(unittest.TestCase):
     def test_docs_only_needs_nothing(self):
         self.assertFalse(needed("any", "AGENTS.md", "docs/plans/phase-h.md", ".agents/notes/x.md"))
@@ -59,7 +102,7 @@ class AnyTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def test_empty_list_runs_everything(self):
-        for check in ("unity", "namecheck-selftest", "format-selftests", "actionlint"):
+        for check in ("unity", "level-bake", "namecheck-selftest", "format-selftests", "actionlint"):
             self.assertTrue(needed(check), check)
             self.assertTrue(needed(check, "", "  "), check)
 

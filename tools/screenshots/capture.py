@@ -68,6 +68,14 @@ def finished(out, started):
     return os.path.exists(path) and os.path.getmtime(path) >= started
 
 
+def check_result(out):
+    path = os.path.join(out, "capture.json")
+    with open(path, encoding="utf-8") as stream:
+        run = json.load(stream)
+    if run.get("failed") or any(shot.get("timedOut") for shot in run.get("captures", [])):
+        sys.exit("A capture failed or timed out; see %s" % path)
+
+
 def capture_editor(project, out, size, pattern, extra, timeout):
     def quote(text):
         return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -159,6 +167,7 @@ def main():
             capture_editor(os.path.abspath(args.project_path), out, size, args.filter, args.extra, args.timeout)
         else:
             capture_player(args.app, out, size, args.filter, args.extra, args.timeout, args.front)
+        check_result(out)
         print("  done: %d images in %.0f s" % (count_pngs(out), time.time() - started), flush=True)
 
 
