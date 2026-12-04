@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using RiseAndSwine.Modding;
 
 public class ToolboxButton : SliderButton
 {
@@ -13,10 +14,10 @@ public class ToolboxButton : SliderButton
 
 	private void OnEnable()
 	{
-		InitAnimationStates(isButtonOut, new AnimationState[]
+		InitPlaybackStates(isButtonOut, new PlaybackState[]
 		{
-			GetComponent<Animation>()["ToolBoxButtonSlide"],
-			m_button.GetComponent<Animation>()["ToolBoxButton"]
+			GetComponent<AnimationPlayback>()["ToolBoxButtonSlide"],
+			m_button.GetComponent<AnimationPlayback>()["ToolBoxButton"]
 		});
 		m_button.transform.Find("Gear").transform.rotation = Quaternion.identity;
 		EnableRendererRecursively(gameObject, isButtonOut);
@@ -40,19 +41,19 @@ public class ToolboxButton : SliderButton
 
 	public void OnPressed()
 	{
-		if (GetComponent<Animation>().isPlaying)
+		if (GetComponent<AnimationPlayback>().IsPlaying)
 		{
 			return;
 		}
 		EnableRendererRecursively(gameObject, true);
 		bool reverse = isButtonOut;
-		InitAnimationStates(reverse, new AnimationState[]
+		InitPlaybackStates(reverse, new PlaybackState[]
 		{
-			GetComponent<Animation>()["ToolBoxButtonSlide"],
-			m_button.GetComponent<Animation>()["ToolBoxButton"]
+			GetComponent<AnimationPlayback>()["ToolBoxButtonSlide"],
+			m_button.GetComponent<AnimationPlayback>()["ToolBoxButton"]
 		});
-		GetComponent<Animation>().Play();
-		m_button.GetComponent<Animation>().Play();
+		GetComponent<AnimationPlayback>().Play();
+		m_button.GetComponent<AnimationPlayback>().Play();
 		isButtonOut = !isButtonOut;
 		if (isButtonOut)
 		{
@@ -68,7 +69,7 @@ public class ToolboxButton : SliderButton
 
 	private void Update()
 	{
-		if (!GetComponent<Animation>().isPlaying && lastIsPlaying && !isButtonOut)
+		if (!GetComponent<AnimationPlayback>().IsPlaying && lastIsPlaying && !isButtonOut)
 		{
 			ActivateToggleList(true);
 		}
@@ -78,7 +79,7 @@ public class ToolboxButton : SliderButton
 			OnPressed();
 			m_openList = false;
 		}
-		lastIsPlaying = GetComponent<Animation>().isPlaying;
+		lastIsPlaying = GetComponent<AnimationPlayback>().IsPlaying;
 	}
 
 	private void ActivateToggleList(bool state)
@@ -89,12 +90,12 @@ public class ToolboxButton : SliderButton
 		}
 	}
 
-	private void InitAnimationStates(bool reverse, params AnimationState[] states)
+	private void InitPlaybackStates(bool reverse, params PlaybackState[] states)
 	{
-		foreach (AnimationState animationState in states)
+		foreach (PlaybackState state in states)
 		{
-			animationState.speed = (float)((!reverse) ? 1 : -1);
-			animationState.time = ((!reverse) ? 0f : animationState.length);
+			state.Speed = (float)((!reverse) ? 1 : -1);
+			state.Time = ((!reverse) ? 0f : state.Length);
 		}
 	}
 

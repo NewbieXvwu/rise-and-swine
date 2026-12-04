@@ -51,13 +51,7 @@ public sealed class PartTutorialCutoverTests
 		{ "Assets/Prefab/InGameLevelCompleteMenu.prefab|InGameLevelCompleteMenu/Rewards/BonusLevelUnlockGolden/Open/PigMechanic/Wrench", "PigMechanicWrench" },
 	};
 
-	private static readonly string[] B10LegacyOwners =
-	{
-		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/PartSelector/ToolBox/Button",
-		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton",
-		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/Schematics/Button",
-		"Assets/Prefab/InGameBuildMenu.prefab|InGameBuildMenu/Schematics/SchematicsButton",
-	};
+	private static readonly string[] B10LegacyOwners = Array.Empty<string>();
 
 	private static readonly string[] LevelCompleteLegacyOwners = Array.Empty<string>();
 
@@ -159,7 +153,7 @@ public sealed class PartTutorialCutoverTests
 	{
 		foreach (string name in new[] { "PigMechanic", "TutorialBook", "AnimationStateRestore", "UnavailablePartButton", "CreditsScroller" })
 		{
-			Type type = Type.GetType(name + ", Assembly-CSharp", throwOnError: true);
+			Type type = GameTypeByName.Find(name);
 			Assert.IsFalse(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
 				.Any(field => field.FieldType == typeof(Animation)), name + " still has an Animation field");
 		}

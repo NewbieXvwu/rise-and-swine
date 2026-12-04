@@ -9,7 +9,10 @@ namespace NameCheck;
 /// direct AudioSource.Play/Stop/Pause/PlayOneShot/PlayDelayed/PlayScheduled or
 /// AudioSource.isPlaying/time/timeSamples call bypasses the silent clock, and a
 /// direct AudioListener.pause/volume write bypasses its listener state.
-/// Tests, Editor code and the two audio implementation files are exempt.
+/// Only game code is checked (GameCode: what Assembly-CSharp compiles, not
+/// vendored code), in every #if branch; code in a TestSupport folder and code
+/// inside the classes AudioOutput and SilentAudioWatcher (the implementation,
+/// one class each in any namespace) is exempt.
 ///
 /// The project does not compile outside Unity. A minimal UnityEngine stub lets
 /// Roslyn bind exactly the audio members above (and leaves ParticleSystem,
@@ -72,81 +75,82 @@ internal static class AudioOutputChecks
 		"GetComponent", "GetComponentInChildren", "GetComponentInParent", "AddComponent",
 	};
 
+	// The classes that implement the audio output. Code inside them is exempt,
+	// wherever their files are; any other type in the same file is checked.
+	private static readonly string[] Implementations = { "AudioOutput", "SilentAudioWatcher" };
+
 	public static void Run(string root, List<string> problems)
 	{
-		var scripts = Path.Combine(root, "Assets", "Scripts", "Assembly-CSharp");
-		if (!Directory.Exists(scripts))
-		{
-			return;
-		}
-		var files = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-			.Where(file => !Exempt(CodeModel.Relative(root, file)))
-			.OrderBy(file => file, StringComparer.Ordinal)
+		var scripts = Path.Combine(root, "Assets", "Scripts");
+		var files = GameCode.Files(root, problems)
+			.Where(file => !GameCode.IsTestSupport(CodeModel.Relative(root, file)))
 			.ToList();
 		if (files.Count == 0)
 		{
 			return;
 		}
 
+		// Every file in every combination of the symbols its #if directives
+		// test (PhysicsQueryChecks.SymbolSets); the compilation binds each
+		// variant against the other files as parsed without symbols.
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
-		var trees = files.Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, path: file)).ToList();
-		trees.Add(CSharpSyntaxTree.ParseText(Stub, options, path: Path.Combine(scripts, "AudioOutputChecksStub.cs")));
+		var variants = files.Select(file =>
+		{
+			var text = File.ReadAllText(file);
+			return (File: file, Trees: PhysicsQueryChecks.SymbolSets(text)
+				.Select(symbols => CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), path: file))
+				.ToList());
+		}).ToList();
+		var exempt = Implementations.Select(name => (Name: name,
+			Namespace: GameCode.OnlyClass(name, variants.SelectMany(v => v.Trees).Select(t => t.GetRoot()), problems, "the audio output check"))).ToList();
+		var baseTrees = variants.Select(v => v.Trees[0]).ToList();
 		var compilation = CSharpCompilation.Create(
 			"AudioOutputChecks",
-			trees,
+			baseTrees.Append(CSharpSyntaxTree.ParseText(Stub, options, path: Path.Combine(scripts, "AudioOutputChecksStub.cs"))),
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-		foreach (var tree in trees)
+		foreach (var (file, trees) in variants)
 		{
-			if (!files.Contains(tree.FilePath))
+			var relative = CodeModel.Relative(root, file);
+			var found = new SortedSet<(int Line, string Message)>();
+			foreach (var tree in trees)
 			{
-				continue;
+				var variant = tree == trees[0] ? compilation : compilation.ReplaceSyntaxTree(trees[0], tree);
+				Collect(tree, variant.GetSemanticModel(tree), found, node => exempt.Any(e => GameCode.InsideClass(node, e.Name, e.Namespace)));
 			}
-			var model = compilation.GetSemanticModel(tree);
-			var relative = CodeModel.Relative(root, tree.FilePath);
-			foreach (var member in tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+			foreach (var (line, message) in found)
 			{
-				var name = member.Name.Identifier.ValueText;
-				var symbol = model.GetSymbolInfo(member).Symbol;
-				var owner = symbol?.ContainingType?.ToDisplayString();
-				var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-				if (owner == AudioSourceType && SourceMembers.Contains(name))
-				{
-					problems.Add($"{relative}:{line}: AudioSource.{name} bypasses AudioOutput; use Desktop/AudioOutput.cs for playback and playback state");
-				}
-				else if (owner == AudioListenerType && ListenerMembers.Contains(name))
-				{
-					problems.Add($"{relative}:{line}: AudioListener.{name} bypasses AudioOutput; use AudioOutput.SetListenerPause/SetListenerVolume");
-				}
-				else if (symbol == null && SourceMembers.Contains(name) && IsAudioSourceReceiver(member.Expression, model))
-				{
-					problems.Add($"{relative}:{line}: AudioSource.{name} bypasses AudioOutput; use Desktop/AudioOutput.cs for playback and playback state");
-				}
+				problems.Add($"{relative}:{line}: {message}");
 			}
 		}
 	}
 
-	private static bool Exempt(string relative)
+	private static void Collect(SyntaxTree tree, SemanticModel model, SortedSet<(int, string)> found, Func<SyntaxNode, bool> exempt)
 	{
-		var path = relative.Replace('\\', '/');
-		if (path is "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs" or
-			"Assets/Scripts/Assembly-CSharp/Desktop/SilentAudioWatcher.cs")
+		foreach (var member in tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>())
 		{
-			return true;
-		}
-		if (path.StartsWith("Assets/Scripts/Assembly-CSharp/TestSupport/", StringComparison.Ordinal))
-		{
-			return true;
-		}
-		foreach (var thirdParty in new[] { "PlayFab/", "Ionic/", "MentalTools/" })
-		{
-			if (path.StartsWith("Assets/Scripts/Assembly-CSharp/" + thirdParty, StringComparison.Ordinal))
+			if (exempt(member))
 			{
-				return true;
+				continue;
+			}
+			var name = member.Name.Identifier.ValueText;
+			var symbol = model.GetSymbolInfo(member).Symbol;
+			var owner = symbol?.ContainingType?.ToDisplayString();
+			var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+			if (owner == AudioSourceType && SourceMembers.Contains(name))
+			{
+				found.Add((line, $"AudioSource.{name} bypasses AudioOutput; use AudioOutput for playback and playback state"));
+			}
+			else if (owner == AudioListenerType && ListenerMembers.Contains(name))
+			{
+				found.Add((line, $"AudioListener.{name} bypasses AudioOutput; use AudioOutput.SetListenerPause/SetListenerVolume"));
+			}
+			else if (symbol == null && SourceMembers.Contains(name) && IsAudioSourceReceiver(member.Expression, model))
+			{
+				found.Add((line, $"AudioSource.{name} bypasses AudioOutput; use AudioOutput for playback and playback state"));
 			}
 		}
-		return false;
 	}
 
 	private static bool IsAudioSourceReceiver(ExpressionSyntax expression, SemanticModel model)

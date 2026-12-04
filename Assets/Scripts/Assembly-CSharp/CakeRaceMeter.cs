@@ -4,6 +4,11 @@ using UnityEngine;
 
 public class CakeRaceMeter : MonoBehaviour
 {
+	private void Awake()
+	{
+		WorldText.DisableRichText(nameLabel);
+	}
+
 	public void EatCake()
 	{
 		if (currentCake >= 0 && currentCake < cakes.Length)

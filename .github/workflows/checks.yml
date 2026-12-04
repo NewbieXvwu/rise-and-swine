@@ -69,6 +69,10 @@ jobs:
         if: steps.affected.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameMembers/RenameMembers.csproj -c Release -- --self-test
 
+      - name: Namespace pass self-test
+        if: steps.affected.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/NamespacePass/NamespacePass.csproj -c Release -- --self-test
+
       - name: Check the workflows with actionlint
         if: steps.affected.outputs.actionlint == 'yes'
         shell: bash

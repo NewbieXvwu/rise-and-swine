@@ -51,9 +51,9 @@ public class TextMeshLocale : MonoBehaviour
 		TMP_FontAsset font = Singleton<Localizer>.Instance.GetTextFont(localeName);
 		if (font)
 		{
-			Color color = targetText.fontSharedMaterial.GetColor(ShaderUtilities.ID_FaceColor);
+			Material material = targetText.fontSharedMaterial;
 			targetText.font = font;
-			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, color);
+			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, material);
 			// The legacy path sets the renderer's material every time. Code that
 			// puts back a renderer's materials it saved earlier (LootWheelPopup's
 			// spin button) leaves TextMeshPro's own material unchanged, so the

@@ -398,3 +398,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_6_Levels
     assetName: episode_6_level_24_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/Pilot/episode_6_level_24.prefab

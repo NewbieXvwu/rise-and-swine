@@ -40,7 +40,7 @@ SELF = ("tools/ci/affected.py", ".github/workflows/checks.yml")
 # cases; that is fixture drift, caught by the full run on main.
 RULES = {
     "namecheck-selftest": ("tools/namecheck/",),
-    # RenameMembers compiles tools/namecheck/*.cs into itself.
+    # RenameMembers and NamespacePass compile tools/namecheck/*.cs into themselves.
     "format-selftests": ("tools/format/", "tools/namecheck/"),
     "actionlint": (".github/",),
 }

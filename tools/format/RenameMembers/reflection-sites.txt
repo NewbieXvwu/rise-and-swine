@@ -48,12 +48,13 @@ SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: 
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
 WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
-RiseAndSwine.Modding.AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	behaviour.GetType().GetMethods()	animation event names come from clip data; unsupported receiver signatures are reported, not invoked
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	type.GetMethod(name)	animation event function names in clips (namecheck)
+AnimationPlayback.InvokeReceiver(AnimationEvent,PlaybackEvent)	behaviour.GetType().GetMethods()	animation event names come from clip data; unsupported receiver signatures are reported, not invoked
 AnimationReferenceNullGuardTests.AnimationTypedFieldsAreNotNull()	type.GetFields()	test: serialized Animation/AnimationPlayback field names come from Unity YAML and script fields
 LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type.GetFields()	test: checks no serialized Animation fields remain on converted LevelComplete/RewardView
 PlaybackEnableOrderTests.SetField(object,string,object)	target.GetType().GetField(name)	test: RewardView private fields are set by literal names to reproduce the parent/child enable order
 PartTutorialCutoverTests.PartAndTutorialScriptsHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on part/tutorial consumers
 ButtonShakeCutoverTests.ConsumersHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on ButtonShake consumers
+LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up

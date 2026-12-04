@@ -1,12 +1,2 @@
 # Prefabs and scenes that still own a legacy Animation component.
 # Format: path|fileID,fileID. The exact component set must match.
-Assets/Resources/prefabs/pigduo.prefab|111186022666740386
-Assets/Prefab/Bird_Black_01.prefab|111064159047186057
-Assets/Prefab/Bird_Blue_01.prefab|111528074295439140
-Assets/Prefab/Bird_Red_01.prefab|111703605677837481
-Assets/Prefab/Bird_Yellow_01.prefab|111820150053912786
-Assets/Prefab/InGameBuildMenu.prefab|111542756880550590,111866935770482099,111365666178542023,111685583817947331
-Assets/Prefab/PartBox.prefab|111483785297112726
-Assets/Prefab/RewardPopup.prefab|111723799885530413
-Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity|66
-Assets/Scene/Scenes/UI/KingPigFeed.unity|540
