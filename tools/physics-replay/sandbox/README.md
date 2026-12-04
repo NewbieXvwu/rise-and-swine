@@ -73,8 +73,13 @@ installed: it runs with its own `LD_LIBRARY_PATH` and `-xkbdir`, and starts in
 `xvfb/` because it runs `./bin/xkbcomp` (Debian's build names
 `/usr/bin/xkbcomp`; `.github/scripts/simhost-xvfb.sh` changes those bytes).
 Without root it cannot create `/tmp/.X11-unix` and listens on the abstract
-socket, which X clients find. It uses the sandbox's own libGL and Mesa. The
-endpoint JSON names the display and the Xvfb used. The player runs with
+socket, which X clients find. Some sandboxes refuse Unix sockets altogether
+(Xvfb logs "Failed to find a socket to listen on"); `player.py` then starts
+the server again listening on TCP only, with access control off since the
+sandbox is offline, and the player uses `DISPLAY=127.0.0.1:N`.
+`--xvfb-transport tcp` skips the Unix attempt; the smoke's render player uses
+it. It uses the sandbox's own libGL and Mesa. The endpoint JSON names the
+display, the Xvfb used and its transport (`xvfbTransport`). The player runs with
 `-force-glcore` and `LIBGL_ALWAYS_SOFTWARE=1`; the sandbox has Mesa llvmpipe
 and OpenGL 4.5. Screenshots are capped at 2048 pixels on the long
 edge, leave out the desktop RCAS sharpening (it renders black under llvmpipe),

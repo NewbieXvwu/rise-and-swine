@@ -67,9 +67,17 @@ def find_xvfb(choice="auto"):
     raise RuntimeError(f"no Xvfb: the package has none at {bundled} and none is on PATH")
 
 
-def xvfb_command(binary, bundle, displayfd):
-    """The Xvfb command line and environment, and the directory to start it in."""
-    command = [binary, "-displayfd", str(displayfd), "-screen", "0", "1920x1080x24", "-nolisten", "tcp"]
+def xvfb_command(binary, bundle, displayfd, tcp=False):
+    """The Xvfb command line and environment, and the directory to start it in.
+
+    tcp: listen on TCP only, for sandboxes that refuse Unix sockets (Xvfb then
+    logs "Failed to find a socket to listen on"). Access control is off: the
+    sandbox is offline and the server is only reachable from inside it."""
+    command = [binary, "-displayfd", str(displayfd), "-screen", "0", "1920x1080x24"]
+    if tcp:
+        command += ["-listen", "tcp", "-nolisten", "unix", "-nolisten", "local", "-nolisten", "inet6", "-ac"]
+    else:
+        command += ["-nolisten", "tcp"]
     env = dict(os.environ)
     env.pop("DISPLAY", None)
     if bundle is None:
@@ -99,8 +107,10 @@ def die_with_parent(parent_pid):
 
 
 class SandboxPlayer:
-    def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None, xvfb="auto"):
+    def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None, xvfb="auto",
+                 xvfb_transport="auto"):
         self.binary = os.path.abspath(binary)
+        self.xvfb_transport_choice = xvfb_transport
         self.requested_port = port
         self.requested_root = root
         self.port = port
@@ -115,6 +125,7 @@ class SandboxPlayer:
         self.display = None
         self.xvfb_choice = xvfb
         self.xvfb_binary = None
+        self.xvfb_transport = None
         self.stopping = False
         self.thread = None
         self.restarts = 0
@@ -143,12 +154,24 @@ class SandboxPlayer:
     def _start_xvfb(self, log):
         # Never the inherited DISPLAY: players that share a display take the
         # focus from each other as they start. -displayfd picks a free display
-        # and reports it once the server accepts connections.
+        # and reports it once the server accepts connections. Some sandboxes
+        # refuse Unix sockets; then the server listens on 127.0.0.1 instead.
+        if self.xvfb_transport_choice == "tcp":
+            self._start_xvfb_on(log, tcp=True)
+            return
+        try:
+            self._start_xvfb_on(log, tcp=False)
+        except RuntimeError as unix_error:
+            log.write(f"Xvfb could not listen on a Unix socket ({unix_error}); retrying on TCP 127.0.0.1\n")
+            log.flush()
+            self._start_xvfb_on(log, tcp=True)
+
+    def _start_xvfb_on(self, log, tcp):
         binary, bundle = find_xvfb(self.xvfb_choice)
         self.xvfb_binary = binary
         read_end, write_end = os.pipe()
         try:
-            command, env, cwd = xvfb_command(binary, bundle, write_end)
+            command, env, cwd = xvfb_command(binary, bundle, write_end, tcp)
             self.xvfb = subprocess.Popen(
                 command, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                 pass_fds=(write_end,), start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
@@ -166,7 +189,8 @@ class SandboxPlayer:
                         self.xvfb.wait(timeout=5)
                         raise RuntimeError(f"{binary} exited with {self.xvfb.returncode}; see {self.log_path}")
                     number += chunk
-            self.display = ":" + number.decode("ascii").strip()
+            self.display = ("127.0.0.1:" if tcp else ":") + number.decode("ascii").strip()
+            self.xvfb_transport = "tcp" if tcp else "unix"
         finally:
             os.close(read_end)
             if write_end is not None:
@@ -229,7 +253,8 @@ class SandboxPlayer:
         endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index,
                     "pid": os.getpid(), "pgid": os.getpgid(self.process.pid),
                     "root": self.root, "log": self.log_path, "unity_log": self.unity_log_path,
-                    "state": self.state_path, "display": self.display, "xvfb": self.xvfb_binary}
+                    "state": self.state_path, "display": self.display, "xvfb": self.xvfb_binary,
+                    "xvfbTransport": self.xvfb_transport}
         with open(self.endpoint_path, "w", encoding="utf-8") as handle:
             json.dump(endpoint, handle, sort_keys=True)
             handle.write("\n")
@@ -358,6 +383,8 @@ def main():
     parser.add_argument("--status", action="store_true", help="report readiness from the ready file")
     parser.add_argument("--xvfb", choices=["auto", "bundled", "system"], default="auto",
                         help="the package's Xvfb (xvfb/), the system's, or the package's when it has one")
+    parser.add_argument("--xvfb-transport", choices=["auto", "tcp"], default="auto",
+                        help="auto: a Unix socket, TCP on 127.0.0.1 if the sandbox refuses it; tcp: TCP only")
     parser.add_argument("extra", nargs="*", help="extra player arguments")
     args = parser.parse_args()
     if args.daemon and not args.ready_file:
@@ -376,7 +403,8 @@ def main():
         return 0
 
     def factory(ready_file):
-        return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file, args.xvfb)
+        return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file, args.xvfb,
+                             args.xvfb_transport)
 
     if args.daemon:
         return daemonize(factory, args.ready_file, args.startup_timeout)

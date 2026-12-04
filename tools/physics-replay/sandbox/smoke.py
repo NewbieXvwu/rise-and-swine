@@ -61,9 +61,9 @@ class Smoke:
         finally:
             connection.close()
 
-    def start(self, name):
+    def start(self, name, xvfb_transport="auto"):
         # The image has no system Xvfb: every player runs the package's.
-        return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir, xvfb="bundled")
+        return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir, xvfb="bundled", xvfb_transport=xvfb_transport)
 
     def check_package(self):
         shipped = [os.path.join(directory, name) for directory, names, _ in os.walk(ROOT) for name in names
@@ -244,8 +244,12 @@ class Smoke:
             self.check_part_ids(single.endpoint_path)
             self.command(single.endpoint_path, "selftest", "--pause", "0.05", "--shutdown")
 
-        with self.start("render") as render:
-            self.log(f"render player {render.address} slot {render.slot.index}")
+        # Some sandboxes refuse Unix sockets; this player renders over the
+        # TCP display that player.py falls back to there.
+        with self.start("render", xvfb_transport="tcp") as render:
+            self.log(f"render player {render.address} slot {render.slot.index} display {render.display}")
+            if not render.display.startswith("127.0.0.1:"):
+                raise SystemExit(f"the TCP player got display {render.display}")
             # The controller's own describe command, with the overlay screenshot.
             describe = os.path.join(self.out, "describe.jsonl")
             overlay = os.path.join(self.out, "overlay.png")
