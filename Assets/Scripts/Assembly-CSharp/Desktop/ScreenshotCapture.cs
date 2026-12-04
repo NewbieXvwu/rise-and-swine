@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using RiseAndSwine.Modding;
 using Unity.IntegerTime;
 using UnityEngine;
 using UnityEngine.LowLevel;
@@ -1228,13 +1229,19 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return LoadMainMenu();
 		Stage(id, "open");
 		PartListing listing = PartListing.Create();
-		listing.Open(null);
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		listing.Close();
+		try
+		{
+			listing.Open(null);
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			listing.Close();
+		}
 		yield return Settle(2);
 	}
 
@@ -1399,16 +1406,22 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return LoadMainMenu();
 		Stage(id, "open");
 		UnlockRoadHogsParts dialog = Instantiate(WPFMonoBehaviour.gameData.m_unlockPartTierDialog).GetComponent<UnlockRoadHogsParts>();
-		dialog.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
-		dialog.Cost = "[snout] 250";
-		dialog.Open();
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		dialog.Close();
-		Destroy(dialog.gameObject);
+		try
+		{
+			dialog.transform.position = Singleton<GuiManager>.Instance.FindCamera().transform.position + Vector3.forward * 10f;
+			dialog.Cost = "[snout] 250";
+			dialog.Open();
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			dialog.Close();
+			Destroy(dialog.gameObject);
+		}
 		yield return Settle(2);
 	}
 
@@ -1471,24 +1484,30 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		yield return LoadMainMenu();
 		Stage(id, "open");
-		FindAnyObjectByType<MainMenu>().OpenShop();
 		Shop shop = Singleton<ShopManager>.Instance.GetShop();
-		if (page != null)
+		try
 		{
-			shop.Open(null, page);
+			FindAnyObjectByType<MainMenu>().OpenShop();
+			if (page != null)
+			{
+				shop.Open(null, page);
+			}
+			if (open != null)
+			{
+				open(shop);
+			}
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
 		}
-		if (open != null)
+		finally
 		{
-			open(shop);
-		}
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		if (shop != null && shop.gameObject.activeSelf)
-		{
-			shop.Close();
+			Stage(id, "close");
+			if (shop != null && shop.gameObject.activeSelf)
+			{
+				shop.Close();
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1577,19 +1596,25 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return LoadMainMenu();
 		Stage(id, "open");
 		DailyChallengeDialog dialog = DailyChallengeDialog.Create();
-		dialog.Open();
-		// The countdown is a live timer; give it a fixed 1h 30m so two runs show
-		// the same text (the dialog notices the changed minute and refreshes).
-		yield return Settle(30);
-		Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
-		Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
-		yield return Settle(10);
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		dialog.Close();
+		try
+		{
+			dialog.Open();
+			// The countdown is a live timer; give it a fixed 1h 30m so two runs show
+			// the same text (the dialog notices the changed minute and refreshes).
+			yield return Settle(30);
+			Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
+			Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
+			yield return Settle(10);
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			dialog.Close();
+		}
 		yield return Settle(2);
 	}
 
@@ -1638,16 +1663,22 @@ public class ScreenshotCapture : MonoBehaviour
 			yield break;
 		}
 		Stage(id, "open");
-		bubble.OpenDialog();
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 2);
-		yield return Capture(id);
-		Stage(id, "close");
-		foreach (KingsFavoriteDialog dialog in FindObjectsByType<KingsFavoriteDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		try
 		{
-			dialog.Close();
-			Destroy(dialog.gameObject);
+			bubble.OpenDialog();
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames * 2);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			foreach (KingsFavoriteDialog dialog in FindObjectsByType<KingsFavoriteDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				dialog.Close();
+				Destroy(dialog.gameObject);
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1715,29 +1746,50 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
-	// The season settlement dialog, with fixed data: the menu's own popup prefab
-	// at the position the menu uses when the season closes.
+	// The season settlement dialog. A settlement the game already shows is kept
+	// as it is, so the shot carries the save's season, rank and reward; without
+	// one (the fresh save every automated capture run starts from) a fixture
+	// shows fixed data: the menu's own popup prefab at the position the menu
+	// uses when the season closes.
 	private IEnumerator CakeRaceSeasonEnd(string id)
 	{
-		yield return LoadCakeRaceMenu();
-		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>(FindObjectsInactive.Include);
-		GameObject popup = menu == null ? null : (GameObject)typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(menu);
-		if (popup == null)
-		{
-			Fail(id, "menu", "no season end popup on the cake race menu");
-			yield break;
-		}
+		Stage(id, "load");
+		yield return LoadCakeRaceMenu(allowPendingSeasonReward: true);
+		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>();
 		Stage(id, "open");
-		GameObject go = Instantiate(popup, Vector3.zero, Quaternion.identity);
-		go.transform.position += Vector3.back * 20f;
-		LeaderboardSeasonEndDialog dialog = go.GetComponent<LeaderboardSeasonEndDialog>();
-		dialog.SetSeason(42);
-		dialog.SetCrateRankAndReward(LootCrateType.Wood, 3, 100);
-		dialog.Open();
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames * 4);
-		yield return Capture(id);
+		GameObject captureDialog = null;
+		try
+		{
+			// An existing settlement already owns the screen and is captured as
+			// it is. The fixture is only for a menu without one, such as the
+			// fresh save an automated capture run starts from.
+			if (menu == null || menu.ActiveSeasonEndDialog == null)
+			{
+				GameObject popup = menu == null ? null : (GameObject)typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(menu);
+				if (popup == null)
+				{
+					Fail(id, "open", "no season end popup on the cake race menu");
+					yield break;
+				}
+				captureDialog = Instantiate(popup, Vector3.zero, Quaternion.identity);
+				captureDialog.transform.position += Vector3.back * 20f;
+				LeaderboardSeasonEndDialog dialog = captureDialog.GetComponent<LeaderboardSeasonEndDialog>();
+				dialog.SetSeason(42);
+				dialog.SetCrateRankAndReward(LootCrateType.Wood, 3, 100);
+				dialog.Open();
+			}
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames * 4);
+			yield return Capture(id);
+		}
+		finally
+		{
+			if (captureDialog != null)
+			{
+				Destroy(captureDialog);
+			}
+		}
 	}
 
 	// The "cake race locked" dialog the main menu shows when the player is
@@ -1790,15 +1842,21 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		yield return LoadCakeRaceMenu();
 		Stage(id, "open");
-		open(FindAnyObjectByType<LootCrateSlots>());
-		UnityEngine.Random.InitState(Seed);
-		ScreenshotCapture.RestartParticles();
-		yield return Settle(ScreenFrames);
-		yield return Capture(id);
-		Stage(id, "close");
-		foreach (UnlockLootCrateSlotDialog dialog in FindObjectsByType<UnlockLootCrateSlotDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		try
 		{
-			dialog.Close();
+			open(FindAnyObjectByType<LootCrateSlots>());
+			UnityEngine.Random.InitState(Seed);
+			ScreenshotCapture.RestartParticles();
+			yield return Settle(ScreenFrames);
+			yield return Capture(id);
+		}
+		finally
+		{
+			Stage(id, "close");
+			foreach (UnlockLootCrateSlotDialog dialog in FindObjectsByType<UnlockLootCrateSlotDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				dialog.Close();
+			}
 		}
 		yield return Settle(2);
 	}
@@ -1960,15 +2018,15 @@ public class ScreenshotCapture : MonoBehaviour
 			Fail(id, "credits", "no credits scroller");
 			yield break;
 		}
-		// Start positions the list on its first active frame. The pig and shadow
-		// were created at menu load, while the menu clock was still stopped.
+		// Start positions the list on its first active frame. The target entry
+		// already seeds Random, and rewinding the pig and shadow needs no new seed.
 		yield return null;
 		scroller.m_disableScrolling = true;
-		foreach (Animation animation in scroller.transform.root.GetComponentsInChildren<Animation>())
+		foreach (AnimationPlayback playback in scroller.transform.root.GetComponentsInChildren<AnimationPlayback>())
 		{
-			if (animation.isPlaying)
+			if (playback.IsPlaying)
 			{
-				animation.Rewind();
+				playback.Rewind();
 			}
 		}
 		ScreenshotCapture.RestartParticles();
@@ -2282,7 +2340,7 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 	}
 
-	private static bool CakeRaceMenuReady()
+	private static bool CakeRaceMenuReady(bool allowPendingSeasonReward)
 	{
 		CakeRaceMenu menu = FindAnyObjectByType<CakeRaceMenu>();
 		if (menu == null || !menu.isActiveAndEnabled)
@@ -2297,9 +2355,12 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			return false;
 		}
-		// This target needs a clear menu. Season rewards may wait for another
-		// popup or require input, neither of which can complete under the freeze.
-		if (menu.HasPendingSeasonReward)
+		// This target needs a clear menu. The season-end target may keep a
+		// settlement that is already on screen, but a reward still waiting for
+		// another popup or for input cannot finish under the freeze, so it must
+		// fail rather than get the fixture laid over that popup. The loading and
+		// lock checks below apply either way.
+		if (menu.HasPendingSeasonReward && !(allowPendingSeasonReward && menu.ActiveSeasonEndDialog != null))
 		{
 			throw new InvalidOperationException("Cake Race is waiting for a season reward to be presented or dismissed");
 		}
@@ -2319,12 +2380,12 @@ public class ScreenshotCapture : MonoBehaviour
 		return LoadScreen("MainMenu", () => Singleton<GameManager>.Instance.LoadMainMenu(false), holdContraption);
 	}
 
-	private IEnumerator LoadCakeRaceMenu()
+	private IEnumerator LoadCakeRaceMenu(bool allowPendingSeasonReward = false)
 	{
-		return LoadScreen("CakeRaceMenu", () => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false));
+		return LoadScreen("CakeRaceMenu", () => Singleton<GameManager>.Instance.LoadCakeRaceMenu(false), allowPendingSeasonReward: allowPendingSeasonReward);
 	}
 
-	private IEnumerator LoadScreen(string scene, Action load, bool holdContraption = false)
+	private IEnumerator LoadScreen(string scene, Action load, bool holdContraption = false, bool allowPendingSeasonReward = false)
 	{
 		bool Loaded() => SceneIs(scene) && !Loader.isLoadingLevel;
 		if (scene != "MainMenu" && scene != "CakeRaceMenu")
@@ -2343,7 +2404,7 @@ public class ScreenshotCapture : MonoBehaviour
 			load();
 			yield return WaitFor(() => Loaded() && (scene == "MainMenu"
 				? FindAnyObjectByType<MenuContraptionController>() != null
-				: CakeRaceMenuReady()), LoadTimeoutFrames);
+				: CakeRaceMenuReady(allowPendingSeasonReward)), LoadTimeoutFrames);
 		}
 		finally
 		{

@@ -124,7 +124,10 @@ public class LevelRigidbody : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void ResetTransform()
 	{
-		m_transform = (m_transform ?? transform);
+		if (m_transform == null)
+		{
+			m_transform = transform;
+		}
 		bool isKinematic = CachedRigidbody.isKinematic;
 		CachedRigidbody.isKinematic = true;
 		m_transform.localPosition = m_originalPosition;

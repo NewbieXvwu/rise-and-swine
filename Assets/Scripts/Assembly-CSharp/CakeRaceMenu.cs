@@ -23,7 +23,10 @@ public class CakeRaceMenu : WPFMonoBehaviour
 
 	internal bool HasInitializedLock { get; private set; }
 
-	internal bool HasPendingSeasonReward => isRewardingPlayer || (seasonEndDialog != null && seasonEndDialog.gameObject.activeInHierarchy);
+	internal LeaderboardSeasonEndDialog ActiveSeasonEndDialog =>
+		seasonEndDialog != null && seasonEndDialog.gameObject.activeInHierarchy ? seasonEndDialog : null;
+
+	internal bool HasPendingSeasonReward => isRewardingPlayer || ActiveSeasonEndDialog != null;
 
 	public static bool CakeRaceDisabled
 	{
