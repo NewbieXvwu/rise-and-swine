@@ -68,7 +68,7 @@ For `MethodCaller` and `PullButton`, retain legacy names or migrate every stored
 
 The member rename tool and its guards are in place (`tools/format/README.md`, "Renaming members"; [H3 member rename guards](../../.agents/notes/implemented/process/2026-12-01-h3-member-rename-guards.md)). The Audio pilot is merged. A batch is one PR of at most about 1,500 changed lines. It follows the README workflow: `RenameMembers list`, a mapping, `apply`, three commits, the token proof and `compare_il.py --member-renames`.
 
-**The goal (rewritten 2026-12-03).** When H ends, no first-party file reads like decompiler output. The earlier rule (move each class's fields to that class's majority style, and leave serialized fields alone) is withdrawn: 104 of the 617 classes with instance fields mix styles, and a per-class rule keeps the mix across the repository forever. The decision and the reasons are in the [H3 uniform naming note](../../.agents/notes/proposed/process/2026-12-03-h3-uniform-naming.md).
+**The goal (rewritten 2026-12-03).** When H ends, no first-party file reads like decompiler output. The earlier rule (move each class's fields to that class's majority style, and leave serialized fields alone) is withdrawn: 104 of the 617 classes with instance fields mix styles, and a per-class rule keeps the mix across the repository forever. The decision and the reasons are in the [H3 uniform naming note](../../.agents/notes/implemented/process/2026-12-03-h3-uniform-naming.md).
 
 **One convention for all first-party code.**
 
@@ -81,7 +81,7 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 1. Rename the serialized fields subsystem by subsystem. A field that an `.anim` curve binds needs its curve paths rewritten in the same PR, because curves ignore `[FormerlySerializedAs]`.
 2. When every serialized field has its final name, run one Reserialize All in the 6.7 integration Editor, with all other work paused, and rebuild the AssetBundles.
 3. A check confirms that no prefab, scene or asset still holds an old key, including the `propertyPath` of prefab overrides.
-4. One separate commit then deletes every `[FormerlySerializedAs]`.
+4. One separate commit then deletes every `[FormerlySerializedAs]`. At this step, turn the style report into a hard zero check for the transition attributes after their owning migrations are complete.
 
 `[LevelDataName]` is used as described above. The level baker (Phase I, `docs/architecture/modding.md` milestone 4) writes the new field names into the baked prefabs, so the attribute is deleted together with `ObjectDeserializer`. Renames therefore do not wait for the baker, and the two can run in parallel.
 
@@ -89,11 +89,11 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 
 **Rewrites that compile but change behaviour.** The style check rejects them:
 
-- `?.`, `??` and `is null` on a `UnityEngine.Object`: they skip Unity's destroyed-object check.
-- A mutating call (`Bounds.Encapsulate`, `Vector3.Normalize()`, `Set(...)`) on a struct property that used to be a public field: it changes a copy.
-- A named physics constant as `static readonly`: use `const`, so the IL stays the same and `compare_il.py` proves it.
+- `?.`, `??`, `??=` and null or empty-property patterns on a `UnityEngine.Object`: they skip Unity's destroyed-object check. This includes switch patterns and interfaces implemented by a first-party Unity type.
+- A non-readonly instance method that writes to the receiver (such as `Bounds.Encapsulate` or `Vector3.Normalize`) on a value returned by a struct-typed property: the call modifies a copy. A writable `ref` return still refers to the original value.
+- A `static readonly` numeric field initialized by a compile-time constant: use `const` for extracted literals, so `compare_il.py` can prove the IL stays the same.
 
-**A measurable finish.** A style check in `tools/namecheck` counts these marks of decompiled code: field names outside the convention, `num`/`flag` style locals, types without a namespace, public mutable fields on MonoBehaviour and ScriptableObject, public types without a summary comment, and the remaining `[FormerlySerializedAs]` and `[LevelDataName]`. Today's violations go into an allowlist, and `tools/check.py` lets the allowlist only shrink. H3 is done when the allowlist is empty.
+**A measurable finish.** The [Namecheck style ratchet](../../tools/namecheck/README.md#h3-style-ratchet) covers first-party Unity code. It counts type and member names outside the convention, `num`/`flag` style locals, types without a namespace, public mutable fields on MonoBehaviour and ScriptableObject, and public types without a summary. The baseline is exact and only shrinks, and the writer carries debt across Git-detected file moves. `[FormerlySerializedAs]` and `[LevelDataName]` are reported without limiting growth while H3 renames need them. At the reserialization cleanup, make the alias report a zero check once the relevant data has been migrated. H3 is done when the baseline and the alias counts are empty.
 
 **One subsystem at a time, completely.** Names are only part of it. Measured on `main` at `b7cbbcf3` (third-party code excluded): the 518 files at the root of `Assembly-CSharp/` have 692 comment lines in 92,000 lines (about 0.75 %, against about 10 % in `Desktop/`), none has a namespace, `num`/`flag` locals still have about 2,600 references, and old forms outnumber new ones (`get { return ... }` 529 against `=>` 183, `string.Format` 187 against `$""` 77, 207 anonymous `delegate`s, about 1,250 unnamed float literals). So a subsystem batch does, in order: locals, members, serialized fields, IL-neutral syntax modernisation, named constants, and summary comments on its types and non-trivial methods. Then the subsystem leaves the allowlist.
 

@@ -396,6 +396,22 @@ members the data sets on each, their initializers and the reads as Markdown.
   and review the diff before committing. Do not regenerate them to hide an
   accidental rename.
 
+## H3 style ratchet
+
+The CLI checks Git-tracked first-party C# under `Assets/`, including Editor, tests and any firstpass assembly. It uses the same `.editorconfig` vendor patterns and generated header exclusion as the other source checks. Declarations in global namespaces count even when nested. A `public` type needs a nonempty XML `summary`; one partial declaration may document the whole type. Local names counted are `num` and `flag` with or without ASCII digits, plus the numbered stems in `StyleChecks.cs` (e.g. `array2`, `text2`), including query range variables. Each declaration counts once, regardless of references.
+
+DTO eligibility for public fields is structural: any struct or class outside the `MonoBehaviour` and `ScriptableObject` inheritance chains may expose a `PascalCase` field. There is no suffix or serialization-attribute test. Descendants of either Unity base may expose constants and readonly fields, but their public mutable fields count as debt. Types, properties, methods, events and constants (including enum members) use PascalCase, as do fields outside the private/static and private-or-protected/instance cases. Names contain letters and digits after any required field prefix. Two-letter acronyms may be all caps (`IOStream`); longer ones use normal casing (`HttpClient`).
+
+The semantic pass runs without Unity and reports unresolved operand or base types in a Unity inheritance check. Extend `StyleUnityApi.cs` when it reports a missing engine type or signature. A null-handling construct also counts on an interface (or a type constrained to it) with a first-party Unity object implementer. Struct-property calls count when the receiver is a value read through a property that does not return by `ref`, directly or through a field chain, and the method is not `readonly`: every such method declared in first-party code counts (mark a method that does not write `readonly`), and of the engine's methods only the known mutators in `StyleSemantics.cs` do. Numeric readonly fields count when they have a constant initializer, are private or internal, have no `ThreadStatic` and are not written or passed by writable reference in the static constructor. The pass scans Editor declarations and the union of conditional declarations for supported Editor and IL2CPP platform symbols.
+
+`known-style-debt.txt` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented.
+
+```sh
+dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --write-style-baseline
+```
+
+When the base has no baseline yet (first setup), the writer writes the actual counts; use `--style-base <ref>` if the default branch base is not the intended comparison. `[FormerlySerializedAs]` and `[LevelDataName]` totals are reported separately and carry no allowance: H3 adds them to keep old data readable. Turn that report into a hard zero check during the reserialization/alias cleanup after the relevant data has migrated. The check runs separately from `CheckAll`, which `RenameMembers` uses to verify names stored in data. The small style self-test does not repeat the full asset checks.
+
 ## Self-test
 
 ```sh
