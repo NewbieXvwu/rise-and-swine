@@ -80,11 +80,27 @@ internal static class SimScreenshot
 				rendered.Add(camera.name);
 			}
 			Graphics.Blit(composite, final);
-			RenderTexture.active = final;
 			pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
-			pixels.ReadPixels(new Rect(0f, 0f, width, height), 0, 0, false);
-			pixels.Apply(false);
-			RenderTexture.active = active;
+			Read(final, pixels, active);
+			string method = "Camera.Render";
+			if (IsBlank(pixels))
+			{
+				// Camera.Render drew nothing (seen in the Linux player); ask
+				// the pipeline for each camera as a render request instead.
+				method = "RenderPipeline.StandardRequest";
+				RenderTexture.active = final;
+				GL.Clear(true, true, Color.black);
+				RenderTexture.active = active;
+				foreach (var camera in cameras)
+				{
+					var request = new RenderPipeline.StandardRequest { destination = final };
+					if (RenderPipeline.SupportsRenderRequest(camera, request))
+					{
+						RenderPipeline.SubmitRenderRequest(camera, request);
+					}
+				}
+				Read(final, pixels, active);
+			}
 			string png = Convert.ToBase64String(pixels.EncodeToPNG());
 			return new JObject
 			{
@@ -93,6 +109,7 @@ internal static class SimScreenshot
 				["camera"] = mode,
 				// What drew the picture, for a blank or odd screenshot.
 				["cameras"] = rendered,
+				["method"] = method,
 				["pipeline"] = pipeline != null ? pipeline.name : null,
 				["graphicsDevice"] = SystemInfo.graphicsDeviceType.ToString(),
 				// Clip space of the game camera: pixel x = (ndc.x + 1) / 2 * width,
@@ -120,6 +137,20 @@ internal static class SimScreenshot
 				stack.AddRange(fullStack);
 			}
 		}
+	}
+
+	private static void Read(RenderTexture source, Texture2D pixels, RenderTexture active)
+	{
+		RenderTexture.active = source;
+		pixels.ReadPixels(new Rect(0f, 0f, source.width, source.height), 0, 0, false);
+		pixels.Apply(false);
+		RenderTexture.active = active;
+	}
+
+	private static bool IsBlank(Texture2D pixels)
+	{
+		var colors = pixels.GetPixels32();
+		return colors.All(color => color.r == colors[0].r && color.g == colors[0].g && color.b == colors[0].b);
 	}
 
 	private static bool IsHud(Camera camera) => camera && camera.CompareTag("HUDCamera");

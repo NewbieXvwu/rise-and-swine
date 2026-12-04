@@ -86,7 +86,7 @@ class Smoke:
             sim.load()
             sim.describe(path=describe)
             reply = sim.screenshot(png, width=1280, height=720, camera="level")
-            self.log(f"{name}: drawn by {reply.get('cameras')} with {reply.get('pipeline')} on {reply.get('graphicsDevice')}")
+            self.log(f"{name}: drawn by {reply.get('cameras')} via {reply.get('method')} with {reply.get('pipeline')} on {reply.get('graphicsDevice')}")
         finally:
             sim.close()
         self.check_describe(describe)
