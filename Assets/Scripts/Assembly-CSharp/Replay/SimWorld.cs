@@ -32,14 +32,20 @@ internal sealed class SimWorld
 	private SimIds Ids => attempt.Ids;
 	private LevelManager Manager => attempt.Manager;
 
-	// The running part with this id, or null with the reason.
+	// The running part with this id, or null with the reason. A plain id
+	// ("part:<x>,<y>:<type>") also names a numbered part when it is the only
+	// live one left of its cell and type (its partner balloon has popped).
 	public BasePart FindPart(string id, out string problem)
 	{
 		var parts = RunningParts().ToList();
 		var part = parts.FirstOrDefault(candidate => Ids.RunningPartId(candidate) == id);
-		var shared = parts.Select(Ids.RunningPartId).Where(other => other.StartsWith(id + ":", StringComparison.Ordinal)).ToList();
-		problem = part != null ? null : shared.Count > 0 ?
-			$"{shared.Count} running parts share {id}; name one: {string.Join(", ", shared)}." :
+		var shared = parts.Where(candidate => Ids.RunningPartId(candidate).StartsWith(id + ":", StringComparison.Ordinal)).ToList();
+		if (part == null && shared.Count == 1)
+		{
+			part = shared[0];
+		}
+		problem = part != null ? null : shared.Count > 1 ?
+			$"{shared.Count} running parts share {id}; name one: {string.Join(", ", shared.Select(Ids.RunningPartId))}." :
 			$"No part {id} in the running contraption.";
 		return part;
 	}

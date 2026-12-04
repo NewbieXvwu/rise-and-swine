@@ -42,6 +42,7 @@ MIN_PASS_FLOOR = (6, 10)
 MAX_BYTES = 20 * 1024
 MAX_MODULE_NUMBERS = 16
 MAX_LITERAL_NUMBERS = 16
+MAX_FILE_NUMBERS = 64
 FORBIDDEN_CALLS = {"describe", "screenshot", "rewind", "request", "connection", "trace", "hashes", "load", "close"}
 DEFAULT_MAX_FRAMES = 3000
 NAMES = {"BLUEPRINT", "TARGET", "MIN_PASS", "MAX_FRAMES"}
@@ -133,8 +134,11 @@ def docstring_nodes(tree):
     return found
 
 
-def read_header(path, root):
-    """Returns (header, problems). The header is None when there are problems."""
+def read_header(path, root, source=None):
+    """Returns (header, problems). The header is None when there are problems.
+
+    `source` is the guide's text when the caller has already read it (the
+    acceptance grader checks and then runs that same text)."""
     rel = os.path.relpath(path, root).replace(os.sep, "/")
     problems = []
     parts = os.path.relpath(path, guides_root(root)).replace(os.sep, "/").split("/")
@@ -147,12 +151,14 @@ def read_header(path, root):
     index = level_index.entries(root)
     if level not in index and not os.path.exists(os.path.join(root, "Assets", "Resources", "levels", parts[0], parts[1] + "_loader.prefab")):
         problems.append(f"{rel}: there is no level {level} in the level index")
-    if os.path.getsize(path) > MAX_BYTES:
-        problems.append(f"{rel}: a guide is at most {MAX_BYTES // 1024} KB; it is a controller, not a recording")
     try:
-        with open(path, encoding="utf-8") as handle:
-            tree = ast.parse(handle.read(), filename=rel)
-    except (SyntaxError, UnicodeDecodeError) as error:
+        if source is None:
+            with open(path, encoding="utf-8") as handle:
+                source = handle.read()
+        if len(source.encode("utf-8")) > MAX_BYTES:
+            problems.append(f"{rel}: a guide is at most {MAX_BYTES // 1024} KB; it is a controller, not a recording")
+        tree = ast.parse(source, filename=rel)
+    except (SyntaxError, UnicodeDecodeError, ValueError) as error:
         return None, [f"{rel}: {error}"]
 
     if not ast.get_docstring(tree):
@@ -181,6 +187,10 @@ def read_header(path, root):
     docstrings = docstring_nodes(tree)
     module_numbers = sum(numbers_in(node.value, docstrings) for node in tree.body
                          if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and node.value is not None)
+    file_numbers = numbers_in(tree, docstrings)
+    if file_numbers > MAX_FILE_NUMBERS:
+        problems.append(f"{rel}: the guide holds {file_numbers} numbers (at most {MAX_FILE_NUMBERS}); "
+                        "tables built up piece by piece are tables too")
     if module_numbers > MAX_MODULE_NUMBERS:
         problems.append(f"{rel}: module-level constants hold {module_numbers} numbers (at most {MAX_MODULE_NUMBERS}); "
                         "read the level from sim.state instead of copying it")

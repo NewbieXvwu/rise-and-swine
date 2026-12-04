@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Diagnostics;
 using System.Linq;
-using System.Security.Cryptography;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -391,8 +390,9 @@ public sealed class PhysicsReplayTests
 
 	// The replay hooks are all null outside an attempt. Test asmdefs cannot
 	// reference the predefined Assembly-CSharp, so this reads them by name.
-	// Every file of the Editor's own save folder with its size, write time and
-	// SHA-256; Unity's own Unity/ folder (analytics, caches) is left out.
+	// Every file of the Editor's own save folder with its size and write time
+	// (no contents: the folder is the maintainer's own); Unity's own Unity/
+	// folder (analytics, caches) is left out.
 	private static string EverydayProfileFingerprint()
 	{
 		string root = Application.persistentDataPath;
@@ -401,17 +401,10 @@ public sealed class PhysicsReplayTests
 			return "(no folder)";
 		}
 		var lines = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-			.Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
-			.Where(relative => !relative.StartsWith("Unity/", StringComparison.Ordinal))
-			.OrderBy(relative => relative, StringComparer.Ordinal)
-			.Select(relative =>
-			{
-				string path = Path.Combine(root, relative);
-				using var sha = SHA256.Create();
-				using var stream = File.OpenRead(path);
-				string hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
-				return $"{relative} {new FileInfo(path).Length} {File.GetLastWriteTimeUtc(path):O} {hash}";
-			});
+			.Select(path => (path, relative: Path.GetRelativePath(root, path).Replace('\\', '/')))
+			.Where(file => !file.relative.StartsWith("Unity/", StringComparison.Ordinal))
+			.OrderBy(file => file.relative, StringComparer.Ordinal)
+			.Select(file => $"{file.relative} {new FileInfo(file.path).Length} {File.GetLastWriteTimeUtc(file.path):O}");
 		return string.Join("\n", lines);
 	}
 

@@ -1,9 +1,12 @@
 """What a guide sees: state records, and the guide side of acceptance.
 
 The acceptance grader (`rs_sim.py guides`) runs every guide in its own
-process: `python3 -I -B guide_api.py <guide.py>`, with an empty environment
-and a scratch working directory. The guide gets a GuideSim, which talks to the
-grader over the process's stdin and stdout, one JSON object per line:
+process: `python3 -I -B guide_api.py <in-fd> <out-fd>`, with an empty
+environment, a scratch working directory, no stdin, capped file size and
+memory, and an audit hook (Guard) that ends the process on any file, import
+other than math, network, process, native-code or frame access. The grader
+sends the guide's checked source; the guide gets a GuideSim, which talks to
+the grader over two private pipes, one JSON object per line:
 
     guide -> grader                         grader -> guide
     {"op": "observe", "kinds", "ids", "fields"}   {"ok", "frame", "records"}
@@ -21,8 +24,8 @@ log, not to the grader.
 
 Authoring sessions use rs_sim.Sim in-process instead, with the full API.
 """
-import importlib.util
 import json
+import math  # noqa: F401  loaded before the Guard, so a guide's import math opens no file
 import os
 import sys
 import traceback
@@ -204,41 +207,94 @@ class GuideSim:
         pass
 
 
+# Audit events a guide must never raise. The guide gets no OS access at all:
+# no files, no imports but math, no network, no processes, no native code,
+# no new code, no frames (gi_frame, tb_frame: the way to this module's
+# objects) and no second hook. The first one ends the process at once, so a
+# guide cannot catch it.
+BLOCKED_EVENTS = ("open", "compile", "exec", "sys.addaudithook", "builtins.input", "object.__getattr__",
+                  "code.__new__", "function.__new__", "marshal.", "pickle.", "ctypes.", "socket.", "subprocess.",
+                  "os.system", "os.exec", "os.spawn", "os.fork", "os.posix_spawn", "os.kill", "os.putenv",
+                  "os.unsetenv", "os.remove", "os.rename", "os.rmdir", "os.mkdir", "os.listdir", "os.scandir",
+                  "os.chdir", "os.truncate", "shutil.", "sys._getframe", "sys._current_frames", "gc.", "urllib.",
+                  "http.", "ftplib.", "smtplib.", "webbrowser.", "mmap.", "fcntl.", "resource.", "signal.")
+ALLOWED_IMPORTS = ("math",)
+
+
+class Guard:
+    """The audit hook that confines guide code (installed after the guide is compiled)."""
+
+    def __init__(self, abort):
+        self.abort = abort
+        self.active = False
+        self.exec_allowed = 0
+
+    def __call__(self, event, args):
+        if not self.active:
+            return
+        if event == "exec" and self.exec_allowed > 0:
+            self.exec_allowed -= 1
+            return
+        if event == "import":
+            if args[0] in ALLOWED_IMPORTS:
+                return
+            self.abort(f"the guide tried to import {args[0]}")
+        if any(event == blocked or (blocked.endswith(".") and event.startswith(blocked)) for blocked in BLOCKED_EVENTS):
+            self.abort(f"the guide tried {event}")
+
+
 def main():
-    """The guide process: load the guide, run play(sim), report how it ended."""
-    path = sys.argv[1]
-    # The protocol keeps the process's own stdin and stdout; the guide's
-    # prints go to stderr (its log) and it reads nothing.
-    to_grader = os.fdopen(os.dup(1), "w", encoding="utf-8")
-    from_grader = os.fdopen(os.dup(0), "r", encoding="utf-8")
-    os.dup2(2, 1)
-    null = os.open(os.devnull, os.O_RDONLY)
-    os.dup2(null, 0)
-    os.close(null)
+    """The guide process: load the guide, run play(sim), report how it ended.
+
+    argv: the file descriptors the grader reads from and writes to. The
+    guide's stdin is /dev/null and sys.stdin is None; what it prints goes to
+    its log. The grader sends the guide's checked source first, and that
+    exact text is what runs.
+    """
+    from_grader = os.fdopen(int(sys.argv[1]), "r", encoding="utf-8")
+    to_grader = os.fdopen(int(sys.argv[2]), "w", encoding="utf-8")
+    sys.stdin = None
 
     def send(message):
         to_grader.write(json.dumps(message, separators=(",", ":")) + "\n")
         to_grader.flush()
 
+    def abort(reason):
+        try:
+            send({"op": "error", "error": "rejected: " + reason})
+        finally:
+            os._exit(70)
+
     def channel(message):
         send(message)
         line = from_grader.readline()
         if not line:
-            raise SystemExit(0)
+            os._exit(0)
         return json.loads(line)
 
+    load = json.loads(from_grader.readline())
+    code = compile(load["source"], load["path"], "exec", dont_inherit=True)
+    module = {"__name__": "guide", "__builtins__": __builtins__}
     sim = GuideSim(channel)
+    guard = Guard(abort)
+    sys.addaudithook(guard)
+    guard.active = True
     try:
-        spec = importlib.util.spec_from_file_location("guide", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        module.play(sim)
+        guard.exec_allowed = 1
+        exec(code, module)
+        play = module.get("play")
+        if not callable(play):
+            raise SimError("the guide defines no play(sim)")
+        play(sim)
     except SimError as error:
+        guard.active = False
         send({"op": "error", "error": str(error)})
         return 0
-    except Exception:
-        send({"op": "error", "error": traceback.format_exc(limit=-3)})
+    except BaseException as error:
+        guard.active = False
+        send({"op": "error", "error": "".join(traceback.format_exception_only(type(error), error)).strip()})
         return 0
+    guard.active = False
     send({"op": "end"})
     return 0
 

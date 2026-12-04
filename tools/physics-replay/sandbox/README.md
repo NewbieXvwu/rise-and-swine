@@ -94,7 +94,9 @@ repeats a run) and runs each seed as another try of a player: the launch
 moves 0–15 frames on the game clock and every action applies after a
 reaction delay of 0–3 frames. The guide runs in its own Python process
 (`guide_api.py`) that can only observe state, act and step; it never sees
-the seed, the delays, the game clock, `get` or `describe`. A guide passes
+the seed, the delays, the game clock, `get` or `describe`, and an audit hook
+ends it on any file, import other than `math`, network or process access.
+The seeds reach the report only after every guide of the run has finished. A guide passes
 only if it reaches `MIN_PASS` (default 8 of 10, at least 6 of 10) under that
 jitter, which an open-loop sequence timed to one trajectory does not. Each
 attempt's report records its `perturbation`.

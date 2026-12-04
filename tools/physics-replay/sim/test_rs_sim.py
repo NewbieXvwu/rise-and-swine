@@ -1,5 +1,6 @@
 """Tests for rs_sim.py and guide_header.py; tools/check.py runs them."""
 import os
+import socket
 import tempfile
 import unittest
 
@@ -158,6 +159,8 @@ class FakeHost:
         if command == "load":
             self.frame, self.pending, self.log, self.hashes, self.trajectory = 0, [], [], [], 0
             return {"frame": 0, "events": []}
+        if command == "act" and fields.get("type") == "Bogus":
+            raise rs_sim.SimError("act: no run-bar button Bogus")
         if command == "act":
             self.pending.append((fields, self.frame + 1, self.frame + 1 + fields.get("delay", 0)))
             return {}
@@ -186,7 +189,13 @@ class FakeHost:
 
 class RewindTest(unittest.TestCase):
     def seed_with_a_long_first_delay(self):
-        return next(seed for seed in range(1, 1000) if rs_sim.Perturbation(seed).delay() >= 2)
+        """A first delay of 2 or more (a window to rewind into) and a refused
+        second draw that differs from the third (so a lost draw shows)."""
+        def fits(seed):
+            perturbation = rs_sim.Perturbation(seed)
+            first, second, third = perturbation.delay(), perturbation.delay(), perturbation.delay()
+            return first >= 2 and second != third
+        return next(seed for seed in range(1, 1000) if fits(seed))
 
     def play(self, seed, rewind_to=None):
         host = FakeHost()
@@ -194,6 +203,9 @@ class RewindTest(unittest.TestCase):
         sim.load()
         sim.step(5)
         sim.gadget("Bellows")
+        # Refused by the host, after it drew its delay: a rewind must draw it again.
+        with self.assertRaises(rs_sim.SimError):
+            sim.gadget("Bogus")
         sim.step(7)
         rewound = sim.rewind(rewind_to) if rewind_to is not None else None
         while sim.frame < 12:
@@ -243,14 +255,13 @@ class GuideProcessTest(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(body)
             with tempfile.TemporaryFile() as log:
-                guide = rs_sim.GuideProcess(path, log)
+                guide = rs_sim.GuideProcess("guides/test/guide.py", body, log, rs_sim.time.monotonic() + 60)
                 sim = self.FakeSim()
                 try:
                     error = rs_sim.serve_guide(guide, sim, 100)
                 finally:
                     guide.close()
-                log.seek(0)
-                return error, sim, log.read().decode()
+                return error, sim, rs_sim.tail(log)
 
     def test_the_guide_sees_only_relative_state(self):
         error, sim, output = self.serve(
@@ -273,8 +284,35 @@ class GuideProcessTest(unittest.TestCase):
         self.assertIn("describe", error)
         error, _, _ = self.serve("def play(sim):\n    sim.step(0)\n")
         self.assertIn("positive number of frames", error)
-        error, _, _ = self.serve("import os\ndef play(sim):\n    print(os.environ.get('RS_SIM_HOST'))\n")
-        self.assertIsNone(error)
+
+    def test_the_guide_has_no_os_access(self):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        port = listener.getsockname()[1]
+        escape = "[c for c in ().__class__.__base__.__subclasses__() if c.__name__ == '_wrap_close'][0].__init__.__globals__"
+        try:
+            with tempfile.NamedTemporaryFile("w", suffix=".json") as report:
+                report.write('{"seeds": [1]}')
+                report.flush()
+                routes = {
+                    "read the report": f"def play(sim):\n    print(open({report.name!r}).read())\n",
+                    "import os": "import os\ndef play(sim):\n    print(os.listdir('.'))\n",
+                    "connect to a slot port": f"def play(sim):\n    s = __import__('socket').socket()\n    s.connect(('127.0.0.1', {port}))\n",
+                    "read stdin": "def play(sim):\n    print(input())\n",
+                    "spawn a process": f"def play(sim):\n    {escape}['system']('true')\n",
+                    "list files without importing": f"def play(sim):\n    print({escape}['listdir']('.'))\n",
+                    "walk to the grader's objects": "def play(sim):\n    g = (x for x in [1])\n    print(g.gi_frame)\n",
+                }
+                for route, body in routes.items():
+                    error, sim, output = self.serve(body)
+                    self.assertIsNotNone(error, f"{route}: {output}")
+                    # A guide has no stdin at all (sys.stdin is None, fd 0 is /dev/null).
+                    self.assertTrue("rejected" in error or "lost sys.stdin" in error, f"{route}: {error}")
+                    self.assertNotIn('"seeds"', output, route)
+                    self.assertEqual(sim.acted, [], route)
+        finally:
+            listener.close()
 
 
 class RunUntilTest(unittest.TestCase):

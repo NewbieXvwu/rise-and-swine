@@ -13,11 +13,13 @@ Status: implemented
   - **反应延迟**：每个动作的 `act` 带 `delay`（0–3 帧），`SimAttempt` 让它在队列原位等到 `issued + delay` 帧才应用（上限 `MaxInputDelay = 15`）。
   不带这两个字段时主机行为与以前完全一致：游戏代码、`UnityEngine.Random` 序列、严格层和统计层都不动，`selftest`、`SimHostInvariance` 和作者会话保持可重复（会话可用 `session start --perturb` 主动打开）。
 - **新种子**：不再有公开的固定种子表。`rs_sim.py guides` 每次运行用 `os.urandom` 抽 10 个不同的种子（不小于 2^20，在作者种子之上），写进报告的 `seeds`；`--seed-list` 事后重放同一批。selftest 用固定的 `SELFTEST_SEED`，它只比较运行之间是否一致，不是验收。
-- **指南在独立进程里跑**：评分器独占主机连接、种子、扰动和评分。每次尝试用 `python3 -I -B guide_api.py <guide>` 启动指南，环境变量清空、工作目录是临时目录；指南拿到的 `GuideSim` 只能通过 stdin/stdout 上的 JSON 行协议 `observe`（frame、part、body、goal、collectable、trigger、challenge 记录）、`act`（gadget、touch；切绳就是 touch 绳子）、`step`、`end`。评分器过滤后再回复：frame 记录去掉 `time` 和 `hash`，只留从起跑算的帧和关卡时间；`Launch`、`Action`、`ActionRejected` 事件只留类型和帧；没有 `get`、`describe`、`screenshot`、`rewind`。`Launch` 事件本身也不再带种子。主机一次只服务一个连接，评分器连着时指南连不上原始端口。指南的输出只进日志（报告里的 `guideOutput`）。
+- **指南在独立进程里跑**：评分器独占主机连接、种子、扰动和评分。评分器读一次指南源码、用 `guide_header.py` 检查这段文本，再把同一段文本通过管道交给子进程编译执行，检查和执行的是同一份字节。每次尝试用 `python3 -I -B guide_api.py <读fd> <写fd>` 启动指南：环境变量清空、工作目录是临时目录、没有 stdin（`sys.stdin` 为 None），文件写入上限 1 MB（`RLIMIT_FSIZE`，日志超限进程被杀）、内存 1 GB（`RLIMIT_AS`），协议走两条私有管道。沙箱没有 root，不能换用户，所以 OS 边界由审计钩子 `guide_api.Guard` 提供：指南代码一旦触发 `open`、`math` 以外的 `import`、`socket.*`、`subprocess.*`、`os.system`/`os.exec*`/`os.spawn*`/`os.fork`、`ctypes.*`、`compile`/`exec`、`sys.addaudithook`、帧访问（`gi_frame`、`tb_frame` 等 `object.__getattr__` 事件）等，进程立即 `os._exit`，评分器记为 `rejected`，指南无法捕获。`test_rs_sim.GuideProcessTest` 用恶意指南逐条验证：读报告、`import os`、连接端口、读 stdin、经 `__subclasses__` 拿到 `os.system` 起进程或列目录、取生成器帧，全部被拒。指南拿到的 `GuideSim` 只能通过这条 JSON 行协议 `observe`（frame、part、body、goal、collectable、trigger、challenge 记录）、`act`（gadget、touch；切绳就是 touch 绳子）、`step`、`end`。评分器过滤后再回复：frame 记录去掉 `time` 和 `hash`，只留从起跑算的帧和关卡时间；`Launch`、`Action`、`ActionRejected` 事件只留类型和帧；没有 `get`、`describe`、`screenshot`、`rewind`。`Launch` 事件本身也不再带种子。主机一次只服务一个连接，评分器连着时指南连不上原始端口。指南的输出只进日志（报告里的 `guideOutput`）。
 - **门槛**：`MIN_PASS` 默认 `(8, 10)`；`guide_header.py` 拒绝低于 6/10 或少于 10 个种子。达不到的目标是 `unsolved`，不准降门槛。
-- **结构检查是第二道线**（`guide_header.py`，`ast`）：文件不超过 20 KB；只能 `import math`；模块级常量和任何一个 list/tuple/set/dict/字符串/字节字面量里的数字不超过 16 个（字符串里的数字串也算，文档字符串除外）；禁止 `getattr`、`setattr`、`delattr`、`eval`、`exec`、`compile`、`open`、`globals`、`locals`、`vars`、`__import__` 等名字、任何 dunder 名字和属性、`_` 开头的属性，以及 Sim 的 `describe`、`screenshot`、`rewind`、`request` 等调用。
-- **回退**：`Sim` 记下本次尝试发出的每个动作（`issued` 帧和字段，含 `delay`）。回退把 `issued` 不晚于目标帧的动作在原来的帧重发，所以目标帧上还在等延迟的动作重新挂起；扰动的随机流回到抽完这些延迟之后的位置，之后的新动作抽到同样的延迟。`test_rs_sim.RewindTest` 用一个按 `SimAttempt` 规则应用延迟的假主机，回退进挂起窗口后验证逐帧哈希相同。
-- **报告**：每次尝试记录 `perturbation`（`launchOffset`、`delays`），每个指南记录 `passRate`，报告记录 `planned`（计划跑的指南）。
+- **结构检查是第一道线**（`guide_header.py`，`ast`），审计钩子和进程边界兜底：文件不超过 20 KB；整个文件的数字不超过 64 个；只能 `import math`；模块级常量和任何一个 list/tuple/set/dict/字符串/字节字面量里的数字不超过 16 个（字符串里的数字串也算，文档字符串除外）；禁止 `getattr`、`setattr`、`delattr`、`eval`、`exec`、`compile`、`open`、`globals`、`locals`、`vars`、`__import__` 等名字、任何 dunder 名字和属性、`_` 开头的属性，以及 Sim 的 `describe`、`screenshot`、`rewind`、`request` 等调用。
+- **回退**：`Sim` 记下本次尝试发出的每个动作（`issued` 帧和字段，含 `delay`），包括被主机拒绝的（它们也抽过延迟）。回退把 `issued` 不晚于目标帧、被接受过的动作在原来的帧重发，所以目标帧上还在等延迟的动作重新挂起；扰动的随机流回到抽完这些延迟（含被拒动作的）之后的位置，之后的新动作抽到同样的延迟。`test_rs_sim.RewindTest` 用一个按 `SimAttempt` 规则应用延迟、会拒绝未知按钮的假主机，回退进挂起窗口后验证逐帧哈希相同；少算一次被拒动作的抽取，这个测试就失败。
+- **报告**：种子和每次尝试的扰动只在评分器内存里；运行中写的报告和 `.jsonl` 去掉 `seed`、`seeds`、`perturbation`，全部指南跑完后才把它们写进报告。每次尝试记录 `perturbation`（`launchOffset`、`delays`）、`guideExit` 和日志尾部，每个指南记录 `passRate`，报告记录 `planned`（计划跑的指南）。
+- **资源上限**：每条消息从第一个字节到整行都有期限（300 s），回复的写入也有期限，单条消息最多 1 MB，每次尝试最多 1800 s，每帧最多 50 个请求；日志只从文件末尾读 4000 字节。
+- **`Action.frame` 是设计如此**：指南知道自己哪一帧发出动作，也能从 `Action` 事件的帧看出它何时生效，从而算出这一次的延迟。这正是玩家看到的：按下按钮后东西何时动起来。每个动作的延迟独立抽取，知道过去的延迟不能预测下一个，所以不隐藏它。
 - **主要目标优先**：`coverage` 把每个蓝图的设计目标标为 `primary`（one-star 是通关，three-star* 是同时完成全部挑战）。`PRO_TASK.md` 要求按每批不超过 25 个 primary 目标推进，一批里每个目标都被验收接受或有 coverage 的结构性 `infeasible` 结论才算关闭；只有 coverage 的结构规则能把目标判为不可能，作者自己的运行只能记为 `unsolved`。交付物只算指南和工具写的报告。
 - **冒烟**：CI 的 SimHost 冒烟最后用四个播放器跑所有打包指南的验收；任何头部问题、非零退出、报告缺指南、或低于 `MIN_PASS` 都失败。
 
@@ -27,6 +29,8 @@ Status: implemented
 - **在游戏代码里加噪声（扰动 `UnityEngine.Random`、刚体初速度或物理参数）** — 更“物理”，但碰严格回放和正常游玩共享的路径，违反“行为不能变”；全局随机序列和眨眼/表情共享，多一次抽取就改物理。
 - **只加更多固定种子** — 种子不影响大多数蓝图，且固定公开的种子可以被逐个预制。
 - **只靠起跑时钟偏移** — 不含时间相关零件的蓝图只得到很小的浮点差异；反应延迟直接打乱“第 N 帧按键”，两者一起才可靠。
+- **为指南换一个 OS 用户或容器** — 最强的边界，但沙箱没有 root，也不能起容器；审计钩子在同一用户下拦住文件、网络、进程和本地代码，配合 rlimit 和私有管道。
+- **隐藏 `Action` 事件的生效帧** — 能让延迟不可见，但玩家本来就看得到按键何时起作用；延迟逐个独立抽取，已知的延迟不泄露未来的延迟，隐藏它只会让指南更难写。
 - **指南留在评分进程里，只靠 AST 限制** — 复核指出 AST 只约束源码形状：字符串里的坐标、拼接的小表、动态属性和动态取得的内建都能绕过，进程内还能改评分对象。独立进程 + 窄协议把权限放在可信一侧，AST 退为第二道线。
 - **在主机里按种子抽延迟** — 更难篡改，但要在 C# 里再写一个随机源；现在评分器在独立进程之外抽取，指南看不到，报告里可见、可复现，效果相同。
 - **把种子在指南锁定后由第三方生成** — 更严格，但沙箱里没有第三方；每次运行现抽、事后记录已经让作者无法提前知道。

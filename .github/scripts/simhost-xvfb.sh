@@ -56,6 +56,9 @@ docker run --rm -v "$dest:/out" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" de
   {
     echo "# Debian 13 source of every package in this directory. The exact source is"
     echo "# on snapshot.debian.org at the URL given, or: apt-get source <source>=<version>"
+    echo "# bin/Xvfb is the xvfb package'"'"'s binary with one string changed, XKB_BIN_DIRECTORY"
+    echo "# /usr/bin -> ./bin, by .github/scripts/simhost-xvfb.sh in"
+    echo "# https://github.com/NewbieXvwu/rise-and-swine (the script rebuilds this directory)."
     echo "# binary-package binary-version source-package source-version url"
   } > /out/SOURCES.txt
   for package in $packages; do

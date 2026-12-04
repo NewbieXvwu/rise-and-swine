@@ -104,7 +104,8 @@ Record the set as complete in `progress.json` only after that check passes.
   reaction delay of 0–3 frames. The guide runs in its own Python process
   (`guide_api.py`) that can only observe state, act (gadget, touch; a rope is
   cut by touching it) and step: it sees frames counted from launch, never the
-  seed, the delays, the game clock, `get` or `describe`. A guide is accepted
+  seed, the delays, the game clock, `get` or `describe`. Any file, import other
+  than `math`, network or process access ends the attempt as `rejected`. A guide is accepted
   when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
   less than 6 of 10). Write closed-loop controllers that watch `sim.state`
   every frame and react; while authoring, use small seeds (1, 2, 3, …) and

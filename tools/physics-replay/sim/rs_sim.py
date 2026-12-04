@@ -64,8 +64,15 @@ MIN_ACCEPTANCE_SEED = 1 << 20
 # The selftest's fixed seed: it compares runs with each other, not with a bar.
 SELFTEST_SEED = 20261201
 GUIDE_RUNNER = os.path.join(HERE, "guide_api.py")
-# How long a guide process may think between two requests.
+# Bounds of one guide process: how long it may think between two messages
+# and in all, how large a message and its log may be, how much memory it
+# may use, and how many requests it may send per frame.
 GUIDE_TIMEOUT = 300.0
+GUIDE_ATTEMPT_SECONDS = 1800.0
+GUIDE_MESSAGE_BYTES = 1 << 20
+GUIDE_LOG_BYTES = 1 << 20
+GUIDE_MEMORY_BYTES = 1 << 30
+GUIDE_REQUESTS_PER_FRAME = 50
 # The acceptance run moves every attempt as two tries of a real player
 # differ: the launch by 0..MAX_LAUNCH_OFFSET frames of game clock, and every
 # action by a reaction delay of 0..MAX_REACTION_DELAY frames (Perturbation).
@@ -377,8 +384,12 @@ class Sim:
 
     def _act(self, **fields):
         fields = {key: value for key, value in fields.items() if value is not None}
+        # Recorded whether or not the host takes it: a refused action has
+        # drawn its delay too, and a rewind must draw the same sequence.
+        entry = {"issued": self.frame + 1, "fields": fields, "accepted": False}
+        self.queued.append(entry)
         self.request("act", **fields)
-        self.queued.append({"issued": self.frame + 1, "fields": fields})
+        entry["accepted"] = True
 
     def gadget(self, part_type, direction=None):
         """Presses the run-bar button of this part type (and direction)."""
@@ -402,14 +413,17 @@ class Sim:
         if frame < 0 or frame > self.frame:
             raise SimError(f"rewind to a frame between 0 and {self.frame}")
         original = [entry for entry in self.result["actions"] if entry["frame"] <= frame]
-        actions = [entry for entry in self.queued if entry["issued"] <= frame]
+        issued = [entry for entry in self.queued if entry["issued"] <= frame]
+        actions = [entry for entry in issued if entry.get("accepted", True)]
         original_rejected = any("rejected" in entry for entry in original)
         before = self.hashes()[:frame]
         self.request("end")
         self.loaded = False
         self.load()
         if self.perturbation:
-            self.perturbation.rewind(len(actions))
+            # One delay per action issued, the refused ones included.
+            self.perturbation.rewind(len(issued))
+        self.queued = [entry for entry in issued if not entry.get("accepted", True)]
         replayed = 0
         replay_error = None
         while self.frame < frame and not self.ended:
@@ -820,55 +834,115 @@ def acceptance_seeds(count):
     return seeds
 
 
-class GuideProcess:
-    """One guide running in its own Python process (guide_api.py)."""
+def _limit_guide():
+    """preexec_fn of a guide process: cap what it can write and allocate.
 
-    def __init__(self, path, log):
+    Both limits hold on Linux (the sandbox); macOS refuses RLIMIT_AS, and a
+    development run there goes on without it.
+    """
+    import resource
+    resource.setrlimit(resource.RLIMIT_FSIZE, (GUIDE_LOG_BYTES, GUIDE_LOG_BYTES))
+    try:
+        resource.setrlimit(resource.RLIMIT_AS, (GUIDE_MEMORY_BYTES, GUIDE_MEMORY_BYTES))
+    except (ValueError, OSError):
+        if sys.platform.startswith("linux"):
+            raise
+
+
+class GuideProcess:
+    """One guide running in its own Python process (guide_api.py).
+
+    The guide talks to the grader over two private pipes; its stdin is
+    /dev/null and its output goes to `log`. It starts in a scratch directory
+    with an empty environment, at most GUIDE_LOG_BYTES of file writes and
+    GUIDE_MEMORY_BYTES of memory, and guide_api.Guard confines it further.
+    Every message has a deadline for the whole line and for the reply, and
+    a size limit; the attempt has a deadline of its own.
+    """
+
+    def __init__(self, path, source, log, deadline):
         self.directory = tempfile.mkdtemp(prefix="rs-sim-guide-")
-        # No inherited environment: nothing of the grader's (host address,
-        # slot paths, tokens) reaches the guide.
-        self.process = subprocess.Popen(
-            [sys.executable, "-I", "-B", GUIDE_RUNNER, path], cwd=self.directory,
-            env={"PATH": os.defpath, "LC_ALL": "C.UTF-8"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=log, start_new_session=True)
+        self.deadline = deadline
+        self.buffer = b""
+        to_guide_read, self.to_guide = os.pipe()
+        self.from_guide, from_guide_write = os.pipe()
+        try:
+            self.process = subprocess.Popen(
+                [sys.executable, "-I", "-B", GUIDE_RUNNER, str(to_guide_read), str(from_guide_write)],
+                cwd=self.directory, env={"PATH": os.defpath, "LC_ALL": "C.UTF-8"}, stdin=subprocess.DEVNULL,
+                stdout=log, stderr=log, pass_fds=(to_guide_read, from_guide_write), start_new_session=True,
+                preexec_fn=_limit_guide)
+        finally:
+            os.close(to_guide_read)
+            os.close(from_guide_write)
+        os.set_blocking(self.to_guide, False)
+        os.set_blocking(self.from_guide, False)
+        self.reply({"op": "load", "path": path, "source": source})
+
+    def _left(self, timeout):
+        return min(timeout, self.deadline - time.monotonic())
 
     def receive(self, timeout=GUIDE_TIMEOUT):
-        """The guide's next message, or None when it exited or ran out of time."""
-        if not select.select([self.process.stdout], [], [], timeout)[0]:
-            return {"op": "error", "error": f"the guide sent nothing for {timeout:.0f} s"}
-        line = self.process.stdout.readline()
-        if not line:
-            return None
+        """The guide's next message, None when it exited, or an error message."""
+        end = time.monotonic() + self._left(timeout)
+        while b"\n" not in self.buffer:
+            left = end - time.monotonic()
+            if left <= 0:
+                return {"op": "error", "error": "the guide ran out of time" if time.monotonic() >= self.deadline
+                        else f"the guide sent no message within {timeout:.0f} s"}
+            if not select.select([self.from_guide], [], [], left)[0]:
+                continue
+            chunk = os.read(self.from_guide, 65536)
+            if not chunk:
+                return None
+            self.buffer += chunk
+            if len(self.buffer) > GUIDE_MESSAGE_BYTES:
+                return {"op": "error", "error": f"the guide sent a message over {GUIDE_MESSAGE_BYTES} bytes"}
+        line, _, self.buffer = self.buffer.partition(b"\n")
         try:
             message = json.loads(line)
         except ValueError:
             return {"op": "error", "error": "the guide broke the protocol"}
         return message if isinstance(message, dict) else {"op": "error", "error": "the guide broke the protocol"}
 
-    def reply(self, message):
-        try:
-            self.process.stdin.write((json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8"))
-            self.process.stdin.flush()
-        except (BrokenPipeError, OSError):
-            pass
+    def reply(self, message, timeout=GUIDE_TIMEOUT):
+        """Sends one message; False when the guide does not take it in time."""
+        data = (json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8")
+        end = time.monotonic() + self._left(timeout)
+        while data:
+            left = end - time.monotonic()
+            if left <= 0:
+                return False
+            if not select.select([], [self.to_guide], [], left)[1]:
+                continue
+            try:
+                data = data[os.write(self.to_guide, data):]
+            except BlockingIOError:
+                continue
+            except OSError:
+                return False
+        return True
 
     def close(self):
+        """Ends the guide process; returns its exit status."""
         if self.process.poll() is None:
             try:
                 os.killpg(self.process.pid, 9)
             except OSError:
                 self.process.kill()
-        self.process.wait()
-        for stream in (self.process.stdin, self.process.stdout):
+        status = self.process.wait()
+        for descriptor in (self.to_guide, self.from_guide):
             try:
-                stream.close()
+                os.close(descriptor)
             except OSError:
                 pass
         shutil.rmtree(self.directory, ignore_errors=True)
+        return status
 
 
 def serve_guide(guide, sim, max_frames):
     """Answers one guide process until it ends; returns its error or None."""
+    requests = 0
     while True:
         message = guide.receive()
         if message is None:
@@ -878,19 +952,22 @@ def serve_guide(guide, sim, max_frames):
             return None
         if op == "error":
             return str(message.get("error"))
+        requests += 1
         try:
+            if requests > GUIDE_REQUESTS_PER_FRAME * (max_frames + 1):
+                raise SimError(f"the guide sent over {GUIDE_REQUESTS_PER_FRAME} requests per frame")
             if op == "observe":
                 kinds = message.get("kinds") or list(GUIDE_KINDS)
                 if not isinstance(kinds, list) or any(kind not in GUIDE_KINDS for kind in kinds):
                     raise SimError(f"a guide observes only {', '.join(GUIDE_KINDS)}")
                 records = sim.query(kinds=kinds, ids=message.get("ids"), fields=message.get("fields"))
-                guide.reply({"ok": True, "frame": sim.frame, "records": guide_records(records)})
+                answer = {"ok": True, "frame": sim.frame, "records": guide_records(records)}
             elif op == "act" and message.get("action") == "gadget":
                 sim.gadget(str(message.get("type")), message.get("direction"))
-                guide.reply({"ok": True})
+                answer = {"ok": True}
             elif op == "act" and message.get("action") == "touch":
                 sim.touch(str(message.get("part")), message.get("point"))
-                guide.reply({"ok": True})
+                answer = {"ok": True}
             elif op == "step":
                 frames, until = message.get("frames", 1), message.get("until") or []
                 if type(frames) is not int or frames < 1 or not isinstance(until, list) or \
@@ -899,16 +976,26 @@ def serve_guide(guide, sim, max_frames):
                 if sim.frame >= max_frames:
                     raise SimError(f"the guide used its MAX_FRAMES ({max_frames})")
                 events = sim.step(min(frames, max_frames - sim.frame), until)
-                guide.reply({"ok": True, "frame": sim.frame, "ended": sim.ended, "events": guide_events(events)})
+                answer = {"ok": True, "frame": sim.frame, "ended": sim.ended, "events": guide_events(events)}
             else:
                 raise SimError(f"a guide can observe, act, step and end, not {json.dumps(message)[:80]}")
         except SimError as error:
             guide.reply({"ok": False, "error": str(error)})
             return str(error)
+        if not guide.reply(answer):
+            return "the guide did not take a reply in time"
 
 
-def grade_guide(header, seed, connection, log):
-    """One acceptance attempt: the guide runs in its own process, then no input until the end."""
+def tail(log, limit=4000):
+    """The last `limit` bytes of a log file, read from the end."""
+    log.seek(0, os.SEEK_END)
+    size = log.tell()
+    log.seek(max(0, size - limit))
+    return log.read().decode("utf-8", "replace")
+
+
+def grade_guide(header, source, seed, connection, log):
+    """One acceptance attempt: the checked guide source runs in its own process, then no input until the end."""
     perturbation = Perturbation(seed)
     sim = Sim(header.level, header.blueprint, seed, max_frames=header.max_frames, connection=connection,
               perturbation=perturbation)
@@ -916,9 +1003,9 @@ def grade_guide(header, seed, connection, log):
     guide = None
     try:
         sim.load()
-        guide = GuideProcess(os.path.join(ROOT, header.path), log)
+        guide = GuideProcess(header.path, source, log, time.monotonic() + GUIDE_ATTEMPT_SECONDS)
         error = serve_guide(guide, sim, header.max_frames)
-        guide.close()
+        status = guide.close()
         guide = None
         if error is None:
             try:
@@ -927,6 +1014,7 @@ def grade_guide(header, seed, connection, log):
                 error = str(failure)
         result = sim.result
         result["error"] = error
+        result["guideExit"] = status
         result["reached"] = error is None and target_reached(result, header.target)
         result["seconds"] = round(time.monotonic() - started, 3)
         result["perturbation"] = perturbation.record()
@@ -966,10 +1054,13 @@ def append_event(path, event):
 def command_guides(args):
     if args.seeds < 1:
         raise SimError("--seeds must be at least 1")
-    every, problems, selected_paths = [], [], []
+    every, problems, sources = [], [], {}
     pattern = re.compile(args.filter) if args.filter else None
     for path in guide_header.find_guides(ROOT):
-        header, found = guide_header.read_header(path, ROOT)
+        # The text checked here is the text the guide process runs.
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+        header, found = guide_header.read_header(path, ROOT, text)
         if header is None:
             # A broken header can still be selected by its path; only fail for it.
             if pattern is None or pattern.search(os.path.relpath(path, guide_header.guides_root(ROOT)).replace(os.sep, "/")):
@@ -978,7 +1069,7 @@ def command_guides(args):
         if pattern is not None and not pattern.search(header.key):
             continue
         every.append(header)
-        selected_paths.append(path)
+        sources[header.path] = text
         problems += found
     if args.seed_list:
         seeds = [int(seed) for seed in args.seed_list.split(",")]
@@ -992,9 +1083,11 @@ def command_guides(args):
         print("\n".join(problems), file=sys.stderr)
         return 2
     connection = Connection(args.host)
-    # The seeds are drawn now and recorded, so the run can be repeated
-    # afterwards (--seed-list) but could not be known before it.
-    report = {"seeds": seeds, "seedSource": source, "planned": [h.path for h in every], "guides": [], "unguided": []}
+    # The seeds are drawn now and kept in memory: the report gets them, and
+    # each attempt's seed and perturbation, only once every guide has run,
+    # so no guide of this run can read them. Afterwards --seed-list repeats
+    # the run.
+    report = {"seedSource": source, "planned": [h.path for h in every], "guides": [], "unguided": []}
     failed = 0
     try:
         for level in sorted({h.level for h in every}):
@@ -1021,20 +1114,21 @@ def command_guides(args):
                 "passes": 0, "runs": len(seeds), "passRate": 0.0, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
-            for seed in seeds:
+            for index, seed in enumerate(seeds):
                 with tempfile.TemporaryFile() as log:
-                    run = grade_guide(header, seed, connection, log)
-                    log.seek(0)
-                    output = log.read().decode("utf-8", "replace")
+                    run = grade_guide(header, sources[header.path], seed, connection, log)
+                    output = tail(log)
                 if output:
-                    run["guideOutput"] = output[-4000:]
+                    run["guideOutput"] = output
+                run["attempt"] = index
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 if args.report:
-                    write_report(args.report, report)
-                    append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path, "seed": seed, "result": run})
+                    write_report(args.report, without_seeds(report))
+                    append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path,
+                                                           "result": without_seeds(run)})
             accepted = entry["accepted"]
             failed += not accepted
             runs = entry["attempts"]
@@ -1044,7 +1138,7 @@ def command_guides(args):
                   f"ends {sorted({run['ended'] for run in runs})}; {sum(run['seconds'] for run in runs):.1f} s wall")
             for run in runs:
                 if run["error"]:
-                    print(f"     seed {run['seed']}: {run['error']}")
+                    print(f"     attempt {run['attempt']}: {run['error']}")
             if args.report:
                 append_event(args.report + ".jsonl", {"event": "guide", "guide": header.path, "accepted": accepted,
                                                        "passes": entry["passes"], "runs": len(runs), "target": header.target})
@@ -1057,9 +1151,24 @@ def command_guides(args):
             except (SimError, OSError):
                 pass
         connection.close()
-    if args.report:
-        write_report(args.report, report)
+        # Every guide of the run has finished (or the run stopped): now the
+        # seeds and the perturbations may be written.
+        report["seeds"] = seeds
+        if args.report:
+            write_report(args.report, report)
     return 1 if failed else 0
+
+
+PRIVATE_FIELDS = ("seed", "seeds", "perturbation")
+
+
+def without_seeds(value):
+    """A report or attempt without the seeds and perturbations of the running acceptance."""
+    if isinstance(value, dict):
+        return {key: without_seeds(item) for key, item in value.items() if key not in PRIVATE_FIELDS}
+    if isinstance(value, list):
+        return [without_seeds(item) for item in value]
+    return value
 
 
 # Coverage: every level/blueprint the package knows about, with the guide's target.
