@@ -13,7 +13,7 @@ GPT 的 #197/#215 review 发现共享适配器的三处与 legacy `Animation` �
 
 ## Decision
 
-- `Play`、`GetState`、字符串 indexer、`AddClip`、`Sample`、`IsPlaying` 及其他按名访问的入口都调用 `EnsureStates()`；调用顺序不再依赖 `Awake`。
+- `Play`、`GetState`、字符串 indexer、`AddClip`、`Sample`、`IsPlaying`、`Rewind` 及其他按名访问的入口都调用 `EnsureStates()`；调用顺序不再依赖 `Awake`。
 - 字符串 indexer 只按 state name 查找，空/未知名字返回 null；新增显式 `DefaultState` 返回默认 clip 的 state。
 - 不猜默认 weight：实测 legacy `AnimationState` 新建时 weight 为 0，`enabled=true; Sample()` 不写 pose；`Play()` 才设 weight 1。保持这一行为，不把 `Enabled=true` 强行改成 weight 1。
 - `StateForClip` 只比较 clip 引用，不再按 asset name 回退；`GetState` 找不到时 log error 并返回 null。
