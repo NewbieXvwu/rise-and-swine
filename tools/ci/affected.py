@@ -51,8 +51,11 @@ RULES = {
 # [Explicit] and takes minutes, so the Unity check runs it only when a change
 # can alter what LevelBaker.BakeAll() writes: a level's data, loader or
 # template prefabs and the scripts they are made of (the baker lists them in
-# level-bake-inputs.txt), the baked levels, or the code that bakes and loads
-# them.
+# level-bake-inputs.txt), the baked levels, the code that bakes and loads
+# them, or the Unity version and packages, whose serialization and prefab
+# code write the files. The other project settings (EditorSettings among
+# them) are not listed: the pilot's double bake (RebakingThePilotChangesNoFile)
+# runs in every Unity check and sees a setting that changes what a bake writes.
 LEVEL_BAKE_PREFIXES = ("Assets/Editor/LevelBake/", "Assets/LevelBaked/", "Assets/Resources/levels/", "Assets/Tests/LevelBake/")
 LEVEL_BAKE_FILES = {
     "Assets/Scripts/Assembly-CSharp/BakedLevel.cs",
@@ -61,6 +64,9 @@ LEVEL_BAKE_FILES = {
     "Assets/Scripts/Assembly-CSharp/LevelDataNameAttribute.cs",
     "Assets/Scripts/Assembly-CSharp/LevelLoader.cs",
     "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs",
+    "Packages/manifest.json",
+    "Packages/packages-lock.json",
+    "ProjectSettings/ProjectVersion.txt",
     "tools/ci/level-bake-inputs.txt",
 }
 LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "level-bake-inputs.txt")

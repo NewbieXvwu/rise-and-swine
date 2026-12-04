@@ -71,8 +71,14 @@ class LevelBakeTests(unittest.TestCase):
                      "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
             self.assertTrue(self.bake(path), path)
 
+    def test_unity_version_and_packages_run(self):
+        for path in ("Packages/manifest.json", "Packages/packages-lock.json", "ProjectSettings/ProjectVersion.txt"):
+            self.assertTrue(self.bake(path), path)
+
     def test_other_files_skip(self):
         self.assertFalse(self.bake("Assets/Prefab/UI/Button.prefab", "Assets/Scripts/Assembly-CSharp/MainMenu.cs", "docs/x.md"))
+        # The pilot's double bake covers the other settings.
+        self.assertFalse(self.bake("ProjectSettings/EditorSettings.asset", "ProjectSettings/ProjectSettings.asset"))
 
     def test_without_the_list_any_prefab_script_or_data_runs(self):
         missing = os.path.join(os.path.dirname(self.inputs), "missing.txt")
