@@ -25,7 +25,7 @@ Status: implemented
 ## Consequences
 
 - **收益**：主线不再依赖 BiRP，7.0 的阻碍少了一项；窗口版开着 RCAS 时的颠倒画面随之消失；以后的全屏效果都按 renderer feature 的写法加。
-- **代价与已知上限**：在 Editor 离屏截图下，每帧耗时中位数从 1.37 ms 涨到 2.03 ms（1920x1080，同一套截图工具测得）。以后新加相机必须决定它是 Base 还是哪个栈的 Overlay，不能再靠 depth 叠画。Spine 运行时自带的着色器也必须一直保持 URP 能画，见 [Spine 烘焙提案](../../proposed/architecture/2026-11-30-bake-spine-to-native.md)。若 7.0 改动 Render Graph 接口，`RcasRendererFeature` 是第一个要改的地方。
+- **代价与已知上限**：在 Editor 离屏截图下，每帧耗时中位数从 1.37 ms 涨到 2.03 ms（1920x1080，同一套截图工具测得）。以后新加相机必须决定它是 Base 还是哪个栈的 Overlay，不能再靠 depth 叠画。烘焙动画的材质仍使用 `Spine/Skeleton` 着色器，见 [Spine 烘焙记录](2026-11-30-bake-spine-to-native.md)。若 7.0 改动 Render Graph 接口，`RcasRendererFeature` 是第一个要改的地方。
 
 ## Verification
 

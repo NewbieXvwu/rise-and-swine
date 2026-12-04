@@ -56,14 +56,25 @@ internal sealed class StyleSemantics
 			|| Same(candidate.OriginalDefinition, contract.OriginalDefinition)
 				&& candidate.TypeArguments.Any(argument => argument.TypeKind == TypeKind.TypeParameter)));
 
-	public bool MutatesCopy(IInvocationOperation invocation)
+	// A call on a struct value read through a property works on a copy. Any
+	// non-readonly method declared in first-party code counts (interface
+	// methods too, for a struct-constrained receiver): marking a method that
+	// does not write `readonly` is cheaper than proving it here. Engine and
+	// BCL methods have no source, so only the known engine mutators count.
+	public static bool MutatesCopy(IInvocationOperation invocation)
 	{
+		var method = invocation.TargetMethod;
+		if (method.IsReadOnly || method.IsStatic
+			|| (method.DeclaringSyntaxReferences.All(reference => reference.SyntaxTree.FilePath == "<StyleUnityApi>") && !KnownUnityMutator(method)))
+		{
+			return false;
+		}
 		for (var receiver = invocation.Instance; receiver?.Type?.IsValueType == true;)
 		{
 			switch (receiver)
 			{
 				case IPropertyReferenceOperation { Property.ReturnsByRef: false }:
-					return Mutates(invocation.TargetMethod, new HashSet<ISymbol>(SymbolEqualityComparer.Default));
+					return true;
 				case IFieldReferenceOperation field:
 					receiver = field.Instance;
 					break;
@@ -77,34 +88,6 @@ internal sealed class StyleSemantics
 		return false;
 	}
 
-	private bool Mutates(IMethodSymbol method, HashSet<ISymbol> active)
-	{
-		if (method.IsReadOnly || method.IsStatic || !active.Add(method.OriginalDefinition))
-		{
-			return false;
-		}
-		try
-		{
-			if (method.ContainingType.TypeKind == TypeKind.Interface)
-			{
-				return Implementers(method.ContainingType).Any(type => type.IsValueType
-					&& type.FindImplementationForInterfaceMember(method) is IMethodSymbol implementation
-					&& Mutates(implementation, active));
-			}
-			if (method.DeclaringSyntaxReferences.Length == 0 || method.DeclaringSyntaxReferences.Any(reference => reference.SyntaxTree.FilePath == "<StyleUnityApi>"))
-			{
-				return KnownUnityMutator(method);
-			}
-			return Body(method).Any(operation =>
-				Writes(operation).Any(target => OwnState(target) || target is IPropertyReferenceOperation property && SetterWrites(property, active))
-				|| operation is IInvocationOperation { Instance: { } instance } nested && OwnState(instance) && Mutates(nested.TargetMethod, active));
-		}
-		finally
-		{
-			active.Remove(method.OriginalDefinition);
-		}
-	}
-
 	private static bool KnownUnityMutator(IMethodSymbol method) => (method.ContainingType.ToDisplayString(), method.Name) switch
 	{
 		("UnityEngine.Bounds", "Encapsulate" or "SetMinMax" or "Expand") => true,
@@ -113,20 +96,6 @@ internal sealed class StyleSemantics
 		("UnityEngine.Rect", "Set") => true,
 		_ => false,
 	};
-
-	private static bool OwnState(IOperation target) => target switch
-	{
-		IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance, Type.IsValueType: true } => true,
-		IFieldReferenceOperation { Instance: { Type.IsValueType: true } instance } => OwnState(instance),
-		IPropertyReferenceOperation { Property.ReturnsByRef: true, Instance: { Type.IsValueType: true } instance } => OwnState(instance),
-		IParenthesizedOperation parenthesized => OwnState(parenthesized.Operand),
-		_ => false,
-	};
-
-	private bool SetterWrites(IPropertyReferenceOperation property, HashSet<ISymbol> active) =>
-		property.Instance is { } instance && OwnState(instance) && property.Property.SetMethod is { } setter
-		&& (Mutates(setter, active) || property.Property.ContainingType.GetMembers().OfType<IFieldSymbol>()
-			.Any(field => SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property.Property)));
 
 	public bool WrittenInStaticConstructor(IFieldSymbol field) => field.ContainingType.StaticConstructors.SelectMany(Body)
 		.SelectMany(Writes).OfType<IFieldReferenceOperation>().Any(target => Same(target.Field, field));

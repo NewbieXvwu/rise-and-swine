@@ -100,6 +100,11 @@ internal sealed class ModelType
 	public bool IsValueType => Kind is ModelTypeKind.Struct or ModelTypeKind.Enum;
 
 	public override string ToString() => FullName;
+
+	/// <summary>The full name without the namespace (`BasePart+PartType`): what
+	/// snapshots and allowlists name a first-party type by, so moving it to
+	/// another namespace (H3) does not change them.</summary>
+	public string NameWithoutNamespace => Namespace.Length == 0 ? FullName : FullName[(Namespace.Length + 1)..];
 }
 
 /// <summary>
@@ -201,13 +206,27 @@ internal sealed class CodeModel
 			trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-		model._levelDataNameType = model._compilation.GetTypeByMetadataName("LevelDataNameAttribute");
+		// The attribute ObjectDeserializer reads: the class its
+		// `typeof(LevelDataNameAttribute)` binds to, in whatever namespace either
+		// is, so both can move. Another type of the same name is not it.
+		model._levelDataNameType = LevelDataNameType(model._compilation, problems);
 		foreach (var tree in trees)
 		{
 			model.ParseCompilationUnit(root, tree.FilePath, tree.GetCompilationUnitRoot());
 		}
 
 		model.Index();
+		// Snapshots, allowlists and messages name a type without its namespace,
+		// so two types with the same name there would merge. The types they name
+		// are enums (save keys, event and part snapshots) and Unity objects
+		// (components level data and YAML name, scripts with reflection sites);
+		// another type may share a name with nothing that keys it.
+		foreach (var group in model._types.GroupBy(t => t.NameWithoutNamespace)
+			.Where(g => g.Select(t => t.FullName).Distinct().Count() > 1 && g.Any(model.IsKeyed)))
+		{
+			problems.Add($"Assets/Scripts: {string.Join(" and ", group.Select(t => $"{t.FullName} ({t.FilePath})").Distinct().OrderBy(n => n, StringComparer.Ordinal))} "
+				+ $"have the same name without their namespace, {group.Key}, which snapshots and allowlists use; rename one");
+		}
 		model.LoadScriptGuids(root);
 		model.LoadUnityMembers(root);
 		return model;
@@ -451,7 +470,7 @@ internal sealed class CodeModel
 		var underlying = NormalizeTypeName(type.EnumUnderlyingType);
 		if (!EnumRanges.TryGetValue(underlying, out var range))
 		{
-			problems.Add($"{type.FilePath}: cannot evaluate enum {type.FullName}: unknown underlying type {type.EnumUnderlyingType}");
+			problems.Add($"{type.FilePath}: cannot evaluate enum {type.NameWithoutNamespace}: unknown underlying type {type.EnumUnderlyingType}");
 			return null;
 		}
 		var values = new List<(ModelEnumMember, BigInteger)>();
@@ -469,12 +488,12 @@ internal sealed class CodeModel
 			}
 			else
 			{
-				problems.Add($"{type.FilePath}: cannot evaluate {type.FullName}.{member.Name} = {member.Initializer}; use a number (line {member.Line})");
+				problems.Add($"{type.FilePath}: cannot evaluate {type.NameWithoutNamespace}.{member.Name} = {member.Initializer}; use a number (line {member.Line})");
 				return null;
 			}
 			if (value < range.Min || value > range.Max)
 			{
-				problems.Add($"{type.FilePath}: {type.FullName}.{member.Name} = {value} is out of range for {underlying} (line {member.Line})");
+				problems.Add($"{type.FilePath}: {type.NameWithoutNamespace}.{member.Name} = {value} is out of range for {underlying} (line {member.Line})");
 				return null;
 			}
 			values.Add((member, value));
@@ -664,6 +683,73 @@ internal sealed class CodeModel
 			members.Add(member);
 			_unityTypeNames.Add(typeName);
 		}
+	}
+
+	private static INamedTypeSymbol? LevelDataNameType(CSharpCompilation compilation, List<string> problems)
+	{
+		var attribute = compilation.GetTypeByMetadataName("System.Attribute");
+		var deserializers = compilation.GetSymbolsWithName("ObjectDeserializer", SymbolFilter.Type).OfType<INamedTypeSymbol>()
+			.Where(t => t.ContainingType == null && t.TypeKind == TypeKind.Class).ToList();
+		if (deserializers.Count != 1)
+		{
+			problems.Add($"Assets/Scripts: expected one class ObjectDeserializer, found {deserializers.Count}; [LevelDataName] is read through it");
+			return null;
+		}
+		var found = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+		foreach (var reference in deserializers[0].DeclaringSyntaxReferences)
+		{
+			var model = compilation.GetSemanticModel(reference.SyntaxTree);
+			foreach (var typeOf in reference.GetSyntax().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.TypeOfExpressionSyntax>())
+			{
+				if (model.GetTypeInfo(typeOf.Type).Type is INamedTypeSymbol type && type.Name == "LevelDataNameAttribute")
+				{
+					found.Add(type);
+				}
+			}
+		}
+		if (found.Count != 1 || !InheritsFrom(found.First(), attribute))
+		{
+			problems.Add(found.Count == 0
+				? "Assets/Scripts: ObjectDeserializer reads no attribute class LevelDataNameAttribute (typeof(LevelDataNameAttribute)); level-data aliases cannot be checked"
+				: found.Count > 1
+					? $"Assets/Scripts: ObjectDeserializer reads {found.Count} classes called LevelDataNameAttribute"
+					: $"Assets/Scripts: the LevelDataNameAttribute ObjectDeserializer reads ({found.First().ToDisplayString()}) is not an attribute class");
+			return null;
+		}
+		return found.First();
+	}
+
+	// An enum, or a type whose model base chain ends at a Unity object.
+	private bool IsKeyed(ModelType type)
+	{
+		if (type.IsEnum)
+		{
+			return true;
+		}
+		var last = BaseChain(type).Prepend(type).Last();
+		return last.BaseTypeNames.Select(NormalizeTypeName).Any(name => name is "MonoBehaviour" or "ScriptableObject" or "Component" or "Behaviour"
+			or "UnityEngine.MonoBehaviour" or "UnityEngine.ScriptableObject" or "UnityEngine.Component" or "UnityEngine.Behaviour");
+	}
+
+	private static bool InheritsFrom(INamedTypeSymbol type, INamedTypeSymbol? baseType)
+	{
+		for (var current = type.BaseType; current != null && baseType != null; current = current.BaseType)
+		{
+			if (SymbolEqualityComparer.Default.Equals(current, baseType))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>The one type with this name without its namespace
+	/// (`BasePart.PartType` or `BasePart+PartType`), or null.</summary>
+	public ModelType? ByNameWithoutNamespace(string name)
+	{
+		var normalized = name.Replace('.', '+');
+		var found = _byFullName.Values.Distinct().Where(t => t.NameWithoutNamespace == normalized).ToList();
+		return found.Count == 1 ? found[0] : null;
 	}
 
 	public ModelType? ByFullName(string fullName)

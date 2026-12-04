@@ -11,7 +11,7 @@ Status: proposed
 完整设计在 `docs/architecture/modding.md`（主代理和 GPT 各自独立写方案后合并，两份原稿在 `docs/architecture/proposals/`，所有者把决定权交给主代理）。要点：
 
 - 内容用字符串 ID（`rs:balloon`），旧整数值只存在于一张冻结的兼容表里；原版存档键保持不变。
-- 零件定义改为 ScriptableObject，物理参数留在 prefab 上；277 个关卡烘焙成 prefab，仍走 `LevelStub` 加载流程，并保留原来的分组实例化顺序和 `OnDataLoaded` 时序；哈希和截图都一致后才删 `ObjectDeserializer`。三关试点已落地，查明还必须重走模板位姿与引擎值的设置顺序，见 [关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)。
+- 零件定义改为 ScriptableObject，物理参数留在 prefab 上；277 个关卡烘焙成 prefab，仍走 `LevelStub` 加载流程，并保留原来的分组实例化顺序和 `OnDataLoaded` 时序；哈希和截图都一致后才删 `ObjectDeserializer`。试点（六关）已落地：记录表 + 只为带覆盖的记录建嵌套实例 + 原样的地形段，全部 277 关都能烘焙，git 体积与 `.bytes` 相当，重烘逐字节相同；查明副本必须在模板位姿醒来、引擎值在醒来后按数据顺序设置，见 [关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)。
 - 继续用 AssetBundle，不用 Addressables。
 - 程序集拆成 ThirdParty / Modding / Game / Desktop；`RiseAndSwine.Modding` 按 SemVer 管理，可以引用 UnityEngine；事件同步分发，单个处理函数出异常不影响其他；覆盖冲突按加载顺序取胜；每个版本公布可打补丁方法签名的完整差异。
 - 模组使用独立的存档档案，原版存档完全不碰；缺零件的装置不构建、不改文件。

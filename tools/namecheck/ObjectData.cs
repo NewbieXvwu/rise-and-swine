@@ -71,6 +71,27 @@ internal sealed class ObjectDataCheck
 
 	public IReadOnlyDictionary<(string Component, string Member), string> Unresolved => _unresolvedExample;
 
+	/// <summary>
+	/// A member the level data sets on a component (not inside one of its
+	/// values), as ObjectDeserializer resolves the name: its declaration, the
+	/// component types the data names when it sets it, and the data files.
+	/// LevelInitReads checks initializers against these.
+	/// </summary>
+	internal sealed class SetMember
+	{
+		public required ModelType Declaring { get; init; }
+		public required string Name { get; init; }
+		public bool IsProperty { get; init; }
+		public SortedSet<string> Components { get; } = new(StringComparer.Ordinal);
+		public SortedSet<string> Files { get; } = new(StringComparer.Ordinal);
+	}
+
+	/// <summary>Keyed by the declaring type's full name and the member's name.</summary>
+	public Dictionary<(string Declaring, string Name), SetMember> SetMembers { get; } = new();
+
+	/// <summary>The game's component types the level data names, with the data files.</summary>
+	public Dictionary<ModelType, SortedSet<string>> NamedComponents { get; } = new();
+
 	public void Run()
 	{
 		LevelDataNames.Check(_model, _config, _problems);
@@ -300,6 +321,14 @@ internal sealed class ObjectDataCheck
 
 	private void CheckComponent(string path, ExpectedType component, string componentDisplay, ObjectNode node)
 	{
+		if (component.Model != null)
+		{
+			if (!NamedComponents.TryGetValue(component.Model, out var files))
+			{
+				NamedComponents[component.Model] = files = new SortedSet<string>(StringComparer.Ordinal);
+			}
+			files.Add(path);
+		}
 		var children = node.Children;
 		for (var i = 0; i < children.Count; i++)
 		{
@@ -310,6 +339,11 @@ internal sealed class ObjectDataCheck
 				continue;
 			}
 			var name = property.Value.Name;
+			if (component.Model != null)
+			{
+				RecordSet(path, component.Model, name,
+					scalar: property.Value.Type is "Integer" or "Float" or "Boolean" or "Enum" or "String" or "ObjectReference" or "Bounds");
+			}
 			switch (property.Value.Type)
 			{
 				case "Integer":
@@ -357,6 +391,43 @@ internal sealed class ObjectDataCheck
 					break;
 			}
 		}
+	}
+
+	// The member a name on a component resolves to, in ObjectDeserializer's
+	// order (a scalar goes to a field, a property, an aliased field, an
+	// aliased property; a block only to fields). Engine names, ignored names
+	// and names that resolve to nothing (reported by SetProperty and
+	// CheckField) are not members of the game's types.
+	private void RecordSet(string path, ModelType component, string name, bool scalar)
+	{
+		(ModelType? Declaring, string Name, bool IsProperty) found = (null, "", false);
+		if (_model.FindField(component, name) is { } field)
+		{
+			found = (field.DeclaringType, field.Name, false);
+		}
+		else if (scalar && _model.FindProperty(component, name) is { } property)
+		{
+			found = (property.DeclaringType, property.Name, true);
+		}
+		else if (_model.FindLegacyField(component, name) is { } legacyField)
+		{
+			found = (legacyField.DeclaringType, legacyField.Name, false);
+		}
+		else if (scalar && _model.FindLegacyProperty(component, name) is { } legacyProperty)
+		{
+			found = (legacyProperty.DeclaringType, legacyProperty.Name, true);
+		}
+		if (found.Declaring == null)
+		{
+			return;
+		}
+		var key = (found.Declaring.FullName, found.Name);
+		if (!SetMembers.TryGetValue(key, out var member))
+		{
+			SetMembers[key] = member = new SetMember { Declaring = found.Declaring, Name = found.Name, IsProperty = found.IsProperty };
+		}
+		member.Components.Add(component.FullName);
+		member.Files.Add(path);
 	}
 
 	private void CheckArray(string path, ExpectedType owner, string ownerDisplay, string name, ObjectNode node)

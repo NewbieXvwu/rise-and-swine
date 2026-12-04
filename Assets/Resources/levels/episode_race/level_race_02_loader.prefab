@@ -238,4 +238,4 @@ MonoBehaviour:
   m_dataSource: 0
   m_bakedLevel:
     assetBundle: 
-    assetName: Assets/LevelBaked/Pilot/level_race_02.prefab
+    assetName: Assets/LevelBaked/episode_race/level_race_02.prefab

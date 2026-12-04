@@ -24,6 +24,7 @@ internal static class Program
 		var updateSnapshots = false;
 		var writeStyleBaseline = false;
 		string? styleBase = null;
+		TextWriter? levelInitReport = null;
 		for (var i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
@@ -48,9 +49,14 @@ internal static class Program
 				case "--style-base" when i + 1 < args.Length:
 					styleBase = args[++i];
 					break;
+				case "--level-init-report":
+					// Prints the level components, their initializers and the
+					// reads LevelInitReads found, as Markdown.
+					levelInitReport = Console.Out;
+					break;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test | --write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -63,7 +69,7 @@ internal static class Program
 			return SelfTest.Run(root);
 		}
 
-		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots);
+		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport);
 		var notices = new List<string>();
 		if (writeStyleBaseline && styleBase == null)
 		{
@@ -95,7 +101,7 @@ internal static class Program
 	/// checks look up (CodeModel.Lookups).
 	/// </summary>
 	internal static List<string> CheckAll(string root, bool updateSnapshots = false,
-		List<(string Check, string Type, string Name)>? lookups = null)
+		List<(string Check, string Type, string Name)>? lookups = null, TextWriter? levelInitReport = null)
 	{
 		var problems = new List<string>();
 		var config = Config.Load(root, problems);
@@ -109,6 +115,8 @@ internal static class Program
 		var objectData = new ObjectDataCheck(root, model, config, problems);
 		model.Check = "level data";
 		objectData.Run();
+		model.Check = "";
+		LevelInitReads.Run(root, model, config, objectData, problems, updateSnapshots, levelInitReport);
 		model.Check = "prefab, scene and asset YAML";
 		YamlChecks.Run(root, model, config, problems);
 		model.Check = "string names and save keys";

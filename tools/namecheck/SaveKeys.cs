@@ -47,7 +47,8 @@ internal sealed class SaveKeys
 
 	public IReadOnlyCollection<ModelType> Enums => _enums;
 
-	public static string Display(ModelType type) => type.FullName.Replace('+', '.');
+	// Without the namespace: the key text holds member names, never the namespace.
+	public static string Display(ModelType type) => type.NameWithoutNamespace.Replace('+', '.');
 
 	/// <summary>
 	/// The patterns that name something: those with literal text or an enum

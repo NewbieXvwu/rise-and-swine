@@ -39,12 +39,18 @@ public sealed class PhysicsReplayTests
 	// step counts, results and full physics traces for every blueprint, and
 	// the binary loader still matches the baseline. episode_6_level_iii has the
 	// most terrain, episode_6_level_24 the most setup in OnDataLoaded (bridges,
-	// hinge doors and their pressure button, a collectable, fans) and
-	// level_race_02 is a race level with TNT boxes.
+	// hinge doors and their pressure button, a collectable, fans),
+	// level_race_02 is a race level with TNT boxes, episode_6_level_17 a dark
+	// level with a LitArea and hinge joints, episode_3 level_01 has a WindArea
+	// whose children have rotations the Transform setter changes, and the dark
+	// sandbox (spring joint ropes, floating star boxes) has no blueprint, so it
+	// replays level 17's one-star blueprint.
 	[UnityTest]
 	[Timeout(900_000)]
 	public IEnumerator BakedPilotLevelsMatchBytes() =>
-		RunReplaySession(false, @"^(episode_6/episode_6_level_(iii|24)|episode_race/level_race_02)_loader\.prefab$", levelSourceCheck: true);
+		RunReplaySession(false,
+			@"^(episode_6/episode_6_level_(iii|24|17)|episode_race/level_race_02|episode_3/level_01|episode_6_sandbox/episode_6_dark sandbox)_loader\.prefab$",
+			levelSourceCheck: true, borrowedBlueprint: "Assets/TextAsset/episode_6_level_17_contraption.bytes");
 
 	[UnityTest]
 	[Timeout(300_000)]
@@ -228,7 +234,8 @@ public sealed class PhysicsReplayTests
 	// lost, so setup must happen inside this iterator before the first yield,
 	// and state must cross reloads in SessionState and the temp session file.
 	private static IEnumerator RunReplaySession(bool statistical, string filteredCheckPattern,
-		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null, bool levelSourceCheck = false)
+		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null, bool levelSourceCheck = false,
+		string borrowedBlueprint = null)
 	{
 		SessionState.EraseString(FailureKey);
 		SessionState.EraseString(SessionPathKey);
@@ -246,7 +253,7 @@ public sealed class PhysicsReplayTests
 		int batchCount;
 		if (levelSourceCheck)
 		{
-			object[] args = { filteredCheckPattern, 0 };
+			object[] args = { filteredCheckPattern, 0, borrowedBlueprint };
 			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareLevelSourceCheck",
 				BindingFlags.Static | BindingFlags.NonPublic), args);
 			batchCount = (int)args[1];

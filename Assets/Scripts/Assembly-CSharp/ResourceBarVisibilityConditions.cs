@@ -25,12 +25,14 @@ public class ResourceBarVisibilityConditions : MonoBehaviour, IShowButtonReceive
 
 	private void OnVisibilityChanged(bool newState)
 	{
-		ResourceBar.Instance.ShowItem(item, newState, ResourceBar.Instance.IsItemEnabled(item));
+		ResourceBar resourceBar = ResourceBar.Existing;
+		if (resourceBar != null) resourceBar.ShowItem(item, newState, resourceBar.IsItemEnabled(item));
 	}
 
 	private void OnEnableChanged(bool newState)
 	{
-		ResourceBar.Instance.ShowItem(item, ResourceBar.Instance.IsItemActive(item), newState);
+		ResourceBar resourceBar = ResourceBar.Existing;
+		if (resourceBar != null) resourceBar.ShowItem(item, resourceBar.IsItemActive(item), newState);
 	}
 
 	public void OnHideButton(GameObject sender)

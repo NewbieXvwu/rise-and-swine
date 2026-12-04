@@ -2623,7 +2623,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a96d7a13ec7ff38d4e88078ea55c788e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  skeletonAnimation: {fileID: 0}
   compactAnimation: {fileID: 3953231904693000026}
   interval: 5
   animationName: BarrelIdle

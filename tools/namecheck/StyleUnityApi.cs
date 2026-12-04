@@ -216,6 +216,11 @@ internal static class StyleUnityApi
 			{
 				public static T LoadAssetAtPath<T>(string path) where T : UnityEngine.Object => default;
 			}
+			public class PropertyModification { public UnityEngine.Object target; public string propertyPath; }
+			public static class PrefabUtility
+			{
+				public static PropertyModification[] GetPropertyModifications(UnityEngine.Object targetPrefab) => default;
+			}
 		}
 		""";
 }

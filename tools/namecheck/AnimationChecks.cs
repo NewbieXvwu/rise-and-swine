@@ -104,7 +104,7 @@ internal static class AnimationChecks
 			.Any(f => f.IsSerializedField && f.Name == field);
 		if (!exists)
 		{
-			problems.Add($"{relative}: curve {curve.ChildValue("path")?.Trim()}/{attribute.Value.Trim()} animates {type.FullName}.{field}, which is not a serialized field; animation curves bind by the current field name (line {attribute.Line})");
+			problems.Add($"{relative}: curve {curve.ChildValue("path")?.Trim()}/{attribute.Value.Trim()} animates {type.NameWithoutNamespace}.{field}, which is not a serialized field; animation curves bind by the current field name (line {attribute.Line})");
 		}
 	}
 

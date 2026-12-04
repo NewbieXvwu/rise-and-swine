@@ -6,7 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Unity.IntegerTime;
 using UnityEngine;
+using UnityEngine.LowLevel;
+using UnityEngine.PlayerLoop;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -34,17 +37,25 @@ using UnityEngine.UIElements;
 // Capture mode pins the clocks and render state that vary between runs:
 // - Time.captureDeltaTime = 0.02, so every frame advances game time by exactly
 //   one physics step whatever the real frame rate is;
-// - while a scene loads, which takes a different number of frames each run,
-//   game time almost stops, and one frame afterwards brings it to exactly one
-//   step past the moment the load began. Every capture therefore happens at
-//   the same Time.time in every run, with the same physics step phase.
+// - a load through Load(), which takes a different number of frames each run,
+//   advances game time by one clock tick per frame, and one frame afterwards
+//   brings it to exactly one step past the moment the load began, in whole
+//   ticks. Every capture after the first thaw therefore happens at the same
+//   Time.time in every run, with the same physics step phase. The main menu
+//   and Cake Race menu load with Time.timeScale = 0 instead, and ui/splash is
+//   taken before the first thaw, at whatever time startup reached.
 // - GameTime.CaptureRealtime makes the realtime deltas (RealtimeSkeletonAnimation,
 //   the menu shine, scrolling textures) advance by captureDeltaTime too, so
 //   they no longer differ by wall-clock time between runs. The optional
 //   -rs-capture-pin-realtime also pins Update during startup;
-// - UnityEngine.Random is reseeded before every target, so blinking, facial
-//   expressions and the other random visuals replay the same sequence;
-// - particle systems are restarted with a fixed seed when a target is ready;
+// - UnityEngine.Random is seeded before the first scene loads, so every run
+//   starts from the same main menu, and reseeded before every target, so
+//   blinking, facial expressions and the other random visuals replay the same
+//   sequence;
+// - every particle system gets a fixed seed before its first player-loop
+//   particle update (a system that already simulated in Update is reset, so
+//   that one frame is redone), and particle systems are restarted when a
+//   target is ready;
 // - the run uses its own save data (the capture build has its own bundle
 //   identifier, see CaptureBuild) and -rs-capture-fresh wipes it first.
 // The clock override and render setup are active only during capture. Sound
@@ -89,10 +100,36 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			return;
 		}
+		// Validate every argument before installing the capture clock or the
+		// player-loop step: a typo must leave the game untouched instead of
+		// leaving it at one clock tick per frame with the particle step
+		// installed.
+		string fullDirectory = Path.GetFullPath(directory);
+		string filter = ScreenshotCapture.Argument("-rs-capture-filter");
+		if (!ScreenshotCapture.ValidFilter(filter))
+		{
+			return;
+		}
+		if (!ScreenshotCapture.TryParseSize(ScreenshotCapture.Argument("-rs-capture-size"), out int width, out int height))
+		{
+			return;
+		}
+		string msaa = ScreenshotCapture.Argument("-rs-capture-msaa");
+		if (msaa != null && !int.TryParse(msaa, out _))
+		{
+			Debug.LogError("-rs-capture-msaa must be an integer, not " + msaa);
+			return;
+		}
 		if (ScreenshotCapture.HasFlag("-rs-capture-fresh"))
 		{
 			ScreenshotCapture.DeleteSaveData();
 		}
+		// The main menu shuffles its decorative contraptions and picks their
+		// part skins at random as soon as it loads, before any target has
+		// reseeded. Unseeded, every run builds a different one, and the level
+		// a filtered run loads first inherits its random draws and the physics
+		// engine's state.
+		UnityEngine.Random.InitState(Seed);
 		GameObject gameObject = new GameObject("RS Screenshot Capture");
 		DontDestroyOnLoad(gameObject);
 		ScreenshotCapture capture = gameObject.AddComponent<ScreenshotCapture>();
@@ -120,14 +157,24 @@ public class ScreenshotCapture : MonoBehaviour
 			PlayerPrefs.Save();
 		}
 #endif
+		capture.m_directory = fullDirectory;
+		capture.m_filter = filter;
+		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
+		capture.m_width = width;
+		capture.m_height = height;
 		// Held still until the main menu is up, like every later load.
 		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
-		Time.captureDeltaTime = FrozenStep;
+		ScreenshotCapture.Freeze();
+		// The first thaw counts from here, not from the first frame of Start:
+		// startup takes a different number of frames in every run.
+		capture.m_epoch = Time.timeAsRational;
+		if (!ScreenshotCapture.InstallParticleSeeding())
+		{
+			// Keep capturing, but make capture.json say the run is unusable:
+			// without the seeding step particles differ between runs.
+			capture.m_failures.Add(ScreenshotCapture.Failure("capture", "bootstrap", "particle seeding could not be installed, so the capture is not deterministic"));
+		}
 		Application.runInBackground = true;
-		capture.m_directory = Path.GetFullPath(directory);
-		capture.m_filter = ScreenshotCapture.Argument("-rs-capture-filter");
-		capture.m_offscreen = Application.isEditor || ScreenshotCapture.HasFlag("-rs-capture-offscreen");
-		ScreenshotCapture.ParseSize(ScreenshotCapture.Argument("-rs-capture-size"), out capture.m_width, out capture.m_height);
 		if (UnityEngine.Screen.width != capture.m_width || UnityEngine.Screen.height != capture.m_height)
 		{
 			UnityEngine.Screen.SetResolution(capture.m_width, capture.m_height, FullScreenMode.Windowed);
@@ -148,7 +195,6 @@ public class ScreenshotCapture : MonoBehaviour
 
 	private IEnumerator Start()
 	{
-		double start = Time.timeAsDouble;
 		Directory.CreateDirectory(m_directory);
 		Log("capture to " + m_directory + " at " + m_width + "x" + m_height);
 		yield return WaitForWindow();
@@ -165,7 +211,10 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return WaitForDailyChallenge();
 		// The splash screen needs its realtime configuration timeout to elapse.
 		GameTime.CaptureRealtime = true;
-		yield return Thaw(start);
+		// Splash and the waits before the main menu run on the frozen clock;
+		// thaw to one step past the epoch Bootstrap recorded, so the time every
+		// later target sees does not depend on how many frames startup took.
+		yield return Thaw(m_epoch);
 		List<Target> targets = BuildTargets();
 		foreach (Target target in targets)
 		{
@@ -231,7 +280,10 @@ public class ScreenshotCapture : MonoBehaviour
 		PinRealtime = false;
 		GameTime.CaptureRealtime = false;
 		GameTime.CaptureRealtimeFrozen = false;
+		// Reset both views of the capture clock: GameTime reads the float one.
+		Time.captureDeltaTimeRational = new RationalTime(0, Time.timeAsRational.Ticks);
 		Time.captureDeltaTime = 0f;
+		ScreenshotCapture.UninstallParticleSeeding();
 	}
 
 	// The splash screen is only shown while the game starts up, until the main
@@ -313,6 +365,11 @@ public class ScreenshotCapture : MonoBehaviour
 			list.Add(new Target("batch8/crate_reward", () => LootCrateOpening("batch8/crate_reward", LootCrateType.Wood, lift: false, reveal: true)));
 			list.Add(new Target("batch8/horn", () => CakeRaceEnd("batch8/horn", ScreenFrames * 8)));
 			list.Add(new Target("batch8/plateau", () => EpisodeIndex("batch8/plateau", 2)));
+		}
+		if (ScreenshotCapture.HasFlag("-rs-capture-workshop-lamps"))
+		{
+			list.Add(new Target("batch10/workshop_lamps_incomplete", () => WorkshopMachine("batch10/workshop_lamps_incomplete")));
+			list.Add(new Target("batch10/workshop_lamps_complete", () => WorkshopMachine("batch10/workshop_lamps_complete", true)));
 		}
 #endif
 		if (ScreenshotCapture.HasFlag("-rs-capture-pilot-flash"))
@@ -461,6 +518,12 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/cakerace/Complete", () => CakeRaceEnd("text/cakerace/Complete", ScreenFrames * 8)));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
+		for (int page = 0; page < 18; page++)
+		{
+			int pageIndex = page;
+			string id = $"text/credits/{page:00}";
+			list.Add(new Target(id, () => CreditsScreen(id, pageIndex)));
+		}
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -483,21 +546,6 @@ public class ScreenshotCapture : MonoBehaviour
 			playback.State.ClearTracks();
 			playback.State.SetAnimation(0, "ElPorkado_Idle", true);
 			playback.Update(4.87f);
-		}
-		foreach (Spine.Unity.SkeletonAnimation animation in FindObjectsByType<Spine.Unity.SkeletonAnimation>(FindObjectsSortMode.None))
-		{
-			if (animation.GetComponentInParent<EpisodeButton>() == null)
-			{
-				continue;
-			}
-			Spine.SkeletonData data = animation.skeletonDataAsset != null ? animation.skeletonDataAsset.GetSkeletonData(false) : null;
-			if (data == null || data.FindAnimation("ElPorkado_Idle") == null)
-			{
-				continue;
-			}
-			animation.state.ClearTracks();
-			animation.state.SetAnimation(0, "ElPorkado_Idle", true);
-			animation.Update(4.87f);
 		}
 		yield return Settle(2);
 		yield return Capture(id);
@@ -1173,7 +1221,7 @@ public class ScreenshotCapture : MonoBehaviour
 	// introduction over the machine first (the workshop target captures it),
 	// so the introduction is taken down here and the machine's own buttons
 	// show.
-	private IEnumerator WorkshopMachine(string id)
+	private IEnumerator WorkshopMachine(string id, bool completeCollection = false)
 	{
 		Stage(id, "load");
 		yield return Load(() => Singleton<GameManager>.Instance.LoadWorkshop(false), () => SceneIs("Workshop") && !Loader.isLoadingLevel);
@@ -1189,6 +1237,24 @@ public class ScreenshotCapture : MonoBehaviour
 		UnityEngine.Random.InitState(Seed);
 		ScreenshotCapture.RestartParticles();
 		yield return Settle(ScreenFrames * 5);
+		if (completeCollection)
+		{
+			foreach (BasePart.PartTier tier in new[] { BasePart.PartTier.Common, BasePart.PartTier.Rare, BasePart.PartTier.Epic })
+			{
+				foreach (BasePart part in CustomizationManager.GetAllTierParts(tier, CustomizationManager.PartFlags.Craftable))
+				{
+					GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+				}
+			}
+			CustomizationsFullCheck check = FindAnyObjectByType<CustomizationsFullCheck>();
+			if (check == null)
+			{
+				Fail(id, "collection", "the Workshop has no customization completion display");
+				yield break;
+			}
+			check.Check();
+			yield return Settle(2);
+		}
 		yield return Capture(id);
 	}
 
@@ -1849,7 +1915,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	// The credits list at its top, for the realtime-pin verification and the
 	// credits text cutover.
-	private IEnumerator CreditsScreen(string id)
+	private IEnumerator CreditsScreen(string id, int page = 0)
 	{
 		yield return LoadMainMenu(holdContraption: true);
 		MainMenu menu = FindAnyObjectByType<MainMenu>();
@@ -1898,7 +1964,8 @@ public class ScreenshotCapture : MonoBehaviour
 			Fail(id, "framing", "no active credit text renderer");
 			yield break;
 		}
-		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top);
+		float pageOffset = page * camera.orthographicSize * 2f;
+		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top + pageOffset);
 		yield return Settle(MenuFrames);
 		yield return Capture(id);
 	}
@@ -2151,8 +2218,8 @@ public class ScreenshotCapture : MonoBehaviour
 	// lets exactly one step of game time pass since the load began.
 	private IEnumerator Load(Action load, Func<bool> loaded)
 	{
-		double start = Time.timeAsDouble;
-		Time.captureDeltaTime = FrozenStep;
+		RationalTime start = Time.timeAsRational;
+		ScreenshotCapture.Freeze();
 		load();
 		yield return WaitFor(loaded, LoadTimeoutFrames);
 		yield return Thaw(start);
@@ -2234,9 +2301,36 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return null;
 	}
 
-	private IEnumerator Thaw(double start)
+	// Game time advances by one clock tick per frame, the least capture time
+	// can (zero switches it off).
+	private static void Freeze()
 	{
-		Time.captureDeltaTime = (float)((double)Step - (Time.timeAsDouble - start));
+		RationalTime.TicksPerSecond ticks = Time.timeAsRational.Ticks;
+		// GameTime reads the float view, so keep it at the same one-tick
+		// delta; assigning the rational view last leaves the delta exact.
+		Time.captureDeltaTime = (float)((double)ticks.Denominator / ticks.Numerator);
+		Time.captureDeltaTimeRational = new RationalTime(1, ticks);
+	}
+
+	// Brings game time to exactly one step past start, counted in whole clock
+	// ticks: a float remainder converts to one tick more or less depending on
+	// how many frames the load took, and that tick then stays in Time.time for
+	// the rest of the run.
+	private IEnumerator Thaw(RationalTime start)
+	{
+		Time.captureDeltaTime = Step;
+		RationalTime step = Time.captureDeltaTimeRational;
+		RationalTime now = Time.timeAsRational;
+		if (!step.Ticks.Equals(now.Ticks) || !start.Ticks.Equals(now.Ticks))
+		{
+			throw new InvalidOperationException("The capture step and game time count different clock ticks");
+		}
+		long remaining = step.Count - (now.Count - start.Count);
+		if (remaining <= 0)
+		{
+			throw new InvalidOperationException("Game time moved a whole step while it was held");
+		}
+		Time.captureDeltaTimeRational = new RationalTime(remaining, now.Ticks);
 		yield return null;
 		Time.captureDeltaTime = Step;
 	}
@@ -2288,7 +2382,12 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		m_targetFailed = true;
 		Log("failed " + shot + " at " + stage + ": " + reason);
-		m_failures.Add(string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason)));
+		m_failures.Add(ScreenshotCapture.Failure(shot, stage, reason));
+	}
+
+	private static string Failure(string shot, string stage, string reason)
+	{
+		return string.Format("{{\"id\":\"{0}\",\"stage\":\"{1}\",\"reason\":\"{2}\"}}", ScreenshotCapture.Json(shot), ScreenshotCapture.Json(stage), ScreenshotCapture.Json(reason));
 	}
 
 	private IEnumerator WaitForWindow()
@@ -2452,7 +2551,12 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		// The orthographic menu cameras see coplanar translucent meshes. Use
 		// hierarchy order to break ties between draws such as layered text shadows.
-		var order = FindObjectsByType<Renderer>()
+		// TMP's hidden fallback meshes are absent from FindObjectsByType. Sort
+		// them with the visible renderers so fallback glyphs stay above buttons.
+		var fallbackRenderers = FindObjectsByType<TMPro.TextMeshPro>()
+			.SelectMany(text => text.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+			.Select(mesh => mesh.renderer);
+		var order = FindObjectsByType<Renderer>().Concat(fallbackRenderers).Distinct()
 			.Where(renderer => renderer.enabled && renderer.sharedMaterial != null && renderer.sharedMaterial.renderQueue >= RenderQueueRange.transparent.lowerBound)
 			.OrderBy(renderer => renderer.sortingOrder)
 			.ThenBy(renderer => renderer.sharedMaterial.renderQueue)
@@ -2589,6 +2693,114 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 	}
 
+	// A particle system draws its own random seed when it is created, from a
+	// generator UnityEngine.Random does not drive, so the dust, debris and
+	// smoke a run spawns would scatter differently in every run. This step
+	// runs every frame just before the particle systems update and gives each
+	// system that still picks its own seed the fixed one, before it first
+	// simulates.
+	private static void SeedNewParticleSystems()
+	{
+		foreach (ParticleSystem particleSystem in FindObjectsByType<ParticleSystem>())
+		{
+			if (!particleSystem.useAutoRandomSeed)
+			{
+				continue;
+			}
+			bool isPlaying = particleSystem.isPlaying;
+			particleSystem.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+			particleSystem.useAutoRandomSeed = false;
+			particleSystem.randomSeed = (uint)Seed;
+			if (isPlaying)
+			{
+				particleSystem.Play(false);
+			}
+		}
+	}
+
+	private static bool InstallParticleSeeding()
+	{
+		// A second Bootstrap must not insert the step twice.
+		UninstallParticleSeeding();
+		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		for (int i = 0; i < loop.subSystemList.Length; i++)
+		{
+			if (loop.subSystemList[i].type != typeof(PreLateUpdate))
+			{
+				continue;
+			}
+			PlayerLoopSystem phase = loop.subSystemList[i];
+			if (phase.subSystemList == null)
+			{
+				Debug.LogError("The capture cannot seed particle systems: Unity's PreLateUpdate phase has no steps.");
+				return false;
+			}
+			List<PlayerLoopSystem> systems = new List<PlayerLoopSystem>(phase.subSystemList);
+			int index = systems.FindIndex(system => system.type == typeof(PreLateUpdate.ParticleSystemBeginUpdateAll));
+			if (index < 0)
+			{
+				Debug.LogError("The capture cannot seed particle systems: PreLateUpdate has no ParticleSystemBeginUpdateAll step.");
+				return false;
+			}
+			systems.Insert(index, new PlayerLoopSystem { type = typeof(ParticleSeeding), updateDelegate = SeedNewParticleSystems });
+			phase.subSystemList = systems.ToArray();
+			loop.subSystemList[i] = phase;
+			PlayerLoop.SetPlayerLoop(loop);
+#if UNITY_EDITOR
+			// The player loop would keep calling into the unloaded domain.
+			UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
+#endif
+			return true;
+		}
+		Debug.LogError("The capture cannot seed particle systems: Unity's player loop has no PreLateUpdate phase.");
+		return false;
+	}
+
+	private static void UninstallParticleSeeding()
+	{
+#if UNITY_EDITOR
+		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
+#endif
+		PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+		bool changed = false;
+		for (int i = 0; i < loop.subSystemList.Length; i++)
+		{
+			PlayerLoopSystem phase = loop.subSystemList[i];
+			if (phase.subSystemList == null)
+			{
+				continue;
+			}
+			int count = phase.subSystemList.Length;
+			phase.subSystemList = Array.FindAll(phase.subSystemList, system => system.type != typeof(ParticleSeeding));
+			if (phase.subSystemList.Length == count)
+			{
+				continue;
+			}
+			loop.subSystemList[i] = phase;
+			changed = true;
+		}
+		if (changed)
+		{
+			PlayerLoop.SetPlayerLoop(loop);
+		}
+	}
+
+#if UNITY_EDITOR
+	// A reload mid-capture cannot reinstall the step in the new domain, so the
+	// capture loses particle determinism. Say so rather than continuing as if
+	// the frames were still reproducible.
+	private static void OnBeforeAssemblyReload()
+	{
+		UninstallParticleSeeding();
+		Debug.LogError("The capture lost particle determinism: an assembly reload removed its seeding step, and a capture does not survive a reload. Restart the capture.");
+	}
+#endif
+
+	// Names the seeding step in the player loop.
+	private struct ParticleSeeding
+	{
+	}
+
 	// Only for the capture build: its bundle identifier ends in ".capture" (see
 	// CaptureBuild), so this can never touch a player's real progress.
 	private static void DeleteSaveData()
@@ -2635,21 +2847,41 @@ public class ScreenshotCapture : MonoBehaviour
 		return (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null) ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name : "BuiltIn";
 	}
 
-	private static void ParseSize(string text, out int width, out int height)
+	private static bool ValidFilter(string filter)
+	{
+		if (string.IsNullOrEmpty(filter))
+		{
+			return true;
+		}
+		try
+		{
+			Regex.IsMatch(string.Empty, filter);
+			return true;
+		}
+		catch (ArgumentException exception)
+		{
+			Debug.LogError("-rs-capture-filter is not a valid regular expression: " + exception.Message);
+			return false;
+		}
+	}
+
+	private static bool TryParseSize(string text, out int width, out int height)
 	{
 		width = 1920;
 		height = 1080;
 		if (string.IsNullOrEmpty(text))
 		{
-			return;
+			return true;
 		}
 		string[] array = text.ToLowerInvariant().Split('x');
-		if (array.Length != 2 || !int.TryParse(array[0], out width) || !int.TryParse(array[1], out height))
+		if (array.Length != 2 || !int.TryParse(array[0], out width) || !int.TryParse(array[1], out height) || width <= 0 || height <= 0)
 		{
 			Debug.LogError("-rs-capture-size must look like 1920x1080, not " + text);
 			width = 1920;
 			height = 1080;
+			return false;
 		}
+		return true;
 	}
 
 	// The player reads the command line. In the Editor (CaptureInEditor) the
@@ -2688,11 +2920,12 @@ public class ScreenshotCapture : MonoBehaviour
 		return text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", string.Empty);
 	}
 
-	// One physics step (Time.fixedDeltaTime, 0.02 s) per frame.
+	// One physics step per frame. 0.02f floors to 2822399 ticks at the
+	// project's 141120000 ticks per second, exactly the fixed step
+	// (2822399/141120000 s), while Time.fixedDeltaTime converts to one tick
+	// less (see PhysicsReplay.cs), so do not replace this with
+	// Time.fixedDeltaTime.
 	private const float Step = 0.02f;
-
-	// Game time per frame while a scene loads.
-	private const float FrozenStep = 1e-7f;
 
 	private const int Seed = 0x5EED;
 
@@ -2715,6 +2948,8 @@ public class ScreenshotCapture : MonoBehaviour
 	private const int AutoBuildTimeoutFrames = 3000;
 
 	private const float DailyChallengeTimeoutSeconds = 30f;
+
+	private RationalTime m_epoch;
 
 	private string m_directory;
 

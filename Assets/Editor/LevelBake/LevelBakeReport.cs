@@ -12,10 +12,10 @@ using Object = UnityEngine.Object;
 
 // What one bake did, checked: every record of the level data, every name its
 // prefab overrides set (where the value went, or that the game drops it as
-// it always has), the assets made for terrain, and the round trip through the
-// saved prefab. Anything a prefab could not hold is a failure, and so is a
-// value that differs after saving and loading the prefab: the bake is
-// accepted only if the prefab carries everything the reader built.
+// it always has), the terrain data, and the round trip through the saved
+// prefab. Anything a prefab could not hold is a failure, and so is a value
+// that differs after saving and loading the prefab: the bake is accepted only
+// if the prefab carries everything the reader built that the table does not.
 public sealed class LevelBakeReport
 {
 	public readonly List<string> Failures = new List<string>();
@@ -25,7 +25,9 @@ public sealed class LevelBakeReport
 	private readonly string m_data;
 	private readonly string m_prefab;
 	private readonly List<LevelBaker.Session.RecordInfo> m_records = new List<LevelBaker.Session.RecordInfo>();
-	private readonly List<(int Record, string Path, List<Object> Objects)> m_terrainAssets = new List<(int, string, List<Object>)>();
+	private string m_terrainPath;
+	private int m_terrainSections;
+	private int m_terrainBytes;
 	private readonly List<(int Record, string Name, string Text)> m_unread = new List<(int, string, string)>();
 	private readonly List<string> m_notes = new List<string>();
 	private int m_comparedProperties;
@@ -44,14 +46,14 @@ public sealed class LevelBakeReport
 		get
 		{
 			int parents = m_records.Count(r => r.IsParent);
-			int terrain = m_records.Count(r => r.IsTerrain);
-			int overrides = m_records.Count(r => r.DataType == LevelLoader.DataType.PrefabOverrides);
+			int terrain = m_records.Count(r => r.DataType == LevelLoader.DataType.Terrain);
+			int overrides = m_records.Count(r => r.HasOverrides);
 			return string.Format(CultureInfo.InvariantCulture,
-				"{0}: {1} records ({2} groups, {3} terrain, {4} with overrides), {5} values set, {6} skipped as in the game, {7} terrain assets, {8} serialized properties and {9} members compared after saving, {10} failures",
+				"{0}: {1} records ({2} groups, {3} terrain, {4} with prefab overrides), {5} values set, {6} skipped as in the game, {7} bytes of terrain data, {8} serialized properties and {9} members compared after saving, {10} failures",
 				m_prefab, m_records.Count, parents, terrain, overrides,
 				m_records.Sum(r => r.Members.Count(m => m.Kind != "skipped")),
 				m_records.Sum(r => r.Members.Count(m => m.Kind == "skipped")),
-				m_terrainAssets.Count, m_comparedProperties, m_comparedMembers, Failures.Count);
+				m_terrainBytes, m_comparedProperties, m_comparedMembers, Failures.Count);
 		}
 	}
 
@@ -66,12 +68,15 @@ public sealed class LevelBakeReport
 		m_notes.Add(message);
 	}
 
-	internal void TerrainAsset(LevelBaker.Session.RecordInfo record, string path, List<Object> objects)
+	internal void Terrain(string path, int sections, int bytes)
 	{
-		m_terrainAssets.Add((record.Index, path, objects));
+		m_terrainPath = path;
+		m_terrainSections = sections;
+		m_terrainBytes = bytes;
 	}
 
-	// Compares the scene the reader built with the saved prefab: the same
+	// Compares the scene the reader built with the saved prefab: the table,
+	// and for the groups and the records with prefab overrides the same
 	// objects and components, every serialized value (floats bit for bit,
 	// references to the same asset or to the same place in the record), and
 	// every member the level data set, read back through the same field or
@@ -88,6 +93,11 @@ public sealed class LevelBakeReport
 			{
 				m_unread.Add((record.Index, record.Name, record.Unread));
 			}
+			if (record.Object == null)
+			{
+				// A row only; the table was compared above.
+				continue;
+			}
 			Transform saved = Find(savedRoot.transform, SiblingPath(liveRoot.transform, record.Object.transform));
 			if (saved == null)
 			{
@@ -96,8 +106,32 @@ public sealed class LevelBakeReport
 			}
 			if (record.IsParent)
 			{
+				if (PrefabUtility.IsPartOfPrefabInstance(saved.gameObject))
+				{
+					Fail($"{where}: the group was saved inside a prefab instance.");
+				}
 				CompareObject(where, record.Object.transform, saved, record.Object.transform, saved, false);
 				continue;
+			}
+			// A record with prefab overrides must stay a nested instance of
+			// its template, or it would stop following the template.
+			if (PrefabUtility.GetNearestPrefabInstanceRoot(saved.gameObject) != saved.gameObject ||
+				PrefabUtility.GetCorrespondingObjectFromSource(saved.gameObject) != record.Template)
+			{
+				Fail($"{where}: the saved object is not a nested instance of its template {AssetDatabase.GetAssetPath(record.Template)}.");
+			}
+			// It keeps only the level's overrides, so every other value of the
+			// template reaches it, as it reaches the binary loader's copy.
+			foreach (PropertyModification modification in PrefabUtility.GetPropertyModifications(saved.gameObject) ?? Array.Empty<PropertyModification>())
+			{
+				if (!LevelBaker.Session.IsLevelOverride(modification))
+				{
+					Fail($"{where}: the saved instance overrides {modification.target?.GetType().Name}.{modification.propertyPath}, which is not a value the level data sets on a MonoBehaviour.");
+				}
+			}
+			if (PrefabUtility.GetRemovedComponents(saved.gameObject).Count > 0 || PrefabUtility.GetRemovedGameObjects(saved.gameObject).Count > 0)
+			{
+				Fail($"{where}: the saved instance removes part of its template, which the level data cannot do.");
 			}
 			foreach (Transform live in record.Object.GetComponentsInChildren<Transform>(true))
 			{
@@ -251,7 +285,9 @@ public sealed class LevelBakeReport
 	}
 
 	// A reference, independent of the copy it is read from: an asset by path
-	// and file ID, a part of the level by its path from the record.
+	// and file ID, a part of the level by its sibling indices from the record
+	// (names repeat: level_24 has three records called Bridge) and the
+	// component's index on its object, with the names for the reader.
 	private static string Describe(Object target, Transform record, out bool crossRecord)
 	{
 		crossRecord = false;
@@ -260,15 +296,15 @@ public sealed class LevelBakeReport
 			return "null";
 		}
 		Transform transform = target is GameObject go ? go.transform : target is Component c ? c.transform : null;
+		string component = target is Component part ? "#" + Array.IndexOf(part.GetComponents<Component>(), part) : string.Empty;
 		if (transform != null && (transform == record || transform.IsChildOf(record)))
 		{
-			string index = target is Component component ? "#" + Array.IndexOf(component.GetComponents(component.GetType()), component) : string.Empty;
-			return "record:" + LevelBaker.Session.RelativePath(record, transform) + ":" + target.GetType().Name + index;
+			return $"record:{string.Join(".", SiblingPath(record, transform))} ({LevelBaker.Session.RelativePath(record, transform)}):{target.GetType().Name}{component}";
 		}
 		if (transform != null && (record.root == transform.root))
 		{
 			crossRecord = true;
-			return "level:" + LevelBaker.Session.RelativePath(record.root, transform) + ":" + target.GetType().Name;
+			return $"level:{string.Join(".", SiblingPath(record.root, transform))} ({LevelBaker.Session.RelativePath(record.root, transform)}):{target.GetType().Name}{component}";
 		}
 		if (EditorUtility.IsPersistent(target) && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(target, out string guid, out long fileId))
 		{
@@ -460,7 +496,7 @@ public sealed class LevelBakeReport
 		var text = new StringBuilder();
 		text.AppendLine($"# Baked level {m_level}");
 		text.AppendLine();
-		text.AppendLine("Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do not edit. Rebake with `LevelBaker.BakePilot()`.");
+		text.AppendLine("Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do not edit. Rebake with `LevelBaker.BakeAll()`; an unchanged level rebakes to the same bytes.");
 		text.AppendLine();
 		text.AppendLine($"- Loader: `{m_loader}`");
 		text.AppendLine($"- Level data: `{m_data}`");
@@ -471,7 +507,7 @@ public sealed class LevelBakeReport
 		text.AppendLine();
 		if (Failures.Count == 0)
 		{
-			text.AppendLine("Every record and every value the reader built is in the prefab and survived saving and loading it. Nothing the level data sets was left out, apart from the names the game itself drops (listed below).");
+			text.AppendLine("Every record is in the table. Every value the level data sets on a record with prefab overrides is in the prefab, or for an engine value in the table, and survived saving and loading it. Nothing the level data sets was left out, apart from the names the game itself drops (listed below).");
 		}
 		else
 		{
@@ -488,7 +524,7 @@ public sealed class LevelBakeReport
 
 		text.AppendLine("## Names the level data sets");
 		text.AppendLine();
-		text.AppendLine("Grouped by type: where each value went, how many records set it. A value written through a property or into a component the data adds ran code in the bake; BakedLevelLoader's Awake-time caveat applies to every value here.");
+		text.AppendLine("Grouped by type: where each value went, how many records set it. BakedLevelLoader sets an engine value after the copy wakes, as the binary loader does; the copy wakes with every other value already set, so Awake and OnEnable see it (`tools/namecheck` lists every initializer that reads one, LevelInitReads). A value written through a property or into a component the data adds ran code in the bake.");
 		text.AppendLine();
 		text.AppendLine("| Type | Name | Applied as | Records |");
 		text.AppendLine("|---|---|---|---|");
@@ -521,7 +557,7 @@ public sealed class LevelBakeReport
 		}
 		text.AppendLine();
 
-		List<LevelBaker.Session.RecordInfo> added = m_records.Where(r => r.AddedComponents.Count > 0).ToList();
+		List<LevelBaker.Session.RecordInfo> added = m_records.Where(r => r.Added.Count > 0).ToList();
 		text.AppendLine("## Components the level data adds");
 		text.AppendLine();
 		if (added.Count == 0)
@@ -534,46 +570,25 @@ public sealed class LevelBakeReport
 		}
 		text.AppendLine();
 
-		text.AppendLine("## Terrain assets");
+		text.AppendLine("## Terrain");
 		text.AppendLine();
-		if (m_terrainAssets.Count == 0)
-		{
-			text.AppendLine("None.");
-		}
-		foreach (var asset in m_terrainAssets)
-		{
-			text.AppendLine($"- Record {asset.Record}: `{asset.Path}`: " + string.Join(", ", asset.Objects.Select(Describe)));
-		}
+		text.AppendLine(m_terrainSections == 0 ? "None." :
+			string.Format(CultureInfo.InvariantCulture, "{0} sections, {1} bytes, copied unchanged from the level data into `{2}`. Each section, read back through the game's reader, consumed exactly its bytes and built the same terrain as the level data did; the table keeps where each one starts and ends and a hash of its bytes, which BakedLevelLoader checks.", m_terrainSections, m_terrainBytes, m_terrainPath));
 		text.AppendLine();
 
-		text.AppendLine("## Records");
+		text.AppendLine("## Records with prefab overrides");
 		text.AppendLine();
-		text.AppendLine("In the order the binary loader creates them; `#` is `DynamicObject.LoaderRecord`.");
+		text.AppendLine(string.Format(CultureInfo.InvariantCulture,
+			"The prefab's table has all {0} records in the order the binary loader creates them (an index is `DynamicObject.LoaderRecord`); these are the ones with objects in the prefab.",
+			m_records.Count));
 		text.AppendLine();
-		text.AppendLine("| # | Name | Template | Data | Children | OnDataLoaded | Late colliders | Values set |");
-		text.AppendLine("|---|---|---|---|---|---|---|---|");
-		foreach (LevelBaker.Session.RecordInfo record in m_records)
+		text.AppendLine("| # | Name | Template | Values set |");
+		text.AppendLine("|---|---|---|---|");
+		foreach (LevelBaker.Session.RecordInfo record in m_records.Where(r => r.HasOverrides))
 		{
-			string template = record.Template != null ? AssetDatabase.GetAssetPath(record.Template) : "(group)";
-			string data = record.IsParent ? "-" : record.DataType.ToString();
 			string values = string.Join(", ", record.Members.Where(m => !m.Nested).Select(m => $"{(m.Path == "." ? string.Empty : m.Path + " ")}{m.Owner}.{m.Name}{(m.Kind == "skipped" ? " (skipped)" : string.Empty)}"));
-			text.AppendLine($"| {record.Index} | `{record.Name}` | {template} | {data} | {(record.IsParent ? record.ChildCount.ToString(CultureInfo.InvariantCulture) : "-")} | {(record.DataType == LevelLoader.DataType.PrefabOverrides ? "yes" : "-")} | {(record.LateColliders.Count > 0 ? string.Join(" ", record.LateColliders) : "-")} | {values} |");
+			text.AppendLine($"| {record.Index} | `{record.Name}` | {AssetDatabase.GetAssetPath(record.Template)} | {values} |");
 		}
 		File.WriteAllText(path, text.ToString().Replace("\r\n", "\n"));
-	}
-
-	private static string Describe(Object o)
-	{
-		switch (o)
-		{
-			case Mesh mesh:
-				return $"Mesh ({mesh.vertexCount} vertices)";
-			case Material material:
-				return $"Material '{material.name}'";
-			case Texture2D texture:
-				return $"Texture2D {texture.width}x{texture.height} {texture.format}";
-			default:
-				return o.GetType().Name;
-		}
 	}
 }
