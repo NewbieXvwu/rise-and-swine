@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections;
 using System.Diagnostics;
+using System.Linq;
+using System.Security.Cryptography;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -20,6 +22,7 @@ public sealed class PhysicsReplayTests
 	private const string MuteKey = "RiseAndSwine.PhysicsReplay.WasMuted";
 	private const string ControllerKey = "RiseAndSwine.PhysicsReplay.Controller";
 	private const string RestartKey = "RiseAndSwine.PhysicsReplay.SimHostRestart";
+	private const string EverydayProfileKey = "RiseAndSwine.PhysicsReplay.EverydayProfile";
 	private const int DefaultSimPort = 47610;
 	private const string SessionPathKey = "RiseAndSwine.PhysicsReplay.SessionPath";
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
@@ -388,6 +391,30 @@ public sealed class PhysicsReplayTests
 
 	// The replay hooks are all null outside an attempt. Test asmdefs cannot
 	// reference the predefined Assembly-CSharp, so this reads them by name.
+	// Every file of the Editor's own save folder with its size, write time and
+	// SHA-256; Unity's own Unity/ folder (analytics, caches) is left out.
+	private static string EverydayProfileFingerprint()
+	{
+		string root = Application.persistentDataPath;
+		if (!Directory.Exists(root))
+		{
+			return "(no folder)";
+		}
+		var lines = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+			.Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+			.Where(relative => !relative.StartsWith("Unity/", StringComparison.Ordinal))
+			.OrderBy(relative => relative, StringComparer.Ordinal)
+			.Select(relative =>
+			{
+				string path = Path.Combine(root, relative);
+				using var sha = SHA256.Create();
+				using var stream = File.OpenRead(path);
+				string hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
+				return $"{relative} {new FileInfo(path).Length} {File.GetLastWriteTimeUtc(path):O} {hash}";
+			});
+		return string.Join("\n", lines);
+	}
+
 	private static void AssertHooksNull()
 	{
 		var fixture = Type.GetType("ReplayFixture, Assembly-CSharp", throwOnError: true);
@@ -411,6 +438,7 @@ public sealed class PhysicsReplayTests
 	{
 		SessionState.EraseString(FailureKey);
 		SessionState.SetString(ControllerKey, controller ?? string.Empty);
+		SessionState.SetString(EverydayProfileKey, EverydayProfileFingerprint());
 		SessionState.SetBool(MuteKey, EditorUtility.audioMasterMute);
 		EditorUtility.audioMasterMute = true;
 		string log = Path.GetFullPath("Library/PhysicsReplay/rs_sim.log");
@@ -462,6 +490,13 @@ public sealed class PhysicsReplayTests
 			}
 
 			AssertHooksNull();
+			// Every attempt saves to the fixture's own folder: the Editor's
+			// everyday profile (Progress.dat, contraptions, settings) must be
+			// exactly as it was, byte for byte and untouched.
+			string everyday = SessionState.GetString(EverydayProfileKey, string.Empty);
+			SessionState.EraseString(EverydayProfileKey);
+			Assert.That(EverydayProfileFingerprint(), Is.EqualTo(everyday),
+				$"A SimHost attempt changed the everyday profile in {Application.persistentDataPath}.");
 
 			controller = SessionState.GetString(ControllerKey, string.Empty);
 			log = Path.GetFullPath("Library/PhysicsReplay/rs_sim.log");

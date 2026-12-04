@@ -32,11 +32,16 @@ internal sealed class SimWorld
 	private SimIds Ids => attempt.Ids;
 	private LevelManager Manager => attempt.Manager;
 
-	public BasePart FindPart(string id)
+	// The running part with this id, or null with the reason.
+	public BasePart FindPart(string id, out string problem)
 	{
-		var matches = RunningParts().Where(part => part && SimIds.PartId(part, false) == id).ToList();
-		SimHost.Require(matches.Count < 2, $"{matches.Count} parts have the id {id}.");
-		return matches.FirstOrDefault();
+		var parts = RunningParts().ToList();
+		var part = parts.FirstOrDefault(candidate => Ids.RunningPartId(candidate) == id);
+		var shared = parts.Select(Ids.RunningPartId).Where(other => other.StartsWith(id + ":", StringComparison.Ordinal)).ToList();
+		problem = part != null ? null : shared.Count > 0 ?
+			$"{shared.Count} running parts share {id}; name one: {string.Join(", ", shared)}." :
+			$"No part {id} in the running contraption.";
+		return part;
 	}
 
 	// The per-frame state. The filter can name kinds, ids (or id prefixes
@@ -136,7 +141,7 @@ internal sealed class SimWorld
 		var record = new JObject
 		{
 			["kind"] = "part",
-			["id"] = SimIds.PartId(part, isProto),
+			["id"] = isProto ? SimIds.PartId(part, true) : Ids.RunningPartId(part),
 			["object"] = Ids.GameObjectId(part.gameObject),
 			["type"] = part.m_partType.ToString(),
 			["class"] = part.GetType().Name,
@@ -677,7 +682,7 @@ internal sealed class SimWorld
 		// Resolve a plain part id through the contraption, not the scene search.
 		if (component == null && objectId.StartsWith("part:", StringComparison.Ordinal))
 		{
-			var part = FindPart(objectId);
+			var part = FindPart(objectId, out _);
 			if (part != null)
 			{
 				return part;
@@ -752,7 +757,7 @@ internal sealed class SimObservers
 			var now = (part.IsEnabled(), pig != null && part.ConnectedComponent == pig.ConnectedComponent);
 			if (parts.TryGetValue(part, out var before) && report)
 			{
-				string id = SimIds.PartId(part, false);
+				string id = Ids.RunningPartId(part);
 				if (before.enabled != now.Item1)
 				{
 					attempt.Record("PartEnabled", new JObject { ["part"] = id, ["enabled"] = now.Item1 });

@@ -327,7 +327,7 @@ case "${1:-}" in
                 stage="$RUNNER_TEMP/rise-and-swine-linux-simhost-build"
                 package="$stage/rise-and-swine-linux-simhost"
                 rm -rf "$stage"
-                mkdir -p "$package/tools/physics-replay" "$package/Assets/Resources"
+                mkdir -p "$package/tools/physics-replay"
                 mkdir -p "$package/player"
                 tar -C Builds/Linux --exclude='*DoNotShip*' --exclude='*DontShip*' -cf - . | tar -C "$package/player" -xf -
                 bash .github/scripts/simhost-xvfb.sh "$package/xvfb"
@@ -336,8 +336,8 @@ case "${1:-}" in
                 cp -a tools/physics-replay/sandbox "$package/tools/physics-replay/sandbox"
                 cp tools/physics-replay/README.md "$package/tools/physics-replay/README.md"
                 cp tools/physics-replay/sandbox/README.md "$package/README.md"
-                # guide_header.py checks that every guide names a real loader.
-                cp -a Assets/Resources/levels "$package/Assets/Resources/levels"
+                # guide_header.py and coverage read the levels from this index;
+                # the loader prefabs are only a fallback in a source checkout.
                 python3 -I -B tools/physics-replay/sim/level_index.py --root "$PWD" \
                     --output "$package/tools/physics-replay/level_index.json"
                 find "$package" -name __pycache__ -type d -prune -exec rm -rf {} +

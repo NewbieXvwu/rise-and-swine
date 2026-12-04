@@ -272,7 +272,8 @@ public static class SimHost
 				}
 				if (request != null)
 				{
-					yield return Guard(Handle(request, result => reply = result), e => error = e);
+					// An exception ends the command, not the host.
+					yield return Flatten(Handle(request, result => reply = result), e => error = e);
 				}
 				if (error != null)
 				{
@@ -377,42 +378,6 @@ public static class SimHost
 					SceneManager.UnloadSceneAsync(attempt.Scene);
 				}
 				attempt = null;
-			}
-		}
-
-		// Runs a nested command routine; an exception ends the command, not the host.
-		private static IEnumerator Guard(IEnumerator routine, Action<Exception> failed)
-		{
-			var stack = new Stack<IEnumerator>();
-			stack.Push(routine);
-			while (stack.Count > 0)
-			{
-				object current;
-				try
-				{
-					if (!stack.Peek().MoveNext())
-					{
-						stack.Pop();
-						continue;
-					}
-					current = stack.Peek().Current;
-				}
-				catch (Exception e)
-				{
-					stack.Pop();
-					while (stack.Count > 0)
-					{
-						(stack.Pop() as IDisposable)?.Dispose();
-					}
-					failed(e);
-					yield break;
-				}
-				if (current is IEnumerator nested)
-				{
-					stack.Push(nested);
-					continue;
-				}
-				yield return current;
 			}
 		}
 

@@ -75,27 +75,42 @@ Record the set as complete in `progress.json` only after that check passes.
 - Run `rs_sim.py coverage --report /mnt/data/coverage.json` once. The generated
   checklist lists every level → blueprint → target: the goal and each
   challenge. Targets that the blueprint's structure rules out are already
-  `infeasible`, with the rule and evidence; do not spend time on them. A target
-  is done only when it has an accepted guide or a documented `infeasible`
-  verdict with evidence.
-- **Primary targets first.** Each blueprint's design target is marked
-  `primary`: the goal for `one-star`, every challenge at once for a
-  `three-star` blueprint. Accept or prove infeasible **every** primary target
-  before you start any other target.
+  `infeasible`, with the rule and evidence; do not spend time on them. A
+  blueprint that could not be probed is listed under `errors`; report it, do
+  not guess its targets.
+- **Only coverage closes a target as impossible.** A target is done when it has
+  a guide accepted by `rs_sim.py guides`, or when `coverage` lists it as
+  `infeasible` (a structural verdict with its rule). Nothing else proves a
+  target impossible: runs of your own controllers, long horizons or "no input
+  helps" arguments are not proofs. Record such a target as `unsolved` with
+  the evidence; an `unsolved` target stays on the work list.
+- **Primary targets first, in batches.** Each blueprint's design target is
+  marked `primary`: the goal for `one-star`, every challenge at once for a
+  `three-star` blueprint. Work in batches of at most 25 primary targets, chosen
+  with `coverage --filter <levels>`. A batch is closed only when every target
+  in it is accepted by `rs_sim.py guides` or has a coverage `infeasible`
+  verdict; only then take the next batch. Start non-primary targets only
+  after every primary target is closed.
+- **Deliverables** are the guides and the acceptance reports the tools write
+  (`guides --report`, `coverage --report`). Prose summaries, strategy notes
+  and self-written evidence files are not requested and do not count.
 - A guide is a Python program under `tools/physics-replay/guides/`; its header
   (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`) is described in
   `tools/physics-replay/README.md`.
-- Acceptance uses **fixed held-out seeds** listed in the controller
-  (`HELD_OUT_SEEDS`). Authoring seeds are `1, 2, 3, …` and must not include any
-  held-out seed. Acceptance runs every seed as another try of a player: the
+- **Acceptance** (`rs_sim.py guides`) draws new seeds from the OS for every run
+  and records them in the report (`--seed-list` repeats a run afterwards);
+  nobody knows them in advance. Each seed is another try of a player: the
   launch moves 0–15 frames on the game clock and each action applies after a
-  reaction delay of 0–3 frames, both drawn from the seed. A guide is accepted
+  reaction delay of 0–3 frames. The guide runs in its own Python process
+  (`guide_api.py`) that can only observe state, act (gadget, touch; a rope is
+  cut by touching it) and step: it sees frames counted from launch, never the
+  seed, the delays, the game clock, `get` or `describe`. A guide is accepted
   when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
-  less than 6 of 10) under that perturbation; `--seeds` below `MIN_PASS` is an
-  error. Write closed-loop controllers that watch `sim.state` every frame and
-  react; test them with `session start --perturb` and several authoring seeds.
-  A target whose guide cannot reach the bar is recorded as `unreliable` (or
-  `infeasible`) with the evidence, never accepted with a lower `MIN_PASS`.
+  less than 6 of 10). Write closed-loop controllers that watch `sim.state`
+  every frame and react; while authoring, use small seeds (1, 2, 3, …) and
+  `session start --perturb` to try them under the same jitter. A target whose
+  guide cannot reach the bar is `unsolved`, never accepted with a lower
+  `MIN_PASS`.
 - Physics depends on the CPU model: the same guide and seed can end
   differently on another machine. A guide must hold across the perturbed
   seeds, not depend on one trajectory.
@@ -117,22 +132,22 @@ These invalidate the work. Do not:
   `sim.state` while it runs (`guide_header.py` rejects guides over 20 KB,
   imports other than `math`, and literal tables of more than 16 numbers);
 - write open-loop, frame-timed action sequences that only work on one exact
-  trajectory, or search over action timings or parameters against the
-  held-out seeds (or the acceptance perturbation) until something passes;
+  trajectory, or search over action timings or parameters against acceptance
+  runs until something passes;
 - use `describe`, `state`, `get`, screenshots, rewind or breakpoints to change
   state or to decide what a committed guide does. They are authoring/observation
   tools only; a guide may read state the game itself exposes;
 - use `eval`, `_serve`, direct TCP writes, or any debug host operation to skip
   frames or alter the simulation;
-- guess or hardcode a held-out seed, or hardcode a seed-specific outcome;
+- guess, reuse or hardcode an acceptance seed, or a seed-specific outcome;
 - edit `MIN_PASS`, `TARGET` or a header to turn a failure into a pass;
 - copy, rename or reuse another guide's report;
 - run a player outside the slot supervisor, kill only a supervisor and leave a
   player behind, or start a fifth player;
 - disable audio silence (`AudioOutput.SilentMode` must stay true in the Linux
   host) or change the replay clock;
-- stop while a coverage target is neither accepted nor recorded as `infeasible`
-  with concrete evidence.
+- record a target as `infeasible` without a coverage verdict, or stop while a
+  coverage target is neither accepted nor `infeasible` by coverage.
 
 ## Working rules
 

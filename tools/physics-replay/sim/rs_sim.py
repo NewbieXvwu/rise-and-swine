@@ -15,7 +15,7 @@ one JSON object per line. Standard library only.
     print(sim.result)
 
 Command line (python3 -I rs_sim.py --help):
-    guides     run every guide on its held-out seeds (the acceptance run)
+    guides     run every guide on new, perturbed seeds (the acceptance run)
     selftest   pause, breakpoint, screenshot and rewind invariance checks
     describe   write a level's full description as JSONL
     session    start, inspect and drive a paused attempt across separate
@@ -31,6 +31,8 @@ import json
 import os
 import random
 import re
+import select
+import shutil
 import socket
 import struct
 import subprocess
@@ -51,10 +53,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 import guide_header  # noqa: E402
 import level_index  # noqa: E402
+from guide_api import GUIDE_KINDS, Record, SimError, State, guide_events, guide_records  # noqa: E402,F401
 
 DEFAULT_HOST = "127.0.0.1:47610"
-# Seeds no guide was written with. Authoring uses others (1, 2, 3, ...).
-HELD_OUT_SEEDS = [20261201 + i for i in range(10)]
+# Acceptance draws new seeds for every run (acceptance_seeds) and records
+# them in the report, so nobody can know them while writing a guide. Authoring
+# uses small seeds (1, 2, 3, ...), below the acceptance range.
+ACCEPTANCE_SEEDS = 10
+MIN_ACCEPTANCE_SEED = 1 << 20
+# The selftest's fixed seed: it compares runs with each other, not with a bar.
+SELFTEST_SEED = 20261201
+GUIDE_RUNNER = os.path.join(HERE, "guide_api.py")
+# How long a guide process may think between two requests.
+GUIDE_TIMEOUT = 300.0
 # The acceptance run moves every attempt as two tries of a real player
 # differ: the launch by 0..MAX_LAUNCH_OFFSET frames of game clock, and every
 # action by a reaction delay of 0..MAX_REACTION_DELAY frames (Perturbation).
@@ -68,10 +79,6 @@ SELFTEST_GUIDE = "episode_1/level_05/bellows-dash.py"
 BIRD_LEVEL = "episode_4/scenario_56"
 BIRD_BLUEPRINT = "one-star"
 BIRD_FRAMES = 1000
-
-
-class SimError(Exception):
-    """The host refused a command, or the attempt went wrong."""
 
 
 class RestartNeeded(SimError):
@@ -160,66 +167,6 @@ class Connection:
             pass
 
 
-class Record(dict):
-    """A host record with attribute access (record.position, record.enabled)."""
-
-    __getattr__ = dict.get
-
-    @property
-    def x(self):
-        return self["position"][0]
-
-    @property
-    def y(self):
-        return self["position"][1]
-
-    @property
-    def vx(self):
-        return self["linearVelocity"][0]
-
-    @property
-    def vy(self):
-        return self["linearVelocity"][1]
-
-
-class State:
-    """The records of one frame (kinds: frame, part, body, collectable, challenge)."""
-
-    def __init__(self, records):
-        self.records = [Record(r) for r in records]
-        self.frame_record = next((r for r in self.records if r["kind"] == "frame"), Record())
-        self.parts = [r for r in self.records if r["kind"] == "part"]
-        self.bodies = [r for r in self.records if r["kind"] == "body"]
-        self.collectables = [r for r in self.records if r["kind"] == "collectable"]
-        self.challenges = [r for r in self.records if r["kind"] == "challenge"]
-
-    def __getattr__(self, name):
-        if name in self.frame_record:
-            return self.frame_record[name]
-        raise AttributeError(name)
-
-    @property
-    def pig(self):
-        return self.part("Pig")
-
-    def part(self, key):
-        """A part by id ("part:1,0:Bellows") or by type when only one has it."""
-        if ":" in key:
-            found = [p for p in self.parts if p["id"] == key]
-        else:
-            found = [p for p in self.parts if p["type"] == key]
-        if len(found) != 1:
-            raise SimError(f"{len(found)} parts match {key}: {[p['id'] for p in found] or 'none'}; "
-                           f"frame {self.frame_record.get('frame')} has {[p['id'] for p in self.parts] or 'no parts'}")
-        return found[0]
-
-    def parts_of(self, part_type):
-        return [p for p in self.parts if p["type"] == part_type]
-
-    def get(self, record_id):
-        return next((r for r in self.records if r.get("id") == record_id), None)
-
-
 class Perturbation:
     """The seeded jitter of one acceptance attempt.
 
@@ -233,9 +180,16 @@ class Perturbation:
     """
 
     def __init__(self, seed):
-        self.random = random.Random(f"rs-sim-acceptance:{seed}")
+        self.seed = seed
+        self.rewind(0)
+
+    def rewind(self, count):
+        """Back to the state after drawing the launch offset and `count` delays."""
+        self.random = random.Random(f"rs-sim-acceptance:{self.seed}")
         self.launch_offset = self.random.randint(0, MAX_LAUNCH_OFFSET)
         self.delays = []
+        for _ in range(count):
+            self.delay()
 
     def delay(self):
         delay = self.random.randint(0, MAX_REACTION_DELAY)
@@ -281,6 +235,9 @@ class Sim:
         self._state = None
         self._trace = None
         self.loaded = False
+        # Every action sent in this attempt, with the frame it was issued for
+        # and its delay: a rewind sends them again, pending ones included.
+        self.queued = []
 
     def __enter__(self):
         self.load()
@@ -305,6 +262,7 @@ class Sim:
         self.frame = reply["frame"]
         self.ended = None
         self.events = []
+        self.queued = []
         self._take(reply["events"])
         return self
 
@@ -417,41 +375,51 @@ class Sim:
     def _delay(self):
         return self.perturbation.delay() if self.perturbation else None
 
+    def _act(self, **fields):
+        fields = {key: value for key, value in fields.items() if value is not None}
+        self.request("act", **fields)
+        self.queued.append({"issued": self.frame + 1, "fields": fields})
+
     def gadget(self, part_type, direction=None):
         """Presses the run-bar button of this part type (and direction)."""
-        self.request("act", action="gadget", type=part_type, direction=direction, delay=self._delay())
+        self._act(action="gadget", type=part_type, direction=direction, delay=self._delay())
 
     def touch(self, part_id, point=None):
-        """Taps a part, at its centre or at a world point [x, y]."""
-        self.request("act", action="touch", part=part_id, point=list(point) if point is not None else None,
-                     delay=self._delay())
+        """Taps a part, at its centre or at a world point [x, y]; a rope is cut by touching it."""
+        self._act(action="touch", part=part_id, point=list(point) if point is not None else None, delay=self._delay())
 
     def rewind(self, frame):
-        """Re-runs the attempt from launch to `frame`, with the actions it applied up to there.
+        """Re-runs the attempt from launch to `frame`, with the actions issued up to there.
 
+        Every action issued for a frame up to `frame` is sent again at the
+        frame it was issued for, with its own delay, so an action still
+        waiting out its delay at `frame` is pending again; the perturbation
+        is wound back to draw the same delays for the actions that follow.
         Returns {"exact": ..., "firstMismatch": ...}: whether every frame's
-        trajectory hash and every action outcome matched the first run's.
+        trajectory hash and every action outcome up to `frame` matched the
+        first run's.
         """
         if frame < 0 or frame > self.frame:
             raise SimError(f"rewind to a frame between 0 and {self.frame}")
         original = [entry for entry in self.result["actions"] if entry["frame"] <= frame]
-        # Replayed when they were issued, with their own delays: an action
-        # applies in its frame whatever order the delays gave the log.
-        actions = sorted((entry for entry in original if "applied" in entry), key=lambda entry: entry.get("issued", entry["frame"]))
+        actions = [entry for entry in self.queued if entry["issued"] <= frame]
         original_rejected = any("rejected" in entry for entry in original)
         before = self.hashes()[:frame]
         self.request("end")
         self.loaded = False
         self.load()
+        if self.perturbation:
+            self.perturbation.rewind(len(actions))
         replayed = 0
         replay_error = None
         while self.frame < frame and not self.ended:
-            while replayed < len(actions) and actions[replayed].get("issued", actions[replayed]["frame"]) == self.frame + 1:
+            while replayed < len(actions) and actions[replayed]["issued"] == self.frame + 1:
                 try:
-                    self.request("act", **actions[replayed]["action"])
+                    self.request("act", **actions[replayed]["fields"])
                 except (SimError, OSError) as error:
                     replay_error = error
                     break
+                self.queued.append(actions[replayed])
                 replayed += 1
             if replay_error is not None:
                 break
@@ -810,16 +778,14 @@ def target_reached(result, target):
     return all(number in done for number in target)
 
 
-def run_guide(header, seed, address=None, connection=None, perturb=False):
-    """One attempt: the guide's play(sim), then no input until the end.
+def run_guide(header, seed, address=None, connection=None):
+    """One trusted, unperturbed attempt in this process (the selftest's).
 
-    perturb=True is an acceptance attempt (Perturbation); the selftest runs
-    guides without it.
+    Acceptance never runs a guide here: grade_guide runs it in its own
+    process with the perturbation.
     """
     module = load_guide(header)
-    perturbation = Perturbation(seed) if perturb else None
-    sim = Sim(header.level, header.blueprint, seed, address=address, max_frames=header.max_frames, connection=connection,
-              perturbation=perturbation)
+    sim = Sim(header.level, header.blueprint, seed, address=address, max_frames=header.max_frames, connection=connection)
     started = time.monotonic()
     try:
         sim.load()
@@ -834,10 +800,140 @@ def run_guide(header, seed, address=None, connection=None, perturb=False):
         result["hashes"] = sim.hashes()
         result["reached"] = error is None and target_reached(result, header.target)
         result["seconds"] = round(time.monotonic() - started, 3)
-        if perturbation:
-            result["perturbation"] = perturbation.record()
         return result
     finally:
+        if sim.loaded:
+            try:
+                sim.request("end")
+            except SimError:
+                pass
+            sim.loaded = False
+
+
+def acceptance_seeds(count):
+    """New seeds for one acceptance run, from the OS: known only once drawn."""
+    seeds = []
+    while len(seeds) < count:
+        seed = MIN_ACCEPTANCE_SEED + int.from_bytes(os.urandom(4), "big") % ((1 << 31) - MIN_ACCEPTANCE_SEED)
+        if seed not in seeds:
+            seeds.append(seed)
+    return seeds
+
+
+class GuideProcess:
+    """One guide running in its own Python process (guide_api.py)."""
+
+    def __init__(self, path, log):
+        self.directory = tempfile.mkdtemp(prefix="rs-sim-guide-")
+        # No inherited environment: nothing of the grader's (host address,
+        # slot paths, tokens) reaches the guide.
+        self.process = subprocess.Popen(
+            [sys.executable, "-I", "-B", GUIDE_RUNNER, path], cwd=self.directory,
+            env={"PATH": os.defpath, "LC_ALL": "C.UTF-8"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=log, start_new_session=True)
+
+    def receive(self, timeout=GUIDE_TIMEOUT):
+        """The guide's next message, or None when it exited or ran out of time."""
+        if not select.select([self.process.stdout], [], [], timeout)[0]:
+            return {"op": "error", "error": f"the guide sent nothing for {timeout:.0f} s"}
+        line = self.process.stdout.readline()
+        if not line:
+            return None
+        try:
+            message = json.loads(line)
+        except ValueError:
+            return {"op": "error", "error": "the guide broke the protocol"}
+        return message if isinstance(message, dict) else {"op": "error", "error": "the guide broke the protocol"}
+
+    def reply(self, message):
+        try:
+            self.process.stdin.write((json.dumps(message, separators=(",", ":")) + "\n").encode("utf-8"))
+            self.process.stdin.flush()
+        except (BrokenPipeError, OSError):
+            pass
+
+    def close(self):
+        if self.process.poll() is None:
+            try:
+                os.killpg(self.process.pid, 9)
+            except OSError:
+                self.process.kill()
+        self.process.wait()
+        for stream in (self.process.stdin, self.process.stdout):
+            try:
+                stream.close()
+            except OSError:
+                pass
+        shutil.rmtree(self.directory, ignore_errors=True)
+
+
+def serve_guide(guide, sim, max_frames):
+    """Answers one guide process until it ends; returns its error or None."""
+    while True:
+        message = guide.receive()
+        if message is None:
+            return "the guide exited without finishing"
+        op = message.get("op")
+        if op == "end":
+            return None
+        if op == "error":
+            return str(message.get("error"))
+        try:
+            if op == "observe":
+                kinds = message.get("kinds") or list(GUIDE_KINDS)
+                if not isinstance(kinds, list) or any(kind not in GUIDE_KINDS for kind in kinds):
+                    raise SimError(f"a guide observes only {', '.join(GUIDE_KINDS)}")
+                records = sim.query(kinds=kinds, ids=message.get("ids"), fields=message.get("fields"))
+                guide.reply({"ok": True, "frame": sim.frame, "records": guide_records(records)})
+            elif op == "act" and message.get("action") == "gadget":
+                sim.gadget(str(message.get("type")), message.get("direction"))
+                guide.reply({"ok": True})
+            elif op == "act" and message.get("action") == "touch":
+                sim.touch(str(message.get("part")), message.get("point"))
+                guide.reply({"ok": True})
+            elif op == "step":
+                frames, until = message.get("frames", 1), message.get("until") or []
+                if type(frames) is not int or frames < 1 or not isinstance(until, list) or \
+                        not all(isinstance(event, str) for event in until):
+                    raise SimError("step takes a positive number of frames and a list of event types")
+                if sim.frame >= max_frames:
+                    raise SimError(f"the guide used its MAX_FRAMES ({max_frames})")
+                events = sim.step(min(frames, max_frames - sim.frame), until)
+                guide.reply({"ok": True, "frame": sim.frame, "ended": sim.ended, "events": guide_events(events)})
+            else:
+                raise SimError(f"a guide can observe, act, step and end, not {json.dumps(message)[:80]}")
+        except SimError as error:
+            guide.reply({"ok": False, "error": str(error)})
+            return str(error)
+
+
+def grade_guide(header, seed, connection, log):
+    """One acceptance attempt: the guide runs in its own process, then no input until the end."""
+    perturbation = Perturbation(seed)
+    sim = Sim(header.level, header.blueprint, seed, max_frames=header.max_frames, connection=connection,
+              perturbation=perturbation)
+    started = time.monotonic()
+    guide = None
+    try:
+        sim.load()
+        guide = GuideProcess(os.path.join(ROOT, header.path), log)
+        error = serve_guide(guide, sim, header.max_frames)
+        guide.close()
+        guide = None
+        if error is None:
+            try:
+                sim.finish(header.max_frames)
+            except SimError as failure:
+                error = str(failure)
+        result = sim.result
+        result["error"] = error
+        result["reached"] = error is None and target_reached(result, header.target)
+        result["seconds"] = round(time.monotonic() - started, 3)
+        result["perturbation"] = perturbation.record()
+        return result
+    finally:
+        if guide is not None:
+            guide.close()
         if sim.loaded:
             try:
                 sim.request("end")
@@ -884,13 +980,21 @@ def command_guides(args):
         every.append(header)
         selected_paths.append(path)
         problems += found
-    if args.seeds < max((h.min_pass[1] for h in every), default=0):
-        raise SimError(f"--seeds {args.seeds} is below MIN_PASS for the selected guides")
+    if args.seed_list:
+        seeds = [int(seed) for seed in args.seed_list.split(",")]
+        source = "given"
+    else:
+        seeds = acceptance_seeds(args.seeds)
+        source = "os.urandom"
+    if len(set(seeds)) != len(seeds) or len(seeds) < max((h.min_pass[1] for h in every), default=0):
+        raise SimError(f"{len(seeds)} distinct seeds are below MIN_PASS for the selected guides")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 2
     connection = Connection(args.host)
-    report = {"seeds": HELD_OUT_SEEDS[:args.seeds], "guides": [], "unguided": []}
+    # The seeds are drawn now and recorded, so the run can be repeated
+    # afterwards (--seed-list) but could not be known before it.
+    report = {"seeds": seeds, "seedSource": source, "planned": [h.path for h in every], "guides": [], "unguided": []}
     failed = 0
     try:
         for level in sorted({h.level for h in every}):
@@ -908,7 +1012,6 @@ def command_guides(args):
         if args.report:
             write_report(args.report, report)
         for header in every:
-            seeds = HELD_OUT_SEEDS[:args.seeds]
             if len(seeds) < header.min_pass[1]:
                 raise SimError(f"{header.key}: --seeds {len(seeds)} is below MIN_PASS {header.min_pass}")
             needed = -(-header.min_pass[0] * len(seeds) // header.min_pass[1])
@@ -919,8 +1022,12 @@ def command_guides(args):
             }
             report["guides"].append(entry)
             for seed in seeds:
-                run = run_guide(header, seed, connection=connection, perturb=True)
-                run.pop("hashes", None)
+                with tempfile.TemporaryFile() as log:
+                    run = grade_guide(header, seed, connection, log)
+                    log.seek(0)
+                    output = log.read().decode("utf-8", "replace")
+                if output:
+                    run["guideOutput"] = output[-4000:]
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
@@ -1034,7 +1141,7 @@ def command_coverage(args):
         if header:
             headers.append(header)
     connection = Connection(args.host)
-    report = {"levels": [], "guides": [], "rules": [INFEASIBLE_PROTO_HAS_FORBIDDEN, INFEASIBLE_TRANSPORT_ABSENT]}
+    report = {"levels": [], "guides": [], "errors": [], "rules": [INFEASIBLE_PROTO_HAS_FORBIDDEN, INFEASIBLE_TRANSPORT_ABSENT]}
     for header in headers:
         report["guides"].append({"guide": header.path, "level": header.level, "blueprint": header.blueprint,
                                  "target": header.target, "minPass": list(header.min_pass)})
@@ -1055,11 +1162,14 @@ def command_coverage(args):
                     try:
                         structure = probe_structure(connection, level, slot["blueprint"])
                     except SimError as error:
-                        # Without its structure the blueprint's challenges are
-                        # unknown; list the goal and the reason.
-                        entry["probeError"] = str(error)
-                        structure = {"protoPartTypes": [], "runningPartTypes": [], "challenges": []}
-                    entry["targets"] = blueprint_targets(structure, matching, slot["blueprint"])
+                        # Without its structure the blueprint's challenges and
+                        # primary target are unknown: an error, not a goal-only
+                        # blueprint.
+                        entry["error"] = str(error)
+                        report["errors"].append({"level": level, "blueprint": slot["blueprint"], "error": str(error)})
+                        print(f"error: {level}/{slot['blueprint']}: {error}", file=sys.stderr, flush=True)
+                    else:
+                        entry["targets"] = blueprint_targets(structure, matching, slot["blueprint"])
                 blueprints.append(entry)
             report["levels"].append({"level": level, "blueprints": blueprints})
             print(f"{level}: {sum(len(b['targets']) for b in blueprints)} targets", file=sys.stderr, flush=True)
@@ -1076,6 +1186,9 @@ def command_coverage(args):
     print(f"{len(report['levels'])} levels, {sum(len(l['blueprints']) for l in report['levels'])} blueprints, "
           f"{len(targets)} targets: {counts['guided']} guided, {counts['infeasible']} infeasible, {counts['open']} open; "
           f"primary: {report['summary']['primary']}")
+    if report["errors"]:
+        print(f"{len(report['errors'])} blueprints could not be probed; their targets are unknown (see errors)", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -1111,7 +1224,7 @@ def command_selftest(args):
     connection = Connection(args.host)
     failures = []
     try:
-        seed = HELD_OUT_SEEDS[0]
+        seed = SELFTEST_SEED
         plain = run_guide(header, seed, connection=connection)
         print(f"plain run: {plain['frame']} frames, ended {plain['ended']}, hash {plain['hash']}")
 
@@ -1515,9 +1628,10 @@ def main(argv=None):
     parser.add_argument("--host", help=f"SimHost address (default $RS_SIM_HOST or {DEFAULT_HOST})")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    guides = commands.add_parser("guides", help="run every guide on its held-out seeds")
+    guides = commands.add_parser("guides", help="run every guide on new, perturbed seeds in its own process")
     guides.add_argument("--filter", help="regular expression over <level>/<blueprint>/<name>")
-    guides.add_argument("--seeds", type=int, default=len(HELD_OUT_SEEDS))
+    guides.add_argument("--seeds", type=int, default=ACCEPTANCE_SEEDS, help="how many new seeds to draw")
+    guides.add_argument("--seed-list", help="comma-separated seeds of an earlier report, to repeat that run")
     guides.add_argument("--report", help="write the JSON report here")
     guides.add_argument("--shutdown", action="store_true", help="stop the host afterwards")
 

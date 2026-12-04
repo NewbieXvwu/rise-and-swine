@@ -12,7 +12,7 @@ It contains:
 
 ```
 player/RiseAndSwine.x86_64     IL2CPP Linux x64 player with the SimHost bootstrap
-tools/physics-replay/sim/      rs_sim.py, guide_header.py, level_index.py (stdlib only)
+tools/physics-replay/sim/      rs_sim.py, guide_api.py, guide_header.py, level_index.py (stdlib only)
 tools/physics-replay/level_index.json  package level/loader/blueprint index
 tools/physics-replay/guides/   the guide programs
 tools/physics-replay/sandbox/  slot lock, player supervisor and the Pro task prompt
@@ -88,13 +88,16 @@ PhysX results depend on the CPU model, as the replay baselines do: a long run
 can end differently on another CPU.
 
 The seed alone changes only `Contraption.GameplayRandom`, which most
-contraptions never use: without more, every held-out seed replays one
-trajectory. Acceptance (`rs_sim.py guides`) therefore runs each seed as
-another try of a player: the launch moves 0–15 frames on the game clock and
-every action applies after a reaction delay of 0–3 frames, both drawn from the
-seed. A guide passes only if it reaches `MIN_PASS` (default 8 of 10, at least
-6 of 10) under that jitter, which an open-loop sequence timed to one
-trajectory does not. Each attempt's report records its `perturbation`.
+contraptions never use. Acceptance (`rs_sim.py guides`) therefore draws new
+seeds from the OS for every run (recorded in the report; `--seed-list`
+repeats a run) and runs each seed as another try of a player: the launch
+moves 0–15 frames on the game clock and every action applies after a
+reaction delay of 0–3 frames. The guide runs in its own Python process
+(`guide_api.py`) that can only observe state, act and step; it never sees
+the seed, the delays, the game clock, `get` or `describe`. A guide passes
+only if it reaches `MIN_PASS` (default 8 of 10, at least 6 of 10) under that
+jitter, which an open-loop sequence timed to one trajectory does not. Each
+attempt's report records its `perturbation`.
 
 ## Coverage
 
@@ -107,7 +110,14 @@ blueprint contains X) and `transport_type_absent_from_initial_running_parts`
 (a transport challenge whose part type is not in the launched contraption).
 Each blueprint's design target is `primary`: the goal for `one-star`, every
 challenge at once for a `three-star` blueprint. `--filter <regex>` limits the
-levels.
+levels. A blueprint that cannot be launched is listed under `errors` and the
+command exits with 1. Only these structural verdicts make a target
+`infeasible`; anything else is `unsolved` and stays on the work list.
+
+The package's `xvfb/` holds each bundled package's Debian copyright file, the
+full licence texts they cite (`licenses/common-licenses/`), `MANIFEST.txt`
+and `SOURCES.txt` (each Debian source package and version, with its
+snapshot.debian.org URL).
 
 ## Slots
 
@@ -141,12 +151,15 @@ with `--network none`, 4 CPUs and 4 GiB. `sandbox/smoke.py`:
 - runs the `describe` command, requires collider fields and only the staging
   (`SplashScreen`) and attempt scenes loaded (no MainMenu), then a fresh load
   that must restart the player once and render a real frame;
-- runs `coverage` on the selftest level;
+- runs `coverage` on the selftest level, and checks that the four balloons of
+  `episode_6/episode_6_level_20` `one-star` (two Balloons2 parts) have four
+  ids;
 - starts **four** players on four different displays, renders in each, and
   records their peak RSS (failing over 4 GiB);
 - starts two named sessions, one found by `--host slot:N`;
-- runs the acceptance of every packaged guide on four players and fails
-  unless each reaches its `MIN_PASS` under the perturbation.
+- runs the acceptance of every packaged guide on four players and fails on
+  any header problem, a non-zero exit, a guide missing from the reports, or a
+  guide below its `MIN_PASS`.
 
 It needs no Unity license. The job uploads `ci-output` (logs, each slot's
 `unity.log`, JSONL, PNGs) as the `simhost-smoke` artifact.

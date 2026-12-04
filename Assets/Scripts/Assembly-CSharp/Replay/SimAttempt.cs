@@ -251,7 +251,9 @@ internal sealed class SimAttempt
 		ReplayAttempt.Current = physics;
 		ReplayFixture.ContraptionInput = ApplyTouches;
 		observers = new SimObservers(this);
-		Record("Launch", new JObject { ["level"] = Level, ["blueprint"] = Blueprint, ["seed"] = Seed });
+		// No seed: what a controller sees must not tell an acceptance attempt
+		// apart (the grader knows its seeds; rs_sim.py guides).
+		Record("Launch", new JObject { ["level"] = Level, ["blueprint"] = Blueprint });
 	}
 
 	// Runs frames until n have run, the attempt ends or one of the `until`
@@ -401,20 +403,6 @@ internal sealed class SimAttempt
 			{
 				continue;
 			}
-			if (visible.Count == 0 && Manager.ContraptionRunning)
-			{
-				var part = Manager.ContraptionRunning.Parts.FirstOrDefault(candidate => candidate &&
-					candidate.m_partType == type && (direction == null || candidate.EffectDirection() == direction));
-				if (part != null)
-				{
-					pending.RemoveAt(i--);
-					var actual = direction ?? part.EffectDirection();
-					Log(action, new JObject { ["type"] = type.ToString(), ["direction"] = actual.ToString(), ["button"] = false });
-					EventManager.Send(new GadgetControlEvent(type, actual));
-					EventManager.Send(default(UserInputEvent));
-					continue;
-				}
-			}
 			pending.RemoveAt(i--);
 			if (visible.Count != 1)
 			{
@@ -457,10 +445,10 @@ internal sealed class SimAttempt
 			}
 			pending.RemoveAt(i--);
 			string id = (string)action["part"];
-			var part = World.FindPart(id);
+			var part = World.FindPart(id, out string problem);
 			if (part == null)
 			{
-				Reject(action, $"No part {id} in the running contraption.");
+				Reject(action, problem);
 				continue;
 			}
 			Vector3 point = part.transform.position;

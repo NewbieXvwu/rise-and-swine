@@ -112,19 +112,169 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(by_target["[1]"]["status"], "infeasible")
 
 
+class PartIdTest(unittest.TestCase):
+    def test_parts_that_share_a_cell_are_numbered(self):
+        state = rs_sim.State([{"kind": "frame", "frame": 1},
+                              {"kind": "part", "id": "part:1,0:Balloon:0", "type": "Balloon"},
+                              {"kind": "part", "id": "part:1,0:Balloon:1", "type": "Balloon"}])
+        self.assertEqual(state.part("part:1,0:Balloon:1")["id"], "part:1,0:Balloon:1")
+        with self.assertRaises(rs_sim.SimError) as raised:
+            state.part("Balloon")
+        self.assertIn("part:1,0:Balloon:0", str(raised.exception))
+
+
 class PerturbationTest(unittest.TestCase):
     def test_a_seed_gives_the_same_perturbation(self):
         first, second = rs_sim.Perturbation(20261201), rs_sim.Perturbation(20261201)
         self.assertEqual([first.delay() for _ in range(20)], [second.delay() for _ in range(20)])
         self.assertEqual(first.record(), second.record())
 
-    def test_the_held_out_seeds_differ(self):
-        offsets = {rs_sim.Perturbation(seed).launch_offset for seed in rs_sim.HELD_OUT_SEEDS}
+    def test_seeds_differ(self):
+        seeds = rs_sim.acceptance_seeds(10)
+        self.assertEqual(len(set(seeds)), 10)
+        self.assertTrue(all(rs_sim.MIN_ACCEPTANCE_SEED <= seed < 1 << 31 for seed in seeds))
+        self.assertNotEqual(seeds, rs_sim.acceptance_seeds(10))
+        offsets = {rs_sim.Perturbation(seed).launch_offset for seed in range(100, 120)}
         self.assertGreater(len(offsets), 1)
-        perturbation = rs_sim.Perturbation(rs_sim.HELD_OUT_SEEDS[0])
+        perturbation = rs_sim.Perturbation(seeds[0])
         delays = [perturbation.delay() for _ in range(50)]
         self.assertTrue(all(0 <= delay <= rs_sim.MAX_REACTION_DELAY for delay in delays))
         self.assertGreater(len(set(delays)), 1)
+
+    def test_rewind_draws_the_same_delays_again(self):
+        perturbation = rs_sim.Perturbation(7)
+        drawn = [perturbation.delay() for _ in range(6)]
+        perturbation.rewind(2)
+        self.assertEqual([perturbation.delay() for _ in range(4)], drawn[2:])
+
+
+class FakeHost:
+    """A host that applies delayed actions as SimAttempt does and hashes what it applied."""
+
+    def __init__(self):
+        self.frame = 0
+
+    def request(self, command, **fields):
+        if command == "load":
+            self.frame, self.pending, self.log, self.hashes, self.trajectory = 0, [], [], [], 0
+            return {"frame": 0, "events": []}
+        if command == "act":
+            self.pending.append((fields, self.frame + 1, self.frame + 1 + fields.get("delay", 0)))
+            return {}
+        if command == "step":
+            for _ in range(fields.get("frames", 1)):
+                self.frame += 1
+                for entry in [entry for entry in self.pending if entry[2] <= self.frame]:
+                    self.pending.remove(entry)
+                    self.log.append({"frame": self.frame, "issued": entry[1], "action": entry[0], "applied": {}})
+                    self.trajectory = hash((self.trajectory, self.frame, entry[0]["type"]))
+                self.trajectory = hash((self.trajectory, self.frame))
+                self.hashes.append(f"{self.trajectory & 0xffffffff:08x}")
+            return {"frame": self.frame, "ended": None, "events": []}
+        if command == "hashes":
+            return {"hashes": list(self.hashes)}
+        if command == "result":
+            return {"result": {"actions": [dict(entry) for entry in self.log]}}
+        return {}
+
+    def reconnect(self):
+        pass
+
+    def close(self):
+        pass
+
+
+class RewindTest(unittest.TestCase):
+    def seed_with_a_long_first_delay(self):
+        return next(seed for seed in range(1, 1000) if rs_sim.Perturbation(seed).delay() >= 2)
+
+    def play(self, seed, rewind_to=None):
+        host = FakeHost()
+        sim = rs_sim.Sim("level", "one-star", seed, connection=host, perturbation=rs_sim.Perturbation(seed))
+        sim.load()
+        sim.step(5)
+        sim.gadget("Bellows")
+        sim.step(7)
+        rewound = sim.rewind(rewind_to) if rewind_to is not None else None
+        while sim.frame < 12:
+            sim.step()
+        sim.gadget("Engine")
+        sim.step(8)
+        return host.hashes, rewound
+
+    def test_rewind_into_a_pending_delay_restores_the_action(self):
+        seed = self.seed_with_a_long_first_delay()
+        # The press was issued for frame 6 and waits until frame 8 or later;
+        # frame 7 is inside that window.
+        original, _ = self.play(seed)
+        replayed, rewound = self.play(seed, rewind_to=7)
+        self.assertTrue(rewound["exact"], rewound)
+        self.assertEqual(replayed, original)
+
+
+class GuideProcessTest(unittest.TestCase):
+    class FakeSim:
+        def __init__(self):
+            self.frame = 0
+            self.ended = None
+            self.acted = []
+
+        def query(self, kinds=None, ids=None, fields=None):
+            return [{"kind": "frame", "id": "frame", "frame": self.frame, "time": 12.5, "hash": "ab", "gameState": "Running"},
+                    {"kind": "part", "id": "part:0,0:Pig", "type": "Pig", "position": [1.0, 2.0, 0.0],
+                     "linearVelocity": [0.0, 0.0, 0.0]}]
+
+        def gadget(self, part_type, direction=None):
+            self.acted.append(part_type)
+
+        def touch(self, part, point=None):
+            self.acted.append(part)
+
+        def step(self, frames=1, until=()):
+            self.frame += frames
+            if self.frame >= 3:
+                self.ended = "goal"
+            return [{"frame": self.frame, "type": "Action", "data": {"issued": 1, "action": {"delay": 3}}},
+                    {"frame": self.frame, "type": "Collected", "data": {"x": 1}}]
+
+    def serve(self, body):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "guide.py")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(body)
+            with tempfile.TemporaryFile() as log:
+                guide = rs_sim.GuideProcess(path, log)
+                sim = self.FakeSim()
+                try:
+                    error = rs_sim.serve_guide(guide, sim, 100)
+                finally:
+                    guide.close()
+                log.seek(0)
+                return error, sim, log.read().decode()
+
+    def test_the_guide_sees_only_relative_state(self):
+        error, sim, output = self.serve(
+            "def play(sim):\n"
+            "    frame = sim.state.frame_record\n"
+            "    print(sorted(frame), sim.state.pig.y)\n"
+            "    sim.gadget('Bellows')\n"
+            "    events = sim.step()\n"
+            "    print([dict(e) for e in events])\n"
+            "    while not sim.ended:\n"
+            "        sim.step()\n")
+        self.assertIsNone(error, output)
+        self.assertEqual(sim.acted, ["Bellows"])
+        self.assertIn("['frame', 'gameState', 'id', 'kind'] 2.0", output)
+        self.assertNotIn("issued", output)
+        self.assertIn("'Collected'", output)
+
+    def test_the_guide_has_no_rich_api(self):
+        error, _, _ = self.serve("def play(sim):\n    sim.describe()\n")
+        self.assertIn("describe", error)
+        error, _, _ = self.serve("def play(sim):\n    sim.step(0)\n")
+        self.assertIn("positive number of frames", error)
+        error, _, _ = self.serve("import os\ndef play(sim):\n    print(os.environ.get('RS_SIM_HOST'))\n")
+        self.assertIsNone(error)
 
 
 class RunUntilTest(unittest.TestCase):
@@ -183,6 +333,11 @@ class GuideHeaderTest(unittest.TestCase):
             "FRAMES = [" + ", ".join(str(n) for n in range(17)) + "]\n": "module-level constants",
             "def play(sim):\n    sim.describe()\n": ".describe",
             "def play(sim):\n    sim._perturbation = None\n": "._perturbation",
+            "def play(sim):\n    getattr(sim, 'describe')()\n": "getattr is not allowed",
+            "def play(sim):\n    sim.__class__\n": ".__class__",
+            "def play(sim):\n    __builtins__\n": "__builtins__ is not allowed",
+            "TABLE = '" + " ".join(str(n) for n in range(17)) + "'\n": "module-level constants",
+            "def play(sim):\n    table = '" + ",".join(str(n) for n in range(17)) + "'\n": "no tables",
             "def play(sim):\n    for x, y in [" + ", ".join(f"({n}, {n})" for n in range(9)) + "]:\n        sim.step()\n": "no tables",
         }
         for index, (extra, message) in enumerate(cases.items()):

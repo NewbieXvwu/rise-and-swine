@@ -9,7 +9,12 @@
 #                           (the sandbox's own Mesa serves both the player
 #                           and Xvfb's GLX)
 #   share/X11/xkb/          xkb-data, passed with -xkbdir
-#   licenses/, MANIFEST.txt each package's copyright file and version
+#   licenses/               each package's Debian copyright file, and in
+#                           licenses/common-licenses/ every full licence
+#                           text those files refer to (GPL, LGPL, ...)
+#   MANIFEST.txt            each binary package and version
+#   SOURCES.txt             each package's Debian source package and version,
+#                           and where to get that exact source
 #
 # Debian's Xvfb runs /usr/bin/xkbcomp, a path built into it that no option
 # changes. The copy here runs ./bin/xkbcomp instead (the same nine bytes,
@@ -47,10 +52,25 @@ docker run --rm -v "$dest:/out" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" de
 
   # Every package a file came from, plus the data packages.
   packages=$( { for file in "${files[@]}"; do dpkg -S "$file" | cut -d: -f1; done; echo xkb-data; } | sort -u)
+  mkdir -p /out/licenses/common-licenses
+  {
+    echo "# Debian 13 source of every package in this directory. The exact source is"
+    echo "# on snapshot.debian.org at the URL given, or: apt-get source <source>=<version>"
+    echo "# binary-package binary-version source-package source-version url"
+  } > /out/SOURCES.txt
   for package in $packages; do
-    cp "/usr/share/doc/$package/copyright" "/out/licenses/$package.copyright"
+    copyright="/usr/share/doc/$package/copyright"
+    cp "$copyright" "/out/licenses/$package.copyright"
     dpkg-query -W -f "\${Package} \${Version}\n" "$package" >> /out/MANIFEST.txt
+    # The full texts the copyright file points to (Nettle: LGPL-3, GPL-2, ...).
+    for text in $(grep -oE "/usr/share/common-licenses/[A-Za-z0-9.+_-]+" "$copyright" | sed "s/\\.*\$//" | sort -u); do
+      [[ -f "$text" ]] || { echo "$copyright cites $text, which does not exist" >&2; exit 1; }
+      cp -L "$text" /out/licenses/common-licenses/
+    done
+    read -r source version < <(dpkg-query -W -f "\${source:Package} \${source:Version}\n" "$package")
+    echo "$package $(dpkg-query -W -f "\${Version}" "$package") $source $version https://snapshot.debian.org/package/$source/$version/" >> /out/SOURCES.txt
   done
+  ls /out/licenses/common-licenses | grep -q . || { echo "no licence texts were cited" >&2; exit 1; }
 
   # Run ./bin/xkbcomp: the only standalone "/usr/bin" string in the binary is
   # XKB_BIN_DIRECTORY (checked: exactly one).

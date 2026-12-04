@@ -5,7 +5,7 @@ Runs inside the debian:13 container from .github/simhost-smoke/Dockerfile with
 the controller selftest (a guide, describe and rewind), checks a rendered PNG,
 and starts two players/sessions at once to prove the slot directory works.
 Last, every guide in the package runs its acceptance (`rs_sim.py guides`, with
-the perturbed held-out seeds) on four players and must be accepted.
+new perturbed seeds) on four players and must be accepted.
 """
 import argparse
 import json
@@ -28,7 +28,7 @@ import slots
 
 LEVEL = "episode_1/level_05"
 BLUEPRINT = "one-star"
-SEED = rs_sim.HELD_OUT_SEEDS[0]
+SEED = rs_sim.SELFTEST_SEED
 
 
 class Smoke:
@@ -72,6 +72,21 @@ class Smoke:
             raise SystemExit(f"the package ships IL2CPP's do-not-ship folders: {shipped}")
         if shutil.which("Xvfb"):
             raise SystemExit("the smoke image has a system Xvfb; it must test the package's")
+
+    def check_part_ids(self, endpoint):
+        """Each Balloons2 part adds a second balloon in its cell at launch; every running part has its own id."""
+        connection = rs_sim.Connection(endpoint)
+        try:
+            connection.request("load", level="episode_6/episode_6_level_20", blueprint="one-star", seed=1, maxFrames=10, fresh=False)
+            parts = connection.request("state", kinds=["part"])["records"]
+            connection.request("end")
+        finally:
+            connection.close()
+        ids = [part["id"] for part in parts]
+        balloons = sorted(part["id"] for part in parts if part["type"] == "Balloon")
+        self.log(f"episode_6_level_20 one-star balloons: {balloons}")
+        if len(set(ids)) != len(ids) or len(balloons) < 3 or not all(":" in b.split(":Balloon", 1)[1] for b in balloons):
+            raise SystemExit(f"running part ids are not unique: {ids}")
 
     def check_coverage(self, endpoint):
         path = os.path.join(self.out, "coverage.json")
@@ -226,6 +241,7 @@ class Smoke:
                      f"display {single.display} xvfb {single.xvfb_binary}")
             self.probe(single.endpoint_path)
             self.check_coverage(single.endpoint_path)
+            self.check_part_ids(single.endpoint_path)
             self.command(single.endpoint_path, "selftest", "--pause", "0.05", "--shutdown")
 
         with self.start("render") as render:
@@ -292,8 +308,14 @@ class Smoke:
 
     def check_guides(self):
         """Every packaged guide must reach its MIN_PASS under the acceptance perturbation."""
-        headers = [header for header in (guide_header.read_header(path, ROOT)[0] for path in guide_header.find_guides(ROOT))
-                   if header]
+        headers, problems = [], []
+        for path in guide_header.find_guides(ROOT):
+            header, found = guide_header.read_header(path, ROOT)
+            problems += found
+            if header:
+                headers.append(header)
+        if problems or not headers:
+            raise SystemExit("packaged guides fail their header checks:\n  " + "\n  ".join(problems or ["no guides"]))
         groups = [group for group in (headers[index::4] for index in range(4)) if group]
         runners = [self.start(f"guides-{index}") for index in range(len(groups))]
         processes = []
@@ -306,21 +328,31 @@ class Smoke:
                 command = [sys.executable, "-I", "-B", RS_SIM, "--host", runner.endpoint_path,
                            "guides", "--filter", pattern, "--report", report]
                 self.log("$ " + " ".join(command))
-                processes.append((subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT), log, report))
-            for process, log, _ in processes:
+                processes.append((subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT), log, report, group))
+            for process, log, _, _ in processes:
                 process.wait()
                 log.close()
         finally:
             for runner in runners:
                 runner.stop()
         failed = []
-        for _, log, report in processes:
+        for process, log, report, group in processes:
             with open(log.name, encoding="utf-8") as handle:
                 self.log(handle.read().rstrip())
+            # An acceptance that stops early leaves a report without its
+            # guides: every planned guide must be there, every attempt run.
+            if not os.path.exists(report):
+                failed.append(f"{report} was not written (exit {process.returncode})")
+                continue
             with open(report, encoding="utf-8") as handle:
-                for entry in json.load(handle)["guides"]:
-                    if not entry["accepted"]:
-                        failed.append(f"{entry['guide']} {entry['passes']}/{entry['runs']} (MIN_PASS {entry['minPass']})")
+                entries = json.load(handle)["guides"]
+            reported = {entry["guide"] for entry in entries}
+            failed += [f"{header.path} is missing from {os.path.basename(report)}" for header in group if header.path not in reported]
+            for entry in entries:
+                if not entry["accepted"] or len(entry["attempts"]) != entry["runs"]:
+                    failed.append(f"{entry['guide']} {entry['passes']}/{entry['runs']} (MIN_PASS {entry['minPass']})")
+            if process.returncode != 0:
+                failed.append(f"rs_sim.py guides exited with {process.returncode} ({os.path.basename(report)})")
         if failed:
             raise SystemExit("guides not accepted under the acceptance perturbation:\n  " + "\n  ".join(failed))
         self.log(f"all {len(headers)} guides accepted under the acceptance perturbation")

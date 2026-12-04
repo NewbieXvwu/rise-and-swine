@@ -37,8 +37,8 @@ docker run --rm --network none --cap-add=NET_ADMIN --shm-size=1g --cpus=4 --memo
       cp -a /checkout/tools/physics-replay/sandbox/. tools/physics-replay/sandbox/
       cp -a /checkout/tools/physics-replay/sim/. tools/physics-replay/sim/
       cp -a /checkout/tools/physics-replay/guides/. tools/physics-replay/guides/
-      mkdir -p Assets/Resources
-      cp -a /checkout/Assets/Resources/levels Assets/Resources/
+      rm -rf Assets
+      python3 -I -B /checkout/tools/physics-replay/sim/level_index.py --root /checkout --output tools/physics-replay/level_index.json
       if [[ ! -e xvfb && -e /xvfb-overlay/bin/Xvfb ]]; then
         cp -a /xvfb-overlay xvfb
       fi

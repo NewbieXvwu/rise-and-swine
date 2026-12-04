@@ -12,7 +12,11 @@ using Object = UnityEngine.Object;
 // form of game values.
 //
 // A contraption part is "part:<x>,<y>:<type>" after its blueprint grid cell
-// (proto: for the building copy); anything below a part adds its path from
+// (proto: for the building copy). Running parts that share a cell and type
+// (the extra balloons and sandbags a Balloons2/3 or Sandbag2/3 part adds
+// when it launches) are "part:<x>,<y>:<type>:<k>", k counting from 0 in the
+// running contraption's part order; the plain id names a running part only
+// when no other has it. Anything below a part adds its path from
 // the part, as "part:0,1:Rope/Segment[2]". Every other object of the
 // attempt's scene is "obj:" and its hierarchy path, with "[k]" after a name
 // that k earlier siblings share. Roots that share a name are counted in the
@@ -27,6 +31,7 @@ internal sealed class SimIds
 	private readonly Func<Contraption> running;
 	private readonly Func<Contraption> proto;
 	private readonly Dictionary<EntityId, string> paths = new();
+	private readonly Dictionary<BasePart, string> runningPartIds = new();
 
 	public SimIds(Scene scene, Func<Contraption> running, Func<Contraption> proto)
 	{
@@ -39,6 +44,7 @@ internal sealed class SimIds
 	{
 		scene = attemptScene;
 		paths.Clear();
+		runningPartIds.Clear();
 	}
 
 	// Numbers the roots that share a name, at launch and then every frame.
@@ -55,6 +61,34 @@ internal sealed class SimIds
 	public static string PartId(int x, int y, BasePart.PartType type, bool isProto)
 	{
 		return $"{(isProto ? "proto" : "part")}:{x},{y}:{type}";
+	}
+
+	// A running part's id, fixed the first time the part is seen, so a part
+	// keeps it when others are removed.
+	public string RunningPartId(BasePart part)
+	{
+		if (runningPartIds.TryGetValue(part, out string id))
+		{
+			return id;
+		}
+		string plain = PartId(part, false);
+		var contraption = running();
+		var same = contraption ? contraption.Parts.Where(candidate => candidate && PartId(candidate, false) == plain).ToList() : new List<BasePart>();
+		if (!same.Contains(part))
+		{
+			same.Add(part);
+		}
+		int numbered = runningPartIds.Values.Count(other => other.StartsWith(plain + ":", StringComparison.Ordinal));
+		if (same.Count < 2 && numbered == 0)
+		{
+			runningPartIds[part] = plain;
+			return plain;
+		}
+		foreach (var candidate in same.Where(candidate => !runningPartIds.ContainsKey(candidate)))
+		{
+			runningPartIds[candidate] = $"{plain}:{numbered++}";
+		}
+		return runningPartIds[part];
 	}
 
 	public string Id(Object value)
@@ -100,7 +134,7 @@ internal sealed class SimIds
 				bool isProto = IsUnder(part.transform, proto());
 				if (isProto || IsUnder(part.transform, running()))
 				{
-					string partId = PartId(part, isProto);
+					string partId = isProto ? PartId(part, true) : RunningPartId(part);
 					return current == gameObject.transform ? partId : partId + "/" + Path(gameObject.transform, current);
 				}
 			}
