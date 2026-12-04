@@ -117,10 +117,12 @@ class Smoke:
             sim = rs_sim.Sim("episode_1/level_05", "one-star", rs_sim.HELD_OUT_SEEDS[0], max_frames=600,
                              connection=connection)
             sim.load()
+            for record in sim.describe(["camera", "level"]):
+                self.log(f"  {json.dumps(record, sort_keys=True)[:1500]}")
             for _ in range(4):
                 state = sim.state
                 self.log(f"probe frame {sim.frame}: {json.dumps(state.frame_record, sort_keys=True)}")
-                self.log(f"  parts {[part['id'] for part in state.parts]}")
+                self.log(f"  parts {[(part['id'], part['position']) for part in state.parts]}")
                 self.log(f"  events {[(event['frame'], event['type']) for event in sim.events]}")
                 if sim.ended:
                     break
