@@ -66,8 +66,11 @@ edge and the render textures are freed after encoding.
 (`RS_SIM_SLOT_DIR` overrides it). The kernel drops the lock if the process
 dies. On acquire, a slot file naming a live process group whose owner is dead
 is killed before reuse, so a crashed supervisor cannot leak a fifth player. The
-cap is four players across the whole VM, not four per agent. Each slot writes
-`endpoint.json`, `state.txt`, `sessions/` and `player.log` under its root.
+cap is four players across the whole VM, not four per agent. Slot N's root is
+`/mnt/data/rs-simhost-slot-N`: it holds `endpoint.json`, `state.txt`,
+`sessions/`, the supervisor's `player.log` (stdout, Xvfb) and the player's
+`unity.log` (`-logFile`; the run before the last restart or crash is kept as
+`unity.log.previous`). Read `unity.log` first when a command fails.
 
 ## CI smoke test
 

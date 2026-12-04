@@ -8,7 +8,7 @@ Status: proposed
 
 ## Proposal
 
-- **复用现有 Linux IL2CPP 播放器**：`Assets/Scripts/Assembly-CSharp/Replay/SimHostBootstrap.cs` 在 `-rs-sim-port` 存在时等待游戏会话启动，设置夹具存档目录并运行 `SimHost.Run`。普通 Linux 播放器不受影响；不新增第二个播放器构建。
+- **复用现有 Linux IL2CPP 播放器**：`Assets/Scripts/Assembly-CSharp/Replay/SimHostBootstrap.cs` 在 `-rs-sim-port` 存在时，于首个场景 `AfterSceneLoad`（`SplashPlayer.Start` 之前）禁用 `SplashPlayer`，取它的 SingletonSpawner 预制体，卸掉 splash 场景，设置夹具存档目录，再由 `SimHost.Run` 调用和 Editor 同一个 `SimHost.StartGameSession` 启动游戏会话（单例、关 GUI、关 HatchManager 登录）。蓝图走游戏自己的 `WPFPrefs.LoadContraptionDataset` + `GameMode.BuildContraption`，与物理回放一致。普通 Linux 播放器不受影响；不新增第二个播放器构建。
 - **CI 打包**：`.github/scripts/unity-linux.sh package linux-simhost` 把 `Builds/Linux`、`tools/physics-replay/sim`、`guides`、`sandbox` 和说明打成一个 `tar.zst`，检查不超过 512 MB；`linux-unity.yml` 上传 `linux-simhost` artifact。
 - **Xvfb + 系统 Mesa**：播放器用 `-force-glcore` 和 `LIBGL_ALWAYS_SOFTWARE=1`，由 `sandbox/player.py` 在 `xvfb-run` 下启动；不打包 Mesa，不使用 lavapipe/OSMesa。
 - **共享槽位**：`sandbox/slots.py` 在 `/mnt/data/rs-sim-slots/slot-0..3` 上用 `flock` 占一个槽，播放器 supervisor 持有到进程结束。内核在进程死亡时释放锁，所有 agent 共用这 4 个槽。
@@ -19,6 +19,7 @@ Status: proposed
 
 ## Alternatives considered
 
+- **让 splash 照常生成单例、再卸载菜单场景** — 曾这样做：splash 的 `RunStartUpChecks` 仍会用常驻的 `Loader` 加载 MainMenu，菜单的相机和猪留在 attempt 旁边。菜单里的猪看到关卡处于 Running，就按关卡相机边界发 `PigOutOfBounds`，每次发射都被打回 Building（CI 冒烟 47244667488 的 probe：第 0 帧 `PigOutOfBounds`，`ext:MenuCameraSystem/BackgroundCamera`）。随后为这个症状加的补丁（绕过 ConstructionUI 直接放零件、第二套蓝图 XML 解析、前 3 帧重新发射、每帧冻结时钟、在协程阶段补物理步）都偏离了游戏路径，已全部撤掉。现在 describe 的 level 记录列出已加载场景，冒烟测试要求只有 staging 场景和 attempt 场景。
 - **再构建一个专用播放器** — 构建时间和 artifact 翻倍，而现有播放器已经包含 Assembly-CSharp；一个命令行开关就够了。
 - **在沙箱里跑 Editor** — 需要 Unity 安装和许可证，还超出 4 GiB 内存；沙箱设计明确用播放器。
 - **每个 agent 自己的槽位** — 会把总并发推到 16，超过 VM 的 4 核配额；必须共享一个槽目录。

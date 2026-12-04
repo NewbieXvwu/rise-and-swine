@@ -77,10 +77,9 @@ def resolve_address(text):
     value = text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
     if value:
         candidate = value
-        if candidate.startswith("slot:"):
-            candidate = os.path.join("/mnt/data/rs-sim-slots", f"slot-{candidate[5:]}", "endpoint.json")
-        elif candidate.startswith("slot-"):
-            candidate = os.path.join("/mnt/data/rs-sim-slots", candidate, "endpoint.json")
+        # A slot's endpoint lives in its root (sandbox/slots.py, Slot.root).
+        if candidate.startswith("slot:") or candidate.startswith("slot-"):
+            candidate = os.path.join("/mnt/data", f"rs-simhost-slot-{candidate[5:]}", "endpoint.json")
         if os.path.isfile(candidate):
             with open(candidate, encoding="utf-8") as handle:
                 endpoint = json.load(handle)
@@ -1344,7 +1343,7 @@ def command_session(args):
                 stale = True
             if not stale:
                 raise SimError(f"session {args.name} is running; stop it first")
-            for suffix in (".json", ".json.log"):
+            for suffix in (".json", ".log"):
                 try:
                     os.remove(path[:-5] + suffix)
                 except OSError:

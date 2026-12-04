@@ -185,7 +185,8 @@ class Smoke:
             self.log(f"two players: {first.address} slot {first.slot.index}, {second.address} slot {second.slot.index}")
             self.command(first.endpoint_path, "session", "start", "episode_1/level_05", "one-star",
                      "--seed", "3", "--name", "smoke-a", "--timeout", "60")
-            self.command(second.endpoint_path, "session", "start", "episode_1/level_05", "one-star",
+            # The second session finds its player by slot name, as the README shows.
+            self.command(f"slot:{second.slot.index}", "session", "start", "episode_1/level_05", "one-star",
                      "--seed", "3", "--name", "smoke-b", "--timeout", "60")
             self.command(first.endpoint_path, "status", "--name", "smoke-a")
             self.command(second.endpoint_path, "status", "--name", "smoke-b")
