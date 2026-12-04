@@ -47,6 +47,18 @@ internal static class LevelInitReads
 
 	private static readonly string[] EntryMethods = { "Awake", "OnEnable", "OnDisable", "OnDestroy", "OnAfterDeserialize", "OnTransformParentChanged" };
 
+	// Package scripts on level templates, by m_Script GUID. The checker cannot
+	// read package source, so each one says why its initializers cannot see a
+	// value the level data sets; any other script it cannot follow is a
+	// problem.
+	private static readonly Dictionary<string, string> ExemptPackageScripts = new(StringComparer.Ordinal)
+	{
+		// com.unity.render-pipelines.universal/Runtime/UniversalAdditionalCameraData.cs
+		["a79441f348de89743a2939f4d699eac1"] = "URP's UniversalAdditionalCameraData, on the camera since the URP migration: its initializers " +
+			"(OnAfterDeserialize, OnDestroy) read only its own fields and the Camera's type; the level data, older than URP, sets none of its " +
+			"fields, and the Camera values it sets are engine values both loaders set after the camera woke",
+	};
+
 	private const string UnityStub = @"
 namespace UnityEngine
 {
@@ -129,7 +141,7 @@ namespace UnityEngine
 				(CodeModel.Relative(root, location.Path), location.StartLinePosition.Line + 1);
 		}
 
-		var types = EntryTypes(root, model, data, problems);
+		var types = EntryTypes(root, model, data, problems, out var exempt);
 		var table = new List<(string Type, string Source, string Members, string Entries, int Reads)>();
 		foreach (var (modelType, source) in types.OrderBy(t => t.Key.FullName, StringComparer.Ordinal).Select(t => (t.Key, t.Value)))
 		{
@@ -139,6 +151,16 @@ namespace UnityEngine
 				problems.Add($"{modelType.FilePath}: {Category}: Roslyn cannot find {modelType.FullName}");
 				continue;
 			}
+			var unseen = type.BaseType;
+			while (unseen != null && unseen.TypeKind != TypeKind.Error)
+			{
+				unseen = unseen.BaseType;
+			}
+			if (unseen != null)
+			{
+				problems.Add($"{modelType.FilePath}: {Category}: {Display(type)} derives from {unseen.Name}, which the checker cannot see, so it cannot tell what Unity runs when the component initializes");
+				continue;
+			}
 			var entries = new List<string>();
 			int reads = 0;
 			foreach (var name in EntryMethods)
@@ -146,6 +168,11 @@ namespace UnityEngine
 				var entry = MostDerived(type, name);
 				if (entry == null)
 				{
+					continue;
+				}
+				if (entry.DeclaringSyntaxReferences.Length == 0)
+				{
+					problems.Add($"{modelType.FilePath}: {Category}: {Display(type)}.{name} is declared in {Display(entry.ContainingType)}, which has no source the checker can read");
 					continue;
 				}
 				entries.Add(name);
@@ -166,6 +193,11 @@ namespace UnityEngine
 			foreach (var row in table)
 			{
 				report.WriteLine($"| {row.Type} | {row.Source} | {row.Members} | {row.Entries} | {row.Reads} |");
+			}
+			report.WriteLine();
+			foreach (var guid in exempt.OrderBy(g => g, StringComparer.Ordinal))
+			{
+				report.WriteLine($"Exempt package script {guid}: {ExemptPackageScripts[guid]}.");
 			}
 			report.WriteLine();
 			foreach (var line in lines.Keys)
@@ -205,10 +237,13 @@ namespace UnityEngine
 	// The game's component types a level can create: every MonoBehaviour on
 	// the templates of the level loaders (and the prefabs nested in them),
 	// and every component type the level data names (it adds the ones a
-	// template lacks).
-	private static Dictionary<ModelType, string> EntryTypes(string root, CodeModel model, ObjectDataCheck data, List<string> problems)
+	// template lacks). A script on a template that is no game type is a
+	// problem unless it is an exempt package script (exempt).
+	private static Dictionary<ModelType, string> EntryTypes(string root, CodeModel model, ObjectDataCheck data, List<string> problems, out SortedSet<string> exempt)
 	{
 		var types = new Dictionary<ModelType, string>();
+		var found = new SortedSet<string>(StringComparer.Ordinal);
+		exempt = found;
 		var prefabs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var meta in Directory.EnumerateFiles(Path.Combine(root, "Assets"), "*.prefab.meta", SearchOption.AllDirectories))
 		{
@@ -230,11 +265,21 @@ namespace UnityEngine
 			}
 			foreach (var document in UnityYaml.Read(prefab))
 			{
-				if (document.ClassId == 114 && document.Child("m_Script")?.Value is { } script &&
-					UnityYaml.ScriptGuid(script) is { } scriptGuid && model.GuidToScript.TryGetValue(scriptGuid, out var scriptPath) &&
-					model.TypeForScript(scriptPath) is { } type)
+				if (document.ClassId == 114 && document.Child("m_Script")?.Value is { } script)
 				{
-					types.TryAdd(type, "template");
+					var scriptGuid = UnityYaml.ScriptGuid(script);
+					if (scriptGuid != null && model.GuidToScript.TryGetValue(scriptGuid, out var scriptPath) && model.TypeForScript(scriptPath) is { } type)
+					{
+						types.TryAdd(type, "template");
+					}
+					else if (scriptGuid != null && ExemptPackageScripts.ContainsKey(scriptGuid))
+					{
+						found.Add(scriptGuid);
+					}
+					else
+					{
+						problems.Add($"{CodeModel.Relative(root, prefab)}: {Category}: a component of this level template has a script ({scriptGuid ?? "none"}) that is no game type the checker can follow; exempt a package script in LevelInitReads.ExemptPackageScripts with the reason its initializers cannot see the level's values (line {document.Line})");
+					}
 				}
 				else if (document.ClassId == 1001 && document.Child("m_SourcePrefab")?.Value is { } source &&
 					UnityYaml.ScriptGuid(source) is { } sourceGuid && prefabs.TryGetValue(sourceGuid, out var sourcePath))
@@ -255,9 +300,17 @@ namespace UnityEngine
 			}
 			foreach (var item in list.Items)
 			{
-				if (UnityYaml.ScriptGuid(item.Value) is { } guid && prefabs.TryGetValue(guid, out var prefab))
+				if (UnityYaml.ScriptGuid(item.Value) is not { } guid)
+				{
+					continue;
+				}
+				if (prefabs.TryGetValue(guid, out var prefab))
 				{
 					Visit(prefab);
+				}
+				else
+				{
+					problems.Add($"{CodeModel.Relative(root, loader)}: {Category}: template {guid} is no prefab under Assets, so the checker cannot read its components (line {item.Line})");
 				}
 			}
 		}
@@ -272,7 +325,8 @@ namespace UnityEngine
 	}
 
 	// The method Unity calls for this message on the type: the most derived
-	// parameterless declaration (an override counts as the type's own).
+	// parameterless declaration (an override counts as the type's own), with
+	// or without source.
 	private static IMethodSymbol? MostDerived(INamedTypeSymbol type, string name)
 	{
 		for (var current = type; current != null; current = current.BaseType)
@@ -280,7 +334,7 @@ namespace UnityEngine
 			var method = current.GetMembers(name).OfType<IMethodSymbol>().FirstOrDefault(m => !m.IsStatic && m.Parameters.Length == 0);
 			if (method != null)
 			{
-				return method.DeclaringSyntaxReferences.Length > 0 ? method : null;
+				return method;
 			}
 		}
 		return null;

@@ -304,12 +304,23 @@ binary loader sets them with `ObjectDeserializer` after the copy of the
 template woke. `LevelInitReads` lists every read of a member the level data
 sets (the members check 1 resolves, and the fields the setters of such
 properties write) in code Unity runs before the binary loader sets them:
-`Awake`, `OnEnable`, `OnAfterDeserialize` and `OnTransformParentChanged` of
-every component on a level loader's templates (and the prefabs nested in
-them) or named by the level data, followed into the game's methods, property
-accessors and constructors. Lambdas and methods passed as delegates run later
-and are not followed, nor is a branch that needs
-`LevelLoader.IsLoadingLevel()` to be false (both loaders set the flag). A read
+`Awake`, `OnEnable`, `OnDisable` (a value the data sets can disable a
+component), `OnDestroy`, `OnAfterDeserialize` and `OnTransformParentChanged`
+of every component on a level loader's templates (and the prefabs nested in
+them) or named by the level data, as the most derived declaration Unity
+calls, followed into the game's methods, property accessors and
+constructors: a `base.X()` call into the base class's body, a virtual call on
+the component itself into the override its type runs, and one on another
+object into every override there is. Lambdas and anonymous methods are
+followed as if they ran then, since the checker cannot tell one that runs at
+once from one stored for later; a method group passed as a delegate is not,
+nor is a branch that needs `LevelLoader.IsLoadingLevel()` to be false (both
+loaders set the flag). A script on a template that is no game type is a
+problem, unless it is a package script listed in
+`LevelInitReads.ExemptPackageScripts` with the reason its initializers cannot
+see a level's values (URP's `UniversalAdditionalCameraData`); so are a loader
+template that is no prefab under `Assets`, a component whose base class the
+checker cannot see, and an initializer declared without source. A read
 is `own` (through `this`), `other` (through another reference: another
 component of the same record, or an object loaded before) or `unbound` (a name
 of a set member on a receiver the checker cannot type; it compiles the scripts

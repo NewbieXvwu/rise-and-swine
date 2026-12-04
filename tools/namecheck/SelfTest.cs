@@ -154,6 +154,53 @@ internal static class SelfTest
 				Restorer(basePartSource, fanPropeller, levelManager),
 				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
 
+			// The fixture has no level loaders; these add one with one template.
+			Check(
+				fixture,
+				failures,
+				"put a script the checker cannot follow on a level template",
+				() => WriteLevel(fixture, "0123456789abcdef0123456789abcdef"),
+				() => RemoveLevel(fixture),
+				"level-init-reads: a component of this level template has a script (0123456789abcdef0123456789abcdef)");
+
+			CheckClean(
+				fixture,
+				failures,
+				"put URP's camera data, an exempt package script, on a level template",
+				() => WriteLevel(fixture, "a79441f348de89743a2939f4d699eac1"),
+				() => RemoveLevel(fixture));
+
+			Check(
+				fixture,
+				failures,
+				"name a template that is no prefab under Assets in a level loader",
+				() =>
+				{
+					WriteLevel(fixture, "a79441f348de89743a2939f4d699eac1");
+					File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab.meta"));
+				},
+				() => RemoveLevel(fixture),
+				$"level-init-reads: template {SelfTestTemplateGuid} is no prefab under Assets");
+
+			var unseenBase = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestUnseenBase.cs");
+			Check(
+				fixture,
+				failures,
+				"put a component whose base class the checker cannot see on a level template",
+				() =>
+				{
+					File.WriteAllText(unseenBase, "public class SelfTestUnseenBase : UnityEngine.EventSystems.UIBehaviour\n{\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(unseenBase + ".meta", "fileFormatVersion: 2\nguid: 5e1f7e57c0de4e5a9d0e000000000002\n");
+					WriteLevel(fixture, "5e1f7e57c0de4e5a9d0e000000000002");
+				},
+				() =>
+				{
+					File.Delete(unseenBase);
+					File.Delete(unseenBase + ".meta");
+					RemoveLevel(fixture);
+				},
+				"level-init-reads: SelfTestUnseenBase derives from UIBehaviour, which the checker cannot see");
+
 			Check(
 				fixture,
 				failures,
@@ -1067,6 +1114,39 @@ internal static class SelfTest
 		}
 		File.WriteAllText(path, text[..at] + newText + text[(at + oldText.Length)..]);
 	}
+
+	private const string SelfTestTemplateGuid = "5e1f7e57c0de4e5a9d0e000000000001";
+
+	// A level loader in the fixture whose one template has a component with
+	// this script GUID.
+	private static void WriteLevel(string fixture, string scriptGuid)
+	{
+		var levelLoaderGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelLoader.cs.meta"))
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
+		var template = Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab");
+		File.WriteAllText(template, Prefab("SelfTestTemplate", scriptGuid, ""));
+		File.WriteAllText(template + ".meta", $"fileFormatVersion: 2\nguid: {SelfTestTemplateGuid}\nPrefabImporter:\n  externalObjects: {{}}\n");
+		var loader = Path.Combine(fixture, "Assets/Resources/levels/selftest/selftest_loader.prefab");
+		Directory.CreateDirectory(Path.GetDirectoryName(loader)!);
+		File.WriteAllText(loader, Prefab("selftest_loader", levelLoaderGuid,
+			$"  m_sceneName: selftest\n  m_prefabs:\n  - {{fileID: 100, guid: {SelfTestTemplateGuid}, type: 3}}\n"));
+	}
+
+	private static void RemoveLevel(string fixture)
+	{
+		File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab"));
+		File.Delete(Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab.meta"));
+		Directory.Delete(Path.Combine(fixture, "Assets/Resources/levels"), true);
+	}
+
+	// A prefab of one object with a Transform and one MonoBehaviour.
+	private static string Prefab(string name, string scriptGuid, string fields) =>
+		"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+		"--- !u!1 &100\nGameObject:\n  m_ObjectHideFlags: 0\n  serializedVersion: 6\n  m_Component:\n  - component: {fileID: 400}\n  - component: {fileID: 11400}\n" +
+		$"  m_Layer: 0\n  m_Name: {name}\n  m_IsActive: 1\n" +
+		"--- !u!4 &400\nTransform:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Children: []\n  m_Father: {fileID: 0}\n" +
+		"--- !u!114 &11400\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n" +
+		$"  m_Script: {{fileID: 11500000, guid: {scriptGuid}, type: 3}}\n  m_Name: \n  m_EditorClassIdentifier: \n" + fields;
 
 	// The initializer reads depend on every level and loader prefab, which
 	// the fixture does not copy, so it keeps a snapshot of its own; the real
