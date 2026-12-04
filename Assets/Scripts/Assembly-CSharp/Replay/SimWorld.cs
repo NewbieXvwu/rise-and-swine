@@ -16,21 +16,21 @@ using Object = UnityEngine.Object;
 // quaternions [x, y, z, w], times seconds.
 internal sealed class SimWorld
 {
-	private static readonly HashSet<string> MutatingProperties = new(StringComparer.Ordinal)
+	private static readonly HashSet<string> s_mutatingProperties = new(StringComparer.Ordinal)
 	{
 		// Engine getters that instantiate a copy of a shared asset.
 		"material", "materials", "mesh",
 	};
 
-	private readonly SimAttempt attempt;
+	private readonly SimAttempt m_attempt;
 
 	public SimWorld(SimAttempt attempt)
 	{
-		this.attempt = attempt;
+		m_attempt = attempt;
 	}
 
-	private SimIds Ids => attempt.Ids;
-	private LevelManager Manager => attempt.Manager;
+	private SimIds Ids => m_attempt.Ids;
+	private LevelManager Manager => m_attempt.Manager;
 
 	// The running part with this id, or null with the reason. A plain id
 	// ("part:<x>,<y>:<type>") also names a numbered part when it is the only
@@ -76,7 +76,7 @@ internal sealed class SimWorld
 		}
 		if (Wants(kinds, "challenge"))
 		{
-			records.AddRange(attempt.Challenges().Cast<JObject>().Select(challenge =>
+			records.AddRange(m_attempt.Challenges().Cast<JObject>().Select(challenge =>
 			{
 				var record = new JObject { ["kind"] = "challenge", ["id"] = $"challenge:{challenge["number"]}" };
 				record.Merge(challenge);
@@ -121,12 +121,12 @@ internal sealed class SimWorld
 
 	private JObject FrameRecord()
 	{
-		var running = attempt.Running;
+		var running = m_attempt.Running;
 		return new JObject
 		{
 			["kind"] = "frame",
 			["id"] = "frame",
-			["frame"] = attempt.Frame,
+			["frame"] = m_attempt.Frame,
 			["timeElapsed"] = Manager.TimeElapsed,
 			["time"] = Time.time,
 			["gameState"] = Manager.gameState.ToString(),
@@ -135,15 +135,15 @@ internal sealed class SimWorld
 			["movementStopped"] = running ? (JToken)running.IsMovementStopped() : null,
 			["broken"] = running ? (JToken)running.IsBroken() : null,
 			["partsInGoal"] = new JArray(Manager.PartsInGoal.Select(type => type.ToString())),
-			["hash"] = attempt.Hashes.Count == 0 ? null : attempt.Hashes[attempt.Hashes.Count - 1].ToString("x16"),
-			["ended"] = attempt.EndReason,
+			["hash"] = m_attempt.Hashes.Count == 0 ? null : m_attempt.Hashes[m_attempt.Hashes.Count - 1].ToString("x16"),
+			["ended"] = m_attempt.EndReason,
 		};
 	}
 
 	public JObject PartRecord(BasePart part, bool isProto)
 	{
 		var body = part.GetComponent<Rigidbody>();
-		var pig = isProto || !attempt.Running ? null : attempt.Running.FindPig();
+		var pig = isProto || !m_attempt.Running ? null : m_attempt.Running.FindPig();
 		var record = new JObject
 		{
 			["kind"] = "part",
@@ -185,7 +185,7 @@ internal sealed class SimWorld
 	// building and removed it.
 	private IEnumerable<BasePart> RunningParts()
 	{
-		var running = attempt.Running;
+		var running = m_attempt.Running;
 		return running ? running.Parts.Where(part => part) : Enumerable.Empty<BasePart>();
 	}
 
@@ -235,7 +235,7 @@ internal sealed class SimWorld
 
 	private IEnumerable<T> SceneComponents<T>() where T : Component
 	{
-		return attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
+		return m_attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
 	}
 
 	// Everything the physics and the goal logic see, one record per line.
@@ -252,7 +252,7 @@ internal sealed class SimWorld
 		if (Wants(kinds, "blueprint"))
 		{
 			int index = 0;
-			foreach (var data in attempt.Dataset.ContraptionDatasetList)
+			foreach (var data in m_attempt.Dataset.ContraptionDatasetList)
 			{
 				yield return new JObject
 				{
@@ -338,7 +338,7 @@ internal sealed class SimWorld
 		{
 			yield return PhysicsRecord();
 		}
-		var objects = attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject).ToList();
+		var objects = m_attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject).ToList();
 		foreach (var gameObject in objects)
 		{
 			string objectId = Ids.GameObjectId(gameObject);
@@ -403,10 +403,10 @@ internal sealed class SimWorld
 		{
 			["kind"] = "level",
 			["id"] = "level",
-			["level"] = attempt.Level,
-			["blueprint"] = attempt.Blueprint,
-			["seed"] = attempt.Seed,
-			["scene"] = attempt.Scene.name,
+			["level"] = m_attempt.Level,
+			["blueprint"] = m_attempt.Blueprint,
+			["seed"] = m_attempt.Seed,
+			["scene"] = m_attempt.Scene.name,
 			// Every loaded scene: the host's staging scene and the attempt's.
 			["loadedScenes"] = new JArray(Enumerable.Range(0, SceneManager.sceneCount).Select(index => SceneManager.GetSceneAt(index).name)),
 			["timestep"] = Time.fixedDeltaTime,
@@ -574,7 +574,7 @@ internal sealed class SimWorld
 		{
 			foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
 			{
-				if (!property.CanRead || property.GetIndexParameters().Length != 0 || MutatingProperties.Contains(property.Name) ||
+				if (!property.CanRead || property.GetIndexParameters().Length != 0 || s_mutatingProperties.Contains(property.Name) ||
 					property.IsDefined(typeof(ObsoleteAttribute), true) || result.ContainsKey(property.Name))
 				{
 					continue;
@@ -602,7 +602,9 @@ internal sealed class SimWorld
 			SimHost.Require(current != null, $"{id}.{path}: null before {segment}.");
 			if (segment.StartsWith("#", StringComparison.Ordinal))
 			{
-				var gameObject = current as GameObject ?? (current as Component)?.gameObject;
+				// Type tests, as `as` was, not Unity's null check: a destroyed
+				// GameObject reaches the Require below.
+				var gameObject = current is GameObject own ? own : current is Component owner ? owner.gameObject : null;
 				SimHost.Require(gameObject, $"{segment} needs a GameObject or component.");
 				var component = gameObject.GetComponents<Component>().FirstOrDefault(c => c && c.GetType().Name == segment.Substring(1));
 				SimHost.Require(component, $"{Ids.GameObjectId(gameObject)} has no {segment.Substring(1)}.");
@@ -657,7 +659,7 @@ internal sealed class SimWorld
 				continue;
 			}
 			var property = engine.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
-			if (property != null && property.CanRead && property.GetIndexParameters().Length == 0 && !MutatingProperties.Contains(name))
+			if (property != null && property.CanRead && property.GetIndexParameters().Length == 0 && !s_mutatingProperties.Contains(name))
 			{
 				return property.GetValue(current);
 			}
@@ -710,7 +712,7 @@ internal sealed class SimWorld
 				return byPartId;
 			}
 		}
-		var gameObject = attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+		var gameObject = m_attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
 			.Select(t => t.gameObject).FirstOrDefault(candidate => Ids.GameObjectId(candidate) == objectId);
 		if (gameObject == null)
 		{
@@ -731,16 +733,16 @@ internal sealed class SimWorld
 // Recorded as events after each frame, from reads only.
 internal sealed class SimObservers
 {
-	private readonly SimAttempt attempt;
-	private readonly Dictionary<BasePart, (bool enabled, bool connected)> parts = new();
-	private readonly Dictionary<EntityId, (string id, string body, string connected)> joints = new();
-	private readonly Dictionary<Collectable, bool> collected = new();
-	private readonly List<Joint> found = new();
-	private int partsInGoal;
+	private readonly SimAttempt m_attempt;
+	private readonly Dictionary<BasePart, (bool enabled, bool connected)> m_parts = new();
+	private readonly Dictionary<EntityId, (string id, string body, string connected)> m_joints = new();
+	private readonly Dictionary<Collectable, bool> m_collected = new();
+	private readonly List<Joint> m_found = new();
+	private int m_partsInGoal;
 
 	public SimObservers(SimAttempt attempt)
 	{
-		this.attempt = attempt;
+		m_attempt = attempt;
 		Observe(false);
 	}
 
@@ -748,7 +750,7 @@ internal sealed class SimObservers
 
 	private void Observe(bool report)
 	{
-		var running = attempt.Running;
+		var running = m_attempt.Running;
 		if (!running)
 		{
 			return;
@@ -761,54 +763,54 @@ internal sealed class SimObservers
 				continue;
 			}
 			var now = (part.IsEnabled(), pig != null && part.ConnectedComponent == pig.ConnectedComponent);
-			if (parts.TryGetValue(part, out var before) && report)
+			if (m_parts.TryGetValue(part, out var before) && report)
 			{
-				string id = attempt.Ids.RunningPartId(part);
+				string id = m_attempt.Ids.RunningPartId(part);
 				if (before.enabled != now.Item1)
 				{
-					attempt.Record("PartEnabled", new JObject { ["part"] = id, ["enabled"] = now.Item1 });
+					m_attempt.Record("PartEnabled", new JObject { ["part"] = id, ["enabled"] = now.Item1 });
 				}
 				if (before.connected && !now.Item2)
 				{
-					attempt.Record("PartDetached", new JObject { ["part"] = id });
+					m_attempt.Record("PartDetached", new JObject { ["part"] = id });
 				}
 			}
-			parts[part] = now;
+			m_parts[part] = now;
 		}
 		var seen = new HashSet<EntityId>();
-		foreach (var root in attempt.Scene.GetRootGameObjects())
+		foreach (var root in m_attempt.Scene.GetRootGameObjects())
 		{
-			root.GetComponentsInChildren(true, found);
-			foreach (var joint in found)
+			root.GetComponentsInChildren(true, m_found);
+			foreach (var joint in m_found)
 			{
 				var key = joint.GetEntityId();
 				seen.Add(key);
-				joints[key] = (attempt.Ids.Id(joint), attempt.Ids.GameObjectId(joint.gameObject),
-					joint.connectedBody ? attempt.Ids.GameObjectId(joint.connectedBody.gameObject) : null);
+				m_joints[key] = (m_attempt.Ids.Id(joint), m_attempt.Ids.GameObjectId(joint.gameObject),
+					joint.connectedBody ? m_attempt.Ids.GameObjectId(joint.connectedBody.gameObject) : null);
 			}
 		}
-		foreach (var key in joints.Keys.Where(key => !seen.Contains(key)).ToList())
+		foreach (var key in m_joints.Keys.Where(key => !seen.Contains(key)).ToList())
 		{
-			var joint = joints[key];
-			joints.Remove(key);
+			var joint = m_joints[key];
+			m_joints.Remove(key);
 			if (report)
 			{
-				attempt.Record("JointBroken", new JObject { ["joint"] = joint.id, ["body"] = joint.body, ["connectedBody"] = joint.connected });
+				m_attempt.Record("JointBroken", new JObject { ["joint"] = joint.id, ["body"] = joint.body, ["connectedBody"] = joint.connected });
 			}
 		}
-		foreach (var collectable in attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Collectable>(true)))
+		foreach (var collectable in m_attempt.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Collectable>(true)))
 		{
-			if (collectable.collected && collected.TryGetValue(collectable, out bool was) && !was && report)
+			if (collectable.collected && m_collected.TryGetValue(collectable, out bool was) && !was && report)
 			{
-				attempt.Record("Collected", new JObject { ["object"] = attempt.Ids.Id(collectable.gameObject), ["class"] = collectable.GetType().Name });
+				m_attempt.Record("Collected", new JObject { ["object"] = m_attempt.Ids.Id(collectable.gameObject), ["class"] = collectable.GetType().Name });
 			}
-			collected[collectable] = collectable.collected;
+			m_collected[collectable] = collectable.collected;
 		}
-		var inGoal = attempt.Manager.PartsInGoal;
-		if (inGoal.Count > partsInGoal && report)
+		var inGoal = m_attempt.Manager.PartsInGoal;
+		if (inGoal.Count > m_partsInGoal && report)
 		{
-			attempt.Record("PartInGoal", new JObject { ["parts"] = new JArray(inGoal.Skip(partsInGoal).Select(type => type.ToString())) });
+			m_attempt.Record("PartInGoal", new JObject { ["parts"] = new JArray(inGoal.Skip(m_partsInGoal).Select(type => type.ToString())) });
 		}
-		partsInGoal = inGoal.Count;
+		m_partsInGoal = inGoal.Count;
 	}
 }

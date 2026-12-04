@@ -16,30 +16,32 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
 
-// The lockstep simulation host for guide controllers
-// (tools/physics-replay/sim/rs_sim.py). It is player code that does nothing
-// until Run is started: the Editor starts it from PhysicsReplay.BeginSimHost,
-// a headless player will start it from its command line.
-//
-// A controller connects to 127.0.0.1:<port> and sends one JSON object per
-// line; the host answers each with one line. Between frames the host waits
-// for the controller in the frame's coroutine phase and runs nothing else:
-// no frame, no fixed step and no clock advances while it waits, however
-// long. Frames run only for "load" and "step", one fixed physics step each,
-// with the clock of the physics replay.
-//
-// The game clock stands still outside attempts, and a fresh load launches
-// at a fixed tick, as strict replay does. Game code subtracts float times
-// (Bellows, rockets: Time.time - start), so an attempt repeats bit for bit
-// only from the same launch tick, and the clock cannot go back: a Play
-// session (or player process) runs one fresh attempt. A fresh load in a
-// session whose clock has moved on answers "restart" and ends Run; the
-// Editor starts a new Play session (PhysicsReplayTests) and the controller
-// reconnects. "fresh": false loads at the current clock instead: quicker,
-// a valid game run, but not repeatable.
-//
-// Commands ("cmd"): hello, inventory, load, step, act, state, get, describe,
-// screenshot, result, hashes, end, shutdown. See the README.
+/// <summary>
+/// The lockstep simulation host for guide controllers
+/// (tools/physics-replay/sim/rs_sim.py). It is player code that does nothing
+/// until Run is started: the Editor starts it from PhysicsReplay.BeginSimHost,
+/// a headless player will start it from its command line.
+///
+/// A controller connects to 127.0.0.1:&lt;port&gt; and sends one JSON object per
+/// line; the host answers each with one line. Between frames the host waits
+/// for the controller in the frame's coroutine phase and runs nothing else:
+/// no frame, no fixed step and no clock advances while it waits, however
+/// long. Frames run only for "load" and "step", one fixed physics step each,
+/// with the clock of the physics replay.
+///
+/// The game clock stands still outside attempts, and a fresh load launches
+/// at a fixed tick, as strict replay does. Game code subtracts float times
+/// (Bellows, rockets: Time.time - start), so an attempt repeats bit for bit
+/// only from the same launch tick, and the clock cannot go back: a Play
+/// session (or player process) runs one fresh attempt. A fresh load in a
+/// session whose clock has moved on answers "restart" and ends Run; the
+/// Editor starts a new Play session (PhysicsReplayTests) and the controller
+/// reconnects. "fresh": false loads at the current clock instead: quicker,
+/// a valid game run, but not repeatable.
+///
+/// Commands ("cmd"): hello, inventory, load, step, act, state, get, describe,
+/// screenshot, result, hashes, end, shutdown. See the README.
+/// </summary>
 public static class SimHost
 {
 	private const int MaxLineLength = 1024 * 1024;
@@ -48,7 +50,7 @@ public static class SimHost
 	// The latest a fresh launch may be moved ("launchOffset", in frames).
 	public const int MaxLaunchOffset = 60;
 
-	private static readonly JsonLoadSettings Strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
+	private static readonly JsonLoadSettings s_strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
 	// Ends Run once no controller is connected, as "shutdown" does.
 	public static bool StopRequested { get; set; }
@@ -227,10 +229,10 @@ public static class SimHost
 
 	private sealed class Connection
 	{
-		private readonly float timestep;
-		private SimAttempt attempt;
-		private NetworkStream stream;
-		private StreamWriter writer;
+		private readonly float m_timestep;
+		private SimAttempt m_attempt;
+		private NetworkStream m_stream;
+		private StreamWriter m_writer;
 
 		public Scene Staging;
 		public string ProfileRoot;
@@ -239,18 +241,18 @@ public static class SimHost
 		public bool Restart { get; private set; }
 
 		// Whether an attempt has run on this session's clock.
-		private bool clockUsed;
+		private bool m_clockUsed;
 
 		public Connection(float timestep)
 		{
-			this.timestep = timestep;
+			m_timestep = timestep;
 		}
 
 		public IEnumerator Serve(TcpClient client)
 		{
 			client.SendTimeout = 5000;
-			stream = client.GetStream();
-			writer = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
+			m_stream = client.GetStream();
+			m_writer = new StreamWriter(m_stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
 			while (!Shutdown && !Restart)
 			{
 				// Blocks the frame: nothing in the game runs while the controller thinks.
@@ -264,7 +266,7 @@ public static class SimHost
 				JObject request = null;
 				try
 				{
-					request = JObject.Parse(line, Strict);
+					request = JObject.Parse(line, s_strict);
 				}
 				catch (JsonException e)
 				{
@@ -278,9 +280,9 @@ public static class SimHost
 				if (error != null)
 				{
 					reply = new JObject { ["ok"] = false, ["error"] = error is InvalidOperationException || error is JsonException ? error.Message : error.ToString() };
-					if (attempt != null && !attempt.Ended && !(error is InvalidOperationException))
+					if (m_attempt != null && !m_attempt.Ended && !(error is InvalidOperationException))
 					{
-						attempt.End("error");
+						m_attempt.End("error");
 					}
 				}
 				if (reply["ok"] == null && reply["restart"] != null)
@@ -291,7 +293,7 @@ public static class SimHost
 				reply["ok"] ??= true;
 				try
 				{
-					writer.WriteLine(reply.ToString(Formatting.None));
+					m_writer.WriteLine(reply.ToString(Formatting.None));
 				}
 				catch (IOException)
 				{
@@ -300,10 +302,10 @@ public static class SimHost
 			}
 			CloseStreams();
 			// A controller that goes away takes its attempt with it.
-			if (attempt != null)
+			if (m_attempt != null)
 			{
-				yield return attempt.Unload();
-				attempt = null;
+				yield return m_attempt.Unload();
+				m_attempt = null;
 			}
 		}
 
@@ -314,13 +316,13 @@ public static class SimHost
 		{
 			var bytes = new List<byte>();
 			bool started = false;
-			stream.ReadTimeout = System.Threading.Timeout.Infinite;
+			m_stream.ReadTimeout = System.Threading.Timeout.Infinite;
 			while (true)
 			{
 				int value;
 				try
 				{
-					value = stream.ReadByte();
+					value = m_stream.ReadByte();
 				}
 				catch (IOException)
 				{
@@ -333,11 +335,11 @@ public static class SimHost
 				if (!started)
 				{
 					started = true;
-					stream.ReadTimeout = 5000;
+					m_stream.ReadTimeout = 5000;
 				}
 				if (value == '\n')
 				{
-					stream.ReadTimeout = System.Threading.Timeout.Infinite;
+					m_stream.ReadTimeout = System.Threading.Timeout.Infinite;
 					return Encoding.UTF8.GetString(bytes.ToArray());
 				}
 				if (value == '\r')
@@ -354,16 +356,16 @@ public static class SimHost
 
 		private void CloseStreams()
 		{
-			stream?.Dispose();
-			writer?.Dispose();
-			stream = null;
-			writer = null;
+			m_stream?.Dispose();
+			m_writer?.Dispose();
+			m_stream = null;
+			m_writer = null;
 		}
 
 		public void Abandon()
 		{
 			CloseStreams();
-			if (attempt != null)
+			if (m_attempt != null)
 			{
 				// The host is ending with an error: leave no hook behind.
 				ReplayFixture.HudInput = null;
@@ -372,12 +374,12 @@ public static class SimHost
 				ReplayFixture.RealTime = null;
 				ReplayFixture.AttemptSeed = null;
 				ReplayAttempt.Current = null;
-				if (attempt.Scene.IsValid() && attempt.Scene.isLoaded)
+				if (m_attempt.Scene.IsValid() && m_attempt.Scene.isLoaded)
 				{
 					SceneManager.SetActiveScene(Staging);
-					SceneManager.UnloadSceneAsync(attempt.Scene);
+					SceneManager.UnloadSceneAsync(m_attempt.Scene);
 				}
-				attempt = null;
+				m_attempt = null;
 			}
 		}
 
@@ -392,7 +394,7 @@ public static class SimHost
 					reply["protocol"] = ProtocolVersion;
 					reply["unity"] = Application.unityVersion;
 					reply["platform"] = Application.platform.ToString();
-					reply["timestep"] = timestep;
+					reply["timestep"] = m_timestep;
 					break;
 				case "inventory":
 				{
@@ -411,13 +413,13 @@ public static class SimHost
 					Require(launchOffset >= 0 && launchOffset <= MaxLaunchOffset, $"launchOffset is a number of frames from 0 to {MaxLaunchOffset}.");
 					Require(fresh || launchOffset == 0, "launchOffset moves a fresh launch; a load at the current clock has none.");
 					yield return EndAttempt();
-					if (fresh && clockUsed)
+					if (fresh && m_clockUsed)
 					{
 						reply["restart"] = true;
 						Restart = true;
 						break;
 					}
-					if (!clockUsed)
+					if (!m_clockUsed)
 					{
 						// Every fresh attempt launches from this tick (the strict replay's
 						// start), or launchOffset frames later: the acceptance run
@@ -425,18 +427,18 @@ public static class SimHost
 						// of a real player never start at the same time.
 						yield return AdvanceClock(Interval.Count * (64 + launchOffset));
 					}
-					clockUsed = true;
+					m_clockUsed = true;
 					string level = Text(request, "level");
 					string blueprint = Text(request, "blueprint");
 					int seed = Int(request, "seed");
 					int maxFrames = request["maxFrames"] == null ? SimAttempt.DefaultMaxFrames : Int(request, "maxFrames");
 					Require(maxFrames > 0, "maxFrames must be positive.");
-					yield return SimAttempt.Load(level, blueprint, seed, maxFrames, timestep, Staging, ProfileRoot, loaded => attempt = loaded);
-					reply["frame"] = attempt.Frame;
+					yield return SimAttempt.Load(level, blueprint, seed, maxFrames, m_timestep, Staging, ProfileRoot, loaded => m_attempt = loaded);
+					reply["frame"] = m_attempt.Frame;
 					reply["fresh"] = fresh;
 					reply["launchTicks"] = Time.timeAsRational.Count;
 					reply["launchOffset"] = launchOffset;
-					reply["structure"] = attempt.Structure();
+					reply["structure"] = m_attempt.Structure();
 					reply["events"] = NewEvents();
 					break;
 				}
@@ -510,17 +512,17 @@ public static class SimHost
 
 		private JArray NewEvents()
 		{
-			var list = new JArray(attempt.Events.Skip(attempt.EventsReported));
-			attempt.EventsReported = attempt.Events.Count;
+			var list = new JArray(m_attempt.Events.Skip(m_attempt.EventsReported));
+			m_attempt.EventsReported = m_attempt.Events.Count;
 			return list;
 		}
 
 		private IEnumerator EndAttempt()
 		{
-			if (attempt != null)
+			if (m_attempt != null)
 			{
-				var ending = attempt;
-				attempt = null;
+				var ending = m_attempt;
+				m_attempt = null;
 				yield return ending.Unload();
 			}
 			// The clock stands still until the next attempt.
@@ -542,14 +544,14 @@ public static class SimHost
 			Time.captureDeltaTimeRational = new RationalTime(elapsed, Interval.Ticks);
 			yield return null;
 			Time.captureDeltaTimeRational = Interval;
-			Time.maximumDeltaTime = timestep;
+			Time.maximumDeltaTime = m_timestep;
 			Time.timeScale = 0;
 		}
 
 		private SimAttempt Current()
 		{
-			Require(attempt != null, "No attempt is loaded; send load first.");
-			return attempt;
+			Require(m_attempt != null, "No attempt is loaded; send load first.");
+			return m_attempt;
 		}
 
 		private static void Only(JObject request, params string[] names)

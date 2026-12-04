@@ -27,30 +27,30 @@ using Object = UnityEngine.Object;
 // outside the scene are "ext:" paths, assets "asset:<type>:<name>".
 internal sealed class SimIds
 {
-	private Scene scene;
-	private readonly Func<Contraption> running;
-	private readonly Func<Contraption> proto;
-	private readonly Dictionary<EntityId, string> paths = new();
-	private readonly Dictionary<BasePart, string> runningPartIds = new();
+	private Scene m_scene;
+	private readonly Func<Contraption> m_running;
+	private readonly Func<Contraption> m_proto;
+	private readonly Dictionary<EntityId, string> m_paths = new();
+	private readonly Dictionary<BasePart, string> m_runningPartIds = new();
 
 	public SimIds(Scene scene, Func<Contraption> running, Func<Contraption> proto)
 	{
-		this.scene = scene;
-		this.running = running;
-		this.proto = proto;
+		m_scene = scene;
+		m_running = running;
+		m_proto = proto;
 	}
 
 	public void Bind(Scene attemptScene)
 	{
-		scene = attemptScene;
-		paths.Clear();
-		runningPartIds.Clear();
+		m_scene = attemptScene;
+		m_paths.Clear();
+		m_runningPartIds.Clear();
 	}
 
 	// Numbers the roots that share a name, at launch and then every frame.
 	public void IndexRoots()
 	{
-		foreach (var root in scene.GetRootGameObjects())
+		foreach (var root in m_scene.GetRootGameObjects())
 		{
 			Segment(root.transform);
 		}
@@ -67,28 +67,28 @@ internal sealed class SimIds
 	// keeps it when others are removed.
 	public string RunningPartId(BasePart part)
 	{
-		if (runningPartIds.TryGetValue(part, out string id))
+		if (m_runningPartIds.TryGetValue(part, out string id))
 		{
 			return id;
 		}
 		string plain = PartId(part, false);
-		var contraption = running();
+		var contraption = m_running();
 		var same = contraption ? contraption.Parts.Where(candidate => candidate && PartId(candidate, false) == plain).ToList() : new List<BasePart>();
 		if (!same.Contains(part))
 		{
 			same.Add(part);
 		}
-		int numbered = runningPartIds.Values.Count(other => other.StartsWith(plain + ":", StringComparison.Ordinal));
+		int numbered = m_runningPartIds.Values.Count(other => other.StartsWith(plain + ":", StringComparison.Ordinal));
 		if (same.Count < 2 && numbered == 0)
 		{
-			runningPartIds[part] = plain;
+			m_runningPartIds[part] = plain;
 			return plain;
 		}
-		foreach (var candidate in same.Where(candidate => !runningPartIds.ContainsKey(candidate)))
+		foreach (var candidate in same.Where(candidate => !m_runningPartIds.ContainsKey(candidate)))
 		{
-			runningPartIds[candidate] = $"{plain}:{numbered++}";
+			m_runningPartIds[candidate] = $"{plain}:{numbered++}";
 		}
-		return runningPartIds[part];
+		return m_runningPartIds[part];
 	}
 
 	public string Id(Object value)
@@ -123,7 +123,7 @@ internal sealed class SimIds
 			// A prefab or other asset that a field refers to.
 			return "asset:GameObject:" + string.Join("/", gameObject.GetComponentsInParent<Transform>(true).Reverse().Select(t => t.name));
 		}
-		if (gameObject.scene != scene)
+		if (gameObject.scene != m_scene)
 		{
 			return "ext:" + Path(gameObject.transform, null);
 		}
@@ -131,8 +131,8 @@ internal sealed class SimIds
 		{
 			if (current.TryGetComponent<BasePart>(out var part))
 			{
-				bool isProto = IsUnder(part.transform, proto());
-				if (isProto || IsUnder(part.transform, running()))
+				bool isProto = IsUnder(part.transform, m_proto());
+				if (isProto || IsUnder(part.transform, m_running()))
 				{
 					string partId = isProto ? PartId(part, true) : RunningPartId(part);
 					return current == gameObject.transform ? partId : partId + "/" + Path(gameObject.transform, current);
@@ -152,7 +152,7 @@ internal sealed class SimIds
 	// The path below `top` (exclusive), or from the scene root.
 	private string Path(Transform transform, Transform top)
 	{
-		if (transform.parent == null && top == null && paths.TryGetValue(transform.gameObject.GetEntityId(), out string cached))
+		if (transform.parent == null && top == null && m_paths.TryGetValue(transform.gameObject.GetEntityId(), out string cached))
 		{
 			return cached;
 		}
@@ -187,19 +187,19 @@ internal sealed class SimIds
 			}
 			return count > 1 ? $"{name}[{index}]" : name;
 		}
-		if (paths.TryGetValue(transform.gameObject.GetEntityId(), out string cached))
+		if (m_paths.TryGetValue(transform.gameObject.GetEntityId(), out string cached))
 		{
 			return cached;
 		}
 		var roots = transform.gameObject.scene.GetRootGameObjects().Where(root => root.name == name).ToList();
 		if (roots.Count == 1)
 		{
-			paths[transform.gameObject.GetEntityId()] = name;
+			m_paths[transform.gameObject.GetEntityId()] = name;
 			return name;
 		}
-		var taken = new HashSet<string>(roots.Select(root => paths.TryGetValue(root.GetEntityId(), out string known) ? known : null).Where(known => known != null));
+		var taken = new HashSet<string>(roots.Select(root => m_paths.TryGetValue(root.GetEntityId(), out string known) ? known : null).Where(known => known != null));
 		int next = 0;
-		foreach (var root in roots.Where(root => !paths.ContainsKey(root.GetEntityId())).OrderBy(root => root.transform.position.x)
+		foreach (var root in roots.Where(root => !m_paths.ContainsKey(root.GetEntityId())).OrderBy(root => root.transform.position.x)
 			.ThenBy(root => root.transform.position.y).ThenBy(root => root.transform.position.z)
 			.ThenBy(root => root.transform.GetSiblingIndex()))
 		{
@@ -207,10 +207,10 @@ internal sealed class SimIds
 			{
 				next++;
 			}
-			paths[root.GetEntityId()] = $"{name}[{next}]";
+			m_paths[root.GetEntityId()] = $"{name}[{next}]";
 			taken.Add($"{name}[{next}]");
 		}
-		return paths[transform.gameObject.GetEntityId()];
+		return m_paths[transform.gameObject.GetEntityId()];
 	}
 
 	// The JSON form of a value that game code holds. Reads fields and engine
@@ -223,8 +223,8 @@ internal sealed class SimIds
 				return JValue.CreateNull();
 			case string text:
 				return new JValue(text);
-			case bool flag:
-				return new JValue(flag);
+			case bool boolean:
+				return new JValue(boolean);
 			case float single:
 				return new JValue(single);
 			case double number:

@@ -1,9 +1,11 @@
 ﻿using System;
 using UnityEngine;
 
-// The places where the physics replay (PhysicsReplay, Editor) and the SimHost
-// (player code) reach into a game session. Every member is null in the game,
-// and game code behaves exactly as without them then.
+/// <summary>
+/// The places where the physics replay (PhysicsReplay, Editor) and the SimHost
+/// (player code) reach into a game session. Every member is null in the game,
+/// and game code behaves exactly as without them then.
+/// </summary>
 public static class ReplayFixture
 {
 	// The fixture's own save folder (WPFPrefs.PersistentDataPath). While it is

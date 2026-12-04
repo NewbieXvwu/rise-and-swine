@@ -44,22 +44,22 @@ internal sealed class SimAttempt
 	public readonly List<JObject> Events = new();
 	public int EventsReported;
 
-	private readonly float timestep;
-	private readonly Scene staging;
-	private readonly string profileRoot;
-	private readonly List<JObject> pending = new();
+	private readonly float m_timestep;
+	private readonly Scene m_staging;
+	private readonly string m_profileRoot;
+	private readonly List<JObject> m_pending = new();
 	// For each pending action: the frame it was issued for (the next frame
 	// when it was queued) and the first frame it may apply in.
-	private readonly Dictionary<JObject, (int Issued, int Due)> schedule = new();
-	private readonly List<Action> unsubscribe = new();
-	private readonly Dictionary<string, int> eventCounts = new(StringComparer.Ordinal);
-	private ReplayAttempt physics;
-	private JArray challengeResults;
-	private bool completed;
-	private bool playPending;
-	private int lastInputFrame = -1;
-	private float completionTime;
-	private SimObservers observers;
+	private readonly Dictionary<JObject, (int Issued, int Due)> m_schedule = new();
+	private readonly List<Action> m_unsubscribe = new();
+	private readonly Dictionary<string, int> m_eventCounts = new(StringComparer.Ordinal);
+	private ReplayAttempt m_physics;
+	private JArray m_challengeResults;
+	private bool m_completed;
+	private bool m_playPending;
+	private int m_lastInputFrame = -1;
+	private float m_completionTime;
+	private SimObservers m_observers;
 
 	private SimAttempt(string level, string blueprint, int seed, int maxFrames, float timestep, Scene staging, string profileRoot)
 	{
@@ -67,9 +67,9 @@ internal sealed class SimAttempt
 		Blueprint = blueprint;
 		Seed = seed;
 		MaxFrames = maxFrames;
-		this.timestep = timestep;
-		this.staging = staging;
-		this.profileRoot = profileRoot;
+		m_timestep = timestep;
+		m_staging = staging;
+		m_profileRoot = profileRoot;
 		Ids = new SimIds(default, () => Manager ? Manager.ContraptionRunning : null, () => Manager ? Manager.ContraptionProto : null);
 		World = new SimWorld(this);
 	}
@@ -154,8 +154,8 @@ internal sealed class SimAttempt
 	// repeat table must not carry over.
 	private void PrepareAttempt()
 	{
-		SimHost.Require(!string.IsNullOrEmpty(profileRoot), "The SimHost needs a fixture save folder.");
-		string attemptProfile = Path.Combine(profileRoot, "attempt");
+		SimHost.Require(!string.IsNullOrEmpty(m_profileRoot), "The SimHost needs a fixture save folder.");
+		string attemptProfile = Path.Combine(m_profileRoot, "attempt");
 		if (Directory.Exists(attemptProfile))
 		{
 			Directory.Delete(attemptProfile, true);
@@ -226,7 +226,7 @@ internal sealed class SimAttempt
 		// that same frame. A coroutine after Update would lose the first frame.
 		ReplayFixture.HudInput = ApplyGadgets;
 		ReplayFixture.AttemptSeed = Seed;
-		playPending = true;
+		m_playPending = true;
 		try
 		{
 			// The player's input pump and this coroutine can resume in either
@@ -247,10 +247,10 @@ internal sealed class SimAttempt
 		}
 		SimHost.Require(Running, $"Game did not start {Level}/{Blueprint}.");
 		Ids.IndexRoots();
-		physics = new ReplayAttempt(Scene, false, timestep, true);
-		ReplayAttempt.Current = physics;
+		m_physics = new ReplayAttempt(Scene, false, m_timestep, true);
+		ReplayAttempt.Current = m_physics;
 		ReplayFixture.ContraptionInput = ApplyTouches;
-		observers = new SimObservers(this);
+		m_observers = new SimObservers(this);
 		// No seed: what a controller sees must not tell an acceptance attempt
 		// apart (the grader knows its seeds; rs_sim.py guides).
 		Record("Launch", new JObject { ["level"] = Level, ["blueprint"] = Blueprint });
@@ -265,22 +265,22 @@ internal sealed class SimAttempt
 		{
 			int recorded = Events.Count;
 			Frame++;
-			physics.BeginHostFrame(Frame);
+			m_physics.BeginHostFrame(Frame);
 			yield return NextFrame();
 			// The step runs in the fixed-update phase, as in the game and the
 			// Editor; stepping here instead would move it after Update.
-			SimHost.Require(physics.Steps == Frame || GameTime.IsPaused(),
-				$"Expected physics step {Frame}, got {physics.Steps}.");
+			SimHost.Require(m_physics.Steps == Frame || GameTime.IsPaused(),
+				$"Expected physics step {Frame}, got {m_physics.Steps}.");
 			// Ids are assigned every frame, whether or not a query asks for
 			// them, so a later describe cannot renumber an earlier observation.
 			Ids.IndexRoots();
-			Hashes.Add(physics.Hash);
-			observers.Observe();
-			if (Manager.HasCompleted && !completed)
+			Hashes.Add(m_physics.Hash);
+			m_observers.Observe();
+			if (Manager.HasCompleted && !m_completed)
 			{
-				completed = true;
-				completionTime = Manager.CompletionTime;
-				challengeResults = Challenges();
+				m_completed = true;
+				m_completionTime = Manager.CompletionTime;
+				m_challengeResults = Challenges();
 			}
 			if (Manager.HasCompleted)
 			{
@@ -310,7 +310,7 @@ internal sealed class SimAttempt
 	// The next frame, with the real-time clock one fixed step on.
 	private object NextFrame()
 	{
-		ReplayFixture.RealTime += timestep;
+		ReplayFixture.RealTime += m_timestep;
 		return null;
 	}
 
@@ -345,14 +345,14 @@ internal sealed class SimAttempt
 				$"An action's delay is a number of frames from 0 to {MaxInputDelay}.");
 			delay = (int)action["delay"];
 		}
-		schedule[action] = (Frame + 1, Frame + 1 + delay);
-		pending.Add(action);
+		m_schedule[action] = (Frame + 1, Frame + 1 + delay);
+		m_pending.Add(action);
 	}
 
 	// A delayed action waits in the queue, in its place, until its frame.
 	private bool Due(JObject action)
 	{
-		return !schedule.TryGetValue(action, out var when) || when.Due <= Frame;
+		return !m_schedule.TryGetValue(action, out var when) || when.Due <= Frame;
 	}
 
 	// The run-bar button a player would press, activated as its press
@@ -362,14 +362,14 @@ internal sealed class SimAttempt
 	{
 		// The player's input pump and the Editor's GuiManager.Update can both
 		// reach this hook in one frame; only the first call may act.
-		if (lastInputFrame == Time.frameCount)
+		if (m_lastInputFrame == Time.frameCount)
 		{
 			return;
 		}
-		lastInputFrame = Time.frameCount;
-		if (playPending)
+		m_lastInputFrame = Time.frameCount;
+		if (m_playPending)
 		{
-			playPending = false;
+			m_playPending = false;
 			EventManager.Send(new UIEvent(UIEvent.Type.Play));
 			// A real Play can be refused while ConstructionUI believes a drag
 			// is active. The host blocks all real pointers, so in this context
@@ -384,9 +384,9 @@ internal sealed class SimAttempt
 		{
 			return;
 		}
-		for (int i = 0; i < pending.Count; i++)
+		for (int i = 0; i < m_pending.Count; i++)
 		{
-			var action = pending[i];
+			var action = m_pending[i];
 			if ((string)action["action"] != "gadget" || !Due(action))
 			{
 				continue;
@@ -403,7 +403,7 @@ internal sealed class SimAttempt
 			{
 				continue;
 			}
-			pending.RemoveAt(i--);
+			m_pending.RemoveAt(i--);
 			if (visible.Count != 1)
 			{
 				var shown = buttons.Where(button => button && button.Enabled && button.gameObject.activeInHierarchy)
@@ -436,14 +436,14 @@ internal sealed class SimAttempt
 			return;
 		}
 		int appliedTouches = 0;
-		for (int i = 0; i < pending.Count && appliedTouches < 4; i++)
+		for (int i = 0; i < m_pending.Count && appliedTouches < 4; i++)
 		{
-			var action = pending[i];
+			var action = m_pending[i];
 			if ((string)action["action"] != "touch" || !Due(action))
 			{
 				continue;
 			}
-			pending.RemoveAt(i--);
+			m_pending.RemoveAt(i--);
 			string id = (string)action["part"];
 			var part = World.FindPart(id, out string problem);
 			if (part == null)
@@ -500,8 +500,8 @@ internal sealed class SimAttempt
 	// the action at; "frame" is the one it applied in.
 	private JObject Entry(JObject action)
 	{
-		int issued = schedule.TryGetValue(action, out var when) ? when.Issued : Frame;
-		schedule.Remove(action);
+		int issued = m_schedule.TryGetValue(action, out var when) ? when.Issued : Frame;
+		m_schedule.Remove(action);
 		return new JObject { ["frame"] = Frame, ["issued"] = issued, ["action"] = action.DeepClone() };
 	}
 
@@ -519,15 +519,15 @@ internal sealed class SimAttempt
 		entry["rejected"] = reason;
 		ActionLog.Add(entry);
 		Record("ActionRejected", entry.DeepClone() as JObject);
-		pending.Clear();
-		schedule.Clear();
+		m_pending.Clear();
+		m_schedule.Clear();
 		End("rejected");
 	}
 
 	public void Record(string type, JObject data)
 	{
-		eventCounts.TryGetValue(type, out int count);
-		eventCounts[type] = count + 1;
+		m_eventCounts.TryGetValue(type, out int count);
+		m_eventCounts[type] = count + 1;
 		Events.Add(new JObject { ["frame"] = Frame, ["type"] = type, ["data"] = data });
 	}
 
@@ -549,7 +549,7 @@ internal sealed class SimAttempt
 	{
 		EventManager.OnEvent<T> handler = data => Record(typeof(T).Name, EventData(data));
 		EventManager.Connect(handler);
-		unsubscribe.Add(() => EventManager.Disconnect(handler));
+		m_unsubscribe.Add(() => EventManager.Disconnect(handler));
 	}
 
 	private JObject EventData(object data)
@@ -618,11 +618,11 @@ internal sealed class SimAttempt
 			["seed"] = Seed,
 			["frame"] = Frame,
 			["ended"] = EndReason,
-			["completed"] = completed,
-			["completionTime"] = completed ? (JToken)completionTime : null,
-			["challenges"] = completed ? challengeResults.DeepClone() : Challenges(),
+			["completed"] = m_completed,
+			["completionTime"] = m_completed ? (JToken)m_completionTime : null,
+			["challenges"] = m_completed ? m_challengeResults.DeepClone() : Challenges(),
 			["actions"] = new JArray(ActionLog.Select(entry => entry.DeepClone())),
-			["eventCounts"] = JObject.FromObject(eventCounts.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToDictionary(pair => pair.Key, pair => pair.Value)),
+			["eventCounts"] = JObject.FromObject(m_eventCounts.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToDictionary(pair => pair.Key, pair => pair.Value)),
 			["hash"] = Hashes.Count == 0 ? null : Hashes[Hashes.Count - 1].ToString("x16", CultureInfo.InvariantCulture),
 		};
 	}
@@ -640,12 +640,12 @@ internal sealed class SimAttempt
 	public IEnumerator Unload()
 	{
 		End("controller");
-		foreach (var action in unsubscribe)
+		foreach (var action in m_unsubscribe)
 		{
 			action();
 		}
-		unsubscribe.Clear();
-		if (ReplayAttempt.Current == physics)
+		m_unsubscribe.Clear();
+		if (ReplayAttempt.Current == m_physics)
 		{
 			ReplayAttempt.Current = null;
 		}
@@ -656,7 +656,7 @@ internal sealed class SimAttempt
 		ReplayFixture.RealTime = null;
 		if (Scene.IsValid() && Scene.isLoaded)
 		{
-			SceneManager.SetActiveScene(staging);
+			SceneManager.SetActiveScene(m_staging);
 			Time.timeScale = 0;
 			yield return SceneManager.UnloadSceneAsync(Scene);
 		}

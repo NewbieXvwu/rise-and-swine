@@ -13,16 +13,16 @@ using Object = UnityEngine.Object;
 internal sealed class ReplayAttempt
 {
 	private const ulong OffsetBasis = 14695981039346656037UL;
-	private readonly Scene scene;
-	private readonly bool statistical;
-	private readonly float timestep;
-	private readonly bool allowOutsideActors;
-	private int hostFrame = -1;
-	private int lastHostFrame = -1;
-	private readonly List<GameObject> roots = new();
-	private readonly List<Rigidbody> bodies = new();
-	private readonly List<ulong> bodyDigests = new();
-	private readonly Collider[] outsideColliders = new Collider[1];
+	private readonly Scene m_scene;
+	private readonly bool m_statistical;
+	private readonly float m_timestep;
+	private readonly bool m_allowOutsideActors;
+	private int m_hostFrame = -1;
+	private int m_lastHostFrame = -1;
+	private readonly List<GameObject> m_roots = new();
+	private readonly List<Rigidbody> m_bodies = new();
+	private readonly List<ulong> m_bodyDigests = new();
+	private readonly Collider[] m_outsideColliders = new Collider[1];
 
 	// The attempt the inserted loop system steps, if any.
 	internal static ReplayAttempt Current { get; set; }
@@ -33,10 +33,10 @@ internal sealed class ReplayAttempt
 	// A statistical attempt only steps; it computes no hash.
 	public ReplayAttempt(Scene scene, bool statistical, float timestep, bool allowOutsideActors = false)
 	{
-		this.scene = scene;
-		this.statistical = statistical;
-		this.timestep = timestep;
-		this.allowOutsideActors = allowOutsideActors;
+		m_scene = scene;
+		m_statistical = statistical;
+		m_timestep = timestep;
+		m_allowOutsideActors = allowOutsideActors;
 	}
 
 	// Puts the attempt's simulation step just before Unity's own 3D physics
@@ -94,38 +94,38 @@ internal sealed class ReplayAttempt
 	// several times before that frame is rendered, but must step only once.
 	public void BeginHostFrame(int frame)
 	{
-		hostFrame = frame;
+		m_hostFrame = frame;
 	}
 
 	public void Step()
 	{
 		// FixedUpdate may run several times before the host frame begins, and
 		// several times within it. Only the host frame's first call steps.
-		if (hostFrame < 0 || lastHostFrame == hostFrame)
+		if (m_hostFrame < 0 || m_lastHostFrame == m_hostFrame)
 		{
 			return;
 		}
-		lastHostFrame = hostFrame;
-		if (!allowOutsideActors)
+		m_lastHostFrame = m_hostFrame;
+		if (!m_allowOutsideActors)
 		{
 			RequireNoOutsideActors();
 		}
-		scene.GetPhysicsScene().Simulate(timestep);
+		m_scene.GetPhysicsScene().Simulate(m_timestep);
 		Steps++;
-		if (statistical)
+		if (m_statistical)
 		{
 			return;
 		}
-		bodyDigests.Clear();
-		scene.GetRootGameObjects(roots);
-		foreach (var root in roots)
+		m_bodyDigests.Clear();
+		m_scene.GetRootGameObjects(m_roots);
+		foreach (var root in m_roots)
 		{
 			if (!root.activeInHierarchy)
 			{
 				continue;
 			}
-			root.GetComponentsInChildren(false, bodies);
-			foreach (var body in bodies)
+			root.GetComponentsInChildren(false, m_bodies);
+			foreach (var body in m_bodies)
 			{
 				// The camera's kinematic listener only detects audio zones.
 				if (body.isKinematic && body.TryGetComponent<ListenerPosition>(out _))
@@ -146,16 +146,16 @@ internal sealed class ReplayAttempt
 				Add(ref digest, rotation.w);
 				Add(ref digest, body.linearVelocity);
 				Add(ref digest, body.angularVelocity);
-				bodyDigests.Add(digest);
+				m_bodyDigests.Add(digest);
 			}
 		}
 
 		// Unity can return scene roots in different orders across fresh reloads.
-		bodyDigests.Sort();
+		m_bodyDigests.Sort();
 		ulong trajectory = Hash;
 		Add(ref trajectory, Steps);
-		Add(ref trajectory, bodyDigests.Count);
-		foreach (ulong digest in bodyDigests)
+		Add(ref trajectory, m_bodyDigests.Count);
+		foreach (ulong digest in m_bodyDigests)
 		{
 			Add(ref trajectory, unchecked((int)digest));
 			Add(ref trajectory, unchecked((int)(digest >> 32)));
@@ -171,14 +171,14 @@ internal sealed class ReplayAttempt
 		Component outside = null;
 		foreach (var body in Object.FindObjectsByType<Rigidbody>())
 		{
-			if (body.gameObject.scene != scene)
+			if (body.gameObject.scene != m_scene)
 			{
 				outside = body;
 			}
 		}
-		if (GamePhysics.DefaultSceneHasCollider(Vector3.zero, Vector3.one * 1e6f, outsideColliders))
+		if (GamePhysics.DefaultSceneHasCollider(Vector3.zero, Vector3.one * 1e6f, m_outsideColliders))
 		{
-			outside = outsideColliders[0];
+			outside = m_outsideColliders[0];
 		}
 		if (outside)
 		{

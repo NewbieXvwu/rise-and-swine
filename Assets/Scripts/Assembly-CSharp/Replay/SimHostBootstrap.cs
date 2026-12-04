@@ -5,9 +5,11 @@ using System.IO;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 
-// Starts the SimHost inside a standalone player when the player is launched
-// with -rs-sim-port. The Editor starts the same host from PhysicsReplay; the
-// player needs no Editor and no menu.
+/// <summary>
+/// Starts the SimHost inside a standalone player when the player is launched
+/// with -rs-sim-port. The Editor starts the same host from PhysicsReplay; the
+/// player needs no Editor and no menu.
+/// </summary>
 public static class SimHostBootstrap
 {
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -133,11 +135,13 @@ public static class SimHostBootstrap
 		}
 	}
 }
-// The player has no Editor test runner to call GuiManager.Update in a known
-// phase, and the GUI object can be inactive until the level is built. This
-// pump runs the fixture's input hook before IngameCamera.Update; ApplyGadgets
-// ignores a second call in the same frame, so the Editor's GuiManager path and
-// this one cannot apply an action twice.
+/// <summary>
+/// The player has no Editor test runner to call GuiManager.Update in a known
+/// phase, and the GUI object can be inactive until the level is built. This
+/// pump runs the fixture's input hook before IngameCamera.Update; ApplyGadgets
+/// ignores a second call in the same frame, so the Editor's GuiManager path and
+/// this one cannot apply an action twice.
+/// </summary>
 [DefaultExecutionOrder(-10000)]
 public sealed class ReplayInputPump : MonoBehaviour
 {
