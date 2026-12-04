@@ -110,9 +110,31 @@ class Smoke:
         finally:
             self.collect_logs()
 
+    def probe(self, endpoint):
+        """Load the selftest level and log its first frames, before any guide runs."""
+        connection = rs_sim.Connection(endpoint)
+        try:
+            sim = rs_sim.Sim("episode_1/level_05", "one-star", rs_sim.HELD_OUT_SEEDS[0], max_frames=600,
+                             connection=connection)
+            sim.load()
+            for _ in range(4):
+                state = sim.state
+                self.log(f"probe frame {sim.frame}: {json.dumps(state.frame_record, sort_keys=True)}")
+                self.log(f"  parts {[part['id'] for part in state.parts]}")
+                self.log(f"  events {[(event['frame'], event['type']) for event in sim.events]}")
+                if sim.ended:
+                    break
+                sim.step()
+            sim.request("end")
+            if not state.parts:
+                raise SystemExit("the launched contraption has no parts")
+        finally:
+            connection.close()
+
     def run_checks(self):
         with self.start("single") as single:
             self.log(f"single player {single.address} slot {single.slot.index} endpoint {single.endpoint_path}")
+            self.probe(single.endpoint_path)
             self.command(single.endpoint_path, "selftest", "--pause", "0.05", "--shutdown")
 
         with self.start("render") as render:
