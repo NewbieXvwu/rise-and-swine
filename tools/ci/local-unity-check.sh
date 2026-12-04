@@ -69,10 +69,13 @@ repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 heads=()
 changes=()
 for pr in "${prs[@]}"; do
-    heads+=("$(gh pr view "$pr" --json headRefOid --jq .headRefOid)")
-    # An empty list means "run everything" in affected.py, which is the safe
-    # answer when the diff cannot be read.
-    if ! changed="$(gh pr diff "$pr" --name-only)"; then
+    head="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)"
+    heads+=("$head")
+    # Diff locally: GitHub refuses to list the files of a pull request that
+    # changes more than 300. An empty list means "run everything" in
+    # affected.py, which is the safe answer when the diff cannot be read.
+    if ! git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
+        ! changed="$(git -C "$project" diff --name-only "origin/main...$head")"; then
         changed=""
     fi
     changes+=("$changed")
@@ -204,6 +207,11 @@ else
 fi
 
 target=(--project-path "$project" --no-banner)
+# The CLI gives an eval 30 s, which an Editor still importing a large checkout
+# (a level rebake, a reserialization) can exceed before it runs the first line.
+editor_eval() {
+    unity command script eval "$1" "${target[@]}" --timeout 300
+}
 unity status --until-ready "${target[@]}" >/dev/null || fail "No Editor is running for the integration worktree"
 unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # Keep the maintainer's speakers silent without changing AudioSource state.
@@ -211,11 +219,11 @@ unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # the recompile below, once the checked-out PR has supplied that type. The
 # Editor still opens the audio device at start-up, so enable Project Settings >
 # Audio > Disable Unity Audio before launching it if pmset must be clean.
-unity command script eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' "${target[@]}" >/dev/null
+editor_eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' >/dev/null
 
 # A batch-mode Editor does not notice Packages/manifest.json changes by
 # itself, so resolve packages before compiling.
-unity command script eval 'UnityEditor.PackageManager.Client.Resolve(); return "ok";' "${target[@]}" >/dev/null || true
+editor_eval 'UnityEditor.PackageManager.Client.Resolve(); return "ok";' >/dev/null || true
 sleep 5
 unity status --until-ready "${target[@]}" >/dev/null
 
@@ -231,8 +239,8 @@ if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
 fi
 
 # Older commits predate AudioOutput; do not fail on them.
-if unity command script eval 'return System.Type.GetType("AudioOutput, Assembly-CSharp") != null;' "${target[@]}" 2>/dev/null | grep -q True; then
-    unity command script eval 'AudioOutput.SilentMode = true; return "ok";' "${target[@]}" >/dev/null
+if editor_eval 'return System.Type.GetType("AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
+    editor_eval 'AudioOutput.SilentMode = true; return "ok";' >/dev/null
 fi
 
 summary="compiled"
@@ -307,24 +315,24 @@ if [[ "$bake" == yes ]]; then
 fi
 
 # Smoke test: splash screen to main menu without console errors.
-unity command script eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' "${target[@]}" >/dev/null
+editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' >/dev/null
 cursor="$(unity command console status "${target[@]}" --format json | jq -r '.cursor')"
 unity command editor.playmode start "${target[@]}" >/dev/null
 scene=""
 for _ in $(seq 1 30); do
     sleep 2
-    scene="$(unity command script eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "${target[@]}" | tail -n 1)"
+    scene="$(editor_eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' | tail -n 1)"
     [[ "$scene" == MainMenu ]] && break
 done
 sleep 5
 [[ "$scene" == MainMenu ]] || { unity command editor.playmode stop "${target[@]}" >/dev/null; fail "Play mode did not reach the main menu (stuck in $scene)"; }
 
 # Open level 1-1 from the main menu and wait for the construction screen.
-unity command script eval 'Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' "${target[@]}" >/dev/null
+editor_eval 'Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
 level=""
 for _ in $(seq 1 30); do
     sleep 2
-    level="$(unity command script eval 'var lm = UnityEngine.Object.FindAnyObjectByType<LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "${target[@]}" | tail -n 1)"
+    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' | tail -n 1)"
     [[ "$level" == Building ]] && break
 done
 errors="$(unity command console get --since "$cursor" --level error "${target[@]}" --format json)"
