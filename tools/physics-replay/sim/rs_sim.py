@@ -49,6 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 import guide_header  # noqa: E402
+import level_index  # noqa: E402
 
 DEFAULT_HOST = "127.0.0.1:47610"
 # Seeds no guide was written with. Authoring uses others (1, 2, 3, ...).
@@ -71,8 +72,27 @@ class RestartNeeded(SimError):
     """The host's game clock has run an attempt; a fresh one needs a new session."""
 
 
+def resolve_address(text):
+    """An endpoint file, a slot name, or host:port. Never guess a fixed port."""
+    value = text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
+    if value:
+        candidate = value
+        if candidate.startswith("slot:"):
+            candidate = os.path.join("/mnt/data/rs-sim-slots", f"slot-{candidate[5:]}", "endpoint.json")
+        elif candidate.startswith("slot-"):
+            candidate = os.path.join("/mnt/data/rs-sim-slots", candidate, "endpoint.json")
+        if os.path.isfile(candidate):
+            with open(candidate, encoding="utf-8") as handle:
+                endpoint = json.load(handle)
+            if "address" in endpoint:
+                return endpoint["address"]
+    if not value:
+        raise SimError("pass --host <endpoint.json|slot:N|host:port>; never guess a fixed port")
+    return value
+
+
 def parse_address(text):
-    host, _, port = (text or os.environ.get("RS_SIM_HOST") or DEFAULT_HOST).rpartition(":")
+    host, _, port = resolve_address(text).rpartition(":")
     return host or "127.0.0.1", int(port)
 
 
@@ -778,14 +798,35 @@ def write_report(path, report):
     os.replace(temporary, path)
 
 
+def append_event(path, event):
+    """Append one finished attempt/guide as JSONL, flushed before the next."""
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(event, sort_keys=True, separators=(",", ":")) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
 def command_guides(args):
-    every, problems = [], []
+    if args.seeds < 1:
+        raise SimError("--seeds must be at least 1")
+    every, problems, selected_paths = [], [], []
+    pattern = re.compile(args.filter) if args.filter else None
     for path in guide_header.find_guides(ROOT):
         header, found = guide_header.read_header(path, ROOT)
+        if header is None:
+            # A broken header can still be selected by its path; only fail for it.
+            if pattern is None or pattern.search(os.path.relpath(path, guide_header.guides_root(ROOT)).replace(os.sep, "/")):
+                problems += found
+            continue
+        if pattern is not None and not pattern.search(header.key):
+            continue
+        every.append(header)
+        selected_paths.append(path)
         problems += found
-        if header:
-            every.append(header)
-    headers = [h for h in every if re.search(args.filter or "", h.key)]
+    if args.seeds < max((h.min_pass[1] for h in every), default=0):
+        raise SimError(f"--seeds {args.seeds} is below MIN_PASS for the selected guides")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 2
@@ -793,7 +834,7 @@ def command_guides(args):
     report = {"seeds": HELD_OUT_SEEDS[:args.seeds], "guides": [], "unguided": []}
     failed = 0
     try:
-        for level in sorted({h.level for h in headers}):
+        for level in sorted({h.level for h in every}):
             inventory = connection.request("inventory", level=level)["blueprints"]
             guided = {h.blueprint for h in every if h.level == level}
             for slot in inventory:
@@ -802,13 +843,15 @@ def command_guides(args):
                     report["unguided"].append({"blueprint": key, "reason": "missing blueprint"})
                 elif slot["blueprint"] not in guided:
                     report["unguided"].append({"blueprint": key, "reason": "no guide"})
-            for header in headers:
+            for header in every:
                 if header.level == level and header.blueprint not in {s["blueprint"] for s in inventory if not s["missing"]}:
                     raise SimError(f"{header.path}: {level} has no blueprint {header.blueprint}")
         if args.report:
             write_report(args.report, report)
-        for header in headers:
+        for header in every:
             seeds = HELD_OUT_SEEDS[:args.seeds]
+            if len(seeds) < header.min_pass[1]:
+                raise SimError(f"{header.key}: --seeds {len(seeds)} is below MIN_PASS {header.min_pass}")
             needed = -(-header.min_pass[0] * len(seeds) // header.min_pass[1])
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
@@ -824,6 +867,7 @@ def command_guides(args):
                 entry["accepted"] = entry["passes"] >= needed
                 if args.report:
                     write_report(args.report, report)
+                    append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path, "seed": seed, "result": run})
             accepted = entry["accepted"]
             failed += not accepted
             runs = entry["attempts"]
@@ -834,6 +878,9 @@ def command_guides(args):
             for run in runs:
                 if run["error"]:
                     print(f"     seed {run['seed']}: {run['error']}")
+            if args.report:
+                append_event(args.report + ".jsonl", {"event": "guide", "guide": header.path, "accepted": accepted,
+                                                       "passes": entry["passes"], "runs": len(runs), "target": header.target})
         for entry in report["unguided"]:
             print(f"none {entry['blueprint']}: {entry['reason']}")
     finally:
@@ -858,7 +905,7 @@ def command_coverage(args):
             headers.append(header)
     connection = Connection(args.host)
     report = {"levels": [], "guides": []}
-    for header in headers:
+    for header in every:
         report["guides"].append({"guide": header.path, "level": header.level, "blueprint": header.blueprint,
                                  "target": header.target, "minPass": list(header.min_pass)})
     try:
@@ -867,10 +914,16 @@ def command_coverage(args):
             blueprints = []
             for slot in inventory:
                 matching = [h for h in headers if h.level == level and h.blueprint == slot["blueprint"]]
-                blueprints.append({
+                level_info = level_index.entries(ROOT).get(level, {})
+            targets = [{"target": "goal", "guides": [h.path for h in matching if h.target == "goal"]}]
+            for challenge in level_info.get("challenges", []):
+                target = [challenge]
+                targets.append({"target": target,
+                                "guides": [h.path for h in matching if h.target == target]})
+            blueprints.append({
                     "blueprint": slot["blueprint"],
                     "missing": slot["missing"],
-                    "targets": [h.target for h in matching],
+                    "targets": targets,
                     "guides": [h.path for h in matching],
                 })
             report["levels"].append({"level": level, "blueprints": blueprints})
@@ -1091,6 +1144,8 @@ def command_describe(args):
 
 
 def session_file(name):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name or ""):
+        raise SimError("a session name is letters, digits, '.', '-' and '_'")
     directory = os.environ.get("RS_SIM_SESSIONS") or os.path.join(tempfile.gettempdir(), "rs_sim")
     os.makedirs(directory, exist_ok=True)
     return os.path.join(directory, f"{name}.json")
@@ -1272,7 +1327,24 @@ def command_session(args):
     if args.action == "start":
         path = session_file(args.name)
         if os.path.exists(path):
-            raise SimError(f"session {args.name} is running; stop it first")
+            stale = False
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    pid = json.load(handle).get("pid")
+                if isinstance(pid, int):
+                    try:
+                        os.kill(pid, 0)
+                    except OSError:
+                        stale = True
+            except (OSError, ValueError):
+                stale = True
+            if not stale:
+                raise SimError(f"session {args.name} is running; stop it first")
+            for suffix in (".json", ".json.log"):
+                try:
+                    os.remove(path[:-5] + suffix)
+                except OSError:
+                    pass
         options = {"level": args.level, "blueprint": args.blueprint, "seed": args.seed, "host": args.host,
                    "script": os.path.abspath(args.script) if args.script else None, "maxFrames": args.max_frames}
         log = path[:-5] + ".log"

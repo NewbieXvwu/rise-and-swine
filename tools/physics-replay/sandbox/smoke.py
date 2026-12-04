@@ -53,8 +53,7 @@ class Smoke:
             connection.close()
 
     def start(self, name):
-        return player.SandboxPlayer(self.binary, port=0, root=os.path.join(self.out, name),
-                                    slot_dir=self.slot_dir)
+        return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir)
 
     def check_png(self, path):
         image = rs_sim.Image.from_png(open(path, "rb").read())
@@ -65,19 +64,38 @@ class Smoke:
 
     def check_describe(self, path):
         lines = 0
+        collider_fields = 0
         with open(path, encoding="utf-8") as handle:
             for line in handle:
                 if line.strip():
-                    json.loads(line)
+                    record = json.loads(line)
                     lines += 1
+                    if record.get("kind") == "level" and record.get("scene") in ("MainMenu", "SplashScreen"):
+                        raise SystemExit(f"{path} still has the menu scene {record.get('scene')}")
+                    if record.get("kind") == "collider":
+                        if "bounds" in record and "localToWorld" in record and "material" in record:
+                            collider_fields += 1
         if lines < 10:
             raise SystemExit(f"{path} has only {lines} JSONL records")
-        self.log(f"describe wrote {lines} JSONL records")
+        if collider_fields == 0:
+            raise SystemExit(f"{path} has no collider record with bounds/localToWorld/material")
+        self.log(f"describe wrote {lines} JSONL records, {collider_fields} colliders with reflection fields")
+
+    @staticmethod
+    def peak_rss(pid):
+        try:
+            with open(f"/proc/{pid}/status", encoding="utf-8") as handle:
+                for line in handle:
+                    if line.startswith("VmHWM:"):
+                        return int(line.split()[1]) * 1024
+        except OSError:
+            pass
+        return 0
 
     def run(self):
         with self.start("single") as single:
-            self.log(f"single player {single.address} slot {single.slot.index}")
-            self.command(single.address, "selftest", "--pause", "0.05", "--shutdown")
+            self.log(f"single player {single.address} slot {single.slot.index} endpoint {single.endpoint_path}")
+            self.command(single.endpoint_path, "selftest", "--pause", "0.05", "--shutdown")
 
         with self.start("render") as render:
             self.log(f"render player {render.address} slot {render.slot.index}")
@@ -87,7 +105,27 @@ class Smoke:
                      "--screenshot", screenshot)
             self.check_describe(describe)
             self.check_png(screenshot)
-            self.shutdown(render.address)
+            self.shutdown(render.endpoint_path)
+
+        four = [self.start(f"four-{index}") for index in range(4)]
+        try:
+            for index, item in enumerate(four):
+                item.start()
+                self.log(f"four player {index} {item.address} slot {item.slot.index}")
+            for index, item in enumerate(four):
+                describe = os.path.join(self.out, f"describe-{index}.jsonl")
+                screenshot = os.path.join(self.out, f"four-{index}.png")
+                self.command(item.endpoint_path, "describe", "episode_1/level_05", "one-star",
+                             describe, "--screenshot", screenshot)
+                self.check_describe(describe)
+                self.check_png(screenshot)
+            peak = sum(self.peak_rss(item.process.pid) for item in four)
+            self.log(f"four players peak RSS {peak / (1024 * 1024):.1f} MiB")
+            if peak > 4 * 1024 * 1024 * 1024:
+                raise SystemExit(f"four players used {peak / (1024 * 1024):.1f} MiB, over 4 GiB")
+        finally:
+            for item in four:
+                item.stop()
 
         first = self.start("session-a")
         second = self.start("session-b")
@@ -95,12 +133,12 @@ class Smoke:
             first.start()
             second.start()
             self.log(f"two players: {first.address} slot {first.slot.index}, {second.address} slot {second.slot.index}")
-            self.command(first.address, "session", "start", "episode_1/level_05", "one-star",
+            self.command(first.endpoint_path, "session", "start", "episode_1/level_05", "one-star",
                      "--seed", "3", "--name", "smoke-a", "--timeout", "60")
-            self.command(second.address, "session", "start", "episode_1/level_05", "one-star",
+            self.command(second.endpoint_path, "session", "start", "episode_1/level_05", "one-star",
                      "--seed", "3", "--name", "smoke-b", "--timeout", "60")
-            self.command(first.address, "status", "--name", "smoke-a")
-            self.command(second.address, "status", "--name", "smoke-b")
+            self.command(first.endpoint_path, "status", "--name", "smoke-a")
+            self.command(second.endpoint_path, "status", "--name", "smoke-b")
         finally:
             for address, name in ((first.address, "smoke-a"), (second.address, "smoke-b")):
                 try:

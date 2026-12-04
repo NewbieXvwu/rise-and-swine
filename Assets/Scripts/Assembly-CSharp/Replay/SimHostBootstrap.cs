@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 // Starts the SimHost inside a standalone player when the player is launched
@@ -18,10 +19,9 @@ public static class SimHostBootstrap
 		{
 			return;
 		}
-		if (Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1")
-		{
-			AudioOutput.SilentMode = true;
-		}
+		// The host always uses the same silent audio clock as the Editor
+		// acceptance path; real playback changes bird wake-ups.
+		AudioOutput.SilentMode = true;
 	}
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -70,6 +70,22 @@ public static class SimHostBootstrap
 		private IEnumerator Run(int port, string root, string state)
 		{
 			while (!SingletonSpawner.SpawnDone)
+			{
+				yield return null;
+			}
+			// Stop the splash -> MainMenu flow before the host takes over. The
+			// persistent singletons already exist; the menu scenes must not.
+			var staging = SceneManager.CreateScene("SimHost staging");
+			SceneManager.SetActiveScene(staging);
+			for (int index = SceneManager.sceneCount - 1; index >= 0; index--)
+			{
+				var scene = SceneManager.GetSceneAt(index);
+				if (scene != staging && scene.isLoaded)
+				{
+					SceneManager.UnloadSceneAsync(scene);
+				}
+			}
+			while (SceneManager.sceneCount > 1)
 			{
 				yield return null;
 			}

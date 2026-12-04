@@ -17,6 +17,7 @@ import argparse
 import fcntl
 import json
 import os
+import signal
 import time
 
 DEFAULT_DIRECTORY = "/mnt/data/rs-sim-slots"
@@ -33,8 +34,31 @@ class Slot:
         self.root = os.path.join("/mnt/data", f"rs-simhost-slot-{index}")
         self.log = os.path.join(self.root, "player.log")
         self.state = os.path.join(self.root, "state.txt")
+        self.endpoint = os.path.join(self.root, "endpoint.json")
+        self.sessions = os.path.join(self.root, "sessions")
+
+    def write(self, pid=None, pgid=None, ready=False):
+        """Publish the supervisor and its process group in the slot file."""
+        if self.handle is None:
+            return
+        current = {"pid": pid or os.getpid(), "port": self.port, "root": self.root,
+                   "log": self.log, "state": self.state, "endpoint": self.endpoint,
+                   "ready": ready}
+        if pgid is not None:
+            current["pgid"] = pgid
+        self.handle.seek(0)
+        self.handle.truncate()
+        json.dump(current, self.handle, sort_keys=True)
+        self.handle.write("\n")
+        self.handle.flush()
+        os.fsync(self.handle.fileno())
 
     def release(self):
+        try:
+            if os.path.exists(self.endpoint):
+                os.remove(self.endpoint)
+        except OSError:
+            pass
         if self.handle is not None:
             fcntl.flock(self.handle, fcntl.LOCK_UN)
             self.handle.close()
@@ -64,12 +88,27 @@ class SlotDirectory:
                     handle.close()
                     continue
                 handle.seek(0)
-                handle.truncate()
+                old = {}
+                try:
+                    old = json.load(handle)
+                except ValueError:
+                    pass
                 slot = Slot(index, slot_path, handle)
-                json.dump({"pid": os.getpid(), "port": slot.port, "root": slot.root},
-                          handle, sort_keys=True)
-                handle.write("\n")
-                handle.flush()
+                # A previous supervisor died without killing its process group.
+                pgid = old.get("pgid") if isinstance(old, dict) else None
+                if isinstance(pgid, int) and pgid > 1:
+                    try:
+                        os.killpg(pgid, 0)
+                    except OSError:
+                        pass
+                    else:
+                        try:
+                            os.killpg(pgid, signal.SIGKILL)
+                        except OSError:
+                            pass
+                os.makedirs(slot.root, exist_ok=True)
+                os.makedirs(slot.sessions, exist_ok=True)
+                slot.write()
                 return slot
             if time.monotonic() > deadline:
                 raise TimeoutError(f"no simulation slot free in {self.path} ({SLOT_COUNT} in use)")

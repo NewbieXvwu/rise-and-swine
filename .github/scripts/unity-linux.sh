@@ -330,11 +330,20 @@ case "${1:-}" in
                 cp tools/physics-replay/sandbox/README.md "$package/README.md"
                 # guide_header.py checks that every guide names a real loader.
                 cp -a Assets/Resources/levels "$package/Assets/Resources/levels"
+                python3 -I -B tools/physics-replay/sim/level_index.py --root "$PWD" \
+                    --output "$package/tools/physics-replay/level_index.json"
                 find "$package" -name __pycache__ -type d -prune -exec rm -rf {} +
                 tar --zstd -cf dist/rise-and-swine-linux-simhost.tar.zst -C "$stage" rise-and-swine-linux-simhost
+                # The README assumes one top-level directory; reject anything else.
+                if tar --zstd -tf dist/rise-and-swine-linux-simhost.tar.zst | grep -qv '^rise-and-swine-linux-simhost/'; then
+                    echo "::error::The SimHost archive has no single top-level directory."
+                    rm -f dist/rise-and-swine-linux-simhost.tar.zst
+                    exit 1
+                fi
                 size=$(stat -c%s dist/rise-and-swine-linux-simhost.tar.zst)
                 if (( size > 512 * 1024 * 1024 )); then
                     echo "::error::The SimHost sandbox archive is $size bytes, over the 512 MB sandbox limit."
+                    rm -f dist/rise-and-swine-linux-simhost.tar.zst
                     exit 1
                 fi
                 echo "SimHost sandbox archive: $size bytes"

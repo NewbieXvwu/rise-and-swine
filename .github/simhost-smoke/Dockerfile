@@ -5,7 +5,6 @@ FROM debian:13
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         python3 \
         xvfb \
-        xauth \
         zstd \
         iproute2 \
         mesa-utils \

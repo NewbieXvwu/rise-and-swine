@@ -20,10 +20,9 @@ docker run --rm --network none --cap-add=NET_ADMIN --shm-size=1g --cpus=4 --memo
     ip link set lo up
     mkdir -p /mnt/data/unpack
     tar --zstd -xf /artifacts/rise-and-swine-linux-simhost.tar.zst -C /mnt/data/unpack
-    package=/mnt/data/unpack
-    if [[ -d /mnt/data/unpack/rise-and-swine-linux-simhost ]]; then
-      package=/mnt/data/unpack/rise-and-swine-linux-simhost
-    fi
+    package=/mnt/data/unpack/rise-and-swine-linux-simhost
+    [[ -d "$package" ]] || { echo "archive has no single top-level rise-and-swine-linux-simhost/" >&2; exit 1; }
+    [[ $(find /mnt/data/unpack -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]] || { echo "archive has extra top-level entries" >&2; exit 1; }
     cd "$package"
     if [[ "${USE_CHECKOUT_SCRIPTS:-false}" == "true" ]]; then
       cp -a /checkout/tools/physics-replay/sandbox/. tools/physics-replay/sandbox/

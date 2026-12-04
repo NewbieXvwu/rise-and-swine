@@ -193,6 +193,10 @@ internal sealed class SimAttempt
 			instance.gameObject.SetActive(true);
 			instance.PrePlaced();
 			BasePart placed = Manager.ContraptionProto.SetPartAt(unit.x, unit.y, instance, false);
+			if (placed == null)
+			{
+				placed = instance;
+			}
 			if (unit.flipped)
 			{
 				placed.SetFlipped(true);

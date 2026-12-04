@@ -24,7 +24,7 @@ internal static class SimScreenshot
 
 	public static JObject Capture(int width, int height, string mode, JArray rect, LevelManager manager)
 	{
-		SimHost.Require(width > 0 && height > 0 && width <= 8192 && height <= 8192, "Screenshot size must be 1-8192 pixels.");
+		SimHost.Require(width > 0 && height > 0 && width <= 2048 && height <= 2048, "Screenshot size must be 1-2048 pixels on the long edge.");
 		var game = Camera.main;
 		SimHost.Require(game, "The level has no main camera.");
 		var position = game.transform.position;
@@ -86,6 +86,7 @@ internal static class SimScreenshot
 			pixels.ReadPixels(new Rect(0f, 0f, width, height), 0, 0, false);
 			pixels.Apply(false);
 			RenderTexture.active = active;
+			string png = Convert.ToBase64String(pixels.EncodeToPNG());
 			return new JObject
 			{
 				["width"] = width,
@@ -94,11 +95,24 @@ internal static class SimScreenshot
 				// Clip space of the game camera: pixel x = (ndc.x + 1) / 2 * width,
 				// pixel y from the top = (1 - ndc.y) / 2 * height.
 				["worldToClip"] = new JArray(Enumerable.Range(0, 16).Select(i => (object)worldToClip[i / 4, i % 4]).ToArray()),
-				["png"] = Convert.ToBase64String(pixels.EncodeToPNG()),
+				["png"] = png,
 			};
 		}
 		finally
 		{
+			// The textures are single-use; do not retain a full-resolution
+			// render target and texture for every screenshot.
+			if (target != null)
+			{
+				target.Release();
+				UnityEngine.Object.Destroy(target);
+				target = null;
+			}
+			if (pixels != null)
+			{
+				UnityEngine.Object.Destroy(pixels);
+				pixels = null;
+			}
 			game.transform.position = position;
 			game.orthographicSize = size;
 			if (stack != null)

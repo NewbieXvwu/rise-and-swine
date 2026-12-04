@@ -19,6 +19,8 @@ import ast
 import os
 import re
 
+import level_index
+
 ALLOWED_IMPORTS = {"math", "collections", "itertools", "functools"}
 BLUEPRINT_PATTERN = re.compile(r"one-star|three-star(-[2-9][0-9]*)?")
 DEFAULT_MIN_PASS = (2, 10)
@@ -46,15 +48,18 @@ def guides_root(root):
 
 
 def find_levels(root):
-    """Every level with a loader prefab below Assets/Resources/levels."""
-    base = os.path.join(root, "Assets", "Resources", "levels")
-    found = []
-    for directory, _, files in os.walk(base):
-        for name in files:
-            if name.endswith("_loader.prefab"):
-                rel = os.path.relpath(os.path.join(directory, name), base).replace(os.sep, "/")
-                found.append(rel[:-len("_loader.prefab")])
-    return sorted(found)
+    """Every level in the package index, or from loader prefabs in a checkout."""
+    try:
+        return sorted(level_index.entries(root))
+    except (OSError, ValueError, KeyError):
+        base = os.path.join(root, "Assets", "Resources", "levels")
+        found = []
+        for directory, _, files in os.walk(base):
+            for name in files:
+                if name.endswith("_loader.prefab"):
+                    rel = os.path.relpath(os.path.join(directory, name), base).replace(os.sep, "/")
+                    found.append(rel[:-len("_loader.prefab")])
+        return sorted(found)
 
 
 def find_guides(root):
@@ -79,9 +84,9 @@ def read_header(path, root):
     name = parts[2][:-3]
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name):
         problems.append(f"{rel}: the guide name must be lower-case letters, digits, '-' and '_'")
-    loader = os.path.join(root, "Assets", "Resources", "levels", parts[0], parts[1] + "_loader.prefab")
-    if not os.path.exists(loader):
-        problems.append(f"{rel}: there is no level {level} (Assets/Resources/levels/{level}_loader.prefab)")
+    index = level_index.entries(root)
+    if level not in index and not os.path.exists(os.path.join(root, "Assets", "Resources", "levels", parts[0], parts[1] + "_loader.prefab")):
+        problems.append(f"{rel}: there is no level {level} in the level index")
     try:
         with open(path, encoding="utf-8") as handle:
             tree = ast.parse(handle.read(), filename=rel)
@@ -120,11 +125,19 @@ def read_header(path, root):
     blueprint = values.get("BLUEPRINT")
     if not isinstance(blueprint, str) or not BLUEPRINT_PATTERN.fullmatch(blueprint):
         problems.append(f"{rel}: BLUEPRINT must be \"one-star\", \"three-star\" or \"three-star-<n>\"")
+    elif level in index and blueprint not in index[level].get("blueprints", []):
+        problems.append(f"{rel}: level {level} has no blueprint {blueprint}")
     target = values.get("TARGET")
     if target != "goal" and not (
         isinstance(target, list) and target and all(type(n) is int and n > 0 for n in target) and len(set(target)) == len(target)
     ):
         problems.append(f"{rel}: TARGET must be \"goal\" or a list of distinct challenge numbers")
+    elif isinstance(target, list) and level in index:
+        known = set(index[level].get("challenges", []))
+        if known:
+            missing = [number for number in target if number not in known]
+            if missing:
+                problems.append(f"{rel}: level {level} has no challenge {missing}")
     min_pass = values.get("MIN_PASS", DEFAULT_MIN_PASS)
     if not (isinstance(min_pass, tuple) and len(min_pass) == 2 and all(type(n) is int for n in min_pass) and 1 <= min_pass[0] <= min_pass[1]):
         problems.append(f"{rel}: MIN_PASS must be (passes, seeds) with 1 <= passes <= seeds")

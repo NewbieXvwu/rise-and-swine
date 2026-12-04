@@ -77,6 +77,7 @@ class SandboxPlayer:
         self.stopping = False
         self.thread = None
         self.restarts = 0
+        self.crashes = 0
 
     @property
     def address(self):
@@ -89,6 +90,10 @@ class SandboxPlayer:
     @property
     def state_path(self):
         return os.path.join(self.root, "state.txt")
+
+    @property
+    def endpoint_path(self):
+        return os.path.join(self.root, "endpoint.json")
 
     def _start_xvfb(self, log):
         if os.environ.get("DISPLAY"):
@@ -129,6 +134,8 @@ class SandboxPlayer:
         self.process = subprocess.Popen(
             command, env=env, cwd=self.root, stdout=self.log_handle, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
+        if self.slot:
+            self.slot.write(pgid=os.getpgid(self.process.pid))
 
     def __enter__(self):
         return self.start()
@@ -138,23 +145,36 @@ class SandboxPlayer:
 
     def start(self, timeout=180.0):
         self.slot = self.slot_directory.acquire(timeout=timeout)
-        self.port = self.requested_port or self.slot.port
-        if self.port != self.slot.port and not port_is_free(self.port):
-            self.stop()
-            raise RuntimeError(f"port {self.port} is already in use; slot {self.slot.index} owns {self.slot.port}")
-        self.root = os.path.abspath(self.requested_root or self.slot.root)
+        # The slot is the identity: never let two supervisors share a port,
+        # save directory or log.
+        self.port = self.slot.port
+        self.root = os.path.abspath(self.slot.root)
         os.makedirs(self.root, exist_ok=True)
         try:
-            self._spawn()
-            if not wait_port(self.port, time.monotonic() + timeout):
-                raise TimeoutError(f"the SimHost player did not listen on {self.address}; see {self.log_path}")
+            for attempt in range(2):
+                self._spawn()
+                if wait_port(self.port, time.monotonic() + timeout):
+                    break
+                if self.process.poll() is None:
+                    raise TimeoutError(f"the SimHost player did not listen on {self.address}; see {self.log_path}")
+                if attempt == 1:
+                    raise TimeoutError(f"the SimHost player crashed during first start; see {self.log_path}")
+                self.crashes += 1
+            else:
+                raise TimeoutError(f"the SimHost player did not start; see {self.log_path}")
         except Exception:
             self.stop()
             raise
+        endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index,
+                    "pid": os.getpid(), "pgid": os.getpgid(self.process.pid),
+                    "root": self.root, "log": self.log_path, "state": self.state_path}
+        with open(self.endpoint_path, "w", encoding="utf-8") as handle:
+            json.dump(endpoint, handle, sort_keys=True)
+            handle.write("\n")
+        self.slot.write(pgid=endpoint["pgid"], ready=True)
         if self.ready_file:
             with open(self.ready_file, "w", encoding="utf-8") as handle:
-                json.dump({"address": self.address, "slot": self.slot.index, "pid": os.getpid(),
-                           "root": self.root, "log": self.log_path}, handle)
+                json.dump(endpoint, handle)
         self.thread = threading.Thread(target=self._watch, daemon=True)
         self.thread.start()
         return self
@@ -172,17 +192,14 @@ class SandboxPlayer:
                 self.stopping = True
                 return
             if reason == "restart":
+                # A requested fresh Play session is expected work, not a crash.
                 self.restarts += 1
-                self._spawn()
-                if not wait_port(self.port, time.monotonic() + 180):
+            else:
+                self.crashes += 1
+                if self.crashes > 3:
                     self.stopping = True
                     return
-                continue
-            self.restarts += 1
-            if self.restarts > 3:
-                self.stopping = True
-                return
-            time.sleep(1.0)
+            time.sleep(1.0 if reason != "restart" else 0.0)
             self._spawn()
             if not wait_port(self.port, time.monotonic() + 180):
                 self.stopping = True
@@ -238,8 +255,10 @@ def daemonize(player_factory, ready_file, timeout):
             except ChildProcessError:
                 break
             time.sleep(0.2)
-        print(f"error: the player supervisor did not become ready in {timeout} s", file=sys.stderr)
-        return 1
+        # The supervisor is still alive; the caller must poll status instead
+        # of treating the 45 s tool limit as a failed start.
+        print(json.dumps({"state": "starting", "ready_file": ready_file}), flush=True)
+        return 0
 
     os.setsid()
     devnull = os.open(os.devnull, os.O_RDWR)
@@ -267,11 +286,24 @@ def main():
     parser.add_argument("--slot-dir", help="shared slot directory, default /mnt/data/rs-sim-slots")
     parser.add_argument("--ready-file", help="write the address here once the player listens")
     parser.add_argument("--daemon", action="store_true", help="detach; return once ready (45 s tool limit)")
-    parser.add_argument("--startup-timeout", type=float, default=40.0)
+    parser.add_argument("--startup-timeout", type=float, default=38.0)
+    parser.add_argument("--status", action="store_true", help="report readiness from the ready file")
     parser.add_argument("extra", nargs="*", help="extra player arguments")
     args = parser.parse_args()
     if args.daemon and not args.ready_file:
         parser.error("--daemon needs --ready-file")
+    if args.status:
+        if not args.ready_file:
+            parser.error("--status needs --ready-file")
+        if os.path.exists(args.ready_file):
+            print(open(args.ready_file, encoding="utf-8").read().strip())
+            return 0
+        error = args.ready_file + ".error"
+        if os.path.exists(error):
+            print(open(error, encoding="utf-8").read().strip(), file=sys.stderr)
+            return 1
+        print(json.dumps({"state": "starting", "ready_file": args.ready_file}))
+        return 0
 
     def factory(ready_file):
         return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file)
