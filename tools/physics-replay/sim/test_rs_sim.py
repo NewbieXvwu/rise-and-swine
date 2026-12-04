@@ -279,6 +279,22 @@ class GuideProcessTest(unittest.TestCase):
         self.assertNotIn("issued", output)
         self.assertIn("'Collected'", output)
 
+    def test_output_reaches_the_log_before_each_request(self):
+        # The grader kills the guide as soon as it ends, and Python writes a
+        # file's output only at exit: the output must not wait for that.
+        seen = []
+        with tempfile.TemporaryFile() as log:
+            guide = rs_sim.GuideProcess("guides/test/guide.py", "def play(sim):\n    print('before the step')\n    sim.step()\n",
+                                        log, rs_sim.time.monotonic() + 60)
+            sim = self.FakeSim()
+            step = sim.step
+            sim.step = lambda frames=1, until=(): seen.append(rs_sim.tail(log)) or step(frames, until)
+            try:
+                self.assertIsNone(rs_sim.serve_guide(guide, sim, 100))
+            finally:
+                guide.close()
+        self.assertIn("before the step", seen[0])
+
     def test_the_guide_has_no_rich_api(self):
         error, _, _ = self.serve("def play(sim):\n    sim.describe()\n")
         self.assertIn("describe", error)
