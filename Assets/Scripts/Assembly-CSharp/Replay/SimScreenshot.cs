@@ -60,6 +60,9 @@ internal static class SimScreenshot
 		var final = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
 		Texture2D pixels = null;
 		var active = RenderTexture.active;
+		// The desktop sharpening pass is not part of the level's picture.
+		bool rcas = RcasRendererFeature.Enabled;
+		RcasRendererFeature.Enabled = false;
 		try
 		{
 			RenderTexture.active = composite;
@@ -114,6 +117,7 @@ internal static class SimScreenshot
 				["cameras"] = rendered,
 				["method"] = method,
 				["diagnostics"] = diagnostics,
+				["sharpeningSkipped"] = rcas,
 				["pipeline"] = pipeline != null ? pipeline.name : null,
 				["graphicsDevice"] = SystemInfo.graphicsDeviceType.ToString(),
 				// Clip space of the game camera: pixel x = (ndc.x + 1) / 2 * width,
@@ -126,6 +130,7 @@ internal static class SimScreenshot
 		{
 			// Single-use textures: a full-resolution target per screenshot
 			// would otherwise stay allocated.
+			RcasRendererFeature.Enabled = rcas;
 			RenderTexture.active = active;
 			RenderTexture.ReleaseTemporary(composite);
 			RenderTexture.ReleaseTemporary(final);
@@ -150,6 +155,7 @@ internal static class SimScreenshot
 			["pipelineInstance"] = RenderPipelineManager.currentPipeline?.GetType().Name,
 			["renderFrameInterval"] = OnDemandRendering.renderFrameInterval,
 			["frameCount"] = Time.frameCount,
+			["rcasAvailable"] = RcasRendererFeature.Available,
 		};
 		var probe = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
 		var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
@@ -177,6 +183,22 @@ internal static class SimScreenshot
 			Read(probe, texture, active);
 			result["afterPlainCamera"] = Pixel(texture);
 			result["plainCameraUniform"] = IsBlank(texture);
+			// The same without MSAA.
+			if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset asset)
+			{
+				int samples = asset.msaaSampleCount;
+				asset.msaaSampleCount = 1;
+				try
+				{
+					plain.Render();
+				}
+				finally
+				{
+					asset.msaaSampleCount = samples;
+				}
+				Read(probe, texture, active);
+				result["afterPlainCameraNoMsaa"] = Pixel(texture);
+			}
 		}
 		catch (Exception e)
 		{
