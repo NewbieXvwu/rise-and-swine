@@ -38,8 +38,9 @@ SEED = rs_sim.SELFTEST_SEED
 # sandbox reviews outgoing connections, so even a failed one must not happen.
 NETWORK_SIGNS = re.compile(r"playfabapi\.com|Curl error|Cannot resolve destination host|"
                            r"Cannot connect to destination host|Unable to complete SSL connection")
-# SimHost.OfflineMessage, logged once per SimHost.Run.
-OFFLINE_LINE = "SimHost offline: kept off "
+# SimHost.Run logs both once per player process: the offline line before the
+# session starts, then the port it serves.
+START_UP_LINES = ("SimHost offline: kept off ", "SimHost listening on ")
 
 
 class CheckedPlayer(player.SandboxPlayer):
@@ -107,24 +108,30 @@ class Smoke:
         """Record every sign of a network attempt in one Unity log.
 
         Runs on the supervisor's thread too, when a restart replaces the log.
+        A log that is missing, empty or lacks the host's start-up lines cannot
+        show that the player stayed offline, so it fails as well.
         """
         try:
             with open(path, encoding="utf-8", errors="replace") as handle:
                 lines = handle.read().splitlines()
         except FileNotFoundError:
+            self.network_problems.append(f"{name} {path}: no Unity log")
             return
         self.offline_logs += 1
+        if not lines:
+            self.network_problems.append(f"{name} {path}: the Unity log is empty")
+            return
         self.network_problems += [f"{name} {path}:{number}: {line.strip()}"
                                   for number, line in enumerate(lines, 1) if NETWORK_SIGNS.search(line)]
-        # A player that crashed before the host ran has no such line; the
-        # supervisor counts it as a crash.
-        listening = any(line.startswith("SimHost listening on ") for line in lines)
-        if listening and not any(line.startswith(OFFLINE_LINE) for line in lines):
-            self.network_problems.append(f"{name} {path}: the SimHost listened without \"{OFFLINE_LINE}...\"")
+        for start_up in START_UP_LINES:
+            if not any(line.startswith(start_up) for line in lines):
+                self.network_problems.append(f"{name} {path}: no \"{start_up}...\" line")
 
     def require_offline(self):
+        if not self.offline_logs and not self.network_problems:
+            self.network_problems.append("no player's Unity log was read")
         if self.network_problems:
-            raise SystemExit("a SimHost player tried to reach the network or did not say it is offline:\n  "
+            raise SystemExit("a SimHost player tried to reach the network, or its log cannot show it did not:\n  "
                              + "\n  ".join(self.network_problems))
         self.log(f"{self.offline_logs} player logs show no network attempt")
 

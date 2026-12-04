@@ -190,8 +190,9 @@ with `--network none`, 4 CPUs and 4 GiB. `sandbox/smoke.py`:
 - runs the acceptance of every packaged guide on four players and fails on
   any header problem, a non-zero exit, a guide missing from the reports, or a
   guide below its `MIN_PASS`;
-- fails if any player's `unity.log` lacks the `SimHost offline:` line or shows
-  a network attempt (`playfabapi.com`, a curl error): the SimHost never
+- fails if any player's `unity.log` is missing or empty, lacks the
+  `SimHost offline:` and `SimHost listening on` lines, or shows a network
+  attempt (`playfabapi.com`, a curl error): the SimHost never
   connects anywhere (no PlayFab, no reachability check), so a sandbox that
   reviews outgoing connections sees none.
 
