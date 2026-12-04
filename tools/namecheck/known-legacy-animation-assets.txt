@@ -5,5 +5,3 @@ Assets/Prefab/Bird_Black_01.prefab|111064159047186057
 Assets/Prefab/Bird_Blue_01.prefab|111528074295439140
 Assets/Prefab/Bird_Red_01.prefab|111703605677837481
 Assets/Prefab/Bird_Yellow_01.prefab|111820150053912786
-Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity|66
-Assets/Scene/Scenes/UI/KingPigFeed.unity|540

@@ -65,21 +65,4 @@ Status: implemented
 - `known-legacy-animation-code.txt`：`path|use count`，计数变化或文件归零未删都会失败；
 - `known-legacy-animation-assets.txt`：`path|fileID,...`，组件集合变化或归零未删都会失败。
 
-当前仍有 7 个 legacy 资产。Batch 2 已完成：`PartBox.prefab`、`InGameBuildMenu.prefab`、`RewardPopup.prefab` 已转换，`LevelManager`/`PartBox`/`ToolboxButton`/`SchematicButton`/`RewardPigRescuePopup` 已改用 playback，`SliderButton` 不再要求 legacy `Animation`；`PlayOnEnable`/`RandomAnimPlay` 留给 Batch 4，避免单独合并 Batch 2 时 KingPigFeed 断裂。Batch 2 的 `PartAppear`/`PartboxCollect` 也在转换阶段改为非 legacy，`AddClip` 拒绝 legacy clip 并报错。Batch 2 测试见 `LegacyBatch2CutoverTests` 4/4 和 `LegacyBatch2SamplingTests` 3/3（active Playables graph、原始 clip 对照、反向播放、IsPlaying 下降沿）。
-
-剩余 10 个资产按以下批次清零：
-
-1. **建造菜单批**：`PartBox.prefab`、`InGameBuildMenu.prefab`、`RewardPopup.prefab`，Port `LevelManager`/`RewardPigRescuePopup`；E6 覆盖建造菜单。
-2. **鸟与物理邻接批**：四个 `Bird_*_01.prefab` 和 `pigduo.prefab`；先跑 strict physics replay，不改变任何 `Update`/`FixedUpdate` 顺序或物理字段，再转换视觉剪辑。
-3. **过场/KingPig 批**：`Episode5_Mid.unity`、`KingPigFeed.unity`；只转换非 gameplay 曲线，跑 cutscene smoke 与 E6。
-
-每批必须删除对应 allowlist 行，不让任何 entry 变成 stale；namecheck 与 strict replay 都通过后才算完成。
-
-## Testing
-
-- Batch 2: `LegacyBatch2SamplingTests` 使用 active Playables graph 与原始 clip 对照，覆盖正向、反向和 `IsPlaying` 下降沿；`LegacyBatch2CutoverTests` 验证无 legacy owner、运行时 AddClip 来源非 legacy，并拒绝 legacy AddClip。
-- Batch 1: `LegacyBatch1CutoverTests` 3/3（四 owner 无 legacy、六个 clip 非 legacy、Sandbox_Toggle 双 clip）；`Tooltip`/`CompactEpisodeSelector` 源码无 `UnityEngine.Animation`。`SandboxToggleParityTests` 1/1：真实 prefab 在 0.25/0.5/0.75 与 legacy 逐帧比较两个 material alpha 和 transform。`AnimateColor` 的 `color.a` 曲线转成 `m_PlaybackCurves`，通过 Modding 的 `IPlaybackColorTarget.PlaybackColor` 契约写入，避免 `AnimateColor.Update` 覆盖；`AnimateColor.Awake` 在 EditMode 提前返回，防止 prefab load/save 把组件禁用。E6 证据：`~/rs-screenshots/a2-batch1-toggle/1920x1080/hardcases/episode_selection_mid_toggle.png`。
-- Hard-case: `LevelCompleteCutoverTests` 7/7（含 typed curve、四副本、lock 的 genericBindings 与 0.25/0.5/0.6667 采样）；`DisableAfterAnimationTests` 2/2（重复 enable 不污染共享剪辑、ButtonLock OnDisable 顺序）；`AnimationPlaybackConverterParityTests` 5/5（typed `Animation.m_Enabled` sample 开关）；`PartTutorialCutoverTests` 6/6；`tools/check.py` 通过。
-- B10: `PartTutorialCutoverTests` 6/6（37 个 owner、6 个 B10 legacy path、stamp 1 个 LevelComplete path、两本书的 PageTurn/PageTurnLeft state 与 legacy wrap、无 `Animation` 字段）。
-- B10 PlayMode `PartTutorialPlaybackTests` 1/1、`AnimationPlaybackLazyInitializationTests` 2/2；完整 PlayMode 58/58；完整 EditMode 136/136；strict 通过。
-- `tools/check.py` 通过。
+Batch 4 同时移除了 `AnimationHandler`/`ButtonAnimation`/`CreditsScroller`/`GoalBox`/`MainMenu`/`WPFMonoBehaviour`/`Effector` 的 legacy 分支，code allowlist 为空；`AnimationHandler.AnimationInfo.animation` 死字段已删除，bird 的陈旧序列化行同步清理。KingPigFeed 的纯重新序列化单独成 commit 并加入 `.git-blame-ignore-revs`。
