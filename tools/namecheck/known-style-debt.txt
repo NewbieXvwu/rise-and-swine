@@ -1965,7 +1965,6 @@ Assets/Scripts/Assembly-CSharp/WPFPrefs.cs|type-name|1
 Assets/Scripts/Assembly-CSharp/WaitForRealSeconds.cs|field-name|1
 Assets/Scripts/Assembly-CSharp/WaitForRealSeconds.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/WaitForRealSeconds.cs|missing-summary|1
-Assets/Scripts/Assembly-CSharp/WaitForRealSeconds.cs|property-name|1
 Assets/Scripts/Assembly-CSharp/WaypointChallenge.cs|field-name|1
 Assets/Scripts/Assembly-CSharp/WaypointChallenge.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/WaypointChallenge.cs|missing-summary|1
