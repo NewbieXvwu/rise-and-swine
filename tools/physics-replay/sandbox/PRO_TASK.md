@@ -58,9 +58,11 @@ Record the set as complete in `progress.json` only after that check passes.
   `127.0.0.1:47610`.
 - Connect `rs_sim.py` with `--host <endpoint.json>` (or `slot:N`), never with a
   guessed address.
-- The supervisor runs Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`, the player with
-  `-force-glcore`, and writes both Xvfb and Unity output to the slot's
-  `player.log`. Screenshots use the system Mesa llvmpipe.
+- The supervisor runs Xvfb with `LIBGL_ALWAYS_SOFTWARE=1` and the player with
+  `-force-glcore`. Slot N's files are in `/mnt/data/rs-simhost-slot-N/`: the
+  supervisor and Xvfb write `player.log`, the player writes `unity.log` (the
+  run before the last restart or crash is `unity.log.previous`). Screenshots
+  use the system Mesa llvmpipe.
 - `rs_sim.py` uses only the Python standard library. At most two screenshots
   may render at once; the controller takes a shared render slot automatically.
 - Run `rs_sim.py coverage --report /mnt/data/coverage.json` once. The generated
@@ -111,8 +113,8 @@ These invalidate the work. Do not:
 - Use the four slots as a shared budget, not four private slots.
 - When a player crashes, the supervisor restarts it. A requested `restart` does
   not use the crash budget; a first-start crash is retried like any other crash.
-  If it keeps crashing, upload the failing report and the slot's `player.log`
-  next to it, record the crash, and move to another coverage target.
+  If it keeps crashing, upload the failing report and the slot's `unity.log`,
+  `unity.log.previous` and `player.log` next to it, record the crash, and move to another coverage target.
 - After each attempt, append the result to the report; after each guide, update
   the report and `progress.json`; after each change, upload guide → report →
   manifest immediately.
