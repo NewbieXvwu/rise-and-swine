@@ -4,7 +4,18 @@ const { chromium } = require("playwright-core");
 const url = "http://127.0.0.1:8000/?ci-smoke";
 const ready = "Web smoke: MainMenu ready with ";
 
-async function loadMenu(browser, hideWebGpu) {
+// Unity's loader sets SystemInfo.hasWebGPU from navigator.gpu.requestAdapter()
+// before it starts the engine, so a browser can lack WebGPU in two ways.
+const browsers = [
+  { name: "WebGPU", gpu: "available", api: "WebGPU" },
+  // Chrome on a blocklisted or missing GPU: navigator.gpu exists, no adapter.
+  { name: "WebGPU without an adapter", gpu: "no-adapter", api: "OpenGLES3" },
+  // Browsers that do not ship WebGPU have no navigator.gpu at all.
+  { name: "no WebGPU", gpu: "hidden", api: "OpenGLES3" },
+];
+
+async function loadMenu(browser, setup) {
+  console.log(`--- ${setup.name}`);
   const page = await browser.newPage();
   const errors = new Set();
   page.on("console", (message) => {
@@ -19,8 +30,9 @@ async function loadMenu(browser, hideWebGpu) {
     errors.add(dialog.message());
     await dialog.dismiss();
   });
-  await page.addInitScript((hideWebGpu) => {
-    if (hideWebGpu) delete Navigator.prototype.gpu;
+  await page.addInitScript((gpu) => {
+    if (gpu === "hidden") delete Navigator.prototype.gpu;
+    if (gpu === "no-adapter") GPU.prototype.requestAdapter = () => Promise.resolve(null);
 
     // Exercise offline startup without sending requests to PlayFab.
     const fetch = globalThis.fetch;
@@ -30,7 +42,7 @@ async function loadMenu(browser, hideWebGpu) {
         ? Promise.reject(new TypeError("PlayFab unavailable during offline smoke test"))
         : fetch(resource, options);
     };
-  }, hideWebGpu);
+  }, setup.gpu);
 
   try {
     const [message] = await Promise.all([
@@ -43,12 +55,20 @@ async function loadMenu(browser, hideWebGpu) {
     await page.evaluate(() => new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
+    assert.equal(await page.evaluate(() => "gpu" in navigator), setup.gpu !== "hidden");
     const api = message.text().split(ready)[1].match(/^\w+/)[0];
     console.log(`Main menu reached using ${api}`);
-    assert.equal(api, hideWebGpu ? "OpenGLES3" : "WebGPU");
+    assert.equal(api, setup.api);
   } finally {
+    // The page template shows startup errors as a red banner, not on the console.
+    const banners = await page.$$eval("#unity-warning > div", (divs) => divs.map((div) =>
+      ({ text: div.textContent, error: div.style.background.includes("red") }))).catch(() => []);
+    for (const banner of banners) {
+      console.log(`[banner] ${banner.text}`);
+      if (banner.error) errors.add(banner.text);
+    }
     await page.close();
-    assert.deepEqual([...errors], [], "Browser reported errors");
+    assert.deepEqual([...errors], [], `Browser reported errors (${setup.name})`);
   }
 }
 
@@ -63,9 +83,9 @@ async function main() {
     ],
   });
   try {
-    for (const hideWebGpu of [false, true]) {
+    for (const setup of browsers) {
       try {
-        await loadMenu(browser, hideWebGpu);
+        await loadMenu(browser, setup);
       } catch (error) {
         console.error(error);
         process.exitCode = 1;
