@@ -65,17 +65,25 @@ class Smoke:
 
     def check_describe(self, path):
         lines = 0
+        levels = 0
         collider_fields = 0
         with open(path, encoding="utf-8") as handle:
             for line in handle:
                 if line.strip():
                     record = json.loads(line)
                     lines += 1
-                    if record.get("kind") == "level" and record.get("scene") in ("MainMenu", "SplashScreen"):
-                        raise SystemExit(f"{path} still has the menu scene {record.get('scene')}")
+                    if record.get("kind") == "level":
+                        scenes = record.get("loadedScenes")
+                        # Host mode never runs the splash -> MainMenu flow:
+                        # only the staging scene and the attempt are loaded.
+                        if scenes != ["SimHost staging", record.get("scene")]:
+                            raise SystemExit(f"{path}: loaded scenes are {scenes}, not the staging scene and the attempt")
+                        levels += 1
                     if record.get("kind") == "collider":
                         if "bounds" in record and "localToWorld" in record and "material" in record:
                             collider_fields += 1
+        if levels != 1:
+            raise SystemExit(f"{path} has {levels} level records")
         if lines < 10:
             raise SystemExit(f"{path} has only {lines} JSONL records")
         if collider_fields == 0:

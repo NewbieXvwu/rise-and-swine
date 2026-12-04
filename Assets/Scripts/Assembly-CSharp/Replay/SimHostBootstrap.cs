@@ -39,10 +39,19 @@ public static class SimHostBootstrap
 		string root = Argument("-rs-sim-root", Path.Combine(Application.persistentDataPath, "rs-simhost"));
 		string state = Argument("-rs-sim-state", Path.Combine(root, "state.txt"));
 		Directory.CreateDirectory(root);
+		// The splash scene's objects have woken, but none has started: stop the
+		// splash before it spawns the session and loads MainMenu. The host
+		// starts the session itself, as the Editor replay does.
+		GameObject spawner = null;
+		foreach (var splash in UnityEngine.Object.FindObjectsByType<SplashPlayer>())
+		{
+			splash.enabled = false;
+			spawner = spawner ? spawner : splash.SingletonSpawnerPrefab;
+		}
 		var host = new GameObject("SimHost bootstrap");
 		UnityEngine.Object.DontDestroyOnLoad(host);
 		host.AddComponent<ReplayInputPump>();
-		host.AddComponent<Runner>().StartHost(port, root, state);
+		host.AddComponent<Runner>().StartHost(port, root, state, spawner);
 	}
 
 	private static string Argument(string name, string fallback)
@@ -65,16 +74,12 @@ public static class SimHostBootstrap
 
 	private sealed class Runner : MonoBehaviour
 	{
-		public void StartHost(int port, string root, string state) => StartCoroutine(Run(port, root, state));
+		public void StartHost(int port, string root, string state, GameObject spawner) =>
+			StartCoroutine(Run(port, root, state, spawner));
 
-		private IEnumerator Run(int port, string root, string state)
+		private IEnumerator Run(int port, string root, string state, GameObject spawner)
 		{
-			while (!SingletonSpawner.SpawnDone)
-			{
-				yield return null;
-			}
-			// Stop the splash -> MainMenu flow before the host takes over. The
-			// persistent singletons already exist; the menu scenes must not.
+			// Only the staging scene stays loaded; attempts load beside it.
 			var staging = SceneManager.CreateScene("SimHost staging");
 			SceneManager.SetActiveScene(staging);
 			for (int index = SceneManager.sceneCount - 1; index >= 0; index--)
@@ -95,7 +100,7 @@ public static class SimHostBootstrap
 			string reason = "error";
 			try
 			{
-				yield return SimHost.Run(port, null);
+				yield return SimHost.Run(port, () => SimHost.StartGameSession(spawner));
 				reason = SimHost.RestartRequested ? "restart" : "shutdown";
 			}
 			finally

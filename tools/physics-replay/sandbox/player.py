@@ -259,8 +259,14 @@ def daemonize(player_factory, ready_file, timeout):
                 with open(ready_file, encoding="utf-8") as handle:
                     print(handle.read(), flush=True)
                 return 0
+            if os.path.exists(ready_file + ".error"):
+                with open(ready_file + ".error", encoding="utf-8") as handle:
+                    print(f"error: {handle.read().strip()}", file=sys.stderr, flush=True)
+                return 1
             try:
-                os.waitpid(pid, os.WNOHANG)
+                if os.waitpid(pid, os.WNOHANG)[0] == pid:
+                    print("error: the supervisor exited before the player was ready", file=sys.stderr, flush=True)
+                    return 1
             except ChildProcessError:
                 break
             time.sleep(0.2)

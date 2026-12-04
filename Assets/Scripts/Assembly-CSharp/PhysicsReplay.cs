@@ -83,10 +83,7 @@ public static class PhysicsReplay
 		Directory.CreateDirectory(ReplayFixture.ProfilePath);
 		stagingScene = SceneManager.CreateScene("SplashScreen");
 		SceneManager.SetActiveScene(stagingScene);
-		var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
-		Object.Instantiate(spawner);
-		Singleton<GuiManager>.Instance.IsEnabled = false;
-		Singleton<HatchManager>.Instance.enabled = false;
+		SimHost.StartGameSession(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab"));
 		ReadsEpisodeAssets = true;
 	}
 

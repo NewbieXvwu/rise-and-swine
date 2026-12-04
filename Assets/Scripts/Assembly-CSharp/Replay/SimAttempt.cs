@@ -8,7 +8,6 @@ using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using System.Xml.Linq;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -168,72 +167,6 @@ internal sealed class SimAttempt
 		}
 	}
 
-	// Build the blueprint directly from its dataset. The menu's BuildContraption
-	// looks parts up through ConstructionUI, which is not populated when the
-	// player starts with the GUI disabled.
-	private void BuildBlueprint(ContraptionDataset dataset)
-	{
-		if (!Manager.ContraptionProto)
-		{
-			Transform prefab = WPFMonoBehaviour.gameData.m_contraptionPrefab;
-			SimHost.Require(prefab, "The game data has no contraption prefab.");
-			Contraption proto = Object.Instantiate(prefab, Manager.transform).GetComponent<Contraption>();
-			var property = typeof(GameMode).GetProperty("ContraptionProto", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-			property.GetSetMethod(true).Invoke(Manager.CurrentGameMode, new object[] { proto });
-		}
-		foreach (var unit in dataset.ContraptionDatasetList)
-		{
-			BasePart prefab = WPFMonoBehaviour.gameData.GetCustomPart((BasePart.PartType)unit.partType, unit.customPartIndex);
-			if (prefab == null)
-			{
-				GameObject part = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
-				prefab = part ? part.GetComponent<BasePart>() : null;
-			}
-			SimHost.Require(prefab != null, $"{Level}/{Blueprint} has no prefab for part type {unit.partType}.");
-			BasePart instance = Object.Instantiate(prefab.gameObject).GetComponent<BasePart>();
-			instance.gameObject.SetActive(true);
-			instance.PrePlaced();
-			BasePart placed = Manager.ContraptionProto.SetPartAt(unit.x, unit.y, instance, false);
-			if (placed == null)
-			{
-				placed = instance;
-			}
-			if (unit.flipped)
-			{
-				placed.SetFlipped(true);
-			}
-			else
-			{
-				placed.SetRotation((BasePart.GridRotation)unit.rot);
-			}
-		}
-	}
-
-	// XmlSerializer's attribute fields survive IL2CPP only if every reflected
-	// member is preserved; parse the small, fixed blueprint XML directly so a
-	// player builds the same coordinates as the Editor.
-	private static ContraptionDataset LoadBlueprint(TextAsset asset)
-	{
-		try
-		{
-			var document = XDocument.Parse(asset.text);
-			var dataset = new ContraptionDataset();
-			foreach (var unit in document.Descendants("ContraptionDatasetUnit"))
-			{
-				int Attribute(string name, int fallback = 0) =>
-					int.TryParse((string)unit.Attribute(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : fallback;
-				bool flipped = bool.TryParse((string)unit.Attribute("flipped"), out bool value) && value;
-				dataset.AddPart(Attribute("x"), Attribute("y"), Attribute("partType"), Attribute("customPartIndex"),
-					(BasePart.GridRotation)Attribute("rot"), flipped);
-			}
-			return dataset;
-		}
-		catch (Exception)
-		{
-			return WPFPrefs.LoadContraptionDataset(asset);
-		}
-	}
-
 	private IEnumerator Launch()
 	{
 		PrepareAttempt();
@@ -264,28 +197,17 @@ internal sealed class SimAttempt
 
 		// Observe the goal transition without running the results/rewards screen.
 		Manager.InGameGUI.LevelCompleteMenu.enabled = false;
-		Manager.m_autoBuildUnlocked = false;
 		Manager.SetGameState(LevelManager.GameState.Building);
 		Manager.ConstructionUI.ClearContraption();
-		Dataset = LoadBlueprint(slot.Value);
+		Dataset = WPFPrefs.LoadContraptionDataset(slot.Value);
 		SimHost.Require(Dataset.ContraptionDatasetList.Count != 0, $"Empty blueprint for {Level}/{Blueprint}.");
-		BuildBlueprint(Dataset);
+		Manager.CurrentGameMode.BuildContraption(Dataset);
 		SimHost.Require(Manager.ContraptionProto.FindPig(), $"The blueprint for {Level}/{Blueprint} did not build a pig.");
 		foreach (var pig in Manager.ContraptionProto.GetComponentsInChildren<Pig>())
 		{
 			ReplayAttempt.RepairMissingExpressionAudio(pig);
 		}
 		yield return NextFrame();
-
-		// The player can still be in the auto-build phase when this coroutine
-		// resumes; a Play during it is answered with Continue and the auto-build
-		// then drops the attempt back to Building.
-		for (int buildFrame = 0; buildFrame < 300 && Manager.gameState != LevelManager.GameState.Building; buildFrame++)
-		{
-			yield return NextFrame();
-		}
-		SimHost.Require(Manager.gameState == LevelManager.GameState.Building,
-			$"{Level}/{Blueprint} did not reach the build state (it is {Manager.gameState}).");
 
 		Subscribe();
 		// Real play launches from the input phase that GuiManager.Update runs:
@@ -319,10 +241,6 @@ internal sealed class SimAttempt
 		ReplayFixture.ContraptionInput = ApplyTouches;
 		observers = new SimObservers(this);
 		Record("Launch", new JObject { ["level"] = Level, ["blueprint"] = Blueprint, ["seed"] = Seed });
-		// The game clock stands still between commands; a running clock let
-		// the menu and camera transition the fresh attempt back to Building
-		// while the controller was still setting up.
-		Time.timeScale = 0;
 	}
 
 	// Runs frames until n have run, the attempt ends or one of the `until`
@@ -336,14 +254,8 @@ internal sealed class SimAttempt
 			Frame++;
 			physics.BeginHostFrame(Frame);
 			yield return NextFrame();
-			Time.timeScale = 0;
-			if (physics.Steps != Frame && !GameTime.IsPaused())
-			{
-				// In a player the inserted fixed-update system can be absent
-				// for the first frames after a scene load; step the attempt's
-				// own physics scene rather than losing the frame.
-				physics.Step();
-			}
+			// The step runs in the fixed-update phase, as in the game and the
+			// Editor; stepping here instead would move it after Update.
 			SimHost.Require(physics.Steps == Frame || GameTime.IsPaused(),
 				$"Expected physics step {Frame}, got {physics.Steps}.");
 			// Ids are assigned every frame, whether or not a query asks for
@@ -363,18 +275,9 @@ internal sealed class SimAttempt
 			}
 			else if (Manager.gameState == LevelManager.GameState.Building)
 			{
-				// A player can still finish the menu's build transition after
-				// the first step. Re-launch the intact blueprint once before
-				// treating the attempt as over.
-				if (Frame <= 3 && Manager.ContraptionProto && Manager.ContraptionProto.FindPig())
-				{
-					Manager.SetGameState(LevelManager.GameState.Running);
-				}
-				else
-				{
-					var recent = string.Join(",", Events.Skip(recorded).Select(item => (string)item["type"]));
-					End(recent.Length == 0 ? "building" : $"building ({recent})");
-				}
+				// Name what sent the attempt back (PigOutOfBounds, a UIEvent).
+				var recent = string.Join(",", Events.Skip(recorded).Select(item => (string)item["type"]));
+				End(recent.Length == 0 ? "building" : $"building ({recent})");
 			}
 			else if (GameTime.IsPaused())
 			{

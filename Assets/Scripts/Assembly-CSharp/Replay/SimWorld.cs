@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 // What the SimHost tells a controller about an attempt, all read-only: the
@@ -395,6 +396,8 @@ internal sealed class SimWorld
 			["blueprint"] = attempt.Blueprint,
 			["seed"] = attempt.Seed,
 			["scene"] = attempt.Scene.name,
+			// Every loaded scene: the host's staging scene and the attempt's.
+			["loadedScenes"] = new JArray(Enumerable.Range(0, SceneManager.sceneCount).Select(index => SceneManager.GetSceneAt(index).name)),
 			["timestep"] = Time.fixedDeltaTime,
 			["units"] = "world units, seconds, degrees; rotations are quaternions [x, y, z, w]",
 			["startingPosition"] = Ids.Value(Manager.StartingPosition),

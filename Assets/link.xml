@@ -1,4 +1,4 @@
-﻿<linker>
+<linker>
     <!-- AssetBundle components and MethodCaller events can reference script methods by name. -->
     <assembly fullname="Assembly-CSharp" preserve="all"/>
 

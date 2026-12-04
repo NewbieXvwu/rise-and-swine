@@ -54,6 +54,18 @@ public static class SimHost
 	// Set when Run ended because a controller asked for a fresh clock.
 	public static bool RestartRequested { get; private set; }
 
+	// The game session every host starts, in the Editor and in a player: the
+	// persistent singletons without the splash and the menu, which would
+	// otherwise live on beside the attempt (a menu pig reports PigOutOfBounds
+	// against the level's camera limits), and no account to log in to.
+	public static void StartGameSession(GameObject singletonSpawner)
+	{
+		Require(singletonSpawner, "No SingletonSpawner prefab to start the game session from.");
+		UnityEngine.Object.Instantiate(singletonSpawner);
+		Singleton<GuiManager>.Instance.IsEnabled = false;
+		Singleton<HatchManager>.Instance.enabled = false;
+	}
+
 	public static IEnumerator Run(int port, Action startSession)
 	{
 		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
