@@ -94,15 +94,24 @@ public static class SimHostBootstrap
 			ReplayFixture.ProfilePath = Path.Combine(root, "fixture");
 			Directory.CreateDirectory(ReplayFixture.ProfilePath);
 			Application.runInBackground = true;
-			string reason = "error";
+			string reason = null;
 			try
 			{
-				yield return SimHost.Run(port, () => SimHost.StartGameSession(spawner));
-				reason = SimHost.RestartRequested ? "restart" : "shutdown";
+				// Stepped as the Editor's PhysicsReplay host steps it (SimHost.Flatten).
+				var host = SimHost.Flatten(SimHost.Run(port, () => SimHost.StartGameSession(spawner)), e =>
+				{
+					Debug.LogException(e);
+					reason = "error";
+				});
+				while (host.MoveNext())
+				{
+					yield return host.Current;
+				}
+				reason ??= SimHost.RestartRequested ? "restart" : "shutdown";
 			}
 			finally
 			{
-				File.WriteAllText(state, reason);
+				File.WriteAllText(state, reason ?? "error");
 				Application.Quit(0);
 			}
 		}

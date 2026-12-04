@@ -362,43 +362,14 @@ public static class PhysicsReplay
 
 		public void StartSimHost(IEnumerator routine) => StartCoroutine(Drive(routine));
 
-		// Steps nested iterators itself, as Unity would, so that an exception
+		// Steps nested iterators itself (SimHost.Flatten), so that an exception
 		// anywhere ends the replay with its message instead of a stalled coroutine.
 		private static IEnumerator Drive(IEnumerator run)
 		{
-			var stack = new Stack<IEnumerator>();
-			stack.Push(run);
-			while (stack.Count > 0)
+			var flat = SimHost.Flatten(run, e => Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}");
+			while (flat.MoveNext())
 			{
-				object current;
-				try
-				{
-					if (!stack.Peek().MoveNext())
-					{
-						stack.Pop();
-						continue;
-					}
-					current = stack.Peek().Current;
-				}
-				catch (Exception e)
-				{
-					// The thrower has finished; the iterators waiting on it run their finally blocks.
-					stack.Pop();
-					while (stack.Count > 0)
-					{
-						(stack.Pop() as IDisposable)?.Dispose();
-					}
-					Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}";
-					AudioOutput.SilentMode = previousSilentMode;
-					Finished = true;
-					yield break;
-				}
-				if (current is IEnumerator nested)
-				{
-					stack.Push(nested);
-					continue;
-				}
-				yield return current;
+				yield return flat.Current;
 			}
 			AudioOutput.SilentMode = previousSilentMode;
 			Finished = true;

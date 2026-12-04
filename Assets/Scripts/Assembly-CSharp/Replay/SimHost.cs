@@ -66,6 +66,48 @@ public static class SimHost
 		Singleton<HatchManager>.Instance.enabled = false;
 	}
 
+	// Runs a coroutine with its nested iterators stepped in place: a nested
+	// iterator that ends without yielding lets its parent go on in the same
+	// frame, and only a real yield ends the frame. Unity's own nesting resumes
+	// the parent a frame later, so every host command would cost a frame and
+	// move the game clock; the host must spend frames only on load and step.
+	// An exception ends the run: the iterators waiting on the thrower run
+	// their finally blocks and `failed` gets it.
+	public static IEnumerator Flatten(IEnumerator run, Action<Exception> failed)
+	{
+		var stack = new Stack<IEnumerator>();
+		stack.Push(run);
+		while (stack.Count > 0)
+		{
+			object current;
+			try
+			{
+				if (!stack.Peek().MoveNext())
+				{
+					stack.Pop();
+					continue;
+				}
+				current = stack.Peek().Current;
+			}
+			catch (Exception e)
+			{
+				stack.Pop();
+				while (stack.Count > 0)
+				{
+					(stack.Pop() as IDisposable)?.Dispose();
+				}
+				failed(e);
+				yield break;
+			}
+			if (current is IEnumerator nested)
+			{
+				stack.Push(nested);
+				continue;
+			}
+			yield return current;
+		}
+	}
+
 	public static IEnumerator Run(int port, Action startSession)
 	{
 		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
