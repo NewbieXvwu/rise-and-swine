@@ -90,7 +90,7 @@ public class GameTime : MonoBehaviour
 			return;
 		}
 #endif
-		float realtimeSinceStartup = Time.realtimeSinceStartup;
+		float realtimeSinceStartup = ReplayFixture.RealTimeSinceStartup;
 		GameTime.m_realTimeDelta = realtimeSinceStartup - GameTime.m_previousRealTime;
 		GameTime.m_realTimeDelta = Mathf.Clamp(GameTime.m_realTimeDelta, 0f, 1f);
 		GameTime.m_previousRealTime = realtimeSinceStartup;
@@ -104,7 +104,7 @@ public class GameTime : MonoBehaviour
 			GameTime.m_fixedUpdateRealTimeDelta = Time.fixedDeltaTime;
 			return;
 		}
-		float realtimeSinceStartup = Time.realtimeSinceStartup;
+		float realtimeSinceStartup = ReplayFixture.RealTimeSinceStartup;
 		GameTime.m_fixedUpdateRealTimeDelta = realtimeSinceStartup - GameTime.m_previousFixedUpdateTime;
 		GameTime.m_fixedUpdateRealTimeDelta = Mathf.Clamp(GameTime.m_fixedUpdateRealTimeDelta, 0f, 1f);
 		GameTime.m_previousFixedUpdateTime = realtimeSinceStartup;

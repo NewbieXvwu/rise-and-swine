@@ -3,6 +3,10 @@ using UnityEngine;
 
 public class SplashPlayer : MonoBehaviour
 {
+	// A SimHost player starts the game session from this prefab without the
+	// splash, as the Editor's physics replay does (SimHostBootstrap).
+	public GameObject SingletonSpawnerPrefab => singletonSpawnerPrefab;
+
 	private IEnumerator Start()
 	{
 		Instantiate<GameObject>(singletonSpawnerPrefab);
