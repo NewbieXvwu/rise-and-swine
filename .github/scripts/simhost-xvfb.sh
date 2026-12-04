@@ -83,7 +83,11 @@ docker run --rm -v "$dest:/out" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" de
   # root-only, and the fallback /tmp is not writable in every sandbox (the
   # first GPT Pro run failed there). Same length, so nothing else moves.
   perl -0777 -i -pe '"'"'$n = s{(?<=\0)/var/lib/xkb(?=/?\0)}{./xkb-output}g; END { die "Xvfb has $n standalone /var/lib/xkb strings, not 1\n" if $n != 1 }'"'"' /out/bin/Xvfb
-  mkdir -p /out/xkb-output
+  # xkbcomp runs with -R<xkbdir> and resolves the output path from there,
+  # while Xvfb checks and reads it from its own directory: one directory,
+  # reached from both through a symlink.
+  mkdir -p /out/share/X11/xkb/xkb-output
+  ln -sfn share/X11/xkb/xkb-output /out/xkb-output
 
   # The copy must start with only its own files on a system without xvfb.
   apt-get purge -y -qq xvfb x11-xkb-utils >/dev/null

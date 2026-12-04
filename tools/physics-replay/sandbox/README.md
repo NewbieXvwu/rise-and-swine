@@ -72,7 +72,9 @@ lost focus can no longer pause a level. `player.py` uses the package's Xvfb in
 installed: it runs with its own `LD_LIBRARY_PATH` and `-xkbdir`, and starts in
 `xvfb/` because it runs `./bin/xkbcomp` (Debian's build names
 `/usr/bin/xkbcomp`; `.github/scripts/simhost-xvfb.sh` changes those bytes),
-and writes its compiled keymaps to `xvfb/xkb-output/`, because the built-in
+and writes its compiled keymaps to `xvfb/xkb-output/` (a symlink to
+`share/X11/xkb/xkb-output`, since xkbcomp resolves the path from its keymap
+directory), because the built-in
 directory `/var/lib/xkb` needs root and the fallback `/tmp` is not writable in
 every sandbox.
 Without root it cannot create `/tmp/.X11-unix` and listens on the abstract
