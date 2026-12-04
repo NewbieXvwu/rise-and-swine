@@ -146,27 +146,47 @@ class Smoke:
         finally:
             self.collect_logs()
 
-    def probe(self, endpoint):
-        """Load the selftest level and log its first frames, before any guide runs."""
+    def probe(self, endpoint, runs=3, frames=5):
+        """Fresh loads of the selftest level must repeat bit for bit.
+
+        Every fresh load after the first restarts the player, so this also
+        compares separate player processes. Each run's launch tick, launch
+        events and first hashes are logged before they are compared.
+        """
         connection = rs_sim.Connection(endpoint)
+        traces = []
         try:
-            sim = rs_sim.Sim(LEVEL, BLUEPRINT, SEED, max_frames=600, connection=connection)
-            sim.load()
-            for record in sim.describe(["camera", "level"]):
-                self.log(f"  {json.dumps(record, sort_keys=True)[:1500]}")
-            for _ in range(4):
-                state = sim.state
-                self.log(f"probe frame {sim.frame}: {json.dumps(state.frame_record, sort_keys=True)}")
-                self.log(f"  parts {[(part['id'], part['position']) for part in state.parts]}")
-                self.log(f"  events {[(event['frame'], event['type']) for event in sim.events]}")
-                if sim.ended:
-                    break
-                sim.step()
-            sim.request("end")
-            if not state.parts:
-                raise SystemExit("the launched contraption has no parts")
+            for run in range(runs):
+                while True:
+                    try:
+                        reply = connection.request("load", level=LEVEL, blueprint=BLUEPRINT, seed=SEED, maxFrames=600)
+                        break
+                    except rs_sim.RestartNeeded:
+                        connection.reconnect()
+                events = [(event["frame"], event["type"]) for event in reply["events"]]
+                frame = connection.request("state", kinds=["frame"])["records"][0]
+                parts = connection.request("state", kinds=["part"], fields=["position"])["records"]
+                hashes = []
+                for _ in range(frames):
+                    step = connection.request("step", frames=1)
+                    events += [(event["frame"], event["type"]) for event in step["events"]]
+                    if step["ended"]:
+                        break
+                hashes = connection.request("hashes")["hashes"]
+                connection.request("end")
+                trace = {"launchTicks": reply.get("launchTicks"), "time": frame.get("time"),
+                         "gameState": frame.get("gameState"), "events": events, "hashes": hashes,
+                         "parts": [(part["id"], part["position"]) for part in parts]}
+                self.log(f"probe run {run}: {json.dumps(trace, sort_keys=True)}")
+                traces.append(trace)
         finally:
             connection.close()
+        if not traces[0]["parts"]:
+            raise SystemExit("the launched contraption has no parts")
+        for run, trace in enumerate(traces[1:], 1):
+            if trace != traces[0]:
+                raise SystemExit(f"fresh load {run} did not repeat fresh load 0")
+        self.log(f"{runs} fresh loads in separate player processes repeated bit for bit")
 
     def run_checks(self):
         with self.start("single") as single:
