@@ -104,7 +104,7 @@ class Smoke:
                         scenes = record.get("loadedScenes")
                         # Host mode never runs the splash -> MainMenu flow:
                         # only the staging scene and the attempt are loaded.
-                        if scenes != ["SimHost staging", record.get("scene")]:
+                        if scenes != ["SplashScreen", record.get("scene")]:
                             raise SystemExit(f"{path}: loaded scenes are {scenes}, not the staging scene and the attempt")
                         levels += 1
                     if record.get("kind") == "collider":

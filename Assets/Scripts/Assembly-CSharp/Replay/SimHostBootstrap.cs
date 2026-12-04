@@ -81,21 +81,16 @@ public static class SimHostBootstrap
 
 		private IEnumerator Run(int port, string root, string state, GameObject spawner)
 		{
-			// Only the staging scene stays loaded; attempts load beside it.
-			var staging = SceneManager.CreateScene("SimHost staging");
+			// Only the staging scene stays loaded; attempts load beside it. It
+			// is named SplashScreen, as in the Editor replay: Bundle starts
+			// checking the startup bundles only in a scene of that name. The
+			// shipped splash scene goes first, so the name is free.
+			var boot = SceneManager.CreateScene("SimHost boot");
+			SceneManager.SetActiveScene(boot);
+			yield return UnloadAllBut(boot);
+			var staging = SceneManager.CreateScene("SplashScreen");
 			SceneManager.SetActiveScene(staging);
-			for (int index = SceneManager.sceneCount - 1; index >= 0; index--)
-			{
-				var scene = SceneManager.GetSceneAt(index);
-				if (scene != staging && scene.isLoaded)
-				{
-					SceneManager.UnloadSceneAsync(scene);
-				}
-			}
-			while (SceneManager.sceneCount > 1)
-			{
-				yield return null;
-			}
+			yield return UnloadAllBut(staging);
 			ReplayFixture.ProfilePath = Path.Combine(root, "fixture");
 			Directory.CreateDirectory(ReplayFixture.ProfilePath);
 			Application.runInBackground = true;
@@ -109,6 +104,22 @@ public static class SimHostBootstrap
 			{
 				File.WriteAllText(state, reason);
 				Application.Quit(0);
+			}
+		}
+
+		private static IEnumerator UnloadAllBut(Scene kept)
+		{
+			for (int index = SceneManager.sceneCount - 1; index >= 0; index--)
+			{
+				var scene = SceneManager.GetSceneAt(index);
+				if (scene != kept && scene.isLoaded)
+				{
+					SceneManager.UnloadSceneAsync(scene);
+				}
+			}
+			while (SceneManager.sceneCount > 1)
+			{
+				yield return null;
 			}
 		}
 	}
