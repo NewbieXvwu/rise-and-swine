@@ -32,8 +32,11 @@ Status: implemented
 
 ### 运行时（`LevelLoader.DataSource`、`BakedLevelLoader`、`BakedLevel`）
 
-- 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供截图强制选源；回放测试改用 loader 副本上序列化的开关，走的是 player 会走的路。`LevelBakeTests.SerializedSwitchSelectsBaked` 证明存盘的开关本身有效：把一个试点 loader 复制一份，用 Unity 的序列化写进 `m_dataSource: 1`、从磁盘重新导入，没有 Editor 覆盖时它选 `Baked`，引用的烘焙关卡能加载并通过 `Validate`；测完删掉副本。烘焙产物还不在 episode bundle 里，`m_bakedLevel` 存的是项目路径，只有 `BakedLevelLoader.LoadAsset` 的 Editor 分支（`AssetDatabase`）能加载；player 里 `BundleDataObject.LoadValue` 在已加载的 bundle 里按名字找，所以烘焙路径目前只在 Editor 里能用。烘焙 prefab 进 bundle 后 `m_bakedLevel` 改存裸资产名（计划第 3 步），player 照常加载。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。两条路径的 loading 标志都在 `finally` 里复位，加载失败不会让下一关的 `LevelManager`、`Bridge` 一直等不到 `OnDataLoaded`。
-- 烘焙关卡不合用时不加载错的关卡（`BakedLevelLoader.TryLoad`）。创建任何对象之前，`Validate` 核对记录表：地形段按记录顺序一段接一段、正好铺满地形文件，每段字节的哈希与烘焙时读取器从关卡数据读走的相同；分组的子记录数正好用完整张表，顶层记录数等于烘焙时数据里的（`BakedLevel.TopLevelCount`，少算一个分组子记录会多出顶层记录），非分组记录有模板、数据类型合法，覆盖条目按顺序对应带覆盖的记录；每个烘焙对象仍在模板根位姿、与模板同形（子对象数、组件类型及顺序，数据只能在后面新增组件）、在 Editor 里仍是模板的实例，每条引擎值的目标存在、属于这个对象、是该成员所属的组件类型。加载中每条带覆盖的记录设完引擎值后，局部位姿必须与烘焙时二进制读取器留下的逐位相同（`Override.FinalPosition/Rotation/Scale`）；`Set` 检查兄弟路径和组件序号的边界与类型；每条地形记录读之前流必须在它那段的起点，读完必须正好在段尾。任何一项失败：销毁这次加载在场景根新建的全部对象，`LevelLoader` 记一条错误后改从二进制数据加载（两种数据都在的期间）。拆掉的只是对象：失败前已经醒来的对象，其代码对单例、事件订阅等的改动不会撤销。实测（Play 模式，`episode_6_level_24` 的倒数第二条带覆盖记录人为改坏终态位姿）：`TryLoad` 失败后场景里一个关卡对象都不剩；回退后关卡从二进制数据完整加载，但界面比单纯二进制加载多出一份 `PartListing` 和 `BackgroundMask`。所以能在创建对象之前查的都在 `Validate` 里查，加载中才能发现的只剩两条放置代码不一致（终态位姿）和醒来时改了层级的代码（`Set` 的边界）；没有坏掉的烘焙关卡与二进制加载出同样的场景（同一测试里 1695 个对象、根对象名字逐一相同）。`LevelLoader.LoadedDataSource` 记下实际用的数据源，回放测试要求它等于要测的那个，回退不会被当成"烘焙与二进制相同"。
+- 每个关卡的 loader prefab 有一个开关 `m_dataSource`：`Bytes`（默认，全部 277 关）或 `Baked`。`LevelLoader.EditorDataSourceOverride` 只在 Editor 里存在，供截图强制选源；回放测试改用 loader 副本上序列化的开关，走的是 player 会走的路。`LevelBakeTests.SerializedSwitchSelectsBaked` 证明存盘的开关本身有效：把一个试点 loader 复制一份，用 Unity 的序列化写进 `m_dataSource: 1`、从磁盘重新导入，没有 Editor 覆盖时它选 `Baked`，引用的烘焙关卡能加载并通过 `Validate`；测完删掉副本。`Bytes` 路径执行的 Unity 调用与改动前完全相同（`Strict` 全部 277 关与基线一致）。两条路径的 loading 标志都在 `finally` 里复位，加载失败不会让下一关的 `LevelManager`、`Bridge` 一直等不到 `OnDataLoaded`。
+- **烘焙路径在烘焙产物进 bundle 之前只在 Editor 里能用。** 烘焙产物还不在 episode bundle 里，`m_bakedLevel` 存的是项目路径，只有 `BakedLevelLoader.LoadAsset` 的 Editor 分支（`AssetDatabase`）能加载；player 里 `BundleDataObject.LoadValue` 在已加载的 bundle 里按名字找，找不到，于是记一条错误、改从二进制数据加载（这时还没建任何对象）。所以在计划第 3 步把烘焙 prefab 放进 bundle、`m_bakedLevel` 改存裸资产名之前，不能把任何发货 loader 的 `m_dataSource` 切到 `Baked`；`m_dataSource` 在 Inspector 里的提示和 `DataSource` 的注释也写了这一点。
+- 烘焙关卡不合用时不加载错的关卡（`BakedLevelLoader.TryLoad`）。创建任何对象之前，`Validate` 核对：烘焙关卡就是这个 loader 的关卡（`BakedLevel.SceneName` 等于 loader 的场景名，指向别关的 prefab 不加载），表不空；分组的子记录数正好用完整张表，顶层记录数等于烘焙时数据里的（`BakedLevel.TopLevelCount`，少算一个分组子记录会多出顶层记录），非分组记录有模板、数据类型合法，覆盖条目按顺序对应带覆盖的记录；每个烘焙对象仍在模板根位姿、与模板同形（子对象数、组件类型及顺序，数据只能在后面新增组件）、在 Editor 里仍是模板的实例，每条引擎值的目标存在、属于这个对象、是该成员所属的组件类型；地形段按记录顺序一段接一段、正好铺满地形文件，没有空段，每段字节的哈希与烘焙时读取器从关卡数据读走的相同；地形记录的模板是读取器能填的地形（有 `e2dTerrain`，`_fill` 有 `MeshFilter` 和 `Renderer`（材质由副本醒来时的 `e2dTerrain` 建），`_curve` 有 `MeshFilter`，段里要建碰撞体时有带 `MeshCollider` 的 `_collider`）；`LevelLoader.ScanTerrain` 按 `ReadTerrain` 的读法走一遍每段、不建任何东西，必须正好读到段尾，段里按下标用到的纹理都在关卡的 `References` 范围内（引用表不能为空）。`Validate` 自己抛异常也算不通过，不会冲出 `Awake`。烘焙器对每个刚存下的关卡跑一遍 `Validate`，不通过就算烘焙失败，所以新烘出的关卡总能通过，`ScanTerrain` 与读取器在全部 277 关的每个地形段上都停在同一个位置。
+- 只在还没建任何对象时回退：烘焙关卡缺失、加载不了或 `Validate` 不通过，`LevelLoader` 记一条错误后改从二进制数据加载（两种数据都在的期间）。一旦开始建对象，之后的任何失败都不回退：`TryLoad` 销毁这次加载在场景根新建的全部对象，`LevelLoader` 记一条错误后停止加载，`LoadedDataSource` 为空。拆掉的只是对象：已经醒来的对象，其代码对单例、事件订阅等的改动撤不掉，再从二进制数据加载一遍会把这些改动再做一遍。上一轮还会回退时实测过（Play 模式，`episode_6_level_24` 的倒数第二条带覆盖记录人为改坏终态位姿）：回退后关卡从二进制数据完整加载，但界面比单纯二进制加载多出一份 `PartListing` 和 `BackgroundMask`。建了对象之后还会失败的只有代码、模板或 Unity 的漂移，烘焙产物本身的问题都在建对象之前查：模板或游戏代码在 `Awake`、`OnEnable`、`OnDataLoaded` 里抛异常（模板被改坏、代码 mod，这时二进制路径会遇到同一个原因）；放置代码与烘焙时不一致，终态位姿差了位（每条带覆盖的记录设完引擎值后，局部位姿必须与烘焙时二进制读取器留下的逐位相同，`Override.FinalPosition/Rotation/Scale`）；醒来时改了层级或组件的代码让引擎值的目标落空（`Set` 检查兄弟路径和组件序号的边界与类型）；`ReadTerrain` 的读法变了，读之前流不在段的起点或读完不在段尾，或地形段没有用完；Unity 自身的行为变了（例如控制纹理的 `LoadImage`）。没有坏掉的烘焙关卡与二进制加载出同样的场景（同一测试里 1695 个对象、根对象名字逐一相同）。`LevelLoader.LoadedDataSource` 记下实际用的数据源，回放测试要求它等于要测的那个，回退和中途停下都不会被当成"烘焙与二进制相同"。
+- 加载时不拿烘焙关卡与 `.bytes` 比对，也不给表、覆盖和引擎值另存哈希。产物是否还是关卡数据和模板会烘出来的样子，由重烘比对负责：`.bytes`、loader、模板和它们的脚本（输入清单）、`Assets/LevelBaked/` 下任何文件一改，`tools/ci/affected.py level-bake` 就选中全量重烘，过期的、手改的、删了条目的烘焙在 PR 的本机 Unity 检查里就失败（实测见 Verification）。全量切换之后 `.bytes` 会删掉，运行时比对它没有前途；运行时只查"这份产物能不能安全地建出来"，也就是上面的 `Validate`。
 - `LevelLoader.LoadPrefabInstance`（复制模板、命名、放置、读取记录数据）和 `LevelLoader.CreateGroup` 由两条路径共用：二进制读取器从 `.bytes` 读参数后调用它们，`BakedLevelLoader` 从记录表读参数后调用它们，分组、无覆盖记录和地形记录（从地形段读取）因此走完全相同的代码。
 - 带覆盖的记录：在未激活的 staging 父对象下 `Instantiate` 烘焙对象（根位姿逐位就是模板的，加载前已核对），先把副本自己设为未激活，改名为 `<模板名>(Clone)`，挪到场景根，再按模板的激活状态 `SetActive`：Awake/OnEnable 在场景根运行，看不到父对象，之后也没有父对象变化，与二进制加载器 `Instantiate` 模板时一样；改回记录名后用与 `LevelLoader` 相同的 `parent`、`position`、`rotation = Quaternion.Euler(...)`、`localScale` 调用放置；再按数据顺序设置关卡的引擎值（`LevelValues`：目标组件在副本里的位置，按它此刻在烘焙对象里的兄弟路径和组件序号找；目标已不存在就报错要求重烘）；然后设置 `LoaderRecord` 并发 `OnDataLoaded`。地形段没有用完也算失败。
 - `BakedLevel.EngineMember`、`LevelLoader.DataType` 与 `LevelLoader.DataSource` 以整数存进 prefab，`tools/namecheck` 的 `baked-level-enums` 快照禁止重排或改号。
@@ -52,7 +55,7 @@ Status: implemented
 
 `tools/namecheck` 的 `LevelInitReads`（Roslyn，带一个最小的 `UnityEngine` stub）列出：在二进制加载器设置关卡值之前 Unity 会调用的代码（`Awake`、`OnEnable`、`OnDisable`（数据设置的 `m_Enabled` 会禁用组件）、`OnDestroy`、`OnAfterDeserialize`、`OnTransformParentChanged`，取 Unity 实际调用的最派生声明，跟进它们调用的游戏方法、属性访问器和构造函数）里，对关卡数据设置过的成员的每一次读取。`base.X()` 跟进基类自己的方法体；对组件自身的虚调用跟进它的类型实际运行的覆盖，对别的对象的虚调用跟进游戏里每一个覆盖。lambda 和匿名方法当作当场运行一并跟进（检查器分不清当场调用和存起来以后调用的），作为委托传出的方法组不跟进；两种加载器都设 loading 标志，所以只在 `LevelLoader.IsLoadingLevel()` 为假时才走的分支也不跟进。数据设置的属性，其 setter 写到自己对象上的字段（包括经它在自己对象上调用的方法和 setter 写的）也算数据设置的成员。构造函数和字段初始化器在 Unity 反序列化之前运行，两条路径里都看不到任何一方的值。结果是快照 `tools/namecheck/expected/level-init-reads.txt`，新的读取会让 `tools/check.py` 失败，必须先在这里审过。
 
-关卡里出现的组件类型共 67 个（66 个在 loader 模板及其嵌套 prefab 上，1 个由数据新增），审计结果：
+关卡里出现的组件类型共 68 个：66 个游戏组件在 loader 模板及其嵌套 prefab 上，1 个（`CameraPreview`）由数据新增，另有相机模板上 URP 的 `UniversalAdditionalCameraData`。检查器读不到包的源码，包脚本列在 `LevelInitReads.ExemptPackageScripts` 里，各写明为什么它的初始化看不到关卡值：`UniversalAdditionalCameraData` 的初始化只有 `OnAfterDeserialize`（迁移自己字段的版本）和 `OnDestroy`（释放自己的渲染目标），关卡数据比 URP 早，不设它的任何字段，数据设置的相机值是两条路径都在相机醒来后才设的引擎值。模板上任何别的解析不了的脚本、loader 引用的不是 prefab 的模板、检查器看不见的基类、没有源码的初始化声明，都让 `tools/check.py` 失败，不再静默跳过。66 个游戏组件与数据新增的 1 个的审计结果：
 
 | 组件 | 数据设置的成员 | 初始化函数 | 加载期间读到关卡值 |
 |---|---|---|---|
@@ -64,20 +67,20 @@ Status: implemented
 | `UnmanagedSprite` | `m_textureHeight`、`m_textureWidth` | Awake | 否 |
 | `MentalTools.BezierCurve` | `bezierCurve`、`bezierPointCount`、`loop` | Awake | 否 |
 | `CameraPreview`（数据新增） | `m_animationTime`、`m_controlPoints`、`m_easing` | Awake（空） | 否 |
-
-（表里的初始化函数是加入 `OnDisable`、`OnDestroy` 之前的；之后 30 个类型有 `OnDestroy`，5 个（`IngameCamera`、`e2dTerrain`、`RopeVisualization`、`AnimationPlayback`、`LevelManager`）有 `OnDisable`，其中只有 `LevelManager` 读到关卡值，见快照第 3 类。完整的表由 `dotnet run --project tools/namecheck -- --level-init-report` 生成。）
 | `TimeChallenge` | `TargetTime` | Awake | 否 |
 | `AreaAchievement`、`CollectBoxAchievement`、`DontUsePartChallenge`、`StarBox` | 各 1 个（`achievementId`、`boxToCollect`、`m_partType`、`collected`） | Awake | 否 |
 | `ActivatedHingeDoor`、`AncestorPig`、`CameraExportAction`、`Collectable`、`LevelBalloon`、`MentalTools.BezierMesh`、`PartBox`、`PointLightSource`、`PositionSerializer`、`PressureButton`、`RotationTutorial` | 有 | 无 | 否 |
 | `Balloon`、`BridgeStep`、`CameraSystem`、`CartWheel`、`FanPropeller`、`Frame`、`IngameCamera`、`Panel`、`PartSecret`、`PerfectFlightChallenge`、`RiseAndSwine.Modding.AnimationPlayback`、`RopeVisualization`、`Slingshot`、`Sprite`、`SpriteAnimation`、`SpriteReference`、`TNTBox`、`Tail`、`TransportChallenge`、`Umbrella`、`WaypointChallenge`、`e2dTerrain`、`e2dTerrainGenerator` | 无 | 有 | 否（`Sprite` 系见快照第 2 类） |
 | `AnimationHandler`、`Bird`、`CloudGenerator`、`DessertPlace`、`DynamicObject`、`DynamicTNTBox`、`FaceRotation`、`FixedRotation`、`GoalBox`、`LevelStart`、`ListenerPosition`、`MetallicObject`、`ParallaxManager`、`RandomChildActivator`、`RigidbodyFreezer`、`RigidbodyRotationConstraints`、`SecretPlace`、`SecretStatue`、`Tutorial`、`e2dMeshObject` | 无 | 无 | 否 |
 
+表里的初始化函数是加入 `OnDisable`、`OnDestroy` 之前的；之后 30 个类型有 `OnDestroy`，5 个（`IngameCamera`、`e2dTerrain`、`RopeVisualization`、`AnimationPlayback`、`LevelManager`）有 `OnDisable`，其中只有 `LevelManager` 读到关卡值，见快照第 3 类。完整的表由 `dotnet run --project tools/namecheck -- --level-init-report` 生成。
+
 快照里的读取全部审过，加载期间都不会发生：
 
 1. `LevelManager.Awake` 经 `DelayOnDataLoaded` 到 `OnDataLoaded`、`SetupGameMode`、`GameManager.InitializeTestLevelState`，读 `m_darkLevel`、`m_raceLevel`、`m_sandbox`、`PositionSerializer.prefab`：只在 `!SingletonSpawner.SpawnDone` 时发生，也就是关卡场景被单独打开、单例还不存在（Rovio 的编辑流程）。`LevelLoader.Awake` 在读关卡前就生成或已有单例，两种加载器都不会走到这里。
    跟进 lambda 和别的对象上的虚调用之后，这条路径上多出的读取（`BaseGameMode`、`CakeRaceMode`、`GameMode` 的状态切换与零件计数，`Contraption.StartContraption`，`PointLightSource`、`PointLightContainer` 的灯光初始化，`TimeChallenge.TimeLimit`，`Wings.ChangeVisualConnections` 读的 `size`）同属这一类：`LevelManager.Awake` 的方法体只有这条分支和被 loading 标志排除的那条。
 2. `Sprite`、`SpriteAnimation`、`SpriteReference` 的初始化经 `Sprite.UpdateCollider` 读 `BoxCollider.size`（stub 不建模，记为 unbound）：这是引擎值，副本醒来时是模板的值，与二进制加载器相同，关卡值在醒来后才设置。
-3. `LevelManager.OnDestroy` 经 `SetGameState(Undefined)` 和游戏模式的 `CleanUp` 读零件计数、蓝图和关卡类型：只在关卡被拆掉时运行，这时两种加载器都早已设完关卡值；烘焙关卡加载失败被拆掉时也会运行，随后关卡从二进制数据重新加载。
+3. `LevelManager.OnDestroy` 经 `SetGameState(Undefined)` 和游戏模式的 `CleanUp` 读零件计数、蓝图和关卡类型：只在关卡被拆掉时运行，这时两种加载器都早已设完关卡值；烘焙关卡建了对象之后失败、被拆掉时也会运行，这时加载停止，不再从二进制数据加载。
 
 以后出现新的读取时的修法，按优先顺序：
 
@@ -117,7 +120,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - 模板位姿、名字和引擎值不再另存：实例里保存的就是模板自己的值（不是 override，见"烘焙器"），模板改了它们跟着变；只有实例根的名字与位姿是 Unity 必写的默认 override，加载时与模板逐位核对，不同就不用这份烘焙。
 - 引擎值直接引用目标组件。引用指向模板里那个组件的身份（嵌套实例里对象的 ID 由 `PrefabInstance` 和源对象 ID 推出），模板加组件、挪组件都不会让它指错；加载时按目标此刻的位置找副本里的对应组件。实测：在 `Fan.prefab` 的 `BoxCollider` 前面插入第二个 `BoxCollider` 后，`level_24` 风扇的尺寸值仍然落在原来那个碰撞体上（它的序号从 2 变成 3），新插入的不受影响。
 - `LateColliders` 不存在了：地形记录由 `LevelLoader` 自己的代码在运行时建，禁用空网格碰撞体、不论如何做 cooking、`hasCollision` 为假时延迟 `Destroy`，都与二进制路径逐行相同；烘焙里的 `DestroyImmediate` 只作用于不保存的对象。
-- 模板、关卡数据或烘焙器改了要重烘：全部 277 关的产物都提交在 `Assets/LevelBaked/` 下。`LevelBakeTests.RebakingEveryLevelChangesNoFile` 就地重烘全部 277 关，逐字节比较产物、loader 和输入清单，有任何不同就失败，结束时恢复原样。它标了 `[Explicit]`（约 3 分钟），由 `tools/ci/local-unity-check.sh` 在 `tools/ci/affected.py level-bake` 判定受影响时运行：PR 改了输入清单里的文件、烘焙产物、`Assets/Resources/levels/`、烘焙器或加载代码（`LevelLoader`、`BakedLevelLoader`、`BakedLevel`、`ObjectDeserializer`、`BundleDataObject`、`LevelDataNameAttribute`）。清单读不到时，任何 prefab、脚本和 `.bytes` 都算受影响。`RebakingThePilotChangesNoFile` 仍在每个动到 Unity 读取的文件的 PR 上随 EditMode 测试运行，把六个试点关卡各烘两次，守住烘焙器的确定性。
+- 模板、关卡数据或烘焙器改了要重烘：全部 277 关的产物都提交在 `Assets/LevelBaked/` 下。`LevelBakeTests.RebakingEveryLevelChangesNoFile` 就地重烘全部 277 关，逐字节比较产物、loader 和输入清单，有任何不同就失败，结束时恢复原样。它标了 `[Explicit]`（约 3 分钟），由 `tools/ci/local-unity-check.sh` 在 `tools/ci/affected.py level-bake` 判定受影响时运行：PR 改了输入清单里的文件、烘焙产物、`Assets/Resources/levels/`、烘焙器或加载代码（`LevelLoader`、`BakedLevelLoader`、`BakedLevel`、`ObjectDeserializer`、`BundleDataObject`、`LevelDataNameAttribute`），或者 Unity 版本与包（`Packages/manifest.json`、`Packages/packages-lock.json`、`ProjectSettings/ProjectVersion.txt`：烘焙写出的文件出自 Unity 的序列化和 prefab 代码）。清单读不到时，任何 prefab、脚本和 `.bytes` 都算受影响。别的项目设置（`EditorSettings` 的序列化方式、`ProjectSettings` 的脚本宏等）不在选择里：它们一改烘焙写出的字节，每次 Unity 检查都跑的试点双烘就会看到。`RebakingThePilotChangesNoFile` 仍在每个动到 Unity 读取的文件的 PR 上随 EditMode 测试运行，把六个试点关卡各烘两次，守住烘焙器的确定性。
 
 ### 截图门槛
 
@@ -150,6 +153,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 ### 未做与后续
 
 - 截图逐位可比不在本轮范围：要让每个关卡都是其 Play 会话里第一个加载的关卡（避开前面关卡留下的物理状态），暗关的遮罩和灯笼改走游戏时钟。在那之前用上面的噪声掩码门槛。
+- `LevelInitReads` 只把数据设置的属性的 setter 经 `this` 写到自己对象上的字段算作数据设置的成员；setter 写到别的对象或静态状态的不算，审计在那里看不到。今天关卡数据设置的属性没有一个带自定义 setter（快照里没有 `set` 行），以后有了要先扩展 `SetterEffects`。
 - `tools/screenshots/compare.py --noise` 按整张图比较差异量（不超过噪声的两倍加余量），不是逐像素掩码；按掩码判定要在全量转换做截图对比之前加到 `compare.py`。
 
 ## Alternatives considered
@@ -195,12 +199,13 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
   `level_01`、`level_race_02` 与暗沙盒没有三星蓝图，暗沙盒也没有一星蓝图，两边都记为无蓝图。
 - 完整物理轨迹（`PhysicsTrace`：第 1 步前每个刚体、碰撞体、关节的全部参数，包括质量、质心、惯量和 cooking 选项，之后每步每个刚体的位姿与速度）由测试写出并逐字节比较，十对全部相同，包括暗沙盒里连着 `FloatingStarBox` 的 `SpringJoint` 和铰链；比较函数在只差一个浮点位的两份轨迹上报出那一行，缺一份轨迹也报错。
-- `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。加入加载校验、回退和 `try/finally` 之后重跑：277 关、607 次回放（107 秒）仍与基线一致；`BakedPilotLevelsMatchBytes` 的十对哈希与上表相同，完整物理轨迹逐字节相同，烘焙一侧确实从烘焙 prefab 加载（`LoadedDataSource`）。
+- `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。加入加载校验、回退和 `try/finally` 之后重跑：277 关、607 次回放（107 秒）仍与基线一致；`BakedPilotLevelsMatchBytes` 的十对哈希与上表相同，完整物理轨迹逐字节相同，烘焙一侧确实从烘焙 prefab 加载（`LoadedDataSource`）。改成"建了对象之后不回退"、加上场景名、空表和地形模板与引用的检查之后再跑：`Strict` 277 关、607 次回放（124 秒）与基线一致，`BakedPilotLevelsMatchBytes` 十对仍全部相同。
 - `LevelBakeTests.RebakingThePilotChangesNoFile` 通过；往一份提交的报告里加一行后它失败并指出该文件，且把文件留在原状。
-- `LevelBakeTests.RebakingEveryLevelChangesNoFile`（`[Explicit]`）就地重烘 277 关，181 秒，通过；往非试点关卡 `episode_2/course_02.bake.md` 加一行后它失败并指出该文件，结束时文件仍是测试前的样子。
-- `LevelBakeTests.BrokenTablesAreRejected`：提交的 `episode_6_level_24` 表通过 `Validate`，14 种改坏的表全部被拒（分组少一个或多出子记录、顶层记录数不同、记录没有模板、覆盖条目错位或缺失、模板换成别的 prefab、引擎值在错类型的组件或别的记录上、地形记录变成普通记录、地形段起点偏一个字节、缺一段、属于别的记录、字节被改）。`SerializedSwitchSelectsBaked` 通过。
+- `LevelBakeTests.RebakingEveryLevelChangesNoFile`（`[Explicit]`）就地重烘 277 关，181 秒，通过；往非试点关卡 `episode_2/course_02.bake.md` 加一行后它失败并指出该文件，结束时文件仍是测试前的样子。烘焙器对每个存下的关卡跑 `Validate` 之后再跑：155 秒，通过，277 关全部被游戏的检查接受。手改烘焙产物：删掉 `episode_2/course_02.prefab` 里一条引擎值（相机背景色），把 `episode_1/level_05.prefab` 表里一条记录的位置 x 从 0 改成 0.5，`tools/ci/affected.py level-bake` 对这样的改动选"run"，全量重烘失败，正好指出这两个文件，结束时它们仍是手改后的样子（随后用 git 还原）。
+- `LevelBakeTests.BrokenTablesAreRejected`：提交的 `episode_6_level_24` 表通过 `Validate`，22 种改坏的表全部被拒（另一关的烘焙关卡、空表、分组少一个或多出子记录、顶层记录数不同、记录没有模板、覆盖条目错位或缺失、模板换成别的 prefab、引擎值在错类型的组件或别的记录上、地形记录变成普通记录、地形段起点偏一个字节、缺一段、属于别的记录、字节被改、空段、地形模板换成非地形、模板副本缺 `_fill` 或 `_curve`、引用表为空、引用表截到地形段用到的最大下标之前）；新加的 8 种还要求被拒的理由就是针对它的那项检查，不是被别的检查顺带拦下。`SerializedSwitchSelectsBaked` 通过。
+- Play 模式探针（`ProjectSettings/AudioManager.asset` 本地设 `m_DisableAudio: 1` 并 skip-worktree，结束后还原；存档写到临时目录）：`episode_6_level_24` 的 loader 副本分别从二进制数据、烘焙关卡、指向 `episode_6_level_23` 烘焙关卡（建对象之前失败）和内存里改坏一条终态位姿的烘焙关卡（建了对象之后失败）加载。前三种 `LoadedDataSource` 分别是 `Bytes`、`Baked`、`Bytes`，场景里的对象（3195 个，按"场景:名字"排序的清单）三者完全相同，回退的那次只多一条"did not load its baked level (it is the baked level of episode_6_level_23, not of episode_6_level_24 …)"的错误；第四种记一条"stopped loading its baked level (record 226 (BreakableWall) did not end where the binary loader put it in the bake …)"，`LoadedDataSource` 为空，只剩 42 个对象（单例和 loader，全都也在二进制加载的清单里），没有关卡对象，也没有从二进制数据再加载。
 - 全量烘焙：277 关 0 失败，每关每个地形段都经游戏的读取器读回、建出逐位相同的地形；全部 277 个 prefab 里的 override 只有两类：数据设置的 MonoBehaviour 字段 21654 条、嵌套实例根的名字与位姿 19745 条。
-- `tools/namecheck` 自检：74 个故意的破坏全部发现（含 lambda、`OnDisable`、`base.X()`、别的对象上的虚调用四种新情况），17 个无害改动全部接受。
+- `tools/namecheck` 自检：77 个故意的破坏全部发现（含 lambda、`OnDisable`、`base.X()`、别的对象上的虚调用，以及关卡模板上检查器跟不进的脚本、看不见的基类、不是 prefab 的模板），18 个无害改动全部接受（含模板上豁免的 URP 相机数据）。`tools/ci/test_affected.py` 19 个用例通过（含 Unity 版本与包改动选中全量重烘、别的项目设置不选）。
 - 全量烘焙到临时目录（不提交），用上面全部的失败规则（审过的新增组件、读不懂的值类型和块、引擎字段、只写属性、prefab 关联、按身份核对引用）：277 关 0 失败；重烘后 1679 个文件逐字节相同；空目录重新烘焙只差新地形文件的 GUID。
 - 失败恢复：把一次失败的烘焙模拟成写坏的 prefab、删掉的地形文件夹和一个多出来的文件后恢复快照，19 个文件逐字节回到原样，多出来的文件被删掉。
 - 模板改动：见"侧表与模板改动"，在 `Fan.prefab` 里插入 `BoxCollider` 后引擎值仍落在原来的碰撞体上（测完把模板恢复原样）。

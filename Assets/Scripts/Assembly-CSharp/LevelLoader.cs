@@ -9,9 +9,11 @@ public class LevelLoader : MonoBehaviour
 	// Where a level's objects come from. Bytes reads Rovio's binary level data
 	// (m_data) with ObjectDeserializer, as the game always has. Baked
 	// instantiates the level prefab that the Editor level baker made from the
-	// same data (m_bakedLevel, see BakedLevelLoader). Both stay selectable per
-	// level until every level matches (docs/architecture/modding.md, I3).
-	// Loader prefabs store the number: never renumber it.
+	// same data (m_bakedLevel, see BakedLevelLoader); until the baked levels
+	// are in the episode bundles only the Editor can load them, and a player
+	// logs an error and reads the binary data. Both stay selectable per level
+	// until every level matches (docs/architecture/modding.md, I3). Loader
+	// prefabs store the number: never renumber it.
 	public enum DataSource
 	{
 		Bytes = 0,
@@ -790,6 +792,7 @@ public class LevelLoader : MonoBehaviour
 	private BundleDataObject m_data;
 
 	[SerializeField]
+	[Tooltip("Baked loads only in the Editor until the baked levels are in the episode bundles; a player logs an error and reads the binary data.")]
 	private LevelLoader.DataSource m_dataSource;
 
 	[SerializeField]

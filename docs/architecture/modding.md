@@ -82,7 +82,9 @@ All 277 levels bake this way, with no failure, into 12.3 MB in git (today's `.by
 - `LevelManager.OnDataLoaded` scans objects that already exist.
 - `LevelRigidbody.OnDataLoaded` captures rigidbody state (`LevelRigidbody.cs:9-32`).
 
-Activating a whole baked hierarchy at once can change what each initializer sees. So the baked prefab keeps the original instantiation groups in order. At run time a `BakedLevelLoader` (the successor of `LevelLoader`, still behind `LevelStub`) instantiates the groups one by one under the same loading flag and sends the same `OnDataLoaded` to the same objects at the same boundaries. Where an initializer turns out to depend on values that used to arrive after `Awake`, that group is instantiated from the original template and the baked values are applied at the boundary.
+Activating a whole baked hierarchy at once can change what each initializer sees, so a baked level does not wake as one hierarchy. A `LevelLoader` set to `DataSource.Baked` hands the level to `BakedLevelLoader`, which makes the records one at a time in the binary loader's order under the same loading flag and sends the same `OnDataLoaded` to the same objects at the same points. Groups, records without prefab overrides and terrain come from the baked record table through `LevelLoader`'s own code; only a record with prefab overrides comes from a nested prefab instance in the baked prefab, woken as described below. A baked level that fails its checks before it makes anything loads the binary data instead; one that fails after that stops with an error, since what its woken objects did cannot be undone.
+
+**Until the baked levels are in the episode bundles, only the Editor can load them.** The loaders refer to their baked levels by project path, which a player cannot load: a player logs an error and loads the binary data. No shipping loader may be switched to `Baked` before the bundles carry the baked levels.
 
 Start with a pilot of three levels before converting all 277: one terrain-heavy level, one override-heavy level with late initialization, and one race or sandbox level. Keep both loaders selectable until full parity.
 
