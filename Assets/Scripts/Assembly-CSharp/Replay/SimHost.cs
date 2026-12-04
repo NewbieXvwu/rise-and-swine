@@ -45,6 +45,8 @@ public static class SimHost
 	private const int MaxLineLength = 1024 * 1024;
 	public const int DefaultPort = 47610;
 	public const int ProtocolVersion = 1;
+	// The latest a fresh launch may be moved ("launchOffset", in frames).
+	public const int MaxLaunchOffset = 60;
 
 	private static readonly JsonLoadSettings Strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
@@ -121,6 +123,7 @@ public static class SimHost
 		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
+		bool oldIgnoreFocusLoss = ReplayFixture.IgnoreFocusLoss;
 		float oldScale = Time.timeScale;
 		float timestep = Time.fixedDeltaTime;
 		TcpListener listener = null;
@@ -154,6 +157,7 @@ public static class SimHost
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = int.MaxValue;
 			Application.runInBackground = true;
+			ReplayFixture.IgnoreFocusLoss = true;
 			double timeout = Time.realtimeSinceStartupAsDouble + 30;
 			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
 			{
@@ -193,6 +197,7 @@ public static class SimHost
 			OnDemandRendering.renderFrameInterval = oldRenderInterval;
 			Application.targetFrameRate = oldFrameRate;
 			Application.runInBackground = oldBackground;
+			ReplayFixture.IgnoreFocusLoss = oldIgnoreFocusLoss;
 			Time.timeScale = oldScale;
 			// A session this host created must not leave the Editor's normal play
 			// writing to the fixture's save folder.
@@ -435,8 +440,11 @@ public static class SimHost
 				}
 				case "load":
 				{
-					Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh");
+					Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh", "launchOffset");
 					bool fresh = request["fresh"] == null || (bool)request["fresh"];
+					int launchOffset = request["launchOffset"] == null ? 0 : Int(request, "launchOffset");
+					Require(launchOffset >= 0 && launchOffset <= MaxLaunchOffset, $"launchOffset is a number of frames from 0 to {MaxLaunchOffset}.");
+					Require(fresh || launchOffset == 0, "launchOffset moves a fresh launch; a load at the current clock has none.");
 					yield return EndAttempt();
 					if (fresh && clockUsed)
 					{
@@ -446,8 +454,11 @@ public static class SimHost
 					}
 					if (!clockUsed)
 					{
-						// Every fresh attempt launches from this tick (the strict replay's start).
-						yield return AdvanceClock(Interval.Count * 64);
+						// Every fresh attempt launches from this tick (the strict replay's
+						// start), or launchOffset frames later: the acceptance run
+						// (rs_sim.py guides) moves each attempt's clock, as two tries
+						// of a real player never start at the same time.
+						yield return AdvanceClock(Interval.Count * (64 + launchOffset));
 					}
 					clockUsed = true;
 					string level = Text(request, "level");
@@ -459,6 +470,8 @@ public static class SimHost
 					reply["frame"] = attempt.Frame;
 					reply["fresh"] = fresh;
 					reply["launchTicks"] = Time.timeAsRational.Count;
+					reply["launchOffset"] = launchOffset;
+					reply["structure"] = attempt.Structure();
 					reply["events"] = NewEvents();
 					break;
 				}
@@ -477,7 +490,7 @@ public static class SimHost
 				}
 				case "act":
 				{
-					Only(request, "cmd", "action", "type", "direction", "part", "point");
+					Only(request, "cmd", "action", "type", "direction", "part", "point", "delay");
 					var action = new JObject(request.Properties().Where(property => property.Name != "cmd"));
 					Current().Queue(action);
 					reply["queued"] = action;

@@ -9,10 +9,15 @@ port, save/state root and log, and all processes are killed as one group.
 
 `--daemon` returns within the sandbox's 45-second tool limit: the parent waits
 for a ready file, then exits while the detached supervisor keeps running.
+
+Every supervisor starts its own Xvfb on a free display, whatever DISPLAY it
+inherited: the package's Xvfb in xvfb/ (Debian 13, see the README) when it is
+there, else the system's.
 """
 import argparse
 import json
 import os
+import select
 import shutil
 import signal
 import socket
@@ -45,6 +50,40 @@ def wait_port(port, deadline):
     return False
 
 
+PACKAGE_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+
+def find_xvfb(choice="auto"):
+    """(Xvfb binary, bundle directory or None): the package's, else the system's."""
+    bundle = os.path.join(PACKAGE_ROOT, "xvfb")
+    bundled = os.path.join(bundle, "bin", "Xvfb")
+    if choice != "system" and os.access(bundled, os.X_OK):
+        return bundled, bundle
+    if choice == "bundled":
+        raise RuntimeError(f"the package has no Xvfb at {bundled}")
+    system = shutil.which("Xvfb")
+    if system:
+        return system, None
+    raise RuntimeError(f"no Xvfb: the package has none at {bundled} and none is on PATH")
+
+
+def xvfb_command(binary, bundle, displayfd):
+    """The Xvfb command line and environment, and the directory to start it in."""
+    command = [binary, "-displayfd", str(displayfd), "-screen", "0", "1920x1080x24", "-nolisten", "tcp"]
+    env = dict(os.environ)
+    env.pop("DISPLAY", None)
+    if bundle is None:
+        return command, env, None
+    # The bundled Xvfb was patched to run ./bin/xkbcomp (the Debian build
+    # names /usr/bin/xkbcomp), so it starts in its own directory; its
+    # libraries and keyboard data are in the bundle too.
+    command += ["-xkbdir", os.path.join(bundle, "share", "X11", "xkb")]
+    libraries = os.path.join(bundle, "lib")
+    env["LD_LIBRARY_PATH"] = libraries + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+    env["PATH"] = os.path.join(bundle, "bin") + os.pathsep + env.get("PATH", "")
+    return command, env, bundle
+
+
 def die_with_parent(parent_pid):
     """preexec_fn: SIGTERM the child when the supervisor disappears."""
     def preexec():
@@ -60,7 +99,7 @@ def die_with_parent(parent_pid):
 
 
 class SandboxPlayer:
-    def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None):
+    def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None, xvfb="auto"):
         self.binary = os.path.abspath(binary)
         self.requested_port = port
         self.requested_root = root
@@ -74,6 +113,8 @@ class SandboxPlayer:
         self.xvfb = None
         self.log_handle = None
         self.display = None
+        self.xvfb_choice = xvfb
+        self.xvfb_binary = None
         self.stopping = False
         self.thread = None
         self.restarts = 0
@@ -100,24 +141,36 @@ class SandboxPlayer:
         return os.path.join(self.root, "endpoint.json")
 
     def _start_xvfb(self, log):
-        if os.environ.get("DISPLAY"):
-            self.display = os.environ["DISPLAY"]
-            return
-        number = 90 + (self.slot.index if self.slot else 0)
-        self.display = f":{number}"
-        self.xvfb = subprocess.Popen(
-            ["Xvfb", self.display, "-screen", "0", "1920x1080x24", "-nolisten", "tcp"],
-            stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-            start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
-        socket_path = f"/tmp/.X11-unix/X{number}"
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            if os.path.exists(socket_path):
-                return
-            if self.xvfb.poll() is not None:
-                raise RuntimeError(f"Xvfb {self.display} exited with {self.xvfb.returncode}")
-            time.sleep(0.1)
-        raise RuntimeError(f"Xvfb {self.display} did not create {socket_path}")
+        # Never the inherited DISPLAY: players that share a display take the
+        # focus from each other as they start. -displayfd picks a free display
+        # and reports it once the server accepts connections.
+        binary, bundle = find_xvfb(self.xvfb_choice)
+        self.xvfb_binary = binary
+        read_end, write_end = os.pipe()
+        try:
+            command, env, cwd = xvfb_command(binary, bundle, write_end)
+            self.xvfb = subprocess.Popen(
+                command, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                pass_fds=(write_end,), start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
+            os.close(write_end)
+            write_end = None
+            number = b""
+            deadline = time.monotonic() + 15
+            while not number.endswith(b"\n"):
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise RuntimeError(f"{binary} reported no display within 15 s; see {self.log_path}")
+                if select.select([read_end], [], [], left)[0]:
+                    chunk = os.read(read_end, 16)
+                    if not chunk:
+                        self.xvfb.wait(timeout=5)
+                        raise RuntimeError(f"{binary} exited with {self.xvfb.returncode}; see {self.log_path}")
+                    number += chunk
+            self.display = ":" + number.decode("ascii").strip()
+        finally:
+            os.close(read_end)
+            if write_end is not None:
+                os.close(write_end)
 
     def _spawn(self):
         os.makedirs(self.root, exist_ok=True)
@@ -176,7 +229,7 @@ class SandboxPlayer:
         endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index,
                     "pid": os.getpid(), "pgid": os.getpgid(self.process.pid),
                     "root": self.root, "log": self.log_path, "unity_log": self.unity_log_path,
-                    "state": self.state_path}
+                    "state": self.state_path, "display": self.display, "xvfb": self.xvfb_binary}
         with open(self.endpoint_path, "w", encoding="utf-8") as handle:
             json.dump(endpoint, handle, sort_keys=True)
             handle.write("\n")
@@ -303,6 +356,8 @@ def main():
     parser.add_argument("--daemon", action="store_true", help="detach; return once ready (45 s tool limit)")
     parser.add_argument("--startup-timeout", type=float, default=38.0)
     parser.add_argument("--status", action="store_true", help="report readiness from the ready file")
+    parser.add_argument("--xvfb", choices=["auto", "bundled", "system"], default="auto",
+                        help="the package's Xvfb (xvfb/), the system's, or the package's when it has one")
     parser.add_argument("extra", nargs="*", help="extra player arguments")
     args = parser.parse_args()
     if args.daemon and not args.ready_file:
@@ -321,7 +376,7 @@ def main():
         return 0
 
     def factory(ready_file):
-        return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file)
+        return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file, args.xvfb)
 
     if args.daemon:
         return daemonize(factory, args.ready_file, args.startup_timeout)

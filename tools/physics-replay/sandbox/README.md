@@ -16,12 +16,16 @@ tools/physics-replay/sim/      rs_sim.py, guide_header.py, level_index.py (stdli
 tools/physics-replay/level_index.json  package level/loader/blueprint index
 tools/physics-replay/guides/   the guide programs
 tools/physics-replay/sandbox/  slot lock, player supervisor and the Pro task prompt
+xvfb/                          Debian 13 Xvfb, xkbcomp, their libraries and keyboard data
 ```
+
+The player's IL2CPP backup folder (`*_BackUpThisFolder_ButDontShipItWithYourGame`,
+the generated C++) is not in the package.
 
 ## Start one simulation player
 
 The supervisor takes one of the four shared simulation slots, starts the player
-under Xvfb with the system Mesa software renderer, waits for the TCP port, and
+under its own Xvfb with the system Mesa software renderer, waits for the TCP port, and
 restarts the player after each `restart` reply. It releases the slot when the
 controller sends `shutdown` or the supervisor exits.
 
@@ -48,16 +52,31 @@ python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-1.json 
 `guides --report <path>` writes the full JSON report and appends one JSON line
 per finished attempt and per finished guide to `<path>.jsonl`.
 
+If the ready file does not exist yet (the player has not started, or failed),
+`rs_sim.py` says `ready file ... not found; is the player running?`; check
+`player.py --status --ready-file <path>` and the slot's logs.
+
 A session can be driven with `session start ...` and the rest of the CLI. The
 same four slots are used by every agent and sub-agent on the VM; do not start a
 player without the supervisor.
 
 ## Rendering
 
-Screenshots need an X display. `player.py` starts `Xvfb :90+slot` at
-1920×1080 itself (manual Xvfb, so a missing `xauth` cannot break a run). The
-player runs with `-force-glcore` and `LIBGL_ALWAYS_SOFTWARE=1`; the sandbox has
-Mesa llvmpipe and OpenGL 4.5. Screenshots are capped at 2048 pixels on the long
+Screenshots need an X display. Every supervisor starts its own Xvfb at
+1920×1080 on a free display (`-displayfd`) and ignores an inherited `DISPLAY`:
+players that share a display take the focus from each other as they start.
+The SimHost also ignores focus changes (`ReplayFixture.IgnoreFocusLoss`), so a
+lost focus can no longer pause a level. `player.py` uses the package's Xvfb in
+`xvfb/` (`--xvfb bundled`), or a system `Xvfb` when the package has none
+(`--xvfb system` forces it). The bundled Xvfb needs no root and nothing
+installed: it runs with its own `LD_LIBRARY_PATH` and `-xkbdir`, and starts in
+`xvfb/` because it runs `./bin/xkbcomp` (Debian's build names
+`/usr/bin/xkbcomp`; `.github/scripts/simhost-xvfb.sh` changes those bytes).
+Without root it cannot create `/tmp/.X11-unix` and listens on the abstract
+socket, which X clients find. It uses the sandbox's own libGL and Mesa. The
+endpoint JSON names the display and the Xvfb used. The player runs with
+`-force-glcore` and `LIBGL_ALWAYS_SOFTWARE=1`; the sandbox has Mesa llvmpipe
+and OpenGL 4.5. Screenshots are capped at 2048 pixels on the long
 edge, leave out the desktop RCAS sharpening (it renders black under llvmpipe),
 and free their render textures after encoding.
 
@@ -66,8 +85,29 @@ and free their render textures after encoding.
 A fresh `load` launches at the same game-clock tick in every player process, so
 the same guide and seed repeat bit for bit across restarts on one machine.
 PhysX results depend on the CPU model, as the replay baselines do: a long run
-can end differently on another CPU. Acceptance runs on the sandbox's own CPU;
-a guide must hold across seeds, not depend on one frame's exact hash.
+can end differently on another CPU.
+
+The seed alone changes only `Contraption.GameplayRandom`, which most
+contraptions never use: without more, every held-out seed replays one
+trajectory. Acceptance (`rs_sim.py guides`) therefore runs each seed as
+another try of a player: the launch moves 0–15 frames on the game clock and
+every action applies after a reaction delay of 0–3 frames, both drawn from the
+seed. A guide passes only if it reaches `MIN_PASS` (default 8 of 10, at least
+6 of 10) under that jitter, which an open-loop sequence timed to one
+trajectory does not. Each attempt's report records its `perturbation`.
+
+## Coverage
+
+`rs_sim.py coverage --report /mnt/data/coverage.json` launches every blueprint
+once and lists its targets: the goal and each challenge. A challenge that the
+blueprint's structure rules out is listed as `infeasible`, with the `rule` and
+the `evidence` (part types and challenge), so it is no work:
+`fixed_prototype_contains_forbidden_type` (a "don't use part X" challenge whose
+blueprint contains X) and `transport_type_absent_from_initial_running_parts`
+(a transport challenge whose part type is not in the launched contraption).
+Each blueprint's design target is `primary`: the goal for `one-star`, every
+challenge at once for a `three-star` blueprint. `--filter <regex>` limits the
+levels.
 
 ## Slots
 
@@ -87,8 +127,12 @@ cap is four players across the whole VM, not four per agent. Slot N's root is
 job, and `.github/workflows/linux-simhost-smoke.yml` runs the same steps
 against an earlier run's artifact (`run_id`). It downloads the `linux-simhost`
 artifact, builds the Debian 13 image in `.github/simhost-smoke/Dockerfile`
-(Python 3.13, Xvfb, system Mesa), and runs the package with `--network none`,
-4 CPUs and 4 GiB. `sandbox/smoke.py`:
+(Python 3.13 and system Mesa, and like the sandbox no Xvfb), and runs the package
+with `--network none`, 4 CPUs and 4 GiB. `sandbox/smoke.py`:
+
+- requires the package to have no IL2CPP do-not-ship folder and the image to
+  have no system Xvfb, so every player runs the bundled one, with `DISPLAY`
+  set to a display that does not exist;
 
 - loads the selftest level three times, each in a new player process, and
   requires the same launch tick, events and hashes;
@@ -97,9 +141,12 @@ artifact, builds the Debian 13 image in `.github/simhost-smoke/Dockerfile`
 - runs the `describe` command, requires collider fields and only the staging
   (`SplashScreen`) and attempt scenes loaded (no MainMenu), then a fresh load
   that must restart the player once and render a real frame;
-- starts **four** players, renders in each, and records their peak RSS
-  (failing over 4 GiB);
-- starts two named sessions, one found by `--host slot:N`.
+- runs `coverage` on the selftest level;
+- starts **four** players on four different displays, renders in each, and
+  records their peak RSS (failing over 4 GiB);
+- starts two named sessions, one found by `--host slot:N`;
+- runs the acceptance of every packaged guide on four players and fails
+  unless each reaches its `MIN_PASS` under the perturbation.
 
 It needs no Unity license. The job uploads `ci-output` (logs, each slot's
 `unity.log`, JSONL, PNGs) as the `simhost-smoke` artifact.

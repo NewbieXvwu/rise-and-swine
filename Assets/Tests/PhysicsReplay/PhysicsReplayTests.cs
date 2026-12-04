@@ -398,6 +398,7 @@ public sealed class PhysicsReplayTests
 		Assert.That(fixture.GetProperty("HudInput", flags)?.GetValue(null), Is.Null);
 		Assert.That(fixture.GetProperty("ContraptionInput", flags)?.GetValue(null), Is.Null);
 		Assert.That(fixture.GetProperty("RealTime", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("IgnoreFocusLoss", flags)?.GetValue(null), Is.EqualTo(false));
 	}
 
 	// Runs the SimHost and, unless `controller` is null, the rs_sim.py command

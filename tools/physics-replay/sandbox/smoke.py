@@ -4,10 +4,13 @@ Runs inside the debian:13 container from .github/simhost-smoke/Dockerfile with
 --network none. It starts the player through the shared slot supervisor, runs
 the controller selftest (a guide, describe and rewind), checks a rendered PNG,
 and starts two players/sessions at once to prove the slot directory works.
+Last, every guide in the package runs its acceptance (`rs_sim.py guides`, with
+the perturbed held-out seeds) on four players and must be accepted.
 """
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +21,7 @@ RS_SIM = os.path.join(ROOT, "tools", "physics-replay", "sim", "rs_sim.py")
 sys.path.insert(0, os.path.dirname(RS_SIM))
 sys.path.insert(0, HERE)
 
+import guide_header
 import player
 import rs_sim
 import slots
@@ -58,7 +62,28 @@ class Smoke:
             connection.close()
 
     def start(self, name):
-        return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir)
+        # The image has no system Xvfb: every player runs the package's.
+        return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir, xvfb="bundled")
+
+    def check_package(self):
+        shipped = [os.path.join(directory, name) for directory, names, _ in os.walk(ROOT) for name in names
+                   if "DontShip" in name or "DoNotShip" in name]
+        if shipped:
+            raise SystemExit(f"the package ships IL2CPP's do-not-ship folders: {shipped}")
+        if shutil.which("Xvfb"):
+            raise SystemExit("the smoke image has a system Xvfb; it must test the package's")
+
+    def check_coverage(self, endpoint):
+        path = os.path.join(self.out, "coverage.json")
+        self.command(endpoint, "coverage", "--filter", "^" + LEVEL + "$", "--report", path)
+        with open(path, encoding="utf-8") as handle:
+            report = json.load(handle)
+        targets = [t for l in report["levels"] for b in l["blueprints"] for t in b["targets"]]
+        if not targets or report["summary"]["targets"] != len(targets):
+            raise SystemExit(f"coverage listed no targets for {LEVEL}")
+        if any(t["status"] == "infeasible" and not t.get("evidence") for t in targets):
+            raise SystemExit("an infeasible coverage target has no evidence")
+        self.log(f"coverage of {LEVEL}: {report['summary']}")
 
     def check_png(self, path):
         """A real render: mostly lit and many colours, which the overlay alone never is."""
@@ -192,9 +217,15 @@ class Smoke:
         self.log(f"{runs} fresh loads in separate player processes repeated bit for bit")
 
     def run_checks(self):
+        self.check_package()
+        # A supervisor must ignore an inherited display: players that share
+        # one take the focus from each other. This one does not exist.
+        os.environ["DISPLAY"] = ":4242"
         with self.start("single") as single:
-            self.log(f"single player {single.address} slot {single.slot.index} endpoint {single.endpoint_path}")
+            self.log(f"single player {single.address} slot {single.slot.index} endpoint {single.endpoint_path} "
+                     f"display {single.display} xvfb {single.xvfb_binary}")
             self.probe(single.endpoint_path)
+            self.check_coverage(single.endpoint_path)
             self.command(single.endpoint_path, "selftest", "--pause", "0.05", "--shutdown")
 
         with self.start("render") as render:
@@ -216,7 +247,9 @@ class Smoke:
         try:
             for index, item in enumerate(four):
                 item.start()
-                self.log(f"four player {index} {item.address} slot {item.slot.index}")
+                self.log(f"four player {index} {item.address} slot {item.slot.index} display {item.display}")
+            if len({item.display for item in four}) != 4:
+                raise SystemExit(f"the four players share displays: {[item.display for item in four]}")
             for index, item in enumerate(four):
                 self.render(item.endpoint_path, f"four-{index}")
             peak = sum(self.peak_rss(item.process.pid) for item in four)
@@ -253,8 +286,44 @@ class Smoke:
                     pass
             first.stop()
             second.stop()
+        self.check_guides()
         self.log("smoke passed")
         self.log_handle.close()
+
+    def check_guides(self):
+        """Every packaged guide must reach its MIN_PASS under the acceptance perturbation."""
+        headers = [header for header in (guide_header.read_header(path, ROOT)[0] for path in guide_header.find_guides(ROOT))
+                   if header]
+        groups = [group for group in (headers[index::4] for index in range(4)) if group]
+        runners = [self.start(f"guides-{index}") for index in range(len(groups))]
+        processes = []
+        try:
+            for index, (runner, group) in enumerate(zip(runners, groups)):
+                runner.start()
+                pattern = "^(" + "|".join(re.escape(header.key) for header in group) + ")$"
+                report = os.path.join(self.out, f"guides-{index}.json")
+                log = open(os.path.join(self.out, f"guides-{index}.log"), "w", encoding="utf-8")
+                command = [sys.executable, "-I", "-B", RS_SIM, "--host", runner.endpoint_path,
+                           "guides", "--filter", pattern, "--report", report]
+                self.log("$ " + " ".join(command))
+                processes.append((subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT), log, report))
+            for process, log, _ in processes:
+                process.wait()
+                log.close()
+        finally:
+            for runner in runners:
+                runner.stop()
+        failed = []
+        for _, log, report in processes:
+            with open(log.name, encoding="utf-8") as handle:
+                self.log(handle.read().rstrip())
+            with open(report, encoding="utf-8") as handle:
+                for entry in json.load(handle)["guides"]:
+                    if not entry["accepted"]:
+                        failed.append(f"{entry['guide']} {entry['passes']}/{entry['runs']} (MIN_PASS {entry['minPass']})")
+        if failed:
+            raise SystemExit("guides not accepted under the acceptance perturbation:\n  " + "\n  ".join(failed))
+        self.log(f"all {len(headers)} guides accepted under the acceptance perturbation")
 
 
 def main():

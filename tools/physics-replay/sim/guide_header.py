@@ -5,7 +5,7 @@ A guide is tools/physics-replay/guides/<episode>/<level>/<name>.py:
     \"\"\"What the player does and why.\"\"\"
     BLUEPRINT = "one-star"       # one-star, three-star, three-star-2, ...
     TARGET = "goal"              # or challenge numbers, e.g. [1, 2]
-    MIN_PASS = (2, 10)           # optional: passes needed of held-out seeds
+    MIN_PASS = (8, 10)           # optional: passes needed of held-out seeds
     MAX_FRAMES = 3000            # optional: frame budget of one attempt
 
     def play(sim):
@@ -14,6 +14,16 @@ A guide is tools/physics-replay/guides/<episode>/<level>/<name>.py:
 Guides may import only the modules in ALLOWED_IMPORTS: a controller decides
 from the simulation's state alone, never from the wall clock or an unseeded
 random generator.
+
+A guide is a controller, not a recording. The acceptance run moves every
+attempt (rs_sim.Perturbation), and these structural limits keep out what
+only replays one trajectory: a file of at most MAX_BYTES, at most
+MAX_MODULE_NUMBERS numbers in module-level constants and at most
+MAX_LITERAL_NUMBERS in any one list, tuple, set or dict literal (no level
+geometry or frame tables copied from describe), and none of the Sim's
+observation or debug calls in FORBIDDEN_CALLS: the level is read through
+sim.state while the guide runs. MIN_PASS asks for at least MIN_PASS_FLOOR
+of at least ten held-out seeds.
 """
 import ast
 import os
@@ -21,9 +31,14 @@ import re
 
 import level_index
 
-ALLOWED_IMPORTS = {"math", "collections", "itertools", "functools"}
+ALLOWED_IMPORTS = {"math"}
 BLUEPRINT_PATTERN = re.compile(r"one-star|three-star(-[2-9][0-9]*)?")
-DEFAULT_MIN_PASS = (2, 10)
+DEFAULT_MIN_PASS = (8, 10)
+MIN_PASS_FLOOR = (6, 10)
+MAX_BYTES = 20 * 1024
+MAX_MODULE_NUMBERS = 16
+MAX_LITERAL_NUMBERS = 16
+FORBIDDEN_CALLS = {"describe", "screenshot", "rewind", "request", "connection", "trace", "hashes", "load", "close"}
 DEFAULT_MAX_FRAMES = 3000
 NAMES = {"BLUEPRINT", "TARGET", "MIN_PASS", "MAX_FRAMES"}
 
@@ -73,6 +88,11 @@ def find_guides(root):
     return sorted(found)
 
 
+def numbers_in(node):
+    """The numeric constants below an AST node (True and False are not numbers)."""
+    return sum(isinstance(item, ast.Constant) and type(item.value) in (int, float, complex) for item in ast.walk(node))
+
+
 def read_header(path, root):
     """Returns (header, problems). The header is None when there are problems."""
     rel = os.path.relpath(path, root).replace(os.sep, "/")
@@ -87,6 +107,8 @@ def read_header(path, root):
     index = level_index.entries(root)
     if level not in index and not os.path.exists(os.path.join(root, "Assets", "Resources", "levels", parts[0], parts[1] + "_loader.prefab")):
         problems.append(f"{rel}: there is no level {level} in the level index")
+    if os.path.getsize(path) > MAX_BYTES:
+        problems.append(f"{rel}: a guide is at most {MAX_BYTES // 1024} KB; it is a controller, not a recording")
     try:
         with open(path, encoding="utf-8") as handle:
             tree = ast.parse(handle.read(), filename=rel)
@@ -116,7 +138,17 @@ def read_header(path, root):
                     problems.append(f"{rel}:{node.lineno}: {name_} must be a literal")
         elif isinstance(node, ast.FunctionDef) and node.name == "play":
             play = node
+    module_numbers = sum(numbers_in(node.value) for node in tree.body
+                         if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and node.value is not None)
+    if module_numbers > MAX_MODULE_NUMBERS:
+        problems.append(f"{rel}: module-level constants hold {module_numbers} numbers (at most {MAX_MODULE_NUMBERS}); "
+                        "read the level from sim.state instead of copying it")
     for node in ast.walk(tree):
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict)) and numbers_in(node) > MAX_LITERAL_NUMBERS:
+            problems.append(f"{rel}:{node.lineno}: a literal with {numbers_in(node)} numbers (at most {MAX_LITERAL_NUMBERS}); "
+                            "no tables of positions or frames")
+        if isinstance(node, ast.Attribute) and (node.attr in FORBIDDEN_CALLS or node.attr.startswith("_")):
+            problems.append(f"{rel}:{node.lineno}: a guide may not use .{node.attr}; it reads the level through sim.state")
         if isinstance(node, (ast.Import, ast.ImportFrom)) and node not in tree.body:
             problems.append(f"{rel}:{node.lineno}: import at the top of the guide only")
         if isinstance(node, ast.Name) and node.id in {"__import__", "eval", "exec", "open", "compile", "globals"}:
@@ -141,6 +173,9 @@ def read_header(path, root):
     min_pass = values.get("MIN_PASS", DEFAULT_MIN_PASS)
     if not (isinstance(min_pass, tuple) and len(min_pass) == 2 and all(type(n) is int for n in min_pass) and 1 <= min_pass[0] <= min_pass[1]):
         problems.append(f"{rel}: MIN_PASS must be (passes, seeds) with 1 <= passes <= seeds")
+    elif min_pass[1] < MIN_PASS_FLOOR[1] or min_pass[0] * MIN_PASS_FLOOR[1] < MIN_PASS_FLOOR[0] * min_pass[1]:
+        problems.append(f"{rel}: MIN_PASS must ask for at least {MIN_PASS_FLOOR[0]} of {MIN_PASS_FLOOR[1]} held-out seeds "
+                        f"(and at least {MIN_PASS_FLOOR[1]} seeds); a guide that cannot is not accepted")
     max_frames = values.get("MAX_FRAMES", DEFAULT_MAX_FRAMES)
     if not (type(max_frames) is int and 1 <= max_frames <= 60000):
         problems.append(f"{rel}: MAX_FRAMES must be an integer from 1 to 60000")

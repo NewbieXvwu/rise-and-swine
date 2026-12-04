@@ -319,7 +319,8 @@ case "${1:-}" in
             linux-simhost)
                 # The existing Linux player already contains SimHostBootstrap;
                 # -rs-sim-port switches it into the lockstep host. Package the
-                # player with the stdlib controller, guides and slot supervisor.
+                # player with the stdlib controller, guides, slot supervisor
+                # and a Debian 13 Xvfb (the sandbox has none).
                 command -v zstd >/dev/null || { echo "::error::zstd is needed for the sandbox archive."; exit 1; }
                 [[ -f Builds/Linux/RiseAndSwine.x86_64 ]] ||
                     { echo "::error::Builds/Linux/RiseAndSwine.x86_64 is missing."; exit 1; }
@@ -327,7 +328,9 @@ case "${1:-}" in
                 package="$stage/rise-and-swine-linux-simhost"
                 rm -rf "$stage"
                 mkdir -p "$package/tools/physics-replay" "$package/Assets/Resources"
-                cp -a Builds/Linux "$package/player"
+                mkdir -p "$package/player"
+                tar -C Builds/Linux --exclude='*DoNotShip*' --exclude='*DontShip*' -cf - . | tar -C "$package/player" -xf -
+                bash .github/scripts/simhost-xvfb.sh "$package/xvfb"
                 cp -a tools/physics-replay/sim "$package/tools/physics-replay/sim"
                 cp -a tools/physics-replay/guides "$package/tools/physics-replay/guides"
                 cp -a tools/physics-replay/sandbox "$package/tools/physics-replay/sandbox"
@@ -338,6 +341,10 @@ case "${1:-}" in
                 python3 -I -B tools/physics-replay/sim/level_index.py --root "$PWD" \
                     --output "$package/tools/physics-replay/level_index.json"
                 find "$package" -name __pycache__ -type d -prune -exec rm -rf {} +
+                if [[ -n "$(find "$package" -name '*DoNotShip*' -o -name '*DontShip*')" ]]; then
+                    echo "::error::The SimHost package contains IL2CPP's do-not-ship folders."
+                    exit 1
+                fi
                 tar --zstd -cf dist/rise-and-swine-linux-simhost.tar.zst -C "$stage" rise-and-swine-linux-simhost
                 # The README assumes one top-level directory; reject anything else.
                 if tar --zstd -tf dist/rise-and-swine-linux-simhost.tar.zst | grep -qv '^rise-and-swine-linux-simhost/'; then

@@ -14,7 +14,7 @@ Status: proposed
 - **玩家动作**：`gadget(type, direction)` 激活 run-bar 上唯一匹配的按钮并补发 `UserInputEvent`；`touch(part, point)` 先用游戏自己的 `Contraption.PartUnderTouch` 做命中诚实性检查，再检查点在屏幕内，然后调用 `ProcessTouch`。被拒绝的动作以 `rejected` 结束尝试。动作在正常输入阶段（`GuiManager.Update`、`Contraption.Update`）生效。
 - **全量观察**：`state` 给逐帧类型化记录（frame、part、body、goal/collectable/trigger、challenge）；`describe` 以 JSONL 给出每个碰撞体的精确形状、刚体、关节、每个游戏 MonoBehaviour 的字段和蓝图；`get(id, path)` 只读游戏类型的字段和引擎类型的 public 属性；`screenshot` 用游戏自己的相机渲染 `follow`/`level`/`rect`。所有具体 `EventManager.Event` 由反射订阅并记录，另有 PartEnabled、PartDetached、JointBroken、Collected、PartInGoal 观察事件。
 - **暂停、断点、会话**：锁步本身就是暂停。指南可写 `sim.breakpoint()`、`sim.break_at(frame)`、`sim.break_on("BirdWakeUpEvent")`；交互会话里脚本停在断点，`session ... state|step|act|eval|screenshot|continue|rewind` 接管。验收运行里断点是空操作，所以可以留在提交的指南里。
-- **指南与验收**：`tools/physics-replay/guides/<episode>/<level>/<name>.py`；头部 `BLUEPRINT`、`TARGET`、`MIN_PASS`、`MAX_FRAMES` 由 `guide_header.py` 用 AST 校验（`tools/check.py` 调用，不执行指南）。验收用 10 个作者没写指南时用过的 held-out 种子，默认 `MIN_PASS = (2, 10)`。
+- **指南与验收**：`tools/physics-replay/guides/<episode>/<level>/<name>.py`；头部 `BLUEPRINT`、`TARGET`、`MIN_PASS`、`MAX_FRAMES` 由 `guide_header.py` 用 AST 校验（`tools/check.py` 调用，不执行指南）。验收用 10 个作者没写指南时用过的 held-out 种子；每个种子还会移动起跑时钟、给每个动作加反应延迟，默认 `MIN_PASS = (8, 10)`，最低 6/10（见 [指南验收扰动](2026-12-04-guide-acceptance-perturbation.md)）。
 
 ## 试点结果（2026-12-01，macOS arm64，Unity 6000.7.0b11）
 

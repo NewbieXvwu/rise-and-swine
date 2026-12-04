@@ -25,6 +25,13 @@ public static class ReplayFixture
 
 	internal static Action<Contraption> ContraptionInput { get; set; }
 
+	// Set while the SimHost runs. The game pauses the level (LevelManager)
+	// and the silent audio clock (MusicManager) when its window loses the
+	// focus, and a host's window has no user: players that share a display
+	// take the focus from each other as they start, and a pause between two
+	// steps would stop the attempt.
+	internal static bool IgnoreFocusLoss { get; set; }
+
 	// The SimHost's stand-in for the real-time clock during an attempt: one
 	// fixed step per frame, so neither a controller's pauses nor slow frames
 	// reach the game. Real time reaches physics through the sound repeat

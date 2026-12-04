@@ -298,7 +298,7 @@ jobs:
     needs: unity
     if: ${{ always() && needs.unity.result != 'cancelled' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
         with:

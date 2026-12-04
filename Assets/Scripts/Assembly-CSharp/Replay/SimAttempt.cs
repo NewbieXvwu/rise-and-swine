@@ -20,6 +20,10 @@ internal sealed class SimAttempt
 {
 	public const int DefaultMaxFrames = 6000;
 
+	// The most frames an action may wait ("delay"): the acceptance run's
+	// reaction jitter (rs_sim.py guides) stays well below it.
+	public const int MaxInputDelay = 15;
+
 	public readonly string Level;
 	public readonly string Blueprint;
 	public readonly int Seed;
@@ -44,6 +48,9 @@ internal sealed class SimAttempt
 	private readonly Scene staging;
 	private readonly string profileRoot;
 	private readonly List<JObject> pending = new();
+	// For each pending action: the frame it was issued for (the next frame
+	// when it was queued) and the first frame it may apply in.
+	private readonly Dictionary<JObject, (int Issued, int Due)> schedule = new();
 	private readonly List<Action> unsubscribe = new();
 	private readonly Dictionary<string, int> eventCounts = new(StringComparer.Ordinal);
 	private ReplayAttempt physics;
@@ -329,7 +336,21 @@ internal sealed class SimAttempt
 					"A touch point is [x, y] in world units.");
 			}
 		}
+		int delay = 0;
+		if (action["delay"] != null && action["delay"].Type != JTokenType.Null)
+		{
+			SimHost.Require(action["delay"].Type == JTokenType.Integer && (int)action["delay"] >= 0 && (int)action["delay"] <= MaxInputDelay,
+				$"An action's delay is a number of frames from 0 to {MaxInputDelay}.");
+			delay = (int)action["delay"];
+		}
+		schedule[action] = (Frame + 1, Frame + 1 + delay);
 		pending.Add(action);
+	}
+
+	// A delayed action waits in the queue, in its place, until its frame.
+	private bool Due(JObject action)
+	{
+		return !schedule.TryGetValue(action, out var when) || when.Due <= Frame;
 	}
 
 	// The run-bar button a player would press, activated as its press
@@ -364,7 +385,7 @@ internal sealed class SimAttempt
 		for (int i = 0; i < pending.Count; i++)
 		{
 			var action = pending[i];
-			if ((string)action["action"] != "gadget")
+			if ((string)action["action"] != "gadget" || !Due(action))
 			{
 				continue;
 			}
@@ -430,7 +451,7 @@ internal sealed class SimAttempt
 		for (int i = 0; i < pending.Count && appliedTouches < 4; i++)
 		{
 			var action = pending[i];
-			if ((string)action["action"] != "touch")
+			if ((string)action["action"] != "touch" || !Due(action))
 			{
 				continue;
 			}
@@ -487,19 +508,31 @@ internal sealed class SimAttempt
 
 	private static string Vec(Vector3 point) => string.Format(CultureInfo.InvariantCulture, "({0}, {1})", point.x, point.y);
 
+	// "issued" is the frame the controller asked for, which a rewind replays
+	// the action at; "frame" is the one it applied in.
+	private JObject Entry(JObject action)
+	{
+		int issued = schedule.TryGetValue(action, out var when) ? when.Issued : Frame;
+		schedule.Remove(action);
+		return new JObject { ["frame"] = Frame, ["issued"] = issued, ["action"] = action.DeepClone() };
+	}
+
 	private void Log(JObject action, JObject applied)
 	{
-		var entry = new JObject { ["frame"] = Frame, ["action"] = action.DeepClone(), ["applied"] = applied };
+		var entry = Entry(action);
+		entry["applied"] = applied;
 		ActionLog.Add(entry);
 		Record("Action", entry.DeepClone() as JObject);
 	}
 
 	private void Reject(JObject action, string reason)
 	{
-		var entry = new JObject { ["frame"] = Frame, ["action"] = action.DeepClone(), ["rejected"] = reason };
+		var entry = Entry(action);
+		entry["rejected"] = reason;
 		ActionLog.Add(entry);
 		Record("ActionRejected", entry.DeepClone() as JObject);
 		pending.Clear();
+		schedule.Clear();
 		End("rejected");
 	}
 
@@ -553,6 +586,39 @@ internal sealed class SimAttempt
 			["class"] = challenge.GetType().Name,
 			["completed"] = challenge.IsCompleted(),
 		}));
+	}
+
+	// What `rs_sim.py coverage` needs to rule out challenges that no allowed
+	// action can complete: the part types of the fixed prototype, which
+	// DontUsePartChallenge reads, and of the running contraption at launch,
+	// which TransportChallenge searches. Gadgets, touches and rope cuts
+	// change neither list: the prototype is not built on while running, and
+	// the running contraption only adds the extra balloons and sandbags its
+	// own Initialize made at launch.
+	public JObject Structure()
+	{
+		return new JObject
+		{
+			["protoPartTypes"] = PartTypes(Manager.ContraptionProto),
+			["runningPartTypes"] = PartTypes(Running),
+			["challenges"] = new JArray(Manager.Challenges.OrderBy(challenge => challenge.ChallengeNumber).Select(challenge => new JObject
+			{
+				["number"] = challenge.ChallengeNumber,
+				["class"] = challenge.GetType().Name,
+				["partType"] = challenge switch
+				{
+					DontUsePartChallenge dontUse => dontUse.m_partType.ToString(),
+					TransportChallenge transport => transport.partToTransport.ToString(),
+					_ => null,
+				},
+			})),
+		};
+	}
+
+	private static JArray PartTypes(Contraption contraption)
+	{
+		return new JArray(contraption.Parts.Where(part => part).Select(part => part.m_partType.ToString())
+			.Distinct().OrderBy(name => name, StringComparer.Ordinal));
 	}
 
 	public JObject Result()

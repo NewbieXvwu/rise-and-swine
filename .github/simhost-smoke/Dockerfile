@@ -1,10 +1,10 @@
-# The offline sandbox's OS: Debian 13, Python 3.13, Xvfb and the system Mesa.
-# The job builds this with network, then runs it with --network none.
+# The offline sandbox's OS: Debian 13, Python 3.13 and the system Mesa, and,
+# like the sandbox, no Xvfb: the package brings its own (xvfb/). The job
+# builds this with network, then runs it with --network none.
 FROM debian:13
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         python3 \
-        xvfb \
         zstd \
         iproute2 \
         libgl1 \

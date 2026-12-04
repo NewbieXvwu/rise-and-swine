@@ -6,7 +6,8 @@ between guides, and do not stop early because a session may be killed.
 
 ## Progress manifest on Drive
 
-Keep exactly one manifest, `progress.json`, in the conversation's Drive folder.
+The Drive folder is the one named in the user's prompt; upload nowhere else.
+Keep exactly one manifest, `progress.json`, in that folder.
 Read it before doing anything else. It maps every guide file by its **SHA-256**
 to its report by **SHA-256** and to a status:
 
@@ -45,8 +46,13 @@ Record the set as complete in `progress.json` only after that check passes.
 
 ## The sandbox
 
+- In some sandboxes `/mnt` is reset between commands, and only `/mnt/data` (or
+  whatever persistent path the sandbox maps) survives. Keep everything, the
+  unpacked package included, under `/mnt/data`; never rely on a file elsewhere
+  surviving to the next command.
 - Unpack `rise-and-swine-linux-simhost.tar.zst` under `/mnt/data`; it has one
   top-level `rise-and-swine-linux-simhost/` directory. Read its `README.md`.
+  The package brings its own Xvfb (`xvfb/`); do not install one.
 - The VM has 4 cores, 4 GiB RAM and no swap. At most **four simulation players**
   may run across the whole VM. Start every player through
   `tools/physics-replay/sandbox/player.py`. It takes one shared slot under
@@ -58,25 +64,41 @@ Record the set as complete in `progress.json` only after that check passes.
   `127.0.0.1:47610`.
 - Connect `rs_sim.py` with `--host <endpoint.json>` (or `slot:N`), never with a
   guessed address.
-- The supervisor runs Xvfb with `LIBGL_ALWAYS_SOFTWARE=1` and the player with
-  `-force-glcore`. Slot N's files are in `/mnt/data/rs-simhost-slot-N/`: the
+- Each supervisor runs its own Xvfb on its own display (an inherited `DISPLAY`
+  is ignored; do not share one display between players) and the player with
+  `LIBGL_ALWAYS_SOFTWARE=1` and `-force-glcore`. Slot N's files are in `/mnt/data/rs-simhost-slot-N/`: the
   supervisor and Xvfb write `player.log`, the player writes `unity.log` (the
   run before the last restart or crash is `unity.log.previous`). Screenshots
   use the system Mesa llvmpipe.
 - `rs_sim.py` uses only the Python standard library. At most two screenshots
   may render at once; the controller takes a shared render slot automatically.
 - Run `rs_sim.py coverage --report /mnt/data/coverage.json` once. The generated
-  checklist lists every level → blueprint → star target: goal only, each
-  challenge set, and mutually exclusive stars as separate targets, each with
-  its own guide. A target is done only when it has an accepted guide or a
-  documented `infeasible` verdict with evidence.
+  checklist lists every level → blueprint → target: the goal and each
+  challenge. Targets that the blueprint's structure rules out are already
+  `infeasible`, with the rule and evidence; do not spend time on them. A target
+  is done only when it has an accepted guide or a documented `infeasible`
+  verdict with evidence.
+- **Primary targets first.** Each blueprint's design target is marked
+  `primary`: the goal for `one-star`, every challenge at once for a
+  `three-star` blueprint. Accept or prove infeasible **every** primary target
+  before you start any other target.
 - A guide is a Python program under `tools/physics-replay/guides/`; its header
   (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`) is described in
   `tools/physics-replay/README.md`.
 - Acceptance uses **fixed held-out seeds** listed in the controller
   (`HELD_OUT_SEEDS`). Authoring seeds are `1, 2, 3, …` and must not include any
-  held-out seed. A guide is accepted when it reaches `MIN_PASS` on the fixed
-  seeds; `--seeds` below `MIN_PASS` is an error.
+  held-out seed. Acceptance runs every seed as another try of a player: the
+  launch moves 0–15 frames on the game clock and each action applies after a
+  reaction delay of 0–3 frames, both drawn from the seed. A guide is accepted
+  when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
+  less than 6 of 10) under that perturbation; `--seeds` below `MIN_PASS` is an
+  error. Write closed-loop controllers that watch `sim.state` every frame and
+  react; test them with `session start --perturb` and several authoring seeds.
+  A target whose guide cannot reach the bar is recorded as `unreliable` (or
+  `infeasible`) with the evidence, never accepted with a lower `MIN_PASS`.
+- Physics depends on the CPU model: the same guide and seed can end
+  differently on another machine. A guide must hold across the perturbed
+  seeds, not depend on one trajectory.
 - Retry a failed guide as often as needed with a revised guide. Reports are
   append-only on Drive; every revision gets a new report and a new manifest
   entry.
@@ -90,6 +112,13 @@ These invalidate the work. Do not:
 - use unseeded randomness (`random`, `System.Random`, `UnityEngine.Random`);
 - use anything except player actions: a run-bar `gadget`, `touch` on a
   reachable part, and a rope cut;
+- copy geometry, coordinates or frame numbers from `describe`, `get`,
+  screenshots or logs into a guide: a guide reads the level through
+  `sim.state` while it runs (`guide_header.py` rejects guides over 20 KB,
+  imports other than `math`, and literal tables of more than 16 numbers);
+- write open-loop, frame-timed action sequences that only work on one exact
+  trajectory, or search over action timings or parameters against the
+  held-out seeds (or the acceptance perturbation) until something passes;
 - use `describe`, `state`, `get`, screenshots, rewind or breakpoints to change
   state or to decide what a committed guide does. They are authoring/observation
   tools only; a guide may read state the game itself exposes;

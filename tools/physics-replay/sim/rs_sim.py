@@ -29,6 +29,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import random
 import re
 import socket
 import struct
@@ -54,6 +55,11 @@ import level_index  # noqa: E402
 DEFAULT_HOST = "127.0.0.1:47610"
 # Seeds no guide was written with. Authoring uses others (1, 2, 3, ...).
 HELD_OUT_SEEDS = [20261201 + i for i in range(10)]
+# The acceptance run moves every attempt as two tries of a real player
+# differ: the launch by 0..MAX_LAUNCH_OFFSET frames of game clock, and every
+# action by a reaction delay of 0..MAX_REACTION_DELAY frames (Perturbation).
+MAX_LAUNCH_OFFSET = 15
+MAX_REACTION_DELAY = 3
 # Pumps the bellows at many frames, so the rewind replays several actions.
 SELFTEST_GUIDE = "episode_1/level_05/bellows-dash.py"
 # A bird level: sleeping birds add up the noise of sounds that are playing,
@@ -87,6 +93,11 @@ def resolve_address(text):
                 return endpoint["address"]
         if value.startswith("slot:") or value.startswith("slot-"):
             raise SimError(f"slot endpoint {candidate} does not exist")
+        # An endpoint or ready file that is not there yet must not fall
+        # through to host:port parsing ("invalid literal for int()").
+        if "/" in value or value.endswith(".json"):
+            raise SimError(f"ready file {value} not found; is the player running? "
+                           "check player.py --status --ready-file <path>")
     if not value:
         raise SimError("pass --host <endpoint.json|slot:N|host:port>; never guess a fixed port")
     return value
@@ -209,6 +220,32 @@ class State:
         return next((r for r in self.records if r.get("id") == record_id), None)
 
 
+class Perturbation:
+    """The seeded jitter of one acceptance attempt.
+
+    The seed alone changes only Contraption.GameplayRandom, which most
+    contraptions never draw from: every held-out seed would replay one
+    trajectory, and a guide timed to that trajectory would pass them all.
+    Here the seed also moves the launch on the game clock (Time.time-based
+    parts start from another value) and delays each action, as a player's
+    reactions vary. Drawn with Python's own generator from the seed, so an
+    attempt still repeats exactly; the game's random sequence is untouched.
+    """
+
+    def __init__(self, seed):
+        self.random = random.Random(f"rs-sim-acceptance:{seed}")
+        self.launch_offset = self.random.randint(0, MAX_LAUNCH_OFFSET)
+        self.delays = []
+
+    def delay(self):
+        delay = self.random.randint(0, MAX_REACTION_DELAY)
+        self.delays.append(delay)
+        return delay
+
+    def record(self):
+        return {"launchOffset": self.launch_offset, "delays": list(self.delays)}
+
+
 class Sim:
     """One attempt on a SimHost: load, step, observe, act.
 
@@ -218,14 +255,19 @@ class Sim:
     fresh=True (the default) launches at the fixed clock tick of a new host
     session, so the attempt repeats bit for bit; fresh=False loads at the
     host's current clock: quicker for exploring, but not repeatable.
+
+    perturbation=Perturbation(seed) runs the attempt as acceptance does
+    (`guides`); without it, nothing is moved or delayed.
     """
 
-    def __init__(self, level, blueprint, seed, address=None, max_frames=None, interactive=False, connection=None, fresh=True):
+    def __init__(self, level, blueprint, seed, address=None, max_frames=None, interactive=False, connection=None, fresh=True,
+                 perturbation=None):
         self.level = level
         self.blueprint = blueprint
         self.seed = seed
         self.max_frames = max_frames
         self.fresh = fresh
+        self.perturbation = perturbation
         self.interactive = interactive
         self.connection = connection or Connection(address)
         self.frame = 0
@@ -254,7 +296,8 @@ class Sim:
         while True:
             try:
                 reply = self.request("load", level=self.level, blueprint=self.blueprint, seed=self.seed,
-                                     maxFrames=self.max_frames, fresh=self.fresh)
+                                     maxFrames=self.max_frames, fresh=self.fresh,
+                                     launchOffset=self.perturbation.launch_offset if self.perturbation else None)
                 break
             except RestartNeeded:
                 self.connection.reconnect()
@@ -371,13 +414,17 @@ class Sim:
 
     # Acting: what a player can do. Applied in the next frame's input phase.
 
+    def _delay(self):
+        return self.perturbation.delay() if self.perturbation else None
+
     def gadget(self, part_type, direction=None):
         """Presses the run-bar button of this part type (and direction)."""
-        self.request("act", action="gadget", type=part_type, direction=direction)
+        self.request("act", action="gadget", type=part_type, direction=direction, delay=self._delay())
 
     def touch(self, part_id, point=None):
         """Taps a part, at its centre or at a world point [x, y]."""
-        self.request("act", action="touch", part=part_id, point=list(point) if point is not None else None)
+        self.request("act", action="touch", part=part_id, point=list(point) if point is not None else None,
+                     delay=self._delay())
 
     def rewind(self, frame):
         """Re-runs the attempt from launch to `frame`, with the actions it applied up to there.
@@ -388,7 +435,9 @@ class Sim:
         if frame < 0 or frame > self.frame:
             raise SimError(f"rewind to a frame between 0 and {self.frame}")
         original = [entry for entry in self.result["actions"] if entry["frame"] <= frame]
-        actions = [entry for entry in original if "applied" in entry]
+        # Replayed when they were issued, with their own delays: an action
+        # applies in its frame whatever order the delays gave the log.
+        actions = sorted((entry for entry in original if "applied" in entry), key=lambda entry: entry.get("issued", entry["frame"]))
         original_rejected = any("rejected" in entry for entry in original)
         before = self.hashes()[:frame]
         self.request("end")
@@ -397,7 +446,7 @@ class Sim:
         replayed = 0
         replay_error = None
         while self.frame < frame and not self.ended:
-            while replayed < len(actions) and actions[replayed]["frame"] == self.frame + 1:
+            while replayed < len(actions) and actions[replayed].get("issued", actions[replayed]["frame"]) == self.frame + 1:
                 try:
                     self.request("act", **actions[replayed]["action"])
                 except (SimError, OSError) as error:
@@ -761,10 +810,16 @@ def target_reached(result, target):
     return all(number in done for number in target)
 
 
-def run_guide(header, seed, address=None, connection=None):
-    """One acceptance attempt: the guide's play(sim), then no input until the end."""
+def run_guide(header, seed, address=None, connection=None, perturb=False):
+    """One attempt: the guide's play(sim), then no input until the end.
+
+    perturb=True is an acceptance attempt (Perturbation); the selftest runs
+    guides without it.
+    """
     module = load_guide(header)
-    sim = Sim(header.level, header.blueprint, seed, address=address, max_frames=header.max_frames, connection=connection)
+    perturbation = Perturbation(seed) if perturb else None
+    sim = Sim(header.level, header.blueprint, seed, address=address, max_frames=header.max_frames, connection=connection,
+              perturbation=perturbation)
     started = time.monotonic()
     try:
         sim.load()
@@ -779,6 +834,8 @@ def run_guide(header, seed, address=None, connection=None):
         result["hashes"] = sim.hashes()
         result["reached"] = error is None and target_reached(result, header.target)
         result["seconds"] = round(time.monotonic() - started, 3)
+        if perturbation:
+            result["perturbation"] = perturbation.record()
         return result
     finally:
         if sim.loaded:
@@ -858,15 +915,16 @@ def command_guides(args):
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
                 "target": header.target, "minPass": list(header.min_pass),
-                "passes": 0, "runs": len(seeds), "accepted": False, "attempts": [],
+                "passes": 0, "runs": len(seeds), "passRate": 0.0, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
             for seed in seeds:
-                run = run_guide(header, seed, connection=connection)
+                run = run_guide(header, seed, connection=connection, perturb=True)
                 run.pop("hashes", None)
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
+                entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 if args.report:
                     write_report(args.report, report)
                     append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path, "seed": seed, "result": run})
@@ -899,42 +957,125 @@ def command_guides(args):
 
 # Coverage: every level/blueprint the package knows about, with the guide's target.
 
+# Rules that prove a challenge target impossible from the attempt's structure
+# (SimAttempt.Structure) alone. Each holds whatever the allowed actions do
+# (gadget, touch, rope cut): DontUsePartChallenge.IsCompleted reads the fixed
+# prototype, which no action builds on, and TransportChallenge looks for its
+# part type among the running contraption's parts, which after launch only
+# lose parts. Do not add a rule that depends on how a run goes.
+INFEASIBLE_PROTO_HAS_FORBIDDEN = "fixed_prototype_contains_forbidden_type"
+INFEASIBLE_TRANSPORT_ABSENT = "transport_type_absent_from_initial_running_parts"
+
+
+def infeasibility(challenge, structure):
+    """The rule and evidence that rule a challenge out, or None."""
+    kind, part = challenge.get("class"), challenge.get("partType")
+    if kind == "DontUsePartChallenge" and part in structure["protoPartTypes"]:
+        return {"rule": INFEASIBLE_PROTO_HAS_FORBIDDEN,
+                "evidence": {"challenge": challenge["number"], "challengeClass": kind, "forbiddenPartType": part,
+                             "protoPartTypes": structure["protoPartTypes"]}}
+    if kind == "TransportChallenge" and part not in structure["runningPartTypes"]:
+        return {"rule": INFEASIBLE_TRANSPORT_ABSENT,
+                "evidence": {"challenge": challenge["number"], "challengeClass": kind, "transportPartType": part,
+                             "runningPartTypes": structure["runningPartTypes"]}}
+    return None
+
+
+def blueprint_targets(structure, matching, blueprint="one-star"):
+    """The goal and each challenge of one blueprint, with guides and status.
+
+    The blueprint's design target is `primary`: the goal for the one-star
+    blueprint, every challenge at once for a three-star one (one more
+    target when it has several, ruled out when any of them is).
+    """
+    def entry(target, guides):
+        return {"target": target, "guides": guides, "status": "guided" if guides else "open", "primary": False}
+
+    # Every guide completes the level, whatever else its target asks for.
+    targets = [entry("goal", [h.path for h in matching])]
+    for challenge in structure["challenges"]:
+        number = challenge["number"]
+        target = entry([number], [h.path for h in matching if h.target != "goal" and number in h.target])
+        target["challengeClass"] = challenge["class"]
+        verdict = infeasibility(challenge, structure)
+        if verdict:
+            target.update(verdict)
+            target["status"] = "infeasible"
+        targets.append(target)
+    numbers = [challenge["number"] for challenge in structure["challenges"]]
+    if not blueprint.startswith("three-star") or not numbers:
+        targets[0]["primary"] = True
+    elif len(numbers) == 1:
+        targets[1]["primary"] = True
+    else:
+        every = entry(numbers, [h.path for h in matching if h.target != "goal" and set(numbers) <= set(h.target)])
+        ruled_out = [t for t in targets[1:] if t["status"] == "infeasible"]
+        if ruled_out:
+            every.update(status="infeasible", rule=ruled_out[0]["rule"],
+                         evidence={"challenges": [t["evidence"] for t in ruled_out]})
+        every["primary"] = True
+        targets.append(every)
+    return targets
+
+
+def probe_structure(connection, level, blueprint):
+    """Launches a blueprint once at the current clock and reads its structure."""
+    reply = connection.request("load", level=level, blueprint=blueprint, seed=1, maxFrames=1, fresh=False)
+    try:
+        return reply["structure"]
+    finally:
+        connection.request("end")
+
+
 def command_coverage(args):
     headers = []
     for path in guide_header.find_guides(ROOT):
-        header, problems = guide_header.read_header(path, ROOT)
+        header, _ = guide_header.read_header(path, ROOT)
         if header:
             headers.append(header)
     connection = Connection(args.host)
-    report = {"levels": [], "guides": []}
-    for header in every:
+    report = {"levels": [], "guides": [], "rules": [INFEASIBLE_PROTO_HAS_FORBIDDEN, INFEASIBLE_TRANSPORT_ABSENT]}
+    for header in headers:
         report["guides"].append({"guide": header.path, "level": header.level, "blueprint": header.blueprint,
                                  "target": header.target, "minPass": list(header.min_pass)})
+    pattern = re.compile(args.filter) if args.filter else None
     try:
         for level in guide_header.find_levels(ROOT):
+            if pattern is not None and not pattern.search(level):
+                continue
             inventory = connection.request("inventory", level=level)["blueprints"]
             blueprints = []
             for slot in inventory:
                 matching = [h for h in headers if h.level == level and h.blueprint == slot["blueprint"]]
-                level_info = level_index.entries(ROOT).get(level, {})
-            targets = [{"blueprint": slot["blueprint"], "target": "goal",
-                        "guides": [h.path for h in matching if h.target == "goal"]}]
-            for challenge in level_info.get("challenges", []):
-                target = [challenge]
-                targets.append({"blueprint": slot["blueprint"], "target": target,
-                                "guides": [h.path for h in matching if h.target == target]})
-            blueprints.append({
-                    "blueprint": slot["blueprint"],
-                    "missing": slot["missing"],
-                    "targets": targets,
-                    "guides": [h.path for h in matching],
-                })
+                entry = {"blueprint": slot["blueprint"], "missing": slot["missing"],
+                         "guides": [h.path for h in matching], "targets": []}
+                if not slot["missing"]:
+                    # A non-fresh load: quick, and the structure does not
+                    # depend on the clock.
+                    try:
+                        structure = probe_structure(connection, level, slot["blueprint"])
+                    except SimError as error:
+                        # Without its structure the blueprint's challenges are
+                        # unknown; list the goal and the reason.
+                        entry["probeError"] = str(error)
+                        structure = {"protoPartTypes": [], "runningPartTypes": [], "challenges": []}
+                    entry["targets"] = blueprint_targets(structure, matching, slot["blueprint"])
+                blueprints.append(entry)
             report["levels"].append({"level": level, "blueprints": blueprints})
+            print(f"{level}: {sum(len(b['targets']) for b in blueprints)} targets", file=sys.stderr, flush=True)
     finally:
         connection.close()
+    targets = [t for l in report["levels"] for b in l["blueprints"] for t in b["targets"]]
+    counts = {status: sum(t["status"] == status for t in targets) for status in ("open", "guided", "infeasible")}
+    primary = [t for t in targets if t["primary"]]
+    report["summary"] = dict(counts, targets=len(targets), rules={
+        rule: sum(t.get("rule") == rule for t in targets) for rule in report["rules"]},
+        primary={status: sum(t["status"] == status for t in primary) for status in ("open", "guided", "infeasible")})
     if args.report:
         write_report(args.report, report)
-    print(f"{len(report['levels'])} levels, {sum(len(l['blueprints']) for l in report['levels'])} blueprints")
+    print(f"{len(report['levels'])} levels, {sum(len(l['blueprints']) for l in report['levels'])} blueprints, "
+          f"{len(targets)} targets: {counts['guided']} guided, {counts['infeasible']} infeasible, {counts['open']} open; "
+          f"primary: {report['summary']['primary']}")
     return 0
 
 
@@ -1160,7 +1301,8 @@ class SessionServer:
     def __init__(self, options):
         self.options = options
         self.sim = Sim(options["level"], options["blueprint"], options["seed"], address=options.get("host"),
-                       max_frames=options.get("maxFrames"), interactive=True)
+                       max_frames=options.get("maxFrames"), interactive=True,
+                       perturbation=Perturbation(options["seed"]) if options.get("perturb") else None)
         self.sim.on_break = self.suspend
         self.lock = threading.Condition()
         self.script_state = "none"  # none, running, break, finished, failed, detached
@@ -1349,7 +1491,8 @@ def command_session(args):
                 except OSError:
                     pass
         options = {"level": args.level, "blueprint": args.blueprint, "seed": args.seed, "host": args.host,
-                   "script": os.path.abspath(args.script) if args.script else None, "maxFrames": args.max_frames}
+                   "script": os.path.abspath(args.script) if args.script else None, "maxFrames": args.max_frames,
+                   "perturb": args.perturb}
         log = path[:-5] + ".log"
         with open(log, "w") as output:
             subprocess.Popen([sys.executable, "-I", "-B", os.path.abspath(__file__), "_serve", args.name, json.dumps(options)],
@@ -1380,6 +1523,7 @@ def main(argv=None):
 
     coverage = commands.add_parser("coverage", help="list every level, blueprint and guide target")
     coverage.add_argument("--report", help="write the JSON checklist here")
+    coverage.add_argument("--filter", help="regular expression over the level name")
 
     selftest = commands.add_parser("selftest", help="pause, breakpoint, screenshot and rewind invariance")
     selftest.add_argument("--pause", type=float, default=2.0, help="seconds each breakpoint waits")
@@ -1401,6 +1545,8 @@ def main(argv=None):
     session.add_argument("--max-frames", type=int)
     session.add_argument("--name", default="default")
     session.add_argument("--timeout", type=float, default=120)
+    session.add_argument("--perturb", action="store_true",
+                         help="move the launch and delay actions as acceptance does for this seed")
 
     def attach(name, help_text):
         sub = commands.add_parser(name, help=help_text)
