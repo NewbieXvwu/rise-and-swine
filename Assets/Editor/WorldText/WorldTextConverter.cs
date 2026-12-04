@@ -727,6 +727,12 @@ public static class WorldTextConverter
 					EditorSceneManager.SaveScene(scene);
 					KeepOnly(asset, original, touched);
 				}
+				// The edit destroyed components in the in-memory scene; the
+				// file was rewritten from the original YAML. Discard the
+				// in-memory scene without saving before reopening it, so the
+				// Editor is not left dirty and a later save cannot overwrite
+				// the rewritten file with the layout changes.
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 				EditorSceneManager.OpenScene(asset, OpenSceneMode.Single);
 			}
 			return;
