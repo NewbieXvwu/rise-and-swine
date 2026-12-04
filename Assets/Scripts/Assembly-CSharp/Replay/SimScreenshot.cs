@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 // The SimHost's picture of the current frame, rendered by the game's own
@@ -19,9 +20,6 @@ using UnityEngine.Rendering.Universal;
 //   [xMin, yMin, xMax, yMax].
 internal static class SimScreenshot
 {
-	private static RenderTexture target;
-	private static Texture2D pixels;
-
 	public static JObject Capture(int width, int height, string mode, JArray rect, LevelManager manager)
 	{
 		SimHost.Require(width > 0 && height > 0 && width <= 2048 && height <= 2048, "Screenshot size must be 1-2048 pixels on the long edge.");
@@ -53,36 +51,37 @@ internal static class SimScreenshot
 			default:
 				throw new InvalidOperationException($"Unknown screenshot camera {mode}; use follow, level or rect.");
 		}
+		// As ScreenshotCapture.CaptureOffscreen: the cameras draw into a target
+		// with the pipeline's MSAA (URP takes a texture target's sample count
+		// from the texture), which is then resolved into a plain texture.
+		var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+		int samples = pipeline != null ? pipeline.msaaSampleCount : QualitySettings.antiAliasing;
+		var composite = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, Mathf.Max(1, samples));
+		var final = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+		Texture2D pixels = null;
+		var active = RenderTexture.active;
 		try
 		{
-			if (target == null || target.width != width || target.height != height)
-			{
-				if (target != null)
-				{
-					target.Release();
-					UnityEngine.Object.Destroy(target);
-					UnityEngine.Object.Destroy(pixels);
-				}
-				target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
-				pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
-			}
-			var active = RenderTexture.active;
-			RenderTexture.active = target;
+			RenderTexture.active = composite;
 			GL.Clear(true, true, Color.black);
 			RenderTexture.active = active;
 			Matrix4x4 worldToClip = Matrix4x4.identity;
+			var rendered = new JArray();
 			foreach (var camera in cameras)
 			{
 				var previous = camera.targetTexture;
-				camera.targetTexture = target;
+				camera.targetTexture = composite;
 				if (camera == game)
 				{
 					worldToClip = camera.projectionMatrix * camera.worldToCameraMatrix;
 				}
 				camera.Render();
 				camera.targetTexture = previous;
+				rendered.Add(camera.name);
 			}
-			RenderTexture.active = target;
+			Graphics.Blit(composite, final);
+			RenderTexture.active = final;
+			pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
 			pixels.ReadPixels(new Rect(0f, 0f, width, height), 0, 0, false);
 			pixels.Apply(false);
 			RenderTexture.active = active;
@@ -92,6 +91,10 @@ internal static class SimScreenshot
 				["width"] = width,
 				["height"] = height,
 				["camera"] = mode,
+				// What drew the picture, for a blank or odd screenshot.
+				["cameras"] = rendered,
+				["pipeline"] = pipeline != null ? pipeline.name : null,
+				["graphicsDevice"] = SystemInfo.graphicsDeviceType.ToString(),
 				// Clip space of the game camera: pixel x = (ndc.x + 1) / 2 * width,
 				// pixel y from the top = (1 - ndc.y) / 2 * height.
 				["worldToClip"] = new JArray(Enumerable.Range(0, 16).Select(i => (object)worldToClip[i / 4, i % 4]).ToArray()),
@@ -100,18 +103,14 @@ internal static class SimScreenshot
 		}
 		finally
 		{
-			// The textures are single-use; do not retain a full-resolution
-			// render target and texture for every screenshot.
-			if (target != null)
-			{
-				target.Release();
-				UnityEngine.Object.Destroy(target);
-				target = null;
-			}
+			// Single-use textures: a full-resolution target per screenshot
+			// would otherwise stay allocated.
+			RenderTexture.active = active;
+			RenderTexture.ReleaseTemporary(composite);
+			RenderTexture.ReleaseTemporary(final);
 			if (pixels != null)
 			{
 				UnityEngine.Object.Destroy(pixels);
-				pixels = null;
 			}
 			game.transform.position = position;
 			game.orthographicSize = size;
