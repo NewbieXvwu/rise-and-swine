@@ -17,7 +17,8 @@ GPT 的 #197/#215 review 发现共享适配器的三处与 legacy `Animation` �
 - 字符串 indexer 只按 state name 查找，空/未知名字返回 null；新增显式 `DefaultState` 返回默认 clip 的 state。
 - 不猜默认 weight：实测 legacy `AnimationState` 新建时 weight 为 0，`enabled=true; Sample()` 不写 pose；`Play()` 才设 weight 1。保持这一行为，不把 `Enabled=true` 强行改成 weight 1。
 - `StateForClip` 只比较 clip 引用，不再按 asset name 回退；`GetState` 找不到时 log error 并返回 null。
-- 已激活且启用的组件可在 `Awake` 前用动画图同步采样。主菜单的开始按钮在自身 `OnEnable` 中采样，此时动画组件可能尚未收到 `Awake`，而玩家版的非 legacy clip 采样需要 Animator。未激活对象的 `Sample` 继续使用 `AnimationClip.SampleAnimation`，`Play` 只建立托管状态。
+- 图只在 `Awake` 且 `OnEnable` 后创建，唯一例外是玩家版在已激活对象上于 `Awake` 前采样非 legacy clip：主菜单开始按钮的 `ButtonAnimation.OnEnable` 先于同物体动画组件的 `Awake` 采样，玩家版的 `AnimationClip.SampleAnimation` 对非 legacy clip 只报错不写 pose，必须经 Animator。该对象随后必定收到 `Awake` 和 `OnDestroy`，图不会泄漏。legacy clip、Editor 和未激活对象仍用 `AnimationClip.SampleAnimation`，不添加 Animator；`Play` 在未激活对象上只建 managed state，不注册 player loop。
+- 曾让所有已激活且启用的组件在 `Awake` 前都走动画图（#198 初版），被否决：24 个按钮预制体的 `ButtonAnimation.OnEnable` 都先于 `Awake` 采样再立即停止，每个按钮都会多出 Animator 和图；而组件在预制体中被禁用时，`enabled` 判断还会让 `Awake` 后的采样退回直接采样器，改变原有语义。
 - 同名 `AddClip` 保留已有 state（legacy 行为）；默认 clip 不在 `m_Clips` 时 `Play` 报错并返回 false，不静默改默认引用。
 - `EnsureStates` 用 `m_StatesBuilt` 快路径，只有 `Clip`/`AddClip` 变化才失效。
 
