@@ -105,21 +105,33 @@ namespace UnityEngine
 	}
 }";
 
+	// Types are named without their namespace, as the rest of the name
+	// checker does: a component moved into a namespace keeps its reviewed
+	// snapshot lines.
 	private static readonly SymbolDisplayFormat TypeFormat = new(
-		typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
+		typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
 		genericsOptions: SymbolDisplayGenericsOptions.None);
 
 	public static void Run(string root, CodeModel model, Config config, ObjectDataCheck data, List<string> problems, bool updateSnapshots, TextWriter? report)
 	{
+		// Every namespace the game declares is imported everywhere, so a
+		// reference to a type that moved into a namespace still binds when the
+		// file that uses it has no using for it yet (Unity resolves the moved
+		// type the same way once the using is added). A file's own namespace
+		// and the global namespace still come first.
+		var usings = string.Concat(model.Types.Select(t => t.Namespace).Where(ns => ns.Length > 0).Distinct()
+			.OrderBy(ns => ns, StringComparer.Ordinal).Select(ns => "global using " + ns + ";\n"));
 		var compilation = CSharpCompilation.Create(
 			"LevelInitReads",
-			model.SyntaxTrees.Append(CSharpSyntaxTree.ParseText(UnityStub, path: "<LevelInitReadsStub>")),
+			model.SyntaxTrees
+				.Append(CSharpSyntaxTree.ParseText(UnityStub, path: "<LevelInitReadsStub>"))
+				.Append(CSharpSyntaxTree.ParseText(usings, path: "<LevelInitReadsUsings>")),
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
 		// What the level data sets, by declaring type and name, plus the fields
 		// the setters of the properties it sets write.
-		var set = data.SetMembers.Keys.Select(key => (Normalize(key.Declaring), key.Name)).ToHashSet();
+		var set = data.SetMembers.Values.Select(m => (Normalize(m.Declaring.NameWithoutNamespace), m.Name)).ToHashSet();
 		var lines = new SortedDictionary<string, (string Path, int Line)>(StringComparer.Ordinal);
 		var walker = new Walker(compilation, set, data.SetMembers.Keys.Select(key => key.Name).ToHashSet(StringComparer.Ordinal));
 		foreach (var member in data.SetMembers.Values.Where(m => m.IsProperty).OrderBy(m => m.Declaring.FullName, StringComparer.Ordinal).ThenBy(m => m.Name, StringComparer.Ordinal))

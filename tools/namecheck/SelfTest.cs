@@ -227,14 +227,34 @@ internal static class SelfTest
 				Restorer(basePartSource, fanPropeller, levelManager),
 				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
 
+			// The snapshot names types without their namespace, and the callers
+			// that do not import it yet still bind: moving LevelManager into a
+			// namespace changes no line but the new read.
+			Check(
+				fixture,
+				failures,
+				"read a field the level data sets in Awake of a component moved into a namespace",
+				() =>
+				{
+					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\t_ = m_constructionGridRows;\n");
+					if (NamespacePrefix(levelManager).Length == 0)
+					{
+						File.WriteAllText(levelManager, "namespace SelfTest.Levels\n{\n" + File.ReadAllText(levelManager) + "\n}\n");
+					}
+				},
+				Restorer(levelManager),
+				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_constructionGridRows (own) in LevelManager.Awake\" is new");
+
 			// The fixture has no level loaders; these add one with one template.
 			Check(
 				fixture,
 				failures,
-				"put a script the checker cannot follow on a level template",
-				() => WriteLevel(fixture, "0123456789abcdef0123456789abcdef"),
+				"put a package script the checker cannot follow, and that is not exempt, on a level template",
+				// TextMeshPro: a real package script (package-scripts.txt), so
+				// only this check objects to it.
+				() => WriteLevel(fixture, "9541d86e2fd84c1d9990edf0852d74ab"),
 				() => RemoveLevel(fixture),
-				"level-init-reads: a component of this level template has a script (0123456789abcdef0123456789abcdef)");
+				"level-init-reads: a component of this level template has a script (9541d86e2fd84c1d9990edf0852d74ab)");
 
 			CheckClean(
 				fixture,
@@ -1184,9 +1204,20 @@ internal static class SelfTest
 		params string[] expected)
 	{
 		s_breakages++;
+		// A breakage aimed at another check can also change which members
+		// level initializers read (a renamed field); its author would
+		// regenerate that snapshot, as CheckClean does. A case about the
+		// initializer reads themselves keeps the committed snapshot.
+		var initReads = Path.Combine(fixture, "tools/namecheck/expected/level-init-reads.txt");
+		var restoreInitReads = Restorer(initReads);
+		bool aboutInitReads = expected.Any(e => e.Contains(LevelInitReads.Category + ":", StringComparison.Ordinal));
 		mutate();
 		try
 		{
+			if (!aboutInitReads)
+			{
+				WriteLevelInitReads(fixture);
+			}
 			var problems = Program.CheckAll(fixture);
 			foreach (var expectedText in expected)
 			{
@@ -1206,6 +1237,7 @@ internal static class SelfTest
 		finally
 		{
 			cleanup?.Invoke();
+			restoreInitReads();
 		}
 	}
 

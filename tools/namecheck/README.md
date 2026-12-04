@@ -366,8 +366,11 @@ checker cannot see, and an initializer declared without source. A read
 is `own` (through `this`), `other` (through another reference: another
 component of the same record, or an object loaded before) or `unbound` (a name
 of a set member on a receiver the checker cannot type; it compiles the scripts
-with a small `UnityEngine` stub for `GetComponent` and friends). The list is
-the snapshot `expected/level-init-reads.txt`; a new read fails until it is
+with a small `UnityEngine` stub for `GetComponent` and friends, and imports
+every namespace the game declares, so a reference to a type that moved into a
+namespace still binds). The list is the snapshot
+`expected/level-init-reads.txt`, which names types without their namespace,
+so moving a component into one changes no line; a new read fails until it is
 reviewed for baked levels. `--level-init-report` prints the components, the
 members the data sets on each, their initializers and the reads as Markdown.
 
