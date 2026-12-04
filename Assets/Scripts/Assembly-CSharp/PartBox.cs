@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Modding;
+using UnityEngine;
 
 public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 {
@@ -35,8 +36,8 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 				partSprite.GetComponent<Renderer>().enabled = false;
 				if (collectAnimation != null)
 				{
-					Animation animation = partSprite.gameObject.AddComponent<Animation>();
-					animation.playAutomatically = false;
+					AnimationPlayback animation = partSprite.gameObject.AddComponent<AnimationPlayback>();
+					animation.PlayAutomatically = false;
 					animation.AddClip(collectAnimation, collectAnimation.name);
 				}
 			}
@@ -102,9 +103,9 @@ public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 			{
 				partSpriteParent.transform.position = transform.position - Vector3.forward * 2f;
 				partSprite.GetComponent<Renderer>().enabled = true;
-				if (partSprite.GetComponent<Animation>() != null && collectAnimation != null)
+				if (partSprite.GetComponent<AnimationPlayback>() != null && collectAnimation != null)
 				{
-					partSprite.GetComponent<Animation>().Play(collectAnimation.name);
+					partSprite.GetComponent<AnimationPlayback>().Play(collectAnimation.name);
 				}
 			}
 			if (tutoPage != null)

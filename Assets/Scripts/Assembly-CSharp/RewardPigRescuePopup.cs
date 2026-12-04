@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using TMPro;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class RewardPigRescuePopup : MonoBehaviour
@@ -134,11 +135,11 @@ public class RewardPigRescuePopup : MonoBehaviour
 					component.text = component.text.Replace("x", "+");
 				}
 			}
-			Animation anim = rewardIcons.GetComponent<Animation>();
+			AnimationPlayback anim = rewardIcons.GetComponent<AnimationPlayback>();
 			if (anim != null)
 			{
 				anim.Play("RewardClaim");
-				while (anim.IsPlaying("RewardClaim"))
+				while (anim.IsPlayingClip("RewardClaim"))
 				{
 					yield return null;
 				}

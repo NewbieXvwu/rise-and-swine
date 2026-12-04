@@ -4,6 +4,8 @@ using UnityEngine.SceneManagement;
 
 public class ResourceBar : WPFMonoBehaviour
 {
+	internal static ResourceBar Existing => instance;
+
 	public static ResourceBar Instance
 	{
 		get

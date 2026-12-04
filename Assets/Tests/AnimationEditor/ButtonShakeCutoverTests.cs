@@ -145,7 +145,7 @@ public sealed class ButtonShakeCutoverTests
 	{
 		foreach (string name in new[] { "DailyChallengeButton", "UnscaledAnimation", "RaceLevelButton" })
 		{
-			Type type = Type.GetType(name + ", Assembly-CSharp", throwOnError: true);
+			Type type = GameTypeByName.Find(name);
 			Assert.IsFalse(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
 				.Any(field => field.FieldType == typeof(Animation)), name + " still has an Animation field");
 		}

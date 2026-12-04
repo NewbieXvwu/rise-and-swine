@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using Spine.Unity;
 using TMPro;
 using UnityEngine;
 

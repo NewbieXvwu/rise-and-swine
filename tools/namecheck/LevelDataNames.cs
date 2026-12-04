@@ -41,7 +41,7 @@ internal static class LevelDataNames
 		{
 			foreach (var field in type.Fields)
 			{
-				var member = $"{field.FilePath}: {type.FullName}.{field.Name}";
+				var member = $"{field.FilePath}: {type.NameWithoutNamespace}.{field.Name}";
 				if (field.LevelDataNames.Count > 0 && (field.IsStatic || field.IsConst))
 				{
 					Add($"{member} has [LevelDataName] but is {(field.IsConst ? "const" : "static")}; ObjectDeserializer only sets instance members (line {field.Line})");
@@ -50,7 +50,7 @@ internal static class LevelDataNames
 			}
 			foreach (var property in type.Properties)
 			{
-				var member = $"{property.FilePath}: {type.FullName}.{property.Name}";
+				var member = $"{property.FilePath}: {type.NameWithoutNamespace}.{property.Name}";
 				if (property.LevelDataNames.Count == 0)
 				{
 					continue;
@@ -129,11 +129,11 @@ internal static class LevelDataNames
 				}
 				if (byName.TryGetValue(alias, out var shadow) && !ReferenceEquals(shadow.Declaration, member.Declaration))
 				{
-					add($"{member.FilePath}: [LevelDataName(\"{alias}\")] on {member.Display} is shadowed on {type.FullName} by {shadow.Display}, which ObjectDeserializer finds first (line {member.Line})");
+					add($"{member.FilePath}: [LevelDataName(\"{alias}\")] on {member.Display} is shadowed on {type.NameWithoutNamespace} by {shadow.Display}, which ObjectDeserializer finds first (line {member.Line})");
 				}
 				if (byAlias.TryGetValue(alias, out var other))
 				{
-					add($"{member.FilePath}: [LevelDataName(\"{alias}\")] on {member.Display} is also on {other.Display}; on {type.FullName} the name is ambiguous (line {member.Line})");
+					add($"{member.FilePath}: [LevelDataName(\"{alias}\")] on {member.Display} is also on {other.Display}; on {type.NameWithoutNamespace} the name is ambiguous (line {member.Line})");
 				}
 				else
 				{
@@ -164,7 +164,7 @@ internal static class LevelDataNames
 					{
 						if ((derived.LevelDataNames.Count > 0 || hidden.LevelDataNames.Count > 0) && model.Hides(derived, hidden) == null)
 						{
-							add($"{derived.FilePath}: cannot tell whether {chain[i].FullName}.{derived.Name} hides {chain[j].FullName}.{hidden.Name}, which decides the [LevelDataName] reflection finds: their types ({derived.TypeName}, {hidden.TypeName}) do not bind without Unity's assemblies and are not written the same way in the same scope; write them the same way, or rename one property (line {derived.Line})");
+							add($"{derived.FilePath}: cannot tell whether {chain[i].NameWithoutNamespace}.{derived.Name} hides {chain[j].NameWithoutNamespace}.{hidden.Name}, which decides the [LevelDataName] reflection finds: their types ({derived.TypeName}, {hidden.TypeName}) do not bind without Unity's assemblies and are not written the same way in the same scope; write them the same way, or rename one property (line {derived.Line})");
 						}
 					}
 				}
@@ -177,7 +177,7 @@ internal static class LevelDataNames
 		{
 			if (property.LevelDataNames.Count > 0 && property.HasSetter && !CodeModel.HasSetterOn(property, type))
 			{
-				add($"{property.FilePath}: [LevelDataName] on {property.DeclaringType?.FullName}.{property.Name} cannot be set on {type.FullName}: its set accessor is private to {property.DeclaringType?.FullName} (line {property.Line})");
+				add($"{property.FilePath}: [LevelDataName] on {property.DeclaringType?.NameWithoutNamespace}.{property.Name} cannot be set on {type.NameWithoutNamespace}: its set accessor is private to {property.DeclaringType?.NameWithoutNamespace} (line {property.Line})");
 			}
 		}
 
@@ -199,7 +199,7 @@ internal static class LevelDataNames
 				{
 					if (hiding == null || !hiding.LevelDataNames.Contains(alias, StringComparer.Ordinal))
 					{
-						add($"{hidden.FilePath}: [LevelDataName(\"{alias}\")] on {current.FullName}.{hidden.Name} is lost on {type.FullName}, whose {hiding?.DeclaringType?.FullName}.{hidden.Name} hides it; repeat the attribute there (line {hidden.Line})");
+						add($"{hidden.FilePath}: [LevelDataName(\"{alias}\")] on {current.NameWithoutNamespace}.{hidden.Name} is lost on {type.NameWithoutNamespace}, whose {hiding?.DeclaringType?.NameWithoutNamespace}.{hidden.Name} hides it; repeat the attribute there (line {hidden.Line})");
 					}
 				}
 			}
@@ -216,11 +216,11 @@ internal static class LevelDataNames
 		var result = new List<Member>();
 		foreach (var field in model.VisibleFields(type))
 		{
-			result.Add(new Member(field.Name, $"{field.DeclaringType?.FullName}.{field.Name}", field.LevelDataNames, field, field.FilePath, field.Line));
+			result.Add(new Member(field.Name, $"{field.DeclaringType?.NameWithoutNamespace}.{field.Name}", field.LevelDataNames, field, field.FilePath, field.Line));
 		}
 		foreach (var property in model.VisibleProperties(type))
 		{
-			result.Add(new Member(property.Name, $"{property.DeclaringType?.FullName}.{property.Name}", property.LevelDataNames, property, property.FilePath, property.Line));
+			result.Add(new Member(property.Name, $"{property.DeclaringType?.NameWithoutNamespace}.{property.Name}", property.LevelDataNames, property, property.FilePath, property.Line));
 		}
 		return result;
 	}

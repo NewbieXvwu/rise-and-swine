@@ -58,6 +58,7 @@ internal static class StringChecks
 			["wpf-names"] = new(StringComparer.Ordinal),
 			["event-enums"] = new(StringComparer.Ordinal),
 			["part-types"] = new(StringComparer.Ordinal),
+			["baked-level-enums"] = new(StringComparer.Ordinal),
 		};
 
 		// Prefabs and scenes store these enums as numbers, so a reordered or
@@ -80,7 +81,7 @@ internal static class StringChecks
 		// Contraption XML (WPFPrefs) stores a part as the integer value of
 		// BasePart.PartType, so the name/number pairs are snapshotted like the
 		// event enums.
-		if (model.ResolveQualifiedTypeName(PartTypeName, null) is { IsEnum: true } partType)
+		if (model.ByNameWithoutNamespace(PartTypeName) is { IsEnum: true } partType)
 		{
 			foreach (var (member, value) in model.EnumValues(partType, problems) ?? Array.Empty<(ModelEnumMember, System.Numerics.BigInteger)>())
 			{
@@ -90,6 +91,24 @@ internal static class StringChecks
 		else
 		{
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; contraption XML stores its numbers (update {nameof(StringChecks)}.{nameof(PartTypeName)} if it moved)");
+		}
+
+		// Level data stores a record's data type as a byte, a baked level
+		// (BakedLevel, Assets/LevelBaked) the engine values a record sets, and
+		// a level loader prefab its data source, as numbers.
+		foreach (var (label, typeName) in BakedLevelEnums)
+		{
+			if (model.ResolveQualifiedTypeName(typeName, null) is { IsEnum: true } bakedEnum)
+			{
+				foreach (var (member, value) in model.EnumValues(bakedEnum, problems) ?? Array.Empty<(ModelEnumMember, System.Numerics.BigInteger)>())
+				{
+					Add(categories["baked-level-enums"], $"{label} {member.Name} = {value}", bakedEnum.FilePath, member.Line);
+				}
+			}
+			else
+			{
+				problems.Add($"Assets/Scripts: enum {typeName} not found; baked levels store its numbers (update {nameof(StringChecks)}.{nameof(BakedLevelEnums)} if it moved)");
+			}
 		}
 
 		var scripts = Path.Combine(root, "Assets", "Scripts");
@@ -242,6 +261,13 @@ internal static class StringChecks
 	}
 
 	private const string PartTypeName = "BasePart.PartType";
+
+	private static readonly (string Label, string TypeName)[] BakedLevelEnums =
+	{
+		("engine-member", "BakedLevel.EngineMember"),
+		("data-source", "LevelLoader.DataSource"),
+		("data-type", "LevelLoader.DataType"),
+	};
 
 	// "gameprogress" or "usersettings" for a key/value call on GameProgress,
 	// UserSettings or their SettingsData (m_data), otherwise null.
