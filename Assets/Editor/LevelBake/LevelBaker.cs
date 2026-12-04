@@ -221,12 +221,14 @@ public static class LevelBaker
 		finally
 		{
 			Dictionary<string, byte[]> after = files();
+			var restored = new List<string>();
 			foreach (string path in Changed(before, after))
 			{
 				if (before.TryGetValue(path, out byte[] bytes))
 				{
 					Directory.CreateDirectory(Path.GetDirectoryName(path));
 					File.WriteAllBytes(path, bytes);
+					restored.Add(path.EndsWith(".meta", StringComparison.Ordinal) ? path.Substring(0, path.Length - ".meta".Length) : path);
 				}
 				else
 				{
@@ -242,6 +244,13 @@ public static class LevelBaker
 				}
 			}
 			AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+			// Refresh can take a file written back at the size and time it had
+			// for unchanged, and keeps what Unity holds only in memory; reading
+			// each one again drops both.
+			foreach (string path in restored.Distinct().Where(path => path.StartsWith("Assets/", StringComparison.Ordinal) && File.Exists(path)))
+			{
+				AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+			}
 		}
 	}
 
@@ -322,18 +331,20 @@ public static class LevelBaker
 		string reportPath = Path.ChangeExtension(prefabPath, ".bake.md");
 		var report = new LevelBakeReport(levelName, loaderPath, dataPath, prefabPath);
 
-		EnsureFolder(outputFolder);
 		List<Object> sources = SourceAssets(loaderPrefab, loader);
 		Require(sources.All(source => !EditorUtility.IsDirty(source)), "A source asset of " + loaderPath + " has unsaved changes; save or revert them before baking.");
 
 		// A bake keeps what it wrote only when it is verified: a bake that fails
 		// or throws puts the prefab, the terrain data, the report and the loader
 		// back as they were (the loader is written last, but may be left half
-		// written or modified in memory by a throw while it is).
+		// written or modified in memory by a throw while it is), and deletes the
+		// folders it created.
 		Dictionary<string, byte[]> previous = Snapshot(prefabPath, terrainPath, reportPath, loaderPath);
+		var createdFolders = new List<string>();
 		bool kept = false;
 		try
 		{
+			EnsureFolder(outputFolder, createdFolders);
 			BakeInto(loaderPrefab, loader, data.bytes, levelName, prefabPath, terrainPath, report);
 			foreach (Object source in sources)
 			{
@@ -359,6 +370,10 @@ public static class LevelBaker
 			if (!kept)
 			{
 				Restore(previous, prefabPath, terrainPath, reportPath, loaderPath);
+				for (int i = createdFolders.Count - 1; i >= 0; i--)
+				{
+					AssetDatabase.DeleteAsset(createdFolders[i]);
+				}
 			}
 		}
 		if (!kept)
@@ -842,15 +857,18 @@ public static class LevelBaker
 		return found;
 	}
 
-	private static void EnsureFolder(string folder)
+	// Creates the folder and the folders above it that do not exist yet, and
+	// adds the ones it created to created, outermost first.
+	private static void EnsureFolder(string folder, List<string> created)
 	{
 		if (AssetDatabase.IsValidFolder(folder))
 		{
 			return;
 		}
 		string parent = Path.GetDirectoryName(folder).Replace('\\', '/');
-		EnsureFolder(parent);
+		EnsureFolder(parent, created);
 		AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
+		created.Add(folder);
 	}
 
 	private static void Require(bool condition, string message)
