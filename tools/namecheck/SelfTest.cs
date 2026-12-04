@@ -137,20 +137,20 @@ internal static class SelfTest
 
 			// Vendored code (the .editorconfig's generated_code sections) is out
 			// of the audio check but inside the physics check, as before.
-			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Spine/SelfTestVendorProbe.cs");
+			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestVendorProbe.cs");
 			CheckClean(
 				fixture,
 				failures,
 				"play an AudioSource in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace Spine\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(vendorProbe));
 			Check(
 				fixture,
 				failures,
 				"query Physics in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace Spine\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(vendorProbe),
-				"Spine/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+				"MentalTools/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
@@ -1263,8 +1263,8 @@ internal static class SelfTest
 					private struct Counter
 					{
 						public int Value;
-						public int Read() => Value;
-						public override int GetHashCode() => Value;
+						public readonly int Read() => Value;
+						public override readonly int GetHashCode() => Value;
 					}
 					private void Sample(object target)
 					{
@@ -1306,7 +1306,7 @@ internal static class SelfTest
 			["method-name"] = ["Probe.lowerMethod()"],
 			["unity-null"] = ["target?.name", "target ?? default", "target ??= default", "target is not null",
 				"target is { }", "target is { }", "target is not { }", "target is null or Component", "target is null", "case null:", "null => 0"],
-			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Wrapped.Field.Reset()", "Value.Reset()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
+			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Current.ResetLocalCopy()", "Wrapped.Field.Reset()", "Value.Reset()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
 			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
 		};
@@ -1407,7 +1407,7 @@ internal static class SelfTest
 		s_cleanChanges++;
 		if (problems.Count > 0)
 		{
-			failures.Add($"style move: namespace, type and member renames should preserve the site: {string.Join(" | ", problems)}");
+			failures.Add($"style move: a namespace, type and member rename should keep the file's allowance: {string.Join(" | ", problems)}");
 		}
 		File.WriteAllText(after, renamed.Replace("private int oldName;", "private int oldName, newDebt;"));
 		problems.Clear();

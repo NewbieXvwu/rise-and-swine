@@ -17,7 +17,7 @@ H3 原来的规则有两条：字段向本类多数风格靠拢，序列化字�
 目标：H 结束时，一方代码里没有一个文件读起来像反编译产物，而且这一点由检查度量，不靠印象。
 
 - **唯一规范**：私有和受保护的实例字段用 `m_camelCase`，私有静态字段用 `s_camelCase`，类型、常量和其他所有成员用 `PascalCase`，局部变量和参数用 `camelCase`。MonoBehaviour 和 ScriptableObject 不要 public 字段：Inspector 数据写成 `[SerializeField] private` 加只读属性，被其他类修改的运行时状态改成属性或方法。纯数据 struct 和 DTO 可以保留 `PascalCase` public 字段。规则写进 `AGENTS.md` 和 `docs/plans/phase-h.md`。
-- **可度量的完成标准**：[风格检查](../../../../tools/namecheck/README.md#h3-style-ratchet)用 Roslyn 语义模型统计 Git 跟踪的自有 C#，包括编辑器与测试代码。普通存量按文件和类别记录，行为规则细化到成员在文件中的序号。两个基线必须与源码精确相等，名额不能比 Git 基准增加。用 `--write-style-baseline` 删除已经修复的条目，或将 Git 识别出的移动文件迁到新路径。命名空间和成员名不参与行为条目键。两种过渡特性在迁移期间只计数，数据迁完时才将报告改成必须为零。
+- **可度量的完成标准**：[风格检查](../../../../tools/namecheck/README.md#h3-style-ratchet)用 Roslyn 语义模型统计 Git 跟踪的自有 C#，包括编辑器与测试代码。存量和行为规则（Unity null、结构体属性副本调用、`static readonly` 数值常量）都按文件和类别记在同一个基线里。基线必须与源码精确相等，名额不能比 Git 基准增加。用 `--write-style-baseline` 删除已经修复的条目，或将 Git 识别出的移动文件迁到新路径。行为规则的条目清空后，任何新的一处都会失败。两种过渡特性在迁移期间只计数，数据迁完时才将报告改成必须为零。
 - **序列化字段也改名**：改名工具照常插入 `[FormerlySerializedAs]`。所有序列化字段改完后，在 6.7 集成 Editor 里串行跑一次 Reserialize All 并重建 AssetBundle；检查确认 prefab、场景和资产里都没有旧键（包括 prefab 覆盖项的 `propertyPath`）；然后单独一个提交删掉全部 `[FormerlySerializedAs]`。`.anim` 曲线不认这个特性，字段被曲线绑定时，曲线路径要在同一个 PR 里改写。
 - **`[LevelDataName]` 随 `ObjectDeserializer` 一起删**：关卡烘焙器写出的 prefab 直接用新字段名，所以改名不必等烘焙，两者可以并行。
 - **减少名字即数据**：`MethodCaller` 和 `PullButton.methodToCall` 改成接口，或每种动作一个小组件，加编辑器迁移脚本。存档只经过 DTO 读写，键名和 XML 标签显式写在 DTO 上。`BasePart.PartType` 这类成员名会进存档键的枚举，等 I2 改成字符串 ID 时再动。
@@ -31,11 +31,13 @@ H3 原来的规则有两条：字段向本类多数风格靠拢，序列化字�
 - **私有字段统一用 `_camelCase`** — 这是 .NET 运行时仓库和许多 Unity 项目的写法，与局部变量一眼可分。没选：Unity 自己的 C# 源码用 `m_` 和 `s_`，本 fork 新写的 `Desktop/`、`Modding/`、`SpineBake/` 也用 `m_`，现有 1768 个字段已经是 `m_`；Harmony 按参数名注入私有字段时要在字段名前加三个下划线，`_speed` 会变成 `____speed`，`m_speed` 是 `___m_speed`，前者难读也容易写错。维护者在 2026-12-03 选定 `m_`。
 - **`MethodCaller` 改成 `UnityEvent`** — Inspector 支持好，Unity 原生。但 UnityEvent 在 YAML 里同样用字符串存方法名（`m_MethodName`），改名照样静默失效，名字即数据的问题没有消失。
 - **先烘焙关卡，再改名** — 这样改名时不必再考虑 `.bytes`。但烘焙后关卡变成 prefab，改名又要给这些 prefab 加一轮 `[FormerlySerializedAs]`；先改名，烘焙器直接写新名字，只需要一次过渡。
+- **行为规则单独建基线，按成员在文件中的序号记录**（#230 初版）— 能防止同一文件里用一处新的不安全写法替换旧的一处。但 #244 把行为条目清空后，序号键只在两个 PR 之间的空档有用，多出一个文件格式和一套序号计算；并入普通基线后，清空的类别同样不能再增加。
+- **结构体方法逐个分析方法体是否写入接收者**（#230 初版）— 更精确，但要跟踪赋值、`ref`、属性 setter 和嵌套调用，代码量是规则本身的数倍；误报的代价只是给方法加 `readonly`。
 - **`[FormerlySerializedAs]` 永久保留** — 最安全，资产永远能读旧键。但源码里会永远留着上千条只为历史存在的特性，与"看起来不像反编译"的目标相反；Reserialize All 之后它们已经没有用处，留下只会误导读者。
 
 ## Consequences
 
-- **覆盖范围**：检查无需启动 Unity，使用仓库源码和少量 Unity API 声明绑定表达式。参与 Unity 继承判断的类型无法绑定时直接报错。结构体属性上只报告已知会修改副本的方法，源码可用时检查写入和调用链。离线检查不替代 Unity 编译、IL 对比及运行时验证。
+- **覆盖范围**：检查无需启动 Unity，使用仓库源码和少量 Unity API 声明绑定表达式。参与 Unity 继承判断的类型无法绑定时直接报错。结构体属性上的调用：一方代码里声明的非 `readonly` 方法都算（不证明方法体是否真的写入，不写的方法标成 `readonly` 即可），引擎方法只算已知会修改副本的几个。离线检查不替代 Unity 编译、IL 对比及运行时验证。
 - **迁移约束**：移动文件须由 Git 识别为改名，工具才会迁移原名额。同一文件同一类别可以用一处替换另一处，计数不会改变；多余名额会让检查失败。小夹具直接验证语义规则和实际的 Git 移动，不为每个用例重跑资产检查。
 - **漏掉旧键**：Reserialize All 不会改写 Unity 没加载到的资产，也不改 `.anim` 曲线。删除 `[FormerlySerializedAs]` 之前必须有覆盖 prefab 覆盖项和曲线的检查，否则数据会静默丢失。
 - **进行中的分支**：`refactor/h3-construction`、`refactor/h3-parts` 等分支按旧规则开工，需要按新规范调整，或者合并后由后续批次补齐。
