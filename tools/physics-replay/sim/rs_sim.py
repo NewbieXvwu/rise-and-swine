@@ -86,6 +86,8 @@ def resolve_address(text):
                 endpoint = json.load(handle)
             if "address" in endpoint:
                 return endpoint["address"]
+        if value.startswith("slot:") or value.startswith("slot-"):
+            raise SimError(f"slot endpoint {candidate} does not exist")
     if not value:
         raise SimError("pass --host <endpoint.json|slot:N|host:port>; never guess a fixed port")
     return value
@@ -915,10 +917,11 @@ def command_coverage(args):
             for slot in inventory:
                 matching = [h for h in headers if h.level == level and h.blueprint == slot["blueprint"]]
                 level_info = level_index.entries(ROOT).get(level, {})
-            targets = [{"target": "goal", "guides": [h.path for h in matching if h.target == "goal"]}]
+            targets = [{"blueprint": slot["blueprint"], "target": "goal",
+                        "guides": [h.path for h in matching if h.target == "goal"]}]
             for challenge in level_info.get("challenges", []):
                 target = [challenge]
-                targets.append({"target": target,
+                targets.append({"blueprint": slot["blueprint"], "target": target,
                                 "guides": [h.path for h in matching if h.target == target]})
             blueprints.append({
                     "blueprint": slot["blueprint"],

@@ -12,7 +12,7 @@ import os
 import re
 
 INDEX = os.path.join("tools", "physics-replay", "level_index.json")
-STAR_SLOTS = ["one-star", "three-star", "three-star-2"]
+STAR_SLOTS = ["one-star", "three-star", "three-star-2", "three-star-3", "three-star-4", "three-star-5"]
 
 
 def _loader_assets(path):

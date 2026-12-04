@@ -8,6 +8,7 @@ using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Xml.Linq;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -208,6 +209,31 @@ internal sealed class SimAttempt
 		}
 	}
 
+	// XmlSerializer's attribute fields survive IL2CPP only if every reflected
+	// member is preserved; parse the small, fixed blueprint XML directly so a
+	// player builds the same coordinates as the Editor.
+	private static ContraptionDataset LoadBlueprint(TextAsset asset)
+	{
+		try
+		{
+			var document = XDocument.Parse(asset.text);
+			var dataset = new ContraptionDataset();
+			foreach (var unit in document.Descendants("ContraptionDatasetUnit"))
+			{
+				int Attribute(string name, int fallback = 0) =>
+					int.TryParse((string)unit.Attribute(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : fallback;
+				bool flipped = bool.TryParse((string)unit.Attribute("flipped"), out bool value) && value;
+				dataset.AddPart(Attribute("x"), Attribute("y"), Attribute("partType"), Attribute("customPartIndex"),
+					(BasePart.GridRotation)Attribute("rot"), flipped);
+			}
+			return dataset;
+		}
+		catch (Exception)
+		{
+			return WPFPrefs.LoadContraptionDataset(asset);
+		}
+	}
+
 	private IEnumerator Launch()
 	{
 		PrepareAttempt();
@@ -241,7 +267,7 @@ internal sealed class SimAttempt
 		Manager.m_autoBuildUnlocked = false;
 		Manager.SetGameState(LevelManager.GameState.Building);
 		Manager.ConstructionUI.ClearContraption();
-		Dataset = WPFPrefs.LoadContraptionDataset(slot.Value);
+		Dataset = LoadBlueprint(slot.Value);
 		SimHost.Require(Dataset.ContraptionDatasetList.Count != 0, $"Empty blueprint for {Level}/{Blueprint}.");
 		BuildBlueprint(Dataset);
 		SimHost.Require(Manager.ContraptionProto.FindPig(), $"The blueprint for {Level}/{Blueprint} did not build a pig.");
