@@ -547,8 +547,7 @@
         "Assets/Scripts/Assembly-CSharp/RefreshLocalizer.cs",
         "Assets/Scripts/Assembly-CSharp/SpriteLocalizer.cs",
         "Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs",
-        "Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs",
-        "Assets/Scripts/Assembly-CSharp/TextMeshLocaleShader.cs"
+        "Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs"
       ]
     },
     {
@@ -600,7 +599,6 @@
         "Assets/Scripts/Assembly-CSharp/Desktop/GraphicsOptions.cs",
         "Assets/Scripts/Assembly-CSharp/Desktop/OverlayCameraStacking.cs",
         "Assets/Scripts/Assembly-CSharp/Desktop/RcasRendererFeature.cs",
-        "Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs",
         "Assets/Scripts/Assembly-CSharp/DisableAfterAnimation.cs",
         "Assets/Scripts/Assembly-CSharp/EffectManager.cs",
         "Assets/Scripts/Assembly-CSharp/FixedRotation.cs",

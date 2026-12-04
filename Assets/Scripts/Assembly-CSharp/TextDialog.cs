@@ -295,8 +295,6 @@ public class TextDialog : WPFMonoBehaviour
 
 	private SpineCompactPlayback compactAppearAnimation;
 
-
-
 	private TMP_Text[] enabledConfirmButtonTmp;
 
 	private TMP_Text[] disabledConfirmButtonTmp;

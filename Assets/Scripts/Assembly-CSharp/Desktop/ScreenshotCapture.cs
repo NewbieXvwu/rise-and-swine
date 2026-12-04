@@ -80,7 +80,6 @@ using UnityEngine.UIElements;
 //                              (Editor) load every level from this source
 //                              (LevelLoader.DataSource)
 //   -rs-capture-offline        (Editor) skip login and live network checks
-//                              override the GraphicsOptions default
 //   -rs-capture-list           write the target ids to targets.txt and quit
 //
 // The text/ targets show the world text that the TextMesh -> TextMeshPro

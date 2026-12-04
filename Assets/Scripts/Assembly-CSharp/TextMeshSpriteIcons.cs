@@ -40,10 +40,10 @@ public class TextMeshSpriteIcons : MonoBehaviour, ITextUpdatedReceiver
 		}
 	}
 
-	// Each icon tag
-	// becomes a TextMeshPro sprite of the same name from the world text icon
-	// sprite assets (TMP Settings' default sprite asset and its fallbacks, see
-	// WorldTextIconBuilder), sized and placed like the <quad> it replaces.
+	// Each icon tag becomes a TextMeshPro sprite of the same name from the
+	// world text icon sprite assets (TMP Settings' default sprite asset and its
+	// fallbacks, see WorldTextIconBuilder), sized and placed like the <quad> it
+	// replaces.
 	private void UpdateSprites()
 	{
 		if (string.IsNullOrEmpty(originalText) || string.IsNullOrEmpty(originalText = worldText.text) || !ContainsTag())

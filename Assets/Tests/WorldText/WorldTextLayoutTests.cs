@@ -547,10 +547,10 @@ public class WorldTextLayoutTests
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
-	// In the converted prefabs every text is
-	// TextMeshPro followed by its layout on its MeshRenderer, so it keeps the
-	// renderer, the scripts and their order. (Scenes are checked by
-	// WorldTextConverter.Verify; tests do not open scenes.)
+	// In the converted prefabs every text is TextMeshPro followed by its
+	// layout on its MeshRenderer, so it keeps the renderer, the scripts and
+	// their order. (Scenes are checked by WorldTextConverter.Verify; tests do
+	// not open scenes.)
 	[Test]
 	public void ConvertedPrefabsUseWorldTextLayout()
 	{

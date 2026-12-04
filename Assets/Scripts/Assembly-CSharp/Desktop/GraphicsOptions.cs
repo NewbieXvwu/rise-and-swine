@@ -195,7 +195,6 @@ public static class GraphicsOptions
 
 	private static readonly Option<bool> s_physicsInterpolation = new Option<bool>("rs_gfx_physics_interpolation", true);
 
-
 	private static readonly Option<bool> s_showFps = new Option<bool>("rs_overlay_fps", false);
 
 	private static readonly Option<bool> s_vsync = new Option<bool>("rs_gfx_vsync", true);
