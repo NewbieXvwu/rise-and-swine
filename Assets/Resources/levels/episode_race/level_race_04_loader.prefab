@@ -178,3 +178,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_Race_Levels
     assetName: Level_Race_04_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/episode_race/level_race_04.prefab

@@ -36,19 +36,20 @@ public static class WorldText
 		return 1f + textMeshProLineSpacing * 0.01f;
 	}
 
-	// TextMeshLocale replaced a TextMesh's material with its locale font's own
-	// material (GUI/Text Shader, no depth test, queue 3000) and kept only the
-	// colour. This is the same for a TextMeshPro text: the locale font's
-	// material in the colour the text's material had.
-	public static Material LocaleMaterial(TMP_FontAsset font, Color color)
+	// The locale font supplies the new atlas while the current material
+	// supplies the label's face color and depth test.
+	public static Material LocaleMaterial(TMP_FontAsset font, Material source)
 	{
-		Material material;
-		if (!WorldText.s_localeMaterials.TryGetValue(new KeyValuePair<TMP_FontAsset, Color>(font, color), out material) || material == null)
+		Color color = source.GetColor(ShaderUtilities.ID_FaceColor);
+		float depthTest = source.GetFloat(DepthTestProperty);
+		var key = (font, color, depthTest);
+		if (!WorldText.s_localeMaterials.TryGetValue(key, out Material material) || material == null)
 		{
 			material = new Material(font.material);
 			material.hideFlags = HideFlags.HideAndDontSave;
 			material.SetColor(ShaderUtilities.ID_FaceColor, color);
-			WorldText.s_localeMaterials[new KeyValuePair<TMP_FontAsset, Color>(font, color)] = material;
+			material.SetFloat(DepthTestProperty, depthTest);
+			WorldText.s_localeMaterials[key] = material;
 		}
 		return material;
 	}
@@ -72,5 +73,7 @@ public static class WorldText
 
 	public const float LegacyFontSize = 64f;
 
-	private static readonly Dictionary<KeyValuePair<TMP_FontAsset, Color>, Material> s_localeMaterials = new Dictionary<KeyValuePair<TMP_FontAsset, Color>, Material>();
+	private static readonly int DepthTestProperty = Shader.PropertyToID("_ZTestMode");
+
+	private static readonly Dictionary<(TMP_FontAsset Font, Color Color, float DepthTest), Material> s_localeMaterials = new();
 }

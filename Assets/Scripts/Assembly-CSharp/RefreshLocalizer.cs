@@ -65,9 +65,9 @@ public class RefreshLocalizer : IDisposable
 		TMP_FontAsset textFont = Singleton<Localizer>.Instance.GetTextFont(localeName);
 		if (textFont)
 		{
-			Color color = targetText.fontSharedMaterial.GetColor(ShaderUtilities.ID_FaceColor);
+			Material material = targetText.fontSharedMaterial;
 			targetText.font = textFont;
-			targetText.fontSharedMaterial = WorldText.LocaleMaterial(textFont, color);
+			targetText.fontSharedMaterial = WorldText.LocaleMaterial(textFont, material);
 			// TextDialog and LootWheelPopup can swap the renderer's material.
 			// Reapply it even when TMP already has the requested preset.
 			targetText.GetComponent<Renderer>().sharedMaterial = targetText.fontSharedMaterial;

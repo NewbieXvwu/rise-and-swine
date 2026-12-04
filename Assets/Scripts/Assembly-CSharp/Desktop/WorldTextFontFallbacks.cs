@@ -35,6 +35,8 @@ public static class WorldTextFontFallbacks
 
 	private static Dictionary<TMP_FontAsset, TMP_FontAsset> s_twins;
 
+	private static Dictionary<TMP_FontAsset, List<TMP_FontAsset>> s_originalFallbacks;
+
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Install()
 	{
@@ -44,6 +46,7 @@ public static class WorldTextFontFallbacks
 		}
 		s_installed = true;
 		s_twins = new Dictionary<TMP_FontAsset, TMP_FontAsset>();
+		s_originalFallbacks = new Dictionary<TMP_FontAsset, List<TMP_FontAsset>>();
 		foreach (TMP_FontAsset asset in Resources.LoadAll<TMP_FontAsset>(FontFolder))
 		{
 			if (asset == null || asset.atlasPopulationMode != AtlasPopulationMode.Static || asset.name.EndsWith(PlayerNameSuffix, StringComparison.Ordinal))
@@ -54,11 +57,34 @@ public static class WorldTextFontFallbacks
 			if (twin != null)
 			{
 				s_twins.Add(asset, twin);
+				List<TMP_FontAsset> original = asset.fallbackFontAssetTable;
+				s_originalFallbacks.Add(asset, original == null ? null : new List<TMP_FontAsset>(original));
 			}
 		}
 		ApplyCjkFallbacks(CurrentLocale());
 		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(OnLocalizationReloaded));
+#if UNITY_EDITOR
+		UnityEditor.EditorApplication.playModeStateChanged += RestoreEditorFallbacks;
+#endif
 	}
+
+#if UNITY_EDITOR
+	private static void RestoreEditorFallbacks(UnityEditor.PlayModeStateChange state)
+	{
+		if (state != UnityEditor.PlayModeStateChange.ExitingPlayMode)
+		{
+			return;
+		}
+		UnityEditor.EditorApplication.playModeStateChanged -= RestoreEditorFallbacks;
+		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(OnLocalizationReloaded));
+		foreach (var pair in s_originalFallbacks)
+		{
+			pair.Key.fallbackFontAssetTable = pair.Value;
+		}
+		TMP_ResourceManager.ClearFontAssetGlyphCache();
+		s_installed = false;
+	}
+#endif
 
 	// The first scene creates the Localizer; install runs before it, so the
 	// initial locale is applied once the scene is up.
@@ -86,7 +112,13 @@ public static class WorldTextFontFallbacks
 		List<TMP_FontAsset> cjk = CjkFallbacksForLocale(locale);
 		foreach (KeyValuePair<TMP_FontAsset, TMP_FontAsset> pair in s_twins)
 		{
-			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, s_twins, cjk);
+			pair.Key.fallbackFontAssetTable = WithFallbacks(pair.Key, s_originalFallbacks[pair.Key], s_twins, cjk);
+		}
+		// TMP looks in its glyph cache before it consults the fallback table.
+		TMP_ResourceManager.ClearFontAssetGlyphCache();
+		foreach (TMP_Text text in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include))
+		{
+			text.havePropertiesChanged = true;
 		}
 	}
 
@@ -161,16 +193,16 @@ public static class WorldTextFontFallbacks
 	// The runtime fallback list: the asset's own twin first, then each static
 	// fallback followed by its twin, so a Latin name keeps the locale font's
 	// design and a CJK name keeps the bundled CJK font's.
-	public static List<TMP_FontAsset> WithFallbacks(TMP_FontAsset asset, IReadOnlyDictionary<TMP_FontAsset, TMP_FontAsset> twins, IReadOnlyList<TMP_FontAsset> cjk = null)
+	public static List<TMP_FontAsset> WithFallbacks(TMP_FontAsset asset, IReadOnlyList<TMP_FontAsset> original, IReadOnlyDictionary<TMP_FontAsset, TMP_FontAsset> twins, IReadOnlyList<TMP_FontAsset> cjk)
 	{
 		var chain = new List<TMP_FontAsset>();
 		if (twins.TryGetValue(asset, out TMP_FontAsset twin))
 		{
 			chain.Add(twin);
 		}
-		if (asset.fallbackFontAssetTable != null)
+		if (original != null)
 		{
-			foreach (TMP_FontAsset fallback in asset.fallbackFontAssetTable)
+			foreach (TMP_FontAsset fallback in original)
 			{
 				if (fallback == null)
 				{

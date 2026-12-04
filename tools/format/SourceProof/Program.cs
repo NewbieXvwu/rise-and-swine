@@ -4,7 +4,7 @@ namespace SourceProof;
 //
 //   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
-//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--skip-body TYPE::NAME ...]
+//   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...]
 //   SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]
 //   SourceProof generated --root DIR FILE...
 //   SourceProof symbols --root DIR FILE...
@@ -28,7 +28,9 @@ namespace SourceProof;
 // --generated-names ignores the compiler's ordinal in generated type names
 // (see IlProof); --member-renames renames the base's members as a
 // RenameMembers mapping says
-// and lets the head add the attributes it asks for (see IlRenames). Both exit 0 when there is no difference, 1 when there
+// and lets the head add the attributes it asks for (see IlRenames);
+// --namespace-map compares the base under the new full names of a
+// NamespacePass map, with the MonoScript tables decoded (see IlNamespaces). Both exit 0 when there is no difference, 1 when there
 // is one, 2 on bad arguments. `generated` prints the files that Roslyn reads
 // as `generated_code = true` from the .editorconfig files under DIR.
 // `symbols` prints the preprocessor symbols that `#if` and `#elif` test.
@@ -66,6 +68,7 @@ internal static class Program
 		List<FormatShared.MemberRename>? memberRenames = null, allowedMemberRenames = null;
 		var localNames = false;
 		var generatedNames = false;
+		IlNamespaces.Map? namespaceMap = null;
 		string? method = null, headMethod = null;
 		var print = false;
 		var skipBodies = new List<string>();
@@ -91,6 +94,7 @@ internal static class Program
 				case "--member-renames": memberRenames = FormatShared.MemberRenameMapping.Load(Next()); break;
 				case "--local-names": localNames = true; break;
 				case "--generated-names": generatedNames = true; break;
+				case "--namespace-map": namespaceMap = IlNamespaces.Load(Next()); break;
 				case "--method": method = Next(); break;
 				case "--head-method": headMethod = Next(); break;
 				case "--print": print = true; break;
@@ -118,7 +122,7 @@ internal static class Program
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
 			case "il":
-				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames);
+				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap);
 			case "paths":
 				return method == null ? Usage() : PathProof.Run(baseArg, headArg, method, headMethod, search, print);
 			default:
@@ -130,7 +134,7 @@ internal static class Program
 	{
 		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
-		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--skip-body TYPE::NAME ...]");
+		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...]");
 		Console.Error.WriteLine("       SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof symbols --root DIR [--files-from LIST] FILE...");

@@ -71,6 +71,27 @@ internal sealed class ObjectDataCheck
 
 	public IReadOnlyDictionary<(string Component, string Member), string> Unresolved => _unresolvedExample;
 
+	/// <summary>
+	/// A member the level data sets on a component (not inside one of its
+	/// values), as ObjectDeserializer resolves the name: its declaration, the
+	/// component types the data names when it sets it, and the data files.
+	/// LevelInitReads checks initializers against these.
+	/// </summary>
+	internal sealed class SetMember
+	{
+		public required ModelType Declaring { get; init; }
+		public required string Name { get; init; }
+		public bool IsProperty { get; init; }
+		public SortedSet<string> Components { get; } = new(StringComparer.Ordinal);
+		public SortedSet<string> Files { get; } = new(StringComparer.Ordinal);
+	}
+
+	/// <summary>Keyed by the declaring type's full name and the member's name.</summary>
+	public Dictionary<(string Declaring, string Name), SetMember> SetMembers { get; } = new();
+
+	/// <summary>The game's component types the level data names, with the data files.</summary>
+	public Dictionary<ModelType, SortedSet<string>> NamedComponents { get; } = new();
+
 	public void Run()
 	{
 		LevelDataNames.Check(_model, _config, _problems);
@@ -127,6 +148,45 @@ internal sealed class ObjectDataCheck
 				continue;
 			}
 			result.Payloads.Add(root);
+		}
+		return result;
+	}
+
+	/// <summary>
+	/// Every component name in every level data payload, with its file, for
+	/// tools that list what level data names (tools/format/NamespacePass).
+	/// </summary>
+	internal static List<(string File, string Component)> ComponentNames(string root)
+	{
+		var result = new List<(string, string)>();
+		var assets = Path.Combine(root, "Assets");
+		if (!Directory.Exists(assets))
+		{
+			return result;
+		}
+		foreach (var file in Directory.EnumerateFiles(assets, "*.bytes", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+		{
+			var bytes = File.ReadAllBytes(file);
+			var relative = CodeModel.Relative(root, file);
+			void Walk(ObjectNode node)
+			{
+				foreach (var child in node.Children)
+				{
+					var typeAndName = ParseTypeAndName(child.Text);
+					if (typeAndName?.Type == "Component")
+					{
+						result.Add((relative, typeAndName.Value.Name));
+					}
+					else if (typeAndName?.Type == "GameObject")
+					{
+						Walk(child);
+					}
+				}
+			}
+			foreach (var (start, length) in FindPayloads(bytes))
+			{
+				Walk(ParseTree(Encoding.UTF8.GetString(bytes, start, length).TrimStart('\uFEFF')));
+			}
 		}
 		return result;
 	}
@@ -225,6 +285,7 @@ internal sealed class ObjectDataCheck
 			var typeAndName = ParseTypeAndName(child.Text);
 			if (typeAndName == null)
 			{
+				AddProblem(path, $"\"{child.Text}\" is not a \"<type> <name>\" line, which ObjectDeserializer.ReadObject cannot read");
 				continue;
 			}
 			if (typeAndName.Value.Type == "Component")
@@ -254,11 +315,25 @@ internal sealed class ObjectDataCheck
 			{
 				CheckObject(path, child);
 			}
+			else
+			{
+				// ObjectDeserializer.ReadObject reads only these two and logs
+				// an error for anything else.
+				AddProblem(path, $"a {typeAndName.Value.Type} block ({typeAndName.Value.Name}) where ObjectDeserializer reads only components and child objects; it is ignored");
+			}
 		}
 	}
 
 	private void CheckComponent(string path, ExpectedType component, string componentDisplay, ObjectNode node)
 	{
+		if (component.Model != null)
+		{
+			if (!NamedComponents.TryGetValue(component.Model, out var files))
+			{
+				NamedComponents[component.Model] = files = new SortedSet<string>(StringComparer.Ordinal);
+			}
+			files.Add(path);
+		}
 		var children = node.Children;
 		for (var i = 0; i < children.Count; i++)
 		{
@@ -269,6 +344,11 @@ internal sealed class ObjectDataCheck
 				continue;
 			}
 			var name = property.Value.Name;
+			if (component.Model != null)
+			{
+				RecordSet(path, component.Model, name,
+					scalar: property.Value.Type is "Integer" or "Float" or "Boolean" or "Enum" or "String" or "ObjectReference" or "Bounds");
+			}
 			switch (property.Value.Type)
 			{
 				case "Integer":
@@ -310,11 +390,49 @@ internal sealed class ObjectDataCheck
 					CheckGeneric(path, component, componentDisplay, name, property.Value.Type, child);
 					break;
 				default:
-					// Unknown property type: the reader would loop forever or
-					// NRE. No such line exists in the shipped data.
+					// ObjectDeserializer.ReadComponent logs an error and ignores
+					// a value of a type it does not read.
+					AddProblem(path, $"{componentDisplay}.{name} has a value of type {property.Value.Type}, which ObjectDeserializer does not read; it is ignored");
 					break;
 			}
 		}
+	}
+
+	// The member a name on a component resolves to, in ObjectDeserializer's
+	// order (a scalar goes to a field, a property, an aliased field, an
+	// aliased property; a block only to fields). Engine names, ignored names
+	// and names that resolve to nothing (reported by SetProperty and
+	// CheckField) are not members of the game's types.
+	private void RecordSet(string path, ModelType component, string name, bool scalar)
+	{
+		(ModelType? Declaring, string Name, bool IsProperty) found = (null, "", false);
+		if (_model.FindField(component, name) is { } field)
+		{
+			found = (field.DeclaringType, field.Name, false);
+		}
+		else if (scalar && _model.FindProperty(component, name) is { } property)
+		{
+			found = (property.DeclaringType, property.Name, true);
+		}
+		else if (_model.FindLegacyField(component, name) is { } legacyField)
+		{
+			found = (legacyField.DeclaringType, legacyField.Name, false);
+		}
+		else if (scalar && _model.FindLegacyProperty(component, name) is { } legacyProperty)
+		{
+			found = (legacyProperty.DeclaringType, legacyProperty.Name, true);
+		}
+		if (found.Declaring == null)
+		{
+			return;
+		}
+		var key = (found.Declaring.FullName, found.Name);
+		if (!SetMembers.TryGetValue(key, out var member))
+		{
+			SetMembers[key] = member = new SetMember { Declaring = found.Declaring, Name = found.Name, IsProperty = found.IsProperty };
+		}
+		member.Components.Add(component.FullName);
+		member.Files.Add(path);
 	}
 
 	private void CheckArray(string path, ExpectedType owner, string ownerDisplay, string name, ObjectNode node)
@@ -447,6 +565,10 @@ internal sealed class ObjectDataCheck
 			case "16":
 			case "Quaternion":
 				CheckGeneric(path, owner, ownerDisplay, property.Value.Name, property.Value.Type, node);
+				break;
+			default:
+				// Nested values are read by ObjectDeserializer.ReadComponent too.
+				AddProblem(path, $"{ownerDisplay}.{property.Value.Name} has a value of type {property.Value.Type}, which ObjectDeserializer does not read; it is ignored");
 				break;
 		}
 	}

@@ -4,7 +4,8 @@
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
 
-<check> is unity, namecheck-selftest, format-selftests, actionlint, or any.
+<check> is unity, level-bake, namecheck-selftest, format-selftests,
+actionlint, or any.
 "any" says "no" only when every check may be skipped: the GitHub run of such
 a pull request repeats exactly what a local `python3 -I tools/check.py` ran,
 so the PR can merge after the local run without waiting for it.
@@ -19,6 +20,7 @@ check it needed; the full checks still run on every push to main, so such a
 miss shows up there, after the merge, instead of being lost.
 """
 
+import os
 import sys
 
 # Paths Unity never reads: the Unity compile, tests and Play mode smoke test
@@ -28,7 +30,7 @@ import sys
 # check script itself is what it would skip, so both stay relevant.
 UNITY_UNAFFECTED_PREFIXES = (".agents/", ".claude/", ".github/", "docs/", "tools/")
 UNITY_UNAFFECTED_FILES = {".git-blame-ignore-revs", "LICENSE"}
-UNITY_AFFECTED_PREFIXES = ("tools/physics-replay/", "tools/ci/local-unity-check.sh")
+UNITY_AFFECTED_PREFIXES = ("tools/physics-replay/", "tools/ci/local-unity-check.sh", "tools/ci/level-bake-inputs.txt")
 
 # Changes that alter how the GitHub checks are chosen or run. Unity does not
 # read them, so they do not force the Unity check.
@@ -40,12 +42,55 @@ SELF = ("tools/ci/affected.py", ".github/workflows/checks.yml")
 # cases; that is fixture drift, caught by the full run on main.
 RULES = {
     "namecheck-selftest": ("tools/namecheck/",),
-    # RenameMembers compiles tools/namecheck/*.cs into itself.
+    # RenameMembers and NamespacePass compile tools/namecheck/*.cs into themselves.
     "format-selftests": ("tools/format/", "tools/namecheck/"),
     "actionlint": (".github/",),
 }
 
-CHECKS = ("unity",) + tuple(RULES)
+# The full level rebake (LevelBakeTests.RebakingEveryLevelChangesNoFile) is
+# [Explicit] and takes minutes, so the Unity check runs it only when a change
+# can alter what LevelBaker.BakeAll() writes: a level's data, loader or
+# template prefabs and the scripts they are made of (the baker lists them in
+# level-bake-inputs.txt), the baked levels, the code that bakes and loads
+# them, or the Unity version and packages, whose serialization and prefab
+# code write the files. The other project settings (EditorSettings among
+# them) are not listed: the pilot's double bake (RebakingThePilotChangesNoFile)
+# runs in every Unity check and sees a setting that changes what a bake writes.
+LEVEL_BAKE_PREFIXES = ("Assets/Editor/LevelBake/", "Assets/LevelBaked/", "Assets/Resources/levels/", "Assets/Tests/LevelBake/")
+LEVEL_BAKE_FILES = {
+    "Assets/Scripts/Assembly-CSharp/BakedLevel.cs",
+    "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
+    "Assets/Scripts/Assembly-CSharp/BundleDataObject.cs",
+    "Assets/Scripts/Assembly-CSharp/LevelDataNameAttribute.cs",
+    "Assets/Scripts/Assembly-CSharp/LevelLoader.cs",
+    "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs",
+    "Packages/manifest.json",
+    "Packages/packages-lock.json",
+    "ProjectSettings/ProjectVersion.txt",
+    "tools/ci/level-bake-inputs.txt",
+}
+LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "level-bake-inputs.txt")
+
+CHECKS = ("unity", "level-bake") + tuple(RULES)
+
+
+def level_bake_inputs(path=None):
+    """The paths in level-bake-inputs.txt, or None when it cannot be read."""
+    try:
+        with open(path or LEVEL_BAKE_INPUTS, encoding="utf-8") as f:
+            return {line.strip() for line in f if line.strip() and not line.startswith("#")}
+    except OSError:
+        return None
+
+
+def level_bake_affected(path, inputs):
+    asset = path[: -len(".meta")] if path.endswith(".meta") else path
+    if asset.startswith(LEVEL_BAKE_PREFIXES) or asset in LEVEL_BAKE_FILES:
+        return True
+    if inputs is None:
+        # No list: any prefab, script or level data could be an input.
+        return asset.startswith("Assets/") and asset.endswith((".prefab", ".cs", ".bytes"))
+    return asset in inputs
 
 
 def unity_affected(path):
@@ -58,21 +103,25 @@ def unity_affected(path):
     return not path.startswith(UNITY_UNAFFECTED_PREFIXES)
 
 
-def affected(check, paths):
+def affected(check, paths, inputs_path=None):
     """Returns (needed, reason) for one check and a list of changed paths."""
     paths = [p.strip() for p in paths if p.strip()]
     if not paths:
         return True, "no list of changed files"
     if check == "any":
         for one in CHECKS:
-            needed, reason = affected(one, paths)
+            needed, reason = affected(one, paths, inputs_path)
             if needed:
                 return True, f"{one}: {reason}"
         return False, f"none of the {len(paths)} changed file(s) can affect a check beyond tools/check.py"
     if check not in CHECKS:
         raise ValueError(f"unknown check {check!r}; known: {', '.join(CHECKS)}, any")
+    inputs = level_bake_inputs(inputs_path) if check == "level-bake" else None
     for path in paths:
-        if check == "unity":
+        if check == "level-bake":
+            if level_bake_affected(path, inputs):
+                return True, f"{path} can change the baked levels"
+        elif check == "unity":
             if unity_affected(path):
                 return True, f"{path} is read by Unity"
         elif path.startswith(SELF):

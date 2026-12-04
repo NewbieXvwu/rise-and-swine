@@ -1,0 +1,438 @@
+using System.Buffers.Binary;
+using System.Text;
+using System.Text.Json;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+
+namespace SourceProof;
+
+// The IL comparison for the namespace pass (tools/format/NamespacePass): the
+// base is compared under the new full name of every type the pass moved, and
+// both builds' MonoScript tables are compared as decoded tables.
+//
+// The map is the pass's --map file: the old and new full name of each moved
+// top-level type with its assembly, and the old and new path of each moved
+// file. In the base, every reference to a mapped type (in a signature, an
+// operand, an attribute, a typeof argument), from its own assembly or from
+// another one, is written with the new name; a nested type follows its
+// declaring type. The head is dumped as it is, so a type the pass missed, a
+// call that binds to another type, or any other change is a difference.
+//
+// Unity's MonoScript source generator compiles into every assembly a table of
+// its source files (absolute paths) and of the types declared in each
+// (`namespace|Name`, `Outer|Nested`), as two byte arrays in
+// UnitySourceGeneratedAssemblyMonoScriptTypes_v1.Get. A file move changes the
+// paths, a namespace changes the type names, and both change the arrays'
+// lengths and their <PrivateImplementationDetails> fields. Both builds' tables
+// are decoded, the base's paths and names mapped, and each table is dumped as
+// one line per file sorted by path, relative to the build folder; the arrays'
+// fields, their length operands and their size structs, if nothing else uses
+// them, leave the dump.
+//
+// Unity sorts the sources it compiles by path, so moved files reorder the type
+// definitions. Top-level types (each with its nested types) are dumped sorted
+// by name in both builds; how many moved types changed places is reported.
+internal static class IlNamespaces
+{
+	public sealed record Map(Dictionary<(string Assembly, string Name), string> Types, Dictionary<string, string> Files);
+
+	public static Map Load(string path)
+	{
+		using var document = JsonDocument.Parse(File.ReadAllText(path));
+		var types = new Dictionary<(string, string), string>();
+		foreach (var type in document.RootElement.GetProperty("types").EnumerateArray())
+			types[(type.GetProperty("assembly").GetString()!, type.GetProperty("old").GetString()!)] = type.GetProperty("new").GetString()!;
+		var files = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var file in document.RootElement.GetProperty("files").EnumerateArray())
+			files[file.GetProperty("old").GetString()!] = file.GetProperty("new").GetString()!;
+		return new Map(types, files);
+	}
+
+	private const string MonoScriptType = "UnitySourceGeneratedAssemblyMonoScriptTypes_v1";
+
+	// Replaces the MonoScript table's arrays in the module by placeholders and
+	// returns the decoded table, mapped if a map is given.
+	public static List<string> MonoScript(ModuleDefinition module, Map? map, List<string> problems)
+	{
+		var type = module.Types.FirstOrDefault(t => t.Name == MonoScriptType && t.Namespace.Length == 0);
+		var get = type?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
+		if (get == null)
+			return new List<string>();
+		var arrays = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+		var instructions = get.Body.Instructions;
+		var removed = new List<FieldDefinition>();
+		for (var i = 0; i < instructions.Count; i++)
+		{
+			if (instructions[i].OpCode != OpCodes.Ldtoken || instructions[i].Operand is not FieldDefinition data)
+				continue;
+			// ldc.i4 length; newarr byte; dup; ldtoken data; call InitializeArray; stfld
+			var store = instructions.Skip(i).FirstOrDefault(x => x.OpCode == OpCodes.Stfld);
+			var newarr = instructions.Take(i).LastOrDefault(x => x.OpCode == OpCodes.Newarr);
+			var length = newarr?.Previous;
+			if (store?.Operand is not FieldReference target || length == null || length.OpCode.Name is not ("ldc.i4" or "ldc.i4.s"))
+				continue;
+			arrays[target.Name] = data.InitialValue;
+			instructions[i].Operand = $"<monoscript {target.Name}>";
+			length.OpCode = OpCodes.Ldc_I4;
+			length.Operand = 0;
+			removed.Add(data);
+		}
+		if (!arrays.TryGetValue("FilePathsData", out var paths) || !arrays.TryGetValue("TypesData", out var types))
+		{
+			problems.Add($"{MonoScriptType}.Get has no FilePathsData and TypesData arrays");
+			return new List<string>();
+		}
+		foreach (var field in removed)
+		{
+			var holder = field.DeclaringType;
+			holder.Fields.Remove(field);
+			if (field.FieldType is TypeDefinition size && size.DeclaringType == holder
+				&& !holder.Fields.Any(f => f.FieldType == size))
+				holder.NestedTypes.Remove(size);
+		}
+
+		var assembly = module.Assembly.Name.Name;
+		var table = new List<string>();
+		var typeOffset = 0;
+		var pathOffset = 0;
+		while (pathOffset < paths.Length)
+		{
+			var count = BinaryPrimitives.ReadInt32BigEndian(paths.AsSpan(pathOffset));
+			var length = BinaryPrimitives.ReadInt32BigEndian(paths.AsSpan(pathOffset + 4));
+			var path = Encoding.UTF8.GetString(paths, pathOffset + 8, length);
+			pathOffset += 8 + length;
+			var assets = path.IndexOf("\\Assets\\", StringComparison.Ordinal);
+			var relative = (assets >= 0 ? path[(assets + 1)..] : path).Replace('\\', '/');
+			if (map != null && map.Files.TryGetValue(relative, out var moved))
+				relative = moved;
+			var names = new List<string>();
+			for (var n = 0; n < count; n++)
+			{
+				var flags = Convert.ToHexString(types, typeOffset, 4);
+				typeOffset += 4;
+				var size = 0;
+				var shift = 0;
+				byte b;
+				do
+				{
+					b = types[typeOffset++];
+					size |= (b & 0x7f) << shift;
+					shift += 7;
+				} while ((b & 0x80) != 0);
+				var name = Encoding.UTF8.GetString(types, typeOffset, size);
+				typeOffset += size;
+				names.Add(flags + " " + (map == null ? name : MapTypeName(name, assembly, map)));
+			}
+			table.Add($"monoscript {relative} [{string.Join("; ", names)}]");
+		}
+		if (typeOffset != types.Length)
+			problems.Add($"{MonoScriptType}: the type table has {types.Length - typeOffset} bytes after its last file's types");
+		table.Sort(StringComparer.Ordinal);
+		return table;
+	}
+
+	// Unity 6.7's TypeManagerV2 source generator compiles a factory
+	// registration class (`Assembly_CSharp__SFR`) into each assembly. Per
+	// serializable type it has a registration (`TypeManagerV2.RegisterFactory`
+	// or `RegisterType` with the type's handle and a key such as
+	// "Assembly_CSharp____CakeRace__Cake") and usually a factory (`newobj`
+	// of the type, or `Activator.CreateInstance`), each named by a hash of the
+	// type's full name. A type the class cannot name (a private nested type)
+	// is found with `Type.GetType("Ns.Outer+Inner, Assembly-CSharp", true)`.
+	// `Register_0` ... `Register_N` call the registrations in type definition
+	// order, in chunks. Moves and namespaces change the hashes, the keys, the
+	// names and the order. Here every factory and registration is named by
+	// what it does and for which type, the methods are sorted by that name,
+	// the base's keys and type name strings are written for the new full
+	// names, and the chunks' calls are compared as one sorted list: each call
+	// registers one type under its own handle, so their order is not
+	// observable. Returns that list.
+	public static List<string> FactoryRegistrations(ModuleDefinition module, Map? map, Func<TypeReference, string> name, List<string> problems)
+	{
+		var type = module.Types.FirstOrDefault(t => t.Namespace.Length == 0 && t.Name.EndsWith("__SFR", StringComparison.Ordinal));
+		if (type == null)
+			return new List<string>();
+		var assembly = module.Assembly.Name.Name;
+		if (map != null)
+		{
+			foreach (var instruction in type.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions))
+			{
+				if (instruction.OpCode == OpCodes.Ldstr && instruction.Operand is string text)
+					instruction.Operand = MapTypeString(text, map);
+			}
+		}
+		string? Subject(MethodDefinition method)
+		{
+			foreach (var instruction in method.Body.Instructions)
+			{
+				switch (instruction.Operand)
+				{
+					case TypeReference token when instruction.OpCode == OpCodes.Ldtoken:
+						return name(token);
+					case MethodReference { Name: ".ctor" } constructor when instruction.OpCode == OpCodes.Newobj:
+						return name(constructor.DeclaringType);
+					case string text when instruction.OpCode == OpCodes.Ldstr && text.Contains(", ", StringComparison.Ordinal):
+						return "type " + text;
+				}
+			}
+			return null;
+		}
+		var renamed = new List<(MethodDefinition Method, string Name)>();
+		foreach (var method in type.Methods.Where(m => m.HasBody && !m.Name.StartsWith("Register", StringComparison.Ordinal)))
+		{
+			var subject = Subject(method);
+			var registers = method.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "RegisterFactory" or "RegisterType" } r
+				&& r.DeclaringType.Name == "TypeManagerV2");
+			if (subject == null)
+				problems.Add($"{type.Name}::{method.Name} registers or makes no type this proof can name");
+			else
+				renamed.Add((method, (registers ? "register " : "factory ") + subject));
+		}
+		foreach (var duplicate in renamed.GroupBy(r => r.Name).Where(g => g.Count() > 1))
+			problems.Add($"{type.Name}: two methods are {duplicate.Key}");
+		foreach (var (method, canonical) in renamed)
+			method.Name = canonical;
+		var chunks = new List<string>();
+		foreach (var method in type.Methods.Where(m => m.HasBody && m.Name.StartsWith("Register_", StringComparison.Ordinal)))
+		{
+			var code = method.Body.Instructions;
+			if (!code.All(i => i.OpCode == OpCodes.Ret || i.OpCode == OpCodes.Nop
+				|| i.OpCode == OpCodes.Call && i.Operand is MethodDefinition { Name: var callee } && callee.StartsWith("register ", StringComparison.Ordinal)))
+			{
+				problems.Add($"{type.Name}::{method.Name} does more than call registrations");
+				continue;
+			}
+			chunks.AddRange(code.Where(i => i.OpCode == OpCodes.Call).Select(i => ((MethodReference)i.Operand).Name));
+			code.Clear();
+			code.Add(Instruction.Create(OpCodes.Ret));
+		}
+		chunks.Sort(StringComparer.Ordinal);
+		var methods = type.Methods.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+		type.Methods.Clear();
+		foreach (var method in methods)
+			type.Methods.Add(method);
+		return new List<string> { $"factory registrations ({chunks.Count}): {string.Join("; ", chunks)}" };
+	}
+
+	// A string that names a moved type, written for its new name: an
+	// assembly-qualified name ("CakeRaceHUD+TimerModePair, Assembly-CSharp")
+	// or a TypeManagerV2 key ("Assembly_CSharp____CakeRaceHUD__TimerModePair":
+	// the assembly with '_' for '-' and '.', four underscores, then the full
+	// name with "__" for each '.' and each nesting).
+	private static string MapTypeString(string text, Map map)
+	{
+		var comma = text.IndexOf(", ", StringComparison.Ordinal);
+		if (comma > 0)
+		{
+			var typeName = text[..comma];
+			var plus = typeName.IndexOf('+');
+			var outer = plus < 0 ? typeName : typeName[..plus];
+			var assembly = text[(comma + 2)..].Split(',')[0];
+			return map.Types.TryGetValue((assembly, outer), out var renamed) ? renamed + typeName[outer.Length..] + text[comma..] : text;
+		}
+		var separator = text.IndexOf("____", StringComparison.Ordinal);
+		if (separator < 0)
+			return text;
+		var prefix = text[..separator];
+		string? best = null, replacement = null;
+		foreach (var ((assembly, old), renamedType) in map.Types)
+		{
+			if (assembly.Replace('-', '_').Replace('.', '_') != prefix)
+				continue;
+			var key = prefix + "____" + old.Replace(".", "__");
+			if ((text == key || text.StartsWith(key + "__", StringComparison.Ordinal)) && (best == null || key.Length > best.Length))
+			{
+				best = key;
+				replacement = prefix + "____" + renamedType.Replace(".", "__");
+			}
+		}
+		return best == null ? text : replacement + text[best.Length..];
+	}
+
+	// Each run of dotted names in a name whose longest leading part is a moved
+	// type's old full name, with that part written as its new name. In a
+	// member name (member: true) only an explicit interface implementation's
+	// type names change (`IEnumerator<AudioOutput.Playback>.Current`,
+	// `IFoo.Bar`): a run inside type arguments, or the part of a run before
+	// its last dot; a plain member name (`Empty`) stays as it is.
+	public static string MapDisplayNames(string name, Dictionary<(string Assembly, string Name), string> types, bool member = false)
+	{
+		if (member && !name.Contains('.'))
+			return name;
+		var olds = s_olds.TryGetValue(types, out var cached) ? cached : s_olds[types] = types.GroupBy(t => t.Key.Name)
+			.ToDictionary(g => g.Key, g => g.First().Value, StringComparer.Ordinal);
+		var builder = new StringBuilder();
+		var i = 0;
+		var depth = 0;
+		while (i < name.Length)
+		{
+			if (!char.IsLetter(name[i]) && name[i] != '_')
+			{
+				depth += name[i] == '<' ? 1 : name[i] == '>' ? -1 : 0;
+				builder.Append(name[i++]);
+				continue;
+			}
+			var start = i;
+			while (i < name.Length && (char.IsLetterOrDigit(name[i]) || name[i] is '_' or '.' or '`'))
+				i++;
+			var run = name[start..i].TrimEnd('.');
+			i = start + run.Length;
+			var segments = run.Split('.');
+			var done = false;
+			for (var k = segments.Length - (member && depth == 0 ? 1 : 0); k > 0 && !done; k--)
+			{
+				var prefix = string.Join(".", segments.Take(k));
+				if (olds.TryGetValue(prefix, out var renamed))
+				{
+					builder.Append(renamed).Append(run[prefix.Length..]);
+					done = true;
+				}
+			}
+			if (!done)
+				builder.Append(run);
+		}
+		return builder.ToString();
+	}
+
+	private static readonly Dictionary<object, Dictionary<string, string>> s_olds = new(ReferenceEqualityComparer.Instance);
+
+	// A string that names a moved type as Type.GetType reads it
+	// ("PhysicsReplay, Assembly-CSharp"), which the pass rewrites (test
+	// assemblies cannot reference Assembly-CSharp and find its types by name).
+	public static void MapQualifiedNameStrings(ModuleDefinition module, Map map)
+	{
+		foreach (var instruction in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions))
+		{
+			if (instruction.OpCode == OpCodes.Ldstr && instruction.Operand is string text && text.Contains(", ", StringComparison.Ordinal))
+				instruction.Operand = MapTypeString(text, map);
+		}
+		foreach (var field in module.GetTypes().SelectMany(t => t.Fields).Where(f => f.HasConstant && f.Constant is string))
+			field.Constant = MapTypeString((string)field.Constant, map);
+	}
+
+	// Unity's StubBodyIfTypeNotInstantiatedAttribute names a type by its C#
+	// display name ("PhysicsReplay.BatchPlan"); the base's are written for the
+	// new names.
+	public static void MapStubAttributes(ModuleDefinition module, Map map)
+	{
+		foreach (var type in module.GetTypes())
+		{
+			foreach (var method in type.Methods)
+			{
+				foreach (var attribute in method.CustomAttributes.Concat(type.CustomAttributes))
+				{
+					if (attribute.AttributeType.Name != "StubBodyIfTypeNotInstantiatedAttribute")
+						continue;
+					for (var a = 0; a < attribute.ConstructorArguments.Count; a++)
+					{
+						if (attribute.ConstructorArguments[a].Value is string text)
+							attribute.ConstructorArguments[a] = new CustomAttributeArgument(attribute.ConstructorArguments[a].Type, MapDisplayNames(text, map.Types));
+					}
+				}
+			}
+		}
+	}
+
+	// A file path or a line number that the compiler passes to a
+	// [CallerFilePath] or [CallerLineNumber] parameter (the URP render graph
+	// takes them for its debug names) is where the call is written, which the
+	// pass moves. Such constants are dumped as placeholders, and counted.
+	public static string CallerInfo(ModuleDefinition module)
+	{
+		var count = 0;
+		var unresolved = 0;
+		foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+		{
+			foreach (var call in method.Body.Instructions.Where(i => i.OpCode.FlowControl == FlowControl.Call && i.Operand is MethodReference).ToList())
+			{
+				MethodDefinition? target;
+				try
+				{
+					target = ((MethodReference)call.Operand).Resolve();
+				}
+				catch (AssemblyResolutionException)
+				{
+					unresolved++;
+					continue;
+				}
+				if (target == null)
+					continue;
+				var argument = call.Previous;
+				for (var p = target.Parameters.Count - 1; p >= 0 && argument != null; p--, argument = argument.Previous)
+				{
+					var kind = target.Parameters[p].CustomAttributes.Select(a => a.AttributeType.FullName).FirstOrDefault(n =>
+						n is "System.Runtime.CompilerServices.CallerFilePathAttribute" or "System.Runtime.CompilerServices.CallerLineNumberAttribute");
+					if (kind == null || !(argument.OpCode == OpCodes.Ldstr || argument.OpCode.Name.StartsWith("ldc.i4", StringComparison.Ordinal)))
+						break;
+					argument.OpCode = OpCodes.Ldstr;
+					argument.Operand = kind.EndsWith("FilePathAttribute", StringComparison.Ordinal) ? "<caller file path>" : "<caller line number>";
+					count++;
+				}
+			}
+		}
+		return $"caller file paths and line numbers not compared: {count} (and {unresolved} calls whose target this proof cannot read)";
+	}
+
+	// Unity compiles against reference assemblies named X.ref.dll; the caller
+	// information check resolves the methods called, so it looks for those too.
+	public sealed class ReferenceResolver : DefaultAssemblyResolver
+	{
+		private readonly List<string> m_search;
+
+		public ReferenceResolver(List<string> search) => m_search = search;
+
+		public override AssemblyDefinition Resolve(AssemblyNameReference name, ReaderParameters parameters)
+		{
+			try
+			{
+				return base.Resolve(name, parameters);
+			}
+			catch (AssemblyResolutionException)
+			{
+				var file = m_search.Select(d => Path.Combine(d, name.Name + ".ref.dll")).FirstOrDefault(File.Exists);
+				if (file == null)
+					throw;
+				parameters.AssemblyResolver ??= this;
+				var assembly = AssemblyDefinition.ReadAssembly(file, parameters);
+				RegisterAssembly(assembly);
+				return assembly;
+			}
+		}
+	}
+
+	// `Prefix|Name`: the prefix is the namespace of a top-level type, or the
+	// full name of a nested type's declaring type (`Ns.Outer`, deeper nesting
+	// with '+': `Ns.Outer+Inner`). Generic types are written without their
+	// arity (`|Singleton` for Singleton`1).
+	private static string MapTypeName(string entry, string assembly, Map map)
+	{
+		var bar = entry.IndexOf('|');
+		if (bar < 0)
+			return entry;
+		var names = s_withoutArity.TryGetValue(map, out var cached) ? cached : s_withoutArity[map] = map.Types
+			.GroupBy(t => (t.Key.Assembly, WithoutArity(t.Key.Name)))
+			.ToDictionary(g => g.Key, g => WithoutArity(g.First().Value));
+		var prefix = entry[..bar];
+		var name = entry[(bar + 1)..];
+		var full = prefix.Length == 0 ? name : prefix + "." + name;
+		if (prefix.IndexOf('+') < 0 && names.TryGetValue((assembly, full), out var renamed))
+		{
+			var dot = renamed.LastIndexOf('.');
+			return dot < 0 ? "|" + renamed : renamed[..dot] + "|" + renamed[(dot + 1)..];
+		}
+		// A nested type: the longest dotted start of the prefix that is a moved type.
+		var plus = prefix.IndexOf('+');
+		var dotted = plus < 0 ? prefix : prefix[..plus];
+		for (var end = dotted.Length; end > 0; end = dotted.LastIndexOf('.', end - 1))
+		{
+			if (names.TryGetValue((assembly, dotted[..end]), out var outer))
+				return outer + prefix[end..] + "|" + name;
+		}
+		return entry;
+	}
+
+	private static readonly Dictionary<Map, Dictionary<(string, string), string>> s_withoutArity = new(ReferenceEqualityComparer.Instance);
+
+	private static string WithoutArity(string name) =>
+		string.Join(".", name.Split('.').Select(part => part.IndexOf('`') is var tick and >= 0 ? part[..tick] : part));
+}

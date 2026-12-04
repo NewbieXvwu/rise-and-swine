@@ -24,9 +24,9 @@ public class TextMeshLocale : MonoBehaviour
 		TMP_FontAsset font = Singleton<Localizer>.Instance.GetTextFont(localeName);
 		if (font)
 		{
-			Color color = targetText.fontSharedMaterial.GetColor(ShaderUtilities.ID_FaceColor);
+			Material material = targetText.fontSharedMaterial;
 			targetText.font = font;
-			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, color);
+			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, material);
 			// LootWheelPopup can restore a stale atlas directly on the renderer.
 			// Reapply the material even when TMP already has the requested preset.
 			targetText.renderer.sharedMaterial = targetText.fontSharedMaterial;

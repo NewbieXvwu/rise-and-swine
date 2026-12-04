@@ -663,6 +663,11 @@ public static class WorldTextConverter
 				EditorSceneManager.MarkSceneDirty(scene);
 				EditorSceneManager.SaveScene(scene);
 				KeepOnly(asset, original, touched);
+				// KeepOnly rewrote the file from the original YAML. Discard the
+				// in-memory scene without saving before reopening it, so the
+				// Editor is not left dirty and a later save cannot overwrite
+				// the rewritten file with the layout changes.
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 				EditorSceneManager.OpenScene(asset, OpenSceneMode.Single);
 			}
 			return;

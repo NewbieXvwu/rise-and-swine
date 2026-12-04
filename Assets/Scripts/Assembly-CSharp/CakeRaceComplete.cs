@@ -313,10 +313,6 @@ public class CakeRaceComplete : WPFMonoBehaviour
 	[SerializeField]
 	private SpineCompactPlayback[] compactHornAnimations;
 
-	// Preserve the source array's order when the baker first replaces its players.
-	[SerializeField, HideInInspector]
-	private Spine.Unity.SkeletonAnimation[] hornAnimations;
-
 	[SerializeField]
 	private string hornAnimationPlayerWins;
 

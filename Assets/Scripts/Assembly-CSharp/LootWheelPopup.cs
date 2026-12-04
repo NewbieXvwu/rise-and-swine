@@ -92,10 +92,11 @@ public class LootWheelPopup : TextDialog
 	protected override void OnEnable()
 	{
 		base.OnEnable();
-		scrapWasVisible = ResourceBar.Instance.IsItemActive(ResourceBar.Item.Scrap);
-		if (scrapWasVisible)
+		m_resourceBar = ResourceBar.Instance;
+		m_scrapWasVisible = m_resourceBar.IsItemActive(ResourceBar.Item.Scrap);
+		if (m_scrapWasVisible)
 		{
-			ResourceBar.Instance.ShowItem(ResourceBar.Item.Scrap, false, true);
+			m_resourceBar.ShowItem(ResourceBar.Item.Scrap, false, true);
 		}
 		EventManager.Send(new UIEvent(UIEvent.Type.OpenedLootWheel));
 	}
@@ -103,11 +104,23 @@ public class LootWheelPopup : TextDialog
 	protected override void OnDisable()
 	{
 		base.OnDisable();
-		if (scrapWasVisible)
+		if (m_quitting)
 		{
-			ResourceBar.Instance.ShowItem(ResourceBar.Item.Scrap, true, true);
+			return;
 		}
-		EventManager.Send(new UIEvent(UIEvent.Type.ClosedLootWheel));
+		if (m_scrapWasVisible && m_resourceBar != null)
+		{
+			m_resourceBar.ShowItem(ResourceBar.Item.Scrap, true, true);
+		}
+		if (Singleton<GameManager>.IsInstantiated() && Singleton<GameConfigurationManager>.IsInstantiated())
+		{
+			EventManager.Send(new UIEvent(UIEvent.Type.ClosedLootWheel));
+		}
+	}
+
+	private void OnApplicationQuit()
+	{
+		m_quitting = true;
 	}
 
 	private void OnDestroy()
@@ -169,5 +182,9 @@ public class LootWheelPopup : TextDialog
 	[SerializeField]
 	private GameObject disabledSpinButton;
 
-	private bool scrapWasVisible;
+	private ResourceBar m_resourceBar;
+
+	private bool m_scrapWasVisible;
+
+	private bool m_quitting;
 }

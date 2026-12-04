@@ -30,6 +30,8 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 	public void AnimationTypedFieldsAreNotNull()
 	{
 		var failures = new List<string>();
+		Type handlerType = Type.GetType("AnimationHandler, Assembly-CSharp", true);
+		var handlerPrefabs = new HashSet<string>(StringComparer.Ordinal);
 		foreach (string path in NameGuardAssets.Paths(".prefab").Concat(NameGuardAssets.Paths(".unity")))
 		{
 			string text = File.ReadAllText(path);
@@ -44,6 +46,10 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 				if (type == null)
 				{
 					continue;
+				}
+				if (type == handlerType && path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+				{
+					handlerPrefabs.Add(path);
 				}
 				foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
 				{
@@ -65,6 +71,45 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 				}
 			}
 		}
+		NameGuardAssets.ForEachPrefab(handlerPrefabs, (path, prefab) =>
+		{
+			foreach (Component handler in prefab.GetComponentsInChildren(handlerType, true))
+			{
+				using var serialized = new SerializedObject(handler);
+				// A renamed or removed field must fail here by name, not as a
+				// NullReferenceException (#242 removed AnimationInfo.animation).
+				SerializedProperty states = serialized.FindProperty("m_states");
+				if (states == null)
+				{
+					failures.Add($"{path}: AnimationHandler has no serialized m_states");
+					continue;
+				}
+				for (int state = 0; state < states.arraySize; state++)
+				{
+					SerializedProperty entries = states.GetArrayElementAtIndex(state).FindPropertyRelative("animations");
+					if (entries == null)
+					{
+						failures.Add($"{path}: AnimationHandler.AnimationState has no serialized animations");
+						break;
+					}
+					for (int animation = 0; animation < entries.arraySize; animation++)
+					{
+						SerializedProperty entry = entries.GetArrayElementAtIndex(animation);
+						SerializedProperty playbackProperty = entry.FindPropertyRelative("playback");
+						if (playbackProperty == null)
+						{
+							failures.Add($"{path}: AnimationHandler.AnimationInfo has no serialized playback");
+							break;
+						}
+						var playback = playbackProperty.objectReferenceValue as AnimationPlayback;
+						if (!playback)
+						{
+							failures.Add($"{path}: {NameGuardAssets.HierarchyPath(handler.transform)} {entry.propertyPath} has no resolvable playback");
+						}
+					}
+				}
+			}
+		});
 		Assert.IsEmpty(failures, "Animation-typed serialized fields became null:\n" + string.Join("\n", failures));
 	}
 

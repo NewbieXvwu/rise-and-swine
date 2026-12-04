@@ -5127,21 +5127,18 @@ MonoBehaviour:
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 0}
       playback: {fileID: 5240895300641641053}
       crossFadeTime: 0.07
   - name: Blink
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 0}
       playback: {fileID: 5240895300641641053}
       crossFadeTime: 0.07
   - name: Angry
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 0}
       playback: {fileID: 5240895300641641053}
       crossFadeTime: 0.07
   - name: Sleep
@@ -5149,7 +5146,6 @@ MonoBehaviour:
     - {fileID: 198078003124671499}
     animations:
     - name: BirdSleep2
-      animation: {fileID: 0}
       playback: {fileID: 5240895300641641053}
       crossFadeTime: 0.75
   - name: Hit
@@ -5158,14 +5154,12 @@ MonoBehaviour:
     - {fileID: 198083933588165465}
     animations:
     - name: BirdNormal
-      animation: {fileID: 0}
       playback: {fileID: 5240895300641641053}
       crossFadeTime: 0.75
   - name: Waking
     particleSystems: []
     animations:
     - name: BirdNormal
-      animation: {fileID: 0}
       playback: {fileID: 5240895300641641053}
       crossFadeTime: 0.75
   m_testKeys:

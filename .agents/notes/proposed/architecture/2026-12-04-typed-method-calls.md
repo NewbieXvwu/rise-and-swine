@@ -1,0 +1,216 @@
+# Agent Note: MethodCaller 与 PullButton 改成强类型动作
+
+Status: proposed
+
+## Problem
+
+`MethodCaller` 和 `PullButton.methodToCall` 是 H3 "减少数据里的名字" 剩下的两条字符串调用链。[AGENTS.md](../../../../AGENTS.md) 的 "Names are data" 第 2 条和 [phase-h.md](../../../../docs/plans/phase-h.md) 的 H3 都要求把它们换成强类型调用，并配一个改写 Prefab/场景的 Editor 脚本。现在的形状是：
+
+- `MethodCaller`（[MethodCaller.cs](../../../../Assets/Scripts/Assembly-CSharp/MethodCaller.cs)）序列化 `m_targetObject`（GameObject 引用）、`m_targetComponent`（组件类名）、`m_methodToInvoke`（方法名）和 `m_parameters`（类型名 + 字符串/整数/布尔值）。`PrepareCall` 用 `GetComponent(string)` 和 `Type.GetMethod(name)` 解析，`Call` 用 `MethodInfo.Invoke` 调用。
+- `PullButton`（[PullButton.cs](../../../../Assets/Scripts/Assembly-CSharp/PullButton.cs)）序列化 `callObject` 和 `methodToCall`，`Activate` 用 `SendMessage(methodToCall, DontRequireReceiver)`。它是仓库里最后一条字符串消息。
+- 代码还有 26 处 `MethodCaller.SetMethod(...)`，方法名虽然都写成了 `nameof`，但目标仍是运行时 `GetComponent(string)` + `GetMethod`。`Button`、`AnimatedButton`、`PullButton` 的测试和 `Desktop/ScreenshotCapture.cs` 也按 `TargetComponent` / `MethodToInvoke` 字符串找按钮。
+
+Inventory（[methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt)，由 `tools/analysis/methodcaller_inventory.py` 结构化解析生成）的基线：
+
+| 项 | 数量 |
+|---|---:|
+| 扫描的 `.prefab` / `.unity` / `.asset` | 3188（`Assets/Tests/**/Fixtures/` 跳过） |
+| 含 MethodCaller/PullButton 的资产 | 105 |
+| 全部站点 | 483（481 MethodCaller + 2 PullButton） |
+| 有调用目标的 active 站点 | 290（288 MethodCaller + 2 PullButton） |
+| 空槽（target/component/method 全空） | 187，分布在 105 个资产中的 48 个；其中 25 个资产只有空槽 |
+| 目标为 null 但仍存 component/method | 6 |
+| 不同 `(component, method)` 调用对 | 136（134 MethodCaller + 2 PullButton） |
+| 不同目标组件类型（family） | 68（35 个只有 1 个调用方法，33 个有 2–14 个） |
+| 带有效参数的 active 站点 | 76（其余 214 个无参） |
+| `known-methodcallers.txt` 里的陈旧参数站点 | 15（10 对） |
+| 代码 `SetMethod` 调用点 / 方法名 | 26 / 27（一个条件表达式同时写 `LoadLevel` 和 `LoadStarLevel`） |
+| `PullButton.methodToCall` 代码读取 | 2（`IsNullOrEmpty` 和 `SendMessage` 各一次） |
+
+数据里最重的几对：`Shop.ConfirmPurchase` 24 个站点，`ComicPlayer.Continue` 15 个，`TextDialog.Close` 11 个，`ShopOpener.OpenShop` 9 个。参数类型只有 `string`、`int`、`bool` 和 `URLManager.LinkType`（唯一需要实际传值的枚举参数；`LootCrateType` 只出现在被 `PrepareCall` 丢掉的陈旧参数里）；最大参数数是 4（`Shop.ConfirmPurchase`）。`PullButton` 只有 `Workshop.unity` 里的 2 个，分别调 `WorkshopMenu.ChainPulled` 和 `WorkshopMenu.CraftSelectedPart`，两个 `callObject` 上都只有一个接收者。
+
+问题不在于改名本身，而在于失败方式：改名、改命名空间、把方法移到基类，编译都通过，坏的却是玩家按按钮那一刻。`MethodCaller.PrepareCall` 只在“组件存在、方法不存在”时打一条 Error；target 为 null 时 `Call` 直接返回；`PullButton` 的 `DontRequireReceiver` 连这条日志都没有。H3 要把 68 个目标组件和 136 个方法名放进重命名批次，靠 namecheck 兜底不够，也不该让每次改名都先改一遍 Prefab。
+
+## Proposal
+
+选 **（c）混合方案：`IPressAction` 接口 + 每个目标组件 family 一个小的 `PressAction` MonoBehaviour**。不是每个方法一个组件，也不是让目标组件直接实现接口。
+
+### 形状
+
+```csharp
+public interface IPressAction
+{
+    void Invoke();
+}
+
+public abstract class PressAction : MonoBehaviour, IPressAction
+{
+    public virtual void Prepare()
+    {
+    }
+
+    public abstract void Invoke();
+}
+
+public sealed class ShopAction : PressAction
+{
+    public enum Kind
+    {
+        None = 0,
+        Close,
+        ChangeShopPage,
+        ConfirmPurchase,
+        ConfirmLootCratePurchase,
+    }
+
+    [SerializeField] private Shop m_target;
+    [SerializeField] private Kind m_kind;
+    [SerializeField] private string m_pageName;
+    [SerializeField] private bool m_immediately;
+    [SerializeField] private string m_productName;
+    [SerializeField] private string m_spriteId;
+    [SerializeField] private string m_effectId;
+    [SerializeField] private int m_count;
+
+    public override void Invoke()
+    {
+        switch (m_kind)
+        {
+            case Kind.Close:
+                m_target.Close();
+                break;
+            case Kind.ChangeShopPage:
+                m_target.ChangeShopPage(m_pageName, m_immediately);
+                break;
+            // ...
+            default:
+                Debug.LogError("ShopAction: no kind", this);
+                break;
+        }
+    }
+}
+```
+
+`Button` / `AnimatedButton` / `PullButton` 把 `MethodCaller` / `methodToCall` 字段换成：
+
+```csharp
+[SerializeField]
+private PressAction m_action;
+
+public PressAction Action => m_action;
+```
+
+`Button.Awake` 原来调用 `methodToCall.PrepareCall()`，改成 `if (m_action != null) m_action.Prepare();`（空槽没有动作组件）；`OnActivate` 原来先 `eventToSend.Send()` 再 `methodToCall.Call()`，改成先发事件再 `m_action.Invoke()`。`PullButton.Activate` 在 `isDragging = false` 之后、`pullEndAudio.Play2dEffect()` 之前调用 `m_action.Invoke()`。调用的位置、栈和帧都不变。
+
+一个 family 一个组件，而不是一个方法一个组件：68 个目标组件里 35 个只有一个调用方法，33 个有 2–14 个（`MainMenu` 14、`LevelSelector` 8、`Shop` 4）。`LevelSelector` 会在运行时把同一个按钮从 `LoadLevel` 切到 `LoadOpeningCutscene`/`LoadMidCutscene`，`PurchaseInfo` 会在 `Start` 后改参数；按 family 分组时这些切换只是改同一个组件的 `m_kind` 和字段，不需要 `AddComponent`/`RemoveComponent`，也不会改变组件顺序。按方法分组会变成 136 个类、290 个组件实例，而且每次运行时切换方法都要动组件列表。
+
+单方法 family（35 个，例如 `ButtonCallback.OkButtonPressed` 这种）不设 `Kind`，`Invoke` 直接调用目标方法；多方法 family 的 `Kind` 从 `None = 0` 开始，新增动作只能追加在末尾。`Kind` 是数据里的数字，不是名字；和 `EventProperty.EventType` 一样由快照冻结。
+
+### 数据与放置
+
+- 动作组件放在 **按钮自己的 GameObject** 上，每个 active 站点一个实例；290 个实例。它持有目标组件的强类型引用 `m_target`，参数按字段类型保存。放在按钮上而不是目标上，是因为同一个目标组件（`LevelSelector`、`Shop`、`MainMenu`）会被多个按钮以不同参数使用；放在目标上会迫使一个目标组件实例有多个动作或共享可变参数。
+- 空槽（187 个）不生成动作组件。目标为 null 的 6 个槽今天不会调用任何方法，迁移时清空，不生成动作。
+- Prefab 数据里不再出现组件类名、方法名或方法名字符串；`m_action` 是 fileID 引用，动作组件的 script 由 GUID 指向新脚本。Unity 序列化的是 `UnityEngine.Object` 引用和枚举数字，不是 `[SerializeReference]` 的托管类型名；后者会在 YAML 里写 `type: {class: ..., asm: ...}`，又把类名带回数据。
+- `PullButton.callObject` 一并删除；动作组件的 `m_target` 就是原来的 `callObject` 上的组件。这样 `PullButton` 不再需要 `SendMessage` 的多接收者语义；现有两个站点各自只有一个接收者，等价。
+
+### 为什么是接口 + 每 family 一个组件
+
+`IPressAction` 是按钮/拉杆看到的唯一调用面，mod 也可以实现它；`PressAction` 基类让 Unity 能序列化一个“任意子类”的组件引用。目标组件本身不实现接口，因为：
+
+- Unity 不能把接口字段序列化成场景/Prefab 对象引用；字段必须是具体的 `UnityEngine.Object` 派生类型，运行时再转接口，转换点仍要知道是哪一个接口。
+- 一个类型只能实现一次 `void Press()`；33 个 family 有 2 个以上动作，`MainMenu` 有 14 个，靠一个 `Press()` 无法表达。给每个动作定义一个接口、在按钮上放对应字段会变成按动作数量增长的字段表。
+- 76 个站点要传参数；同一个 `Press()` 没有参数位。给目标组件加“当前参数”字段会把每按钮的数据搬到共享目标上，多个按钮会互相覆盖。
+
+## 迁移脚本
+
+新增 `Assets/Editor/MethodCallerMigration.cs`（一次性 Editor 脚本，最后一批后删除；运行需要 `-batchmode`，不打开窗口）。它不是在 YAML 上做文本替换，而是通过 Unity 的序列化 API 改写。
+
+1. **映射表**：脚本里放一张审阅过的 `(component, method) -> (actionType, kind, argumentFields)` 表，共 136 个调用对。表由 inventory 生成初稿，人工确认枚举名和字段名。未知的 pair、空 component 或空 method 直接抛异常，不跳过。
+2. **读旧值**：对每个站点读 `MethodCaller` 的 `m_targetObject`、`m_targetComponent`、`m_methodToInvoke` 和 `m_parameters`；按 `MethodCaller.PrepareCall` 的规则算出**有效参数**（方法签名决定个数和类型，多余存储项忽略，缺项用默认值，类型不匹配用默认值）。这一步不能直接用原始 `m_parameters`，因为 15 个已知陈旧站点里有被 `PrepareCall` 丢掉的额外参数。
+3. **写新值**：
+   - Prefab：`PrefabUtility.LoadPrefabContents(path)`，在按钮对象上 `AddComponent(actionType)`（已有同类型则复用），用 `SerializedObject`/`FindProperty` 写 `m_target`、`m_kind`、参数字段和按钮的 `m_action`，把旧 `methodToCall` 清空；`PrefabUtility.SaveAsPrefabAsset(root, path)`，`UnloadPrefabContents`。Prefab variant 上新增组件用同一 API 写成 override，并对实例调用 `PrefabUtility.RecordPrefabInstancePropertyModifications`。
+   - 场景：`EditorSceneManager.OpenScene(path, OpenSceneMode.Single)`，用 `Object.FindObjectsByType`（含 inactive）找 `Button`/`AnimatedButton`/`PullButton`，同上写字段；`EditorSceneManager.MarkSceneDirty` + `SaveScene`。场景不能靠 EditMode 测试打开，这里是 Editor 批处理脚本，允许。
+   - `.asset`：`AssetDatabase.LoadAssetAtPath` + `SerializedObject`，`AssetDatabase.SaveAssets`。
+4. **先校验后写**：`--dry-run` 是默认值，先遍历整批资产，检查每个旧站点都能映射、目标组件在目标 GameObject 上、方法签名与有效参数匹配、动作组件类型存在；任何一项失败就打印 `asset:line pair reason` 并以非零码退出，**不写任何文件**。`--apply` 才写；写每个资产前重新校验该资产，失败即停，列出已写资产，要求 `git checkout` 后再跑。
+5. **失败要响**：未知 pair、重复站点、目标为空但仍存名字、目标组件缺失、方法缺失/重载、参数类型不匹配、同一按钮已有不同动作、Prefab/场景加载或保存失败、`AssetDatabase` 返回空对象，都抛 `InvalidOperationException` 或 `Debug.LogError`，最后 `EditorApplication.Exit(1)`；不吞异常、不跳过资产。
+6. **迁移后验证**：迁移脚本为每个站点写 manifest（`asset`、旧 fileID、owner path、旧 pair、新动作组件 fileID、actionType、kind、有效参数）。`methodcaller_inventory.py` 增加 `--verify <manifest.json>`：重新结构化解析 YAML，逐条断言新动作组件在 owner 上、script 类型匹配、`m_target` 指向旧目标组件、`m_kind` 数字正确、参数字段等于有效参数、旧键已清空；再断言资产里 `m_methodToInvoke`/`m_targetComponent`/`methodToCall` 计数为 0，且全局 136 个调用对的站点数与本基线一致。Editor 侧写、Python 侧读，互相独立。
+
+## 时序与行为
+
+- **同帧、同顺序**：`Button.OnActivate` 仍是 `eventToSend.Send()` 之后、同一调用栈内动作；`AnimatedButton` 同样；`PullButton.Activate` 仍是 `isDragging = false` 之后、`pullEndAudio.Play2dEffect()` 之前。没有协程、延迟一帧、`SendMessage` 或额外监听器。
+- **`Widget.Activate` 的父级转发**不变：父 Widget 先收到 `Activate`，再是子按钮自己的 `OnActivate`。
+- **`Random`**：动作组件没有 `Awake`/`Update`/`Start`，不调用 `UnityEngine.Random`；调用点没有新增或减少随机数。迁移 PR 用 `git diff` 检查 `Random` 只出现在无关上下文。
+- **运行时改方法**：旧 `SetMethod(component, name)` 只改 component/method，`PrepareCall` 会保留旧 `m_parameters` 中同下标的有效值，补齐缺项，忽略多余项。新的 `SetAction`/`SetKind` 必须保持同样的“只改当前动作，不重置其他字段”语义。例如 `LevelSelector.UnlockLevel` 把 `LoadLevel` 设成 `LoadOpeningCutscene` 时，旧代码保留 `"0"` 这个 string 参数；新组件保留 `m_levelIndex`。`LoadOpeningCutscene`/`LoadEndingCutscene` 不读这个字符串，但为了参数签名一致仍然传入。
+- **参数默认值**：`string` 空串、`int` 0、`bool` false；枚举如果没有存储值，旧代码 `Enum.Parse(type, "")` 会抛异常，迁移表只接受有存储值的站点（当前没有缺枚举值的 active 站点）。
+- **失败语义**：旧代码 target 为 null 时 `Call` 返回，不调用；新代码 `m_action == null` 时同样跳过。旧代码 target 存在但组件/方法缺失时先 `LogError` 再 `NullReferenceException`；新代码动作组件的 `m_target` 为 null 时 `Invoke` 直接调用会抛 `NullReferenceException`，`Prepare` 在 Awake 记一条 Error。迁移脚本保证 active 站点都有目标，只有坏资产才会走到这里。
+- **PullButton 多接收者**：`SendMessage` 会调用 `callObject` 上所有同名方法。盘点结果是 2 个站点各 1 个接收者；新代码只调用一个强类型目标。若未来 mod 在 `callObject` 上再加一个接收者，它不会再被调用；这是删掉最后一条字符串消息的明确代价，mod 应改为在按钮上挂 `PressAction`。
+
+## 检查
+
+迁移期间保留双路径：`m_action` 非空走新路径，否则走旧 `MethodCaller`/`methodToCall`；这样每个批次可以独立合并，未迁移资产的行为不变。namecheck 也分两态，用一份已迁移资产清单切换：
+
+1. **旧检查暂时保留**：`tools/namecheck` 的 MethodCaller（第 2 项）、PullButton（第 3 项）和 `MethodCaller.SetMethod`（第 9 项）继续检查未迁移资产；`known-methodcallers.txt` 不动。每批把改过的资产路径追加到 `tools/namecheck/migrated-press-actions.txt`；对清单内的资产，旧键出现即失败，并改跑下面的新检查。最后一批之后删除这份清单和旧检查。
+2. **新检查 `PressActionChecks.cs`**：用 Roslyn 找所有 `PressAction` 子类。
+   - 每个 `m_target` 字段的类型必须存在且是 `Component`；每个 `Kind` 成员在 `Invoke` 的 `switch` 里恰好有一个 `case`，没有遗漏、没有多余。
+   - 每个 `case` 必须调用 `m_target` 上的一个方法，参数个数和类型与传入字段一致；方法可以是 public 或同一程序集内的 internal，不能再是 `GetMethod` 字符串。
+   - 不允许 `m_targetComponent`/`m_methodToInvoke`/`methodToCall` 字符串，不允许 `GetComponent(string)` 或 `GetMethod` 落在按钮数据上。
+   - 从 YAML 侧检查每个 `m_action` 引用：script GUID 映射到 `PressAction` 子类；`m_kind` 是枚举已定义值；`m_target` 指向同一文件/场景里的组件，且该组件的脚本类型能赋给动作类声明的 `m_target` 字段类型。这直接替代旧的“组件名存在、方法存在”检查，并且能发现“组件名对但没挂在目标对象上”的旧检查盲区（`LootWheel_Baked.prefab` 就是这种）。
+3. **枚举快照**：`tools/namecheck/expected/press-actions.txt` 记录每个多方法 family 的 `Type.Kind.Member = number`（约 33 个枚举）。重排、插入、改号都会让检查失败；新动作只能追加。单方法 family 没有 `Kind`，不写快照。
+4. **EditMode 测试 `Assets/Tests/NameGuards/PressActionTests.cs`**：只读 `AssetDatabase` 的 prefab（不打开场景，不跑游戏代码），对每个 `Button`/`AnimatedButton`/`PullButton`：
+   - 旧槽 active 的资产必须有 `m_action`；`m_action` 的目标非空且在同一 prefab 里；`m_kind` 已定义；动作组件的 `m_target` 类型与声明字段匹配。
+   - 不调用 `Invoke()`，不触发任何 `Awake`/`Update`；测试结束不改变 Editor 状态。
+   - 场景不在 EditMode 打开，场景里的同一组断言由 namecheck 的 YAML 检查完成。
+5. **删除旧基础设施**：最后一批之后删 `MethodCaller`、`PullButton.methodToCall`/`callObject`、`SetMethod` 调用、`known-methodcallers.txt`、`reflection-sites.txt` 里 `PullButton.methodToCall` 行、`DraggableButton` 的两条字符串（如果到那时还在用；当前数据全空，可一并删），以及 `AGENTS.md` 第 2 条和 phase-h H3 里“待迁移”的措辞。namecheck 的旧 2/3/9 项同时删除，避免检查一个不存在的类型。
+
+## 分批
+
+每个 PR 一个子系统，约 1,500 行以内；每批都包含代码、动作组件、对应 Prefab/场景、迁移清单和 inventory 的 `--verify` 结果。站点数来自基线（active + 目标为 null 的 runtime 槽）。
+
+| PR | 资产 | 站点 | 新增动作 family（示例） |
+|---|---|---:|---|
+| 1. 基础设施 + 试点 | `Assets/Resources/ui/notificationpopup.prefab`、`confirmationpopup.prefab`、`ContentNotAvailable.prefab`、`Resources/ui/aboutpage.prefab`、`tutorialpage.prefab`、`Resources/prefabs/assetloaderrortext.prefab` | 8 | NotificationPopupAction、ConfirmationPopupAction、TooltipInfoAction、LevelsUnlockDialogAction、ButtonCallbackAction |
+| 2. Shop 与购买 | `Prefab/Shop.prefab`（40）、`PurchaseLootcrateConfirmation`（3）、`PurchaseProductConfirmation`（3）、`GetMoreScrapPopup`（3）、`NoFreeSlotsPopup`（3）、`ResourceBar`（3）、`LPASandboxUnlock`（3） | 58 | ShopAction、PurchaseInfoAction、FreeLootCrateAction、DialogAction、TextDialogAction |
+| 3. 主菜单与选项 | `Scene/Scenes/UI/MainMenu.unity`（32）、`CreditsMenu`（3）、`Resources/optionbuttons/aboutbutton`（1 runtime）、`moregamesbutton`（1 runtime） | 37 | MainMenuAction、AudioButtonAction、SettingsPopupAction、RewardDialogAction |
+| 4. 选关 | 6 个 `LevelSelection/Episode*LevelSelection.unity`（38）、`SandboxLevelSelection`（4）、`RaceLevelSelection`（3）、`EpisodeSelection`（3）、7 个 `EpisodeButton*.prefab`（7） | 55 | LevelSelectorAction、EpisodeButtonAction、SandboxSelectorAction、RaceLevelSelectorAction、PageSelectorAction |
+| 5. 游戏内菜单 | `InGameLevelCompleteMenu`（10）、`InGameBuildMenu`（5）、`InGamePreviewMenu`（4）、`InGamePauseMenu`（3）、`InGameFlightMenu`（3）、`InGameCakeRaceCompleteMenu`（2 runtime）、`EpisodeLootCrate`（2） | 29 | LevelCompleteAction、CustomizePartWidgetAction、ExtendedScrollListAction、ScrollListAction、SchematicButtonAction、ToolboxButtonAction |
+| 6. 奖励、转盘与过场 | `DailyChallengeDialog`（17）、`CrossPromotionOverlay`（7）、`CakeRaceMenu.unity`（5）、`CakeRaceLocked`/`CakeRaceUnlocked`/`CakeRaceTutorialBook`（10）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`LeaderboardDialog`（2）、`SeasonEndDialog`（2）、`KingsFavoritePopup`（3）、`RewardPopup`（1）、16 个 `Cutscenes/*.unity`（20） | 76 | CakeRace*Action、DailyChallenge*Action、LootWheel*Action、ComicPlayerAction、CutsceneAction、CrossPromotionOverlayAction |
+| 7. Workshop 与剩余 | `Workshop.unity`（7，含 2 个 PullButton）、`KingPigFeed.unity`（5）、`PartListing`（3）、`ScrapButton`（1）、`WorkshopIntroduction`（1）、`Slot`（1）、`UnlockRoadHogsPartsDialog`（3）、`RoadHogsUnlockDialog`（3）、`SandboxUnlock`（3）、`SpecialSandboxUnlock`（3） | 30 | WorkshopMenuAction、KingPigFeedLevelAction、PartListingAction、ScrollListAction、SandboxUnlockDialogAction |
+| 8. 收尾 | `SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常）；删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
+
+表中用目录或通配写的行，完整资产集合就是 [methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt) 的 Assets 表里该前缀下的全部资产；括号里的数字是该资产的 active + runtime 站点数。批次之间共享动作组件；一个 family 在它第一次出现的批次里新增。第 1 批先验证两类难点：`ConfirmationPopup`/`NotificationPopup` 是 Prefab，`ContentNotAvailable` 的目标是同一物体上的 `TooltipInfo` 组件；第 2 批验证 24 个同方法的 `Shop.ConfirmPurchase` 参数；第 3 批验证运行时改 kind 和 `ScreenshotCapture`；第 4 批验证 6 个场景和 `LevelSelector` 的参数复用；第 7 批验证 `PullButton`。每批结束重跑 inventory：旧键为 0、动作数等于基线、`--strict` 无新增问题。
+
+## 未决问题
+
+- `LootWheel_Baked.prefab` 没有被任何场景或 Prefab 引用（只有 bake Editor 常量和注释提到它），但它的两个 active 目标组件缺失。迁移前要么补上组件，要么单独删掉这个试点；不要把它算进正常批次。
+- `PurchaseInfo.UpdateParameters` 现在按参数个数分支，而当前所有 `PurchaseInfo.Purchase` 目标都是 0 参数；这些分支对现有数据是死代码。迁移时改成按动作类型设置字段，删除死分支，行为不变，但要在 PR 里明确这是死代码清理。
+- `PressAction.Prepare` 在 Awake 记 Error 会新增日志。旧 `PrepareCall` 只在组件存在、方法缺失时记；target 为 null 时静默。新代码是否在 `Prepare` 里对 null target 记 Error，留给实现 PR 定；建议记，因为迁移后的 null target 一定是数据错误。
+- 动作组件放在按钮上会改变 Prefab 的组件顺序。新增组件没有 `Awake`/`Update`，`GetComponents<MonoBehaviour>()` 的遍历目前只用于 `AnimationPlayback`，不覆盖这些 UI 对象；实现 PR 仍要跑一遍 `GetComponents` 相关调用和截图比较。
+- 是否把 `IPressAction`/`PressAction` 放到独立 asmdef，等 H4/I1 的 Modding API 决定；当前先放在 `Assembly-CSharp`。
+
+## Alternatives considered
+
+- **（a）每个 `(component, method)` 一个动作组件** — 最强论据是数据里没有枚举、每个动作自包含、`Invoke` 只有一行；也是 H3 原文“每种动作一个小组件”的字面读法。没选：136 个类、290 个实例，33 个多方法 family 的同一个目标会被拆成多个类；`LevelSelector` 运行时从 `LoadLevel` 切到 `LoadOpeningCutscene` 要换组件类型，`PurchaseInfo` 改参数也要知道具体动作类，组件顺序和迁移量都更大。
+- **（b）目标组件实现 `IPressAction`，按钮序列化一个对象引用** — 最强论据是不新增组件、调用最直接，类型系统能保证目标实现接口。没选：Unity 不能把接口字段序列化成场景/Prefab 对象引用，字段必须是具体 `UnityEngine.Object` 类型再运行时转接口；一个类型只能实现一个无参 `Press()`，33 个 family 有多个动作，`MainMenu` 有 14 个；76 个站点带参数，共享的 `Press()` 没有参数位，把参数塞进目标组件会让多个按钮互相覆盖。
+- **`UnityEvent`** — 最强论据是 Inspector 原生、编辑器工具成熟、事件顺序可视化。没选：UnityEvent 在 YAML 里仍把方法名存成 `m_MethodName` 字符串，目标类型也按名字/程序集记录；改名、改命名空间照样静默失效，H3 的问题原样保留。前一篇 [typed messages note](../../implemented/architecture/2026-11-30-typed-messages-and-event-enum.md) 已经因此拒绝过它。
+- **一个全局枚举 + 一个 `PressAction` 类做派发** — 最强论据是代码量最小、不用 68 个组件、数据只多一个 `m_kind` 和几个参数字段。没选：会得到一个 136 值的全局枚举和一个 136 分支的 god switch，参数字段要跨 family 共用（`string`/`int`/`bool` 的并集），类型安全只剩 switch case 内部；每次加动作都改同一个文件，和 H4 “拆大方法”的方向相反。按 family 拆开后每个 switch 只有 1–14 个 case，参数字段也只属于该 family。
+- **保留字符串，继续靠 namecheck** — 最强论据是零迁移风险，namecheck 已经能查出大部分坏引用。没选：它只能检查“数据里的名字还能找到”，查不出目标对象没挂组件（`LootWheel_Baked`）、运行时 `SetMethod` 的动态目标（LevelSelector）、以及 `PullButton` 的 `DontRequireReceiver` 静默失败；H3 的目标就是删掉这批名字，继续保留等于放弃 H3 的完成标准。
+
+## Acceptance criteria
+
+- `python3 -I tools/check.py` 通过；inventory 重建后 483 个站点全部归零，136 个调用对全部出现在迁移 manifest，旧 `m_methodToInvoke`/`m_targetComponent`/`methodToCall` 在 `.prefab`/`.unity`/`.asset` 中为 0。
+- `MethodCaller`、`MethodCaller.SetMethod`、`PullButton.methodToCall`/`callObject`、`SendMessage` 的字符串调用在 first-party 代码和资产里消失；`known-methodcallers.txt` 删除，`reflection-sites.txt` 的 `PullButton.methodToCall` 行删除。
+- 新 `PressActionChecks` 和 `Assets/Tests/NameGuards/PressActionTests.cs` 入库，覆盖：旧键为 0、`m_action` 引用类型、`m_kind` 已定义、`m_target` 组件已挂且类型匹配、每个 `Kind` 恰好一个 case、case 调用的方法签名与字段一致、枚举快照不变。
+- 290 个 active 站点各有一个动作组件；187 个空槽无动作；6 个 null-target 站点被清空并有清单说明；`LootWheel_Baked` 要么修复，要么删除。
+- Unity 编译、EditMode、PlayMode smoke、严格物理回放和截图比较全部通过；回放哈希、步数、完成状态不变；菜单截图在目标路径上不变。
+- 每个批次一个 PR，约 1,500 行以内；迁移脚本在最后一批后删除；AGENTS 第 2 条和 phase-h H3 更新为“已迁移”。
+
+## Risks
+
+- **资产量大**：290 个动作组件、80 个有调用的资产（Shop 40、MainMenu 32、DailyChallengeDialog 17 最重），Prefab/场景 diff 会有数千行；和正在进行的 H3/Spine bake 分支容易冲突。按子系统分批、每批先 rebase 再迁移，机械性的 prefab 改动单独成提交。
+- **Prefab variant/嵌套 Prefab**：给实例新增组件会写 override；`PrefabUtility` 的保存路径、`m_AddedComponents`/`m_AddedGameObjects` 和嵌套实例的行为要在试点里验证。失败时脚本必须整批回滚提示，不能留下半迁移资产。
+- **运行时改方法的参数复用**：`LevelSelector`、`PurchaseInfo`、`CustomizePartUI`、`LevelComplete`、`TooltipInfo`、`ContentLock` 都依赖旧 `SetMethod`/`SetParameter` 的“保留旧值、补默认值”规则；新 setter 如果清空字段会改变参数（虽然多数目标不读），必须在迁移前后对比有效参数。
+- **陈旧数据**：15 个 `known-methodcallers` 站点、6 个 null-target 站点、2 个缺失组件的 `LootWheel_Baked` 站点。前两类今天不调用或不等价，迁移必须按有效参数处理并在 manifest 中标记；第三类必须修复或删除，不能静默跳过。
+- **mod 兼容性**：删掉 `MethodCaller`/`PullButton.methodToCall` 会破坏按字符串或按 `SetMethod` 写的外部 Harmony mod；`PullButton` 的多接收者语义也会消失（当前只有 1 个接收者，但 mod 可以加）。这是 H3 的明确取舍，mod 应改为实现/挂 `PressAction`。
+- **测试与截图**：`PlayModeSmokeTestSupport`、`Batch1CrateTestSupport`、`WheelTraceTestSupport`、`Desktop/ScreenshotCapture` 用 `MethodToInvoke`/`TargetComponent` 找按钮；迁移后要改成按动作类型/kind 找，否则这些测试会失败或截错按钮。
+- **枚举数据冻结**：`Kind` 的数字一旦迁移就冻结，追加只能放末尾；`press-actions.txt` 快照必须随第一个迁移 PR 入库，否则后续重排不会失败。
+- **时序证明**：物理回放主要覆盖玩法，不覆盖所有菜单按钮；必须结合 PlayMode smoke 和目标截图，不能只靠回放哈希。

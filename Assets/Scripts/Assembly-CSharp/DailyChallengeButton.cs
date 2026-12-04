@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections;
-using Spine.Unity;
 using TMPro;
 using RiseAndSwine.Modding;
 using UnityEngine;
