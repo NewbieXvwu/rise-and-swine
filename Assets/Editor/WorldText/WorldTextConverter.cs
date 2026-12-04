@@ -1096,7 +1096,8 @@ public static class WorldTextConverter
 				return "points at " + at + ", not at the instance's text [" + string.Join(",", reference.instanceIndices) + "]";
 			}
 			UnityEngine.Object source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(actual);
-			Transform sourceTransform = source is Transform s ? s : (source as Component)?.transform;
+			Component sourceComponent = source as Component;
+			Transform sourceTransform = source is Transform s ? s : sourceComponent != null ? sourceComponent.transform : null;
 			return source != null && AssetDatabase.GetAssetPath(source) == reference.targetAsset && PathOf(sourceTransform) == reference.targetPath && SameIndices(reference.targetIndices, sourceTransform)
 				? null
 				: "the instance's text does not come from " + reference.targetAsset + ": " + reference.targetPath;

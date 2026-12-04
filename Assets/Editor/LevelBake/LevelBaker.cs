@@ -101,7 +101,11 @@ public static class LevelBaker
 		AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Resources/levels" })
 			.Select(AssetDatabase.GUIDToAssetPath)
 			.Where(path => path.EndsWith("_loader.prefab", StringComparison.Ordinal))
-			.Where(path => AssetDatabase.LoadAssetAtPath<GameObject>(path)?.GetComponent<LevelLoader>() != null)
+			.Where(path =>
+			{
+				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+				return prefab != null && prefab.GetComponent<LevelLoader>() != null;
+			})
 			.Distinct()
 			.OrderBy(path => path, StringComparer.Ordinal)
 			.ToArray();

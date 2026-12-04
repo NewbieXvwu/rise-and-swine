@@ -1203,6 +1203,13 @@ internal static class SelfTest
 					private T Value => default;
 					public void Reset() => Value.Reset();
 				}
+				private class Enumerating<T> where T : struct, System.Collections.Generic.IEnumerator<int>
+				{
+					private T Value => default;
+					public void Advance() => Value.MoveNext();
+				}
+				private void OnGUI() { }
+				private class Plain { private void OnGUI() { } }
 				private MissingLabel m_missing;
 				private class BrokenBase : MissingButton { public int Value; }
 				private void Sample<T>(T target) where T : UnityEngine.Object
@@ -1295,7 +1302,7 @@ internal static class SelfTest
 		{
 			["field-name"] = ["Probe.health", "Probe.maximum", "Probe.HTTP", "Probe.hudHUD"],
 			["decompiler-local"] = ["num", "flag3", "array2", "text2", "num2"],
-			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Generic<T>", "Probe.BrokenBase"],
+			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Generic<T>", "Probe.Enumerating<T>", "Probe.Plain", "Probe.BrokenBase"],
 			["public-unity-field"] = ["Probe.health"],
 			["missing-summary"] = ["Probe"],
 			["formerly-serialized-as"] = ["OldName(\"old\")"],
@@ -1303,10 +1310,10 @@ internal static class SelfTest
 			["type-name"] = ["Probe.lowerType"],
 			["property-name"] = ["Probe.lowerProperty"],
 			["event-name"] = ["Probe.lowerEvent"],
-			["method-name"] = ["Probe.lowerMethod()"],
+			["method-name"] = ["Probe.lowerMethod()", "Probe.Plain.OnGUI()"],
 			["unity-null"] = ["target?.name", "target ?? default", "target ??= default", "target is not null",
 				"target is { }", "target is { }", "target is not { }", "target is null or Component", "target is null", "case null:", "null => 0"],
-			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Current.ResetLocalCopy()", "Wrapped.Field.Reset()", "Value.Reset()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
+			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Current.ResetLocalCopy()", "Wrapped.Field.Reset()", "Value.Reset()", "Value.MoveNext()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
 			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
 		};
@@ -1401,6 +1408,13 @@ internal static class SelfTest
 		var renamed = "namespace Fixture\n{\n" + string.Join('\n', source.Replace("class Before", "class After")
 			.Replace("bool Check(", "bool Inspect(").Split('\n').Select(line => "\t" + line)) + "\n}";
 		File.WriteAllText(after, renamed);
+		// Reindented, the source no longer looks renamed to Git; only the
+		// unchanged .meta carries its allowance to the new path.
+		var moves = StyleChecks.Git(root, "diff", "-M", "--name-status", "HEAD", "--", "Assets/");
+		if (moves.Split('\n').Any(line => line.StartsWith('R') && line.EndsWith("\tAssets/After.cs", StringComparison.Ordinal)))
+		{
+			failures.Add($"style move: the fixture should hide the source rename from Git, so the .meta fallback is exercised: {moves}");
+		}
 		problems.Clear();
 		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
 		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
@@ -1409,6 +1423,15 @@ internal static class SelfTest
 		{
 			failures.Add($"style move: a namespace, type and member rename should keep the file's allowance: {string.Join(" | ", problems)}");
 		}
+		StyleChecks.Git(root, "mv", "Assets/After.cs.meta", "Assets/Before.cs.meta");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("baseline grew for Assets/After.cs|", StringComparison.Ordinal)))
+		{
+			failures.Add($"style move: without the .meta move a reindented file's debt should be growth: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "mv", "Assets/Before.cs.meta", "Assets/After.cs.meta");
 		File.WriteAllText(after, renamed.Replace("private int oldName;", "private int oldName, newDebt;"));
 		problems.Clear();
 		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
