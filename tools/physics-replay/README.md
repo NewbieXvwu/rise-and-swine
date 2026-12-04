@@ -146,7 +146,7 @@ Commands, from the worktree. Start the host first and leave `unity command test 
 ```sh
 unity command test run --mode editor --filter PhysicsReplayTests.Host --include-explicit true --async-tests true --timeout 43200 --project-path "$PWD"
 python3 -I -B tools/physics-replay/sim/rs_sim.py guides --report Library/PhysicsReplay/guides.json
-python3 -I -B tools/physics-replay/sim/rs_sim.py selftest --pause 2
+python3 -I -B tools/physics-replay/sim/rs_sim.py selftest --pause 0
 python3 -I -B tools/physics-replay/sim/rs_sim.py describe episode_1/level_05 one-star /tmp/l05.jsonl --screenshot /tmp/l05.png
 python3 -I -B tools/physics-replay/sim/rs_sim.py session start episode_1/level_05 one-star --seed 3
 python3 -I -B tools/physics-replay/sim/rs_sim.py step 60

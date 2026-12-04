@@ -45,8 +45,26 @@ player. In another command, drive it with the normal controller, reading the
 address from the endpoint file (or `--host slot:N`):
 
 ```sh
-python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-1.json \
-  guides --report /mnt/data/guides.json
+nohup python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-1.json \
+  guides --report /mnt/data/guides.json > /mnt/data/guides.log 2>&1 &
+tail -n 20 /mnt/data/guides.log
+```
+
+**A tool call has a time limit.** The player takes about 50 s to start, and
+`selftest`, `guides` and `coverage` restart it for fresh loads, so they outlive
+one call: a call that runs them in the foreground ends in a timeout with no
+output. Always start these three in the background with `nohup ... >
+/mnt/data/<name>.log 2>&1 &`, then poll the log with `tail` in later calls.
+They print one line per stage or attempt as they go. Stepping (about 0.8 s
+per 100 frames), `state` and screenshots (about 1 s) are quick enough for a
+single call.
+
+```sh
+nohup python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-1.json \
+  selftest --pause 0 > /mnt/data/selftest.log 2>&1 &
+nohup python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-2.json \
+  coverage --report /mnt/data/coverage.json > /mnt/data/coverage.log 2>&1 &
+tail -n 20 /mnt/data/selftest.log
 ```
 
 `guides --report <path>` writes the full JSON report and appends one JSON line

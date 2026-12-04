@@ -64,6 +64,19 @@ Record the set as complete in `progress.json` only after that check passes.
   `127.0.0.1:47610`.
 - Connect `rs_sim.py` with `--host <endpoint.json>` (or `slot:N`), never with a
   guessed address.
+- **Every tool call has a time limit.** The player takes about 50 s to start,
+  and `selftest`, `guides` and `coverage` restart it for fresh loads, so they
+  outlive one call; run in the foreground they end in a timeout with no output.
+  Always start these three in the background and poll their log:
+
+  ```sh
+  nohup python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-1.json \
+    guides --report /mnt/data/guides.json > /mnt/data/guides.log 2>&1 &
+  tail -n 20 /mnt/data/guides.log
+  ```
+
+  They print one line per stage or attempt as they go. Use `selftest --pause 0`.
+  Stepping, `state` and screenshots are quick enough for a single call.
 - Each supervisor runs its own Xvfb on its own display (an inherited `DISPLAY`
   is ignored; do not share one display between players) and the player with
   `LIBGL_ALWAYS_SOFTWARE=1` and `-force-glcore`. Slot N's files are in `/mnt/data/rs-simhost-slot-N/`: the

@@ -1072,6 +1072,13 @@ def grade_guide(header, source, seed, connection, log):
             sim.loaded = False
 
 
+def progress(text):
+    """One line of a long command's progress, flushed at once: a tool call in
+    the sandbox has a time limit, so these commands run in the background and
+    their log tail shows where they are."""
+    print(f"[{time.strftime('%H:%M:%S')}] {text}", flush=True)
+
+
 def write_report(path, report):
     """Write a JSON report atomically, so a killed session leaves a valid file."""
     directory = os.path.dirname(os.path.abspath(path))
@@ -1157,12 +1164,15 @@ def command_guides(args):
             }
             report["guides"].append(entry)
             for index, seed in enumerate(seeds):
+                progress(f"guide {every.index(header) + 1}/{len(every)} {header.key}: attempt {index + 1}/{len(seeds)}")
                 with tempfile.TemporaryFile() as log:
                     run = grade_guide(header, sources[header.path], seed, connection, log)
                     output = tail(log)
                 if output:
                     run["guideOutput"] = output
                 run["attempt"] = index
+                progress(f"    {'reached' if run['reached'] else 'missed'} the target, ended {run['ended']} at frame "
+                         f"{run.get('frame')}{'; ' + str(run['error'])[:200] if run['error'] else ''}")
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
@@ -1310,6 +1320,7 @@ def command_coverage(args):
                 if not slot["missing"]:
                     # A non-fresh load: quick, and the structure does not
                     # depend on the clock.
+                    progress(f"coverage {level} {slot['blueprint']}")
                     try:
                         structure = probe_structure(connection, level, slot["blueprint"])
                     except SimError as error:
@@ -1376,9 +1387,11 @@ def command_selftest(args):
     failures = []
     try:
         seed = SELFTEST_SEED
+        progress(f"selftest 1/8: plain run of {SELFTEST_GUIDE} (a fresh load restarts the player)")
         plain = run_guide(header, seed, connection=connection)
         print(f"plain run: {plain['frame']} frames, ended {plain['ended']}, hash {plain['hash']}")
 
+        progress("selftest 2/8: the same guide with pauses, observations and screenshots")
         # The same guide with breakpoints that pause, look and render.
         module = load_guide(header)
         sim = Sim(header.level, header.blueprint, seed, max_frames=header.max_frames, interactive=True, connection=connection)
@@ -1409,6 +1422,7 @@ def command_selftest(args):
         if hashes != plain["hashes"]:
             failures.append("pausing, breakpoints and screenshots changed the trajectory")
 
+        progress("selftest 3/8: rewind")
         # Rewind past the last action and run on: the same frames again.
         last = max([entry["frame"] for entry in paused["actions"]] or [0])
         middle = (last + paused["frame"]) // 2
@@ -1425,6 +1439,7 @@ def command_selftest(args):
         sim.request("end")
         sim.loaded = False
 
+        progress(f"selftest 4/8: plain run of the bird level {BIRD_LEVEL}")
         # A bird level, where sleeping birds add up the noise of the sounds that
         # are playing: the sound repeat limiter reads the real-time clock, so a
         # wall-clock pause between frames would change when the bird wakes.
@@ -1450,12 +1465,14 @@ def command_selftest(args):
         bird.break_on("BirdWakeUpEvent")
         bird.load()
         bird_pause("launch")
+        progress("selftest 5/8: the bird level with pauses")
         # The engine's noise wakes the sleeping birds around frame 117.
         bird.gadget("Engine")
         for _ in bird.run(BIRD_FRAMES):
             pass
         bird_paused = bird.result
         bird_hashes = bird.hashes()
+        progress("selftest 6/8: bird level rewind")
         print(f"bird paused run: {len(bird_pauses)} pauses of {args.pause} s, ended {bird_paused['ended']}, hash {bird_paused['hash']}")
         if bird_hashes != bird_plain["hashes"]:
             failures.append("pausing at bird-level frames changed the trajectory")
@@ -1472,6 +1489,7 @@ def command_selftest(args):
         bird.request("end")
         bird.loaded = False
 
+        progress("selftest 7/8: stable ids")
         # An id must not depend on when it is observed. Run the same attempt
         # twice, describing it in the middle of the second one; the state ids
         # must match at every sample.
@@ -1498,6 +1516,7 @@ def command_selftest(args):
         if quiet_ids != described_ids:
             failures.append("describe() changed ids observed at the same frames")
 
+        progress("selftest 8/8: refused actions")
         # A malformed action is refused when queued, before any frame runs.
         invalid = Sim(header.level, header.blueprint, seed, max_frames=50, connection=connection)
         invalid.load()
@@ -1775,6 +1794,9 @@ def command_session(args):
 
 
 def main(argv=None):
+    # Every line reaches a log at once (commands run in the background with
+    # their output in a file; see sandbox/PRO_TASK.md).
+    sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--host", help=f"SimHost address (default $RS_SIM_HOST or {DEFAULT_HOST})")
     commands = parser.add_subparsers(dest="command", required=True)
