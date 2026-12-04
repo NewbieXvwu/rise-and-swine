@@ -27,7 +27,14 @@ the generated C++) is not in the package.
 The supervisor takes one of the four shared simulation slots, starts the player
 under its own Xvfb with the system Mesa software renderer, waits for the TCP port, and
 restarts the player after each `restart` reply. It releases the slot when the
-controller sends `shutdown` or the supervisor exits.
+controller sends `shutdown` or the supervisor exits. `endpoint.json` carries
+the player's `status` (`starting`, `ready` or `stopped`): the controller waits
+while a player is starting and fails at once when the supervisor stopped or
+died. A player that does not listen within 180 s is ended and counted as a
+crash; after three crashes the supervisor stops. In `guides`, a host lost
+during an attempt (a crash, or no player coming back) runs that attempt again
+once; a second loss stops the run with exit 3, and nothing counts against the
+guide.
 
 ```sh
 cd /mnt/data/rise-and-swine-linux-simhost

@@ -23,6 +23,12 @@ public static class SimHostBootstrap
 		// The player never goes online, not even before or after SimHost.Run
 		// (ReplayFixture.Offline); SimHost.Run sets it again for the Editor.
 		ReplayFixture.Offline = true;
+		// From the first frame: the project does not run in the background,
+		// and a restarted player's new window on the supervisor's display can
+		// start without the focus. The player loop then stops before the
+		// bootstrap unloads the splash scene, and the player never listens
+		// (CI smoke 47374103567, slot 2).
+		Application.runInBackground = true;
 		// A fresh attempt launches at a fixed tick of the game clock. The
 		// startup frames before the host runs must not move it: a slow start
 		// (four players starting at once on four cores) passed that tick.
@@ -41,6 +47,10 @@ public static class SimHostBootstrap
 		{
 			return;
 		}
+		// A release player drops Debug.Log (DesktopGraphicsPipeline, also at
+		// BeforeSceneLoad); a SimHost's log is the sandbox's only diagnosis,
+		// and the smoke reads the host's start-up lines from it.
+		Debug.unityLogger.filterLogType = LogType.Log;
 		string root = Argument("-rs-sim-root", Path.Combine(Application.persistentDataPath, "rs-simhost"));
 		string state = Argument("-rs-sim-state", Path.Combine(root, "state.txt"));
 		Directory.CreateDirectory(root);
