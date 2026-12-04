@@ -21,6 +21,7 @@ Status: proposed
 
 - **让 splash 照常生成单例、再卸载菜单场景** — 曾这样做：splash 的 `RunStartUpChecks` 仍会用常驻的 `Loader` 加载 MainMenu，菜单的相机和猪留在 attempt 旁边。菜单里的猪看到关卡处于 Running，就按关卡相机边界发 `PigOutOfBounds`，每次发射都被打回 Building（CI 冒烟 47244667488 的 probe：第 0 帧 `PigOutOfBounds`，`ext:MenuCameraSystem/BackgroundCamera`）。随后为这个症状加的补丁（绕过 ConstructionUI 直接放零件、第二套蓝图 XML 解析、前 3 帧重新发射、每帧冻结时钟、在协程阶段补物理步）都偏离了游戏路径，已全部撤掉。现在 describe 的 level 记录列出已加载场景，冒烟测试要求只有 staging 场景（`SplashScreen`）和 attempt 场景。
 - **播放器里直接 `yield return SimHost.Run(...)`，交给 Unity 处理嵌套协程** — Unity 在嵌套迭代器结束后下一帧才恢复父协程，于是每条命令都多跑一帧、游戏时钟前进一个固定步。带断点和观察的运行因此比无暂停的运行晚发射风箱，selftest 的“暂停不改变轨迹”和 rewind 全部失败（CI 47256257987）。无命令差异时各次 fresh load 完全一致，说明问题只在帧数。
+- **截图时保留桌面 RCAS 锐化** — 在沙箱的 Mesa llvmpipe 上，带 RCAS 的相机渲染（包括纯色清屏的探测相机）全是黑的；关掉 RCAS 后画面正常（CI 47268636933 的诊断 vs 47272130913）。SimHost 截图只为看关卡，跳过锐化即可，不改普通游戏。旧的冒烟检查把 overlay 线框的字节数当成“非黑像素”，一直没发现；现在要求不带 overlay 的截图大部分非黑且颜色数足够多。
 - **再构建一个专用播放器** — 构建时间和 artifact 翻倍，而现有播放器已经包含 Assembly-CSharp；一个命令行开关就够了。
 - **在沙箱里跑 Editor** — 需要 Unity 安装和许可证，还超出 4 GiB 内存；沙箱设计明确用播放器。
 - **每个 agent 自己的槽位** — 会把总并发推到 16，超过 VM 的 4 核配额；必须共享一个槽目录。
@@ -38,6 +39,8 @@ Status: proposed
 - 普通 Linux 播放器不带 `-rs-sim-port` 时行为不变。
 
 ## Risks
+
+- PhysX 结果随 CPU 型号变化，和回放基线按 CPU 分开的原因相同：同一包在 Intel Xeon 6975P-C 和 AMD EPYC 9V74 上，鸟关 1000 帧的哈希不同（CI 47265264106 vs 47268636933），关卡 5 的指南两边一致。同一台机器上不同播放器进程完全一致。验收在沙箱自己的 CPU 上跑，指南必须对种子稳健，不能依赖某一帧的精确哈希。
 
 - IL2CPP 的裁剪/反射可能影响事件订阅和 `describe`；`link.xml` 已保留整个 Assembly-CSharp，仍要在 CI 播放器里跑一次真实请求。
 - Linux 播放器必须包含 OpenGLCore；如果构建只带 Vulkan，`-force-glcore` 会失败。

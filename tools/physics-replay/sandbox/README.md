@@ -58,7 +58,16 @@ Screenshots need an X display. `player.py` starts `Xvfb :90+slot` at
 1920×1080 itself (manual Xvfb, so a missing `xauth` cannot break a run). The
 player runs with `-force-glcore` and `LIBGL_ALWAYS_SOFTWARE=1`; the sandbox has
 Mesa llvmpipe and OpenGL 4.5. Screenshots are capped at 2048 pixels on the long
-edge and the render textures are freed after encoding.
+edge, leave out the desktop RCAS sharpening (it renders black under llvmpipe),
+and free their render textures after encoding.
+
+## Determinism
+
+A fresh `load` launches at the same game-clock tick in every player process, so
+the same guide and seed repeat bit for bit across restarts on one machine.
+PhysX results depend on the CPU model, as the replay baselines do: a long run
+can end differently on another CPU. Acceptance runs on the sandbox's own CPU;
+a guide must hold across seeds, not depend on one frame's exact hash.
 
 ## Slots
 
@@ -75,15 +84,25 @@ cap is four players across the whole VM, not four per agent. Slot N's root is
 ## CI smoke test
 
 `.github/workflows/linux-unity.yml` has a `simhost-smoke` job after the Unity
-job. It downloads the `linux-simhost` artifact, builds the Debian 13 image in
-`.github/simhost-smoke/Dockerfile` (Python 3.13, Xvfb, system Mesa), and runs
-the package with `--network none`, 4 CPUs and 4 GiB. `sandbox/smoke.py` starts
-the player through the slot supervisor, checks that MainMenu did not run, runs
-`rs_sim.py selftest`, requires collider fields in the `describe` JSONL, checks
-a non-black PNG, then runs **four** concurrent players taking screenshots and
-records their peak RSS (failing over 4 GiB), plus two named sessions. It needs
-no Unity license. The job uploads `ci-output` (logs, JSONL, PNGs) as the
-`simhost-smoke` artifact.
+job, and `.github/workflows/linux-simhost-smoke.yml` runs the same steps
+against an earlier run's artifact (`run_id`). It downloads the `linux-simhost`
+artifact, builds the Debian 13 image in `.github/simhost-smoke/Dockerfile`
+(Python 3.13, Xvfb, system Mesa), and runs the package with `--network none`,
+4 CPUs and 4 GiB. `sandbox/smoke.py`:
+
+- loads the selftest level three times, each in a new player process, and
+  requires the same launch tick, events and hashes;
+- runs `rs_sim.py selftest` (a guide, pauses with observations and
+  screenshots, exact rewind, the bird level, stable ids, refused actions);
+- runs the `describe` command, requires collider fields and only the staging
+  (`SplashScreen`) and attempt scenes loaded (no MainMenu), then a fresh load
+  that must restart the player once and render a real frame;
+- starts **four** players, renders in each, and records their peak RSS
+  (failing over 4 GiB);
+- starts two named sessions, one found by `--host slot:N`.
+
+It needs no Unity license. The job uploads `ci-output` (logs, each slot's
+`unity.log`, JSONL, PNGs) as the `simhost-smoke` artifact.
 
 ## Building
 

@@ -60,7 +60,9 @@ internal static class SimScreenshot
 		var final = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
 		Texture2D pixels = null;
 		var active = RenderTexture.active;
-		// The desktop sharpening pass is not part of the level's picture.
+		// The desktop sharpening pass (RCAS) is not part of the level's
+		// picture, and under the sandbox's Mesa llvmpipe it turned every
+		// screenshot black, its clear colour included (CI run 47268636933).
 		bool rcas = RcasRendererFeature.Enabled;
 		RcasRendererFeature.Enabled = false;
 		try
@@ -88,8 +90,8 @@ internal static class SimScreenshot
 			string method = "Camera.Render";
 			if (IsBlank(pixels))
 			{
-				// Camera.Render drew nothing (seen in the Linux player); ask
-				// the pipeline for each camera as a render request instead.
+				// Camera.Render left the picture blank; ask the pipeline for
+				// each camera as a render request instead.
 				method = "RenderPipeline.StandardRequest";
 				RenderTexture.active = final;
 				GL.Clear(true, true, Color.black);
