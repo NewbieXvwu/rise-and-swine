@@ -80,6 +80,9 @@ as `ObjectDeserializer`, and verifies every name assigned with
   `m_Center`/`m_Size`, and Transform's `m_Local*`;
 - the deserializer's hard-coded ignore list is exempt (`m_Name`, `m_Script`,
   `m_GameObject`, `m_Mass`, ...);
+- a value of a type `ObjectDeserializer` does not read, and an object-level
+  block that is neither a component nor a child object, are reported: the
+  reader logs an error and ignores them, and no shipped level has one;
 - a renamed member is found by its old name in `[LevelDataName("...")]`, in
   `ObjectDeserializer`'s order: current field, current property, aliased
   field, aliased property with a setter. `Generic`/struct, array and

@@ -1,18 +1,3 @@
 # Legacy UnityEngine.Animation users that still own unconverted content.
 # Remove a line when its batch lands; the check refuses any new file.
 # Format: file name|declared types|count. A file is named by its file name and the top-level types it declares, without folder or namespace, so a move keeps the entry.
-AnimationHandler.cs|AnimationHandler|7
-ButtonAnimation.cs|ButtonAnimation|12
-CreditsScroller.cs|CreditsScroller|5
-GoalBox.cs|GoalBox|4
-LevelManager.cs|LevelManager|5
-MainMenu.cs|MainMenu|5
-PartBox.cs|PartBox|6
-PlayOnEnable.cs|PlayOnEnable|2
-RandomAnimPlay.cs|RandomAnimPlay|2
-RewardPigRescuePopup.cs|RewardPigRescuePopup|5
-SchematicButton.cs|SchematicButton|7
-SliderButton.cs|SliderButton|1
-ToolboxButton.cs|ToolboxButton|9
-WPFMonoBehaviour.cs|WPFMonoBehaviour|8
-Effector.cs|Effector|2

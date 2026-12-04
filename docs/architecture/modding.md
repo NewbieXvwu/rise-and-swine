@@ -82,6 +82,8 @@ Activating a whole baked hierarchy at once can change what each initializer sees
 
 Start with a pilot of three levels before converting all 277: one terrain-heavy level, one override-heavy level with late initialization, and one race or sandbox level. Keep both loaders selectable until full parity.
 
+The pilot (`episode_6_level_iii`, `episode_6_level_24`, `level_race_02`) matches the binary loader bit for bit in strict replay ([note](../../.agents/notes/implemented/architecture/2026-12-04-level-baker-pilot.md)). It showed that `Awake` timing is not the only thing to keep: PhysX keeps state from the place a body or collider is created at and how it is moved there (centre of mass, inertia and auto-configured joint anchors are computed from world-space poses). So `BakedLevelLoader` wakes each record at its template's root pose with the template's engine values, then repeats `LevelLoader`'s Transform calls and sets the level's engine values again in the data's order (Transform, `BoxCollider`, `Rigidbody.isKinematic`, `Behaviour.enabled`, camera and particle values). Values on MonoBehaviour fields are baked, so `Awake` and `OnEnable` see the level's values; every type whose initializer reads one of them needs a look before its levels convert. Each bake writes a report next to its prefab that accounts for every value the level data sets.
+
 `LevelDefinition : ScriptableObject` holds the ID, the episode, the label (`1-5`, `1-I`), the legacy scene name, the prefab reference, the star limits (today on `Episode` components, `Episode.cs`), the bundled contraptions (`m_oneStarContraption`, …) and the unlock rule. `EpisodeDefinition` replaces the six `Episode*Levels.prefab` and the hand-written index map in `Bundle.GetAssetBundleID` (`Bundle.cs:184-201`).
 
 **Proof of equivalence:** for all 277 levels × both reference contraptions, the strict replay hash of the baked prefab must equal the hash of the `.bytes` path on the same backend, and the screenshot diff must be empty. Only then are `ObjectDeserializer`, `LevelLoader`'s reader, the `.bytes` files and the "names are data" level-field rule removed. After that, `m_targetTime`-style names are ordinary serialized fields protected by `[FormerlySerializedAs]` and the E1 YAML check.
@@ -211,7 +213,7 @@ The loader runs from the same `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` b
 2. **Assemblies:** asmdef split, `RiseAndSwine.Modding` skeleton, `PublicAPI.txt` and `harmony-targets.txt` tooling.
 3. **Registries:** `ResourceId`, `Registry<T>`, `LegacyPartType` table, `PartDefinition` assets generated from `GameData`/`PartOrder`/`PartReactions`, call sites migrated, contraption `part` attribute.
 4. **Level baking:**
-   - Build the baker and run the three-level pilot with both loaders selectable.
+   - Build the baker and run the three-level pilot with both loaders selectable. Done: `Assets/Editor/LevelBake`, `LevelLoader.DataSource`, `PhysicsReplayTests.BakedPilotLevelsMatchBytes`.
    - Convert all 277 levels, add `LevelDefinition`/`EpisodeDefinition`, and prove hash and screenshot equality.
    - Then delete `ObjectDeserializer` and the `.bytes` files.
 5. **Public API:** events, services, settings hooks, localization tables.
