@@ -130,20 +130,20 @@ internal static class SelfTest
 
 			// Vendored code (the .editorconfig's generated_code sections) is out
 			// of the audio check but inside the physics check, as before.
-			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/Spine/SelfTestVendorProbe.cs");
+			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestVendorProbe.cs");
 			CheckClean(
 				fixture,
 				failures,
 				"play an AudioSource in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace Spine\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(vendorProbe));
 			Check(
 				fixture,
 				failures,
 				"query Physics in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace Spine\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(vendorProbe),
-				"Spine/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+				"MentalTools/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
@@ -160,6 +160,30 @@ internal static class SelfTest
 				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
+
+			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a UnityEngine.TextMesh field",
+				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\tprivate UnityEngine.TextMesh m_text;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe),
+				"NameCheckProbes/SelfTestLegacyTextProbe.cs:",
+				"use TextMeshPro instead of UnityEngine.TextMesh");
+			Check(
+				fixture,
+				failures,
+				"get a component by the name TextMesh",
+				() => File.WriteAllText(legacyTextProbe, "using UnityEngine;\npublic class SelfTestLegacyTextProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tGetComponent(\"TextMesh\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe),
+				"NameCheckProbes/SelfTestLegacyTextProbe.cs:",
+				"use TextMeshPro instead of UnityEngine.TextMesh");
+			CheckClean(
+				fixture,
+				failures,
+				"mention UnityEngine.TextMesh only in a comment and a string",
+				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\t// UnityEngine.TextMesh is retired.\n\tprivate string m_text = \"UnityEngine.TextMesh\";\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe));
 
 			var audioOutput = Script(fixture, "AudioOutput.cs");
 			CheckClean(
