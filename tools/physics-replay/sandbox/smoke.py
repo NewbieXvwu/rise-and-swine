@@ -22,6 +22,10 @@ import player
 import rs_sim
 import slots
 
+LEVEL = "episode_1/level_05"
+BLUEPRINT = "one-star"
+SEED = rs_sim.HELD_OUT_SEEDS[0]
+
 
 class Smoke:
     def __init__(self, binary, out, slot_dir):
@@ -57,11 +61,35 @@ class Smoke:
         return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir)
 
     def check_png(self, path):
+        """A real render: mostly lit and many colours, which the overlay alone never is."""
         image = rs_sim.Image.from_png(open(path, "rb").read())
-        non_black = sum(1 for pixel in image.pixels if pixel != (0, 0, 0))
-        if image.width < 100 or image.height < 100 or non_black < 100:
-            raise SystemExit(f"{path} is {image.width}x{image.height} with {non_black} non-black pixels")
-        self.log(f"screenshot {image.width}x{image.height}, {non_black} non-black pixels")
+        pixels = image.pixels
+        triples = [bytes(pixels[i:i + 3]) for i in range(0, len(pixels), 3)]
+        total = image.width * image.height
+        non_black = sum(1 for triple in triples if triple != b"\0\0\0")
+        colours = len(set(triples))
+        self.log(f"{os.path.basename(path)} {image.width}x{image.height}, "
+                 f"{non_black} of {total} pixels not black, {colours} colours")
+        if image.width < 100 or image.height < 100 or non_black < total // 4 or colours < 200:
+            raise SystemExit(f"{path} is not a rendered frame")
+
+    def render(self, endpoint, name, fresh=True):
+        """Load the level, describe it and render it without the overlay.
+
+        A fresh load on a player whose clock has run an attempt makes the
+        host ask for a restart; Sim.load reconnects to the restarted player.
+        """
+        describe = os.path.join(self.out, f"{name}.jsonl")
+        png = os.path.join(self.out, f"{name}.png")
+        sim = rs_sim.Sim(LEVEL, BLUEPRINT, SEED, connection=rs_sim.Connection(endpoint), fresh=fresh)
+        try:
+            sim.load()
+            sim.describe(path=describe)
+            sim.screenshot(png, width=1280, height=720, camera="level")
+        finally:
+            sim.close()
+        self.check_describe(describe)
+        self.check_png(png)
 
     def check_describe(self, path):
         lines = 0
@@ -122,8 +150,7 @@ class Smoke:
         """Load the selftest level and log its first frames, before any guide runs."""
         connection = rs_sim.Connection(endpoint)
         try:
-            sim = rs_sim.Sim("episode_1/level_05", "one-star", rs_sim.HELD_OUT_SEEDS[0], max_frames=600,
-                             connection=connection)
+            sim = rs_sim.Sim(LEVEL, BLUEPRINT, SEED, max_frames=600, connection=connection)
             sim.load()
             for record in sim.describe(["camera", "level"]):
                 self.log(f"  {json.dumps(record, sort_keys=True)[:1500]}")
@@ -149,12 +176,17 @@ class Smoke:
 
         with self.start("render") as render:
             self.log(f"render player {render.address} slot {render.slot.index}")
+            # The controller's own describe command, with the overlay screenshot.
             describe = os.path.join(self.out, "describe.jsonl")
-            screenshot = os.path.join(self.out, "screenshot.png")
-            self.command(render.address, "describe", "episode_1/level_05", "one-star", describe,
-                     "--screenshot", screenshot)
+            overlay = os.path.join(self.out, "overlay.png")
+            self.command(render.endpoint_path, "describe", LEVEL, BLUEPRINT, describe, "--screenshot", overlay)
             self.check_describe(describe)
-            self.check_png(screenshot)
+            # Its clock has run an attempt, so this fresh load restarts the player.
+            self.render(render.endpoint_path, "render")
+            if render.restarts != 1 or render.crashes != 0:
+                raise SystemExit(f"the fresh load gave {render.restarts} restarts and {render.crashes} crashes, "
+                                 "not one restart")
+            self.log("fresh load after an attempt restarted the player once")
             self.shutdown(render.endpoint_path)
 
         four = [self.start(f"four-{index}") for index in range(4)]
@@ -163,12 +195,7 @@ class Smoke:
                 item.start()
                 self.log(f"four player {index} {item.address} slot {item.slot.index}")
             for index, item in enumerate(four):
-                describe = os.path.join(self.out, f"describe-{index}.jsonl")
-                screenshot = os.path.join(self.out, f"four-{index}.png")
-                self.command(item.endpoint_path, "describe", "episode_1/level_05", "one-star",
-                             describe, "--screenshot", screenshot)
-                self.check_describe(describe)
-                self.check_png(screenshot)
+                self.render(item.endpoint_path, f"four-{index}")
             peak = sum(self.peak_rss(item.process.pid) for item in four)
             self.log(f"four players peak RSS {peak / (1024 * 1024):.1f} MiB")
             if peak > 4 * 1024 * 1024 * 1024:
@@ -183,10 +210,10 @@ class Smoke:
             first.start()
             second.start()
             self.log(f"two players: {first.address} slot {first.slot.index}, {second.address} slot {second.slot.index}")
-            self.command(first.endpoint_path, "session", "start", "episode_1/level_05", "one-star",
+            self.command(first.endpoint_path, "session", "start", LEVEL, BLUEPRINT,
                      "--seed", "3", "--name", "smoke-a", "--timeout", "60")
             # The second session finds its player by slot name, as the README shows.
-            self.command(f"slot:{second.slot.index}", "session", "start", "episode_1/level_05", "one-star",
+            self.command(f"slot:{second.slot.index}", "session", "start", LEVEL, BLUEPRINT,
                      "--seed", "3", "--name", "smoke-b", "--timeout", "60")
             self.command(first.endpoint_path, "status", "--name", "smoke-a")
             self.command(second.endpoint_path, "status", "--name", "smoke-b")

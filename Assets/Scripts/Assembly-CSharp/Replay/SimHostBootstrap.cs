@@ -10,10 +10,8 @@ using UnityEngine;
 // player needs no Editor and no menu.
 public static class SimHostBootstrap
 {
-	// The player must use the same silent audio clock as the Editor replay:
-	// sleeping birds add up the noise of sounds that are playing.
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-	private static void SilenceAudio()
+	private static void PrepareHost()
 	{
 		if (Application.isEditor || Argument("-rs-sim-port", 0) == 0)
 		{
@@ -22,6 +20,10 @@ public static class SimHostBootstrap
 		// The host always uses the same silent audio clock as the Editor
 		// acceptance path; real playback changes bird wake-ups.
 		AudioOutput.SilentMode = true;
+		// A fresh attempt launches at a fixed tick of the game clock. The
+		// startup frames before the host runs must not move it: a slow start
+		// (four players starting at once on four cores) passed that tick.
+		Time.timeScale = 0;
 	}
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
