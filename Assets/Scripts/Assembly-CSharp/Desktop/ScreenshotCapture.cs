@@ -461,6 +461,12 @@ public class ScreenshotCapture : MonoBehaviour
 		list.Add(new Target("text/cakerace/Complete", () => CakeRaceEnd("text/cakerace/Complete", ScreenFrames * 8)));
 		list.Add(new Target("text/shop/SlotUnlock", () => CakeRaceDialog("text/shop/SlotUnlock", slots => slots.ShowUnlockDialog(LootCrateType.Wood, 160, 3600, null, UnlockLootCrateSlotDialog.UnlockType.PurchaseLockedCrate))));
 		list.Add(new Target("text/shop/NoFreeSlots", () => CakeRaceDialog("text/shop/NoFreeSlots", slots => slots.ShowNoFreeSlotsDialog(LootCrateType.Wood, null))));
+		for (int page = 0; page < 18; page++)
+		{
+			int pageIndex = page;
+			string id = $"text/credits/{page:00}";
+			list.Add(new Target(id, () => CreditsScreen(id, pageIndex)));
+		}
 		// Last: once opened, the loot wheel comes back with every main menu.
 		list.Add(new Target("text/menus/LootWheel", () => MainMenuDialog("text/menus/LootWheel", "LootWheel")));
 		return list;
@@ -1849,7 +1855,7 @@ public class ScreenshotCapture : MonoBehaviour
 
 	// The credits list at its top, for the realtime-pin verification and the
 	// credits text cutover.
-	private IEnumerator CreditsScreen(string id)
+	private IEnumerator CreditsScreen(string id, int page = 0)
 	{
 		yield return LoadMainMenu(holdContraption: true);
 		MainMenu menu = FindAnyObjectByType<MainMenu>();
@@ -1898,7 +1904,8 @@ public class ScreenshotCapture : MonoBehaviour
 			Fail(id, "framing", "no active credit text renderer");
 			yield break;
 		}
-		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top);
+		float pageOffset = page * camera.orthographicSize * 2f;
+		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top + pageOffset);
 		yield return Settle(MenuFrames);
 		yield return Capture(id);
 	}
@@ -2452,7 +2459,12 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		// The orthographic menu cameras see coplanar translucent meshes. Use
 		// hierarchy order to break ties between draws such as layered text shadows.
-		var order = FindObjectsByType<Renderer>()
+		// TMP's hidden fallback meshes are absent from FindObjectsByType. Sort
+		// them with the visible renderers so fallback glyphs stay above buttons.
+		var fallbackRenderers = FindObjectsByType<TMPro.TextMeshPro>()
+			.SelectMany(text => text.GetComponentsInChildren<TMPro.TMP_SubMesh>())
+			.Select(mesh => mesh.renderer);
+		var order = FindObjectsByType<Renderer>().Concat(fallbackRenderers).Distinct()
 			.Where(renderer => renderer.enabled && renderer.sharedMaterial != null && renderer.sharedMaterial.renderQueue >= RenderQueueRange.transparent.lowerBound)
 			.OrderBy(renderer => renderer.sortingOrder)
 			.ThenBy(renderer => renderer.sharedMaterial.renderQueue)

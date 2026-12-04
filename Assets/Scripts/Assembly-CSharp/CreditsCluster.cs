@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 
 public class CreditsCluster : MonoBehaviour
 {
@@ -23,19 +24,38 @@ public class CreditsCluster : MonoBehaviour
 		GameObject gameObject = Instantiate<GameObject>(creditsTextPrefab);
 		gameObject.transform.parent = transform;
 		gameObject.transform.Translate(offset);
-		gameObject.GetComponent<TextMesh>().text = textContent;
+		TMP_Text main = gameObject.GetComponent<TMP_Text>();
+		main.text = textContent;
 		GameObject gameObject2 = Instantiate<GameObject>(creditsTextPrefab);
 		gameObject2.transform.parent = transform;
-		gameObject2.GetComponent<TextMesh>().text = textContent;
+		TMP_Text shadow = gameObject2.GetComponent<TMP_Text>();
+		shadow.text = textContent;
 		gameObject2.transform.Translate(offset + shadowOffset);
-		gameObject2.GetComponent<Renderer>().material = dropShadowMaterial;
-		gameObject2.GetComponent<TextMesh>().offsetZ = 0.1f;
+		// The legacy cluster put the drop shadow material on the second copy;
+		// TMP draws with the font's material, so keep the same face colour.
+		if (dropShadowMaterial != null)
+		{
+			Color shadowColor = dropShadowMaterial.color;
+			Material material = new Material(shadow.font.material);
+			material.SetColor(ShaderUtilities.ID_FaceColor, shadowColor);
+			shadow.fontSharedMaterial = material;
+		}
+		gameObject2.transform.localPosition += Vector3.forward * 0.1f;
 		if (localize)
 		{
 			gameObject.gameObject.AddComponent<TextMeshLocale>();
-			gameObject.GetComponent<TextMesh>().characterSize = characterSize;
-			gameObject2.GetComponent<TextMesh>().characterSize = characterSize;
+			// The prefab's converted size is the 0.13 cluster size; the cluster
+			// picks smaller sizes for the role lines.
+			float scale = characterSize / 0.13f;
+			main.fontSize *= scale;
+			shadow.fontSize = main.fontSize;
 			gameObject2.gameObject.AddComponent<TextMeshLocale>();
+		}
+		else
+		{
+			float scale = characterSize / 0.13f;
+			main.fontSize *= scale;
+			shadow.fontSize = main.fontSize;
 		}
 		if (textContent.Length > 10)
 		{
