@@ -27,13 +27,19 @@ public sealed class LegacyBatch2SamplingTests
 				AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Tests/AnimationEditor/LegacyBatch2Originals/" + clipName + ".anim");
 				Assert.IsNotNull(modern, clipName);
 				Assert.IsNotNull(original, clipName + " original");
-				GameObject converted = Build(modern, out AnimationPlayback playback);
-				GameObject legacy = Build(modern, out _);
-				Animation animation = legacy.AddComponent<Animation>();
+				var parent = new GameObject("On");
+				parent.SetActive(false);
+				GameObject converted = Instantiate(asset, parent.transform, clipName, out AnimationPlayback playback);
+				GameObject legacy = Instantiate(asset, parent.transform, clipName, out _, legacy: true);
+				Transform legacyTarget = legacy.transform.Find(RelativePath(playback.transform, converted.transform));
+				Assert.IsNotNull(legacyTarget, asset + " legacy target");
+				Animation animation = legacyTarget.gameObject.AddComponent<Animation>();
 				animation.playAutomatically = false;
 				animation.AddClip(original, clipName);
 				animation.clip = original;
 				animation.Play();
+				new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+			parent.SetActive(true);
 				foreach (float time in new[] { 0.25f, 0.5f, 0.75f })
 				{
 					PlaybackState state = playback[clipName];
@@ -43,11 +49,6 @@ public sealed class LegacyBatch2SamplingTests
 					Assert.Greater(state.Weight, 0f, "fresh state weight");
 					state.Time = time;
 					playback.Sample();
-					Animator animator = converted.GetComponent<Animator>();
-					if (animator)
-					{
-						animator.Update(0f);
-					}
 					AnimationState legacyState = animation[clipName];
 					legacyState.enabled = true;
 					legacyState.time = time;
@@ -56,15 +57,11 @@ public sealed class LegacyBatch2SamplingTests
 				}
 				Object.DestroyImmediate(converted);
 				Object.DestroyImmediate(legacy);
+				Object.DestroyImmediate(parent);
 				yield return null;
 			}
 		}
-	}
-
-	[UnityTest]
-	public IEnumerator ReversePlaybackMatchesLegacy()
-	{
-		foreach (string clipName in new[] { "ToolBoxButtonSlide", "SchematicsButtonSlide" })
+		foreach (string clipName in new[] { "PartAppear", "PartboxCollect" })
 		{
 			AnimationClip modern = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + clipName + ".anim");
 			AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Tests/AnimationEditor/LegacyBatch2Originals/" + clipName + ".anim");
@@ -77,59 +74,94 @@ public sealed class LegacyBatch2SamplingTests
 			animation.AddClip(original, clipName);
 			animation.clip = original;
 			animation.Play();
-			PlaybackState state = playback[clipName];
-			Assert.IsTrue(playback.Play(clipName), clipName);
-			state.Enabled = true;
-			state.Speed = -1f;
-			state.Time = state.Length;
-			playback.Sample();
-			Animator reverseAnimator = converted.GetComponent<Animator>();
-			if (reverseAnimator)
+			foreach (float time in new[] { 0.25f, 0.5f, 0.75f })
 			{
-				reverseAnimator.Update(0f);
+				PlaybackState state = playback[clipName];
+				Assert.IsTrue(playback.Play(clipName), clipName);
+				state.Enabled = true;
+				state.Time = time;
+				playback.Sample();
+				AnimationState legacyState = animation[clipName];
+				legacyState.enabled = true;
+				legacyState.time = time;
+				animation.Sample();
+				Compare(converted.transform, legacy.transform, clipName + " at " + time);
 			}
-			AnimationState legacyState = animation[clipName];
-			legacyState.enabled = true;
-			legacyState.speed = -1f;
-			legacyState.time = legacyState.length;
-			animation.Sample();
-			Compare(converted.transform, legacy.transform, clipName + " reverse");
 			Object.DestroyImmediate(converted);
 			Object.DestroyImmediate(legacy);
 			yield return null;
 		}
 	}
 
-	[Test]
-	public void ToolboxUpdateReopensToggleListWhenPlaybackStops()
+	[UnityTest]
+	public IEnumerator ReversePlaybackMatchesLegacy()
 	{
-		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/InGameBuildMenu.prefab");
-		var parent = new GameObject("Off");
-		parent.SetActive(false);
-		GameObject instance = Object.Instantiate(prefab, parent.transform);
+		foreach (string clipName in new[] { "ToolBoxButtonSlide", "SchematicsButtonSlide" })
+		{
+			AnimationClip modern = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + clipName + ".anim");
+			AnimationClip original = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Tests/AnimationEditor/LegacyBatch2Originals/" + clipName + ".anim");
+			Assert.IsNotNull(modern, clipName);
+			Assert.IsNotNull(original, clipName + " original");
+			var parent = new GameObject("On");
+			parent.SetActive(false);
+			GameObject converted = Instantiate("Assets/Prefab/InGameBuildMenu.prefab", parent.transform, clipName, out AnimationPlayback playback);
+			GameObject legacy = Instantiate("Assets/Prefab/InGameBuildMenu.prefab", parent.transform, clipName, out _, legacy: true);
+			Transform legacyTarget = legacy.transform.Find(RelativePath(playback.transform, converted.transform));
+			Animation animation = legacyTarget.gameObject.AddComponent<Animation>();
+			animation.playAutomatically = false;
+			animation.AddClip(original, clipName);
+			animation.clip = original;
+			animation.Play();
+			PlaybackState state = playback[clipName];
+			Assert.IsTrue(playback.Play(clipName), clipName);
+			state.Enabled = true;
+			state.Speed = -1f;
+			state.Time = state.Length;
+			playback.Sample();
+			AnimationState legacyState = animation[clipName];
+			legacyState.enabled = true;
+			legacyState.speed = -1f;
+			legacyState.time = legacyState.length;
+			animation.Sample();
+			Compare(converted.transform, legacy.transform, clipName + " reverse");
+			float before = state.Time;
+			yield return null;
+			System.Reflection.MethodInfo tick = typeof(AnimationPlayback).GetMethod("Tick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			Assert.IsNotNull(tick, "Tick");
+			tick.Invoke(playback, new object[] { 0.1f });
+			Assert.Less(state.Time, before, clipName + " reverse must advance time");
+			state.Time = 0.001f;
+			tick.Invoke(playback, new object[] { 0.1f });
+			Assert.IsFalse(playback.IsPlaying, clipName + " reverse must stop at zero");
+			Object.DestroyImmediate(converted);
+			Object.DestroyImmediate(legacy);
+			Object.DestroyImmediate(parent);
+			yield return null;
+		}
+	}
+
+	[UnityTest]
+	public IEnumerator IsPlayingTurnsFalseWhenPlaybackCompletes()
+	{
+		var go = new GameObject("playback");
 		try
 		{
-			Component toolbox = instance.GetComponentInChildren(System.Type.GetType("ToolboxButton, Assembly-CSharp"), true);
-			Assert.IsNotNull(toolbox, "ToolboxButton");
-			var type = toolbox.GetType();
-			var toggleList = (List<GameObject>)type.GetField("m_toggleList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).GetValue(toolbox);
-			Assert.IsNotEmpty(toggleList, "m_toggleList");
-			foreach (GameObject toggle in toggleList)
-			{
-				toggle.SetActive(false);
-			}
-			type.GetField("lastIsPlaying", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(toolbox, true);
-			type.GetField("isButtonOut", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(toolbox, false);
-			type.GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(toolbox, null);
-			foreach (GameObject toggle in toggleList)
-			{
-				Assert.IsTrue(toggle.activeSelf, "stopped playback must reopen the toggle list");
-			}
+			AnimationPlayback playback = go.AddComponent<AnimationPlayback>();
+			var clip = new AnimationClip { name = "one-shot", legacy = false };
+			AnimationCurve curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+			clip.SetCurve("", typeof(Transform), "localPosition.x", curve);
+			playback.AddClip(clip, clip.name);
+			Assert.IsTrue(playback.Play(clip.name), "Play");
+			Assert.IsTrue(playback.IsPlaying, "playing after Play");
+			yield return null;
+			System.Reflection.MethodInfo tick = typeof(AnimationPlayback).GetMethod("Tick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			Assert.IsNotNull(tick, "Tick");
+			tick.Invoke(playback, new object[] { 1.1f });
+			Assert.IsFalse(playback.IsPlaying, "IsPlaying must turn false on the completing frame");
 		}
 		finally
 		{
-			Object.DestroyImmediate(instance);
-			Object.DestroyImmediate(parent);
+			Object.DestroyImmediate(go);
 		}
 	}
 
@@ -160,11 +192,152 @@ public sealed class LegacyBatch2SamplingTests
 		return root;
 	}
 
+	[UnityTest]
+	public IEnumerator ToolboxReopensOnThePlaybackStopFrame()
+	{
+		InitializeGameProgress();
+		Time.captureDeltaTime = 0.02f;
+		System.Type toolboxType = System.Type.GetType("ToolboxButton, Assembly-CSharp", throwOnError: true);
+		var parent = new GameObject("On");
+		parent.SetActive(false);
+		GameObject instance = Instantiate("Assets/Prefab/InGameBuildMenu.prefab", parent.transform, "ToolBoxButton", out AnimationPlayback playback, keep: toolboxType);
+		try
+		{
+			new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+			parent.SetActive(true);
+			Component toolbox = instance.GetComponentInChildren(toolboxType, true);
+			Assert.IsNotNull(toolbox, "ToolboxButton");
+			var type = toolbox.GetType();
+			var toggleList = (List<GameObject>)type.GetField("m_toggleList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).GetValue(toolbox);
+			foreach (GameObject toggle in toggleList)
+			{
+				toggle.SetActive(false);
+			}
+			type.GetField("m_powerupTutorialShown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(toolbox, true);
+			type.GetMethod("OnPressed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public).Invoke(toolbox, null);
+			Assert.IsTrue(playback.IsPlaying, "OnPressed must start playback");
+			type.GetField("isButtonOut", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(toolbox, false);
+			bool wasPlaying = true;
+			for (int frame = 0; frame < 200; frame++)
+			{
+				bool playing = playback.IsPlaying;
+				if (wasPlaying && !playing)
+				{
+					foreach (GameObject toggle in toggleList)
+					{
+						Assert.IsTrue(toggle.activeSelf, "the stop frame must reopen the toggle list");
+					}
+					yield break;
+				}
+				wasPlaying = playing;
+				yield return null;
+			}
+			Assert.Fail("playback never stopped");
+		}
+		finally
+		{
+			Time.captureDeltaTime = 0f;
+			Object.DestroyImmediate(instance);
+			Object.DestroyImmediate(parent);
+		}
+	}
+
+	private static void InitializeGameProgress()
+	{
+		System.Type settingsType = System.Type.GetType("SettingsData, Assembly-CSharp", throwOnError: true);
+		object data = System.Activator.CreateInstance(settingsType, System.IO.Path.GetTempFileName(), false, string.Empty);
+		System.Type progressType = System.Type.GetType("GameProgress, Assembly-CSharp", throwOnError: true);
+		progressType.GetField("m_data", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, data);
+	}
+
+	private static GameObject Instantiate(string asset, Transform parent, string clipName, out AnimationPlayback playback, bool legacy = false, System.Type keep = null)
+	{
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+		Assert.IsNotNull(prefab, asset);
+		GameObject instance = Object.Instantiate(prefab, parent);
+		StripBehaviours(instance, legacy ? null : keep);
+		playback = legacy ? null : FindClip(instance, clipName);
+		if (!legacy)
+		{
+			Assert.IsNotNull(playback, asset + " playback");
+		}
+		return instance;
+	}
+
+	private static void StripBehaviours(GameObject root, System.Type keep)
+	{
+		var behaviours = new List<MonoBehaviour>(root.GetComponentsInChildren<MonoBehaviour>(true));
+		bool removed;
+		do
+		{
+			removed = false;
+			for (int i = behaviours.Count - 1; i >= 0; i--)
+			{
+				MonoBehaviour behaviour = behaviours[i];
+				if (!behaviour || behaviour is AnimationPlayback || (keep != null && keep.IsInstanceOfType(behaviour)) || RequiresRemaining(behaviour, behaviours))
+				{
+					continue;
+				}
+				Object.DestroyImmediate(behaviour);
+				behaviours.RemoveAt(i);
+				removed = true;
+			}
+		}
+		while (removed);
+	}
+
+	private static bool RequiresRemaining(MonoBehaviour behaviour, List<MonoBehaviour> behaviours)
+	{
+		System.Type type = behaviour.GetType();
+		foreach (MonoBehaviour other in behaviours)
+		{
+			if (!other || other == behaviour)
+			{
+				continue;
+			}
+			foreach (RequireComponent requirement in other.GetType().GetCustomAttributes(typeof(RequireComponent), true))
+			{
+				if ((requirement.m_Type0 != null && requirement.m_Type0.IsAssignableFrom(type))
+					|| (requirement.m_Type1 != null && requirement.m_Type1.IsAssignableFrom(type))
+					|| (requirement.m_Type2 != null && requirement.m_Type2.IsAssignableFrom(type)))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static AnimationPlayback FindClip(GameObject root, string clipName)
+	{
+		foreach (AnimationPlayback playback in root.GetComponentsInChildren<AnimationPlayback>(true))
+		{
+			if (playback[clipName] != null)
+			{
+				return playback;
+			}
+		}
+		return null;
+	}
+
+	private static string RelativePath(Transform target, Transform root)
+	{
+		var parts = new List<string>();
+		for (Transform current = target; current && current != root; current = current.parent)
+		{
+			parts.Add(current.name);
+		}
+		parts.Reverse();
+		return string.Join("/", parts);
+	}
+
 	private static void Compare(Transform converted, Transform legacy, string context)
 	{
-		Assert.Less(Vector3.Distance(converted.localPosition, legacy.localPosition), 0.0001f, context + " position");
-		Assert.Less(Quaternion.Angle(converted.localRotation, legacy.localRotation), 0.01f, context + " rotation");
-		Assert.Less(Vector3.Distance(converted.localScale, legacy.localScale), 0.0001f, context + " scale");
+		// Both engines evaluate the same curves through different transform backends;
+		// observed float rounding is below 1e-5, so a larger delta is a parity break.
+		Assert.Less(Vector3.Distance(converted.localPosition, legacy.localPosition), 0.00001f, context + " position");
+		Assert.Less(Quaternion.Angle(converted.localRotation, legacy.localRotation), 0.001f, context + " rotation");
+		Assert.Less(Vector3.Distance(converted.localScale, legacy.localScale), 0.00001f, context + " scale");
 		Assert.AreEqual(converted.childCount, legacy.childCount, context + " children");
 		for (int i = 0; i < converted.childCount; i++)
 		{
