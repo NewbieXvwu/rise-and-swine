@@ -81,7 +81,7 @@ internal static class StringChecks
 		// Contraption XML (WPFPrefs) stores a part as the integer value of
 		// BasePart.PartType, so the name/number pairs are snapshotted like the
 		// event enums.
-		if (model.ResolveQualifiedTypeName(PartTypeName, null) is { IsEnum: true } partType)
+		if (model.ByNameWithoutNamespace(PartTypeName) is { IsEnum: true } partType)
 		{
 			foreach (var (member, value) in model.EnumValues(partType, problems) ?? Array.Empty<(ModelEnumMember, System.Numerics.BigInteger)>())
 			{
