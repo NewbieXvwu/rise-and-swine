@@ -763,7 +763,7 @@ internal sealed class SimObservers
 			var now = (part.IsEnabled(), pig != null && part.ConnectedComponent == pig.ConnectedComponent);
 			if (parts.TryGetValue(part, out var before) && report)
 			{
-				string id = Ids.RunningPartId(part);
+				string id = attempt.Ids.RunningPartId(part);
 				if (before.enabled != now.Item1)
 				{
 					attempt.Record("PartEnabled", new JObject { ["part"] = id, ["enabled"] = now.Item1 });
