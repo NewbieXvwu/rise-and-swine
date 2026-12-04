@@ -1,33 +1,98 @@
 #!/usr/bin/env bash
-# Runs the Unity checks for one pull request in the integration worktree and
-# reports them on the PR head commit as the `local-unity-tests` status.
+# Runs the Unity checks for one pull request, or for a batch of pull requests,
+# in the integration worktree and reports them on each PR head commit as the
+# `local-unity-tests` status.
 #
-# Usage: tools/ci/local-unity-check.sh <pr-number> [integration-worktree]
+# Usage: tools/ci/local-unity-check.sh <pr-number> [<pr-number> ...] [integration-worktree]
+#
+# The PRs are merged in the given order onto origin/main in the worktree
+# (detached, never pushed) and the checks run once on the result, so what is
+# tested is what merging puts on main. One PR that conflicts with main fails;
+# in a batch, a PR that conflicts is skipped and must be run alone. Either way
+# the worktree is returned to a detached origin/main at the end.
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
 #   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> &
-# The script checks out the PR head (detached), recompiles, runs the
+# The script checks out the tree to test (detached), recompiles, runs the
 # EditMode and PlayMode tests, plays from the splash screen to the main
-# menu and into level 1-1, and posts success or failure with a short summary.
+# menu and into level 1-1, and posts success with a short summary. A failed
+# batch posts nothing and exits 2 (3 when nothing merged), with the PRs to
+# run alone on its last line.
 set -euo pipefail
 
-pr="${1:?usage: $0 <pr-number> [integration-worktree]}"
-project="${2:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
+usage() {
+    echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
+    exit 2
+}
+
+prs=()
+project=""
+for arg in "$@"; do
+    if [[ "$arg" =~ ^[1-9][0-9]*$ ]]; then
+        prs+=("$arg")
+    elif [[ -z "$project" ]]; then
+        project="$arg"
+    else
+        usage
+    fi
+done
+[[ ${#prs[@]} -gt 0 ]] || usage
+
+if [[ ${#prs[@]} -eq 1 ]]; then
+    batch=false
+else
+    batch=true
+fi
+
+project="${project:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
 project="$(cd "$project" && pwd)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
-head="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)"
+# A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
+# it left behind before the next checkout.
+git -C "$project" merge --abort >/dev/null 2>&1 || true
+
+# The worktree is shared and must be handed back ready for the next run.
+# Unity writes tracked files under Assets during a check, and a killed batch
+# may leave a merge in progress.
+cleanup() {
+    git -C "$project" merge --abort >/dev/null 2>&1 || true
+    git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
+    git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
+heads=()
+changes=()
+for pr in "${prs[@]}"; do
+    heads+=("$(gh pr view "$pr" --json headRefOid --jq .headRefOid)")
+    # An empty list means "run everything" in affected.py, which is the safe
+    # answer when the diff cannot be read.
+    if ! changed="$(gh pr diff "$pr" --name-only)"; then
+        changed=""
+    fi
+    changes+=("$changed")
+done
+
 status() {
-    gh api -X POST "repos/$repo/statuses/$head" -f state="$1" -f context=local-unity-tests \
-        -f description="$2" >/dev/null
+    gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
+        -f description="$3" >/dev/null
 }
 
+retry=""
 fail() {
-    status failure "$1"
+    if [[ "$batch" == true ]]; then
+        # Nothing is posted for a failed batch: the merged tree belongs to no
+        # single PR, and a failure there does not say which head is bad.
+        echo "FAILED: $1" >&2
+        echo "BATCH FAILED, run alone: $retry" >&2
+        exit 2
+    fi
+    status "$head" failure "$1"
     echo "FAILED: $1" >&2
     exit 1
 }
@@ -36,19 +101,107 @@ fail() {
 # most of tools/) cannot change what Unity compiles or tests: report success
 # without checking it out. The rule and its exceptions are in affected.py.
 # Set LOCAL_UNITY_CHECK_FORCE=1 to run anyway.
-if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]]; then
-    changed="$(gh pr diff "$pr" --name-only)" || changed=""
-    if [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"$changed")" == no ]]; then
-        status success "Skipped: the PR changes no file Unity reads"
-        echo "Skipped: the PR changes no file Unity reads"
-        exit 0
+batch_prs=()
+batch_heads=()
+batch_changes=()
+for i in "${!prs[@]}"; do
+    pr="${prs[$i]}"
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] &&
+        [[ "$(python3 -I "$(dirname "$0")/affected.py" unity <<<"${changes[$i]}")" == no ]]; then
+        status "${heads[$i]}" success "Skipped: the PR changes no file Unity reads"
+        if [[ "$batch" == true ]]; then
+            echo "#$pr skipped: the PR changes no file Unity reads"
+        else
+            echo "Skipped: the PR changes no file Unity reads"
+        fi
+        continue
     fi
+    batch_prs+=("$pr")
+    batch_heads+=("${heads[$i]}")
+    batch_changes+=("${changes[$i]}")
+    retry+="#$pr "
+done
+retry="${retry% }"
+
+if [[ ${#batch_prs[@]} -eq 0 ]]; then
+    exit 0
 fi
 
-status pending "Running Unity compile and tests on the maintainer's Mac"
+# What this run reports: one head, or the merge members' heads.
+check_prs=()
+check_heads=()
+check_changes=()
 
-git -C "$project" fetch --quiet origin "$head"
-git -C "$project" checkout --quiet --detach "$head"
+if [[ "$batch" == false ]]; then
+    head="${batch_heads[0]}"
+    check_prs=("${batch_prs[0]}")
+    check_heads=("${batch_heads[0]}")
+    check_changes=("${batch_changes[0]}")
+    status "$head" pending "Running Unity compile and tests on the maintainer's Mac"
+    # Test what merging would put on main, not the head alone: a PR that is
+    # green on its own can still break main together with what merged since
+    # it branched (two PRs that each pass and fail together).
+    git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
+    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
+    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
+    if ! git -C "$project" -c user.name="local-unity-check" \
+        -c user.email="local-unity-check@localhost" \
+        -c commit.gpgsign=false \
+        merge --no-ff --no-edit "$head" >/dev/null 2>&1; then
+        git -C "$project" merge --abort >/dev/null 2>&1 || true
+        fail "Conflicts with main: merge main into the branch"
+    fi
+else
+    # A temporary merge commit per PR, in the given order, on a detached
+    # origin/main. A throwaway identity keeps the maintainer's config out of
+    # it. Nothing is pushed and no branch is created.
+    git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
+    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
+    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
+
+    for i in "${!batch_prs[@]}"; do
+        if ! git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
+            fail "could not fetch #${batch_prs[$i]}"
+        fi
+    done
+
+    merged_prs=()
+    merged_heads=()
+    merged_changes=()
+    for i in "${!batch_prs[@]}"; do
+        pr="${batch_prs[$i]}"
+        sha="${batch_heads[$i]}"
+        before="$(git -C "$project" rev-parse HEAD)"
+        if git -C "$project" -c user.name="local-unity-check" \
+            -c user.email="local-unity-check@localhost" \
+            -c commit.gpgsign=false \
+            merge --no-ff --no-edit "$sha" >/dev/null 2>&1; then
+            merged_prs+=("$pr")
+            merged_heads+=("$sha")
+            merged_changes+=("${batch_changes[$i]}")
+        else
+            # Drop this merge and keep what already merged. The PR may be
+            # fine against main alone; the caller decides by running it.
+            git -C "$project" merge --abort >/dev/null 2>&1 ||
+                git -C "$project" reset --quiet --hard "$before"
+            echo "#$pr conflicts with the batch, run alone" >&2
+        fi
+    done
+
+    if [[ ${#merged_prs[@]} -eq 0 ]]; then
+        echo "BATCH EMPTY, run alone: $retry" >&2
+        exit 3
+    fi
+
+    check_prs=("${merged_prs[@]}")
+    check_heads=("${merged_heads[@]}")
+    check_changes=("${merged_changes[@]}")
+    merged_label=""
+    for pr in "${merged_prs[@]}"; do
+        merged_label+="#$pr "
+    done
+    echo "Running Unity checks on a merge of origin/main and ${merged_label% }"
+fi
 
 target=(--project-path "$project" --no-banner)
 unity status --until-ready "${target[@]}" >/dev/null || fail "No Editor is running for the integration worktree"
@@ -71,6 +224,9 @@ unity recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
 unity status --until-ready "${target[@]}" >/dev/null
 compile="$(unity command script recompile_status "${target[@]}" --format json)"
 if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
+    # The details go to the caller's log: the files under $results are
+    # overwritten by the next run.
+    jq '.errors' <<<"$compile" >&2
     fail "Compile errors: $(jq -r '.errors[0] | if type == "object" then .message else . end // "see log"' <<<"$compile" | cut -c1-100)"
 fi
 
@@ -120,6 +276,7 @@ for mode in editor playmode; do
             [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish within 2 hours"
             failed="$(jq '.summary.failed' <<<"$state")"
             if [[ "$failed" != 0 ]]; then
+                jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
                 fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
             fi
             passed=$((passed + $(jq '.summary.passed' <<<"$state")))
@@ -127,6 +284,27 @@ for mode in editor playmode; do
         summary="$summary, $passed $mode tests passed"
     fi
 done
+
+# The full level rebake is [Explicit]: it takes minutes, and only a change to
+# what the level baker reads can fail it. Run it once for the whole tree when
+# any member needs it. The tree's own affected.py decides, with the input list
+# its baker wrote; a tree from before the level baker has no level-bake check,
+# and the error then means "not needed".
+bake=no
+for i in "${!check_prs[@]}"; do
+    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-bake <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
+        bake=yes
+        break
+    fi
+done
+if [[ "$bake" == yes ]]; then
+    state="$(run_tests --mode editor --filter LevelBakeTests.RebakingEveryLevelChangesNoFile --include-explicit true)"
+    printf '%s\n' "$state" >"$results/level-bake.json"
+    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "The full level rebake did not finish within 2 hours"
+    [[ "$(jq '.summary.passed' <<<"$state")" == 1 ]] ||
+        { jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2; fail "Rebaking every level changed files: run LevelBaker.BakeAll() and commit what it writes"; }
+    summary="$summary, every level rebaked to the same bytes"
+fi
 
 # Smoke test: splash screen to main menu without console errors.
 unity command script eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' "${target[@]}" >/dev/null
@@ -154,9 +332,35 @@ unity command editor.playmode stop "${target[@]}" >/dev/null
 count="$(jq '.entries | length' <<<"$errors")"
 [[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
 if [[ "$count" -gt 0 ]]; then
+    jq '.entries' <<<"$errors" >&2
     fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
 fi
 summary="$summary, main menu and level 1-1 reached with no errors"
 
-status success "$summary"
-echo "$summary"
+if [[ "$batch" == true ]]; then
+    for i in "${!check_prs[@]}"; do
+        others=""
+        for j in "${!check_prs[@]}"; do
+            if [[ "$i" != "$j" ]]; then
+                others+=" #${check_prs[$j]}"
+            fi
+        done
+        description="passed in batch"
+        if [[ -n "$others" ]]; then
+            description="passed in batch with${others}"
+        fi
+        full="$description: $summary"
+        if [[ ${#full} -le 140 ]]; then
+            description="$full"
+        fi
+        if [[ ${#description} -gt 140 ]]; then
+            description="${description:0:137}..."
+        fi
+        status "${check_heads[$i]}" success "$description"
+    done
+    echo "$summary"
+    echo "PASSED batch: ${merged_label% }"
+else
+    status "$head" success "$summary"
+    echo "$summary"
+fi
