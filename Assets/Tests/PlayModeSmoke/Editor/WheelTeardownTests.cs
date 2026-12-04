@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 public sealed class WheelTeardownTests
 {
 	[UnityTest]
-	public IEnumerator ClosingTheOpenWheelAfterItsDependenciesAreDestroyedLogsNoErrors()
+	public IEnumerator ClosingTheInitializedWheelDuringTeardown()
 	{
 		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 		yield return new EnterPlayMode();
@@ -19,14 +19,14 @@ public sealed class WheelTeardownTests
 		support.GetMethod("Begin").Invoke(null, new object[] { Path.Combine(directory, "Profile"), Path.Combine(directory, "trace.txt"), 1 });
 		try
 		{
-			var popupOpen = support.GetProperty("PopupOpen");
+			var popupReady = support.GetProperty("PopupReady");
 			var finished = support.GetProperty("Finished");
-			while (!(bool)popupOpen.GetValue(null) && !(bool)finished.GetValue(null))
+			while (!(bool)popupReady.GetValue(null) && !(bool)finished.GetValue(null))
 			{
 				yield return null;
 			}
-			Assert.That(popupOpen.GetValue(null), Is.True, (string)support.GetProperty("Failure").GetValue(null));
-			support.GetMethod("CloseWithDestroyedWheelDependencies").Invoke(null, null);
+			Assert.That(popupReady.GetValue(null), Is.True, (string)support.GetProperty("Failure").GetValue(null));
+			yield return (IEnumerator)support.GetMethod("CloseWheelDuringTeardown").Invoke(null, null);
 		}
 		finally
 		{

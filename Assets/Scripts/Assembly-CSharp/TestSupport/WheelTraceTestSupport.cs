@@ -34,7 +34,8 @@ public static class WheelTraceTestSupport
 
 	public static string GrantedReward { get; private set; }
 
-	public static bool PopupOpen => s_runner != null && s_runner.Popup != null && s_runner.Popup.IsOpen;
+	public static bool PopupReady => s_runner != null && s_runner.Popup != null && s_runner.Popup.IsOpen &&
+		s_runner.Popup.GetComponentInChildren<LootWheel>(true).Initialized;
 
 	public static string BeforeInventory => s_runner != null ? s_runner.BeforeInventory : null;
 
@@ -86,21 +87,57 @@ public static class WheelTraceTestSupport
 		EditorUtility.audioMasterMute = s_previousMute;
 	}
 
-	public static void CloseWithDestroyedWheelDependencies()
+	public static IEnumerator CloseWheelDuringTeardown()
 	{
+		s_runner.StopAllCoroutines();
 		LootWheelPopup popup = s_runner.Popup;
 		popup.Close();
-		ResourceBar resourceBar = ResourceBar.Instance;
-		resourceBar.ShowItem(ResourceBar.Item.Scrap, true);
-		popup.Open();
-		GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
-		if (configuration == null) throw new InvalidOperationException("The wheel test started without game configuration.");
-		UnityEngine.Object.DestroyImmediate(resourceBar.gameObject);
-		UnityEngine.Object.DestroyImmediate(configuration);
-		s_runner.ClosePopup();
-		if (UnityEngine.Object.FindAnyObjectByType<ResourceBar>() != null)
+
+		int closed = 0;
+		void CountClose(UIEvent data)
 		{
-			throw new InvalidOperationException("Closing the wheel created a new resource bar.");
+			if (data.type == UIEvent.Type.ClosedLootWheel) closed++;
+		}
+		EventManager.Connect<UIEvent>(CountClose);
+		try
+		{
+			ResourceBar resourceBar = ResourceBar.Instance;
+			resourceBar.ShowItem(ResourceBar.Item.Scrap, true);
+			popup.Open();
+			yield return WaitFor(() => PopupReady, "the reopened wheel to initialize", 20f);
+			Require(!resourceBar.IsItemActive(ResourceBar.Item.Scrap), "The open wheel did not hide scrap.");
+
+			const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+			typeof(LootWheelPopup).GetMethod("OnApplicationQuit", privateInstance).Invoke(popup, null);
+			popup.Close();
+			Require(closed == 0, "The wheel sent a close notification during application quit.");
+			Require(!resourceBar.IsItemActive(ResourceBar.Item.Scrap), "The wheel restored scrap during application quit.");
+			// Continue the fixture after simulating the quit callback.
+			typeof(LootWheelPopup).GetField("m_quitting", privateInstance).SetValue(popup, false);
+
+			popup.Open();
+			yield return WaitFor(() => PopupReady, "the wheel to initialize with live listeners", 20f);
+			GameObject resourceBarRoot = resourceBar.gameObject;
+			UnityEngine.Object.DestroyImmediate(resourceBar);
+			Require(PlayerProgressBar.Instance != null, "The progress listener did not survive removal of the ResourceBar component.");
+			popup.Close();
+			Require(closed == 1, "The wheel did not notify its live close listeners exactly once.");
+			Require(ResourceBar.Existing == null, "A close listener recreated the resource bar during teardown.");
+			UnityEngine.Object.DestroyImmediate(resourceBarRoot);
+
+			popup.Open();
+			yield return WaitFor(() => PopupReady, "the wheel to initialize before removing game configuration", 20f);
+			GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
+			Require(configuration != null, "The wheel test started without game configuration.");
+			UnityEngine.Object.DestroyImmediate(ResourceBar.Existing);
+			UnityEngine.Object.DestroyImmediate(configuration);
+			popup.Close();
+			Require(closed == 1, "The wheel sent a close notification after game configuration was destroyed.");
+			Require(ResourceBar.Existing == null, "Closing the wheel recreated the resource bar without game configuration.");
+		}
+		finally
+		{
+			EventManager.Disconnect<UIEvent>(CountClose);
 		}
 	}
 
