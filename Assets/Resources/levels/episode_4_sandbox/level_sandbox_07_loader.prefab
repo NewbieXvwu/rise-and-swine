@@ -330,3 +330,7 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_Sandbox_Levels
     assetName: Level_Sandbox_07_data
+  m_dataSource: 0
+  m_bakedLevel:
+    assetBundle: 
+    assetName: Assets/LevelBaked/episode_4_sandbox/level_sandbox_07.prefab
