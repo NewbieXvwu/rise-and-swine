@@ -42,5 +42,5 @@ Status: implemented
 
 - 收益：开环、抄几何、针对种子调参的指南过不了验收；作者无法识别验收尝试，也拿不到评分对象；回退在扰动下仍精确。
 - 代价：每次验收尝试多一个 Python 进程（毫秒级）；指南的 API 收窄为 observe/act/step，作者会话仍有完整 API。
-- 仓库现有 8 个指南是在无扰动下写的；混沌关卡（如 tnt-boost）在扰动下可能达不到 8/10，CI 冒烟会如实失败，需要重写或记为 `unsolved`，不降门槛。
+- 仓库原有 8 个指南是在无扰动下写的。Linux Unity 运行 47336746139（`575d7f74`）的冒烟验收里，6 个达到 10/10，`episode_1/level_05/tnt-boost`（6/10，爆炸混沌）和 `episode_1/level_18/umbrella-brake`（7/10）没达到 8/10。两者移到 `tools/physics-replay/guides-unaccepted/`，不打包、不进冒烟验收、不算已接受，目标留给下一轮编写；门槛不降。
 - 结构检查挡不住所有作弊；进程边界、禁止清单和评审仍然必要。CPU 型号不同，同一指南的结果也可能不同（见 [Linux 离线 SimHost](../../proposed/architecture/2026-12-02-linux-offline-simhost.md)）。
