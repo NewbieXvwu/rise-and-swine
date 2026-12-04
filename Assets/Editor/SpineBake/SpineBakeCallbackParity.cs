@@ -278,7 +278,7 @@ internal static class SpineBakeCallbackParity
 		int scenarios = 0;
 		int callbacks = 0;
 		int events = 0;
-		foreach (SpineBakeParity.Rig rig in new[] { SpineBakeParity.ElPorkado }
+		foreach (SpineBakeParity.Rig rig in new[] { SpineBakeParity.ElPorkado, SpineBakeParity.WheelDialog }
 			.Concat(SpineBakeParity.Batch1).Concat(SpineBakeParity.Batch2).Concat(SpineBakeParity.Batch3)
 			.Concat(SpineBakeParity.Batch4).Concat(SpineBakeParity.Batch5).Concat(SpineBakeParity.Batch6)
 			.Concat(SpineBakeParity.Batch7).Concat(SpineBakeParity.Batch7Constraints).Concat(SpineBakeParity.Batch8Ik)

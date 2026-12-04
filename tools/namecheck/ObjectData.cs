@@ -153,6 +153,45 @@ internal sealed class ObjectDataCheck
 	}
 
 	/// <summary>
+	/// Every component name in every level data payload, with its file, for
+	/// tools that list what level data names (tools/format/NamespacePass).
+	/// </summary>
+	internal static List<(string File, string Component)> ComponentNames(string root)
+	{
+		var result = new List<(string, string)>();
+		var assets = Path.Combine(root, "Assets");
+		if (!Directory.Exists(assets))
+		{
+			return result;
+		}
+		foreach (var file in Directory.EnumerateFiles(assets, "*.bytes", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+		{
+			var bytes = File.ReadAllBytes(file);
+			var relative = CodeModel.Relative(root, file);
+			void Walk(ObjectNode node)
+			{
+				foreach (var child in node.Children)
+				{
+					var typeAndName = ParseTypeAndName(child.Text);
+					if (typeAndName?.Type == "Component")
+					{
+						result.Add((relative, typeAndName.Value.Name));
+					}
+					else if (typeAndName?.Type == "GameObject")
+					{
+						Walk(child);
+					}
+				}
+			}
+			foreach (var (start, length) in FindPayloads(bytes))
+			{
+				Walk(ParseTree(Encoding.UTF8.GetString(bytes, start, length).TrimStart('\uFEFF')));
+			}
+		}
+		return result;
+	}
+
+	/// <summary>
 	/// Each ObjectDeserializer payload is a length-prefixed UTF-8 string (with
 	/// BOM) inside a LevelLoader binary stream. The prefix is checked so a
 	/// chance occurrence of the marker in binary data is not treated as text.

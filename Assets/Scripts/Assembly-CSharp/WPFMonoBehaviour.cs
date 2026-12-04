@@ -1,22 +1,23 @@
 ﻿using System.Collections.Generic;
 using System.Reflection;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 public class WPFMonoBehaviour : MonoBehaviour
 {
-	public Animation CachedAnimation
+	public AnimationPlayback CachedPlayback
 	{
 		get
 		{
-			if (cachedAnimation == null)
+			if (cachedPlayback == null)
 			{
-				cachedAnimation = GetComponent<Animation>();
+				cachedPlayback = GetComponent<AnimationPlayback>();
 			}
-			return cachedAnimation;
+			return cachedPlayback;
 		}
 		set
 		{
-			cachedAnimation = value;
+			cachedPlayback = value;
 		}
 	}
 
@@ -295,7 +296,7 @@ public class WPFMonoBehaviour : MonoBehaviour
 		return list;
 	}
 
-	private Animation cachedAnimation;
+	private AnimationPlayback cachedPlayback;
 
 	private Collider cachedCollider;
 

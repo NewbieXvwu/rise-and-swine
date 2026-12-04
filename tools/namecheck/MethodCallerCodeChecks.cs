@@ -158,22 +158,22 @@ internal static class MethodCallerCodeChecks
 		var type = target ?? qualifier!;
 		if (target != null && qualifier != null && target != qualifier && !model.BaseChain(target).Contains(qualifier))
 		{
-			problems.Add($"{relative}: SetMethod calls {method} on {target.FullName}, but nameof names {qualifier.FullName} (line {line})");
+			problems.Add($"{relative}: SetMethod calls {method} on {target.NameWithoutNamespace}, but nameof names {qualifier.NameWithoutNamespace} (line {line})");
 			return;
 		}
 		var methods = model.FindPublicMethods(type, method);
 		if (methods.Count == 0)
 		{
-			problems.Add($"{relative}: SetMethod calls {type.FullName}.{method}, which is not a public method; MethodCaller resolves it with Type.GetMethod(name) (line {line})");
+			problems.Add($"{relative}: SetMethod calls {type.NameWithoutNamespace}.{method}, which is not a public method; MethodCaller resolves it with Type.GetMethod(name) (line {line})");
 		}
 		else if (methods.Count > 1)
 		{
-			problems.Add($"{relative}: SetMethod calls overloaded {type.FullName}.{method}; GetMethod(name) throws AmbiguousMatchException (line {line})");
+			problems.Add($"{relative}: SetMethod calls overloaded {type.NameWithoutNamespace}.{method}; GetMethod(name) throws AmbiguousMatchException (line {line})");
 		}
 		else if (methods[0].ParameterTypes.Count < passed)
 		{
 			// SetParameter(s) writes parameter i of the method for every value.
-			problems.Add($"{relative}: SetMethod passes {passed} parameter(s) to {type.FullName}.{method}, which takes {methods[0].ParameterTypes.Count} (line {line})");
+			problems.Add($"{relative}: SetMethod passes {passed} parameter(s) to {type.NameWithoutNamespace}.{method}, which takes {methods[0].ParameterTypes.Count} (line {line})");
 		}
 	}
 }

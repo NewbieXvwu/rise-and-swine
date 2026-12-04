@@ -17,6 +17,8 @@ public sealed class SpineBakeOptions
 
 	public string PrefabName;
 
+	public string BoneRootName;
+
 	public int SortingLayerId;
 
 	public int SortingOrder;

@@ -28,6 +28,7 @@ targets in order; `-rs-capture-list` writes their ids to `targets.txt`:
 | `text/tooltip`, `text/main_menu_relocalized`, `text/part_buttons`, `text/king_pig_desserts`, `text/leaderboard`, `text/leaderboard_player` | the world texts converted to TextMeshPro: a locked sandbox episode's tooltip, the main menu after a language change, the part counters with a star-limited part, King Pig's dessert counters, the cake race leaderboard (every row refilled with fixed names, scores and ranks) and the player page with the coins won (`[snout]` icon) |
 | `cutscene/CakeRaceIntro`, `cutscene/DailyChallenge`, `ui/loot_wheel` | the cake race and daily challenge intros, the same way, and the loot wheel popup over the main menu |
 | `text/menus/<dialog>` | the main menu's dialogs, opened the way their buttons open them (settings, both confirmations, the about page, the get-more-scrap offer, last the loot wheel, which then comes back with every main menu) |
+| `text/credits/<page>` | all 18 pages of the credits list, one viewport height apart |
 
 Two window sizes by default: 1920x1080 and 1440x1080 (4:3).
 
