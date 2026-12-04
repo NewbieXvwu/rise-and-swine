@@ -172,8 +172,8 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 ## Consequences
 
-- **收益**：全部 277 关都能烘焙（0 失败，约 100 秒），git 里与今天的 `.bytes` 几乎一样大（12.3 MB 对 12.1 MB）；重烘逐字节相同，评审只看到真正的变化；六个试点关卡在严格回放里与二进制路径逐位一致，完整物理轨迹逐字节相同；默认路径不变；初始化审计变成随代码更新的检查。
-- **代价**：工作区原始体积 40.6 MB 对 24 MB（加报告 2 MB）。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。关卡 bundle 在 LZ4 下多 2.5 MB（+11.5%），前提是模板不进 episode bundle。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
+- **收益**：全部 277 关都能烘焙（0 失败，约 180 秒，含逐段地形回读）并已提交，烘焙产物那个提交打包后 11.9 MB，与今天的 `.bytes`（12.1 MB）相当；重烘逐字节相同，评审只看到真正的变化；六个试点关卡在严格回放里与二进制路径逐位一致，完整物理轨迹逐字节相同；默认路径不变；初始化审计变成随代码更新的检查。
+- **代价**：工作区原始体积 46 MB（prefab 19.4 MB、地形段 19.6 MB、报告 2.1 MB，其余是 meta）对 `.bytes` 的 24 MB。改了模板、关卡数据或烘焙器的 PR 要带上重烘的产物，本机 Unity 检查为此多跑约 3 分钟。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。关卡 bundle 在 LZ4 下多 2.5 MB（+11.5%），前提是模板不进 episode bundle。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
 - 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按噪声掩码门槛重跑。
 
 ## Verification
@@ -195,8 +195,12 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
   `level_01`、`level_race_02` 与暗沙盒没有三星蓝图，暗沙盒也没有一星蓝图，两边都记为无蓝图。
 - 完整物理轨迹（`PhysicsTrace`：第 1 步前每个刚体、碰撞体、关节的全部参数，包括质量、质心、惯量和 cooking 选项，之后每步每个刚体的位姿与速度）由测试写出并逐字节比较，十对全部相同，包括暗沙盒里连着 `FloatingStarBox` 的 `SpringJoint` 和铰链；比较函数在只差一个浮点位的两份轨迹上报出那一行，缺一份轨迹也报错。
-- `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。
+- `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。加入加载校验、回退和 `try/finally` 之后重跑：277 关、607 次回放（107 秒）仍与基线一致；`BakedPilotLevelsMatchBytes` 的十对哈希与上表相同，完整物理轨迹逐字节相同，烘焙一侧确实从烘焙 prefab 加载（`LoadedDataSource`）。
 - `LevelBakeTests.RebakingThePilotChangesNoFile` 通过；往一份提交的报告里加一行后它失败并指出该文件，且把文件留在原状。
+- `LevelBakeTests.RebakingEveryLevelChangesNoFile`（`[Explicit]`）就地重烘 277 关，181 秒，通过；往非试点关卡 `episode_2/course_02.bake.md` 加一行后它失败并指出该文件，结束时文件仍是测试前的样子。
+- `LevelBakeTests.BrokenTablesAreRejected`：提交的 `episode_6_level_24` 表通过 `Validate`，14 种改坏的表全部被拒（分组少一个或多出子记录、顶层记录数不同、记录没有模板、覆盖条目错位或缺失、模板换成别的 prefab、引擎值在错类型的组件或别的记录上、地形记录变成普通记录、地形段起点偏一个字节、缺一段、属于别的记录、字节被改）。`SerializedSwitchSelectsBaked` 通过。
+- 全量烘焙：277 关 0 失败，每关每个地形段都经游戏的读取器读回、建出逐位相同的地形；全部 277 个 prefab 里的 override 只有两类：数据设置的 MonoBehaviour 字段 21654 条、嵌套实例根的名字与位姿 19745 条。
+- `tools/namecheck` 自检：74 个故意的破坏全部发现（含 lambda、`OnDisable`、`base.X()`、别的对象上的虚调用四种新情况），17 个无害改动全部接受。
 - 全量烘焙到临时目录（不提交），用上面全部的失败规则（审过的新增组件、读不懂的值类型和块、引擎字段、只写属性、prefab 关联、按身份核对引用）：277 关 0 失败；重烘后 1679 个文件逐字节相同；空目录重新烘焙只差新地形文件的 GUID。
 - 失败恢复：把一次失败的烘焙模拟成写坏的 prefab、删掉的地形文件夹和一个多出来的文件后恢复快照，19 个文件逐字节回到原样，多出来的文件被删掉。
 - 模板改动：见"侧表与模板改动"，在 `Fan.prefab` 里插入 `BoxCollider` 后引擎值仍落在原来的碰撞体上（测完把模板恢复原样）。
