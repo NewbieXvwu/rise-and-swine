@@ -25,7 +25,7 @@ Status: implemented
 用法：
 
 - `checks.yml`：PR 用合并提交（`fetch-depth: 2`，`HEAD^1` 是基线）取改动的文件，按结果给各自测步骤加 `if`。`tools/check.py` 每次都跑。推送到 `main` 和手动触发时全部都跑。
-- `local-unity-check.sh`：用 `gh pr diff --name-only` 取文件。`unity` 为 `no` 时，直接把 `local-unity-tests` 写成 success，说明是跳过，不检出、也不碰 Editor。`LOCAL_UNITY_CHECK_FORCE=1` 可以强制运行。
+- `local-unity-check.sh`：用 `gh pr diff --name-only` 取文件。`unity` 为 `no` 时，直接把 `local-unity-tests` 写成 success，说明是跳过，不检出、也不碰 Editor。`LOCAL_UNITY_CHECK_FORCE=1` 可以强制运行。传入多个 PR 时，每个 PR 先各自过这道闸，跳过的立即发 success，其余在集成 worktree 里按顺序合并到 `origin/main` 后只跑一次；冲突和失败的处理见[本机 Unity 检查的批量模式](2026-12-04-local-unity-check-batch.md)。
 - 合并规则（`AGENTS.md`）：`any` 为 `no` 时，GitHub 上的运行和本地 `python3 -I tools/check.py` 做的事完全一样，本地跑过就可以合并，不等 GitHub。其他 PR 等它选中的检查通过。
 
 ## Alternatives considered
