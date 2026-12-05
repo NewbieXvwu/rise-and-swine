@@ -254,6 +254,10 @@ public class PointLightContainer : MonoBehaviour
 		}
 	}
 
+	// The objects UpdateMeshes makes, for the level source check
+	// (LevelSceneSnapshot): its light pool and the mesh that combines it.
+	internal IEnumerable<GameObject> MadeObjects => new[] { lightContainer, lightSkinMesh };
+
 	public Material lightMaterial;
 
 	public Material borderMaterial;

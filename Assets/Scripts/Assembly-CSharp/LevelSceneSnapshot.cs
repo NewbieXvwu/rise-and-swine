@@ -30,8 +30,8 @@ namespace RiseAndSwine.Testing
 		private readonly Scene m_scene;
 		private readonly TextWriter m_writer;
 		private readonly Dictionary<Transform, string> m_paths = new();
-		// Names that replace "name[sibling index]" in paths, see NameLightPool.
-		private readonly Dictionary<Transform, string> m_names = new();
+		// The objects PointLightContainer made, see FindLightPools.
+		private readonly HashSet<Transform> m_lightPools = new();
 		private readonly Dictionary<Object, int> m_runtimeNumbers = new();
 		private readonly List<Object> m_runtimeObjects = new();
 
@@ -50,7 +50,7 @@ namespace RiseAndSwine.Testing
 			m_writer.WriteLine("random " + JsonUtility.ToJson(UnityEngine.Random.state));
 			GameObject[] roots = m_scene.GetRootGameObjects();
 			m_writer.WriteLine("roots " + roots.Length.ToString(CultureInfo.InvariantCulture));
-			NameLightPool(roots);
+			FindLightPools(roots);
 			foreach (GameObject root in roots)
 			{
 				WriteTree(root.transform);
@@ -65,59 +65,52 @@ namespace RiseAndSwine.Testing
 			}
 		}
 
-		// A dark level's light meshes are a pool: PointLightContainer makes one
-		// per light, in the order FindObjectsByType returns the lights, and
-		// names them PointLight00, Border00 and so on. That order depends on
-		// what the process allocated before, so two loads of the same binary
-		// data give the same meshes to different lights. Each pool object is
-		// named after the light it follows instead, and written in the order
-		// of those names.
-		private void NameLightPool(GameObject[] roots)
+		// A dark level's light meshes are a pool: PointLightContainer makes a
+		// mesh and a border per light, in the order FindObjectsByType returns
+		// the lights, names them by that index, and combines them into one
+		// skinned mesh in the same order. That order depends on what the
+		// process allocated before, so two loads of the same binary data give
+		// the same meshes to different lights. The pool is made by the same
+		// code from the lights, which the snapshot does write; it stands as
+		// one line, and references into it as "light pool".
+		private void FindLightPools(GameObject[] roots)
 		{
 			foreach (GameObject root in roots)
 			{
-				foreach (PointLightMask mask in root.GetComponentsInChildren<PointLightMask>(true))
+				foreach (PointLightContainer container in root.GetComponentsInChildren<PointLightContainer>(true))
 				{
-					if (mask.lightSource == null || mask.GetComponentInParent<PointLightContainer>(true) == null)
+					foreach (GameObject pool in container.MadeObjects)
 					{
-						continue;
-					}
-					string kind = mask.name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
-					string name = UniqueName($"{kind} of {Path(mask.lightSource)}");
-					m_names.Add(mask.transform, name);
-					if (mask.border != null && !m_names.ContainsKey(mask.border.transform))
-					{
-						m_names.Add(mask.border.transform, UniqueName("Border of " + name));
+						if (pool != null)
+						{
+							m_lightPools.Add(pool.transform);
+						}
 					}
 				}
 			}
 		}
 
-		// Two pool objects for one light only exist in the frame a pool is
-		// rebuilt (Destroy waits for the end of the frame); they stay apart.
-		private string UniqueName(string name)
+		private bool InLightPool(Transform transform)
 		{
-			string unique = name;
-			for (int i = 2; m_names.ContainsValue(unique); i++)
+			for (Transform current = transform; current != null; current = current.parent)
 			{
-				unique = $"{name} #{i.ToString(CultureInfo.InvariantCulture)}";
+				if (m_lightPools.Contains(current))
+				{
+					return true;
+				}
 			}
-			return unique;
+			return false;
 		}
 
 		private void WriteTree(Transform transform)
 		{
+			if (m_lightPools.Contains(transform))
+			{
+				m_writer.WriteLine($"{Path(transform)} light pool");
+				return;
+			}
 			WriteObject(transform);
-			var children = new List<Transform>();
 			foreach (Transform child in transform)
-			{
-				children.Add(child);
-			}
-			if (children.Exists(m_names.ContainsKey))
-			{
-				children.Sort((a, b) => string.CompareOrdinal(Name(a), Name(b)));
-			}
-			foreach (Transform child in children)
 			{
 				WriteTree(child);
 			}
@@ -130,8 +123,7 @@ namespace RiseAndSwine.Testing
 			// m_NavMeshLayer is a leftover Unity no longer uses, and it holds
 			// whatever was in memory on some objects made at run time (the
 			// AudioManager's looping sounds): it differs between two loads.
-			// A pool object's name is its pool index, see NameLightPool.
-			WriteProperties(obj, "  ", "m_NavMeshLayer", m_names.ContainsKey(transform) ? "m_Name" : null);
+			WriteProperties(obj, "  ", "m_NavMeshLayer");
 			Component[] components = obj.GetComponents<Component>();
 			for (int i = 0; i < components.Length; i++)
 			{
@@ -143,14 +135,12 @@ namespace RiseAndSwine.Testing
 				}
 				m_writer.WriteLine($"  c{i} {component.GetType().FullName}");
 				// The loader's own data source is what the level source check
-				// varies; everything it loaded must be the same. A transform's
-				// children are in the paths already, and a pool's are in the
-				// order of their names there.
-				WriteProperties(component, "    ", component is LevelLoader ? "m_dataSource" : null, component is Transform ? "m_Children" : null);
+				// varies; everything it loaded must be the same.
+				WriteProperties(component, "    ", component is LevelLoader ? "m_dataSource" : null);
 			}
 		}
 
-		private void WriteProperties(Object target, string indent, string skippedPath = null, string otherSkippedPath = null)
+		private void WriteProperties(Object target, string indent, string skippedPath = null)
 		{
 			using (var serialized = new SerializedObject(target))
 			{
@@ -158,8 +148,7 @@ namespace RiseAndSwine.Testing
 				bool enterChildren = true;
 				while (property.Next(enterChildren))
 				{
-					string path = property.propertyPath;
-					enterChildren = path != skippedPath && path != otherSkippedPath && WriteProperty(property, indent);
+					enterChildren = property.propertyPath != skippedPath && WriteProperty(property, indent);
 				}
 			}
 		}
@@ -269,6 +258,10 @@ namespace RiseAndSwine.Testing
 			}
 			switch (target)
 			{
+				case GameObject obj when obj.scene.IsValid() && InLightPool(obj.transform):
+					return "light pool";
+				case Component component when component.gameObject.scene.IsValid() && InLightPool(component.transform):
+					return "light pool";
 				case GameObject obj when obj.scene.IsValid():
 					return ScenePrefix(obj.scene) + Path(obj.transform);
 				case Component component when component.gameObject.scene.IsValid():
@@ -363,13 +356,11 @@ namespace RiseAndSwine.Testing
 			{
 				return path;
 			}
-			path = transform.parent == null ? Name(transform) : Path(transform.parent) + "/" + Name(transform);
+			string own = $"{transform.name}[{transform.GetSiblingIndex().ToString(CultureInfo.InvariantCulture)}]";
+			path = transform.parent == null ? own : Path(transform.parent) + "/" + own;
 			m_paths.Add(transform, path);
 			return path;
 		}
-
-		private string Name(Transform transform) =>
-			m_names.TryGetValue(transform, out string name) ? name : $"{transform.name}[{transform.GetSiblingIndex().ToString(CultureInfo.InvariantCulture)}]";
 
 		private static string Curve(AnimationCurve curve)
 		{
