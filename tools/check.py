@@ -8,6 +8,7 @@ It exits non-zero and prints one line per problem. Further checks (name
 references in level data, prefabs and scenes) are added to CHECKS below.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -272,6 +273,26 @@ TOOL_TEST_DIRS = [os.path.join("tools", "analysis"), os.path.join("tools", "scre
                   os.path.join("tools", "physics-replay", "sim"), os.path.join("tools", "physics-replay", "sandbox"), os.path.join("tools", "ci")]
 
 
+def check_replay_guides(files):
+    """Every guide's header is valid, checked with Python's AST (not regex).
+
+    The same check the acceptance run makes before it runs a guide, so a
+    malformed guide fails the commit that adds it. guide_header imports its
+    level_index sibling, and only the guide's own folder is on sys.path when
+    the tools run as scripts.
+    """
+    path = os.path.join(ROOT, "tools", "physics-replay", "sim", "guide_header.py")
+    if not os.path.exists(path):
+        return []
+    sim = os.path.dirname(path)
+    if sim not in sys.path:
+        sys.path.insert(0, sim)
+    spec = importlib.util.spec_from_file_location("rs_guide_header", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.check_all(ROOT)
+
+
 def check_tool_tests(files):
     """The standard-library unit tests of the Python tools (test_*.py)."""
     problems = []
@@ -287,7 +308,7 @@ def check_tool_tests(files):
     return problems
 
 
-CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_tool_tests]
+CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_replay_guides, check_tool_tests]
 
 
 def default_base():
