@@ -7,9 +7,12 @@
 #
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
-# tested is what merging puts on main. One PR that conflicts with main fails;
-# in a batch, a PR that conflicts is skipped and must be run alone. Either way
-# the worktree is returned to a detached origin/main at the end.
+# tested is what merging puts on main. A PR that conflicts with main fails,
+# with the conflicting files in its status, also in a batch, where it is
+# then left out of the PRs to run alone. In a batch, a PR that only
+# conflicts with an earlier member, or that git cannot merge for another
+# reason, gets no status and must be run alone. Either way the worktree is
+# returned to a clean, detached origin/main at the end.
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
@@ -17,11 +20,9 @@
 # The script checks out the tree to test (detached), recompiles, runs the
 # EditMode and PlayMode tests, plays from the splash screen to the main
 # menu and into level 1-1, and posts success with a short summary. A failed
-# batch posts nothing and exits 2 (3 when nothing merged), with the PRs to
-# run alone on its last line.
-#
+# batch posts nothing beyond those conflicts and exits 2 (3 when nothing
+# merged), with the PRs to run alone on its last line.
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
-# not the PR's. A PR that changes this script, unity-test-run.sh or
 # affected.py must be checked once with its own copy: from a worktree of the
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
@@ -57,17 +58,17 @@ project="$(cd "$project" && pwd)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
-# A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
-# it left behind before the next checkout.
-git -C "$project" merge --abort >/dev/null 2>&1 || true
+# shellcheck source=tools/ci/local-unity-check-worktree.sh
+source "$(dirname "$0")/local-unity-check-worktree.sh"
 
-# The worktree is shared and must be handed back ready for the next run.
-# Unity writes tracked files under Assets during a check, and a killed batch
-# may leave a merge in progress.
+# The worktree is shared and must be handed back ready for the next run,
+# with Unity's audio off for the resident Editor. Unity writes files during a
+# check, and a killed batch may leave a merge in progress. A run killed with
+# SIGKILL gets no EXIT trap; the next run resets the worktree before it
+# merges anything and silences it before the Editor reads it.
 cleanup() {
-    git -C "$project" merge --abort >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
+    worktree_reset || true
+    worktree_silence || true
 }
 trap cleanup EXIT
 
@@ -157,49 +158,85 @@ if [[ "$batch" == false ]]; then
     # green on its own can still break main together with what merged since
     # it branched (two PRs that each pass and fail together).
     git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
-    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
-    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
-    if ! git -C "$project" -c user.name="local-unity-check" \
-        -c user.email="local-unity-check@localhost" \
-        -c commit.gpgsign=false \
-        merge --no-ff --no-edit "$head" >/dev/null 2>&1; then
-        git -C "$project" merge --abort >/dev/null 2>&1 || true
-        fail "Conflicts with main: merge main into the branch"
-    fi
+    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    merged=0
+    merge_head "$head" || merged=$?
+    case "$merged" in
+        0) ;;
+        1) fail "Conflicts with main, merge main into the branch: $merge_conflicts" ;;
+        *) fail "Could not merge onto main (not a conflict): $merge_error" ;;
+    esac
+    worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
 else
     # A temporary merge commit per PR, in the given order, on a detached
     # origin/main. A throwaway identity keeps the maintainer's config out of
     # it. Nothing is pushed and no branch is created.
     git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
-    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
-    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
-
     for i in "${!batch_prs[@]}"; do
         if ! git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
             fail "could not fetch #${batch_prs[$i]}"
         fi
     done
 
+    # From the reset to worktree_silence only local git commands run, so the
+    # Editor has no reason to read the checkout while its audio is on.
+    worktree_reset || fail "could not reset the integration worktree to origin/main"
+
     merged_prs=()
     merged_heads=()
     merged_changes=()
+    main_conflict_prs=()
+    main_conflict_heads=()
+    main_conflict_files=()
     for i in "${!batch_prs[@]}"; do
         pr="${batch_prs[$i]}"
         sha="${batch_heads[$i]}"
-        before="$(git -C "$project" rev-parse HEAD)"
-        if git -C "$project" -c user.name="local-unity-check" \
-            -c user.email="local-unity-check@localhost" \
-            -c commit.gpgsign=false \
-            merge --no-ff --no-edit "$sha" >/dev/null 2>&1; then
+        # A failed merge is dropped and what already merged is kept.
+        merged=0
+        merge_head "$sha" || merged=$?
+        if [[ "$merged" == 0 ]]; then
             merged_prs+=("$pr")
             merged_heads+=("$sha")
             merged_changes+=("${batch_changes[$i]}")
+        elif [[ "$merged" == 1 ]]; then
+            batch_conflicts="$merge_conflicts"
+            alone=0
+            merge_conflicts_with origin/main "$sha" || alone=$?
+            if [[ "$alone" == 1 ]]; then
+                # Reported once the worktree is silenced, below.
+                main_conflict_prs+=("$pr")
+                main_conflict_heads+=("$sha")
+                main_conflict_files+=("$merge_conflicts")
+            else
+                # It may be fine against main alone; the caller decides by
+                # running it.
+                echo "#$pr conflicts with the batch in $batch_conflicts, run alone" >&2
+            fi
+        elif [[ "$merged" == 2 ]]; then
+            echo "#$pr could not be merged (not a conflict): $merge_error; run alone" >&2
         else
-            # Drop this merge and keep what already merged. The PR may be
-            # fine against main alone; the caller decides by running it.
-            git -C "$project" merge --abort >/dev/null 2>&1 ||
-                git -C "$project" reset --quiet --hard "$before"
-            echo "#$pr conflicts with the batch, run alone" >&2
+            # The worktree still holds part of #$pr: testing it would credit
+            # the PRs merged before it with a tree that is not theirs.
+            fail "$merge_error"
+        fi
+    done
+
+    worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
+
+    # A conflict with main alone belongs to that PR, whatever else is in the
+    # batch, and a solo run could only fail the same way: its failure is
+    # posted now and it is not run alone. If the post fails, a solo run
+    # posts it.
+    for i in "${!main_conflict_prs[@]}"; do
+        pr="${main_conflict_prs[$i]}"
+        if status "${main_conflict_heads[$i]}" failure "Conflicts with main, merge main into the branch: ${main_conflict_files[$i]}"; then
+            echo "#$pr conflicts with main in ${main_conflict_files[$i]}: merge main into the branch" >&2
+            retry=" $retry "
+            retry="${retry/ #$pr / }"
+            retry="${retry# }"
+            retry="${retry% }"
+        else
+            echo "#$pr conflicts with main in ${main_conflict_files[$i]}; its status could not be posted, run alone" >&2
         fi
     done
 
@@ -229,8 +266,10 @@ unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # Keep the maintainer's speakers silent without changing AudioSource state.
 # The master mute is belt-and-braces; AudioOutput.SilentMode is enabled after
 # the recompile below, once the checked-out PR has supplied that type. The
-# Editor still opens the audio device at start-up, so enable Project Settings >
-# Audio > Disable Unity Audio before launching it if pmset must be clean.
+# Editor opens the audio device at start-up unless Project Settings > Audio >
+# Disable Unity Audio is on; worktree_silence turned it on in the checkout
+# above and the EXIT trap does so again, so an Editor started in the
+# worktree between runs starts silent.
 editor_eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' >/dev/null
 
 # A batch-mode Editor does not notice Packages/manifest.json changes by
