@@ -14,9 +14,10 @@ Status: proposed
 - 零件定义改为 ScriptableObject，物理参数留在 prefab 上；277 个关卡烘焙成 prefab，仍走 `LevelStub` 加载流程，并保留原来的分组实例化顺序和 `OnDataLoaded` 时序；哈希和截图都一致后才删 `ObjectDeserializer`。试点（六关）已落地：记录表 + 只为带覆盖的记录建嵌套实例 + 原样的地形段，全部 277 关都能烘焙，git 体积与 `.bytes` 相当，重烘逐字节相同；查明副本必须在模板位姿醒来、引擎值在醒来后按数据顺序设置，见 [关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)。
 - 继续用 AssetBundle，不用 Addressables。
 - 程序集拆成 ThirdParty / Modding / Game / Desktop；`RiseAndSwine.Modding` 按 SemVer 管理，可以引用 UnityEngine；事件同步分发，单个处理函数出异常不影响其他；覆盖冲突按加载顺序取胜；每个版本公布可打补丁方法签名的完整差异。
-- 模组使用独立的存档档案，原版存档完全不碰；缺零件的装置不构建、不改文件。
+- 模组使用独立的存档档案，原版存档完全不碰；缺零件的装置不构建、不改文件。清单格式、加载顺序、档案目录、哪些部分在 IL2CPP 主线上先做、哪些等 I6，以及 PR 顺序见 [I5 模组加载器](2026-12-05-mod-loader.md)。
 - I6 先验证 Unity 6.7 的桌面 Mono 候选版，保留 IL2CPP 作为物理对照和发行回退。6.7 Beta 已提供实验性桌面 CoreCLR，7.0 Alpha 已移除桌面 Mono，并提供 macOS arm64、Windows x64 和 Linux x64 的 CoreCLR 播放器。7.0 兼容构建单独验证 CoreCLR，按播放器实际通过的能力开放代码模组。程序集按进程生命周期加载，启用、停用和更新在重启后生效。iOS、Android 和 Web 继续用 IL2CPP，加载纯数据模组，检测到代码模组时提示不支持。[后端调研](../../../../docs/research/harmony-and-backends.md) · 桌面版选哪种后端见 [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)。
 - 必须在阶段 H 的大规模改名之后开放模组（Harmony 按方法名打补丁）。
+- 公开 API（I4）的事件、服务表、程序集边界和 API 快照见 [I4 公开模组 API](2026-12-06-modding-public-api.md)：事件是 Modding 自己的只读类型，由 Game 在原版处理函数之后转发；服务表用带类型的属性，第一版只有查询服务；快照由 namecheck 检查。
 
 ## Alternatives considered
 

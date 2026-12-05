@@ -1,4 +1,8 @@
-"""Watch the rolling contraption and its live state on every frame."""
+"""Do nothing: the rolling contraption reaches the goal by itself.
+
+It needs no input. The loop only waits for the level to end and reads
+`sim.state` each frame without acting on it.
+"""
 BLUEPRINT = 'one-star'
 TARGET = 'goal'
 MIN_PASS = (8, 10)

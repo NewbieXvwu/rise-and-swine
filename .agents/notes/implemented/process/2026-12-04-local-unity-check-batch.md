@@ -16,6 +16,7 @@ Status: implemented
 
 - `worktree_reset`：有合并进行中就 `git merge --abort`；Editor 改写了合并已经自动合好的文件时 abort 会报 `not uptodate` 并拒绝，这时改用 `git reset --hard`。然后 `git checkout --force --detach origin/main`，再 `git clean -f -d`（不带 `-x`，并用 `-e` 额外保留 `Library/`、`Temp/`、`Logs/`、`UserSettings/`、`AgentScripts/`）。最后确认没有 `MERGE_HEAD`、HEAD 就是 `origin/main`，否则返回失败，不让下一次运行卡在同一步。被 Editor 改写的已跟踪文件（不只是 `Assets/`，还有 `ProjectSettings/`、`Packages/`）恢复原样，未跟踪也未忽略的文件和空目录被删掉；被忽略的文件保留，git 合并时本来就会直接覆盖它们。
 - **静音在合并之后设置**：集成 Editor 靠 `ProjectSettings/AudioManager.asset` 的 `m_DisableAudio: 1`（Disable Unity Audio）才不打开音频设备，正式工程保持 0。重置让每个已跟踪文件都和 git 完全一致，这个文件也不例外，所以合并看到的是干净文件，改这个文件的 PR 也能合并。`worktree_reset` 顺带用 `git update-index --no-skip-worktree` 清掉旧做法留下的 skip-worktree 标记，没有标记时什么也不做。所有合并结束后，`worktree_silence` 调 [`unity_audio.py`](../../../../tools/ci/unity_audio.py) 把这一个键改成 1，然后脚本才第一次调用 Editor（`unity status`、`set_auto_tick`、`Resolve`、`recompile`）。它用 [`unity_yaml.py`](../../../../tools/analysis/unity_yaml.py) 找到 `AudioManager` 文档下这个顶层键所在的行，只改这一行的值，其余字节原样写回；找不到键、键重复或不是标量时报错退出，脚本随之失败，不会让 Editor 带着声音跑下去。已经是 1 时不写文件。退出时 `trap` 先 `worktree_reset` 再 `worktree_silence`，所以两次运行之间 worktree 停在 `origin/main`，只多这一处改动；在这里重启的 Editor 一启动就是静音的。批量里从重置到静音之间只跑本地 git 命令：取 PR 提交放到重置之前，和 main 冲突的 failure 状态放到静音之后再贴。batch 模式的 Editor 不会自己发现磁盘上的改动（脚本为此显式调 `Resolve` 和 `recompile`），所以这段时间里它读不到音频打开的设置。任何时刻被杀都能修复：下一次运行或 trap 都从强制重置开始，再设静音。
+- **暂存的 bundle 按键重建**（2026-12-05 补充，见下）：重编译成功后、任何测试之前，常驻 Editor 执行 [`LocalCheckBundles.Key()`](../../../../Assets/Editor/LocalCheckBundles.cs)，算出被测树的 bundle 键；[`staged_bundles.py`](../../../../tools/ci/staged_bundles.py) `prepare` 拿它和 `Library/rs-staged-bundles.key` 比较，回答 `current`（不动）、`restored`（从 `Library/rs-bundle-cache/<键>/` 拷回）或 `build`（暂存目录已清空，Editor 执行 `LocalCheckBundles.Rebuild()` 后 `record`）。建不出来就让检查失败。
 - `merge_head`：先用 `git merge-tree --write-tree --name-only` 在内存里合并，和 `git merge` 同一个 ort 策略，不碰 worktree；有冲突就返回 1 并列出文件。没有冲突才真正 `git merge`，这时失败说明是环境问题（挡路的未跟踪文件、被杀的 git 留下的锁、找不到的提交），返回 2，`merge_error` 是 git 输出的前三行，完整输出打印到调用者的日志。失败后 worktree 回到合并前的提交。
 
 多个 PR 时：
@@ -40,6 +41,14 @@ Status: implemented
 
 为什么区分冲突和其他合并失败（2026-12-05 补充）：原来的脚本把 `git merge` 的输出全部丢进 `/dev/null`，任何失败都报成 `Conflicts with main: merge main into the branch`。12-05 晚上 #272、#274、#246、#269、#278、#280 先后这样失败，大多是批量里被排除后紧接着单独跑；作者在失败后几分钟内把 main 合进分支，之后再用 `git merge-tree` 看，新 head 都和 main 干净合并，于是怀疑是集成 worktree 里的残留文件挡住了合并。拿失败时的旧 head 和当时的 `origin/main` 复查，六个都是真冲突：#272 冲突在 `tools/check.py`、`rs_sim.py` 等，#274 和 #246 在 `NetworkManager.cs`，#269 在 `rs_sim.py`，#278 和 #280 在 level baker 的笔记和 `linux-unity.yml`。集成 worktree 当时也没有未跟踪、未忽略的文件。原来的结论是对的，但报告里没有文件名，也分不出真冲突和环境问题，只能靠人重新查一遍。现在状态里有冲突文件；真正因为环境失败时，状态里是 git 的原话。重置时顺带 `clean`，因为 Unity 会给检出后变空的目录写 `.meta`、给新目录写文件，这类未跟踪文件会让下一次合并直接拒绝执行，没理由等它真的发生。
 
+为什么按键重新暂存 bundle（2026-12-05 补充）：Editor 的 Play 模式（物理回放、PlayMode 冒烟）读 `Assets/StreamingAssets/AssetBundles` 里暂存的 bundle，这个目录被 Git 忽略，重置和合并都不碰它，脚本以前也从不重建。bundle 里的 MonoScript 按程序集名、namespace 和类名绑定脚本，不按 GUID，所以改脚本身份的 PR（即将到来的 namespace pass 改 602 个类型的 namespace，之后的 H4d 程序集拆分改程序集名）会拿旧 bundle 测试，关卡物件缺脚本，看起来像物理回归；下一个无关的 PR 又会用上为另一棵树构建的 bundle。改 `Assets/BundledAssets` 的 PR 同样不会触发重建。12-05 查看时，集成 worktree 里暂存的 bundle 是 2026-11-29 23:24 构建的（23 MB），早于 12-01 改用 LZ4 的那次（[LZ4 bundle](../architecture/2026-12-01-lz4-asset-bundles.md)）和 `cae08be40` 压缩漫画纹理；关卡数据此后没有变，所以这一周的回放结果不受影响，但本机检查一直测的不是 main 的 bundle。GitHub 上的 Linux 工作流每次 `stage-bundles`、发行构建每次在构建步骤里暂存，没有这个问题。
+
+键由 Editor 用 Unity 自己的 API 算（与 H4d 程序集拆分笔记 `2026-12-05-assembly-split.md` 里的 T0 设计一致，那篇在 PR #291 里），不解析文本：格式版本、Unity 版本、当前构建目标；`MonoImporter.GetAllRuntimeMonoScripts()` 里每个脚本的程序集名和类型全名（排序去重）；每个 bundle 的资产清单，以及这些资产递归依赖（`AssetDatabase.GetDependencies`）的 `GetAssetDependencyHash`；`CreateAssetBundles.cs`、`ReleaseBuildSteps.cs` 的内容。只改方法体的 PR 键不变，不用重建；改 bundle 资产、它们依赖的脚本文件、任何运行时脚本的身份、Unity 版本或构建代码时才重建。`staged_bundles.py` 只管记录和缓存：先删键文件再动暂存目录，目录完整后才写键文件，所以任何时刻被杀，留下的要么是真的记录，要么没有记录（下一次重建）。键文件里还有暂存文件内容的哈希，手工暂存（菜单 `Assets > Build AssetBundles`、`tools/physics-replay/README.md` 的命令）会被认出来，不会被当成记录的那一套。缓存保留最近用过的两个键，`main` 和改身份的 PR 交替运行时只拷文件。
+
+重建清空 `Library/AssetBundles/<目标>` 后再调 `ReleaseBuildSteps.StageAssetBundles`，也就是菜单在全新 `Library` 上做的事，不用增量构建：H4d 笔记写的是菜单的增量目录，但旧版构建管线的增量判断会不会因为脚本只换了程序集或 namespace 而重建 bundle，没有验证过，而这正是要防的情况；全量构建便宜，GitHub Linux runner 上全新 `Library` 的一次全量构建（run 47503245649，`BuildAssetBundles` 开始到最后一个 bundle 导入）用了 17 秒。键只在上面那些输入变化时才变，所以多数运行是 `current`。
+
+退出时不还原 `main` 的 bundle，而是每次运行开头按键检查：SIGKILL 会跳过 trap，按键检查不依赖上一次运行是否正常退出。代价是两次运行之间，暂存目录里可能是上一次被测树的 bundle，`Library/rs-staged-bundles.key` 说明是哪个键；在集成 worktree 里绕过检查脚本跑 Play 模式的人要自己重新暂存。
+
 为什么不自动二分：二分要把一次 10 分钟的测试放大成多次，而且失败可能来自两个 PR 的组合，二分最后会把“单个 PR 能过”误报成“引入问题的 PR”。脚本只回答“这一批的合并树是否通过”，调用者手里有 PR 列表，可以按需要逐个跑；是拆分批次、回退其中一个，还是接受组合结果，都属于人工判断，不该由脚本替调用者决定。
 
 ## Alternatives considered
@@ -54,6 +63,11 @@ Status: implemented
 - **静音设置用 skip-worktree 藏成本地改动（2026-12-01 到 12-05 的做法）** — 简单，`git status` 也干净。但 main 改了这个文件时连 `checkout --force` 也拒绝（`not uptodate`），改这个文件的 PR 合并时报 “local changes would be overwritten”，队列会停在旧提交上。
 - **重置时先存本地副本，检出后用 `git merge-file --ours` 把本地改动三方合并回去，再设回 skip-worktree（#283 的第二版）** — 不认键名，任何本地设置都适用。评审发现三个问题：冲突块里 `--ours` 会连 main 的其他改动一起丢掉（重放 `a798b5ecf` 会丢 `m_EnableOutputSuspension: 1`）；在清掉标记之后被 SIGKILL，下一次重置会写回 `m_DisableAudio: 0`；改这个文件的 PR 仍然合并不了。现在的做法让文件始终和 git 一致，只在合并之后改一个键。
 
+- **暂存 bundle 的键用 Git 树算（本 PR 的第一版设想）** — 不需要 Editor，可以在 Python 里完整测试：取 `Assets/`（除 `Tests/`）、`Packages/`、`ProjectSettings/` 的树 id。但几乎每个 PR 都改 `Assets/Scripts`，键每次都变，等于每次重建；它也说不出哪些脚本真的进了 bundle。Editor 的依赖和脚本身份才是 Unity 构建时用的东西。
+- **退出时把暂存目录清空或还原成 `main` 的** — 任务原文的设想。还原需要 Editor 先编译 `main`，在 trap 里做太重；清空则让每次运行都重建。被 SIGKILL 时两者都不会发生，最终还是要靠开头的键检查，所以只做键检查。
+- **用增量构建（菜单的 `Library/AssetBundles/<目标>`）** — 内容不变时更快。见上，没验证它能发现只改身份的脚本，全量也只要十几秒。
+- **键文件放在暂存目录里** — 离 bundle 最近。但发行构建会把 `StreamingAssets` 原样带进播放器，放在 `Library/` 里不用想这个问题；暂存文件的内容哈希已经把记录和目录绑在一起。
+
 ## Consequences
 
 - **收益**：8–10 个不冲突的 PR 从 1.5 小时降到约 10 分钟；成功状态仍覆盖每个 PR 的 head；冲突 PR 不会被误测，也不会被误发状态。
@@ -64,6 +78,7 @@ Status: implemented
 - **重置会删掉集成 worktree 里未跟踪、未忽略的文件**：这个 worktree 只给检查用，不放手写的东西。要保留的未跟踪目录写在 `worktree_keep` 里；新加一个 Editor 或 CLI 需要跨运行保留、又没有被忽略的目录时，要加到那里。
 - **批量里和 main 冲突的 PR 也贴 failure**：这个结论只属于那一个 PR，与同批的其他成员无关，也不依赖之后的 Unity 结果，所以在 Unity 运行前就贴，且不再列进 `BATCH FAILED` / `BATCH EMPTY` 的名单。`~/rs-logs/queue.sh` 目前把批量里没拿到 success 的 PR 都放回队首单独跑，这样的 PR 会在合并这一步、Unity 启动前就再失败一次；要省掉这一步得改队列脚本，它不在仓库里。AGENTS.md 的 Git 一节按这个行为写。
 - **`merge-tree` 需要 git 2.38 以上**：本机是 2.55。`merge-tree` 在“不能合并”（例如找不到提交）时也以 1 退出，只输出报错；脚本看第一行是不是树 id 来区分。
+- **暂存 bundle 的键覆盖不到的输入**：键只包含 Unity 报告的依赖和运行时脚本身份。只改了 bundle 里某个脚本的基类文件（字段布局变了，但脚本文件和身份都没变）、Project Settings（色彩空间、图形 API）或包里没有被依赖到的代码时不重建；bundle 带 type tree，字段布局的差异在加载时按 type tree 转换。怀疑回放差异来自 bundle 时，先看这次运行打印的是 `current`、`restored` 还是 `building`；改了键覆盖的规则或构建方式，就加大 `LocalCheckBundles.Format`。缓存最多两套 bundle（LZ4 约 31 MB 一套），在集成 worktree 的 `Library/` 里。
 - **合并提交只存在于 detached HEAD**：脚本不建分支也不推送，进程被强杀时合并提交会留在 worktree 的 reflog/对象库中，靠退出清理和下一次运行覆盖；集成 worktree 不是交付物，这些对象可以随时被 gc。
 
 ## Verification
@@ -72,4 +87,5 @@ Status: implemented
 - `shellcheck tools/ci/local-unity-check.sh` 通过（0.11.0）。
 - 2026-12-05 补充：`test_local_unity_check.py` 在临时仓库里覆盖重置（删掉改写的已跟踪文件、残留的 `.meta`、空目录，保留 `Library/`、`Logs/`、`Temp/`、`UserSettings/`、`AgentScripts/`，中止进行中的合并，停在 detached `origin/main`）、干净合并（两个父提交、一次性身份）、冲突（列出文件、worktree 复原）、挡路的未跟踪 `.meta`（返回 2，带 git 原话，重置后同一合并成功）、找不到的提交，以及“和批量冲突但和 main 不冲突”。评审后补充：abort 被 Editor 改写的文件挡住时重置仍然成功、不留 `MERGE_HEAD`。静音改成合并后设置以后，测试覆盖：清掉旧的 skip-worktree 标记；main 改了这个文件的其他行（像 `a798b5ecf` 那样，连 `m_EnableOutputSuspension` 一起改）时这些改动保留、只有 `m_DisableAudio` 是 1；旧标记还在时 main 改了这个文件也能检出；改这个文件的 PR 能合并；在清掉标记后、检出后、合并中被杀，下一次都能修好；合并成功、冲突、合并出错、退出 trap 之后音频都是关的。`unity_audio.py` 的测试覆盖只改这一个值（CRLF 和 BOM 原样保留）、已经是 1 时不写文件、缺少键时报错且不改文件、嵌套映射里的同名键不算数。用 `merge_conflicts_with` 回放 12-05 六个失败 PR 的旧 head，结果都是冲突，文件与上文一致。`shellcheck -x` 两个脚本通过。主脚本在真实 Editor 上没有运行，交给队列用这个 PR 自己的脚本跑一次。
 - `python3 -I tools/check.py` 通过。
+- 2026-12-05 暂存 bundle：`test_staged_bundles.py` 覆盖首次运行重建、同键不动；新键清空暂存目录（包括 `.meta`）且在 `record` 之前没有键文件；两个键交替时从缓存拷回；缓存只留最近用过的两个键；手工改过、删掉或多出的 bundle 不算记录过的；Unity 之后写的 `.meta` 不算；重建中被杀后下一次仍重建或从缓存恢复；没完成或被改过的缓存不用并在淘汰时删除；空目录不能记录；命令行对非键输入（eval 的报错）以 1 退出。`LocalCheckBundles.cs` 用 `compile-check.py` 编译。脚本在真实 Editor 上没有运行（子代理不打开 Unity），本 PR 自己的本机检查是第一次实战：集成 worktree 里没有键文件，它会 `building`。
 - Unity 部分没有运行：子代理不打开 Unity，集成 worktree 正被维护者的队列使用；脚本在真实 Editor 上的行为未验证。

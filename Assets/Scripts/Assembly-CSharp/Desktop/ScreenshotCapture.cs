@@ -89,8 +89,6 @@ using UnityEngine.UIElements;
 // capture, for tools/screenshots/text_pairs.py to cut out and compare.
 public class ScreenshotCapture : MonoBehaviour
 {
-	internal static bool PinRealtime { get; private set; }
-
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Bootstrap()
 	{
@@ -162,7 +160,7 @@ public class ScreenshotCapture : MonoBehaviour
 		capture.m_width = width;
 		capture.m_height = height;
 		// Held still until the main menu is up, like every later load.
-		PinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
+		GameTime.CapturePinRealtime = ScreenshotCapture.HasFlag("-rs-capture-pin-realtime");
 		ScreenshotCapture.Freeze();
 		// The first thaw counts from here, not from the first frame of Start:
 		// startup takes a different number of frames in every run.
@@ -296,7 +294,7 @@ public class ScreenshotCapture : MonoBehaviour
 			LevelLoader.EditorDataSourceOverride = m_previousDataSource;
 		}
 #endif
-		PinRealtime = false;
+		GameTime.CapturePinRealtime = false;
 		GameTime.CaptureRealtime = false;
 		GameTime.CaptureRealtimeFrozen = false;
 		// Reset both views of the capture clock: GameTime reads the float one.
@@ -2872,7 +2870,7 @@ public class ScreenshotCapture : MonoBehaviour
 		File.WriteAllText(Path.Combine(m_directory, "capture.json"), stringBuilder.ToString());
 		File.WriteAllText(Path.Combine(m_directory, "text-samples.json"), "[\n" + string.Join(",\n", m_textSamples.ToArray()) + "\n]\n");
 		Log("done, " + m_entries.Count + " captures");
-		PinRealtime = false;
+		GameTime.CapturePinRealtime = false;
 #if UNITY_EDITOR
 		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", null);
 		UnityEditor.EditorApplication.isPlaying = false;
