@@ -3,7 +3,10 @@
 The player exits when the controller sends "shutdown" or asks for a fresh Play
 session ("restart"). This supervisor waits for the state file and starts a new
 player process on the same port for a restart, so `rs_sim.py` reconnects as it
-does to the Editor host. One supervisor holds one of the four slots in
+does to the Editor host. endpoint.json carries the player's status
+("starting", "ready", "stopped") for the controller to wait on; a restarted
+player that does not listen within 180 s is ended and counted as a crash, and
+after three crashes the supervisor stops. One supervisor holds one of the four slots in
 /mnt/data/rs-sim-slots for its whole lifetime; the slot gives it a unique
 port, save/state root and log, and all processes are killed as one group.
 
@@ -130,6 +133,7 @@ class SandboxPlayer:
         self.thread = None
         self.restarts = 0
         self.crashes = 0
+        self.status = None
 
     @property
     def address(self):
@@ -238,6 +242,7 @@ class SandboxPlayer:
         try:
             for attempt in range(2):
                 self._spawn()
+                self._publish("starting")
                 if wait_port(self.port, time.monotonic() + timeout):
                     break
                 if self.process.poll() is None:
@@ -250,14 +255,7 @@ class SandboxPlayer:
         except Exception:
             self.stop()
             raise
-        endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index,
-                    "pid": os.getpid(), "pgid": os.getpgid(self.process.pid),
-                    "root": self.root, "log": self.log_path, "unity_log": self.unity_log_path,
-                    "state": self.state_path, "display": self.display, "xvfb": self.xvfb_binary,
-                    "xvfbTransport": self.xvfb_transport}
-        with open(self.endpoint_path, "w", encoding="utf-8") as handle:
-            json.dump(endpoint, handle, sort_keys=True)
-            handle.write("\n")
+        endpoint = self._publish("ready")
         self.slot.write(pgid=endpoint["pgid"], ready=True)
         if self.ready_file:
             with open(self.ready_file, "w", encoding="utf-8") as handle:
@@ -265,6 +263,34 @@ class SandboxPlayer:
         self.thread = threading.Thread(target=self._watch, daemon=True)
         self.thread.start()
         return self
+
+    def _publish(self, status):
+        """Rewrites endpoint.json with the player's status, which rs_sim.py
+        reads while it waits for a restarted player: "ready" (listening),
+        "starting" (a new player process is starting) or "stopped" (no player
+        will come back on this slot from this supervisor)."""
+        self.status = status
+        process = self.process
+        try:
+            pgid = os.getpgid(process.pid) if process is not None else None
+        except OSError:
+            pgid = None
+        endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index if self.slot else None,
+                    "pid": os.getpid(), "pgid": pgid, "status": status, "restarts": self.restarts,
+                    "crashes": self.crashes, "root": self.root, "log": self.log_path,
+                    "unity_log": self.unity_log_path, "state": self.state_path, "display": self.display,
+                    "xvfb": self.xvfb_binary, "xvfbTransport": self.xvfb_transport}
+        temporary = self.endpoint_path + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(endpoint, handle, sort_keys=True)
+            handle.write("\n")
+        os.replace(temporary, self.endpoint_path)
+        return endpoint
+
+    def _note(self, text):
+        if self.log_handle:
+            self.log_handle.write(f"[supervisor] {text}\n")
+            self.log_handle.flush()
 
     def _watch(self):
         while not self.stopping:
@@ -277,20 +303,31 @@ class SandboxPlayer:
                 reason = "crash"
             if reason == "shutdown":
                 self.stopping = True
+                self._publish("stopped")
                 return
             if reason == "restart":
                 # A requested fresh Play session is expected work, not a crash.
                 self.restarts += 1
             else:
                 self.crashes += 1
+                self._note(f"the player ended without a reason (exit {code}); crash {self.crashes}")
                 if self.crashes > 3:
                     self.stopping = True
+                    self._publish("stopped")
                     return
             time.sleep(1.0 if reason != "restart" else 0.0)
             self._spawn()
-            if not wait_port(self.port, time.monotonic() + 180):
-                self.stopping = True
+            self._publish("starting")
+            listening = wait_port(self.port, time.monotonic() + 180)
+            if self.stopping:
                 return
+            if listening:
+                self._publish("ready")
+                continue
+            # A player that never listens is stuck, not starting: end it,
+            # and the next pass counts it as a crash and starts another.
+            self._note("the restarted player did not listen within 180 s; ending it")
+            self._terminate(self.process)
 
     @staticmethod
     def _terminate(process):
@@ -312,6 +349,11 @@ class SandboxPlayer:
         self.stopping = True
         self._terminate(self.process)
         self._terminate(self.xvfb)
+        if self.status is not None and self.status != "stopped":
+            try:
+                self._publish("stopped")
+            except OSError:
+                pass
         self.process = None
         self.xvfb = None
         if self.log_handle:

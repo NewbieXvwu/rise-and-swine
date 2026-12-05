@@ -1,7 +1,12 @@
 """Tests for rs_sim.py and guide_header.py; tools/check.py runs them."""
+import json
 import os
 import socket
+import subprocess
+import sys
 import tempfile
+import threading
+import time
 import unittest
 
 import guide_header
@@ -58,6 +63,102 @@ class AddressTest(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write('{"address": "127.0.0.1:47611"}')
             self.assertEqual(rs_sim.parse_address(path), ("127.0.0.1", 47611))
+
+
+class SupervisorTest(unittest.TestCase):
+    """Connecting through a slot's endpoint.json (sandbox/player.py)."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = self.directory.name
+        self.path = os.path.join(self.root, "endpoint.json")
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def publish(self, status, port=9, pid=None):
+        with open(self.path, "w", encoding="utf-8") as handle:
+            json.dump({"address": f"127.0.0.1:{port}", "port": port, "status": status, "root": self.root,
+                       "pid": os.getpid() if pid is None else pid}, handle)
+
+    def test_a_stopped_supervisor_fails_at_once(self):
+        self.publish("stopped")
+        started = time.monotonic()
+        with self.assertRaises(rs_sim.HostLost) as raised:
+            rs_sim.Connection(self.path, timeout=60)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertIn("supervisor stopped", str(raised.exception))
+
+    def test_a_dead_supervisor_is_stopped(self):
+        process = subprocess.Popen([sys.executable, "-I", "-c", ""])
+        process.wait()
+        self.publish("ready", pid=process.pid)
+        with self.assertRaises(rs_sim.HostLost):
+            rs_sim.Connection(self.path, timeout=60)
+
+    def test_a_ready_file_reads_the_live_endpoint(self):
+        self.publish("stopped")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            ready = os.path.join(elsewhere, "ready.json")
+            with open(ready, "w", encoding="utf-8") as handle:
+                json.dump({"address": "127.0.0.1:9", "status": "ready", "root": self.root, "pid": os.getpid()}, handle)
+            self.assertEqual(rs_sim.supervisor_status(ready), "stopped")
+
+    def test_a_starting_player_is_waited_for_past_the_timeout(self):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        self.publish("starting", port)
+
+        def come_up():
+            time.sleep(1.5)
+            listener.listen()
+            self.publish("ready", port)
+
+        thread = threading.Thread(target=come_up)
+        thread.start()
+        try:
+            connection = rs_sim.Connection(self.path, timeout=0.5)
+            connection.close()
+        finally:
+            thread.join()
+            listener.close()
+
+
+class GradeRetryTest(unittest.TestCase):
+    class FakeConnection:
+        reconnects = 0
+
+        def reconnect(self):
+            self.reconnects += 1
+
+    def grade(self, losses):
+        calls = []
+
+        def grade_guide(header, source, seed, connection, log):
+            calls.append(seed)
+            if len(calls) <= losses:
+                raise rs_sim.HostLost("The SimHost closed the connection during step")
+            log.write(b"printed")
+            return {"reached": True}
+
+        original = rs_sim.grade_guide
+        rs_sim.grade_guide = grade_guide
+        connection = self.FakeConnection()
+        try:
+            return rs_sim.grade_with_retry(None, "", 7, connection), calls, connection.reconnects
+        finally:
+            rs_sim.grade_guide = original
+
+    def test_a_lost_host_runs_the_attempt_again(self):
+        (run, output), calls, reconnects = self.grade(1)
+        self.assertEqual(run, {"reached": True})
+        self.assertEqual(output, "printed")
+        self.assertEqual((calls, reconnects), ([7, 7], 1))
+
+    def test_a_second_loss_is_not_graded(self):
+        with self.assertRaises(rs_sim.HostLost):
+            self.grade(2)
 
 
 class CoverageTest(unittest.TestCase):
@@ -278,6 +379,22 @@ class GuideProcessTest(unittest.TestCase):
         self.assertIn("['frame', 'gameState', 'id', 'kind'] 2.0", output)
         self.assertNotIn("issued", output)
         self.assertIn("'Collected'", output)
+
+    def test_output_reaches_the_log_before_each_request(self):
+        # The grader kills the guide as soon as it ends, and Python writes a
+        # file's output only at exit: the output must not wait for that.
+        seen = []
+        with tempfile.TemporaryFile() as log:
+            guide = rs_sim.GuideProcess("guides/test/guide.py", "def play(sim):\n    print('before the step')\n    sim.step()\n",
+                                        log, rs_sim.time.monotonic() + 60)
+            sim = self.FakeSim()
+            step = sim.step
+            sim.step = lambda frames=1, until=(): seen.append(rs_sim.tail(log)) or step(frames, until)
+            try:
+                self.assertIsNone(rs_sim.serve_guide(guide, sim, 100))
+            finally:
+                guide.close()
+        self.assertIn("before the step", seen[0])
 
     def test_the_guide_has_no_rich_api(self):
         error, _, _ = self.serve("def play(sim):\n    sim.describe()\n")
