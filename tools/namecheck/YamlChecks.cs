@@ -68,6 +68,10 @@ internal static class YamlChecks
 			}
 
 			var relative = CodeModel.Relative(root, file);
+			foreach (var text in documents.Where(document => document.ClassId == 102))
+			{
+				problems.Add($"{relative}:{text.Line}: legacy TextMesh component {text.FileId}; use TextMeshPro");
+			}
 			CheckSerializedFields(relative, documents, model, config, unknownScripts, problems);
 			CheckEventProperties(relative, documents, eventEnums, problems);
 			CheckMethodCallers(relative, documents, model, config, problems);

@@ -434,12 +434,11 @@ public static class WorldTextParity
 		return report.ToString();
 	}
 
-	// A text with each legacy shader behind a nearer opaque quad, and the same
-	// text through the converter's preset of that material: both shown or
-	// both hidden.
+	// The overlay preset draws over a nearer opaque quad. The depth-tested
+	// presets draw text in front of it and are occluded behind it.
 	public static string CompareDepth()
 	{
-		var report = new StringBuilder("Depth test: TextMesh against the presets\n");
+		var report = new StringBuilder("Depth test of the world text presets\n");
 		var objects = new List<UnityEngine.Object>();
 		try
 		{
@@ -463,38 +462,37 @@ public static class WorldTextParity
 			var opaque = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = Color.blue, hideFlags = HideFlags.HideAndDontSave };
 			objects.Add(opaque);
 			quad.GetComponent<MeshRenderer>().sharedMaterial = opaque;
-			Font font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Font/CCBattleCryRegular.otf");
 			TMP_FontAsset fontAsset = Resources.Load<TMP_FontAsset>(TextFontPath("CCBattleCryRegular"));
-			foreach (string materialName in new[] { "Font Material", "PartCounterText", "LeaderboardFontWhite" })
+			foreach (var (materialName, visibleBehind) in new[]
 			{
-				var legacyMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Material/" + materialName + ".mat");
-				var legacyObject = new GameObject("TextMesh") { hideFlags = HideFlags.HideAndDontSave, layer = RenderLayer };
-				objects.Add(legacyObject);
-				legacyObject.AddComponent<MeshRenderer>().sharedMaterial = legacyMaterial;
-				TextMesh textMesh = legacyObject.AddComponent<TextMesh>();
-				textMesh.font = font;
-				textMesh.text = "WWW";
-				textMesh.anchor = TextAnchor.MiddleCenter;
-				textMesh.characterSize = 0.3f;
-				int legacy = Visible(camera);
-				legacyObject.SetActive(false);
+				("Font Material", true), ("PartCounterText", false), ("LeaderboardFontWhite", false),
+			})
+			{
 				var tmpObject = new GameObject("TextMeshPro") { hideFlags = HideFlags.HideAndDontSave, layer = RenderLayer };
 				objects.Add(tmpObject);
 				tmpObject.AddComponent<MeshRenderer>();
 				TextMeshPro text = tmpObject.AddComponent<TextMeshPro>();
 				text.font = fontAsset;
 				Material preset = AssetDatabase.LoadAssetAtPath<Material>(WorldTextConverter.PresetFolder + "/" + materialName + " (" + fontAsset.name + ").mat");
-				text.fontSharedMaterial = preset != null ? preset : WorldTextConverter.PresetMaterial(legacyMaterial, fontAsset);
+				if (preset == null)
+				{
+					report.AppendLine("  " + materialName + " is missing - differs");
+					tmpObject.SetActive(false);
+					continue;
+				}
+				text.fontSharedMaterial = preset;
 				text.text = "WWW";
-				text.fontSize = font.fontSize * 0.3f;
+				text.fontSize = 19.2f;
 				text.alignment = TextAlignmentOptions.Center;
 				text.rectTransform.sizeDelta = Vector2.zero;
 				text.color = Color.white;
 				text.ForceMeshUpdate(true, true);
-				int converted = Visible(camera);
+				bool drawnBehind = Visible(camera) > 0;
+				tmpObject.transform.position = new Vector3(0f, 0f, -2f);
+				bool drawnInFront = Visible(camera) > 0;
 				tmpObject.SetActive(false);
-				bool same = (legacy > 0) == (converted > 0);
-				report.AppendLine("  " + materialName + " (" + legacyMaterial.shader.name + "): TextMesh " + (legacy > 0 ? "drawn over" : "hidden behind") + " the nearer quad, TextMeshPro " + (converted > 0 ? "drawn over" : "hidden behind") + (same ? string.Empty : " - differs"));
+				bool same = drawnBehind == visibleBehind && drawnInFront;
+				report.AppendLine("  " + materialName + ": " + (same ? "expected depth behavior" : "differs"));
 			}
 		}
 		finally

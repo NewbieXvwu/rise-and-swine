@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Replay;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
@@ -33,6 +34,10 @@ public class InputManager : Singleton<InputManager>
 
 	private void Update()
 	{
+		if (ReplayFixture.HudInput != null)
+		{
+			return;
+		}
 		bool usesTouch = UsesTouchInput;
 
 		if (!usesTouch && Touch.activeTouches.Count != 0)

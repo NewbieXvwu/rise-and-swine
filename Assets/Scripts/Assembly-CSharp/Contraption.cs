@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Replay;
 using UnityEngine;
 
 public class Contraption : WPFMonoBehaviour
@@ -561,7 +562,7 @@ public class Contraption : WPFMonoBehaviour
 
 	public void StartContraption()
 	{
-		int seed =
+		int seed = ReplayFixture.AttemptSeed ??
 #if UNITY_EDITOR
 			PhysicsReplay.AttemptSeed ??
 #endif
@@ -1963,25 +1964,47 @@ public class Contraption : WPFMonoBehaviour
 				m_stopTimer = 0f;
 			}
 		}
-		for (int pointerIndex = 0; pointerIndex < GuiManager.PointerCount; pointerIndex++)
+		if (ReplayFixture.HudInput == null)
 		{
-			GuiManager.Pointer pointer = GuiManager.GetPointer(pointerIndex);
-			if (pointer.down && !pointer.onWidget)
+			for (int pointerIndex = 0; pointerIndex < GuiManager.PointerCount; pointerIndex++)
 			{
-				Vector3 screenPosition = pointer.position;
-				screenPosition.z = m_gameCamera.farClipPlane;
-				Vector3 worldTouchPosition = WPFMonoBehaviour.ScreenToZ0(screenPosition);
-				foreach (BasePart part in m_parts)
+				GuiManager.Pointer pointer = GuiManager.GetPointer(pointerIndex);
+				if (pointer.down && !pointer.onWidget)
 				{
-					if (part && part.IsInInteractiveRadius(worldTouchPosition) && !part.enclosedPart && part.gameObject.layer != m_droppedSandbagLayer)
+					Vector3 screenPosition = pointer.position;
+					screenPosition.z = m_gameCamera.farClipPlane;
+					Vector3 worldTouchPosition = WPFMonoBehaviour.ScreenToZ0(screenPosition);
+					foreach (BasePart part in m_parts)
 					{
-						part.ProcessTouch(worldTouchPosition);
-						EventManager.Send(default(UserInputEvent));
-						break;
+						if (part && part.IsInInteractiveRadius(worldTouchPosition) && !part.enclosedPart && part.gameObject.layer != m_droppedSandbagLayer)
+						{
+							part.ProcessTouch(worldTouchPosition);
+							EventManager.Send(default(UserInputEvent));
+							break;
+						}
 					}
 				}
 			}
 		}
+		// The SimHost's touches go through the same step, after the pointers.
+		if (ReplayFixture.ContraptionInput != null)
+		{
+			ReplayFixture.ContraptionInput(this);
+		}
+	}
+
+	// The part a tap at this point of the game plane reaches: the first one in
+	// m_parts whose interactive radius holds the point.
+	public BasePart PartUnderTouch(Vector3 point)
+	{
+		foreach (BasePart basePart in m_parts)
+		{
+			if (basePart && basePart.IsInInteractiveRadius(point) && !basePart.enclosedPart && basePart.gameObject.layer != m_droppedSandbagLayer)
+			{
+				return basePart;
+			}
+		}
+		return null;
 	}
 
 	public void SetVisible(bool visible)

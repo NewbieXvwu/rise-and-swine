@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using RiseAndSwine.Replay;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -35,7 +36,23 @@ public static class AudioOutput
 		}
 	}
 #else
-	public static bool SilentMode { get; set; }
+	private static bool s_silentMode;
+
+	public static bool SilentMode
+	{
+		get
+		{
+			return s_silentMode;
+		}
+		set
+		{
+			s_silentMode = value;
+			if (value)
+			{
+				SilentAudioWatcher.EnsureInstalled();
+			}
+		}
+	}
 #endif
 
 	public static void Play(AudioSource source)
@@ -508,7 +525,7 @@ public static class AudioOutput
 	{
 		get
 		{
-			return Time.realtimeSinceStartupAsDouble;
+			return ReplayFixture.RealTime ?? Time.realtimeSinceStartupAsDouble;
 		}
 	}
 

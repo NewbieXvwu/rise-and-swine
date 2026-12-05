@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Replay;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -293,6 +294,10 @@ public class MusicManager : MonoBehaviour
 
 	private void OnApplicationFocus(bool focus)
 	{
+		if (ReplayFixture.IgnoreFocusLoss)
+		{
+			return;
+		}
 		AudioOutput.SetListenerPause(!focus);
 		if (focus)
 		{

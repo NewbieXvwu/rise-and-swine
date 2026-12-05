@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Replay;
 using UnityEngine;
 
 public class AudioManager : Singleton<AudioManager>
@@ -283,6 +284,36 @@ public class AudioManager : Singleton<AudioManager>
 		}
 	}
 
+	// The replay fixture and the SimHost start every attempt from the same
+	// audio state: sources left by an earlier attempt, the sound repeat table
+	// and the cleanup counter must not reach the next attempt.
+	internal void ResetForAttempt()
+	{
+		StopAndDestroy(m_activeLoopingSounds);
+		StopAndDestroy(m_active3dOneShotSounds);
+		StopAndDestroy(m_active2dOneShotSounds);
+		m_activeLoopingSounds.Clear();
+		m_active3dOneShotSounds.Clear();
+		m_active2dOneShotSounds.Clear();
+		m_previousPlayTimes.Clear();
+		m_combinedLoops.Clear();
+		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+		m_frameCounter = 0;
+	}
+
+	private static void StopAndDestroy(List<AudioSource> sounds)
+	{
+		foreach (AudioSource audioSource in sounds)
+		{
+			if (audioSource)
+			{
+				audioSource.mute = true;
+				AudioOutput.Stop(audioSource);
+				UnityEngine.Object.Destroy(audioSource.gameObject);
+			}
+		}
+	}
+
 	public void MuteSounds(List<AudioSource> sounds, bool mute)
 	{
 		foreach (AudioSource audioSource in sounds)
@@ -456,14 +487,26 @@ public class AudioManager : Singleton<AudioManager>
 		m_activeLoopingSounds.Add(loopingSource);
 	}
 
+	private static float AudioClock
+	{
+		get
+		{
+			if (ReplayFixture.HasRealTime)
+			{
+				return ReplayFixture.RealTimeSinceStartup;
+			}
+#if UNITY_EDITOR
+			return ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
+#else
+			return Time.realtimeSinceStartup;
+#endif
+		}
+	}
+
 	private bool CheckRepeatLimit(ref AudioClip audioClip)
 	{
 		EntityId clipId = audioClip.GetEntityId();
-#if UNITY_EDITOR
-		float now = ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
-#else
-		float now = Time.realtimeSinceStartup;
-#endif
+		float now = AudioClock;
 		if (!m_previousPlayTimes.ContainsKey(clipId))
 		{
 			m_previousPlayTimes[clipId] = now;
@@ -480,11 +523,7 @@ public class AudioManager : Singleton<AudioManager>
 	private bool CheckRepeatLimit(ref AudioSource audioSource)
 	{
 		EntityId clipId = audioSource.clip.GetEntityId();
-#if UNITY_EDITOR
-		float now = ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
-#else
-		float now = Time.realtimeSinceStartup;
-#endif
+		float now = AudioClock;
 		if (!m_previousPlayTimes.ContainsKey(clipId))
 		{
 			m_previousPlayTimes[clipId] = now;
