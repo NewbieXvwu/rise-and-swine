@@ -47,9 +47,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (inputs.strict_replay || needs.changes.outputs.run == 'true') }}
     runs-on: macos-26
-    # Three replay players (up to 75 min) and the Editor and player
-    # campaigns (up to 120 min) take longer.
-    timeout-minutes: ${{ inputs.strict_replay && 210 || 90 }}
+    # Three replay players (three 40 min build watchdogs) and the Editor and
+    # player campaigns (up to 120 min) take longer.
+    timeout-minutes: ${{ inputs.strict_replay && 290 || 90 }}
     concurrency:
       group: unity-license
       queue: max
@@ -105,9 +105,11 @@ jobs:
 
       # Each backend builds in its own Editor process under a stall
       # watchdog; the build logs go to the macos-strict-replay artifact.
+      # The limit covers three 40 min build watchdogs plus setup and cleanup,
+      # so every backend can record its outcome before the comparison runs.
       - name: Build the replay players
         if: inputs.strict_replay
-        timeout-minutes: 75
+        timeout-minutes: 140
         env:
           RS_REPLAY_OUTPUT: ${{ runner.temp }}/strict-replay
           RS_REPLAY_BACKENDS: IL2CPP Mono2x CoreCLR

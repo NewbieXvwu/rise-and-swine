@@ -266,7 +266,7 @@ def check_decision_notes():
     return problems
 
 
-TOOL_TEST_DIRS = [os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"), os.path.join("tools", "ci")]
+TOOL_TEST_DIRS = [os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"), os.path.join("tools", "ci"), os.path.join(".github", "scripts")]
 
 
 def check_tool_tests(files):
