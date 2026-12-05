@@ -12,11 +12,14 @@ mode, an Editor that hangs) cannot then overlap with this holder's work,
 however that holder ended. Releasing the lock cannot promise as much: the
 Editor is a separate, long-lived process.
 
-The Editor is idle when it answers both status requests: the test runner is
-not running a test (a finished run, "error", "cancelled", "no_tests" or no
-run at all, whatever the exit code), and the Editor is "ready" with Play
-mode "stopped". When it is not, this cancels the test run and stops Play
-mode, and waits RS_EDITOR_RESET_POLLS polls (default 24, 5 s apart). When it
+The Editor is idle when it answers both status requests: the test runner
+reports a finished run ("completed" or "error"), "no_tests", or no run at
+all, whatever the exit code; and the Editor is "ready" with Play mode
+"stopped". "cancelled" is not idle: the status is written when the cancel is
+asked for, and the test framework then tears the run down over several
+frames and restores the scenes. When it is not idle, this cancels a running
+test and stops Play mode, and waits RS_EDITOR_RESET_POLLS polls (default 24,
+5 s apart) for an explicit finished state. When it
 is still not idle, or answers nothing, or no Editor has the project open, it
 terminates the Editor that has the project open (TERM, then KILL) and starts
 a fresh batch-mode one the way ~/rs-logs/run-check.sh does, and waits until
@@ -66,17 +69,22 @@ def parse(text):
         return None
 
 
+IDLE_STATUSES = ("completed", "error", "no_tests")
+
+
 def test_runner_state(project):
-    """"running", "idle", or None when the Editor does not answer."""
+    """"idle", "running" (or any other unfinished status, "cancelled"
+    included), or None when the Editor does not answer."""
     code, out, err = unity(project, "command", "test", "status", "--format", "json")
     status = parse(out)
-    if isinstance(status, dict) and status.get("status") == "running":
-        return "running"
-    if isinstance(status, dict) or status is None and out == "null":
+    if isinstance(status, dict):
+        state = status.get("status")
+        return "idle" if state is None or state in IDLE_STATUSES else state
+    if out == "null":
         return "idle"
     # The pipeline answers "no run" and some failures with an error and a
     # non-zero exit code; those are answers too.
-    if re.search(r"\b(no_tests|no test run|error)\b", out + " " + err, re.IGNORECASE) and code is not None:
+    if code is not None and re.search(r"\b(no_tests|no test run)\b", out + " " + err, re.IGNORECASE):
         return "idle"
     return None
 
@@ -139,9 +147,13 @@ def start(project):
     log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
     if os.path.exists(log):
         os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
-    lockfile = os.path.join(project, "Temp", "UnityLockfile")
-    if os.path.exists(lockfile):
-        os.remove(lockfile)
+    # The old Editor is gone: its lock file, and the test runner's request
+    # and status files, which a fresh Editor would otherwise report as a
+    # running or cancelled run.
+    for name in ("UnityLockfile", "pipeline_test_status.json", "pipeline_test_request.json", "pipeline_test_partial.json"):
+        path = os.path.join(project, "Temp", name)
+        if os.path.exists(path):
+            os.remove(path)
     # Its own session: it outlives this lock holder and is no part of it.
     subprocess.Popen([editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

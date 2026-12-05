@@ -71,31 +71,6 @@ mkdir -p "$results"
 # shellcheck source=tools/ci/unity-test-run.sh
 source "$(dirname "$0")/unity-test-run.sh"
 
-# Whatever the last lock holder left in the Editor (a test it did not
-# cancel, Play mode, an Editor that hangs) must not overlap with this check:
-# before anything touches the Editor or its worktree, make it idle, or
-# replace it with a fresh one.
-python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
-    { echo "FAILED: the integration Editor could not be made idle" >&2; exit 1; }
-
-# A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
-# it left behind before the next checkout.
-git -C "$project" merge --abort >/dev/null 2>&1 || true
-
-# The worktree is shared and must be handed back ready for the next run.
-# Unity writes tracked files under Assets during a check, and a killed batch
-# may leave a merge in progress.
-cleanup() {
-    # Only once the script has used the Editor (target is set then); best
-    # effort, the next check resets the Editor before it uses it.
-    if declare -p target >/dev/null 2>&1; then
-        stop_editor_work || true
-    fi
-    git -C "$project" merge --abort >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
 # A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
 # ends the script through its exit handler, which first tries to stop the
 # Editor's test run and Play mode, then puts the worktree back, all under
@@ -146,6 +121,10 @@ fail() {
         echo "BATCH FAILED, run alone: $retry" >&2
         exit 2
     fi
+    if ! holds_editor_lock; then
+        echo "FAILED: $1 (not posted: this check no longer holds the integration Editor's lock)" >&2
+        exit 1
+    fi
     status "$head" failure "$1"
     echo "FAILED: $1" >&2
     exit 1
@@ -180,6 +159,39 @@ retry="${retry% }"
 if [[ ${#batch_prs[@]} -eq 0 ]]; then
     exit 0
 fi
+
+# Whatever the last lock holder left in the Editor (a test it did not
+# cancel, Play mode, an Editor that hangs) must not overlap with this check:
+# before anything touches the Editor or its worktree, make it idle, or
+# replace it with a fresh one. Not before: a check of PRs that change no
+# file Unity reads has ended above, whatever state the Editor is in.
+python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
+    fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
+
+# A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
+# it left behind before the next checkout.
+git -C "$project" merge --abort >/dev/null 2>&1 || true
+
+# The worktree is shared and must be handed back ready for the next run.
+# Unity writes tracked files under Assets during a check, and a killed batch
+# may leave a merge in progress.
+cleanup() {
+    # An old check that outlived its lock (its wrapper was killed and the
+    # lock passed on) must not touch the next holder's worktree.
+    if ! holds_editor_lock; then
+        echo "This check no longer holds the integration Editor's lock; the worktree is left to its holder" >&2
+        return
+    fi
+    # Only once the script has used the Editor (target is set then); best
+    # effort, the next check resets the Editor before it uses it.
+    if declare -p target >/dev/null 2>&1; then
+        stop_editor_work || true
+    fi
+    git -C "$project" merge --abort >/dev/null 2>&1 || true
+    git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
+    git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
 
 # What this run reports: one head, or the merge members' heads.
 check_prs=()
@@ -402,6 +414,10 @@ if [[ "$count" -gt 0 ]]; then
     fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
 fi
 summary="$summary, main menu and level 1-1 reached with no errors"
+
+# A check whose lock passed on (its wrapper was killed while it ran) has
+# shared the Editor with the next holder: its result cannot be trusted.
+holds_editor_lock || { echo "FAILED: this check no longer holds the integration Editor's lock; nothing is posted" >&2; exit 1; }
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

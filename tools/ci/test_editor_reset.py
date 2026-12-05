@@ -124,15 +124,42 @@ class EditorResetTests(unittest.TestCase):
                 editor.kill()
                 editor.wait()
 
-    def test_work_a_previous_holder_left_running_is_stopped_first(self):
+    def test_a_cancelled_run_is_not_idle_and_the_editor_is_replaced(self):
         # The previous holder was killed mid-test: a test still runs, in
-        # Play mode. The cancel and stop take, so the Editor stays.
+        # Play mode. The cancel is asked for and Play mode stopped, but
+        # "cancelled" is written before the run has torn down, so it never
+        # counts as finished: the Editor is replaced, and the test runner's
+        # files of the old one go with it.
         self.write("test", json.dumps({"status": "running"}))
         self.write("editor", json.dumps({"status": "playing", "playMode": "playing"}))
+        for name in ("pipeline_test_status.json", "pipeline_test_request.json"):
+            with open(os.path.join(self.project, "Temp", name), "w", encoding="utf-8") as f:
+                f.write("{}")
         editor = self.start_editor()
         code, stderr = self.reset()
         self.assertEqual(code, 0, stderr)
         self.assertTrue(self.asked("command test cancel"))
+        self.assertTrue(self.asked("command editor.playmode stop"))
+        self.assertTrue(self.asked("fresh editor"))
+        self.assertIsNotNone(editor.poll(), "the old Editor was terminated")
+        self.assertEqual(os.listdir(os.path.join(self.project, "Temp")), [])
+
+    def test_a_cancelled_status_an_earlier_holder_left_is_not_idle(self):
+        self.write("test", json.dumps({"status": "cancelled", "message": "Test run cancelled."}))
+        editor = self.start_editor()
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertFalse(self.asked("command test cancel"))
+        self.assertTrue(self.asked("fresh editor"))
+        self.assertIsNotNone(editor.poll())
+
+    def test_play_mode_left_running_is_stopped_and_the_editor_kept(self):
+        # Play mode with no test: stopping it is enough.
+        self.write("test", json.dumps({"status": "completed"}))
+        self.write("editor", json.dumps({"status": "playing", "playMode": "playing"}))
+        editor = self.start_editor()
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
         self.assertTrue(self.asked("command editor.playmode stop"))
         self.assertFalse(self.asked("fresh editor"))
         self.assertIsNone(editor.poll())
