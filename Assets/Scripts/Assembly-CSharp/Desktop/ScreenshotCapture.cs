@@ -1748,8 +1748,11 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
-	// The season settlement dialog, with fixed data: the menu's own popup prefab
-	// at the position the menu uses when the season closes.
+	// The season settlement dialog. A settlement the game already shows is kept
+	// as it is, so the shot carries the save's season, rank and reward; without
+	// one (the fresh save every automated capture run starts from) a fixture
+	// shows fixed data: the menu's own popup prefab at the position the menu
+	// uses when the season closes.
 	private IEnumerator CakeRaceSeasonEnd(string id)
 	{
 		Stage(id, "load");
@@ -1759,8 +1762,9 @@ public class ScreenshotCapture : MonoBehaviour
 		GameObject captureDialog = null;
 		try
 		{
-			// An existing settlement already owns the screen. Use the fixture
-			// for fresh saves and rewards that are waiting for another popup.
+			// An existing settlement already owns the screen and is captured as
+			// it is. The fixture is only for a menu without one, such as the
+			// fresh save an automated capture run starts from.
 			if (menu == null || menu.ActiveSeasonEndDialog == null)
 			{
 				GameObject popup = menu == null ? null : (GameObject)typeof(CakeRaceMenu).GetField("seasonEndDialogPopup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(menu);
@@ -2359,14 +2363,13 @@ public class ScreenshotCapture : MonoBehaviour
 		{
 			return false;
 		}
-		// This target needs a clear menu. Season rewards may wait for another
-		// popup or require input, neither of which can complete under the freeze.
-		if (menu.HasPendingSeasonReward)
+		// This target needs a clear menu. The season-end target may keep a
+		// settlement that is already on screen, but a reward still waiting for
+		// another popup or for input cannot finish under the freeze, so it must
+		// fail rather than get the fixture laid over that popup. The loading and
+		// lock checks below apply either way.
+		if (menu.HasPendingSeasonReward && !(allowPendingSeasonReward && menu.ActiveSeasonEndDialog != null))
 		{
-			if (allowPendingSeasonReward)
-			{
-				return true;
-			}
 			throw new InvalidOperationException("Cake Race is waiting for a season reward to be presented or dismissed");
 		}
 		if (menu.IsLoading)

@@ -12,6 +12,9 @@ internal static class StyleChecks
 	private const string Baseline = "tools/namecheck/known-style-debt.txt";
 	private static readonly string[] s_platforms =
 		["UNITY_STANDALONE_OSX", "UNITY_STANDALONE_WIN", "UNITY_STANDALONE_LINUX", "UNITY_IOS", "UNITY_ANDROID", "UNITY_WEBGL"];
+	// Unity calls these by name, so their spelling is not ours to choose; the
+	// override exemption covers the virtual ones such as Editor.OnInspectorGUI.
+	private static readonly HashSet<string> s_unityMessages = new(StringComparer.Ordinal) { "OnGUI", "OnSceneGUI" };
 	private static readonly HashSet<string> s_numberedLocals = new(StringComparer.Ordinal)
 	{
 		"num", "flag", "array", "text", "obj", "list", "dictionary", "vector", "vector2", "vector3",
@@ -193,7 +196,8 @@ internal static class StyleChecks
 	{
 		var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
 		var references = new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Linq.dll", "System.Collections.dll",
-			"System.Xml.XDocument.dll", "System.Private.Xml.Linq.dll", "System.Private.Xml.dll" }
+			"System.Xml.XDocument.dll", "System.Private.Xml.Linq.dll", "System.Private.Xml.dll", "System.Net.Primitives.dll",
+			"System.Net.Sockets.dll" }
 			.Select(file => MetadataReference.CreateFromFile(Path.Combine(runtime, file)));
 		var compilation = CSharpCompilation.Create("StyleCheck", trees.Append(CSharpSyntaxTree.ParseText(StyleUnityApi.Source, path: "<StyleUnityApi>")),
 			references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -375,7 +379,8 @@ internal static class StyleChecks
 			}
 			void CheckName(string name, string rule, ISymbol? symbol)
 			{
-				if (!ValidName(name, camel: false) && symbol != null)
+				if (!ValidName(name, camel: false) && symbol != null && !symbol.IsOverride
+					&& !(symbol is IMethodSymbol && s_unityMessages.Contains(name) && style.UnityType(symbol.ContainingType, field: false, out _)))
 				{
 					Add(node, rule, symbol.ToDisplayString());
 				}

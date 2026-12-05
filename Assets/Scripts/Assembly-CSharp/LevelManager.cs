@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using RiseAndSwine.Modding;
+using RiseAndSwine.Replay;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -1417,6 +1418,10 @@ public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 
 	private void OnApplicationFocus(bool focus)
 	{
+		if (ReplayFixture.IgnoreFocusLoss)
+		{
+			return;
+		}
 		Shop shop = Singleton<ShopManager>.Instance.GetShop();
 		if (focus)
 		{

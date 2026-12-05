@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Replay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -59,6 +60,10 @@ public class KeyListener : Singleton<KeyListener>
 
 	private void Update()
 	{
+		if (ReplayFixture.HudInput != null)
+		{
+			return;
+		}
 		// No game shortcuts (F, S, Space...) while the settings screen is open or
 		// text is being typed into one of the UI Toolkit screens.
 		if (!Singleton<GuiManager>.Instance.IsEnabled || DesktopSettingsPanel.IsOpen || RuntimeUi.TextInputActive)

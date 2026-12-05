@@ -316,6 +316,50 @@ case "${1:-}" in
                 [[ -f Builds/Web/index.html ]] || { echo "::error::No index.html in Builds/Web."; exit 1; }
                 (cd Builds/Web && zip -qr -X ../../dist/rise-and-swine-web.zip .)
                 ;;
+            linux-simhost)
+                # The existing Linux player already contains SimHostBootstrap;
+                # -rs-sim-port switches it into the lockstep host. Package the
+                # player with the stdlib controller, guides, slot supervisor
+                # and a Debian 13 Xvfb (the sandbox has none).
+                command -v zstd >/dev/null || { echo "::error::zstd is needed for the sandbox archive."; exit 1; }
+                [[ -f Builds/Linux/RiseAndSwine.x86_64 ]] ||
+                    { echo "::error::Builds/Linux/RiseAndSwine.x86_64 is missing."; exit 1; }
+                stage="$RUNNER_TEMP/rise-and-swine-linux-simhost-build"
+                package="$stage/rise-and-swine-linux-simhost"
+                rm -rf "$stage"
+                mkdir -p "$package/tools/physics-replay"
+                mkdir -p "$package/player"
+                tar -C Builds/Linux --exclude='*DoNotShip*' --exclude='*DontShip*' -cf - . | tar -C "$package/player" -xf -
+                bash .github/scripts/simhost-xvfb.sh "$package/xvfb"
+                cp -a tools/physics-replay/sim "$package/tools/physics-replay/sim"
+                cp -a tools/physics-replay/guides "$package/tools/physics-replay/guides"
+                cp -a tools/physics-replay/sandbox "$package/tools/physics-replay/sandbox"
+                cp tools/physics-replay/README.md "$package/tools/physics-replay/README.md"
+                cp tools/physics-replay/sandbox/README.md "$package/README.md"
+                # guide_header.py and coverage read the levels from this index;
+                # the loader prefabs are only a fallback in a source checkout.
+                python3 -I -B tools/physics-replay/sim/level_index.py --root "$PWD" \
+                    --output "$package/tools/physics-replay/level_index.json"
+                find "$package" -name __pycache__ -type d -prune -exec rm -rf {} +
+                if [[ -n "$(find "$package" -name '*DoNotShip*' -o -name '*DontShip*')" ]]; then
+                    echo "::error::The SimHost package contains IL2CPP's do-not-ship folders."
+                    exit 1
+                fi
+                tar --zstd -cf dist/rise-and-swine-linux-simhost.tar.zst -C "$stage" rise-and-swine-linux-simhost
+                # The README assumes one top-level directory; reject anything else.
+                if tar --zstd -tf dist/rise-and-swine-linux-simhost.tar.zst | grep -qv '^rise-and-swine-linux-simhost/'; then
+                    echo "::error::The SimHost archive has no single top-level directory."
+                    rm -f dist/rise-and-swine-linux-simhost.tar.zst
+                    exit 1
+                fi
+                size=$(stat -c%s dist/rise-and-swine-linux-simhost.tar.zst)
+                if (( size > 512 * 1024 * 1024 )); then
+                    echo "::error::The SimHost sandbox archive is $size bytes, over the 512 MB sandbox limit."
+                    rm -f dist/rise-and-swine-linux-simhost.tar.zst
+                    exit 1
+                fi
+                echo "SimHost sandbox archive: $size bytes"
+                ;;
             *) echo "Unknown build target: $2" >&2; exit 2 ;;
         esac
         ls -l dist
