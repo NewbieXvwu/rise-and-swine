@@ -89,6 +89,16 @@ $SPLIT compile --root . --player-dag 200000P              # each planned assembl
 $SPLIT runtime --root .                                   # Type.GetType/Assembly lookups, "Assembly-CSharp" strings, component name clashes
 ```
 
+`compile` gives each planned assembly exactly the references its asmdef
+declares: `AssemblySplit/plan.json`, or, once a tracked `.asmdef` of that name
+exists, the file itself (a difference from `plan.json` is printed). An
+assembly Unity compiles from an asmdef (a `.ref.dll` in Assembly-CSharp's
+response file) is given only when named; engine modules, the class library
+and auto-referenced precompiled DLLs always are, as Unity does. So a missing
+package reference is an error here, as it would be in Unity. `graph`'s list
+of package assemblies includes the assemblies of base types and interfaces
+and is an upper bound; `compile` decides.
+
 `--place FILE.cs=ASSEMBLY` measures a proposed move before it is made, and
 `--define SYMBOL` adds a scripting define to the player configurations
 (`DEVELOPMENT_BUILD` for the capture build, `RS_PLAYER_REPLAY` for

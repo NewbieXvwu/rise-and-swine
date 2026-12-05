@@ -19,15 +19,9 @@ public sealed class Groups
 	public const string Modding = "RiseAndSwine.Modding";
 	public const string Unplaced = "(unplaced)";
 
-	// The split assemblies, lowest first, and what each may reference: the
-	// target graph. Anything else is an edge that must be cut first.
-	public static readonly (string Name, string[] References)[] Plan =
-	{
-		(MentalTools, Array.Empty<string>()),
-		(E2d, Array.Empty<string>()),
-		(Game, new[] { Messages, Modding, E2d, MentalTools }),
-		(Desktop, new[] { Game, Messages, Modding, E2d, MentalTools }),
-	};
+	// The split assemblies, lowest first, and what each references (Plan): the
+	// target graph. Any other first-party edge must be cut first.
+	public IReadOnlyList<PlannedAssembly> Plan { get; }
 
 	private const string Vendored = "Assets/Scripts/Assembly-CSharp/";
 
@@ -37,9 +31,15 @@ public sealed class Groups
 
 	// overrides: file name (Foo.cs) -> planned assembly, to try a cut before
 	// making it.
-	public Groups(Layout layout, IReadOnlyDictionary<string, string>? overrides = null)
+	public Groups(Layout layout, IReadOnlyList<PlannedAssembly> plan, IReadOnlyDictionary<string, string>? overrides = null)
 	{
+		Plan = plan;
 		m_overrides = overrides ?? new Dictionary<string, string>();
+		foreach (var (file, placed) in m_overrides)
+		{
+			if (!plan.Any(p => p.Name == placed))
+				throw new InvalidDataException($"--place {file}={placed}: not one of {string.Join(", ", plan.Select(p => p.Name))}");
+		}
 		foreach (var entry in layout.Namespaces)
 		{
 			var group = entry.Namespace switch
@@ -79,6 +79,6 @@ public sealed class Groups
 		return Unplaced;
 	}
 
-	public static bool Allowed(string from, string to) =>
+	public bool Allowed(string from, string to) =>
 		from == to || Plan.Any(p => p.Name == from && p.References.Contains(to));
 }

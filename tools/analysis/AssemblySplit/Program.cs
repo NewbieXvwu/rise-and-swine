@@ -68,8 +68,8 @@ internal static class Program
 				case "--define": playerDefines.Add(Next()); break;
 				case "--place":
 					var placement = Next().Split('=', 2);
-					if (placement.Length != 2 || !Groups.Plan.Any(p => p.Name == placement[1]))
-						throw new InvalidDataException($"--place wants FILE.cs=ASSEMBLY with one of {string.Join(", ", Groups.Plan.Select(p => p.Name))}");
+					if (placement.Length != 2)
+						throw new InvalidDataException("--place wants FILE.cs=ASSEMBLY");
 					overrides[placement[0]] = placement[1];
 					break;
 				default: return Usage();
@@ -80,7 +80,8 @@ internal static class Program
 		var snapshot = CompileInputs.Resolve(inputs)
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --inputs");
 		var layout = Layout.Load(layoutPath ?? Path.Combine(root, "tools/format/namespaces/layout.json"));
-		var groups = new Groups(layout, overrides);
+		var plan = Plan.Load(root, Path.Combine(root, "tools/analysis/AssemblySplit/plan.json"));
+		var groups = new Groups(layout, plan, overrides);
 		var workspace = Workspace.Load(root, snapshot, args[0] == "runtime" ? null : playerDag);
 		if (playerDefines.Count > 0)
 			workspace = WithPlayerDefines(workspace, playerDefines);

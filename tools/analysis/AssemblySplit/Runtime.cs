@@ -110,7 +110,7 @@ internal static class Runtime
 			if (game.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol assembly)
 				Visit(assembly.GlobalNamespace, _ => assembly.Name);
 		}
-		var planned = Groups.Plan.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+		var planned = groups.Plan.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
 		var shared = owners.Where(o => o.Value.Count > 1 && o.Value.Any(v => planned.Contains(v[..v.IndexOf(':')]))).OrderBy(o => o.Key, StringComparer.Ordinal).ToList();
 		Console.WriteLine($"Component short names a planned assembly shares with another type (ComponentHelper takes the first): {shared.Count}");
 		foreach (var (name, set) in shared)

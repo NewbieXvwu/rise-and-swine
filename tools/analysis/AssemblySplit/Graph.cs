@@ -57,7 +57,13 @@ internal static class Graph
 							{
 								if (!packages.TryGetValue(from, out var set))
 									packages[from] = set = new SortedSet<string>(StringComparer.Ordinal);
-								set.Add(target.ContainingAssembly?.Name ?? "?");
+								// The compiler also needs the assemblies of its base
+								// types and interfaces (TMP_Text derives from
+								// UnityEngine.UI's MaskableGraphic; CS0012).
+								for (var t = (ITypeSymbol?)target; t != null; t = t.BaseType)
+									set.Add(t.ContainingAssembly?.Name ?? "?");
+								foreach (var face in target.AllInterfaces)
+									set.Add(face.ContainingAssembly?.Name ?? "?");
 								continue;
 							}
 							if (to == from)
@@ -142,13 +148,13 @@ internal static class Graph
 		foreach (var edge in all.GroupBy(u => (u.Use.From, u.Use.To)).OrderBy(g => g.Key.From, StringComparer.Ordinal).ThenBy(g => g.Key.To, StringComparer.Ordinal))
 		{
 			var direct = edge.Where(u => u.Use.Direct).ToList();
-			var allowed = Groups.Allowed(edge.Key.From, edge.Key.To);
+			var allowed = groups.Allowed(edge.Key.From, edge.Key.To);
 			Console.WriteLine($"  {edge.Key.From} -> {edge.Key.To}: {direct.Count} direct, {edge.Count() - direct.Count} signature only, "
 				+ $"{edge.Select(u => u.Use.File).Distinct().Count()} files, {edge.Select(u => u.Use.ToType).Distinct().Count()} types"
 				+ (allowed ? "" : "  << NOT ALLOWED: cut before the asmdefs"));
 		}
 
-		foreach (var edge in all.Where(u => !Groups.Allowed(u.Use.From, u.Use.To)).GroupBy(u => (u.Use.From, u.Use.To))
+		foreach (var edge in all.Where(u => !groups.Allowed(u.Use.From, u.Use.To)).GroupBy(u => (u.Use.From, u.Use.To))
 			.OrderBy(g => g.Key.From, StringComparer.Ordinal).ThenBy(g => g.Key.To, StringComparer.Ordinal))
 		{
 			Console.WriteLine();
@@ -165,7 +171,7 @@ internal static class Graph
 			}
 		}
 
-		var internals = all.Where(u => u.Use.Internal && Groups.Allowed(u.Use.From, u.Use.To)).ToList();
+		var internals = all.Where(u => u.Use.Internal && groups.Allowed(u.Use.From, u.Use.To)).ToList();
 		Console.WriteLine();
 		Console.WriteLine($"Internal members used across an allowed edge (need public, or InternalsVisibleTo): {internals.Count}");
 		foreach (var use in internals.OrderBy(u => u.Use.File, StringComparer.Ordinal).ThenBy(u => u.Use.Line))

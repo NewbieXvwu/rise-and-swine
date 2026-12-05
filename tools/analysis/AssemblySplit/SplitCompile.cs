@@ -4,12 +4,18 @@ using NamespacePass;
 
 namespace AssemblySplit;
 
-// Compiles Assembly-CSharp's files as the planned assemblies, each with only
-// the first-party references the plan gives it (Groups.Plan) and every other
-// reference Assembly-CSharp has, in every configuration. Unity compiles an
-// asmdef with the same global defines as Assembly-CSharp (no versionDefines
-// are planned), so the result is what Unity would report, except for package
-// assemblies the asmdef forgets to name: `graph` lists those.
+// Compiles Assembly-CSharp's files as the planned assemblies, in every
+// configuration, each with exactly the references its asmdef declares
+// (Plan): the first-party assemblies it names, the assemblies Unity compiles
+// from asmdefs (packages) that it names, and what every asmdef gets without
+// naming it: engine modules, the class library and auto-referenced
+// precompiled DLLs. Assembly-CSharp's response file is the source of those
+// references: a `.ref.dll` there is an asmdef output, kept only when named.
+// Unity compiles an asmdef with the same global defines as Assembly-CSharp
+// (no versionDefines are planned), so an error here is one Unity would
+// report. Not modelled: an asmdef's overrideReferences or
+// precompiledReferences (none is planned), and Editor-only packages Game code
+// might use under #if UNITY_EDITOR (it must then name them, and this run says so).
 internal static class SplitCompile
 {
 	public static int Run(Workspace workspace, Groups groups, IReadOnlyDictionary<string, string> texts)
@@ -24,26 +30,35 @@ internal static class SplitCompile
 				Console.WriteLine($"unplaced: {file}");
 			return 1;
 		}
+		var firstParty = groups.Plan.Select(p => p.Name).Concat(project.ProjectReferences).ToHashSet(StringComparer.Ordinal);
+		var asmdefOutputs = project.References.OfType<PortableExecutableReference>()
+			.Where(r => r.FilePath?.EndsWith(".ref.dll", StringComparison.Ordinal) == true)
+			.ToDictionary(r => Path.GetFileName(r.FilePath!)[..^8], r => (MetadataReference)r, StringComparer.Ordinal);
+		foreach (var planned in groups.Plan)
+		{
+			var unknown = planned.References.Where(r => !firstParty.Contains(r) && !asmdefOutputs.ContainsKey(r)).ToList();
+			if (unknown.Count > 0)
+				throw new InvalidDataException($"{planned.Source}: {planned.Name} references {string.Join(", ", unknown)}, which Assembly-CSharp does not see");
+			Console.WriteLine($"{planned.Name} ({planned.Source}): {string.Join(", ", planned.References)}");
+		}
+		var always = project.References.Where(r => !asmdefOutputs.ContainsValue(r)).ToList();
 		foreach (var configuration in workspace.Configurations)
 		{
 			if (!configuration.Defines.TryGetValue("Assembly-CSharp", out var defines))
 				continue;
 			var compilations = workspace.Compile(configuration, texts);
-			var built = new Dictionary<string, MetadataReference>(StringComparer.Ordinal)
-			{
-				[Groups.Messages] = compilations[Groups.Messages].ToMetadataReference(),
-				[Groups.Modding] = compilations[Groups.Modding].ToMetadataReference(),
-			};
+			var built = project.ProjectReferences.Where(compilations.ContainsKey)
+				.ToDictionary(r => r, r => compilations[r].ToMetadataReference(), StringComparer.Ordinal);
 			var options = new CSharpParseOptions(project.Language, DocumentationMode.Parse, SourceCodeKind.Regular, defines);
-			foreach (var (name, references) in Groups.Plan)
+			foreach (var planned in groups.Plan)
 			{
-				var sources = byGroup.TryGetValue(name, out var list) ? list : new List<string>();
+				var sources = byGroup.TryGetValue(planned.Name, out var list) ? list : new List<string>();
 				var trees = sources.Select(s => CSharpSyntaxTree.ParseText(texts[s], options, Path.Combine(workspace.Root, s))).ToList();
+				var references = always.Concat(planned.References.Select(r => built.TryGetValue(r, out var own) ? own : asmdefOutputs[r]));
 				// An asmdef allows unsafe code only when it says so; none of these does.
-				var compilation = CSharpCompilation.Create(name, trees,
-					project.References.Concat(references.Select(r => built[r])), project.Options.WithAllowUnsafe(false));
+				var compilation = CSharpCompilation.Create(planned.Name, trees, references, project.Options.WithAllowUnsafe(false));
 				var diagnostics = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-				Console.WriteLine($"{configuration.Name}: {name} ({sources.Count} files): {diagnostics.Count} errors"
+				Console.WriteLine($"{configuration.Name}: {planned.Name} ({sources.Count} files): {diagnostics.Count} errors"
 					+ (diagnostics.Count > 0 ? " (" + string.Join(", ", diagnostics.GroupBy(d => d.Id).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}")) + ")" : ""));
 				foreach (var diagnostic in diagnostics.OrderBy(d => d.Location.SourceTree?.FilePath, StringComparer.Ordinal).ThenBy(d => d.Location.SourceSpan.Start))
 				{
@@ -51,7 +66,7 @@ internal static class SplitCompile
 					Console.WriteLine($"  {Graph.Relative(workspace.Root, span.Path)}:{span.StartLinePosition.Line + 1}: {diagnostic.Id} {diagnostic.GetMessage()}");
 				}
 				errors += diagnostics.Count;
-				built[name] = compilation.ToMetadataReference();
+				built[planned.Name] = compilation.ToMetadataReference();
 			}
 		}
 		Console.WriteLine(errors == 0 ? "no errors" : $"{errors} errors");
