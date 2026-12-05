@@ -13,7 +13,7 @@ The record number below is the zero-based index counted as the retail `LevelLoad
 | `scenario_56_data` | 8 → 9 → 10 → 11 → 12 | 12 → 11 → 10 → 9 → 8 | Red bird (X = −12.099) → slingshot → blue bird (X = −11.013) → blue bird (X = −8.815) → red bird (X = −9.910) |
 | `episode_6_level_35_data` | 7 → 8 → 9 → 10 | 10 → 9 → 8 → 7 | Slingshot → yellow bird → red bird → blue bird |
 
-Every reload logged a second payload, fresh template IDs and a new `LevelManager` ID. For `scenario_36` and `scenario_56`, the first manager's clone batch appeared after the reload request and before the second payload. Those clones matched the first manager and its template IDs. The trace covers full scene reloads through `GameManager.ReloadCurrentLevel(true)`. In-place build retries, player-driven menu reloads, iOS, scene-authored templates and mod templates remain outside this sample.
+Every reload logged a second payload, fresh template IDs and a new `LevelManager` ID. For `scenario_36` and `scenario_56`, the first manager's clone batch appeared after the reload request and before the second payload. Those clones matched the first manager and its template IDs. The trace covers full scene reloads through `GameManager.ReloadCurrentLevel(true)`. In-place build retries, player-driven menu reloads, iOS, scene-authored templates and mod templates remain outside this sample. The dark-level light pool, including in-level retries, is sampled separately in [Retail light-pool order](retail-light-order.md).
 
 ## Sampling method
 
