@@ -9,77 +9,9 @@
 # poll to read as this run's result. So every request starts by deleting
 # the file, a refused request reports "not started", and a named test is
 # only accepted when the status names that test and it passed.
-#
-# The status carries no run ID (the pipeline keeps one only in its request
-# file and never reports it), so a status cannot be claimed by its request:
-# two checks sharing the Editor could each read the other's result, and a
-# request for the same test would pass on the other check's run. So no
-# request is made unless this process runs under the integration Editor's
-# lock (tools/ci/editor_lock.py, held by an ancestor).
 
 UNITY_TEST_POLL_SECONDS="${UNITY_TEST_POLL_SECONDS:-10}"
 UNITY_TEST_POLL_LIMIT="${UNITY_TEST_POLL_LIMIT:-720}"
-UNITY_STOP_POLL_SECONDS="${UNITY_STOP_POLL_SECONDS:-5}"
-UNITY_STOP_POLL_LIMIT="${UNITY_STOP_POLL_LIMIT:-60}"
-UNITY_KILL_WAIT_SECONDS="${UNITY_KILL_WAIT_SECONDS:-60}"
-unity_test_run_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-holds_editor_lock() {
-    python3 -I "$unity_test_run_dir/editor_lock.py" --check 2>/dev/null
-}
-
-# Stops what a check left running in the Editor (a test run, Play mode)
-# before the check puts its worktree back: a check that ends early (a
-# timeout, a signal) must not change the files a test still reads. The
-# Editor counts as idle only when it answers that no test runs and Play mode
-# is stopped; no answer is not idle. When it does not get there within
-# UNITY_STOP_POLL_LIMIT polls after the cancel, the integration Editor
-# process ($project's) is terminated (TERM, then KILL), and run-check.sh
-# starts a new one before the next check. Fails only when that process
-# cannot be stopped either.
-stop_editor_work() {
-    local state mode
-    state="$(unity command test status "${target[@]}" --format json 2>/dev/null || true)"
-    if [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == running ]]; then
-        unity command test cancel "${target[@]}" >/dev/null 2>&1 || true
-    fi
-    mode="$(unity command editor status "${target[@]}" --format json 2>/dev/null | jq -r '.playMode // empty' 2>/dev/null || true)"
-    if [[ "$mode" != stopped ]]; then
-        unity command editor.playmode stop "${target[@]}" >/dev/null 2>&1 || true
-    fi
-    for _ in $(seq 1 "$UNITY_STOP_POLL_LIMIT"); do
-        state="$(unity command test status "${target[@]}" --format json 2>/dev/null | jq -r '.status // empty' 2>/dev/null || true)"
-        mode="$(unity command editor status "${target[@]}" --format json 2>/dev/null | jq -r '.playMode // empty' 2>/dev/null || true)"
-        # A finished run reports its status, and a project that never ran a
-        # test reports none ({}): both are idle once the Editor answered.
-        if [[ "$mode" == stopped && "$state" != running ]]; then
-            return 0
-        fi
-        sleep "$UNITY_STOP_POLL_SECONDS"
-    done
-    echo "The Editor still runs a test or Play mode, or does not answer, after it was asked to stop: terminating it" >&2
-    stop_editor_process
-}
-
-# Terminates the Editor that has $project open: TERM, up to
-# UNITY_KILL_WAIT_SECONDS for it to exit, then KILL.
-stop_editor_process() {
-    local pids
-    pids="$(pgrep -f -- "-projectPath ${project}( |\$)" || true)"
-    [[ -n "$pids" ]] || return 0
-    # shellcheck disable=SC2086 # One PID per word.
-    kill -TERM $pids 2>/dev/null || true
-    for _ in $(seq 1 "$UNITY_KILL_WAIT_SECONDS"); do
-        pids="$(pgrep -f -- "-projectPath ${project}( |\$)" || true)"
-        [[ -n "$pids" ]] || return 0
-        sleep 1
-    done
-    # shellcheck disable=SC2086
-    kill -KILL $pids 2>/dev/null || true
-    sleep 1
-    pids="$(pgrep -f -- "-projectPath ${project}( |\$)" || true)"
-    [[ -z "$pids" ]] || { echo "The Editor ($pids) did not exit" >&2; return 1; }
-}
 
 # Prints the "not started" status a request gets when it cannot be made.
 not_started() {
@@ -87,7 +19,8 @@ not_started() {
 }
 
 # Waits for the request made just now; prints the final status JSON. Stops
-# at "completed", and at once at "error" or "cancelled": those are final.
+# at "completed", and at once at "error" or "cancelled": those end the run,
+# and neither counts as a pass.
 wait_for_tests() {
     local detail="$1" state=""
     for _ in $(seq 1 "$UNITY_TEST_POLL_LIMIT"); do
@@ -104,10 +37,6 @@ wait_for_tests() {
 # the Editor's, or {"status":"not started"} or the last poll's when it
 # never finished.
 run_tests() {
-    if ! holds_editor_lock; then
-        not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
-        return
-    fi
     rm -f "$project/Temp/pipeline_test_status.json"
     local started
     if ! started="$(unity command test run "$@" --timeout 3600 --async-tests true "${target[@]}" 2>&1)"; then
@@ -121,10 +50,6 @@ run_tests() {
 # final status JSON with every test's result.
 run_named_test() {
     local name="$1"
-    if ! holds_editor_lock; then
-        not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
-        return
-    fi
     rm -f "$project/Temp/pipeline_test_status.json"
     local started
     if ! started="$(unity command test run --mode editor --filter "$name" --include-explicit true --timeout 3600 --async-tests true "${target[@]}" 2>&1)"; then

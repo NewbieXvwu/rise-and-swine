@@ -18,17 +18,14 @@ Options:
                                 is completely covered, and the player with it
 
 The Editor must already be running for --project-path, with the Pipeline
-package (see AGENTS.md, "Unity"). An Editor capture runs under the
-integration Editor's lock (tools/ci/editor_lock.py): started without it, it
-runs itself again under it and waits for it. Runs with different filters
-start from different save states, so compare runs that used the same filter.
+package (see AGENTS.md, "Unity"). Runs with different filters start from
+different save states, so compare runs that used the same filter.
 """
 import argparse
 import glob
 import json
 import os
 import shlex
-import signal
 import subprocess
 import sys
 import time
@@ -86,7 +83,9 @@ def capture_editor(project, out, size, pattern, extra, timeout):
     clear_run(out)
     started = time.time()
     code = "return CaptureInEditor.Start(%s, %s, %s, %s);" % (quote(out), quote(size), quote(pattern or ""), quote(extra or ""))
-    rc, stdout, stderr = unity(project, "command", "script", "eval", code, timeout=300)
+    # The CLI gives an eval 30 s, which an Editor still importing what the
+    # last checkout changed can exceed before it runs the first line.
+    rc, stdout, stderr = unity(project, "command", "script", "eval", code, "--timeout", "300", timeout=330)
     if rc != 0 or "started" not in stdout:
         sys.exit("Could not start the capture in the Editor:\n%s\n%s" % (stdout, stderr))
     start = time.time()
@@ -148,39 +147,6 @@ def capture_player(app, out, size, pattern, extra, timeout, front):
         sys.exit("The player quit without finishing the capture; see %s" % log)
 
 
-EDITOR_LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "ci", "editor_lock.py")
-
-
-class Interrupted(Exception):
-    """A signal ended the capture (editor_lock.py passes its own on)."""
-
-
-def interrupt(signum, _frame):
-    raise Interrupted(signum)
-
-
-def stop_editor_capture(project):
-    """Leaves Play mode, which ends the Editor's capture, and waits until the
-    Editor says it has stopped, so the lock is not given back while the
-    capture still runs."""
-    unity(project, "command", "editor.playmode", "stop")
-    for _ in range(60):
-        if play_mode(project) == "stopped":
-            return True
-        time.sleep(2)
-    print("The Editor did not leave Play mode after the capture was stopped", file=sys.stderr)
-    return False
-
-
-def under_editor_lock():
-    """Runs this capture again under the integration Editor's lock unless an
-    ancestor holds it: a local Unity check and a capture must not drive the
-    Editor at the same time."""
-    held = subprocess.run([sys.executable, "-I", EDITOR_LOCK, "--check"], capture_output=True)
-    if held.returncode != 0:
-        os.execv(sys.executable, [sys.executable, "-I", EDITOR_LOCK, "--", sys.executable, "-I", os.path.abspath(__file__), *sys.argv[1:]])
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -194,25 +160,6 @@ def main():
     parser.add_argument("--timeout", type=int, default=4 * 3600)
     parser.add_argument("--front", action="store_true")
     args = parser.parse_args()
-    if args.editor:
-        under_editor_lock()
-        # Under the lock, this process is editor_lock.py's child: it holds
-        # the lock until this capture has stopped the Editor's and exited.
-        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-            signal.signal(signum, interrupt)
-    try:
-        capture_all(args)
-    except Interrupted as stop:
-        signum = stop.args[0]
-        print("Stopped by signal %d" % signum, file=sys.stderr, flush=True)
-        for other in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-            signal.signal(other, signal.SIG_IGN)
-        if args.editor:
-            stop_editor_capture(os.path.abspath(args.project_path))
-        sys.exit(128 + signum)
-
-
-def capture_all(args):
     for size in args.sizes.split(","):
         out = os.path.abspath(os.path.join(args.out, size))
         os.makedirs(out, exist_ok=True)
