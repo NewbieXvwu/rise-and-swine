@@ -27,7 +27,7 @@
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh or
 # affected.py must be checked once with its own copy: from a worktree of the
-# PR's branch (it takes the lock itself), run
+# PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
 set -euo pipefail
