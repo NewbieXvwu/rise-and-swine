@@ -316,6 +316,15 @@ namespace RiseAndSwine.Modding
 					state.EventCursorPrimed = true;
 				}
 			}
+			if (!m_Awoken && gameObject.activeInHierarchy && NeedsAnimatorToSample())
+			{
+				// A sibling's OnEnable can sample before our Awake on an active
+				// object (the main menu's Start button), and that object still
+				// gets Awake and OnDestroy, so it may own a graph. Only this
+				// case builds it early: legacy clips keep the direct sampler.
+				EvaluateNow(true);
+				return;
+			}
 			if (!m_Awoken || !m_IsEnabled)
 			{
 				EvaluateDetached();
