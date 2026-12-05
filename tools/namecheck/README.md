@@ -11,10 +11,10 @@ data" in `AGENTS.md`.
 
 The C# is parsed with Roslyn syntax trees, not regexes. Most checks need no
 semantic model or Unity references: the game does not compile outside Unity,
-and the checker only needs declared names and types. The audio-output guard is
-the exception: it compiles the scripts with a minimal `UnityEngine` stub so
-Roslyn binds `AudioSource` and `AudioListener` members. The binary and YAML
-readers live in the same app so there is one type model.
+and the checker only needs declared names and types. The audio-output and
+legacy-text guards are the exceptions: both compile the scripts with a minimal
+`UnityEngine` stub so Roslyn binds `AudioSource`/`AudioListener` and `TextMesh`.
+The binary and YAML readers live in the same app so there is one type model.
 
 ## Folders and namespaces
 
@@ -374,6 +374,36 @@ so moving a component into one changes no line; a new read fails until it is
 reviewed for baked levels. `--level-init-report` prints the components, the
 members the data sets on each, their initializers and the reads as Markdown.
 
+### 13. Audio output
+
+Game code must ask `AudioOutput` for playback and playback state.
+The checker builds a Roslyn semantic model (scripts plus a minimal
+`UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
+`AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
+`UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
+outside the files that declare `AudioOutput` and `SilentAudioWatcher`. A
+`GetComponent<AudioSource>().Play()` fallback covers the case where the
+component call does not bind. Tests, files in a `TestSupport` folder, Editor
+code and vendored code are exempt.
+`ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.
+
+### 14. Legacy world text
+
+The game uses TextMeshPro for world text, and `UnityEngine.TextMesh` is
+retired. `LegacyTextChecks` parses game code plus `Assets/Editor` and
+`Assets/Tests` with a minimal `UnityEngine.TextMesh` stub. It reports every
+identifier that binds to `UnityEngine.TextMesh`, and every
+`GetComponent("TextMesh")` or `AddComponent("TextMesh")` string. A comment or
+another string that mentions `TextMesh` is not a use.
+
+The Editor converter, font measurement and their parity tests may create
+temporary legacy components. Their exact counts are in `LegacyTextChecks.Probes`:
+`WorldTextConverter.cs` 8, `WorldTextFontBuilder.cs` 2, `WorldTextParity.cs` 2
+and `WorldTextLayoutTests.cs` 5. Adding or removing one fails until the count is
+reviewed, so the exception cannot grow. The Unity YAML check (6) also rejects a
+`TextMesh` component (class ID 102) in a prefab, scene or asset, and the level
+data check (1) rejects one in a level's component payload.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -423,7 +453,9 @@ It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
 asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
 high bit set, mentioning `Physics` queries only in comments, strings and
-`Physics2D` calls, and the `[LevelDataName]` cases marked as passing in 1. Then it applies one deliberate breakage at a time and asserts
+`Physics2D` calls, mentioning `TextMesh` only in a comment and a string, and
+the `[LevelDataName]` cases marked as passing in 1. Then it applies one
+deliberate breakage at a time and asserts
 the expected problem:
 
 1. renames `LevelManager.m_constructionGridRows`, which a level uses (with
@@ -482,7 +514,9 @@ the expected problem:
     exist;
 23. writes reflection-sites.txt for the fixture's own calls (passing), adds a
     `GetField(name)` call it does not list, and lists a call the code does
-    not have (passing: calls by constant names and a delegate's `?.Invoke`).
+    not have (passing: calls by constant names and a delegate's `?.Invoke`);
+24. declares a `UnityEngine.TextMesh` field and gets a component by the name
+    `TextMesh`.
 
 CI runs it on every pull request.
 
@@ -504,16 +538,3 @@ CI runs it on every pull request.
 - `GetComponent(string)` for `MethodCaller` is checked against the class name.
   The target object is not required to have the component in the same YAML
   file, because scripts can add it at run time.
-
-### 11. Audio output
-
-Game code must ask `AudioOutput` for playback and playback state.
-The checker builds a Roslyn semantic model (scripts plus a minimal
-`UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
-`AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
-`UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
-outside the files that declare `AudioOutput` and `SilentAudioWatcher`. A
-`GetComponent<AudioSource>().Play()` fallback covers the case where the
-component call does not bind. Tests, files in a `TestSupport` folder, Editor
-code and vendored code are exempt.
-`ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.

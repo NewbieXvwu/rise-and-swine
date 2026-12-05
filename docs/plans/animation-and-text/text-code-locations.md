@@ -25,7 +25,7 @@
 - `SkullPopup.cs` [L25:3](../../../Assets/Scripts/Assembly-CSharp/SkullPopup.cs#L25)
 - `StarsCounter.cs` [L9:27](../../../Assets/Scripts/Assembly-CSharp/StarsCounter.cs#L9), [L10:33](../../../Assets/Scripts/Assembly-CSharp/StarsCounter.cs#L10)
 - `TextMeshLocale.cs` [L55:25](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs#L55)
-- `TextMeshLocaleShader.cs` [L14:25](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocaleShader.cs#L14)
+- `TextMeshLocaleShader.cs` (removed by #251; was L14:25)
 - `TextMeshSpriteIcons.cs` [L17:19](../../../Assets/Scripts/Assembly-CSharp/TextMeshSpriteIcons.cs#L17)
 - `Tooltip.cs` [L21:21](../../../Assets/Scripts/Assembly-CSharp/Tooltip.cs#L21)
 
@@ -86,11 +86,11 @@
 
 **`UnityEngine.Object.FindObjectsByType<UnityEngine.TextMesh>` (1)**
 
-- `Desktop/TextSharpener.cs` [L81:22](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L81)
+- `Desktop/TextSharpener.cs` (removed by #251; was L81:22)
 
 **`UnityEngine.TextMesh.GetComponent` (25)**
 
-- `Desktop/TextSharpener.cs` [L148:40](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L148)
+- `Desktop/TextSharpener.cs` (removed by #251; was L148:40)
 - `DoubleRewardButton.cs` [L73:31](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L73)
 - `KingsFavoriteDialog.cs` [L11:31](../../../Assets/Scripts/Assembly-CSharp/KingsFavoriteDialog.cs#L11)
 - `OnlineNotice.cs` [L26:28](../../../Assets/Scripts/Assembly-CSharp/OnlineNotice.cs#L26)
@@ -116,25 +116,25 @@
 **`UnityEngine.TextMesh.characterSize` (16)**
 
 - `CreditsCluster.cs` [L36:4](../../../Assets/Scripts/Assembly-CSharp/CreditsCluster.cs#L36), [L37:4](../../../Assets/Scripts/Assembly-CSharp/CreditsCluster.cs#L37)
-- `Desktop/TextSharpener.cs` [L26:154](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L26), [L30:39](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L30), [L91:31](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L91), [L93:34](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L93), [L117:86](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L117), [L136:28](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L136), [L138:30](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L138), [L141:32](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L141), [L191:28](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L191), [L193:4](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L193), [L196:32](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L196)
+- `Desktop/TextSharpener.cs` (removed by #251; was L26:154, L30:39, L91:31, L93:34, L117:86, L136:28, L138:30, L141:32, L191:28, L193:4, L196:32)
 - `InGameMechanicGift.cs` [L9:4](../../../Assets/Scripts/Assembly-CSharp/InGameMechanicGift.cs#L9)
 - `RefreshLocalizer.cs` [L73:3](../../../Assets/Scripts/Assembly-CSharp/RefreshLocalizer.cs#L73)
 - `TextMeshLocale.cs` [L33:3](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs#L33)
 
 **`UnityEngine.TextMesh.color` (1)**
 
-- `TextMeshLocaleShader.cs` [L17:26](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocaleShader.cs#L17)
+- `TextMeshLocaleShader.cs` (removed by #251; was L17:26)
 
 **`UnityEngine.TextMesh.font` (5)**
 
-- `Desktop/TextSharpener.cs` [L147:15](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L147), [L184:62](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L184)
+- `Desktop/TextSharpener.cs` (removed by #251; was L147:15, L184:62)
 - `RefreshLocalizer.cs` [L68:4](../../../Assets/Scripts/Assembly-CSharp/RefreshLocalizer.cs#L68)
 - `TextMeshLocale.cs` [L27:4](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs#L27)
 - `TextMeshSpriteIcons.cs` [L71:60](../../../Assets/Scripts/Assembly-CSharp/TextMeshSpriteIcons.cs#L71)
 
 **`UnityEngine.TextMesh.fontSize` (9)**
 
-- `Desktop/TextSharpener.cs` [L90:26](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L90), [L92:29](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L92), [L117:13](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L117), [L132:7](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L132), [L134:25](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L134), [L140:27](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L140), [L187:7](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L187), [L189:4](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L189), [L195:27](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L195)
+- `Desktop/TextSharpener.cs` (removed by #251; was L90:26, L92:29, L117:13, L132:7, L134:25, L140:27, L187:7, L189:4, L195:27)
 
 **`UnityEngine.TextMesh.gameObject` (33)**
 
@@ -144,7 +144,7 @@
 - `CreditsScroller.cs` [L24:41](../../../Assets/Scripts/Assembly-CSharp/CreditsScroller.cs#L24)
 - `DailyChallengeDialog.cs` [L233:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs#L233), [L238:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs#L238)
 - `DailyChallengeRevealAd.cs` [L281:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L281), [L287:9](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L287), [L293:9](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L293), [L299:9](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L299), [L306:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L306)
-- `Desktop/TextSharpener.cs` [L158:39](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L158)
+- `Desktop/TextSharpener.cs` (removed by #251; was L158:39)
 - `GetMoreScrapDialog.cs` [L29:31](../../../Assets/Scripts/Assembly-CSharp/GetMoreScrapDialog.cs#L29)
 - `LevelRowUnlockDialog.cs` [L62:3](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L62), [L67:3](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L67), [L77:3](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L77), [L79:3](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L79), [L126:9](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L126), [L132:9](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L132), [L138:9](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L138), [L145:3](../../../Assets/Scripts/Assembly-CSharp/LevelRowUnlockDialog.cs#L145)
 - `LootWheel.cs` [L778:39](../../../Assets/Scripts/Assembly-CSharp/LootWheel.cs#L778)
@@ -182,7 +182,7 @@
 - `CreditsScroller.cs` [L55:3](../../../Assets/Scripts/Assembly-CSharp/CreditsScroller.cs#L55), [L56:3](../../../Assets/Scripts/Assembly-CSharp/CreditsScroller.cs#L56)
 - `DailyChallengeButton.cs` [L270:4](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs#L270), [L281:5](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs#L281), [L290:5](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs#L290), [L299:5](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs#L299)
 - `DailyChallengeRevealAd.cs` [L88:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L88), [L173:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L173), [L283:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L283), [L291:4](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L291), [L297:4](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L297), [L303:4](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L303)
-- `Desktop/TextSharpener.cs` [L152:17](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L152)
+- `Desktop/TextSharpener.cs` (removed by #251; was L152:17)
 - `DessertSelector.cs` [L87:5](../../../Assets/Scripts/Assembly-CSharp/DessertSelector.cs#L87), [L164:3](../../../Assets/Scripts/Assembly-CSharp/DessertSelector.cs#L164)
 - `DessertsCounter.cs` [L32:4](../../../Assets/Scripts/Assembly-CSharp/DessertsCounter.cs#L32), [L33:4](../../../Assets/Scripts/Assembly-CSharp/DessertsCounter.cs#L33)
 - `DoubleRewardButton.cs` [L76:34](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L76), [L78:5](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L78), [L78:50](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L78), [L90:4](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L90), [L305:3](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L305)
@@ -243,7 +243,7 @@
 **`UnityEngine.TextMesh.transform` (14)**
 
 - `DailyChallengeRevealAd.cs` [L172:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L172)
-- `Desktop/TextSharpener.cs` [L164:72](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L164)
+- `Desktop/TextSharpener.cs` (removed by #251; was L164:72)
 - `LeaderboardDialog.cs` [L108:51](../../../Assets/Scripts/Assembly-CSharp/LeaderboardDialog.cs#L108), [L108:107](../../../Assets/Scripts/Assembly-CSharp/LeaderboardDialog.cs#L108)
 - `LeaderboardEntry.cs` [L143:3](../../../Assets/Scripts/Assembly-CSharp/LeaderboardEntry.cs#L143)
 - `RewardDialog.cs` [L338:4](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L338), [L346:5](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L346), [L351:5](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L351), [L421:36](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L421), [L428:5](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L428), [L428:62](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L428), [L433:4](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L433), [L489:4](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L489), [L508:3](../../../Assets/Scripts/Assembly-CSharp/RewardDialog.cs#L508)
@@ -267,7 +267,7 @@
 - `DailyChallengeButton.cs` [L265:3](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs#L265), [L265:68](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeButton.cs#L265)
 - `DailyChallengeDialog.cs` [L31:91](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeDialog.cs#L31)
 - `DailyChallengeRevealAd.cs` [L330:10](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L330), [L339:10](../../../Assets/Scripts/Assembly-CSharp/DailyChallengeRevealAd.cs#L339)
-- `Desktop/TextSharpener.cs` [L23:40](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L23), [L81:3](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L81), [L81:59](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L81), [L84:4](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L84), [L131:3](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L131), [L146:3](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L146), [L173:3](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L173), [L245:25](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L245), [L265:30](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L265), [L265:88](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L265), [L269:24](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L269), [L269:55](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L269), [L279:10](../../../Assets/Scripts/Assembly-CSharp/Desktop/TextSharpener.cs#L279)
+- `Desktop/TextSharpener.cs` (removed by #251; was L23:40, L81:3, L81:59, L84:4, L131:3, L146:3, L173:3, L245:25, L265:30, L265:88, L269:24, L269:55, L279:10)
 - `DessertSelector.cs` [L87:28](../../../Assets/Scripts/Assembly-CSharp/DessertSelector.cs#L87), [L164:26](../../../Assets/Scripts/Assembly-CSharp/DessertSelector.cs#L164)
 - `DessertsCounter.cs` [L7:81](../../../Assets/Scripts/Assembly-CSharp/DessertsCounter.cs#L7), [L8:109](../../../Assets/Scripts/Assembly-CSharp/DessertsCounter.cs#L8), [L43:10](../../../Assets/Scripts/Assembly-CSharp/DessertsCounter.cs#L43), [L45:10](../../../Assets/Scripts/Assembly-CSharp/DessertsCounter.cs#L45)
 - `DoubleRewardButton.cs` [L70:3](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L70), [L70:67](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L70), [L86:3](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L86), [L86:67](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L86), [L94:20](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L94), [L303:33](../../../Assets/Scripts/Assembly-CSharp/DoubleRewardButton.cs#L303)
@@ -328,7 +328,7 @@
 - `TextMeshFormattedLocale.cs` [L7:48](../../../Assets/Scripts/Assembly-CSharp/TextMeshFormattedLocale.cs#L7), [L38:10](../../../Assets/Scripts/Assembly-CSharp/TextMeshFormattedLocale.cs#L38)
 - `TextMeshHelper.cs` [L11:40](../../../Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs#L11), [L23:26](../../../Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs#L23), [L38:26](../../../Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs#L38), [L222:42](../../../Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs#L222), [L237:38](../../../Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs#L237), [L260:35](../../../Assets/Scripts/Assembly-CSharp/TextMeshHelper.cs#L260)
 - `TextMeshLocale.cs` [L55:43](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs#L55), [L73:10](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocale.cs#L73)
-- `TextMeshLocaleShader.cs` [L14:4](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocaleShader.cs#L14), [L14:43](../../../Assets/Scripts/Assembly-CSharp/TextMeshLocaleShader.cs#L14)
+- `TextMeshLocaleShader.cs` (removed by #251; was L14:4, L14:43)
 - `TextMeshSpriteIcons.cs` [L17:37](../../../Assets/Scripts/Assembly-CSharp/TextMeshSpriteIcons.cs#L17), [L119:38](../../../Assets/Scripts/Assembly-CSharp/TextMeshSpriteIcons.cs#L119), [L131:38](../../../Assets/Scripts/Assembly-CSharp/TextMeshSpriteIcons.cs#L131), [L145:10](../../../Assets/Scripts/Assembly-CSharp/TextMeshSpriteIcons.cs#L145)
 - `Tooltip.cs` [L21:44](../../../Assets/Scripts/Assembly-CSharp/Tooltip.cs#L21), [L110:10](../../../Assets/Scripts/Assembly-CSharp/Tooltip.cs#L110)
 - `UnlockLevelRowPanel.cs` [L79:27](../../../Assets/Scripts/Assembly-CSharp/UnlockLevelRowPanel.cs#L79), [L81:27](../../../Assets/Scripts/Assembly-CSharp/UnlockLevelRowPanel.cs#L81)

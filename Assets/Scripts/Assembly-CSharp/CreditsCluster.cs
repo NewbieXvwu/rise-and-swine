@@ -31,11 +31,10 @@ public class CreditsCluster : MonoBehaviour
 		TMP_Text shadow = gameObject2.GetComponent<TMP_Text>();
 		shadow.text = textContent;
 		gameObject2.transform.Translate(offset + shadowOffset);
-		// The legacy cluster put the drop shadow material on the second copy;
-		// TMP draws with the font's material, so keep the same face colour.
+		// Use the shadow preset's colour with this label's font atlas.
 		if (dropShadowMaterial != null)
 		{
-			Color shadowColor = dropShadowMaterial.color;
+			Color shadowColor = dropShadowMaterial.GetColor(ShaderUtilities.ID_FaceColor);
 			Material material = new Material(shadow.font.material);
 			material.SetColor(ShaderUtilities.ID_FaceColor, shadowColor);
 			shadow.fontSharedMaterial = material;
