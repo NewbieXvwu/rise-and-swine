@@ -1050,7 +1050,14 @@ internal static class SelfTest
 				() => Replace(lootCrateSlot, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
 				Restorer(lootCrateSlot),
 				"gameprogress string \"LootCrateSlot{}\" is new",
-				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used");
+				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used",
+				// the slot's value and timer id are under the same key
+				"gameprogress string \"LootCrateSlot{} = ",
+				"gameprogress.txt: \"LootCrateSlot_{} = ",
+				"gameprogress string \"LootCrateSlot{} split ','\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} split ','\" is listed but no longer used",
+				"gameprogress string \"timer LootCrateSlot{}\" is new",
+				"gameprogress.txt: \"timer LootCrateSlot_{}\" is listed but no longer used");
 
 			// RaceLevelButton builds the key from `this.m_raceLevelSelector.FindLevelFile(...)`
 			// before the `this.` pass and from `m_raceLevelSelector.FindLevelFile(...)` after it.
@@ -1097,6 +1104,173 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change a save key string.Concat builds",
+				() => Replace(gameProgress, "\"star_effect_ep_\",", "\"star_effect_episode_\","),
+				Restorer(gameProgress),
+				"gameprogress string \"star_effect_episode_{}_row_{}\" is new",
+				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
+
+			var compactEpisodeSelector = Script(fixture, "CompactEpisodeSelector.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key in a static field another class reads",
+				() => Replace(compactEpisodeSelector, "CurrentEpisodeKey = \"CurrentEpisode\"", "CurrentEpisodeKey = \"CurrentEpisodeName\""),
+				Restorer(compactEpisodeSelector),
+				"usersettings string \"CurrentEpisodeName\" is new",
+				"usersettings.txt: \"CurrentEpisode\" is listed but no longer used");
+
+			var graphicsOptions = Script(fixture, "GraphicsOptions.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key passed to a constructor",
+				() => Replace(graphicsOptions, "new Option<int>(\"rs_gfx_msaa\"", "new Option<int>(\"rs_msaa\""),
+				Restorer(graphicsOptions),
+				"usersettings string \"rs_msaa\" is new",
+				"usersettings.txt: \"rs_gfx_msaa\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"rename an enum member a saved value stores",
+				() =>
+				{
+					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
+					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+				},
+				Restorer(lootCrateSlot, Script(fixture, "LootCrateSlots.cs")),
+				"gameprogress string \"enum LootCrateSlot.State: Closed\" is new",
+				"gameprogress.txt: \"enum LootCrateSlot.State: Locked\" is listed but no longer used");
+
+			var lootCrateSlots = Script(fixture, "LootCrateSlots.cs");
+			Check(
+				fixture,
+				failures,
+				"change the shape of a saved value",
+				() => Replace(lootCrateSlots, "string.Format(\"{0},{1},{2}\"", "string.Format(\"{0};{1};{2}\""),
+				Restorer(lootCrateSlots),
+				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlot.State};{LootCrateType};new\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new\" is listed but no longer used");
+
+			var dailyChallenge = Script(fixture, "DailyChallenge.cs");
+			var screenshotCapture = Script(fixture, "ScreenshotCapture.cs");
+			Check(
+				fixture,
+				failures,
+				"change a timer id TimeManager saves",
+				() =>
+				{
+					Replace(dailyChallenge, "\"daily_challenge_timer\"", "\"daily_timer\"");
+					Replace(screenshotCapture, "\"daily_challenge_timer\"", "\"daily_timer\"");
+				},
+				Restorer(dailyChallenge, screenshotCapture),
+				"gameprogress string \"timer daily_timer\" is new",
+				"gameprogress.txt: \"timer daily_challenge_timer\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the read side of a saved value",
+				() => Replace(lootCrateSlot, "\t\t\t','\n", "\t\t\t';'\n"),
+				Restorer(lootCrateSlot),
+				"gameprogress string \"LootCrateSlot_{} split ';'\" is new");
+
+			var timeManager = Script(fixture, "TimeManager.cs");
+			Check(
+				fixture,
+				failures,
+				"change the part a wrapper adds to a save key",
+				() => Replace(timeManager, "\"date\"", "\"expiry\""),
+				Restorer(timeManager),
+				"gameprogress string \"{}_expiry\" is new",
+				"gameprogress.txt: \"{}_date\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"assign a static key field from a fully qualified helper",
+				() => Replace(compactEpisodeSelector, "\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n",
+					"\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n\n" +
+					"\tstatic CompactEpisodeSelector()\n\t{\n\t\tCurrentSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
+					"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
+					"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n"),
+				Restorer(compactEpisodeSelector),
+				"usersettings string \"CurrentSandboxSelection\" is new");
+
+			Check(
+				fixture,
+				failures,
+				// `: this(...)` and a derived class's `: base(...)` bind the same
+				// way; a new type here would also trip the global-type ratchet.
+				"pass a save key to another constructor",
+				() => Replace(graphicsOptions, "\t\tpublic Option(string key, T defaultValue)\n",
+					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option(string key, T defaultValue)\n"),
+				Restorer(graphicsOptions),
+				"usersettings string \"rs_review_base_msaa\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"format the numbers of a save key",
+				() => Replace(gameProgress, "string.Concat(new object[]\n\t\t{\n\t\t\t\"star_effect_ep_\",\n\t\t\tepisodeIndex,\n\t\t\t\"_row_\",\n\t\t\trow\n\t\t})",
+					"$\"star_effect_ep_{episodeIndex:D4}_row_{row:D4}\""),
+				Restorer(gameProgress),
+				"gameprogress string \"star_effect_ep_{:D4}_row_{:D4}\" is new",
+				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
+
+			var settingsData = Script(fixture, "SettingsData.cs");
+			Check(
+				fixture,
+				failures,
+				"change an element tag SettingsData reads",
+				() => Replace(settingsData, "Name == \"Single\"", "Name == \"Float\""),
+				Restorer(settingsData),
+				"xml-names string \"Float\" is new",
+				"xml-names.txt: \"Single\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the element tag SettingsData writes",
+				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
+				Restorer(settingsData),
+				"xml-names string \"{}\" is new",
+				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"write another object's type name as the SettingsData tag",
+				() => Replace(settingsData, ".Value.GetType().Name)", ".Key.GetType().Name)"),
+				Restorer(settingsData),
+				"xml-names string \"{KeyValuePair.Key.GetType().Name}\" is new",
+				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the separator a stored local is split on",
+				() => Replace(gameProgress, "\t\t\t','\n", "\t\t\t';'\n"),
+				Restorer(gameProgress),
+				"gameprogress string \"TimerIds split ';'\" is new",
+				"gameprogress.txt: \"TimerIds split ','\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"rename the contraption part class XmlSerializer names an element after",
+				() => Replace(contraption, "ContraptionDatasetUnit", "PartUnit"),
+				Restorer(contraption),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit\" is new",
+				// every attribute under the element moves with it
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit@",
+				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit");
 
 			var starLevelTransition = Script(fixture, "StarLevelTransition.cs");
 			Check(

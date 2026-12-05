@@ -29,6 +29,7 @@ class UnityTests(unittest.TestCase):
         self.assertTrue(needed("unity", "tools/ci/local-unity-check.sh"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check-worktree.sh"))
         self.assertTrue(needed("unity", "tools/ci/unity_audio.py"))
+        self.assertTrue(needed("unity", "tools/ci/staged_bundles.py"))
         self.assertTrue(needed("unity", "tools/analysis/unity_yaml.py"))
         self.assertFalse(needed("unity", "tools/ci/test_local_unity_check.py"))
         self.assertTrue(needed("unity", ".gitattributes"))
