@@ -36,6 +36,14 @@ namespace RiseAndSwine.Replay
 		// steps would stop the attempt.
 		internal static bool IgnoreFocusLoss { get; set; }
 
+		// Set while the SimHost runs, and for the whole life of a SimHost player.
+		// The game then sends no network request: NetworkManager answers every
+		// reachability check with "offline" without asking, as when the player
+		// has no connection, and PlayFabRest fails each call before it is sent.
+		// A sandbox may review or block outgoing connections, and the SimHost
+		// needs none.
+		internal static bool Offline { get; set; }
+
 		// The SimHost's stand-in for the real-time clock during an attempt: one
 		// fixed step per frame, so neither a controller's pauses nor slow frames
 		// reach the game. Real time reaches physics through the sound repeat

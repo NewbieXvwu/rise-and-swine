@@ -52,10 +52,9 @@ public static class WorldTextConverter
 	// The world text areas, in the order of docs/plans/animation-and-text.md
 	// (T1, then T2). Each converts every TextMesh in its assets. The pilot's
 	// prefabs had only the pilot texts; its other texts belong to later areas.
-	// Every asset that has a TextMesh belongs to exactly one area (checked by
-	// WorldTextLayoutTests.EveryTextMeshHasOneArea); Converted says whether the
-	// area has been through Convert yet, so the "no TextMesh is left" test only
-	// looks at the converted ones.
+	// The areas must not share an asset
+	// (WorldTextLayoutTests.WorldTextAreasDoNotOverlap); Converted says whether
+	// the area has been through Convert yet.
 	public static readonly (string Name, string[] Assets, bool Converted)[] Areas =
 	{
 		("pilot", new[]
@@ -583,11 +582,10 @@ public static class WorldTextConverter
 		{
 			case "GUI/Text Shader":
 				return false;
-			case "_Custom/Text Shader With Z Test":
-			// Also depth-tested and blind to vertex colour; it writes depth too,
-			// which the TextMeshPro shader does not. Only the Amazon daily
-			// reward's two texts use it, and the game never shows them.
 			case "_Custom/Unlit_Alpha8Bit_Color":
+				// Depth-tested and blind to vertex colour; it writes depth too,
+				// which the TextMeshPro shader does not. Only the Amazon daily
+				// reward's two texts use it, and the game never shows them.
 				return true;
 			default:
 				throw new InvalidOperationException(legacy.name + " uses " + legacy.shader.name + ", which world text has no preset for");
@@ -596,9 +594,10 @@ public static class WorldTextConverter
 
 	// The font asset's material with what the legacy material decided: its
 	// colour (GUI/Text multiplies it with the vertex colour like TextMeshPro
-	// does; the Z test shader clamps it and ignores the vertex colour), its
-	// depth test (GUI/Text Shader draws over nearer geometry in URP, the Z test
-	// shader does not, see WorldTextLayoutTests) and its render queue.
+	// does; the depth-tested shader ignores the vertex colour, and its colour is
+	// clamped), its depth test (GUI/Text Shader draws over nearer geometry in
+	// URP, the depth-tested shader does not, see WorldTextLayoutTests) and its
+	// render queue.
 	public static Material PresetMaterial(Material legacy, TMP_FontAsset fontAsset)
 	{
 		return PresetMaterial(legacy, fontAsset, PresetFolder);
