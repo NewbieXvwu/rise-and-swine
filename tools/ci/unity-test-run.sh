@@ -15,79 +15,38 @@
 # two checks sharing the Editor could each read the other's result, and a
 # request for the same test would pass on the other check's run. So no
 # request is made unless this process runs under the integration Editor's
-# lock (tools/ci/editor_lock.py, held by an ancestor).
+# lock (tools/ci/editor_lock.py, held by an ancestor), whose holder has made
+# sure the Editor was idle first (tools/ci/editor_reset.py).
 
 UNITY_TEST_POLL_SECONDS="${UNITY_TEST_POLL_SECONDS:-10}"
 UNITY_TEST_POLL_LIMIT="${UNITY_TEST_POLL_LIMIT:-720}"
 UNITY_STOP_POLL_SECONDS="${UNITY_STOP_POLL_SECONDS:-5}"
-UNITY_STOP_POLL_LIMIT="${UNITY_STOP_POLL_LIMIT:-60}"
-UNITY_KILL_WAIT_SECONDS="${UNITY_KILL_WAIT_SECONDS:-60}"
+UNITY_STOP_POLL_LIMIT="${UNITY_STOP_POLL_LIMIT:-12}"
 unity_test_run_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 holds_editor_lock() {
     python3 -I "$unity_test_run_dir/editor_lock.py" --check 2>/dev/null
 }
 
-# Whether the Editor says, in so many words, that nothing runs: both status
-# requests answer with JSON, the test status is a finished run ("completed"
-# or "error") or no run at all, and the Editor is "ready" with Play mode
-# "stopped". No answer, an empty answer, a running test and a "cancelled"
-# one (the status is written when the cancel is asked for, not when the run
-# has unwound) are not idle.
-editor_is_idle() {
-    local test editor
-    test="$(unity command test status "${target[@]}" --format json 2>/dev/null)" || return 1
-    editor="$(unity command editor status "${target[@]}" --format json 2>/dev/null)" || return 1
-    [[ -n "$test" && -n "$editor" ]] || return 1
-    jq -e '(. // {}) | type == "object" and ((.status // "none") | IN("completed", "error", "none"))' <<<"$test" >/dev/null 2>&1 || return 1
-    jq -e '.status == "ready" and .playMode == "stopped"' <<<"$editor" >/dev/null 2>&1
-}
-
-# Stops what a check left running in the Editor (a test run, Play mode)
-# before the check puts its worktree back: a check that ends early (a
-# timeout, a signal) must not change the files a test still reads. When the
-# Editor does not say it is idle (editor_is_idle) within
-# UNITY_STOP_POLL_LIMIT polls after the cancel, the integration Editor
-# process ($project's) is terminated (TERM, then KILL), and run-check.sh
-# starts a new one before the next check. Fails only when that process
-# cannot be stopped either.
+# Best effort, for a check that ends early (a timeout, a signal): cancels a
+# test run, leaves Play mode, and waits up to UNITY_STOP_POLL_LIMIT polls
+# for the Editor to say neither runs, before the check puts its worktree
+# back. Nothing more is promised on the way out: the next lock holder makes
+# sure the Editor is idle before it uses it (tools/ci/editor_reset.py).
 stop_editor_work() {
-    editor_is_idle && return 0
     local state mode
-    state="$(unity command test status "${target[@]}" --format json 2>/dev/null || true)"
-    if [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == running ]]; then
+    state="$(unity command test status "${target[@]}" --format json 2>/dev/null | jq -r '.status // empty' 2>/dev/null || true)"
+    if [[ "$state" == running ]]; then
         unity command test cancel "${target[@]}" >/dev/null 2>&1 || true
     fi
-    mode="$(unity command editor status "${target[@]}" --format json 2>/dev/null | jq -r '.playMode // empty' 2>/dev/null || true)"
-    if [[ "$mode" != stopped ]]; then
-        unity command editor.playmode stop "${target[@]}" >/dev/null 2>&1 || true
-    fi
+    unity command editor.playmode stop "${target[@]}" >/dev/null 2>&1 || true
     for _ in $(seq 1 "$UNITY_STOP_POLL_LIMIT"); do
-        editor_is_idle && return 0
+        state="$(unity command test status "${target[@]}" --format json 2>/dev/null | jq -r '.status // empty' 2>/dev/null || true)"
+        mode="$(unity command editor status "${target[@]}" --format json 2>/dev/null | jq -r '.playMode // empty' 2>/dev/null || true)"
+        [[ "$state" != running && "$mode" == stopped ]] && return 0
         sleep "$UNITY_STOP_POLL_SECONDS"
     done
-    echo "The Editor does not say it is idle after it was asked to stop: terminating it" >&2
-    stop_editor_process
-}
-
-# Terminates the Editor that has $project open: TERM, up to
-# UNITY_KILL_WAIT_SECONDS for it to exit, then KILL.
-stop_editor_process() {
-    local pids
-    pids="$(pgrep -f -- "-projectPath ${project}( |\$)" || true)"
-    [[ -n "$pids" ]] || return 0
-    # shellcheck disable=SC2086 # One PID per word.
-    kill -TERM $pids 2>/dev/null || true
-    for _ in $(seq 1 "$UNITY_KILL_WAIT_SECONDS"); do
-        pids="$(pgrep -f -- "-projectPath ${project}( |\$)" || true)"
-        [[ -n "$pids" ]] || return 0
-        sleep 1
-    done
-    # shellcheck disable=SC2086
-    kill -KILL $pids 2>/dev/null || true
-    sleep 1
-    pids="$(pgrep -f -- "-projectPath ${project}( |\$)" || true)"
-    [[ -z "$pids" ]] || { echo "The Editor ($pids) did not exit" >&2; return 1; }
+    echo "The Editor did not say it stopped; the next lock holder resets it" >&2
 }
 
 # Prints the "not started" status a request gets when it cannot be made.

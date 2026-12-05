@@ -230,27 +230,27 @@ class EditorLockTests(unittest.TestCase):
         out, _ = process.communicate(timeout=30)
         self.assertEqual(out.strip(), "nested exit 3")
 
-    def test_a_command_that_ignores_the_signal_is_killed_after_the_grace_and_only_then_released(self):
-        # The command ignores SIGTERM: the holder keeps the lock for the
-        # grace, kills the command's process group, and releases the lock
-        # once the command is gone, not before.
-        self.env["RS_EDITOR_LOCK_GRACE"] = "1.5"
-        pid_file = os.path.join(self.root, "command.pid")
-        holder = self.start("bash", "-c", f'trap "" TERM; echo $$ >"{pid_file}"; '
-                                          'echo "start holder $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; '
-                                          'while true; do sleep 0.1; done')
-        self.wait_for_journal("start holder")
+    def test_a_wrapper_that_dies_at_once_does_not_release_before_its_check_has_cleaned_up(self):
+        # run-check.sh is a bash wrapper: SIGTERM ends it at once, while the
+        # check it runs is still in its exit handler. The whole group gets
+        # the signal, and the lock is held until the check is done.
+        inner = ('trap \'echo "start cleanup $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; '
+                 'kill $! 2>/dev/null; sleep 0.8; '
+                 'echo "end cleanup $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; exit 143\' TERM; '
+                 'echo "start check $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; sleep 30 & wait')
+        script = os.path.join(self.root, "check.sh")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write("#!/usr/bin/env bash\n" + inner + "\n")
+        os.chmod(script, 0o755)
+        holder = self.start("bash", "-c", f'"{script}"; echo "wrapper done"')
+        self.wait_for_journal("start check")
         next_one = self.start(*self.work("next", 0))
         time.sleep(0.3)
-        signalled = time.time()
         holder.send_signal(signal.SIGTERM)
-        self.assertEqual(holder.wait(timeout=30), 128 + signal.SIGKILL)
+        holder.wait(timeout=30)
         self.assertEqual(next_one.wait(timeout=30), 0)
-        with open(pid_file, encoding="utf-8") as f:
-            command = int(f.read())
-        with self.assertRaises(ProcessLookupError):
-            os.kill(command, 0)
-        self.assertGreaterEqual(self.spans()["next"]["start"], signalled + 1.5)
+        spans = self.spans()
+        self.assertLessEqual(spans["cleanup"]["end"], spans["next"]["start"])
 
     def test_a_terminated_holder_keeps_the_lock_until_its_command_has_cleaned_up(self):
         # SIGTERM and SIGALRM (run-check.sh's timeout) reach the command,

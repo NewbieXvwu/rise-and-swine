@@ -39,9 +39,12 @@ def count_pngs(directory):
 
 
 def unity(project, *args, timeout=600):
-    result = subprocess.run(
-        ["unity", *args, "--project-path", project, "--no-banner"], capture_output=True, text=True, timeout=timeout
-    )
+    try:
+        result = subprocess.run(
+            ["unity", *args, "--project-path", project, "--no-banner"], capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired:
+        return None, "", "unity %s did not return within %d s" % (" ".join(args[:3]), timeout)
     return result.returncode, result.stdout.strip(), result.stderr.strip()
 
 
@@ -103,8 +106,6 @@ def capture_editor(project, out, size, pattern, extra, timeout):
         if done and state == "stopped":
             return
         if time.time() - start > timeout:
-            # The lock is given back when this process exits: not before
-            # the Editor has left Play mode, or is gone.
             stop_editor_capture(project)
             sys.exit("Capture timed out after %d s (%d images)" % (timeout, count))
         # capture.json may have appeared since `done` was read.
@@ -163,45 +164,22 @@ def interrupt(signum, _frame):
 
 
 def stop_editor_capture(project):
-    """Leaves Play mode, which ends the Editor's capture, and waits until the
-    Editor says Play mode has stopped (no answer is not stopped), so the lock
-    is not given back while the capture still runs. When it does not say so
-    within RS_CAPTURE_STOP_POLLS polls, the Editor that has the project open
-    is terminated. Returns False only when that fails too."""
-    polls = int(os.environ.get("RS_CAPTURE_STOP_POLLS", "60"))
+    """Best effort on the way out: leaves Play mode, which ends the Editor's
+    capture, and waits up to RS_CAPTURE_STOP_POLLS polls for the Editor to
+    say it has stopped. The next lock holder makes sure the Editor is idle
+    before it uses it (tools/ci/editor_reset.py)."""
+    polls = int(os.environ.get("RS_CAPTURE_STOP_POLLS", "30"))
     seconds = float(os.environ.get("RS_CAPTURE_STOP_SECONDS", "2"))
     unity(project, "command", "editor.playmode", "stop")
     for _ in range(polls):
         if play_mode(project) == "stopped":
             return True
         time.sleep(seconds)
-    print("The Editor did not leave Play mode after the capture was stopped: terminating it", file=sys.stderr, flush=True)
-    return terminate_editor(project)
+    print("The Editor did not say it left Play mode; the next lock holder resets it", file=sys.stderr, flush=True)
+    return False
 
 
-def editor_processes(project):
-    pattern = "-projectPath %s( |$)" % project
-    out = subprocess.run(["pgrep", "-f", "--", pattern], capture_output=True, text=True).stdout
-    return [int(pid) for pid in out.split()]
-
-
-def terminate_editor(project):
-    """TERM, up to RS_CAPTURE_KILL_WAIT seconds, then KILL; True once no
-    Editor has the project open."""
-    wait = float(os.environ.get("RS_CAPTURE_KILL_WAIT", "60"))
-    for sig, grace in ((signal.SIGTERM, wait), (signal.SIGKILL, 5)):
-        for pid in editor_processes(project):
-            try:
-                os.kill(pid, sig)
-            except ProcessLookupError:
-                pass
-        deadline = time.time() + grace
-        while time.time() < deadline:
-            if not editor_processes(project):
-                return True
-            time.sleep(0.5)
-    print("The Editor for %s did not exit" % project, file=sys.stderr)
-    return not editor_processes(project)
+EDITOR_RESET = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "ci", "editor_reset.py")
 
 
 def under_editor_lock():
@@ -232,6 +210,10 @@ def main():
         # the lock until this capture has stopped the Editor's and exited.
         for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(signum, interrupt)
+        # Whatever the last lock holder left in the Editor must not overlap
+        # with this capture.
+        if subprocess.run([sys.executable, "-I", EDITOR_RESET, os.path.abspath(args.project_path)]).returncode != 0:
+            sys.exit("The Editor for %s could not be made idle" % args.project_path)
     try:
         capture_all(args)
     except Interrupted as stop:

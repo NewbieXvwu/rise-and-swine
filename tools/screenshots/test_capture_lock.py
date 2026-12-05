@@ -1,9 +1,10 @@
 """An Editor capture under the integration Editor's lock (capture.py,
 tools/ci/editor_lock.py), against a stand-in `unity` command.
 
-The stand-in starts the capture (`script eval`), reports Play mode as
-playing until it is asked to stop (`editor.playmode stop`; with FAKE_STUCK
-Play mode never stops), and journals both with the time.
+The stand-in starts the capture (`script eval`) in Play mode, reports Play
+mode as playing until it is asked to stop (`editor.playmode stop`), and
+journals both with the time. A process with the Editor's command line
+stands in for the Editor, so the reset at the start finds one.
 """
 
 import os
@@ -22,12 +23,14 @@ LOCK = os.path.join(HERE, os.pardir, "ci", "editor_lock.py")
 FAKE_UNITY = r"""#!/usr/bin/env bash
 now() { python3 -c 'import time; print(time.time())'; }
 case "$1 $2 $3" in
-    "command script eval") echo "capture $(now)" >>"$JOURNAL"; echo '"started"' ;;
+    "command script eval") touch "$PLAYING"; echo "capture $(now)" >>"$JOURNAL"; echo '"started"' ;;
+    "command test status") echo '{}' ;;
     "command editor status")
-        if [[ -f "$STOPPED" ]]; then echo '{"playMode":"stopped"}'; else echo '{"playMode":"playing"}'; fi ;;
+        if [[ -f "$PLAYING" ]]; then echo '{"status":"playing","playMode":"playing"}'
+        else echo '{"status":"ready","playMode":"stopped"}'; fi ;;
     "command editor.playmode stop")
         sleep 0.5
-        [[ -n "${FAKE_STUCK:-}" ]] || touch "$STOPPED"
+        rm -f "$PLAYING"
         echo "stop $(now)" >>"$JOURNAL" ;;
     *) exit 2 ;;
 esac
@@ -45,10 +48,14 @@ class CaptureLockTests(unittest.TestCase):
         os.chmod(os.path.join(bin_dir, "unity"), 0o755)
         self.journal = os.path.join(self.root, "journal.txt")
         self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), JOURNAL=self.journal,
-                        STOPPED=os.path.join(self.root, "stopped"),
+                        PLAYING=os.path.join(self.root, "playing"),
+                        RS_EDITOR_RESTART_LOG=os.path.join(self.root, "editor-restarts.log"),
+                        RS_EDITOR_LOG=os.path.join(self.root, "int-editor.log"),
+                        RS_UNITY_EDITOR="/usr/bin/false", RS_EDITOR_RESET_SECONDS="0.1",
                         RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
                         RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"))
         self.env.pop("RS_EDITOR_LOCK_HELD", None)
+        self.start_fake_editor()
 
     def journal_lines(self):
         if not os.path.exists(self.journal):
@@ -109,17 +116,15 @@ class CaptureLockTests(unittest.TestCase):
         events = {line[0]: float(line[1]) for line in self.journal_lines()}
         self.assertLess(events["stop"], events["next"], "the lock was given back before Play mode stopped")
 
-    def test_an_editor_that_stays_in_play_mode_is_terminated_before_the_lock_is_given_back(self):
-        self.env.update(FAKE_STUCK="1", RS_CAPTURE_STOP_POLLS="3", RS_CAPTURE_STOP_SECONDS="0.1", RS_CAPTURE_KILL_WAIT="10")
-        editor = self.start_fake_editor()
+    def test_play_mode_an_earlier_holder_left_is_stopped_before_the_capture(self):
+        # An earlier holder left the Editor in Play mode: the capture's reset
+        # stops it before the capture starts.
+        open(self.env["PLAYING"], "w").close()
         capture = self.start_capture()
-        waiter = self.start_next_user()
         capture.send_signal(signal.SIGTERM)
-        _, stderr = capture.communicate(timeout=30)
-        self.assertEqual(capture.returncode, 128 + signal.SIGTERM, stderr)
-        self.assertIn("terminating it", stderr)
-        self.assertIsNotNone(editor.poll(), "the Editor was terminated")
-        self.assertEqual(waiter.wait(timeout=30), 0)
+        capture.communicate(timeout=30)
+        lines = self.journal_lines()
+        self.assertEqual([line[0] for line in lines][:2], ["stop", "capture"])
 
 
 if __name__ == "__main__":

@@ -28,14 +28,18 @@ that is not its ancestor owns that directory (an agent or script still on the
 old convention), and removes one whose owner has died; only the flock holder
 ever removes it, so two waiters cannot both take it over.
 
-SIGTERM, SIGINT, SIGHUP and SIGALRM (the timeout of `perl -e 'alarm ...'`)
-are passed to COMMAND (SIGALRM as SIGTERM), and the lock is held until
-COMMAND has exited, so its exit handler (stopping a Unity test, putting the
-worktree back) still runs alone. COMMAND runs in its own process group; if
-it has not exited RS_EDITOR_LOCK_GRACE seconds (default 900) after the first
-signal, the whole group is killed, and the lock is released only once
-COMMAND is gone. A SIGKILL of this process releases the lock while COMMAND
-may still run: kill COMMAND, not this process.
+COMMAND runs in its own process group. SIGTERM, SIGINT, SIGHUP and SIGALRM
+(the timeout of `perl -e 'alarm ...'`) are passed to that whole group
+(SIGALRM as SIGTERM), so a wrapper that dies at once (run-check.sh) and the
+check it runs both get them. The lock is held until COMMAND has exited and,
+after such a signal, until the rest of its group has too, for at most
+RS_EDITOR_LOCK_DRAIN seconds (default 120), so an exit handler (putting the
+worktree back) still runs alone. A SIGKILL of this process releases the
+lock while COMMAND may still run: kill COMMAND, not this process.
+
+Releasing the lock promises nothing about the Unity Editor, a separate,
+long-lived process: the next holder makes sure it is idle before using it
+(tools/ci/editor_reset.py).
 
 RS_EDITOR_LOCK_FILE and RS_EDITOR_LEGACY_LOCK move the two paths (tests).
 """
@@ -230,50 +234,50 @@ def run_locked(command, wait):
             return EXIT_TIMEOUT
         env = dict(os.environ)
         env[HELD] = f"{lock_path()}:{os.getpid()}"
-        grace = float(os.environ.get("RS_EDITOR_LOCK_GRACE", "900"))
+        drain = float(os.environ.get("RS_EDITOR_LOCK_DRAIN", "120"))
         started = []
         pending = []
         signalled = []
 
         def forward(signum, _frame):
             signum = signal.SIGTERM if signum == signal.SIGALRM else signum
-            if not signalled:
-                signalled.append(time.monotonic())
+            signalled.append(signum)
             if not started:
                 pending.append(signum)
                 return
             try:
-                started[0].send_signal(signum)
+                os.killpg(started[0].pid, signum)
             except ProcessLookupError:
                 pass
 
         for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGALRM):
             signal.signal(signum, forward)
-        # Its own process group, so that the whole of it can be killed when
-        # it outstays the grace; signals reach it through forward().
+        # Its own process group, which forward() signals as a whole.
         started.append(subprocess.Popen(command, env=env, start_new_session=True))
         child = started[0]
         for signum in pending:
-            child.send_signal(signum)
-        while True:
-            try:
-                code = child.wait(timeout=POLL_SECONDS)
-                break
-            except subprocess.TimeoutExpired:
-                if signalled and time.monotonic() - signalled[0] > grace:
-                    print(f"editor_lock: {command[0]} did not exit {grace:g} s after it was told to stop; killing it",
-                          file=sys.stderr, flush=True)
-                    try:
-                        os.killpg(child.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    code = child.wait()
-                    break
+            os.killpg(child.pid, signum)
+        code = child.wait()
+        if signalled:
+            # What the signal ended may still be cleaning up below COMMAND.
+            deadline = time.monotonic() + drain
+            while group_alive(child.pid) and time.monotonic() < deadline:
+                time.sleep(POLL_SECONDS)
         return 128 - code if code < 0 else code
     finally:
         if made:
             release_legacy(legacy)
         os.close(fd)
+
+
+def group_alive(pgid):
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def main(argv):

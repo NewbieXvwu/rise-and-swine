@@ -71,6 +71,13 @@ mkdir -p "$results"
 # shellcheck source=tools/ci/unity-test-run.sh
 source "$(dirname "$0")/unity-test-run.sh"
 
+# Whatever the last lock holder left in the Editor (a test it did not
+# cancel, Play mode, an Editor that hangs) must not overlap with this check:
+# before anything touches the Editor or its worktree, make it idle, or
+# replace it with a fresh one.
+python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
+    { echo "FAILED: the integration Editor could not be made idle" >&2; exit 1; }
+
 # A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
 # it left behind before the next checkout.
 git -C "$project" merge --abort >/dev/null 2>&1 || true
@@ -79,12 +86,10 @@ git -C "$project" merge --abort >/dev/null 2>&1 || true
 # Unity writes tracked files under Assets during a check, and a killed batch
 # may leave a merge in progress.
 cleanup() {
-    # Only once the script has used the Editor (target is set then). The
-    # worktree is not touched while a test may still read it: when the
-    # Editor neither stops nor can be terminated, it is left for a person.
-    if declare -p target >/dev/null 2>&1 && ! stop_editor_work; then
-        echo "The integration Editor could not be stopped; the worktree $project is left as it is" >&2
-        return
+    # Only once the script has used the Editor (target is set then); best
+    # effort, the next check resets the Editor before it uses it.
+    if declare -p target >/dev/null 2>&1; then
+        stop_editor_work || true
     fi
     git -C "$project" merge --abort >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
@@ -92,8 +97,9 @@ cleanup() {
 }
 trap cleanup EXIT
 # A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
-# ends the script through its exit handler, which first stops the Editor's
-# test run and Play mode, then puts the worktree back, all under the lock.
+# ends the script through its exit handler, which first tries to stop the
+# Editor's test run and Play mode, then puts the worktree back, all under
+# the lock.
 # Bash runs a trap only once the command it waits for returns: a signal that
 # arrives during a `unity` call or a `$(...)` (a test poll is at most a
 # 10-second sleep and one status request) is handled right after it. That

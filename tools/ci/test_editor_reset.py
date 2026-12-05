@@ -1,0 +1,192 @@
+"""Tests of tools/ci/editor_reset.py against a stand-in `unity` command and
+a stand-in Editor.
+
+The stand-in keeps the Editor's state in files under $FAKE_PROJECT/state:
+`test` is what `test status` prints (no file: no run, which the pipeline
+answers with an error and exit code 1), `editor` what `editor status`
+prints (no file: ready, Play mode stopped). With `stuck`, the Editor ignores
+cancel and Play mode stop; with `silent`, it answers nothing. Every request
+is journalled in requests.txt. The stand-in Editor (RS_UNITY_EDITOR) is a
+process with the Editor's command line that starts fresh: no run, ready.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESET = os.path.join(HERE, "editor_reset.py")
+LOCK = os.path.join(HERE, "editor_lock.py")
+HELPER = os.path.join(HERE, "unity-test-run.sh")
+
+FAKE_UNITY = r"""#!/usr/bin/env bash
+state="$FAKE_PROJECT/state"
+printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
+if [[ "$1 $2" == "status --until-ready" ]]; then exit 0; fi
+[[ ! -f "$state/silent" ]] || exit 1
+case "$1 $2 $3" in
+    "command test status")
+        if [[ -f "$state/test" ]]; then cat "$state/test"; exit 0; fi
+        echo "no_tests: No test run in progress." >&2; exit 1 ;;
+    "command editor status")
+        if [[ -f "$state/editor" ]]; then cat "$state/editor"; else echo '{"status":"ready","playMode":"stopped"}'; fi ;;
+    "command test cancel")
+        [[ -f "$state/stuck" ]] || echo '{"status":"cancelled","message":"Test run cancelled."}' >"$state/test" ;;
+    "command editor.playmode stop")
+        [[ -f "$state/stuck" ]] || rm -f "$state/editor" ;;
+    "command test run")
+        echo '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"PhysicsReplayTests.BakedLevelsMatchBytes","status":"Passed"}]}' >"$state/test"
+        echo '{"result":"running"}' ;;
+    *) exit 2 ;;
+esac
+"""
+
+FAKE_EDITOR = r"""#!/usr/bin/env bash
+state="$FAKE_PROJECT/state"
+rm -f "$state/stuck" "$state/silent" "$state/test" "$state/editor"
+echo "fresh editor $*" >>"$FAKE_PROJECT/requests.txt"
+exec python3 -c 'import time; time.sleep(120)' "$@"
+"""
+
+
+class EditorResetTests(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.project = os.path.join(self.root, "project")
+        self.state = os.path.join(self.project, "state")
+        os.makedirs(self.state)
+        os.makedirs(os.path.join(self.project, "Temp"))
+        bin_dir = os.path.join(self.root, "bin")
+        os.makedirs(bin_dir)
+        for name, text in (("unity", FAKE_UNITY), ("fake-editor", FAKE_EDITOR)):
+            path = os.path.join(bin_dir, name)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chmod(path, 0o755)
+        self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), FAKE_PROJECT=self.project,
+                        RS_UNITY_EDITOR=os.path.join(bin_dir, "fake-editor"),
+                        RS_EDITOR_LOG=os.path.join(self.root, "int-editor.log"),
+                        RS_EDITOR_RESTART_LOG=os.path.join(self.root, "editor-restarts.log"),
+                        RS_EDITOR_RESET_POLLS="3", RS_EDITOR_RESET_SECONDS="0", RS_EDITOR_KILL_WAIT="10",
+                        RS_EDITOR_START_TIMEOUT="10",
+                        RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
+                        RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
+                        UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3")
+        self.env.pop("RS_EDITOR_LOCK_HELD", None)
+
+    def tearDown(self):
+        subprocess.run(["pkill", "-f", "--", "-projectPath %s( |$)" % self.project])
+
+    def write(self, name, text=""):
+        with open(os.path.join(self.state, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def start_editor(self):
+        editor = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", "-batchmode",
+                                   "-projectPath", self.project, "-logFile", "/dev/null"])
+        self.addCleanup(editor.wait)
+        self.addCleanup(editor.kill)
+        return editor
+
+    def reset(self):
+        result = subprocess.run([sys.executable, "-I", LOCK, "--", sys.executable, "-I", RESET, self.project],
+                                env=self.env, capture_output=True, text=True, timeout=60)
+        return result.returncode, result.stderr
+
+    def requests(self):
+        path = os.path.join(self.project, "requests.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    def asked(self, text):
+        return any(text in line for line in self.requests())
+
+    def test_an_idle_editor_is_left_alone(self):
+        for test in (json.dumps({"status": "completed"}), json.dumps({"status": "error", "message": "x"}), None):
+            with self.subTest(test=test):
+                if test is None:
+                    os.remove(os.path.join(self.state, "test"))
+                else:
+                    self.write("test", test)
+                editor = self.start_editor()
+                code, stderr = self.reset()
+                self.assertEqual(code, 0, stderr)
+                self.assertFalse(self.asked("test cancel") or self.asked("fresh editor"), self.requests())
+                self.assertIsNone(editor.poll())
+                editor.kill()
+                editor.wait()
+
+    def test_work_a_previous_holder_left_running_is_stopped_first(self):
+        # The previous holder was killed mid-test: a test still runs, in
+        # Play mode. The cancel and stop take, so the Editor stays.
+        self.write("test", json.dumps({"status": "running"}))
+        self.write("editor", json.dumps({"status": "playing", "playMode": "playing"}))
+        editor = self.start_editor()
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertTrue(self.asked("command test cancel"))
+        self.assertTrue(self.asked("command editor.playmode stop"))
+        self.assertFalse(self.asked("fresh editor"))
+        self.assertIsNone(editor.poll())
+
+    def test_an_editor_that_does_not_stop_is_replaced(self):
+        self.write("test", json.dumps({"status": "running"}))
+        self.write("editor", json.dumps({"status": "playing", "playMode": "playing"}))
+        self.write("stuck")
+        editor = self.start_editor()
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertIsNotNone(editor.poll(), "the old Editor was terminated")
+        self.assertTrue(self.asked("fresh editor -batchmode -projectPath %s -logFile" % self.project))
+        self.assertIn("starting a fresh one", stderr)
+
+    def test_an_editor_that_does_not_answer_is_replaced(self):
+        self.write("silent")
+        editor = self.start_editor()
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertIsNotNone(editor.poll(), "the old Editor was terminated")
+        self.assertTrue(self.asked("fresh editor"))
+
+    def test_a_missing_editor_is_started(self):
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertTrue(self.asked("fresh editor"))
+
+    def test_it_runs_only_under_the_lock(self):
+        result = subprocess.run([sys.executable, "-I", RESET, self.project], env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(self.requests())
+
+    def test_the_next_holder_resets_the_editor_before_its_own_request(self):
+        # A holder was killed mid-test and could not clean up. The next one
+        # resets the Editor, then makes its request.
+        self.write("test", json.dumps({"status": "running"}))
+        self.write("editor", json.dumps({"status": "playing", "playMode": "playing"}))
+        self.write("stuck")
+        self.start_editor()
+        script = (f'"{sys.executable}" -I "{RESET}" "$FAKE_PROJECT" || exit 1\n'
+                  f'source "{HELPER}"\n'
+                  'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+                  'project="$FAKE_PROJECT"\n'
+                  'state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"\n'
+                  'named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes && echo PASSED\n')
+        result = subprocess.run([sys.executable, "-I", LOCK, "--", "bash", "-c", script], env=self.env,
+                                capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.stdout.strip(), "PASSED", result.stderr)
+        requests = self.requests()
+        fresh = next(i for i, line in enumerate(requests) if line.startswith("fresh editor"))
+        run = next(i for i, line in enumerate(requests) if line.startswith("command test run"))
+        self.assertLess(fresh, run)
+
+
+if __name__ == "__main__":
+    unittest.main()
