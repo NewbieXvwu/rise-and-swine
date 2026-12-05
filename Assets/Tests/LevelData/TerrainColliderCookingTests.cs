@@ -60,7 +60,8 @@ public sealed class TerrainColliderCookingTests
 		GameObject instance = UnityEngine.Object.Instantiate(prefab, inactiveRoot.transform);
 		m_cleanup.Add(instance);
 
-		MeshCollider collider = instance.transform.Find("_collider")?.GetComponent<MeshCollider>();
+		Transform colliderRoot = instance.transform.Find("_collider");
+		MeshCollider collider = colliderRoot != null ? colliderRoot.GetComponent<MeshCollider>() : null;
 		Assert.NotNull(collider);
 		Assert.IsNull(collider.sharedMesh);
 		collider.cookingOptions &= ~MeshColliderCookingOptions.UseFastMidphase;

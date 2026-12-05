@@ -16,573 +16,578 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Random = UnityEngine.Random;
 
-// The lockstep simulation host for guide controllers
-// (tools/physics-replay/sim/rs_sim.py). It is player code that does nothing
-// until Run is started: the Editor starts it from PhysicsReplay.BeginSimHost,
-// a headless player will start it from its command line.
-//
-// A controller connects to 127.0.0.1:<port> and sends one JSON object per
-// line; the host answers each with one line. Between frames the host waits
-// for the controller in the frame's coroutine phase and runs nothing else:
-// no frame, no fixed step and no clock advances while it waits, however
-// long. Frames run only for "load" and "step", one fixed physics step each,
-// with the clock of the physics replay.
-//
-// The game clock stands still outside attempts, and a fresh load launches
-// at a fixed tick, as strict replay does. Game code subtracts float times
-// (Bellows, rockets: Time.time - start), so an attempt repeats bit for bit
-// only from the same launch tick, and the clock cannot go back: a Play
-// session (or player process) runs one fresh attempt. A fresh load in a
-// session whose clock has moved on answers "restart" and ends Run; the
-// Editor starts a new Play session (PhysicsReplayTests) and the controller
-// reconnects. "fresh": false loads at the current clock instead: quicker,
-// a valid game run, but not repeatable.
-//
-// Commands ("cmd"): hello, inventory, load, step, act, state, get, describe,
-// screenshot, result, hashes, end, shutdown. See the README.
-public static class SimHost
+namespace RiseAndSwine.Replay
 {
-	private const int MaxLineLength = 1024 * 1024;
-	public const int DefaultPort = 47610;
-	public const int ProtocolVersion = 1;
-	// The latest a fresh launch may be moved ("launchOffset", in frames).
-	public const int MaxLaunchOffset = 60;
-
-	// Logged once per run; the sandbox smoke requires it in every player log.
-	// These are all the game's online services: the fork has no ads, IAP,
-	// analytics, news or cloud save code, and Bundle reads local files.
-	private const string OfflineMessage = "SimHost offline: kept off NetworkManager reachability checks, " +
-		"PlayFab (login, title data, leaderboards, statistics, user data, cloud script) and HatchManager login";
-
-	private static readonly JsonLoadSettings Strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
-
-	// Ends Run once no controller is connected, as "shutdown" does.
-	public static bool StopRequested { get; set; }
-
-	// Set when Run ended because a controller asked for a fresh clock.
-	public static bool RestartRequested { get; private set; }
-
-	// The game session every host starts, in the Editor and in a player: the
-	// persistent singletons without the splash and the menu, which would
-	// otherwise live on beside the attempt (a menu pig reports PigOutOfBounds
-	// against the level's camera limits), and no account to log in to.
-	public static void StartGameSession(GameObject singletonSpawner)
+	/// <summary>
+	/// The lockstep simulation host for guide controllers
+	/// (tools/physics-replay/sim/rs_sim.py). It is player code that does nothing
+	/// until Run is started: the Editor starts it from PhysicsReplay.BeginSimHost,
+	/// a headless player will start it from its command line.
+	///
+	/// A controller connects to 127.0.0.1:&lt;port&gt; and sends one JSON object per
+	/// line; the host answers each with one line. Between frames the host waits
+	/// for the controller in the frame's coroutine phase and runs nothing else:
+	/// no frame, no fixed step and no clock advances while it waits, however
+	/// long. Frames run only for "load" and "step", one fixed physics step each,
+	/// with the clock of the physics replay.
+	///
+	/// The game clock stands still outside attempts, and a fresh load launches
+	/// at a fixed tick, as strict replay does. Game code subtracts float times
+	/// (Bellows, rockets: Time.time - start), so an attempt repeats bit for bit
+	/// only from the same launch tick, and the clock cannot go back: a Play
+	/// session (or player process) runs one fresh attempt. A fresh load in a
+	/// session whose clock has moved on answers "restart" and ends Run; the
+	/// Editor starts a new Play session (PhysicsReplayTests) and the controller
+	/// reconnects. "fresh": false loads at the current clock instead: quicker,
+	/// a valid game run, but not repeatable.
+	///
+	/// Commands ("cmd"): hello, inventory, load, step, act, state, get, describe,
+	/// screenshot, result, hashes, end, shutdown. See the README.
+	/// </summary>
+	public static class SimHost
 	{
-		Require(singletonSpawner, "No SingletonSpawner prefab to start the game session from.");
-		UnityEngine.Object.Instantiate(singletonSpawner);
-		Singleton<GuiManager>.Instance.IsEnabled = false;
-		Singleton<HatchManager>.Instance.enabled = false;
-	}
+		private const int MaxLineLength = 1024 * 1024;
+		public const int DefaultPort = 47610;
+		public const int ProtocolVersion = 1;
+		// The latest a fresh launch may be moved ("launchOffset", in frames).
+		public const int MaxLaunchOffset = 60;
 
-	// Runs a coroutine with its nested iterators stepped in place: a nested
-	// iterator that ends without yielding lets its parent go on in the same
-	// frame, and only a real yield ends the frame. Unity's own nesting resumes
-	// the parent a frame later, so every host command would cost a frame and
-	// move the game clock; the host must spend frames only on load and step.
-	// An exception ends the run: the iterators waiting on the thrower run
-	// their finally blocks and `failed` gets it.
-	public static IEnumerator Flatten(IEnumerator run, Action<Exception> failed)
-	{
-		var stack = new Stack<IEnumerator>();
-		stack.Push(run);
-		while (stack.Count > 0)
+		// Logged once per run; the sandbox smoke requires it in every player log.
+		// These are all the game's online services: the fork has no ads, IAP,
+		// analytics, news or cloud save code, and Bundle reads local files.
+		private const string OfflineMessage = "SimHost offline: kept off NetworkManager reachability checks, " +
+			"PlayFab (login, title data, leaderboards, statistics, user data, cloud script) and HatchManager login";
+
+		private static readonly JsonLoadSettings s_strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
+
+		// Ends Run once no controller is connected, as "shutdown" does.
+		public static bool StopRequested { get; set; }
+
+		// Set when Run ended because a controller asked for a fresh clock.
+		public static bool RestartRequested { get; private set; }
+
+		// The game session every host starts, in the Editor and in a player: the
+		// persistent singletons without the splash and the menu, which would
+		// otherwise live on beside the attempt (a menu pig reports PigOutOfBounds
+		// against the level's camera limits), and no account to log in to.
+		public static void StartGameSession(GameObject singletonSpawner)
 		{
-			object current;
-			try
+			Require(singletonSpawner, "No SingletonSpawner prefab to start the game session from.");
+			UnityEngine.Object.Instantiate(singletonSpawner);
+			Singleton<GuiManager>.Instance.IsEnabled = false;
+			Singleton<HatchManager>.Instance.enabled = false;
+		}
+
+		// Runs a coroutine with its nested iterators stepped in place: a nested
+		// iterator that ends without yielding lets its parent go on in the same
+		// frame, and only a real yield ends the frame. Unity's own nesting resumes
+		// the parent a frame later, so every host command would cost a frame and
+		// move the game clock; the host must spend frames only on load and step.
+		// An exception ends the run: the iterators waiting on the thrower run
+		// their finally blocks and `failed` gets it.
+		public static IEnumerator Flatten(IEnumerator run, Action<Exception> failed)
+		{
+			var stack = new Stack<IEnumerator>();
+			stack.Push(run);
+			while (stack.Count > 0)
 			{
-				if (!stack.Peek().MoveNext())
+				object current;
+				try
+				{
+					if (!stack.Peek().MoveNext())
+					{
+						stack.Pop();
+						continue;
+					}
+					current = stack.Peek().Current;
+				}
+				catch (Exception e)
 				{
 					stack.Pop();
+					while (stack.Count > 0)
+					{
+						(stack.Pop() as IDisposable)?.Dispose();
+					}
+					failed(e);
+					yield break;
+				}
+				if (current is IEnumerator nested)
+				{
+					stack.Push(nested);
 					continue;
 				}
-				current = stack.Peek().Current;
+				yield return current;
 			}
-			catch (Exception e)
-			{
-				stack.Pop();
-				while (stack.Count > 0)
-				{
-					(stack.Pop() as IDisposable)?.Dispose();
-				}
-				failed(e);
-				yield break;
-			}
-			if (current is IEnumerator nested)
-			{
-				stack.Push(nested);
-				continue;
-			}
-			yield return current;
 		}
-	}
 
-	public static IEnumerator Run(int port, Action startSession)
-	{
-		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
-		var hostLoop = PlayerLoop.GetCurrentPlayerLoop();
-		Require(ReplayAttempt.InsertPhysicsStep(ref hostLoop), "Unity's fixed-update loop has no 3D physics phase.");
-		var oldSimulation = Physics.simulationMode;
-		var oldRandom = Random.state;
-		var oldCapture = Time.captureDeltaTimeRational;
-		float oldMaximum = Time.maximumDeltaTime;
-		int oldVSync = QualitySettings.vSyncCount;
-		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
-		int oldFrameRate = Application.targetFrameRate;
-		bool oldBackground = Application.runInBackground;
-		bool oldIgnoreFocusLoss = ReplayFixture.IgnoreFocusLoss;
-		bool oldOffline = ReplayFixture.Offline;
-		float oldScale = Time.timeScale;
-		float timestep = Time.fixedDeltaTime;
-		TcpListener listener = null;
-		var connection = new Connection(timestep);
-		bool startedSession = !SingletonSpawner.SpawnDone;
-		StopRequested = false;
-		RestartRequested = false;
-		try
+		public static IEnumerator Run(int port, Action startSession)
 		{
-			// The physics replay's clock: every frame advances the scaled clock by
-			// exactly one fixed step (tools/physics-replay/README.md).
-			Physics.simulationMode = SimulationMode.Script;
-			Time.captureDeltaTime = timestep;
-			var clock = Time.captureDeltaTimeRational.Ticks;
-			Time.captureDeltaTimeRational = new RationalTime(
-				(long)Math.Round(timestep * (double)clock.Numerator / clock.Denominator), clock);
-			Time.maximumDeltaTime = timestep;
-			Time.timeScale = 0;
-			connection.Interval = Time.captureDeltaTimeRational;
-			PlayerLoop.SetPlayerLoop(hostLoop);
-			// Frames are drawn only for screenshots.
-			OnDemandRendering.renderFrameInterval = 1000;
-			// Before the session's singletons wake: NetworkManager and
-			// PlayFabManager live in the SingletonSpawner, and HatchManager's
-			// login (StartGameSession disables it) would go through both.
-			ReplayFixture.Offline = true;
-			Debug.Log(OfflineMessage);
-			if (startedSession)
+			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
+			var hostLoop = PlayerLoop.GetCurrentPlayerLoop();
+			Require(ReplayAttempt.InsertPhysicsStep(ref hostLoop), "Unity's fixed-update loop has no 3D physics phase.");
+			var oldSimulation = Physics.simulationMode;
+			var oldRandom = Random.state;
+			var oldCapture = Time.captureDeltaTimeRational;
+			float oldMaximum = Time.maximumDeltaTime;
+			int oldVSync = QualitySettings.vSyncCount;
+			int oldRenderInterval = OnDemandRendering.renderFrameInterval;
+			int oldFrameRate = Application.targetFrameRate;
+			bool oldBackground = Application.runInBackground;
+			bool oldIgnoreFocusLoss = ReplayFixture.IgnoreFocusLoss;
+			bool oldOffline = ReplayFixture.Offline;
+			float oldScale = Time.timeScale;
+			float timestep = Time.fixedDeltaTime;
+			TcpListener listener = null;
+			var connection = new Connection(timestep);
+			bool startedSession = !SingletonSpawner.SpawnDone;
+			StopRequested = false;
+			RestartRequested = false;
+			try
 			{
-				Require(startSession != null, "Start the SimHost in a running game session.");
-				startSession();
-			}
-			Require(ReplayFixture.ProfilePath != null, "The SimHost needs the fixture's own save folder (ReplayFixture.ProfilePath).");
-			connection.ProfileRoot = ReplayFixture.ProfilePath;
-			Singleton<GuiManager>.Instance.IsEnabled = false;
-			QualitySettings.vSyncCount = 0;
-			Application.targetFrameRate = int.MaxValue;
-			Application.runInBackground = true;
-			ReplayFixture.IgnoreFocusLoss = true;
-			double timeout = Time.realtimeSinceStartupAsDouble + 30;
-			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
-			{
-				yield return null;
-			}
-			Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
-			connection.Staging = SceneManager.GetActiveScene();
-
-			listener = new TcpListener(IPAddress.Loopback, port);
-			listener.Start();
-			Debug.Log($"SimHost listening on 127.0.0.1:{port}");
-			while (!connection.Shutdown && !connection.Restart && !StopRequested)
-			{
-				if (!listener.Pending())
+				// The physics replay's clock: every frame advances the scaled clock by
+				// exactly one fixed step (tools/physics-replay/README.md).
+				Physics.simulationMode = SimulationMode.Script;
+				Time.captureDeltaTime = timestep;
+				var clock = Time.captureDeltaTimeRational.Ticks;
+				Time.captureDeltaTimeRational = new RationalTime(
+					(long)Math.Round(timestep * (double)clock.Numerator / clock.Denominator), clock);
+				Time.maximumDeltaTime = timestep;
+				Time.timeScale = 0;
+				connection.Interval = Time.captureDeltaTimeRational;
+				PlayerLoop.SetPlayerLoop(hostLoop);
+				// Frames are drawn only for screenshots.
+				OnDemandRendering.renderFrameInterval = 1000;
+				// Before the session's singletons wake: NetworkManager and
+				// PlayFabManager live in the SingletonSpawner, and HatchManager's
+				// login (StartGameSession disables it) would go through both.
+				ReplayFixture.Offline = true;
+				Debug.Log(OfflineMessage);
+				if (startedSession)
+				{
+					Require(startSession != null, "Start the SimHost in a running game session.");
+					startSession();
+				}
+				Require(ReplayFixture.ProfilePath != null, "The SimHost needs the fixture's own save folder (ReplayFixture.ProfilePath).");
+				connection.ProfileRoot = ReplayFixture.ProfilePath;
+				Singleton<GuiManager>.Instance.IsEnabled = false;
+				QualitySettings.vSyncCount = 0;
+				Application.targetFrameRate = int.MaxValue;
+				Application.runInBackground = true;
+				ReplayFixture.IgnoreFocusLoss = true;
+				double timeout = Time.realtimeSinceStartupAsDouble + 30;
+				while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
 				{
 					yield return null;
-					continue;
 				}
-				using (var client = listener.AcceptTcpClient())
+				Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
+				connection.Staging = SceneManager.GetActiveScene();
+
+				listener = new TcpListener(IPAddress.Loopback, port);
+				listener.Start();
+				Debug.Log($"SimHost listening on 127.0.0.1:{port}");
+				while (!connection.Shutdown && !connection.Restart && !StopRequested)
 				{
-					client.NoDelay = true;
-					yield return connection.Serve(client);
-				}
-			}
-			RestartRequested = connection.Restart;
-		}
-		finally
-		{
-			listener?.Stop();
-			connection.Abandon();
-			PlayerLoop.SetPlayerLoop(priorLoop);
-			Physics.simulationMode = oldSimulation;
-			Random.state = oldRandom;
-			Time.captureDeltaTimeRational = oldCapture;
-			Time.maximumDeltaTime = oldMaximum;
-			QualitySettings.vSyncCount = oldVSync;
-			OnDemandRendering.renderFrameInterval = oldRenderInterval;
-			Application.targetFrameRate = oldFrameRate;
-			Application.runInBackground = oldBackground;
-			ReplayFixture.IgnoreFocusLoss = oldIgnoreFocusLoss;
-			ReplayFixture.Offline = oldOffline;
-			Time.timeScale = oldScale;
-			// A session this host created must not leave the Editor's normal play
-			// writing to the fixture's save folder.
-			if (startedSession)
-			{
-				ReplayFixture.ProfilePath = null;
-			}
-		}
-	}
-
-	internal static void Require(bool condition, string message)
-	{
-		if (!condition)
-		{
-			throw new InvalidOperationException(message);
-		}
-	}
-
-	internal static T ParseEnum<T>(JToken token, string name) where T : struct, Enum
-	{
-		string text = token?.Type == JTokenType.String ? (string)token : null;
-		Require(text != null && Enum.TryParse(text, false, out T value) && Enum.IsDefined(typeof(T), value) && !int.TryParse(text, out _),
-			$"Unknown {name} {token}; known: {string.Join(", ", Enum.GetNames(typeof(T)))}.");
-		Enum.TryParse(text, false, out T parsed);
-		return parsed;
-	}
-
-	private sealed class Connection
-	{
-		private readonly float timestep;
-		private SimAttempt attempt;
-		private NetworkStream stream;
-		private StreamWriter writer;
-
-		public Scene Staging;
-		public string ProfileRoot;
-		public RationalTime Interval;
-		public bool Shutdown { get; private set; }
-		public bool Restart { get; private set; }
-
-		// Whether an attempt has run on this session's clock.
-		private bool clockUsed;
-
-		public Connection(float timestep)
-		{
-			this.timestep = timestep;
-		}
-
-		public IEnumerator Serve(TcpClient client)
-		{
-			client.SendTimeout = 5000;
-			stream = client.GetStream();
-			writer = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
-			while (!Shutdown && !Restart)
-			{
-				// Blocks the frame: nothing in the game runs while the controller thinks.
-				string line = ReadLine();
-				if (line == null)
-				{
-					break;
-				}
-				JObject reply = null;
-				Exception error = null;
-				JObject request = null;
-				try
-				{
-					request = JObject.Parse(line, Strict);
-				}
-				catch (JsonException e)
-				{
-					error = e;
-				}
-				if (request != null)
-				{
-					// An exception ends the command, not the host.
-					yield return Flatten(Handle(request, result => reply = result), e => error = e);
-				}
-				if (error != null)
-				{
-					reply = new JObject { ["ok"] = false, ["error"] = error is InvalidOperationException || error is JsonException ? error.Message : error.ToString() };
-					if (attempt != null && !attempt.Ended && !(error is InvalidOperationException))
+					if (!listener.Pending())
 					{
-						attempt.End("error");
+						yield return null;
+						continue;
+					}
+					using (var client = listener.AcceptTcpClient())
+					{
+						client.NoDelay = true;
+						yield return connection.Serve(client);
 					}
 				}
-				if (reply["ok"] == null && reply["restart"] != null)
-				{
-					reply["ok"] = false;
-					reply["error"] = "This session's clock has run an attempt; reconnect for a fresh one.";
-				}
-				reply["ok"] ??= true;
-				try
-				{
-					writer.WriteLine(reply.ToString(Formatting.None));
-				}
-				catch (IOException)
-				{
-					break;
-				}
+				RestartRequested = connection.Restart;
 			}
-			CloseStreams();
-			// A controller that goes away takes its attempt with it.
-			if (attempt != null)
+			finally
 			{
-				yield return attempt.Unload();
-				attempt = null;
-			}
-		}
-
-		// Reads one line, with no timeout while the client is idle and a
-		// five-second timeout only after a partial line has started. A whole
-		// line longer than MaxLineLength closes the session.
-		private string ReadLine()
-		{
-			var bytes = new List<byte>();
-			bool started = false;
-			stream.ReadTimeout = System.Threading.Timeout.Infinite;
-			while (true)
-			{
-				int value;
-				try
+				listener?.Stop();
+				connection.Abandon();
+				PlayerLoop.SetPlayerLoop(priorLoop);
+				Physics.simulationMode = oldSimulation;
+				Random.state = oldRandom;
+				Time.captureDeltaTimeRational = oldCapture;
+				Time.maximumDeltaTime = oldMaximum;
+				QualitySettings.vSyncCount = oldVSync;
+				OnDemandRendering.renderFrameInterval = oldRenderInterval;
+				Application.targetFrameRate = oldFrameRate;
+				Application.runInBackground = oldBackground;
+				ReplayFixture.IgnoreFocusLoss = oldIgnoreFocusLoss;
+				ReplayFixture.Offline = oldOffline;
+				Time.timeScale = oldScale;
+				// A session this host created must not leave the Editor's normal play
+				// writing to the fixture's save folder.
+				if (startedSession)
 				{
-					value = stream.ReadByte();
+					ReplayFixture.ProfilePath = null;
 				}
-				catch (IOException)
-				{
-					return null;
-				}
-				if (value < 0)
-				{
-					return null;
-				}
-				if (!started)
-				{
-					started = true;
-					stream.ReadTimeout = 5000;
-				}
-				if (value == '\n')
-				{
-					stream.ReadTimeout = System.Threading.Timeout.Infinite;
-					return Encoding.UTF8.GetString(bytes.ToArray());
-				}
-				if (value == '\r')
-				{
-					continue;
-				}
-				if (bytes.Count >= MaxLineLength)
-				{
-					return null;
-				}
-				bytes.Add((byte)value);
 			}
 		}
 
-		private void CloseStreams()
+		internal static void Require(bool condition, string message)
 		{
-			stream?.Dispose();
-			writer?.Dispose();
-			stream = null;
-			writer = null;
-		}
-
-		public void Abandon()
-		{
-			CloseStreams();
-			if (attempt != null)
+			if (!condition)
 			{
-				// The host is ending with an error: leave no hook behind.
-				ReplayFixture.HudInput = null;
-				ReplayFixture.ContraptionInput = null;
-				ReplayFixture.Scene = null;
-				ReplayFixture.RealTime = null;
-				ReplayFixture.AttemptSeed = null;
-				ReplayAttempt.Current = null;
-				if (attempt.Scene.IsValid() && attempt.Scene.isLoaded)
-				{
-					SceneManager.SetActiveScene(Staging);
-					SceneManager.UnloadSceneAsync(attempt.Scene);
-				}
-				attempt = null;
+				throw new InvalidOperationException(message);
 			}
 		}
 
-		private IEnumerator Handle(JObject request, Action<JObject> done)
+		internal static T ParseEnum<T>(JToken token, string name) where T : struct, Enum
 		{
-			string command = (string)request["cmd"];
-			var reply = new JObject();
-			switch (command)
+			string text = token?.Type == JTokenType.String ? (string)token : null;
+			Require(text != null && Enum.TryParse(text, false, out T value) && Enum.IsDefined(typeof(T), value) && !int.TryParse(text, out _),
+				$"Unknown {name} {token}; known: {string.Join(", ", Enum.GetNames(typeof(T)))}.");
+			Enum.TryParse(text, false, out T parsed);
+			return parsed;
+		}
+
+		private sealed class Connection
+		{
+			private readonly float m_timestep;
+			private SimAttempt m_attempt;
+			private NetworkStream m_stream;
+			private StreamWriter m_writer;
+
+			public Scene Staging;
+			public string ProfileRoot;
+			public RationalTime Interval;
+			public bool Shutdown { get; private set; }
+			public bool Restart { get; private set; }
+
+			// Whether an attempt has run on this session's clock.
+			private bool m_clockUsed;
+
+			public Connection(float timestep)
 			{
-				case "hello":
-					Only(request, "cmd");
-					reply["protocol"] = ProtocolVersion;
-					reply["unity"] = Application.unityVersion;
-					reply["platform"] = Application.platform.ToString();
-					reply["timestep"] = timestep;
-					break;
-				case "inventory":
+				m_timestep = timestep;
+			}
+
+			public IEnumerator Serve(TcpClient client)
+			{
+				client.SendTimeout = 5000;
+				m_stream = client.GetStream();
+				m_writer = new StreamWriter(m_stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
+				while (!Shutdown && !Restart)
 				{
-					Only(request, "cmd", "level");
-					yield return EndAttempt();
-					JArray list = null;
-					yield return SimAttempt.Inventory(Text(request, "level"), Staging, result => list = result);
-					reply["blueprints"] = list;
-					break;
-				}
-				case "load":
-				{
-					Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh", "launchOffset");
-					bool fresh = request["fresh"] == null || (bool)request["fresh"];
-					int launchOffset = request["launchOffset"] == null ? 0 : Int(request, "launchOffset");
-					Require(launchOffset >= 0 && launchOffset <= MaxLaunchOffset, $"launchOffset is a number of frames from 0 to {MaxLaunchOffset}.");
-					Require(fresh || launchOffset == 0, "launchOffset moves a fresh launch; a load at the current clock has none.");
-					yield return EndAttempt();
-					if (fresh && clockUsed)
+					// Blocks the frame: nothing in the game runs while the controller thinks.
+					string line = ReadLine();
+					if (line == null)
 					{
-						reply["restart"] = true;
-						Restart = true;
 						break;
 					}
-					if (!clockUsed)
+					JObject reply = null;
+					Exception error = null;
+					JObject request = null;
+					try
 					{
-						// Every fresh attempt launches from this tick (the strict replay's
-						// start), or launchOffset frames later: the acceptance run
-						// (rs_sim.py guides) moves each attempt's clock, as two tries
-						// of a real player never start at the same time.
-						yield return AdvanceClock(Interval.Count * (64 + launchOffset));
+						request = JObject.Parse(line, s_strict);
 					}
-					clockUsed = true;
-					string level = Text(request, "level");
-					string blueprint = Text(request, "blueprint");
-					int seed = Int(request, "seed");
-					int maxFrames = request["maxFrames"] == null ? SimAttempt.DefaultMaxFrames : Int(request, "maxFrames");
-					Require(maxFrames > 0, "maxFrames must be positive.");
-					yield return SimAttempt.Load(level, blueprint, seed, maxFrames, timestep, Staging, ProfileRoot, loaded => attempt = loaded);
-					reply["frame"] = attempt.Frame;
-					reply["fresh"] = fresh;
-					reply["launchTicks"] = Time.timeAsRational.Count;
-					reply["launchOffset"] = launchOffset;
-					reply["structure"] = attempt.Structure();
-					reply["events"] = NewEvents();
-					break;
+					catch (JsonException e)
+					{
+						error = e;
+					}
+					if (request != null)
+					{
+						// An exception ends the command, not the host.
+						yield return Flatten(Handle(request, result => reply = result), e => error = e);
+					}
+					if (error != null)
+					{
+						reply = new JObject { ["ok"] = false, ["error"] = error is InvalidOperationException || error is JsonException ? error.Message : error.ToString() };
+						if (m_attempt != null && !m_attempt.Ended && !(error is InvalidOperationException))
+						{
+							m_attempt.End("error");
+						}
+					}
+					if (reply["ok"] == null && reply["restart"] != null)
+					{
+						reply["ok"] = false;
+						reply["error"] = "This session's clock has run an attempt; reconnect for a fresh one.";
+					}
+					reply["ok"] ??= true;
+					try
+					{
+						m_writer.WriteLine(reply.ToString(Formatting.None));
+					}
+					catch (IOException)
+					{
+						break;
+					}
 				}
-				case "step":
+				CloseStreams();
+				// A controller that goes away takes its attempt with it.
+				if (m_attempt != null)
 				{
-					Only(request, "cmd", "frames", "until");
-					var running = Current();
-					int frames = request["frames"] == null ? 1 : Int(request, "frames");
-					Require(frames > 0, "frames must be positive.");
-					var until = request["until"] == null ? new List<string>() : request["until"].Values<string>().ToList();
-					yield return running.Step(frames, until);
-					reply["frame"] = running.Frame;
-					reply["ended"] = running.EndReason;
-					reply["events"] = NewEvents();
-					break;
+					yield return m_attempt.Unload();
+					m_attempt = null;
 				}
-				case "act":
+			}
+
+			// Reads one line, with no timeout while the client is idle and a
+			// five-second timeout only after a partial line has started. A whole
+			// line longer than MaxLineLength closes the session.
+			private string ReadLine()
+			{
+				var bytes = new List<byte>();
+				bool started = false;
+				m_stream.ReadTimeout = System.Threading.Timeout.Infinite;
+				while (true)
 				{
-					Only(request, "cmd", "action", "type", "direction", "part", "point", "delay");
-					var action = new JObject(request.Properties().Where(property => property.Name != "cmd"));
-					Current().Queue(action);
-					reply["queued"] = action;
-					break;
+					int value;
+					try
+					{
+						value = m_stream.ReadByte();
+					}
+					catch (IOException)
+					{
+						return null;
+					}
+					if (value < 0)
+					{
+						return null;
+					}
+					if (!started)
+					{
+						started = true;
+						m_stream.ReadTimeout = 5000;
+					}
+					if (value == '\n')
+					{
+						m_stream.ReadTimeout = System.Threading.Timeout.Infinite;
+						return Encoding.UTF8.GetString(bytes.ToArray());
+					}
+					if (value == '\r')
+					{
+						continue;
+					}
+					if (bytes.Count >= MaxLineLength)
+					{
+						return null;
+					}
+					bytes.Add((byte)value);
 				}
-				case "state":
-					Only(request, "cmd", "kinds", "ids", "fields");
-					reply["frame"] = Current().Frame;
-					reply["records"] = Current().World.State(request);
-					break;
-				case "get":
-					Only(request, "cmd", "id", "path");
-					reply["value"] = Current().World.Get(Text(request, "id"), (string)request["path"]);
-					break;
-				case "describe":
-					Only(request, "cmd", "kinds");
-					reply["records"] = new JArray(Current().World.Describe(request["kinds"]?.Values<string>().ToList()));
-					break;
-				case "screenshot":
+			}
+
+			private void CloseStreams()
+			{
+				m_stream?.Dispose();
+				m_writer?.Dispose();
+				m_stream = null;
+				m_writer = null;
+			}
+
+			public void Abandon()
+			{
+				CloseStreams();
+				if (m_attempt != null)
 				{
-					Only(request, "cmd", "width", "height", "camera", "rect");
-					var running = Current();
-					var shot = SimScreenshot.Capture(request["width"] == null ? 1280 : Int(request, "width"), request["height"] == null ? 720 : Int(request, "height"),
-						(string)request["camera"] ?? "follow", request["rect"] as JArray, running.Manager);
-					shot["frame"] = running.Frame;
-					reply.Merge(shot);
-					break;
+					// The host is ending with an error: leave no hook behind.
+					ReplayFixture.HudInput = null;
+					ReplayFixture.ContraptionInput = null;
+					ReplayFixture.Scene = null;
+					ReplayFixture.RealTime = null;
+					ReplayFixture.AttemptSeed = null;
+					ReplayAttempt.Current = null;
+					if (m_attempt.Scene.IsValid() && m_attempt.Scene.isLoaded)
+					{
+						SceneManager.SetActiveScene(Staging);
+						SceneManager.UnloadSceneAsync(m_attempt.Scene);
+					}
+					m_attempt = null;
 				}
-				case "result":
-					Only(request, "cmd");
-					reply["result"] = Current().Result();
-					break;
-				case "hashes":
-					Only(request, "cmd");
-					reply["hashes"] = new JArray(Current().Hashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture)));
-					break;
-				case "end":
-					Only(request, "cmd");
-					reply["result"] = Current().Result();
-					yield return EndAttempt();
-					break;
-				case "shutdown":
-					Only(request, "cmd");
-					yield return EndAttempt();
-					Shutdown = true;
-					break;
-				default:
-					throw new InvalidOperationException($"Unknown command {command ?? "(none)"}.");
 			}
-			done(reply);
-		}
 
-		private JArray NewEvents()
-		{
-			var list = new JArray(attempt.Events.Skip(attempt.EventsReported));
-			attempt.EventsReported = attempt.Events.Count;
-			return list;
-		}
-
-		private IEnumerator EndAttempt()
-		{
-			if (attempt != null)
+			private IEnumerator Handle(JObject request, Action<JObject> done)
 			{
-				var ending = attempt;
-				attempt = null;
-				yield return ending.Unload();
+				string command = (string)request["cmd"];
+				var reply = new JObject();
+				switch (command)
+				{
+					case "hello":
+						Only(request, "cmd");
+						reply["protocol"] = ProtocolVersion;
+						reply["unity"] = Application.unityVersion;
+						reply["platform"] = Application.platform.ToString();
+						reply["timestep"] = m_timestep;
+						break;
+					case "inventory":
+					{
+						Only(request, "cmd", "level");
+						yield return EndAttempt();
+						JArray list = null;
+						yield return SimAttempt.Inventory(Text(request, "level"), Staging, result => list = result);
+						reply["blueprints"] = list;
+						break;
+					}
+					case "load":
+					{
+						Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh", "launchOffset");
+						bool fresh = request["fresh"] == null || (bool)request["fresh"];
+						int launchOffset = request["launchOffset"] == null ? 0 : Int(request, "launchOffset");
+						Require(launchOffset >= 0 && launchOffset <= MaxLaunchOffset, $"launchOffset is a number of frames from 0 to {MaxLaunchOffset}.");
+						Require(fresh || launchOffset == 0, "launchOffset moves a fresh launch; a load at the current clock has none.");
+						yield return EndAttempt();
+						if (fresh && m_clockUsed)
+						{
+							reply["restart"] = true;
+							Restart = true;
+							break;
+						}
+						if (!m_clockUsed)
+						{
+							// Every fresh attempt launches from this tick (the strict replay's
+							// start), or launchOffset frames later: the acceptance run
+							// (rs_sim.py guides) moves each attempt's clock, as two tries
+							// of a real player never start at the same time.
+							yield return AdvanceClock(Interval.Count * (64 + launchOffset));
+						}
+						m_clockUsed = true;
+						string level = Text(request, "level");
+						string blueprint = Text(request, "blueprint");
+						int seed = Int(request, "seed");
+						int maxFrames = request["maxFrames"] == null ? SimAttempt.DefaultMaxFrames : Int(request, "maxFrames");
+						Require(maxFrames > 0, "maxFrames must be positive.");
+						yield return SimAttempt.Load(level, blueprint, seed, maxFrames, m_timestep, Staging, ProfileRoot, loaded => m_attempt = loaded);
+						reply["frame"] = m_attempt.Frame;
+						reply["fresh"] = fresh;
+						reply["launchTicks"] = Time.timeAsRational.Count;
+						reply["launchOffset"] = launchOffset;
+						reply["structure"] = m_attempt.Structure();
+						reply["events"] = NewEvents();
+						break;
+					}
+					case "step":
+					{
+						Only(request, "cmd", "frames", "until");
+						var running = Current();
+						int frames = request["frames"] == null ? 1 : Int(request, "frames");
+						Require(frames > 0, "frames must be positive.");
+						var until = request["until"] == null ? new List<string>() : request["until"].Values<string>().ToList();
+						yield return running.Step(frames, until);
+						reply["frame"] = running.Frame;
+						reply["ended"] = running.EndReason;
+						reply["events"] = NewEvents();
+						break;
+					}
+					case "act":
+					{
+						Only(request, "cmd", "action", "type", "direction", "part", "point", "delay");
+						var action = new JObject(request.Properties().Where(property => property.Name != "cmd"));
+						Current().Queue(action);
+						reply["queued"] = action;
+						break;
+					}
+					case "state":
+						Only(request, "cmd", "kinds", "ids", "fields");
+						reply["frame"] = Current().Frame;
+						reply["records"] = Current().World.State(request);
+						break;
+					case "get":
+						Only(request, "cmd", "id", "path");
+						reply["value"] = Current().World.Get(Text(request, "id"), (string)request["path"]);
+						break;
+					case "describe":
+						Only(request, "cmd", "kinds");
+						reply["records"] = new JArray(Current().World.Describe(request["kinds"]?.Values<string>().ToList()));
+						break;
+					case "screenshot":
+					{
+						Only(request, "cmd", "width", "height", "camera", "rect");
+						var running = Current();
+						var shot = SimScreenshot.Capture(request["width"] == null ? 1280 : Int(request, "width"), request["height"] == null ? 720 : Int(request, "height"),
+							(string)request["camera"] ?? "follow", request["rect"] as JArray, running.Manager);
+						shot["frame"] = running.Frame;
+						reply.Merge(shot);
+						break;
+					}
+					case "result":
+						Only(request, "cmd");
+						reply["result"] = Current().Result();
+						break;
+					case "hashes":
+						Only(request, "cmd");
+						reply["hashes"] = new JArray(Current().Hashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture)));
+						break;
+					case "end":
+						Only(request, "cmd");
+						reply["result"] = Current().Result();
+						yield return EndAttempt();
+						break;
+					case "shutdown":
+						Only(request, "cmd");
+						yield return EndAttempt();
+						Shutdown = true;
+						break;
+					default:
+						throw new InvalidOperationException($"Unknown command {command ?? "(none)"}.");
+				}
+				done(reply);
 			}
-			// The clock stands still until the next attempt.
-			Time.timeScale = 0;
-		}
 
-		// Moves the scaled clock forward to a tick in one frame, as strict
-		// replay does before its first attempt.
-		private IEnumerator AdvanceClock(long targetTicks)
-		{
-			long elapsed = targetTicks - Time.timeAsRational.Count;
-			Require(elapsed >= 0, "The game clock passed the launch tick before the first attempt.");
-			if (elapsed == 0)
+			private JArray NewEvents()
 			{
-				yield break;
+				var list = new JArray(m_attempt.Events.Skip(m_attempt.EventsReported));
+				m_attempt.EventsReported = m_attempt.Events.Count;
+				return list;
 			}
-			Time.timeScale = 1;
-			Time.maximumDeltaTime = (float)new RationalTime(elapsed, Interval.Ticks).ToDouble() + 1f;
-			Time.captureDeltaTimeRational = new RationalTime(elapsed, Interval.Ticks);
-			yield return null;
-			Time.captureDeltaTimeRational = Interval;
-			Time.maximumDeltaTime = timestep;
-			Time.timeScale = 0;
-		}
 
-		private SimAttempt Current()
-		{
-			Require(attempt != null, "No attempt is loaded; send load first.");
-			return attempt;
-		}
-
-		private static void Only(JObject request, params string[] names)
-		{
-			foreach (var property in request.Properties())
+			private IEnumerator EndAttempt()
 			{
-				Require(names.Contains(property.Name), $"Unknown field {property.Name} for {request["cmd"]}.");
+				if (m_attempt != null)
+				{
+					var ending = m_attempt;
+					m_attempt = null;
+					yield return ending.Unload();
+				}
+				// The clock stands still until the next attempt.
+				Time.timeScale = 0;
 			}
-		}
 
-		private static string Text(JObject request, string name)
-		{
-			Require(request[name]?.Type == JTokenType.String, $"{request["cmd"]} needs the string {name}.");
-			return (string)request[name];
-		}
+			// Moves the scaled clock forward to a tick in one frame, as strict
+			// replay does before its first attempt.
+			private IEnumerator AdvanceClock(long targetTicks)
+			{
+				long elapsed = targetTicks - Time.timeAsRational.Count;
+				Require(elapsed >= 0, "The game clock passed the launch tick before the first attempt.");
+				if (elapsed == 0)
+				{
+					yield break;
+				}
+				Time.timeScale = 1;
+				Time.maximumDeltaTime = (float)new RationalTime(elapsed, Interval.Ticks).ToDouble() + 1f;
+				Time.captureDeltaTimeRational = new RationalTime(elapsed, Interval.Ticks);
+				yield return null;
+				Time.captureDeltaTimeRational = Interval;
+				Time.maximumDeltaTime = m_timestep;
+				Time.timeScale = 0;
+			}
 
-		private static int Int(JObject request, string name)
-		{
-			Require(request[name]?.Type == JTokenType.Integer, $"{request["cmd"]} needs the integer {name}.");
-			return (int)request[name];
+			private SimAttempt Current()
+			{
+				Require(m_attempt != null, "No attempt is loaded; send load first.");
+				return m_attempt;
+			}
+
+			private static void Only(JObject request, params string[] names)
+			{
+				foreach (var property in request.Properties())
+				{
+					Require(names.Contains(property.Name), $"Unknown field {property.Name} for {request["cmd"]}.");
+				}
+			}
+
+			private static string Text(JObject request, string name)
+			{
+				Require(request[name]?.Type == JTokenType.String, $"{request["cmd"]} needs the string {name}.");
+				return (string)request[name];
+			}
+
+			private static int Int(JObject request, string name)
+			{
+				Require(request[name]?.Type == JTokenType.Integer, $"{request["cmd"]} needs the integer {name}.");
+				return (int)request[name];
+			}
 		}
 	}
 }

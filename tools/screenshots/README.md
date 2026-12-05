@@ -102,9 +102,23 @@ exists or the loading overlay clears. The main menu, its dialogs and credits
 hold the decorative contraption at its spawn pose so its physics cannot move
 the backdrop camera. The credits settle from the scroller's first active frame.
 The offscreen renderer breaks coplanar transparent draw ties in hierarchy
-order for these menus. Compare these targets with a zero pixel threshold.
+order for these menus. Compare consecutive Play sessions on the same compiled
+Editor build with a zero pixel threshold. Credits can differ by a few hundred
+faint pixels across separate Editor processes.
 The Editor's offline option skips login and live network checks so the free
 crate badge cannot appear when a connectivity probe finishes mid-capture.
+Cake Race must initialize its lock state before a cleared loading indicator
+counts as ready. A season reward that is still waiting for another popup or
+for input blocks both Cake Race menu targets and is reported immediately.
+When the menu is otherwise ready and the game's own season-end dialog is
+already on screen, the season-end target captures it as it is, with the save's
+real season, rank and reward; without one it opens a fixture with fixed data
+(season 42, a Wood crate, rank 3, 100 coins). `capture.py` always passes
+`-rs-capture-fresh`, so an automated run starts from a fresh save and always
+captures the fixture. The save-dependent dialog only appears in a manual run
+on a save that has one on screen.
+Startup stops with a manifest failure if the settings, initial main menu, or
+daily challenge do not load.
 
 Judge the `/run` frames against the noise floor (two runs of the same build,
 compare.py's `--noise`) and by eye, not against the plain threshold: when a
@@ -232,5 +246,7 @@ pixels" and are judged with compare.py instead.
 
 Needs Python 3 with Pillow and numpy.
 
-`baselines/menus.json` records the exact URP menu shots, including `ui/credits`.
+`baselines/urp.json` and `baselines/birp.json` are historical full runs from
+before the `ui/credits` target. `baselines/menus.json` records the exact URP
+menu shots, including `ui/credits`.
 Use the filter and offline options in its note to rebuild it in the batch Editor.

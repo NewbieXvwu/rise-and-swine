@@ -1,5 +1,5 @@
 {
- "note": "Universal Render Pipeline at commit 37055545. tools/screenshots/capture.py --editor (offscreen composite, default sizes, no filter), Unity 6000.7.0b11, Metal, Apple Silicon, fresh Editor session, default graphics options (4x MSAA, RCAS on, bicubic on).",
+ "note": "Historical baseline from before ui/credits. Universal Render Pipeline at commit 37055545. tools/screenshots/capture.py --editor (offscreen composite, default sizes, no filter), Unity 6000.7.0b11, Metal, Apple Silicon, fresh Editor session, default graphics options (4x MSAA, RCAS on, bicubic on).",
  "sizes": {
   "1440x1080": {
    "images": {
