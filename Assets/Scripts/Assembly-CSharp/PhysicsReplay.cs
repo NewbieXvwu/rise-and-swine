@@ -42,6 +42,8 @@ public static class PhysicsReplay
 	// set to repeat") when it rounds to no tick, as 1/int.MaxValue does. One
 	// microsecond is 24 ticks and still far shorter than any replay frame.
 	private const int UncappedFrameRate = 1000000;
+	// Real-time limit for an asset bundle to load before a replay gives up on it.
+	private const double BundleLoadTimeoutSeconds = 30;
 	private static Attempt attempt;
 	private static Exception stepFailure;
 	private static Scene stagingScene;
@@ -699,7 +701,7 @@ public static class PhysicsReplay
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = UncappedFrameRate;
 			Application.runInBackground = true;
-			double timeout = Time.realtimeSinceStartupAsDouble + 30;
+			double timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
 			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
 			{
 				yield return null;
@@ -718,7 +720,7 @@ public static class PhysicsReplay
 				if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
 				{
 					Bundle.LoadBundleAsync(episodeBundle);
-					timeout = Time.realtimeSinceStartupAsDouble + 30;
+					timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
 					while (!Bundle.IsBundleLoaded(episodeBundle) && Time.realtimeSinceStartupAsDouble < timeout)
 					{
 						yield return null;
