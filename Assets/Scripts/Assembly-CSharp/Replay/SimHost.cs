@@ -51,6 +51,12 @@ namespace RiseAndSwine.Replay
 		public const int ProtocolVersion = 1;
 		// The latest a fresh launch may be moved ("launchOffset", in frames).
 		public const int MaxLaunchOffset = 60;
+		// The frame rate cap while hosting: high enough never to wait (a frame
+		// takes milliseconds), but not int.MaxValue, whose interval rounds to
+		// zero in a macOS player's run-loop timer and stops it with SIGTRAP.
+		// The frame's length comes from captureDeltaTime, so hashes do not
+		// depend on it.
+		private const int UncappedFrameRate = 1000000;
 
 		private static readonly JsonLoadSettings s_strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
@@ -160,7 +166,7 @@ namespace RiseAndSwine.Replay
 				connection.ProfileRoot = ReplayFixture.ProfilePath;
 				Singleton<GuiManager>.Instance.IsEnabled = false;
 				QualitySettings.vSyncCount = 0;
-				Application.targetFrameRate = int.MaxValue;
+				Application.targetFrameRate = UncappedFrameRate;
 				Application.runInBackground = true;
 				ReplayFixture.IgnoreFocusLoss = true;
 				double timeout = Time.realtimeSinceStartupAsDouble + 30;
