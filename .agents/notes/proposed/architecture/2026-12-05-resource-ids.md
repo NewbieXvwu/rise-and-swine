@@ -137,7 +137,7 @@ Status: proposed
 - **H3 按子系统清理**和 I2-5 改同一批文件。同一子系统先做 H3 清理再做 I2-5，或者合成一个 PR，不并行开两个。
 - **I3**：I2-1 到 I2-6 不改烘焙器和烘焙产物，但改到烘焙输入清单里的脚本时会触发全量重烘，结果必须零差异（不变量 1）。I2-7 必须在 I3 删除 `ObjectDeserializer` 和 `.bytes` **之前**合并：迁移要靠烘焙器从 `.bytes` 重烘。I3 的 `PartDefinition` 资产（档位、顺序、反应、皮肤）建立在 I2-4 的类型和注册表上。
 - **I4**：公开 API 直接暴露 `ResourceId`、`Registry<T>`、`PartDefinition` 和带 ID 的零件事件（I2-5e）。I2 完成之前不冻结 API 版本。
-- **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5。
+- **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5，具体规则见 [I5 模组加载器](2026-12-05-mod-loader.md)的“模组档案”与 L5、L6。
 
 ### PR 计划
 
