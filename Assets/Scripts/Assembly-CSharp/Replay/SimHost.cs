@@ -89,34 +89,46 @@ namespace RiseAndSwine.Replay
 		{
 			var stack = new Stack<IEnumerator>();
 			stack.Push(run);
-			while (stack.Count > 0)
+			try
 			{
-				object current;
-				try
+				while (stack.Count > 0)
 				{
-					if (!stack.Peek().MoveNext())
+					object current;
+					try
+					{
+						if (!stack.Peek().MoveNext())
+						{
+							stack.Pop();
+							continue;
+						}
+						current = stack.Peek().Current;
+					}
+					catch (Exception e)
 					{
 						stack.Pop();
+						while (stack.Count > 0)
+						{
+							(stack.Pop() as IDisposable)?.Dispose();
+						}
+						failed(e);
+						yield break;
+					}
+					if (current is IEnumerator nested)
+					{
+						stack.Push(nested);
 						continue;
 					}
-					current = stack.Peek().Current;
+					yield return current;
 				}
-				catch (Exception e)
+			}
+			finally
+			{
+				// Disposed before the run ended: run the nested iterators'
+				// finally blocks, innermost first, as a plain coroutine would.
+				while (stack.Count > 0)
 				{
-					stack.Pop();
-					while (stack.Count > 0)
-					{
-						(stack.Pop() as IDisposable)?.Dispose();
-					}
-					failed(e);
-					yield break;
+					(stack.Pop() as IDisposable)?.Dispose();
 				}
-				if (current is IEnumerator nested)
-				{
-					stack.Push(nested);
-					continue;
-				}
-				yield return current;
 			}
 		}
 
@@ -147,6 +159,8 @@ namespace RiseAndSwine.Replay
 				// The physics replay's clock: every frame advances the scaled clock by
 				// exactly one fixed step (tools/physics-replay/README.md).
 				Physics.simulationMode = SimulationMode.Script;
+				// One result per physics step (ReplayJobWorkers).
+				ReplayJobWorkers.RunOnMainThread();
 				Time.captureDeltaTime = timestep;
 				var clock = Time.captureDeltaTimeRational.Ticks;
 				Time.captureDeltaTimeRational = new RationalTime(
@@ -206,6 +220,7 @@ namespace RiseAndSwine.Replay
 				connection.Abandon();
 				PlayerLoop.SetPlayerLoop(priorLoop);
 				Physics.simulationMode = oldSimulation;
+				ReplayJobWorkers.Restore();
 				Random.state = oldRandom;
 				Time.captureDeltaTimeRational = oldCapture;
 				Time.maximumDeltaTime = oldMaximum;
