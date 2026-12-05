@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections;
+using System.Diagnostics;
+using System.Linq;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 // Edit Mode tests that enter Play mode themselves. Strict and Statistical
@@ -16,6 +19,10 @@ public sealed class PhysicsReplayTests
 {
 	private const string FailureKey = "RiseAndSwine.PhysicsReplay.Failure";
 	private const string MuteKey = "RiseAndSwine.PhysicsReplay.WasMuted";
+	private const string ControllerKey = "RiseAndSwine.PhysicsReplay.Controller";
+	private const string RestartKey = "RiseAndSwine.PhysicsReplay.SimHostRestart";
+	private const string EverydayProfileKey = "RiseAndSwine.PhysicsReplay.EverydayProfile";
+	private const int DefaultSimPort = 47610;
 	private const string SessionPathKey = "RiseAndSwine.PhysicsReplay.SessionPath";
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
@@ -208,6 +215,40 @@ public sealed class PhysicsReplayTests
 	[Timeout(43_200_000)]
 	public IEnumerator Statistical() => RunReplaySession(true, null);
 
+	// Serves SimHost controllers (tools/physics-replay/sim/rs_sim.py) until one
+	// sends "shutdown": the host for guide authoring and sessions.
+	[UnityTest]
+	[Explicit]
+	[Timeout(int.MaxValue)]
+	public IEnumerator Host() => WithSimHost(null);
+
+	// Pauses, breakpoints, screenshots and rewinds leave every frame's
+	// trajectory hash as it was (rs_sim.py selftest).
+	[UnityTest]
+	[Timeout(1_800_000)]
+	public IEnumerator SimHostInvariance() => WithSimHost("selftest --pause 2");
+
+	// Every guide on its held-out seeds; each must reach its target as often
+	// as its MIN_PASS asks.
+	[UnityTest]
+	[Explicit]
+	[Timeout(43_200_000)]
+	public IEnumerator Guides() => WithSimHost("guides --report Library/PhysicsReplay/guides.json");
+
+	// The replay hooks are the only way the harness reaches into the game, and
+	// all of them are null outside an attempt.
+	[Test]
+	public void ReplayHooksAreInert()
+	{
+		AssertHooksNull();
+		var fixture = Type.GetType("RiseAndSwine.Replay.ReplayFixture, Assembly-CSharp", throwOnError: true);
+		var clock = fixture.GetProperty("RealTimeSinceStartup", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+		double wall = Time.realtimeSinceStartupAsDouble;
+		double read = (float)clock.GetValue(null);
+		Assert.That(Math.Abs(read - wall), Is.LessThan(1.0),
+			"ReplayFixture.RealTimeSinceStartup must be Time.realtimeSinceStartup while no attempt sets the clock.");
+	}
+
 	[TearDown]
 	public void CleanupAfterTest()
 	{
@@ -345,6 +386,145 @@ public sealed class PhysicsReplayTests
 			yield break;
 		}
 		InvokeReplay(completeReplay.GetMethod("CompleteSession"), new object[] { finalSessionPath });
+	}
+
+	// The replay hooks are all null outside an attempt. Test asmdefs cannot
+	// reference the predefined Assembly-CSharp, so this reads them by name.
+	// Every file of the Editor's own save folder with its size and write time
+	// (no contents: the folder is the maintainer's own); Unity's own Unity/
+	// folder (analytics, caches) is left out.
+	private static string EverydayProfileFingerprint()
+	{
+		string root = Application.persistentDataPath;
+		if (!Directory.Exists(root))
+		{
+			return "(no folder)";
+		}
+		var lines = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+			.Select(path => (path, relative: Path.GetRelativePath(root, path).Replace('\\', '/')))
+			.Where(file => !file.relative.StartsWith("Unity/", StringComparison.Ordinal))
+			.OrderBy(file => file.relative, StringComparer.Ordinal)
+			.Select(file => $"{file.relative} {new FileInfo(file.path).Length} {File.GetLastWriteTimeUtc(file.path):O}");
+		return string.Join("\n", lines);
+	}
+
+	private static void AssertHooksNull()
+	{
+		var fixture = Type.GetType("RiseAndSwine.Replay.ReplayFixture, Assembly-CSharp", throwOnError: true);
+		const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+		Assert.That(fixture.GetProperty("ProfilePath", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("AttemptSeed", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("Scene", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("HudInput", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("ContraptionInput", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("RealTime", flags)?.GetValue(null), Is.Null);
+		Assert.That(fixture.GetProperty("IgnoreFocusLoss", flags)?.GetValue(null), Is.EqualTo(false));
+	}
+
+	// Runs the SimHost and, unless `controller` is null, the rs_sim.py command
+	// that drives it. The host waits for the controller between frames, so
+	// the controller runs as its own process; its output goes to a file
+	// because the Play sessions reload the scripting domain. Each fresh
+	// attempt needs a fresh game clock, so the host runs in one Play session
+	// after another until it ends without asking for a restart.
+	private static IEnumerator WithSimHost(string controller)
+	{
+		SessionState.EraseString(FailureKey);
+		SessionState.SetString(ControllerKey, controller ?? string.Empty);
+		SessionState.SetString(EverydayProfileKey, EverydayProfileFingerprint());
+		SessionState.SetBool(MuteKey, EditorUtility.audioMasterMute);
+		EditorUtility.audioMasterMute = true;
+		string log = Path.GetFullPath("Library/PhysicsReplay/rs_sim.log");
+		string status = log + ".status";
+		Directory.CreateDirectory(Path.GetDirectoryName(log));
+		File.Delete(status);
+		string portText = Environment.GetEnvironmentVariable("RS_SIM_PORT");
+		int port = portText != null ? int.Parse(portText) : DefaultSimPort;
+		if (controller != null)
+		{
+			// The shell writes the exit code once the controller has finished.
+			string python = Environment.GetEnvironmentVariable("RS_SIM_PYTHON") ?? "python3";
+			string script = Path.GetFullPath("tools/physics-replay/sim/rs_sim.py");
+			string command = $"'{python}' -I -B '{script}' --host 127.0.0.1:{port} {controller} --shutdown > '{log}' 2>&1; echo $? > '{status}'";
+			Process.Start(new ProcessStartInfo("/bin/sh", $"-c \"{command}\"") { UseShellExecute = false, WorkingDirectory = Directory.GetCurrentDirectory() });
+		}
+		SessionState.SetBool(RestartKey, true);
+		bool ignoreFailingMessages = LogAssert.ignoreFailingMessages;
+		LogAssert.ignoreFailingMessages = true;
+		try
+		{
+			while (SessionState.GetBool(RestartKey, false))
+			{
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+				yield return new EnterPlayMode();
+
+				controller = SessionState.GetString(ControllerKey, string.Empty);
+				log = Path.GetFullPath("Library/PhysicsReplay/rs_sim.log");
+				status = log + ".status";
+				portText = Environment.GetEnvironmentVariable("RS_SIM_PORT");
+				port = portText != null ? int.Parse(portText) : DefaultSimPort;
+				var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+				InvokeReplay(replay.GetMethod("BeginSimHost"), new object[] { port });
+				bool stopping = false;
+				while (!(bool)replay.GetProperty("Finished").GetValue(null))
+				{
+					if (controller.Length != 0 && File.Exists(status) && !stopping)
+					{
+						// A controller that ended without "shutdown" must not leave the host waiting.
+						replay.GetMethod("StopSimHost").Invoke(null, null);
+						stopping = true;
+					}
+					yield return null;
+				}
+				string failure = (string)replay.GetProperty("Failure").GetValue(null) ?? string.Empty;
+				SessionState.SetString(FailureKey, SessionState.GetString(FailureKey, string.Empty) + failure);
+				SessionState.SetBool(RestartKey, failure.Length == 0 && (bool)replay.GetProperty("SimHostRestart").GetValue(null));
+				yield return new ExitPlayMode();
+			}
+
+			AssertHooksNull();
+			// Every attempt saves to the fixture's own folder: the Editor's
+			// everyday profile (Progress.dat, contraptions, settings) must be
+			// exactly as it was, byte for byte and untouched.
+			string everyday = SessionState.GetString(EverydayProfileKey, string.Empty);
+			SessionState.EraseString(EverydayProfileKey);
+			Assert.That(EverydayProfileFingerprint(), Is.EqualTo(everyday),
+				$"A SimHost attempt changed the everyday profile in {Application.persistentDataPath}.");
+
+			controller = SessionState.GetString(ControllerKey, string.Empty);
+			log = Path.GetFullPath("Library/PhysicsReplay/rs_sim.log");
+			status = log + ".status";
+			string allFailures = SessionState.GetString(FailureKey, string.Empty);
+			SessionState.EraseString(FailureKey);
+			SessionState.EraseString(ControllerKey);
+			SessionState.EraseBool(RestartKey);
+			EditorUtility.audioMasterMute = SessionState.GetBool(MuteKey, false);
+			if (controller.Length == 0)
+			{
+				if (allFailures.Length != 0)
+				{
+					Assert.Fail(allFailures);
+				}
+				yield break;
+			}
+			var deadline = DateTime.UtcNow.AddSeconds(60);
+			while (!File.Exists(status) && DateTime.UtcNow < deadline)
+			{
+				yield return null;
+			}
+			string exit = File.Exists(status) ? File.ReadAllText(status).Trim() : "(still running)";
+			string output = File.Exists(log) ? File.ReadAllText(log) : string.Empty;
+			UnityEngine.Debug.Log($"rs_sim.py {controller} (exit {exit}):\n{output}");
+			if (allFailures.Length != 0)
+			{
+				Assert.Fail(allFailures);
+			}
+			Assert.That(exit, Is.EqualTo("0"), $"rs_sim.py {controller} exit {exit}:\n{output}");
+		}
+		finally
+		{
+			LogAssert.ignoreFailingMessages = ignoreFailingMessages;
+		}
 	}
 
 	[Serializable]

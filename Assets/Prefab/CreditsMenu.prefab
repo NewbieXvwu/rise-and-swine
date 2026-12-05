@@ -646,7 +646,7 @@ MonoBehaviour:
   clusterLabelId: -- Rovio Games --
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1013215135815695
 GameObject:
@@ -2331,7 +2331,7 @@ MonoBehaviour:
   names:
   - Testronic
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1026730889931138
 GameObject:
@@ -5396,7 +5396,7 @@ MonoBehaviour:
   names:
   - Martin Gimpl
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1058570860870131
 GameObject:
@@ -6423,7 +6423,7 @@ MonoBehaviour:
   names:
   - Klaus Horn
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1072420929574912
 GameObject:
@@ -7023,7 +7023,7 @@ MonoBehaviour:
   names:
   - Markus Tuppurainen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1083370657353514
 GameObject:
@@ -7991,7 +7991,7 @@ MonoBehaviour:
   - Jani Stenvall
   - "David H\xE4ggqvist"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1091444898272013
 GameObject:
@@ -8668,7 +8668,7 @@ MonoBehaviour:
   names:
   - "Jarkko Gr\xF6nberg"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1094434608814607
 GameObject:
@@ -8731,7 +8731,7 @@ MonoBehaviour:
   - "Lauri H\xE4nninen"
   - "Antti N\xE4rv\xE4nen"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1095356566226774
 GameObject:
@@ -9196,7 +9196,7 @@ MonoBehaviour:
   names:
   - Osmo Suvisaari
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1100758841975615
 GameObject:
@@ -9483,7 +9483,7 @@ MonoBehaviour:
   - Konsta Klemetti
   - Jee Hei Frantzmann
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1102807529350881
 GameObject:
@@ -9736,7 +9736,7 @@ MonoBehaviour:
   names:
   - Peter Tokoi
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1104534503854849
 GameObject:
@@ -10005,7 +10005,7 @@ MonoBehaviour:
   - "Niklas Kr\xF6ger"
   - Jenni Saine
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1105498944640893
 GameObject:
@@ -10059,7 +10059,7 @@ MonoBehaviour:
   names:
   - Ville Heijari
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1106349511536903
 GameObject:
@@ -10113,7 +10113,7 @@ MonoBehaviour:
   names:
   - Jorma Finska
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1108366369877451
 GameObject:
@@ -10790,7 +10790,7 @@ MonoBehaviour:
   names:
   - Arhi Makkonen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1112858396776034
 GameObject:
@@ -11886,7 +11886,7 @@ MonoBehaviour:
   - Ann-Marie Pelkonen
   - Veera Puolitaival
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1126241161648979
 GameObject:
@@ -12075,7 +12075,7 @@ MonoBehaviour:
   names:
   - Tuomo Lehtinen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1128233371014178
 GameObject:
@@ -16187,7 +16187,7 @@ MonoBehaviour:
   names:
   - Marja Konttinen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1164550595814382
 GameObject:
@@ -16636,7 +16636,7 @@ MonoBehaviour:
   clusterLabelId: '- Central QA -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1167349693837087
 GameObject:
@@ -16687,7 +16687,7 @@ MonoBehaviour:
   clusterLabelId: Globalstep
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.13
 --- !u!1 &1167783045427498
 GameObject:
@@ -20165,7 +20165,7 @@ MonoBehaviour:
   clusterLabelId: '- External Functionality QA -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.13
 --- !u!1 &1201674879351306
 GameObject:
@@ -24120,7 +24120,7 @@ MonoBehaviour:
   - "Risto Holmstr\xF6m"
   - Arhi Makkonen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1240953930945234
 GameObject:
@@ -24588,7 +24588,7 @@ MonoBehaviour:
   - Heikki Koljonen
   - "Harro Gr\xF6nberg"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1243562416434397
 GameObject:
@@ -25037,7 +25037,7 @@ MonoBehaviour:
   clusterLabelId: '- Customer Support Team -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1257246006861873
 GameObject:
@@ -25724,7 +25724,7 @@ MonoBehaviour:
   clusterLabelId: --- CREDITS ---
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1267093558672189
 GameObject:
@@ -25977,7 +25977,7 @@ MonoBehaviour:
   names:
   - Miika Virtanen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1269581489482537
 GameObject:
@@ -27792,7 +27792,7 @@ MonoBehaviour:
   clusterLabelId: -- Bad Piggies --
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1285809252683808
 GameObject:
@@ -34122,7 +34122,7 @@ MonoBehaviour:
   - Renato Laus
   - Paul Gitau
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1356172892887362
 GameObject:
@@ -34574,7 +34574,7 @@ MonoBehaviour:
   names:
   - Eero Koivunen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1363773955336807
 GameObject:
@@ -35835,7 +35835,7 @@ MonoBehaviour:
   names:
   - Cyril Barrow
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1372960354103058
 GameObject:
@@ -36300,7 +36300,7 @@ MonoBehaviour:
   names:
   - Heikki Koljonen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1380140756685476
 GameObject:
@@ -37179,7 +37179,7 @@ MonoBehaviour:
   - Ilmari Hakkola
   - Eero Koivunen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1384400638217713
 GameObject:
@@ -38469,7 +38469,7 @@ MonoBehaviour:
   - "Hannu-Pekka R\xF6tk\xF6"
   - Sami Kullberg
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1393055073248407
 GameObject:
@@ -38523,7 +38523,7 @@ MonoBehaviour:
   names:
   - Marco Rapino
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1393985748553909
 GameObject:
@@ -38988,7 +38988,7 @@ MonoBehaviour:
   names:
   - Elise Lemaire
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1397833732728995
 GameObject:
@@ -39464,7 +39464,7 @@ MonoBehaviour:
   clusterLabelId: '- Music -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.13
 --- !u!1 &1400050080728089
 GameObject:
@@ -39518,7 +39518,7 @@ MonoBehaviour:
   names:
   - Wilhelm Taht
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1402703464211720
 GameObject:
@@ -39572,7 +39572,7 @@ MonoBehaviour:
   names:
   - Janne Koivunen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1404809068902007
 GameObject:
@@ -39626,7 +39626,7 @@ MonoBehaviour:
   names:
   - Tero Raij
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1411478941782712
 GameObject:
@@ -43564,7 +43564,7 @@ MonoBehaviour:
   - Robin Squire
   - Luyi Yang
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1442319692306606
 GameObject:
@@ -44028,7 +44028,7 @@ MonoBehaviour:
   - Mika Porspakka
   - "Harro Gr\xF6nberg"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1447682386831522
 GameObject:
@@ -44523,7 +44523,7 @@ MonoBehaviour:
   - "Laura Peltom\xE4ki"
   - Riina Lehikoinen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1462179446430906
 GameObject:
@@ -44580,7 +44580,7 @@ MonoBehaviour:
   - Riina Lehikoinen
   - "Laura Peltom\xE4ki"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1463788973160257
 GameObject:
@@ -45033,7 +45033,7 @@ MonoBehaviour:
   names:
   - Ilmari Hakkola
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1467390321954988
 GameObject:
@@ -46519,7 +46519,7 @@ MonoBehaviour:
   names:
   - Kari Palenius
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1484061519862246
 GameObject:
@@ -46573,7 +46573,7 @@ MonoBehaviour:
   names:
   - Jussi Immonen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1484464327457452
 GameObject:
@@ -46839,7 +46839,7 @@ MonoBehaviour:
   names:
   - Andrew Stalbow
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1487914152754970
 GameObject:
@@ -49718,7 +49718,7 @@ MonoBehaviour:
   names:
   - Ric Thorneycroft
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1510466370988752
 GameObject:
@@ -53031,7 +53031,7 @@ MonoBehaviour:
   - "Tomi J\xE4k\xE4l\xE4"
   - Jorma Finska
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1534978143578334
 GameObject:
@@ -55042,7 +55042,7 @@ MonoBehaviour:
   names:
   - Jani Savolainen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1553219077493265
 GameObject:
@@ -55096,7 +55096,7 @@ MonoBehaviour:
   names:
   - Niko Leskinen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1553834215845599
 GameObject:
@@ -55775,7 +55775,7 @@ MonoBehaviour:
   - Antti Timonen
   - Kari Palenius
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1557445106678193
 GameObject:
@@ -56654,7 +56654,7 @@ MonoBehaviour:
   - Jani Stenvall
   - Jussi Norio
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1561148740431049
 GameObject:
@@ -58962,7 +58962,7 @@ MonoBehaviour:
   names:
   - Lauri Alakuijala
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1592886321985392
 GameObject:
@@ -64693,7 +64693,7 @@ MonoBehaviour:
   names:
   - "R\xE9mi Delcos"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1652108424905242
 GameObject:
@@ -66985,7 +66985,7 @@ MonoBehaviour:
   clusterLabelId: -- Original Game and Previous Updates --
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1669342146434799
 GameObject:
@@ -69306,7 +69306,7 @@ MonoBehaviour:
   names:
   - Jarno Lyytinen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1696447709826482
 GameObject:
@@ -69957,7 +69957,7 @@ MonoBehaviour:
   names:
   - Lauri Salo
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1703139852813499
 GameObject:
@@ -70820,7 +70820,7 @@ MonoBehaviour:
   names:
   - Mark Sorrell
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1708573666475748
 GameObject:
@@ -73898,7 +73898,7 @@ MonoBehaviour:
   names:
   - "Raine M\xE4ki"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1738089863650412
 GameObject:
@@ -73949,7 +73949,7 @@ MonoBehaviour:
   clusterLabelId: '- Stars Tribe -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.13
 --- !u!1 &1740707510874356
 GameObject:
@@ -74006,7 +74006,7 @@ MonoBehaviour:
   - Timo Oravala
   - "Jarkko Gr\xF6nberg"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1742449033091721
 GameObject:
@@ -74856,7 +74856,7 @@ MonoBehaviour:
   names:
   - Sami Lahtinen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1745763966972614
 GameObject:
@@ -75719,7 +75719,7 @@ MonoBehaviour:
   names:
   - Ilmari Hakkola
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1753737908477745
 GameObject:
@@ -77629,7 +77629,7 @@ MonoBehaviour:
   names:
   - Reginaldo Valadares
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1775079186421964
 GameObject:
@@ -80162,7 +80162,7 @@ MonoBehaviour:
   names:
   - Kai Torstila
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1802473011831365
 GameObject:
@@ -82441,7 +82441,7 @@ MonoBehaviour:
   clusterLabelId: '- Tools and Technology -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1826424131020870
 GameObject:
@@ -83961,7 +83961,7 @@ MonoBehaviour:
   names:
   - Antti Alho
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1848482192907932
 GameObject:
@@ -84821,7 +84821,7 @@ MonoBehaviour:
   clusterLabelId: '- Management -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1860970114542379
 GameObject:
@@ -88137,7 +88137,7 @@ MonoBehaviour:
   names:
   - David Byrne
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1892142736716409
 GameObject:
@@ -90080,7 +90080,7 @@ MonoBehaviour:
   names:
   - Lauri Salo
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1918083444952903
 GameObject:
@@ -91977,7 +91977,7 @@ MonoBehaviour:
   names:
   - "Raine M\xE4ki"
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1948057790795602
 GameObject:
@@ -93874,7 +93874,7 @@ MonoBehaviour:
   names:
   - Miika Virpioja
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1960727392734855
 GameObject:
@@ -94350,7 +94350,7 @@ MonoBehaviour:
   - Sami Kullberg
   - Henri Viitanen
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1972078094325233
 GameObject:
@@ -95999,7 +95999,7 @@ MonoBehaviour:
   clusterLabelId: '- Special Thanks -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1986019434766101
 GameObject:
@@ -96454,7 +96454,7 @@ MonoBehaviour:
   - Kari Perho
   - Luca Frigerio
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.1
 --- !u!1 &1990587049671635
 GameObject:
@@ -96704,7 +96704,7 @@ MonoBehaviour:
   clusterLabelId: '- Mental Moustache -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.13
 --- !u!1 &1992007027803675
 GameObject:
@@ -97352,7 +97352,7 @@ MonoBehaviour:
   clusterLabelId: '- Operations -'
   names: []
   creditsTextPrefab: {fileID: 1222171784726353, guid: 3bca23026c23ffa248c74dc672094cf2, type: 3}
-  dropShadowMaterial: {fileID: 2100000, guid: 458db83d500ed2a04b6ddb964502ce69, type: 2}
+  dropShadowMaterial: {fileID: 2100000, guid: 712ffcdbbd7934aee9f7d2291de21ecb, type: 2}
   characterSize: 0.17
 --- !u!1 &1998990903693819
 GameObject:

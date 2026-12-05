@@ -81,8 +81,6 @@ using UnityEngine.UIElements;
 //                              (Editor) load every level from this source
 //                              (LevelLoader.DataSource)
 //   -rs-capture-offline        (Editor) skip login and live network checks
-//   -rs-capture-sharp-text <0|1>
-//                              override the GraphicsOptions default
 //   -rs-capture-list           write the target ids to targets.txt and quit
 //
 // The text/ targets show the world text that the TextMesh -> TextMeshPro
@@ -1952,15 +1950,9 @@ public class ScreenshotCapture : MonoBehaviour
 		yield return Capture(id);
 	}
 
-	// Sets a text whichever component draws it.
+	// Sets a world-space label.
 	private static void SetText(GameObject owner, string text)
 	{
-		TextMesh textMesh = owner.GetComponent<TextMesh>();
-		if (textMesh != null)
-		{
-			textMesh.text = text;
-			return;
-		}
 		owner.GetComponent<TMPro.TMP_Text>().text = text;
 	}
 
@@ -1992,7 +1984,7 @@ public class ScreenshotCapture : MonoBehaviour
 	private static bool TryTextBounds(Renderer renderer, out Bounds bounds)
 	{
 		bounds = default;
-		if (!renderer.enabled || (renderer.GetComponent<TextMesh>() == null && renderer.GetComponent<TMPro.TMP_Text>() == null))
+		if (!renderer.enabled || renderer.GetComponent<TMPro.TMP_Text>() == null)
 		{
 			return false;
 		}
@@ -2009,8 +2001,8 @@ public class ScreenshotCapture : MonoBehaviour
 	}
 
 	// Where each text is on the screen (tools/screenshots/text_pairs.py cuts
-	// them out), in image pixels from the top left: the box of its renderers (TextMesh: the layout box; TextMeshPro:
-	// the glyph quads, padding included) seen through the camera that draws
+	// them out), in image pixels from the top left: the bounds of its renderers, including sprites and fallback glyphs,
+	// seen through the camera that draws
 	// its layer.
 	private void RecordTextSamples(string id)
 	{
@@ -2867,7 +2859,7 @@ public class ScreenshotCapture : MonoBehaviour
 		if (UserSettings.IsReady)
 		{
 			string locale = Singleton<Localizer>.IsInstantiated() ? Singleton<Localizer>.Instance.CurrentLocale : null;
-			stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append(",\"sharpText\":").Append(GraphicsOptions.SharpText ? "true" : "false").Append(",\"locale\":\"").Append(ScreenshotCapture.Json(locale ?? string.Empty)).Append("\"},\n");
+			stringBuilder.Append("\"options\":{\"msaa\":").Append(GraphicsOptions.Msaa).Append(",\"rcas\":").Append(GraphicsOptions.Rcas ? "true" : "false").Append(",\"bicubic\":").Append(GraphicsOptions.Bicubic ? "true" : "false").Append(",\"sharpText\":false").Append(",\"locale\":\"").Append(ScreenshotCapture.Json(locale ?? string.Empty)).Append("\"},\n");
 		}
 		stringBuilder.Append("\"expected\":[");
 		for (int i = 0; i < m_expected.Count; i++)
@@ -2908,11 +2900,6 @@ public class ScreenshotCapture : MonoBehaviour
 		if (bicubic != null)
 		{
 			GraphicsOptions.Bicubic = bicubic != "0";
-		}
-		string sharpText = ScreenshotCapture.Argument("-rs-capture-sharp-text");
-		if (sharpText != null)
-		{
-			GraphicsOptions.SharpText = sharpText != "0";
 		}
 	}
 

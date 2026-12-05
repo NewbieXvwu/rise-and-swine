@@ -6,40 +6,13 @@ public class KingsFavoriteDialog : TextDialog
 	protected override void Awake()
 	{
 		base.Awake();
-		// The King's Favourite popup is converted to TextMeshPro; the legacy
-		// path stays for any prefab that still has a TextMesh. Both must
-		// replace the description's {0} bonus placeholder before wrapping.
 		foreach (TMP_Text text in descriptionText.GetComponentsInChildren<TMP_Text>(true))
-		{
-			ApplyBonus(text.gameObject, text);
-		}
-		foreach (TextMesh text in descriptionText.GetComponentsInChildren<TextMesh>(true))
 		{
 			ApplyBonus(text.gameObject, text);
 		}
 	}
 
 	private void ApplyBonus(GameObject owner, TMP_Text text)
-	{
-		TextMeshLocale localizer = owner.GetComponent<TextMeshLocale>();
-		if (localizer == null)
-		{
-			return;
-		}
-		localizer.RefreshTranslation(text.text);
-		localizer.enabled = false;
-		text.text = string.Format(text.text, BonusPercent().ToString());
-		if (TextMeshHelper.UsesKanjiCharacters())
-		{
-			TextMeshHelper.Wrap(text, maxKanjiCharacterInLine, false);
-		}
-		else
-		{
-			TextMeshHelper.Wrap(text, maxCharactersInLine, false);
-		}
-	}
-
-	private void ApplyBonus(GameObject owner, TextMesh text)
 	{
 		TextMeshLocale localizer = owner.GetComponent<TextMeshLocale>();
 		if (localizer == null)
