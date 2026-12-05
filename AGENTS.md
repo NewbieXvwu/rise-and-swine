@@ -64,6 +64,7 @@ Unless a task explicitly says it changes behaviour:
 ## Code style
 
 - New code: modern C# that Unity's compiler accepts. One naming convention for all first-party code: `m_camelCase` for private and protected instance fields, `s_camelCase` for private static fields, `PascalCase` for types, constants and all other members, `camelCase` for locals and parameters. A MonoBehaviour or ScriptableObject has no public fields: use `[SerializeField] private` with a property. Plain data structs and DTOs may keep `PascalCase` public fields. No `this.` unless needed. Use `+=`/`-=` for events. The reasons and the plan for existing code are in `docs/plans/phase-h.md` (H3).
+- Two-letter acronyms may be uppercase (such as `IOStream`); longer acronyms use normal casing (such as `HttpClient` and `Hud`).
 - Indent with tabs, as most existing files do. Keep the file's existing encoding (most `.cs` files have a UTF-8 BOM) and line endings.
 - Comments explain *why*, especially when code preserves an odd original behaviour. Match the comment style of `Assets/Scripts/Assembly-CSharp/Desktop/`.
 - Code, comments, commit messages and PR descriptions are in English. Player-facing text goes through localization and must exist in all 8 languages.
@@ -72,7 +73,7 @@ Unless a task explicitly says it changes behaviour:
 
 ## Unity
 
-- **Sub-agents edit files only and do not open Unity**, unless the task says otherwise. Unity compiles and tests run in one integration worktree, or in CI.
+- **Sub-agents edit files only and do not open Unity**, unless the task says otherwise. Unity compiles and tests run in one integration worktree, or in CI. Before every push that changes C#, run `python3 -I tools/ci/compile-check.py`: in a few seconds it compiles every first-party assembly of your checkout, for the Editor and for a macOS IL2CPP player, with the compiler command lines the integration Editor last used (it only reads that worktree). It must print `no errors`. It cannot see changes to `.asmdef` files, `Packages/` or `ProjectSettings/`, a new assembly until Unity has compiled it once, or iOS-only code; the Unity check still runs on every PR.
 - **Never show a window on the maintainer's Mac.** They work on it while agents run. Start the Editor only with `-batchmode`, take screenshots with the offscreen Editor capture (`tools/screenshots/capture.py --editor`), and never launch a player build (the capture `.app` included) or anything else that opens a window or takes the focus. Work that needs a real player window, such as the player capture or timing that only happens when a frame is presented, runs on a macOS CI runner.
 - Only one Editor may have a project folder open at a time. Every worktree has its own `Library` (more than 10 GB, over ten minutes for the first import), so do not open Unity in a new worktree without being asked.
 - **Never open the main working directory with Unity 7.0.** Assets serialized by 7.0 cannot go back to 6.7. Unity 7.0 is only used in a separate, throwaway worktree, and nothing it writes is committed.

@@ -483,7 +483,8 @@ public static class WorldTextParity
 				tmpObject.AddComponent<MeshRenderer>();
 				TextMeshPro text = tmpObject.AddComponent<TextMeshPro>();
 				text.font = fontAsset;
-				text.fontSharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(WorldTextConverter.PresetFolder + "/" + materialName + " (" + fontAsset.name + ").mat") ?? WorldTextConverter.PresetMaterial(legacyMaterial, fontAsset);
+				Material preset = AssetDatabase.LoadAssetAtPath<Material>(WorldTextConverter.PresetFolder + "/" + materialName + " (" + fontAsset.name + ").mat");
+				text.fontSharedMaterial = preset != null ? preset : WorldTextConverter.PresetMaterial(legacyMaterial, fontAsset);
 				text.text = "WWW";
 				text.fontSize = font.fontSize * 0.3f;
 				text.alignment = TextAlignmentOptions.Center;

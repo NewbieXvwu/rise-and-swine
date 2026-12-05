@@ -135,8 +135,8 @@ def find_dotnet():
     return None
 
 
-def check_namecheck():
-    """Every name stored in data/prefab YAML still exists in code.
+def check_namecheck(base):
+    """Check names stored in data and enforce the first-party style baselines.
 
     The tool is a .NET console app so C# is parsed with Roslyn instead of
     regexes. It is optional for contributors without a .NET SDK: the check
@@ -175,13 +175,16 @@ def check_namecheck():
             print(build.stderr, end="", file=sys.stderr)
             return ["tools/namecheck: the name checker does not build"]
 
+    command = [dotnet, NAME_CHECK_DLL, "--root", ROOT]
+    if base is not None:
+        command += ["--style-base", git("merge-base", base, "HEAD").strip()]
     result = subprocess.run(
-        [dotnet, NAME_CHECK_DLL, "--root", ROOT],
+        command,
         cwd=ROOT, env=env, capture_output=True, text=True,
     )
+    print(result.stderr, end="", file=sys.stderr)
     if result.returncode == 0:
         return []
-    print(result.stderr, end="", file=sys.stderr)
     problems = [line for line in result.stdout.splitlines() if line.strip()]
     return problems or ["tools/namecheck: the name checker failed"]
 
@@ -288,6 +291,9 @@ CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, chec
 
 
 def default_base():
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    if event == "pull_request" or (event == "push" and os.environ.get("GITHUB_REF") == "refs/heads/main"):
+        return "HEAD^1"
     for ref in ("origin/main", "main"):
         if subprocess.run(
             ["git", "rev-parse", "--verify", "--quiet", ref], cwd=ROOT, capture_output=True
@@ -306,7 +312,7 @@ def main():
     for check in CHECKS:
         problems += check(files)
     problems += check_whitespace(args.base)
-    problems += check_namecheck()
+    problems += check_namecheck(args.base)
     problems += check_decision_notes()
 
     for p in problems:

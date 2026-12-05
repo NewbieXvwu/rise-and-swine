@@ -86,3 +86,6 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 
 # Convert InputManager.cs to LF (P2)
 51e77bc9957888fed00b93d113eb3484a972e56d
+
+# Reindent the RiseAndSwine.Replay namespace bodies
+0b0139050a4b72a884bd85f7de1ce0c8c12e19a8

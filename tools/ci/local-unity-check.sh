@@ -82,8 +82,13 @@ for pr in "${prs[@]}"; do
 done
 
 status() {
+    # GitHub rejects a description longer than 140 characters.
+    local description="$3"
+    if [[ ${#description} -gt 140 ]]; then
+        description="${description:0:137}..."
+    fi
     gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
-        -f description="$3" >/dev/null
+        -f description="$description" >/dev/null
 }
 
 retry=""

@@ -23,7 +23,7 @@ namespace CakeRace
 			}
 		}
 
-		public void GetGridSize(out int columns, out int rows)
+		public readonly void GetGridSize(out int columns, out int rows)
 		{
 			columns = 0;
 			rows = 0;

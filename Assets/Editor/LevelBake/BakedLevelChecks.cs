@@ -24,9 +24,9 @@ public static class BakedLevelChecks
 	// reason.
 	public static string CheckBrokenTablesAreRejected()
 	{
-		BakedLevel level = AssetDatabase.LoadAssetAtPath<GameObject>(Level)?.GetComponent<BakedLevel>();
-		BakedLevel other = AssetDatabase.LoadAssetAtPath<GameObject>(OtherLevel)?.GetComponent<BakedLevel>();
-		LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(Loader)?.GetComponent<LevelLoader>();
+		BakedLevel level = PrefabComponent<BakedLevel>(Level);
+		BakedLevel other = PrefabComponent<BakedLevel>(OtherLevel);
+		LevelLoader loader = PrefabComponent<LevelLoader>(Loader);
 		if (level == null || other == null || loader == null)
 		{
 			return Level + ", " + OtherLevel + " or " + Loader + " is missing.";
@@ -234,6 +234,12 @@ public static class BakedLevelChecks
 			}
 		}
 		throw new InvalidOperationException("BakedLevelChecks: " + Level + " has no record to break this way.");
+	}
+
+	private static T PrefabComponent<T>(string path) where T : Component
+	{
+		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+		return prefab != null ? prefab.GetComponent<T>() : null;
 	}
 
 	private static BakedLevel.Record Copy(BakedLevel.Record record) => new BakedLevel.Record

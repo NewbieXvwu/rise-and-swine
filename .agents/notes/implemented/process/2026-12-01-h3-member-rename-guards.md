@@ -46,7 +46,7 @@ H3 要把私有和内部成员改成可读的名字，主要交给 DeepSeek 按�
 ## Consequences
 
 - **收益**：DeepSeek 可以按 `tools/format/README.md` 的"Renaming members"流程分批改私有成员，名字即数据的判断在工具里，拒绝信息说明该要哪个特性或为何不能改；IL 证明能处理重载、迭代器和 lambda，并精确接受所要求的特性。
-- **代价与已知上限**：`apply` 要跑两遍 namecheck（各约 8 秒）并编译所有程序集两到三次，试点一次约 50 秒（含语义上求常量和找反射调用）。旧名字符串检查会误拒与某个字符串恰好同名的成员。新增名字不是常量的反射调用时，要么改用 `nameof`，要么在 `reflection-sites.txt` 写明名字来源，否则所有改名都被拒绝。namecheck 只建模 `Assets/Scripts`；原生插件按名字回调 C#（`UnitySendMessage`）目前仓库里没有，工具也不检查。插入的 `[FormerlySerializedAs]` 要等 Unity 重新序列化资源后才可以考虑删除，本流程从不删除它；统一删除的时机见 [H3 全仓统一命名](../../proposed/process/2026-12-03-h3-uniform-naming.md)。改名后 Harmony 模组按旧名打的补丁会失效（项目只有一个用户，不为此保留旧名）。`--allow-public` 的改名仍需审阅者对照调用方。
+- **代价与已知上限**：`apply` 要跑两遍 namecheck（各约 8 秒）并编译所有程序集两到三次，试点一次约 50 秒（含语义上求常量和找反射调用）。旧名字符串检查会误拒与某个字符串恰好同名的成员。新增名字不是常量的反射调用时，要么改用 `nameof`，要么在 `reflection-sites.txt` 写明名字来源，否则所有改名都被拒绝。namecheck 只建模 `Assets/Scripts`；原生插件按名字回调 C#（`UnitySendMessage`）目前仓库里没有，工具也不检查。插入的 `[FormerlySerializedAs]` 要等 Unity 重新序列化资源后才可以考虑删除，本流程从不删除它；统一删除的时机见 [H3 全仓统一命名](2026-12-03-h3-uniform-naming.md)。改名后 Harmony 模组按旧名打的补丁会失效（项目只有一个用户，不为此保留旧名）。`--allow-public` 的改名仍需审阅者对照调用方。
 
 ## Verification
 
