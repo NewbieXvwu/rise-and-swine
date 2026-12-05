@@ -62,7 +62,11 @@ else
 fi
 
 project="${project:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
-project="$(cd "$project" && pwd)"
+# Its real path, symlinks resolved (the merge queue reaches the worktree
+# through /private/tmp/rise-and-swine-int), the one editor_reset.py resolves
+# and starts the Editor on: every unity CLI call names the path the Editor
+# has open.
+project="$(cd "$project" && pwd -P)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 

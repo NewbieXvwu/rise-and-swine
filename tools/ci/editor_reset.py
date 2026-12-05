@@ -25,6 +25,13 @@ terminates the Editor that has the project open (TERM, then KILL) and starts
 a fresh batch-mode one the way ~/rs-logs/run-check.sh does, and waits until
 it is ready and idle. Exits 0 when the Editor is idle, 1 otherwise.
 
+The project is its real path: a symlink to it (the merge queue's
+/private/tmp/rise-and-swine-int) is resolved first, and the Editor's own
+`-projectPath`, of every running process that has one, is resolved too
+before the two are compared. A second Editor on the same project (and its
+Library) is never started: one starts only when no process has the project
+open.
+
 RS_UNITY_EDITOR (the Editor executable; default: the Hub's Editor for the
 project's ProjectSettings/ProjectVersion.txt), RS_EDITOR_LOG (default
 ~/rs-logs/int-editor.log, the old one kept as .prev.log),
@@ -103,9 +110,25 @@ def is_idle(project):
     return runner == "idle" and editor is not None and editor.get("status") == "ready" and editor.get("playMode") == "stopped"
 
 
+# A process's -projectPath (Unity takes options in any case; the Hub writes
+# -projectpath): everything up to the next option or the end of the command
+# line, which ps prints with the arguments joined by spaces.
+PROJECT_ARGUMENT = re.compile(r"(?:^|\s)-projectPath\s+(.+?)(?=\s+-[A-Za-z]|$)", re.IGNORECASE)
+
+
 def editor_processes(project):
-    out = subprocess.run(["pgrep", "-f", "--", "-projectPath %s( |$)" % project], capture_output=True, text=True).stdout
-    return [int(pid) for pid in out.split()]
+    """The processes that have the project open: the Editor and its import
+    workers. Both paths are compared by their real path, so an Editor started
+    through a symlink to the project (or this script given one) still counts."""
+    project = os.path.realpath(project)
+    out = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
+    pids = []
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        match = PROJECT_ARGUMENT.search(command)
+        if pid.isdigit() and match and os.path.realpath(match.group(1)) == project:
+            pids.append(int(pid))
+    return pids
 
 
 def terminate(project):
@@ -144,6 +167,12 @@ def note(line):
 
 
 def start(project):
+    """Starts a batch-mode Editor on the project; False, starting nothing,
+    while any process still has the project open."""
+    others = editor_processes(project)
+    if others:
+        note("not starting a second Editor for %s: process %s has it open" % (project, ", ".join(map(str, others))))
+        return False
     log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
     if os.path.exists(log):
         os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
@@ -160,6 +189,7 @@ def start(project):
                      start_new_session=True)
     timeout = env_number("RS_EDITOR_START_TIMEOUT", 900)
     unity(project, "status", "--until-ready", timeout=timeout)
+    return True
 
 
 def reset(project):
@@ -179,7 +209,8 @@ def reset(project):
     if not terminate(project):
         note("the Editor for %s did not exit" % project)
         return False
-    start(project)
+    if not start(project):
+        return False
     for _ in range(int(env_number("RS_EDITOR_RESET_POLLS", 24))):
         if is_idle(project):
             return True
@@ -196,7 +227,12 @@ def main(argv):
     if reason is not None:
         print("editor_reset: run it under tools/ci/editor_lock.py (%s)" % reason, file=sys.stderr)
         return 2
-    return 0 if reset(os.path.abspath(argv[1])) else 1
+    # The real path: a fresh Editor is started on it, so every unity CLI
+    # call names the path the Editor has open.
+    project = os.path.realpath(argv[1])
+    if project != os.path.abspath(argv[1]):
+        print("editor_reset: %s is %s" % (argv[1], project), file=sys.stderr, flush=True)
+    return 0 if reset(project) else 1
 
 
 if __name__ == "__main__":

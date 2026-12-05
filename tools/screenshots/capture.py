@@ -206,6 +206,9 @@ def main():
     args = parser.parse_args()
     if args.editor:
         under_editor_lock()
+        # The real path, the one the reset below resolves and starts the
+        # Editor on: every unity CLI call names the path the Editor has open.
+        args.project_path = os.path.realpath(args.project_path)
         # Under the lock, this process is editor_lock.py's child: it holds
         # the lock until this capture has stopped the Editor's and exited.
         for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):

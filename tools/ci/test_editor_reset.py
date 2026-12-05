@@ -8,8 +8,13 @@ prints (no file: ready, Play mode stopped). With `stuck`, the Editor ignores
 cancel and Play mode stop; with `silent`, it answers nothing. Every request
 is journalled in requests.txt. The stand-in Editor (RS_UNITY_EDITOR) is a
 process with the Editor's command line that starts fresh: no run, ready.
+`status --until-ready` waits for it to have started (journalled, its state
+reset), as the real one waits for the Editor to answer: the stand-in runs
+apart from the reset, which must not see it half started.
 """
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -18,16 +23,23 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESET = os.path.join(HERE, "editor_reset.py")
 LOCK = os.path.join(HERE, "editor_lock.py")
 HELPER = os.path.join(HERE, "unity-test-run.sh")
 
+sys.path.insert(0, HERE)
+import editor_reset  # noqa: E402
+
 FAKE_UNITY = r"""#!/usr/bin/env bash
 state="$FAKE_PROJECT/state"
 printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
-if [[ "$1 $2" == "status --until-ready" ]]; then exit 0; fi
+if [[ "$1 $2" == "status --until-ready" ]]; then
+    for _ in $(seq 1 100); do [[ -f "$FAKE_PROJECT/ready" ]] && exit 0; sleep 0.1; done
+    exit 1
+fi
 [[ ! -f "$state/silent" ]] || exit 1
 case "$1 $2 $3" in
     "command test status")
@@ -50,13 +62,16 @@ FAKE_EDITOR = r"""#!/usr/bin/env bash
 state="$FAKE_PROJECT/state"
 rm -f "$state/stuck" "$state/silent" "$state/test" "$state/editor"
 echo "fresh editor $*" >>"$FAKE_PROJECT/requests.txt"
+touch "$FAKE_PROJECT/ready"
 exec python3 -c 'import time; time.sleep(120)' "$@"
 """
 
 
 class EditorResetTests(unittest.TestCase):
     def setUp(self):
-        self.root = tempfile.mkdtemp()
+        # Its real path (macOS's temporary folder is under the /var symlink):
+        # the reset starts the Editor on the real path.
+        self.root = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, True)
         self.project = os.path.join(self.root, "project")
         self.state = os.path.join(self.project, "state")
@@ -81,21 +96,32 @@ class EditorResetTests(unittest.TestCase):
         self.env.pop("RS_EDITOR_LOCK_HELD", None)
 
     def tearDown(self):
-        subprocess.run(["pkill", "-f", "--", "-projectPath %s( |$)" % self.project])
+        for pid in editor_reset.editor_processes(self.project):
+            try:
+                os.kill(pid, 9)
+            except ProcessLookupError:
+                pass
 
     def write(self, name, text=""):
         with open(os.path.join(self.state, name), "w", encoding="utf-8") as f:
             f.write(text)
 
-    def start_editor(self):
+    def start_editor(self, project=None, option="-projectPath"):
         editor = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", "-batchmode",
-                                   "-projectPath", self.project, "-logFile", "/dev/null"])
+                                   option, project or self.project, "-logFile", "/dev/null"])
         self.addCleanup(editor.wait)
         self.addCleanup(editor.kill)
         return editor
 
-    def reset(self):
-        result = subprocess.run([sys.executable, "-I", LOCK, "--", sys.executable, "-I", RESET, self.project],
+    def link(self):
+        """A symlink to the project, as the merge queue's
+        /private/tmp/rise-and-swine-int is to the integration worktree."""
+        path = os.path.join(self.root, "link")
+        os.symlink(self.project, path)
+        return path
+
+    def reset(self, project=None):
+        result = subprocess.run([sys.executable, "-I", LOCK, "--", sys.executable, "-I", RESET, project or self.project],
                                 env=self.env, capture_output=True, text=True, timeout=60)
         return result.returncode, result.stderr
 
@@ -187,6 +213,46 @@ class EditorResetTests(unittest.TestCase):
         code, stderr = self.reset()
         self.assertEqual(code, 0, stderr)
         self.assertTrue(self.asked("fresh editor"))
+
+    def test_an_idle_editor_is_left_alone_when_the_reset_is_given_a_symlink(self):
+        # The incident of 2026-12-06: given a symlink to the project, the
+        # reset did not see the Editor that had the real path open, and
+        # started a second Editor on the same Library.
+        editor = self.start_editor()
+        code, stderr = self.reset(self.link())
+        self.assertEqual(code, 0, stderr)
+        self.assertFalse(self.asked("fresh editor"), self.requests())
+        self.assertIsNone(editor.poll())
+        self.assertTrue(all(line.endswith("--project-path %s --no-banner" % self.project) for line in self.requests()),
+                        self.requests())
+
+    def test_an_editor_started_through_a_symlink_is_stopped_before_a_fresh_one(self):
+        self.write("silent")
+        editor = self.start_editor(self.link(), option="-projectpath")
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertIsNotNone(editor.poll(), "the old Editor was terminated")
+        self.assertTrue(self.asked("fresh editor -batchmode -projectPath %s -logFile" % self.project))
+
+    def test_the_processes_with_the_project_open_are_found_by_real_path(self):
+        link = self.link()
+        other = self.project + "2"
+        os.makedirs(other)
+        by_link = self.start_editor(link)
+        by_hub = self.start_editor(self.project, option="-projectpath")
+        self.start_editor(other)
+        for project in (self.project, link):
+            with self.subTest(project=project):
+                self.assertEqual(sorted(editor_reset.editor_processes(project)), sorted([by_link.pid, by_hub.pid]))
+
+    def test_no_editor_is_started_while_a_process_has_the_project_open(self):
+        editor = self.start_editor(self.link())
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(editor_reset.start(self.project))
+        self.assertFalse(self.asked("fresh editor"))
+        self.assertIsNone(editor.poll())
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("not starting a second Editor", f.read())
 
     def test_it_runs_only_under_the_lock(self):
         result = subprocess.run([sys.executable, "-I", RESET, self.project], env=self.env, capture_output=True, text=True)
