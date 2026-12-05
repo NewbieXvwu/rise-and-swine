@@ -32,7 +32,9 @@ public static class MacReplayBuild
 		var priorStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
 		var priorCompiler = PlayerSettings.GetIl2CppCompilerConfiguration(standalone);
 		var priorGeneration = PlayerSettings.GetIl2CppCodeGeneration(standalone);
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 		var priorArchitecture = UnityEditor.OSXStandalone.UserBuildSettings.architecture;
+#endif
 		bool priorXcode = UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject;
 		int built = 0;
 		try
@@ -50,7 +52,9 @@ public static class MacReplayBuild
 				throw new BuildFailedException("Could not save the empty replay scene.");
 
 			// The settings of MacReleaseBuild, which only builds IL2CPP.
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+#endif
 			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
 			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, Il2CppCompilerConfiguration.Release);
 			PlayerSettings.SetIl2CppCodeGeneration(standalone, Il2CppCodeGeneration.OptimizeSpeed);
@@ -93,7 +97,9 @@ public static class MacReplayBuild
 			PlayerSettings.SetManagedStrippingLevel(standalone, priorStripping);
 			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, priorCompiler);
 			PlayerSettings.SetIl2CppCodeGeneration(standalone, priorGeneration);
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = priorArchitecture;
+#endif
 			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = priorXcode;
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
 			AssetDatabase.DeleteAsset(scratch);

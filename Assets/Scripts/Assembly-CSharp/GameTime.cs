@@ -84,7 +84,7 @@ public class GameTime : MonoBehaviour
 			GameTime.m_realTimeDelta = CaptureRealtimeFrozen ? 0f : Time.captureDeltaTime;
 			return;
 		}
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEVELOPMENT_BUILD || UNITY_EDITOR || RS_CAPTURE
 		if (ScreenshotCapture.PinRealtime)
 		{
 			GameTime.m_realTimeDelta = Time.captureDeltaTime;

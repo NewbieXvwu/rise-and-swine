@@ -1,0 +1,27 @@
+<linker>
+  <!-- External Harmony 2.4.3 (net10.0) is invisible to Unity's managed linker. -->
+  <assembly fullname="Microsoft.Win32.Primitives" preserve="all" />
+  <assembly fullname="System.Collections" preserve="all" />
+  <assembly fullname="System.Collections.Concurrent" preserve="all" />
+  <assembly fullname="System.Console" preserve="all" />
+  <assembly fullname="System.Diagnostics.Process" preserve="all" />
+  <assembly fullname="System.Diagnostics.StackTrace" preserve="all" />
+  <assembly fullname="System.Linq" preserve="all" />
+  <assembly fullname="System.Linq.Expressions" preserve="all" />
+  <assembly fullname="System.Memory" preserve="all" />
+  <assembly fullname="System.Net.Requests" preserve="all" />
+  <assembly fullname="System.Reflection.Emit" preserve="all" />
+  <assembly fullname="System.Reflection.Emit.ILGeneration" preserve="all" />
+  <assembly fullname="System.Reflection.Emit.Lightweight" preserve="all" />
+  <assembly fullname="System.Reflection.Primitives" preserve="all" />
+  <assembly fullname="System.Runtime" preserve="all" />
+  <assembly fullname="System.Runtime.InteropServices" preserve="all" />
+  <assembly fullname="System.Security.Cryptography" preserve="all" />
+  <assembly fullname="System.Text.Encoding.Extensions" preserve="all" />
+  <assembly fullname="System.Text.Json" preserve="all" />
+  <assembly fullname="System.Text.RegularExpressions" preserve="all" />
+  <assembly fullname="System.Threading" preserve="all" />
+  <assembly fullname="System.Threading.Tasks.Parallel" preserve="all" />
+  <assembly fullname="System.Threading.Thread" preserve="all" />
+  <assembly fullname="netstandard" preserve="all" />
+</linker>
