@@ -5,7 +5,7 @@
     rs_sim.py jobs wait <id>... [--timeout 40]
     rs_sim.py jobs result <id> [--tail 40]
     rs_sim.py jobs cancel <id>...
-    rs_sim.py jobs runner [--players N] [--graphics full]
+    rs_sim.py jobs runner [--players N] [--graphics small]
 
 `submit` checks the command and returns its id at once. A job is one
 `rs_sim.py` command that needs a player: `guides` (acceptance, which draws
@@ -541,9 +541,9 @@ def command(args, root, build_parser, connection_class):
     if args.action == "runner":
         parser = argparse.ArgumentParser(prog="rs_sim.py jobs runner")
         parser.add_argument("--players", type=int, help="at most this many players (default: the slot count)")
-        parser.add_argument("--graphics", default=os.environ.get("RS_SIM_JOB_GRAPHICS", "full"),
+        parser.add_argument("--graphics", default=os.environ.get("RS_SIM_JOB_GRAPHICS", "small"),
                             choices=["full", "small"],
-                            help="the players' graphics (sandbox/player.py --graphics); only full is verified")
+                            help="the players' window (sandbox/player.py --graphics); small by default")
         parser.add_argument("--binary", default=os.environ.get("RS_SIM_PLAYER_BINARY") or
                             os.path.join(root, "player", "RiseAndSwine.x86_64"))
         parser.add_argument("--slot-dir", default=os.environ.get("RS_SIM_SLOT_DIR"))

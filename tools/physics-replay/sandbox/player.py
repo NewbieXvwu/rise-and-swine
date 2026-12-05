@@ -14,10 +14,11 @@ Every supervisor starts its own Xvfb on a free display, whatever DISPLAY it
 inherited: the package's Xvfb in xvfb/ (Debian 13, see the README) when it is
 there, else the system's.
 
-`--graphics` picks the window (GRAPHICS): `full`, the default, is a 1920x1080
-window on a 1920x1080 Xvfb; `small` is 640x360 on a 640x360 Xvfb. Only `full`
-is verified against strict replay hashes; see the README before using
-`small`. A player without graphics (-nographics) builds no contraption, so
+`--graphics` picks the window (GRAPHICS): `small`, the default, is a 640x360
+window on a 640x360 Xvfb; `full` is 1920x1080 on a 1920x1080 Xvfb. Both give
+the same strict replay hashes (bench run 47491114674), and `small` steps about
+twice as fast with 150 MiB less; screenshots render into a texture of the
+requested size, so they do not depend on the window. A player without graphics (-nographics) builds no contraption, so
 there is no such profile.
 """
 import argparse
@@ -119,7 +120,7 @@ def die_with_parent(parent_pid):
 
 class SandboxPlayer:
     def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None, xvfb="auto",
-                 xvfb_transport="auto", graphics="full"):
+                 xvfb_transport="auto", graphics="small"):
         if graphics not in GRAPHICS:
             raise ValueError(f"graphics must be one of {', '.join(GRAPHICS)}")
         self.graphics = graphics
@@ -420,8 +421,8 @@ def main():
     parser.add_argument("--daemon", action="store_true", help="detach; return once ready (45 s tool limit)")
     parser.add_argument("--startup-timeout", type=float, default=38.0)
     parser.add_argument("--slot-timeout", type=float, help="seconds to wait for a free slot (default 180)")
-    parser.add_argument("--graphics", choices=sorted(GRAPHICS), default="full",
-                        help="full (default, verified): 1920x1080; small: 640x360, unverified (README)")
+    parser.add_argument("--graphics", choices=sorted(GRAPHICS), default="small",
+                        help="small (default): a 640x360 window; full: 1920x1080. Same hashes (README)")
     parser.add_argument("--status", action="store_true", help="report readiness from the ready file")
     parser.add_argument("--xvfb", choices=["auto", "bundled", "system"], default="auto",
                         help="the package's Xvfb (xvfb/), the system's, or the package's when it has one")

@@ -149,8 +149,8 @@ the most time.
 
 ## Rendering
 
-Screenshots need an X display. Every supervisor starts its own Xvfb at
-1920×1080 on a free display (`-displayfd`) and ignores an inherited `DISPLAY`:
+Screenshots need an X display. Every supervisor starts its own Xvfb, the
+size of its player's window (640×360 by default, see below), on a free display (`-displayfd`) and ignores an inherited `DISPLAY`:
 players that share a display take the focus from each other as they start.
 The SimHost also ignores focus changes (`ReplayFixture.IgnoreFocusLoss`), so a
 lost focus can no longer pause a level. `player.py` uses the package's Xvfb in
@@ -179,16 +179,18 @@ and free their render textures after encoding.
 
 ## Graphics profiles and where the time goes
 
-`player.py --graphics full` (the default) is the configuration above.
-`small` runs a 640x360 window on a 640x360 Xvfb. `jobs runner --graphics`
-(or `RS_SIM_JOB_GRAPHICS`) picks the profile of the job players. **Only
-`full` is verified.** A profile may be used only if strict replay hashes are
-identical to `full`'s on the same machine; `bench.py` checks that (below),
-and until a clean bench run has shown it, `small` stays unverified and off
-by default. A player started with `-batchmode -nographics` was tried and
-dropped: no blueprint built a pig in it (bench run 47466962032), and Unity
-never ends a frame there, so nothing waiting for the end of a frame would
-run.
+`player.py --graphics small` (the default) runs a 640x360 window on a
+640x360 Xvfb; `--graphics full` runs the 1920x1080 window on a 1920x1080
+Xvfb described above. `jobs runner --graphics` (or `RS_SIM_JOB_GRAPHICS`)
+picks the profile of the job players, `small` by default. Both profiles give
+identical strict hashes on the same machine (bench run 47491114674, below),
+so `small` is the default for every simulation player. Screenshots do not
+depend on the window: they render the cameras into a texture of the
+requested size (up to 2048 pixels), through the same two render slots; the
+smoke's 1280x720 renders run on `small` players. A player started with
+`-batchmode -nographics` was tried and dropped: no blueprint built a pig in
+it (bench run 47466962032), and Unity never ends a frame there, so nothing
+waiting for the end of a frame would run.
 
 `sandbox/bench.py` (`linux-simhost-smoke.yml` with `bench: true`, in the
 same offline container as the smoke) measures each profile one player at a
@@ -204,6 +206,14 @@ previous one left), each with every shown run-bar gadget pressed at launch.
 It compares every hash, end and completion with the first `full` run and
 fails when a `full` control differs. `bench-summary.md` and `bench.json` in
 the `simhost-bench` artifact hold the result.
+
+Run 47491114674 (head 91a79216, the end-of-frame fix in; 4 CPUs, one player
+at a time, after a warm-up): `full` ran 476.9 frames/s in one request, 661.0
+with one request per frame and 393.2 with a step and a full guide
+observation per frame, at 798 MiB; `small` ran 1016.6, 886.9 and 430.3
+frames/s at 649 MiB, about 2.1 times `full` in one request. `full`, `full`
+again, `full` alone and `small` differed in 0 of 708 compared cases (60
+guide attempts, 41 fresh and 607 chained blueprints).
 
 First measurements (run 47466962032, 4 CPUs, before the end-of-frame fix
 below; one player at a time): `full` started in 1.0 s, restarted in 2.2 s,
