@@ -233,6 +233,9 @@ class Smoke:
 
     def run_checks(self):
         self.check_package()
+        self.log(f"slot count {slots.slot_count()}: {slots.cpu_count()} CPUs, "
+                 f"{(slots.memory_bytes() or 0) / (1 << 20):.0f} MiB, {slots.PLAYER_BYTES >> 20} MiB per player, "
+                 f"override {os.environ.get('RS_SIM_SLOTS')}")
         # A supervisor must ignore an inherited display: players that share
         # one take the focus from each other. This one does not exist.
         os.environ["DISPLAY"] = ":4242"
@@ -272,8 +275,10 @@ class Smoke:
                 raise SystemExit(f"the four players share displays: {[item.display for item in four]}")
             for index, item in enumerate(four):
                 self.render(item.endpoint_path, f"four-{index}")
-            peak = sum(self.peak_rss(item.process.pid) for item in four)
-            self.log(f"four players peak RSS {peak / (1024 * 1024):.1f} MiB")
+            each = [self.peak_rss(item.process.pid) for item in four]
+            peak = sum(each)
+            self.log(f"four players peak RSS {peak / (1024 * 1024):.1f} MiB "
+                     f"({', '.join(f'{value / (1024 * 1024):.0f}' for value in each)} MiB)")
             if peak > 4 * 1024 * 1024 * 1024:
                 raise SystemExit(f"four players used {peak / (1024 * 1024):.1f} MiB, over 4 GiB")
         finally:
