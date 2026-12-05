@@ -15,7 +15,7 @@ Status: implemented
 重置和合并放在 [`tools/ci/local-unity-check-worktree.sh`](../../../../tools/ci/local-unity-check-worktree.sh)，由主脚本 `source`，由 [`test_local_unity_check.py`](../../../../tools/ci/test_local_unity_check.py) 在临时 git 仓库里测试（不需要 Unity 和 GitHub）：
 
 - `worktree_reset`：有合并进行中就 `git merge --abort`；Editor 改写了合并已经自动合好的文件时 abort 会报 `not uptodate` 并拒绝，这时改用 `git reset --hard`。然后 `git checkout --force --detach origin/main`，再 `git clean -f -d`（不带 `-x`，并用 `-e` 额外保留 `Library/`、`Temp/`、`Logs/`、`UserSettings/`、`AgentScripts/`）。最后确认没有 `MERGE_HEAD`、HEAD 就是 `origin/main`，否则返回失败，不让下一次运行卡在同一步。被 Editor 改写的已跟踪文件（不只是 `Assets/`，还有 `ProjectSettings/`、`Packages/`）恢复原样，未跟踪也未忽略的文件和空目录被删掉；被忽略的文件保留，git 合并时本来就会直接覆盖它们。
-- **本地静音设置跟着走**：集成 worktree 的 `ProjectSettings/AudioManager.asset` 有本地改动 `m_DisableAudio: 1`，用 skip-worktree 藏起来。main 改了这个文件（`a798b5ecf` 的设置重存就改过）时，连 `checkout --force` 也会报 `not uptodate`，队列就停在旧提交上。所以重置时先把每个 skip-worktree 文件的本地副本和索引里的版本存到临时目录，去掉标记再检出；检出后如果文件换了新版本，用 `git merge-file --ours` 把本地改动三方合并进去（同一行两边都改时保留本地这边），再设回 skip-worktree。这是按行的三方合并，不认具体键名，以后再加别的本地设置也照样生效；没选“检出后把 `m_DisableAudio` 改回 1”这种按键名替换，因为它只认识这一个设置。
+- **静音在合并之后设置**：集成 Editor 靠 `ProjectSettings/AudioManager.asset` 的 `m_DisableAudio: 1`（Disable Unity Audio）才不打开音频设备，正式工程保持 0。重置让每个已跟踪文件都和 git 完全一致，这个文件也不例外，所以合并看到的是干净文件，改这个文件的 PR 也能合并。`worktree_reset` 顺带用 `git update-index --no-skip-worktree` 清掉旧做法留下的 skip-worktree 标记，没有标记时什么也不做。所有合并结束后，`worktree_silence` 调 [`unity_audio.py`](../../../../tools/ci/unity_audio.py) 把这一个键改成 1，然后脚本才第一次调用 Editor（`unity status`、`set_auto_tick`、`Resolve`、`recompile`）。它用 [`unity_yaml.py`](../../../../tools/analysis/unity_yaml.py) 找到 `AudioManager` 文档下这个顶层键所在的行，只改这一行的值，其余字节原样写回；找不到键、键重复或不是标量时报错退出，脚本随之失败，不会让 Editor 带着声音跑下去。已经是 1 时不写文件。退出时 `trap` 先 `worktree_reset` 再 `worktree_silence`，所以两次运行之间 worktree 停在 `origin/main`，只多这一处改动；在这里重启的 Editor 一启动就是静音的。批量里从重置到静音之间只跑本地 git 命令：取 PR 提交放到重置之前，和 main 冲突的 failure 状态放到静音之后再贴。batch 模式的 Editor 不会自己发现磁盘上的改动（脚本为此显式调 `Resolve` 和 `recompile`），所以这段时间里它读不到音频打开的设置。任何时刻被杀都能修复：下一次运行或 trap 都从强制重置开始，再设静音。
 - `merge_head`：先用 `git merge-tree --write-tree --name-only` 在内存里合并，和 `git merge` 同一个 ort 策略，不碰 worktree；有冲突就返回 1 并列出文件。没有冲突才真正 `git merge`，这时失败说明是环境问题（挡路的未跟踪文件、被杀的 git 留下的锁、找不到的提交），返回 2，`merge_error` 是 git 输出的前三行，完整输出打印到调用者的日志。失败后 worktree 回到合并前的提交。
 
 多个 PR 时：
@@ -28,7 +28,7 @@ Status: implemented
 - **成功**：给每个已合并 PR 的 head SHA 发 `local-unity-tests` success，描述是 `passed in batch with #…`（列出同批的其他 PR，不含自己），能塞进 140 字符时追加测试摘要。
 - **失败**：除了上面和 main 冲突的 failure，批量不贴任何状态。退出码 2，最后一行是 `BATCH FAILED, run alone: #…`，列出这次没有拿到状态的 PR（含被冲突排除的），由调用者逐个重跑。全部因冲突被排除时退出码 3，最后一行是 `BATCH EMPTY, run alone: #…`。
 - **不贴 pending**：批量如果失败本来就不贴状态，先贴 pending 会留下永远不更新的状态。
-- **收尾**：`trap` 在退出时执行 `worktree_reset`，让下一次运行从已知状态开始；每次运行在合并前也先 `worktree_reset`，清掉被 SIGKILL 杀掉的上一次运行留下的合并和 Editor 写下的文件。单 PR 运行现在也在结束时回到 `origin/main`；改动前它停在 PR head。
+- **收尾**：`trap` 在退出时执行 `worktree_reset` 和 `worktree_silence`，让下一次运行从已知状态开始；每次运行在合并前也先 `worktree_reset`，清掉被 SIGKILL 杀掉的上一次运行留下的合并和 Editor 写下的文件。单 PR 运行现在也在结束时回到 `origin/main`；改动前它停在 PR head。
 
 为什么是“合并一次、测一次”：
 
@@ -51,6 +51,8 @@ Status: implemented
 - **把状态贴到临时合并提交上** — 合并提交不推送、不属于任何 PR，状态没有消费者，也不能阻止某个 PR 合并。
 - **交给 GitHub 的合并队列 / CI 跑 Unity** — 本机集成 Editor 是目前唯一的 Unity 门禁，GitHub runner 没有可用的 Unity 座位；在拿到第二个座位前，这个方案不可行。
 - **把每个 PR rebase 成一条链，每个都测** — 历史更线性，但仍然是 N 次测试，还要改写每个 PR 的分支；收益和合并测试相同，成本更高。
+- **静音设置用 skip-worktree 藏成本地改动（2026-12-01 到 12-05 的做法）** — 简单，`git status` 也干净。但 main 改了这个文件时连 `checkout --force` 也拒绝（`not uptodate`），改这个文件的 PR 合并时报 “local changes would be overwritten”，队列会停在旧提交上。
+- **重置时先存本地副本，检出后用 `git merge-file --ours` 把本地改动三方合并回去，再设回 skip-worktree（#283 的第二版）** — 不认键名，任何本地设置都适用。评审发现三个问题：冲突块里 `--ours` 会连 main 的其他改动一起丢掉（重放 `a798b5ecf` 会丢 `m_EnableOutputSuspension: 1`）；在清掉标记之后被 SIGKILL，下一次重置会写回 `m_DisableAudio: 0`；改这个文件的 PR 仍然合并不了。现在的做法让文件始终和 git 一致，只在合并之后改一个键。
 
 ## Consequences
 
@@ -68,6 +70,6 @@ Status: implemented
 
 - `/private/tmp/rs-batch-test` 里的 scratch clone 用 stub 替换 `gh`、`unity` 和 `sleep`，覆盖：两个干净 PR 的合并与双成功状态；中间 PR 冲突后被排除、后续 PR 继续合并；测试失败不发状态、退出 2、最后一行列出 PR；纯文档 PR 先发 success；单 PR 检出 head 且不是合并提交（这是补充前的行为；补充后单 PR 也走合并，未再用 stub 复测，由真实队列运行验证）；`level-bake` 为 `yes` 时只跑一次；编译失败退出 2；全部冲突退出 3。每个场景后检查 worktree 回到 `origin/main`、detached、无未提交改动、没有新建本地分支。
 - `shellcheck tools/ci/local-unity-check.sh` 通过（0.11.0）。
-- 2026-12-05 补充：`test_local_unity_check.py` 在临时仓库里覆盖重置（删掉改写的已跟踪文件、残留的 `.meta`、空目录，保留 `Library/`、`Logs/`、`Temp/`、`UserSettings/`、`AgentScripts/` 和 skip-worktree 文件，中止进行中的合并，停在 detached `origin/main`）、干净合并（两个父提交、一次性身份）、冲突（列出文件、worktree 复原）、挡路的未跟踪 `.meta`（返回 2，带 git 原话，重置后同一合并成功）、找不到的提交，以及“和批量冲突但和 main 不冲突”。评审后补充：abort 被 Editor 改写的文件挡住时重置仍然成功、不留 `MERGE_HEAD`；main 改了静音设置文件的另一行时本地 `m_DisableAudio: 1` 被合进新版本，main 改了同一行时保留本地值，两种情况都设回 skip-worktree。这三个测试在旧版脚本上都失败。用 `merge_conflicts_with` 回放 12-05 六个失败 PR 的旧 head，结果都是冲突，文件与上文一致。`shellcheck -x` 两个脚本通过。主脚本在真实 Editor 上没有运行，交给队列用这个 PR 自己的脚本跑一次。
+- 2026-12-05 补充：`test_local_unity_check.py` 在临时仓库里覆盖重置（删掉改写的已跟踪文件、残留的 `.meta`、空目录，保留 `Library/`、`Logs/`、`Temp/`、`UserSettings/`、`AgentScripts/`，中止进行中的合并，停在 detached `origin/main`）、干净合并（两个父提交、一次性身份）、冲突（列出文件、worktree 复原）、挡路的未跟踪 `.meta`（返回 2，带 git 原话，重置后同一合并成功）、找不到的提交，以及“和批量冲突但和 main 不冲突”。评审后补充：abort 被 Editor 改写的文件挡住时重置仍然成功、不留 `MERGE_HEAD`。静音改成合并后设置以后，测试覆盖：清掉旧的 skip-worktree 标记；main 改了这个文件的其他行（像 `a798b5ecf` 那样，连 `m_EnableOutputSuspension` 一起改）时这些改动保留、只有 `m_DisableAudio` 是 1；旧标记还在时 main 改了这个文件也能检出；改这个文件的 PR 能合并；在清掉标记后、检出后、合并中被杀，下一次都能修好；合并成功、冲突、合并出错、退出 trap 之后音频都是关的。`unity_audio.py` 的测试覆盖只改这一个值（CRLF 和 BOM 原样保留）、已经是 1 时不写文件、缺少键时报错且不改文件、嵌套映射里的同名键不算数。用 `merge_conflicts_with` 回放 12-05 六个失败 PR 的旧 head，结果都是冲突，文件与上文一致。`shellcheck -x` 两个脚本通过。主脚本在真实 Editor 上没有运行，交给队列用这个 PR 自己的脚本跑一次。
 - `python3 -I tools/check.py` 通过。
 - Unity 部分没有运行：子代理不打开 Unity，集成 worktree 正被维护者的队列使用；脚本在真实 Editor 上的行为未验证。
