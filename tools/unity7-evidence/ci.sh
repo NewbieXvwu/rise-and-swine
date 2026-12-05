@@ -66,6 +66,13 @@ case "${1:-}" in
         levels=()
         while IFS= read -r level; do levels+=("$level"); done \
             < <(awk -v s="$shard" -v n="$shards" 'NF && (NR - 1) % n == s' tools/unity7-evidence/stat-levels.txt)
+        # The replays load the staged startup bundles (round 4 ran without
+        # them: every chunk failed on Audio_Collection.unity3d).
+        if ! "$(editor_of)" -batchmode -quit -projectPath "$project" -buildTarget StandaloneOSX \
+            -logFile "$out/stage-bundles.log" -executeMethod MacReleaseBuild.StageAssetBundles; then
+            echo "::error::Staging the asset bundles failed."
+            exit 1
+        fi
         started=$SECONDS status=0
         for ((i = 0; i < ${#levels[@]}; i += chunk)); do
             if [[ "$budget" != 0 && $((SECONDS - started)) -ge $((budget * 60)) ]]; then

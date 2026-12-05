@@ -1,5 +1,8 @@
-parts=harmony stat70
+parts=harmony stat70 replay67 skipstrict67 skipstat67
 seeds=25
 slots=50
 unity7=
-# Bump to start another run: 4 (6.7 statistical: run 47378294883; strict and players: run 47464713013 and #246 run 47464292065)
+harmony=["7.0"]
+harmony_builds=CoreCLR-strip-disabled
+harmony_signatures=unity
+# Bump to start another run: 5 (round 4 statistics lacked staged bundles; capture lacked DEVELOPMENT_BUILD on 7.0)

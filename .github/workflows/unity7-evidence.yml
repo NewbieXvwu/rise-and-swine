@@ -32,22 +32,27 @@ jobs:
       seeds: ${{ steps.read.outputs.seeds }}
       unity7: ${{ steps.read.outputs.unity7 }}
       slots: ${{ steps.read.outputs.slots }}
+      harmony: ${{ steps.read.outputs.harmony }}
+      harmony_builds: ${{ steps.read.outputs.harmony_builds }}
+      harmony_signatures: ${{ steps.read.outputs.harmony_signatures }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - id: read
-        run: grep -E '^(parts|seeds|unity7|slots)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
+        run: grep -E '^(parts|seeds|unity7|slots|harmony|harmony_builds|harmony_signatures)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
 
   harmony:
     needs: plan
     name: Harmony probe (Unity ${{ matrix.unity }})
+    # run.txt names the versions as a JSON list (harmony=["6.7","7.0"]) and
+    # may narrow the builds and signatures the probe tries.
     if: contains(needs.plan.outputs.parts, 'harmony')
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        unity: ['6.7', '7.0']
+        unity: ${{ fromJSON(needs.plan.outputs.harmony || '["6.7","7.0"]') }}
     runs-on: macos-26
     timeout-minutes: 120
     concurrency:
@@ -75,6 +80,9 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: bash .github/scripts/unity-macos.sh activate
       - name: Build and run the probe players
+        env:
+          I6_BUILDS: ${{ needs.plan.outputs.harmony_builds }}
+          I6_SIGNATURES: ${{ needs.plan.outputs.harmony_signatures }}
         run: python3 -I tools/i6-harmony/run.py
       - name: Return the Unity license
         if: always()

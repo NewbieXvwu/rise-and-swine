@@ -71,7 +71,10 @@ public static class CaptureBuild
 				target = Target,
 				locationPathName = location,
 				assetBundleManifestPath = manifestPath,
-				options = BuildOptions.Development | BuildOptions.StrictMode
+				options = BuildOptions.Development | BuildOptions.StrictMode,
+				// Unity 7.0 no longer defines DEVELOPMENT_BUILD, which left the
+				// capture harness out of the 7.0 player; RS_CAPTURE keeps it in.
+				extraScriptingDefines = new[] { "RS_CAPTURE" }
 			});
 			if (report.summary.result != BuildResult.Succeeded)
 				throw new BuildFailedException("Capture build failed: " + report.summary.result);

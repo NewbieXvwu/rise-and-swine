@@ -166,7 +166,8 @@ public static class I6Probe
 		{
 			if (!assembly.GetName().Name.Contains("HarmonySharedState") && !assembly.GetName().Name.StartsWith("0Harmony"))
 				continue;
-			Debug.Log($"I6 Diag assembly {assembly.FullName} dynamic={assembly.IsDynamic} context={Context(assembly)}");
+			Debug.Log($"I6 Diag assembly {assembly.FullName} dynamic={assembly.IsDynamic} context={Context(assembly)} " +
+				$"references=[{string.Join(", ", Array.ConvertAll(assembly.GetReferencedAssemblies(), r => r.FullName))}]");
 			if (!assembly.GetName().Name.Contains("HarmonySharedState"))
 				continue;
 			try
@@ -175,6 +176,15 @@ public static class I6Probe
 				{
 					var fields = type.GetFields(all);
 					Debug.Log($"I6 Diag type '{type.FullName}' fields=[{string.Join(", ", Array.ConvertAll(fields, f => $"{f.Attributes} {f.FieldType.Name} {f.Name}"))}]");
+				}
+			}
+			catch (ReflectionTypeLoadException error)
+			{
+				Debug.Log($"I6 Diag types failure {error.GetType().Name}: {error.Message}");
+				foreach (var loader in error.LoaderExceptions)
+				{
+					if (loader != null)
+						Debug.Log($"I6 Diag loader {loader.GetType().Name}: {loader.Message}");
 				}
 			}
 			catch (Exception error)

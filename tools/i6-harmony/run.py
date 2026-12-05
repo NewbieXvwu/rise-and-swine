@@ -129,7 +129,11 @@ def main():
     LOGS.mkdir(parents=True, exist_ok=True)
     mods, summary = build_mods()
     results = {}
+    only_builds = os.environ.get("I6_BUILDS", "").split()
+    only_signatures = os.environ.get("I6_SIGNATURES", "").split()
     for name, backend, stripping, link in BUILDS:
+        if only_builds and name not in only_builds:
+            continue
         app, status = build(name, backend, stripping, link)
         if status:
             summary.append(f"{name}: build exit {status}")
@@ -143,6 +147,8 @@ def main():
         summary.extend(lines)
         results[name] = rows
         for signature, entitlements in SIGNATURES.items():
+            if only_signatures and signature not in only_signatures:
+                continue
             if entitlements:
                 config = TEMP / f"{signature}.plist"
                 config.write_bytes(plistlib.dumps(entitlements))

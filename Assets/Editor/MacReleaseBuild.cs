@@ -10,6 +10,12 @@ public static class MacReleaseBuild
 	private const BuildTarget Target = BuildTarget.StandaloneOSX;
 	private const string AppName = "Rise and Swine.app";
 
+	// Unity 7.0 evidence spike: the Editor replays read the staged bundles.
+	public static void StageAssetBundles()
+	{
+		ReleaseBuildSteps.StageAssetBundles(Target, Path.GetFullPath("Library/MacReleaseBundles"));
+	}
+
 	public static void Build()
 	{
 #if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
