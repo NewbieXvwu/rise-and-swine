@@ -230,7 +230,7 @@ internal static class SelfTest
 				Restorer(levelManager),
 				"level-init-reads: \"read LevelManager.OnDisable: LevelManager.m_constructionGridRows (own) in LevelManager.OnDisable\" is new");
 
-			var wpfBehaviour = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/WPFMonoBehaviour.cs");
+			var wpfBehaviour = Script(fixture, "WPFMonoBehaviour.cs");
 			Check(
 				fixture,
 				failures,
@@ -243,8 +243,8 @@ internal static class SelfTest
 				Restorer(wpfBehaviour, levelManager),
 				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
 
-			var basePartSource = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
-			var fanPropeller = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/FanPropeller.cs");
+			var basePartSource = Script(fixture, "BasePart.cs");
+			var fanPropeller = Script(fixture, "FanPropeller.cs");
 			Check(
 				fixture,
 				failures,
@@ -1749,7 +1749,7 @@ internal static class SelfTest
 	// this script GUID.
 	private static void WriteLevel(string fixture, string scriptGuid)
 	{
-		var levelLoaderGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelLoader.cs.meta"))
+		var levelLoaderGuid = File.ReadLines(Script(fixture, "LevelLoader.cs") + ".meta")
 			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
 		var template = Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab");
 		File.WriteAllText(template, Prefab("SelfTestTemplate", scriptGuid, ""));

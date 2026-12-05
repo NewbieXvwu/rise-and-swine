@@ -17,6 +17,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `renames/` | The H2 local and H3/H4 member mapping files, one per slice, kept as the input of each rename commit. |
 | `NamespacePass/` | H3 step 3: moves every first-party file to its folder and namespace from `namespaces/layout.json`, adds the usings, aliases and qualifications that keep every name bound as before, and proves it (bindings in every configuration, a text proof per file); `audit` lists every site where a namespace or a move can reach data. `--self-test` (CI runs it). See "Folders and namespaces". |
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
+| `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass). |
 
@@ -643,13 +644,38 @@ anything staged: Git then records every file as renamed without changes, and
 record its hash in `.git-blame-ignore-revs`. Reviewers rerunning `apply`
 compare everything but the new folders' GUIDs.
 
-If the shrink-only style baseline (`tools/namecheck/known-style-debt.txt`,
-keyed by path and category) exists, the rewrite commit also regenerates it
-with `NameCheck --write-style-baseline`: a moved file's debt otherwise shows
-up as growth under its new path. The PR shows, with the map's file moves
-applied to the old baseline, that no file's count grew in any category and
-that `global-type` is gone for every placed file (prerequisite P8 in the
-note).
+The rewrite commit also regenerates the shrink-only style baseline
+(`tools/namecheck/known-style-debt.txt`, keyed by path and category) with
+`NameCheck --write-style-baseline`: a moved file's debt otherwise shows up as
+growth under its new path.
+
+### The real run: `namespace_pass.py`
+
+The real run is one command, on a branch from a fresh `origin/main` with no
+other C# work in flight (the runbook is in the note):
+
+```sh
+python3 -I tools/format/namespace_pass.py
+```
+
+It finds or makes the compile-input snapshot, builds the tools, runs
+`apply --write --commit-moves` with the IL2CPP configurations, and commits
+the rewrite together with the regenerated style baseline, the moved paths in
+the repository's tool inputs (every tracked text file except `docs/`,
+`.agents/`, `*.md` and `tools/format/`; `level-bake-inputs.txt` re-sorted as
+`LevelBaker` writes it), the C# that `local-unity-check.sh` sends to the
+Editor (`EVAL_SITES`), and the type names Unity keeps in assets: each moved
+MonoBehaviour's `m_EditorClassIdentifier` (which a re-save, such as a level
+rebake, rewrites) and the `typeName` of MethodCaller and EventSender
+parameters, found with `tools/analysis/unity_yaml.py`; then it adds the
+rewrite to `.git-blame-ignore-revs`.
+It then checks, with the map's file moves applied to the old baseline, that
+every file keeps its count in every category except `global-type`, which is
+gone for every placed file, that no tracked text outside the history
+folders names an old path or an old `"Name, Assembly-CSharp"`, and that no
+asset names a moved type by its old name, and runs
+`compile-check.py`, `check.py`, the C# tools' self-tests and the IL proof
+below. It prints the per-category baseline totals for the PR description.
 
 ### 3. Prove
 
