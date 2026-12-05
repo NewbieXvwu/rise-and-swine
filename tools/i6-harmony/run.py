@@ -59,13 +59,25 @@ def run(command, log, *, env=None, timeout=None):
     return status
 
 
-def play(app, name, variant, harmony=None, mod=None):
+def mscorlib_facade():
+    """mscorlib.dll of the newest .NET 10 runtime the runner has, or None."""
+    dotnet = shutil.which("dotnet")
+    if not dotnet:
+        return None
+    shared = Path(dotnet).resolve().parent / "shared/Microsoft.NETCore.App"
+    found = sorted(shared.glob("10.*/mscorlib.dll"))
+    return found[-1] if found else None
+
+
+def play(app, name, variant, harmony=None, mod=None, facade=None):
     prefix = LOGS / f"{name}-{variant}"
     suffix = lambda ending: prefix.parent / (prefix.name + ending)  # keeps "2.4.3" whole
     command = [app / "Contents/MacOS/I6Probe", "-batchmode", "-nographics",
                "-logFile", suffix(".player.log")]
     if harmony:
         command.extend(["-i6Mods", harmony, mod])
+    if facade:
+        command.extend(["-i6Facade", facade])
     with suffix(".signing.log").open("w") as output:
         for args in (["-dv", "--verbose=4"], ["-d", "--entitlements", ":-"]):
             subprocess.run(["codesign", *args, app], stdout=output,
@@ -77,7 +89,7 @@ def play(app, name, variant, harmony=None, mod=None):
     summary = [f"{name} {variant}: process exit {status}, {len(rows)} float values"]
     lines = log.splitlines()
     for index, line in enumerate(lines):
-        if line.startswith(("I6 Runtime ", "I6 Dynamic ", "I6 Hook ", "I6 Exit ", "I6 Assemblies ", "I6 Diag ")):
+        if line.startswith(("I6 Runtime ", "I6 Dynamic ", "I6 Hook ", "I6 Exit ", "I6 Assemblies ", "I6 Diag ", "I6 Facade ")):
             summary.append(line)
         elif line.startswith("I6 Install failure "):
             # The exception and its whole stack, up to the next probe line.
@@ -160,6 +172,10 @@ def main():
             for version, (harmony, mod) in mods.items():
                 _, _, lines = play(app, name, f"{signature}-harmony-{version}", harmony, mod)
                 summary.extend(lines)
+                facade = mscorlib_facade()
+                if facade and os.environ.get("I6_TRY_FACADE") == "1":
+                    _, _, lines = play(app, name, f"{signature}-harmony-{version}-facade", harmony, mod, facade)
+                    summary.extend(lines)
 
     reference = results.get("IL2CPP", {})
     for name, rows in results.items():

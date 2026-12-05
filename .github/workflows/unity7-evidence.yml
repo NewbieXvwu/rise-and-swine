@@ -33,6 +33,7 @@ jobs:
       unity7: ${{ steps.read.outputs.unity7 }}
       slots: ${{ steps.read.outputs.slots }}
       harmony: ${{ steps.read.outputs.harmony }}
+      shards: ${{ steps.read.outputs.shards }}
       harmony_builds: ${{ steps.read.outputs.harmony_builds }}
       harmony_signatures: ${{ steps.read.outputs.harmony_signatures }}
     steps:
@@ -40,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - id: read
-        run: grep -E '^(parts|seeds|unity7|slots|harmony|harmony_builds|harmony_signatures)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
+        run: grep -E '^(parts|seeds|unity7|slots|harmony|harmony_builds|harmony_signatures|shards)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
 
   harmony:
     needs: plan
@@ -83,6 +84,7 @@ jobs:
         env:
           I6_BUILDS: ${{ needs.plan.outputs.harmony_builds }}
           I6_SIGNATURES: ${{ needs.plan.outputs.harmony_signatures }}
+          I6_TRY_FACADE: '1'
         run: python3 -I tools/i6-harmony/run.py
       - name: Return the Unity license
         if: always()
@@ -257,7 +259,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [0, 1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.plan.outputs.shards || '[0, 1, 2, 3, 4]') }}
     runs-on: macos-26
     timeout-minutes: 150
     concurrency:
@@ -293,7 +295,7 @@ jobs:
           bash tools/unity7-evidence/ci.sh copy "$RUNNER_TEMP/unity7-copy"
           bash tools/unity7-evidence/ci.sh open "$RUNNER_TEMP/unity7-copy"
       - name: Statistical sample, shard ${{ matrix.shard }} of 5
-        if: ${{ !cancelled() && steps.open.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && !contains(needs.plan.outputs.parts, 'skipstat70') }}
         continue-on-error: true
         timeout-minutes: 110
         working-directory: ${{ runner.temp }}/unity7-copy

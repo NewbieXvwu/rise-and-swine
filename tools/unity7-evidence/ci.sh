@@ -114,7 +114,7 @@ case "${1:-}" in
         ) &
         sampler=$!
         python3 -I tools/screenshots/capture.py --app "$RUNNER_TEMP/capture/Rise and Swine Capture.app" \
-            --out "$out/capture" --sizes 1920x1080 --timeout "$timeout" --extra=-rs-capture-offscreen \
+            --out "$out/capture" --sizes 1920x1080 --timeout "$timeout" --extra="-rs-capture-offscreen -rs-capture-keep-background -rs-capture-trace-focus" \
             --filter '^(ui/splash|ui/main_menu|ui/episode_selection|ui/level_selection/Episode1LevelSelection|level/Episode1LevelSelection/0[1-5](/run)?)$' ||
             status=$?
         kill "$sampler" 2>/dev/null || true

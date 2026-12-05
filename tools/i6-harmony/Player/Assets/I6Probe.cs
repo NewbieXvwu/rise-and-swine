@@ -22,6 +22,18 @@ public static class I6Probe
 #if I6_HARMONY
 			string[] args = Environment.GetCommandLineArgs();
 			int index = Array.IndexOf(args, "-i6Mods");
+			// Unity 7.0 evidence spike: Harmony's Cecil-built shared-state
+			// assembly references mscorlib 4.0.0.0, a facade Unity's CoreCLR
+			// player does not ship. -i6Facade <mscorlib.dll> resolves it from
+			// the .NET runtime pack to test whether that is the only gap.
+			int facade = Array.IndexOf(args, "-i6Facade");
+			if (facade >= 0)
+			{
+				string facadePath = args[facade + 1];
+				AppDomain.CurrentDomain.AssemblyResolve += (_, request) =>
+					new AssemblyName(request.Name).Name == "mscorlib" ? Assembly.LoadFrom(facadePath) : null;
+				Debug.Log($"I6 Facade mscorlib from {facadePath}");
+			}
 			if (index >= 0)
 				exit = HarmonyProbes(args[index + 1], args[index + 2]);
 #endif
