@@ -27,10 +27,10 @@ import sys
 # (tools/ci/local-unity-check.sh) cannot be affected by them. Everything else
 # (Assets/, Packages/, ProjectSettings/, .gitattributes, unknown paths) runs.
 # tools/physics-replay/ holds the baselines PhysicsReplay.cs reads, and the
-# check script itself is what it would skip, so both stay relevant.
+# check scripts themselves are what it would skip, so they stay relevant.
 UNITY_UNAFFECTED_PREFIXES = (".agents/", ".claude/", ".github/", "docs/", "tools/")
 UNITY_UNAFFECTED_FILES = {".git-blame-ignore-revs", "LICENSE"}
-UNITY_AFFECTED_PREFIXES = ("tools/physics-replay/", "tools/ci/local-unity-check.sh", "tools/ci/level-bake-inputs.txt")
+UNITY_AFFECTED_PREFIXES = ("tools/physics-replay/", "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh", "tools/ci/level-bake-inputs.txt")
 
 # Changes that alter how the GitHub checks are chosen or run. Unity does not
 # read them, so they do not force the Unity check.
@@ -74,9 +74,12 @@ LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "le
 # The full baked level parity check (PhysicsReplayTests.BakedLevelsMatchBytes)
 # is [Explicit] and takes about 20 minutes. It runs when the bakes can change
 # (everything level-bake selects) and when the check itself changes: the
-# replay harness, the snapshot it compares, and the game code the snapshot
-# asks (the light pool's objects, the silent audio clock's play-on-awake).
+# replay harness, the snapshot it compares, the game code the snapshot asks
+# (the light pool's objects, the silent audio clock's play-on-awake), and the
+# scripts that request it and judge its result.
 LEVEL_PARITY_FILES = {
+    "tools/ci/local-unity-check.sh",
+    "tools/ci/unity-test-run.sh",
     "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs",
     "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs",
     "Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs",

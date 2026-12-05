@@ -50,6 +50,15 @@ project="$(cd "$project" && pwd)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
+# Test requests (run_tests, run_named_test, named_test_passed), and the
+# integration Editor's lock: only one check may use the Editor and its
+# worktree at a time, because a test status cannot be told apart from
+# another check's. ~/rs-logs/run-check.sh holds the lock for the check it
+# starts; started any other way, the check takes it here and waits for it.
+# shellcheck source=tools/ci/unity-test-run.sh
+source "$(dirname "$0")/unity-test-run.sh"
+take_editor_lock
+
 # A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
 # it left behind before the next checkout.
 git -C "$project" merge --abort >/dev/null 2>&1 || true
@@ -61,6 +70,7 @@ cleanup() {
     git -C "$project" merge --abort >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
+    release_editor_lock
 }
 trap cleanup EXIT
 
@@ -250,11 +260,9 @@ fi
 
 summary="compiled"
 
-# Tests (the test assemblies may not exist yet on older branches).
-# run_tests, run_named_test and named_test_passed: a request that never
-# started must not read as the previous run's result.
-# shellcheck source=tools/ci/unity-test-run.sh
-source "$(dirname "$0")/unity-test-run.sh"
+# Tests (the test assemblies may not exist yet on older branches), through
+# unity-test-run.sh, sourced above: a request that never started must not
+# read as the previous run's result.
 
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
@@ -279,7 +287,7 @@ for mode in editor playmode; do
                 state="$(run_tests --mode "$mode" --filter-type Assembly --filter "$assembly")"
             fi
             printf '%s\n' "$state" >>"$results/$mode.json"
-            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish within 2 hours"
+            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
             failed="$(jq '.summary.failed' <<<"$state")"
             if [[ "$failed" != 0 ]]; then
                 jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2

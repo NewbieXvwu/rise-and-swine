@@ -4,7 +4,9 @@ The stand-in answers `unity command test run` with the exit code in
 FAKE_RUN_EXIT, and writes FAKE_RUN_STATUS to the project's status file when
 the request "starts" (the Editor deletes the file when a run starts and
 writes it when the run ends); `unity command test status` prints the
-status file, as the Editor does, or {} when there is none.
+status file, as the Editor does, or {} when there is none, and counts its
+calls. Requests need the integration Editor's lock (LOCAL_CHECK_LOCK, a
+folder here): the script under test holds it unless a test says otherwise.
 """
 
 import json
@@ -12,6 +14,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +34,7 @@ if [[ "$1 $2 $3" == "command test run" ]]; then
     exit 0
 fi
 if [[ "$1 $2 $3" == "command test status" ]]; then
+    echo poll >>"$FAKE_PROJECT/polls.txt"
     if [[ -f "$status" ]]; then cat "$status"; else echo '{}'; fi
     exit 0
 fi
@@ -70,24 +74,44 @@ class NamedTestTests(unittest.TestCase):
             f.write(FAKE_UNITY)
         os.chmod(unity, 0o755)
         self.path = bin_dir + os.pathsep + os.environ.get("PATH", "")
+        self.lock = os.path.join(self.root, "rs-local-check.lock")
         # The previous run in the Editor: the full rebake, passed.
         self.write_status(PREVIOUS_REBAKE)
+
+    def env(self, **extra):
+        return dict(os.environ, PATH=self.path, FAKE_PROJECT=self.project, LOCAL_CHECK_LOCK=self.lock,
+                    LOCAL_CHECK_LOCK_WAIT="0.1", UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3", **extra)
+
+    def status_file(self):
+        with open(os.path.join(self.project, "Temp", "pipeline_test_status.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def hold_lock_elsewhere(self):
+        """Another check holds the lock: a live process that is not an ancestor."""
+        owner = subprocess.Popen(["sleep", "60"])
+        self.addCleanup(owner.wait)
+        self.addCleanup(owner.kill)
+        os.makedirs(self.lock)
+        with open(os.path.join(self.lock, "pid"), "w", encoding="utf-8") as f:
+            f.write(f"{owner.pid}\n")
+        return owner
 
     def write_status(self, status):
         with open(os.path.join(self.project, "Temp", "pipeline_test_status.json"), "w", encoding="utf-8") as f:
             json.dump(status, f)
 
-    def run_named(self, name, run_exit=0, run_status=None):
+    def run_named(self, name, run_exit=0, run_status=None, take_lock=True, poll_limit="3"):
         script = (
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
             'project="$FAKE_PROJECT"\n'
+            + ('take_editor_lock\n' if take_lock else '') +
             f'state="$(run_named_test {name})"\n'
+            'release_editor_lock\n'
             f'why="$(named_test_passed "$state" {name})" && echo PASSED || echo "FAILED: $why"\n'
         )
-        env = dict(os.environ, PATH=self.path, FAKE_PROJECT=self.project, FAKE_RUN_EXIT=str(run_exit),
-                   FAKE_RUN_STATUS=json.dumps(run_status) if run_status is not None else "",
-                   UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3")
+        env = self.env(FAKE_RUN_EXIT=str(run_exit), FAKE_RUN_STATUS=json.dumps(run_status) if run_status is not None else "")
+        env["UNITY_TEST_POLL_LIMIT"] = poll_limit
         result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip().splitlines()[-1]
@@ -119,6 +143,71 @@ class NamedTestTests(unittest.TestCase):
     def test_a_skipped_run_does_not_pass(self):
         outcome = self.run_named(PARITY, run_status=completed((PARITY, "Skipped")))
         self.assertTrue(outcome.startswith("FAILED"), outcome)
+
+    def test_a_check_without_the_lock_cannot_request(self):
+        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Passed")), take_lock=False)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: not started"), outcome)
+        self.assertIn("does not hold the integration Editor's lock", outcome)
+        self.assertFalse(os.path.exists(os.path.join(self.project, "requests.txt")))
+
+    def test_an_overlapping_check_cannot_request_or_read(self):
+        # GPT's second review: a check whose request overlapped another
+        # check's request for the same test accepted the other's pass. Now a
+        # second check finds the lock held by the first (not its ancestor)
+        # and makes no request, and the first check's status stays as it is.
+        self.hold_lock_elsewhere()
+        first = completed((PARITY, "Passed"))
+        self.write_status(first)
+        script = (
+            f'source "{HELPER}"\n'
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            f'state="$(run_named_test {PARITY})"\n'
+            f'why="$(named_test_passed "$state" {PARITY})" && echo PASSED || echo "FAILED: $why"\n'
+        )
+        result = subprocess.run(["bash", "-c", script], env=self.env(FAKE_RUN_EXIT="0", FAKE_RUN_STATUS=""),
+                                capture_output=True, text=True, timeout=60)
+        outcome = result.stdout.strip().splitlines()[-1]
+        self.assertIn("does not hold the integration Editor's lock", outcome)
+        self.assertFalse(os.path.exists(os.path.join(self.project, "requests.txt")))
+        self.assertEqual(self.status_file(), first)
+
+    def test_taking_the_lock_waits_for_a_live_owner_and_takes_a_dead_ones(self):
+        owner = self.hold_lock_elsewhere()
+        script = f'source "{HELPER}"\ntake_editor_lock\ncat "$LOCAL_CHECK_LOCK/pid"\nrelease_editor_lock\n'
+        waiting = subprocess.Popen(["bash", "-c", script], env=self.env(), stdout=subprocess.PIPE, text=True)
+        self.addCleanup(waiting.kill)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            waiting.wait(timeout=1.5)
+        owner.kill()
+        owner.wait()
+        out, _ = waiting.communicate(timeout=30)
+        self.assertEqual(out.strip(), str(waiting.pid))
+        self.assertFalse(os.path.exists(self.lock), "the lock it took is given back")
+
+    def test_a_lock_held_by_an_ancestor_is_kept(self):
+        # run-check.sh holds the lock and starts the check as its child.
+        script = (f'mkdir "$LOCAL_CHECK_LOCK"; echo $$ >"$LOCAL_CHECK_LOCK/pid"\n'
+                  f'bash -c \'source "{HELPER}"; take_editor_lock; holds_editor_lock && echo HELD; release_editor_lock\'\n'
+                  'cat "$LOCAL_CHECK_LOCK/pid"\n')
+        result = subprocess.run(["bash", "-c", script], env=self.env(), capture_output=True, text=True, timeout=30)
+        lines = result.stdout.strip().splitlines()
+        self.assertEqual(lines[0], "HELD", result.stderr)
+        self.assertTrue(os.path.exists(self.lock), "the ancestor's lock is not released by the check")
+
+    def test_an_error_ends_the_wait_at_once(self):
+        start = time.monotonic()
+        outcome = self.run_named(PARITY, run_status={"status": "error", "message": "Compilation failed"}, poll_limit="720")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: error (Compilation failed)"), outcome)
+        with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
+            self.assertEqual(len(f.read().split()), 1)
+        self.assertLess(time.monotonic() - start, 30)
+
+    def test_a_cancelled_run_ends_the_wait_at_once(self):
+        outcome = self.run_named(PARITY, run_status={"status": "cancelled"}, poll_limit="720")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: cancelled"), outcome)
+        with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
+            self.assertEqual(len(f.read().split()), 1)
 
     def test_the_named_test_passing_passes(self):
         self.assertEqual(self.run_named(PARITY, run_status=completed((PARITY, "Passed"))), "PASSED")

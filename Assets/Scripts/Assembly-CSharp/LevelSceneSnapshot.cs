@@ -466,9 +466,10 @@ namespace RiseAndSwine.Replay
 
 		// The combined mesh of a light pool, whatever order the pool put its
 		// lights in: every triangle as its three vertices (position, UV,
-		// colour, bone weights by bone name), each turned to start at its
-		// smallest vertex so its winding stays, the triangles sorted; and the
-		// bind poses by bone name.
+		// colour, and each bone weight with its bone slot's name and bind
+		// pose, so a weight cannot move to another slot of the same bone),
+		// each turned to start at its smallest vertex so its winding stays,
+		// the triangles sorted; and the bind poses by bone name.
 		private static string PoolMeshDigest(Mesh mesh, string[] bones)
 		{
 			if (!mesh.isReadable)
@@ -479,10 +480,24 @@ namespace RiseAndSwine.Replay
 			Vector2[] uv = mesh.uv;
 			Color32[] colors = mesh.colors32;
 			BoneWeight[] weights = mesh.boneWeights;
+			Matrix4x4[] bindposes = mesh.bindposes;
 			string Bone(int index) => index >= 0 && index < bones.Length ? bones[index] : "bone" + index.ToString(CultureInfo.InvariantCulture);
+			string Pose(int index)
+			{
+				if (index < 0 || index >= bindposes.Length)
+				{
+					return "no pose";
+				}
+				var pose = new Fnv();
+				for (int e = 0; e < 16; e++)
+				{
+					pose.Add(bindposes[index][e]);
+				}
+				return pose.Value.ToString("x16", CultureInfo.InvariantCulture);
+			}
 			// An unused influence has weight 0 and bone index 0, which is
 			// whichever light the pool put first.
-			string Influence(int index, float weight) => weight == 0f ? "-" : $"{Bone(index)}:{F(weight)}";
+			string Influence(int index, float weight) => weight == 0f ? "-" : $"{Bone(index)}@{Pose(index)}:{F(weight)}";
 			string Vertex(int i)
 			{
 				var key = new StringBuilder(V(vertices[i]));
@@ -531,7 +546,6 @@ namespace RiseAndSwine.Replay
 				}
 				builder.Append($" {mesh.GetSubMesh(submesh).topology}:{triangles.Count}:{hash.Value:x16}");
 			}
-			Matrix4x4[] bindposes = mesh.bindposes;
 			var poses = new List<string>();
 			for (int i = 0; i < bindposes.Length; i++)
 			{

@@ -27,6 +27,7 @@ class UnityTests(unittest.TestCase):
     def test_files_unity_reads_outside_assets_run(self):
         self.assertTrue(needed("unity", "tools/physics-replay/baselines/mac.strict.json"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check.sh"))
+        self.assertTrue(needed("unity", "tools/ci/unity-test-run.sh"))
         self.assertTrue(needed("unity", ".gitattributes"))
 
     def test_unknown_and_nested_markdown_run(self):
@@ -108,7 +109,8 @@ class LevelParityTests(unittest.TestCase):
     def test_the_check_itself_runs(self):
         for path in ("Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs", "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs.meta",
                      "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
-                     "Assets/Scripts/Assembly-CSharp/PointLightContainer.cs", "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs"):
+                     "Assets/Scripts/Assembly-CSharp/PointLightContainer.cs", "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs",
+                     "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh"):
             self.assertTrue(self.parity(path), path)
         # The check's own files do not change what the baker writes.
         self.assertFalse(affected("level-bake", ["Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs"], self.inputs)[0])
