@@ -1,0 +1,33 @@
+{
+  "comment": "The asmdefs of the H4d split, lowest first: name, folder and references, exactly as the .asmdef files will declare them. AssemblySplit compiles each assembly with these references only; once a tracked .asmdef of that name exists, it reads the references from that file instead and reports any difference from this list.",
+  "assemblies": [
+    { "name": "RiseAndSwine.ThirdParty.MentalTools", "folder": "Assets/Scripts/Assembly-CSharp/MentalTools", "references": [] },
+    { "name": "RiseAndSwine.ThirdParty.E2d", "folder": "Assets/Scripts/Assembly-CSharp", "references": [] },
+    {
+      "name": "RiseAndSwine.Game",
+      "folder": "Assets/Scripts/Game",
+      "references": [
+        "RiseAndSwine.Messages",
+        "RiseAndSwine.Modding",
+        "RiseAndSwine.ThirdParty.E2d",
+        "RiseAndSwine.ThirdParty.MentalTools",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    },
+    {
+      "name": "RiseAndSwine.Desktop",
+      "folder": "Assets/Scripts/Desktop",
+      "references": [
+        "RiseAndSwine.Game",
+        "RiseAndSwine.Modding",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+      ]
+    }
+  ]
+}
