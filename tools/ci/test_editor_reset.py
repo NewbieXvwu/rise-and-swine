@@ -96,7 +96,13 @@ class EditorResetTests(unittest.TestCase):
         self.env.pop("RS_EDITOR_LOCK_HELD", None)
 
     def tearDown(self):
-        for pid in editor_reset.editor_processes(self.project):
+        # The fresh Editors the reset started; the stand-ins the test started
+        # stop with its cleanups (after this), whatever folder they name.
+        try:
+            fresh = editor_reset.editor_processes(self.project)
+        except editor_reset.UnclearProcess:
+            fresh = []
+        for pid in fresh:
             try:
                 os.kill(pid, 9)
             except ProcessLookupError:
@@ -252,7 +258,51 @@ class EditorResetTests(unittest.TestCase):
         self.assertFalse(self.asked("fresh editor"))
         self.assertIsNone(editor.poll())
         with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
-            self.assertIn("not starting a second Editor", f.read())
+            self.assertIn("has it open", f.read())
+
+    def test_no_editor_is_started_when_one_appears_after_the_lock_file_is_deleted(self):
+        # An Editor started outside the lock between the two looks: the
+        # second one, right before the launch, sees it.
+        with open(os.path.join(self.project, "Temp", "UnityLockfile"), "w", encoding="utf-8"):
+            pass
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(editor_reset, "editor_processes", side_effect=[[], [4242]]), \
+                mock.patch.object(editor_reset.subprocess, "Popen") as popen:
+            self.assertFalse(editor_reset.start(self.project))
+        popen.assert_not_called()
+
+    def test_a_path_with_an_option_like_part_is_matched_by_the_folder_it_names(self):
+        # ps joins the arguments with spaces: "int -backup" reads like a
+        # folder and an option.
+        backup = self.project + " -backup"
+        os.makedirs(backup)
+        editor = self.start_editor(backup, option="-projectpath")
+        os.rename(self.project, self.project + "2")
+        try:
+            self.assertEqual(editor_reset.editor_processes(backup), [editor.pid])
+            self.assertEqual(editor_reset.editor_processes(self.project + "2"), [])
+        finally:
+            os.rename(self.project + "2", self.project)
+
+    def test_an_editor_on_a_sibling_whose_name_starts_with_the_project_is_never_signalled(self):
+        # "int" and "int -backup" both exist: the Editor of "int -backup"
+        # may be read as having "int" open. Nothing is signalled or started.
+        backup = self.project + " -backup"
+        os.makedirs(backup)
+        self.write("silent")
+        editor = self.start_editor(backup)
+        code, stderr = self.reset()
+        self.assertEqual(code, 1, stderr)
+        self.assertIn("cannot tell which folder", stderr)
+        self.assertIsNone(editor.poll())
+        self.assertFalse(self.asked("fresh editor"))
+
+    def test_another_spelling_of_the_project_is_the_same_project(self):
+        spelled = os.path.join(self.root, "PROJECT")
+        if not os.path.isdir(spelled):
+            self.skipTest("the temporary folder is on a case-sensitive volume")
+        editor = self.start_editor(spelled)
+        self.assertEqual(editor_reset.editor_processes(self.project), [editor.pid])
 
     def test_it_runs_only_under_the_lock(self):
         result = subprocess.run([sys.executable, "-I", RESET, self.project], env=self.env, capture_output=True, text=True)

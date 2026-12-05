@@ -26,11 +26,13 @@ a fresh batch-mode one the way ~/rs-logs/run-check.sh does, and waits until
 it is ready and idle. Exits 0 when the Editor is idle, 1 otherwise.
 
 The project is its real path: a symlink to it (the merge queue's
-/private/tmp/rise-and-swine-int) is resolved first, and the Editor's own
-`-projectPath`, of every running process that has one, is resolved too
-before the two are compared. A second Editor on the same project (and its
-Library) is never started: one starts only when no process has the project
-open.
+/private/tmp/rise-and-swine-int) is resolved first. A running process has
+the project open when its `-projectPath` is the same directory
+(os.path.samefile: a symlink or another spelling on a case-insensitive
+volume is the same). A second Editor on the same project (and its Library)
+is never started: one starts only when no process has the project open. A
+process that may or may not have it open (see opens_project) stops the
+reset, with nothing signalled or started.
 
 RS_UNITY_EDITOR (the Editor executable; default: the Hub's Editor for the
 project's ProjectSettings/ProjectVersion.txt), RS_EDITOR_LOG (default
@@ -110,23 +112,54 @@ def is_idle(project):
     return runner == "idle" and editor is not None and editor.get("status") == "ready" and editor.get("playMode") == "stopped"
 
 
-# A process's -projectPath (Unity takes options in any case; the Hub writes
-# -projectpath): everything up to the next option or the end of the command
-# line, which ps prints with the arguments joined by spaces.
-PROJECT_ARGUMENT = re.compile(r"(?:^|\s)-projectPath\s+(.+?)(?=\s+-[A-Za-z]|$)", re.IGNORECASE)
+# A -projectPath option (Unity takes options in any case; the Hub writes
+# -projectpath) and where its argument starts.
+PROJECT_OPTION = re.compile(r"(?:^|\s)-projectPath\s+", re.IGNORECASE)
+
+
+class UnclearProcess(Exception):
+    """A process may or may not have the project open: it is neither
+    signalled nor ignored, and the reset stops."""
+
+
+def project_arguments(command):
+    """Every way a -projectPath argument in the command line could end. ps
+    joins the arguments with spaces, so a path that contains " -" (a
+    checkout called "int -backup") cannot be told from the next option: each
+    " -" after the option is a possible end, and so is the end of the line."""
+    for option in PROJECT_OPTION.finditer(command):
+        rest = command[option.end():]
+        cuts = [i for i in range(len(rest)) if rest.startswith(" -", i)] + [len(rest)]
+        yield [rest[:cut] for cut in cuts]
+
+
+def opens_project(command, project):
+    """Whether the process has the project open, by file identity
+    (os.path.samefile), so a symlink, or another spelling on a case-insensitive
+    volume, is the same project. Only possible ends that are existing
+    directories count. Raises UnclearProcess when one of them is the project
+    and another is a different directory."""
+    found = False
+    for candidates in project_arguments(command):
+        folders = [c for c in candidates if os.path.isabs(c) and os.path.isdir(c)]
+        ours = [c for c in folders if os.path.samefile(c, project)]
+        if ours and len(ours) < len(folders):
+            raise UnclearProcess("cannot tell which folder this process has open: %s" % command)
+        found = found or bool(ours)
+    return found
 
 
 def editor_processes(project):
     """The processes that have the project open: the Editor and its import
-    workers. Both paths are compared by their real path, so an Editor started
-    through a symlink to the project (or this script given one) still counts."""
-    project = os.path.realpath(project)
+    workers. A process whose -projectPath is no existing directory that is
+    the project is never counted, so never signalled."""
+    if not os.path.isdir(project):
+        return []
     out = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
     pids = []
     for line in out.splitlines():
         pid, _, command = line.strip().partition(" ")
-        match = PROJECT_ARGUMENT.search(command)
-        if pid.isdigit() and match and os.path.realpath(match.group(1)) == project:
+        if pid.isdigit() and int(pid) != os.getpid() and opens_project(command, project):
             pids.append(int(pid))
     return pids
 
@@ -166,16 +199,24 @@ def note(line):
         pass
 
 
-def start(project):
-    """Starts a batch-mode Editor on the project; False, starting nothing,
-    while any process still has the project open."""
+def open_elsewhere(project, before):
     others = editor_processes(project)
     if others:
-        note("not starting a second Editor for %s: process %s has it open" % (project, ", ".join(map(str, others))))
+        note("not %s for %s: process %s has it open" % (before, project, ", ".join(map(str, others))))
+    return bool(others)
+
+
+def start(project):
+    """Starts a batch-mode Editor on the project; False, starting nothing,
+    while any process still has the project open.
+
+    The project is looked at again right before the old Editor's files are
+    deleted and right before the launch. An Editor started outside the
+    lock (the Hub, by hand) between the last look and the launch is not
+    seen; only scripts that hold the lock start Editors on the integration
+    worktree, so that window is accepted."""
+    if open_elsewhere(project, "deleting the old Editor's lock file"):
         return False
-    log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
-    if os.path.exists(log):
-        os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
     # The old Editor is gone: its lock file, and the test runner's request
     # and status files, which a fresh Editor would otherwise report as a
     # running or cancelled run.
@@ -183,6 +224,11 @@ def start(project):
         path = os.path.join(project, "Temp", name)
         if os.path.exists(path):
             os.remove(path)
+    log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
+    if os.path.exists(log):
+        os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
+    if open_elsewhere(project, "starting a second Editor"):
+        return False
     # Its own session: it outlives this lock holder and is no part of it.
     subprocess.Popen([editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -232,7 +278,11 @@ def main(argv):
     project = os.path.realpath(argv[1])
     if project != os.path.abspath(argv[1]):
         print("editor_reset: %s is %s" % (argv[1], project), file=sys.stderr, flush=True)
-    return 0 if reset(project) else 1
+    try:
+        return 0 if reset(project) else 1
+    except UnclearProcess as unclear:
+        note("%s: nothing is signalled or started; stop it, or rename the folders" % unclear)
+        return 1
 
 
 if __name__ == "__main__":
