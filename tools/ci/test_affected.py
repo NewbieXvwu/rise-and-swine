@@ -27,6 +27,10 @@ class UnityTests(unittest.TestCase):
     def test_files_unity_reads_outside_assets_run(self):
         self.assertTrue(needed("unity", "tools/physics-replay/baselines/mac.strict.json"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check.sh"))
+        self.assertTrue(needed("unity", "tools/ci/local-unity-check-worktree.sh"))
+        self.assertTrue(needed("unity", "tools/ci/unity_audio.py"))
+        self.assertTrue(needed("unity", "tools/analysis/unity_yaml.py"))
+        self.assertFalse(needed("unity", "tools/ci/test_local_unity_check.py"))
         self.assertTrue(needed("unity", ".gitattributes"))
 
     def test_unknown_and_nested_markdown_run(self):
