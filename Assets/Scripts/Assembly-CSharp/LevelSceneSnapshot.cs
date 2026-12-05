@@ -480,6 +480,9 @@ namespace RiseAndSwine.Replay
 			Color32[] colors = mesh.colors32;
 			BoneWeight[] weights = mesh.boneWeights;
 			string Bone(int index) => index >= 0 && index < bones.Length ? bones[index] : "bone" + index.ToString(CultureInfo.InvariantCulture);
+			// An unused influence has weight 0 and bone index 0, which is
+			// whichever light the pool put first.
+			string Influence(int index, float weight) => weight == 0f ? "-" : $"{Bone(index)}:{F(weight)}";
 			string Vertex(int i)
 			{
 				var key = new StringBuilder(V(vertices[i]));
@@ -494,7 +497,7 @@ namespace RiseAndSwine.Replay
 				if (i < weights.Length)
 				{
 					BoneWeight w = weights[i];
-					key.Append($"[{Bone(w.boneIndex0)}:{F(w.weight0)},{Bone(w.boneIndex1)}:{F(w.weight1)},{Bone(w.boneIndex2)}:{F(w.weight2)},{Bone(w.boneIndex3)}:{F(w.weight3)}]");
+					key.Append($"[{Influence(w.boneIndex0, w.weight0)},{Influence(w.boneIndex1, w.weight1)},{Influence(w.boneIndex2, w.weight2)},{Influence(w.boneIndex3, w.weight3)}]");
 				}
 				return key.ToString();
 			}
