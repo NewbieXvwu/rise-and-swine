@@ -298,13 +298,13 @@ namespace RiseAndSwine.Modding
 			return b.Index.CompareTo(a.Index);
 		}
 
-		private void EvaluateNow()
+		private void EvaluateNow(bool beforeAwake = false)
 		{
-			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked || !HasWeight())
+			if ((!m_Awoken && !beforeAwake) || !m_IsEnabled || m_GraphBlocked || !HasWeight())
 			{
 				return;
 			}
-			if (!EnsureGraph())
+			if (!EnsureGraph(beforeAwake))
 			{
 				return;
 			}
@@ -607,10 +607,27 @@ namespace RiseAndSwine.Modding
 			ApplyMaterialCurves();
 		}
 
-
-		private bool EnsureGraph()
+		private bool NeedsAnimatorToSample()
 		{
-			if (!m_Awoken || !m_IsEnabled || m_GraphBlocked)
+			// The Editor samples non-legacy clips directly; a player logs an
+			// error and writes no pose unless an Animator plays them.
+			if (Application.isEditor)
+			{
+				return false;
+			}
+			foreach (PlaybackState state in AllStates())
+			{
+				if (state.IsActive && state.Weight > 0f && state.Clip && !state.Clip.legacy)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private bool EnsureGraph(bool beforeAwake)
+		{
+			if ((!m_Awoken && !beforeAwake) || !m_IsEnabled || m_GraphBlocked)
 			{
 				return false;
 			}

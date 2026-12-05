@@ -73,6 +73,10 @@ jobs:
         if: steps.affected.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/NamespacePass/NamespacePass.csproj -c Release -- --self-test
 
+      - name: Namespace pass command self-test
+        if: steps.affected.outputs.format-selftests == 'yes'
+        run: python3 -I tools/format/namespace_pass.py --self-test
+
       - name: Check the workflows with actionlint
         if: steps.affected.outputs.actionlint == 'yes'
         shell: bash
