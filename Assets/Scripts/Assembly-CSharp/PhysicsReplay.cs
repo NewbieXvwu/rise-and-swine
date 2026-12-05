@@ -541,13 +541,8 @@ public static class PhysicsReplay
 	{
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
 		previousSilentMode = AudioOutput.SilentMode;
+		// The setter installs the SilentAudioWatcher when it turns silent mode on.
 		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
-#if !UNITY_EDITOR
-		if (AudioOutput.SilentMode)
-		{
-			SilentAudioWatcher.EnsureInstalled();
-		}
-#endif
 		Finished = false;
 		Failure = null;
 		attempt = null;
