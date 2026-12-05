@@ -28,8 +28,8 @@ Status: implemented
 ### 拿锁时保证 Editor 空闲，放锁时尽力而为
 
 - 保证放在拿锁的一方：`tools/ci/editor_reset.py <工作区>` 在拿到锁之后、碰 Editor 和工作区之前运行（`local-unity-check.sh` 和 `capture.py --editor` 自己调用；它不在锁下就拒绝运行）。Editor 只有明确回答空闲才算空闲：有进程打开这个工作区；测试状态是结束了的运行（`completed`、`error`）、`no_tests` 或从没有运行，不管 CLI 的退出码；Editor 是 `ready` 且 Play 模式 `stopped`。`cancelled` 不算：取消请求一发出状态就写成 `cancelled`，测试框架之后还要用几帧拆掉运行、恢复场景（`TestRunnerApi`、`RestoreSceneSetupTask`），而这个状态之后不会再变成"结束"，所以取消过的运行总是以换掉 Editor 收场。不空闲就取消正在跑的测试、停 Play 模式，有限次轮询仍不空闲、或者 Editor 不回答、或者没有 Editor，就结束打开这个工作区的 Editor（按 `-projectPath <工作区>` 找，先 TERM 后 KILL），删掉旧 Editor 留在 `Temp/` 里的锁文件和测试请求、状态文件（否则新 Editor 会报告一个在跑或已取消的运行），按 `run-check.sh` 的方式启动一个新的批处理模式 Editor（自己的会话，日志在 `~/rs-logs/int-editor.log`，记一行到 `~/rs-logs/editor-restarts.log`），等它就绪并空闲。上一个持锁者不管是怎么结束的，它留下的东西都不会和这一个的工作重叠。
-- `local-unity-check.sh` 先判断"这些 PR 都不改 Unity 读的文件"（直接报成功），之后才重置 Editor、碰工作区：只改文档的检查不会因为 Editor 的问题失败。
-- 已知的限制：旧检查只有在它的外层包装被信号杀掉、而它自己还在跑时，才会活过它的锁（锁跟着包装进程走，新的持锁者会开始工作）。在我们的用法里没有人给持锁进程发信号，合并队列的超时用 `perl alarm` 执行检查本身，信号落在检查上，不落在包装上。不再为它加机制，只做两件事：AGENTS.md 写明"要停就停命令，不要单独杀 `editor_lock.py`"；`local-unity-check.sh` 在最后放回工作区和贴状态之前（以及 `fail` 贴失败状态之前）再用 `editor_lock.py --check` 确认自己还持着锁，不持有就两样都不做。
+- `local-unity-check.sh` 先判断"这些 PR 都不改 Unity 读的文件"（直接报成功），之后才重置 Editor、碰工作区：只改文档的检查不会因为 Editor 的问题失败。判断之前写日志目录和 `git fetch` 都不碰工作区里的文件，无害；`run-check.sh` 在只改文档的检查之前也会重置 Editor，这也可以接受：坏掉的 Editor 反正会让下一个改 Unity 文件的 PR 失败。
+- 已知的限制：旧检查只有在它的外层包装被信号杀掉、而它自己还在跑时，才会活过它的锁（锁跟着包装进程走，新的持锁者会开始工作）。在我们的用法里没有人给持锁进程发信号，合并队列的超时用 `perl alarm` 执行检查本身，信号落在检查上，不落在包装上。不再为它加机制，只做两件事：AGENTS.md 写明"要停就停命令，不要单独杀 `editor_lock.py`"；`local-unity-check.sh` 的每一次贴状态（跳过、进行中、失败、成功）和每一次写工作区（重置后的 `merge --abort`、检出与合并、退出处理在等完 Editor 之后放回工作区）之前都先用 `editor_lock.py --check` 确认自己还持着锁（`still_locked`），不持有就不贴、不写。
 - 放锁的一方只尽力：`local-unity-check.sh` 把 ALRM、TERM、INT、HUP 都转成退出，退出处理取消正在跑的测试、停 Play 模式、短暂等一下，然后把工作区放回 `origin/main`；`capture.py --editor` 在超时和收到信号时停 Play 模式、短暂等一下再退出。`unity` CLI 调用超时按"没有回答"处理，不再让截图跳过收尾。
 - bash 只在它正等的命令返回后才执行 trap：信号落在一次 `unity` 调用或 `$(...)` 里时，退出会晚这一次调用，不会丢，外层超时照样结束运行。
 

@@ -71,6 +71,17 @@ mkdir -p "$results"
 # shellcheck source=tools/ci/unity-test-run.sh
 source "$(dirname "$0")/unity-test-run.sh"
 
+# Succeeds while this check still holds the integration Editor's lock. Every
+# status post and every write to the worktree is made only then: an old
+# check that outlived its lock (its wrapper was killed and the lock passed
+# on, see editor_lock.py) must not report on, or change, what the next
+# holder is doing.
+still_locked() {
+    holds_editor_lock && return 0
+    echo "This check no longer holds the integration Editor's lock: nothing is posted and the worktree is left to its holder" >&2
+    return 1
+}
+
 # A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
 # ends the script through its exit handler, which first tries to stop the
 # Editor's test run and Play mode, then puts the worktree back, all under
@@ -103,6 +114,7 @@ for pr in "${prs[@]}"; do
 done
 
 status() {
+    still_locked || return 0
     # GitHub rejects a description longer than 140 characters.
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
@@ -120,10 +132,6 @@ fail() {
         echo "FAILED: $1" >&2
         echo "BATCH FAILED, run alone: $retry" >&2
         exit 2
-    fi
-    if ! holds_editor_lock; then
-        echo "FAILED: $1 (not posted: this check no longer holds the integration Editor's lock)" >&2
-        exit 1
     fi
     status "$head" failure "$1"
     echo "FAILED: $1" >&2
@@ -170,23 +178,22 @@ python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
 
 # A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
 # it left behind before the next checkout.
+still_locked || exit 1
 git -C "$project" merge --abort >/dev/null 2>&1 || true
 
 # The worktree is shared and must be handed back ready for the next run.
 # Unity writes tracked files under Assets during a check, and a killed batch
 # may leave a merge in progress.
 cleanup() {
-    # An old check that outlived its lock (its wrapper was killed and the
-    # lock passed on) must not touch the next holder's worktree.
-    if ! holds_editor_lock; then
-        echo "This check no longer holds the integration Editor's lock; the worktree is left to its holder" >&2
-        return
-    fi
+    # Not the next holder's Editor or worktree; checked again after the
+    # wait for the Editor, right before the worktree is written.
+    still_locked || return
     # Only once the script has used the Editor (target is set then); best
     # effort, the next check resets the Editor before it uses it.
     if declare -p target >/dev/null 2>&1; then
         stop_editor_work || true
     fi
+    still_locked || return
     git -C "$project" merge --abort >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
@@ -198,6 +205,8 @@ check_prs=()
 check_heads=()
 check_changes=()
 
+# The checkout and merges below write the worktree.
+still_locked || exit 1
 if [[ "$batch" == false ]]; then
     head="${batch_heads[0]}"
     check_prs=("${batch_prs[0]}")
@@ -417,7 +426,7 @@ summary="$summary, main menu and level 1-1 reached with no errors"
 
 # A check whose lock passed on (its wrapper was killed while it ran) has
 # shared the Editor with the next holder: its result cannot be trusted.
-holds_editor_lock || { echo "FAILED: this check no longer holds the integration Editor's lock; nothing is posted" >&2; exit 1; }
+still_locked || exit 1
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do
