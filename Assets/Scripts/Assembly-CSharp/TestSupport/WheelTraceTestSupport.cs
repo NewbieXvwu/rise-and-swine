@@ -89,6 +89,11 @@ public static class WheelTraceTestSupport
 	public static IEnumerator CloseWheelDuringTeardown()
 	{
 		s_runner.StopAllCoroutines();
+		// DailyChallenge polls the configuration every frame until TimeManager's
+		// first time check, five seconds after the session starts. A real quit runs
+		// no frame after the managers are destroyed, but the test keeps playing until
+		// ExitPlayMode, so let startup finish before destroying anything.
+		yield return WaitFor(() => Singleton<DailyChallenge>.Instance.Initialized, "daily challenges to initialize", 30f);
 		LootWheelPopup popup = s_runner.Popup;
 		popup.Close();
 
