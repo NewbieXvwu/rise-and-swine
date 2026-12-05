@@ -67,3 +67,32 @@ checks. The fixtures are temporary and do not touch the checkout.
 - A stripped prefab object inside a scene is shown as a placeholder path unless
   its source-prefab path can be resolved; the current data has no stripped
   target object.
+
+# Assembly split (H4d)
+
+`AssemblySplit/` measures how `Assembly-CSharp` splits into
+`RiseAndSwine.Game`, `RiseAndSwine.Desktop`, `RiseAndSwine.ThirdParty.E2d` and
+`RiseAndSwine.ThirdParty.MentalTools` (next to the existing
+`RiseAndSwine.Messages` and `RiseAndSwine.Modding`), with Roslyn's semantic
+model over Unity's own compiler inputs (a compile-input snapshot, see
+[tools/format/README.md](../format/README.md#inputs-compile-input-snapshots)).
+Files are placed by the namespace pass's layout
+(`tools/format/namespaces/layout.json`) before the pass and by their folder
+after it. The plan and the cuts are in
+`.agents/notes/proposed/architecture/2026-12-05-assembly-split.md`.
+
+```sh
+dotnet build tools/analysis/AssemblySplit/AssemblySplit.csproj -c Release
+SPLIT="dotnet tools/analysis/AssemblySplit/bin/Release/net8.0/AssemblySplit.dll"
+$SPLIT graph   --root . --player-dag 200000P [--detail]   # every edge, the cycle edges with file:line
+$SPLIT compile --root . --player-dag 200000P              # each planned assembly compiled alone; must print "no errors"
+$SPLIT runtime --root .                                   # Type.GetType/Assembly lookups, "Assembly-CSharp" strings, component name clashes
+```
+
+`--place FILE.cs=ASSEMBLY` measures a proposed move before it is made, and
+`--define SYMBOL` adds a scripting define to the player configurations
+(`DEVELOPMENT_BUILD` for the capture build, `RS_PLAYER_REPLAY` for
+`MacReplayBuild`). `compile` is the gate before the asmdef PR:
+`tools/ci/compile-check.py` cannot compile an assembly Unity has not compiled
+once. It runs only while Unity still compiles an `Assembly-CSharp`; after the
+split the compiler enforces the graph.

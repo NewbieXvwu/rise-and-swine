@@ -42,7 +42,7 @@ Status: proposed
 | `RiseAndSwine.Messages` | `Assets/Scripts/Messages`（不动） | 3 | 已有 asmdef |
 | `RiseAndSwine.Modding` | `Assets/Scripts/Modding`（不动） | 7 | 已有 asmdef 和 namespace |
 
-- **与 I4 对齐**：`Assets/Scripts/Game/` 将来加 `RiseAndSwine.Game.asmdef`，`Assets/Scripts/Desktop/` 加 `RiseAndSwine.Desktop.asmdef`；`Messages`、`Modding` 已有。第三方代码原地不动，仍在 `Assets/Scripts/Assembly-CSharp/`，届时在 `Spine/`（SharpJson 用 `.asmref` 并入）、`MentalTools/` 和根目录（e2d）各加一个 asmdef。拆分本身只增加 `.asmdef`/`.asmref`，不再移文件。拆分前仍要先切断 phase-h "Assembly dependency cuts" 里的循环依赖，这一步不处理。
+- **与 I4 对齐**：`Assets/Scripts/Game/` 将来加 `RiseAndSwine.Game.asmdef`，`Assets/Scripts/Desktop/` 加 `RiseAndSwine.Desktop.asmdef`；`Messages`、`Modding` 已有。第三方代码原地不动，仍在 `Assets/Scripts/Assembly-CSharp/`，届时在 `Spine/`（SharpJson 用 `.asmref` 并入）、`MentalTools/` 和根目录（e2d）各加一个 asmdef。拆分本身只增加 `.asmdef`/`.asmref`，不再移文件。拆分前仍要先切断 phase-h "Assembly dependency cuts" 里的循环依赖，这一步不处理。环边的完整清单和切法见[程序集拆分](2026-12-05-assembly-split.md)。
 - **Desktop 只放真正的桌面代码**：按 phase-h 依赖切分表，滚动翻页、显示度量、图形设置、URP 引导和 RCAS 也被移动端用到，放进 Game。
 - **namespace 段名不能和可见类型同名**：在 `RiseAndSwine.*` 里，简单名先找到同名 namespace，再找 `using` 导入的类型。所以用 `Cameras`（不是 `Camera`）、`Store`（游戏有 `Shop` 类）、`Saves`（`UnityEditor.Progress` 存在）。工具检查每个段名。
 - **`internal` 不在这一步动**，与 asmdef 拆分和 Modding API 一起定。
