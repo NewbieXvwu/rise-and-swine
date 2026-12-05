@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>AssemblySplit</AssemblyName>
+    <RootNamespace>AssemblySplit</RootNamespace>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unity's compiler inputs and the namespace pass's layout, read the way the passes read them. -->
+    <Compile Include="../../format/SourceProof/CompileInputs.cs" Link="CompileInputs.cs" />
+    <Compile Include="../../format/NamespacePass/Workspace.cs" Link="Workspace.cs" />
+    <Compile Include="../../format/NamespacePass/Layout.cs" Link="Layout.cs" />
+  </ItemGroup>
+
+</Project>

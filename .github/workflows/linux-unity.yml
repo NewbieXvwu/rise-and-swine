@@ -34,6 +34,10 @@ on:
         description: Load every level from its binary data and from its baked prefab and require the same scene and replays (PhysicsReplayTests.BakedLevelsMatchBytes)
         type: boolean
         default: false
+      bench:
+        description: Also run the SimHost bench (sandbox/bench.py) on the built simhost player
+        type: boolean
+        default: false
       web_artifact_run:
         description: Existing run ID for browser-only retesting
         type: string
@@ -378,6 +382,38 @@ jobs:
         if: always()
         with:
           name: simhost-smoke
+          path: ci-output
+          if-no-files-found: ignore
+
+  simhost-bench:
+    name: Linux SimHost bench
+    needs: [unity, simhost-smoke]
+    # After the smoke, so the two never share the runner's CPUs.
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.bench && needs.unity.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: linux-simhost
+          path: ${{ runner.temp }}/simhost
+
+      - name: Run the SimHost bench
+        run: bash .github/scripts/simhost-smoke.sh "$RUNNER_TEMP/simhost" "$PWD/ci-output" false bench
+
+      - name: Bench summary
+        if: always()
+        run: |
+          if [[ -f ci-output/bench-summary.md ]]; then cat ci-output/bench-summary.md >>"$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: simhost-bench
           path: ci-output
           if-no-files-found: ignore
 
