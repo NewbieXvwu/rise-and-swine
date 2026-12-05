@@ -11,7 +11,11 @@ Keep exactly one manifest, `progress.json`, in that folder.
 Read it before doing anything else. It maps every guide file by its **SHA-256**
 to its report by **SHA-256** and to a status:
 
-- `accepted`: the report passes the guide's `MIN_PASS`;
+- `accepted`: the report passes the guide's `MIN_PASS` with one pass to spare
+  (its entry says `"deliverable": true`; 9 of 10 for the default 8 of 10);
+- `marginal`: the report passes `MIN_PASS` but has no pass to spare
+  (`"accepted": true, "deliverable": false`, exactly 8 of 10 by default);
+  the target stays on the work list;
 - `failed`: the report exists and lists the attempts;
 - `in_progress`: an attempt is running, or the guide exists without a report.
 
@@ -100,7 +104,7 @@ Record the set as complete in `progress.json` only after that check passes.
   blueprint that could not be probed is listed under `errors`; report it, do
   not guess its targets.
 - **Only coverage closes a target as impossible.** A target is done when it has
-  a guide accepted by `rs_sim.py guides`, or when `coverage` lists it as
+  a guide accepted by `rs_sim.py guides` with one pass to spare (below), or when `coverage` lists it as
   `infeasible` (a structural verdict with its rule). Nothing else proves a
   target impossible: runs of your own controllers, long horizons or "no input
   helps" arguments are not proofs. Record such a target as `unsolved` with
@@ -129,9 +133,10 @@ Record the set as complete in `progress.json` only after that check passes.
     `progress.json` holds that `stats --blueprint` output and, for each
     approach, the guide's SHA-256 and its latest trial or acceptance report.
 
-  A batch is closed when every target in it is accepted by `rs_sim.py
-  guides`, has a coverage `infeasible` verdict, or is `unsolved` with its
-  budget spent; then take the next batch. Start non-primary targets only
+  A batch is closed when every target in it is delivered (accepted by
+  `rs_sim.py guides` with one pass to spare), has a coverage `infeasible`
+  verdict, or is `unsolved` with its budget spent (a `marginal` guide whose
+  budget is spent makes the target `unsolved`, with that guide as evidence); then take the next batch. Start non-primary targets only
   after every primary target is closed. After the last batch, spend the
   remaining time on a second pass over the `unsolved` targets, easiest first,
   each with a new budget of the same size. An `unsolved` target is never a
@@ -180,7 +185,16 @@ Record the set as complete in `progress.json` only after that check passes.
   seed, the delays, the game clock, `get` or `describe`. Any file, import other
   than `math`, network or process access ends the attempt as `rejected`. A guide is accepted
   when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
-  less than 6 of 10). Write closed-loop controllers that watch `sim.state`
+  less than 6 of 10).
+- **Deliver with one pass to spare.** Physics differs across CPUs and the
+  maintainer's CI draws its own seeds: in the last session 5 of 35 guides that
+  passed here at 8 or 9 of 10 fell to 5–7 of 10 in CI. A guide counts as
+  delivered (`accepted` in `progress.json`) only when your own `rs_sim.py
+  guides` run reaches one pass more than `MIN_PASS` asks, 9 of 10 for the
+  default; the report marks it `"deliverable": true` and the log line starts
+  `ok`. A guide at exactly the bar (`MARG` in the log) is `marginal`: revise
+  it for margin within the target's budget. Never change `MIN_PASS` for this;
+  the margin is a delivery rule, not a header. Write closed-loop controllers that watch `sim.state`
   every frame and react; while authoring, use small seeds (1, 2, 3, …) with
   `rs_sim.py trial` (as a job) or `session start --perturb` to try them under
   the same jitter. A target whose guide cannot reach the bar is `unsolved`,

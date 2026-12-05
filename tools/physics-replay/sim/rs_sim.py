@@ -67,6 +67,9 @@ DEFAULT_HOST = "127.0.0.1:47610"
 # them in the report, so nobody can know them while writing a guide. Authoring
 # uses small seeds (1, 2, 3, ...), below the acceptance range.
 ACCEPTANCE_SEEDS = 10
+# Passes above MIN_PASS's bar a sandbox report needs before its guide is
+# delivered (`deliverable`); MIN_PASS and the CI bar stay as they are.
+DELIVERY_MARGIN = 1
 MIN_ACCEPTANCE_SEED = 1 << 20
 # The selftest's fixed seed: it compares runs with each other, not with a bar.
 SELFTEST_SEED = 20261201
@@ -1199,7 +1202,7 @@ def command_guides(args):
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
                 "target": header.target, "minPass": list(header.min_pass),
-                "passes": 0, "runs": len(seeds), "passRate": 0.0, "accepted": False, "attempts": [],
+                "passes": 0, "runs": len(seeds), "passRate": 0.0, "accepted": False, "deliverable": False, "attempts": [],
             }
             report["guides"].append(entry)
             command = telemetry.current()
@@ -1220,6 +1223,10 @@ def command_guides(args):
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
+                # The sandbox delivers only with one pass to spare: physics
+                # differs across CPUs, and the maintainer's CI grades on its
+                # own seeds and CPU (sandbox/PRO_TASK.md).
+                entry["deliverable"] = entry["passes"] >= needed + DELIVERY_MARGIN
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 if args.report:
                     write_report(args.report, without_seeds(report))
@@ -1235,18 +1242,21 @@ def command_guides(args):
                               "wall": round(time.time() - guide_start, 3),
                               "frames": (command.frames if command else 0) - guide_frames, "attempts": len(runs),
                               "passes": entry["passes"], "accepted": accepted,
+                              "deliverable": entry["deliverable"],
                               "outcome": "accepted" if accepted else "failed", "idleBefore": thought,
                               "guideSha256": hashlib.sha256(sources[header.path].encode("utf-8")).hexdigest(),
                               "seedSource": source, "job": os.environ.get("RS_SIM_JOB_ID")})
             times = [run["completionTime"] for run in runs if run["reached"]]
-            print(f"{'ok  ' if accepted else 'FAIL'} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
-                  f"(needs {needed}); completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
+            label = ("ok  " if entry["deliverable"] else "MARG") if accepted else "FAIL"
+            print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
+                  f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver); completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
                   f"ends {sorted({run['ended'] for run in runs})}; {sum(run['seconds'] for run in runs):.1f} s wall")
             for run in runs:
                 if run["error"]:
                     print(f"     attempt {run['attempt']}: {run['error']}")
             if args.report:
                 append_event(args.report + ".jsonl", {"event": "guide", "guide": header.path, "accepted": accepted,
+                                                       "deliverable": entry["deliverable"],
                                                        "passes": entry["passes"], "runs": len(runs), "target": header.target})
         for entry in report["unguided"]:
             print(f"none {entry['blueprint']}: {entry['reason']}")

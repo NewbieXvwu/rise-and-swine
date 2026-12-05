@@ -422,12 +422,13 @@ def blueprint_budget(records, key):
         guide = record.get("guide")
         if guide and (record.get("kind") == "guide" or record.get("command") == "trial"):
             entry = approaches.setdefault(guide, {"guide": guide, "revisions": set(), "trials": 0, "acceptances": 0,
-                                                  "accepted": False, "bestPasses": None})
+                                                  "accepted": False, "deliverable": False, "bestPasses": None})
             if record.get("guideSha256"):
                 entry["revisions"].add(record["guideSha256"])
             if record.get("kind") == "guide":
                 entry["acceptances"] += 1
                 entry["accepted"] = entry["accepted"] or bool(record.get("accepted"))
+                entry["deliverable"] = entry["deliverable"] or bool(record.get("deliverable"))
                 if isinstance(record.get("passes"), int):
                     entry["bestPasses"] = max(entry["bestPasses"] or 0, record["passes"])
             else:

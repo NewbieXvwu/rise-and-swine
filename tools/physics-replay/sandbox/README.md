@@ -246,6 +246,10 @@ ends it on any file, import other than `math`, network or process access.
 The seeds reach the report only after every guide of the run has finished. A guide passes
 only if it reaches `MIN_PASS` (default 8 of 10, at least 6 of 10) under that
 jitter, which an open-loop sequence timed to one trajectory does not. Each
+report entry also says `deliverable`: one pass more than `MIN_PASS` asks (9 of
+10 by default), which the Pro task requires before it delivers a guide, since
+the maintainer's CI grades on its own CPU and seeds; the log marks a guide
+that passes without that margin `MARG`. Each
 attempt's report records its `perturbation`.
 
 ## Coverage
