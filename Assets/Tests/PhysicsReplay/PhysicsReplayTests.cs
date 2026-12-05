@@ -70,6 +70,15 @@ public sealed class PhysicsReplayTests
 	public IEnumerator BakedLevelsMatchBytes() =>
 		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
 
+	// The noise floor of the check above: every level loaded from its binary
+	// data in two Play sessions. A difference here is not the baked level's
+	// doing.
+	[UnityTest]
+	[Explicit]
+	[Timeout(7_200_000)]
+	public IEnumerator BytesLevelsMatchBytes() =>
+		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint, secondSourceBaked: false);
+
 	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 
 	[UnityTest]
@@ -289,7 +298,7 @@ public sealed class PhysicsReplayTests
 	// and state must cross reloads in SessionState and the temp session file.
 	private static IEnumerator RunReplaySession(bool statistical, string filteredCheckPattern,
 		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null, bool levelSourceCheck = false,
-		string borrowedBlueprint = null)
+		string borrowedBlueprint = null, bool secondSourceBaked = true)
 	{
 		SessionState.EraseString(FailureKey);
 		SessionState.EraseString(SessionPathKey);
@@ -307,7 +316,10 @@ public sealed class PhysicsReplayTests
 		int batchCount;
 		if (levelSourceCheck)
 		{
-			object[] args = { filteredCheckPattern, 0, borrowedBlueprint };
+			// LevelLoader.DataSource Baked or Bytes, by value: the test cannot
+			// name the type.
+			var dataSource = Type.GetType("LevelLoader+DataSource, Assembly-CSharp", throwOnError: true);
+			object[] args = { filteredCheckPattern, 0, borrowedBlueprint, Enum.Parse(dataSource, secondSourceBaked ? "Baked" : "Bytes") };
 			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareLevelSourceCheck",
 				BindingFlags.Static | BindingFlags.NonPublic), args);
 			batchCount = (int)args[1];

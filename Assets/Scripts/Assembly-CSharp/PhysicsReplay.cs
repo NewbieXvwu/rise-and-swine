@@ -132,8 +132,11 @@ public static class PhysicsReplay
 	// filterPattern null selects every level. borrowedBlueprint: a
 	// contraption (TextAsset path) to replay a level that has no blueprint of
 	// its own (a sandbox) with, as "<level>/borrowed"; the baseline has no
-	// such entry, so only the two loaders are compared.
-	internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null)
+	// such entry, so only the two loaders are compared. secondSource Bytes
+	// compares the binary loader with itself in another Play session: what
+	// differs then is not the baked level's doing.
+	internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null,
+		LevelLoader.DataSource secondSource = LevelLoader.DataSource.Baked)
 	{
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
 		string machine = Application.platform == RuntimePlatform.LinuxEditor ?
@@ -144,19 +147,21 @@ public static class PhysicsReplay
 		var batches = new List<BatchPlan>();
 		foreach (BatchPlan batch in session.batches)
 		{
-			foreach (string source in new[] { nameof(LevelLoader.DataSource.Bytes), nameof(LevelLoader.DataSource.Baked) })
+			foreach (bool second in new[] { false, true })
 			{
 				batches.Add(new BatchPlan
 				{
 					startLevelIndex = batch.startLevelIndex,
 					levelIndices = new List<int>(batch.levelIndices),
 					loaderPaths = new List<string>(batch.loaderPaths),
-					levelSource = source,
+					levelSource = (second ? secondSource : LevelLoader.DataSource.Bytes).ToString(),
 					borrowedBlueprint = borrowedBlueprint ?? string.Empty,
+					ComparesWithFirst = second,
 				});
 			}
 		}
 		session.batches = batches;
+		session.SecondSource = secondSource.ToString();
 		// Both loaders write the loaded scene and their full physics traces,
 		// and the comparison requires them to be the same byte for byte: the
 		// hash covers only bodies, the trace also colliders, joints, mass,
@@ -206,7 +211,8 @@ public static class PhysicsReplay
 		}
 		var errors = new List<string>();
 		var table = new System.Text.StringBuilder();
-		table.AppendLine("| Level / blueprint | Binary data: hash, steps, result | Baked prefab: hash, steps, result | Baseline | Equal |");
+		string second = session.SecondSource == nameof(LevelLoader.DataSource.Baked) ? "Baked prefab" : "Binary data again";
+		table.AppendLine($"| Level / blueprint | Binary data: hash, steps, result | {second}: hash, steps, result | Baseline | Equal |");
 		table.AppendLine("|---|---|---|---|---|");
 		// The loaded scenes first, one row per level.
 		foreach (string level in bytes.Keys.Union(baked.Keys).Select(key => key.Substring(0, key.LastIndexOf('/')))
@@ -629,7 +635,10 @@ public static class PhysicsReplay
 		bool flushDeferredLightInit = session.flushDeferredLightInit;
 		LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
 			(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
-		string keyPrefix = levelSource == LevelLoader.DataSource.Baked ? BakedKeyPrefix : string.Empty;
+		// The second run of a level source check, whose keys and files carry
+		// the baked prefix.
+		bool secondRun = batch.ComparesWithFirst;
+		string keyPrefix = secondRun ? BakedKeyPrefix : string.Empty;
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
 		var batchResults = new List<Result>();
@@ -736,7 +745,7 @@ public static class PhysicsReplay
 							{
 								LevelSceneSnapshot.Write(replayScene, writer);
 							}
-							if (levelSource == LevelLoader.DataSource.Baked)
+							if (secondRun)
 							{
 								batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
 							}
@@ -851,7 +860,7 @@ public static class PhysicsReplay
 								result.simulatedSteps = attempt.Steps;
 							}
 							attempt = null;
-							if (levelSource == LevelLoader.DataSource.Baked)
+							if (secondRun)
 							{
 								string key = result.key.Substring(BakedKeyPrefix.Length);
 								batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
@@ -1289,6 +1298,9 @@ public static class PhysicsReplay
 		// The blueprint a level without one of its own replays as
 		// "<level>/borrowed" (PrepareLevelSourceCheck), or empty.
 		public string borrowedBlueprint = string.Empty;
+		// The second run of a level source check: its results carry the
+		// baked prefix, and it compares its files with the first run's.
+		public bool ComparesWithFirst;
 	}
 
 	[Serializable]
@@ -1314,6 +1326,8 @@ public static class PhysicsReplay
 		// The level source check's comparisons of a baked run with the binary
 		// run (PrepareLevelSourceCheck).
 		public List<LevelSourceComparison> SourceComparisons = new();
+		// The level source check's second data source.
+		public string SecondSource = string.Empty;
 	}
 
 
