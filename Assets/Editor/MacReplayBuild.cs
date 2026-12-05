@@ -1,0 +1,105 @@
+#if UNITY_EDITOR_OSX && UNITY_STANDALONE_OSX
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// The macOS players of the strict replay comparison
+// (tools/physics-replay/compare_macos_players.py): one arm64 player per
+// scripting backend, each with the release build's settings for that
+// backend, plus the RS_PLAYER_REPLAY define that compiles PhysicsReplay in.
+// The players start in an empty scene, as the Editor replay does, and
+// PhysicsReplay runs the batch named on the command line.
+public static class MacReplayBuild
+{
+	private const BuildTarget Target = BuildTarget.StandaloneOSX;
+
+	public static void Build()
+	{
+		string output = Environment.GetEnvironmentVariable("RS_REPLAY_OUTPUT");
+		if (string.IsNullOrEmpty(output))
+			throw new BuildFailedException("RS_REPLAY_OUTPUT must name the replay output directory.");
+		string[] backends = (Environment.GetEnvironmentVariable("RS_REPLAY_BACKENDS") ?? "IL2CPP Mono2x CoreCLR")
+			.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+		string manifest = ReleaseBuildSteps.StageAssetBundles(Target, Path.GetFullPath("Library/MacReleaseBundles"));
+		string scratch = AssetDatabase.GenerateUniqueAssetPath("Assets/StrictReplayBuild");
+		var standalone = NamedBuildTarget.Standalone;
+		var priorBackend = PlayerSettings.GetScriptingBackend(standalone);
+		var priorStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
+		var priorCompiler = PlayerSettings.GetIl2CppCompilerConfiguration(standalone);
+		var priorGeneration = PlayerSettings.GetIl2CppCodeGeneration(standalone);
+		var priorArchitecture = UnityEditor.OSXStandalone.UserBuildSettings.architecture;
+		bool priorXcode = UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject;
+		int built = 0;
+		try
+		{
+			Directory.CreateDirectory(scratch);
+			// GamePhysics binds these two private Unity methods by name for the
+			// replay's own PhysX scenes; the linker would strip them.
+			File.WriteAllText(Path.Combine(scratch, "link.xml"),
+				"<linker><assembly fullname=\"UnityEngine.PhysicsModule\"><type fullname=\"UnityEngine.Physics\">" +
+				"<method name=\"OverlapSphere_Internal\"/><method name=\"CheckSphere_Internal\"/>" +
+				"</type></assembly></linker>");
+			AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+			string scenePath = scratch + "/StrictReplay.unity";
+			if (!EditorSceneManager.SaveScene(EditorSceneManager.NewScene(NewSceneSetup.EmptyScene), scenePath))
+				throw new BuildFailedException("Could not save the empty replay scene.");
+
+			// The settings of MacReleaseBuild, which only builds IL2CPP.
+			UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
+			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, Il2CppCompilerConfiguration.Release);
+			PlayerSettings.SetIl2CppCodeGeneration(standalone, Il2CppCodeGeneration.OptimizeSpeed);
+			PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Minimal);
+			foreach (string name in backends)
+			{
+				string destination = Path.Combine(output, name);
+				if (Directory.Exists(destination))
+					Directory.Delete(destination, true);
+				Directory.CreateDirectory(destination);
+				// A backend that fails to build is reported by the comparison;
+				// the others still run.
+				try
+				{
+					PlayerSettings.SetScriptingBackend(standalone, Enum.Parse<ScriptingImplementation>(name));
+					var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+					{
+						scenes = new[] { scenePath },
+						target = Target,
+						subtarget = (int)StandaloneBuildSubtarget.Player,
+						locationPathName = Path.Combine(destination, "StrictReplay.app"),
+						assetBundleManifestPath = manifest,
+						options = BuildOptions.StrictMode,
+						extraScriptingDefines = new[] { "RS_PLAYER_REPLAY" },
+					});
+					if (report.summary.result != BuildResult.Succeeded)
+						throw new BuildFailedException($"{report.summary.result}, {report.summary.totalErrors} errors");
+					built++;
+				}
+				catch (Exception error)
+				{
+					Debug.LogError($"The {name} replay player failed to build: {error.Message}");
+					File.WriteAllText(Path.Combine(destination, "build-failed.txt"), error + "\n");
+				}
+			}
+		}
+		finally
+		{
+			PlayerSettings.SetScriptingBackend(standalone, priorBackend);
+			PlayerSettings.SetManagedStrippingLevel(standalone, priorStripping);
+			PlayerSettings.SetIl2CppCompilerConfiguration(standalone, priorCompiler);
+			PlayerSettings.SetIl2CppCodeGeneration(standalone, priorGeneration);
+			UnityEditor.OSXStandalone.UserBuildSettings.architecture = priorArchitecture;
+			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = priorXcode;
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+			AssetDatabase.DeleteAsset(scratch);
+		}
+		if (built == 0)
+			throw new BuildFailedException("No replay player built.");
+	}
+}
+#endif

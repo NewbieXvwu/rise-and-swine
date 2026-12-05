@@ -6,6 +6,10 @@ using UnityEngine;
 
 public class LevelLoader : MonoBehaviour
 {
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+	internal GameObject ReplaySpawner => m_singletonSpawner;
+#endif
+
 	// Where a level's objects come from. Bytes reads Rovio's binary level data
 	// (m_data) with ObjectDeserializer, as the game always has. Baked
 	// instantiates the level prefab that the Editor level baker made from the

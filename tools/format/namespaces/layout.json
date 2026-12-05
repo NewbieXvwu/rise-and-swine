@@ -20,6 +20,7 @@
         "Assets/Scripts/Assembly-CSharp/CoroutineRunner.cs",
         "Assets/Scripts/Assembly-CSharp/Desktop/JsonValue.cs",
         "Assets/Scripts/Assembly-CSharp/Desktop/MonoOrderedTable.cs",
+        "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadInput.cs",
         "Assets/Scripts/Assembly-CSharp/DeviceInfo.cs",
         "Assets/Scripts/Assembly-CSharp/DisjointSet.cs",
         "Assets/Scripts/Assembly-CSharp/EventManager.cs",
@@ -403,6 +404,7 @@
         "Assets/Scripts/Assembly-CSharp/CreditsMenu.cs",
         "Assets/Scripts/Assembly-CSharp/CreditsScroller.cs",
         "Assets/Scripts/Assembly-CSharp/Cutscene.cs",
+        "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
         "Assets/Scripts/Assembly-CSharp/DessertFood.cs",
         "Assets/Scripts/Assembly-CSharp/DessertSelector.cs",
         "Assets/Scripts/Assembly-CSharp/DessertsCounter.cs",
@@ -484,6 +486,7 @@
         "Assets/Scripts/Assembly-CSharp/ComplexVisibilityManager.cs",
         "Assets/Scripts/Assembly-CSharp/ConfirmationPopup.cs",
         "Assets/Scripts/Assembly-CSharp/Desktop/ScrollPager.cs",
+        "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs",
         "Assets/Scripts/Assembly-CSharp/Desktop/WorldTextFontFallbacks.cs",
         "Assets/Scripts/Assembly-CSharp/Dialog.cs",
         "Assets/Scripts/Assembly-CSharp/DraggableButton.cs",
@@ -689,10 +692,7 @@
       "namespace": "RiseAndSwine.Desktop",
       "folder": "Assets/Scripts/Desktop",
       "files": [
-        "Assets/Scripts/Assembly-CSharp/Desktop/DesktopSettingsPanel.cs",
-        "Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs",
-        "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadInput.cs",
-        "Assets/Scripts/Assembly-CSharp/Desktop/TrackpadSwipe.cs"
+        "Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs"
       ]
     },
     {
