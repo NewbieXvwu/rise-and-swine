@@ -90,6 +90,33 @@ class LevelBakeTests(unittest.TestCase):
         self.assertTrue(needed("unity", "tools/ci/level-bake-inputs.txt"))
 
 
+class LevelParityTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory)
+        self.inputs = os.path.join(directory, "level-bake-inputs.txt")
+        with open(self.inputs, "w", encoding="utf-8") as f:
+            f.write("Assets/Prefab/Fan.prefab\n")
+
+    def parity(self, *paths):
+        return affected("level-parity", list(paths), self.inputs)[0]
+
+    def test_whatever_can_change_the_bakes_runs(self):
+        self.assertTrue(self.parity("Assets/Prefab/Fan.prefab"))
+        self.assertTrue(self.parity("Assets/Scripts/Assembly-CSharp/LevelLoader.cs"))
+
+    def test_the_check_itself_runs(self):
+        for path in ("Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs", "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs.meta",
+                     "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
+                     "Assets/Scripts/Assembly-CSharp/PointLightContainer.cs", "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs"):
+            self.assertTrue(self.parity(path), path)
+        # The check's own files do not change what the baker writes.
+        self.assertFalse(affected("level-bake", ["Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs"], self.inputs)[0])
+
+    def test_other_files_skip(self):
+        self.assertFalse(self.parity("Assets/Scripts/Assembly-CSharp/MainMenu.cs", "docs/x.md"))
+
+
 class AnyTests(unittest.TestCase):
     def test_docs_only_needs_nothing(self):
         self.assertFalse(needed("any", "AGENTS.md", "docs/plans/phase-h.md", ".agents/notes/x.md"))
@@ -102,7 +129,7 @@ class AnyTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def test_empty_list_runs_everything(self):
-        for check in ("unity", "level-bake", "namecheck-selftest", "format-selftests", "actionlint"):
+        for check in ("unity", "level-bake", "level-parity", "namecheck-selftest", "format-selftests", "actionlint"):
             self.assertTrue(needed(check), check)
             self.assertTrue(needed(check, "", "  "), check)
 
