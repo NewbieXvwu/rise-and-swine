@@ -50,6 +50,7 @@
         "Assets/Scripts/Assembly-CSharp/OnInitializeHandler.cs",
         "Assets/Scripts/Assembly-CSharp/OnTimedOut.cs",
         "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs",
+        "Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs",
         "Assets/Scripts/Assembly-CSharp/ReplaceWithPrefab.cs",
         "Assets/Scripts/Assembly-CSharp/Singleton.cs",
         "Assets/Scripts/Assembly-CSharp/SingletonSpawner.cs",
@@ -221,6 +222,8 @@
         "Assets/Scripts/Assembly-CSharp/ActivatedHingeDoor.cs",
         "Assets/Scripts/Assembly-CSharp/AncestorPig.cs",
         "Assets/Scripts/Assembly-CSharp/AreaAchievement.cs",
+        "Assets/Scripts/Assembly-CSharp/BakedLevel.cs",
+        "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
         "Assets/Scripts/Assembly-CSharp/BaseGameMode.cs",
         "Assets/Scripts/Assembly-CSharp/Bird.cs",
         "Assets/Scripts/Assembly-CSharp/BirdCompass.cs",
@@ -623,7 +626,6 @@
         "Assets/Scripts/Assembly-CSharp/RandomChildActivator.cs",
         "Assets/Scripts/Assembly-CSharp/RandomRotation.cs",
         "Assets/Scripts/Assembly-CSharp/RealtimeParticles.cs",
-        "Assets/Scripts/Assembly-CSharp/RealtimeSkeletonAnimation.cs",
         "Assets/Scripts/Assembly-CSharp/RenderQueue.cs",
         "Assets/Scripts/Assembly-CSharp/RotateAnimation.cs",
         "Assets/Scripts/Assembly-CSharp/SetRendererSortingLayer.cs",
@@ -645,6 +647,7 @@
         "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactExposedList.cs",
         "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactFormat.cs",
         "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactLootCrate.cs",
+        "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactMath.cs",
         "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactPlayback.cs",
         "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactSkeleton.cs",
         "Assets/Scripts/Assembly-CSharp/SpineBake/SpineCompactSpecialBone.cs",
@@ -662,12 +665,26 @@
         "Assets/Scripts/Assembly-CSharp/TestSupport/CakeRaceReplayTestSupport.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/CutoverScreenSmokeTestSupport.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/GoalAreaTestSupport.cs",
+        "Assets/Scripts/Assembly-CSharp/TestSupport/LegacyAnimationReferenceProbe.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/LevelDataTestSupport.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/SaveCompatTestSupport.cs",
-        "Assets/Scripts/Assembly-CSharp/TestSupport/SpineCutoverReferenceProbe.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/TestProfile.cs",
         "Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs"
+      ]
+    },
+    {
+      "namespace": "RiseAndSwine.Replay",
+      "folder": "Assets/Scripts/Game/Replay",
+      "files": [
+        "Assets/Scripts/Assembly-CSharp/Replay/ReplayAttempt.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/ReplayFixture.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/SimAttempt.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/SimHost.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/SimHostBootstrap.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/SimIds.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/SimScreenshot.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/SimWorld.cs"
       ]
     },
     {
