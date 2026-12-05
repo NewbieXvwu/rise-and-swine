@@ -7,9 +7,11 @@
 #
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
-# tested is what merging puts on main. One PR that conflicts with main fails;
-# in a batch, a PR that conflicts is skipped and must be run alone. Either way
-# the worktree is returned to a detached origin/main at the end.
+# tested is what merging puts on main. A PR that conflicts with main fails,
+# with the conflicting files in its status; in a batch, a PR that only
+# conflicts with an earlier member, or that git cannot merge for another
+# reason, is skipped and must be run alone. Either way the worktree is
+# returned to a clean, detached origin/main at the end.
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
@@ -50,17 +52,15 @@ project="$(cd "$project" && pwd)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
-# A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
-# it left behind before the next checkout.
-git -C "$project" merge --abort >/dev/null 2>&1 || true
+# shellcheck source=tools/ci/local-unity-check-worktree.sh
+source "$(dirname "$0")/local-unity-check-worktree.sh"
 
 # The worktree is shared and must be handed back ready for the next run.
-# Unity writes tracked files under Assets during a check, and a killed batch
-# may leave a merge in progress.
+# Unity writes files during a check, and a killed batch may leave a merge in
+# progress. A run killed with SIGKILL gets no EXIT trap; the next run resets
+# the worktree before it merges anything.
 cleanup() {
-    git -C "$project" merge --abort >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
+    worktree_reset >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -150,22 +150,20 @@ if [[ "$batch" == false ]]; then
     # green on its own can still break main together with what merged since
     # it branched (two PRs that each pass and fail together).
     git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
-    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
-    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
-    if ! git -C "$project" -c user.name="local-unity-check" \
-        -c user.email="local-unity-check@localhost" \
-        -c commit.gpgsign=false \
-        merge --no-ff --no-edit "$head" >/dev/null 2>&1; then
-        git -C "$project" merge --abort >/dev/null 2>&1 || true
-        fail "Conflicts with main: merge main into the branch"
-    fi
+    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    merged=0
+    merge_head "$head" || merged=$?
+    case "$merged" in
+        0) ;;
+        1) fail "Conflicts with main, merge main into the branch: $merge_conflicts" ;;
+        *) fail "Could not merge onto main (not a conflict): $merge_error" ;;
+    esac
 else
     # A temporary merge commit per PR, in the given order, on a detached
     # origin/main. A throwaway identity keeps the maintainer's config out of
     # it. Nothing is pushed and no branch is created.
     git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
-    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
-    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
+    worktree_reset || fail "could not reset the integration worktree to origin/main"
 
     for i in "${!batch_prs[@]}"; do
         if ! git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
@@ -179,20 +177,30 @@ else
     for i in "${!batch_prs[@]}"; do
         pr="${batch_prs[$i]}"
         sha="${batch_heads[$i]}"
-        before="$(git -C "$project" rev-parse HEAD)"
-        if git -C "$project" -c user.name="local-unity-check" \
-            -c user.email="local-unity-check@localhost" \
-            -c commit.gpgsign=false \
-            merge --no-ff --no-edit "$sha" >/dev/null 2>&1; then
+        # A failed merge is dropped and what already merged is kept.
+        merged=0
+        merge_head "$sha" || merged=$?
+        if [[ "$merged" == 0 ]]; then
             merged_prs+=("$pr")
             merged_heads+=("$sha")
             merged_changes+=("${batch_changes[$i]}")
+        elif [[ "$merged" == 1 ]]; then
+            batch_conflicts="$merge_conflicts"
+            alone=0
+            merge_conflicts_with origin/main "$sha" || alone=$?
+            if [[ "$alone" == 1 ]]; then
+                # A conflict with main alone belongs to this PR, whatever
+                # else is in the batch: say so on its head now. A solo run
+                # would only fail the same way.
+                status "$sha" failure "Conflicts with main, merge main into the branch: $merge_conflicts"
+                echo "#$pr conflicts with main in $merge_conflicts: merge main into the branch" >&2
+            else
+                # It may be fine against main alone; the caller decides by
+                # running it.
+                echo "#$pr conflicts with the batch in $batch_conflicts, run alone" >&2
+            fi
         else
-            # Drop this merge and keep what already merged. The PR may be
-            # fine against main alone; the caller decides by running it.
-            git -C "$project" merge --abort >/dev/null 2>&1 ||
-                git -C "$project" reset --quiet --hard "$before"
-            echo "#$pr conflicts with the batch, run alone" >&2
+            echo "#$pr could not be merged (not a conflict): $merge_error; run alone" >&2
         fi
     done
 
