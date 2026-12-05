@@ -289,10 +289,7 @@ public static class CutoverScreenSmokeTestSupport
 			menu.OpenCredits();
 			yield return WaitFor(() => credits.gameObject.activeInHierarchy, "the credits", 15f);
 			yield return Settle(ScreenFrames);
-			// The credits' TextMesh -> TMP cutover is not on every branch yet;
-			// count either generation so this smoke covers the screen before
-			// and after that cutover.
-			ValidateActive("credits", new[] { credits.gameObject }, new Expect { Text = 400 });
+			ValidateActive("credits", new[] { credits.gameObject }, new Expect { Tmp = 400 });
 			menu.CloseCredits();
 			yield return Settle(2);
 			CheckNoErrors("the credits");
@@ -333,11 +330,11 @@ public static class CutoverScreenSmokeTestSupport
 			yield return WaitFor(() => shop.gameObject.activeSelf, "the shop page", 15f);
 			yield return Settle(ScreenFrames);
 			ValidateActive("shop LootCrates", new[] { shop.gameObject }, new Expect { Tmp = 5 });
-			CountPresent("shop (all pages)", new[] { shop.gameObject }, out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
+			CountPresent("shop (all pages)", new[] { shop.gameObject }, out int compactPresent, out int playbackPresent, out int tmpPresent, out int bakedPresent);
 			Require(playbackPresent >= 4, "The shop has only " + playbackPresent + " AnimationPlayback components, expected four.");
 			Require(tmpPresent >= 70, "The shop has only " + tmpPresent + " TMP texts, expected the converted shop text.");
 			m_report.Append("shop present: compact=").Append(compactPresent).Append(" playback=").Append(playbackPresent)
-				.Append(" tmp=").Append(tmpPresent).Append(" textmesh=").Append(textPresent).Append(" baked=").Append(bakedPresent).Append('\n');
+				.Append(" tmp=").Append(tmpPresent).Append(" baked=").Append(bakedPresent).Append('\n');
 
 			foreach (GameObject page in shop.m_pages)
 			{
@@ -410,14 +407,18 @@ public static class CutoverScreenSmokeTestSupport
 				() => SceneManager.GetActiveScene().name == LevelSelectionScene && !Loader.isLoadingLevel,
 				"episode 1 level selection", 30f);
 			yield return WaitFor(
-				() => UnityEngine.Object.FindAnyObjectByType<LevelSelector>()?.Levels.Count > 0,
+				() =>
+				{
+					LevelSelector selector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
+					return selector != null && selector.Levels.Count > 0;
+				},
 				"the level buttons", 15f);
 			yield return Settle(ScreenFrames);
 			ValidateActive("level selection", ActiveSceneRoots(), new Expect { Playback = 3 });
-			CountPresent("level selection", ActiveSceneRoots(), out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
+			CountPresent("level selection", ActiveSceneRoots(), out int compactPresent, out int playbackPresent, out int tmpPresent, out int bakedPresent);
 			Require(playbackPresent >= 4, "The level selection screen has only " + playbackPresent + " AnimationPlayback components, expected four.");
 			m_report.Append("level selection present: compact=").Append(compactPresent).Append(" playback=").Append(playbackPresent)
-				.Append(" tmp=").Append(tmpPresent).Append(" textmesh=").Append(textPresent).Append(" baked=").Append(bakedPresent).Append('\n');
+				.Append(" tmp=").Append(tmpPresent).Append(" baked=").Append(bakedPresent).Append('\n');
 			CheckNoErrors("level selection");
 		}
 
@@ -452,12 +453,12 @@ public static class CutoverScreenSmokeTestSupport
 			yield return Settle(ScreenFrames);
 			ValidateActive("cake race menu", ActiveSceneRoots(), new Expect { Compact = 5, Playback = 1, Tmp = 20 });
 			CheckSceneSpineReferences();
-			CountPresent("cake race menu", ActiveSceneRoots(), out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
+			CountPresent("cake race menu", ActiveSceneRoots(), out int compactPresent, out int playbackPresent, out int tmpPresent, out int bakedPresent);
 			Require(compactPresent >= 6, "The cake race menu has only " + compactPresent + " compact Spine players, expected six.");
 			Require(playbackPresent >= 3, "The cake race menu has only " + playbackPresent + " AnimationPlayback components, expected three.");
 			Require(tmpPresent >= 100, "The cake race menu has only " + tmpPresent + " TMP texts, expected the converted menu text.");
 			m_report.Append("cake race menu present: compact=").Append(compactPresent).Append(" playback=").Append(playbackPresent)
-				.Append(" tmp=").Append(tmpPresent).Append(" textmesh=").Append(textPresent).Append(" baked=").Append(bakedPresent).Append('\n');
+				.Append(" tmp=").Append(tmpPresent).Append(" baked=").Append(bakedPresent).Append('\n');
 
 			Stage("season end dialog");
 			CakeRaceMenu menu = UnityEngine.Object.FindAnyObjectByType<CakeRaceMenu>();
@@ -477,10 +478,10 @@ public static class CutoverScreenSmokeTestSupport
 			dialog.Open();
 			yield return Settle(ScreenFrames);
 			ValidateActive("season end dialog", new[] { dialog.gameObject }, new Expect { Compact = 1, Playback = 1, Tmp = 3 });
-			CountPresent("season end dialog", new[] { dialog.gameObject }, out int dialogCompact, out int dialogPlayback, out int dialogTmp, out int dialogText, out int dialogBaked);
+			CountPresent("season end dialog", new[] { dialog.gameObject }, out int dialogCompact, out int dialogPlayback, out int dialogTmp, out int dialogBaked);
 			Require(dialogPlayback >= 2, "The season end dialog has only " + dialogPlayback + " AnimationPlayback components, expected two.");
 			m_report.Append("season end dialog present: compact=").Append(dialogCompact).Append(" playback=").Append(dialogPlayback)
-				.Append(" tmp=").Append(dialogTmp).Append(" textmesh=").Append(dialogText).Append(" baked=").Append(dialogBaked).Append('\n');
+				.Append(" tmp=").Append(dialogTmp).Append(" baked=").Append(dialogBaked).Append('\n');
 			UnityEngine.Object.Destroy(dialog.gameObject);
 			yield return Settle(4);
 			CheckNoErrors("the cake race menu and season end dialog");
@@ -550,9 +551,9 @@ public static class CutoverScreenSmokeTestSupport
 				() => ActiveTmpCount(dialog.gameObject) > 0,
 				"the loot crate's close text", 20f);
 			ValidateActive("loot crate reward reveal", new[] { dialog.gameObject }, new Expect { Compact = 8, Tmp = 1 });
-			CountPresent("loot crate dialog (all rewards)", new[] { dialog.gameObject }, out int compactPresent, out int playbackPresent, out int tmpPresent, out int textPresent, out int bakedPresent);
+			CountPresent("loot crate dialog (all rewards)", new[] { dialog.gameObject }, out int compactPresent, out int playbackPresent, out int tmpPresent, out int bakedPresent);
 			m_report.Append("loot crate present: compact=").Append(compactPresent).Append(" playback=").Append(playbackPresent)
-				.Append(" tmp=").Append(tmpPresent).Append(" textmesh=").Append(textPresent).Append(" baked=").Append(bakedPresent).Append('\n');
+				.Append(" tmp=").Append(tmpPresent).Append(" baked=").Append(bakedPresent).Append('\n');
 			dialog.Close();
 			UnityEngine.Object.Destroy(dialog.gameObject);
 			yield return Settle(4);
@@ -653,8 +654,11 @@ public static class CutoverScreenSmokeTestSupport
 			Require(manager != null && manager.gameState == LevelManager.GameState.Building, "Level 1-1 did not reach the build screen.");
 
 			TextAsset blueprint = manager.m_threeStarContraption
-				.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption)
-				?? manager.m_oneStarContraption;
+				.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption);
+			if (blueprint == null)
+			{
+				blueprint = manager.m_oneStarContraption;
+			}
 			Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 			manager.ConstructionUI.ClearContraption();
 			manager.CurrentGameMode.BuildContraption(WPFPrefs.LoadContraptionDataset(blueprint));
@@ -681,10 +685,10 @@ public static class CutoverScreenSmokeTestSupport
 			yield return WaitFor(() => (complete = FindActive<LevelComplete>()) != null, "the LevelComplete component", 20f);
 			yield return Settle(ScreenFrames * 2);
 			ValidateActive("level complete", new[] { complete.gameObject }, new Expect { Compact = 1, Playback = 20, Tmp = 10 });
-			CountPresent("level complete", new[] { complete.gameObject }, out int completeCompact, out int completePlayback, out int completeTmp, out int completeText, out int completeBaked);
+			CountPresent("level complete", new[] { complete.gameObject }, out int completeCompact, out int completePlayback, out int completeTmp, out int completeBaked);
 			Require(completePlayback >= 30, "The level complete screen has only " + completePlayback + " AnimationPlayback components, expected the converted results animations.");
 			m_report.Append("level complete present: compact=").Append(completeCompact).Append(" playback=").Append(completePlayback)
-				.Append(" tmp=").Append(completeTmp).Append(" textmesh=").Append(completeText).Append(" baked=").Append(completeBaked).Append('\n');
+				.Append(" tmp=").Append(completeTmp).Append(" baked=").Append(completeBaked).Append('\n');
 			CheckNoErrors("the level complete screen");
 		}
 
@@ -711,25 +715,21 @@ public static class CutoverScreenSmokeTestSupport
 			SpineCompactPlayback[] allCompact = ComponentsIn<SpineCompactPlayback>(allRoots);
 			AnimationPlayback[] allPlayback = ComponentsIn<AnimationPlayback>(allRoots);
 			TMP_Text[] allTmp = ComponentsIn<TMP_Text>(allRoots);
-			TextMesh[] allTextMesh = TextMeshesIn(allRoots);
 			SpineBakedRenderer[] allBaked = ComponentsIn<SpineBakedRenderer>(allRoots);
 
 			SpineCompactPlayback[] compact = allCompact.Where(IsActive).ToArray();
 			AnimationPlayback[] playback = allPlayback.Where(IsActive).ToArray();
 			TMP_Text[] tmp = allTmp.Where(IsActive).ToArray();
-			TextMesh[] textMesh = allTextMesh.Where(IsActiveText).ToArray();
 			SpineBakedRenderer[] baked = allBaked.Where(IsActive).ToArray();
 
 			m_report.Append(stage)
 				.Append(": active compact=").Append(compact.Length)
 				.Append(" playback=").Append(playback.Length)
 				.Append(" tmp=").Append(tmp.Length)
-				.Append(" textmesh=").Append(textMesh.Length)
 				.Append(" baked=").Append(baked.Length)
 				.Append(" | present compact=").Append(allCompact.Length)
 				.Append(" playback=").Append(allPlayback.Length)
 				.Append(" tmp=").Append(allTmp.Length)
-				.Append(" textmesh=").Append(allTextMesh.Length)
 				.Append(" baked=").Append(allBaked.Length)
 				.Append('\n');
 
@@ -756,14 +756,6 @@ public static class CutoverScreenSmokeTestSupport
 				Require(text.text != null, stage + ": " + path + " has a null TMP string.");
 			}
 
-			foreach (TextMesh text in textMesh)
-			{
-				string path = PathOf(text.transform);
-				Require(text.font != null, stage + ": " + path + " has no TextMesh font.");
-				Renderer renderer = text.GetComponent<Renderer>();
-				Require(renderer != null && renderer.sharedMaterial != null, stage + ": " + path + " has no TextMesh material.");
-			}
-
 			foreach (SpineBakedRenderer renderer in baked)
 			{
 				string path = PathOf(renderer.transform);
@@ -773,18 +765,15 @@ public static class CutoverScreenSmokeTestSupport
 			Require(compact.Length >= expect.Compact, stage + ": expected at least " + expect.Compact + " active compact Spine players, found " + compact.Length + ".");
 			Require(playback.Length >= expect.Playback, stage + ": expected at least " + expect.Playback + " active AnimationPlayback components, found " + playback.Length + ".");
 			Require(tmp.Length >= expect.Tmp, stage + ": expected at least " + expect.Tmp + " active TMP texts, found " + tmp.Length + ".");
-			Require(textMesh.Length >= expect.TextMesh, stage + ": expected at least " + expect.TextMesh + " active TextMesh texts, found " + textMesh.Length + ".");
-			Require(tmp.Length + textMesh.Length >= expect.Text, stage + ": expected at least " + expect.Text + " active text renderers, found " + (tmp.Length + textMesh.Length) + ".");
 			Require(baked.Length >= expect.Baked, stage + ": expected at least " + expect.Baked + " active baked Spine renderers, found " + baked.Length + ".");
 		}
 
-		private void CountPresent(string stage, IEnumerable<GameObject> roots, out int compact, out int playback, out int tmp, out int textMesh, out int baked)
+		private void CountPresent(string stage, IEnumerable<GameObject> roots, out int compact, out int playback, out int tmp, out int baked)
 		{
 			GameObject[] allRoots = roots.ToArray();
 			compact = ComponentsIn<SpineCompactPlayback>(allRoots).Length;
 			playback = ComponentsIn<AnimationPlayback>(allRoots).Length;
 			tmp = ComponentsIn<TMP_Text>(allRoots).Length;
-			textMesh = TextMeshesIn(allRoots).Length;
 			baked = ComponentsIn<SpineBakedRenderer>(allRoots).Length;
 		}
 
@@ -806,19 +795,6 @@ public static class CutoverScreenSmokeTestSupport
 			return components.ToArray();
 		}
 
-		private static TextMesh[] TextMeshesIn(GameObject[] roots)
-		{
-			var components = new List<TextMesh>();
-			foreach (GameObject root in roots)
-			{
-				if (root != null)
-				{
-					components.AddRange(root.GetComponentsInChildren<TextMesh>(true));
-				}
-			}
-			return components.ToArray();
-		}
-
 		private static bool IsActive(Component component)
 		{
 			if (component == null || !component.gameObject.activeInHierarchy)
@@ -827,16 +803,6 @@ public static class CutoverScreenSmokeTestSupport
 			}
 			Behaviour behaviour = component as Behaviour;
 			return behaviour == null || behaviour.enabled;
-		}
-
-		private static bool IsActiveText(TextMesh text)
-		{
-			if (text == null || !text.gameObject.activeInHierarchy)
-			{
-				return false;
-			}
-			Renderer renderer = text.GetComponent<Renderer>();
-			return renderer == null || renderer.enabled;
 		}
 
 		private static bool HasRuntimeClip(SpineCompactPlayback player)
@@ -1019,8 +985,6 @@ public static class CutoverScreenSmokeTestSupport
 		public int Compact;
 		public int Playback;
 		public int Tmp;
-		public int TextMesh;
-		public int Text;
 		public int Baked;
 	}
 }

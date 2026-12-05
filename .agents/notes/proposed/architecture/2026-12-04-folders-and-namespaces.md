@@ -4,7 +4,7 @@ Status: proposed
 
 ## Problem
 
-[H3 统一命名](../process/2026-12-03-h3-uniform-naming.md)定下顺序：收尾进行中的迁移后，先做一次串行的机械性改动，把一方代码放进最终目录和 namespace，之后的子系统批次都在最终结构上进行。现状是：
+[H3 统一命名](../../implemented/process/2026-12-03-h3-uniform-naming.md)定下顺序：收尾进行中的迁移后，先做一次串行的机械性改动，把一方代码放进最终目录和 namespace，之后的子系统批次都在最终结构上进行。现状是：
 
 - `Assets/Scripts/Assembly-CSharp/` 根目录 500 多个反编译文件全在全局 namespace；`CakeRace/` 8 个文件用 `CakeRace`，`Modding/` 已是 `RiseAndSwine.Modding`，`Messages/` 没有 namespace。一方代码和第三方代码（Spine、SharpJson、MentalTools、e2d）混在同一个目录树里。
 - [modding 架构](2026-11-29-modding-architecture.md) I4 要拆成 `RiseAndSwine.Game`、`.Desktop`、`.Modding`、`.ThirdParty.*` 几个 asmdef。asmdef 按目录划分，目录不先分开，拆 asmdef 时还要再移一次文件。
@@ -45,6 +45,7 @@ Status: proposed
 - **Desktop 只放真正的桌面代码**：按 phase-h 依赖切分表，滚动翻页、显示度量、图形设置、URP 引导和 RCAS 也被移动端用到，放进 Game。
 - **namespace 段名不能和可见类型同名**：在 `RiseAndSwine.*` 里，简单名先找到同名 namespace，再找 `using` 导入的类型。所以用 `Cameras`（不是 `Camera`）、`Store`（游戏有 `Shop` 类）、`Saves`（`UnityEditor.Progress` 存在）。工具检查每个段名。
 - **`internal` 不在这一步动**，与 asmdef 拆分和 Modding API 一起定。
+- **`Replay/` 已在 `RiseAndSwine.Replay`**：SimHost 的 8 个文件（#179）在风格检查之后才合并，`known-style-debt.txt` 不给新文件 `global-type` 额度，所以 `fix/replay-style-check` 先把它们放进这个 namespace，调用方补 `using`，测试按 `"RiseAndSwine.Replay.ReplayFixture, Assembly-CSharp"` 找类型。`layout.json` 还没有列出这些文件；正式执行前定下目录（例如 `Game/Replay`），namespace 保持不变，或在 `layout.json` 里写 namespace 改名。
 
 ### 重名类型怎么处理
 

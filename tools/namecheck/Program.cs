@@ -22,6 +22,8 @@ internal static class Program
 		var root = FindRoot();
 		var selfTest = false;
 		var updateSnapshots = false;
+		var writeStyleBaseline = false;
+		string? styleBase = null;
 		TextWriter? levelInitReport = null;
 		for (var i = 0; i < args.Length; i++)
 		{
@@ -41,6 +43,12 @@ internal static class Program
 				case "--update-snapshots":
 					updateSnapshots = true;
 					break;
+				case "--write-style-baseline":
+					writeStyleBaseline = true;
+					break;
+				case "--style-base" when i + 1 < args.Length:
+					styleBase = args[++i];
+					break;
 				case "--level-init-report":
 					// Prints the level components, their initializers and the
 					// reads LevelInitReads found, as Markdown.
@@ -48,7 +56,7 @@ internal static class Program
 					break;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test] [--update-snapshots] [--level-init-report]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -61,7 +69,18 @@ internal static class Program
 			return SelfTest.Run(root);
 		}
 
-		var problems = CheckAll(root, updateSnapshots, levelInitReport: levelInitReport);
+		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport);
+		var notices = new List<string>();
+		if (writeStyleBaseline && styleBase == null)
+		{
+			var origin = StyleChecks.Git(root, "branch", "-r", "--list", "origin/main");
+			styleBase = origin.Length > 0 ? StyleChecks.Git(root, "merge-base", "origin/main", "HEAD").Trim() : "HEAD";
+		}
+		StyleChecks.Run(root, writeStyleBaseline, styleBase, problems, notices);
+		foreach (var notice in notices)
+		{
+			Console.Error.WriteLine("namecheck: " + notice);
+		}
 
 		foreach (var problem in problems)
 		{
@@ -113,6 +132,7 @@ internal static class Program
 		PhysicsQueryChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
 		LegacyAnimationChecks.Run(root, model, problems);
+		LegacyTextChecks.Run(root, model, problems);
 		return problems;
 	}
 
