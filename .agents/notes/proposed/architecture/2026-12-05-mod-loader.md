@@ -141,6 +141,7 @@ Status: proposed
   - 原版会话：照旧读写 `PlayerPrefs` 的 `hatch_install_id`，键名和值都不变。
   - 档案会话：ID 存在 `profile.json` 的 `installId`。"从原版复制"时复制原版的值（联机只读，用同一访客身份读排行榜不影响别人）；"空白"时生成新的。从不写 `PlayerPrefs`。
   - 自动化和被拦下的会话：每次启动在内存里生成，不落盘。
+  - 今天 Editor 里的 PlayMode 冒烟只换了存档目录、跳过联网登录（`PlayModeSmokeTestSupport.cs:41-55`），`HatchManager` 的离线分支（`HatchManager.cs:86-105`）照样调 `InitPlayer`，把 `hatch_install_id` 写进 Editor 的 `PlayerPrefs`。这是现有行为，L2 随 Editor 自动化的判定（下一节）一起修掉。
 - 作弊菜单的 "Clear PlayerPrefs" 只在原版会话里可用；其他会话里显示为禁用，说明它会删掉原版的安装 ID。
 - 截图工具的固定 ID 和清空是它自己的行为，它运行时会话已被判为自动化（见下一节），不涉及档案。
 - 检查：namecheck 加一条 Roslyn 规则，`UnityEngine.PlayerPrefs` 的成员只能在 `InstallId`、`CheatsUtility`（受上面的会话判断保护）和 `ScreenshotCapture` 里引用，自测用例在别处引用一次必须报错。
@@ -150,8 +151,12 @@ Status: proposed
 会话种类必须在发现模组之前定下，因此只用启动钩子运行时已经存在的信息：
 
 - **播放器**：命令行有 `-rs-vanilla` → 原版；有 `-rs-sim-port`（独立 SimHost）或 `-rs-capture`（截图工具） → 自动化；否则看 `profiles/active.json`。
-- **Editor**：默认原版，不管 Editor 存档根下有没有 `active.json`。只有进入 Play 模式之前设置了 `SessionState` 键 `RiseAndSwine.ModLoader.Root`，这次 Play 才按档案会话处理，而且用这个键给出的临时根目录代替 `SaveRoot`。设置它的只有两处：Editor 菜单 "Rise and Swine/Mods/Play With Mods…"（维护者手动试模组，退出 Play 模式即清除），和 L5 的"装了模组但不用其内容"对照测试。回放、统计回放、Editor 里的 SimHost 和 PlayMode 冒烟从不设置它，所以它们在 `BeginBatch`、`BeginSimHost` 或 `TestProfilePath` 生效之前就已经是原版。`SessionState` 跨域重载保留、Editor 退出时清空，不会意外留到下一次启动。
-- **证明没有加载模组**：加载器公开只读的 `ModLoader.Session`（会话种类和已发布内容的模组 ID 列表）。严格和统计回放把它写进结果，测试断言会话不是档案、列表为空；SimHost 的状态输出和 PlayMode 冒烟同样断言。L5 的对照测试反过来断言会话是档案且列表里有 `slice`，避免把两次原版运行当成对照。
+- **Editor**：不管 Editor 存档根下有没有 `active.json`，都不按它加载模组。会话种类由进入 Play 模式之前设置的 `SessionState` 键决定：
+  - `RiseAndSwine.ModLoader.Automation`：自动化。由每个自动化入口在进入 Play 模式之前设置、结束后清除：严格和统计回放（`PhysicsReplayTests` 在 `yield return new EnterPlayMode()` 之前）、Editor 里的 SimHost、截图工具的 Editor 采集（`capture.py --editor`），以及 PlayMode 冒烟（Test Runner 自己进入 Play 模式，所以用在进入之前运行的 `IPrebuildSetup` 设置，`IPostBuildCleanup` 清除）。这样安装 ID 只在内存里，`BeginBatch`、`BeginSimHost` 或 `TestProfilePath` 生效之前会话就已经不是原版。
+  - `RiseAndSwine.ModLoader.Root`：档案会话，用这个键给出的临时根目录代替 `SaveRoot`。设置它的只有 Editor 菜单 "Rise and Swine/Mods/Play With Mods…"（维护者手动试模组，退出 Play 模式即清除）和 L5 的"装了模组但不用其内容"对照测试。
+  - 两个键都没有：原版会话，即维护者在 Editor 里手动进 Play 模式。
+  - `SessionState` 跨域重载保留、Editor 退出时清空，不会意外留到下一次启动。漏设 `Automation` 的入口会被当成原版会话，所以下面的断言要逐个入口覆盖。
+- **证明没有加载模组**：加载器公开只读的 `ModLoader.Session`（会话种类和已发布内容的模组 ID 列表）。严格和统计回放把它写进结果，测试断言会话不是档案、列表为空；SimHost 的状态输出同样断言；PlayMode 冒烟断言会话种类恰好是自动化、`PlayerPrefs` 里没有新写的 `hatch_install_id`。L5 的对照测试反过来断言会话是档案且列表里有 `slice`，避免把两次原版运行当成对照。
 
 ### 数据模组（当前 IL2CPP 主线可做）
 
@@ -217,7 +222,7 @@ Status: proposed
 |---|---|---|---|---|
 | **现在可做（IL2CPP 主线）** | | | | |
 | L1 清单与解析 | `RiseAndSwine.ModLoader`：清单格式 1、版本范围、解析与排序（含停用原因）、目录扫描与路径限制、`ModLoaderCapabilities` | 无 | EditMode 夹具：每类错误各一个（坏 ID、`rs`、文件夹名不符、超长、超深、`..`、符号链接、缺依赖、版本不符、环、`loadAfter` 不在场、`format` 过新、不能加载代码时的代码模组及其依赖者），排序结果与枚举顺序无关 | S–M |
-| L2 档案与会话种类 | `WPFPrefs.SaveRoot`、会话种类（播放器命令行、Editor 的 `SessionState` 键）、两阶段加载的骨架、被拦下的会话与 `profiles/.blocked/`、崩溃标记、新建档案（空白/按文件复制含备份）、`InstallId` 与作弊项的会话判断、`ModLoader.Session` 写进回放结果；namecheck 的 `SaveRoot` 和 `PlayerPrefs` 规则 | L1 | 严格回放与基线完全一致，结果里的会话是原版；PlayMode：没有 `active.json` 时启动到主菜单后，加载器自己的路径（`mods/`、`profiles/`、标记）一个都不存在；用一个临时存档根，放一份很小的原版存档（`Progress.dat` 及 `.bak`、`.bak2`，`Settings.xml`，一个装置），依次跑一次档案会话（从原版复制、存进度和装置）和一次被拦下的会话（坏清单），之后原版文件含备份逐字节相同、没有新的 `.bak` 轮换、`PlayerPrefs` 里的安装 ID 没变；主文件损坏的原版存档复制后，档案从 `.bak` 读出原来的进度；Editor 存档根里有 `active.json` 时回放和冒烟仍断言为原版；SaveCompat 通过 | M |
+| L2 档案与会话种类 | `WPFPrefs.SaveRoot`、会话种类（播放器命令行、Editor 的 `Automation`/`Root` 两个 `SessionState` 键及各自动化入口的设置，修掉冒烟写 Editor `PlayerPrefs` 安装 ID 的现有行为）、两阶段加载的骨架、被拦下的会话与 `profiles/.blocked/`、崩溃标记、新建档案（空白/按文件复制含备份）、`InstallId` 与作弊项的会话判断、`ModLoader.Session` 写进回放结果；namecheck 的 `SaveRoot` 和 `PlayerPrefs` 规则 | L1 | 严格回放与基线完全一致，结果里的会话是原版；PlayMode：没有 `active.json` 时启动到主菜单后，加载器自己的路径（`mods/`、`profiles/`、标记）一个都不存在；用一个临时存档根，放一份很小的原版存档（`Progress.dat` 及 `.bak`、`.bak2`，`Settings.xml`，一个装置），依次跑一次档案会话（从原版复制、存进度和装置）和一次被拦下的会话（坏清单），之后原版文件含备份逐字节相同、没有新的 `.bak` 轮换、`PlayerPrefs` 里的安装 ID 没变；主文件损坏的原版存档复制后，档案从 `.bak` 读出原来的进度；Editor 存档根里有 `active.json` 时回放和冒烟仍断言为原版；SaveCompat 通过 | M |
 | L3 模组界面 | 设置面板里的模组页、版本号标签、被拦下时自动打开与"关掉模组并重启"、代码模组提示、Web 的专门提示、8 种语言文本 | L2 | 本机检查；Editor 截图；模拟 `CodeMods = false` 和 Web 的提示截图 | M |
 | L4 本地化表 | `Localizer` 注册入口、新键与覆盖、回退、冲突警告；`slice` 第 1–2 步和模组工作区的打包菜单 | L2（可与 L3 同批合并，免得界面先上线却没有可加载的内容） | PlayMode：`slice` 加载后新键和覆盖生效，原版会话不受影响；`tools/check.py` 的 `assetBundleName` 检查 | M |
 | L5 零件 | 资源包加载、目录资产、丢失脚本检查、零件注册（紧接在 I2 建原版零件注册表之后）与随机池规则、档案里的模组零件存档键和装置 `part` 属性；`slice` 第 3 步 | L4、**I2-7**（`BasePart` 的序列化身份换成 `ResourceId`；在那之前实例的 `Id` 仍由旧枚举得出，`slice:heavy_wheel` 会以原版轮子的身份搭建和存档）、I3 的 `PartDefinition` | PlayMode：装置存取、移除模组后不搭建也不改文件；**装了 `slice` 但不用其内容**时（`SessionState` 键指向临时根，断言会话是档案且已发布 `slice`），试点关卡的严格回放与原版会话哈希相同；抽奖黄金样本在同样条件下不变 | M–L |
@@ -267,7 +272,7 @@ L1 合并时同步 `docs/architecture/modding.md` 的 I5 节与里程碑 7、8�
 ## Acceptance criteria
 
 1. **惰性**：没有 `profiles/active.json` 时，启动到主菜单后加载器自己的路径（`mods/`、`profiles/`、标记）一个都不存在，也不扫描 `mods/`；严格回放与加载器合并前的基线完全一致。
-2. **回放与测试永远是原版**：Editor 存档根里有 `active.json` 和已启用的模组时，严格回放、统计回放、Editor 和独立播放器的 SimHost、PlayMode 冒烟和截图工具记录的 `ModLoader.Session` 都不是档案、已发布模组列表为空。
+2. **回放与测试永远是原版**：Editor 存档根里有 `active.json` 和已启用的模组时，严格回放、统计回放、Editor 和独立播放器的 SimHost、PlayMode 冒烟和截图工具记录的 `ModLoader.Session` 都是自动化（不是原版、不是档案）、已发布模组列表为空，安装 ID 不写进 `PlayerPrefs`。
 3. **原版存档不受影响**：在一个临时存档根的小型原版存档上，一次档案会话（含"从原版复制"、在档案里存装置和进度）和一次被拦下的会话之后，原版的 `Progress.dat`、`Settings.xml` 及各自的 `.bak`、`.bak2`、`contraptions/` 逐字节相同，`PlayerPrefs` 里的安装 ID 不变；主文件损坏时，复制出的档案从 `.bak` 恢复出原来的进度。
 4. **装了模组但不用其内容时手感不变**：档案里加载 `slice` 后，试点关卡的严格回放哈希和抽奖黄金样本与原版会话相同。
 5. **不能加载代码的播放器上的代码模组**：模组界面显示本地化提示，该模组及依赖它的模组不加载任何内容；档案启用了它时这次会话被拦下并说明原因。macOS IL2CPP 发行播放器和 Windows Mono 播放器各在 CI runner 上验证一次；Web 的模组页显示专门的提示。
