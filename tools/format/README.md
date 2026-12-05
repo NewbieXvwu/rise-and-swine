@@ -663,12 +663,17 @@ It finds or makes the compile-input snapshot, builds the tools, runs
 the rewrite together with the regenerated style baseline, the moved paths in
 the repository's tool inputs (every tracked text file except `docs/`,
 `.agents/`, `*.md` and `tools/format/`; `level-bake-inputs.txt` re-sorted as
-`LevelBaker` writes it) and the C# that `local-unity-check.sh` sends to the
-Editor (`EVAL_SITES`); then it adds the rewrite to `.git-blame-ignore-revs`.
+`LevelBaker` writes it), the C# that `local-unity-check.sh` sends to the
+Editor (`EVAL_SITES`), and the type names Unity keeps in assets: each moved
+MonoBehaviour's `m_EditorClassIdentifier` (which a re-save, such as a level
+rebake, rewrites) and the `typeName` of MethodCaller and EventSender
+parameters, found with `tools/analysis/unity_yaml.py`; then it adds the
+rewrite to `.git-blame-ignore-revs`.
 It then checks, with the map's file moves applied to the old baseline, that
 every file keeps its count in every category except `global-type`, which is
-gone for every placed file, and that no tracked text outside the history
-folders names an old path or an old `"Name, Assembly-CSharp"`, and runs
+gone for every placed file, that no tracked text outside the history
+folders names an old path or an old `"Name, Assembly-CSharp"`, and that no
+asset names a moved type by its old name, and runs
 `compile-check.py`, `check.py`, the C# tools' self-tests and the IL proof
 below. It prints the per-category baseline totals for the PR description.
 

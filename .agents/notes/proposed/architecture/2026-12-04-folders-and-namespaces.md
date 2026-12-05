@@ -77,11 +77,11 @@ Status: proposed
 |---|---|---|
 | 关卡 `.bytes`：存组件类名，有的带 namespace 前缀 | `ObjectDeserializer` 去掉最后一个 `.` 之前的部分，用 `GetComponent(string)`，找不到再用 `ComponentHelper`（按 `Type.Name`）| 安全，前提是 Unity 的 `GetComponent(string)` 只比类名（P4 验证）。不存类型全名和程序集 |
 | `MethodCaller.m_targetComponent` 等 YAML 里的组件名（83 组）| 同样走 `GetComponent(string)` | 同上，P4 |
-| `MethodCaller` 参数的 `typeName`（`UIEvent+Type` 等 30 处）| 存 `Type.FullName`，但运行时只写不读（`GetParameters` 用反射结果覆盖）| 安全；文本在重新序列化前是旧名 |
+| `MethodCaller`、`EventSender` 参数的 `typeName`（`m_parameters` 里 65 处：`UIEvent+Type` 56、`URLManager+LinkType` 6、`LevelManager+GameState` 2、`LootCrateType` 1）| 存 `Type.FullName`，运行时只写不读（`GetParameters` 用反射结果覆盖）| 读不到，但为了和代码写出的值一致，pass 改成新全名 |
 | 脚本绑定（MonoScript）| prefab、场景、资产按 GUID 引用脚本 | 工具连 `.meta` 一起 `git mv`；类名与文件名不变，安全 |
 | `.anim` 曲线 | 3 个 MonoBehaviour 曲线绑定都按脚本 GUID | 安全；字段路径不变 |
-| `m_EditorClassIdentifier`（约 3400 处）| 文本是 `Assembly::Namespace.Class`，脚本按 GUID 绑定 | 安全；Unity 下次保存时改写 |
-| `SerializeReference`（YAML 49 处）| 全是包里的类型，代码里没有一方 `[SerializeReference]` | 安全；以后出现一方类型要加 `[MovedFrom]` |
+| `m_EditorClassIdentifier`（一方类型 3658 处，402 个文件：`SpineBakedRenderer` 1664、`WorldTextLayout` 1235、`BakedLevel` 277、`CameraPreview` 277、`SpineCompactPlayback` 126、`SpineCompactSpecialBone` 69、`SpineCompactBoneOverride` 5、`SpineCompactLootCrate` 4、`RcasRendererFeature` 1；其余约 1.3 万处是空串）| 文本是 `Assembly::Namespace.Class`；脚本按 GUID 绑定，加载不读它，但 Unity 6 每次保存都按当前全名重写，重新烘焙关卡会写出新全名，按字节比较的烘焙检查就会失败 | pass 结构化改写成新全名（见"准备阶段补上的"）；不加 `[MovedFrom]`，它只管 managed reference |
+| `SerializeReference`（YAML 49 处）| 全是包里的类型，代码里没有一方 `[SerializeReference]` | 安全；`namespace_pass.py` 若发现 `asm:` 是一方程序集的 managed reference 就拒绝，那时要先给类型加 `[MovedFrom]` |
 | AssetBundle、播放器数据 | 构建时写入 MonoScript 的类名、namespace、程序集 | 每次构建都重建，安全；本地旧 bundle 必须重建 |
 | 存档 | `XmlSerializer`（3 处）只写 `Type.Name` 或 `[XmlRoot]` 名；没有 `BinaryFormatter`；存档键用枚举成员名和常量 | 安全 |
 | link.xml | 只有 `Assembly-CSharp preserve="all"` | 安全，asmdef 拆分时要加新程序集 |
@@ -121,6 +121,8 @@ Status: proposed
 - namecheck 自测里 4 处写死 `Assets/Scripts/Assembly-CSharp/…` 的 fixture 路径改用按文件名找的 `Script()`；移动后自测会直接抛 `FileNotFoundException`。
 - `LegacyBatch4CutoverTests` 用 `AssetPathToGUID("Assets/Scripts/Assembly-CSharp/RandomAnimPlay.cs")` 取 GUID：移动后返回空串，`"guid: "` 会匹配任何引用，测试悄悄变成永远通过。改成按类找 `MonoScript` 再取 GUID。
 - `tools/ci/local-unity-check.sh` 发给 Editor 的 C#（`AudioOutput.SilentMode`、`Type.GetType("AudioOutput, Assembly-CSharp")`、`Singleton<GameManager>`、`FindAnyObjectByType<LevelManager>`）编译器看不到，移动后静音会悄悄跳过，冒烟测试编译失败。`namespace_pass.py` 的 `EVAL_SITES` 在改写提交里把这几处换成新全名，每处必须恰好出现一次。`-executeMethod` 的目标（`MacReleaseBuild.Build` 等）都在 `Assets/Editor`，不移动。
+- 资源里的类型名（GPT 审阅 #275 发现）：277 个烘焙关卡 prefab 里 `BakedLevel` 和 `CameraPreview` 的 `m_EditorClassIdentifier: Assembly-CSharp::BakedLevel`。脚本按 GUID 绑定，加载不受影响；但 `LevelBaker.BakeAll()` 每次新建根物体再 `SaveAsPrefabAsset`，Unity 写的是带 namespace 的全名（`Bird_Red.prefab` 上的 `RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback` 就是这个格式），而 pass 的 diff 会让 `affected.py level-bake` 判为要整关重烘焙，按字节比较必然失败。`namespace_pass.py` 现在在改写提交里结构化地改资源：用 `tools/analysis/unity_yaml.py` 解析每个含 `Assembly-CSharp::`、`typeName:` 或 `asm: ` 的 YAML 资源，只改 MonoBehaviour 文档里 (1) 顶层 `m_EditorClassIdentifier` 是被移动类型旧全名、且 `m_Script` 的 GUID 正是那个类型被移动后的脚本（文件名等于类名）的；(2) `m_parameters` 列表项里的 `typeName` 是被移动类型（含嵌套类型 `A+B`）的。每处先核对该行恰好是解析出的 `键: 值` 再替换值，其余字节（BOM、行尾）不动；遇到 `asm:` 是一方程序集的 managed reference 则拒绝。dry run 改了 402 个文件 3658 个标识符和 65 个 `typeName`，diff 里只有这些行；核对阶段再解析一遍，要求旧名一处不剩。是否和 Unity 自己写的逐字节一致只有 Unity 能证明，见 runbook 第 4 步。
+- `path_pattern` 原来只要求路径后不跟字母数字，会把 `X.cs.bak`、`X.cs-backup` 也改掉（审阅 P3）；现在只匹配完整路径和它的 `.meta`，前后都不能接路径字符，句末的句号除外；`namespace_pass.py --self-test` 覆盖这些情况，CI 的 format 自测步骤运行它。
 - 工具输入里的旧路径：`tools/ci/affected.py`、`test_affected.py`、`level-bake-inputs.txt`（按 `LevelBaker.WriteInputs` 的序数顺序重排）、`methodcaller-inventory.txt`、`rs_sim.py`。`namespace_pass.py` 在所有跟踪的文本文件里替换移动过的完整路径，只跳过历史：`docs/`、`.agents/`、`*.md`、`tools/format/`（rename 映射、layout 和自测里的示例路径）。`level-bake-inputs.txt` 不改的话，`affected.py` 会对移动后的脚本漏判整关重烘焙。
 
 ### 正式执行（runbook）
@@ -130,12 +132,12 @@ Status: proposed
 1. `git fetch origin && git switch -c chore/namespace-pass origin/main`（工作区干净，不在 main 上）。
 2. `python3 -I tools/format/namespace_pass.py`。它不开 Unity，大约 15 分钟（IL 证明占大半）；自己找或生成 compile-input snapshot（见 P7），构建 NamespacePass 和 NameCheck，然后做三个提交：
    - `Move the first-party scripts to their namespace folders`：只有 `git mv`（脚本连 `.meta`、GUID 不变；新目录的 `.meta` 用新的随机 GUID；删掉空目录的 `.meta`）；
-   - `Put the first-party scripts in their namespaces`：namespace、using、别名、限定、`"Type, Assembly-CSharp"` 字面量、重新生成的风格基线、工具输入里的路径、`EVAL_SITES`；提交说明里有基线各类别总数的前后对比；
+   - `Put the first-party scripts in their namespaces`：namespace、using、别名、限定、`"Type, Assembly-CSharp"` 字面量、重新生成的风格基线、工具输入里的路径、`EVAL_SITES`、资源里的 `m_EditorClassIdentifier` 和 `typeName`；提交说明里有基线各类别总数的前后对比；
    - `Ignore the namespace pass in git blame`：把改写提交的哈希加进 `.git-blame-ignore-revs`。
 
-   然后核对：风格基线逐文件逐类别（见 P8）、跟踪文本里没有旧路径和旧的 `"Name, Assembly-CSharp"`、`compile-check.py`、`check.py`、6 个 C# 工具自测、`compare_il.py --player-dag 200000P --namespace-map`。最后一行是 `The pass is committed and verified.` 才算通过；失败时 `git reset --hard <base>`（第一行打印的 Base）后修好再跑，不要在半成品上重跑。
+   然后核对：风格基线逐文件逐类别（见 P8）、跟踪文本里没有旧路径和旧的 `"Name, Assembly-CSharp"`、资源里没有旧类型名、`compile-check.py`、`check.py`、6 个 C# 工具自测、`compare_il.py --player-dag 200000P --namespace-map`。最后一行是 `The pass is committed and verified.` 才算通过；失败时 `git reset --hard <base>`（第一行打印的 Base）后修好再跑，不要在半成品上重跑。
 3. 推送，开 PR，把命令输出里的计数、别名列表和基线总数贴进描述。PR 用 merge commit 合并（仓库的惯例），三个提交的哈希保持不变，`.git-blame-ignore-revs` 才有效。
-4. 本地 Unity 检查要用 **PR 分支上的脚本**跑：在 pass 分支的 worktree 里执行 `tools/ci/local-unity-check.sh <pr> ~/rise-and-swine-int`（`EVAL_SITES` 改了它，`main` 上的旧脚本发的 C# 在 pass 之后编译不过；它旁边的 `affected.py` 也要用新路径的那份）。`affected.py` 会因为 `LevelLoader.cs` 等移动而要求整关重烘焙，结果必须没有差异（烘焙产物按 GUID 引用脚本）。再加物理回放。
+4. 本地 Unity 检查要用 **PR 分支上的脚本**跑：在 pass 分支的 worktree 里执行 `tools/ci/local-unity-check.sh <pr> ~/rise-and-swine-int`（`EVAL_SITES` 改了它，`main` 上的旧脚本发的 C# 在 pass 之后编译不过；它旁边的 `affected.py` 也要用新路径的那份）。`affected.py` 会因为 `LevelLoader.cs` 等移动而要求整关重烘焙（`LevelBakeTests.RebakingEveryLevelChangesNoFile`），结果必须没有差异：烘焙产物按 GUID 引用脚本，`m_EditorClassIdentifier` 已由 pass 改成 Unity 会写的新全名。如果仍有差异：在集成 Editor 里跑 `LevelBaker.BakeAll()`，看 `git diff`；只允许是 Unity 对类型名的写法和 pass 的不同（例如嵌套类型、程序集名），那就修 `namespace_pass.py` 的改写规则、从 base 重跑 pass，而不是把重烘焙结果另行提交；出现任何别的差异（记录、数值、引用）就停下，pass 改变了烘焙行为，查清原因再继续。再加物理回放。
 5. 另一家模型审阅（见 PR 描述的清单），合并后在集成 Editor 里重建 AssetBundle，开着的 PR 各自合并 `main`（git 能跟随改名，但改写提交给每个文件加了一层缩进，冲突要按新结构手工解）。
 6. 合并后把本 note 移到 `implemented/`，写上最终的提交哈希。
 
@@ -155,10 +157,10 @@ Status: proposed
 在 `/private/tmp/rs-ns-prep/scratch` 的临时工作树里执行 `python3 -I tools/format/namespace_pass.py`，没有打开 Unity，snapshot `b0412d8b`：
 
 - NamespacePass：593 个文件放进 21 个 namespace，移动 583 个，602 个类型换了全名，改写 633 个文件；1296 个 using、24 个别名（`Sprite` 16、`GridLayout` 7、`Button` 1、`InputEvent` 1，`ScreenshotCapture.cs` 有两个）、48 处限定（`Tuple<,>` 44 处，`global::Sprite` 等 4 处）、38 个文件里 80 个 `"Type, Assembly-CSharp"` 字面量；0 个拒绝，不需要 `--allow-third-party`。
-- 移动提交 1187 个文件（583 个脚本连 `.meta` 纯改名，加新目录的 `.meta`，删空目录的 `.meta`）；改写提交 640 个文件（633 个 C#，加风格基线、`local-unity-check.sh` 和 5 个带路径的工具输入）。
+- 移动提交 1187 个文件（583 个脚本连 `.meta` 纯改名，加新目录的 `.meta`，删空目录的 `.meta`）；改写提交 1046 个文件（633 个 C#，406 个资源里 3658 个 `m_EditorClassIdentifier` 和 65 个 `typeName`，加风格基线、`local-unity-check.sh` 和 5 个带路径的工具输入）；资源的 diff 只有这两种行。
 - 风格基线各类别总数：`global-type` 1017 → 126（剩下的都在 `Assets/Editor` 和 `Assets/Tests`，layout 只放置 `Assets/Scripts`），其余类别全部不变；逐文件逐类别核对通过。
 - `compile-check.py` 无错误；`check.py` 通过；6 个 C# 工具自测通过；IL 证明 28 个程序集（Editor 22 个，macOS、iOS IL2CPP 各 3 个）全部相同。
-- 第一遍还替换了 `tools/format/` 自测和注释里当示例用的路径，并报出两条注释里的 `"PhysicsReplay, Assembly-CSharp"`；于是把 `tools/format/` 整个算作历史，不改也不查。第二遍从干净的工作树重跑，最后一行 `The pass is committed and verified.`。
+- 第一遍还替换了 `tools/format/` 自测和注释里当示例用的路径，并报出两条注释里的 `"PhysicsReplay, Assembly-CSharp"`；于是把 `tools/format/` 整个算作历史，不改也不查。审阅后加上资源类型名和完整路径匹配，再从干净的工作树重跑（一次因 `test_affected.py` 字符串里 `\n` 后的路径没被替换而失败，已修），最后一行 `The pass is committed and verified.`。
 
 上一次 dry run（`b492ac85`，#237）在 P1、P2 之前，`check.py` 报 465 个问题；这次的计数差异来自之后合并的文件。
 
@@ -184,5 +186,5 @@ Status: proposed
 - **`GetComponent(string)` 的匹配规则**：如果它比较带 namespace 的名字，关卡数据和 `MethodCaller` 会静默找不到组件。P4（#239 的 `ComponentLookupTests`）在 Unity 里证明它只比类名。
 - **IL 证明里有几条按推理放行的差异**：工厂注册的调用顺序、`[CallerFilePath]`/`[CallerLineNumber]` 常量、类型定义顺序。前两项已在证明输出里计数；类型定义顺序变化会影响依赖 `GetTypes()` 顺序的代码；`[RuntimeInitializeOnLoadMethod]` 的顺序已由 P6 核对（12 个方法没有同一加载类型内的依赖）。物理回放和 PlayMode 冒烟做最后确认。
 - **Unity 用自己的规则排序源文件**：dry run 按字节序排序，与 snapshot 里的 rsp 一致；正式执行用新 snapshot 复核。
-- **进行中的分支冲突**：改写触及 640 个文件，必须在其他源码工作全部暂停时执行，其他分支随后在新结构上 rebase。
+- **进行中的分支冲突**：改写触及 1046 个文件，必须在其他源码工作全部暂停时执行，其他分支随后在新结构上 rebase。
 - **文档里的源码链接全部过期**：docs 和 notes 引用旧路径，当作历史保留；需要时再单独批量改。

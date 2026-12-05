@@ -3,6 +3,7 @@
 
 Usage:
   python3 -I tools/format/namespace_pass.py [--work DIR] [--skip-il] [--no-verify]
+  python3 -I tools/format/namespace_pass.py --self-test
 
 Run it alone, on a branch made from a fresh origin/main with nothing else
 in flight (the runbook is in
@@ -48,6 +49,8 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import snapshot_inputs  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "analysis"))
+import unity_yaml  # noqa: E402
 from run_format import find_dotnet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -200,16 +203,23 @@ def tracked_text_files():
 
 
 def path_pattern(paths):
-    # A moved path, not a prefix of a longer name (a `.meta` after it is kept).
+    """A whole moved path (group 1), or its .meta (group 2): not part of a
+    longer path or name such as `X.cs.bak`, `X.cs-backup` or `Sub/Assets/X.cs`.
+    A full stop that ends a sentence is not part of the path, and an escaped
+    line break in a source string (`"a\\nAssets/..."`) is not before it."""
     alternatives = "|".join(re.escape(p) for p in sorted(paths, key=len, reverse=True))
-    return re.compile(f"(?:{alternatives})(?![A-Za-z0-9_])")
+    return re.compile(f"(?:(?<=\\\\[nrt])|(?<![\\w./\\-]))({alternatives})(\\.meta)?(?![\\w\\-+~]|\\.\\w)")
+
+
+def moved_path(moves, match):
+    return moves[match.group(1)] + (match.group(2) or "")
 
 
 def rewrite_paths(moves):
     pattern = path_pattern(moves)
     changed = []
     for path, text in tracked_text_files():
-        new = pattern.sub(lambda m: moves[m.group(0)], text)
+        new = pattern.sub(lambda m: moved_path(moves, m), text)
         if path in SORTED_LISTS and new != text:
             lines = new.split("\n")
             header = [line for line in lines if line.startswith("#")]
@@ -243,6 +253,104 @@ def rewrite_evals(types):
             f.write(text.replace(old, new))
 
 
+# Unity stores a type's name, not only its script GUID, in two places in the
+# project's YAML. m_EditorClassIdentifier ("Assembly::Namespace.Class") is
+# written on every MonoBehaviour and ScriptableObject Unity 6 saves; the
+# script still binds by GUID, but a re-save (a level rebake) writes the new
+# name, so the pass writes it first and the bytes stay what Unity writes.
+# The parameters of a MethodCaller or an EventSender (serializable classes
+# inside a Button and other components, the only first-party types with a
+# `typeName` field) keep a Type.FullName in `typeName` under `m_parameters`,
+# which the game writes and never reads. An identifier is only rewritten on a
+# MonoBehaviour whose m_Script GUID is the moved script that declares that
+# class, and every edit first checks that the line holds exactly the key and
+# value the parser read there.
+# A [SerializeReference] value names its type as `type: {class: C, ns: N,
+# asm: A}` and is bound by that name alone; the project has none of a
+# first-party type, so the pass refuses to start if one appears (it would
+# need [MovedFrom] on the type, not a text edit).
+IDENTIFIER_ASSEMBLY = "Assembly-CSharp::"
+FIRST_PARTY_ASSEMBLIES = ("Assembly-CSharp", "RiseAndSwine.Messages", "RiseAndSwine.Modding")
+
+
+def asset_files():
+    for path in git("ls-files", "-z", "--", "Assets").split("\0"):
+        if not path or path.endswith((".cs", ".meta")):
+            continue
+        full = os.path.join(ROOT, path)
+        if not os.path.isfile(full) or os.path.islink(full):
+            continue
+        with open(full, "rb") as f:
+            data = f.read()
+        body = data[3:] if data.startswith(b"\xef\xbb\xbf") else data
+        if body.startswith(b"%YAML") and (IDENTIFIER_ASSEMBLY.encode() in data or b"typeName:" in data or b"asm: " in data):
+            yield path, data
+
+
+def asset_type_names(types, moves, write):
+    """Rewrites (or with write=False, finds) the old type names in assets.
+    Returns the count per (kind, old name) and the problems."""
+    names = {t["old"]: t["new"] for t in types if t["assembly"] == "Assembly-CSharp"}
+    script_of_guid = {}
+    for new_path in moves.values():
+        documents = unity_yaml.parse_file(os.path.join(ROOT, new_path + ".meta"))
+        script_of_guid[documents[0].child_value("guid").strip()] = new_path
+    counts, problems = Counter(), []
+
+    def renamed(full_name):
+        top = full_name.split("+", 1)[0]
+        return names[top] + full_name[len(top):] if top in names else None
+
+    for path, data in asset_files():
+        bom = data.startswith(b"\xef\xbb\xbf")
+        text = data[3 if bom else 0:].decode("utf-8")
+        lines = text.splitlines(keepends=True)
+        edits = {}
+
+        def edit(node, kind, old, new):
+            line = lines[node.line - 1]
+            content = line.rstrip("\r\n")
+            body = content.lstrip(" ")
+            body = body[2:] if body.startswith("- ") else body
+            if body != f"{node.key}: {old}":
+                problems.append(f"{path}:{node.line}: expected `{node.key}: {old}` on the line the parser read, found `{content}`")
+                return
+            edits[node.line - 1] = content[:len(content) - len(old)] + new + line[len(content):]
+            counts[(kind, old)] += 1
+
+        for document in unity_yaml.parse_text(text, path):
+            if document.class_id != 114 or document.stripped:
+                continue
+            script = unity_yaml.reference(document.child_value("m_Script")).get("guid", "")
+            script_path = script_of_guid.get(script)
+            script_class = os.path.splitext(os.path.basename(script_path))[0] if script_path else None
+            identifier = document.child("m_EditorClassIdentifier")
+            if identifier is not None and identifier.value.startswith(IDENTIFIER_ASSEMBLY):
+                old = identifier.value[len(IDENTIFIER_ASSEMBLY):]
+                if old in names:
+                    if script_class != old.rsplit(".", 1)[-1]:
+                        problems.append(f"{path}:{identifier.line}: {identifier.value} is on a script that is not the moved {old}.cs (GUID {script})")
+                    else:
+                        edit(identifier, "m_EditorClassIdentifier", identifier.value, IDENTIFIER_ASSEMBLY + names[old])
+            for node in document.walk():
+                if node.flow and "class" in node.flow and node.flow.get("asm") in FIRST_PARTY_ASSEMBLIES:
+                    problems.append(f"{path}:{node.line}: a managed reference names the first-party type "
+                                    f"{node.flow.get('ns', '')}.{node.flow['class']}; add [MovedFrom] to it before the pass")
+                if node.key != "m_parameters":
+                    continue
+                for item in node.items:
+                    type_name = item.child("typeName")
+                    if type_name is not None and renamed(type_name.value.strip()):
+                        old = type_name.value.strip()
+                        edit(type_name, "typeName", old, renamed(old))
+        if edits and write:
+            for index, line in edits.items():
+                lines[index] = line
+            with open(os.path.join(ROOT, path), "wb") as f:
+                f.write((b"\xef\xbb\xbf" if bom else b"") + "".join(lines).encode("utf-8"))
+    return counts, problems
+
+
 def check_leftovers(moves, types):
     problems = []
     pattern = path_pattern(moves)
@@ -253,6 +361,9 @@ def check_leftovers(moves, types):
             problems.append(f"{path}: still names the old path {match.group(0)}")
         for match in qualified.finditer(text):
             problems.append(f"{path}: still names the moved type as {match.group(0)}")
+    counts, asset_problems = asset_type_names(types, moves, write=False)
+    problems += asset_problems
+    problems += [f"an asset still names the moved type {old} in {kind} ({count} times)" for (kind, old), count in sorted(counts.items())]
     return problems
 
 
@@ -277,7 +388,44 @@ def totals(rows):
     return result
 
 
+def self_test():
+    """The rewrite rules that need no repository: whole paths only, and an
+    asset line edited only where it holds the parsed key and value."""
+    moves = {"Assets/Scripts/Assembly-CSharp/LevelLoader.cs": "Assets/Scripts/Game/Levels/LevelLoader.cs"}
+    old, new = "Assets/Scripts/Assembly-CSharp/LevelLoader.cs", "Assets/Scripts/Game/Levels/LevelLoader.cs"
+    cases = {
+        f"x {old} y": f"x {new} y",
+        f"{old}.meta": f"{new}.meta",
+        f'"{old}",': f'"{new}",',
+        f"{old}:12": f"{new}:12",
+        f"see {old}.": f"see {new}.",
+        f"{old}.bak": f"{old}.bak",
+        f"{old}-backup": f"{old}-backup",
+        f"{old}.meta.bak": f"{old}.meta.bak",
+        f"{old}x": f"{old}x",
+        f"Sub/{old}": f"Sub/{old}",
+        f'"a.prefab\\n{old}\\n"': f'"a.prefab\\n{new}\\n"',
+        f"plain{old}": f"plain{old}",
+    }
+    pattern = path_pattern(moves)
+    failures = [f"{text!r} -> {pattern.sub(lambda m: moved_path(moves, m), text)!r}, expected {want!r}"
+                for text, want in cases.items() if pattern.sub(lambda m: moved_path(moves, m), text) != want]
+    text = "--- !u!114 &1\nMonoBehaviour:\n  m_EditorClassIdentifier: Assembly-CSharp::A\n  m_parameters:\n  - typeName: A+B\n"
+    nodes = {n.key: n for d in unity_yaml.parse_text(text) for n in d.walk()}
+    lines = text.splitlines()
+    for key, value in (("m_EditorClassIdentifier", "Assembly-CSharp::A"), ("typeName", "A+B")):
+        body = lines[nodes[key].line - 1].lstrip(" ")
+        if (body[2:] if body.startswith("- ") else body) != f"{key}: {value}":
+            failures.append(f"the parser's line for {key} is not `{key}: {value}`")
+    for failure in failures:
+        print("FAIL " + failure)
+    print("namespace_pass self-test " + ("failed." if failures else f"passed ({len(cases) + 2} cases)."))
+    return 1 if failures else 0
+
+
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", default="/private/tmp/rs-namespace-pass", help="scratch folder outside the repository")
     parser.add_argument("--skip-il", action="store_true", help="leave out the IL proof (compare_il.py)")
@@ -311,6 +459,12 @@ def main():
     changed = rewrite_paths(moves)
     print(f"Moved paths rewritten in: {', '.join(changed) or 'nothing'}", flush=True)
     rewrite_evals(mapping["types"])
+    counts, asset_problems = asset_type_names(mapping["types"], moves, write=True)
+    if asset_problems:
+        fail("type names in assets:\n" + "\n".join(asset_problems))
+    assets = ["Type names rewritten in assets (kind, old name: count):"]
+    assets += [f"  {kind} {old}: {count}" for (kind, old), count in sorted(counts.items())]
+    print("\n".join(assets), flush=True)
     if run([dotnet, dlls["NameCheck"], "--root", ROOT, "--write-style-baseline", "--style-base", base]) != 0:
         fail("NameCheck --write-style-baseline failed: a style count grew")
     with open(os.path.join(ROOT, BASELINE), encoding="utf-8") as f:
@@ -323,7 +477,7 @@ def main():
 
     git("add", "-A")
     git("commit", "-q", "-m", REWRITE_MESSAGE + "\n\nMade by tools/format/namespace_pass.py from tools/format/namespaces/layout.json.\n\n"
-        + "\n".join(summary))
+        + "\n".join(summary) + "\n\n" + "\n".join(assets))
     rewrite = git("rev-parse", "HEAD").strip()
     with open(os.path.join(ROOT, BLAME_IGNORE), "a", encoding="utf-8") as f:
         f.write(f"# {REWRITE_MESSAGE}\n{rewrite}\n")
