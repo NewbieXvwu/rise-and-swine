@@ -13,13 +13,15 @@ The kernel releases a flock when its holder dies, so there is no owner PID to
 read, no stale lock to take over and no reused PID to wait on.
 
 COMMAND and everything it starts see RS_EDITOR_LOCK_HELD=<lock file>:<pid of
-this process>. A nested call (a check started by a script that already holds
-the lock) runs its COMMAND at once instead of waiting for itself. --check
-exits 0 when the caller holds the lock that way: the variable names this lock
-file and a process that is the caller's ancestor, and the lock is held; it
-exits 1 otherwise.
+this process>, and the holder writes its PID into the lock file once it has
+the lock. A nested call (a check started by a script that already holds the
+lock) runs its COMMAND at once instead of waiting for itself. --check exits
+0 when the caller holds the lock that way: the variable names this lock file
+and the PID recorded in it, that process is the caller's ancestor, and the
+lock is held; it exits 1 otherwise.
 
-Until every user has moved to this lock, it also keeps the old convention:
+Until ~/rs-logs/run-check.sh has moved to this lock (when the PR that adds it
+merges), it also keeps the old convention, and nothing more:
 with the flock held it makes the directory /tmp/rs-local-check.lock with its
 PID in `pid`, and removes it when COMMAND ends. It waits while a live process
 that is not its ancestor owns that directory (an agent or script still on the
@@ -107,14 +109,29 @@ def lock_is_held(path):
     return False
 
 
+def recorded_holder(path):
+    """The PID the holder wrote into the lock file once it had the lock."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read().strip()
+    except OSError:
+        return None
+    return int(text) if text.isdigit() else None
+
+
 def held_by_ancestor():
-    """Returns None when an ancestor of this process holds the lock, or why not."""
+    """Returns None when an ancestor of this process holds the lock, or why
+    not: the variable must name this lock file and the PID the holder wrote
+    into it, that process must be an ancestor, and the lock must be held."""
     value = os.environ.get(HELD, "")
     path, _, pid = value.rpartition(":")
     if not value or not pid.isdigit():
         return f"{HELD} is not set"
     if os.path.realpath(path) != lock_path():
         return f"{HELD} names {path}, not {lock_path()}"
+    holder = recorded_holder(lock_path())
+    if holder != int(pid):
+        return f"{HELD} names process {pid}, but {lock_path()} was taken by {holder}"
     if int(pid) not in ancestors(os.getpid()):
         return f"process {pid} from {HELD} is not an ancestor of this process"
     if not lock_is_held(lock_path()):
@@ -137,8 +154,9 @@ def take_flock(path, deadline):
                 os.close(fd)
                 return None
             time.sleep(POLL_SECONDS)
+    # --check compares this with the PID in RS_EDITOR_LOCK_HELD.
     os.ftruncate(fd, 0)
-    os.write(fd, f"{os.getpid()}\n".encode())
+    os.pwrite(fd, f"{os.getpid()}\n".encode(), 0)
     return fd
 
 

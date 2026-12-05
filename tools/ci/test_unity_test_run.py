@@ -5,8 +5,9 @@ FAKE_RUN_EXIT, and writes FAKE_RUN_STATUS to the project's status file when
 the request "starts" (the Editor deletes the file when a run starts and
 writes it when the run ends); `unity command test status` prints the
 status file, as the Editor does, or {} when there is none, and counts its
-calls; `test cancel` ends a running status as cancelled, and `editor status`
-reports Play mode stopped. Requests need the integration Editor's lock (tools/ci/editor_lock.py,
+calls; `test cancel` ends a running status as cancelled (unless FAKE_STUCK),
+and `editor status` reports Play mode stopped. With FAKE_SILENT the Editor
+answers nothing. Requests need the integration Editor's lock (tools/ci/editor_lock.py,
 its files moved into the test's folder): the script under test runs under
 it unless a test says otherwise.
 """
@@ -39,9 +40,10 @@ if [[ "$1 $2 $3" == "command test run" ]]; then
 fi
 if [[ "$1 $2 $3" == "command test cancel" ]]; then
     printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
-    printf '%s\n' '{"status":"cancelled"}' >"$status"
+    [[ -n "${FAKE_STUCK:-}" ]] || printf '%s\n' '{"status":"cancelled"}' >"$status"
     exit 0
 fi
+[[ -z "${FAKE_SILENT:-}" ]] || exit 1
 if [[ "$1 $2 $3" == "command editor status" ]]; then
     echo '{"playMode":"stopped"}'
     exit 0
@@ -220,6 +222,49 @@ class NamedTestTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "STOPPED", result.stderr)
         with open(os.path.join(self.project, "requests.txt"), encoding="utf-8") as f:
             self.assertIn("command test cancel", f.read())
+
+    def start_fake_editor(self):
+        """A process with the integration Editor's command line."""
+        editor = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", "-batchmode",
+                                   "-projectPath", self.project, "-logFile", "/dev/null"])
+        self.addCleanup(editor.wait)
+        self.addCleanup(editor.kill)
+        return editor
+
+    def stop(self, **extra):
+        script = (
+            f'source "{HELPER}"\n'
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            'stop_editor_work && echo STOPPED || echo "NOT STOPPED"\n'
+        )
+        env = self.env(UNITY_STOP_POLL_LIMIT="2", UNITY_KILL_WAIT_SECONDS="10", **extra)
+        result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=60)
+        return result.stdout.strip().splitlines()[-1], result.stderr
+
+    def test_a_test_that_does_not_stop_ends_with_the_editor(self):
+        # The cancel does not take: the Editor is terminated before the
+        # worktree may be touched.
+        self.write_status({"status": "running"})
+        editor = self.start_fake_editor()
+        outcome, stderr = self.stop(FAKE_STUCK="1")
+        self.assertEqual(outcome, "STOPPED", stderr)
+        self.assertIn("terminating it", stderr)
+        self.assertIsNotNone(editor.poll(), "the Editor was terminated")
+
+    def test_an_editor_that_does_not_answer_is_not_idle(self):
+        editor = self.start_fake_editor()
+        outcome, stderr = self.stop(FAKE_SILENT="1")
+        self.assertEqual(outcome, "STOPPED", stderr)
+        self.assertIn("terminating it", stderr)
+        self.assertIsNotNone(editor.poll(), "the Editor was terminated")
+
+    def test_an_idle_editor_is_left_running(self):
+        self.write_status(PREVIOUS_REBAKE)
+        editor = self.start_fake_editor()
+        outcome, stderr = self.stop()
+        self.assertEqual(outcome, "STOPPED", stderr)
+        self.assertIsNone(editor.poll(), "an idle Editor keeps running")
 
     def test_an_error_ends_the_wait_at_once(self):
         start = time.monotonic()

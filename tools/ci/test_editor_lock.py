@@ -99,6 +99,55 @@ class EditorLockTests(unittest.TestCase):
         self.assertEqual(borrowed.returncode, 1)
         self.assertIn("not an ancestor", borrowed.stderr)
 
+    def test_check_wants_the_pid_the_holder_recorded(self):
+        # An ancestor's PID in the variable is not enough: the lock must have
+        # been taken by that process.
+        holder = self.start("sleep", "30")
+        self.wait_for_lock_file()
+        script = f'RS_EDITOR_LOCK_HELD="$RS_EDITOR_LOCK_FILE:$$" "{sys.executable}" -I "{LOCK}" --check'
+        spoofed = subprocess.run(["bash", "-c", script], env=self.env, capture_output=True, text=True)
+        self.assertEqual(spoofed.returncode, 1)
+        self.assertIn(f"was taken by {holder.pid}", spoofed.stderr)
+
+    def wait_for_lock_file(self):
+        deadline = time.monotonic() + 10
+        path = self.env["RS_EDITOR_LOCK_FILE"]
+        while time.monotonic() < deadline:
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    if f.read().strip():
+                        return
+            time.sleep(0.05)
+        self.fail("the holder never wrote the lock file")
+
+    def test_a_switched_run_check_and_its_nested_check_do_not_wait_on_each_other(self):
+        # ~/rs-logs/run-check.sh as the PR description switches it, starting
+        # the check through perl's alarm as it does: the check reuses the
+        # inherited lock, with no second lock and no exit 75.
+        nested = os.path.join(self.root, "local-unity-check.sh")
+        run_check = os.path.join(self.root, "run-check.sh")
+        with open(nested, "w", encoding="utf-8") as f:
+            f.write("#!/usr/bin/env bash\n"
+                    f'python3 -I "{LOCK}" --check 2>/dev/null || exec python3 -I "{LOCK}" --wait 2 -- "$0" "$@"\n'
+                    'echo "nested ran, legacy owner $(cat "$RS_EDITOR_LEGACY_LOCK/pid")"\n')
+        with open(run_check, "w", encoding="utf-8") as f:
+            f.write("#!/usr/bin/env bash\n"
+                    f'python3 -I "{LOCK}" --check 2>/dev/null ||\n'
+                    f'  exec python3 -I "{LOCK}" -- "$0" "$@"\n'
+                    'echo "run-check holds it as $RS_EDITOR_LOCK_HELD"\n'
+                    f'perl -e \'alarm shift; exec @ARGV\' 60 "{nested}"\n')
+        os.chmod(nested, 0o755)
+        os.chmod(run_check, 0o755)
+        started = time.monotonic()
+        result = subprocess.run([run_check], env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        holder = lines[0].rsplit(":", 1)[1]
+        self.assertEqual(lines[1], f"nested ran, legacy owner {holder}")
+        self.assertNotIn("waiting", result.stderr)
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertFalse(os.path.exists(self.legacy))
+
     def test_two_holders_never_overlap(self):
         first = self.start(*self.work("first", 1.0))
         self.wait_for_journal("start first")

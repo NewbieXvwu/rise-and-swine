@@ -28,6 +28,7 @@ import glob
 import json
 import os
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -150,6 +151,27 @@ def capture_player(app, out, size, pattern, extra, timeout, front):
 EDITOR_LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "ci", "editor_lock.py")
 
 
+class Interrupted(Exception):
+    """A signal ended the capture (editor_lock.py passes its own on)."""
+
+
+def interrupt(signum, _frame):
+    raise Interrupted(signum)
+
+
+def stop_editor_capture(project):
+    """Leaves Play mode, which ends the Editor's capture, and waits until the
+    Editor says it has stopped, so the lock is not given back while the
+    capture still runs."""
+    unity(project, "command", "editor.playmode", "stop")
+    for _ in range(60):
+        if play_mode(project) == "stopped":
+            return True
+        time.sleep(2)
+    print("The Editor did not leave Play mode after the capture was stopped", file=sys.stderr)
+    return False
+
+
 def under_editor_lock():
     """Runs this capture again under the integration Editor's lock unless an
     ancestor holds it: a local Unity check and a capture must not drive the
@@ -174,6 +196,23 @@ def main():
     args = parser.parse_args()
     if args.editor:
         under_editor_lock()
+        # Under the lock, this process is editor_lock.py's child: it holds
+        # the lock until this capture has stopped the Editor's and exited.
+        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(signum, interrupt)
+    try:
+        capture_all(args)
+    except Interrupted as stop:
+        signum = stop.args[0]
+        print("Stopped by signal %d" % signum, file=sys.stderr, flush=True)
+        for other in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(other, signal.SIG_IGN)
+        if args.editor:
+            stop_editor_capture(os.path.abspath(args.project_path))
+        sys.exit(128 + signum)
+
+
+def capture_all(args):
     for size in args.sizes.split(","):
         out = os.path.abspath(os.path.join(args.out, size))
         os.makedirs(out, exist_ok=True)

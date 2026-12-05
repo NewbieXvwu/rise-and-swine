@@ -72,9 +72,12 @@ git -C "$project" merge --abort >/dev/null 2>&1 || true
 # Unity writes tracked files under Assets during a check, and a killed batch
 # may leave a merge in progress.
 cleanup() {
-    # Only once the script has used the Editor (target is set then).
-    if declare -p target >/dev/null 2>&1; then
-        stop_editor_work || true
+    # Only once the script has used the Editor (target is set then). The
+    # worktree is not touched while a test may still read it: when the
+    # Editor neither stops nor can be terminated, it is left for a person.
+    if declare -p target >/dev/null 2>&1 && ! stop_editor_work; then
+        echo "The integration Editor could not be stopped; the worktree $project is left as it is" >&2
+        return
     fi
     git -C "$project" merge --abort >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
@@ -84,6 +87,11 @@ trap cleanup EXIT
 # A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
 # ends the script through its exit handler, which first stops the Editor's
 # test run and Play mode, then puts the worktree back, all under the lock.
+# Bash runs a trap only once the command it waits for returns: a signal that
+# arrives during a `unity` call or a `$(...)` (a test poll is at most a
+# 10-second sleep and one status request) is handled right after it. That
+# can delay the exit by one such call, not lose it, and the outer alarm
+# still ends the run.
 trap 'exit 142' ALRM
 trap 'exit 143' TERM
 trap 'exit 130' INT
