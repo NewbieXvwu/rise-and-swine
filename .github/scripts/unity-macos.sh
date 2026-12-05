@@ -26,8 +26,9 @@ patch_llabs_header() {
 
 case "${1:-}" in
     install)
-        # mac-il2cpp (default) or ios.
-        module="${2:-mac-il2cpp}"
+        # mac-il2cpp (default), ios, or several modules (mac-il2cpp mac-coreclr).
+        shift
+        modules=("${@:-mac-il2cpp}")
         revision="$(awk '/^m_EditorVersionWithRevision:/ { gsub(/[()]/, "", $3); print $3 }' ProjectSettings/ProjectVersion.txt)"
         unity_cli="$RUNNER_TEMP/unity-cli"
         mkdir -p "$unity_cli" "$editor_root"
@@ -35,7 +36,7 @@ case "${1:-}" in
             https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh -o "$unity_cli/install.sh"
         UNITY_CLI_HOME="$unity_cli" bash "$unity_cli/install.sh"
         "$unity_cli/bin/unity" install-path --set "$editor_root" --non-interactive
-        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "$module" \
+        "$unity_cli/bin/unity" install "$version" --changeset "$revision" --module "${modules[@]}" \
             --architecture arm64 --child-modules --accept-eula --yes --non-interactive
         ;;
     activate)
@@ -85,6 +86,36 @@ case "${1:-}" in
         patch_llabs_header "$unity_app/Contents/Resources/Scripting/il2cpp/libil2cpp/codegen/il2cpp-codegen-oldintrinsics.h"
         case "${2:-mac}" in
             mac) target=StandaloneOSX method=MacReleaseBuild.Build ;;
+            replay)
+                # One Editor process per backend, its log in the evidence
+                # directory under a stall watchdog, and the IL2CPP
+                # intermediates deleted between builds (the runner has about
+                # 7 GB free). A backend that fails is reported by
+                # compare_macos_players.py; the step fails only when none built.
+                evidence="$RS_REPLAY_OUTPUT/evidence"
+                mkdir -p "$evidence"
+                built=0
+                for backend in ${RS_REPLAY_BACKENDS:-IL2CPP Mono2x CoreCLR}; do
+                    if RS_REPLAY_BACKENDS="$backend" python3 -I .github/scripts/watchdog.py \
+                        --label "$backend player build" --log "$evidence/build-$backend.log" \
+                        --silence 900 --timeout 2400 -- \
+                        "$editor" -batchmode -nographics -quit -logFile - \
+                        -projectPath "$PWD" -buildTarget StandaloneOSX -executeMethod MacReplayBuild.Build \
+                        && [[ -d "$RS_REPLAY_OUTPUT/$backend/StrictReplay.app" ]]; then
+                        built=$((built + 1))
+                    else
+                        echo "::warning::The $backend replay player did not build; see build-$backend.log in the macos-strict-replay artifact."
+                        mkdir -p "$RS_REPLAY_OUTPUT/$backend"
+                        [[ -f "$RS_REPLAY_OUTPUT/$backend/build-failed.txt" ]] ||
+                            echo "the Editor build stopped; see build-$backend.log" >"$RS_REPLAY_OUTPUT/$backend/build-failed.txt"
+                    fi
+                    rm -rf Library/Bee/artifacts/MacStandalonePlayerBuildProgram \
+                        "$RS_REPLAY_OUTPUT/$backend"/*_BackUpThisFolder_ButDontShipItWithYourGame
+                    df -h . | tail -n 1
+                done
+                [[ "$built" -gt 0 ]] || { echo "::error::No replay player built."; exit 1; }
+                exit 0
+                ;;
             ios) target=iOS method=IosReleaseBuild.Build ;;
             *) echo "Unknown build target: $2" >&2; exit 2 ;;
         esac
@@ -191,7 +222,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo "Usage: $0 {install [mac-il2cpp|ios]|activate|build [mac|ios]|xcode-ios|return-license}" >&2
+        echo "Usage: $0 {install [module ...]|activate|build [mac|replay|ios]|xcode-ios|return-license}" >&2
         exit 2
         ;;
 esac

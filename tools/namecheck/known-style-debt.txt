@@ -1397,7 +1397,7 @@ Assets/Scripts/Assembly-CSharp/PerfectFlightChallenge.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/PerfectFlightChallenge.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs|field-name|48
 Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs|global-type|7
-Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs|magic-number|19
+Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs|magic-number|18
 Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs|magic-number|5
@@ -2056,7 +2056,7 @@ Assets/Scripts/Assembly-CSharp/TestSupport/SaveCompatTestSupport.cs|missing-summ
 Assets/Scripts/Assembly-CSharp/TestSupport/TestProfile.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/TestSupport/TestProfile.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|global-type|3
-Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|magic-number|11
+Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|magic-number|2
 Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|public-unity-field|1
 Assets/Scripts/Assembly-CSharp/TextDialog.cs|event-name|3
