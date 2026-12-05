@@ -23,6 +23,13 @@
 # posts success with a short summary. A failed batch posts nothing beyond
 # those conflicts and exits 2 (3 when nothing merged), with the PRs to run
 # alone on its last line.
+#
+# The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
+# not the PR's. A PR that changes this script, unity-test-run.sh or
+# affected.py must be checked once with its own copy: from a worktree of the
+# PR's branch, holding the queue's lock as run-check.sh does, run
+#   tools/ci/local-unity-check.sh <pr> <integration-worktree>
+# and record the result on the PR.
 set -euo pipefail
 
 usage() {
@@ -327,17 +334,10 @@ unity status --until-ready "${target[@]}" >/dev/null
 summary="compiled"
 
 # Tests (the test assemblies may not exist yet on older branches).
-# Runs one test request and waits for it; prints the final status JSON.
-run_tests() {
-    unity command test run "$@" --timeout 3600 --async-tests true "${target[@]}" >/dev/null
-    local state=""
-    for _ in $(seq 1 720); do
-        sleep 10
-        state="$(unity command test status --detail failures "${target[@]}" --format json 2>/dev/null || true)"
-        [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == completed ]] && break
-    done
-    printf '%s\n' "$state"
-}
+# run_tests, run_named_test and named_test_passed: a request that never
+# started must not read as the previous run's result.
+# shellcheck source=tools/ci/unity-test-run.sh
+source "$(dirname "$0")/unity-test-run.sh"
 
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
@@ -362,7 +362,7 @@ for mode in editor playmode; do
                 state="$(run_tests --mode "$mode" --filter-type Assembly --filter "$assembly")"
             fi
             printf '%s\n' "$state" >>"$results/$mode.json"
-            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish within 2 hours"
+            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
             failed="$(jq '.summary.failed' <<<"$state")"
             if [[ "$failed" != 0 ]]; then
                 jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
@@ -378,21 +378,37 @@ done
 # what the level baker reads can fail it. Run it once for the whole tree when
 # any member needs it. The tree's own affected.py decides, with the input list
 # its baker wrote; a tree from before the level baker has no level-bake check,
-# and the error then means "not needed".
+# and the error then means "not needed". The full baked level parity check
+# (also [Explicit], about 20 minutes) runs when the bakes can change or the
+# check itself changed (affected.py level-parity, which a tree from before it
+# also does not know).
 bake=no
+parity=no
 for i in "${!check_prs[@]}"; do
     if [[ "$(python3 -I "$project/tools/ci/affected.py" level-bake <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
         bake=yes
-        break
+    fi
+    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-parity <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
+        parity=yes
     fi
 done
 if [[ "$bake" == yes ]]; then
-    state="$(run_tests --mode editor --filter LevelBakeTests.RebakingEveryLevelChangesNoFile --include-explicit true)"
+    state="$(run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile)"
     printf '%s\n' "$state" >"$results/level-bake.json"
-    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "The full level rebake did not finish within 2 hours"
-    [[ "$(jq '.summary.passed' <<<"$state")" == 1 ]] ||
-        { jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2; fail "Rebaking every level changed files: run LevelBaker.BakeAll() and commit what it writes"; }
+    if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
+        jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+        fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
+    fi
     summary="$summary, every level rebaked to the same bytes"
+fi
+if [[ "$parity" == yes ]]; then
+    state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"
+    printf '%s\n' "$state" >"$results/level-parity.json"
+    if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
+        jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+        fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
+    fi
+    summary="$summary, every baked level loads as its binary data"
 fi
 
 # Smoke test: splash screen to main menu without console errors.

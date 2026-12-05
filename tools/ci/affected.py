@@ -4,8 +4,8 @@
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
 
-<check> is unity, level-bake, namecheck-selftest, format-selftests,
-actionlint, or any.
+<check> is unity, level-bake, level-parity, namecheck-selftest,
+format-selftests, actionlint, or any.
 "any" says "no" only when every check may be skipped: the GitHub run of such
 a pull request repeats exactly what a local `python3 -I tools/check.py` ran,
 so the PR can merge after the local run without waiting for it.
@@ -83,7 +83,24 @@ LEVEL_BAKE_FILES = {
 }
 LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "level-bake-inputs.txt")
 
-CHECKS = ("unity", "level-bake") + tuple(RULES)
+# The full baked level parity check (PhysicsReplayTests.BakedLevelsMatchBytes)
+# is [Explicit] and takes about 20 minutes. It runs when the bakes can change
+# (everything level-bake selects) and when the check itself changes: the
+# replay harness, the snapshot it compares, the game code the snapshot asks
+# (the light pool's objects, the silent audio clock's play-on-awake), and the
+# scripts that request it and judge its result.
+LEVEL_PARITY_FILES = {
+    "tools/ci/local-unity-check.sh",
+    "tools/ci/unity-test-run.sh",
+    "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs",
+    "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs",
+    "Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs",
+    "Assets/Scripts/Assembly-CSharp/PointLightContainer.cs",
+    "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs",
+    "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
+}
+
+CHECKS = ("unity", "level-bake", "level-parity") + tuple(RULES)
 
 
 def level_bake_inputs(path=None):
@@ -128,11 +145,14 @@ def affected(check, paths, inputs_path=None):
         return False, f"none of the {len(paths)} changed file(s) can affect a check beyond tools/check.py"
     if check not in CHECKS:
         raise ValueError(f"unknown check {check!r}; known: {', '.join(CHECKS)}, any")
-    inputs = level_bake_inputs(inputs_path) if check == "level-bake" else None
+    inputs = level_bake_inputs(inputs_path) if check in ("level-bake", "level-parity") else None
     for path in paths:
-        if check == "level-bake":
+        if check in ("level-bake", "level-parity"):
             if level_bake_affected(path, inputs):
                 return True, f"{path} can change the baked levels"
+            asset = path[: -len(".meta")] if path.endswith(".meta") else path
+            if check == "level-parity" and asset in LEVEL_PARITY_FILES:
+                return True, f"{path} is part of the parity check"
         elif check == "unity":
             if unity_affected(path):
                 return True, f"{path} is read by Unity"
