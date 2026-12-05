@@ -2,6 +2,7 @@
 using System.IO;
 using System.Text;
 using System.Xml.Serialization;
+using RiseAndSwine.Replay;
 using UnityEngine;
 
 public class WPFPrefs : UnityEngine.Object

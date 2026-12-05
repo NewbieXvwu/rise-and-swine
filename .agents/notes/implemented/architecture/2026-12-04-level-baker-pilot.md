@@ -145,7 +145,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 `PhysicsReplayTests.BakedLevelsMatchBytes`（`[Explicit]`）把每一关先从二进制数据、再从烘焙 prefab 各加载一遍，两遍都通过 loader 副本上序列化的 `m_dataSource` 选源，在各自的 Play 会话里、同样的规范 `startTicks`。比两样东西，都逐字节：
 
-- **加载完的场景**（`RiseAndSwine.Testing.LevelSceneSnapshot`）：关卡加载完、`Start` 跑过一帧之后、建任何蓝图之前，全局随机数状态（`Random.state`，加载期间多一次或少一次随机数调用都会露出来）；场景根对象的顺序；每个对象按深度优先写出世界位姿，以及对象本身和它每个组件按顺序、经 Unity 序列化（`SerializedObject`）看到的全部属性。浮点写位模式；引用写成它指向什么（场景里的路径加组件序号、资产路径加 local file ID，或者按首次出现编号的运行时对象，内容写在文件末尾：网格写顶点流和三角形的哈希，纹理写像素哈希，材质等写全部序列化属性），所以两次加载的实例 ID 不同也得到相同的文本。同一个文件末尾再写 `PhysicsTrace` 的快照：此刻 PhysX 里每个刚体、碰撞体、关节的全部参数（质量、质心、惯量、cooking 选项、自动算出的 `connectedAnchor`）。这一节是没有蓝图的关卡（沙盒）唯一的物理证据。
+- **加载完的场景**（`RiseAndSwine.Replay.LevelSceneSnapshot`）：关卡加载完、`Start` 跑过一帧之后、建任何蓝图之前，全局随机数状态（`Random.state`，加载期间多一次或少一次随机数调用都会露出来）；场景根对象的顺序；每个对象按深度优先写出世界位姿，以及对象本身和它每个组件按顺序、经 Unity 序列化（`SerializedObject`）看到的全部属性。浮点写位模式；引用写成它指向什么（场景里的路径加组件序号、资产路径加 local file ID，或者按首次出现编号的运行时对象，内容写在文件末尾：网格写顶点流和三角形的哈希，纹理写像素哈希，材质等写全部序列化属性），所以两次加载的实例 ID 不同也得到相同的文本。同一个文件末尾再写 `PhysicsTrace` 的快照：此刻 PhysX 里每个刚体、碰撞体、关节的全部参数（质量、质心、惯量、cooking 选项、自动算出的 `connectedAnchor`）。这一节是没有蓝图的关卡（沙盒）唯一的物理证据。
 - **每个蓝图的严格回放**：哈希、步数、结果和完整物理轨迹；二进制一侧再与本机的严格基线比。
 
 每批烘焙运行紧跟同一批关卡的二进制运行，跑完一项就与二进制那份比，相同的两份当场删掉，只留下不同的（`Library/PhysicsReplay/level-source-traces`，场景是 `<关卡>.scene.txt` 与 `baked_<关卡>.scene.txt`）。一关的快照约 12 MB，全部留着要几 GB。

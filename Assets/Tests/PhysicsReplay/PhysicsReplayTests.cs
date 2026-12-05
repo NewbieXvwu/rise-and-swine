@@ -269,7 +269,7 @@ public sealed class PhysicsReplayTests
 	public void ReplayHooksAreInert()
 	{
 		AssertHooksNull();
-		var fixture = Type.GetType("ReplayFixture, Assembly-CSharp", throwOnError: true);
+		var fixture = Type.GetType("RiseAndSwine.Replay.ReplayFixture, Assembly-CSharp", throwOnError: true);
 		var clock = fixture.GetProperty("RealTimeSinceStartup", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 		double wall = Time.realtimeSinceStartupAsDouble;
 		double read = (float)clock.GetValue(null);
@@ -441,7 +441,7 @@ public sealed class PhysicsReplayTests
 
 	private static void AssertHooksNull()
 	{
-		var fixture = Type.GetType("ReplayFixture, Assembly-CSharp", throwOnError: true);
+		var fixture = Type.GetType("RiseAndSwine.Replay.ReplayFixture, Assembly-CSharp", throwOnError: true);
 		const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 		Assert.That(fixture.GetProperty("ProfilePath", flags)?.GetValue(null), Is.Null);
 		Assert.That(fixture.GetProperty("AttemptSeed", flags)?.GetValue(null), Is.Null);

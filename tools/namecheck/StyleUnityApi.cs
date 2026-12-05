@@ -197,10 +197,26 @@ internal static class StyleUnityApi
 		namespace UnityEngine.Rendering
 		{
 			public struct ShaderTagId { public ShaderTagId(string name) { } public string name { get; } }
+			public abstract class RenderPipeline : System.IDisposable { public void Dispose() { } }
+			public static class RenderPipelineManager { public static RenderPipeline currentPipeline { get; } }
 		}
 		namespace UnityEngine.Rendering.Universal
 		{
 			public class ScriptableRendererFeature : UnityEngine.ScriptableObject { }
+			public class UniversalAdditionalCameraData : UnityEngine.MonoBehaviour { public System.Collections.Generic.List<UnityEngine.Camera> cameraStack { get; } }
+			public static class CameraExtensions
+			{
+				public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this UnityEngine.Camera camera) => default;
+			}
+		}
+		namespace Newtonsoft.Json.Linq
+		{
+			public enum JTokenType { None, Object, Array, Constructor, Property, Comment, Integer, Float, String, Boolean, Null, Undefined, Date, Raw, Bytes, Guid, Uri, TimeSpan }
+			public abstract class JToken { public virtual JToken this[object key] { get => default; set { } } public virtual JTokenType Type { get; } }
+			public abstract class JContainer : JToken { }
+			public class JObject : JContainer { public JToken this[string propertyName] { get => default; set { } } }
+			public class JArray : JContainer { public JToken this[int index] { get => default; set { } } }
+			public class JValue : JToken { }
 		}
 		namespace UnityEditor
 		{

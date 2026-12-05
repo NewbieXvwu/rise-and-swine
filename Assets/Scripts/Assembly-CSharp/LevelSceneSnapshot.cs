@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-namespace RiseAndSwine.Testing
+namespace RiseAndSwine.Replay
 {
 	/// <summary>
 	/// A loaded level as text, for the level source check
