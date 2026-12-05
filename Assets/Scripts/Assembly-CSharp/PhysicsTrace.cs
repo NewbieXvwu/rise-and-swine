@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using System.Collections.Generic;
 using System.Globalization;
