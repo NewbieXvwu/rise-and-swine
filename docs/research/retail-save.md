@@ -24,6 +24,12 @@ libraries, copies a probe type into the retail `Assembly-CSharp.dll` with
 Mono.Cecil, signs the patched APK with the Android debug key, and runs it in a
 KVM-backed emulator.
 
+The unmodified APK at the checksum above carries `assets/bin/Data/Managed/Assembly-CSharp.dll`
+and `libmono.so` for both `armeabi-v7a` and `x86`. Its ZIP directory has no
+`libil2cpp.so` or IL2CPP `global-metadata.dat`. Mono is the closer scripting
+backend by lineage. The retail Android Unity and PhysX versions, CPU and OS
+also differ from the modern macOS player. [Retail engine provenance](physics-vs-original.md)
+
 ## How the probe drives the game
 
 `RetailSaveProbe.Tick` is called from `GameProgress.Update` after

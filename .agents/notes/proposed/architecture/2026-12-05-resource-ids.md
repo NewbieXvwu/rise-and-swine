@@ -138,6 +138,7 @@ Status: proposed
 - **I3**：I2-1 到 I2-6 不改烘焙器和烘焙产物，但改到烘焙输入清单里的脚本时会触发全量重烘，结果必须零差异（不变量 1）。I2-7 必须在 I3 删除 `ObjectDeserializer` 和 `.bytes` **之前**合并：迁移要靠烘焙器从 `.bytes` 重烘。I3 的 `PartDefinition` 资产（档位、顺序、反应、皮肤）建立在 I2-4 的类型和注册表上。
 - **I4**：公开 API 直接暴露 `ResourceId`、`Registry<T>`、`PartDefinition` 和带 ID 的零件事件（I2-5e）。I2 完成之前不冻结 API 版本。
 - **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5。
+- **H3e 存档键目录**（[存档键目录与 DTO](2026-12-05-save-dtos.md)）：I2-5d 之前先合并 H3e-2，零件键直接写成 `ProgressKeys`/`SettingsKeys` 的键族，实参是 `LegacyPartIds.SaveName(id)`；I2-1 的"存档操作对照"与 H3e-0 的操作对照是同一个测试，基线都是旧代码对同一输入的输出。
 
 ### PR 计划
 
