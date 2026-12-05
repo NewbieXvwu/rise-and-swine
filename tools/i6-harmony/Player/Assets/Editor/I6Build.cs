@@ -28,7 +28,9 @@ public static class I6Build
 
 		PlayerSettings.productName = "I6Probe";
 		PlayerSettings.SetApplicationIdentifier(standalone, "org.riseandswine.i6probe");
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 		UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+#endif
 		UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
 
 		const string scene = "Assets/Probe.unity";

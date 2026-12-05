@@ -137,7 +137,51 @@ public static class I6Probe
 		ok &= Check(install, nameof(HotTarget), static value => HotLoop(value, calls) / calls, false, 1, calls);
 
 		ok &= Check(install, nameof(Generic), Generic<int>, false, 1);
+		DiagnoseSharedState(modPath);
 		return ok ? 0 : 2;
+	}
+
+	// Unity 7.0 evidence spike: Harmony's HarmonySharedState builds an assembly
+	// with Cecil, loads it from bytes and reads its public static fields. Log
+	// what that assembly looks like here, and whether a byte-loaded copy of the
+	// mod keeps its static fields, to tell a loader problem from a Harmony one.
+	private static void DiagnoseSharedState(string modPath)
+	{
+		const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+		var contexts = Type.GetType("System.Runtime.Loader.AssemblyLoadContext, System.Runtime.Loader")
+			?? Type.GetType("System.Runtime.Loader.AssemblyLoadContext");
+		var getContext = contexts?.GetMethod("GetLoadContext", BindingFlags.Public | BindingFlags.Static);
+		string Context(Assembly assembly) => getContext?.Invoke(null, new object[] { assembly })?.ToString() ?? "?";
+		try
+		{
+			var copy = Assembly.Load(System.IO.File.ReadAllBytes(modPath));
+			var field = copy.GetType("I6Patches")?.GetField("prefix", BindingFlags.NonPublic | BindingFlags.Static);
+			Debug.Log($"I6 Diag byte-load {copy.FullName} dynamic={copy.IsDynamic} context={Context(copy)} prefixField={(field != null)}");
+		}
+		catch (Exception error)
+		{
+			Debug.Log($"I6 Diag byte-load failure {error.GetType().Name}: {error.Message}");
+		}
+		foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+		{
+			if (!assembly.GetName().Name.Contains("HarmonySharedState") && !assembly.GetName().Name.StartsWith("0Harmony"))
+				continue;
+			Debug.Log($"I6 Diag assembly {assembly.FullName} dynamic={assembly.IsDynamic} context={Context(assembly)}");
+			if (!assembly.GetName().Name.Contains("HarmonySharedState"))
+				continue;
+			try
+			{
+				foreach (var type in assembly.GetTypes())
+				{
+					var fields = type.GetFields(all);
+					Debug.Log($"I6 Diag type '{type.FullName}' fields=[{string.Join(", ", Array.ConvertAll(fields, f => $"{f.Attributes} {f.FieldType.Name} {f.Name}"))}]");
+				}
+			}
+			catch (Exception error)
+			{
+				Debug.Log($"I6 Diag types failure {error.GetType().Name}: {error.Message}");
+			}
+		}
 	}
 
 	private static bool Check(Func<MethodInfo, Func<int[]>> install, string name, Func<int, int> invoke,

@@ -134,7 +134,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: bash .github/scripts/unity-macos.sh activate
       - name: Strict replay in the Editor and the IL2CPP and CoreCLR players
-        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' && !contains(needs.plan.outputs.parts, 'skipstrict67') }}
         continue-on-error: true
         env:
           RS_REPLAY_OUTPUT: ${{ runner.temp }}/strict-replay
@@ -143,7 +143,7 @@ jobs:
           bash .github/scripts/unity-macos.sh build replay
           python3 -I tools/physics-replay/compare_macos_players.py
       - name: Statistical sample in the Editor
-        if: ${{ !cancelled() && steps.activate.outcome == 'success' && needs.plan.outputs.seeds != '0' }}
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' && needs.plan.outputs.seeds != '0' && !contains(needs.plan.outputs.parts, 'skipstat67') }}
         continue-on-error: true
         run: bash tools/unity7-evidence/ci.sh statistical "$PWD"
       - name: Capture with the Mono player
@@ -170,7 +170,7 @@ jobs:
     name: Replay, statistics and capture (Unity 7.0)
     if: contains(needs.plan.outputs.parts, 'replay70')
     runs-on: macos-26
-    timeout-minutes: 330
+    timeout-minutes: 350
     concurrency:
       group: unity-license
       queue: max
@@ -211,16 +211,16 @@ jobs:
         run: |
           bash .github/scripts/unity-macos.sh build replay
           python3 -I tools/physics-replay/compare_macos_players.py
-      - name: Statistical sample in the Editor
-        if: ${{ !cancelled() && steps.open.outcome == 'success' && needs.plan.outputs.seeds != '0' }}
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/unity7-copy
-        run: bash tools/unity7-evidence/ci.sh statistical "$RUNNER_TEMP/unity7-copy"
       - name: Capture with the CoreCLR player
         if: ${{ !cancelled() && steps.open.outcome == 'success' }}
         continue-on-error: true
         working-directory: ${{ runner.temp }}/unity7-copy
         run: bash tools/unity7-evidence/ci.sh capture "$RUNNER_TEMP/unity7-copy" CoreCLR
+      - name: Statistical sample in the Editor
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && needs.plan.outputs.seeds != '0' }}
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh statistical "$RUNNER_TEMP/unity7-copy"
       - name: Return the Unity license
         if: always()
         env:

@@ -61,22 +61,23 @@ def run(command, log, *, env=None, timeout=None):
 
 def play(app, name, variant, harmony=None, mod=None):
     prefix = LOGS / f"{name}-{variant}"
+    suffix = lambda ending: prefix.parent / (prefix.name + ending)  # keeps "2.4.3" whole
     command = [app / "Contents/MacOS/I6Probe", "-batchmode", "-nographics",
-               "-logFile", prefix.with_suffix(".player.log")]
+               "-logFile", suffix(".player.log")]
     if harmony:
         command.extend(["-i6Mods", harmony, mod])
-    with prefix.with_suffix(".signing.log").open("w") as output:
+    with suffix(".signing.log").open("w") as output:
         for args in (["-dv", "--verbose=4"], ["-d", "--entitlements", ":-"]):
             subprocess.run(["codesign", *args, app], stdout=output,
                            stderr=subprocess.STDOUT, check=False)
-    status = run(command, prefix.with_suffix(".stdout.log"), timeout=90)
-    logfile = prefix.with_suffix(".player.log")
+    status = run(command, suffix(".stdout.log"), timeout=90)
+    logfile = suffix(".player.log")
     log = logfile.read_text(errors="replace") if logfile.is_file() else ""
     rows = {(n, sample): bits for n, sample, bits in FLOAT.findall(log)}
     summary = [f"{name} {variant}: process exit {status}, {len(rows)} float values"]
     lines = log.splitlines()
     for index, line in enumerate(lines):
-        if line.startswith(("I6 Runtime ", "I6 Dynamic ", "I6 Hook ", "I6 Exit ", "I6 Assemblies ")):
+        if line.startswith(("I6 Runtime ", "I6 Dynamic ", "I6 Hook ", "I6 Exit ", "I6 Assemblies ", "I6 Diag ")):
             summary.append(line)
         elif line.startswith("I6 Install failure "):
             # The exception and its whole stack, up to the next probe line.

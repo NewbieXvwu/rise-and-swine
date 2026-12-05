@@ -77,7 +77,7 @@ case "${1:-}" in
             -captureBuildPath "$RUNNER_TEMP/capture" || status=$?
         [[ "$status" == 0 ]] || { echo "::error::The $backend capture build failed ($status)."; exit "$status"; }
         python3 -I tools/screenshots/capture.py --app "$RUNNER_TEMP/capture/Rise and Swine Capture.app" \
-            --out "$out/capture" --sizes 1920x1080 --timeout 1800 --extra "-rs-capture-offscreen" \
+            --out "$out/capture" --sizes 1920x1080 --timeout 1800 --extra=-rs-capture-offscreen \
             --filter '^(ui/splash|ui/main_menu|ui/episode_selection|ui/level_selection/Episode1LevelSelection|level/Episode1LevelSelection/0[1-5](/run)?)$' ||
             status=$?
         grep -E '^\[Physics::Module\]|Initialize engine version|Scripting backend|CoreCLR|\.NET ' \

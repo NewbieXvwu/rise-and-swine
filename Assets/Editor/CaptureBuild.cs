@@ -56,7 +56,9 @@ public static class CaptureBuild
 				? ScriptingImplementation.Mono2x : System.Enum.Parse<ScriptingImplementation>(backend));
 			// Keep running while the window is in the background or covered.
 			PlayerSettings.runInBackground = true;
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+#endif
 			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
 
 			string manifestPath = ReleaseBuildSteps.StageAssetBundles(Target, Path.GetFullPath(Path.Combine("Library", "AssetBundles", Target.ToString())));

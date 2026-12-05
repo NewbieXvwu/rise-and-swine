@@ -1,4 +1,4 @@
-parts=harmony replay67 replay70
+parts=harmony replay67 replay70 skipstrict67 skipstat67
 seeds=50
 unity7=
-# Bump to start another run: 1
+# Bump to start another run: 2 (run 1: 47378294883 has the 6.7 strict and statistical results)
