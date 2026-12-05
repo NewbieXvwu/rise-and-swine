@@ -17,6 +17,7 @@ CakeRaceUnlockShown
 ChiefPigExploded
 CollectedFirstLootCrate
 CraftCount{BasePart.PartTier}
+CrateCrazeSale_shown
 Crate_amount_{LootCrateType}
 DailyChallengeCutscene
 DailyChallengeShown
@@ -30,6 +31,7 @@ DailyChallenge_{}_Revealed
 DataFormatVersion
 EatenDessertsCount
 FirstChallengeCollected
+ForceLocalGameConfiguration
 FreeShopCrateWood
 FullVersionUnlocked
 GameProgress_initialized
@@ -42,6 +44,9 @@ LastShopPage
 Last_Mechanic_Promotion_Time_Binary
 LootCrateSlotOpening
 LootCrateSlot_{}
+LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}
+LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new
+LootCrateSlot_{} split ','
 LootCrateTutorialShown
 Machine_scrap_amount
 Mechanic_Promotion_Count
@@ -57,11 +62,12 @@ Pre_FirstRewardGiven
 Pre_RewardGiven_{BasePart.PartType}
 Pre_RewardsGiven
 REPLAY_LEVEL
+S-F_GoldenCrate
 SECRET_DISCOVERED_{}
 SECRET_DISCOVERED_{}_statue
 Scrap
-Season_{}_{}_losses
-Season_{}_{}_wins
+Season_{:0000}_{:0000}_losses
+Season_{:0000}_{:0000}_wins
 SecretPumpkin
 SkullsCollected
 SnoutCoins
@@ -71,6 +77,7 @@ SuperGlue_Available
 SuperMagnet_Available
 TimeOffset
 TimerIds
+TimerIds split ','
 TotalDessertCount
 Total_parts_received
 Total_parts_scrapped
@@ -80,6 +87,7 @@ TutorialBookLastOpenedPage
 TutorialBookOpenCount
 Tutorial_Promotion_Count
 UndefinedRaceLevelFile_stars
+UndefinedSandboxFile_stars
 UnlockAllFreeLevels
 UnlockAllLevels
 UnlockShown_CakeRaceButton
@@ -88,6 +96,9 @@ Workshop_Tutorial
 Workshop_Visited
 branded_reward_gift_time
 branded_reward_gifts_today
+button_unlock_RaceLevelButton_R-1
+button_unlock_RaceLevelButton_{}
+button_unlock_SandboxLevelButton_S-{}
 button_unlock_SandboxLevelButton_{}
 button_unlock_{}
 cake_race_bronze_trophies_won
@@ -109,6 +120,7 @@ cake_race_total_wins
 cake_race_track_{}_pb_replay
 cake_race_week_wins
 cake_race_week_wins_week
+cheatMimicOlderVersion
 cheat_leaderboard_test
 cheat_leaderboard_test_local_rank
 cup_advance_cheat
@@ -170,6 +182,10 @@ enum BasePart.PartType: Umbrella
 enum BasePart.PartType: Unknown
 enum BasePart.PartType: Wings
 enum BasePart.PartType: WoodenFrame
+enum LootCrateSlot.State: Empty
+enum LootCrateSlot.State: Inactive
+enum LootCrateSlot.State: Locked
+enum LootCrateSlot.State: Unlocked
 enum LootCrateType: Bronze
 enum LootCrateType: Cardboard
 enum LootCrateType: Glass
@@ -208,6 +224,7 @@ enum PlayerProgress.ExperienceType: UnknownSource
 enum PlayerProgress.ExperienceType: WinCakeRace
 exp_{PlayerProgress.ExperienceType}{}
 extra_coins_cooldown_until
+fast_notifications
 free_crate_cooldown_until
 leaderboard_opened
 loot_crates_added_to_slots
@@ -218,25 +235,36 @@ part_{BasePart.PartType}
 player_experience
 player_level
 player_pending_experience
+race_level_part_unlocked_{}_{BasePart.PartType}
 race_level_part_unlocked_{}_{}
+race_level_unlocked_R-1
+race_level_unlocked_UndefinedRaceLevel
 race_level_unlocked_stars
 race_level_unlocked_{}
 rolledDistance
+sandbox_unlocked_S-F
+sandbox_unlocked_S-M
 sandbox_unlocked_S-{}
 sandbox_unlocked_{}
 scenario_31_stars
 show_content_limit_popup
 show_count_snout_intro
+star_effect_ep_{}_row_{}
+timer LootCrateSlot_{}
+timer daily_challenge_timer
 traveledDistance
 {LootCrateType}_crates_collected
 {}_3starred
 {}_Rotation_Tutorial_Completed
 {}_autobuild_available
+{}_challenge_0
 {}_challenge_1
 {}_challenge_2
 {}_challenge_{}
 {}_completed
+{}_date
 {}_dessert_placement
+{}_dessert_placement split ';'
 {}_isNew
 {}_isUsed
 {}_new_content
@@ -245,6 +273,8 @@ traveledDistance
 {}_part_{}
 {}_parts
 {}_played
+{}_star_StarBox0{}
+{}_star_StarBox{}
 {}_star_{}
 {}_stars
 {}_time
