@@ -30,6 +30,10 @@ class UnityTests(unittest.TestCase):
         self.assertTrue(needed("unity", "tools/ci/unity-test-run.sh"))
         self.assertTrue(needed("unity", "tools/ci/editor_lock.py"))
         self.assertTrue(needed("unity", "tools/ci/editor_reset.py"))
+        self.assertTrue(needed("unity", "tools/ci/local-unity-check-worktree.sh"))
+        self.assertTrue(needed("unity", "tools/ci/unity_audio.py"))
+        self.assertTrue(needed("unity", "tools/analysis/unity_yaml.py"))
+        self.assertFalse(needed("unity", "tools/ci/test_local_unity_check.py"))
         self.assertTrue(needed("unity", ".gitattributes"))
 
     def test_unknown_and_nested_markdown_run(self):
