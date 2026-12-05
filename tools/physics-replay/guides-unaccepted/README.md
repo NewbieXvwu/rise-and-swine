@@ -1,3 +1,5 @@
 # Guides that are not accepted
 
 These guides missed their `MIN_PASS` (8 of 10) under the acceptance perturbation, so they are not accepted guides and their targets stay open for the next authoring run. Nothing loads them: not the package, `tools/check.py`, the smoke's acceptance, nor the tests. Measured in Linux Unity run 47336746139 (head `575d7f74`): `episode_1/level_05/tnt-boost.py` (three-star, challenges 1 and 2) reached 6/10, and `episode_1/level_18/umbrella-brake.py` (one-star, challenge 2) reached 7/10.
+
+Measured in Linux Unity run 47409824721 (PR #267, head `2c9ba0ab`): `episode_1/test39/three-star-primary.py` (three-star, challenges 1 and 2) reached 7/10, after 8/10 in the sandbox. Each failed attempt collected the box and then broke apart (3 or 4 broken joints) on the way to the goal, ending at `maxFrames`. Its three engine presses land at frames 1–4, 652–658 and 667–679 in passes and failures alike (a failure at 4, 656 and 672, a pass at 4, 658 and 672), so no change of timing within the 0–3 frame reaction delay separates them; the target needs a different strategy, not retuned thresholds.
