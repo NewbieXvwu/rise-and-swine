@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -31,6 +31,12 @@ internal static class StringChecks
 	{
 		"SetInt", "SetFloat", "SetString", "SetBool", "GetInt", "GetFloat",
 		"GetString", "GetBool", "HasKey", "DeleteKey", "AddToInt", "Get", "Set",
+	};
+
+	// The key/value methods whose second argument is the value stored.
+	private static readonly HashSet<string> SetValueMethods = new(StringComparer.Ordinal)
+	{
+		"SetInt", "SetFloat", "SetString", "SetBool", "AddToInt", "Set",
 	};
 
 	private static readonly HashSet<string> XmlMethodNames = new(StringComparer.Ordinal)
@@ -116,13 +122,16 @@ internal static class StringChecks
 		{
 			return;
 		}
-		var options = new CSharpParseOptions(LanguageVersion.Latest);
-		var units = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-			.OrderBy(p => p, StringComparer.Ordinal)
-			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(Sources.Read(file), options, path: file).GetCompilationUnitRoot()))
+		// The model's own trees, so SaveKeys can bind them with its semantic model.
+		var units = model.SyntaxTrees
+			.OrderBy(t => t.FilePath, StringComparer.Ordinal)
+			.Select(tree => (File: tree.FilePath, Unit: tree.GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
-		var keys = new SaveKeys(constants, new ExpressionTypes(model), units.Select(u => u.Unit));
+		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit));
+		// Game methods with a save call in them, for the calls that pass the
+		// key's parts through their parameters (see SaveKeys.PatternsThrough).
+		var wrappers = new Dictionary<MethodDeclarationSyntax, List<(string Category, ExpressionSyntax Key)>>();
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -153,10 +162,50 @@ internal static class StringChecks
 					{
 						var argument = invocation.ArgumentList.Arguments[0].Expression;
 						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-						foreach (var key in keys.Patterns(argument))
+						var keyPatterns = keys.Patterns(argument).ToList();
+						foreach (var key in keyPatterns)
 						{
 							Add(categories[keyCategory], key, relative, keyLine);
 						}
+						if (invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>() is { } wrapper)
+						{
+							if (!wrappers.TryGetValue(wrapper, out var wrapped))
+							{
+								wrappers[wrapper] = wrapped = new List<(string, ExpressionSyntax)>();
+							}
+							wrapped.Add((keyCategory, argument));
+						}
+						// The read side of a value with parts: the separators it is
+						// split on (LootCrateSlot_{} is split on ',').
+						foreach (var separators in keys.SplitSeparators(invocation))
+						{
+							Add(categories[keyCategory], keyPatterns.DefaultIfEmpty("{}").First() + " split " + separators, relative, keyLine);
+						}
+						// A value that holds an enum's ToString() (LootCrateSlot_{}
+						// stores "{State},{LootCrateType}") is read back by name, so
+						// its shape is recorded under the key and the enum's member
+						// names are snapshotted with the others below.
+						if (SetValueMethods.Contains(method) && invocation.ArgumentList.Arguments.Count > 1)
+						{
+							var value = invocation.ArgumentList.Arguments[1].Expression;
+							foreach (var valuePattern in keys.EnumValuePatterns(value))
+							{
+								foreach (var key in keyPatterns.DefaultIfEmpty("{}"))
+								{
+									Add(categories[keyCategory], $"{key} = {valuePattern}", relative,
+										value.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+								}
+							}
+						}
+					}
+					continue;
+				}
+				if (keys.TimerId(invocation) is { } timerId)
+				{
+					var timerLine = timerId.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+					foreach (var id in keys.Patterns(timerId))
+					{
+						Add(categories["gameprogress"], "timer " + id, relative, timerLine);
 					}
 					continue;
 				}
@@ -186,6 +235,35 @@ internal static class StringChecks
 				}
 			}
 
+			if (fileName == "SettingsData.cs")
+			{
+				// The write side: the tag Save gives an entry.
+				foreach (var write in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
+				{
+					if (InvokedName(write) == "WriteStartElement" && write.ArgumentList.Arguments.Count > 0 &&
+						write.ArgumentList.Arguments[0].Expression is not LiteralExpressionSyntax)
+					{
+						var tag = write.ArgumentList.Arguments[0].Expression;
+						Add(categories["xml-names"], keys.TypeNameSource(tag), relative,
+							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
+				}
+				// An entry's element tag is its value's CLR type name
+				// (`value.GetType().Name`); LoadXml keeps only the tags it
+				// compares `element.Name` with, so those are the format.
+				foreach (var comparison in unit.DescendantNodes().OfType<BinaryExpressionSyntax>())
+				{
+					if (comparison.IsKind(SyntaxKind.EqualsExpression) &&
+						(comparison.Left, comparison.Right) is
+						(MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Name" }, LiteralExpressionSyntax tag) &&
+						tag.IsKind(SyntaxKind.StringLiteralExpression))
+					{
+						Add(categories["xml-names"], tag.Token.ValueText, relative,
+							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
+				}
+			}
+
 			if (fileName == "WPFPrefs.cs")
 			{
 				foreach (var literal in unit.DescendantNodes().OfType<LiteralExpressionSyntax>())
@@ -196,6 +274,32 @@ internal static class StringChecks
 					{
 						Add(categories["wpf-names"], literal.Token.ValueText, relative,
 							literal.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
+				}
+			}
+		}
+
+		// Calls that pass a key's parts into a wrapper
+		// (`GameProgress.SetTimerData(id, "date", value)`).
+		var wrapperNames = wrappers.Keys.Select(w => w.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
+		foreach (var (file, unit) in units)
+		{
+			var relative = CodeModel.Relative(root, file);
+			var fileName = Path.GetFileName(file);
+			foreach (var invocation in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
+			{
+				if (InvokedName(invocation) is not { } method || !wrapperNames.Contains(method) ||
+					SaveKeyCategory(method, invocation, fileName) != null ||
+					keys.Callee(invocation) is not { } callee || !wrappers.TryGetValue(callee, out var wrapped))
+				{
+					continue;
+				}
+				var line = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+				foreach (var (category, key) in wrapped)
+				{
+					foreach (var pattern in keys.PatternsThrough(invocation, callee, key))
+					{
+						Add(categories[category], pattern, relative, line);
 					}
 				}
 			}

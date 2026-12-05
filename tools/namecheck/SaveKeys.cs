@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -12,6 +12,11 @@ namespace NameCheck;
 /// argument is followed through constants, concatenation, string.Format,
 /// interpolation and the initializer and assignments of a local, so
 /// `levelName + "_part_" + part.ToString()` becomes `{}_part_{BasePart.PartType}`.
+/// The semantic model (corlib only, so game symbols bind and Unity's do not)
+/// follows `string.Concat`, a static field of another type
+/// (`CompactEpisodeSelector.CurrentEpisodeKey`), a constructor parameter to
+/// the `new` expressions that pass it (`GraphicsOptions.Option<T>`) and the
+/// type of an enum member (`LootCrateSlot.State.Locked.ToString()`).
 /// The enums seen are collected so their member names can be snapshotted:
 /// renaming a member changes every key of the family.
 /// </summary>
@@ -21,17 +26,27 @@ internal sealed class SaveKeys
 
 	private readonly Dictionary<(string Type, string Field), string> _constants;
 	private readonly ExpressionTypes _types;
+	private readonly CodeModel _model;
+	private readonly List<SyntaxNode> _roots;
+	private readonly Dictionary<ISymbol, List<ExpressionSyntax>> _symbolValues = new(SymbolEqualityComparer.Default);
+	private int _enumPlaceholders;
+	// The arguments of the call being followed into a wrapper (PatternsThrough).
+	private Dictionary<IParameterSymbol, ExpressionSyntax?>? _bindings;
+	private int _bindingUses;
 	private readonly HashSet<ModelType> _enums = new();
 	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
 	public SaveKeys(
 		Dictionary<(string Type, string Field), string> constants,
 		ExpressionTypes types,
+		CodeModel model,
 		IEnumerable<CompilationUnitSyntax> units)
 	{
 		_constants = constants;
 		_types = types;
-		foreach (var method in units.SelectMany(u => u.DescendantNodes().OfType<MethodDeclarationSyntax>()))
+		_model = model;
+		_roots = units.Cast<SyntaxNode>().ToList();
+		foreach (var method in _roots.SelectMany(u => u.DescendantNodes().OfType<MethodDeclarationSyntax>()))
 		{
 			if (method.Parent is BaseTypeDeclarationSyntax owner)
 			{
@@ -66,6 +81,42 @@ internal sealed class SaveKeys
 		}
 	}
 
+	/// <summary>
+	/// The patterns of a stored value that holds an enum's ToString(), such as
+	/// `{LootCrateSlot.State},{LootCrateType}`; nothing for any other value.
+	/// </summary>
+	public IEnumerable<string> EnumValuePatterns(ExpressionSyntax expression)
+	{
+		var before = _enumPlaceholders;
+		var patterns = Build(expression, 0).Distinct(StringComparer.Ordinal).ToList();
+		return _enumPlaceholders > before ? patterns : Enumerable.Empty<string>();
+	}
+
+	/// <summary>
+	/// The timer id of a TimeManager call. TimeManager saves its timers in
+	/// Progress.dat: the ids in `TimerIds` and each timer's time under
+	/// `{id}_date`, so the id is a save key.
+	/// </summary>
+	public ExpressionSyntax? TimerId(InvocationExpressionSyntax invocation)
+	{
+		if (invocation.ArgumentList.Arguments.Count == 0 ||
+			invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name } ||
+			!TimerMethods.Contains(name) ||
+			Bound(invocation) is not IMethodSymbol method ||
+			_model.FromSymbol(method.ContainingType)?.NameWithoutNamespace != TimeManagerName)
+		{
+			return null;
+		}
+		return invocation.ArgumentList.Arguments[0].Expression;
+	}
+
+	private const string TimeManagerName = "TimeManager";
+
+	private static readonly HashSet<string> TimerMethods = new(StringComparer.Ordinal)
+	{
+		"CreateTimer", "HasTimer", "Subscribe", "Unsubscribe", "RemoveTimer", "TimeLeft",
+	};
+
 	private List<string> Build(ExpressionSyntax expression, int depth)
 	{
 		while (expression is ParenthesizedExpressionSyntax parenthesized)
@@ -84,6 +135,11 @@ internal sealed class SaveKeys
 				return new List<string> { literal.Token.ValueText };
 			case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression):
 				return Concat(Build(binary.Left, depth + 1), Build(binary.Right, depth + 1));
+			// Either branch can be the key.
+			case ConditionalExpressionSyntax conditional:
+				return Build(conditional.WhenTrue, depth + 1).Concat(Build(conditional.WhenFalse, depth + 1)).ToList();
+			case BinaryExpressionSyntax coalesce when coalesce.IsKind(SyntaxKind.CoalesceExpression):
+				return Build(coalesce.Left, depth + 1).Concat(Build(coalesce.Right, depth + 1)).ToList();
 			case InterpolatedStringExpressionSyntax interpolated:
 				var parts = new List<string> { "" };
 				foreach (var content in interpolated.Contents)
@@ -91,7 +147,12 @@ internal sealed class SaveKeys
 					parts = Concat(parts, content switch
 					{
 						InterpolatedStringTextSyntax text => new List<string> { text.TextToken.ValueText },
-						InterpolationSyntax interpolation => Build(interpolation.Expression, depth + 1),
+						// `{x:D4}` and `{x,5}` change the text, so they are kept.
+						InterpolationSyntax { FormatClause: null, AlignmentClause: null } interpolation => Build(interpolation.Expression, depth + 1),
+						InterpolationSyntax interpolation => new List<string>
+						{
+							Formatted(interpolation.AlignmentClause?.Value.ToString(), interpolation.FormatClause?.FormatStringToken.ValueText),
+						},
 						_ => new List<string> { "{}" },
 					});
 				}
@@ -111,6 +172,10 @@ internal sealed class SaveKeys
 		{
 			return fieldValues.SelectMany(v => Build(v, depth + 1)).ToList();
 		}
+		if (SymbolValues(expression) is { Count: > 0 } symbolValues)
+		{
+			return symbolValues.SelectMany(v => Build(v, depth + 1)).ToList();
+		}
 		return new List<string> { Placeholder(expression) };
 	}
 
@@ -124,11 +189,24 @@ internal sealed class SaveKeys
 			{
 				return new List<string> { Placeholder(access.Expression) };
 			}
+			if (method == "ToString" && StringChecks.ConstantValue(arguments[0].Expression, _constants) is { } toStringFormat)
+			{
+				return new List<string> { Formatted(null, toStringFormat) };
+			}
 			if (method == "Format" && access.Expression.ToString() is "string" or "String" or "System.String" &&
 				arguments.Count > 0 && StringChecks.ConstantValue(arguments[0].Expression, _constants) is { } format)
 			{
 				return Format(format, arguments.Skip(1).Select(a => a.Expression).ToList(), depth);
 			}
+		}
+		// string.Concat(a, b, ...) and string.Concat(new object[] { a, b, ... })
+		// (GameProgress's star_effect_ep_{}_row_{}).
+		if (Bound(invocation) is IMethodSymbol { Name: "Concat", ContainingType.SpecialType: SpecialType.System_String })
+		{
+			var parts = arguments.Count == 1 && ArrayElements(arguments[0].Expression) is { } elements
+				? elements
+				: arguments.Select(a => a.Expression).ToList();
+			return parts.Aggregate(new List<string> { "" }, (result, part) => Concat(result, Build(part, depth + 1)));
 		}
 		// A helper that builds the key (LootCrateSlot.GetSlotIdentifier):
 		// the values it returns, with its parameters as `{}` or `{Enum}`.
@@ -145,6 +223,13 @@ internal sealed class SaveKeys
 	// `field.Method(...)` and `this.field.Method(...)`.
 	private IEnumerable<MethodDeclarationSyntax> Callees(InvocationExpressionSyntax invocation)
 	{
+		// The method it binds to, however it is qualified
+		// (`global::CompactEpisodeSelector.Key()`); the name match below is
+		// for calls that do not bind.
+		if (Callee(invocation) is { } bound)
+		{
+			return new[] { bound };
+		}
 		var count = invocation.ArgumentList.Arguments.Count;
 		IEnumerable<string> owners;
 		string name;
@@ -261,11 +346,17 @@ internal sealed class SaveKeys
 			{
 				return new List<string> { "{}" };
 			}
-			var item = format[(i + 1)..end].Split(',', ':')[0].Trim();
+			// {index[,alignment][:format]}
+			var item = format[(i + 1)..end];
+			var colon = item.IndexOf(':');
+			var head = colon < 0 ? item : item[..colon];
+			var comma = head.IndexOf(',');
+			var number = comma < 0 ? head : head[..comma];
 			result = Concat(result, new List<string> { text.ToString() });
 			text.Clear();
-			result = Concat(result, int.TryParse(item, out var index) && index < arguments.Count
-				? Build(arguments[index], depth + 1)
+			result = Concat(result,
+				comma >= 0 || colon >= 0 ? new List<string> { Formatted(comma < 0 ? null : head[(comma + 1)..], colon < 0 ? null : item[(colon + 1)..]) }
+				: int.TryParse(number.Trim(), out var index) && index < arguments.Count ? Build(arguments[index], depth + 1)
 				: new List<string> { "{}" });
 			i = end;
 		}
@@ -302,13 +393,252 @@ internal sealed class SaveKeys
 
 	private string Placeholder(ExpressionSyntax expression)
 	{
-		if (_types.TypeOf(expression) is { IsEnum: true } type)
+		if ((_types.TypeOf(expression) ?? _model.FromSymbol(Semantics(expression)?.GetTypeInfo(expression).Type)) is { IsEnum: true } type)
 		{
 			_enums.Add(type);
+			_enumPlaceholders++;
 			return "{" + Display(type) + "}";
 		}
 		return "{}";
 	}
+
+	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
+
+	// `{,5}` / `{:D4}`: a value whose text a format or alignment changes.
+	private static string Formatted(string? alignment, string? format) =>
+		"{" + (string.IsNullOrWhiteSpace(alignment) ? "" : "," + alignment.Trim()) + (format == null ? "" : ":" + format) + "}";
+
+	/// <summary>The game method with a body an invocation binds to.</summary>
+	public MethodDeclarationSyntax? Callee(InvocationExpressionSyntax invocation) =>
+		Bound(invocation) is IMethodSymbol method
+			? method.OriginalDefinition.DeclaringSyntaxReferences.Select(r => r.GetSyntax())
+				.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Body != null || m.ExpressionBody != null)
+			: null;
+
+	/// <summary>
+	/// The patterns of a key built inside a wrapper method from its
+	/// parameters (`GameProgress.SetTimerData(id, "date", value)` saves
+	/// `{}_date`), with the arguments of one call to it; nothing when the key
+	/// does not use a parameter, because the wrapper's own call records it.
+	/// </summary>
+	public IEnumerable<string> PatternsThrough(InvocationExpressionSyntax call, MethodDeclarationSyntax wrapper, ExpressionSyntax key)
+	{
+		if (Semantics(wrapper)?.GetDeclaredSymbol(wrapper) is not { } method)
+		{
+			return Enumerable.Empty<string>();
+		}
+		var arguments = call.ArgumentList.Arguments;
+		_bindings = new Dictionary<IParameterSymbol, ExpressionSyntax?>(SymbolEqualityComparer.Default);
+		foreach (var parameter in method.Parameters)
+		{
+			var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
+						   (!parameter.IsParams && parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+			_bindings[parameter] = argument?.Expression;
+		}
+		_bindingUses = 0;
+		try
+		{
+			var patterns = Patterns(key).ToList();
+			return _bindingUses > 0 ? patterns : Enumerable.Empty<string>();
+		}
+		finally
+		{
+			_bindings = null;
+		}
+	}
+
+	/// <summary>
+	/// The separators of each `Split` of a value read from the save, as `','`
+	/// or `","`: called on the read itself
+	/// (`GameProgress.GetString(key, "").Split(',')`) or on a local the read is
+	/// stored in (`GameProgress.GetTimerIds`).
+	/// </summary>
+	public IEnumerable<string> SplitSeparators(InvocationExpressionSyntax read)
+	{
+		var receivers = new List<ExpressionSyntax> { read };
+		ISymbol? local = read.Parent switch
+		{
+			EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax declarator } => Semantics(declarator)?.GetDeclaredSymbol(declarator),
+			AssignmentExpressionSyntax assignment when assignment.Right == read => Bound(assignment.Left),
+			_ => null,
+		};
+		if (local is ILocalSymbol && read.FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } member)
+		{
+			receivers.AddRange(member.DescendantNodes().OfType<IdentifierNameSyntax>()
+				.Where(i => i.Identifier.ValueText == local.Name && SymbolEqualityComparer.Default.Equals(Bound(i), local)));
+		}
+		foreach (var receiver in receivers)
+		{
+			if (receiver.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Split" } access &&
+				access.Expression == receiver && access.Parent is InvocationExpressionSyntax split)
+			{
+				yield return Separators(split);
+			}
+		}
+	}
+
+	private string Separators(InvocationExpressionSyntax split)
+	{
+		var separators = new List<string>();
+		foreach (var argument in split.ArgumentList.Arguments)
+		{
+			foreach (var element in ArrayElements(argument.Expression) ?? new List<ExpressionSyntax> { argument.Expression })
+			{
+				var constant = Semantics(element)?.GetConstantValue(element);
+				separators.Add(constant is { HasValue: true, Value: char c } ? $"'{c}'"
+					: constant is { HasValue: true, Value: string text } ? $"\"{text}\""
+					: Semantics(element)?.GetTypeInfo(element).Type?.TypeKind == TypeKind.Enum ? ""
+					: "{}");
+			}
+		}
+		return string.Join(" ", separators.Where(t => t.Length > 0));
+	}
+
+	/// <summary>
+	/// `x.GetType().Name` as `{Owner.Member.GetType().Name}`, with the member
+	/// x binds to (`KeyValuePair.Value`), so writing another object's type
+	/// name is a change; `{}` for any other expression.
+	/// </summary>
+	public string TypeNameSource(ExpressionSyntax expression)
+	{
+		if (expression is not MemberAccessExpressionSyntax
+			{
+				Name.Identifier.ValueText: "Name",
+				Expression: InvocationExpressionSyntax
+				{
+					Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetType" } getType,
+					ArgumentList.Arguments.Count: 0,
+				},
+			})
+		{
+			return "{}";
+		}
+		var symbol = Bound(getType.Expression);
+		var owner = symbol switch
+		{
+			IPropertySymbol or IFieldSymbol or IMethodSymbol => symbol.ContainingType.Name + "." + symbol.Name,
+			ILocalSymbol or IParameterSymbol => symbol.Name,
+			_ => "?",
+		};
+		return "{" + owner + ".GetType().Name}";
+	}
+
+	// The symbol an expression binds to, or the only candidate when binding
+	// fails on a Unity type in an argument.
+	private ISymbol? Bound(SyntaxNode expression)
+	{
+		if (Semantics(expression) is not { } semantics)
+		{
+			return null;
+		}
+		var info = semantics.GetSymbolInfo(expression);
+		return info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
+	}
+
+	private static List<ExpressionSyntax>? ArrayElements(ExpressionSyntax expression) => expression switch
+	{
+		ArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.ToList(),
+		ImplicitArrayCreationExpressionSyntax creation => creation.Initializer.Expressions.ToList(),
+		_ => null,
+	};
+
+	// What the syntax-only lookups above miss: a static field that is not a
+	// constant, with its initializer and every plain assignment in the game
+	// (`CompactEpisodeSelector.CurrentEpisodeKey`), and a constructor
+	// parameter, with the argument every `new` of that constructor passes
+	// (`new Option<int>("rs_gfx_msaa", 4)`). Other parameters stay `{}`: the
+	// call that passes them is a save call of its own.
+	private List<ExpressionSyntax>? SymbolValues(ExpressionSyntax expression)
+	{
+		var symbol = Bound(expression);
+		switch (symbol)
+		{
+			case IFieldSymbol { IsStatic: true, IsConst: false } field when field.Locations.Any(l => l.IsInSource):
+				symbol = field.OriginalDefinition;
+				break;
+			case IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } } parameter:
+				symbol = parameter.OriginalDefinition;
+				break;
+			case IParameterSymbol parameter when _bindings != null && _bindings.TryGetValue(parameter.OriginalDefinition, out var argument):
+				_bindingUses++;
+				return argument == null ? null : new List<ExpressionSyntax> { argument };
+			default:
+				return null;
+		}
+		if (!_symbolValues.TryGetValue(symbol, out var values))
+		{
+			_symbolValues[symbol] = values = symbol is IFieldSymbol staticField
+				? FieldValues(staticField)
+				: ArgumentValues((IParameterSymbol)symbol);
+		}
+		return values;
+	}
+
+	private List<ExpressionSyntax> FieldValues(IFieldSymbol field)
+	{
+		var values = field.DeclaringSyntaxReferences
+			.Select(r => r.GetSyntax())
+			.OfType<VariableDeclaratorSyntax>()
+			.Where(v => v.Initializer != null)
+			.Select(v => v.Initializer!.Value)
+			.ToList();
+		foreach (var assignment in _roots.SelectMany(r => r.DescendantNodes().OfType<AssignmentExpressionSyntax>()))
+		{
+			if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) &&
+				assignment.Left is IdentifierNameSyntax or MemberAccessExpressionSyntax &&
+				LastName(assignment.Left) == field.Name &&
+				SymbolEqualityComparer.Default.Equals(Bound(assignment.Left)?.OriginalDefinition, field))
+			{
+				values.Add(assignment.Right);
+			}
+		}
+		return values;
+	}
+
+	private List<ExpressionSyntax> ArgumentValues(IParameterSymbol parameter)
+	{
+		var constructor = (IMethodSymbol)parameter.ContainingSymbol;
+		var values = new List<ExpressionSyntax>();
+		foreach (var creation in _roots.SelectMany(r => r.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>()))
+		{
+			if (creation is ObjectCreationExpressionSyntax { Type: var type } && LastName(type) != constructor.ContainingType.Name ||
+				creation.ArgumentList == null ||
+				!SymbolEqualityComparer.Default.Equals(Bound(creation)?.OriginalDefinition, constructor))
+			{
+				continue;
+			}
+			AddArgument(creation.ArgumentList.Arguments, parameter, values);
+		}
+		// A derived class's `: base(...)` and a `: this(...)` call it too.
+		foreach (var initializer in _roots.SelectMany(r => r.DescendantNodes().OfType<ConstructorInitializerSyntax>()))
+		{
+			if (SymbolEqualityComparer.Default.Equals(Bound(initializer)?.OriginalDefinition, constructor))
+			{
+				AddArgument(initializer.ArgumentList.Arguments, parameter, values);
+			}
+		}
+		return values;
+	}
+
+	private static void AddArgument(SeparatedSyntaxList<ArgumentSyntax> arguments, IParameterSymbol parameter, List<ExpressionSyntax> values)
+	{
+		var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
+					   (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+		if (argument != null)
+		{
+			values.Add(argument.Expression);
+		}
+	}
+
+	private static string? LastName(SyntaxNode node) => node switch
+	{
+		IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+		GenericNameSyntax generic => generic.Identifier.ValueText,
+		QualifiedNameSyntax qualified => LastName(qualified.Right),
+		AliasQualifiedNameSyntax alias => LastName(alias.Name),
+		MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+		_ => null,
+	};
 
 	private static List<string> Concat(List<string> left, List<string> right)
 	{
