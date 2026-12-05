@@ -10,6 +10,9 @@ import subprocess
 import tempfile
 import unittest
 
+# The shape of ProjectSettings/AudioManager.asset, cut down.
+AUDIO = "AudioManager:\n  m_Volume: {volume}\n  Doppler Factor: 1\n  m_DisableAudio: {disable}\n  m_VirtualizeEffects: 1\n"
+
 HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "local-unity-check-worktree.sh")
 
 
@@ -32,7 +35,7 @@ class WorktreeTests(unittest.TestCase):
         self.write(".gitignore", "/Library/\n/Logs/\n")
         self.write("Assets/A.cs", "a\n")
         self.write("Assets/A.cs.meta", "guid: a\n")
-        self.write("ProjectSettings/AudioManager.asset", "disable: 0\n")
+        self.write("ProjectSettings/AudioManager.asset", AUDIO.format(volume=1, disable=0))
         self.commit("base")
         self.base = self.rev("HEAD")
         self.git("update-ref", "refs/remotes/origin/main", self.base)
@@ -109,8 +112,7 @@ class WorktreeTests(unittest.TestCase):
         self.write("Temp/UnityLockfile", "keep\n")
         self.write("UserSettings/Layouts.dwlt", "keep\n")
         self.write("AgentScripts/Eval.cs", "keep\n")
-        self.git("update-index", "--skip-worktree", "ProjectSettings/AudioManager.asset")
-        self.write("ProjectSettings/AudioManager.asset", "disable: 1\n")
+        self.silence()
 
         code, _, err = self.bash("worktree_reset")
         self.assertEqual(code, 0, err)
@@ -122,7 +124,56 @@ class WorktreeTests(unittest.TestCase):
         for kept in ("Library/cache", "Logs/local-unity-check/compile.txt", "Temp/UnityLockfile",
                      "UserSettings/Layouts.dwlt", "AgentScripts/Eval.cs"):
             self.assertTrue(os.path.exists(self.path(kept)), kept)
-        self.assertEqual(self.read("ProjectSettings/AudioManager.asset"), "disable: 1\n")
+        self.assertEqual(self.read("ProjectSettings/AudioManager.asset"), AUDIO.format(volume=1, disable=1))
+        self.assert_hidden("ProjectSettings/AudioManager.asset")
+
+    def silence(self):
+        """The integration worktree's local Disable Unity Audio edit."""
+        self.git("update-index", "--skip-worktree", "ProjectSettings/AudioManager.asset")
+        text = self.read("ProjectSettings/AudioManager.asset").replace("m_DisableAudio: 0", "m_DisableAudio: 1")
+        self.write("ProjectSettings/AudioManager.asset", text)
+
+    def assert_hidden(self, name):
+        self.assertEqual(self.git("ls-files", "-v", name), f"S {name}")
+        self.assertEqual(self.git("status", "--porcelain", "--", name), "")
+
+    def test_reset_carries_the_audio_setting_onto_a_new_version(self):
+        main = self.branch("main2", {"ProjectSettings/AudioManager.asset": AUDIO.format(volume=0.5, disable=0)})
+        self.git("update-ref", "refs/remotes/origin/main", main)
+        self.silence()
+        code, _, err = self.bash("worktree_reset")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rev("HEAD"), main)
+        self.assertEqual(self.read("ProjectSettings/AudioManager.asset"), AUDIO.format(volume=0.5, disable=1))
+        self.assert_hidden("ProjectSettings/AudioManager.asset")
+
+    def test_reset_keeps_the_audio_setting_when_main_changes_that_line(self):
+        changed = AUDIO.format(volume=1, disable=0).replace("m_DisableAudio: 0", "m_DisableAudio: 2")
+        main = self.branch("main2", {"ProjectSettings/AudioManager.asset": changed})
+        self.git("update-ref", "refs/remotes/origin/main", main)
+        self.silence()
+        code, _, err = self.bash("worktree_reset")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.rev("HEAD"), main)
+        self.assertEqual(self.read("ProjectSettings/AudioManager.asset"), AUDIO.format(volume=1, disable=1))
+        self.assert_hidden("ProjectSettings/AudioManager.asset")
+
+    def test_reset_survives_an_abort_the_editor_blocked(self):
+        # A conflicting merge in progress, and a second file the merge had
+        # already merged cleanly, rewritten by the Editor: `git merge
+        # --abort` refuses ("not uptodate").
+        ours = self.branch("ours", {"Assets/A.cs": "ours\n"})
+        theirs = self.branch("theirs", {"Assets/A.cs": "theirs\n", "Assets/editor.asset": "merged\n"})
+        self.git("checkout", "-q", "--detach", ours)
+        subprocess.run(["git", "-C", self.root, "merge", "--no-edit", theirs], env=self.env, capture_output=True)
+        self.write("Assets/editor.asset", "rewritten by the Editor\n")
+        aborted = subprocess.run(["git", "-C", self.root, "merge", "--abort"], env=self.env, capture_output=True)
+        self.assertNotEqual(aborted.returncode, 0, "the fixture no longer blocks the abort")
+        self.silence()
+        code, _, err = self.bash("worktree_reset")
+        self.assertEqual(code, 0, err)
+        self.assert_clean_at(self.base)
+        self.assertEqual(self.read("ProjectSettings/AudioManager.asset"), AUDIO.format(volume=1, disable=1))
 
     def test_reset_is_detached(self):
         self.git("checkout", "-q", "main")

@@ -15,18 +15,93 @@ worktree_keep=(Library Temp Logs UserSettings AgentScripts)
 # such as the folder .meta files Unity writes for directories a checkout
 # emptied. An untracked file in the way makes a merge refuse to run, which
 # looks like a conflict from outside. Ignored files stay: git overwrites them
-# without asking, and Library/ holds the import cache. Skip-worktree files
-# (the local Disable Unity Audio setting) are not touched by checkout.
+# without asking, and Library/ holds the import cache. Local edits hidden with
+# skip-worktree (Disable Unity Audio in ProjectSettings/AudioManager.asset)
+# are carried onto origin/main's version of the file. Returns 1, with git's
+# message on stderr, when the worktree is not left on origin/main.
 worktree_reset() {
     local keep=() path
     for path in "${worktree_keep[@]}"; do
         keep+=(-e "/$path/")
     done
-    if git -C "$project" rev-parse -q --verify MERGE_HEAD >/dev/null; then
-        git -C "$project" merge --abort || return 1
+    # The Editor can rewrite a file the merge had already merged, and the
+    # abort then refuses ("not uptodate"). The forced checkout below drops
+    # the merge either way; a hard reset makes sure it does.
+    if worktree_merging; then
+        git -C "$project" merge --abort ||
+            git -C "$project" reset --quiet --hard || return 1
     fi
-    git -C "$project" checkout --quiet --force --detach origin/main || return 1
+    local saved
+    saved="$(mktemp -d "${TMPDIR:-/tmp}/rs-local-check-XXXXXX")" || return 1
+    local status=0
+    worktree_save_local_edits "$saved" &&
+        git -C "$project" checkout --quiet --force --detach origin/main || status=1
+    worktree_restore_local_edits "$saved" || status=1
+    rm -rf "$saved"
+    [[ "$status" == 0 ]] || return 1
     git -C "$project" clean -q -f -d "${keep[@]}" || return 1
+    if worktree_merging; then
+        echo "worktree_reset: a merge is still in progress in $project" >&2
+        return 1
+    fi
+    if [[ "$(git -C "$project" rev-parse HEAD)" != "$(git -C "$project" rev-parse origin/main)" ]]; then
+        echo "worktree_reset: $project is not on origin/main" >&2
+        return 1
+    fi
+}
+
+worktree_merging() {
+    git -C "$project" rev-parse -q --verify MERGE_HEAD >/dev/null
+}
+
+# A file hidden with skip-worktree keeps its local edit through a checkout
+# only while the commit being checked out has the same version of it; when
+# origin/main changes the file, even a forced checkout refuses. So the flag
+# comes off for the checkout: each such file's local copy and the version it
+# was edited from are saved in $1, numbered, with its path in a list.
+worktree_save_local_edits() {
+    local dir="$1" entry tag path n=0
+    : >"$dir/paths"
+    while IFS= read -r -d '' entry; do
+        tag="${entry%% *}"
+        path="${entry#* }"
+        [[ "$tag" == S && -f "$project/$path" ]] || continue
+        n=$((n + 1))
+        cp "$project/$path" "$dir/$n.local" || return 1
+        git -C "$project" cat-file blob ":$path" >"$dir/$n.base" || return 1
+        printf '%s\0' "$path" >>"$dir/paths"
+        git -C "$project" update-index --no-skip-worktree -- "$path" || return 1
+    done < <(git -C "$project" ls-files -v -z)
+}
+
+# Puts the saved local edits back and hides them again. When the checkout
+# brought a new version of the file, the local edit is merged into it with
+# a three-way file merge (git merge-file), keeping the local side of any
+# line both changed, so Disable Unity Audio stays on whatever else main
+# changes in the file. When the checkout failed, the file is still the local
+# copy and only the flag is restored.
+worktree_restore_local_edits() {
+    local dir="$1" path n=0 status=0
+    while IFS= read -r -d '' path; do
+        n=$((n + 1))
+        if [[ -f "$project/$path" ]] && ! cmp -s "$dir/$n.base" "$project/$path" &&
+            ! cmp -s "$dir/$n.local" "$project/$path"; then
+            cp "$project/$path" "$dir/$n.new"
+            if git merge-file --ours -p "$dir/$n.local" "$dir/$n.base" "$dir/$n.new" >"$dir/$n.merged"; then
+                cp "$dir/$n.merged" "$project/$path"
+            else
+                echo "worktree_reset: could not carry the local edit of $path onto origin/main" >&2
+                status=1
+            fi
+        elif [[ -f "$project/$path" ]]; then
+            cp "$dir/$n.local" "$project/$path"
+        else
+            echo "worktree_reset: $path, which had a local edit, is gone from origin/main" >&2
+            continue
+        fi
+        git -C "$project" update-index --skip-worktree -- "$path" || status=1
+    done <"$dir/paths"
+    return "$status"
 }
 
 # The files that conflict when $2 is merged into $1, comma-separated, in

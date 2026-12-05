@@ -14,18 +14,19 @@ Status: implemented
 
 重置和合并放在 [`tools/ci/local-unity-check-worktree.sh`](../../../../tools/ci/local-unity-check-worktree.sh)，由主脚本 `source`，由 [`test_local_unity_check.py`](../../../../tools/ci/test_local_unity_check.py) 在临时 git 仓库里测试（不需要 Unity 和 GitHub）：
 
-- `worktree_reset`：有合并进行中就 `git merge --abort`，然后 `git checkout --force --detach origin/main`，再 `git clean -f -d`（不带 `-x`，并用 `-e` 额外保留 `Library/`、`Temp/`、`Logs/`、`UserSettings/`、`AgentScripts/`）。被 Editor 改写的已跟踪文件（不只是 `Assets/`，还有 `ProjectSettings/`、`Packages/`）恢复原样，未跟踪也未忽略的文件和空目录被删掉；被忽略的文件保留，git 合并时本来就会直接覆盖它们。skip-worktree 的本地静音设置（`ProjectSettings/AudioManager.asset`）`checkout --force` 不会碰。
+- `worktree_reset`：有合并进行中就 `git merge --abort`；Editor 改写了合并已经自动合好的文件时 abort 会报 `not uptodate` 并拒绝，这时改用 `git reset --hard`。然后 `git checkout --force --detach origin/main`，再 `git clean -f -d`（不带 `-x`，并用 `-e` 额外保留 `Library/`、`Temp/`、`Logs/`、`UserSettings/`、`AgentScripts/`）。最后确认没有 `MERGE_HEAD`、HEAD 就是 `origin/main`，否则返回失败，不让下一次运行卡在同一步。被 Editor 改写的已跟踪文件（不只是 `Assets/`，还有 `ProjectSettings/`、`Packages/`）恢复原样，未跟踪也未忽略的文件和空目录被删掉；被忽略的文件保留，git 合并时本来就会直接覆盖它们。
+- **本地静音设置跟着走**：集成 worktree 的 `ProjectSettings/AudioManager.asset` 有本地改动 `m_DisableAudio: 1`，用 skip-worktree 藏起来。main 改了这个文件（`a798b5ecf` 的设置重存就改过）时，连 `checkout --force` 也会报 `not uptodate`，队列就停在旧提交上。所以重置时先把每个 skip-worktree 文件的本地副本和索引里的版本存到临时目录，去掉标记再检出；检出后如果文件换了新版本，用 `git merge-file --ours` 把本地改动三方合并进去（同一行两边都改时保留本地这边），再设回 skip-worktree。这是按行的三方合并，不认具体键名，以后再加别的本地设置也照样生效；没选“检出后把 `m_DisableAudio` 改回 1”这种按键名替换，因为它只认识这一个设置。
 - `merge_head`：先用 `git merge-tree --write-tree --name-only` 在内存里合并，和 `git merge` 同一个 ort 策略，不碰 worktree；有冲突就返回 1 并列出文件。没有冲突才真正 `git merge`，这时失败说明是环境问题（挡路的未跟踪文件、被杀的 git 留下的锁、找不到的提交），返回 2，`merge_error` 是 git 输出的前三行，完整输出打印到调用者的日志。失败后 worktree 回到合并前的提交。
 
 多个 PR 时：
 
 - **先过滤**：每个 PR 仍用 [`affected.py`](../../../../tools/ci/affected.py) 的 `unity` 规则检查改动文件。不改 Unity 读的文件的 PR 立即发 `local-unity-tests` success，并从批量中移除；其余进入合并。
 - **临时合并**：在集成 worktree 里 `git fetch origin main`，切到 detached `origin/main`，按命令行给出的顺序对每个 head 执行 `git merge --no-ff --no-edit`。合并提交使用一次性的 `-c user.name=local-unity-check -c user.email=local-unity-check@localhost -c commit.gpgsign=false`，不建分支、不推送。顺序就是调用者给的顺序，脚本不重排。
-- **冲突**：该次 merge 失败后撤销这次合并，把这个 PR 排除出批量，继续合并下一个。已经合并的 PR 保留。冲突时再用 `merge-tree` 单独和 `origin/main` 合一次：和 main 本身就冲突的，直接在它的 head 上贴 failure（`Conflicts with main, merge main into the branch: <文件>`），打印 `#<pr> conflicts with main in <文件>: merge main into the branch`；只和前面的成员冲突的，打印 `#<pr> conflicts with the batch in <文件>, run alone`。冲突以外的合并失败打印 `#<pr> could not be merged (not a conflict): <git 的报错>; run alone`。
+- **冲突**：该次 merge 失败后撤销这次合并，把这个 PR 排除出批量，继续合并下一个。已经合并的 PR 保留。冲突时再用 `merge-tree` 单独和 `origin/main` 合一次：和 main 本身就冲突的，直接在它的 head 上贴 failure（`Conflicts with main, merge main into the branch: <文件>`），打印 `#<pr> conflicts with main in <文件>: merge main into the branch`，并从“run alone”名单里去掉：它单独跑也只会以同样的冲突失败，再跑一次没有意义（贴状态失败时它留在名单里，由单独运行来贴）；只和前面的成员冲突的，打印 `#<pr> conflicts with the batch in <文件>, run alone`。冲突以外的合并失败打印 `#<pr> could not be merged (not a conflict): <git 的报错>; run alone`。
 - **只跑一次**：在最终的合并树上按原顺序执行现有的编译、EditMode、PlayMode 和冒烟步骤。
 - **重烘焙**：合并树的 `affected.py` 支持 `level-bake` 时，用每个已合并成员的改动文件问一次；任何一个回答 `yes`，就在合并树上跑一次 `LevelBakeTests.RebakingEveryLevelChangesNoFile`，不按 PR 重复跑。
 - **成功**：给每个已合并 PR 的 head SHA 发 `local-unity-tests` success，描述是 `passed in batch with #…`（列出同批的其他 PR，不含自己），能塞进 140 字符时追加测试摘要。
-- **失败**：批量不贴任何状态。退出码 2，最后一行是 `BATCH FAILED, run alone: #…`，列出这次没有拿到状态的 PR（含被冲突排除的），由调用者逐个重跑。全部因冲突被排除时退出码 3，最后一行是 `BATCH EMPTY, run alone: #…`。
+- **失败**：除了上面和 main 冲突的 failure，批量不贴任何状态。退出码 2，最后一行是 `BATCH FAILED, run alone: #…`，列出这次没有拿到状态的 PR（含被冲突排除的），由调用者逐个重跑。全部因冲突被排除时退出码 3，最后一行是 `BATCH EMPTY, run alone: #…`。
 - **不贴 pending**：批量如果失败本来就不贴状态，先贴 pending 会留下永远不更新的状态。
 - **收尾**：`trap` 在退出时执行 `worktree_reset`，让下一次运行从已知状态开始；每次运行在合并前也先 `worktree_reset`，清掉被 SIGKILL 杀掉的上一次运行留下的合并和 Editor 写下的文件。单 PR 运行现在也在结束时回到 `origin/main`；改动前它停在 PR head。
 
@@ -59,7 +60,7 @@ Status: implemented
 - **改动文件列表在本地算**：`gh pr diff` 对超过 300 个文件的 PR 返回 406（#241），以前会退回“全部重跑”并让 level-bake 探测失效；现在 fetch `refs/pull/<pr>/head` 后用 `git diff origin/main...head`。所有 `script eval` 走 `editor_eval`，超时 300 秒：CLI 默认 30 秒，Editor 在导入大检出时会超时（#241 的单独运行因此失败一次）。
 - **对 level-bake 的前向依赖**：当前 main 的 `affected.py` 还没有 `level-bake`；在它出现之前，探测会以非零退出，脚本把 stderr 丢掉并按“不需要”处理。level baker 的 PR 把该检查合入后，这段代码会自动生效；如果那个检查改名或改语义，这里要同步。
 - **重置会删掉集成 worktree 里未跟踪、未忽略的文件**：这个 worktree 只给检查用，不放手写的东西。要保留的未跟踪目录写在 `worktree_keep` 里；新加一个 Editor 或 CLI 需要跨运行保留、又没有被忽略的目录时，要加到那里。
-- **批量里和 main 冲突的 PR 也贴 failure**：这个结论只属于那一个 PR，与同批的其他成员无关。它仍然列在 `BATCH FAILED, run alone` 里；队列单独重跑它时会在合并这一步、Unity 启动前就失败。
+- **批量里和 main 冲突的 PR 也贴 failure**：这个结论只属于那一个 PR，与同批的其他成员无关，也不依赖之后的 Unity 结果，所以在 Unity 运行前就贴，且不再列进 `BATCH FAILED` / `BATCH EMPTY` 的名单。`~/rs-logs/queue.sh` 目前把批量里没拿到 success 的 PR 都放回队首单独跑，这样的 PR 会在合并这一步、Unity 启动前就再失败一次；要省掉这一步得改队列脚本，它不在仓库里。AGENTS.md 的 Git 一节按这个行为写。
 - **`merge-tree` 需要 git 2.38 以上**：本机是 2.55。`merge-tree` 在“不能合并”（例如找不到提交）时也以 1 退出，只输出报错；脚本看第一行是不是树 id 来区分。
 - **合并提交只存在于 detached HEAD**：脚本不建分支也不推送，进程被强杀时合并提交会留在 worktree 的 reflog/对象库中，靠退出清理和下一次运行覆盖；集成 worktree 不是交付物，这些对象可以随时被 gc。
 
@@ -67,6 +68,6 @@ Status: implemented
 
 - `/private/tmp/rs-batch-test` 里的 scratch clone 用 stub 替换 `gh`、`unity` 和 `sleep`，覆盖：两个干净 PR 的合并与双成功状态；中间 PR 冲突后被排除、后续 PR 继续合并；测试失败不发状态、退出 2、最后一行列出 PR；纯文档 PR 先发 success；单 PR 检出 head 且不是合并提交（这是补充前的行为；补充后单 PR 也走合并，未再用 stub 复测，由真实队列运行验证）；`level-bake` 为 `yes` 时只跑一次；编译失败退出 2；全部冲突退出 3。每个场景后检查 worktree 回到 `origin/main`、detached、无未提交改动、没有新建本地分支。
 - `shellcheck tools/ci/local-unity-check.sh` 通过（0.11.0）。
-- 2026-12-05 补充：`test_local_unity_check.py` 在临时仓库里覆盖重置（删掉改写的已跟踪文件、残留的 `.meta`、空目录，保留 `Library/`、`Logs/`、`Temp/`、`UserSettings/`、`AgentScripts/` 和 skip-worktree 文件，中止进行中的合并，停在 detached `origin/main`）、干净合并（两个父提交、一次性身份）、冲突（列出文件、worktree 复原）、挡路的未跟踪 `.meta`（返回 2，带 git 原话，重置后同一合并成功）、找不到的提交，以及“和批量冲突但和 main 不冲突”。用 `merge_conflicts_with` 回放 12-05 六个失败 PR 的旧 head，结果都是冲突，文件与上文一致。`shellcheck -x` 两个脚本通过。主脚本在真实 Editor 上没有运行，交给队列用这个 PR 自己的脚本跑一次。
+- 2026-12-05 补充：`test_local_unity_check.py` 在临时仓库里覆盖重置（删掉改写的已跟踪文件、残留的 `.meta`、空目录，保留 `Library/`、`Logs/`、`Temp/`、`UserSettings/`、`AgentScripts/` 和 skip-worktree 文件，中止进行中的合并，停在 detached `origin/main`）、干净合并（两个父提交、一次性身份）、冲突（列出文件、worktree 复原）、挡路的未跟踪 `.meta`（返回 2，带 git 原话，重置后同一合并成功）、找不到的提交，以及“和批量冲突但和 main 不冲突”。评审后补充：abort 被 Editor 改写的文件挡住时重置仍然成功、不留 `MERGE_HEAD`；main 改了静音设置文件的另一行时本地 `m_DisableAudio: 1` 被合进新版本，main 改了同一行时保留本地值，两种情况都设回 skip-worktree。这三个测试在旧版脚本上都失败。用 `merge_conflicts_with` 回放 12-05 六个失败 PR 的旧 head，结果都是冲突，文件与上文一致。`shellcheck -x` 两个脚本通过。主脚本在真实 Editor 上没有运行，交给队列用这个 PR 自己的脚本跑一次。
 - `python3 -I tools/check.py` 通过。
 - Unity 部分没有运行：子代理不打开 Unity，集成 worktree 正被维护者的队列使用；脚本在真实 Editor 上的行为未验证。

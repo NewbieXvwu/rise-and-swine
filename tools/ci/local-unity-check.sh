@@ -8,9 +8,10 @@
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
 # tested is what merging puts on main. A PR that conflicts with main fails,
-# with the conflicting files in its status; in a batch, a PR that only
+# with the conflicting files in its status, also in a batch, where it is
+# then left out of the PRs to run alone. In a batch, a PR that only
 # conflicts with an earlier member, or that git cannot merge for another
-# reason, is skipped and must be run alone. Either way the worktree is
+# reason, gets no status and must be run alone. Either way the worktree is
 # returned to a clean, detached origin/main at the end.
 #
 # The integration worktree must already have a resident Editor (see
@@ -19,8 +20,8 @@
 # The script checks out the tree to test (detached), recompiles, runs the
 # EditMode and PlayMode tests, plays from the splash screen to the main
 # menu and into level 1-1, and posts success with a short summary. A failed
-# batch posts nothing and exits 2 (3 when nothing merged), with the PRs to
-# run alone on its last line.
+# batch posts nothing beyond those conflicts and exits 2 (3 when nothing
+# merged), with the PRs to run alone on its last line.
 set -euo pipefail
 
 usage() {
@@ -190,10 +191,18 @@ else
             merge_conflicts_with origin/main "$sha" || alone=$?
             if [[ "$alone" == 1 ]]; then
                 # A conflict with main alone belongs to this PR, whatever
-                # else is in the batch: say so on its head now. A solo run
-                # would only fail the same way.
-                status "$sha" failure "Conflicts with main, merge main into the branch: $merge_conflicts"
-                echo "#$pr conflicts with main in $merge_conflicts: merge main into the branch" >&2
+                # else is in the batch, and a solo run could only fail the
+                # same way: its failure is posted now and it is not run
+                # alone. If the post fails, a solo run posts it.
+                if status "$sha" failure "Conflicts with main, merge main into the branch: $merge_conflicts"; then
+                    echo "#$pr conflicts with main in $merge_conflicts: merge main into the branch" >&2
+                    retry=" $retry "
+                    retry="${retry/ #$pr / }"
+                    retry="${retry# }"
+                    retry="${retry% }"
+                else
+                    echo "#$pr conflicts with main in $merge_conflicts; its status could not be posted, run alone" >&2
+                fi
             else
                 # It may be fine against main alone; the caller decides by
                 # running it.
