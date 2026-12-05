@@ -145,10 +145,22 @@ def strict_section(art, out):
     out.append("")
 
 
+def merged_statistical(art, label):
+    """Every statistical report of a version (one file, or one per shard chunk) as one report."""
+    paths = sorted(art.glob(f"replay-{label}/**/statistical*.json")) + sorted(art.glob(f"stat-{label}-*/**/statistical*.json"))
+    merged = None
+    for path in paths:
+        report = load(path)
+        if merged is None:
+            merged = dict(report, results=[])
+        merged["results"].extend(report["results"])
+    return merged
+
+
 def statistical_section(art, out):
     out.append("## Statistical sample (1,000 steps per seed)\n")
-    a = load(first(art / "replay-6.7", "**/statistical.json"))
-    b = load(first(art / "replay-7.0", "**/statistical.json"))
+    a = merged_statistical(art, "6.7")
+    b = merged_statistical(art, "7.0")
     if not a or not b:
         out.append(f"Missing: {'6.7 ' if not a else ''}{'7.0' if not b else ''}\n")
         return
@@ -169,9 +181,10 @@ def statistical_section(art, out):
         sa, sb = x.get("CompletionSteps") or [], y.get("CompletionSteps") or []
         if sa and sb:
             timing.append((key, statistics.median(sa), statistics.median(sb), statistics.mean(sa), statistics.mean(sb)))
-    runs = sum(ra[k]["runs"] for k in keys)
-    out.append(f"{len(keys)} blueprints, {runs} attempts per version; passes {passes_a} (6.7) → {passes_b} (7.0). "
-               f"Seeds {a['results'][0]['runs'] if a['results'] else '?'}; Unity {a.get('unity')} → {b.get('unity')}.\n")
+    runs_a, runs_b = sum(ra[k]["runs"] for k in keys), sum(rb[k]["runs"] for k in keys)
+    out.append(f"{len(keys)} blueprints; {passes_a}/{runs_a} attempts passed in 6.7 ({passes_a / runs_a:.1%}), "
+               f"{passes_b}/{runs_b} in 7.0 ({passes_b / runs_b:.1%}). "
+               f"Seeds per blueprint {a['results'][0]['runs'] if a['results'] else '?'} (6.7) and {b['results'][0]['runs'] if b['results'] else '?'} (7.0); Unity {a.get('unity')} → {b.get('unity')}.\n")
     out.append(f"- Outside the replay tolerance (5 points + 1.96 pooled SE): **{len(outside)}**")
     for line in outside:
         out.append(f"  - {line}")

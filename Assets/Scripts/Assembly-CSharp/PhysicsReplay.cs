@@ -456,6 +456,10 @@ public static class PhysicsReplay
 			flushDeferredLightInit = flushDeferredLightInit,
 			steps = steps,
 			samples = samples,
+			// Unity 7.0 evidence spike: PHYSICS_REPLAY_SAMPLE_SLOTS spaces the
+			// start clocks as for that many seeds, so a run with fewer seeds
+			// replays the first seeds of a longer run at the same clocks.
+			SampleSlots = Math.Max(samples, ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", samples)),
 			levelCount = selected.Length,
 			baselinePath = baselinePath,
 			outputPath = outputPath,
@@ -627,6 +631,7 @@ public static class PhysicsReplay
 		bool statistical = session.statistical;
 		int steps = session.steps;
 		int samples = session.samples;
+		int sampleSlots = Math.Max(samples, session.SampleSlots);
 
 		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 		var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
@@ -733,7 +738,7 @@ public static class PhysicsReplay
 				{
 					for (int sample = 0; sample < samples; sample++)
 					{
-						long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
+						long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * sampleSlots + sample;
 						long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
 						// Pin each attempt's starting scaled clock deterministically from its
 						// canonical slot within the batch so filtered and full-campaign runs match.
@@ -1366,6 +1371,7 @@ public static class PhysicsReplay
 		public bool flushDeferredLightInit = true;
 		public int steps;
 		public int samples;
+		public int SampleSlots;
 		public int levelCount;
 		public string baselinePath;
 		public string outputPath;

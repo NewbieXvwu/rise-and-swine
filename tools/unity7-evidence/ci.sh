@@ -53,18 +53,39 @@ case "${1:-}" in
         exit "$status"
         ;;
     statistical)
-        # statistical <project>: records the statistical layer on the sample
-        # levels (tools/unity7-evidence/stat-levels.txt), with completion steps.
-        project="$2"
-        status=0
-        rm -f "$project/Library/PhysicsReplay/osxeditor-arm64.statistical.json"
-        PHYSICS_REPLAY_RECORD=1 PHYSICS_REPLAY_FILTER="$(stat_filter)" PHYSICS_REPLAY_SEEDS="${STAT_SEEDS:-50}" \
-            "$(editor_of)" -batchmode -projectPath "$project" -buildTarget StandaloneOSX \
-            -logFile "$out/statistical.log" -runTests -testPlatform EditMode \
-            -assemblyNames RiseAndSwine.PhysicsReplayTests -testFilter '^PhysicsReplayTests\.Statistical$' \
-            -testResults "$out/statistical-tests.xml" || status=$?
-        cp "$project/Library/PhysicsReplay/osxeditor-arm64.statistical.json" "$out/statistical.json" || status=1
-        echo "Statistical sample exited with $status."
+        # statistical <project> [<shard> <shards>]: records the statistical
+        # layer on this shard's share of the sample levels
+        # (tools/unity7-evidence/stat-levels.txt, every shards-th level), a
+        # few levels per Editor run, and keeps each run's report at once, so a
+        # timeout loses at most one chunk. It starts no chunk after
+        # STAT_BUDGET_MIN minutes. STAT_SLOTS spaces the start clocks as for
+        # that many seeds (a run with fewer seeds then replays the first seeds
+        # of a 50-seed run at the same clocks).
+        project="$2" shard="${3:-0}" shards="${4:-1}"
+        chunk="${STAT_CHUNK:-3}" budget="${STAT_BUDGET_MIN:-0}"
+        levels=()
+        while IFS= read -r level; do levels+=("$level"); done \
+            < <(awk -v s="$shard" -v n="$shards" 'NF && (NR - 1) % n == s' tools/unity7-evidence/stat-levels.txt)
+        started=$SECONDS status=0
+        for ((i = 0; i < ${#levels[@]}; i += chunk)); do
+            if [[ "$budget" != 0 && $((SECONDS - started)) -ge $((budget * 60)) ]]; then
+                echo "::warning::Statistical shard $shard stopped at its ${budget}-minute budget before ${levels[i]}."
+                break
+            fi
+            names=("${levels[@]:i:chunk}")
+            filter="^($(IFS='|'; echo "${names[*]}"))_loader\\.prefab$"
+            tag="s${shard}-c$((i / chunk))"
+            echo "Statistical $tag: ${names[*]}"
+            rm -f "$project/Library/PhysicsReplay/osxeditor-arm64.statistical.json"
+            PHYSICS_REPLAY_RECORD=1 PHYSICS_REPLAY_FILTER="$filter" PHYSICS_REPLAY_SEEDS="${STAT_SEEDS:-50}" \
+                PHYSICS_REPLAY_SAMPLE_SLOTS="${STAT_SLOTS:-${STAT_SEEDS:-50}}" \
+                "$(editor_of)" -batchmode -projectPath "$project" -buildTarget StandaloneOSX \
+                -logFile "$out/statistical-$tag.log" -runTests -testPlatform EditMode \
+                -assemblyNames RiseAndSwine.PhysicsReplayTests -testFilter '^PhysicsReplayTests\.Statistical$' \
+                -testResults "$out/statistical-$tag.xml" || status=$?
+            cp "$project/Library/PhysicsReplay/osxeditor-arm64.statistical.json" "$out/statistical-$tag.json" || status=1
+            echo "  $tag done after $(((SECONDS - started) / 60)) min (status $status)"
+        done
         exit "$status"
         ;;
     capture)
@@ -76,16 +97,26 @@ case "${1:-}" in
             -logFile "$out/capture-build.log" -executeMethod CaptureBuild.Build \
             -captureBuildPath "$RUNNER_TEMP/capture" || status=$?
         [[ "$status" == 0 ]] || { echo "::error::The $backend capture build failed ($status)."; exit "$status"; }
+        # If the player is still running a minute before the timeout, sample
+        # its threads: the first 7.0 CoreCLR capture stalled after start-up.
+        timeout="${CAPTURE_TIMEOUT:-1800}"
+        (
+            sleep $((timeout - 60))
+            pid="$(pgrep -f 'Rise and Swine Capture.app/Contents/MacOS' | head -n 1)" || exit 0
+            sample "$pid" 10 -file "$out/capture-hang-sample.txt" >/dev/null 2>&1 || true
+        ) &
+        sampler=$!
         python3 -I tools/screenshots/capture.py --app "$RUNNER_TEMP/capture/Rise and Swine Capture.app" \
-            --out "$out/capture" --sizes 1920x1080 --timeout 1800 --extra=-rs-capture-offscreen \
+            --out "$out/capture" --sizes 1920x1080 --timeout "$timeout" --extra=-rs-capture-offscreen \
             --filter '^(ui/splash|ui/main_menu|ui/episode_selection|ui/level_selection/Episode1LevelSelection|level/Episode1LevelSelection/0[1-5](/run)?)$' ||
             status=$?
+        kill "$sampler" 2>/dev/null || true
         grep -E '^\[Physics::Module\]|Initialize engine version|Scripting backend|CoreCLR|\.NET ' \
             "$out/capture/1920x1080/player.log" | sort -u | head -20 >"$out/capture-player-runtime.txt" || true
         exit "$status"
         ;;
     *)
-        echo "Usage: $0 {version7 [version]|copy <dir>|open <project>|statistical <project>|capture <project> <backend>}" >&2
+        echo "Usage: $0 {version7 [version]|copy <dir>|open <project>|statistical <project> [shard shards]|capture <project> <backend>}" >&2
         exit 2
         ;;
 esac

@@ -31,12 +31,13 @@ jobs:
       parts: ${{ steps.read.outputs.parts }}
       seeds: ${{ steps.read.outputs.seeds }}
       unity7: ${{ steps.read.outputs.unity7 }}
+      slots: ${{ steps.read.outputs.slots }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - id: read
-        run: grep -E '^(parts|seeds|unity7)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
+        run: grep -E '^(parts|seeds|unity7|slots)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
 
   harmony:
     needs: plan
@@ -236,9 +237,81 @@ jobs:
             ${{ runner.temp }}/strict-replay/evidence
           retention-days: 30
 
+  # The 7.0 statistical sample in five shards of about an hour each, so the
+  # licence is not held for hours at a stretch and a timeout loses at most
+  # one chunk of levels (ci.sh statistical). Shard 0 also builds the CoreCLR
+  # capture player and samples it if it stalls again.
+  stat70:
+    needs: plan
+    name: Statistical sample shard ${{ matrix.shard }} (Unity 7.0)
+    if: contains(needs.plan.outputs.parts, 'stat70')
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    runs-on: macos-26
+    timeout-minutes: 150
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    env:
+      STAT_SEEDS: ${{ needs.plan.outputs.seeds }}
+      STAT_SLOTS: ${{ needs.plan.outputs.slots }}
+      STAT_BUDGET_MIN: '75'
+      CAPTURE_TIMEOUT: '600'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick Unity 7.0
+        id: version
+        run: bash tools/unity7-evidence/ci.sh version7 "${{ needs.plan.outputs.unity7 }}"
+      - name: Install Unity ${{ steps.version.outputs.version }}
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp
+      - name: Activate Unity
+        id: activate
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      - name: Open a copy with Unity 7.0
+        id: open
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        run: |
+          bash tools/unity7-evidence/ci.sh copy "$RUNNER_TEMP/unity7-copy"
+          bash tools/unity7-evidence/ci.sh open "$RUNNER_TEMP/unity7-copy"
+      - name: Statistical sample, shard ${{ matrix.shard }} of 5
+        if: ${{ !cancelled() && steps.open.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 110
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh statistical "$RUNNER_TEMP/unity7-copy" ${{ matrix.shard }} 5
+      - name: Capture with the CoreCLR player
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && matrix.shard == 0 }}
+        continue-on-error: true
+        timeout-minutes: 25
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh capture "$RUNNER_TEMP/unity7-copy" CoreCLR
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: stat-7.0-${{ matrix.shard }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+
   report:
     name: Report
-    needs: [plan, harmony, replay67, replay70]
+    needs: [plan, harmony, replay67, replay70, stat70]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
