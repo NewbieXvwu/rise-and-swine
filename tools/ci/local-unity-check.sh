@@ -19,6 +19,13 @@
 # menu and into level 1-1, and posts success with a short summary. A failed
 # batch posts nothing and exits 2 (3 when nothing merged), with the PRs to
 # run alone on its last line.
+#
+# The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
+# not the PR's. A PR that changes this script, unity-test-run.sh or
+# affected.py must be checked once with its own copy: from a worktree of the
+# PR's branch, holding the queue's lock as run-check.sh does, run
+#   tools/ci/local-unity-check.sh <pr> <integration-worktree>
+# and record the result on the PR.
 set -euo pipefail
 
 usage() {
