@@ -27,15 +27,18 @@ import sys
 # (tools/ci/local-unity-check.sh) cannot be affected by them. Everything else
 # (Assets/, Packages/, ProjectSettings/, .gitattributes, unknown paths) runs.
 # tools/physics-replay/ holds the baselines PhysicsReplay.cs reads, and the
-# check script itself (with the worktree helper it sources, and the tool and
-# YAML reader that turn Unity's audio off in the checkout) is what it would
-# skip, so both stay relevant.
+# check script itself (with the worktree and test-run helpers it sources, the
+# Editor's lock and reset, and the tool and YAML reader that turn Unity's
+# audio off in the checkout) is what it would skip, so both stay relevant.
 UNITY_UNAFFECTED_PREFIXES = (".agents/", ".claude/", ".github/", "docs/", "tools/")
 UNITY_UNAFFECTED_FILES = {".git-blame-ignore-revs", "LICENSE"}
 UNITY_AFFECTED_PREFIXES = (
     "tools/physics-replay/",
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
+    "tools/ci/unity-test-run.sh",
+    "tools/ci/editor_lock.py",
+    "tools/ci/editor_reset.py",
     "tools/ci/unity_audio.py",
     "tools/analysis/unity_yaml.py",
     "tools/ci/level-bake-inputs.txt",
@@ -90,6 +93,8 @@ LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "le
 LEVEL_PARITY_FILES = {
     "tools/ci/local-unity-check.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/editor_lock.py",
+    "tools/ci/editor_reset.py",
     "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs",
     "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs",
     "Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs",
