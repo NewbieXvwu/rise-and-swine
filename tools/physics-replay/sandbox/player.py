@@ -14,11 +14,11 @@ Every supervisor starts its own Xvfb on a free display, whatever DISPLAY it
 inherited: the package's Xvfb in xvfb/ (Debian 13, see the README) when it is
 there, else the system's.
 
-`--graphics` picks how the player draws (GRAPHICS): `full`, the default, is a
-1920x1080 window on a 1920x1080 Xvfb; `small` is 640x360 on a 640x360 Xvfb;
-`none` runs `-batchmode -nographics` with no Xvfb and cannot take
-screenshots. Only `full` is verified against strict replay hashes; see the
-README before using another one.
+`--graphics` picks the window (GRAPHICS): `full`, the default, is a 1920x1080
+window on a 1920x1080 Xvfb; `small` is 640x360 on a 640x360 Xvfb. Only `full`
+is verified against strict replay hashes; see the README before using
+`small`. A player without graphics (-nographics) builds no contraption, so
+there is no such profile.
 """
 import argparse
 import json
@@ -38,9 +38,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import slots
 import telemetry
 
-# Xvfb screen and player window per graphics profile; None runs no Xvfb and
-# starts the player with -batchmode -nographics.
-GRAPHICS = {"full": (1920, 1080), "small": (640, 360), "none": None}
+# Xvfb screen and player window per graphics profile.
+GRAPHICS = {"full": (1920, 1080), "small": (640, 360)}
 
 
 def port_is_free(port):
@@ -224,18 +223,12 @@ class SandboxPlayer:
         if self.log_handle:
             self.log_handle.close()
         self.log_handle = open(self.log_path, "a", encoding="utf-8")
-        size = GRAPHICS[self.graphics]
-        if size is None:
-            # No display at all: the player never opens a window.
-            env = dict(os.environ)
-            env.pop("DISPLAY", None)
-            command = [self.binary, "-batchmode", "-nographics"]
-        else:
-            if self.xvfb is None:
-                self._start_xvfb(self.log_handle)
-            env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", DISPLAY=self.display)
-            command = [self.binary, "-force-glcore", "-screen-fullscreen", "0",
-                       "-screen-width", str(size[0]), "-screen-height", str(size[1])]
+        width, height = GRAPHICS[self.graphics]
+        if self.xvfb is None:
+            self._start_xvfb(self.log_handle)
+        env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", DISPLAY=self.display)
+        command = [self.binary, "-force-glcore", "-screen-fullscreen", "0",
+                   "-screen-width", str(width), "-screen-height", str(height)]
         command += ["-rs-sim-port", str(self.port), "-rs-sim-root", self.root,
                     "-rs-sim-state", self.state_path, "-logFile", self.unity_log_path] + self.extra
         self.process = subprocess.Popen(
@@ -428,8 +421,7 @@ def main():
     parser.add_argument("--startup-timeout", type=float, default=38.0)
     parser.add_argument("--slot-timeout", type=float, help="seconds to wait for a free slot (default 180)")
     parser.add_argument("--graphics", choices=sorted(GRAPHICS), default="full",
-                        help="full (default, verified): 1920x1080; small: 640x360; none: -batchmode -nographics, "
-                             "no screenshots. Only full is verified against strict hashes (README)")
+                        help="full (default, verified): 1920x1080; small: 640x360, unverified (README)")
     parser.add_argument("--status", action="store_true", help="report readiness from the ready file")
     parser.add_argument("--xvfb", choices=["auto", "bundled", "system"], default="auto",
                         help="the package's Xvfb (xvfb/), the system's, or the package's when it has one")

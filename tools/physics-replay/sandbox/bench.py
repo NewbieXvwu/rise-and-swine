@@ -14,8 +14,9 @@ Timing, one player at a time for each graphics profile (player.py --graphics):
             a closed-loop guide does
   rss       the player's and Xvfb's peak resident memory
 
-Strict comparison, one player per run, all at once: `full`, `full` again (the
-control: a run must repeat itself), `small` and `none`.
+Strict comparison, one player per run: `full`, `full` again (the control: a
+run must repeat itself) and `small` all at once, then `full` alone (a run with
+no other player busy must repeat the concurrent ones).
   guides    every packaged guide on the same fixed seed list
             (`guides --seed-list`): each attempt's hash, frames, end,
             completion and challenges
@@ -35,6 +36,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -57,7 +59,11 @@ SEED = rs_sim.SELFTEST_SEED
 # Fixed seeds in the acceptance range: the same perturbations in every run.
 GUIDE_SEEDS = [rs_sim.MIN_ACCEPTANCE_SEED + 7919 * k for k in range(1, 11)]
 COMPARED_ATTEMPT = ("hash", "frame", "ended", "completed", "completionTime", "reached", "error", "challenges")
-RUNS = (("full", "full"), ("full-again", "full"), ("small", "small"), ("none", "none"))
+# Runs at once, then runs alone after them.
+RUNS = (("full", "full"), ("full-again", "full"), ("small", "small"))
+ALONE = (("full-alone", "full"),)
+# Runs that must equal the first full run for the comparison to mean anything.
+CONTROLS = ("full-again", "full-alone")
 
 
 def peak_rss(pid):
@@ -124,6 +130,10 @@ class Bench:
         entry["start"] = round(time.monotonic() - started, 2)
         connection = rs_sim.Connection(item.endpoint_path)
         try:
+            # A first attempt warms the player up (asset and shader loads); not measured.
+            sim, entry["warmUpLoad"] = self.fresh_attempt(connection, frames)
+            sim.step(min(200, frames))
+            self.end(sim)
             sim, entry["firstLoad"] = self.fresh_attempt(connection, frames)
             began = time.monotonic()
             sim.step(frames)
@@ -273,6 +283,18 @@ class Bench:
                 connection.close()
             item.stop()
 
+    def collect_logs(self):
+        """Every slot's supervisor and Unity logs, for a run that failed."""
+        root = os.environ.get("RS_SIM_DATA", "/mnt/data")
+        for name in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+            if not name.startswith("rs-simhost-slot-"):
+                continue
+            for log in ("player.log", "unity.log", "unity.log.previous"):
+                source = os.path.join(root, name, log)
+                if os.path.exists(source):
+                    os.makedirs(os.path.join(self.out, name), exist_ok=True)
+                    shutil.copyfile(source, os.path.join(self.out, name, log))
+
     @staticmethod
     def differences(reference, other):
         found, compared = [], 0
@@ -305,6 +327,10 @@ class Bench:
             thread.start()
         for thread in threads:
             thread.join()
+        for label, graphics in ALONE:
+            if graphics in self.profiles:
+                self.compare_run(label, graphics, results)
+        self.collect_logs()
         with open(os.path.join(self.out, "compare-runs.json"), "w", encoding="utf-8") as handle:
             json.dump(results, handle, indent=1, sort_keys=True)
         reference = results.get("full", {})
@@ -321,8 +347,8 @@ class Bench:
                        "attemptSeconds": entry.get("attemptSeconds"), "freshSeconds": entry.get("freshSeconds"),
                        "chainedSeconds": entry.get("chainedSeconds"), "playerRss": entry.get("playerRss")}
             report["comparison"][label] = verdict
-            if label == "full-again" and not verdict["identical"]:
-                failed.append("the control run (full again) differs from the first full run")
+            if label in CONTROLS and not verdict["identical"]:
+                failed.append(f"the control run {label} differs from the first full run")
         report["comparison"]["full"] = {key: reference.get(key) for key in
                                         ("attemptSeconds", "freshSeconds", "chainedSeconds", "playerRss", "error")}
         report["failed"] = failed
@@ -374,7 +400,7 @@ def main():
     parser.add_argument("--corpus-frames", type=int, default=300, help="frames of each compared blueprint")
     parser.add_argument("--fresh-every", type=int, default=15, help="one fresh-load blueprint in this many")
     parser.add_argument("--chain-seconds", type=float, default=900.0)
-    parser.add_argument("--profiles", default="full,small,none")
+    parser.add_argument("--profiles", default="full,small")
     args = parser.parse_args()
     profiles = [profile for profile in args.profiles.split(",") if profile]
     return Bench(os.path.abspath(args.binary), os.path.abspath(args.out), args.slot_dir, args.frames,

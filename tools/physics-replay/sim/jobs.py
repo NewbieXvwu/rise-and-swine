@@ -469,7 +469,7 @@ def command(args, root, build_parser, connection_class):
         parser = argparse.ArgumentParser(prog="rs_sim.py jobs runner")
         parser.add_argument("--players", type=int, help="at most this many players (default: the slot count)")
         parser.add_argument("--graphics", default=os.environ.get("RS_SIM_JOB_GRAPHICS", "full"),
-                            choices=["full", "small", "none"],
+                            choices=["full", "small"],
                             help="the players' graphics (sandbox/player.py --graphics); only full is verified")
         parser.add_argument("--binary", default=os.environ.get("RS_SIM_PLAYER_BINARY") or
                             os.path.join(root, "player", "RiseAndSwine.x86_64"))

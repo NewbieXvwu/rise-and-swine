@@ -115,6 +115,7 @@ public static class SimHost
 		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 		var hostLoop = PlayerLoop.GetCurrentPlayerLoop();
 		Require(ReplayAttempt.InsertPhysicsStep(ref hostLoop), "Unity's fixed-update loop has no 3D physics phase.");
+		Require(AppendEndOfFrame(ref hostLoop), "Unity's player loop has no PostLateUpdate phase.");
 		var oldSimulation = Physics.simulationMode;
 		var oldRandom = Random.state;
 		var oldCapture = Time.captureDeltaTimeRational;
@@ -205,6 +206,33 @@ public static class SimHost
 			{
 				ReplayFixture.ProfilePath = null;
 			}
+		}
+	}
+
+	// Unity resumes WaitForEndOfFrame only on frames it draws, and the host draws one in
+	// 1,000 at a frame count that depends on how long it waited for its controller. The dark
+	// levels build their light colliders after the end of the frame that launched
+	// (LightManager.UpdateLights), so they appeared at a different attempt frame from run to
+	// run. A player that draws every frame builds them at the end of that frame; so does the host.
+	private static bool AppendEndOfFrame(ref PlayerLoopSystem loop)
+	{
+		var systems = loop.subSystemList;
+		int index = systems == null ? -1 : Array.FindIndex(systems, system => system.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate));
+		if (index < 0)
+		{
+			return false;
+		}
+		var phase = systems[index].subSystemList ?? Array.Empty<PlayerLoopSystem>();
+		systems[index].subSystemList = phase.Append(new PlayerLoopSystem { type = typeof(SimHost), updateDelegate = EndOfFrame }).ToArray();
+		return true;
+	}
+
+	private static void EndOfFrame()
+	{
+		var lights = LightManager.Instance;
+		if (lights)
+		{
+			lights.RunPendingLightUpdates();
 		}
 	}
 

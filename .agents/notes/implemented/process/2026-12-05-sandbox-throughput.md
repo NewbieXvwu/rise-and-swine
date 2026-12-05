@@ -13,14 +13,15 @@ GPT Pro 在离线沙箱（[Linux 离线 SimHost 包](../../proposed/architecture
 - **作业队列** `sim/jobs.py`，`rs_sim.py jobs submit|status|wait|result|cancel|runner`：`submit` 校验后立即返回 id，并在没有 runner 时拉起一个（`runner.lock`，全 VM 一个）。作业只能是 `guides`、`trial`、`coverage`、不带截图的 `describe`，不得带 `--host`、`--shutdown`；runner 只在空闲槽位上经 `player.py --daemon --slot-timeout 5` 起播放器，不超过槽位数，播放器复用给下一个作业，先到先跑。无排队时空闲 300 s 的播放器被关掉，把槽位还给 agent 自己的会话；runner 空闲 600 s 退出。验收作业还是同一个 `guides` 命令，开跑时从 OS 取新种子。runner 死掉后新 runner 会关掉旧播放器、杀掉孤儿作业并把它重新排队一次。
 - **`rs_sim.py trial`**：在作者种子（1 到 2^20−1）上按验收的方式评一个指南（独立进程、扰动），只报告，不接受任何东西。原来作者试扰动只能靠交互式 `session start --perturb`，没法排进队列。
 - **槽位数按机器算**：`slots.slot_count()` = min(CPU 数（亲和性，再受 cgroup `cpu.max` 限制）, (内存 − 256 MiB) / 850 MiB, 8)，内存取 `MemTotal` 与 cgroup 上限的较小者；`RS_SIM_SLOTS` 覆盖但仍封顶 8。850 MiB 来自 CI 冒烟：四个各渲染一张 1280x720 的播放器 VmHWM 合计 3421 MiB（主线定时运行 47450843176）。4 核 4 GiB 的沙箱和 CI 容器都得 4，规则不变。`slots.py --count` 打印结果和依据；`RS_SIM_DATA` 可把槽位根目录移出 `/mnt/data`（单测用）。
-- **图形档位只在严格哈希相同时才可用**：`player.py --graphics full|small|none`。`full`（默认）是原配置；`small` 是 640x360 窗口和 Xvfb；`none` 是 `-batchmode -nographics`、不起 Xvfb、不能截图。`jobs runner --graphics`（`RS_SIM_JOB_GRAPHICS`）选作业播放器的档位，默认 `full`。只有当同机严格哈希与 `full` 完全相同时才能改默认；判据由 `sandbox/bench.py` 给出（`linux-simhost-smoke.yml` 的 `bench: true`）：`full`、再跑一次 `full`（对照）、`small`、`none` 同时各占一个播放器，跑所有打包指南的同一组 10 个固定种子、每 15 个蓝图一次 fresh 加载、以及全部蓝图的连续非 fresh 加载（每个都在发射时按下所有可见 run-bar 按钮），比较每个哈希、结束原因和完成情况。
+- **图形档位只在严格哈希相同时才可用**：`player.py --graphics full|small`。`full`（默认）是原配置；`small` 是 640x360 窗口和 Xvfb。`jobs runner --graphics`（`RS_SIM_JOB_GRAPHICS`）选作业播放器的档位，默认 `full`。只有当同机严格哈希与 `full` 完全相同时才能改默认；判据由 `sandbox/bench.py` 给出（`linux-simhost-smoke.yml` 的 `bench: true`）：`full`、再跑一次 `full`（对照）、`small` 同时各占一个播放器，之后 `full` 再单独跑一次（对照：没有并发时也必须相同），跑所有打包指南的同一组 10 个固定种子、每 15 个蓝图一次 fresh 加载、以及全部蓝图的连续非 fresh 加载（每个都在发射时按下所有可见 run-bar 按钮），比较每个哈希、结束原因和完成情况；任一 `full` 对照不同就失败。
 - **每目标预算**：`PRO_TASK.md` 不再要求一批里每个目标都 accepted 或 infeasible 才能关闭。每个目标最多 3 种实质不同的控制思路或 45 分钟墙钟（先到为准），用完就带证据记为 `unsolved`，继续下一个；一批在每个目标 accepted、coverage infeasible 或 unsolved 且预算用完时关闭；所有批次后用剩余时间对 `unsolved` 做第二轮。批内从易到难（一星先于三星，`MAX_FRAMES` 短的先）。模拟跑着时不许闲着：验收和 trial 都走 `jobs`，让每个槽位都忙，同时写下一个目标。所有禁止捷径原样保留。
 
 ## 时间花在哪里
 
 - **每局都要重启播放器**：一次 fresh 加载要求新的 Play 会话，在播放器里就是新进程。主线冒烟（47450843176）里四个播放器并行时，验收每局约 3 s，其中 200 帧左右的模拟只占一小部分；同一播放器里不重启的第一局只要 0.8 s。沙箱里的 11.6 s/局也包含这一项。
-- **渲染已经不是逐帧的**：主机只在千帧里画一帧（`OnDemandRendering.renderFrameInterval = 1000`），所以每帧成本是游戏代码、物理和协议；`small`/`none` 能省的主要是启动和重启、以及内存。
-- **bench 的测量**（每档单独一个播放器，鸟关 1000 帧）：启动、重启、一次请求跑完的帧/s、每帧一次请求的帧/s、每帧一次 step 加一次全量 guide 观察的帧/s、峰值内存。结果见下面的 Verification 节。
+- **渲染不是逐帧的，但窗口大小仍影响每帧成本**：主机只在千帧里画一帧（`OnDemandRendering.renderFrameInterval = 1000`）。首次 bench（47466962032，4 CPU，每档单独一个播放器，鸟关 1000 帧）：`full` 启动 1.0 s、重启 2.2 s，一次请求 353 帧/s、每帧一次请求 496 帧/s、每帧 step 加全量 guide 观察 294 帧/s，799 MiB；`small` 是 724 / 629 / 314 帧/s，650 MiB。四个播放器并发时两档每局验收都约 3.1 s，大头是重启和 guide 每帧的往返。（当时 bulk 是启动后的第一局，含预热；bench 现在先跑一局预热再计时。）
+- **控制组不一致的根因是未画的帧**：同一构建、同一配置、同一机器上两个 `full` 播放器在连续加载中有 7/607 个蓝图哈希不同，全是第 6 章的暗关。Unity 只在画出的帧上恢复 `WaitForEndOfFrame`，暗关的灯光碰撞体在下一次画帧时才建，而画帧的帧号取决于主机等控制器时空转了多少帧。修复和取舍见 [SimHost 帧末灯光](../bug-fix/2026-12-05-simhost-end-of-frame-lights.md)。
+- **`-batchmode -nographics` 不可用**：所有蓝图都报 “did not build a pig”，而且无图形时 Unity 从不结束一帧，帧末逻辑都不会跑；该档位已删除。
 
 ## Alternatives considered
 
@@ -28,14 +29,15 @@ GPT Pro 在离线沙箱（[Linux 离线 SimHost 包](../../proposed/architecture
 - **在 runner 里用 `SandboxPlayer` 直接起播放器** — 少一层进程，但 `PR_SET_PDEATHSIG` 跟的是创建子进程的线程，线程一结束播放器就被杀；而且绕开了 agent 手册里唯一记载的启动路径。runner 改为调用 `player.py --daemon`，和 agent 手动启动完全一样。
 - **把槽位数写进槽目录、全 VM 共用一个值** — 各进程不会算出不同的数，但第一次写入的值以后就改不动，`RS_SIM_SLOTS` 也失效；机器参数在同一 VM 上本来就稳定，改成文档要求“覆盖就对所有进程都设”。
 - **用 `MemAvailable` 算槽位** — 能反映当下的空闲内存，但已在跑的播放器会让后来的进程算出更少的槽位，各进程的上限互相打架；`MemTotal` 加 cgroup 上限是稳定的。
-- **直接把作业播放器默认改成 `none`** — 可能显著缩短启动和重启，但 156 处游戏代码读 `Screen.width/height`，触摸的屏内检查和相机跟随依赖屏幕；没有同机严格哈希对比就改，等于拿物理行为冒险。默认保持 `full`，等 bench 证明。
+- **无图形的播放器（`-batchmode -nographics`）** — 启动更快、内存只有约 368 MiB，但首次 bench 里它连一个装置都建不出来，且帧末逻辑永不运行；156 处游戏代码读 `Screen.width/height`，屏幕尺寸也无从谈起。档位已删除。
+- **直接把作业播放器默认改成 `small`** — bulk 帧率约翻倍、内存少约 150 MiB，但首次 bench 里它与 `full` 有 3 处不同（都在上面的暗关里，对照本身也不同）；要等修复后的干净 bench 证明。
 - **继续要求每批全部 accepted 才关闭** — 保证不漏难目标，但上次会话把几个小时耗在少数三星目标上；预算加第二轮同样不丢目标，只是把难的推后。
 
 ## Consequences
 
 - **收益**：维护者能用 `rs_sim.py stats` 从上传的遥测里直接看忙闲比、各槽占用、空闲间隔分布和最耗时的蓝图；agent 提交作业后立即拿回控制权，所有空闲槽位都能并行跑验收和 trial；4 核以外的机器（CI 或更大的沙箱）自动用上更多槽位，最多 8 个。
 - **代价与已知上限**：遥测是防篡改可见，不是防篡改——agent 有 shell，可以改文件或设 `RS_SIM_TELEMETRY`；哈希链只能让改动露馅。作业不能截图，需要截图的会话要占一个自己的槽位。每目标预算意味着一批关闭时可能留下 `unsolved`，要靠第二轮补。重启成本仍在：每局一次进程重启是 fresh 加载的确定性要求，本次不改 C#；若 bench 显示重启占大头，下一步是让 supervisor 预热备用进程或让主机在同一进程里回到固定时钟，二者都要单独论证确定性。
-- 若 bench 显示 `small` 或 `none` 与 `full` 的严格哈希完全一致（且对照一致），再把 `RS_SIM_JOB_GRAPHICS` 的默认改过去并在本文记下运行号；若不一致，档位保留但写明不可用于验收。
+- 若 bench 显示 `small` 与 `full` 的严格哈希完全一致（且两个对照都一致），再把 `RS_SIM_JOB_GRAPHICS` 的默认改过去并在本文记下运行号；若不一致，档位保留但写明不可用于验收。
 
 ## Verification
 

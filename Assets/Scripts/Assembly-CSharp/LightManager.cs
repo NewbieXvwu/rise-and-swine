@@ -194,21 +194,16 @@ public class LightManager : MonoBehaviour
 	{
 		if (waitOneFrame)
 		{
-#if UNITY_EDITOR
 			// Keep every pending WaitAndUpdate handle individually so flushing skips future
 			// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
 			PendingLightUpdate pending = new PendingLightUpdate();
 			pendingLightUpdates.Add(pending);
 			pending.Coroutine = StartCoroutine(WaitAndUpdate(pending));
-#else
-			StartCoroutine(WaitAndUpdate());
-#endif
 			return;
 		}
 		container.UpdateMeshes();
 	}
 
-#if UNITY_EDITOR
 	private sealed class PendingLightUpdate
 	{
 		public Coroutine Coroutine;
@@ -229,20 +224,30 @@ public class LightManager : MonoBehaviour
 		UpdateLights(false);
 	}
 
+	// The SimHost draws one frame in 1,000, and Unity resumes WaitForEndOfFrame only on a
+	// frame it draws, so a pending update would run at a frame that depends on how long the
+	// host waited for its controller. The host calls this at the end of every frame instead:
+	// each pending update runs there, as in a player that draws every frame.
+	internal void RunPendingLightUpdates()
+	{
+		while (pendingLightUpdates.Count > 0)
+		{
+			PendingLightUpdate pending = pendingLightUpdates[0];
+			pendingLightUpdates.RemoveAt(0);
+			if (pending.Coroutine != null)
+			{
+				StopCoroutine(pending.Coroutine);
+			}
+			UpdateLights(false);
+		}
+	}
+
 	private IEnumerator WaitAndUpdate(PendingLightUpdate pending)
 	{
 		yield return new WaitForEndOfFrame();
 		pendingLightUpdates.Remove(pending);
 		UpdateLights(false);
 	}
-#else
-	private IEnumerator WaitAndUpdate()
-	{
-		yield return new WaitForEndOfFrame();
-		UpdateLights(false);
-		yield break;
-	}
-#endif
 
 	public static List<Vector3> enabledLightPositions;
 

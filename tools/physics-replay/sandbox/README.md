@@ -165,31 +165,52 @@ and free their render textures after encoding.
 ## Graphics profiles and where the time goes
 
 `player.py --graphics full` (the default) is the configuration above.
-`small` runs a 640x360 window on a 640x360 Xvfb; `none` runs the player
-with `-batchmode -nographics` and no Xvfb, and cannot take screenshots.
-`jobs runner --graphics` (or `RS_SIM_JOB_GRAPHICS`) picks the profile of
-the job players. **Only `full` is verified.** A profile may be used only if
-strict replay hashes are identical to `full`'s on the same machine;
-`bench.py` checks that (below), and until a bench run has shown it, `small`
-and `none` stay unverified and off by default.
+`small` runs a 640x360 window on a 640x360 Xvfb. `jobs runner --graphics`
+(or `RS_SIM_JOB_GRAPHICS`) picks the profile of the job players. **Only
+`full` is verified.** A profile may be used only if strict replay hashes are
+identical to `full`'s on the same machine; `bench.py` checks that (below),
+and until a clean bench run has shown it, `small` stays unverified and off
+by default. A player started with `-batchmode -nographics` was tried and
+dropped: no blueprint built a pig in it (bench run 47466962032), and Unity
+never ends a frame there, so nothing waiting for the end of a frame would
+run.
 
 `sandbox/bench.py` (`linux-simhost-smoke.yml` with `bench: true`, in the
 same offline container as the smoke) measures each profile one player at a
-time on the bird level: start-up, the restart that every fresh attempt
-costs (each acceptance attempt is a fresh load, which restarts the player
-process), frames per second stepping in one request, one request per frame,
-and one step plus a state of every guide kind per frame, and peak memory.
-Then it runs `full`, `full` again (a control), `small` and `none` at once,
-one player each: every packaged guide on the same ten fixed seeds, a fresh
-load of every 15th blueprint and a chain of every blueprint (one fresh load,
-then loads at the clock the previous one left), each with every shown
-run-bar gadget pressed at launch, and compares every hash, end and
-completion with the first `full` run. `bench-summary.md` and `bench.json` in
+time on the bird level, after a warm-up attempt: start-up, the restart that
+every fresh attempt costs (each acceptance attempt is a fresh load, which
+restarts the player process), frames per second stepping in one request,
+one request per frame, and one step plus a state of every guide kind per
+frame, and peak memory. Then it runs `full`, `full` again (a control) and
+`small` at once, one player each, and `full` once more alone: every packaged
+guide on the same ten fixed seeds, a fresh load of every 15th blueprint and
+a chain of every blueprint (one fresh load, then loads at the clock the
+previous one left), each with every shown run-bar gadget pressed at launch.
+It compares every hash, end and completion with the first `full` run and
+fails when a `full` control differs. `bench-summary.md` and `bench.json` in
 the `simhost-bench` artifact hold the result.
 
-Rendering is already off between screenshots: the host draws one frame in
-1,000 (`OnDemandRendering.renderFrameInterval`), so a frame's cost is game
-code, physics and the protocol.
+First measurements (run 47466962032, 4 CPUs, before the end-of-frame fix
+below; one player at a time): `full` started in 1.0 s, restarted in 2.2 s,
+and ran 353 frames/s in one request, 496 with one request per frame and 294
+with a step and a full guide observation per frame, at 799 MiB; `small` ran
+724, 629 and 314 frames/s at 650 MiB. With four players at once an
+acceptance attempt took about 3.1 s in either profile, most of it the
+restart and the guide's per-frame round trips.
+
+The host draws one frame in 1,000 (`OnDemandRendering.renderFrameInterval`),
+and Unity resumes `WaitForEndOfFrame` only on a frame it draws. The dark
+levels build their light colliders after the end of the launch frame
+(`LightManager.UpdateLights`), so in the host they appeared at whichever
+frame was drawn next, which depends on how many frames the host spent
+waiting for its controller: the same chain of blueprints gave different
+hashes for 7 of 607 episode 6 dark-level blueprints in two `full` players
+(run 47466962032). The host now runs the pending light updates at the end
+of every frame (`SimHost.EndOfFrame`), as a player that draws every frame
+does; the Editor's strict replay already ran them before step 1. Other
+`WaitForEndOfFrame` users still wait for a drawn frame: `AudioVolumeFader`
+only changes volumes, and `InGameFlightMenu` lays out its left-hand buttons
+once after it wakes, which matters only to a tap on those buttons.
 
 ## Determinism
 
