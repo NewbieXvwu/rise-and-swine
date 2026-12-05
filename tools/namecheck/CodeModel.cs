@@ -108,9 +108,10 @@ internal sealed class ModelType
 }
 
 /// <summary>
-/// A syntax-only model of the game's C# code. Roslyn semantics are not used:
-/// the game does not compile outside Unity, and the checks only need names and
-/// declared types.
+/// A syntax-only model of the game's C# code. The game does not compile
+/// outside Unity, and most checks only need names and declared types; a
+/// corlib-only compilation binds [LevelDataName] and the symbols save keys
+/// are built from (Semantics).
 /// </summary>
 internal sealed class CodeModel
 {
@@ -1105,6 +1106,12 @@ internal sealed class CodeModel
 		return ByFullName(ModelName(symbol.OriginalDefinition));
 	}
 
+	/// <summary>The model type of a type symbol declared in the game's code.</summary>
+	public ModelType? FromSymbol(ITypeSymbol? symbol) =>
+		symbol is INamedTypeSymbol { TypeKind: not TypeKind.Error } named && named.Locations.Any(l => l.IsInSource)
+			? ByFullName(ModelName(named.OriginalDefinition))
+			: null;
+
 	private static string ModelName(INamedTypeSymbol type) =>
 		type.ContainingType != null ? ModelName(type.ContainingType) + "+" + type.Name
 		: type.ContainingNamespace.IsGlobalNamespace ? type.Name : type.ContainingNamespace.ToDisplayString() + "." + type.Name;
@@ -1117,6 +1124,13 @@ internal sealed class CodeModel
 		}
 		return SemanticModelFor(syntax.SyntaxTree).GetTypeInfo(syntax).Type;
 	}
+
+	/// <summary>
+	/// The semantic model of one of SyntaxTrees, bound with corlib only: game
+	/// types, members and constants resolve, Unity types are error types.
+	/// </summary>
+	public SemanticModel? Semantics(SyntaxTree tree) =>
+		_compilation != null && _compilation.ContainsSyntaxTree(tree) ? SemanticModelFor(tree) : null;
 
 	private SemanticModel SemanticModelFor(SyntaxTree tree)
 	{

@@ -27,10 +27,19 @@ import sys
 # (tools/ci/local-unity-check.sh) cannot be affected by them. Everything else
 # (Assets/, Packages/, ProjectSettings/, .gitattributes, unknown paths) runs.
 # tools/physics-replay/ holds the baselines PhysicsReplay.cs reads, and the
-# check script itself is what it would skip, so both stay relevant.
+# check script itself (with the worktree helper it sources, and the tool and
+# YAML reader that turn Unity's audio off in the checkout) is what it would
+# skip, so both stay relevant.
 UNITY_UNAFFECTED_PREFIXES = (".agents/", ".claude/", ".github/", "docs/", "tools/")
 UNITY_UNAFFECTED_FILES = {".git-blame-ignore-revs", "LICENSE"}
-UNITY_AFFECTED_PREFIXES = ("tools/physics-replay/", "tools/ci/local-unity-check.sh", "tools/ci/level-bake-inputs.txt")
+UNITY_AFFECTED_PREFIXES = (
+    "tools/physics-replay/",
+    "tools/ci/local-unity-check.sh",
+    "tools/ci/local-unity-check-worktree.sh",
+    "tools/ci/unity_audio.py",
+    "tools/analysis/unity_yaml.py",
+    "tools/ci/level-bake-inputs.txt",
+)
 
 # Changes that alter how the GitHub checks are chosen or run. Unity does not
 # read them, so they do not force the Unity check.

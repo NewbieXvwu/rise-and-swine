@@ -86,6 +86,9 @@ GUIDE_REQUESTS_PER_FRAME = 50
 # The acceptance run moves every attempt as two tries of a real player
 # differ: the launch by 0..MAX_LAUNCH_OFFSET frames of game clock, and every
 # action by a reaction delay of 0..MAX_REACTION_DELAY frames (Perturbation).
+# The launch offset reaches the physics only through parts that time
+# themselves on the float clock (Perturbation); delays reach every guide
+# that acts.
 MAX_LAUNCH_OFFSET = 15
 MAX_REACTION_DELAY = 3
 # Pumps the bellows at many frames, so the rewind replays several actions.
@@ -283,14 +286,25 @@ class Perturbation:
     The seed alone changes only Contraption.GameplayRandom, which most
     contraptions never draw from: every held-out seed would replay one
     trajectory, and a guide timed to that trajectory would pass them all.
-    Here the seed also moves the launch on the game clock (Time.time-based
-    parts start from another value) and delays each action, as a player's
-    reactions vary. Drawn with Python's own generator from the seed, so an
-    attempt still repeats exactly; the game's random sequence is untouched.
+    Here the seed also moves the launch on the game clock and delays each
+    action, as a player's reactions vary. Drawn with Python's own generator
+    from the seed, so an attempt still repeats exactly; the game's random
+    sequence is untouched.
+
+    The launch offset moves only the absolute clock. The host moves it
+    before it builds the level and then runs the same frames to launch, and
+    the game starts the level's bodies at Play, so nothing in the level
+    shifts against the contraption. What changes is the float32 rounding of
+    `Time.time - start` in parts that time themselves (Bellows, Rocket,
+    SpringBoxingGlove, GrapplingHook, SuperMagnet), which can move a
+    threshold by a frame. A guide that fires none of them gets one
+    trajectory for every offset.
     """
 
     def __init__(self, seed):
         self.seed = seed
+        # The clock tick the host launched at (its `load` reply), for the report.
+        self.launch_ticks = None
         self.rewind(0)
 
     def rewind(self, count):
@@ -307,7 +321,7 @@ class Perturbation:
         return delay
 
     def record(self):
-        return {"launchOffset": self.launch_offset, "delays": list(self.delays)}
+        return {"launchOffset": self.launch_offset, "launchTicks": self.launch_ticks, "delays": list(self.delays)}
 
 
 class Sim:
@@ -368,6 +382,13 @@ class Sim:
                 break
             except RestartNeeded:
                 self.connection.reconnect()
+        if self.perturbation:
+            # A host that took the load but launched at another tick would
+            # leave the offset in the report and out of the physics.
+            if reply.get("launchOffset") != self.perturbation.launch_offset:
+                raise SimError(f"the host launched with launchOffset {reply.get('launchOffset')}, "
+                               f"not {self.perturbation.launch_offset}")
+            self.perturbation.launch_ticks = reply.get("launchTicks")
         self.loaded = True
         self.frame = reply["frame"]
         self.ended = None
@@ -1183,6 +1204,15 @@ def grade_guide(header, source, seed, connection, log):
             sim.loaded = False
 
 
+def trajectories(attempts):
+    """How many different trajectories the attempts took (distinct final hashes).
+
+    One trajectory for every seed means the perturbation never reached the
+    physics: a guide that sends no action is judged on a single run, however
+    many seeds pass.
+    """
+    return len({attempt["hash"] for attempt in attempts if attempt.get("hash")})
+
 def grade_with_retry(header, source, seed, connection):
     """grade_guide and the guide's output. A lost host is the infrastructure
     failing, not the guide: the same seed runs once more on a new connection
@@ -1289,7 +1319,7 @@ def command_guides(args):
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
                 "target": header.target, "minPass": list(header.min_pass),
-                "passes": 0, "runs": len(seeds), "passRate": 0.0, "accepted": False, "deliverable": False, "attempts": [],
+                "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
             command = telemetry.current()
@@ -1313,6 +1343,7 @@ def command_guides(args):
                 # own seeds and CPU (sandbox/PRO_TASK.md).
                 entry["deliverable"] = entry["passes"] >= needed + DELIVERY_MARGIN
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
+                entry["trajectories"] = trajectories(entry["attempts"])
                 if args.report:
                     write_report(args.report, without_seeds(report))
                     append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path,
@@ -1334,7 +1365,8 @@ def command_guides(args):
             times = [run["completionTime"] for run in runs if run["reached"]]
             label = ("ok  " if entry["deliverable"] else "MARG") if accepted else "FAIL"
             print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
-                  f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver); completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
+                  f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver) on {entry['trajectories']} trajectories; "
+                  f"completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
                   f"ends {sorted({run['ended'] for run in runs})}; {sum(run['seconds'] for run in runs):.1f} s wall")
             for run in runs:
                 if run["error"]:

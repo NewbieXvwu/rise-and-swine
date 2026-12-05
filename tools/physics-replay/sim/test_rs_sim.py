@@ -284,7 +284,8 @@ class FakeHost:
     def request(self, command, **fields):
         if command == "load":
             self.frame, self.pending, self.log, self.hashes, self.trajectory = 0, [], [], [], 0
-            return {"frame": 0, "events": []}
+            offset = fields.get("launchOffset") or 0
+            return {"frame": 0, "events": [], "launchOffset": offset, "launchTicks": (64 + offset) * 100}
         if command == "act" and fields.get("type") == "Bogus":
             raise rs_sim.SimError("act: no run-bar button Bogus")
         if command == "act":
@@ -348,6 +349,69 @@ class RewindTest(unittest.TestCase):
         replayed, rewound = self.play(seed, rewind_to=7)
         self.assertTrue(rewound["exact"], rewound)
         self.assertEqual(replayed, original)
+
+
+class LaunchOffsetTest(unittest.TestCase):
+    """The launch offset must reach the host's fresh load, before any action.
+
+    A guide that sends no action got one trajectory for every offset in the
+    acceptance runs, as it should (Perturbation); these tests make sure that
+    is the game's doing, not a value lost on the way to the host.
+    """
+
+    class Recorder(FakeHost):
+        def __init__(self, echo=True):
+            super().__init__()
+            self.echo = echo
+            self.requests = []
+
+        def request(self, command, **fields):
+            self.requests.append((command, fields))
+            reply = super().request(command, **fields)
+            if command == "load" and not self.echo:
+                reply["launchOffset"] = 0
+            return reply
+
+    def seed_with_an_offset(self):
+        return next(seed for seed in range(1, 1000) if rs_sim.Perturbation(seed).launch_offset > 0)
+
+    def test_the_offset_goes_with_the_fresh_load(self):
+        seed = self.seed_with_an_offset()
+        host = self.Recorder()
+        perturbation = rs_sim.Perturbation(seed)
+        sim = rs_sim.Sim("level", "one-star", seed, connection=host, perturbation=perturbation)
+        sim.load()
+        sim.gadget("Bellows")
+        sim.step(4)
+        self.assertEqual([command for command, _ in host.requests[:2]], ["load", "act"])
+        load = host.requests[0][1]
+        self.assertEqual(load["launchOffset"], perturbation.launch_offset)
+        self.assertIs(load["fresh"], True)
+        record = perturbation.record()
+        self.assertEqual(record["launchOffset"], load["launchOffset"])
+        self.assertEqual(record["launchTicks"], (64 + load["launchOffset"]) * 100)
+        # A rewind launches again at the same offset.
+        sim.rewind(2)
+        loads = [fields for command, fields in host.requests if command == "load"]
+        self.assertEqual([fields["launchOffset"] for fields in loads], [perturbation.launch_offset] * 2)
+
+    def test_a_host_that_drops_the_offset_is_refused(self):
+        seed = self.seed_with_an_offset()
+        sim = rs_sim.Sim("level", "one-star", seed, connection=self.Recorder(echo=False),
+                         perturbation=rs_sim.Perturbation(seed))
+        with self.assertRaises(rs_sim.SimError) as raised:
+            sim.load()
+        self.assertIn("launchOffset", str(raised.exception))
+
+    def test_an_unperturbed_load_sends_no_offset(self):
+        host = self.Recorder()
+        rs_sim.Sim("level", "one-star", 1, connection=host).load()
+        # Connection.request leaves None fields out of the message.
+        self.assertIsNone(host.requests[0][1].get("launchOffset"))
+
+    def test_trajectories_count_distinct_final_hashes(self):
+        attempts = [{"hash": "a"}, {"hash": "a"}, {"hash": "b"}, {"hash": None}, {}]
+        self.assertEqual(rs_sim.trajectories(attempts), 2)
 
 
 class GuideProcessTest(unittest.TestCase):
