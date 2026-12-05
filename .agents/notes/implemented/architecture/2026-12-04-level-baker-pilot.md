@@ -145,22 +145,31 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 `PhysicsReplayTests.BakedLevelsMatchBytes`（`[Explicit]`）把每一关先从二进制数据、再从烘焙 prefab 各加载一遍，两遍都通过 loader 副本上序列化的 `m_dataSource` 选源，在各自的 Play 会话里、同样的规范 `startTicks`。比两样东西，都逐字节：
 
-- **加载完的场景**（`RiseAndSwine.Replay.LevelSceneSnapshot`）：关卡加载完、`Start` 跑过一帧之后、建任何蓝图之前，全局随机数状态（`Random.state`，加载期间多一次或少一次随机数调用都会露出来）；场景根对象的顺序；每个对象按深度优先写出世界位姿，以及对象本身和它每个组件按顺序、经 Unity 序列化（`SerializedObject`）看到的全部属性。浮点写位模式；引用写成它指向什么（场景里的路径加组件序号、资产路径加 local file ID，或者按首次出现编号的运行时对象，内容写在文件末尾：网格写顶点流和三角形的哈希，纹理写像素哈希，材质等写全部序列化属性），所以两次加载的实例 ID 不同也得到相同的文本。同一个文件末尾再写 `PhysicsTrace` 的快照：此刻 PhysX 里每个刚体、碰撞体、关节的全部参数（质量、质心、惯量、cooking 选项、自动算出的 `connectedAnchor`）。这一节是没有蓝图的关卡（沙盒）唯一的物理证据。
+- **加载完的场景**（`RiseAndSwine.Replay.LevelSceneSnapshot`）：关卡加载完、`Start` 跑过一帧之后、建任何蓝图之前，全局随机数状态（`Random.state`，加载期间多一次或少一次随机数调用都会露出来）；项目的物理设置（重力、接触偏移、休眠阈值、求解迭代、`autoSyncTransforms`、`reuseCollisionCallbacks`、模拟模式、固定步长、层碰撞矩阵：关卡代码改了它们会露出来）；场景根对象的顺序；每个对象按深度优先写出世界位姿，以及对象本身和它每个组件按顺序、经 Unity 序列化（`SerializedObject`）看到的全部属性，渲染器另写 `isPartOfStaticBatch`。浮点写位模式；引用写成它指向什么（场景里的路径加组件序号、资产路径加 local file ID，或者按首次出现编号的运行时对象，内容写在文件末尾：网格写顶点流和三角形的哈希，纹理写像素哈希，材质等写全部序列化属性），所以两次加载的实例 ID 不同也得到相同的文本。同一个文件末尾再写 `PhysicsTrace` 的快照：此刻 PhysX 里每个刚体、碰撞体、关节的全部参数（质量、质心、惯量、cooking 选项、自动算出的 `connectedAnchor`）。这一节是没有蓝图的关卡（沙盒）唯一的物理证据。
 - **每个蓝图的严格回放**：哈希、步数、结果和完整物理轨迹；二进制一侧再与本机的严格基线比。
 
 每批烘焙运行紧跟同一批关卡的二进制运行，跑完一项就与二进制那份比，相同的两份当场删掉，只留下不同的（`Library/PhysicsReplay/level-source-traces`，场景是 `<关卡>.scene.txt` 与 `baked_<关卡>.scene.txt`）。一关的快照约 12 MB，全部留着要几 GB。
 
-**噪声底线。** `PhysicsReplayTests.BytesLevelsMatchBytes`（`[Explicit]`）是同一个检查，第二遍也从二进制数据加载：它报出的差别与烘焙无关。第一版快照在这个对照里有三类差别，烘焙运行里也只有这三类，都已从快照里拿掉，各有注释：
+**噪声底线。** `PhysicsReplayTests.BytesLevelsMatchBytes`（`[Explicit]`）是同一个检查，第二遍也从二进制数据加载：它报出的差别与烘焙无关。第一版快照在这个对照里有三类差别，烘焙运行里也只有这三类。快照对每一类只拿掉噪声本身，不拿掉它所在的东西，各有注释：
 
-1. `GameObject.m_NavMeshLayer`：Unity 不再使用的旧字段，`AudioManager` 运行时建的循环音效对象（`LoopingSound-ambient_cave`，洞穴关）上是未初始化的内存，两次加载不同。快照不写它。
-2. `AudioSource.m_PlayOnAwake`：`SilentAudioWatcher` 每 15 帧把 play-on-awake 的音源交给静音时钟，而一个 Play 会话等 bundle 加载花了多少帧取决于真实时间。快照之前先替它交接一遍（它本来也会在 15 帧内做）。
-3. 暗关的灯光网格池：`PointLightContainer.UpdateMeshes` 按 `FindObjectsByType<PointLightSource>()` 的顺序给每盏灯建一个 `PointLightNN`、`BorderNN`，再按同样的顺序合成一个蒙皮网格。这个顺序取决于进程之前分配过什么（与 `DynamicObject.SortInCloneOrder` 注释里说的是同一件事），两次二进制加载就把同样的网格分给不同的灯，每轮约 15 个暗关。灯池由同一段代码从灯建出来，灯本身快照照写；灯池只写一行，指向灯池的引用（`PointLightSource.lightTransform`）写成 "light pool"。灯池的顺序只影响画面（哪个网格跟哪盏灯、合成网格的顶点顺序），不碰物理：`colliderSize` 与顺序无关，别处按 `FindObjectsByType` 遍历灯的代码（`GameMode`、`BaseGameMode`）与顺序无关。
+1. `GameObject.m_NavMeshLayer`：Unity 不再使用的旧字段，`AudioManager` 实例化的音源（对照里只出现在洞穴关的 `LoopingSound-ambient_cave` 上）是未初始化的内存，两次加载不同。快照只在 `AudioManager` 记着的循环、3D 和 2D 一次性音源上不写它，别的对象照写。
+2. `AudioSource.m_PlayOnAwake`：`SilentAudioWatcher` 每 15 帧把 play-on-awake 的音源交给静音时钟并清掉这个标志，而一个 Play 会话等 bundle 加载花了多少帧取决于真实时间。快照写的是交接之前的值：标志还在，或者 `AudioOutput.TookOverPlayOnAwake` 说它已被交接。快照前不再替它交接，回放的音频状态不因检查而变。
+3. 暗关的灯光网格池：`PointLightContainer.UpdateMeshes` 按 `FindObjectsByType<PointLightSource>()` 的顺序给每盏灯建一个 `PointLightNN`、`BorderNN`（网格也按序号命名），再按同样的顺序合成一个蒙皮网格。这个顺序取决于进程之前分配过什么（与 `DynamicObject.SortInCloneOrder` 注释里说的是同一件事），两次二进制加载就把同样的网格分给不同的灯，每轮约 15 个暗关。快照把灯池当集合比：每个池对象以它跟随的灯命名（`PointLight of <灯的路径>`、`Border of …`）并按这个名字排序写出，全部属性照写；`PointLightSource.lightTransform` 等引用指向这个名字；池里网格的名字去掉序号；合成网格的 `m_Bones` 写成排好序的集合，几何写成三角形的集合（每个三角形是它的三个顶点：位置、UV、颜色、按骨骼名的权重；从最小的顶点起转、保留绕向；再排序）加按骨骼名的绑定姿势。接错的灯、缺的网格、材质的不同都还看得见，看不见的只有分配顺序。顺序本身只影响画面（合成网格的顶点顺序），不碰物理：`colliderSize` 与顺序无关，别处按 `FindObjectsByType` 遍历灯的代码（`GameMode`、`BaseGameMode`）与顺序无关。
 
 **沙盒不再借蓝图。** 试点用 `episode_6_level_17` 的一星蓝图回放沙盒；全量对照里，两次二进制加载的借用回放在某个沙盒里第 1、2 步就分开了（一轮是 `episode_6_tower sandbox`，桥的台阶差 1 ulp；另一轮是 `mmsandbox`，叠放的木板），开始前的 PhysX 状态完全相同。原因没查到底，但二进制对二进制就会分开，借用回放比不出烘焙的问题，只会让检查时好时坏。全量检查因此只按加载后的场景和 PhysX 状态比沙盒；试点检查仍给暗沙盒借蓝图（两轮全量对照里它都一致）。
 
 **结果**（见 Verification）：烘焙关卡与二进制数据加载出的东西在全部 277 关上逐字节相同，没有一处要改烘焙器，也不用重烘。
 
-**以后何时跑。** `tools/ci/local-unity-check.sh` 在 `tools/ci/affected.py level-bake` 选中全量重烘时，紧接着跑 `BakedLevelsMatchBytes`（本机约 20 分钟）；Linux Unity 工作流手动触发时加 `-f level_parity=true` 才跑，结果表和不同的文件作为 `level-parity` 产物上传。每个 PR 仍跑试点的 `BakedPilotLevelsMatchBytes`。
+**快照看不见的。** 以下不在比较之内，是这项检查的边界：
+
+- 对象的创建顺序和 `Awake`/`OnEnable`/`Start`/`OnDataLoaded` 等回调的执行顺序（Unity 6.7 的 `EntityId` 不保证按创建顺序递增），只间接地由随机数状态、场景根顺序和 607 条完整物理轨迹看住；
+- 不序列化的状态：组件的私有字段、静态字段和单例（`LevelManager` 的运行时列表、`AudioOutput` 的播放时钟、事件订阅）；
+- PhysX 内部的插入顺序与 broadphase 状态（`PhysicsTrace` 写的是每个物体的参数，不是它们进 PhysX 的顺序），只由回放轨迹看住；沙盒没有回放，这一项在沙盒上没有证据；
+- 活动场景之外的对象（单例、`DontDestroyOnLoad`）。
+
+物理设置和 `isPartOfStaticBatch` 便宜，已写进快照。
+
+**以后何时跑。** `tools/ci/local-unity-check.sh` 在 `tools/ci/affected.py level-parity` 选中时跑 `BakedLevelsMatchBytes`（本机约 20 分钟）：凡是 `level-bake` 选中的改动（会改变烘焙结果），加上检查自己的代码（`PhysicsReplay.cs`、`PhysicsTrace.cs`、`LevelSceneSnapshot.cs`、`PhysicsReplayTests.cs`，以及快照要问的 `PointLightContainer.cs`、`AudioOutput.cs`）。所以引入这项检查的 PR 本身也跑它。`[Explicit]` 测试按名字请求，结果只认这次运行、只认这一个测试通过（`tools/ci/unity-test-run.sh`）：Editor 从上一次运行留下的状态文件回答 `test status`，只有新请求真正开始时才删掉它；本来一个被拒的请求（Editor 不在、参数错）会把上一次全量重烘的"完成、通过 1 个"读成这次的结果。现在每次请求先删掉状态文件，请求被拒就记"未开始"，并且要求状态里正好是这个测试、状态为 Passed；`test_unity_test_run.py` 用一个替身 `unity` 命令证明被拒、开始后没有状态、别的测试的状态、空运行、失败和跳过都不算通过。Linux Unity 工作流手动触发时加 `-f level_parity=true` 才跑，结果表和不同的文件作为 `level-parity` 产物上传；这样的手动运行不再被当作定时构建的比较起点（`unity-inputs-changed.sh` 只认定时运行），否则只跑了对比的一次运行会让下一次定时构建跳过测试和 player。每个 PR 仍跑试点的 `BakedPilotLevelsMatchBytes`。
 
 ### 全量转换（277 关）计划
 
@@ -180,7 +189,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - `tools/screenshots/compare.py --noise` 按整张图比较差异量（不超过噪声的两倍加余量），不是逐像素掩码；按掩码判定要在全量转换做截图对比之前加到 `compare.py`。
 - 暗关灯池的顺序取决于分配历史（见"两源对比"的噪声底线第 3 条）。可以照 `DynamicObject.SortInCloneOrder` 把 `PointLightContainer.UpdateMeshes` 里的灯排成原版的顺序（2017.4 按带符号实例 ID 升序，运行时对象 ID 递减，即创建顺序的倒序），画面因此稳定，快照也不必再把灯池写成一行；这是画面行为的改动，单独做。
 - 沙盒借用蓝图的回放在两次二进制加载之间会分开，开始前的 PhysX 状态相同，原因未查（猜测是某处按 `FindObjectsByType` 顺序给物理对象做了什么，或 PhysX 内部的插入顺序）。它不是烘焙带来的，但说明沙盒里有一处物理结果取决于分配历史，值得单独查。
-- 快照不记录对象的创建顺序和 Awake 的执行顺序（Unity 6.7 的 `EntityId` 不保证按创建顺序递增），这两者只间接地由随机数状态、场景根顺序和 607 条完整物理轨迹看住。
+- 快照的边界见"两源对比"的"快照看不见的"。
 
 ## Alternatives considered
 
@@ -202,6 +211,8 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - **全量对比只比回放哈希和物理轨迹，不比场景。** 现成、便宜；但 14 个沙盒没有蓝图、什么也比不了，不带物理的对象（挑战、成就、`LevelManager` 的关卡参数、界面、灯光、音效）和加载期间的随机数调用都看不见，回放 120 步碰不到的物理对象也看不见。
 - **按截图的噪声掩码办法处理快照：每次都跑一遍二进制对二进制，烘焙运行的差别落在对照的差别里就算通过。** 不用在快照里写任何例外；但检查时间翻倍，而且灯池这类差别每轮落在不同的关卡上，掩码要按行、按关卡对齐，最后还是要知道每类差别是什么。改为查清每类噪声的来源、在快照里逐条拿掉并写明理由，对照测试留作随时可跑的 `BytesLevelsMatchBytes`。
 - **把灯池排序，从根上消掉第 3 类噪声。** 快照更简单，画面也稳定；但它改的是游戏的画面行为，不属于这次的对比，记在"未做与后续"。
+- **灯池整个写成一行、指向它的引用写成 "light pool"（先前的做法）。** 最简单；但接错的灯、少了的网格、材质的不同都一起看不见了。改为把灯池当集合比，只让分配顺序看不见。
+- **快照前替 `SilentAudioWatcher` 把 play-on-awake 音源交接给静音时钟（先前的做法）。** 不必碰 `AudioOutput`；但交接清掉标志，两条加载路径在 play-on-awake 上的真实差别也一起被抹平，而且检查改变了它所回放的游戏状态（单独的 `Strict` 不走这一步）。改为快照写交接之前的值。
 - **全部留着差别文件，最后再比。** 代码最简单；但一关约 12 MB 场景快照加每个蓝图的轨迹，全量要几 GB 磁盘。改为每批烘焙运行跟在同一批二进制运行后面，比完就删相同的。
 
 ## Consequences
