@@ -42,6 +42,8 @@ LastShopPage
 Last_Mechanic_Promotion_Time_Binary
 LootCrateSlotOpening
 LootCrateSlot_{}
+LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}
+LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new
 LootCrateTutorialShown
 Machine_scrap_amount
 Mechanic_Promotion_Count
@@ -109,6 +111,7 @@ cake_race_total_wins
 cake_race_track_{}_pb_replay
 cake_race_week_wins
 cake_race_week_wins_week
+cheatMimicOlderVersion
 cheat_leaderboard_test
 cheat_leaderboard_test_local_rank
 cup_advance_cheat
@@ -170,6 +173,10 @@ enum BasePart.PartType: Umbrella
 enum BasePart.PartType: Unknown
 enum BasePart.PartType: Wings
 enum BasePart.PartType: WoodenFrame
+enum LootCrateSlot.State: Empty
+enum LootCrateSlot.State: Inactive
+enum LootCrateSlot.State: Locked
+enum LootCrateSlot.State: Unlocked
 enum LootCrateType: Bronze
 enum LootCrateType: Cardboard
 enum LootCrateType: Glass
@@ -227,6 +234,9 @@ sandbox_unlocked_{}
 scenario_31_stars
 show_content_limit_popup
 show_count_snout_intro
+star_effect_ep_{}_row_{}
+timer LootCrateSlot_{}
+timer daily_challenge_timer
 traveledDistance
 {LootCrateType}_crates_collected
 {}_3starred

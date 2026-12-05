@@ -12,6 +12,11 @@ namespace NameCheck;
 /// argument is followed through constants, concatenation, string.Format,
 /// interpolation and the initializer and assignments of a local, so
 /// `levelName + "_part_" + part.ToString()` becomes `{}_part_{BasePart.PartType}`.
+/// The semantic model (corlib only, so game symbols bind and Unity's do not)
+/// follows `string.Concat`, a static field of another type
+/// (`CompactEpisodeSelector.CurrentEpisodeKey`), a constructor parameter to
+/// the `new` expressions that pass it (`GraphicsOptions.Option<T>`) and the
+/// type of an enum member (`LootCrateSlot.State.Locked.ToString()`).
 /// The enums seen are collected so their member names can be snapshotted:
 /// renaming a member changes every key of the family.
 /// </summary>
@@ -21,17 +26,24 @@ internal sealed class SaveKeys
 
 	private readonly Dictionary<(string Type, string Field), string> _constants;
 	private readonly ExpressionTypes _types;
+	private readonly CodeModel _model;
+	private readonly List<SyntaxNode> _roots;
+	private readonly Dictionary<ISymbol, List<ExpressionSyntax>> _symbolValues = new(SymbolEqualityComparer.Default);
+	private int _enumPlaceholders;
 	private readonly HashSet<ModelType> _enums = new();
 	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
 	public SaveKeys(
 		Dictionary<(string Type, string Field), string> constants,
 		ExpressionTypes types,
+		CodeModel model,
 		IEnumerable<CompilationUnitSyntax> units)
 	{
 		_constants = constants;
 		_types = types;
-		foreach (var method in units.SelectMany(u => u.DescendantNodes().OfType<MethodDeclarationSyntax>()))
+		_model = model;
+		_roots = units.Cast<SyntaxNode>().ToList();
+		foreach (var method in _roots.SelectMany(u => u.DescendantNodes().OfType<MethodDeclarationSyntax>()))
 		{
 			if (method.Parent is BaseTypeDeclarationSyntax owner)
 			{
@@ -65,6 +77,42 @@ internal sealed class SaveKeys
 			}
 		}
 	}
+
+	/// <summary>
+	/// The patterns of a stored value that holds an enum's ToString(), such as
+	/// `{LootCrateSlot.State},{LootCrateType}`; nothing for any other value.
+	/// </summary>
+	public IEnumerable<string> EnumValuePatterns(ExpressionSyntax expression)
+	{
+		var before = _enumPlaceholders;
+		var patterns = Build(expression, 0).Distinct(StringComparer.Ordinal).ToList();
+		return _enumPlaceholders > before ? patterns : Enumerable.Empty<string>();
+	}
+
+	/// <summary>
+	/// The timer id of a TimeManager call. TimeManager saves its timers in
+	/// Progress.dat: the ids in `TimerIds` and each timer's time under
+	/// `{id}_date`, so the id is a save key.
+	/// </summary>
+	public ExpressionSyntax? TimerId(InvocationExpressionSyntax invocation)
+	{
+		if (invocation.ArgumentList.Arguments.Count == 0 ||
+			invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name } ||
+			!TimerMethods.Contains(name) ||
+			Bound(invocation) is not IMethodSymbol method ||
+			_model.FromSymbol(method.ContainingType)?.NameWithoutNamespace != TimeManagerName)
+		{
+			return null;
+		}
+		return invocation.ArgumentList.Arguments[0].Expression;
+	}
+
+	private const string TimeManagerName = "TimeManager";
+
+	private static readonly HashSet<string> TimerMethods = new(StringComparer.Ordinal)
+	{
+		"CreateTimer", "HasTimer", "Subscribe", "Unsubscribe", "RemoveTimer", "TimeLeft",
+	};
 
 	private List<string> Build(ExpressionSyntax expression, int depth)
 	{
@@ -111,6 +159,10 @@ internal sealed class SaveKeys
 		{
 			return fieldValues.SelectMany(v => Build(v, depth + 1)).ToList();
 		}
+		if (SymbolValues(expression) is { Count: > 0 } symbolValues)
+		{
+			return symbolValues.SelectMany(v => Build(v, depth + 1)).ToList();
+		}
 		return new List<string> { Placeholder(expression) };
 	}
 
@@ -129,6 +181,15 @@ internal sealed class SaveKeys
 			{
 				return Format(format, arguments.Skip(1).Select(a => a.Expression).ToList(), depth);
 			}
+		}
+		// string.Concat(a, b, ...) and string.Concat(new object[] { a, b, ... })
+		// (GameProgress's star_effect_ep_{}_row_{}).
+		if (Bound(invocation) is IMethodSymbol { Name: "Concat", ContainingType.SpecialType: SpecialType.System_String })
+		{
+			var parts = arguments.Count == 1 && ArrayElements(arguments[0].Expression) is { } elements
+				? elements
+				: arguments.Select(a => a.Expression).ToList();
+			return parts.Aggregate(new List<string> { "" }, (result, part) => Concat(result, Build(part, depth + 1)));
 		}
 		// A helper that builds the key (LootCrateSlot.GetSlotIdentifier):
 		// the values it returns, with its parameters as `{}` or `{Enum}`.
@@ -302,13 +363,118 @@ internal sealed class SaveKeys
 
 	private string Placeholder(ExpressionSyntax expression)
 	{
-		if (_types.TypeOf(expression) is { IsEnum: true } type)
+		if ((_types.TypeOf(expression) ?? _model.FromSymbol(Semantics(expression)?.GetTypeInfo(expression).Type)) is { IsEnum: true } type)
 		{
 			_enums.Add(type);
+			_enumPlaceholders++;
 			return "{" + Display(type) + "}";
 		}
 		return "{}";
 	}
+
+	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
+
+	// The symbol an expression binds to, or the only candidate when binding
+	// fails on a Unity type in an argument.
+	private ISymbol? Bound(ExpressionSyntax expression)
+	{
+		if (Semantics(expression) is not { } semantics)
+		{
+			return null;
+		}
+		var info = semantics.GetSymbolInfo(expression);
+		return info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
+	}
+
+	private static List<ExpressionSyntax>? ArrayElements(ExpressionSyntax expression) => expression switch
+	{
+		ArrayCreationExpressionSyntax { Initializer: { } initializer } => initializer.Expressions.ToList(),
+		ImplicitArrayCreationExpressionSyntax creation => creation.Initializer.Expressions.ToList(),
+		_ => null,
+	};
+
+	// What the syntax-only lookups above miss: a static field that is not a
+	// constant, with its initializer and every plain assignment in the game
+	// (`CompactEpisodeSelector.CurrentEpisodeKey`), and a constructor
+	// parameter, with the argument every `new` of that constructor passes
+	// (`new Option<int>("rs_gfx_msaa", 4)`). Other parameters stay `{}`: the
+	// call that passes them is a save call of its own.
+	private List<ExpressionSyntax>? SymbolValues(ExpressionSyntax expression)
+	{
+		var symbol = Bound(expression);
+		switch (symbol)
+		{
+			case IFieldSymbol { IsStatic: true, IsConst: false } field when field.Locations.Any(l => l.IsInSource):
+				symbol = field.OriginalDefinition;
+				break;
+			case IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } } parameter:
+				symbol = parameter.OriginalDefinition;
+				break;
+			default:
+				return null;
+		}
+		if (!_symbolValues.TryGetValue(symbol, out var values))
+		{
+			_symbolValues[symbol] = values = symbol is IFieldSymbol staticField
+				? FieldValues(staticField)
+				: ArgumentValues((IParameterSymbol)symbol);
+		}
+		return values;
+	}
+
+	private List<ExpressionSyntax> FieldValues(IFieldSymbol field)
+	{
+		var values = field.DeclaringSyntaxReferences
+			.Select(r => r.GetSyntax())
+			.OfType<VariableDeclaratorSyntax>()
+			.Where(v => v.Initializer != null)
+			.Select(v => v.Initializer!.Value)
+			.ToList();
+		foreach (var assignment in _roots.SelectMany(r => r.DescendantNodes().OfType<AssignmentExpressionSyntax>()))
+		{
+			if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) &&
+				assignment.Left is IdentifierNameSyntax or MemberAccessExpressionSyntax &&
+				LastName(assignment.Left) == field.Name &&
+				SymbolEqualityComparer.Default.Equals(Bound(assignment.Left)?.OriginalDefinition, field))
+			{
+				values.Add(assignment.Right);
+			}
+		}
+		return values;
+	}
+
+	private List<ExpressionSyntax> ArgumentValues(IParameterSymbol parameter)
+	{
+		var constructor = (IMethodSymbol)parameter.ContainingSymbol;
+		var values = new List<ExpressionSyntax>();
+		foreach (var creation in _roots.SelectMany(r => r.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>()))
+		{
+			if (creation is ObjectCreationExpressionSyntax { Type: var type } && LastName(type) != constructor.ContainingType.Name ||
+				creation.ArgumentList == null ||
+				!SymbolEqualityComparer.Default.Equals(Bound(creation)?.OriginalDefinition, constructor))
+			{
+				continue;
+			}
+			var arguments = creation.ArgumentList.Arguments;
+			var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
+						   (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+			if (argument != null)
+			{
+				values.Add(argument.Expression);
+			}
+		}
+		return values;
+	}
+
+	private static string? LastName(SyntaxNode node) => node switch
+	{
+		IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+		GenericNameSyntax generic => generic.Identifier.ValueText,
+		QualifiedNameSyntax qualified => LastName(qualified.Right),
+		AliasQualifiedNameSyntax alias => LastName(alias.Name),
+		MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+		_ => null,
+	};
 
 	private static List<string> Concat(List<string> left, List<string> right)
 	{

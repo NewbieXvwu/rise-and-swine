@@ -33,6 +33,12 @@ internal static class StringChecks
 		"GetString", "GetBool", "HasKey", "DeleteKey", "AddToInt", "Get", "Set",
 	};
 
+	// The key/value methods whose second argument is the value stored.
+	private static readonly HashSet<string> SetValueMethods = new(StringComparer.Ordinal)
+	{
+		"SetInt", "SetFloat", "SetString", "SetBool", "AddToInt", "Set",
+	};
+
 	private static readonly HashSet<string> XmlMethodNames = new(StringComparer.Ordinal)
 	{
 		"WriteStartElement", "WriteAttributeString", "Element", "Elements", "Attribute",
@@ -116,13 +122,13 @@ internal static class StringChecks
 		{
 			return;
 		}
-		var options = new CSharpParseOptions(LanguageVersion.Latest);
-		var units = Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
-			.OrderBy(p => p, StringComparer.Ordinal)
-			.Select(file => (File: file, Unit: CSharpSyntaxTree.ParseText(Sources.Read(file), options, path: file).GetCompilationUnitRoot()))
+		// The model's own trees, so SaveKeys can bind them with its semantic model.
+		var units = model.SyntaxTrees
+			.OrderBy(t => t.FilePath, StringComparer.Ordinal)
+			.Select(tree => (File: tree.FilePath, Unit: tree.GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
-		var keys = new SaveKeys(constants, new ExpressionTypes(model), units.Select(u => u.Unit));
+		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit));
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -153,10 +159,36 @@ internal static class StringChecks
 					{
 						var argument = invocation.ArgumentList.Arguments[0].Expression;
 						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-						foreach (var key in keys.Patterns(argument))
+						var keyPatterns = keys.Patterns(argument).ToList();
+						foreach (var key in keyPatterns)
 						{
 							Add(categories[keyCategory], key, relative, keyLine);
 						}
+						// A value that holds an enum's ToString() (LootCrateSlot_{}
+						// stores "{State},{LootCrateType}") is read back by name, so
+						// its shape is recorded under the key and the enum's member
+						// names are snapshotted with the others below.
+						if (SetValueMethods.Contains(method) && invocation.ArgumentList.Arguments.Count > 1)
+						{
+							var value = invocation.ArgumentList.Arguments[1].Expression;
+							foreach (var valuePattern in keys.EnumValuePatterns(value))
+							{
+								foreach (var key in keyPatterns.DefaultIfEmpty("{}"))
+								{
+									Add(categories[keyCategory], $"{key} = {valuePattern}", relative,
+										value.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+								}
+							}
+						}
+					}
+					continue;
+				}
+				if (keys.TimerId(invocation) is { } timerId)
+				{
+					var timerLine = timerId.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+					foreach (var id in keys.Patterns(timerId))
+					{
+						Add(categories["gameprogress"], "timer " + id, relative, timerLine);
 					}
 					continue;
 				}
@@ -183,6 +215,24 @@ internal static class StringChecks
 						 XmlMethodNames.Contains(method) && WritesXml(invocation))
 				{
 					Add(categories["xml-names"], name, relative, line);
+				}
+			}
+
+			if (fileName == "SettingsData.cs")
+			{
+				// An entry's element tag is its value's CLR type name
+				// (`value.GetType().Name`); LoadXml keeps only the tags it
+				// compares `element.Name` with, so those are the format.
+				foreach (var comparison in unit.DescendantNodes().OfType<BinaryExpressionSyntax>())
+				{
+					if (comparison.IsKind(SyntaxKind.EqualsExpression) &&
+						(comparison.Left, comparison.Right) is
+						(MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Name" }, LiteralExpressionSyntax tag) &&
+						tag.IsKind(SyntaxKind.StringLiteralExpression))
+					{
+						Add(categories["xml-names"], tag.Token.ValueText, relative,
+							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
 				}
 			}
 
