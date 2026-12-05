@@ -11,7 +11,8 @@ name: Unity 7.0 evidence (spike)
 # needs the workflow on the default branch, which a spike never reaches).
 on:
   push:
-    branches: [spike/unity7-evidence]
+    # spike/coreclr-start-hang: the CoreCLR capture diagnosis (capture70).
+    branches: [spike/unity7-evidence, spike/coreclr-start-hang]
     paths: [tools/unity7-evidence/run.txt]
 
 permissions:
@@ -309,9 +310,64 @@ jobs:
           path: ${{ runner.temp }}/evidence
           retention-days: 30
 
+  # Why the 7.0 CoreCLR capture player never runs a frame on the runner:
+  # one build, the same capture under several launches (ci.sh capture-diag).
+  capture70:
+    needs: plan
+    name: CoreCLR capture diagnosis (Unity 7.0)
+    if: contains(needs.plan.outputs.parts, 'capture70')
+    runs-on: macos-26
+    timeout-minutes: 90
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    env:
+      CAPTURE_TIMEOUT: '300'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick Unity 7.0
+        id: version
+        run: bash tools/unity7-evidence/ci.sh version7 "${{ needs.plan.outputs.unity7 }}"
+      - name: Install Unity ${{ steps.version.outputs.version }}
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp
+      - name: Activate Unity
+        id: activate
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      - name: Open a copy with Unity 7.0
+        id: open
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        run: |
+          bash tools/unity7-evidence/ci.sh copy "$RUNNER_TEMP/unity7-copy"
+          bash tools/unity7-evidence/ci.sh open "$RUNNER_TEMP/unity7-copy"
+      - name: Capture with the CoreCLR player under several launches
+        if: ${{ !cancelled() && steps.open.outcome == 'success' }}
+        timeout-minutes: 45
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh capture-diag "$RUNNER_TEMP/unity7-copy" CoreCLR
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: capture-diag-7.0
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+
   report:
     name: Report
-    needs: [plan, harmony, replay67, replay70, stat70]
+    needs: [plan, harmony, replay67, replay70, stat70, capture70]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15

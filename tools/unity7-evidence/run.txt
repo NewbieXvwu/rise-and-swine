@@ -1,5 +1,5 @@
-parts=harmony stat70
-seeds=25
+parts=capture70
+seeds=0
 slots=50
 unity7=
-# Bump to start another run: 4 (6.7 statistical: run 47378294883; strict and players: run 47464713013 and #246 run 47464292065)
+# Bump to start another run: 5 (6.7 statistical: run 47378294883; strict and players: run 47464713013 and #246 run 47464292065; 7.0 statistical: run 47502717214)
