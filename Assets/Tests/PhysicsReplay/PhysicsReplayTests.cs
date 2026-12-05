@@ -63,12 +63,16 @@ public sealed class PhysicsReplayTests
 
 	// The same for all 277 levels, about twice the strict replay's time:
 	// tools/ci/local-unity-check.sh runs it with the full rebake, when
-	// tools/ci/affected.py level-bake says a change can alter the bakes.
+	// tools/ci/affected.py level-bake says a change can alter the bakes. The
+	// sandboxes replay no borrowed blueprint here: two replays of one from
+	// the same binary data already part after a step or two in one sandbox
+	// or another (BytesLevelsMatchBytes), so the scene and its PhysX state
+	// once loaded are what they are compared on.
 	[UnityTest]
 	[Explicit]
 	[Timeout(7_200_000)]
 	public IEnumerator BakedLevelsMatchBytes() =>
-		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
+		RunReplaySession(false, null, levelSourceCheck: true);
 
 	// The noise floor of the check above: every level loaded from its binary
 	// data in two Play sessions. A difference here is not the baked level's
@@ -77,7 +81,7 @@ public sealed class PhysicsReplayTests
 	[Explicit]
 	[Timeout(7_200_000)]
 	public IEnumerator BytesLevelsMatchBytes() =>
-		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint, secondSourceBaked: false);
+		RunReplaySession(false, null, levelSourceCheck: true, secondSourceBaked: false);
 
 	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 

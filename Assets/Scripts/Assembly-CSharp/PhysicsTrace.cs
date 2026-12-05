@@ -14,9 +14,9 @@ using UnityEngine.SceneManagement;
 // bits, so a diff of two runs shows the first value that differs.
 public static class PhysicsTrace
 {
-	public static void WriteSnapshot(Scene scene, TextWriter writer)
+	public static void WriteSnapshot(Scene scene, TextWriter writer, string heading = "before step 1")
 	{
-		writer.WriteLine("# before step 1");
+		writer.WriteLine("# " + heading);
 		foreach (Transform transform in Transforms(scene))
 		{
 			string path = Path(transform);

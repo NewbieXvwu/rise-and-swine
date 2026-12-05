@@ -21,13 +21,17 @@ namespace RiseAndSwine.Testing
 	/// scene, an asset path and local file ID, or a numbered runtime object
 	/// whose contents follow at the end), so two loads of the same level give
 	/// the same text whatever instance IDs they got. Floats are written as
-	/// their bits.
+	/// their bits. What changes between two loads of the same binary data
+	/// (PhysicsReplayTests.BytesLevelsMatchBytes) is written so that it does
+	/// not show, each for a reason given where it is done.
 	/// </summary>
 	internal sealed class LevelSceneSnapshot
 	{
 		private readonly Scene m_scene;
 		private readonly TextWriter m_writer;
 		private readonly Dictionary<Transform, string> m_paths = new();
+		// Names that replace "name[sibling index]" in paths, see NameLightPool.
+		private readonly Dictionary<Transform, string> m_names = new();
 		private readonly Dictionary<Object, int> m_runtimeNumbers = new();
 		private readonly List<Object> m_runtimeObjects = new();
 
@@ -46,12 +50,10 @@ namespace RiseAndSwine.Testing
 			m_writer.WriteLine("random " + JsonUtility.ToJson(UnityEngine.Random.state));
 			GameObject[] roots = m_scene.GetRootGameObjects();
 			m_writer.WriteLine("roots " + roots.Length.ToString(CultureInfo.InvariantCulture));
+			NameLightPool(roots);
 			foreach (GameObject root in roots)
 			{
-				foreach (Transform transform in root.GetComponentsInChildren<Transform>(true))
-				{
-					WriteObject(transform);
-				}
+				WriteTree(root.transform);
 			}
 			// The list grows while it is written: a runtime material refers to
 			// runtime textures.
@@ -63,11 +65,73 @@ namespace RiseAndSwine.Testing
 			}
 		}
 
+		// A dark level's light meshes are a pool: PointLightContainer makes one
+		// per light, in the order FindObjectsByType returns the lights, and
+		// names them PointLight00, Border00 and so on. That order depends on
+		// what the process allocated before, so two loads of the same binary
+		// data give the same meshes to different lights. Each pool object is
+		// named after the light it follows instead, and written in the order
+		// of those names.
+		private void NameLightPool(GameObject[] roots)
+		{
+			foreach (GameObject root in roots)
+			{
+				foreach (PointLightMask mask in root.GetComponentsInChildren<PointLightMask>(true))
+				{
+					if (mask.lightSource == null || mask.GetComponentInParent<PointLightContainer>(true) == null)
+					{
+						continue;
+					}
+					string kind = mask.name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+					string name = UniqueName($"{kind} of {Path(mask.lightSource)}");
+					m_names.Add(mask.transform, name);
+					if (mask.border != null && !m_names.ContainsKey(mask.border.transform))
+					{
+						m_names.Add(mask.border.transform, UniqueName("Border of " + name));
+					}
+				}
+			}
+		}
+
+		// Two pool objects for one light only exist in the frame a pool is
+		// rebuilt (Destroy waits for the end of the frame); they stay apart.
+		private string UniqueName(string name)
+		{
+			string unique = name;
+			for (int i = 2; m_names.ContainsValue(unique); i++)
+			{
+				unique = $"{name} #{i.ToString(CultureInfo.InvariantCulture)}";
+			}
+			return unique;
+		}
+
+		private void WriteTree(Transform transform)
+		{
+			WriteObject(transform);
+			var children = new List<Transform>();
+			foreach (Transform child in transform)
+			{
+				children.Add(child);
+			}
+			if (children.Exists(m_names.ContainsKey))
+			{
+				children.Sort((a, b) => string.CompareOrdinal(Name(a), Name(b)));
+			}
+			foreach (Transform child in children)
+			{
+				WriteTree(child);
+			}
+		}
+
 		private void WriteObject(Transform transform)
 		{
 			GameObject obj = transform.gameObject;
 			m_writer.WriteLine($"{Path(transform)} activeInHierarchy={Bool(obj.activeInHierarchy)} pos={V(transform.position)} rot={Q(transform.rotation)} scale={V(transform.lossyScale)}");
-			WriteProperties(obj, "  ");
+			// m_NavMeshLayer is a leftover Unity no longer uses, and it holds
+			// whatever was in memory on some objects made at run time (the
+			// AudioManager's looping sounds): it differs between two loads.
+			// A pool object's name is its pool index, see NameLightPool.
+			WriteProperties(obj, "  ", "m_NavMeshLayer", m_names.ContainsKey(transform) ? "m_Name" : null);
 			Component[] components = obj.GetComponents<Component>();
 			for (int i = 0; i < components.Length; i++)
 			{
@@ -79,12 +143,14 @@ namespace RiseAndSwine.Testing
 				}
 				m_writer.WriteLine($"  c{i} {component.GetType().FullName}");
 				// The loader's own data source is what the level source check
-				// varies; everything it loaded must be the same.
-				WriteProperties(component, "    ", component is LevelLoader ? "m_dataSource" : null);
+				// varies; everything it loaded must be the same. A transform's
+				// children are in the paths already, and a pool's are in the
+				// order of their names there.
+				WriteProperties(component, "    ", component is LevelLoader ? "m_dataSource" : null, component is Transform ? "m_Children" : null);
 			}
 		}
 
-		private void WriteProperties(Object target, string indent, string skippedPath = null)
+		private void WriteProperties(Object target, string indent, string skippedPath = null, string otherSkippedPath = null)
 		{
 			using (var serialized = new SerializedObject(target))
 			{
@@ -92,7 +158,8 @@ namespace RiseAndSwine.Testing
 				bool enterChildren = true;
 				while (property.Next(enterChildren))
 				{
-					enterChildren = property.propertyPath != skippedPath && WriteProperty(property, indent);
+					string path = property.propertyPath;
+					enterChildren = path != skippedPath && path != otherSkippedPath && WriteProperty(property, indent);
 				}
 			}
 		}
@@ -296,11 +363,13 @@ namespace RiseAndSwine.Testing
 			{
 				return path;
 			}
-			string own = $"{transform.name}[{transform.GetSiblingIndex().ToString(CultureInfo.InvariantCulture)}]";
-			path = transform.parent == null ? own : Path(transform.parent) + "/" + own;
+			path = transform.parent == null ? Name(transform) : Path(transform.parent) + "/" + Name(transform);
 			m_paths.Add(transform, path);
 			return path;
 		}
+
+		private string Name(Transform transform) =>
+			m_names.TryGetValue(transform, out string name) ? name : $"{transform.name}[{transform.GetSiblingIndex().ToString(CultureInfo.InvariantCulture)}]";
 
 		private static string Curve(AnimationCurve curve)
 		{

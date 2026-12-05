@@ -738,12 +738,27 @@ public static class PhysicsReplay
 						Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
 						if (levelSource.HasValue && solution == 0 && sample == 0)
 						{
+							// SilentAudioWatcher hands play-on-awake sources to the
+							// silent clock every 15th frame, and how many frames a
+							// Play session spent waiting for its bundles is real
+							// time: hand them over now, as it would within 15
+							// frames, so that both snapshots see the same sources.
+							if (AudioOutput.SilentMode)
+							{
+								foreach (AudioSource source in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude))
+								{
+									AudioOutput.PlayOnAwake(source);
+								}
+							}
 							// The level as the game sees it once it has loaded and
-							// started, before any blueprint is built.
+							// started, before any blueprint is built, and what
+							// PhysX has made of its bodies, colliders and joints:
+							// the only physics a level without a blueprint shows.
 							string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
 							using (var writer = new StreamWriter(snapshot, false))
 							{
 								LevelSceneSnapshot.Write(replayScene, writer);
+								PhysicsTrace.WriteSnapshot(replayScene, writer, "physics once loaded");
 							}
 							if (secondRun)
 							{
