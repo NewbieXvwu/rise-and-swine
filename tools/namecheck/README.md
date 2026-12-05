@@ -201,9 +201,9 @@ snapshot:
 | `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
-| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below); `TimeManager` timer ids as `timer <pattern>`, because it saves them in `TimerIds` and `{id}_date`; a stored value that holds an enum name as `<key> = <value>` (`LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}`); and the members of every enum a key or such a value is built from |
+| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below); `TimeManager` timer ids as `timer <pattern>`, because it saves them in `TimerIds` and `{id}_date`; a stored value that holds an enum name as `<key> = <value>` (`LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}`) and the separators a read value is split on as `<key> split ','`; and the members of every enum a key or such a value is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
-| `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`; an entry is written with its value's CLR type name) |
+| `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`), and the tag `Save` writes (`{GetType().Name}`, `{}` for any other expression) |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
@@ -227,16 +227,21 @@ key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`). The
 semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
 a static field of any class with its initializer and every assignment
 (`CompactEpisodeSelector.CurrentEpisodeKey`), a constructor parameter to the
-arguments of every `new` of that constructor (`GraphicsOptions.Option<T>`'s
-`rs_*` keys), and the type of an enum member (`LootCrateSlot.State.Locked`). Literal text is kept,
+arguments of every `new`, `: base(...)` and `: this(...)` of that constructor
+(`GraphicsOptions.Option<T>`'s `rs_*` keys), a helper call to the method it
+binds to however it is qualified, and the type of an enum member
+(`LootCrateSlot.State.Locked`). Both branches of `?:` and `??` are kept. A
+format or alignment that changes the text is kept as `{:D4}` / `{,5}`
+(interpolation, `string.Format` items, `ToString("0000")`). Literal text is kept,
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
 name. So `levelName + "_part_" + part.ToString()` is
 `{}_part_{BasePart.PartType}`, and every member of `BasePart.PartType` is listed
 as `enum BasePart.PartType: Name`: renaming a member changes the keys of that
 family and fails the check. A pattern that is only `{}` is not collected, and
-method parameters are not followed into the caller (that call is a save call
-of its own). The value argument of a set call is built the same way and kept
+method parameters are followed into the caller only for a game method with a
+save call in it: each call to it records the key with its arguments
+(`GameProgress.SetTimerData(id, "date", value)` is `{}_date`), one level deep. The value argument of a set call is built the same way and kept
 only when it holds an enum value, because the game reads it back with
 `Enum.Parse`.
 
@@ -524,7 +529,10 @@ the expected problem:
     the key `LootCrateSlot.GetSlotIdentifier` builds, the key `string.Concat`
     builds, a key in a static field another class reads, a key passed to a
     constructor, a `LootCrateSlot.State` member a saved value stores, the shape
-    of that value, a `TimeManager` timer id, a `SettingsData` entry tag, and
+    of that value and the separator it is read with, a `TimeManager` timer id
+    and the `"date"` suffix its wrapper adds, a static key field assigned from
+    a fully qualified helper, a key passed through `: this(...)`, a format on
+    a key's numbers, the `SettingsData` entry tags it reads and writes, and
     the contraption part class whose name is an XML element;
 22. renames an animation event receiver a scene plays, renames a receiver on
     an `AnimationPlayback` owner, renames a script field an animation curve

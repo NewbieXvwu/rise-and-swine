@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -30,6 +30,9 @@ internal sealed class SaveKeys
 	private readonly List<SyntaxNode> _roots;
 	private readonly Dictionary<ISymbol, List<ExpressionSyntax>> _symbolValues = new(SymbolEqualityComparer.Default);
 	private int _enumPlaceholders;
+	// The arguments of the call being followed into a wrapper (PatternsThrough).
+	private Dictionary<IParameterSymbol, ExpressionSyntax?>? _bindings;
+	private int _bindingUses;
 	private readonly HashSet<ModelType> _enums = new();
 	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
@@ -132,6 +135,11 @@ internal sealed class SaveKeys
 				return new List<string> { literal.Token.ValueText };
 			case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression):
 				return Concat(Build(binary.Left, depth + 1), Build(binary.Right, depth + 1));
+			// Either branch can be the key.
+			case ConditionalExpressionSyntax conditional:
+				return Build(conditional.WhenTrue, depth + 1).Concat(Build(conditional.WhenFalse, depth + 1)).ToList();
+			case BinaryExpressionSyntax coalesce when coalesce.IsKind(SyntaxKind.CoalesceExpression):
+				return Build(coalesce.Left, depth + 1).Concat(Build(coalesce.Right, depth + 1)).ToList();
 			case InterpolatedStringExpressionSyntax interpolated:
 				var parts = new List<string> { "" };
 				foreach (var content in interpolated.Contents)
@@ -139,7 +147,12 @@ internal sealed class SaveKeys
 					parts = Concat(parts, content switch
 					{
 						InterpolatedStringTextSyntax text => new List<string> { text.TextToken.ValueText },
-						InterpolationSyntax interpolation => Build(interpolation.Expression, depth + 1),
+						// `{x:D4}` and `{x,5}` change the text, so they are kept.
+						InterpolationSyntax { FormatClause: null, AlignmentClause: null } interpolation => Build(interpolation.Expression, depth + 1),
+						InterpolationSyntax interpolation => new List<string>
+						{
+							Formatted(interpolation.AlignmentClause?.Value.ToString(), interpolation.FormatClause?.FormatStringToken.ValueText),
+						},
 						_ => new List<string> { "{}" },
 					});
 				}
@@ -176,6 +189,10 @@ internal sealed class SaveKeys
 			{
 				return new List<string> { Placeholder(access.Expression) };
 			}
+			if (method == "ToString" && StringChecks.ConstantValue(arguments[0].Expression, _constants) is { } toStringFormat)
+			{
+				return new List<string> { Formatted(null, toStringFormat) };
+			}
 			if (method == "Format" && access.Expression.ToString() is "string" or "String" or "System.String" &&
 				arguments.Count > 0 && StringChecks.ConstantValue(arguments[0].Expression, _constants) is { } format)
 			{
@@ -206,6 +223,13 @@ internal sealed class SaveKeys
 	// `field.Method(...)` and `this.field.Method(...)`.
 	private IEnumerable<MethodDeclarationSyntax> Callees(InvocationExpressionSyntax invocation)
 	{
+		// The method it binds to, however it is qualified
+		// (`global::CompactEpisodeSelector.Key()`); the name match below is
+		// for calls that do not bind.
+		if (Callee(invocation) is { } bound)
+		{
+			return new[] { bound };
+		}
 		var count = invocation.ArgumentList.Arguments.Count;
 		IEnumerable<string> owners;
 		string name;
@@ -322,11 +346,17 @@ internal sealed class SaveKeys
 			{
 				return new List<string> { "{}" };
 			}
-			var item = format[(i + 1)..end].Split(',', ':')[0].Trim();
+			// {index[,alignment][:format]}
+			var item = format[(i + 1)..end];
+			var colon = item.IndexOf(':');
+			var head = colon < 0 ? item : item[..colon];
+			var comma = head.IndexOf(',');
+			var number = comma < 0 ? head : head[..comma];
 			result = Concat(result, new List<string> { text.ToString() });
 			text.Clear();
-			result = Concat(result, int.TryParse(item, out var index) && index < arguments.Count
-				? Build(arguments[index], depth + 1)
+			result = Concat(result,
+				comma >= 0 || colon >= 0 ? new List<string> { Formatted(comma < 0 ? null : head[(comma + 1)..], colon < 0 ? null : item[(colon + 1)..]) }
+				: int.TryParse(number.Trim(), out var index) && index < arguments.Count ? Build(arguments[index], depth + 1)
 				: new List<string> { "{}" });
 			i = end;
 		}
@@ -374,9 +404,79 @@ internal sealed class SaveKeys
 
 	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
 
+	// `{,5}` / `{:D4}`: a value whose text a format or alignment changes.
+	private static string Formatted(string? alignment, string? format) =>
+		"{" + (string.IsNullOrWhiteSpace(alignment) ? "" : "," + alignment.Trim()) + (format == null ? "" : ":" + format) + "}";
+
+	/// <summary>The game method with a body an invocation binds to.</summary>
+	public MethodDeclarationSyntax? Callee(InvocationExpressionSyntax invocation) =>
+		Bound(invocation) is IMethodSymbol method
+			? method.OriginalDefinition.DeclaringSyntaxReferences.Select(r => r.GetSyntax())
+				.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Body != null || m.ExpressionBody != null)
+			: null;
+
+	/// <summary>
+	/// The patterns of a key built inside a wrapper method from its
+	/// parameters (`GameProgress.SetTimerData(id, "date", value)` saves
+	/// `{}_date`), with the arguments of one call to it; nothing when the key
+	/// does not use a parameter, because the wrapper's own call records it.
+	/// </summary>
+	public IEnumerable<string> PatternsThrough(InvocationExpressionSyntax call, MethodDeclarationSyntax wrapper, ExpressionSyntax key)
+	{
+		if (Semantics(wrapper)?.GetDeclaredSymbol(wrapper) is not { } method)
+		{
+			return Enumerable.Empty<string>();
+		}
+		var arguments = call.ArgumentList.Arguments;
+		_bindings = new Dictionary<IParameterSymbol, ExpressionSyntax?>(SymbolEqualityComparer.Default);
+		foreach (var parameter in method.Parameters)
+		{
+			var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
+						   (!parameter.IsParams && parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+			_bindings[parameter] = argument?.Expression;
+		}
+		_bindingUses = 0;
+		try
+		{
+			var patterns = Patterns(key).ToList();
+			return _bindingUses > 0 ? patterns : Enumerable.Empty<string>();
+		}
+		finally
+		{
+			_bindings = null;
+		}
+	}
+
+	/// <summary>
+	/// The separators of `Split` called on a value read from the save
+	/// (`GameProgress.GetString(key, "").Split(',')`), as `','` or `","`, or
+	/// null when the value is not split there.
+	/// </summary>
+	public string? SplitSeparators(InvocationExpressionSyntax read)
+	{
+		if (read.Parent is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Split" } access ||
+			access.Parent is not InvocationExpressionSyntax split)
+		{
+			return null;
+		}
+		var separators = new List<string>();
+		foreach (var argument in split.ArgumentList.Arguments)
+		{
+			foreach (var element in ArrayElements(argument.Expression) ?? new List<ExpressionSyntax> { argument.Expression })
+			{
+				var constant = Semantics(element)?.GetConstantValue(element);
+				separators.Add(constant is { HasValue: true, Value: char c } ? $"'{c}'"
+					: constant is { HasValue: true, Value: string text } ? $"\"{text}\""
+					: Semantics(element)?.GetTypeInfo(element).Type?.TypeKind == TypeKind.Enum ? ""
+					: "{}");
+			}
+		}
+		return string.Join(" ", separators.Where(t => t.Length > 0));
+	}
+
 	// The symbol an expression binds to, or the only candidate when binding
 	// fails on a Unity type in an argument.
-	private ISymbol? Bound(ExpressionSyntax expression)
+	private ISymbol? Bound(SyntaxNode expression)
 	{
 		if (Semantics(expression) is not { } semantics)
 		{
@@ -410,6 +510,9 @@ internal sealed class SaveKeys
 			case IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } } parameter:
 				symbol = parameter.OriginalDefinition;
 				break;
+			case IParameterSymbol parameter when _bindings != null && _bindings.TryGetValue(parameter.OriginalDefinition, out var argument):
+				_bindingUses++;
+				return argument == null ? null : new List<ExpressionSyntax> { argument };
 			default:
 				return null;
 		}
@@ -455,15 +558,27 @@ internal sealed class SaveKeys
 			{
 				continue;
 			}
-			var arguments = creation.ArgumentList.Arguments;
-			var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
-						   (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
-			if (argument != null)
+			AddArgument(creation.ArgumentList.Arguments, parameter, values);
+		}
+		// A derived class's `: base(...)` and a `: this(...)` call it too.
+		foreach (var initializer in _roots.SelectMany(r => r.DescendantNodes().OfType<ConstructorInitializerSyntax>()))
+		{
+			if (SymbolEqualityComparer.Default.Equals(Bound(initializer)?.OriginalDefinition, constructor))
 			{
-				values.Add(argument.Expression);
+				AddArgument(initializer.ArgumentList.Arguments, parameter, values);
 			}
 		}
 		return values;
+	}
+
+	private static void AddArgument(SeparatedSyntaxList<ArgumentSyntax> arguments, IParameterSymbol parameter, List<ExpressionSyntax> values)
+	{
+		var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
+					   (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+		if (argument != null)
+		{
+			values.Add(argument.Expression);
+		}
 	}
 
 	private static string? LastName(SyntaxNode node) => node switch

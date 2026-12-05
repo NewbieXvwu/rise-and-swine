@@ -1054,6 +1054,8 @@ internal static class SelfTest
 				// the slot's value and timer id are under the same key
 				"gameprogress string \"LootCrateSlot{} = ",
 				"gameprogress.txt: \"LootCrateSlot_{} = ",
+				"gameprogress string \"LootCrateSlot{} split ','\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} split ','\" is listed but no longer used",
 				"gameprogress string \"timer LootCrateSlot{}\" is new",
 				"gameprogress.txt: \"timer LootCrateSlot_{}\" is listed but no longer used");
 
@@ -1171,6 +1173,57 @@ internal static class SelfTest
 				"gameprogress string \"timer daily_timer\" is new",
 				"gameprogress.txt: \"timer daily_challenge_timer\" is listed but no longer used");
 
+			Check(
+				fixture,
+				failures,
+				"change the read side of a saved value",
+				() => Replace(lootCrateSlot, "\t\t\t','\n", "\t\t\t';'\n"),
+				Restorer(lootCrateSlot),
+				"gameprogress string \"LootCrateSlot_{} split ';'\" is new");
+
+			var timeManager = Script(fixture, "TimeManager.cs");
+			Check(
+				fixture,
+				failures,
+				"change the part a wrapper adds to a save key",
+				() => Replace(timeManager, "\"date\"", "\"expiry\""),
+				Restorer(timeManager),
+				"gameprogress string \"{}_expiry\" is new",
+				"gameprogress.txt: \"{}_date\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"assign a static key field from a fully qualified helper",
+				() => Replace(compactEpisodeSelector, "\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n",
+					"\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n\n" +
+					"\tstatic CompactEpisodeSelector()\n\t{\n\t\tCurrentSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
+					"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
+					"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n"),
+				Restorer(compactEpisodeSelector),
+				"usersettings string \"CurrentSandboxSelection\" is new");
+
+			Check(
+				fixture,
+				failures,
+				// `: this(...)` and a derived class's `: base(...)` bind the same
+				// way; a new type here would also trip the global-type ratchet.
+				"pass a save key to another constructor",
+				() => Replace(graphicsOptions, "\t\tpublic Option(string key, T defaultValue)\n",
+					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option(string key, T defaultValue)\n"),
+				Restorer(graphicsOptions),
+				"usersettings string \"rs_review_base_msaa\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"format the numbers of a save key",
+				() => Replace(gameProgress, "string.Concat(new object[]\n\t\t{\n\t\t\t\"star_effect_ep_\",\n\t\t\tepisodeIndex,\n\t\t\t\"_row_\",\n\t\t\trow\n\t\t})",
+					"$\"star_effect_ep_{episodeIndex:D4}_row_{row:D4}\""),
+				Restorer(gameProgress),
+				"gameprogress string \"star_effect_ep_{:D4}_row_{:D4}\" is new",
+				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
+
 			var settingsData = Script(fixture, "SettingsData.cs");
 			Check(
 				fixture,
@@ -1180,6 +1233,15 @@ internal static class SelfTest
 				Restorer(settingsData),
 				"xml-names string \"Float\" is new",
 				"xml-names.txt: \"Single\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the element tag SettingsData writes",
+				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
+				Restorer(settingsData),
+				"xml-names string \"{}\" is new",
+				"xml-names.txt: \"{GetType().Name}\" is listed but no longer used");
 
 			Check(
 				fixture,

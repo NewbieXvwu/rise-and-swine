@@ -129,6 +129,9 @@ internal static class StringChecks
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
 		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit));
+		// Game methods with a save call in them, for the calls that pass the
+		// key's parts through their parameters (see SaveKeys.PatternsThrough).
+		var wrappers = new Dictionary<MethodDeclarationSyntax, List<(string Category, ExpressionSyntax Key)>>();
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -163,6 +166,20 @@ internal static class StringChecks
 						foreach (var key in keyPatterns)
 						{
 							Add(categories[keyCategory], key, relative, keyLine);
+						}
+						if (invocation.FirstAncestorOrSelf<MethodDeclarationSyntax>() is { } wrapper)
+						{
+							if (!wrappers.TryGetValue(wrapper, out var wrapped))
+							{
+								wrappers[wrapper] = wrapped = new List<(string, ExpressionSyntax)>();
+							}
+							wrapped.Add((keyCategory, argument));
+						}
+						// The read side of a value with parts: the separators it is
+						// split on (LootCrateSlot_{} is split on ',').
+						if (keys.SplitSeparators(invocation) is { } separators)
+						{
+							Add(categories[keyCategory], string.Join(" ", keyPatterns.DefaultIfEmpty("{}").Take(1)) + " split " + separators, relative, keyLine);
 						}
 						// A value that holds an enum's ToString() (LootCrateSlot_{}
 						// stores "{State},{LootCrateType}") is read back by name, so
@@ -220,6 +237,17 @@ internal static class StringChecks
 
 			if (fileName == "SettingsData.cs")
 			{
+				// The write side: the tag Save gives an entry.
+				foreach (var write in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
+				{
+					if (InvokedName(write) == "WriteStartElement" && write.ArgumentList.Arguments.Count > 0 &&
+						write.ArgumentList.Arguments[0].Expression is not LiteralExpressionSyntax)
+					{
+						var tag = write.ArgumentList.Arguments[0].Expression;
+						Add(categories["xml-names"], IsTypeName(tag) ? "{GetType().Name}" : "{}", relative,
+							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
+				}
 				// An entry's element tag is its value's CLR type name
 				// (`value.GetType().Name`); LoadXml keeps only the tags it
 				// compares `element.Name` with, so those are the format.
@@ -246,6 +274,32 @@ internal static class StringChecks
 					{
 						Add(categories["wpf-names"], literal.Token.ValueText, relative,
 							literal.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
+				}
+			}
+		}
+
+		// Calls that pass a key's parts into a wrapper
+		// (`GameProgress.SetTimerData(id, "date", value)`).
+		var wrapperNames = wrappers.Keys.Select(w => w.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
+		foreach (var (file, unit) in units)
+		{
+			var relative = CodeModel.Relative(root, file);
+			var fileName = Path.GetFileName(file);
+			foreach (var invocation in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
+			{
+				if (InvokedName(invocation) is not { } method || !wrapperNames.Contains(method) ||
+					SaveKeyCategory(method, invocation, fileName) != null ||
+					keys.Callee(invocation) is not { } callee || !wrappers.TryGetValue(callee, out var wrapped))
+				{
+					continue;
+				}
+				var line = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+				foreach (var (category, key) in wrapped)
+				{
+					foreach (var pattern in keys.PatternsThrough(invocation, callee, key))
+					{
+						Add(categories[category], pattern, relative, line);
 					}
 				}
 			}
@@ -395,6 +449,18 @@ internal static class StringChecks
 		return access.Expression is IdentifierNameSyntax identifier &&
 			   identifier.Identifier.ValueText == typeName;
 	}
+
+	// `value.GetType().Name`
+	private static bool IsTypeName(ExpressionSyntax expression) =>
+		expression is MemberAccessExpressionSyntax
+		{
+			Name.Identifier.ValueText: "Name",
+			Expression: InvocationExpressionSyntax
+			{
+				Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetType" },
+				ArgumentList.Arguments.Count: 0,
+			},
+		};
 
 	private static bool WritesXml(InvocationExpressionSyntax invocation)
 	{
