@@ -34,6 +34,13 @@ public static class PhysicsReplay
 	private const int StatisticalBatchSize = 1;
 	private const int StartOffsetSteps = 64;
 	private const int SlotHeadroomSteps = 32;
+	// The frame rate cap that leaves replay frames unthrottled. A macOS player
+	// runs its main loop on a repeating run loop timer whose interval follows
+	// targetFrameRate, and CoreFoundation, which counts it in 24 MHz ticks,
+	// stops the process (SIGTRAP, "A CFRunLoopTimer with an interval of 0 is
+	// set to repeat") when it rounds to no tick, as 1/int.MaxValue does. One
+	// microsecond is 24 ticks and still far shorter than any replay frame.
+	private const int UncappedFrameRate = 1000000;
 	private static Attempt attempt;
 	private static Exception stepFailure;
 	private static Scene stagingScene;
@@ -689,7 +696,7 @@ public static class PhysicsReplay
 			Singleton<HatchManager>.Instance.enabled = false;
 
 			QualitySettings.vSyncCount = 0;
-			Application.targetFrameRate = int.MaxValue;
+			Application.targetFrameRate = UncappedFrameRate;
 			Application.runInBackground = true;
 			double timeout = Time.realtimeSinceStartupAsDouble + 30;
 			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
