@@ -28,6 +28,17 @@ namespace RiseAndSwine.Replay
 	/// </summary>
 	internal sealed class LevelSceneSnapshot
 	{
+		// Unity's physics layers.
+		private const int LayerCount = 32;
+		// The elements of a Matrix4x4, in its indexer's order.
+		private const int MatrixElements = 16;
+		private const int TriangleCorners = 3;
+		private const int BitsPerByte = 8;
+		// A Color32 hashed as one little-endian RGBA word.
+		private const int GreenShift = 8;
+		private const int BlueShift = 16;
+		private const int AlphaShift = 24;
+
 		private readonly Scene m_scene;
 		private readonly TextWriter m_writer;
 		private readonly Dictionary<Transform, string> m_paths = new();
@@ -90,14 +101,14 @@ namespace RiseAndSwine.Replay
 		private void WritePhysicsSettings()
 		{
 			var layers = new StringBuilder();
-			for (int i = 0; i < 32; i++)
+			for (int i = 0; i < LayerCount; i++)
 			{
 				uint ignored = 0;
-				for (int j = 0; j < 32; j++)
+				for (int j = 0; j < LayerCount; j++)
 				{
 					ignored |= Physics.GetIgnoreLayerCollision(i, j) ? 1u << j : 0u;
 				}
-				layers.Append(ignored.ToString("x8", CultureInfo.InvariantCulture)).Append(i < 31 ? "," : string.Empty);
+				layers.Append(ignored.ToString("x8", CultureInfo.InvariantCulture)).Append(i < LayerCount - 1 ? "," : string.Empty);
 			}
 			m_writer.WriteLine($"physics gravity={V(Physics.gravity)} contactOffset={F(Physics.defaultContactOffset)} bounce={F(Physics.bounceThreshold)} " +
 				$"sleep={F(Physics.sleepThreshold)} solver={Physics.defaultSolverIterations}/{Physics.defaultSolverVelocityIterations} maxW={F(Physics.defaultMaxAngularSpeed)} " +
@@ -449,7 +460,7 @@ namespace RiseAndSwine.Replay
 			}
 			foreach (Color32 color in mesh.colors32)
 			{
-				hash.Add(color.r | color.g << 8 | color.b << 16 | color.a << 24);
+				hash.Add(color.r | color.g << GreenShift | color.b << BlueShift | color.a << AlphaShift);
 			}
 			var builder = new StringBuilder($"{mesh.vertexCount} vertices, {mesh.subMeshCount} submeshes, bounds {V(mesh.bounds.center)}±{V(mesh.bounds.extents)}, streams {hash.Value:x16}, triangles");
 			for (int i = 0; i < mesh.subMeshCount; i++)
@@ -489,7 +500,7 @@ namespace RiseAndSwine.Replay
 					return "no pose";
 				}
 				var pose = new Fnv();
-				for (int e = 0; e < 16; e++)
+				for (int e = 0; e < MatrixElements; e++)
 				{
 					pose.Add(bindposes[index][e]);
 				}
@@ -521,18 +532,18 @@ namespace RiseAndSwine.Replay
 			{
 				int[] indices = mesh.GetTriangles(submesh);
 				var triangles = new List<string>();
-				for (int t = 0; t + 2 < indices.Length; t += 3)
+				for (int t = 0; t + 2 < indices.Length; t += TriangleCorners)
 				{
 					string[] corners = { Vertex(indices[t]), Vertex(indices[t + 1]), Vertex(indices[t + 2]) };
 					int first = 0;
-					for (int c = 1; c < 3; c++)
+					for (int c = 1; c < TriangleCorners; c++)
 					{
 						if (string.CompareOrdinal(corners[c], corners[first]) < 0)
 						{
 							first = c;
 						}
 					}
-					triangles.Add(corners[first] + "|" + corners[(first + 1) % 3] + "|" + corners[(first + 2) % 3]);
+					triangles.Add(corners[first] + "|" + corners[(first + 1) % TriangleCorners] + "|" + corners[(first + 2) % TriangleCorners]);
 				}
 				triangles.Sort(string.CompareOrdinal);
 				var hash = new Fnv();
@@ -550,7 +561,7 @@ namespace RiseAndSwine.Replay
 			for (int i = 0; i < bindposes.Length; i++)
 			{
 				var pose = new StringBuilder(Bone(i)).Append('=');
-				for (int e = 0; e < 16; e++)
+				for (int e = 0; e < MatrixElements; e++)
 				{
 					pose.Append(F(bindposes[i][e]));
 				}
@@ -641,9 +652,12 @@ namespace RiseAndSwine.Replay
 		// 64-bit FNV-1a, as the replay's trajectory hash.
 		private sealed class Fnv
 		{
-			public ulong Value { get; private set; } = 14695981039346656037UL;
+			private const ulong OffsetBasis = 14695981039346656037UL;
+			private const ulong Prime = 1099511628211UL;
 
-			public void Add(byte value) => Value = unchecked((Value ^ value) * 1099511628211UL);
+			public ulong Value { get; private set; } = OffsetBasis;
+
+			public void Add(byte value) => Value = unchecked((Value ^ value) * Prime);
 
 			public void Add(int value)
 			{
@@ -651,7 +665,7 @@ namespace RiseAndSwine.Replay
 				for (int i = 0; i < sizeof(int); i++)
 				{
 					Add((byte)word);
-					word >>= 8;
+					word >>= BitsPerByte;
 				}
 			}
 
