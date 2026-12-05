@@ -17,11 +17,12 @@
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
 #   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> &
-# The script checks out the tree to test (detached), recompiles, runs the
-# EditMode and PlayMode tests, plays from the splash screen to the main
-# menu and into level 1-1, and posts success with a short summary. A failed
-# batch posts nothing beyond those conflicts and exits 2 (3 when nothing
-# merged), with the PRs to run alone on its last line.
+# The script checks out the tree to test (detached), recompiles, stages the
+# asset bundles built from that tree, runs the EditMode and PlayMode tests,
+# plays from the splash screen to the main menu and into level 1-1, and
+# posts success with a short summary. A failed batch posts nothing beyond
+# those conflicts and exits 2 (3 when nothing merged), with the PRs to run
+# alone on its last line.
 set -euo pipefail
 
 usage() {
@@ -288,6 +289,40 @@ fi
 if editor_eval 'return System.Type.GetType("AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
     editor_eval 'AudioOutput.SilentMode = true; return "ok";' >/dev/null
 fi
+
+# Play mode loads the bundles staged in Assets/StreamingAssets/AssetBundles,
+# which git ignores, so they stay from whatever tree built them. A bundle
+# binds its scripts by assembly, namespace and class name, so they must be
+# built from this tree's scripts and assets: the Editor computes the key of
+# both, and staged_bundles.py keeps the staged set for its key, copies it
+# back from the cache of earlier keys, or empties the folder for a rebuild.
+# Nothing is restored on exit: a killed run skips the trap, and the next run
+# checks the key anyway.
+bundles_tool="$(dirname "$0")/staged_bundles.py"
+if ! output="$(editor_eval 'return LocalCheckBundles.Key();')"; then
+    printf '%s\n' "$output" >&2
+    fail "Could not compute the asset bundle key in the Editor"
+fi
+bundle_key="$(tail -n 1 <<<"$output")"
+bundles="$(python3 -I "$bundles_tool" prepare "$project" "$bundle_key")" ||
+    fail "Could not prepare the staged asset bundles"
+case "$bundles" in
+    current) echo "Staged asset bundles: current for key ${bundle_key:0:12}" ;;
+    restored)
+        echo "Staged asset bundles: restored from the cache for key ${bundle_key:0:12}"
+        editor_eval 'UnityEditor.AssetDatabase.Refresh(); return "ok";' >/dev/null
+        ;;
+    build)
+        echo "Staged asset bundles: building for key ${bundle_key:0:12}"
+        # A full build of every bundle took 17 s on a Linux CI runner.
+        unity command script eval 'return LocalCheckBundles.Rebuild();' "${target[@]}" --timeout 1800 >&2 ||
+            fail "Could not build the asset bundles"
+        python3 -I "$bundles_tool" record "$project" "$bundle_key" ||
+            fail "Could not record the staged asset bundles"
+        ;;
+    *) fail "Unexpected answer from staged_bundles.py: $bundles" ;;
+esac
+unity status --until-ready "${target[@]}" >/dev/null
 
 summary="compiled"
 
