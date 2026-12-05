@@ -408,7 +408,12 @@ public class ScreenshotCapture : MonoBehaviour
 			string id = "ui/level_selection/" + name;
 			list.Add(new Target(id, () => MenuScreen(id, name, () => gameManager.LoadLevelSelection(name, false))));
 		}
-		list.Add(new Target("ui/level_selection/SandboxLevelSelection", () => MenuScreen("ui/level_selection/SandboxLevelSelection", "SandboxLevelSelection", () => Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true))));
+		// The game no longer opens this page (LoadSandboxLevelSelection opens
+		// the episode selection's sandbox page). Its Little Pig Adventure
+		// button carries an UnlockSandboxSequence, whose Awake unlocks that
+		// sandbox as the scene loads; text/levels/LPAUnlock then finds no
+		// locked button, so the unlocks are put back afterwards.
+		list.Add(new Target("ui/level_selection/SandboxLevelSelection", () => KeepSandboxUnlocks(MenuScreen("ui/level_selection/SandboxLevelSelection", "SandboxLevelSelection", () => Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true)))));
 		list.Add(new Target("ui/level_selection/RaceLevelSelection", () => MenuScreen("ui/level_selection/RaceLevelSelection", "RaceLevelSelection", () => gameManager.LoadRaceLevelSelection())));
 		list.Add(new Target("ui/cake_race_menu", () => MenuScreen("ui/cake_race_menu", "CakeRaceMenu", () => gameManager.LoadCakeRaceMenu(false))));
 		list.Add(new Target("ui/credits", () => CreditsScreen("ui/credits")));
@@ -2134,6 +2139,32 @@ public class ScreenshotCapture : MonoBehaviour
 		scroller.transform.position += Vector3.up * (camera.transform.position.y + camera.orthographicSize - 1f - top + pageOffset);
 		yield return Settle(MenuFrames);
 		yield return Capture(id);
+	}
+
+	// Runs a target and puts back every sandbox's unlock state that it
+	// changed, so the targets after it start from the same save.
+	private static IEnumerator KeepSandboxUnlocks(IEnumerator target)
+	{
+		List<SandboxLevels.LevelData> levels = WPFMonoBehaviour.gameData.m_sandboxLevels.Levels;
+		var unlocked = new bool[levels.Count];
+		for (int i = 0; i < levels.Count; i++)
+		{
+			unlocked[i] = GameProgress.GetSandboxUnlocked(levels[i].m_identifier);
+		}
+		try
+		{
+			yield return target;
+		}
+		finally
+		{
+			for (int i = 0; i < levels.Count; i++)
+			{
+				if (GameProgress.GetSandboxUnlocked(levels[i].m_identifier) != unlocked[i])
+				{
+					GameProgress.SetSandboxUnlocked(levels[i].m_identifier, unlocked[i]);
+				}
+			}
+		}
 	}
 
 	private IEnumerator MenuScreen(string id, string scene, Action load)
