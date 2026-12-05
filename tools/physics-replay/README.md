@@ -10,7 +10,7 @@ Unity must have the project’s startup bundles in `Assets/StreamingAssets/Asset
 unity command script eval 'return ReleaseBuildSteps.StageAssetBundles(UnityEditor.BuildTarget.StandaloneOSX, System.IO.Path.GetFullPath("Library/MacReleaseBundles"));' --project-path "$PWD" --timeout 1800
 ```
 
-With the resident Editor closed, compare the checked-in strict baseline. It covers the whole campaign: 277 levels and 607 available blueprints, including the cave, sandbox and race loaders. It takes about 2.5 minutes. Editor launch flags such as `-job-worker-count` do not change the result: the replay and the SimHost set `JobsUtility.JobWorkerCount` to 0 while they run, because with job workers a step of a big scene such as a sandbox can solve the same contacts to impulses a few ulps apart from one attempt to the next ([why](../../.agents/notes/implemented/bug-fix/2026-12-05-replay-physics-without-job-workers.md)):
+With the resident Editor closed, compare the checked-in strict baseline. It covers the whole campaign: 277 levels and 607 available blueprints, including the cave, sandbox and race loaders. It takes about 2.5 minutes. Editor launch flags such as `-job-worker-count` do not change the result: the replay and the SimHost set `JobsUtility.JobWorkerCount` to 0 while they run (`ReplayJobWorkers`, which also gives the Editor its workers back when Play mode exits or scripts reload, however the run ended), because with job workers a step of a big scene such as a sandbox can solve the same contacts to impulses a few ulps apart from one attempt to the next ([why](../../.agents/notes/implemented/bug-fix/2026-12-05-replay-physics-without-job-workers.md)):
 
 ```sh
 unity test "$PWD" --mode EditMode --filter PhysicsReplayTests.Strict --timeout 1800

@@ -10,7 +10,6 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Unity.IntegerTime;
-using Unity.Jobs.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.LowLevel;
@@ -600,9 +599,19 @@ public static class PhysicsReplay
 		private static IEnumerator Drive(IEnumerator run)
 		{
 			var flat = SimHost.Flatten(run, e => Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}");
-			while (flat.MoveNext())
+			try
 			{
-				yield return flat.Current;
+				while (flat.MoveNext())
+				{
+					yield return flat.Current;
+				}
+			}
+			finally
+			{
+				// Runs the batch's own finally blocks when this one is
+				// disposed early. Unity does not dispose a coroutine it stops,
+				// so ReplayJobWorkers also restores on leaving Play mode.
+				((IDisposable)flat).Dispose();
 			}
 			AudioOutput.SilentMode = previousSilentMode;
 			Finished = true;
@@ -630,7 +639,6 @@ public static class PhysicsReplay
 		int oldFrameRate = Application.targetFrameRate;
 		bool oldBackground = Application.runInBackground;
 		bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
-		int oldJobWorkers = JobsUtility.JobWorkerCount;
 		bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
 		bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
 		float timestep = session.timestep;
@@ -650,14 +658,8 @@ public static class PhysicsReplay
 		{
 			AudioManager.ReplayDeterministicAudioClock = true;
 			Physics.simulationMode = SimulationMode.Script;
-			// PhysX runs its simulation tasks on Unity's job workers, and in a
-			// big scene (a sandbox) the result of a step then depends on how
-			// those threads happen to run: the same scene, contact pairs and
-			// contact points, solved to impulses a few ulps apart, in about one
-			// attempt in seven of mmsandbox. With no workers the main thread
-			// runs every job and a step has one result: the one the workers
-			// give most of the time. The game keeps its workers.
-			JobsUtility.JobWorkerCount = 0;
+			// One result per physics step (ReplayJobWorkers).
+			ReplayJobWorkers.RunOnMainThread();
 			// The float timestep converts to one clock tick less than the fixed
 			// step, so a frame would skip its physics step every 2.8M frames.
 			Time.captureDeltaTime = timestep;
@@ -919,7 +921,7 @@ public static class PhysicsReplay
 			}
 			RestorePlayerLoop(priorLoop);
 			Physics.simulationMode = oldSimulation;
-			JobsUtility.JobWorkerCount = oldJobWorkers;
+			ReplayJobWorkers.Restore();
 			Random.state = oldRandom;
 			Time.captureDeltaTimeRational = oldCapture;
 			Time.maximumDeltaTime = oldMaximum;

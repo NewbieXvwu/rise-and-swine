@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using NUnit.Framework;
+using Unity.Jobs.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -272,6 +273,30 @@ public sealed class PhysicsReplayTests
 		double read = (float)clock.GetValue(null);
 		Assert.That(Math.Abs(read - wall), Is.LessThan(1.0),
 			"ReplayFixture.RealTimeSinceStartup must be Time.realtimeSinceStartup while no attempt sets the clock.");
+	}
+
+	// A run that never reaches its finally block (a cancelled test, a forced
+	// exit from Play mode) still gives the Editor its job workers back, and a
+	// second run inside the first keeps the count to restore.
+	[Test]
+	public void JobWorkersComeBackWhenPlayModeExits()
+	{
+		var workers = Type.GetType("RiseAndSwine.Replay.ReplayJobWorkers, Assembly-CSharp", throwOnError: true);
+		const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+		int before = JobsUtility.JobWorkerCount;
+		try
+		{
+			workers.GetMethod("RunOnMainThread", flags).Invoke(null, null);
+			workers.GetMethod("RunOnMainThread", flags).Invoke(null, null);
+			Assert.That(JobsUtility.JobWorkerCount, Is.EqualTo(0));
+			workers.GetMethod("OnPlayModeStateChanged", flags).Invoke(null, new object[] { PlayModeStateChange.ExitingPlayMode });
+			Assert.That(JobsUtility.JobWorkerCount, Is.EqualTo(before));
+		}
+		finally
+		{
+			JobsUtility.JobWorkerCount = before;
+			workers.GetMethod("Restore", flags).Invoke(null, null);
+		}
 	}
 
 	[TearDown]

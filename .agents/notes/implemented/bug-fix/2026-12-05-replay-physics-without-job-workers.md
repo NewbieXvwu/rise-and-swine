@@ -19,8 +19,10 @@ Status: implemented
 
 ## Decision
 
-- `PhysicsReplay.RunBatch` 与 `SimHost.Run` 在设置 `Physics.simulationMode = Script` 的同时把 `JobsUtility.JobWorkerCount` 设成 0，退出时在 `finally` 里还原。回放期间所有 job（物理、动画、渲染）都在主线程上跑，一步只有一个结果，且就是多线程时最常见的那个。
-- 游戏本身不变：player 和 Editor 的正常 Play 照旧用全部 worker，沙盒里这种几个 ulp 的分叉在游戏里照样会有。它不是游戏代码造成的，也只能靠改物理设置去掉（见备选第一条），不在这里修。
+- `PhysicsReplay.RunBatch` 与 `SimHost.Run` 在设置 `Physics.simulationMode = Script` 的同时调 `ReplayJobWorkers.RunOnMainThread()` 把 `JobsUtility.JobWorkerCount` 设成 0，退出时在 `finally` 里 `ReplayJobWorkers.Restore()`。回放期间所有 job（物理、动画、渲染）都在主线程上跑。在测过的回放里（见 Verification）一步只有一个结果，且就是多线程时常见的那个；没测过的关卡和步数不作保证。
+- 还原必须无条件：Unity 停掉协程时不 dispose 它，取消测试或强制退出 Play 模式都会跳过 `finally`，常驻的集成 Editor 就会一直没有 worker。所以 `ReplayJobWorkers` 把要还原的数存在 `SessionState`（跨域重载），并在 `ExitingPlayMode`、脚本重载前和重载后（`InitializeOnLoadMethod`）都还原；嵌套调用只记第一次的数。`PhysicsReplay` 的 `Drive` 与 `SimHost.Flatten` 在自己被提前 dispose 时也 dispose 栈里的内层迭代器，让它们的 `finally` 照常运行。`PhysicsReplayTests.JobWorkersComeBackWhenPlayModeExits` 看住这条路径。
+- 游戏本身不变：player 和 Editor 的正常 Play 照旧用全部 worker，沙盒里这种几个 ulp 的分叉在真实游玩中照样会有，结果仍取决于线程调度。它不是游戏代码造成的，也只能靠改物理设置去掉（见备选第一条），不在这里修。
+- guide 的验收（Editor 里的 SimHost，或 Linux player 里的 SimHost，都经 `SimHost.Run`）同样在 0 个 worker 下跑。验收证明的是单线程下的结果；发出去的游戏用 worker，同一个 guide 在真实游玩的沙盒里可能因这几个 ulp 走出不同的轨迹。
 - `BakedLevelsMatchBytes` 与 `BytesLevelsMatchBytes` 恢复给每个沙盒借用蓝图回放（`<关卡>/borrowed`），沙盒重新有回放轨迹作物理证据。
 
 ## Alternatives considered
@@ -29,10 +31,11 @@ Status: implemented
 - **只在 `Simulate` 前后切换 worker 数。** 影响面最小（动画等 job 照旧并行）；但每步切两次的代价不明，而回放的结果本来就不依赖其它 job 跑在哪个线程上。整批设一次更简单。
 - **维持 #278 的做法：沙盒只比加载后的场景和 PhysX 状态。** 不用改框架；但沙盒没有回放就没有物理证据，SimHost 上的沙盒 guide 也会偶尔得到不同结果，验收时好时坏。
 - **把 worker 设成 1 而不是 0。** 一个 worker 加主线程仍是两个线程，照样可能抢先后。
+- **Linux SimHost player 另在命令行（`tools/physics-replay/sandbox/player.py`）加 `-job-worker-count 0`。** 从进程启动起就没有 worker，不依赖运行时改数；但 `SimHost.Run` 在 player 里同样调 `RunOnMainThread()`，而 player 进程只为宿主而开，没有要还原的 Editor；两处各设一次就是两个来源，以后改一处忘一处。没有加；Linux player 上运行时设数是否生效没有单独验证，guide 的 CI 验收会先看到。
 
 ## Consequences
 
-- 收益：沙盒的借用回放可重复；全量烘焙对照重新覆盖 14 个沙盒的物理；SimHost 上的 guide 与验收在沙盒里也是同输入同结果。
+- 收益：测过的沙盒借用回放可重复；全量烘焙对照重新覆盖 14 个沙盒的物理；SimHost 上的 guide 与验收在沙盒里按同一个单线程结果判定（只在 Editor 的回放里测过，SimHost 没有单独做重复实验）。
 - 代价：回放期间 job 不再并行。回放的场景小、每帧一步，主要时间花在加载和域重载上；全量严格回放实测没有变慢（见 Verification）。
 - 严格基线不变：多线程下录的 698 项在单线程下逐项相同；`mmsandbox` 单线程的结果也是多线程时常见的那个。
 - 边界：结论来自 `mmsandbox` 的统计和单线程对照，没有读 PhysX 源码确认是哪一个阶段（窄相新接触、岛生成还是求解分批）受线程影响；如果以后单线程下仍出现分叉，说明还有别的来源。
