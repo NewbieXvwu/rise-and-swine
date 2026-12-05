@@ -10,6 +10,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Unity.IntegerTime;
+using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.Rendering;
@@ -129,6 +130,7 @@ namespace RiseAndSwine.Replay
 			bool oldBackground = Application.runInBackground;
 			bool oldIgnoreFocusLoss = ReplayFixture.IgnoreFocusLoss;
 			float oldScale = Time.timeScale;
+			int oldJobWorkers = JobsUtility.JobWorkerCount;
 			float timestep = Time.fixedDeltaTime;
 			TcpListener listener = null;
 			var connection = new Connection(timestep);
@@ -140,6 +142,8 @@ namespace RiseAndSwine.Replay
 				// The physics replay's clock: every frame advances the scaled clock by
 				// exactly one fixed step (tools/physics-replay/README.md).
 				Physics.simulationMode = SimulationMode.Script;
+				// One result per step, as in PhysicsReplay.RunBatch.
+				JobsUtility.JobWorkerCount = 0;
 				Time.captureDeltaTime = timestep;
 				var clock = Time.captureDeltaTimeRational.Ticks;
 				Time.captureDeltaTimeRational = new RationalTime(
@@ -194,6 +198,7 @@ namespace RiseAndSwine.Replay
 				connection.Abandon();
 				PlayerLoop.SetPlayerLoop(priorLoop);
 				Physics.simulationMode = oldSimulation;
+				JobsUtility.JobWorkerCount = oldJobWorkers;
 				Random.state = oldRandom;
 				Time.captureDeltaTimeRational = oldCapture;
 				Time.maximumDeltaTime = oldMaximum;
