@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -177,9 +177,9 @@ internal static class StringChecks
 						}
 						// The read side of a value with parts: the separators it is
 						// split on (LootCrateSlot_{} is split on ',').
-						if (keys.SplitSeparators(invocation) is { } separators)
+						foreach (var separators in keys.SplitSeparators(invocation))
 						{
-							Add(categories[keyCategory], string.Join(" ", keyPatterns.DefaultIfEmpty("{}").Take(1)) + " split " + separators, relative, keyLine);
+							Add(categories[keyCategory], keyPatterns.DefaultIfEmpty("{}").First() + " split " + separators, relative, keyLine);
 						}
 						// A value that holds an enum's ToString() (LootCrateSlot_{}
 						// stores "{State},{LootCrateType}") is read back by name, so
@@ -244,7 +244,7 @@ internal static class StringChecks
 						write.ArgumentList.Arguments[0].Expression is not LiteralExpressionSyntax)
 					{
 						var tag = write.ArgumentList.Arguments[0].Expression;
-						Add(categories["xml-names"], IsTypeName(tag) ? "{GetType().Name}" : "{}", relative,
+						Add(categories["xml-names"], keys.TypeNameSource(tag), relative,
 							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
 					}
 				}
@@ -449,18 +449,6 @@ internal static class StringChecks
 		return access.Expression is IdentifierNameSyntax identifier &&
 			   identifier.Identifier.ValueText == typeName;
 	}
-
-	// `value.GetType().Name`
-	private static bool IsTypeName(ExpressionSyntax expression) =>
-		expression is MemberAccessExpressionSyntax
-		{
-			Name.Identifier.ValueText: "Name",
-			Expression: InvocationExpressionSyntax
-			{
-				Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetType" },
-				ArgumentList.Arguments.Count: 0,
-			},
-		};
 
 	private static bool WritesXml(InvocationExpressionSyntax invocation)
 	{

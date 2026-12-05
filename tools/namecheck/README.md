@@ -201,9 +201,9 @@ snapshot:
 | `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
-| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below); `TimeManager` timer ids as `timer <pattern>`, because it saves them in `TimerIds` and `{id}_date`; a stored value that holds an enum name as `<key> = <value>` (`LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}`) and the separators a read value is split on as `<key> split ','`; and the members of every enum a key or such a value is built from |
+| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below); `TimeManager` timer ids as `timer <pattern>`, because it saves them in `TimerIds` and `{id}_date`; a stored value that holds an enum name as `<key> = <value>` (`LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}`) and the separators a read value is split on, directly or through the local it is stored in, as `<key> split ','` (`TimerIds split ','`); and the members of every enum a key or such a value is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
-| `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`), and the tag `Save` writes (`{GetType().Name}`, `{}` for any other expression) |
+| `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`), and the tag `Save` writes, with the member whose type it names (`{KeyValuePair.Value.GetType().Name}`; `{}` for any other expression) |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
@@ -532,7 +532,9 @@ the expected problem:
     of that value and the separator it is read with, a `TimeManager` timer id
     and the `"date"` suffix its wrapper adds, a static key field assigned from
     a fully qualified helper, a key passed through `: this(...)`, a format on
-    a key's numbers, the `SettingsData` entry tags it reads and writes, and
+    a key's numbers, the separator `GetTimerIds` splits its local on, the
+    `SettingsData` entry tags it reads and writes and the object whose type
+    name it writes, and
     the contraption part class whose name is an XML element;
 22. renames an animation event receiver a scene plays, renames a receiver on
     an `AnimationPlayback` owner, renames a script field an animation curve

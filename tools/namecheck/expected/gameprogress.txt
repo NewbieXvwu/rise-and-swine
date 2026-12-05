@@ -77,6 +77,7 @@ SuperGlue_Available
 SuperMagnet_Available
 TimeOffset
 TimerIds
+TimerIds split ','
 TotalDessertCount
 Total_parts_received
 Total_parts_scrapped
@@ -263,6 +264,7 @@ traveledDistance
 {}_completed
 {}_date
 {}_dessert_placement
+{}_dessert_placement split ';'
 {}_isNew
 {}_isUsed
 {}_new_content

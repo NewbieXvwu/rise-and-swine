@@ -1241,7 +1241,25 @@ internal static class SelfTest
 				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
 				Restorer(settingsData),
 				"xml-names string \"{}\" is new",
-				"xml-names.txt: \"{GetType().Name}\" is listed but no longer used");
+				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"write another object's type name as the SettingsData tag",
+				() => Replace(settingsData, ".Value.GetType().Name)", ".Key.GetType().Name)"),
+				Restorer(settingsData),
+				"xml-names string \"{KeyValuePair.Key.GetType().Name}\" is new",
+				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the separator a stored local is split on",
+				() => Replace(gameProgress, "\t\t\t','\n", "\t\t\t';'\n"),
+				Restorer(gameProgress),
+				"gameprogress string \"TimerIds split ';'\" is new",
+				"gameprogress.txt: \"TimerIds split ','\" is listed but no longer used");
 
 			Check(
 				fixture,

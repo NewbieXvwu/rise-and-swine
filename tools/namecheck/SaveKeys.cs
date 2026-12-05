@@ -448,17 +448,37 @@ internal sealed class SaveKeys
 	}
 
 	/// <summary>
-	/// The separators of `Split` called on a value read from the save
-	/// (`GameProgress.GetString(key, "").Split(',')`), as `','` or `","`, or
-	/// null when the value is not split there.
+	/// The separators of each `Split` of a value read from the save, as `','`
+	/// or `","`: called on the read itself
+	/// (`GameProgress.GetString(key, "").Split(',')`) or on a local the read is
+	/// stored in (`GameProgress.GetTimerIds`).
 	/// </summary>
-	public string? SplitSeparators(InvocationExpressionSyntax read)
+	public IEnumerable<string> SplitSeparators(InvocationExpressionSyntax read)
 	{
-		if (read.Parent is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Split" } access ||
-			access.Parent is not InvocationExpressionSyntax split)
+		var receivers = new List<ExpressionSyntax> { read };
+		ISymbol? local = read.Parent switch
 		{
-			return null;
+			EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax declarator } => Semantics(declarator)?.GetDeclaredSymbol(declarator),
+			AssignmentExpressionSyntax assignment when assignment.Right == read => Bound(assignment.Left),
+			_ => null,
+		};
+		if (local is ILocalSymbol && read.FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } member)
+		{
+			receivers.AddRange(member.DescendantNodes().OfType<IdentifierNameSyntax>()
+				.Where(i => i.Identifier.ValueText == local.Name && SymbolEqualityComparer.Default.Equals(Bound(i), local)));
 		}
+		foreach (var receiver in receivers)
+		{
+			if (receiver.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Split" } access &&
+				access.Expression == receiver && access.Parent is InvocationExpressionSyntax split)
+			{
+				yield return Separators(split);
+			}
+		}
+	}
+
+	private string Separators(InvocationExpressionSyntax split)
+	{
 		var separators = new List<string>();
 		foreach (var argument in split.ArgumentList.Arguments)
 		{
@@ -472,6 +492,35 @@ internal sealed class SaveKeys
 			}
 		}
 		return string.Join(" ", separators.Where(t => t.Length > 0));
+	}
+
+	/// <summary>
+	/// `x.GetType().Name` as `{Owner.Member.GetType().Name}`, with the member
+	/// x binds to (`KeyValuePair.Value`), so writing another object's type
+	/// name is a change; `{}` for any other expression.
+	/// </summary>
+	public string TypeNameSource(ExpressionSyntax expression)
+	{
+		if (expression is not MemberAccessExpressionSyntax
+			{
+				Name.Identifier.ValueText: "Name",
+				Expression: InvocationExpressionSyntax
+				{
+					Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetType" } getType,
+					ArgumentList.Arguments.Count: 0,
+				},
+			})
+		{
+			return "{}";
+		}
+		var symbol = Bound(getType.Expression);
+		var owner = symbol switch
+		{
+			IPropertySymbol or IFieldSymbol or IMethodSymbol => symbol.ContainingType.Name + "." + symbol.Name,
+			ILocalSymbol or IParameterSymbol => symbol.Name,
+			_ => "?",
+		};
+		return "{" + owner + ".GetType().Name}";
 	}
 
 	// The symbol an expression binds to, or the only candidate when binding
