@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using RiseAndSwine.Replay;
 using UnityEngine;
 
 // The scene queries game code makes. In the game each method is exactly the

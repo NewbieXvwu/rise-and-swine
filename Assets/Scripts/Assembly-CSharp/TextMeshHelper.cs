@@ -11,13 +11,7 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 		if (go != null && go == gameObject)
 		{
 			int maxCharactersOnRow = (!TextMeshHelper.UsesKanjiCharacters()) ? maxCharacters : maxKanjiCharacters;
-			TextMesh textMesh = go.GetComponent<TextMesh>();
-			if (textMesh == null && go.GetComponent<TMP_Text>() != null)
-			{
-				TextMeshHelper.Wrap(go.GetComponent<TMP_Text>(), maxCharactersOnRow, splitHyphen);
-				return;
-			}
-			TextMeshHelper.Wrap(textMesh, maxCharactersOnRow, splitHyphen);
+			TextMeshHelper.Wrap(go.GetComponent<TMP_Text>(), maxCharactersOnRow, splitHyphen);
 		}
 	}
 
@@ -27,21 +21,6 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 		// on spaces (i.e. not at all) and "Day {0}" was not formatted.
 		string currentLocale = Singleton<Localizer>.Instance.CurrentLocale;
 		return currentLocale.StartsWith("zh") || currentLocale.Equals("ja-JP");
-	}
-
-	public static void Wrap(TextMesh[] textMesh, int maxCharactersOnRow)
-	{
-		if (textMesh == null || textMesh.Length == 0)
-		{
-			return;
-		}
-		for (int i = 0; i < textMesh.Length; i++)
-		{
-			if (textMesh[i] != null)
-			{
-				TextMeshHelper.Wrap(textMesh[i], maxCharactersOnRow, false);
-			}
-		}
 	}
 
 	public static void Wrap(TMP_Text[] texts, int maxCharactersOnRow)
@@ -57,15 +36,6 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 				TextMeshHelper.Wrap(texts[i], maxCharactersOnRow, false);
 			}
 		}
-	}
-
-	public static void Wrap(TextMesh textMesh, int maxCharactersOnRow, bool splitHyphen = false)
-	{
-		if (textMesh == null || maxCharactersOnRow <= 0)
-		{
-			return;
-		}
-		textMesh.text = TextMeshHelper.Wrap(textMesh.text, maxCharactersOnRow, splitHyphen);
 	}
 
 	public static void Wrap(TMP_Text text, int maxCharactersOnRow, bool splitHyphen = false)
@@ -323,21 +293,6 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 	// Some runtime labels are cloned or authored without TextMeshLocale. Adding
 	// it here is enough for UpdateTextMeshes to translate the new text and to
 	// switch to the locale font (CJK labels would otherwise keep the Latin one).
-	public static void EnsureTextMeshLocale(TextMesh[] textMeshes)
-	{
-		if (textMeshes == null)
-		{
-			return;
-		}
-		for (int i = 0; i < textMeshes.Length; i++)
-		{
-			if (textMeshes[i] != null && textMeshes[i].GetComponent<TextMeshLocale>() == null)
-			{
-				textMeshes[i].gameObject.AddComponent<TextMeshLocale>();
-			}
-		}
-	}
-
 	public static void EnsureTextMeshLocale(TMP_Text[] texts)
 	{
 		if (texts == null)
@@ -376,29 +331,6 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 		}
 	}
 
-	public static void UpdateTextMeshes(TextMesh[] textMeshes, string text, bool refreshTranslations = false)
-	{
-		if (textMeshes == null || textMeshes.Length == 0)
-		{
-			return;
-		}
-		for (int i = 0; i < textMeshes.Length; i++)
-		{
-			if (textMeshes[i] != null)
-			{
-				textMeshes[i].text = ((!string.IsNullOrEmpty(text)) ? text : string.Empty);
-			}
-			if (refreshTranslations)
-			{
-				TextMeshLocale component = textMeshes[i].GetComponent<TextMeshLocale>();
-				if (component != null)
-				{
-					component.RefreshTranslation(null);
-				}
-			}
-		}
-	}
-
 	public static void ForceWrapText(TMP_Text[] texts, string text, int linebreak)
 	{
 		string wrapped = TextMeshHelper.ForceWrap(text, linebreak);
@@ -420,15 +352,6 @@ public class TextMeshHelper : MonoBehaviour, ITextObjectUpdatedReceiver
 			list.Add(text[i]);
 		}
 		return new string(list.ToArray());
-	}
-
-	public static void ForceWrapText(TextMesh[] textMeshes, string text, int linebreak)
-	{
-		string wrapped = TextMeshHelper.ForceWrap(text, linebreak);
-		for (int j = 0; j < textMeshes.Length; j++)
-		{
-			textMeshes[j].text = wrapped;
-		}
 	}
 
 	[SerializeField]

@@ -58,7 +58,6 @@ public class DesktopGraphicsPipeline : MonoBehaviour
 		DontDestroyOnLoad(gameObject);
 		gameObject.AddComponent<DesktopGraphicsPipeline>();
 		gameObject.AddComponent<DesktopSettingsPanel>();
-		gameObject.AddComponent<TextSharpener>();
 	}
 
 	private void Awake()

@@ -9,12 +9,7 @@ public class TextMeshLocale : MonoBehaviour
 		set
 		{
 			postfix = value;
-			if (targetText != null)
-			{
-				targetText.text = localeParameters.translation + postfix;
-				return;
-			}
-			targetTextMesh.text = localeParameters.translation + postfix;
+			targetText.text = localeParameters.translation + postfix;
 		}
 	}
 
@@ -26,39 +21,14 @@ public class TextMeshLocale : MonoBehaviour
 	private void ApplyLocale(string localeName = null)
 	{
 		localeParameters = Singleton<Localizer>.Instance.Resolve(originalTextContents, localeName);
-		if (targetText != null)
-		{
-			ApplyLocaleToText(localeName);
-			return;
-		}
-		Font font = Singleton<Localizer>.Instance.GetFont(localeName);
-		if (font)
-		{
-			Color color = targetTextMesh.GetComponent<Renderer>().material.color;
-			targetTextMesh.font = font;
-			targetTextMesh.GetComponent<Renderer>().material = font.material;
-			targetTextMesh.GetComponent<Renderer>().material.color = color;
-		}
-		targetTextMesh.text = localeParameters.translation + postfix;
-		TextUpdatedMessage.SendUpwards(gameObject);
-		targetTextMesh.characterSize = originalCharacterSize * localeParameters.characterSizeFactor;
-		targetTextMesh.lineSpacing = originalLineSpacing * localeParameters.lineSpacingFactor;
-	}
-
-	// The same steps, in the same order, for a text converted to TextMeshPro.
-	private void ApplyLocaleToText(string localeName)
-	{
 		TMP_FontAsset font = Singleton<Localizer>.Instance.GetTextFont(localeName);
 		if (font)
 		{
 			Material material = targetText.fontSharedMaterial;
 			targetText.font = font;
 			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, material);
-			// The legacy path sets the renderer's material every time. Code that
-			// puts back a renderer's materials it saved earlier (LootWheelPopup's
-			// spin button) leaves TextMeshPro's own material unchanged, so the
-			// setter above does nothing and the renderer would keep the old
-			// font's atlas.
+			// LootWheelPopup can restore a stale atlas directly on the renderer.
+			// Reapply the material even when TMP already has the requested preset.
 			targetText.renderer.sharedMaterial = targetText.fontSharedMaterial;
 		}
 		targetText.text = localeParameters.translation + postfix;
@@ -70,7 +40,7 @@ public class TextMeshLocale : MonoBehaviour
 	public void RefreshTranslation(string localeName = null)
 	{
 		Init();
-		originalTextContents = (targetText != null) ? targetText.text : targetTextMesh.text;
+		originalTextContents = targetText.text;
 		ApplyLocale(localeName);
 	}
 
@@ -85,20 +55,10 @@ public class TextMeshLocale : MonoBehaviour
 		{
 			return;
 		}
-		targetTextMesh = GetComponent<TextMesh>();
-		if (targetTextMesh == null)
-		{
-			targetText = GetComponent<TextMeshPro>();
-			originalFontSize = targetText.fontSize;
-			originalLineSpacing = WorldText.ToTextMeshLineSpacing(targetText.lineSpacing);
-			originalTextContents = targetText.text;
-		}
-		else
-		{
-			originalCharacterSize = TextSharpener.BaseCharacterSize(targetTextMesh);
-			originalLineSpacing = targetTextMesh.lineSpacing;
-			originalTextContents = targetTextMesh.text;
-		}
+		targetText = GetComponent<TextMeshPro>();
+		originalFontSize = targetText.fontSize;
+		originalLineSpacing = WorldText.ToTextMeshLineSpacing(targetText.lineSpacing);
+		originalTextContents = targetText.text;
 		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
 		isInitialized = true;
 	}
@@ -113,15 +73,11 @@ public class TextMeshLocale : MonoBehaviour
 		ApplyLocale(null);
 	}
 
-	private TextMesh targetTextMesh;
-
 	private TextMeshPro targetText;
 
 	private float originalFontSize;
 
 	private string originalTextContents = string.Empty;
-
-	private float originalCharacterSize;
 
 	private float originalLineSpacing;
 

@@ -168,6 +168,30 @@ internal static class SelfTest
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
 
+			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a UnityEngine.TextMesh field",
+				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\tprivate UnityEngine.TextMesh m_text;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe),
+				"NameCheckProbes/SelfTestLegacyTextProbe.cs:",
+				"use TextMeshPro instead of UnityEngine.TextMesh");
+			Check(
+				fixture,
+				failures,
+				"get a component by the name TextMesh",
+				() => File.WriteAllText(legacyTextProbe, "using UnityEngine;\npublic class SelfTestLegacyTextProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tGetComponent(\"TextMesh\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe),
+				"NameCheckProbes/SelfTestLegacyTextProbe.cs:",
+				"use TextMeshPro instead of UnityEngine.TextMesh");
+			CheckClean(
+				fixture,
+				failures,
+				"mention UnityEngine.TextMesh only in a comment and a string",
+				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\t// UnityEngine.TextMesh is retired.\n\tprivate string m_text = \"UnityEngine.TextMesh\";\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe));
+
 			var audioOutput = Script(fixture, "AudioOutput.cs");
 			CheckClean(
 				fixture,
