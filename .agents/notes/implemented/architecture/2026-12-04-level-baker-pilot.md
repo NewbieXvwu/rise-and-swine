@@ -141,12 +141,33 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - `episode_3/level_01`：`WindArea` 的子物体旋转不是归一化不动点、又带物理，是旧方案（醒来前用 setter 设回模板值）失败的那一类。
 - `episode_6_sandbox/episode_6_dark sandbox`：沙盒、暗关、`SpringJoint` 绳子连着旋转不是不动点的 `FloatingStarBox`，451 条记录。沙盒没有蓝图，借用 `episode_6_level_17` 的一星蓝图回放（`<关卡>/borrowed`，基线里没有这一项，只比两种加载器）。
 
+### 两源对比：全部 277 关
+
+`PhysicsReplayTests.BakedLevelsMatchBytes`（`[Explicit]`）把每一关先从二进制数据、再从烘焙 prefab 各加载一遍，两遍都通过 loader 副本上序列化的 `m_dataSource` 选源，在各自的 Play 会话里、同样的规范 `startTicks`。比两样东西，都逐字节：
+
+- **加载完的场景**（`RiseAndSwine.Testing.LevelSceneSnapshot`）：关卡加载完、`Start` 跑过一帧之后、建任何蓝图之前，全局随机数状态（`Random.state`，加载期间多一次或少一次随机数调用都会露出来）；场景根对象的顺序；每个对象按深度优先写出世界位姿，以及对象本身和它每个组件按顺序、经 Unity 序列化（`SerializedObject`）看到的全部属性。浮点写位模式；引用写成它指向什么（场景里的路径加组件序号、资产路径加 local file ID，或者按首次出现编号的运行时对象，内容写在文件末尾：网格写顶点流和三角形的哈希，纹理写像素哈希，材质等写全部序列化属性），所以两次加载的实例 ID 不同也得到相同的文本。同一个文件末尾再写 `PhysicsTrace` 的快照：此刻 PhysX 里每个刚体、碰撞体、关节的全部参数（质量、质心、惯量、cooking 选项、自动算出的 `connectedAnchor`）。这一节是没有蓝图的关卡（沙盒）唯一的物理证据。
+- **每个蓝图的严格回放**：哈希、步数、结果和完整物理轨迹；二进制一侧再与本机的严格基线比。
+
+每批烘焙运行紧跟同一批关卡的二进制运行，跑完一项就与二进制那份比，相同的两份当场删掉，只留下不同的（`Library/PhysicsReplay/level-source-traces`，场景是 `<关卡>.scene.txt` 与 `baked_<关卡>.scene.txt`）。一关的快照约 12 MB，全部留着要几 GB。
+
+**噪声底线。** `PhysicsReplayTests.BytesLevelsMatchBytes`（`[Explicit]`）是同一个检查，第二遍也从二进制数据加载：它报出的差别与烘焙无关。第一版快照在这个对照里有三类差别，烘焙运行里也只有这三类，都已从快照里拿掉，各有注释：
+
+1. `GameObject.m_NavMeshLayer`：Unity 不再使用的旧字段，`AudioManager` 运行时建的循环音效对象（`LoopingSound-ambient_cave`，洞穴关）上是未初始化的内存，两次加载不同。快照不写它。
+2. `AudioSource.m_PlayOnAwake`：`SilentAudioWatcher` 每 15 帧把 play-on-awake 的音源交给静音时钟，而一个 Play 会话等 bundle 加载花了多少帧取决于真实时间。快照之前先替它交接一遍（它本来也会在 15 帧内做）。
+3. 暗关的灯光网格池：`PointLightContainer.UpdateMeshes` 按 `FindObjectsByType<PointLightSource>()` 的顺序给每盏灯建一个 `PointLightNN`、`BorderNN`，再按同样的顺序合成一个蒙皮网格。这个顺序取决于进程之前分配过什么（与 `DynamicObject.SortInCloneOrder` 注释里说的是同一件事），两次二进制加载就把同样的网格分给不同的灯，每轮约 15 个暗关。灯池由同一段代码从灯建出来，灯本身快照照写；灯池只写一行，指向灯池的引用（`PointLightSource.lightTransform`）写成 "light pool"。灯池的顺序只影响画面（哪个网格跟哪盏灯、合成网格的顶点顺序），不碰物理：`colliderSize` 与顺序无关，别处按 `FindObjectsByType` 遍历灯的代码（`GameMode`、`BaseGameMode`）与顺序无关。
+
+**沙盒不再借蓝图。** 试点用 `episode_6_level_17` 的一星蓝图回放沙盒；全量对照里，两次二进制加载的借用回放在某个沙盒里第 1、2 步就分开了（一轮是 `episode_6_tower sandbox`，桥的台阶差 1 ulp；另一轮是 `mmsandbox`，叠放的木板），开始前的 PhysX 状态完全相同。原因没查到底，但二进制对二进制就会分开，借用回放比不出烘焙的问题，只会让检查时好时坏。全量检查因此只按加载后的场景和 PhysX 状态比沙盒；试点检查仍给暗沙盒借蓝图（两轮全量对照里它都一致）。
+
+**结果**（见 Verification）：烘焙关卡与二进制数据加载出的东西在全部 277 关上逐字节相同，没有一处要改烘焙器，也不用重烘。
+
+**以后何时跑。** `tools/ci/local-unity-check.sh` 在 `tools/ci/affected.py level-bake` 选中全量重烘时，紧接着跑 `BakedLevelsMatchBytes`（本机约 20 分钟）；Linux Unity 工作流手动触发时加 `-f level_parity=true` 才跑，结果表和不同的文件作为 `level-parity` 产物上传。每个 PR 仍跑试点的 `BakedPilotLevelsMatchBytes`。
+
 ### 全量转换（277 关）计划
 
 1. 已做：`LevelBaker.BakeAll()` 按 episode 输出到 `Assets/LevelBaked/<episode>/`，loader 的 `m_bakedLevel` 一并写好，数据源仍是 `Bytes`；烘焙产物单独一个提交。
-2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；完整物理轨迹照样逐字节比较，只在不同时保留。截图按上面的噪声掩码门槛。
-3. 决定烘焙产物放在哪里：实测（见"体积"）关卡 bundle 在 LZ4 下多 2.5 MB；但模板必须放进共享 bundle，或者烘焙 prefab 留在 `Resources`，否则每个 episode bundle 都会复制一份模板（合计约 665 MB）。今天模板在 `Resources`（loader 引用它们），`.bytes` 在 episode bundle；改成共享 bundle 时要把模板从 `Resources` 挪出去，player 才不会再带一份。
-4. 按 episode 把 `m_dataSource` 切到 `Baked`，回放和截图都通过后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
+2. 已做：两源对比扩到全部 277 关，加上加载后场景的逐字节对比（见"两源对比"）。截图还没按噪声掩码门槛跑全量。
+3. 决定烘焙产物放在哪里：实测（见"体积"）关卡 bundle 在 LZ4 下多 2.5 MB；但模板必须放进共享 bundle，或者烘焙 prefab 留在 `Resources`，否则每个 episode bundle 都会复制一份模板（合计约 665 MB）。今天模板在 `Resources`（loader 引用它们），`.bytes` 在 episode bundle；改成共享 bundle 时要把模板从 `Resources` 挪出去，player 才不会再带一份。建议：烘焙 prefab 和地形段进各自的 episode bundle（与今天的 `.bytes` 同处，`m_bakedLevel` 改存裸资产名），模板连同它们引用的资产进一个共享的模板 bundle，episode bundle 依赖它；`Bundle` 现在不按依赖加载，要先补上按 manifest 依赖加载，并实测启动和进关时间。烘焙 prefab 留在 `Resources` 改动最少，但 277 关全部常驻 player 的 `Resources`，mod 也没法按 episode 替换关卡。这一步先在一个 player 构建里只切一个 episode 验证，loader 的回退（找不到烘焙关卡就读 `.bytes`）在两种数据都在的期间兜底。
+4. 按 episode 把 `m_dataSource` 切到 `Baked`：每切一个 episode，跑 `BakedLevelsMatchBytes`、`Strict`（此时它走烘焙路径，基线不变）、该 episode 的截图噪声掩码对比，以及 macOS player 上的严格回放（IL2CPP，烘焙 prefab 从 bundle 加载，这是 Editor 里证明不了的部分）；先切暗关最少、`OnDataLoaded` 初始化最少的 episode（如 `episode_1`），最后切 episode 6 和沙盒。全部切完、回放和截图都通过后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
 5. 守护（已做）：`level-init-reads` 快照拦住新的初始化读取；`RebakingThePilotChangesNoFile` 只烘试点（约 8 秒），全量重烘比对（约 3 分钟）放到改了模板、关卡数据或烘焙器的 PR 上（`tools/ci/affected.py level-bake` 选择），产物过期就失败。模板的引擎值与子对象改动会自动到达烘焙关卡（它们不是 override），引擎值的目标跟着组件走；模板根位姿改了或目标组件没了，`BakedLevelLoader` 报错要求重烘。烘焙 prefab 进 bundle 后 `m_bakedLevel` 存裸资产名，不再存项目路径。
 6. 之后再做 `LevelDefinition`/`EpisodeDefinition`（里程碑 4 第二项）。
 
@@ -157,6 +178,9 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - 运行时不查值的漂移：烘焙关卡里某条引擎值或记录位置被改了而表的结构没变，`Validate` 照样通过，关卡带着错的值加载。仓库里的改动由全量重烘拦住；过期的 bundle 或改了值的 mod 拦不住。这是不在运行时比对 `.bytes` 的代价，全量切换前要再定。
 - `LevelInitReads` 只把数据设置的属性的 setter 经 `this` 写到自己对象上的字段算作数据设置的成员；setter 写到别的对象或静态状态的不算，审计在那里看不到。今天关卡数据设置的属性没有一个带自定义 setter（快照里没有 `set` 行），以后有了要先扩展 `SetterEffects`。
 - `tools/screenshots/compare.py --noise` 按整张图比较差异量（不超过噪声的两倍加余量），不是逐像素掩码；按掩码判定要在全量转换做截图对比之前加到 `compare.py`。
+- 暗关灯池的顺序取决于分配历史（见"两源对比"的噪声底线第 3 条）。可以照 `DynamicObject.SortInCloneOrder` 把 `PointLightContainer.UpdateMeshes` 里的灯排成原版的顺序（2017.4 按带符号实例 ID 升序，运行时对象 ID 递减，即创建顺序的倒序），画面因此稳定，快照也不必再把灯池写成一行；这是画面行为的改动，单独做。
+- 沙盒借用蓝图的回放在两次二进制加载之间会分开，开始前的 PhysX 状态相同，原因未查（猜测是某处按 `FindObjectsByType` 顺序给物理对象做了什么，或 PhysX 内部的插入顺序）。它不是烘焙带来的，但说明沙盒里有一处物理结果取决于分配历史，值得单独查。
+- 快照不记录对象的创建顺序和 Awake 的执行顺序（Unity 6.7 的 `EntityId` 不保证按创建顺序递增），这两者只间接地由随机数状态、场景根顺序和 607 条完整物理轨迹看住。
 
 ## Alternatives considered
 
@@ -174,12 +198,17 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - **直接在最终位置激活烘焙对象。** 代码最少，地形关和竞速关也逐位一致；但 `level_24` 的铰链门证明 PhysX 状态取决于创建位姿与之后的移动。
 - **从模板实例化，再用反射或 `JsonUtility` 把烘焙值拷回去。** 能让 Awake 看到模板值；但等于把按名字反射的关卡格式换个外壳保留下来，正是烘焙要去掉的东西。
 - **在 Instantiate 时激活、事后改名。** 少一层 staging；但 `Challenge.Awake` 会按记录名而不是 `<模板名>(Clone)` 排序。
-- **沙盒不带装置回放。** `GameState.Running` 需要装置；借用另一关的蓝图能让沙盒的绳子、星星箱和地形在 120 步里真正动起来。
+- **沙盒不带装置回放。** `GameState.Running` 需要装置；借用另一关的蓝图能让沙盒的绳子、星星箱和地形在 120 步里真正动起来。试点检查仍这样做；全量检查不再借，因为两次二进制加载的借用回放本身就会分开（见"两源对比"）。
+- **全量对比只比回放哈希和物理轨迹，不比场景。** 现成、便宜；但 14 个沙盒没有蓝图、什么也比不了，不带物理的对象（挑战、成就、`LevelManager` 的关卡参数、界面、灯光、音效）和加载期间的随机数调用都看不见，回放 120 步碰不到的物理对象也看不见。
+- **按截图的噪声掩码办法处理快照：每次都跑一遍二进制对二进制，烘焙运行的差别落在对照的差别里就算通过。** 不用在快照里写任何例外；但检查时间翻倍，而且灯池这类差别每轮落在不同的关卡上，掩码要按行、按关卡对齐，最后还是要知道每类差别是什么。改为查清每类噪声的来源、在快照里逐条拿掉并写明理由，对照测试留作随时可跑的 `BytesLevelsMatchBytes`。
+- **把灯池排序，从根上消掉第 3 类噪声。** 快照更简单，画面也稳定；但它改的是游戏的画面行为，不属于这次的对比，记在"未做与后续"。
+- **全部留着差别文件，最后再比。** 代码最简单；但一关约 12 MB 场景快照加每个蓝图的轨迹，全量要几 GB 磁盘。改为每批烘焙运行跟在同一批二进制运行后面，比完就删相同的。
 
 ## Consequences
 
 - **收益**：全部 277 关都能烘焙（0 失败，约 180 秒，含逐段地形回读）并已提交，烘焙产物那个提交打包后 11.9 MB，与今天的 `.bytes`（12.1 MB）相当；重烘逐字节相同，评审只看到真正的变化；六个试点关卡在严格回放里与二进制路径逐位一致，完整物理轨迹逐字节相同；默认路径不变；初始化审计变成随代码更新的检查。
 - **代价**：工作区原始体积 46 MB（prefab 19.4 MB、地形段 19.6 MB、报告 2.1 MB，其余是 meta）对 `.bytes` 的 24 MB。改了模板、关卡数据或烘焙器的 PR 要带上重烘的产物，本机 Unity 检查为此多跑约 3 分钟。Prefab Mode 里只能看到带覆盖的记录，而且它们停在模板位姿；摆放和无覆盖的记录只在表里，地形只有二进制段，没有可视编辑。地形仍是 Rovio 的地形段格式（只有数字，没有名字）。关卡 bundle 在 LZ4 下多 2.5 MB（+11.5%），前提是模板不进 episode bundle。MonoBehaviour 在 Awake 时看到关卡值这一差别仍在，由 `level-init-reads` 守住而不是消除。
+- 全量两源对比：烘焙路径在全部 277 关上加载出逐字节相同的场景、PhysX 状态和 607 条回放，不用改烘焙器。代价是改了模板、关卡数据或烘焙器的 PR 在本机 Unity 检查里再多跑约 20 分钟；快照里拿掉的三类噪声（各有注释和对照测试）是检查看不见的地方。
 - 截图对比只在试点第一版格式上做过（与两次二进制运行的噪声相同）；现行格式里无覆盖记录和地形走的是二进制加载器自己的代码，带覆盖的记录与第一版一样是同一模板加同样的值，全量转换时按噪声掩码门槛重跑。
 
 ## Verification
@@ -200,6 +229,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
   | `level_race_02/one-star` | `74e40f87dc56562f`, 120, fail | 相同 | 相同 |
 
   `level_01`、`level_race_02` 与暗沙盒没有三星蓝图，暗沙盒也没有一星蓝图，两边都记为无蓝图。
+- `PhysicsReplayTests.BakedLevelsMatchBytes`（全部 277 关，2026-12-05，集成 worktree 的 batch-mode Editor，macOS arm64，Unity 6000.7.0b11，1234 秒）：通过。277 关加载后的场景快照（含加载后的 PhysX 快照）逐字节相同；基线的 698 项（607 个蓝图、91 个空位）里，烘焙与二进制的哈希、步数、结果全部相同，607 条完整物理轨迹逐字节相同，二进制一侧与 `osxeditor-arm64.strict.json` 全部一致。拿掉噪声之前的几轮：第一版快照下，二进制对二进制的对照与烘焙运行报出的差别是同样三类（`m_NavMeshLayer` 约 25 关、`m_PlayOnAwake` 约 12 关、暗关灯池 15–17 关），借用回放各有一个沙盒分开；只拿掉前两类时，两边都只剩灯池（对照 15 关、烘焙 14 关，落在不同的暗关上）；三类都拿掉后，烘焙运行通过。
 - 完整物理轨迹（`PhysicsTrace`：第 1 步前每个刚体、碰撞体、关节的全部参数，包括质量、质心、惯量和 cooking 选项，之后每步每个刚体的位姿与速度）由测试写出并逐字节比较，十对全部相同，包括暗沙盒里连着 `FloatingStarBox` 的 `SpringJoint` 和铰链；比较函数在只差一个浮点位的两份轨迹上报出那一行，缺一份轨迹也报错。
 - `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。加入加载校验、回退和 `try/finally` 之后重跑：277 关、607 次回放（107 秒）仍与基线一致；`BakedPilotLevelsMatchBytes` 的十对哈希与上表相同，完整物理轨迹逐字节相同，烘焙一侧确实从烘焙 prefab 加载（`LoadedDataSource`）。改成"建了对象之后不回退"、加上场景名、空表和地形模板与引用的检查之后再跑：`Strict` 277 关、607 次回放（124 秒）与基线一致，`BakedPilotLevelsMatchBytes` 十对仍全部相同。
 - `LevelBakeTests.RebakingThePilotChangesNoFile` 通过；往一份提交的报告里加一行后它失败并指出该文件，且把文件留在原状。

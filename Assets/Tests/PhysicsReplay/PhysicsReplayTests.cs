@@ -43,11 +43,12 @@ public sealed class PhysicsReplayTests
 	// The level baker (Assets/Editor/LevelBake, docs/architecture/modding.md
 	// I3): each level loaded from its baked prefab, through the loader's
 	// serialized data source, gives exactly the binary loader's scene (every
-	// object, component and serialized value, LevelSceneSnapshot), strict
-	// hashes, step counts, results and full physics traces for every
-	// blueprint, and the binary loader still matches the baseline. A level
-	// without a blueprint (a sandbox) replays level 17's one-star blueprint.
-	// This runs on every Unity check for the pilot levels: episode_6_level_iii
+	// object, component and serialized value, and the PhysX state, once
+	// loaded: LevelSceneSnapshot), strict hashes, step counts, results and
+	// full physics traces for every blueprint, and the binary loader still
+	// matches the baseline. This runs on every Unity check for the pilot
+	// levels, where the dark sandbox, which has no blueprint, replays level
+	// 17's one-star blueprint: episode_6_level_iii
 	// has the most terrain, episode_6_level_24 the most setup in OnDataLoaded
 	// (bridges, hinge doors and their pressure button, a collectable, fans),
 	// level_race_02 is a race level with TNT boxes, episode_6_level_17 a dark
@@ -61,7 +62,8 @@ public sealed class PhysicsReplayTests
 			@"^(episode_6/episode_6_level_(iii|24|17)|episode_race/level_race_02|episode_3/level_01|episode_6_sandbox/episode_6_dark sandbox)_loader\.prefab$",
 			levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
 
-	// The same for all 277 levels, about twice the strict replay's time:
+	// The same for all 277 levels, about 20 minutes on the maintainer's Mac
+	// (most of it writing the scene snapshots):
 	// tools/ci/local-unity-check.sh runs it with the full rebake, when
 	// tools/ci/affected.py level-bake says a change can alter the bakes. The
 	// sandboxes replay no borrowed blueprint here: two replays of one from

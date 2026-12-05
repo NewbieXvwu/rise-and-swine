@@ -319,7 +319,7 @@ if [[ "$bake" == yes ]]; then
     summary="$summary, every level rebaked to the same bytes"
     # The same change can make a baked level load differently from its
     # binary data: every level loaded both ways must give the same scene and
-    # replays (also [Explicit], about twice the strict replay's time).
+    # replays (also [Explicit], about 20 minutes).
     state="$(run_tests --mode editor --filter PhysicsReplayTests.BakedLevelsMatchBytes --include-explicit true)"
     printf '%s\n' "$state" >"$results/level-parity.json"
     [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "The baked level parity check did not finish within 2 hours"
