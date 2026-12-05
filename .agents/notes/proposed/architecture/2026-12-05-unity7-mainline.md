@@ -17,10 +17,12 @@ Status: proposed
 **现在不迁主线。** 引擎本身已经证明不是障碍，可以把 7.0 迁移从"手感风险"降级为"工具链工作量"；但在下面三件事完成前不切：
 
 1. 统计层改在播放器里比较：以玩家手里的 6.7 IL2CPP 播放器为基准，比 7.0 的 IL2CPP 和 CoreCLR 播放器（[无头播放器回放](../testing/2026-11-30-headless-player-replay.md) 的播放器入口现在只跑严格层）。
-2. Harmony 在 7.0 CoreCLR 播放器上跑通 #201 的四个用例。
+2. 模组加载器进游戏本体，在 7.0 CoreCLR 发行版播放器上跑通 #201 的四个用例。Harmony 本身已经不是障碍：探针播放器保留 CoreLib、解析 `mscorlib` 门面后，6.7 与 7.0 的 CoreCLR 播放器四个用例全过（run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919)，见下文 Harmony 一节），剩下的是把这套做法写进加载器。
 3. 7.0 进入 Beta（a23 日志里已出现 `7000.0.0b1` 的修复标记）。
 
 这三件齐了，再开一篇 Note 记录切换（含下文"迁移必做清单"）。在那之前主线留在 6.7，7.0 只在一次性副本里由 CI 验证（本篇的 `spike/unity7-evidence`，[#264](https://github.com/NewbieXvwu/rise-and-swine/pull/264)）。
+
+模组加载器不必等切换：Harmony 在 6.7 CoreCLR 播放器上的故障和修法与 7.0 逐项相同，加载器可以先在 6.7 主线上对着 CoreCLR 测试构建开发，切换时只换发行版的后端。
 
 ## 实测证据
 
@@ -72,7 +74,13 @@ Status: proposed
 
 - 7.0 的 macOS 播放器只剩 IL2CPP 和 CoreCLR；CoreCLR 支持内置在 Mac Editor 里（Unity 发布 API 里 7.0 没有单独的 `mac-coreclr` 模块，也去掉了 "Experimental" 标记），不再有 Intel Mac。
 - 7.0 CoreCLR 回放播放器构建 4.4 分钟（IL2CPP 21 分钟），以 batchmode 跑完全量 14 批、698 行，关卡从资源包加载，没有崩溃或卡死。
-- 走正常启动流程的截图播放器：前两轮零张图，原因是 7.0 移除了 `DEVELOPMENT_BUILD` 宏（构建警告 UAC0009），`ScreenshotCapture` 整个被编出播放器，游戏其实在正常跑帧（batchmode 采样里 `PlayerLoop` 在执行托管 `Update`）。用 `RS_CAPTURE` 宏补回后，6.7 Mono 与 7.0 CoreCLR 截图播放器表现相同：第一个场景加载后停在应用运行循环里，等焦点（`SingletonSpawner` 在桌面上关闭 `runInBackground`，CI 启动的窗口拿不到焦点）。这与后端无关。带 #287 焦点开关的重试在 run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919)，截图对比结果待补。
+- 走正常启动流程的截图播放器：前两轮零张图，原因是 7.0 移除了 `DEVELOPMENT_BUILD` 宏（构建警告 UAC0009），`ScreenshotCapture` 整个被编出播放器，游戏其实在正常跑帧（batchmode 采样里 `PlayerLoop` 在执行托管 `Update`）。用 `RS_CAPTURE` 宏补回后，6.7 Mono 与 7.0 CoreCLR 截图播放器表现相同：第一个场景加载后停在应用运行循环里。[#287](https://github.com/NewbieXvwu/rise-and-swine/pull/287) 怀疑是等焦点（`SingletonSpawner` 在桌面上关闭 `runInBackground`，CI 启动的窗口拿不到焦点）。run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919) 带上 #287 的 `-rs-capture-trace-focus` 和 `-rs-capture-keep-background` 重试，**否定了焦点这个解释**，两边仍是 0 张图：
+  - 6.7 侧是 Mono 播放器（`ci.sh capture "$PWD" Mono2x`），不是 IL2CPP，1800 秒超时；7.0 CoreCLR 600 秒超时。`compare.py` 报告 0 张图、0 张可比。
+  - 两个播放器的日志同序：`SplashScreen` 加载时 `focused True, runInBackground True, set back to True`，焦点回调 `True at frame 0`，`Metal RecreateSurface ... surface size 1920x645`，`ScreenshotCapture.Start` 打出 `capture to … at 1920x1080`，之后再无输出。`Update` 每 500 帧打一行、`WaitForWindow` 600 帧后打窗口尺寸警告，都没出现：有焦点、`runInBackground` 为真，10 到 30 分钟里连 500 帧都没跑到。
+  - 挂起采样（7.0 启动后 9 分钟，6.7 启动后 29 分钟）：主线程全部样本都在 `NSApplication run` 的事件等待里，没有一个样本含 `PlayerLoop`；`PlayerAppDelegate TimerTick` 每次在 `UnityShouldUseMetalDisplayLink` 处返回，即帧改由 Metal display link 驱动；`CVDisplayLink` 线程在跑、`MetalSurfaceCallback` 有回调，却没有带出一帧。
+  - 请求的是 1920x1080 窗口，runner 的虚拟显示器（`Apple Paravirtual device`）只给出 1920x645 的绘制面。
+
+  所以这是 runner 显示环境下 Unity Metal 帧驱动的问题，与后端和引擎版本无关，具体原因还没定位。下一步候选：先记录 runner 的显示器分辨率，用放得下的尺寸（例如 1280x720）截图；或换一台有真实显示器的 Mac runner。
 
 ### Harmony（Harmony 2.4.3 与 3.0.0-rc.10，`netstandard2.1` 外置模组）
 
@@ -81,7 +89,22 @@ Status: proposed
 1. **裁剪。** Minimal 裁剪把 `OperatingSystem.get_Platform` 从 `System.Private.CoreLib` 删掉；Harmony 构造函数里引用了 `Environment.OSVersion.Platform`（在 `if (DEBUG)` 里，但 JIT 编译整个方法），于是构造函数编译失败，抛 `MissingMethodException`。#201 的 `link.xml` 只保留了外围程序集。`link.xml` 加 `<assembly fullname="System.Private.CoreLib" preserve="all" />` 或关闭裁剪就越过这一层。
 2. **缺 `mscorlib` 门面。** 越过后 `HarmonySharedState` 静态构造失败：Harmony 用 Cecil 生成一个程序集、`Assembly.Load(byte[])` 加载，它引用 `mscorlib, Version=4.0.0.0`（Cecil 新模块默认的核心库引用）。标准 .NET 的共享框架里有 `mscorlib.dll` 门面，Unity 的 CoreCLR 播放器没有，`LoaderExceptions` 里是 `FileNotFoundException: mscorlib`，类型加载失败，`version` 字段取到 null。
 
-不是 W^X / MAP_JIT 问题：`DynamicMethod` 在所有签名下都能执行，Unity 原签名、`allow-jit`、加 `allow-unsigned-executable-memory`、加关闭库验证四种签名结果相同。也不是 Harmony 版本问题：3.0.0-rc.10 同样失败。run 47570250919 在探针里用 `AppDomain.AssemblyResolve` 从 .NET 10 运行时包补上 `mscorlib.dll`，看补丁能不能装上，以及之后的 MonoMod 绕行是否需要 `allow-jit`，结果待补。若成立，修法是随模组加载器带上（或由加载器解析）`mscorlib` 门面，无需改 Harmony。
+不是 W^X / MAP_JIT 问题：`DynamicMethod` 在所有签名下都能执行，Unity 原签名、`allow-jit`、加 `allow-unsigned-executable-memory`、加关闭库验证四种签名结果相同。也不是 Harmony 版本问题：3.0.0-rc.10 同样失败。
+
+run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919) 在探针里用 `AppDomain.AssemblyResolve` 把 `mscorlib` 解析到 runner 上 .NET 10.0.7 共享框架的 `mscorlib.dll`（`-i6Facade`）。**补丁装上了，上面两层就是全部故障**：
+
+- 6.7（`6000.7.0b11`）与 7.0（`7000.0.0a23`）各跑两种裁剪（Minimal 加保留 CoreLib、关闭裁剪）× 两种签名（Unity 原签名、hardened runtime 加 `allow-jit`）× Harmony 2.4.3 与 3.0.0-rc.10。带门面的 16 次全部退出码 0，四个用例全过：`Early` 和 `Late`（预热 20 万次后再打补丁）返回 17、prefix 与 postfix 各 200002 次；`HotTarget`（热循环里调用的目标）各 400000 次；`Generic` 各 4 次；transpiler 都执行了。不带门面的 16 次仍在 `HarmonySharedState..cctor` 失败。
+- 门面是 10.0.7，播放器运行时是 10.0.10-dev，照样能用：门面只做类型转发。`HarmonySharedState` 的类型能加载，`state`、`originals`、`originalsMono`、`version` 四个字段都在。
+- **MonoMod 绕行不需要 `allow-jit`。** Unity 原签名是 ad-hoc、无 hardened runtime、无 entitlements（`codesign` 显示 `flags=0x2(adhoc)`），补丁照样装上并持续生效；开 hardened runtime 时只加 `allow-jit` 就够（`flags=0x10002(adhoc,runtime)`）。没测"开 hardened runtime 但不加 `allow-jit`"。
+- 这一轮没有构建 IL2CPP 参考播放器，报告里 `IL2CPP vs CoreCLR-strip-*: 0 differing float values` 是空比较，不算证据。
+
+所以修法不用改 Harmony，模组加载器要带三样：
+
+1. 裁剪：`link.xml` 保留 `System.Private.CoreLib`（连同 #201 `coreclr-link.xml` 里的外围程序集），或关闭托管裁剪。两种都测过。
+2. 门面：随加载器发一份 .NET 10 `Microsoft.NETCore.App` 运行时包里的 `mscorlib.dll`（MIT 许可），在加载任何模组前注册 `AssemblyResolve`，只对 `mscorlib` 返回它。把它放进 `Data/Managed` 让运行时自己找到的做法没测。
+3. 签名：现在发的 ad-hoc、不开 hardened runtime 的 macOS 版不需要任何 entitlement；以后若开 hardened runtime（例如公证），加 `com.apple.security.cs.allow-jit` 即可，`allow-unsigned-executable-memory` 和 `disable-library-validation` 不需要（模组是托管 DLL，不是原生库）。
+
+以上是一个 `-batchmode -nographics` 的小探针播放器，不是游戏本体；加载器做进游戏后要在发行版播放器上重跑这四个用例。
 
 ### 7.0 迁移必做清单（已在 spike 里暴露）
 
@@ -96,23 +119,24 @@ Status: proposed
 
 ## Alternatives considered
 
-- **现在就迁** — 最强理由：引擎已证明逐位中性，代码模组可以从第一天对准 CoreCLR，迁移工作量（上面的清单）不大，维护者不在乎 Alpha 稳定性。否掉：手感门槛按维护者的定义还没有测成（统计层只有 Editor 数据，而 Editor 的差异恰恰来自 Mono→CoreCLR），而且迁移的收益是代码模组，可 Harmony 在 7.0 CoreCLR 上还装不上补丁；现在迁，换来的是一个更慢的 Editor、要重录的基线和夹具，却拿不到代码模组。
+- **现在就迁** — 最强理由：引擎已证明逐位中性，代码模组可以从第一天对准 CoreCLR，迁移工作量（上面的清单）不大，维护者不在乎 Alpha 稳定性。否掉：手感门槛按维护者的定义还没有测成（统计层只有 Editor 数据，而 Editor 的差异恰恰来自 Mono→CoreCLR），Harmony 的障碍已经在探针里解决（保留 CoreLib 加 `mscorlib` 门面），但同样的修法在 6.7 CoreCLR 上也成立，模组加载器也还没写，所以代码模组不要求现在迁；现在迁，换来的是一个更慢的 Editor、要重录的基线和夹具，而手感门槛没测。
 - **迁到 7.0 但发行版继续用 IL2CPP** — 最强理由：严格层 607/607 逐位相同，手感零风险，主线也满足"能在 7.0 编译"。否掉作为"现在"的方案：这样做没有代码模组，等于只付迁移成本；但它是切换时的第一步，切换时应先这样发、再切 CoreCLR。
-- **留在 6.7、用 6.7 实验性 CoreCLR 做模组** — 否掉：Unity 称其为不适合生产的技术预览；Harmony 在它上面的两层故障与 7.0 完全相同，换它得不到任何东西（见 #262 的草案 Note）。
+- **留在 6.7、用 6.7 实验性 CoreCLR 发带模组的版本** — 否掉作为发行后端：Unity 称其为不适合生产的技术预览（见 #262 的草案 Note）。Harmony 在它上面的两层故障和修法与 7.0 逐项相同（run 47570250919），所以它适合当模组加载器的开发靶子，但发给玩家的 CoreCLR 版应等 7.0。
 
 ## Acceptance criteria
 
 切主线前必须拿到：
 
 1. 播放器统计层：6.7 IL2CPP 播放器为基准，7.0 CoreCLR 播放器（及 7.0 IL2CPP）逐蓝图通关率在容差内、通关时间不变差；6 个在 Editor 里超容差的蓝图要逐个确认。
-2. 截图对比：6.7 IL2CPP 与 7.0 CoreCLR 的主菜单和第一章前几关，`tools/screenshots/compare.py` 不超阈值。
+2. 截图对比：6.7 IL2CPP 与 7.0 CoreCLR 的主菜单和第一章前几关，`tools/screenshots/compare.py` 不超阈值。前提是先让截图播放器在 runner 上出帧（见上文 CoreCLR 播放器一节）。
 3. 指南（[回放操作指南](../testing/2026-12-01-replay-operation-guides.md)）在 7.0 上仍达到 `MIN_PASS`。
-4. Harmony 四个用例在 7.0 CoreCLR 播放器上通过，并记录需要的最小签名权限。
+4. 游戏本体的模组加载器（保留 CoreLib、解析 `mscorlib` 门面）在 7.0 CoreCLR 发行版播放器上跑通 #201 的四个用例。探针播放器已过，最小签名权限已记录：ad-hoc 不开 hardened runtime 时不需要 entitlement，开了则只要 `allow-jit`。
 5. 上面的迁移清单全部完成，`tools/check.py` 和本地 Unity 检查在 7.0 下通过。
 
 ## Risks
 
 - **统计层的 25/50 种子不对称。** 7.0 只跑了前 25 个种子；容差公式按各自样本量算，但对稀有通关（如 1/50）功效有限。
 - **播放器统计层还不存在。** #246 的播放器入口只支持严格层（`PHYSICS_REPLAY_EXPORT_PLAN` 要求严格录制），要扩展到统计层。
-- **7.0 时间表。** Alpha 期间 API 还会变（例如这次的 `architecture`、`DEVELOPMENT_BUILD`），越早迁，跟着 Alpha 改的次数越多。重新评估条件：7.0 Beta 发布，或上面第 4 条 Harmony 跑通。
-- **截图卡在等焦点**是 CI 启动方式的问题，6.7 Mono 也一样；在它修好之前，"肉眼无差别"这一半门槛在 CI 上测不了。
+- **7.0 时间表。** Alpha 期间 API 还会变（例如这次的 `architecture`、`DEVELOPMENT_BUILD`），越早迁，跟着 Alpha 改的次数越多。重新评估条件：7.0 Beta 发布，或播放器统计层做出来。
+- **截图播放器在 runner 上不出帧**，6.7 Mono 与 7.0 CoreCLR 一样，焦点已经排除（run 47570250919：有焦点、`runInBackground` 为真，主线程空等 Metal display link）。在它修好之前，"肉眼无差别"这一半门槛在 CI 上测不了；本地 Mac 不能开播放器窗口，也不能拿来代测。
+- **`mscorlib` 门面依赖 Harmony 的实现细节。** 它补的是 Harmony 用 Cecil 生成的共享状态程序集对 `mscorlib 4.0.0.0` 的引用；Harmony 或 Unity 的 CoreCLR 播放器改了这一点，加载器的解析器就变成多余或不够。每次升级 Harmony 或 Unity 都重跑 `tools/i6-harmony` 探针。
