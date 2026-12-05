@@ -145,8 +145,8 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 1. 已做：`LevelBaker.BakeAll()` 按 episode 输出到 `Assets/LevelBaked/<episode>/`，loader 的 `m_bakedLevel` 一并写好，数据源仍是 `Bytes`；烘焙产物单独一个提交。
 2. 两源对比扩到全部 277 关：`BakedPilotLevelsMatchBytes` 的过滤器换成全量（约为 `Strict` 的两倍时间），14 个沙盒用借来的蓝图；完整物理轨迹照样逐字节比较，只在不同时保留。截图按上面的噪声掩码门槛。
-3. 决定烘焙产物放在哪里：实测（见"体积"）关卡 bundle 在 LZ4 下多 2.5 MB；但模板必须放进共享 bundle，或者烘焙 prefab 留在 `Resources`，否则每个 episode bundle 都会复制一份模板（合计约 665 MB）。今天模板在 `Resources`（loader 引用它们），`.bytes` 在 episode bundle；改成共享 bundle 时要把模板从 `Resources` 挪出去，player 才不会再带一份。
-4. 按 episode 把 `m_dataSource` 切到 `Baked`，回放和截图都通过后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
+3. 决定烘焙产物放在哪里（I2-7 的全量重烘最好排在这一步之前：`BakeAll` 会把 loader 的 `m_bakedLevel` 写回项目路径；这一步先做的话，I2-7 要先让烘焙器保留 bundle 引用）：实测（见"体积"）关卡 bundle 在 LZ4 下多 2.5 MB；但模板必须放进共享 bundle，或者烘焙 prefab 留在 `Resources`，否则每个 episode bundle 都会复制一份模板（合计约 665 MB）。今天模板在 `Resources`（loader 引用它们），`.bytes` 在 episode bundle；改成共享 bundle 时要把模板从 `Resources` 挪出去，player 才不会再带一份。
+4. 按 episode 把 `m_dataSource` 切到 `Baked`，回放和截图都通过，**并且 I2-7（零件字段从整数换成 `ResourceId`，见 [I2 资源 ID](../../proposed/architecture/2026-12-05-resource-ids.md)）已合并**之后，删除 `ObjectDeserializer`、`LevelLoader` 读覆盖文本的部分（`ReadPrefabOverrides`）与 `IBakeSession`、`.bytes`、`[LevelDataName]`，namecheck 的关卡数据检查改由 YAML 检查（`[FormerlySerializedAs]`）接管。`LevelLoader.LoadPrefabInstance`、`CreateGroup` 与地形读取留下，烘焙路径在用；地形段格式只有数字，没有按名字查找的东西。
 5. 守护（已做）：`level-init-reads` 快照拦住新的初始化读取；`RebakingThePilotChangesNoFile` 只烘试点（约 8 秒），全量重烘比对（约 3 分钟）放到改了模板、关卡数据或烘焙器的 PR 上（`tools/ci/affected.py level-bake` 选择），产物过期就失败。模板的引擎值与子对象改动会自动到达烘焙关卡（它们不是 override），引擎值的目标跟着组件走；模板根位姿改了或目标组件没了，`BakedLevelLoader` 报错要求重烘。烘焙 prefab 进 bundle 后 `m_bakedLevel` 存裸资产名，不再存项目路径。
 6. 之后再做 `LevelDefinition`/`EpisodeDefinition`（里程碑 4 第二项）。
 
