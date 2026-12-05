@@ -194,7 +194,7 @@ public class LightManager : MonoBehaviour
 	{
 		if (waitOneFrame)
 		{
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 			// Keep every pending WaitAndUpdate handle individually so flushing skips future
 			// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
 			PendingLightUpdate pending = new PendingLightUpdate();
@@ -208,7 +208,7 @@ public class LightManager : MonoBehaviour
 		container.UpdateMeshes();
 	}
 
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 	private sealed class PendingLightUpdate
 	{
 		public Coroutine Coroutine;

@@ -85,7 +85,7 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 
 `[LevelDataName]` is used as described above. The level baker (Phase I, `docs/architecture/modding.md` milestone 4) writes the new field names into the baked prefabs, so the attribute is deleted together with `ObjectDeserializer`. Renames therefore do not wait for the baker, and the two can run in parallel.
 
-**Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` move to typed calls: an interface, or one small component per action, with an Editor script that migrates the prefabs. Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely. Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.
+**Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` move to typed calls: an interface, or one small component per action, with an Editor script that migrates the prefabs. Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely ([save key catalogues and DTOs](../../.agents/notes/proposed/architecture/2026-12-05-save-dtos.md)). Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.
 
 **Rewrites that compile but change behaviour.** The style check rejects them:
 
