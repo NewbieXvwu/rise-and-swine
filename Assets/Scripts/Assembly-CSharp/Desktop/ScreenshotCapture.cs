@@ -581,11 +581,14 @@ public class ScreenshotCapture : MonoBehaviour
 	}
 
 	// A locked sandbox episode's tooltip, opened at its button the way
-	// TooltipInfo.Show opens it, with that tooltip's two-line text.
+	// TooltipInfo.Show opens it, with that tooltip's two-line text. The
+	// sandbox episode buttons are the episode selection's rotated page:
+	// LoadSandboxLevelSelection loads EpisodeSelection turned to it, not the
+	// SandboxLevelSelection scene.
 	private IEnumerator TooltipText(string id)
 	{
 		Stage(id, "load");
-		yield return Load(() => Singleton<GameManager>.Instance.LoadSandboxLevelSelection(), () => SceneIs("SandboxLevelSelection") && !Loader.isLoadingLevel);
+		yield return Load(() => Singleton<GameManager>.Instance.LoadSandboxLevelSelection(), () => SceneIs("EpisodeSelection") && !Loader.isLoadingLevel);
 		Stage(id, "open");
 		TooltipInfo info = null;
 		foreach (TooltipInfo candidate in FindObjectsByType<TooltipInfo>())
@@ -597,7 +600,7 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		if (info == null)
 		{
-			Fail(id, "open", "no TooltipInfo in the sandbox level selection");
+			Fail(id, "open", "no TooltipInfo on the sandbox page of the episode selection");
 			yield break;
 		}
 		var tooltip = Instantiate(Singleton<GameManager>.Instance.gameData.m_tooltipPrefab).GetComponent<Tooltip>();
@@ -1030,9 +1033,9 @@ public class ScreenshotCapture : MonoBehaviour
 	}
 
 	// The real cake-race end screen. A cake race needs a Pig in the
-	// contraption before the Running transition calls FindPig(); the level's
-	// own auto-build dataset can leave it empty, so R-1's shipped blueprint
-	// is built directly, and the race is timed out to reach the end screen.
+	// contraption before the Running transition calls FindPig(), so R-1's
+	// blueprint is built (BuildCakeRaceBlueprint), and the race is timed out
+	// to reach the end screen.
 	private IEnumerator CakeRaceEnd(string id, int settleFrames, CakeRaceShot shot = CakeRaceShot.EndScreen)
 	{
 		try
@@ -1045,11 +1048,7 @@ public class ScreenshotCapture : MonoBehaviour
 				// different x on every run.
 				CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", "Hogster", 42, false, new Dictionary<int, int> { { 0, 120 }, { 1, 90 }, { 2, 60 } });
 				LevelManager.GameModeIndex = 1;
-				CakeRace.CakeRaceInfo? info;
-				if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo("R-1", 0, out info) && info.HasValue)
-				{
-					CakeRaceMode.CurrentCakeRaceInfo = info.Value;
-				}
+				ScreenshotCapture.PinCakeRaceTrack("R-1");
 				Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
 			}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
@@ -1061,42 +1060,11 @@ public class ScreenshotCapture : MonoBehaviour
 				yield break;
 			}
 			Stage(id, "build");
-	#if UNITY_EDITOR
-			TextAsset blueprint = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/TextAsset/Level_Race_01_contraption.bytes");
-			if (blueprint == null)
+			UnityEngine.Random.InitState(Seed);
+			if (!BuildCakeRaceBlueprint(id, levelManager))
 			{
-				Fail(id, "build", "missing Level_Race_01_contraption.bytes");
 				yield break;
 			}
-			UnityEngine.Random.InitState(Seed);
-			// A forced cake race does not run the menu flow that spawns the
-			// favourite-part singleton; every PrePlaced part reads it.
-			if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
-			{
-				new GameObject("CakeRaceKingsFavorite").AddComponent<CakeRaceKingsFavorite>();
-			}
-			CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
-			if (favorite != null && favorite.CurrentFavorite == null)
-			{
-				GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
-				BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
-				if (favoriteComponent != null)
-				{
-					typeof(CakeRaceKingsFavorite).GetField("<CurrentFavorite>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(favorite, favoriteComponent);
-				}
-			}
-			foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(blueprint).ContraptionDatasetList)
-			{
-				GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
-				if (prefab == null)
-				{
-					Debug.LogError("[cake-race-end] no prefab for part " + unit.partType);
-					continue;
-				}
-				levelManager.BuildPart(unit, prefab.GetComponent<BasePart>());
-				levelManager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
-			}
-	#endif
 			yield return WaitFor(() => levelManager == null || (levelManager.gameState == LevelManager.GameState.Building && levelManager.ContraptionProto != null && levelManager.ContraptionProto.FindPig() != null), PreviewTimeoutFrames);
 			if (levelManager == null || levelManager.ContraptionProto == null || levelManager.ContraptionProto.FindPig() == null)
 			{
@@ -1181,6 +1149,75 @@ public class ScreenshotCapture : MonoBehaviour
 	{
 		LevelManager.GameModeIndex = 0;
 		CakeRaceMode.OpponentReplay = null;
+	}
+
+	// The level's first cake race track, whatever track the last race left
+	// selected. Its tutorial book reads the track as it wakes, before the
+	// game mode would pick one.
+	private static void PinCakeRaceTrack(string level)
+	{
+		CakeRace.CakeRaceInfo? info;
+		if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(level, 0, out info) && info.HasValue)
+		{
+			CakeRaceMode.CurrentCakeRaceInfo = info.Value;
+		}
+	}
+
+	// Builds the level's one-star blueprint onto a cake race's grid part by
+	// part. The auto-build cannot: it takes each part from the construction
+	// UI, which in a cake race holds only the track's own parts, and on R-1
+	// it throws every frame at the first part the track lacks and never
+	// finishes. Every part built in a cake race reads the king's favorite,
+	// which a forced cake race never fetches, so a missing one becomes the Pig.
+	private bool BuildCakeRaceBlueprint(string id, LevelManager levelManager)
+	{
+		if (levelManager.m_oneStarContraption == null)
+		{
+			Fail(id, "build", "the level has no one-star blueprint");
+			return false;
+		}
+		// A forced cake race does not run the menu flow that spawns the
+		// favourite-part singleton.
+		if (!Singleton<CakeRaceKingsFavorite>.IsInstantiated())
+		{
+			new GameObject("CakeRaceKingsFavorite").AddComponent<CakeRaceKingsFavorite>();
+		}
+		if (ScreenshotCapture.KingsFavoritePart() == null)
+		{
+			GameObject favoritePart = WPFMonoBehaviour.gameData.GetPart(BasePart.PartType.Pig);
+			BasePart favoriteComponent = favoritePart != null ? favoritePart.GetComponentInChildren<BasePart>(true) : null;
+			if (favoriteComponent != null)
+			{
+				ScreenshotCapture.SetKingsFavorite(favoriteComponent);
+			}
+		}
+		foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(levelManager.m_oneStarContraption).ContraptionDatasetList)
+		{
+			GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
+			if (prefab == null)
+			{
+				Debug.LogError("[capture] no prefab for part " + unit.partType);
+				continue;
+			}
+			levelManager.BuildPart(unit, prefab.GetComponent<BasePart>());
+			levelManager.ContraptionProto.RefreshNeighbours(unit.x, unit.y);
+		}
+		return true;
+	}
+
+	private static BasePart KingsFavoritePart()
+	{
+		CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+		return favorite != null ? favorite.CurrentFavorite : null;
+	}
+
+	private static void SetKingsFavorite(BasePart part)
+	{
+		CakeRaceKingsFavorite favorite = Singleton<CakeRaceKingsFavorite>.Instance;
+		if (favorite != null)
+		{
+			typeof(CakeRaceKingsFavorite).GetField("<CurrentFavorite>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(favorite, part);
+		}
 	}
 
 	// A race level's results screen, where ResultTime is drawn: the game only
@@ -1289,9 +1326,14 @@ public class ScreenshotCapture : MonoBehaviour
 	// The cake race HUD: a race level started as a cake race, with an opponent
 	// name above the static atlas (U+0141), so the capture shows the font's
 	// dynamic fallback, the countdown and both scores. The opponent replay
-	// collects no cakes, so its meter stays at zero.
+	// collects no cakes, so its meter stays at zero. The race runs R-1's
+	// blueprint on the track CakeRaceEnd uses (see BuildCakeRaceBlueprint).
 	private IEnumerator CakeRaceHud(string id, string opponentName)
 	{
+		bool favoriteSet = false;
+		BasePart previousFavorite = null;
+		string contraptionPath = null;
+		byte[] previousContraption = null;
 		try
 		{
 			Stage(id, "load");
@@ -1299,6 +1341,7 @@ public class ScreenshotCapture : MonoBehaviour
 			{
 				CakeRaceMode.OpponentReplay = new CakeRace.CakeRaceReplay("capture", opponentName, 42, false, new Dictionary<int, int>());
 				LevelManager.GameModeIndex = 1;
+				ScreenshotCapture.PinCakeRaceTrack("R-1");
 				Singleton<GameManager>.Instance.LoadRaceLevel("R-1");
 			}, () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
@@ -1309,14 +1352,28 @@ public class ScreenshotCapture : MonoBehaviour
 				Fail(id, "build", "R-1 did not load as a cake race");
 				yield break;
 			}
-			Stage(id, "auto-build");
+			Stage(id, "build");
 			UnityEngine.Random.InitState(Seed);
-			if (levelManager.m_oneStarContraption != null)
+			// Later targets (the cake race preview, the king's favorite) must
+			// not see the favorite this one sets.
+			previousFavorite = ScreenshotCapture.KingsFavoritePart();
+			favoriteSet = true;
+			if (!BuildCakeRaceBlueprint(id, levelManager))
 			{
-				levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
-				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
+				yield break;
+			}
+			yield return WaitFor(() => levelManager == null || (levelManager.gameState == LevelManager.GameState.Building && levelManager.ContraptionProto != null && levelManager.ContraptionProto.FindPig() != null), PreviewTimeoutFrames);
+			if (levelManager == null || levelManager.ContraptionProto == null || levelManager.ContraptionProto.FindPig() == null)
+			{
+				Fail(id, "build", "the race contraption has no Pig");
+				yield break;
 			}
 			Stage(id, "run");
+			// Starting the race saves the contraption to the track's slot, and
+			// the next cake race on R-1 (the preview, the end screen) would
+			// build it before its own shot.
+			contraptionPath = Path.Combine(WPFPrefs.PersistentDataPath, "contraptions", WPFPrefs.ContraptionFileName(levelManager.CurrentGameMode.GetCurrentContraptionName()));
+			previousContraption = File.Exists(contraptionPath) ? File.ReadAllBytes(contraptionPath) : null;
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
 			EventManager.Send(new UIEvent(UIEvent.Type.Play));
@@ -1332,6 +1389,21 @@ public class ScreenshotCapture : MonoBehaviour
 		}
 		finally
 		{
+			if (contraptionPath != null)
+			{
+				if (previousContraption != null)
+				{
+					File.WriteAllBytes(contraptionPath, previousContraption);
+				}
+				else if (File.Exists(contraptionPath))
+				{
+					File.Delete(contraptionPath);
+				}
+			}
+			if (favoriteSet)
+			{
+				ScreenshotCapture.SetKingsFavorite(previousFavorite);
+			}
 			ResetCakeRaceMode();
 		}
 		Stage(id, "close");

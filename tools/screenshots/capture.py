@@ -83,7 +83,9 @@ def capture_editor(project, out, size, pattern, extra, timeout):
     clear_run(out)
     started = time.time()
     code = "return CaptureInEditor.Start(%s, %s, %s, %s);" % (quote(out), quote(size), quote(pattern or ""), quote(extra or ""))
-    rc, stdout, stderr = unity(project, "command", "script", "eval", code, timeout=300)
+    # The CLI gives an eval 30 s, which an Editor still importing what the
+    # last checkout changed can exceed before it runs the first line.
+    rc, stdout, stderr = unity(project, "command", "script", "eval", code, "--timeout", "300", timeout=330)
     if rc != 0 or "started" not in stdout:
         sys.exit("Could not start the capture in the Editor:\n%s\n%s" % (stdout, stderr))
     start = time.time()

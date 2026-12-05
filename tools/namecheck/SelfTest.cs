@@ -230,7 +230,7 @@ internal static class SelfTest
 				Restorer(levelManager),
 				"level-init-reads: \"read LevelManager.OnDisable: LevelManager.m_constructionGridRows (own) in LevelManager.OnDisable\" is new");
 
-			var wpfBehaviour = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/WPFMonoBehaviour.cs");
+			var wpfBehaviour = Script(fixture, "WPFMonoBehaviour.cs");
 			Check(
 				fixture,
 				failures,
@@ -243,8 +243,8 @@ internal static class SelfTest
 				Restorer(wpfBehaviour, levelManager),
 				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
 
-			var basePartSource = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
-			var fanPropeller = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/FanPropeller.cs");
+			var basePartSource = Script(fixture, "BasePart.cs");
+			var fanPropeller = Script(fixture, "FanPropeller.cs");
 			Check(
 				fixture,
 				failures,
@@ -1197,6 +1197,23 @@ internal static class SelfTest
 				[OldName("old"), LevelDataName("old")] public int health;
 				private static readonly float maximum = 1 + 2;
 				private const int HTTP = 1;
+				[Range(3, 5)] private float m_rated;
+				private enum Mode : byte { Low = 4, High = 8 }
+				private const int RetryCount = 7;
+				private static readonly int s_limit = 6;
+				private static readonly int[] s_table = { 8, 9, 10 };
+				private static readonly System.Func<int> s_factory = () => 40;
+				private float Scaled(float value) => value * 3f + -4.5f + 100f;
+				private int[] BuildTable(float value)
+				{
+					const int local = 41;
+					var table = new[] { 8, 9, 10 };
+					var grid = new[] { new[] { 4, 5 }, new[] { 6, 7 } };
+					var list = new System.Collections.Generic.List<int> { 51, 52 };
+					var casts = new[] { (int)61, (62) };
+					var partly = new[] { 11, (int)value };
+					return table;
+				}
 				private int hudHUD;
 				private static readonly int s_input = 3;
 				static Probe() { Read(in s_input); }
@@ -1282,9 +1299,9 @@ internal static class SelfTest
 					private const int Http = 2;
 					static Probe()
 					{
-						(s_reset, s_tuple) = (4, 5);
+						(s_reset, s_tuple) = (0, 1);
 						ref int reference = ref s_reference;
-						reference = 5;
+						reference = 2;
 					}
 					public int Health => m_health;
 					private Vector3 m_position;
@@ -1326,7 +1343,7 @@ internal static class SelfTest
 		{
 			["field-name"] = ["Probe.health", "Probe.maximum", "Probe.HTTP", "Probe.hudHUD"],
 			["decompiler-local"] = ["num", "flag3", "array2", "text2", "num2"],
-			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Generic<T>", "Probe.Enumerating<T>", "Probe.Plain", "Probe.BrokenBase"],
+			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Mode", "Probe.Generic<T>", "Probe.Enumerating<T>", "Probe.Plain", "Probe.BrokenBase"],
 			["public-unity-field"] = ["Probe.health"],
 			["missing-summary"] = ["Probe"],
 			["formerly-serialized-as"] = ["OldName(\"old\")"],
@@ -1338,7 +1355,8 @@ internal static class SelfTest
 			["unity-null"] = ["target?.name", "target ?? default", "target ??= default", "target is not null",
 				"target is { }", "target is { }", "target is not { }", "target is null or Component", "target is null", "case null:", "null => 0"],
 			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Current.ResetLocalCopy()", "Wrapped.Field.Reset()", "Value.Reset()", "Value.MoveNext()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
-			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input"],
+			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input", "Probe.s_limit"],
+			["magic-number"] = ["3f", "-4.5f", "100f", "11", "40"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
 		};
 		foreach (var (rule, items) in expected)
@@ -1388,6 +1406,8 @@ internal static class SelfTest
 		var assets = Path.Combine(root, "Assets");
 		Directory.CreateDirectory(Path.Combine(assets, "Vendor"));
 		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
+		Directory.CreateDirectory(Path.Combine(assets, "Editor"));
+		Directory.CreateDirectory(Path.Combine(assets, "Tests"));
 		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		var before = Path.Combine(assets, "Before.cs");
 		var after = Path.Combine(assets, "After.cs");
@@ -1403,9 +1423,13 @@ internal static class SelfTest
 		File.WriteAllText(before, source);
 		File.WriteAllText(before + ".meta", "fileFormatVersion: 2\nguid: c8401f55187c44be8a0fdba693be2b11\n");
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
-		File.WriteAllText(Path.Combine(assets, "Vendor/Skipped.cs"), "internal class Skipped { private int skipped; }");
-		File.WriteAllText(Path.Combine(assets, "Generated.cs"), "// <auto-generated/>\ninternal class Generated { private int skipped; }");
-		File.WriteAllText(Path.Combine(assets, "Assembly-CSharp-firstpass/FirstPass.cs"), "internal class FirstPass { private int firstPassDebt; }");
+		File.WriteAllText(Path.Combine(assets, "Vendor/Skipped.cs"), "internal class Skipped { private int skipped = 33; }");
+		File.WriteAllText(Path.Combine(assets, "Generated.cs"), "// <auto-generated/>\ninternal class Generated { private int skipped = 34; }");
+		File.WriteAllText(Path.Combine(assets, "Assembly-CSharp-firstpass/FirstPass.cs"), "internal class FirstPass { private int firstPassDebt = 35; }");
+		// Editor and test code are in the style check's scope, so magic
+		// numbers there count too; only vendored and generated code is out.
+		File.WriteAllText(Path.Combine(assets, "Editor/MagicEditor.cs"), "internal class MagicEditor { private int Value() => 31; }");
+		File.WriteAllText(Path.Combine(assets, "Tests/MagicTests.cs"), "internal class MagicTests { private int Value() => 32; }");
 		StyleChecks.Git(root, "init", "-q");
 		StyleChecks.Git(root, "add", ".editorconfig", "Assets");
 		File.WriteAllText(Path.Combine(assets, "Untracked.cs"), "internal class Untracked { private int skipped; }");
@@ -1413,9 +1437,12 @@ internal static class SelfTest
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
 		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
 		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Untracked.cs")
-			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|field-name|1"))
+			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|field-name|1")
+			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|magic-number|1")
+			|| !baseline.Contains("Assets/Editor/MagicEditor.cs|magic-number|1")
+			|| !baseline.Contains("Assets/Tests/MagicTests.cs|magic-number|1"))
 		{
-			failures.Add($"style scope: expected only tracked first-party files, including firstpass; got {baseline}");
+			failures.Add($"style scope: expected only tracked first-party files, including Editor, tests and firstpass; got {baseline}");
 		}
 		StyleChecks.Git(root, "add", "tools");
 		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
@@ -1749,7 +1776,7 @@ internal static class SelfTest
 	// this script GUID.
 	private static void WriteLevel(string fixture, string scriptGuid)
 	{
-		var levelLoaderGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelLoader.cs.meta"))
+		var levelLoaderGuid = File.ReadLines(Script(fixture, "LevelLoader.cs") + ".meta")
 			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
 		var template = Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab");
 		File.WriteAllText(template, Prefab("SelfTestTemplate", scriptGuid, ""));

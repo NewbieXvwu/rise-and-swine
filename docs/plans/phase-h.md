@@ -130,6 +130,10 @@ Never add a line to `reflection-sites.txt` to get a rename through.
 | WPF cache migration | Migrate `WPFMonoBehaviour.animation`, `collider`, `renderer`, `rigidbody` by bound symbol to explicit `Cached*` names before removing the shadows. Preserve lazy/retry lookup and Unity destroyed-object semantics, the default `MeshRenderer` lookup, writable cache slots and the existing body assignment order (`WPFMonoBehaviour.cs:7–69`, `Pig.cs:100–109`, `Wings.cs:75–83`). Keep `GetActiveComponents<T>` loop cleanup separate and preserve its selection and ordering. |
 | Namespaces | Start Audio/Progress, then Parts, Levels, UI and the shared core in compilable slices. Check short-name collisions such as `Sprite`, `Button`, `GridLayout` and `InputEvent`. Preserve GUIDs, typed message references, reflection roots and persisted identities. |
 
+### H4a — magic-number ratchet
+
+The Roslyn style check now records every numeric literal that reaches run-time first-party code as `magic-number`, per file, in the same shrink-only baseline as H3. The allow-list is 0, 1, -1, 2 and 0.5; `const` declarations, `static readonly` field initializers, attribute arguments, enum member values and pure literal array/collection data tables are exempt, and the vendored/generated directories the style check already skips stay out. `100` is deliberately not allowed: it is a domain value (a percent, a score, a scale), not a structural one. Editor and test code are in the style check's scope and are counted. The first baseline measures 3,494 findings in 327 files: 3,025 under `Assets/Scripts/Assembly-CSharp/` (2,282 in the folder's root files, 228 in `Desktop/`, 184 in `TestSupport/`, 164 in `SpineBake/`, 80 in `Ui/`, 42 in `CakeRace/`, 35 in `Replay/`, 10 in `WorldText/`), 3 under `Assets/Scripts/Modding/`, 74 under `Assets/Editor/` and 392 under `Assets/Tests/`. The baseline can only shrink: a new literal in a changed file fails `tools/check.py` with its `file:line` and `(N found, M allowed)`, and a constant cleanup removes the row with `--write-style-baseline`.
+
 ### Assembly dependency cuts
 
 | Current edge | Cut before adding asmdefs |
