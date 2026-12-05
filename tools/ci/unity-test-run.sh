@@ -14,58 +14,43 @@
 # file and never reports it), so a status cannot be claimed by its request:
 # two checks sharing the Editor could each read the other's result, and a
 # request for the same test would pass on the other check's run. So no
-# request is made unless this process holds the integration Editor's lock,
-# /tmp/rs-local-check.lock: ~/rs-logs/run-check.sh takes it for the check it
-# starts, and local-unity-check.sh takes it when it was started otherwise.
+# request is made unless this process runs under the integration Editor's
+# lock (tools/ci/editor_lock.py, held by an ancestor).
 
 UNITY_TEST_POLL_SECONDS="${UNITY_TEST_POLL_SECONDS:-10}"
 UNITY_TEST_POLL_LIMIT="${UNITY_TEST_POLL_LIMIT:-720}"
-LOCAL_CHECK_LOCK="${LOCAL_CHECK_LOCK:-/tmp/rs-local-check.lock}"
-LOCAL_CHECK_LOCK_WAIT="${LOCAL_CHECK_LOCK_WAIT:-20}"
+UNITY_STOP_POLL_SECONDS="${UNITY_STOP_POLL_SECONDS:-5}"
+UNITY_STOP_POLL_LIMIT="${UNITY_STOP_POLL_LIMIT:-60}"
+unity_test_run_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Succeeds when the lock's owner (the PID in it) is this process or one of
-# its ancestors.
 holds_editor_lock() {
-    local owner pid
-    owner="$(cat "$LOCAL_CHECK_LOCK/pid" 2>/dev/null)" || return 1
-    [[ "$owner" =~ ^[0-9]+$ ]] || return 1
-    pid=$$
-    while [[ "$pid" =~ ^[0-9]+$ && "$pid" -gt 1 ]]; do
-        [[ "$pid" == "$owner" ]] && return 0
-        pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
-    done
-    return 1
+    python3 -I "$unity_test_run_dir/editor_lock.py" --check 2>/dev/null
 }
 
-# Takes the lock unless an ancestor holds it, as run-check.sh does: waits
-# while a live process owns it and takes over one whose owner has died. A
-# lock with no PID yet is being taken; it counts as stale only if it still
-# has none a moment later.
-take_editor_lock() {
-    holds_editor_lock && return 0
-    local owner
-    until mkdir "$LOCAL_CHECK_LOCK" 2>/dev/null; do
-        owner="$(cat "$LOCAL_CHECK_LOCK/pid" 2>/dev/null || true)"
-        if [[ -z "$owner" ]]; then
-            sleep 2
-            owner="$(cat "$LOCAL_CHECK_LOCK/pid" 2>/dev/null || true)"
-        fi
-        if [[ -z "$owner" ]] || ! kill -0 "$owner" 2>/dev/null; then
-            rm -rf "$LOCAL_CHECK_LOCK"
-            continue
-        fi
-        sleep "$LOCAL_CHECK_LOCK_WAIT"
-    done
-    echo $$ >"$LOCAL_CHECK_LOCK/pid"
-    LOCAL_CHECK_LOCK_TAKEN=1
-}
-
-# Gives the lock back if take_editor_lock took it.
-release_editor_lock() {
-    if [[ "${LOCAL_CHECK_LOCK_TAKEN:-}" == 1 ]]; then
-        rm -rf "$LOCAL_CHECK_LOCK"
-        LOCAL_CHECK_LOCK_TAKEN=""
+# Stops what a check left running in the Editor (a test run, Play mode) and
+# waits until the Editor reports neither, for at most
+# UNITY_STOP_POLL_LIMIT polls: a check that ends early (a timeout, a signal)
+# must not put its worktree back while a test still reads it.
+stop_editor_work() {
+    local state mode
+    state="$(unity command test status "${target[@]}" --format json 2>/dev/null || true)"
+    if [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == running ]]; then
+        unity command test cancel "${target[@]}" >/dev/null 2>&1 || true
     fi
+    mode="$(unity command editor status "${target[@]}" --format json 2>/dev/null | jq -r '.playMode // empty' 2>/dev/null || true)"
+    if [[ -n "$mode" && "$mode" != stopped ]]; then
+        unity command editor.playmode stop "${target[@]}" >/dev/null 2>&1 || true
+    fi
+    for _ in $(seq 1 "$UNITY_STOP_POLL_LIMIT"); do
+        state="$(unity command test status "${target[@]}" --format json 2>/dev/null || true)"
+        mode="$(unity command editor status "${target[@]}" --format json 2>/dev/null | jq -r '.playMode // empty' 2>/dev/null || true)"
+        if [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" != running && "$mode" != playing && "$mode" != paused ]]; then
+            return 0
+        fi
+        sleep "$UNITY_STOP_POLL_SECONDS"
+    done
+    echo "The Editor still runs tests or Play mode after they were stopped" >&2
+    return 1
 }
 
 # Prints the "not started" status a request gets when it cannot be made.
@@ -92,7 +77,7 @@ wait_for_tests() {
 # never finished.
 run_tests() {
     if ! holds_editor_lock; then
-        not_started "this check does not hold the integration Editor's lock $LOCAL_CHECK_LOCK"
+        not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
         return
     fi
     rm -f "$project/Temp/pipeline_test_status.json"
@@ -109,7 +94,7 @@ run_tests() {
 run_named_test() {
     local name="$1"
     if ! holds_editor_lock; then
-        not_started "this check does not hold the integration Editor's lock $LOCAL_CHECK_LOCK"
+        not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
         return
     fi
     rm -f "$project/Temp/pipeline_test_status.json"

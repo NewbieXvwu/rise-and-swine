@@ -19,7 +19,16 @@
 # menu and into level 1-1, and posts success with a short summary. A failed
 # batch posts nothing and exits 2 (3 when nothing merged), with the PRs to
 # run alone on its last line.
+#
+# Everything the check does to the Editor and its worktree happens under the
+# integration Editor's lock (tools/ci/editor_lock.py): started without it,
+# the script runs itself again under it and waits for it. A caller that
+# already holds it (run-check.sh, started under editor_lock.py) is reused.
 set -euo pipefail
+
+if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
+    exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
+fi
 
 usage() {
     echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
@@ -50,14 +59,10 @@ project="$(cd "$project" && pwd)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
-# Test requests (run_tests, run_named_test, named_test_passed), and the
-# integration Editor's lock: only one check may use the Editor and its
-# worktree at a time, because a test status cannot be told apart from
-# another check's. ~/rs-logs/run-check.sh holds the lock for the check it
-# starts; started any other way, the check takes it here and waits for it.
+# Test requests (run_tests, run_named_test, named_test_passed) and
+# stop_editor_work.
 # shellcheck source=tools/ci/unity-test-run.sh
 source "$(dirname "$0")/unity-test-run.sh"
-take_editor_lock
 
 # A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
 # it left behind before the next checkout.
@@ -67,12 +72,22 @@ git -C "$project" merge --abort >/dev/null 2>&1 || true
 # Unity writes tracked files under Assets during a check, and a killed batch
 # may leave a merge in progress.
 cleanup() {
+    # Only once the script has used the Editor (target is set then).
+    if declare -p target >/dev/null 2>&1; then
+        stop_editor_work || true
+    fi
     git -C "$project" merge --abort >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
     git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
-    release_editor_lock
 }
 trap cleanup EXIT
+# A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
+# ends the script through its exit handler, which first stops the Editor's
+# test run and Play mode, then puts the worktree back, all under the lock.
+trap 'exit 142' ALRM
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 

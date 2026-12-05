@@ -28,6 +28,7 @@ class UnityTests(unittest.TestCase):
         self.assertTrue(needed("unity", "tools/physics-replay/baselines/mac.strict.json"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check.sh"))
         self.assertTrue(needed("unity", "tools/ci/unity-test-run.sh"))
+        self.assertTrue(needed("unity", "tools/ci/editor_lock.py"))
         self.assertTrue(needed("unity", ".gitattributes"))
 
     def test_unknown_and_nested_markdown_run(self):
