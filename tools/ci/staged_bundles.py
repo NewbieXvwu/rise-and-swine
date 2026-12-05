@@ -108,6 +108,10 @@ def remove_record(project):
 def clear_staged(project):
     """Empties the staged folder; the folder stays, as git has its .meta."""
     folder = os.path.join(project, STAGED)
+    # A folder linked to bundles staged by hand elsewhere: emptying it would
+    # delete those, so refuse instead.
+    if os.path.islink(folder):
+        raise StagedBundlesError(f"{folder} is a symbolic link; replace it with a folder")
     os.makedirs(folder, exist_ok=True)
     for name in os.listdir(folder):
         path = os.path.join(folder, name)

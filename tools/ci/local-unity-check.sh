@@ -299,7 +299,7 @@ fi
 # Nothing is restored on exit: a killed run skips the trap, and the next run
 # checks the key anyway.
 bundles_tool="$(dirname "$0")/staged_bundles.py"
-if ! output="$(editor_eval 'return LocalCheckBundles.Key();')"; then
+if ! output="$(editor_eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Key();')"; then
     printf '%s\n' "$output" >&2
     fail "Could not compute the asset bundle key in the Editor"
 fi
@@ -315,7 +315,7 @@ case "$bundles" in
     build)
         echo "Staged asset bundles: building for key ${bundle_key:0:12}"
         # A full build of every bundle took 17 s on a Linux CI runner.
-        unity command script eval 'return LocalCheckBundles.Rebuild();' "${target[@]}" --timeout 1800 >&2 ||
+        unity command script eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Rebuild();' "${target[@]}" --timeout 1800 >&2 ||
             fail "Could not build the asset bundles"
         python3 -I "$bundles_tool" record "$project" "$bundle_key" ||
             fail "Could not record the staged asset bundles"

@@ -137,6 +137,17 @@ class StagedBundlesTests(unittest.TestCase):
         # Eviction drops what cannot be used.
         self.assertEqual(self.cached(), [OTHER])
 
+    def test_a_linked_staged_folder_is_not_emptied(self):
+        elsewhere = tempfile.mkdtemp(prefix="rs-staged-bundles-elsewhere-")
+        self.addCleanup(shutil.rmtree, elsewhere)
+        with open(os.path.join(elsewhere, "Audio_Collection.unity3d"), "w", encoding="utf-8") as f:
+            f.write("built by hand")
+        os.rmdir(self.path(STAGED))
+        os.symlink(elsewhere, self.path(STAGED))
+        with self.assertRaises(staged_bundles.StagedBundlesError):
+            staged_bundles.prepare(self.project, MAIN)
+        self.assertEqual(os.listdir(elsewhere), ["Audio_Collection.unity3d"])
+
     def test_recording_an_empty_folder_fails(self):
         self.assertEqual(staged_bundles.prepare(self.project, MAIN), "build")
         with self.assertRaises(staged_bundles.StagedBundlesError):
