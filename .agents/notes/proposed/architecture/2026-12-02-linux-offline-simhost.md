@@ -17,7 +17,7 @@ Status: proposed
 - **只有玩家界面能做的动作**：没有可见且启用的 run-bar 按钮时，gadget 动作被拒绝（`rejected`），不再按零件类型直接广播 `GadgetControlEvent`。
 - **每个运行中零件一个 id**：Balloons2/3、Sandbag2/3 在发射时于同一格子加出额外的气球/沙袋，它们原来同 id，`touch` 选不中单个。同格同类型的零件编为 `part:<x>,<y>:<type>:<k>`（按运行装置零件顺序，首次出现时固定），只有唯一时才用原 id；共享原 id 的 touch 被拒绝并列出编号。run-bar 的气球/沙袋按钮一次放掉离猪所在连通块中心最远的那个（`Contraption.ActivateOnePartOfType`），这是游戏行为，不改。
 - **就绪文件不存在时报清楚**：`--host` 的值像路径（含 `/` 或以 `.json` 结尾）却不存在时，`rs_sim.py` 报 “ready file … not found; is the player running?”，不再落到 `host:port` 解析报 `invalid literal for int()`。
-- **共享槽位**：`sandbox/slots.py` 在 `/mnt/data/rs-sim-slots/slot-0..3` 上用 `flock` 占一个槽，播放器 supervisor 持有到进程结束。内核在进程死亡时释放锁，所有 agent 共用这 4 个槽。
+- **共享槽位**：`sandbox/slots.py` 在 `/mnt/data/rs-sim-slots/slot-0..N-1` 上用 `flock` 占一个槽，播放器 supervisor 持有到进程结束。内核在进程死亡时释放锁，所有 agent 共用这些槽。N 按 CPU 和内存推导（4 核 4 GiB 的沙箱是 4），作业队列、遥测和图形档位见 [沙箱吞吐](../../implemented/process/2026-12-05-sandbox-throughput.md)。
 - **重启协议**：播放器退出时把 `restart` 或 `shutdown` 写入 state 文件；supervisor 对 `restart` 在原端口启动新进程，`rs_sim.py` 的 `Connection.reconnect` 不需要改动；`shutdown` 释放槽。
 - **槽位隔离**：每个槽位有自己的端口、存档根、state 和日志；显式端口若已被占用会直接失败，不会连到别人的播放器。supervisor 用独立进程组和 `PR_SET_PDEATHSIG`，被杀时播放器和 Xvfb 一起退出；`--daemon --ready-file` 让启动在 45 秒工具限制内返回。
 - **增量报告与截图**：`guides` 每跑完一局就原子地重写报告，`coverage` 生成完成清单（每个蓝图用非 fresh 加载启动一次，读 `load` 回复的 `structure`：固定原型和启动后运行中装置的零件类型、每个挑战的类和零件类型；两条结构规则把不可能完成的挑战直接标成 `infeasible` 并附证据：`fixed_prototype_contains_forbidden_type`、`transport_type_absent_from_initial_running_parts`；探查失败的蓝图列进 `errors`、命令以 1 退出，不再当成只有通关目标）；截图通过两个共享 render slot 限流，避免四个 1600x900 渲染同时超过 4 GiB。Linux 播放器在 `-rs-sim-port` 下打开 `AudioOutput.SilentMode`；`link.xml` 保留 describe 反射用到的引擎模块。

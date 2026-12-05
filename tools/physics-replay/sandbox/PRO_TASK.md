@@ -23,7 +23,14 @@ Upload order for every result is always:
 
 1. the guide;
 2. its report (or crash log, next to the report);
-3. `progress.json` last.
+3. the session telemetry `/mnt/data/rs-sim-telemetry.jsonl`, replacing the
+   previous upload of it (split it as below when it is too large);
+4. `progress.json` last.
+
+Upload the telemetry with every `progress.json` update, not only with results.
+The tools write it themselves, one line per command; do not edit, move or
+truncate it, and do not set `RS_SIM_TELEMETRY`. `rs_sim.py stats` shows what
+it says.
 
 The manifest must never name a file that is not uploaded yet. If it is missing,
 create it before the first upload; if it is stale, keep the newer Drive file and
@@ -54,7 +61,8 @@ Record the set as complete in `progress.json` only after that check passes.
   top-level `rise-and-swine-linux-simhost/` directory. Read its `README.md`.
   The package brings its own Xvfb (`xvfb/`); do not install one.
 - The VM has 4 cores, 4 GiB RAM and no swap. At most **four simulation players**
-  may run across the whole VM. Start every player through
+  may run across the whole VM (`python3 tools/physics-replay/sandbox/slots.py
+  --count` prints the cap the tools derive; it is four here). Start every player through
   `tools/physics-replay/sandbox/player.py`. It takes one shared slot under
   `/mnt/data/rs-sim-slots`; the slot index owns the port, save directory, Unity
   log, `state.txt` and `endpoint.json`. Never pick a fixed port or bypass slots.
@@ -96,14 +104,47 @@ Record the set as complete in `progress.json` only after that check passes.
   `infeasible` (a structural verdict with its rule). Nothing else proves a
   target impossible: runs of your own controllers, long horizons or "no input
   helps" arguments are not proofs. Record such a target as `unsolved` with
-  the evidence; an `unsolved` target stays on the work list.
+  the evidence; an `unsolved` target stays on the work list for the second
+  pass (below).
 - **Primary targets first, in batches.** Each blueprint's design target is
   marked `primary`: the goal for `one-star`, every challenge at once for a
   `three-star` blueprint. Work in batches of at most 25 primary targets, chosen
-  with `coverage --filter <levels>`. A batch is closed only when every target
-  in it is accepted by `rs_sim.py guides` or has a coverage `infeasible`
-  verdict; only then take the next batch. Start non-primary targets only
-  after every primary target is closed.
+  with `coverage --filter <levels>`. Inside a batch, work easiest first:
+  one-star targets before three-star ones, and a shorter `MAX_FRAMES` before
+  a longer one.
+- **A budget per target.** Spend at most three materially different
+  controller approaches, or 45 minutes of wall time, on one target, whichever
+  comes first. A revision that only retunes the same approach is not a new
+  approach. When the budget is spent, record the target as `unsolved` in
+  `progress.json` with the evidence (the approaches tried, their latest
+  reports and pass counts) and move on. A batch is closed when every target in
+  it is accepted by `rs_sim.py guides`, has a coverage `infeasible` verdict,
+  or is `unsolved` with its budget spent; then take the next batch. Start
+  non-primary targets only after every primary target is closed. After the
+  last batch, spend the remaining time on a second pass over the `unsolved`
+  targets, easiest first, with the same budget per target.
+- **Never idle while simulations run.** Submit acceptance runs and authoring
+  trials as jobs and keep working:
+
+  ```sh
+  python3 -I -B tools/physics-replay/sim/rs_sim.py jobs submit --name l05-accept -- \
+    guides --filter '^episode_1/level_05/one-star/' --report /mnt/data/reports/l05.json
+  python3 -I -B tools/physics-replay/sim/rs_sim.py jobs submit -- \
+    trial tools/physics-replay/guides/episode_1/level_14/my-draft.py --count 5
+  python3 -I -B tools/physics-replay/sim/rs_sim.py jobs status
+  python3 -I -B tools/physics-replay/sim/rs_sim.py jobs wait <id> --timeout 30
+  python3 -I -B tools/physics-replay/sim/rs_sim.py jobs result <id>
+  ```
+
+  `submit` returns a job id at once and starts the runner if none runs; the
+  runner starts players on free slots and runs queued jobs on all of them.
+  Keep every slot busy: while jobs run, author the next target, read
+  reports, or upload. `trial` grades one guide exactly as acceptance does
+  (own process, the jitter) on authoring seeds 1, 2, 3, … and never accepts
+  anything; only `guides` does. Jobs take no screenshots; for a session that
+  renders, start a player of your own, which takes one of the same slots.
+  Keep at most one player of your own for interactive sessions and leave the
+  other slots to the runner; a job waits while every slot is taken.
 - **Deliverables** are the guides and the acceptance reports the tools write
   (`guides --report`, `coverage --report`). Prose summaries, strategy notes
   and self-written evidence files are not requested and do not count.
@@ -125,15 +166,15 @@ Record the set as complete in `progress.json` only after that check passes.
   than `math`, network or process access ends the attempt as `rejected`. A guide is accepted
   when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
   less than 6 of 10). Write closed-loop controllers that watch `sim.state`
-  every frame and react; while authoring, use small seeds (1, 2, 3, …) and
-  `session start --perturb` to try them under the same jitter. A target whose
-  guide cannot reach the bar is `unsolved`, never accepted with a lower
-  `MIN_PASS`.
+  every frame and react; while authoring, use small seeds (1, 2, 3, …) with
+  `rs_sim.py trial` (as a job) or `session start --perturb` to try them under
+  the same jitter. A target whose guide cannot reach the bar is `unsolved`,
+  never accepted with a lower `MIN_PASS`.
 - Physics depends on the CPU model: the same guide and seed can end
   differently on another machine. A guide must hold across the perturbed
   seeds, not depend on one trajectory.
-- Retry a failed guide as often as needed with a revised guide. Reports are
-  append-only on Drive; every revision gets a new report and a new manifest
+- Retry a failed guide with a revised guide within the target's budget
+  (above). Reports are append-only on Drive; every revision gets a new report and a new manifest
   entry.
 
 ## Forbidden shortcuts
@@ -172,7 +213,9 @@ These invalidate the work. Do not:
 - Work non-stop. There is no human to answer questions mid-run; make a
   reasonable choice and record it in `progress.json`.
 - Keep guides, reports, screenshots and logs under `/mnt/data`; upload from there.
-- Use the four slots as a shared budget, not four private slots.
+- Use the four slots as a shared budget, not four private slots. Shut down a
+  player of your own when its session is done, so the job runner can use the
+  slot.
 - When a player crashes, the supervisor restarts it. A requested `restart` does
   not use the crash budget; a first-start crash is retried like any other crash.
   If it keeps crashing, upload the failing report and the slot's `unity.log`,

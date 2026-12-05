@@ -24,7 +24,8 @@ the generated C++) is not in the package.
 
 ## Start one simulation player
 
-The supervisor takes one of the four shared simulation slots, starts the player
+The supervisor takes one of the shared simulation slots (four on the 4-core,
+4 GiB sandbox; see [Slots](#slots)), starts the player
 under its own Xvfb with the system Mesa software renderer, waits for the TCP port, and
 restarts the player after each `restart` reply. It releases the slot when the
 controller sends `shutdown` or the supervisor exits.
@@ -75,8 +76,61 @@ If the ready file does not exist yet (the player has not started, or failed),
 `player.py --status --ready-file <path>` and the slot's logs.
 
 A session can be driven with `session start ...` and the rest of the CLI. The
-same four slots are used by every agent and sub-agent on the VM; do not start a
+same slots are used by every agent and sub-agent on the VM; do not start a
 player without the supervisor.
+
+## Jobs: keep every slot busy
+
+Acceptance runs and authoring trials do not need the agent while they run.
+Submit them as jobs and keep working:
+
+```sh
+python3 -I -B tools/physics-replay/sim/rs_sim.py jobs submit --name l05 -- \
+  guides --filter '^episode_1/level_05/' --report /mnt/data/reports/l05.json
+python3 -I -B tools/physics-replay/sim/rs_sim.py jobs submit -- \
+  trial tools/physics-replay/guides/episode_1/level_05/bellows-dash.py --count 5
+python3 -I -B tools/physics-replay/sim/rs_sim.py jobs status
+python3 -I -B tools/physics-replay/sim/rs_sim.py jobs wait <id> [<id>...] --timeout 30
+python3 -I -B tools/physics-replay/sim/rs_sim.py jobs result <id> --tail 40
+python3 -I -B tools/physics-replay/sim/rs_sim.py jobs cancel <id>
+```
+
+`submit` checks the command, prints `{"id": ..., "queued": N, "runner": ...}`
+at once and starts the runner when none runs (`/mnt/data/rs-sim-jobs/`, or
+`RS_SIM_JOBS`; one runner per VM, `runner.lock`, log in `runner.log`). A job
+is one `guides`, `trial`, `coverage` or `describe` (without `--screenshot`)
+command; it may not pass `--host` or `--shutdown`, since the runner gives it
+a player. The runner starts players through `player.py --daemon` on free
+slots only, never more than the slot count, keeps each one for the next job,
+and runs queued jobs first submitted first on every idle player. A player
+idle for 300 s with nothing queued is shut down so its slot is free for an
+agent's own session; the runner exits after 600 s with nothing to do. Each
+job's directory holds `job.json`, `status.json` (`queued`, `running`, `done`,
+`failed`, `cancelled`; slot, times, exit code) and `output.log`. `wait`
+returns after `--timeout` seconds (default 40, under the tool limit) with
+exit code 3 while a job still runs. Acceptance in a job is the same `guides`
+command: it draws its own seeds from the OS when it starts.
+
+`trial <guide.py> [--seeds 1,2,3 | --count N] [--report path]` grades one
+guide exactly as acceptance does (own process, the jitter) on authoring seeds
+below 2^20, prints each seed's outcome and accepts nothing.
+
+## Telemetry
+
+Every `rs_sim.py` command (a job's too), every process that opens a SimHost
+connection through the library, every `player.py --daemon` start, every
+player restart and every guide that `guides` grades appends one JSON line to
+`/mnt/data/rs-sim-telemetry.jsonl` (`RS_SIM_TELEMETRY` moves it; with no
+writable `/mnt/data` and no variable, nothing is written). A line has the
+wall start and end, command, slot, level, blueprint and target, frames
+simulated, attempts, outcome, and `idleBefore`: the time since any command
+last finished, or 0 when another was still running (a long gap is the agent
+thinking, reading or uploading). Each line holds the SHA-256 of the one
+before, so an edited, removed or inserted line shows. `rs_sim.py stats
+[--json]` summarizes a session: total wall, busy and idle time with a
+histogram of idle gaps, each slot's busy share, frames per second and player
+restarts, each command's time, job queue waits, and the blueprints that took
+the most time.
 
 ## Rendering
 
@@ -107,6 +161,35 @@ display, the Xvfb used and its transport (`xvfbTransport`). The player runs with
 and OpenGL 4.5. Screenshots are capped at 2048 pixels on the long
 edge, leave out the desktop RCAS sharpening (it renders black under llvmpipe),
 and free their render textures after encoding.
+
+## Graphics profiles and where the time goes
+
+`player.py --graphics full` (the default) is the configuration above.
+`small` runs a 640x360 window on a 640x360 Xvfb; `none` runs the player
+with `-batchmode -nographics` and no Xvfb, and cannot take screenshots.
+`jobs runner --graphics` (or `RS_SIM_JOB_GRAPHICS`) picks the profile of
+the job players. **Only `full` is verified.** A profile may be used only if
+strict replay hashes are identical to `full`'s on the same machine;
+`bench.py` checks that (below), and until a bench run has shown it, `small`
+and `none` stay unverified and off by default.
+
+`sandbox/bench.py` (`linux-simhost-smoke.yml` with `bench: true`, in the
+same offline container as the smoke) measures each profile one player at a
+time on the bird level: start-up, the restart that every fresh attempt
+costs (each acceptance attempt is a fresh load, which restarts the player
+process), frames per second stepping in one request, one request per frame,
+and one step plus a state of every guide kind per frame, and peak memory.
+Then it runs `full`, `full` again (a control), `small` and `none` at once,
+one player each: every packaged guide on the same ten fixed seeds, a fresh
+load of every 15th blueprint and a chain of every blueprint (one fresh load,
+then loads at the clock the previous one left), each with every shown
+run-bar gadget pressed at launch, and compares every hash, end and
+completion with the first `full` run. `bench-summary.md` and `bench.json` in
+the `simhost-bench` artifact hold the result.
+
+Rendering is already off between screenshots: the host draws one frame in
+1,000 (`OnDemandRendering.renderFrameInterval`), so a frame's cost is game
+code, physics and the protocol.
 
 ## Determinism
 
@@ -151,12 +234,21 @@ snapshot.debian.org URL).
 
 ## Slots
 
-`slots.py` flocks one of `slot-0` … `slot-3` in `/mnt/data/rs-sim-slots`
+`slots.py` flocks one of `slot-0` … `slot-<count-1>` in `/mnt/data/rs-sim-slots`
 (`RS_SIM_SLOT_DIR` overrides it). The kernel drops the lock if the process
 dies. On acquire, a slot file naming a live process group whose owner is dead
-is killed before reuse, so a crashed supervisor cannot leak a fifth player. The
-cap is four players across the whole VM, not four per agent. Slot N's root is
-`/mnt/data/rs-simhost-slot-N`: it holds `endpoint.json`, `state.txt`,
+is killed before reuse, so a crashed supervisor cannot leak an extra player.
+The cap is across the whole VM, not per agent. The count is one player per
+CPU (affinity, lowered by a cgroup `cpu.max` quota), as many as fit in memory
+(`MemTotal`, lowered by a cgroup limit, less 256 MiB, at 850 MiB per player),
+and at most 8: four on the 4-core, 4 GiB sandbox and in the CI container. The
+850 MiB is the CI smoke's measurement: four players that each rendered a
+1280x720 frame peaked at 3421 MiB together (VmHWM). `RS_SIM_SLOTS` overrides
+the count, still capped at 8; set it for every process on the VM or for none,
+since each process reads it. `python3 tools/physics-replay/sandbox/slots.py
+--count` prints the count, its inputs and how many slots are free. Slot N's
+root is `/mnt/data/rs-simhost-slot-N` (`RS_SIM_DATA` moves `/mnt/data` for
+the slot roots): it holds `endpoint.json`, `state.txt`,
 `sessions/`, the supervisor's `player.log` (stdout, Xvfb) and the player's
 `unity.log` (`-logFile`; the run before the last restart or crash is kept as
 `unity.log.previous`). Read `unity.log` first when a command fails.
@@ -192,7 +284,10 @@ with `--network none`, 4 CPUs and 4 GiB. `sandbox/smoke.py`:
   guide below its `MIN_PASS`.
 
 It needs no Unity license. The job uploads `ci-output` (logs, each slot's
-`unity.log`, JSONL, PNGs) as the `simhost-smoke` artifact.
+`unity.log`, JSONL, PNGs, the session telemetry and its `stats`) as the
+`simhost-smoke` artifact. The smoke also logs the derived slot count and
+each player's peak memory. `linux-simhost-smoke.yml` with `bench: true` runs
+`bench.py` instead and uploads `simhost-bench`.
 
 ## Building
 
