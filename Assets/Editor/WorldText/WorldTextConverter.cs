@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -449,51 +448,6 @@ public static class WorldTextConverter
 		get { return Type.GetType("WorldTextLayout, Assembly-CSharp", true); }
 	}
 
-	// Removes the legacy TextMeshLocaleShader the earlier conversions left on
-	// converted texts; the preset material carries the depth behaviour now.
-	public static string RemoveLegacyLocaleShaders()
-	{
-		Type shaderType = Type.GetType("TextMeshLocaleShader, Assembly-CSharp");
-		if (shaderType == null)
-		{
-			throw new InvalidOperationException("No TextMeshLocaleShader in Assembly-CSharp");
-		}
-		int removed = 0;
-		foreach (var area in Areas)
-		{
-			if (!area.Converted)
-			{
-				continue;
-			}
-			foreach (string asset in area.Assets)
-			{
-				var removedComponents = asset.EndsWith(".unity", StringComparison.Ordinal) ? new HashSet<string>() : null;
-				Edit(asset, roots =>
-				{
-					var touched = new List<UnityEngine.Object>();
-					foreach (GameObject root in roots)
-					{
-						foreach (Component component in root.GetComponentsInChildren(shaderType, true))
-						{
-							// Prefab instances store added and removed components in a separate override list.
-							if (component.GetComponent<TMP_Text>() == null ||
-								(removedComponents != null && PrefabUtility.IsPartOfPrefabInstance(component)))
-							{
-								continue;
-							}
-							touched.Add(component.gameObject);
-							removedComponents?.Add(GlobalObjectId.GetGlobalObjectIdSlow(component).targetObjectId.ToString());
-							UnityEngine.Object.DestroyImmediate(component, true);
-						}
-					}
-					removed += touched.Count;
-					return touched.Count > 0 ? touched : null;
-				}, removedComponents);
-			}
-		}
-		return "removed " + removed;
-	}
-
 	private static string ConvertText(GameObject owner, string presetFolder)
 	{
 		string path = PathOf(owner.transform);
@@ -521,16 +475,6 @@ public static class WorldTextConverter
 		Font font = legacy.font;
 
 		UnityEngine.Object.DestroyImmediate(legacy, true);
-		// The legacy component replaced the text's material shader after every
-		// localization update; on TMP it would hand the SDF atlas to the old
-		// bitmap shader. The converted text's depth behaviour lives in the
-		// preset instead.
-		Type localeShaderType = Type.GetType("TextMeshLocaleShader, Assembly-CSharp");
-		Component localeShader = localeShaderType != null ? owner.GetComponent(localeShaderType) : null;
-		if (localeShader != null)
-		{
-			UnityEngine.Object.DestroyImmediate(localeShader, true);
-		}
 		var tmp = owner.AddComponent<TextMeshPro>();
 		var rect = (RectTransform)owner.transform;
 		rect.hideFlags = HideFlags.None;
@@ -691,7 +635,7 @@ public static class WorldTextConverter
 	// Opens a prefab or scene, runs the edit on its root objects and, when it
 	// returns the objects it changed, saves. A ScriptableObject asset has no
 	// roots.
-	private static void Edit(string asset, Func<GameObject[], List<UnityEngine.Object>> edit, HashSet<string> removedComponents = null)
+	private static void Edit(string asset, Func<GameObject[], List<UnityEngine.Object>> edit)
 	{
 		if (asset.EndsWith(".prefab", StringComparison.Ordinal))
 		{
@@ -716,19 +660,10 @@ public static class WorldTextConverter
 			List<UnityEngine.Object> touched = edit(scene.GetRootGameObjects());
 			if (touched != null)
 			{
-				if (removedComponents != null)
-				{
-					File.WriteAllText(asset, RemoveSceneComponents(original, removedComponents));
-					AssetDatabase.ImportAsset(asset, ImportAssetOptions.ForceSynchronousImport);
-				}
-				else
-				{
-					EditorSceneManager.MarkSceneDirty(scene);
-					EditorSceneManager.SaveScene(scene);
-					KeepOnly(asset, original, touched);
-				}
-				// The edit destroyed components in the in-memory scene; the
-				// file was rewritten from the original YAML. Discard the
+				EditorSceneManager.MarkSceneDirty(scene);
+				EditorSceneManager.SaveScene(scene);
+				KeepOnly(asset, original, touched);
+				// KeepOnly rewrote the file from the original YAML. Discard the
 				// in-memory scene without saving before reopening it, so the
 				// Editor is not left dirty and a later save cannot overwrite
 				// the rewritten file with the layout changes.
@@ -744,29 +679,6 @@ public static class WorldTextConverter
 				EditorUtility.SetDirty(holder);
 			}
 		}
-	}
-
-	// Opening a scene can run layout code. Start with the original documents
-	// and remove only the selected components and their owner-list entries.
-	private static string RemoveSceneComponents(string original, HashSet<string> removedComponents)
-	{
-		Dictionary<string, string> documents = YamlDocuments(original, out List<string> order);
-		var merged = new StringBuilder(documents[string.Empty]);
-		foreach (string id in order)
-		{
-			if (removedComponents.Contains(id))
-			{
-				continue;
-			}
-			string document = documents[id];
-			if (document.StartsWith("--- !u!1 ", StringComparison.Ordinal))
-			{
-				document = Regex.Replace(document, @"(?m)^  - component: \{fileID: (-?\d+)\}\r?\n",
-					match => removedComponents.Contains(match.Groups[1].Value) ? string.Empty : match.Value);
-			}
-			merged.Append(document);
-		}
-		return merged.ToString();
 	}
 
 	// Edit-mode scripts in a scene (GridLayout, NeatLayout...) move objects
