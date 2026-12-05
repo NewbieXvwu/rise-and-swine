@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using RiseAndSwine.Replay;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;

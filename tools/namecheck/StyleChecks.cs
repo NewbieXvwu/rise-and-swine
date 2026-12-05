@@ -196,7 +196,8 @@ internal static class StyleChecks
 	{
 		var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
 		var references = new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Linq.dll", "System.Collections.dll",
-			"System.Xml.XDocument.dll", "System.Private.Xml.Linq.dll", "System.Private.Xml.dll" }
+			"System.Xml.XDocument.dll", "System.Private.Xml.Linq.dll", "System.Private.Xml.dll", "System.Net.Primitives.dll",
+			"System.Net.Sockets.dll" }
 			.Select(file => MetadataReference.CreateFromFile(Path.Combine(runtime, file)));
 		var compilation = CSharpCompilation.Create("StyleCheck", trees.Append(CSharpSyntaxTree.ParseText(StyleUnityApi.Source, path: "<StyleUnityApi>")),
 			references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
