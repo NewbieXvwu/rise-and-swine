@@ -115,8 +115,58 @@ case "${1:-}" in
             "$out/capture/1920x1080/player.log" | sort -u | head -20 >"$out/capture-player-runtime.txt" || true
         exit "$status"
         ;;
+    capture-diag)
+        # capture-diag <project> <backend>: why the 7.0 CoreCLR capture player
+        # never runs a frame on the runner (rounds 3 and 4: the player log
+        # stops after the splash scene loads, and a sample shows the main
+        # thread idle in the run loop with no player loop). One build, then
+        # the same capture under several launches, each with its own output:
+        #   plain            as the capture step, with the focus traced
+        #   keep-background  runInBackground set again after every scene load
+        #   batchmode        -batchmode, no window and no focus
+        #   front            capture.py --front activates the window once
+        # 45 s in, each records the frontmost app; a minute before its timeout
+        # it samples the player if it still runs.
+        project="$2" backend="$3"
+        RS_CAPTURE_BACKEND="$backend" "$(editor_of)" -batchmode -quit -projectPath "$project" -buildTarget StandaloneOSX \
+            -logFile "$out/capture-build.log" -executeMethod CaptureBuild.Build \
+            -captureBuildPath "$RUNNER_TEMP/capture" || { echo "::error::The $backend capture build failed."; exit 1; }
+        app="$RUNNER_TEMP/capture/Rise and Swine Capture.app"
+        timeout="${CAPTURE_TIMEOUT:-300}"
+        filter='^(ui/splash|ui/main_menu|ui/episode_selection|level/Episode1LevelSelection/01(/run)?)$'
+        summary="$out/capture-diag.md"
+        printf '| Launch | Exit | Images | Focus trace |\n| --- | --- | --- | --- |\n' >"$summary"
+        for variant in plain keep-background batchmode front; do
+            dir="$out/capture-$variant"
+            extra='-rs-capture-offscreen -rs-capture-trace-focus'
+            front=()
+            case "$variant" in
+                keep-background) extra+=' -rs-capture-keep-background' ;;
+                batchmode) extra+=' -batchmode' ;;
+                front) front=(--front) ;;
+            esac
+            pkill -f 'Rise and Swine Capture.app/Contents/MacOS' || true
+            (
+                sleep 45
+                { lsappinfo front; lsappinfo info "$(lsappinfo front)"; lsappinfo list; } >"$out/capture-$variant-apps.txt" 2>&1 || true
+                sleep $((timeout - 105))
+                pid="$(pgrep -f 'Rise and Swine Capture.app/Contents/MacOS' | head -n 1)" || exit 0
+                sample "$pid" 10 -file "$out/capture-$variant-sample.txt" >/dev/null 2>&1 || true
+            ) &
+            watcher=$!
+            code=0
+            python3 -I tools/screenshots/capture.py --app "$app" --out "$dir" --sizes 1920x1080 --timeout "$timeout" \
+                "--extra=$extra" ${front[@]+"${front[@]}"} --filter "$filter" >"$out/capture-$variant.out" 2>&1 || code=$?
+            kill "$watcher" 2>/dev/null || true
+            images="$(find "$dir" -name '*.png' 2>/dev/null | wc -l | tr -d ' ')"
+            trace="$(grep -h -o '\[capture\] focus: .*' "$dir"/1920x1080/player.log 2>/dev/null | head -n 4 | sed 's/^\[capture\] focus: //' | paste -sd ';' - || true)"
+            echo "$variant: exit $code, $images images; $trace"
+            printf '| %s | %s | %s | %s |\n' "$variant" "$code" "$images" "${trace:-none}" >>"$summary"
+        done
+        cat "$summary" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+        ;;
     *)
-        echo "Usage: $0 {version7 [version]|copy <dir>|open <project>|statistical <project> [shard shards]|capture <project> <backend>}" >&2
+        echo "Usage: $0 {version7 [version]|copy <dir>|open <project>|statistical <project> [shard shards]|capture <project> <backend>|capture-diag <project> <backend>}" >&2
         exit 2
         ;;
 esac

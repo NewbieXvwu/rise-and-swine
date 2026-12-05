@@ -84,6 +84,11 @@ using UnityEngine.UIElements;
 //   -rs-capture-sharp-text <0|1>
 //                              override the GraphicsOptions default
 //   -rs-capture-list           write the target ids to targets.txt and quit
+//   -rs-capture-trace-focus    (Unity 7.0 evidence spike) log the focus and
+//                              runInBackground at every scene load and focus change
+//   -rs-capture-keep-background
+//                              (Unity 7.0 evidence spike) set runInBackground
+//                              again after every scene load
 //
 // The text/ targets show the world text that the TextMesh -> TextMeshPro
 // conversion touches (docs/plans/animation-and-text.md, T1), and
@@ -176,6 +181,17 @@ public class ScreenshotCapture : MonoBehaviour
 			capture.m_failures.Add(ScreenshotCapture.Failure("capture", "bootstrap", "particle seeding could not be installed, so the capture is not deterministic"));
 		}
 		Application.runInBackground = true;
+		// Unity 7.0 evidence spike: the capture player that the CI runner
+		// starts never ran a frame. SingletonSpawner turns runInBackground off
+		// on desktop as the splash scene loads, and a player the runner starts
+		// may never get the focus, so it would stay paused before its first
+		// frame. These flags check that and work around it.
+		s_traceFocus = ScreenshotCapture.HasFlag("-rs-capture-trace-focus");
+		s_keepBackground = ScreenshotCapture.HasFlag("-rs-capture-keep-background");
+		if (s_traceFocus || s_keepBackground)
+		{
+			SceneManager.sceneLoaded += ScreenshotCapture.OnSceneLoadedForFocus;
+		}
 		if (UnityEngine.Screen.width != capture.m_width || UnityEngine.Screen.height != capture.m_height)
 		{
 			UnityEngine.Screen.SetResolution(capture.m_width, capture.m_height, FullScreenMode.Windowed);
@@ -285,8 +301,32 @@ public class ScreenshotCapture : MonoBehaviour
 		Finish();
 	}
 
+	// Runs as each scene finishes loading, before its first frame, so it is
+	// logged even when the player is paused from then on.
+	private static void OnSceneLoadedForFocus(Scene scene, LoadSceneMode mode)
+	{
+		bool runInBackground = Application.runInBackground;
+		if (s_keepBackground)
+		{
+			Application.runInBackground = true;
+		}
+		if (s_traceFocus)
+		{
+			Debug.LogWarning("[capture] focus: scene " + scene.name + " loaded at frame " + Time.frameCount + ", focused " + Application.isFocused + ", runInBackground " + runInBackground + (s_keepBackground ? ", set back to True" : ""));
+		}
+	}
+
+	private void OnApplicationFocus(bool focus)
+	{
+		if (s_traceFocus)
+		{
+			Debug.LogWarning("[capture] focus: " + focus + " at frame " + Time.frameCount + ", runInBackground " + Application.runInBackground);
+		}
+	}
+
 	private void OnDestroy()
 	{
+		SceneManager.sceneLoaded -= ScreenshotCapture.OnSceneLoadedForFocus;
 #if UNITY_EDITOR
 		if (m_previousNetworkOverrides is { } previous)
 		{
@@ -3116,6 +3156,10 @@ public class ScreenshotCapture : MonoBehaviour
 	private bool m_targetFailed;
 
 	private bool m_offscreen;
+
+	private static bool s_traceFocus;
+
+	private static bool s_keepBackground;
 
 #if UNITY_EDITOR
 	private (bool skipLogin, bool skipNetworkChecks)? m_previousNetworkOverrides;
