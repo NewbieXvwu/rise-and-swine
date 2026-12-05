@@ -32,6 +32,10 @@
 # and record the result on the PR.
 set -euo pipefail
 
+if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
+    exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
+fi
+
 usage() {
     echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
     exit 2
@@ -57,23 +61,47 @@ else
 fi
 
 project="${project:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
-project="$(cd "$project" && pwd)"
+# Its real path, symlinks resolved (the merge queue reaches the worktree
+# through /private/tmp/rise-and-swine-int), the one editor_reset.py resolves
+# and starts the Editor on: every unity CLI call names the path the Editor
+# has open.
+project="$(cd "$project" && pwd -P)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
+# worktree_reset, merge_head, merge_conflicts_with and worktree_silence.
 # shellcheck source=tools/ci/local-unity-check-worktree.sh
 source "$(dirname "$0")/local-unity-check-worktree.sh"
 
-# The worktree is shared and must be handed back ready for the next run,
-# with Unity's audio off for the resident Editor. Unity writes files during a
-# check, and a killed batch may leave a merge in progress. A run killed with
-# SIGKILL gets no EXIT trap; the next run resets the worktree before it
-# merges anything and silences it before the Editor reads it.
-cleanup() {
-    worktree_reset || true
-    worktree_silence || true
+# Test requests (run_tests, run_named_test, named_test_passed) and
+# stop_editor_work.
+# shellcheck source=tools/ci/unity-test-run.sh
+source "$(dirname "$0")/unity-test-run.sh"
+
+# Succeeds while this check still holds the integration Editor's lock. Every
+# status post and every write to the worktree is made only then: an old
+# check that outlived its lock (its wrapper was killed and the lock passed
+# on, see editor_lock.py) must not report on, or change, what the next
+# holder is doing.
+still_locked() {
+    holds_editor_lock && return 0
+    echo "This check no longer holds the integration Editor's lock: nothing is posted and the worktree is left to its holder" >&2
+    return 1
 }
-trap cleanup EXIT
+
+# A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
+# ends the script through its exit handler, which first tries to stop the
+# Editor's test run and Play mode, then puts the worktree back, all under
+# the lock.
+# Bash runs a trap only once the command it waits for returns: a signal that
+# arrives during a `unity` call or a `$(...)` (a test poll is at most a
+# 10-second sleep and one status request) is handled right after it. That
+# can delay the exit by one such call, not lose it, and the outer alarm
+# still ends the run.
+trap 'exit 142' ALRM
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
@@ -93,6 +121,7 @@ for pr in "${prs[@]}"; do
 done
 
 status() {
+    still_locked || return 0
     # GitHub rejects a description longer than 140 characters.
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
@@ -146,11 +175,45 @@ if [[ ${#batch_prs[@]} -eq 0 ]]; then
     exit 0
 fi
 
+# Whatever the last lock holder left in the Editor (a test it did not
+# cancel, Play mode, an Editor that hangs) must not overlap with this check:
+# before anything touches the Editor or its worktree, make it idle, or
+# replace it with a fresh one. Not before: a check of PRs that change no
+# file Unity reads has ended above, whatever state the Editor is in. The
+# reset may start a fresh Editor on the worktree as a killed run left it,
+# possibly between its reset and its silence: silence it first.
+still_locked || exit 1
+worktree_silence || true
+python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
+    fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
+
+# The worktree is shared and must be handed back ready for the next run,
+# with Unity's audio off for the resident Editor. Unity writes files during a
+# check, and a killed batch may leave a merge in progress. A run killed with
+# SIGKILL gets no EXIT trap; the next run resets the worktree before it
+# merges anything and silences it before the Editor reads it.
+cleanup() {
+    # Not the next holder's Editor or worktree; checked again after the
+    # wait for the Editor, right before the worktree is written.
+    still_locked || return
+    # Only once the script has used the Editor (target is set then); best
+    # effort, the next check resets the Editor before it uses it.
+    if declare -p target >/dev/null 2>&1; then
+        stop_editor_work || true
+    fi
+    still_locked || return
+    worktree_reset || true
+    worktree_silence || true
+}
+trap cleanup EXIT
+
 # What this run reports: one head, or the merge members' heads.
 check_prs=()
 check_heads=()
 check_changes=()
 
+# The checkout and merges below write the worktree.
+still_locked || exit 1
 if [[ "$batch" == false ]]; then
     head="${batch_heads[0]}"
     check_prs=("${batch_prs[0]}")
@@ -333,11 +396,9 @@ unity status --until-ready "${target[@]}" >/dev/null
 
 summary="compiled"
 
-# Tests (the test assemblies may not exist yet on older branches).
-# run_tests, run_named_test and named_test_passed: a request that never
-# started must not read as the previous run's result.
-# shellcheck source=tools/ci/unity-test-run.sh
-source "$(dirname "$0")/unity-test-run.sh"
+# Tests (the test assemblies may not exist yet on older branches), through
+# unity-test-run.sh, sourced above: a request that never started must not
+# read as the previous run's result.
 
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
@@ -441,6 +502,10 @@ if [[ "$count" -gt 0 ]]; then
     fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
 fi
 summary="$summary, main menu and level 1-1 reached with no errors"
+
+# A check whose lock passed on (its wrapper was killed while it ran) has
+# shared the Editor with the next holder: its result cannot be trusted.
+still_locked || exit 1
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do
