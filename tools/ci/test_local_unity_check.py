@@ -287,6 +287,35 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(conflicts, "Assets/A.cs, tools/check.py")
         self.assert_clean_at(main)
 
+    def test_merge_that_cannot_be_undone_is_its_own_failure(self):
+        # A git that refuses both ways back, as when the Editor holds the
+        # index: the worktree keeps the half-done merge, and the caller must
+        # not treat it like a merge that was skipped.
+        shims = tempfile.mkdtemp(prefix="rs-local-check-shim-")
+        self.addCleanup(shutil.rmtree, shims)
+        with open(os.path.join(shims, "git"), "w", encoding="utf-8") as f:
+            f.write(
+                "#!/bin/sh\n"
+                'case " $* " in *" merge --abort "*|*" reset "*) exit 1 ;; esac\n'
+                f'exec "{shutil.which("git")}" "$@"\n'
+            )
+        os.chmod(os.path.join(shims, "git"), 0o755)
+        main = self.branch("main2", {"Assets/A.cs": "main\n"})
+        self.git("update-ref", "refs/remotes/origin/main", main)
+        head = self.branch("pr", {"Assets/A.cs": "pr\n"})
+        self.git("checkout", "-q", "--detach", main)
+        # merge_conflicts_with would report the conflict before merging; a
+        # batch member conflicting only with an earlier member is the case
+        # that reaches the real merge, so skip the in-memory check here.
+        self.env["PATH"] = shims + os.pathsep + self.env.get("PATH", "")
+        code, out, err = self.bash(
+            f'merge_conflicts_with() {{ return 0; }}; rc=0; merge_head {head} || rc=$?; printf "%s|%s" "$rc" "$merge_error"'
+        )
+        self.assertEqual(code, 0, err)
+        rc, error = out.split("|", 1)
+        self.assertEqual(rc, "3")
+        self.assertIn("could not undo", error)
+
     def test_untracked_file_in_the_way_is_not_a_conflict(self):
         head = self.branch("pr", {"Assets/New.meta": "guid: new\n"})
         self.write("Assets/New.meta", "guid: written by the Editor\n")

@@ -207,8 +207,12 @@ else
                 # running it.
                 echo "#$pr conflicts with the batch in $batch_conflicts, run alone" >&2
             fi
-        else
+        elif [[ "$merged" == 2 ]]; then
             echo "#$pr could not be merged (not a conflict): $merge_error; run alone" >&2
+        else
+            # The worktree still holds part of #$pr: testing it would credit
+            # the PRs merged before it with a tree that is not theirs.
+            fail "$merge_error"
         fi
     done
 

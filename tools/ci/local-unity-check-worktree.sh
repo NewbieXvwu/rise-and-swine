@@ -110,7 +110,9 @@ comma_list() {
 # Otherwise the worktree is put back on the commit it was on and the return
 # value says why: 1 for a content conflict (merge_conflicts lists the files),
 # 2 for anything else, with git's message in merge_error (an untracked file
-# in the way, a lock left by a killed git, a missing commit).
+# in the way, a lock left by a killed git, a missing commit). 3 means the
+# failed merge could not be undone: the worktree still holds part of it, so
+# nothing may be built or reported from it.
 merge_head() {
     local sha="$1" before output status=0 unmerged
     before="$(git -C "$project" rev-parse HEAD)" || return 2
@@ -123,7 +125,13 @@ merge_head() {
     printf '%s\n' "$output" >&2
     unmerged="$(comma_list "$(git -C "$project" diff --name-only --diff-filter=U)")"
     git -C "$project" merge --abort >/dev/null 2>&1 ||
-        git -C "$project" reset --quiet --hard "$before"
+        git -C "$project" reset --quiet --hard "$before" || true
+    if git -C "$project" rev-parse -q --verify MERGE_HEAD >/dev/null ||
+        [[ "$(git -C "$project" rev-parse HEAD 2>/dev/null)" != "$before" ]] ||
+        [[ -n "$(git -C "$project" status --porcelain --untracked-files=no 2>&1)" ]]; then
+        merge_error="could not undo the failed merge of $sha: $(first_lines "$output")"
+        return 3
+    fi
     if [[ -n "$unmerged" ]]; then
         merge_conflicts="$unmerged"
         return 1
