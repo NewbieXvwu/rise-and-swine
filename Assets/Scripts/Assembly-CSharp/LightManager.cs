@@ -194,21 +194,22 @@ public class LightManager : MonoBehaviour
 	{
 		if (waitOneFrame)
 		{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
 			// Keep every pending WaitAndUpdate handle individually so flushing skips future
 			// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
 			PendingLightUpdate pending = new PendingLightUpdate();
 			pendingLightUpdates.Add(pending);
 			pending.Coroutine = StartCoroutine(WaitAndUpdate(pending));
-#else
-			StartCoroutine(WaitAndUpdate());
-#endif
 			return;
 		}
 		container.UpdateMeshes();
 	}
 
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
+	// Kept in every build, not behind #if UNITY_EDITOR: LinuxPlayerBuild ships the same player for
+	// the game and for the SimHost package and does not define RS_PLAYER_REPLAY (only
+	// MacReplayBuild does), so a guarded version would leave this machinery out of the very build
+	// that has to flush it. Normal play is unaffected: both variants start a coroutine that waits
+	// WaitForEndOfFrame and then calls UpdateLights(false); this one only adds and removes a list
+	// entry, and nothing reads that list unless the replay or the SimHost flushes it.
 	private sealed class PendingLightUpdate
 	{
 		public Coroutine Coroutine;
@@ -235,14 +236,24 @@ public class LightManager : MonoBehaviour
 		pendingLightUpdates.Remove(pending);
 		UpdateLights(false);
 	}
-#else
-	private IEnumerator WaitAndUpdate()
+
+	// The SimHost draws one frame in 1,000, and Unity resumes WaitForEndOfFrame only on a
+	// frame it draws, so a pending update would run at a frame that depends on how long the
+	// host waited for its controller. The host calls this at the end of every frame instead:
+	// each pending update runs there, as in a player that draws every frame.
+	internal void RunPendingLightUpdates()
 	{
-		yield return new WaitForEndOfFrame();
-		UpdateLights(false);
-		yield break;
+		while (pendingLightUpdates.Count > 0)
+		{
+			PendingLightUpdate pending = pendingLightUpdates[0];
+			pendingLightUpdates.RemoveAt(0);
+			if (pending.Coroutine != null)
+			{
+				StopCoroutine(pending.Coroutine);
+			}
+			UpdateLights(false);
+		}
 	}
-#endif
 
 	public static List<Vector3> enabledLightPositions;
 

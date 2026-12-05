@@ -51,6 +51,12 @@ namespace RiseAndSwine.Replay
 		public const int ProtocolVersion = 1;
 		// The latest a fresh launch may be moved ("launchOffset", in frames).
 		public const int MaxLaunchOffset = 60;
+		// The frame rate cap while hosting: high enough never to wait (a frame
+		// takes milliseconds), but not int.MaxValue, whose interval rounds to
+		// zero in a macOS player's run-loop timer and stops it with SIGTRAP.
+		// The frame's length comes from captureDeltaTime, so hashes do not
+		// depend on it.
+		private const int UncappedFrameRate = 1000000;
 
 		// Logged once per run; the sandbox smoke requires it in every player log.
 		// These are all the game's online services: the fork has no ads, IAP,
@@ -125,6 +131,7 @@ namespace RiseAndSwine.Replay
 			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 			var hostLoop = PlayerLoop.GetCurrentPlayerLoop();
 			Require(ReplayAttempt.InsertPhysicsStep(ref hostLoop), "Unity's fixed-update loop has no 3D physics phase.");
+			Require(AppendEndOfFrame(ref hostLoop), "Unity's player loop has no PostLateUpdate phase.");
 			var oldSimulation = Physics.simulationMode;
 			var oldRandom = Random.state;
 			var oldCapture = Time.captureDeltaTimeRational;
@@ -171,7 +178,7 @@ namespace RiseAndSwine.Replay
 				connection.ProfileRoot = ReplayFixture.ProfilePath;
 				Singleton<GuiManager>.Instance.IsEnabled = false;
 				QualitySettings.vSyncCount = 0;
-				Application.targetFrameRate = int.MaxValue;
+				Application.targetFrameRate = UncappedFrameRate;
 				Application.runInBackground = true;
 				ReplayFixture.IgnoreFocusLoss = true;
 				double timeout = Time.realtimeSinceStartupAsDouble + 30;
@@ -222,6 +229,33 @@ namespace RiseAndSwine.Replay
 				{
 					ReplayFixture.ProfilePath = null;
 				}
+			}
+		}
+
+		// Unity resumes WaitForEndOfFrame only on frames it draws, and the host draws one in
+		// 1,000 at a frame count that depends on how long it waited for its controller. The dark
+		// levels build their light colliders after the end of the frame that launched
+		// (LightManager.UpdateLights), so they appeared at a different attempt frame from run to
+		// run. A player that draws every frame builds them at the end of that frame; so does the host.
+		private static bool AppendEndOfFrame(ref PlayerLoopSystem loop)
+		{
+			var systems = loop.subSystemList;
+			int index = systems == null ? -1 : Array.FindIndex(systems, system => system.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate));
+			if (index < 0)
+			{
+				return false;
+			}
+			var phase = systems[index].subSystemList ?? Array.Empty<PlayerLoopSystem>();
+			systems[index].subSystemList = phase.Append(new PlayerLoopSystem { type = typeof(SimHost), updateDelegate = EndOfFrame }).ToArray();
+			return true;
+		}
+
+		private static void EndOfFrame()
+		{
+			var lights = LightManager.Instance;
+			if (lights)
+			{
+				lights.RunPendingLightUpdates();
 			}
 		}
 
