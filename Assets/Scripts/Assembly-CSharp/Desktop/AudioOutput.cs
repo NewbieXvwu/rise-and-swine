@@ -420,6 +420,7 @@ public static class AudioOutput
 		bool nativePlaying = source.isPlaying;
 		float nativeTime = nativePlaying ? source.time : 0f;
 		source.playOnAwake = false;
+		GetPlayback(source).TookOverPlayOnAwake = true;
 		source.Stop();
 		if (source.clip == null)
 		{
@@ -431,6 +432,14 @@ public static class AudioOutput
 		{
 			SetTime(source, nativeTime);
 		}
+	}
+
+	// Whether PlayOnAwake handed this source to the stand-in clock, clearing
+	// its playOnAwake: the level source check (LevelSceneSnapshot) compares
+	// the flag as it was.
+	internal static bool TookOverPlayOnAwake(AudioSource source)
+	{
+		return s_playback.TryGetValue(source, out Playback playback) && playback.TookOverPlayOnAwake;
 	}
 
 	public static float GetListenerVolume()
@@ -679,6 +688,7 @@ public static class AudioOutput
 		public double RemainingDelay;
 		public float Offset;
 		public float Pitch;
+		public bool TookOverPlayOnAwake;
 		public readonly List<OneShot> OneShots = new List<OneShot>();
 	}
 
