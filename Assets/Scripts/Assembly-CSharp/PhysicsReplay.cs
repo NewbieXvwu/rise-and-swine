@@ -15,6 +15,7 @@ using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
 using RiseAndSwine.Modding;
+using RiseAndSwine.Testing;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Debug = UnityEngine.Debug;
@@ -119,14 +120,19 @@ public static class PhysicsReplay
 	private static string PrepareSession(bool statistical, string filterOverride, bool forceCompare, out int batchCount) =>
 		PrepareSessionCore(statistical, filterOverride, forceCompare, out batchCount, null, true, null, true);
 
-	// Test-only: plans the level baker pilot's check. Every selected level runs
+	// Test-only: plans the level baker's check. Every selected level runs
 	// twice, in separate Play sessions with the same canonical start times:
 	// first loaded from its binary data, then from its baked prefab
-	// (LevelLoader.DataSource). CompleteLevelSourceCheck compares the two, and
-	// the binary runs with the strict baseline when this machine has one.
-	// borrowedBlueprint: a contraption (TextAsset path) to replay a level that
-	// has no blueprint of its own (a sandbox) with, as "<level>/borrowed"; the
-	// baseline has no such entry, so only the two loaders are compared.
+	// (LevelLoader.DataSource). Each batch of baked runs follows the binary
+	// runs of the same levels and compares itself with them as it goes: the
+	// loaded scene (LevelSceneSnapshot) and every blueprint's full physics
+	// trace, so only the files of a pair that differs stay on disk.
+	// CompleteLevelSourceCheck checks those comparisons, the hashes, and the
+	// binary runs against the strict baseline when this machine has one.
+	// filterPattern null selects every level. borrowedBlueprint: a
+	// contraption (TextAsset path) to replay a level that has no blueprint of
+	// its own (a sandbox) with, as "<level>/borrowed"; the baseline has no
+	// such entry, so only the two loaders are compared.
 	internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null)
 	{
 		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
@@ -136,9 +142,9 @@ public static class PhysicsReplay
 		string sessionPath = PrepareSessionCore(false, filterPattern, true, out _, null, false, !hasBaseline, true);
 		SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
 		var batches = new List<BatchPlan>();
-		foreach (string source in new[] { nameof(LevelLoader.DataSource.Bytes), nameof(LevelLoader.DataSource.Baked) })
+		foreach (BatchPlan batch in session.batches)
 		{
-			foreach (BatchPlan batch in session.batches)
+			foreach (string source in new[] { nameof(LevelLoader.DataSource.Bytes), nameof(LevelLoader.DataSource.Baked) })
 			{
 				batches.Add(new BatchPlan
 				{
@@ -151,10 +157,11 @@ public static class PhysicsReplay
 			}
 		}
 		session.batches = batches;
-		// Both loaders write their full physics traces, and the comparison
-		// requires them to be the same byte for byte: the hash covers only
-		// bodies, the trace also colliders, joints, mass, centre of mass,
-		// inertia and cooking options before the first step.
+		// Both loaders write the loaded scene and their full physics traces,
+		// and the comparison requires them to be the same byte for byte: the
+		// hash covers only bodies, the trace also colliders, joints, mass,
+		// centre of mass, inertia and cooking options before the first step,
+		// and the scene every object, component and serialized value.
 		session.traceFolder = Path.Combine(ReportDirectory, "level-source-traces");
 		if (Directory.Exists(session.traceFolder))
 		{
@@ -192,10 +199,27 @@ public static class PhysicsReplay
 			var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 			expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key))).ToDictionary(row => row.key, StringComparer.Ordinal);
 		}
+		var compared = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (LevelSourceComparison comparison in session.SourceComparisons)
+		{
+			compared[comparison.Key] = comparison.Difference;
+		}
 		var errors = new List<string>();
 		var table = new System.Text.StringBuilder();
 		table.AppendLine("| Level / blueprint | Binary data: hash, steps, result | Baked prefab: hash, steps, result | Baseline | Equal |");
 		table.AppendLine("|---|---|---|---|---|");
+		// The loaded scenes first, one row per level.
+		foreach (string level in bytes.Keys.Union(baked.Keys).Select(key => key.Substring(0, key.LastIndexOf('/')))
+			.Distinct().OrderBy(level => level, StringComparer.Ordinal))
+		{
+			string key = level + SceneSuffix;
+			string difference = Compared(compared, key);
+			if (difference.Length != 0)
+			{
+				errors.Add($"{key}: the loaded scenes differ: {difference}");
+			}
+			table.AppendLine($"| {key} | loaded | loaded | | {(difference.Length == 0 ? "yes" : "NO")} |");
+		}
 		foreach (string key in bytes.Keys.Union(baked.Keys).OrderBy(key => key, StringComparer.Ordinal))
 		{
 			bytes.TryGetValue(key, out Result a);
@@ -210,8 +234,8 @@ public static class PhysicsReplay
 			}
 			else if (!a.missing)
 			{
-				string traceDifference = TraceDifference(TracePath(key, session.traceFolder), TracePath(BakedKeyPrefix + key, session.traceFolder));
-				if (traceDifference != null)
+				string traceDifference = Compared(compared, key);
+				if (traceDifference.Length != 0)
 				{
 					same = false;
 					errors.Add($"{key}: the physics traces differ: {traceDifference}");
@@ -236,13 +260,37 @@ public static class PhysicsReplay
 		Directory.CreateDirectory(ReportDirectory);
 		File.WriteAllText(Path.Combine(ReportDirectory, "level-source-check.md"), table.ToString());
 		Require(errors.Count == 0, string.Join("\n", errors));
-		// Kept when they differ, for the diff; PHYSICS_REPLAY_TRACE keeps them
-		// anyway.
+		// Pairs that differ are kept for the diff, and PHYSICS_REPLAY_TRACE
+		// keeps them all.
 		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")) && Directory.Exists(session.traceFolder))
 		{
 			Directory.Delete(session.traceFolder, true);
 		}
 		return table.ToString();
+	}
+
+	// What the baked batch recorded for a pair: empty when it was the same,
+	// where it first differs otherwise.
+	private static string Compared(Dictionary<string, string> compared, string key) =>
+		compared.TryGetValue(key, out string difference) ? difference : "the baked run did not compare it";
+
+	// Compares a baked run's file with the binary run's and deletes both when
+	// they are the same, unless PHYSICS_REPLAY_TRACE asks to keep them.
+	private static LevelSourceComparison CompareWithBytes(string key, string bytesPath, string bakedPath)
+	{
+		string difference = TraceDifference(bytesPath, bakedPath);
+		if (difference == null && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")))
+		{
+			File.Delete(bytesPath);
+			File.Delete(bakedPath);
+		}
+		return new LevelSourceComparison { Key = key, Difference = difference ?? string.Empty };
+	}
+
+	private static string SnapshotPath(string level, string sessionFolder)
+	{
+		string trace = TracePath(level, sessionFolder);
+		return trace == null ? null : Path.ChangeExtension(trace, ".scene.txt");
 	}
 
 	// Where two trace files first differ, or null when they are the same
@@ -295,6 +343,7 @@ public static class PhysicsReplay
 
 	private const string BakedKeyPrefix = "baked:";
 	private const string BorrowedSuffix = "/borrowed";
+	private const string SceneSuffix = "/scene";
 
 	private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
 		int? stepsOverride, bool writeReport, bool? recordOverride, bool flushDeferredLightInit)
@@ -584,6 +633,7 @@ public static class PhysicsReplay
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
 		var batchResults = new List<Result>();
+		var batchComparisons = new List<LevelSourceComparison>();
 
 		try
 		{
@@ -677,6 +727,20 @@ public static class PhysicsReplay
 
 						var manager = Object.FindAnyObjectByType<LevelManager>();
 						Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+						if (levelSource.HasValue && solution == 0 && sample == 0)
+						{
+							// The level as the game sees it once it has loaded and
+							// started, before any blueprint is built.
+							string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
+							using (var writer = new StreamWriter(snapshot, false))
+							{
+								LevelSceneSnapshot.Write(replayScene, writer);
+							}
+							if (levelSource == LevelLoader.DataSource.Baked)
+							{
+								batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
+							}
+						}
 						// Every shipped template comes from the loader, and the clones
 						// enter PhysX in reverse loader order, as in the original game.
 						int[] records = manager.DynamicObjectTemplates
@@ -787,6 +851,11 @@ public static class PhysicsReplay
 								result.simulatedSteps = attempt.Steps;
 							}
 							attempt = null;
+							if (levelSource == LevelLoader.DataSource.Baked)
+							{
+								string key = result.key.Substring(BakedKeyPrefix.Length);
+								batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
+							}
 						}
 						else
 						{
@@ -842,6 +911,7 @@ public static class PhysicsReplay
 
 		session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
 		session.results.AddRange(batchResults);
+		session.SourceComparisons.AddRange(batchComparisons);
 		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 	}
 
@@ -1241,7 +1311,11 @@ public static class PhysicsReplay
 		public string traceFolder = string.Empty;
 		public List<BatchPlan> batches = new();
 		public List<Result> results = new();
+		// The level source check's comparisons of a baked run with the binary
+		// run (PrepareLevelSourceCheck).
+		public List<LevelSourceComparison> SourceComparisons = new();
 	}
+
 
 	[Serializable]
 	private sealed class Report

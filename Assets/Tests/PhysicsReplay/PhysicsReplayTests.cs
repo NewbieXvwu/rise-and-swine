@@ -40,24 +40,37 @@ public sealed class PhysicsReplayTests
 		// directly against the full-campaign baseline.
 		RunReplaySession(false, @"^(episode_1/level_14|episode_4/scenario_56|episode_6/episode_6_level_30)_loader\.prefab$");
 
-	// The level baker pilot (Assets/Editor/LevelBake, docs/architecture/modding.md
-	// I3): each pilot level loaded from its baked prefab, through the loader's
-	// serialized data source, gives exactly the binary loader's strict hashes,
-	// step counts, results and full physics traces for every blueprint, and
-	// the binary loader still matches the baseline. episode_6_level_iii has the
-	// most terrain, episode_6_level_24 the most setup in OnDataLoaded (bridges,
-	// hinge doors and their pressure button, a collectable, fans),
+	// The level baker (Assets/Editor/LevelBake, docs/architecture/modding.md
+	// I3): each level loaded from its baked prefab, through the loader's
+	// serialized data source, gives exactly the binary loader's scene (every
+	// object, component and serialized value, LevelSceneSnapshot), strict
+	// hashes, step counts, results and full physics traces for every
+	// blueprint, and the binary loader still matches the baseline. A level
+	// without a blueprint (a sandbox) replays level 17's one-star blueprint.
+	// This runs on every Unity check for the pilot levels: episode_6_level_iii
+	// has the most terrain, episode_6_level_24 the most setup in OnDataLoaded
+	// (bridges, hinge doors and their pressure button, a collectable, fans),
 	// level_race_02 is a race level with TNT boxes, episode_6_level_17 a dark
 	// level with a LitArea and hinge joints, episode_3 level_01 has a WindArea
 	// whose children have rotations the Transform setter changes, and the dark
-	// sandbox (spring joint ropes, floating star boxes) has no blueprint, so it
-	// replays level 17's one-star blueprint.
+	// sandbox has spring joint ropes and floating star boxes.
 	[UnityTest]
 	[Timeout(900_000)]
 	public IEnumerator BakedPilotLevelsMatchBytes() =>
 		RunReplaySession(false,
 			@"^(episode_6/episode_6_level_(iii|24|17)|episode_race/level_race_02|episode_3/level_01|episode_6_sandbox/episode_6_dark sandbox)_loader\.prefab$",
-			levelSourceCheck: true, borrowedBlueprint: "Assets/TextAsset/episode_6_level_17_contraption.bytes");
+			levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
+
+	// The same for all 277 levels, about twice the strict replay's time:
+	// tools/ci/local-unity-check.sh runs it with the full rebake, when
+	// tools/ci/affected.py level-bake says a change can alter the bakes.
+	[UnityTest]
+	[Explicit]
+	[Timeout(7_200_000)]
+	public IEnumerator BakedLevelsMatchBytes() =>
+		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
+
+	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 
 	[UnityTest]
 	[Timeout(300_000)]
