@@ -10,6 +10,13 @@ public class GameTime : MonoBehaviour
 
 	internal static bool CaptureRealtimeFrozen { get; set; }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+	// Set by the screenshot harness for -rs-capture-pin-realtime: pins the
+	// Update delta to captureDeltaTime during startup, before CaptureRealtime
+	// is on. It lives here so the game does not reference the harness.
+	internal static bool CapturePinRealtime { get; set; }
+#endif
+
 	public static float RealTimeDelta
 	{
 		get
@@ -85,7 +92,7 @@ public class GameTime : MonoBehaviour
 			return;
 		}
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
-		if (ScreenshotCapture.PinRealtime)
+		if (GameTime.CapturePinRealtime)
 		{
 			GameTime.m_realTimeDelta = Time.captureDeltaTime;
 			return;
