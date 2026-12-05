@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Replay;
 using UnityEngine;
 
 public class Contraption : WPFMonoBehaviour

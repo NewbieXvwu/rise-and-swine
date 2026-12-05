@@ -203,20 +203,10 @@ public class LootCrateButton : Widget
 			}
 			else
 			{
-				// LootReward's label is TextMeshPro since the shop conversion;
-				// the legacy prefab path stays for unconverted callers.
 				TMP_Text labelText = labelTransform.GetComponent<TMP_Text>();
 				if (labelText != null)
 				{
 					labelText.text = label;
-				}
-				else
-				{
-					TextMesh legacyLabel = labelTransform.GetComponent<TextMesh>();
-					if (legacyLabel)
-					{
-						legacyLabel.text = label;
-					}
 				}
 			}
 		}
