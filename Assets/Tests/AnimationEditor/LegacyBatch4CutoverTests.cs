@@ -1,4 +1,5 @@
 ﻿#if UNITY_EDITOR
+using System;
 using System.IO;
 using NUnit.Framework;
 using UnityEditor;
@@ -12,7 +13,7 @@ public sealed class LegacyBatch4CutoverTests
 	public void SceneWiringUsesPlayback()
 	{
 		string kingPig = File.ReadAllText(KingPig);
-		string randomGuid = AssetDatabase.AssetPathToGUID("Assets/Scripts/Assembly-CSharp/RandomAnimPlay.cs");
+		string randomGuid = ScriptGuid("RandomAnimPlay");
 		StringAssert.Contains($"guid: {randomGuid}", kingPig, "RandomAnimPlay component");
 		StringAssert.Contains("animationName: ChefPigSpying", kingPig, "RandomAnimPlay clip name");
 		StringAssert.Contains("m_ClipNames:\n  - ChiefPigSpying\n  - ChefPigSpying", kingPig, "Chief/Chef playback names");
@@ -23,6 +24,23 @@ public sealed class LegacyBatch4CutoverTests
 
 		string clipGuid = AssetDatabase.AssetPathToGUID("Assets/AnimationClip/CrossLinkPromoPulse.anim");
 		StringAssert.Contains($"guid: {clipGuid}", episode5, "Crosslink clip reference");
+	}
+
+	// The script's GUID found through its class rather than its path, which the
+	// H3 folder pass changes; an empty GUID would match any reference.
+	private static string ScriptGuid(string className)
+	{
+		Type type = GameTypeByName.Find(className);
+		foreach (string guid in AssetDatabase.FindAssets(className + " t:MonoScript"))
+		{
+			MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(guid));
+			if (script != null && script.GetClass() == type)
+			{
+				return guid;
+			}
+		}
+		Assert.Fail("No script asset defines " + className + ".");
+		return null;
 	}
 }
 #endif
