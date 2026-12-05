@@ -31,9 +31,9 @@ Status: implemented
 
 ### 材质：按旧着色器做预设
 
-- `GUI/Text Shader` 在 URP 里不做深度测试（量过：会画在更近的不透明物体上面），`_Custom/Text Shader With Z Test` 做（`LEqual`），且忽略顶点色。预设材质 `Assets/Material/WorldText/<旧材质> (<字体资产>).mat` 记下旧材质的颜色（Z 测试着色器先 clamp）、`_ZTestMode` 和渲染队列（`PartCounterText` 是 3001）。
+- `GUI/Text Shader` 在 URP 里不做深度测试（量过：会画在更近的不透明物体上面），`_Custom/Text Shader With Z Test` 做（`LEqual`），且忽略顶点色；#251 已删除这个 shader，转换器不再有它的分支。预设材质 `Assets/Material/WorldText/<旧材质> (<字体资产>).mat` 记下旧材质的颜色（Z 测试着色器先 clamp）、`_ZTestMode` 和渲染队列（`PartCounterText` 是 3001）。
 - TMP Essential Resources 只保留 `TMP Settings`、默认样式表、换行规则文本和 `TMP_SDF-Mobile.shader`。这个着色器删掉了 URP 不用、Unity 7.0 也不再支持的 `Lighting`/`Fog` 固定管线命令，`ZTest` 改为材质属性 `_ZTestMode`。
-- `TextMeshLocale` 和 `RefreshLocalizer` 换语言时用新字体的图集，沿用当前材质的颜色和深度测试。排行榜六处原先由 `TextMeshLocaleShader` 恢复深度测试的标签使用现有的深度测试材质预设，错误页的标签沿用自己的预设。转换器清理旧组件时基于原始场景文本删除组件和宿主列表中的对应条目，保留打开场景前的布局和启用状态。
+- `TextMeshLocale` 和 `RefreshLocalizer` 换语言时用新字体的图集，沿用当前材质的颜色和深度测试。排行榜六处原先由 `TextMeshLocaleShader` 恢复深度测试的标签使用现有的深度测试材质预设，错误页的标签沿用自己的预设。
 
 ### 转换器与引用重绑
 
@@ -49,8 +49,10 @@ Status: implemented
 - `TextMesh.offsetZ`（223 个 0.1、8 个 -0.2）由 `WorldTextLayout.offsetZ` 承接：量过，`offsetZ` 是局部 z，不随字号缩放，字形和 bounds 都移过去。
 - `TextMesh` 不画 C0（换行和制表符除外）、DEL、C1 控制字符，也不给宽度；`WorldTextLayout` 作为 TMP 的 `ITextPreprocessor` 在排版前去掉它们，文字本身不变。两条以 U+0090 开头的法语注册文案因此不再画缺字方块（这两条没有被任何界面使用）。
 - 玩家名与 mod 文本可能含静态图集外的字符（如 U+0141），旧 TextMesh 用 CC Battle Cry 的动态字体能画出来，TMP 换字体会混字形或豆腐块。`WorldTextFontFallbacks` 在启动时（`RuntimeInitializeLoadType.BeforeSceneLoad`）为每种静态字体用同源字体建一个内存中的动态 TMP 字体（`<字体> Names SDF`，48 px 采样、单个 1024 图集、不开多图集），并把它插到静态字体 **fallback 列表第一位**，其后才是各语言原有的 CJK fallback（每个 CJK fallback 后面跟它的动态孪生）；扩展字符因此用原字体字形，缺字继续走原有 fallback。默认字符串都被静态图集覆盖，不会进入动态资产，截图基线不变。动态字体不落盘：早先把它做成提交的 `<字体> Names SDF.asset`，TMP 会把运行时画过的每个字形烘进资产，跑一次游戏或测试就把工作区弄脏（#155 的本地检查就是这样失败的）。`WorldTextFontBuilder.Build()` 只重建静态资产并写死 TMP 启动时计算的材质 `_ScaleRatioA/C`（0.85714287 / 0.6964286），这样 `ShaderUtilities.UpdateShaderRatios` 找不到变化、不再把材质标脏。`WorldTextConverter.FontAsset` 按 `atlasPopulationMode == Static` 找静态资产。
-- 区域划分：`WorldTextConverter.Areas` 列出所有带 `TextMesh` 的资产，每个资产只属于一个区域（`EveryTextMeshHasOneArea` 直接读 prefab/scene 的 `!u!102` 头，不打开场景；GPT 库存的 975 个组件、37 个资产与各区域之和一致）。区域元组的 `Converted` 标记该区域已经 `Convert` 过，“已转换区域没有 TextMesh”的测试只看这些区域，所以下一个区域的定义可以在转换之前就加进来；`Convert` 时把该区域的标记改成 true。
+- 区域划分：`WorldTextConverter.Areas` 列出各区域的资产，`WorldTextAreasDoNotOverlap` 检查每个列出的资产存在且只属于一个区域（迁移前的 GPT 库存有 975 个组件、37 个资产）。区域元组的 `Converted` 标记该区域已经 `Convert` 过；`Convert` 时把该区域的标记改成 true。
 - 制作人员名单的两份预制件共迁移 452 个文字组件。版本号和运行时生成的名单使用 `TMP_Text`，字号按旧版的尺寸比例缩放，阴影沿用旧版的第二层文字和位移。E6 从同一个滚动起点每隔一屏取样一次，覆盖 18 页。
+- 收尾盘点覆盖 2,178 个预制件、33 个场景及 11 个资源包标签。没有剩余的旧文字组件，最终改动只收拢运行时分支，把名单的 78 个阴影材质引用换成现有 TMP 预设，并删除锐化开关、旧本地化着色组件及失去消费者的文字材质。旧存档的 `rs_gfx_sharp_text` 键已废弃，设置读取器仍能读取带该键的文件。脚本 `TextMeshLocale` 的 GUID 保留，现只处理 TMP。
+- Roslyn 检查禁止新增旧文字类型引用，只允许现有转换器、字体测量和编辑器对照用的临时组件，并固定各文件的引用数。Unity YAML 和长度前缀关卡数据的结构检查拒绝旧文字组件。内置 `GUI/Text Shader` 仍用于关卡场景的遮罩材质。
 - 离屏菜单排序包含 TMP 隐藏的子网格，否则日文和简繁中文的条款按钮回退字形会先于按钮底图绘制，截图上只剩底图。
 - 商店与战利品箱区域（`shop`）：`Shop`、`Slot`、`UnlockLootCrateSlot`、`NoFreeSlotsPopup`、`PurchaseLootcrateConfirmation`、`PurchaseProductConfirmation`、`DailyChallengeDialog`、`LootCratePopup`、`LootReward`、`KingsFavoritePopup`。`Shop` 的道具计数、`LootCrateSlot` 的价格/计时/状态标签、`UnlockLootCrateSlotDialog` 的价格与计时标签、`PurchaseProductConfirmDialog` 和 `DailyChallengeDialog` 取的文字改取 `TextMeshPro`；`DailyChallengeRevealAd.debugLootCrateLocation` 也改成 `TMP_Text`（引用重绑时字段类型不匹配才会暴露）。`RefreshLocalizer` 增加 TMP 构造：换语言时设 `font` 和 `WorldText.LocaleMaterial`，并把 `fontSharedMaterial` 放回渲染器（`TextDialog`、`LootWheelPopup` 会在运行时换渲染器材质，不放回会留着旧语言的图集）；字号按 TMP 的 `fontSize` 缩放，行距经 `WorldText.ToTextMeshProLineSpacing` 换算。`LootCratePopup`/`LootReward` 的奖励行由 `TextKeyPair` 设置，转换后自动走 TMP 路径。
 
@@ -93,6 +95,6 @@ Status: implemented
 
 - `Assets/Tests/WorldText/WorldTextLayoutTests.cs`（EditMode）：TextMesh 与模型逐像素一致；TMP 与模型逐字一致；字距对与 TextMesh 一致；深度测试行为一致；各语言译文的每个字都有字形；每个图标标签都有 sprite；样本预制件已转换且组件顺序正确。
 - `unity command script eval 'return WorldTextConverter.Verify();'` 核对样本（包括不能在测试里打开的 `MainMenu.unity`）和 5 条重绑的引用。
-- `OffsetZIsTextMeshs`、`ControlCharactersAreTextMeshs` 对照 `TextMesh` 的 bounds 和字形；`SpriteTagsWrapLikeQuads` 用同一句话的 `<quad>` 版和 sprite 标签版对比换行结果（含落在行尾、相邻的两个图标）；`ConverterKeepsPrefabInstanceReferences` 覆盖同名文字和同名实例；`ConvertedPrefabsHaveNoTextMesh` 检查已转换区域的预制件。
+- `OffsetZIsTextMeshs`、`ControlCharactersAreTextMeshs` 对照 `TextMesh` 的 bounds 和字形；`SpriteTagsWrapLikeQuads` 用同一句话的 `<quad>` 版和 sprite 标签版对比换行结果（含落在行尾、相邻的两个图标）；`ConverterKeepsPrefabInstanceReferences` 覆盖同名文字和同名实例；`ConvertedPrefabsUseWorldTextLayout` 检查已转换区域的预制件里每个文字都是 TMP 加 `WorldTextLayout`。
 - T2 每个区域的 E6：该区域的 `ui/`、`text/<区域>/` 目标，8 种语言 × 1920×1080 与 3840×2160，转换前、转换后和第二次转换前（噪声）三组，`text_pairs.py` 逐个文字对比，另按约一字宽的小块做相位相关，找沿一行累积的位移。
-- E6：`ScreenshotCapture` 的 `text/` 目标和 `ui/main_menu`，以 `-rs-capture-locale <语言> -rs-capture-sharp-text 0` 拍 8 种语言 × 1920×1080 与 3840×2160，用 `tools/screenshots/text_pairs.py` 对比裁切图，并以两次旧版运行的差作噪声底。
+- E6：`ScreenshotCapture` 的 `text/` 目标和 `ui/main_menu`，以 `-rs-capture-locale <语言>` 拍 8 种语言 × 1920×1080 与 3840×2160，用 `tools/screenshots/text_pairs.py` 对比裁切图，并以两次旧版运行的差作噪声底。`-rs-capture-sharp-text` 随 `TextSharpener` 删除；新截图固定记下 `sharpText: false`。

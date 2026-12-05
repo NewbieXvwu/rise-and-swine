@@ -102,15 +102,60 @@ class RestartNeeded(SimError):
     """The host's game clock has run an attempt; a fresh one needs a new session."""
 
 
+class HostLost(SimError):
+    """The SimHost went away without a restart reply, or did not come back.
+
+    An infrastructure failure, never the result of a guide: acceptance runs
+    the attempt again once, then stops (exit 3) instead of grading it."""
+
+
+def _address_value(text):
+    return text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
+
+
+def _endpoint_candidate(value):
+    # A slot's endpoint lives in its root (sandbox/slots.py, Slot.root).
+    if value.startswith("slot:") or value.startswith("slot-"):
+        return os.path.join(os.environ.get("RS_SIM_DATA", "/mnt/data"), f"rs-simhost-slot-{value[5:]}", "endpoint.json")
+    return value
+
+
+def supervisor_status(text):
+    """What the slot's supervisor (sandbox/player.py) says of its player:
+    "ready", "starting" or "stopped", read from the slot's live endpoint.json
+    (a ready file names that slot's root). None for a host:port address or a
+    supervisor that does not publish a status."""
+    value = _address_value(text)
+    if not value:
+        return None
+    candidate = _endpoint_candidate(value)
+    try:
+        with open(candidate, encoding="utf-8") as handle:
+            endpoint = json.load(handle)
+        live = os.path.join(endpoint.get("root") or "", "endpoint.json")
+        if endpoint.get("root") and os.path.abspath(live) != os.path.abspath(candidate):
+            with open(live, encoding="utf-8") as handle:
+                endpoint = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    status = endpoint.get("status")
+    if status is None:
+        return None
+    try:
+        os.kill(int(endpoint["pid"]), 0)
+    except PermissionError:
+        pass
+    except (OSError, KeyError, TypeError, ValueError):
+        # The supervisor itself is gone: nothing will restart the player.
+        return "stopped"
+    return status
+
+
 def resolve_address(text):
     """An endpoint file, a slot name, or host:port. Never guess a fixed port."""
-    value = text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
+    value = _address_value(text)
     if value:
-        candidate = value
-        # A slot's endpoint lives in its root (sandbox/slots.py, Slot.root).
-        if candidate.startswith("slot:") or candidate.startswith("slot-"):
-            candidate = os.path.join(os.environ.get("RS_SIM_DATA", "/mnt/data"), f"rs-simhost-slot-{candidate[5:]}",
-                                     "endpoint.json")
+        candidate = _endpoint_candidate(value)
         if os.path.isfile(candidate):
             with open(candidate, encoding="utf-8") as handle:
                 endpoint = json.load(handle)
@@ -165,16 +210,28 @@ class Connection:
         self.connect()
 
     def connect(self):
+        """Connects to the host. Behind a slot's supervisor it waits as long
+        as the supervisor says a player is starting (the supervisor gives up
+        on a player that does not listen), and fails at once when it says
+        none will come; otherwise it waits up to `timeout` seconds."""
         host, port = parse_address(self.address)
         deadline = time.monotonic() + self.timeout
         while True:
-            try:
-                self.socket = socket.create_connection((host, port), timeout=5)
-                break
-            except OSError:
-                if time.monotonic() > deadline:
-                    raise SimError(f"No SimHost at {host}:{port} (start one: tools/physics-replay/README.md)")
-                time.sleep(0.2)
+            status = supervisor_status(self.address)
+            if status == "stopped":
+                raise HostLost(f"No SimHost at {host}:{port}: its supervisor stopped (see the slot's player.log "
+                               "and unity.log)")
+            if status == "starting":
+                deadline = time.monotonic() + self.timeout
+            else:
+                try:
+                    self.socket = socket.create_connection((host, port), timeout=5)
+                    break
+                except OSError:
+                    pass
+            if time.monotonic() > deadline:
+                raise HostLost(f"No SimHost at {host}:{port} (start one: tools/physics-replay/README.md)")
+            time.sleep(0.2)
         self.socket.settimeout(None)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.file = self.socket.makefile("rwb")
@@ -193,8 +250,12 @@ class Connection:
             self.deadline = None
             self.reconnect()
             raise SimError(f"The SimHost did not answer {command} before the attempt's deadline") from None
+        except OSError as error:
+            raise HostLost(f"The SimHost connection broke during {command}: {error}") from None
         if not line:
-            raise SimError(f"The SimHost closed the connection during {command}")
+            # A host that ends its session replies "restart" first
+            # (RestartNeeded); one that just goes away has crashed or hung.
+            raise HostLost(f"The SimHost closed the connection during {command}")
         reply = json.loads(line)
         if not reply.get("ok"):
             if reply.get("restart"):
@@ -852,6 +913,8 @@ def run_guide(header, seed, address=None, connection=None):
         try:
             module.play(sim)
             sim.finish(header.max_frames)
+        except HostLost:
+            raise
         except SimError as failure:
             error = str(failure)
         result = sim.result
@@ -1045,6 +1108,8 @@ def serve_guide(guide, sim, max_frames):
                 answer = {"ok": True, "frame": sim.frame, "ended": sim.ended, "events": guide_events(events)}
             else:
                 raise SimError(f"a guide can observe, act, step and end, not {json.dumps(message)[:80]}")
+        except HostLost:
+            raise
         except SimError as error:
             guide.reply({"ok": False, "error": str(error)})
             return str(error)
@@ -1086,10 +1151,14 @@ def grade_guide(header, source, seed, connection, log):
         if error is None:
             try:
                 sim.finish(header.max_frames)
+            except HostLost:
+                raise
             except SimError as failure:
                 error = str(failure)
         try:
             result = sim.result
+        except HostLost:
+            raise
         except SimError as failure:
             # The host connection was reset (the attempt's deadline): no
             # host result, and the attempt failed.
@@ -1112,6 +1181,24 @@ def grade_guide(header, source, seed, connection, log):
             except (SimError, OSError):
                 pass
             sim.loaded = False
+
+
+def grade_with_retry(header, source, seed, connection):
+    """grade_guide and the guide's output. A lost host is the infrastructure
+    failing, not the guide: the same seed runs once more on a new connection
+    (the supervisor restarts the player), and a second loss stops acceptance
+    (HostLost, exit 3) without grading the attempt."""
+    for retry in range(2):
+        with tempfile.TemporaryFile() as log:
+            try:
+                run = grade_guide(header, source, seed, connection, log)
+            except HostLost as lost:
+                if retry:
+                    raise
+                progress(f"    the SimHost was lost ({lost}); running the attempt again")
+                connection.reconnect()
+                continue
+            return run, tail(log)
 
 
 def progress(text):
@@ -1212,9 +1299,7 @@ def command_guides(args):
             thought = command.fields.get("idleBefore") if command and header is every[0] else None
             for index, seed in enumerate(seeds):
                 progress(f"guide {every.index(header) + 1}/{len(every)} {header.key}: attempt {index + 1}/{len(seeds)}")
-                with tempfile.TemporaryFile() as log:
-                    run = grade_guide(header, sources[header.path], seed, connection, log)
-                    output = tail(log)
+                run, output = grade_with_retry(header, sources[header.path], seed, connection)
                 if output:
                     run["guideOutput"] = output
                 run["attempt"] = index
@@ -1445,6 +1530,8 @@ def command_coverage(args):
                     progress(f"coverage {level} {slot['blueprint']}")
                     try:
                         structure = probe_structure(connection, level, slot["blueprint"])
+                    except HostLost:
+                        raise
                     except SimError as error:
                         # Without its structure the blueprint's challenges and
                         # primary target are unknown: an error, not a goal-only
@@ -2148,6 +2235,10 @@ def run(parser, args):
         telemetry.count_frames(reply.get("simulated") or 0)
         print(json.dumps(reply, indent=1, default=str))
         return 0
+    except HostLost as error:
+        # Exit 3: the host failed, not a guide; run the command again.
+        print(f"error: the SimHost was lost (infrastructure, not a guide failure): {error}", file=sys.stderr)
+        return 3
     except SimError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

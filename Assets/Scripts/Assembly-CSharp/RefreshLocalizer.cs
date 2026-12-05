@@ -4,17 +4,6 @@ using UnityEngine;
 
 public class RefreshLocalizer : IDisposable
 {
-	public RefreshLocalizer(TextMesh target)
-	{
-		this.target = target;
-		originalText = target.text;
-		originalCharacterSize = TextSharpener.BaseCharacterSize(target);
-		originalLineSpacing = target.lineSpacing;
-		ReloadLocalization(default(LocalizationReloaded));
-		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReloadLocalization));
-	}
-
-	// The same for a text converted to TextMeshPro (T2).
 	public RefreshLocalizer(TMP_Text target)
 	{
 		targetText = target;
@@ -41,7 +30,7 @@ public class RefreshLocalizer : IDisposable
 	{
 		get
 		{
-			return (targetText != null) ? (Component)targetText : target;
+			return targetText;
 		}
 	}
 
@@ -57,7 +46,6 @@ public class RefreshLocalizer : IDisposable
 			return;
 		}
 		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(ReloadLocalization));
-		target = null;
 		targetText = null;
 		originalText = null;
 		localizedText = null;
@@ -74,53 +62,28 @@ public class RefreshLocalizer : IDisposable
 	private void ApplyLocale(string localeName = null)
 	{
 		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(originalText, localeName);
-		if (targetText != null)
+		TMP_FontAsset textFont = Singleton<Localizer>.Instance.GetTextFont(localeName);
+		if (textFont)
 		{
-			TMP_FontAsset textFont = Singleton<Localizer>.Instance.GetTextFont(localeName);
-			if (textFont)
-			{
-				Material material = targetText.fontSharedMaterial;
-				targetText.font = textFont;
-				targetText.fontSharedMaterial = WorldText.LocaleMaterial(textFont, material);
-				// The same put-back the legacy path does below: code that swaps
-				// the renderer's material (TextDialog, LootWheelPopup) must keep
-				// TextMeshPro's own material and the renderer in step.
-				targetText.GetComponent<Renderer>().sharedMaterial = targetText.fontSharedMaterial;
-			}
-			localizedText = localeParameters.translation;
-			targetText.fontSize = originalFontSize * localeParameters.characterSizeFactor;
-			targetText.lineSpacing = WorldText.ToTextMeshProLineSpacing(originalLineSpacing * localeParameters.lineSpacingFactor);
-			return;
-		}
-		Font font = Singleton<Localizer>.Instance.GetFont(localeName);
-		if (font)
-		{
-			Color color = target.GetComponent<Renderer>().material.color;
-			target.font = font;
-			target.GetComponent<Renderer>().material = font.material;
-			target.GetComponent<Renderer>().material.color = color;
+			Material material = targetText.fontSharedMaterial;
+			targetText.font = textFont;
+			targetText.fontSharedMaterial = WorldText.LocaleMaterial(textFont, material);
+			// TextDialog and LootWheelPopup can swap the renderer's material.
+			// Reapply it even when TMP already has the requested preset.
+			targetText.GetComponent<Renderer>().sharedMaterial = targetText.fontSharedMaterial;
 		}
 		localizedText = localeParameters.translation;
-		target.characterSize = originalCharacterSize * localeParameters.characterSizeFactor;
-		target.lineSpacing = originalLineSpacing * localeParameters.lineSpacingFactor;
+		targetText.fontSize = originalFontSize * localeParameters.characterSizeFactor;
+		targetText.lineSpacing = WorldText.ToTextMeshProLineSpacing(originalLineSpacing * localeParameters.lineSpacingFactor);
 	}
 
 	public void Refresh()
 	{
 		if (update != null)
 		{
-			if (targetText != null)
-			{
-				targetText.text = string.Format(localizedText, update());
-			}
-			else
-			{
-				target.text = string.Format(localizedText, update());
-			}
+			targetText.text = string.Format(localizedText, update());
 		}
 	}
-
-	private TextMesh target;
 
 	private TMP_Text targetText;
 
@@ -129,8 +92,6 @@ public class RefreshLocalizer : IDisposable
 	private string originalText = string.Empty;
 
 	private string localizedText = string.Empty;
-
-	private float originalCharacterSize;
 
 	private float originalLineSpacing;
 
