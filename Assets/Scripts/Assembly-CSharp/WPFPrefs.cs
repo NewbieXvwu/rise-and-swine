@@ -19,18 +19,14 @@ public class WPFPrefs : UnityEngine.Object
 	{
 		get
 		{
-#if RS_PLAYER_REPLAY && !UNITY_EDITOR
-			if (PhysicsReplay.ProfilePath is { } replayProfile)
-			{
-				return replayProfile;
-			}
-#endif
 #if UNITY_EDITOR
-			return TestProfilePath ?? PhysicsReplay.ProfilePath ?? Application.persistentDataPath;
+			// The SimHost sets only ReplayFixture.ProfilePath; it must never
+			// load or save the everyday profile either.
+			return TestProfilePath ?? PhysicsReplay.ProfilePath ?? ReplayFixture.ProfilePath ?? Application.persistentDataPath;
 #elif UNITY_STANDALONE_OSX
-			return WPFPrefs.MacSaveDirectory();
+			return ReplayFixture.ProfilePath ?? WPFPrefs.MacSaveDirectory();
 #else
-			return Application.persistentDataPath;
+			return ReplayFixture.ProfilePath ?? Application.persistentDataPath;
 #endif
 		}
 	}

@@ -88,7 +88,9 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 							break;
 						default:
 								UnityEngine.Object reference = property.objectReferenceValue;
-								if (reference is null || !s_referenceTypes.ContainsValue(reference.GetType())) continue;
+								// Not Unity's == null: a destroyed object the property still
+								// returns keeps its managed type and must fail CheckReference.
+								if (ReferenceEquals(reference, null) || !s_referenceTypes.ContainsValue(reference.GetType())) continue;
 								expected = reference.GetType();
 								break;
 					}

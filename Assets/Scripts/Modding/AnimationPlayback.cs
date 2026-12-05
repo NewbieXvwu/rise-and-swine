@@ -275,6 +275,7 @@ namespace RiseAndSwine.Modding
 
 		public void Rewind()
 		{
+			EnsureStates();
 			foreach (PlaybackState state in AllStates())
 			{
 				RewindState(state);

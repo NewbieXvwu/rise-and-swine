@@ -126,7 +126,7 @@ public sealed class LevelBakeReport
 			{
 				if (!LevelBaker.Session.IsLevelOverride(modification))
 				{
-					Fail($"{where}: the saved instance overrides {modification.target?.GetType().Name}.{modification.propertyPath}, which is not a value the level data sets on a MonoBehaviour.");
+					Fail($"{where}: the saved instance overrides {(modification.target != null ? modification.target.GetType().Name : null)}.{modification.propertyPath}, which is not a value the level data sets on a MonoBehaviour.");
 				}
 			}
 			if (PrefabUtility.GetRemovedComponents(saved.gameObject).Count > 0 || PrefabUtility.GetRemovedGameObjects(saved.gameObject).Count > 0)
@@ -173,7 +173,8 @@ public sealed class LevelBakeReport
 		}
 		Component[] liveComponents = a.GetComponents<Component>();
 		Component[] savedComponents = b.GetComponents<Component>();
-		if (!liveComponents.Select(c => c?.GetType()).SequenceEqual(savedComponents.Select(c => c?.GetType())))
+		if (!liveComponents.Select(component => component != null ? component.GetType() : null)
+			.SequenceEqual(savedComponents.Select(component => component != null ? component.GetType() : null)))
 		{
 			Fail($"{where}: {path} has different components after saving.");
 			return;

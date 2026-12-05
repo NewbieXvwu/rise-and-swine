@@ -11,11 +11,16 @@ in a fresh process. Every process also writes the trajectory hash after each
 step (PHYSICS_REPLAY_STEP_HASHES), so a differing row shows the first step at
 which it parts from the Editor. The evidence directory gets each report, log
 and step-hash file, the crash reports of players that died, comparison.csv and
-summary.md (also the job summary).
+summary.md (also the job summary). A batch that times out is sampled
+(`sample`) before it is stopped, so a hang shows where it waits.
+
+The run stops starting Editor recordings and player batches once
+$RS_REPLAY_BUDGET_MINUTES (default 80) have passed, so it still writes its
+summary inside the step's timeout; what it did not run is reported.
 
 Differences are the measurement, not a failure. The script exits with 1 when
-the measurement is incomplete: the Editor failed, or a backend did not build
-or did not finish a scope.
+the measurement is incomplete: the Editor failed, a backend did not build or
+did not finish a scope, or the time budget ran out.
 """
 
 import csv
@@ -40,6 +45,11 @@ OUTPUT = Path(os.environ["RS_REPLAY_OUTPUT"])
 EVIDENCE = OUTPUT / "evidence"
 CRASH_REPORTS = Path.home() / "Library/Logs/DiagnosticReports"
 BATCH_TIMEOUT = 300
+DEADLINE = time.monotonic() + 60 * float(os.environ.get("RS_REPLAY_BUDGET_MINUTES", "80"))
+
+
+def out_of_time():
+    return time.monotonic() >= DEADLINE
 
 
 def load_json(path):
@@ -113,19 +123,26 @@ def run_player(backend, scope, evidence, plan, env):
     session_path.write_text(json.dumps(session))
     batches = len(session["batches"])
     for index in range(batches):
+        if out_of_time():
+            return f"batch {index + 1}/{batches} not started: the time budget ran out"
         print(f"{scope} {backend} batch {index + 1}/{batches}", flush=True)
         started = time.time()
         log = evidence / f"{backend}-{index:02}.log"
-        try:
-            with (evidence / f"{backend}-{index:02}.out").open("w") as output:
-                process = subprocess.run(
-                    [executable, "-batchmode", "-logFile", log, "-rsReplaySession", session_path, str(index)],
-                    env=dict(env, PHYSICS_REPLAY_STEP_HASHES=str(evidence / f"{backend}.steps.tsv")),
-                    stdout=output, stderr=subprocess.STDOUT, timeout=BATCH_TIMEOUT)
-            code = process.returncode
-            problem = None if code == 0 else describe_exit(code)
-        except subprocess.TimeoutExpired:
-            problem = f"timed out after {BATCH_TIMEOUT} s"
+        with (evidence / f"{backend}-{index:02}.out").open("w") as output:
+            process = subprocess.Popen(
+                [executable, "-batchmode", "-logFile", log, "-rsReplaySession", session_path, str(index)],
+                env=dict(env, PHYSICS_REPLAY_STEP_HASHES=str(evidence / f"{backend}.steps.tsv")),
+                stdout=output, stderr=subprocess.STDOUT)
+            try:
+                code = process.wait(BATCH_TIMEOUT)
+                problem = None if code == 0 else describe_exit(code)
+            except subprocess.TimeoutExpired:
+                sample = evidence / f"{backend}-{index:02}.sample.txt"
+                subprocess.run(["sample", str(process.pid), "3", "-file", sample],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, check=False)
+                process.kill()
+                process.wait()
+                problem = f"timed out after {BATCH_TIMEOUT} s (stack sample in {sample.name})"
         if problem:
             time.sleep(5)  # ReportCrash writes its report after the process has gone.
             collect_crash_reports(started - 1, evidence / f"{backend}-crash")
@@ -249,6 +266,10 @@ def main():
     for scope, selection in SCOPES:
         evidence = EVIDENCE / scope
         evidence.mkdir(parents=True, exist_ok=True)
+        if out_of_time():
+            errors.append(f"{scope} Editor: not started, the time budget ran out")
+            break
+        print(f"{scope}: Editor recording, {shutil.disk_usage('.').free / 2**30:.1f} GB free", flush=True)
         if error := record_editor(editor, evidence, selection, env):
             errors.append(f"{scope} Editor: {error}")
             break

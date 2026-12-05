@@ -293,6 +293,10 @@ public class MusicManager : MonoBehaviour
 
 	private void OnApplicationFocus(bool focus)
 	{
+		if (ReplayFixture.IgnoreFocusLoss)
+		{
+			return;
+		}
 		AudioOutput.SetListenerPause(!focus);
 		if (focus)
 		{

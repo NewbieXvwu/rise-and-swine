@@ -134,6 +134,13 @@ public class IngameCamera : WPFMonoBehaviour
 
 	private void ProcessInput()
 	{
+		if (ReplayFixture.HudInput != null)
+		{
+			m_isStartingPan = false;
+			isPanning = false;
+			m_keyZoomDelta = 0f;
+			return;
+		}
 		if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 		{
 			m_isStartingPan = false;

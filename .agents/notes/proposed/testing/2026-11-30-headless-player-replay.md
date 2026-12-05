@@ -25,7 +25,11 @@ Status: proposed
 
 试跑的六关覆盖动力轮、黏轮、风扇及普通对照，试跑后同一作业跑全量。每个进程记录每一步之后的轨迹哈希，表格给出各后端与 Editor 相同和不同的行数、按战役顺序的首个不同行及其首个不同物理步。某个后端构建失败或中途退出只记入表格，其他后端照常跑；死掉的播放器附上 macOS 崩溃报告。原版 Android HD 2.3.6 的 E5 APK 用 Mono，现代 macOS Mono 与它共享脚本后端类型，PhysX 版本、系统和处理器仍有差异。 [零售包证据](../../../../docs/research/retail-save.md#where-the-files-came-from)
 
-前两次运行的 IL2CPP 开发版播放器都在启动后几秒内以 SIGTRAP 退出，日志里没有托管异常；第一次用 Null 图形设备时还先在商店材质初始化处报了空引用。改用发版配置，并收集崩溃报告定位。 [第二次运行](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47245662683)
+播放器启动几秒后就以 SIGTRAP 退出，换成发版配置也一样，三个后端都如此（CoreCLR 是先挂住，到超时才退）。崩溃报告写的是 CoreFoundation 的 "A CFRunLoopTimer with an interval of 0 is set to repeat"：回放把 `targetFrameRate` 设成 `int.MaxValue`，macOS 播放器主循环用的重复计时器间隔跟着帧率走，1/int.MaxValue 秒按 24 MHz 计时折算后是 0 个刻度，于是被中止。Editor 的主循环不靠这个计时器，所以只有播放器死。改成 `PhysicsReplay.UncappedFrameRate`（一百万，即 1 微秒、24 个刻度）；回放帧时长由 `captureDeltaTime` 决定，帧率上限只影响墙钟节奏，不动哈希。SimHost 也用 `int.MaxValue`，在 macOS 播放器里会同样崩溃，但它目前只在 Linux 播放器和 Editor 里跑，留到 #270 的整体重排合并后再改，免得冲突。 [崩溃报告所在的运行](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47376575009)
+
+同一次运行的步骤日志在约 9 MB 处断了，看着像 IL2CPP 之后的构建挂住，其实三个播放器都已构建并跑完试跑，产物齐全。现在每个后端用一个 Editor 进程单独构建，日志写进产物，由看门狗每分钟打一行心跳；15 分钟无输出就记下进程树、磁盘、内存和各进程的栈采样，再停掉构建。两次构建之间删掉 IL2CPP 中间产物。超时的播放器批次停掉前先做栈采样；对照脚本有 80 分钟预算，到点不再开新任务，保证总结能在步骤超时前写出来。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
+
+严格逐行相同只是细节。换引擎或后端是否通过，看统计层各蓝图的通关率、完成时间在容差内，以及肉眼无差别；Unity 7.0 的统计取样由 #264 的 `tools/unity7-evidence/` 负责，它复用这里的对照脚本。
 
 ## Alternatives considered
 

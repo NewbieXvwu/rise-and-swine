@@ -57,15 +57,19 @@ internal sealed class StyleSemantics
 				&& candidate.TypeArguments.Any(argument => argument.TypeKind == TypeKind.TypeParameter)));
 
 	// A call on a struct value read through a property works on a copy. Any
-	// non-readonly method declared in first-party code counts (interface
-	// methods too, for a struct-constrained receiver): marking a method that
-	// does not write `readonly` is cheaper than proving it here. Engine and
-	// BCL methods have no source, so only the known engine mutators count.
+	// non-readonly method declared in first-party code counts: marking a
+	// method that does not write `readonly` is cheaper than proving it here.
+	// Engine and BCL methods have no source, so only the known engine
+	// mutators count, except interface methods: on a struct-constrained type
+	// parameter the call reaches whatever the struct implements (a
+	// first-party `MoveNext` behind `IEnumerator<int>`), so it counts unless
+	// the receiver's own implementation is readonly.
 	public static bool MutatesCopy(IInvocationOperation invocation)
 	{
 		var method = invocation.TargetMethod;
+		var contract = method.ContainingType.TypeKind == TypeKind.Interface;
 		if (method.IsReadOnly || method.IsStatic
-			|| (method.DeclaringSyntaxReferences.All(reference => reference.SyntaxTree.FilePath == "<StyleUnityApi>") && !KnownUnityMutator(method)))
+			|| (!contract && method.DeclaringSyntaxReferences.All(reference => reference.SyntaxTree.FilePath == "<StyleUnityApi>") && !KnownUnityMutator(method)))
 		{
 			return false;
 		}
@@ -74,7 +78,7 @@ internal sealed class StyleSemantics
 			switch (receiver)
 			{
 				case IPropertyReferenceOperation { Property.ReturnsByRef: false }:
-					return true;
+					return !contract || invocation.Instance!.Type!.FindImplementationForInterfaceMember(method) is not IMethodSymbol { IsReadOnly: true };
 				case IFieldReferenceOperation field:
 					receiver = field.Instance;
 					break;
