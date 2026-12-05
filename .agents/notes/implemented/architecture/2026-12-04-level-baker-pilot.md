@@ -241,6 +241,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
   `level_01`、`level_race_02` 与暗沙盒没有三星蓝图，暗沙盒也没有一星蓝图，两边都记为无蓝图。
 - `PhysicsReplayTests.BakedLevelsMatchBytes`（全部 277 关，2026-12-05，集成 worktree 的 batch-mode Editor，macOS arm64，Unity 6000.7.0b11，1234 秒）：通过。277 关加载后的场景快照（含加载后的 PhysX 快照）逐字节相同；基线的 698 项（607 个蓝图、91 个空位）里，烘焙与二进制的哈希、步数、结果全部相同，607 条完整物理轨迹逐字节相同，二进制一侧与 `osxeditor-arm64.strict.json` 全部一致。拿掉噪声之前的几轮：第一版快照下，二进制对二进制的对照与烘焙运行报出的差别是同样三类（`m_NavMeshLayer` 约 25 关、`m_PlayOnAwake` 约 12 关、暗关灯池 15–17 关），借用回放各有一个沙盒分开；只拿掉前两类时，两边都只剩灯池（对照 15 关、烘焙 14 关，落在不同的暗关上）；三类都拿掉后，烘焙运行通过。
+- 评审之后（灯池按集合比、音频写交接前的值、`m_NavMeshLayer` 只在 `AudioManager` 的音源上不写、加上物理设置和 `isPartOfStaticBatch`、快照前不再交接音频）在同一个 Editor 里重跑 `BakedLevelsMatchBytes`：通过（2415 秒；Editor 运行久了，比上一轮慢）。277 关场景、698 项回放和 607 条轨迹全部相同。中间一轮只差暗关合成网格的三角形集合：没用到的骨骼影响（权重 0、骨骼下标 0）指向灯池里排第一的灯，按名字写就带进了分配顺序；改为不写权重为 0 的影响之后通过。
 - 完整物理轨迹（`PhysicsTrace`：第 1 步前每个刚体、碰撞体、关节的全部参数，包括质量、质心、惯量和 cooking 选项，之后每步每个刚体的位姿与速度）由测试写出并逐字节比较，十对全部相同，包括暗沙盒里连着 `FloatingStarBox` 的 `SpringJoint` 和铰链；比较函数在只差一个浮点位的两份轨迹上报出那一行，缺一份轨迹也报错。
 - `PhysicsReplayTests.Strict`：全部 277 关、698 项与基线一致（默认路径走重构后的 `LevelLoader`）。加入加载校验、回退和 `try/finally` 之后重跑：277 关、607 次回放（107 秒）仍与基线一致；`BakedPilotLevelsMatchBytes` 的十对哈希与上表相同，完整物理轨迹逐字节相同，烘焙一侧确实从烘焙 prefab 加载（`LoadedDataSource`）。改成"建了对象之后不回退"、加上场景名、空表和地形模板与引用的检查之后再跑：`Strict` 277 关、607 次回放（124 秒）与基线一致，`BakedPilotLevelsMatchBytes` 十对仍全部相同。
 - `LevelBakeTests.RebakingThePilotChangesNoFile` 通过；往一份提交的报告里加一行后它失败并指出该文件，且把文件留在原状。
