@@ -18,10 +18,8 @@ Options:
                                 is completely covered, and the player with it
 
 The Editor must already be running for --project-path, with the Pipeline
-package (see AGENTS.md, "Unity"). An Editor capture runs under the
-integration Editor's lock (tools/ci/editor_lock.py): started without it, it
-runs itself again under it and waits for it. Runs with different filters
-start from different save states, so compare runs that used the same filter.
+package (see AGENTS.md, "Unity"). Runs with different filters start from
+different save states, so compare runs that used the same filter.
 """
 import argparse
 import glob
@@ -149,18 +147,6 @@ def capture_player(app, out, size, pattern, extra, timeout, front):
         sys.exit("The player quit without finishing the capture; see %s" % log)
 
 
-EDITOR_LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "ci", "editor_lock.py")
-
-
-def under_editor_lock():
-    """Runs this capture again under the integration Editor's lock unless an
-    ancestor holds it: a local Unity check and a capture must not drive the
-    Editor at the same time."""
-    held = subprocess.run([sys.executable, "-I", EDITOR_LOCK, "--check"], capture_output=True)
-    if held.returncode != 0:
-        os.execv(sys.executable, [sys.executable, "-I", EDITOR_LOCK, "--", sys.executable, "-I", os.path.abspath(__file__), *sys.argv[1:]])
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -174,8 +160,6 @@ def main():
     parser.add_argument("--timeout", type=int, default=4 * 3600)
     parser.add_argument("--front", action="store_true")
     args = parser.parse_args()
-    if args.editor:
-        under_editor_lock()
     for size in args.sizes.split(","):
         out = os.path.abspath(os.path.join(args.out, size))
         os.makedirs(out, exist_ok=True)
