@@ -52,6 +52,12 @@ namespace RiseAndSwine.Replay
 		// The latest a fresh launch may be moved ("launchOffset", in frames).
 		public const int MaxLaunchOffset = 60;
 
+		// Logged once per run; the sandbox smoke requires it in every player log.
+		// These are all the game's online services: the fork has no ads, IAP,
+		// analytics, news or cloud save code, and Bundle reads local files.
+		private const string OfflineMessage = "SimHost offline: kept off NetworkManager reachability checks, " +
+			"PlayFab (login, title data, leaderboards, statistics, user data, cloud script) and HatchManager login";
+
 		private static readonly JsonLoadSettings s_strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
 		// Ends Run once no controller is connected, as "shutdown" does.
@@ -140,6 +146,7 @@ namespace RiseAndSwine.Replay
 			int oldFrameRate = Application.targetFrameRate;
 			bool oldBackground = Application.runInBackground;
 			bool oldIgnoreFocusLoss = ReplayFixture.IgnoreFocusLoss;
+			bool oldOffline = ReplayFixture.Offline;
 			float oldScale = Time.timeScale;
 			float timestep = Time.fixedDeltaTime;
 			TcpListener listener = null;
@@ -164,6 +171,11 @@ namespace RiseAndSwine.Replay
 				PlayerLoop.SetPlayerLoop(hostLoop);
 				// Frames are drawn only for screenshots.
 				OnDemandRendering.renderFrameInterval = 1000;
+				// Before the session's singletons wake: NetworkManager and
+				// PlayFabManager live in the SingletonSpawner, and HatchManager's
+				// login (StartGameSession disables it) would go through both.
+				ReplayFixture.Offline = true;
+				Debug.Log(OfflineMessage);
 				if (startedSession)
 				{
 					Require(startSession != null, "Start the SimHost in a running game session.");
@@ -217,6 +229,7 @@ namespace RiseAndSwine.Replay
 				Application.targetFrameRate = oldFrameRate;
 				Application.runInBackground = oldBackground;
 				ReplayFixture.IgnoreFocusLoss = oldIgnoreFocusLoss;
+				ReplayFixture.Offline = oldOffline;
 				Time.timeScale = oldScale;
 				// A session this host created must not leave the Editor's normal play
 				// writing to the fixture's save folder.
