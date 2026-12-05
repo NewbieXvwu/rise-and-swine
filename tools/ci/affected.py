@@ -29,7 +29,8 @@ import sys
 # tools/physics-replay/ holds the baselines PhysicsReplay.cs reads, and the
 # check script itself (with the worktree helper it sources, and the tool and
 # YAML reader that turn Unity's audio off in the checkout) is what it would
-# skip, so both stay relevant.
+# skip, so both stay relevant; so does the tool that keeps its staged asset
+# bundles.
 UNITY_UNAFFECTED_PREFIXES = (".agents/", ".claude/", ".github/", "docs/", "tools/")
 UNITY_UNAFFECTED_FILES = {".git-blame-ignore-revs", "LICENSE"}
 UNITY_AFFECTED_PREFIXES = (
@@ -37,6 +38,7 @@ UNITY_AFFECTED_PREFIXES = (
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
     "tools/ci/unity_audio.py",
+    "tools/ci/staged_bundles.py",
     "tools/analysis/unity_yaml.py",
     "tools/ci/level-bake-inputs.txt",
 )

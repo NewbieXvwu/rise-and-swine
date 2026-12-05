@@ -4,7 +4,7 @@ Both layers are Edit Mode tests that enter Play mode themselves, run the replay 
 
 Silent mode alone does not remove the Editor's `audio-out` assertion from `pmset`: Unity opens the audio device at Editor start-up even when nothing calls `Play`, and disabling `AudioListener`, `-noaudio` or `AudioSettings` does not close it. For a checked `pmset -g assertions` run, enable **Project Settings > Audio > Disable Unity Audio** (`m_DisableAudio: 1` in `ProjectSettings/AudioManager.asset`) before starting the Editor; the `AudioOutput` clock restores the state that setting changes. Keep `m_DisableAudio: 0` in the shipped project. `RS_REAL_AUDIO=1` runs the replay with real playback for the "silent off" check.
 
-Unity must have the project’s startup bundles in `Assets/StreamingAssets/AssetBundles`. The release bundle staging step creates them. On macOS, run this once against the batch-mode Editor for the checkout:
+Unity must have the project’s startup bundles in `Assets/StreamingAssets/AssetBundles`, built from the checkout’s own scripts and bundled assets: a bundle binds its scripts by assembly, namespace and class name. The release bundle staging step creates them. The local Unity check (`tools/ci/local-unity-check.sh`) stages them for each tree it tests (`LocalCheckBundles`, `tools/ci/staged_bundles.py`). On macOS, run this against the batch-mode Editor for the checkout once, and again after changing a bundled asset or a script’s name, namespace or assembly:
 
 ```sh
 unity command script eval 'return ReleaseBuildSteps.StageAssetBundles(UnityEditor.BuildTarget.StandaloneOSX, System.IO.Path.GetFullPath("Library/MacReleaseBundles"));' --project-path "$PWD" --timeout 1800
