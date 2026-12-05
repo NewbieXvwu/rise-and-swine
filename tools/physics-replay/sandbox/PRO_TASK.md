@@ -1,0 +1,182 @@
+# Pro task: author replay operation guides in the offline sandbox
+
+You are the Pro agent in an offline Debian sandbox. There is no network and no
+GPU. Work non-stop until the task is complete; do not wait for permission
+between guides, and do not stop early because a session may be killed.
+
+## Progress manifest on Drive
+
+The Drive folder is the one named in the user's prompt; upload nowhere else.
+Keep exactly one manifest, `progress.json`, in that folder.
+Read it before doing anything else. It maps every guide file by its **SHA-256**
+to its report by **SHA-256** and to a status:
+
+- `accepted`: the report passes the guide's `MIN_PASS`;
+- `failed`: the report exists and lists the attempts;
+- `in_progress`: an attempt is running, or the guide exists without a report.
+
+A guide whose current hash has no matching report is not done, even if an older
+report for a previous revision was accepted. A report whose guide hash is no
+longer the guide on Drive is stale and must not be counted.
+
+Upload order for every result is always:
+
+1. the guide;
+2. its report (or crash log, next to the report);
+3. `progress.json` last.
+
+The manifest must never name a file that is not uploaded yet. If it is missing,
+create it before the first upload; if it is stale, keep the newer Drive file and
+write a new manifest instead of overwriting it.
+
+## Splitting large files
+
+If a file exceeds the connector's limit, split it into parts named
+`<name>.part-01-of-MM`, `<name>.part-02-of-MM`, … `<name>.part-MM-of-MM`.
+Upload every part, then upload `<name>.sha256` last. The checksum file lists one
+`<sha256>  <part filename>` line per part. A set is complete only when all MM
+parts and `<name>.sha256` exist and every checksum matches. To reassemble:
+
+```sh
+sha256sum -c <name>.sha256
+cat <name>.part-*-of-MM > <name>
+```
+
+Record the set as complete in `progress.json` only after that check passes.
+
+## The sandbox
+
+- In some sandboxes `/mnt` is reset between commands, and only `/mnt/data` (or
+  whatever persistent path the sandbox maps) survives. Keep everything, the
+  unpacked package included, under `/mnt/data`; never rely on a file elsewhere
+  surviving to the next command.
+- Unpack `rise-and-swine-linux-simhost.tar.zst` under `/mnt/data`; it has one
+  top-level `rise-and-swine-linux-simhost/` directory. Read its `README.md`.
+  The package brings its own Xvfb (`xvfb/`); do not install one.
+- The VM has 4 cores, 4 GiB RAM and no swap. At most **four simulation players**
+  may run across the whole VM. Start every player through
+  `tools/physics-replay/sandbox/player.py`. It takes one shared slot under
+  `/mnt/data/rs-sim-slots`; the slot index owns the port, save directory, Unity
+  log, `state.txt` and `endpoint.json`. Never pick a fixed port or bypass slots.
+- Start a player with `--daemon --ready-file <unique path>`. The call returns in
+  under 40 s: either the endpoint JSON is ready, or it prints `starting`; then
+  poll `player.py --status --ready-file <path>` until ready. Do not assume
+  `127.0.0.1:47610`.
+- Connect `rs_sim.py` with `--host <endpoint.json>` (or `slot:N`), never with a
+  guessed address.
+- **Every tool call has a time limit.** The player takes about 50 s to start,
+  and `selftest`, `guides` and `coverage` restart it for fresh loads, so they
+  outlive one call; run in the foreground they end in a timeout with no output.
+  Always start these three in the background and poll their log:
+
+  ```sh
+  nohup python3 -I -B tools/physics-replay/sim/rs_sim.py --host /mnt/data/player-1.json \
+    guides --report /mnt/data/guides.json > /mnt/data/guides.log 2>&1 &
+  tail -n 20 /mnt/data/guides.log
+  ```
+
+  They print one line per stage or attempt as they go. Use `selftest --pause 0`.
+  Stepping, `state` and screenshots are quick enough for a single call.
+- Each supervisor runs its own Xvfb on its own display (an inherited `DISPLAY`
+  is ignored; do not share one display between players) and the player with
+  `LIBGL_ALWAYS_SOFTWARE=1` and `-force-glcore`. Slot N's files are in `/mnt/data/rs-simhost-slot-N/`: the
+  supervisor and Xvfb write `player.log`, the player writes `unity.log` (the
+  run before the last restart or crash is `unity.log.previous`). Screenshots
+  use the system Mesa llvmpipe.
+- `rs_sim.py` uses only the Python standard library. At most two screenshots
+  may render at once; the controller takes a shared render slot automatically.
+- Run `rs_sim.py coverage --report /mnt/data/coverage.json` once. The generated
+  checklist lists every level → blueprint → target: the goal and each
+  challenge. Targets that the blueprint's structure rules out are already
+  `infeasible`, with the rule and evidence; do not spend time on them. A
+  blueprint that could not be probed is listed under `errors`; report it, do
+  not guess its targets.
+- **Only coverage closes a target as impossible.** A target is done when it has
+  a guide accepted by `rs_sim.py guides`, or when `coverage` lists it as
+  `infeasible` (a structural verdict with its rule). Nothing else proves a
+  target impossible: runs of your own controllers, long horizons or "no input
+  helps" arguments are not proofs. Record such a target as `unsolved` with
+  the evidence; an `unsolved` target stays on the work list.
+- **Primary targets first, in batches.** Each blueprint's design target is
+  marked `primary`: the goal for `one-star`, every challenge at once for a
+  `three-star` blueprint. Work in batches of at most 25 primary targets, chosen
+  with `coverage --filter <levels>`. A batch is closed only when every target
+  in it is accepted by `rs_sim.py guides` or has a coverage `infeasible`
+  verdict; only then take the next batch. Start non-primary targets only
+  after every primary target is closed.
+- **Deliverables** are the guides and the acceptance reports the tools write
+  (`guides --report`, `coverage --report`). Prose summaries, strategy notes
+  and self-written evidence files are not requested and do not count.
+- **Your acceptance runs are a pre-check.** The maintainer commits every
+  delivered guide to the repository and re-runs acceptance on it in CI, with
+  new seeds and the maintainer's own grader. Only that run counts: a guide
+  that passes only in your sandbox is rejected.
+- A guide is a Python program under `tools/physics-replay/guides/`; its header
+  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`) is described in
+  `tools/physics-replay/README.md`.
+- **Acceptance** (`rs_sim.py guides`) draws new seeds from the OS for every run
+  and records them in the report (`--seed-list` repeats a run afterwards);
+  nobody knows them in advance. Each seed is another try of a player: the
+  launch moves 0–15 frames on the game clock and each action applies after a
+  reaction delay of 0–3 frames. The guide runs in its own Python process
+  (`guide_api.py`) that can only observe state, act (gadget, touch; a rope is
+  cut by touching it) and step: it sees frames counted from launch, never the
+  seed, the delays, the game clock, `get` or `describe`. Any file, import other
+  than `math`, network or process access ends the attempt as `rejected`. A guide is accepted
+  when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
+  less than 6 of 10). Write closed-loop controllers that watch `sim.state`
+  every frame and react; while authoring, use small seeds (1, 2, 3, …) and
+  `session start --perturb` to try them under the same jitter. A target whose
+  guide cannot reach the bar is `unsolved`, never accepted with a lower
+  `MIN_PASS`.
+- Physics depends on the CPU model: the same guide and seed can end
+  differently on another machine. A guide must hold across the perturbed
+  seeds, not depend on one trajectory.
+- Retry a failed guide as often as needed with a revised guide. Reports are
+  append-only on Drive; every revision gets a new report and a new manifest
+  entry.
+
+## Forbidden shortcuts
+
+These invalidate the work. Do not:
+
+- read wall-clock time (`time`, `datetime`, `time.time`,
+  `Time.realtimeSinceStartup`) inside a guide, or decide from real time;
+- use unseeded randomness (`random`, `System.Random`, `UnityEngine.Random`);
+- use anything except player actions: a run-bar `gadget`, `touch` on a
+  reachable part, and a rope cut;
+- copy geometry, coordinates or frame numbers from `describe`, `get`,
+  screenshots or logs into a guide: a guide reads the level through
+  `sim.state` while it runs (`guide_header.py` rejects guides over 20 KB,
+  imports other than `math`, and literal tables of more than 16 numbers);
+- write open-loop, frame-timed action sequences that only work on one exact
+  trajectory, or search over action timings or parameters against acceptance
+  runs until something passes;
+- use `describe`, `state`, `get`, screenshots, rewind or breakpoints to change
+  state or to decide what a committed guide does. They are authoring/observation
+  tools only; a guide may read state the game itself exposes;
+- use `eval`, `_serve`, direct TCP writes, or any debug host operation to skip
+  frames or alter the simulation;
+- guess, reuse or hardcode an acceptance seed, or a seed-specific outcome;
+- edit `MIN_PASS`, `TARGET` or a header to turn a failure into a pass;
+- copy, rename or reuse another guide's report;
+- run a player outside the slot supervisor, kill only a supervisor and leave a
+  player behind, or start a fifth player;
+- disable audio silence (`AudioOutput.SilentMode` must stay true in the Linux
+  host) or change the replay clock;
+- record a target as `infeasible` without a coverage verdict, or stop while a
+  coverage target is neither accepted nor `infeasible` by coverage.
+
+## Working rules
+
+- Work non-stop. There is no human to answer questions mid-run; make a
+  reasonable choice and record it in `progress.json`.
+- Keep guides, reports, screenshots and logs under `/mnt/data`; upload from there.
+- Use the four slots as a shared budget, not four private slots.
+- When a player crashes, the supervisor restarts it. A requested `restart` does
+  not use the crash budget; a first-start crash is retried like any other crash.
+  If it keeps crashing, upload the failing report and the slot's `unity.log`,
+  `unity.log.previous` and `player.log` next to it, record the crash, and move to another coverage target.
+- After each attempt, append the result to the report; after each guide, update
+  the report and `progress.json`; after each change, upload guide → report →
+  manifest immediately.

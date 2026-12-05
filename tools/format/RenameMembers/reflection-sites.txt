@@ -57,5 +57,9 @@ LevelCompleteCutoverTests.LevelCompleteAndRewardViewNoLongerReadAnimation()	type
 PlaybackEnableOrderTests.SetField(object,string,object)	target.GetType().GetField(name)	test: RewardView private fields are set by literal names to reproduce the parent/child enable order
 PartTutorialCutoverTests.PartAndTutorialScriptsHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on part/tutorial consumers
 ButtonShakeCutoverTests.ConsumersHaveNoAnimationFields()	type.GetFields()	test: checks no serialized Animation fields remain on ButtonShake consumers
+SimAttempt.EventData(object)	data.GetType().GetFields()	every public field of every EventManager event, serialised by the field's own name
+SimIds.InstanceFields(Type)	current.GetFields()	every instance field of a game type, for describe and the generic get query
+SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public property of an engine physics component, for describe
+SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
 LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up

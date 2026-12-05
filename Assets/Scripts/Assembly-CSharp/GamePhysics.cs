@@ -1,119 +1,107 @@
-using UnityEngine;
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using System.Reflection;
-#endif
+using UnityEngine;
 
 // The scene queries game code makes. In the game each method is exactly the
 // Physics call with the same parameters.
 //
-// The Editor physics replay runs every attempt in a new physics scene, because
-// PhysX results depend on every actor the scene has held before (see
+// The physics replay and the SimHost run every attempt in a new physics scene,
+// because PhysX results depend on every actor the scene has held before (see
 // tools/physics-replay/README.md). The level's colliders are then not in the
 // default scene that Physics queries, so while an attempt runs these calls go
-// to its scene, with the defaults the Physics overloads pass.
+// to its scene (ReplayFixture.Scene), with the defaults the Physics overloads
+// pass. In the game the scene is null.
 public static class GamePhysics
 {
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
 	private static Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, Collider[]> overlapSphere;
 	private static Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, bool> checkSphere;
 
-	internal static PhysicsScene? ReplayScene { get; set; }
-#endif
-
 	public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			return scene.Raycast(origin, direction, out hitInfo, float.PositiveInfinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.Raycast(origin, direction, out hitInfo);
 	}
 
 	public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			return scene.Raycast(origin, direction, out hitInfo, maxDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.Raycast(origin, direction, out hitInfo, maxDistance);
 	}
 
 	public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance, int layerMask)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			return scene.Raycast(origin, direction, out hitInfo, maxDistance, layerMask, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.Raycast(origin, direction, out hitInfo, maxDistance, layerMask);
 	}
 
 	public static bool Raycast(Ray ray, out RaycastHit hitInfo)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			return scene.Raycast(ray.origin, ray.direction, out hitInfo, float.PositiveInfinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.Raycast(ray, out hitInfo);
 	}
 
 	public static bool Raycast(Ray ray, out RaycastHit hitInfo, float maxDistance, int layerMask)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			return scene.Raycast(ray.origin, ray.direction, out hitInfo, maxDistance, layerMask, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.Raycast(ray, out hitInfo, maxDistance, layerMask);
 	}
 
 	public static bool SphereCast(Vector3 origin, float radius, Vector3 direction, out RaycastHit hitInfo, float maxDistance, int layerMask)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			return scene.SphereCast(origin, radius, direction, out hitInfo, maxDistance, layerMask, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.SphereCast(origin, radius, direction, out hitInfo, maxDistance, layerMask);
 	}
 
 	public static Collider[] OverlapSphere(Vector3 position, float radius)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			// PhysicsScene has no allocating overlap. This is the native query
 			// Physics.OverlapSphere makes, so the colliders come in the same order.
 			overlapSphere ??= Bind<Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, Collider[]>>("OverlapSphere_Internal");
 			return overlapSphere(scene, position, radius, Physics.AllLayers, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.OverlapSphere(position, radius);
 	}
 
 	public static bool CheckSphere(Vector3 position, float radius, int layerMask)
 	{
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-		if (ReplayScene is PhysicsScene scene)
+		if (ReplayFixture.Scene is PhysicsScene scene)
 		{
 			checkSphere ??= Bind<Func<PhysicsScene, Vector3, float, int, QueryTriggerInteraction, bool>>("CheckSphere_Internal");
 			return checkSphere(scene, position, radius, layerMask, QueryTriggerInteraction.UseGlobal);
 		}
-#endif
 		return Physics.CheckSphere(position, radius, layerMask);
 	}
 
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
+	// The replay harness's invariant: nothing with a collider sits in the
+	// default physics scene. The default scene is where a query would look if
+	// it escaped the attempt's scene, so a stray collider there would no longer
+	// touch the level. In the game this is never called.
+	internal static bool DefaultSceneHasCollider(Vector3 center, Vector3 halfExtents, Collider[] results)
+	{
+		return Physics.defaultPhysicsScene.OverlapBox(center, halfExtents, results,
+			Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0;
+	}
+
 	private static T Bind<T>(string name) where T : Delegate
 	{
 		var method = typeof(Physics).GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
@@ -123,5 +111,4 @@ public static class GamePhysics
 		}
 		return (T)Delegate.CreateDelegate(typeof(T), method);
 	}
-#endif
 }
