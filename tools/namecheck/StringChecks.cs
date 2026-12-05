@@ -98,7 +98,7 @@ internal static class StringChecks
 		// a level loader prefab its data source, as numbers.
 		foreach (var (label, typeName) in BakedLevelEnums)
 		{
-			if (model.ResolveQualifiedTypeName(typeName, null) is { IsEnum: true } bakedEnum)
+			if (model.ByNameWithoutNamespace(typeName) is { IsEnum: true } bakedEnum)
 			{
 				foreach (var (member, value) in model.EnumValues(bakedEnum, problems) ?? Array.Empty<(ModelEnumMember, System.Numerics.BigInteger)>())
 				{

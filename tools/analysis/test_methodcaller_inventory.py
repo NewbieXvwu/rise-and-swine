@@ -299,6 +299,27 @@ class CSharpTests(unittest.TestCase):
             fixture.close()
 
 
+class SameTypeTests(unittest.TestCase):
+    def test_namespaced_full_name_matches_the_short_name_the_source_writes(self):
+        # After the H3 namespace pass an asset stores Type.FullName with the
+        # namespace, while the source names the type through a using.
+        with tempfile.TemporaryDirectory() as root:
+            scripts = os.path.join(root, "Assets", "Scripts")
+            write(os.path.join(scripts, "URLManager.cs"),
+                  "namespace RiseAndSwine.Online\n{\n\tpublic class URLManager\n\t{\n\t\tpublic enum LinkType { A }\n\t}\n}\n")
+            write(os.path.join(scripts, "Overlay.cs"),
+                  "using RiseAndSwine.Online;\n\nnamespace RiseAndSwine.Menus\n{\n\tpublic class Overlay\n\t{\n"
+                  "\t\tpublic void OpenUrl(URLManager.LinkType link, int count)\n\t\t{\n\t\t}\n\t}\n}\n")
+            code = csharp_index.CodeIndex(root, ["Assets/Scripts/URLManager.cs", "Assets/Scripts/Overlay.cs"])
+            overlay = code.by_simple["Overlay"][0]
+            link, count = code.find_methods(overlay, "OpenUrl")[0].parameters
+            same = methodcaller_inventory.same_type
+            self.assertTrue(same("RiseAndSwine.Online.URLManager+LinkType", link, code, overlay))
+            self.assertFalse(same("System.Int32", link, code, overlay))
+            self.assertTrue(same("System.Int32", count, code, overlay))
+            self.assertFalse(same("RiseAndSwine.Online.URLManager+LinkType", link))
+
+
 class InventoryTests(unittest.TestCase):
     def test_inventory_paths_arguments_and_calls(self):
         fixture = Fixture()

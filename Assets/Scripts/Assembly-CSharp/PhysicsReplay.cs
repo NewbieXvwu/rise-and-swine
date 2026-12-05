@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+﻿#if UNITY_EDITOR || RS_PLAYER_REPLAY
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -10,7 +10,9 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Unity.IntegerTime;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
@@ -33,12 +35,28 @@ public static class PhysicsReplay
 	private const int StatisticalBatchSize = 1;
 	private const int StartOffsetSteps = 64;
 	private const int SlotHeadroomSteps = 32;
+	// The frame rate cap that leaves replay frames unthrottled. A macOS player
+	// runs its main loop on a repeating run loop timer whose interval follows
+	// targetFrameRate, and CoreFoundation, which counts it in 24 MHz ticks,
+	// stops the process (SIGTRAP, "A CFRunLoopTimer with an interval of 0 is
+	// set to repeat") when it rounds to no tick, as 1/int.MaxValue does. One
+	// microsecond is 24 ticks and still far shorter than any replay frame.
+	private const int UncappedFrameRate = 1000000;
 	private static Attempt attempt;
 	private static Exception stepFailure;
 	private static Scene stagingScene;
 
 	internal static string ProfilePath { get; private set; }
 	internal static int? AttemptSeed { get; private set; }
+
+#if UNITY_EDITOR
+	// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a strict recording's
+	// session plan to, for the macOS players to replay the same batches
+	// (tools/physics-replay/compare_macos_players.py). Such a run reads
+	// episode assets and level loaders from the staged bundles and Resources,
+	// as a player does, instead of from the Asset Database.
+	private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
+	internal static bool UseStagedEpisodeBundles => Environment.GetEnvironmentVariable(ExportPlanVariable) != null;
 
 	internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
 	{
@@ -47,6 +65,29 @@ public static class PhysicsReplay
 		Require(asset, $"Missing replay asset: {path}");
 		return asset;
 	}
+#else
+	private const bool UseStagedEpisodeBundles = true;
+
+	// A replay player (MacReplayBuild) runs one batch of an exported plan per
+	// process: -rsReplaySession <session JSON> <batch index>. It quits with 0
+	// when the batch has finished and 1 when it failed.
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	private static void RunFromCommandLine()
+	{
+		try
+		{
+			string[] args = Environment.GetCommandLineArgs();
+			int index = Array.IndexOf(args, "-rsReplaySession");
+			Require(index >= 0 && index + 2 < args.Length, "Expected -rsReplaySession <session JSON> <batch index>.");
+			BeginBatch(args[index + 1], int.Parse(args[index + 2], CultureInfo.InvariantCulture));
+		}
+		catch (Exception error)
+		{
+			Debug.LogException(error);
+			Application.Quit(1);
+		}
+	}
+#endif
 
 	// Read by the test after Begin, before it leaves Play mode.
 	public static bool Finished { get; private set; }
@@ -55,6 +96,7 @@ public static class PhysicsReplay
 
 	public static string Failure { get; private set; }
 
+#if UNITY_EDITOR
 	// BundleDataObject reads episode assets from the Asset Database while a
 	// SimHost session runs in the Editor, instead of from staged bundles.
 	internal static bool ReadsEpisodeAssets { get; private set; }
@@ -325,6 +367,8 @@ public static class PhysicsReplay
 		return $"{bytesPath} and {bakedPath} differ in their line endings (both kept)";
 	}
 
+#endif
+
 	// With PHYSICS_REPLAY_TRACE set to a folder, every attempt writes its
 	// physics state there (PhysicsTrace): diff two runs to find the first body
 	// that differs. A level source check writes them to its own folder
@@ -344,13 +388,17 @@ public static class PhysicsReplay
 		return Path.Combine(folder, key.Replace('/', '_').Replace(':', '_') + ".txt");
 	}
 
+#if UNITY_EDITOR
 	private static string Show(Result row) =>
 		row == null ? "not run" : row.missing ? "no blueprint" : $"{row.hash}, {row.simulatedSteps}, {(row.passes > 0 ? "pass" : "fail")}";
+
+#endif
 
 	private const string BakedKeyPrefix = "baked:";
 	private const string BorrowedSuffix = "/borrowed";
 	private const string SceneSuffix = "/scene";
 
+#if UNITY_EDITOR
 	private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
 		int? stepsOverride, bool writeReport, bool? recordOverride, bool flushDeferredLightInit)
 	{
@@ -476,6 +524,11 @@ public static class PhysicsReplay
 		Directory.CreateDirectory(ReportDirectory);
 		string sessionPath = Path.Combine(ReportDirectory, $"session.{sessionId}.json");
 		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+		if (Environment.GetEnvironmentVariable(ExportPlanVariable) is { } planPath)
+		{
+			Require(!statistical && record, "Only a strict recording exports its plan for the players.");
+			File.Copy(sessionPath, planPath, true);
+		}
 		return sessionPath;
 	}
 
@@ -506,6 +559,7 @@ public static class PhysicsReplay
 		int exponent = ((bits >> 23) & 0xff) - 127;
 		return (float)Math.Pow(2.0, exponent - 23);
 	}
+#endif
 
 	// Removes temporary session state and scratch profile folders after completion or failure.
 	public static void CleanupSession(string sessionPath)
@@ -540,6 +594,12 @@ public static class PhysicsReplay
 		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
 		previousSilentMode = AudioOutput.SilentMode;
 		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
+#if !UNITY_EDITOR
+		if (AudioOutput.SilentMode)
+		{
+			SilentAudioWatcher.EnsureInstalled();
+		}
+#endif
 		Finished = false;
 		Failure = null;
 		attempt = null;
@@ -574,7 +634,7 @@ public static class PhysicsReplay
 		};
 		if (session.writeReport)
 		{
-			Directory.CreateDirectory(ReportDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(session.outputPath)));
 			File.WriteAllText(session.outputPath, JsonUtility.ToJson(report, true) + "\n");
 		}
 		Debug.Log($"Physics replay {layer}: {session.levelCount} levels, {report.results.Sum(row => row.runs)} attempts " +
@@ -605,6 +665,13 @@ public static class PhysicsReplay
 			}
 			AudioOutput.SilentMode = previousSilentMode;
 			Finished = true;
+#if !UNITY_EDITOR
+			if (Failure != null)
+			{
+				Debug.LogError(Failure);
+			}
+			Application.Quit(Failure == null ? 0 : 1);
+#endif
 		}
 	}
 
@@ -638,7 +705,8 @@ public static class PhysicsReplay
 		// The second run of a level source check, whose keys and files carry
 		// the baked prefix.
 		bool secondRun = batch.ComparesWithFirst;
-		string keyPrefix = secondRun ? BakedKeyPrefix : string.Empty;
+		string keyPrefix = levelSource == LevelLoader.DataSource.Baked ? BakedKeyPrefix : string.Empty;
+		string stepHashPath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEP_HASHES");
 		var stopwatch = Stopwatch.StartNew();
 		Scene replayScene = default;
 		var batchResults = new List<Result>();
@@ -668,14 +736,26 @@ public static class PhysicsReplay
 			ReplayFixture.ProfilePath = ProfilePath;
 			stagingScene = SceneManager.CreateScene("SplashScreen");
 			SceneManager.SetActiveScene(stagingScene);
-			var spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+			GameObject spawner;
+#if UNITY_EDITOR
+			if (!UseStagedEpisodeBundles)
+			{
+				spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+			}
+			else
+#endif
+			{
+				// The spawner is not in Resources; every level loader refers to it.
+				spawner = LoadReplayLoader(batch.loaderPaths[0]).ReplaySpawner;
+			}
+			Require(spawner, "The replay needs the game's singleton spawner.");
 			Object.Instantiate(spawner);
 			Singleton<GuiManager>.Instance.IsEnabled = false;
 			// The fixture has local progress and no account to log in to.
 			Singleton<HatchManager>.Instance.enabled = false;
 
 			QualitySettings.vSyncCount = 0;
-			Application.targetFrameRate = int.MaxValue;
+			Application.targetFrameRate = UncappedFrameRate;
 			Application.runInBackground = true;
 			double timeout = Time.realtimeSinceStartupAsDouble + 30;
 			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
@@ -691,7 +771,18 @@ public static class PhysicsReplay
 			{
 				string path = batch.loaderPaths[i];
 				int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
-				var loader = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
+				var loader = LoadReplayLoader(path);
+				string episodeBundle = loader.AssetBundleName;
+				if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
+				{
+					Bundle.LoadBundleAsync(episodeBundle);
+					timeout = Time.realtimeSinceStartupAsDouble + 30;
+					while (!Bundle.IsBundleLoaded(episodeBundle) && Time.realtimeSinceStartupAsDouble < timeout)
+					{
+						yield return null;
+					}
+					Require(Bundle.IsBundleLoaded(episodeBundle), $"Failed to load {episodeBundle} for {path}.");
+				}
 				Require(levelSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
 					$"{path} has no baked level to load.");
 				string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
@@ -720,6 +811,7 @@ public static class PhysicsReplay
 						replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
 						SceneManager.SetActiveScene(replayScene);
 						ReplayFixture.Scene = replayScene.GetPhysicsScene();
+#if UNITY_EDITOR
 						if (levelSource.HasValue)
 						{
 							LevelLoader copy = InstantiateWithDataSource(loader, levelSource.Value);
@@ -729,6 +821,7 @@ public static class PhysicsReplay
 							Require(copy.LoadedDataSource == levelSource.Value, $"{level} loaded from {copy.LoadedDataSource?.ToString() ?? "nothing"}, not {levelSource.Value}.");
 						}
 						else
+#endif
 						{
 							Object.Instantiate(loader);
 						}
@@ -761,8 +854,12 @@ public static class PhysicsReplay
 							$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
 						var blueprints = manager.m_threeStarContraption
 							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+#if UNITY_EDITOR
 						TextAsset borrowed = !manager.m_oneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
 							AssetDatabase.LoadAssetAtPath<TextAsset>(batch.borrowedBlueprint) : null;
+#else
+						TextAsset borrowed = null;
+#endif
 						Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.m_oneStarContraption || blueprints.Length > 0,
 							$"The borrowed blueprint {batch.borrowedBlueprint} does not exist.");
 						Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
@@ -825,6 +922,7 @@ public static class PhysicsReplay
 							stepFailure = null;
 							attempt = new Attempt(replayScene, statistical, timestep);
 							attempt.TracePath = TracePath(result.key, session.traceFolder);
+							attempt.StepHashes = stepHashPath == null ? null : new List<ulong>();
 							for (int tick = 1; tick <= steps; tick++)
 							{
 								yield return null;
@@ -861,6 +959,13 @@ public static class PhysicsReplay
 							{
 								result.hash = attempt.Hash.ToString("x16", CultureInfo.InvariantCulture);
 								result.simulatedSteps = attempt.Steps;
+							}
+							if (stepHashPath != null)
+							{
+								// The trajectory hash after every step, to find the first step
+								// at which two runs part (tools/physics-replay/compare_macos_players.py).
+								File.AppendAllText(stepHashPath, result.key + "\t" + string.Join(",",
+									attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 							}
 							attempt = null;
 							if (secondRun)
@@ -925,8 +1030,29 @@ public static class PhysicsReplay
 		session.results.AddRange(batchResults);
 		session.SourceComparisons.AddRange(batchComparisons);
 		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+#if !UNITY_EDITOR
+		if (batchIndex == session.batches.Count - 1)
+		{
+			CompleteSession(sessionPath);
+		}
+#endif
 	}
 
+	private static LevelLoader LoadReplayLoader(string path)
+	{
+#if UNITY_EDITOR
+		if (!UseStagedEpisodeBundles)
+		{
+			return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
+		}
+#endif
+		string resource = Path.ChangeExtension(path, null).Substring("Assets/Resources/".Length);
+		var prefab = Resources.Load<GameObject>(resource);
+		Require(prefab, $"Missing replay loader resource: {resource}.");
+		return prefab.GetComponent<LevelLoader>();
+	}
+
+#if UNITY_EDITOR
 	// Loads the level through the copy's own serialized m_dataSource, as a
 	// player would, not LevelLoader.EditorDataSourceOverride: the copy is
 	// made under an inactive parent, switched, and woken at the scene root.
@@ -940,6 +1066,7 @@ public static class PhysicsReplay
 		Object.DestroyImmediate(holder);
 		return copy;
 	}
+#endif
 
 	private static void FlushPendingLightUpdates(LightManager lightManager)
 	{
@@ -1114,6 +1241,9 @@ public static class PhysicsReplay
 		public int Steps { get; private set; }
 		public ulong Hash { get; private set; } = OffsetBasis;
 
+		// PHYSICS_REPLAY_STEP_HASHES: Hash after every step, or null.
+		public List<ulong> StepHashes { get; set; }
+
 		// PHYSICS_REPLAY_TRACE: where this attempt writes its physics state
 		// before the first step and its bodies after each step, or null.
 		public string TracePath { get; set; }
@@ -1197,6 +1327,7 @@ public static class PhysicsReplay
 				Add(ref trajectory, unchecked((int)(digest >> 32)));
 			}
 			Hash = trajectory;
+			StepHashes?.Add(trajectory);
 		}
 
 		// Anything with physics outside the attempt's scene would be in another

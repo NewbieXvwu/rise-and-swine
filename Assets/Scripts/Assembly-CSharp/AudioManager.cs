@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class AudioManager : Singleton<AudioManager>
 {
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 	// Used by PhysicsReplay so per-clip 0.15 s rate limiting depends on the
 	// attempt's deterministic game clock rather than wall-clock timing.
 	internal static bool ReplayDeterministicAudioClock { get; set; }
@@ -495,7 +495,7 @@ public class AudioManager : Singleton<AudioManager>
 			{
 				return ReplayFixture.RealTimeSinceStartup;
 			}
-#if UNITY_EDITOR
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 			return ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
 #else
 			return Time.realtimeSinceStartup;

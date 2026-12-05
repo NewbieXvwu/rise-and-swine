@@ -17,6 +17,14 @@ public static class WheelTraceTestSupport
 {
 	private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 
+	// Real-time limits for the waits below: generous, because they only bound a hung test.
+	private const float InitTimeoutSeconds = 20f;
+	private const float LongTimeoutSeconds = 30f;
+	// Frames the popup gets to lay out before the Spin button is looked up.
+	private const int LayoutFrames = 3;
+	// Physics steps the payout gets to settle before the trace ends.
+	private const int SettleSteps = 10;
+
 	private static Runner s_runner;
 	private static bool s_previousMute;
 	private static string s_previousProfile;
@@ -93,7 +101,7 @@ public static class WheelTraceTestSupport
 		// first time check, five seconds after the session starts. A real quit runs
 		// no frame after the managers are destroyed, but the test keeps playing until
 		// ExitPlayMode, so let startup finish before destroying anything.
-		yield return WaitFor(() => Singleton<DailyChallenge>.Instance.Initialized, "daily challenges to initialize", 30f);
+		yield return WaitFor(() => Singleton<DailyChallenge>.Instance.Initialized, "daily challenges to initialize", LongTimeoutSeconds);
 		LootWheelPopup popup = s_runner.Popup;
 		popup.Close();
 
@@ -108,7 +116,7 @@ public static class WheelTraceTestSupport
 			ResourceBar resourceBar = ResourceBar.Instance;
 			resourceBar.ShowItem(ResourceBar.Item.Scrap, true);
 			popup.Open();
-			yield return WaitFor(() => PopupReady, "the reopened wheel to initialize", 20f);
+			yield return WaitFor(() => PopupReady, "the reopened wheel to initialize", InitTimeoutSeconds);
 			Require(!resourceBar.IsItemActive(ResourceBar.Item.Scrap), "The open wheel did not hide scrap.");
 
 			const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -120,7 +128,7 @@ public static class WheelTraceTestSupport
 			typeof(LootWheelPopup).GetField("m_quitting", privateInstance).SetValue(popup, false);
 
 			popup.Open();
-			yield return WaitFor(() => PopupReady, "the wheel to initialize with live listeners", 20f);
+			yield return WaitFor(() => PopupReady, "the wheel to initialize with live listeners", InitTimeoutSeconds);
 			GameObject resourceBarRoot = resourceBar.gameObject;
 			UnityEngine.Object.DestroyImmediate(resourceBar);
 			Require(PlayerProgressBar.Instance != null, "The progress listener did not survive removal of the ResourceBar component.");
@@ -130,7 +138,7 @@ public static class WheelTraceTestSupport
 			UnityEngine.Object.DestroyImmediate(resourceBarRoot);
 
 			popup.Open();
-			yield return WaitFor(() => PopupReady, "the wheel to initialize before removing game configuration", 20f);
+			yield return WaitFor(() => PopupReady, "the wheel to initialize before removing game configuration", InitTimeoutSeconds);
 			GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
 			Require(configuration != null, "The wheel test started without game configuration.");
 			UnityEngine.Object.DestroyImmediate(ResourceBar.Existing);
@@ -200,8 +208,8 @@ public static class WheelTraceTestSupport
 			runner.m_recorder.Mark("open");
 			runner.Popup = popup;
 			popup.Open();
-			yield return WaitFor(() => wheel.Initialized, "the wheel to initialize", 20f);
-			for (int i = 0; i < 3; i++)
+			yield return WaitFor(() => wheel.Initialized, "the wheel to initialize", InitTimeoutSeconds);
+			for (int i = 0; i < LayoutFrames; i++)
 			{
 				yield return null;
 			}
@@ -212,10 +220,10 @@ public static class WheelTraceTestSupport
 			runner.m_recorder.Mark("spin");
 			runner.m_pendingButton = spinButton;
 			runner.m_clickDone = false;
-			yield return WaitFor(() => runner.m_clickDone, "the real Spin button click", 20f);
-			yield return WaitFor(() => runner.m_recorder.SpinCompleted, "the spin to finish", 30f);
-			yield return WaitFor(() => runner.m_recorder.PayoutFinished, "the reward payout to finish", 30f);
-			for (int i = 0; i < 10; i++)
+			yield return WaitFor(() => runner.m_clickDone, "the real Spin button click", InitTimeoutSeconds);
+			yield return WaitFor(() => runner.m_recorder.SpinCompleted, "the spin to finish", LongTimeoutSeconds);
+			yield return WaitFor(() => runner.m_recorder.PayoutFinished, "the reward payout to finish", LongTimeoutSeconds);
+			for (int i = 0; i < SettleSteps; i++)
 			{
 				yield return new WaitForFixedUpdate();
 			}
