@@ -20,7 +20,8 @@ summary inside the step's timeout; what it did not run is reported.
 
 Differences are the measurement, not a failure. The script exits with 1 when
 the measurement is incomplete: the Editor failed, a backend did not build or
-did not finish a scope, or the time budget ran out.
+did not finish a scope, a report's rows did not match the plan, or the time
+budget ran out.
 """
 
 import csv
@@ -45,6 +46,8 @@ OUTPUT = Path(os.environ["RS_REPLAY_OUTPUT"])
 EVIDENCE = OUTPUT / "evidence"
 CRASH_REPORTS = Path.home() / "Library/Logs/DiagnosticReports"
 BATCH_TIMEOUT = 300
+SAMPLE_TIMEOUT = 60
+CRASH_REPORT_DELAY = 5
 DEADLINE = time.monotonic() + 60 * float(os.environ.get("RS_REPLAY_BUDGET_MINUTES", "80"))
 
 
@@ -109,12 +112,28 @@ def record_editor(editor, evidence, selection, env):
     return None
 
 
+def sample_player(pid, destination):
+    """Writes a stack sample of a hung player; returns why sampling failed, or None."""
+    try:
+        subprocess.run(["sample", str(pid), "3", "-file", str(destination)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+                       check=False, timeout=SAMPLE_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"the stack sample failed: {error}"
+    return None
+
+
 def run_player(backend, scope, evidence, plan, env):
     """Runs every batch of the plan in a fresh player process; returns an error, or None."""
     app = OUTPUT / backend / "StrictReplay.app"
+    failed = OUTPUT / backend / "build-failed.txt"
+    # The build script records a failure even when the Editor got far enough to
+    # leave a runnable app behind, so the marker wins over the app.
+    if failed.exists():
+        lines = failed.read_text().splitlines()
+        return "did not build" + (f": {lines[0]}" if lines else " (no reason recorded)")
     if not app.exists():
-        failed = OUTPUT / backend / "build-failed.txt"
-        return "did not build" + (f": {failed.read_text().splitlines()[0]}" if failed.exists() else "")
+        return "did not build"
     with (app / "Contents/Info.plist").open("rb") as info:
         executable = app / "Contents/MacOS" / plistlib.load(info)["CFBundleExecutable"]
     session_path = OUTPUT / f"{scope}-{backend}-session.json"
@@ -138,13 +157,18 @@ def run_player(backend, scope, evidence, plan, env):
                 problem = None if code == 0 else describe_exit(code)
             except subprocess.TimeoutExpired:
                 sample = evidence / f"{backend}-{index:02}.sample.txt"
-                subprocess.run(["sample", str(process.pid), "3", "-file", sample],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, check=False)
-                process.kill()
-                process.wait()
+                sample_problem = None
+                try:
+                    sample_problem = sample_player(process.pid, sample)
+                finally:
+                    # A stuck or missing `sample` must not leave the player alive.
+                    process.kill()
+                    process.wait()
                 problem = f"timed out after {BATCH_TIMEOUT} s (stack sample in {sample.name})"
+                if sample_problem:
+                    problem += f"; {sample_problem}"
         if problem:
-            time.sleep(5)  # ReportCrash writes its report after the process has gone.
+            time.sleep(CRASH_REPORT_DELAY)  # ReportCrash writes its report after the process has gone.
             collect_crash_reports(started - 1, evidence / f"{backend}-crash")
             return f"batch {index + 1}/{batches} {problem}"
     if not (evidence / f"{backend}.json").exists():
@@ -161,7 +185,7 @@ def outcome(row):
 
 
 def compare_rows(order, reference, other, reference_steps, other_steps):
-    """Identical, differing and absent rows of `other` against `reference`, with the first difference."""
+    """Identical, differing, absent and extra rows of `other` against `reference`, with the first difference."""
     identical = differing = absent = 0
     first = None
     for key in order:
@@ -180,7 +204,8 @@ def compare_rows(order, reference, other, reference_steps, other_steps):
                 if step is None and len(a) != len(b):
                     step = min(len(a), len(b)) + 1
                 first += f" (step {step})" if step else " (same steps, different result)"
-    return identical, differing, absent, first
+    extra = len(set(other) - set(order))
+    return identical, differing, absent, extra, first
 
 
 def compare(scope, evidence, errors):
@@ -195,6 +220,15 @@ def compare(scope, evidence, errors):
             if any(report[field] != editor[field] for field in ("unity", "selection", "steps", "timestep")):
                 errors.append(f"{scope} {backend}: the report used a different engine, selection or timestep")
             runs[backend] = {row["key"]: row for row in report["results"]}
+            missing = [key for key in order if key not in runs[backend]]
+            extra = sorted(set(runs[backend]) - set(order))
+            if missing or extra:
+                details = []
+                if missing:
+                    details.append(f"{len(missing)} missing row(s), first {missing[0]}")
+                if extra:
+                    details.append(f"{len(extra)} extra row(s), first {extra[0]}")
+                errors.append(f"{scope} {backend}: incomplete report: " + "; ".join(details))
         else:
             # A player that died part-way still wrote the step hashes of the
             # attempts it finished.
@@ -206,26 +240,27 @@ def compare(scope, evidence, errors):
                 if selection.search(f"{row['key'].rsplit('/', 1)[0]}_loader.prefab")}
 
     lines = [f"### {scope}: {len(order)} rows", "",
-             "| Run | Status | Identical to the Editor | Differing | Not run | First differing row (step) |",
-             "| --- | --- | --- | --- | --- | --- |"]
-    identical, differing, absent, first = compare_rows(order, runs["editor"], baseline, {}, {})
-    lines.append(f"| Editor vs checked-in baseline | | {identical} | {differing} | {absent} | {first or ''} |")
+             "| Run | Status | Identical to the Editor | Differing | Not run | Extra | First differing row (step) |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    identical, differing, absent, extra, first = compare_rows(order, runs["editor"], baseline, {}, {})
+    lines.append(f"| Editor vs checked-in baseline | | {identical} | {differing} | {absent} | {extra} | {first or ''} |")
     for backend in BACKENDS:
         status = errors_for(errors, scope, backend) or "finished"
-        identical, differing, absent, first = compare_rows(order, runs["editor"], runs[backend], steps["editor"], steps[backend])
+        identical, differing, absent, extra, first = compare_rows(order, runs["editor"], runs[backend], steps["editor"], steps[backend])
         if not runs[backend]:
             # Without a report, count the attempts that wrote step hashes.
             done = [key for key in order if key in steps[backend]]
             same = sum(steps[backend][key] == steps["editor"].get(key) for key in done)
             identical, differing, absent = same, len(done) - same, len(order) - len(done)
+            extra = len(set(steps[backend]) - set(order))
             first = next((key for key in done if steps[backend][key] != steps["editor"].get(key)), None)
             status += " (counted from step hashes)"
-        lines.append(f"| {backend} player | {status} | {identical} | {differing} | {absent} | {first or ''} |")
+        lines.append(f"| {backend} player | {status} | {identical} | {differing} | {absent} | {extra} | {first or ''} |")
     players = [backend for backend in BACKENDS if runs[backend]]
     for i, a in enumerate(players):
         for b in players[i + 1:]:
-            identical, differing, absent, first = compare_rows(order, runs[a], runs[b], steps[a], steps[b])
-            lines.append(f"| {b} vs {a} player | | {identical} (to {a}) | {differing} | {absent} | {first or ''} |")
+            identical, differing, absent, extra, first = compare_rows(order, runs[a], runs[b], steps[a], steps[b])
+            lines.append(f"| {b} vs {a} player | | {identical} (to {a}) | {differing} | {absent} | {extra} | {first or ''} |")
 
     labels = ["baseline", "editor", *BACKENDS]
     tables = dict(runs, baseline=baseline)

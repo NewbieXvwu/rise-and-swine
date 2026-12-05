@@ -27,7 +27,7 @@ Status: proposed
 
 播放器启动几秒后就以 SIGTRAP 退出，换成发版配置也一样，三个后端都如此（CoreCLR 是先挂住，到超时才退）。崩溃报告写的是 CoreFoundation 的 "A CFRunLoopTimer with an interval of 0 is set to repeat"：回放把 `targetFrameRate` 设成 `int.MaxValue`，macOS 播放器主循环用的重复计时器间隔跟着帧率走，1/int.MaxValue 秒按 24 MHz 计时折算后是 0 个刻度，于是被中止。Editor 的主循环不靠这个计时器，所以只有播放器死。改成 `PhysicsReplay.UncappedFrameRate`（一百万，即 1 微秒、24 个刻度）；回放帧时长由 `captureDeltaTime` 决定，帧率上限只影响墙钟节奏，不动哈希。SimHost 也用 `int.MaxValue`，在 macOS 播放器里会同样崩溃，但它目前只在 Linux 播放器和 Editor 里跑，留到 #270 的整体重排合并后再改，免得冲突。 [崩溃报告所在的运行](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47376575009)
 
-同一次运行的步骤日志在约 9 MB 处断了，看着像 IL2CPP 之后的构建挂住，其实三个播放器都已构建并跑完试跑，产物齐全。现在每个后端用一个 Editor 进程单独构建，日志写进产物，由看门狗每分钟打一行心跳；15 分钟无输出就记下进程树、磁盘、内存和各进程的栈采样，再停掉构建。两次构建之间删掉 IL2CPP 中间产物。超时的播放器批次停掉前先做栈采样；对照脚本有 80 分钟预算，到点不再开新任务，保证总结能在步骤超时前写出来。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
+同一次运行的步骤日志在约 9 MB 处断了，看着像 IL2CPP 之后的构建挂住，其实三个播放器都已构建并跑完试跑，产物齐全。现在每个后端用一个 Editor 进程单独构建，日志写进产物，由看门狗每分钟打一行心跳；15 分钟无输出就记下进程树、磁盘、内存和各进程的栈采样，再停掉构建。往进程组发 TERM 后要等整组退出，仍在跑的再发 KILL，不能只等组长。两次构建之间删掉 IL2CPP 中间产物。超时的播放器批次停掉前先做栈采样，`sample` 有自己的超时，播放器无论如何都会终止并回收；对照脚本有 80 分钟预算，到点不再开新任务，保证总结能在步骤超时前写出来。播放器报告的行集合与 Editor 计划双向核对，缺行或多出的行都记为该后端不完整，并在总结的 Not run 和 Extra 列计数；`build-failed.txt` 无论是否留下可运行的 app 都算构建失败。三个后端的构建步骤限时 140 分钟，覆盖三个 40 分钟看门狗和收尾。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
 
 严格逐行相同只是细节。换引擎或后端是否通过，看统计层各蓝图的通关率、完成时间在容差内，以及肉眼无差别；Unity 7.0 的统计取样由 #264 的 `tools/unity7-evidence/` 负责，它复用这里的对照脚本。
 

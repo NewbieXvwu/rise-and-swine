@@ -2056,7 +2056,7 @@ Assets/Scripts/Assembly-CSharp/TestSupport/SaveCompatTestSupport.cs|missing-summ
 Assets/Scripts/Assembly-CSharp/TestSupport/TestProfile.cs|global-type|1
 Assets/Scripts/Assembly-CSharp/TestSupport/TestProfile.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|global-type|3
-Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|magic-number|11
+Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|magic-number|2
 Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|missing-summary|1
 Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs|public-unity-field|1
 Assets/Scripts/Assembly-CSharp/TextDialog.cs|event-name|3

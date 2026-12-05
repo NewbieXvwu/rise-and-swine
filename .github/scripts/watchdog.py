@@ -11,8 +11,8 @@ with the elapsed time, the log size, free disk space and the log's last line.
 When the log has not grown for --silence seconds, or the command has run for
 --timeout seconds, the watchdog writes FILE.stall.txt (the process tree, disk,
 memory, a 3 s `sample` of every process in the tree, the log's tail), prints
-it, stops the process group and exits with 124. Otherwise it exits with the
-command's status, and prints the log's tail when that is not 0.
+it, stops and reaps the process group and exits with 124. Otherwise it exits
+with the command's status, and prints the log's tail when that is not 0.
 """
 
 import argparse
@@ -81,15 +81,45 @@ def diagnose(process, log, reason):
     print(report, flush=True)
 
 
-def stop(process):
-    for sig, wait in ((signal.SIGTERM, 30), (signal.SIGKILL, 30)):
+def group_alive(group):
+    """Whether any process is still in the process group."""
+    try:
+        os.killpg(group, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def wait_for_group(group, process, seconds):
+    """Waits up to `seconds` for the group to empty and reaps the leader on the way."""
+    deadline = time.monotonic() + seconds
+    while True:
         try:
-            os.killpg(process.pid, sig)
-        except ProcessLookupError:
-            return
+            process.wait(timeout=0.1)
+        except subprocess.TimeoutExpired:
+            pass
+        if not group_alive(group):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+
+
+def stop(process, grace=30, kill_wait=30):
+    """Stops and reaps the whole process group, not only its leader."""
+    try:
+        for sig, wait in ((signal.SIGTERM, grace), (signal.SIGKILL, kill_wait)):
+            try:
+                os.killpg(process.pid, sig)
+            except ProcessLookupError:
+                break
+            if wait_for_group(process.pid, process, wait):
+                break
+    finally:
+        # Reap the leader even when something in the group outlived SIGKILL.
         try:
-            process.wait(wait)
-            return
+            process.wait(timeout=1)
         except subprocess.TimeoutExpired:
             pass
 
@@ -125,8 +155,11 @@ def main():
             reason = f"still running after {args.timeout} s"
         if reason:
             print(f"::error::{args.label}: {reason}; stopping it.", flush=True)
-            diagnose(process, args.log, f"{args.label}: {reason}")
-            stop(process)
+            try:
+                diagnose(process, args.log, f"{args.label}: {reason}")
+            finally:
+                # A failed diagnostic write must not leave the build running.
+                stop(process)
             return 124
         if now - beat >= HEARTBEAT:
             beat = now
