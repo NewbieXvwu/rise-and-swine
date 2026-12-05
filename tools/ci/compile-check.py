@@ -2,7 +2,7 @@
 """Compile this checkout's C# the way Unity does, without opening Unity.
 
 Usage:
-    python3 -I tools/ci/compile-check.py [--project PATH] [--warnings] [--no-player]
+    python3 -I tools/ci/compile-check.py [--project PATH] [--warnings] [--no-player] [--define SYMBOL ...]
 
 Sub-agents may not open Unity, so their C# changes used to meet the compiler
 only in the local queue or in CI. This script reuses what the resident
@@ -23,7 +23,9 @@ Two configurations are compiled:
           difference between Assembly-CSharp's Editor and player response files
           (defines, engine references, analyzers) is applied to every runtime
           assembly, then Mono is swapped for IL2CPP. Skipped, with a note, when
-          the Library holds no player response file.
+          the Library holds no player response file. --define adds scripting
+          defines that a build script passes (extraScriptingDefines), such as
+          RS_PLAYER_REPLAY for MacReplayBuild.
 
 The integration worktree is only read: outputs go to a scratch directory under
 /private/tmp that is deleted at the end.
@@ -317,7 +319,7 @@ def ref_key(path):
 	return ("bee", match.group("name")) if match else ("file", path)
 
 
-def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch):
+def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=()):
 	"""Player response files derived from the Editor ones, see the module docstring."""
 	editor_template = editor_rsps["Assembly-CSharp"]
 	player_template = Rsp(player_dag / "Assembly-CSharp.rsp")
@@ -348,7 +350,7 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch):
 			continue
 		rsp = editor_rsps[name]
 		defines = [d for d in rsp.defines if d not in editor_defines] + sorted(player_defines - (editor_defines - set(rsp.defines)))
-		defines = il2cpp(sorted(set(defines)))
+		defines = il2cpp(sorted(set(defines) | set(extra_defines)))
 		if in_player(name, asmdefs.get(name), set(defines)):
 			candidates[name] = (rsp, defines)
 
@@ -486,6 +488,7 @@ def main():
 	parser.add_argument("--warnings", action="store_true", help="print warnings too")
 	parser.add_argument("--no-player", action="store_true", help="compile the Editor configuration only")
 	parser.add_argument("--verbose", action="store_true", help="print each assembly's result and time")
+	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="an extra scripting define for the player configuration")
 	args = parser.parse_args()
 
 	started = time.monotonic()
@@ -511,7 +514,7 @@ def main():
 			note("no player response files in the integration Library, so the player configuration is not checked")
 		else:
 			(scratch / "player").mkdir()
-			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch)
+			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, args.define)
 		outputs = run_jobs(jobs, dotnet, csc, scratch, args.verbose)
 	finally:
 		shutil.rmtree(scratch, ignore_errors=True)

@@ -586,10 +586,36 @@ def _split_call_arguments(
     return parts
 
 
+def same_type(
+    stored_name: str,
+    parameter: csharp_index.Parameter,
+    code: Optional[csharp_index.CodeIndex] = None,
+    context: Optional[csharp_index.TypeDeclaration] = None,
+) -> bool:
+    """Whether a stored Type.FullName names the parameter's type.
+
+    The asset stores the full name (``RiseAndSwine.Online.URLManager+LinkType``)
+    and the source writes the name its usings make visible
+    (``URLManager.LinkType``), so a first-party type is compared as the
+    declaration both resolve to in the C# index; anything else (System types)
+    as canonical text.
+    """
+    stored = csharp_index.canonical_type(stored_name)
+    if stored == parameter.canonical:
+        return True
+    if code is None:
+        return False
+    found = code.by_full.get(stored)
+    declared = code.resolve_type(parameter.display, context)
+    return found is not None and declared is not None and found.full == declared.full
+
+
 def effective_arguments(
     parameters: Sequence[csharp_index.Parameter],
     stored: Sequence[Argument],
     resolution: str,
+    code: Optional[csharp_index.CodeIndex] = None,
+    context: Optional[csharp_index.TypeDeclaration] = None,
 ) -> List[str]:
     """Values MethodCaller would pass after PrepareCall rewrites the list.
 
@@ -603,8 +629,7 @@ def effective_arguments(
         expected = parameter.canonical
         if index < len(stored):
             argument = stored[index]
-            actual = csharp_index.canonical_type(argument.type_name)
-            if actual == expected:
+            if same_type(argument.type_name, parameter, code, context):
                 if expected == "System.Boolean":
                     values.append("true" if argument.bool_value in ("1", "True", "true") else "false")
                 elif expected == "System.Int32":
@@ -726,12 +751,11 @@ def inventory(root: str) -> Inventory:
                             resolved = methods[0]
                             site.resolved_parameters = [parameter.display for parameter in resolved.parameters]
                             stored = [argument.type_name for argument in arguments]
-                            expected = [parameter.canonical for parameter in resolved.parameters]
-                            if len(stored) != len(expected):
+                            if len(stored) != len(resolved.parameters):
                                 site.resolution = "param-count"
                             else:
-                                for stored_type, expected_type in zip(stored, expected):
-                                    if csharp_index.canonical_type(stored_type) != expected_type:
+                                for stored_type, parameter in zip(stored, resolved.parameters):
+                                    if not same_type(stored_type, parameter, code, target_type):
                                         site.resolution = "param-type"
                                         break
                                 else:
@@ -743,7 +767,7 @@ def inventory(root: str) -> Inventory:
                             if site.resolution in ("param-count", "param-type") and key not in known:
                                 result.warnings.append(f"{asset}:{site.line}: {component}.{method} stored parameters do not match {site.resolution}")
                             site.effective_arguments = effective_arguments(
-                                resolved.parameters, arguments, site.resolution
+                                resolved.parameters, arguments, site.resolution, code, target_type
                             )
                 elif component or method:
                     site.resolution = "partial"
