@@ -100,7 +100,16 @@ at once and starts the runner when none runs (`/mnt/data/rs-sim-jobs/`, or
 `RS_SIM_JOBS`; one runner per VM, `runner.lock`, log in `runner.log`). A job
 is one `guides`, `trial`, `coverage` or `describe` (without `--screenshot`)
 command; it may not pass `--host` or `--shutdown`, since the runner gives it
-a player. The runner starts players through `player.py --daemon` on free
+a player, and an acceptance job may not pass `--seed-list`: it always draws
+its seeds from the OS (repeat a run by hand; telemetry and `stats` flag
+such runs). The checks read the parsed options, so abbreviations do not
+slip past. A job without `--report` writes `report.json` in its own
+directory; a job whose report or output path another queued or running job
+writes is refused. Ids start with a sequence number, so they sort in
+submission order. Submissions and a runner's exit share `queue.lock`, so a
+job never waits without a runner, and `status` and `wait` start one when
+jobs are queued and none runs. When three player starts fail in a row with
+no job running, the queued jobs fail with the reason. The runner starts players through `player.py --daemon` on free
 slots only, never more than the slot count, keeps each one for the next job,
 and runs queued jobs first submitted first on every idle player. A player
 idle for 300 s with nothing queued is shut down so its slot is free for an
@@ -114,6 +123,12 @@ command: it draws its own seeds from the OS when it starts.
 `trial <guide.py> [--seeds 1,2,3 | --count N] [--report path]` grades one
 guide exactly as acceptance does (own process, the jitter) on authoring seeds
 below 2^20, prints each seed's outcome and accepts nothing.
+
+`stats --blueprint <level>/<blueprint>` prints, as JSON, the work spent on
+one target for the Pro task's budget: eligible time (every command, trial
+and graded guide on it, each from the pause before it to its end, overlaps
+counted once), each guide file graded on it with its revisions, trials and
+acceptance runs, and whether the budget is spent.
 
 ## Telemetry
 

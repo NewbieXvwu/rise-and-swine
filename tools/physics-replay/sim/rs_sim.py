@@ -30,6 +30,7 @@ See tools/physics-replay/README.md and sandbox/README.md.
 import argparse
 import base64
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -975,8 +976,16 @@ class GuideProcess:
                 return False
         return True
 
-    def close(self):
-        """Ends the guide process; returns its exit status."""
+    def close(self, grace=2.0):
+        """Ends the guide process; returns its exit status.
+
+        A guide that sent `end` or `error` is exiting: it gets `grace` seconds
+        to flush its output to the log before it is killed."""
+        if grace > 0 and self.process.poll() is None:
+            try:
+                self.process.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                pass
         if self.process.poll() is None:
             try:
                 os.killpg(self.process.pid, 9)
@@ -1092,7 +1101,7 @@ def grade_guide(header, source, seed, connection, log):
         return result
     finally:
         if guide is not None:
-            guide.close()
+            guide.close(grace=0)
         connection.deadline = None
         if sim.loaded:
             try:
@@ -1195,6 +1204,9 @@ def command_guides(args):
             report["guides"].append(entry)
             command = telemetry.current()
             guide_start, guide_frames = time.time(), command.frames if command else 0
+            # The pause before the command belongs to the first guide it grades
+            # (the per-target budget, `stats --blueprint`).
+            thought = command.fields.get("idleBefore") if command and header is every[0] else None
             for index, seed in enumerate(seeds):
                 progress(f"guide {every.index(header) + 1}/{len(every)} {header.key}: attempt {index + 1}/{len(seeds)}")
                 with tempfile.TemporaryFile() as log:
@@ -1223,8 +1235,9 @@ def command_guides(args):
                               "wall": round(time.time() - guide_start, 3),
                               "frames": (command.frames if command else 0) - guide_frames, "attempts": len(runs),
                               "passes": entry["passes"], "accepted": accepted,
-                              "outcome": "accepted" if accepted else "failed",
-                              "job": os.environ.get("RS_SIM_JOB_ID")})
+                              "outcome": "accepted" if accepted else "failed", "idleBefore": thought,
+                              "guideSha256": hashlib.sha256(sources[header.path].encode("utf-8")).hexdigest(),
+                              "seedSource": source, "job": os.environ.get("RS_SIM_JOB_ID")})
             times = [run["completionTime"] for run in runs if run["reached"]]
             print(f"{'ok  ' if accepted else 'FAIL'} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
                   f"(needs {needed}); completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
@@ -1278,7 +1291,8 @@ def command_trial(args):
     seeds = trial_seeds(args.seeds, args.count)
     command = telemetry.current()
     if command:
-        command.update(level=header.level, blueprint=header.blueprint, target=header.target, guide=header.path)
+        command.update(level=header.level, blueprint=header.blueprint, target=header.target, guide=header.path,
+                       guideSha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
     connection = Connection(args.host)
     report = {"trial": True, "guide": header.path, "level": header.level, "blueprint": header.blueprint,
               "target": header.target, "seeds": seeds, "attempts": []}
@@ -1900,6 +1914,10 @@ def command_stats(args):
     if not os.path.exists(log):
         raise SimError(f"no telemetry at {log}")
     records, problems = telemetry.read(log)
+    if args.blueprint:
+        print(json.dumps(dict(telemetry.blueprint_budget(records, args.blueprint), telemetry=log,
+                              chainProblems=problems), indent=1, sort_keys=True))
+        return 0
     summary = telemetry.summarize(records, top=args.top)
     if args.json:
         print(json.dumps(dict(summary, telemetry=log, chainProblems=problems), indent=1, sort_keys=True))
@@ -2001,6 +2019,7 @@ def build_parser():
     stats.add_argument("--telemetry", help=f"the telemetry file (default $RS_SIM_TELEMETRY or {telemetry.DEFAULT_PATH})")
     stats.add_argument("--top", type=int, default=15, help="how many blueprints to list by time spent")
     stats.add_argument("--json", action="store_true", help="print the summary as JSON")
+    stats.add_argument("--blueprint", help="<level>/<blueprint>: the work spent on it (the per-target budget), as JSON")
     return parser
 
 
@@ -2035,7 +2054,7 @@ def telemetry_fields(args):
         fields.update(level=args.level, blueprint=args.blueprint)
     if args.command == "guides":
         # Each graded guide gets its own line; this one is not counted again per blueprint.
-        fields.update(children=True, filter=args.filter)
+        fields.update(children=True, filter=args.filter, seedSource="given" if args.seed_list else "os.urandom")
     return "command", args.command, fields
 
 

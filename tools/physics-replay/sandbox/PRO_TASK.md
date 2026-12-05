@@ -112,17 +112,32 @@ Record the set as complete in `progress.json` only after that check passes.
   with `coverage --filter <levels>`. Inside a batch, work easiest first:
   one-star targets before three-star ones, and a shorter `MAX_FRAMES` before
   a longer one.
-- **A budget per target.** Spend at most three materially different
-  controller approaches, or 45 minutes of wall time, on one target, whichever
-  comes first. A revision that only retunes the same approach is not a new
-  approach. When the budget is spent, record the target as `unsolved` in
-  `progress.json` with the evidence (the approaches tried, their latest
-  reports and pass counts) and move on. A batch is closed when every target in
-  it is accepted by `rs_sim.py guides`, has a coverage `infeasible` verdict,
-  or is `unsolved` with its budget spent; then take the next batch. Start
-  non-primary targets only after every primary target is closed. After the
-  last batch, spend the remaining time on a second pass over the `unsolved`
-  targets, easiest first, with the same budget per target.
+- **A budget per target.** Spend at most three approaches, or 45 minutes of
+  eligible time, on one target, whichever comes first; then record it as
+  `unsolved` and move on. Both are measured from the telemetry, not from your
+  own notes: `rs_sim.py stats --blueprint <level>/<blueprint>` prints the
+  target's `eligibleSeconds`, its `approaches` and `budgetSpent`.
+  - Eligible time is the time of every command, trial and graded guide on
+    that blueprint, each counted from the pause before it (your thinking) to
+    its end; time spent on another target, and two overlapping jobs, count
+    once at most. The clock starts with the first command on the blueprint.
+  - An approach is one guide file under the level's directory that has been
+    graded on the blueprint, by `trial` or `guides`, with a finished run or a
+    tool error. Revisions of the same file are the same approach; a new file
+    that only retunes another one's numbers is not a new approach.
+  - `unsolved` may be recorded only when `budgetSpent` is true. The record in
+    `progress.json` holds that `stats --blueprint` output and, for each
+    approach, the guide's SHA-256 and its latest trial or acceptance report.
+
+  A batch is closed when every target in it is accepted by `rs_sim.py
+  guides`, has a coverage `infeasible` verdict, or is `unsolved` with its
+  budget spent; then take the next batch. Start non-primary targets only
+  after every primary target is closed. After the last batch, spend the
+  remaining time on a second pass over the `unsolved` targets, easiest first,
+  each with a new budget of the same size. An `unsolved` target is never a
+  reason to stop: the rule below against stopping while a target is neither
+  accepted nor `infeasible` means you keep working on the second pass until
+  the session ends.
 - **Never idle while simulations run.** Submit acceptance runs and authoring
   trials as jobs and keep working:
 

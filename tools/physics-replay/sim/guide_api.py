@@ -288,13 +288,26 @@ def main():
             raise SimError("the guide defines no play(sim)")
         play(sim)
     except SimError as error:
+        flush_output()
         send({"op": "error", "error": str(error)})
         return 0
     except BaseException as error:
+        flush_output()
         send({"op": "error", "error": describe_exception(error)})
         return 0
+    # The grader may end the process once it has the last message; what the
+    # guide printed must be in its log first.
+    flush_output()
     send({"op": "end"})
     return 0
+
+
+def flush_output():
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except (OSError, ValueError):
+            pass
 
 
 def describe_exception(error):

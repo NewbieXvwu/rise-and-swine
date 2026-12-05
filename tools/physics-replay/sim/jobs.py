@@ -42,6 +42,7 @@ ALLOWED = ("guides", "trial", "coverage", "describe")
 # The runner owns the player: its address and its life.
 FORBIDDEN = ("--host", "--shutdown", "--screenshot")
 TERMINAL = ("done", "failed", "cancelled")
+MAX_LAUNCH_FAILURES = 3
 RS_SIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rs_sim.py")
 
 
@@ -80,25 +81,55 @@ def alive(pid):
 
 
 def validate(words, build_parser):
-    """The rs_sim arguments of a job, checked; raises SimError."""
+    """(rs_sim arguments, parsed options) of a job; raises SimError.
+
+    The checks read the parsed options, so an abbreviation (`--shut`,
+    `--seed`) cannot slip past them."""
     if words and words[0] == "--":
         words = words[1:]
     if not words:
         raise SimError("jobs submit needs an rs_sim command: jobs submit -- guides --filter ...")
     if words[0] not in ALLOWED:
         raise SimError(f"a job runs {', '.join(ALLOWED)}, not {words[0]}; sessions and selftest need a player of your own")
-    for word in words:
-        if word.split("=", 1)[0] in FORBIDDEN:
-            raise SimError(f"a job may not pass {word.split('=', 1)[0]}: the runner gives it a player and keeps it")
     try:
-        build_parser().parse_args(words)
+        options = build_parser().parse_args(words)
     except SystemExit:
         raise SimError(f"rs_sim.py {' '.join(words)} does not parse (see the message above)") from None
-    return words
+    if options.host is not None or getattr(options, "shutdown", False):
+        raise SimError("a job may not pass --host or --shutdown: the runner gives it a player and keeps it")
+    if getattr(options, "screenshot", None):
+        raise SimError("a job takes no screenshots; use a player of your own")
+    # Acceptance in a job always draws its seeds from the OS. `guides
+    # --seed-list` (repeating an earlier run) stays a direct command, whose
+    # report says seedSource "given" and whose telemetry line says so too.
+    if options.command == "guides" and options.seed_list:
+        raise SimError("an acceptance job draws its own seeds; --seed-list is for repeating a run by hand")
+    return words, options
 
 
-def new_id():
-    return f"j{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}-{os.urandom(3).hex()}"
+def outputs(words, options, cwd):
+    """The files a job writes, as absolute paths."""
+    found = []
+    if getattr(options, "report", None):
+        found.append(os.path.abspath(os.path.join(cwd, options.report)))
+    if options.command == "describe":
+        found.append(os.path.abspath(os.path.join(cwd, options.output)))
+    return found
+
+
+class _FileLock:
+    def __init__(self, path):
+        self.path = path
+        self.handle = None
+
+    def __enter__(self):
+        self.handle = open(self.path, "a+")
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        fcntl.flock(self.handle, fcntl.LOCK_UN)
+        self.handle.close()
 
 
 class Queue:
@@ -110,17 +141,39 @@ class Queue:
             raise SimError(f"no job {job_id}")
         return os.path.join(self.path, job_id, name)
 
-    def submit(self, words, name=None, cwd=None):
-        job_id = new_id()
-        staging = os.path.join(self.path, f".{job_id}.tmp")
-        os.makedirs(staging)
-        now = time.time()
-        write_json(os.path.join(staging, "job.json"), {"id": job_id, "name": name, "args": words,
-                                                       "cwd": cwd or os.getcwd(), "submitted": now})
-        write_json(os.path.join(staging, "status.json"), {"state": "queued", "tries": 0})
-        # A job appears whole or not at all.
-        os.rename(staging, self.job_path(job_id))
-        return job_id
+    def locked(self):
+        """The queue lock: submissions, ids and a runner's exit take it, so a
+        job is never submitted between a runner's last look and its exit."""
+        return _FileLock(os.path.join(self.path, "queue.lock"))
+
+    def submit(self, words, name=None, cwd=None, options=None, start_runner=None):
+        """Queues a job; start_runner() (under the queue lock) makes sure a runner takes it."""
+        cwd = cwd or os.getcwd()
+        with self.locked():
+            sequence = int(read_json(os.path.join(self.path, "sequence.json"), {"next": 1})["next"])
+            # Ids sort in submission order: the sequence first.
+            job_id = f"j{sequence:07d}-{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}"
+            if options is not None and options.command in ("guides", "trial", "coverage") and not options.report:
+                # Every acceptance and trial leaves its evidence in its own directory.
+                words = words + ["--report", os.path.join(self.path, job_id, "report.json")]
+                options.report = words[-1]
+            written = outputs(words, options, cwd) if options is not None else []
+            for other in self.ids():
+                if self.status(other).get("state") in TERMINAL:
+                    continue
+                clash = set(written) & set(self.job(other).get("outputs") or [])
+                if clash:
+                    raise SimError(f"job {other} writes {sorted(clash)[0]} too; give this job another path")
+            write_json(os.path.join(self.path, "sequence.json"), {"next": sequence + 1})
+            staging = os.path.join(self.path, f".{job_id}.tmp")
+            os.makedirs(staging)
+            write_json(os.path.join(staging, "job.json"), {"id": job_id, "name": name, "args": words, "cwd": cwd,
+                                                           "submitted": time.time(), "outputs": written})
+            write_json(os.path.join(staging, "status.json"), {"state": "queued", "tries": 0})
+            # A job appears whole or not at all.
+            os.rename(staging, self.job_path(job_id))
+            runner = start_runner() if start_runner else None
+        return job_id, runner
 
     def ids(self):
         return sorted(name for name in os.listdir(self.path)
@@ -263,6 +316,9 @@ class Runner:
         self.players = []
         self.running = {}
         self.counter = 0
+        # Player starts that failed in a row; at MAX_LAUNCH_FAILURES the
+        # queued jobs fail with the reason instead of waiting forever.
+        self.launch_failures = 0
         self.players_dir = os.path.join(queue.path, "players")
 
     def run(self):
@@ -285,8 +341,15 @@ class Runner:
                 if busy:
                     quiet_since = time.monotonic()
                 elif time.monotonic() - quiet_since > self.linger:
-                    self.log("nothing to do; the runner exits")
-                    return 0
+                    # Under the queue lock: a submission either comes before
+                    # this look (and keeps the runner) or after the runner
+                    # lock is free (and starts a new runner).
+                    with self.queue.locked():
+                        if not self.queued():
+                            self.log("nothing to do; the runner exits")
+                            fcntl.flock(lock, fcntl.LOCK_UN)
+                            return 0
+                    quiet_since = time.monotonic()
                 time.sleep(self.poll_interval)
         finally:
             for job_id in list(self.running):
@@ -347,8 +410,19 @@ class Runner:
                 self.log(f"player {player.ready_file}: {player.failed}")
                 if player.job:
                     self.kill(player.job, f"its player failed: {player.failed}")
+                elif player.endpoint is None:
+                    self.launch_failures += 1
+                    if self.launch_failures >= MAX_LAUNCH_FAILURES and not self.running:
+                        for job_id in queued:
+                            self.queue.set_status(job_id, state="failed", ended=time.time(),
+                                                  error=f"{self.launch_failures} player starts failed; last: {player.failed}")
+                        self.log(f"{self.launch_failures} player starts failed; failed {len(queued)} queued jobs")
+                        queued = []
+                        self.launch_failures = 0
                 player.stop(self.shutdown)
                 self.players.remove(player)
+            elif state == "ready":
+                self.launch_failures = 0
         idle = [p for p in self.players if p.poll() == "ready" and p.job is None]
         for job_id in list(queued):
             if not idle:
@@ -459,9 +533,8 @@ def command(args, root, build_parser, connection_class):
         name = None
         if len(words) >= 2 and words[0] == "--name":
             name, words = words[1], words[2:]
-        words = validate(words, build_parser)
-        job_id = queue.submit(words, name=name)
-        runner = queue.start_runner()
+        words, options = validate(words, build_parser)
+        job_id, runner = queue.submit(words, name=name, options=options, start_runner=queue.start_runner)
         position = sum(1 for other in queue.ids() if queue.status(other).get("state") == "queued")
         print(json.dumps({"id": job_id, "queued": position, "runner": runner}))
         return 0
@@ -486,6 +559,11 @@ def command(args, root, build_parser, connection_class):
                         capacity, directory.free, player_shutdown(connection_class), options.idle_timeout, options.linger,
                         log=lambda text: print(f"[{time.strftime('%H:%M:%S')}] {text}", flush=True))
         return runner.run()
+    if args.action in ("status", "wait"):
+        # A runner that could not start (or died) must not leave jobs waiting.
+        with queue.locked():
+            if any(queue.status(job_id).get("state") == "queued" for job_id in queue.ids()):
+                queue.start_runner()
     if args.action == "status":
         ids = queue.ids()
         states = [queue.status(job_id).get("state") for job_id in ids]

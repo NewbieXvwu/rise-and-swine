@@ -575,6 +575,40 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(top[0]["targets"], [[1, 2]])
         self.assertIn("idle gaps", telemetry.format_summary(self.log, summary, []))
 
+    def test_goal_and_challenge_work_on_one_blueprint(self):
+        records = [
+            {"kind": "guide", "start": 0, "end": 10, "level": "e/l", "blueprint": "one-star", "target": "goal"},
+            {"kind": "guide", "start": 10, "end": 20, "level": "e/l", "blueprint": "one-star", "target": [1]},
+            {"kind": "command", "command": "guides", "start": 0, "end": 20, "children": True, "seedSource": "given"},
+        ]
+        summary = telemetry.summarize(records)
+        self.assertEqual(summary["topBlueprints"][0]["targets"], ["goal", [1]])
+        self.assertEqual(summary["pinnedSeedAcceptance"], 1)
+        self.assertIn("given seeds", telemetry.format_summary(self.log, summary, []))
+
+    def test_blueprint_budget(self):
+        records = [
+            # Thinking 100 s, then a trial of approach a.
+            {"kind": "command", "command": "trial", "start": 100, "end": 160, "idleBefore": 100, "level": "e/l",
+             "blueprint": "b", "guide": "g/a.py", "guideSha256": "1"},
+            # Work on another blueprint does not count.
+            {"kind": "command", "command": "step", "start": 200, "end": 900, "idleBefore": 40, "level": "e/l",
+             "blueprint": "other"},
+            # Two overlapping acceptance jobs: a's revision and approach b; a job's pause is not counted.
+            {"kind": "guide", "start": 1000, "end": 1100, "idleBefore": 500, "job": "j1", "level": "e/l",
+             "blueprint": "b", "guide": "g/a.py", "guideSha256": "2", "passes": 4, "accepted": False},
+            {"kind": "guide", "start": 1050, "end": 1150, "level": "e/l", "blueprint": "b", "guide": "g/b.py",
+             "guideSha256": "3", "passes": 9, "accepted": True, "job": "j2"},
+        ]
+        budget = telemetry.blueprint_budget(records, "e/l/b")
+        self.assertEqual(budget["eligibleSeconds"], 160 + 150)
+        self.assertEqual([(a["guide"], a["revisions"], a["trials"], a["acceptances"]) for a in budget["approaches"]],
+                         [("g/a.py", 2, 1, 1), ("g/b.py", 1, 0, 1)])
+        self.assertFalse(budget["budgetSpent"])
+        records.append({"kind": "command", "command": "trial", "start": 2000, "end": 2010, "level": "e/l",
+                        "blueprint": "b", "guide": "g/c.py"})
+        self.assertTrue(telemetry.blueprint_budget(records, "e/l/b")["budgetSpent"])
+
     def test_command_line_writes_a_line(self):
         self.assertEqual(rs_sim.main(["stats", "--telemetry", os.path.join(self.directory.name, "none.jsonl")]), 1)
         record = self.records()[-1]
@@ -605,12 +639,55 @@ class JobsTest(unittest.TestCase):
         self.environment.__exit__()
         self.directory.cleanup()
 
+    def submit(self, words, cwd=None, start_runner=None):
+        words, options = jobs.validate(words, rs_sim.build_parser)
+        job_id, _ = self.queue.submit(words, cwd=cwd or self.directory.name, options=options, start_runner=start_runner)
+        return job_id
+
     def test_only_player_runs_without_a_host_are_jobs(self):
-        self.assertEqual(jobs.validate(["--", "guides", "--filter", "x"], rs_sim.build_parser), ["guides", "--filter", "x"])
-        for words in (["selftest"], ["session", "start", "a", "b"], ["guides", "--shutdown"], ["--host", "x", "guides"],
-                      ["describe", "l", "b", "o.jsonl", "--screenshot", "s.png"], ["guides", "--no-such-option"], []):
+        words, options = jobs.validate(["--", "guides", "--filter", "x"], rs_sim.build_parser)
+        self.assertEqual((words, options.command), (["guides", "--filter", "x"], "guides"))
+        # Abbreviations are refused as their full spelling: the checks read the parsed options.
+        for words in (["selftest"], ["session", "start", "a", "b"], ["guides", "--shutdown"], ["guides", "--shut"],
+                      ["--host", "x", "guides"], ["describe", "l", "b", "o.jsonl", "--screenshot", "s.png"],
+                      ["describe", "l", "b", "o.jsonl", "--screen", "s.png"], ["guides", "--no-such-option"], [],
+                      ["guides", "--seed-list", "1,2,3,4,5,6,7,8,9,10"], ["guides", "--seed-l", "5"]):
             with self.assertRaises(rs_sim.SimError, msg=words):
                 jobs.validate(words, rs_sim.build_parser)
+        # Authoring trials name their seeds.
+        jobs.validate(["trial", "g.py", "--seeds", "1,2"], rs_sim.build_parser)
+
+    def test_reports_are_per_job_and_never_shared(self):
+        first = self.submit(["guides", "--filter", "a"])
+        second = self.submit(["guides", "--filter", "b"])
+        reports = [self.queue.job(job_id)["args"][-1] for job_id in (first, second)]
+        self.assertEqual(reports, [self.queue.job_path(job_id, "report.json") for job_id in (first, second)])
+        shared = self.submit(["guides", "--report", "r.json"])
+        with self.assertRaises(rs_sim.SimError):
+            self.submit(["trial", "g.py", "--report", os.path.join(self.directory.name, "r.json")])
+        self.queue.set_status(shared, state="done")
+        self.submit(["trial", "g.py", "--report", os.path.join(self.directory.name, "r.json")])
+
+    def test_ids_sort_in_submission_order(self):
+        ids = [self.submit(["coverage"]) for _ in range(12)]
+        self.assertEqual(self.queue.ids(), ids)
+
+    def test_the_runner_check_happens_under_the_queue_lock(self):
+        import fcntl
+        held = []
+
+        def start_runner():
+            with open(os.path.join(self.queue.path, "queue.lock"), "a+") as handle:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    held.append(True)
+                else:
+                    fcntl.flock(handle, fcntl.LOCK_UN)
+            return "running"
+
+        self.submit(["coverage"], start_runner=start_runner)
+        self.assertEqual(held, [True])
 
     def fake_player(self, ready_file):
         return [sys.executable, "-I", "-B", os.path.join(HERE, "fake_host.py"), "--ready-file", ready_file,
@@ -619,11 +696,10 @@ class JobsTest(unittest.TestCase):
     def test_the_runner_runs_every_job_on_at_most_the_free_slots(self):
         held = slots.SlotDirectory(self.slot_dir).acquire(timeout=1)
         try:
-            ids = [self.queue.submit(["coverage", "--filter", "^episode_1/level_05$"], cwd=self.directory.name)
-                   for _ in range(3)]
-            ids.append(self.queue.submit(["describe", "episode_1/level_05", "one-star",
-                                          os.path.join(self.directory.name, "d.jsonl")]))
-            cancelled = self.queue.submit(["coverage"])
+            ids = [self.submit(["coverage", "--filter", "^episode_1/level_05$"]) for _ in range(3)]
+            ids.append(self.submit(["describe", "episode_1/level_05", "one-star",
+                                    os.path.join(self.directory.name, "d.jsonl")]))
+            cancelled = self.submit(["coverage"])
             open(self.queue.job_path(cancelled, "cancel"), "w").close()
             messages = []
             runner = jobs.Runner(self.queue, self.fake_player, 2, slots.SlotDirectory(self.slot_dir).free,
@@ -635,9 +711,11 @@ class JobsTest(unittest.TestCase):
         for job_id in ids:
             status = self.queue.status(job_id)
             self.assertEqual(status["state"], "done", (job_id, status, messages,
-                                                       open(self.queue.job_path(job_id, "output.log")).read()))
+                                                       jobs.tail_lines(self.queue.job_path(job_id, "output.log"), 40)))
             # One slot was held by "an agent": the runner used only the other.
             self.assertEqual(status["slot"], 1)
+        for job_id in ids[:3]:
+            self.assertTrue(os.path.exists(self.queue.job_path(job_id, "report.json")))
         self.assertEqual(self.queue.status(cancelled)["state"], "cancelled")
         self.assertEqual(slots.SlotDirectory(self.slot_dir).free(), 2)
         records, problems = telemetry.read(os.environ["RS_SIM_TELEMETRY"])
@@ -646,18 +724,34 @@ class JobsTest(unittest.TestCase):
         self.assertEqual(sorted(r["job"] for r in job_lines), sorted(ids))
         self.assertTrue(all(r["slot"] == 1 and r["queueWait"] >= 0 for r in job_lines))
 
+    def test_players_that_never_start_fail_the_queued_jobs(self):
+        ids = [self.submit(["coverage"]) for _ in range(2)]
+        messages = []
+        broken = lambda ready_file: [sys.executable, "-I", "-B", "-c", "raise SystemExit(3)"]
+        runner = jobs.Runner(self.queue, broken, 2, lambda: 2, jobs.player_shutdown(rs_sim.Connection),
+                             idle_timeout=0.3, linger=0.3, log=messages.append, poll=0.05)
+        self.assertEqual(runner.run(), 0)
+        for job_id in ids:
+            status = self.queue.status(job_id)
+            self.assertEqual(status["state"], "failed", messages)
+            self.assertIn("player starts failed", status["error"])
+
     def test_wait_and_result_on_the_command_line(self):
-        job_id = self.queue.submit(["coverage"])
+        job_id = self.submit(["coverage"])
         self.queue.set_status(job_id, state="done", exit=0, wall=1.0)
         with open(self.queue.job_path(job_id, "output.log"), "w", encoding="utf-8") as handle:
             handle.write("line 1\nline 2\n")
         self.assertEqual(rs_sim.main(["jobs", "wait", job_id, "--timeout", "1"]), 0)
         self.assertEqual(rs_sim.main(["jobs", "result", job_id, "--tail", "1"]), 0)
-        other = self.queue.submit(["coverage"])
+        # Running (so wait starts no runner of its own here) and not done in time.
+        other = self.submit(["coverage"])
+        self.queue.set_status(other, state="running", pid=os.getpid(), started=time.time())
         self.assertEqual(rs_sim.main(["jobs", "wait", other, "--timeout", "0.2"]), 3)
         self.assertEqual(rs_sim.main(["jobs", "cancel", other]), 0)
-        self.assertEqual(self.queue.status(other)["state"], "cancelled")
-
+        self.assertTrue(os.path.exists(self.queue.job_path(other, "cancel")))
+        queued = self.submit(["coverage"])
+        self.assertEqual(rs_sim.main(["jobs", "cancel", queued]), 0)
+        self.assertEqual(self.queue.status(queued)["state"], "cancelled")
 
 if __name__ == "__main__":
     unittest.main()

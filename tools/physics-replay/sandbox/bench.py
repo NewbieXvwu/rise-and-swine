@@ -199,13 +199,16 @@ class Bench:
             sim.load()
             entry["launchTicks"] = loaded.get("launchTicks")
             pressed = []
-            for gadget in sim.describe(["gadget"]):
-                if gadget.get("shown") and gadget["partType"] not in pressed:
-                    pressed.append(gadget["partType"])
-                    try:
-                        sim.gadget(gadget["partType"])
-                    except rs_sim.SimError as error:
-                        pressed[-1] += f" (refused: {error})"
+            shown = [gadget for gadget in sim.describe(["gadget"]) if gadget.get("shown")]
+            for gadget in shown:
+                # A part type with several buttons (a bottle pointing up and
+                # one pointing left) needs the direction.
+                several = sum(other["partType"] == gadget["partType"] for other in shown) > 1
+                press = (gadget["partType"], gadget.get("direction") if several else None)
+                if press in [tuple(item) for item in pressed]:
+                    continue
+                pressed.append(list(press))
+                sim.gadget(*press)
             entry["pressed"] = pressed
             try:
                 sim.finish(self.corpus_frames)
@@ -257,6 +260,8 @@ class Bench:
             every = self.blueprints(connection)
             entry["fresh"] = {}
             began = time.monotonic()
+            entry["freshExpected"] = len(every[::self.fresh_every])
+            entry["chainedExpected"] = len(every)
             for level, blueprint in every[::self.fresh_every]:
                 entry["fresh"][f"{level}/{blueprint}"] = self.run_blueprint(connection, level, blueprint, True)
             entry["freshSeconds"] = round(time.monotonic() - began, 1)
@@ -297,19 +302,35 @@ class Bench:
 
     @staticmethod
     def differences(reference, other):
+        """(cases compared, problems). A case missing from either run, a run
+        that did not finish its corpus, or a case without a hash is a
+        problem: only a complete, successful match is identical."""
         found, compared = [], 0
-        for guide, attempts in reference.get("guides", {}).items():
-            theirs = other.get("guides", {}).get(guide)
-            compared += len(attempts)
-            if theirs != attempts:
-                found.append(f"guide {guide}: {json.dumps(theirs)[:300]} vs {json.dumps(attempts)[:300]}")
+        for run in (reference, other):
+            if not run.get("guides"):
+                found.append(f"{run.get('label')}: no guide was graded")
+            for part in ("fresh", "chained"):
+                if run.get(part + "Expected") is None or len(run.get(part, {})) != run.get(part + "Expected"):
+                    found.append(f"{run.get('label')}: {len(run.get(part, {}))} of {run.get(part + 'Expected')} {part} "
+                                 "blueprints ran")
+        for guide in sorted(set(reference.get("guides", {})) | set(other.get("guides", {}))):
+            mine, theirs = reference.get("guides", {}).get(guide), other.get("guides", {}).get(guide)
+            compared += len(mine or [])
+            if not mine or not theirs or len(mine) != len(GUIDE_SEEDS) or any(not a.get("hash") for a in mine + theirs):
+                found.append(f"guide {guide}: incomplete ({len(theirs or [])} vs {len(mine or [])} attempts, or no hash)")
+            elif theirs != mine:
+                found.append(f"guide {guide}: {json.dumps(theirs)[:300]} vs {json.dumps(mine)[:300]}")
         for part in ("fresh", "chained"):
             mine, theirs = reference.get(part, {}), other.get(part, {})
-            shared = [key for key in mine if key in theirs]
-            compared += len(shared)
-            for key in shared:
-                if mine[key] != theirs[key]:
-                    found.append(f"{part} {key}: {json.dumps(theirs[key])} vs {json.dumps(mine[key])}")
+            for key in sorted(set(mine) | set(theirs)):
+                compared += 1
+                a, b = mine.get(key), theirs.get(key)
+                if a is None or b is None:
+                    found.append(f"{part} {key}: missing from {'the reference' if a is None else other.get('label')}")
+                elif a.get("error") or b.get("error") or not a.get("hash") or not b.get("hash"):
+                    found.append(f"{part} {key}: failed: {json.dumps(b)[:300]} vs {json.dumps(a)[:300]}")
+                elif a != b:
+                    found.append(f"{part} {key}: {json.dumps(b)} vs {json.dumps(a)}")
         return compared, found
 
     def run(self):
@@ -399,7 +420,8 @@ def main():
     parser.add_argument("--frames", type=int, default=1000, help="frames of each timing attempt")
     parser.add_argument("--corpus-frames", type=int, default=300, help="frames of each compared blueprint")
     parser.add_argument("--fresh-every", type=int, default=15, help="one fresh-load blueprint in this many")
-    parser.add_argument("--chain-seconds", type=float, default=900.0)
+    parser.add_argument("--chain-seconds", type=float, default=1500.0,
+                        help="stop the chain after this long; an unfinished chain fails the comparison")
     parser.add_argument("--profiles", default="full,small")
     args = parser.parse_args()
     profiles = [profile for profile in args.profiles.split(",") if profile]

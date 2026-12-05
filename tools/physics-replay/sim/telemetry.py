@@ -361,6 +361,10 @@ def summarize(records, top=15):
     summary["commands"] = {name: dict(entry, seconds=round(entry["seconds"], 1)) for name, entry in
                            sorted(commands.items(), key=lambda item: -item[1]["seconds"])}
 
+    # Acceptance on seeds the caller chose (`guides --seed-list`) repeats a
+    # run; it is no acceptance of its own.
+    summary["pinnedSeedAcceptance"] = sum(1 for r in busy_records if r.get("command") == "guides"
+                                          and r.get("seedSource") == "given")
     jobs = [r for r in busy_records if r.get("job")]
     waits = [r["queueWait"] for r in jobs if isinstance(r.get("queueWait"), (int, float))]
     summary["jobs"] = {"count": len(jobs), "queueWaitMean": round(sum(waits) / len(waits), 1) if waits else None,
@@ -386,9 +390,55 @@ def summarize(records, top=15):
     summary["blueprintSeconds"] = round(sum(entry["seconds"] for entry in targets.values()), 1)
     summary["topBlueprints"] = [
         {"blueprint": key, "seconds": round(entry["seconds"], 1), "frames": entry["frames"],
-         "commands": entry["commands"], "targets": sorted(json.loads(t) for t in entry["targets"]) if entry["targets"] else [],
+         "commands": entry["commands"], "targets": [json.loads(t) for t in sorted(entry["targets"])],
          "accepted": entry["accepted"]} for key, entry in ranked[:top]]
     return summary
+
+
+BUDGET_SECONDS = 45 * 60
+BUDGET_APPROACHES = 3
+
+
+def blueprint_budget(records, key):
+    """The work spent on one blueprint, for PRO_TASK.md's per-target budget.
+
+    Eligible time is the union of the intervals of every command and graded
+    guide on the blueprint, each from the pause before it (the agent's
+    thinking; not for a job, which the runner starts) to its end: time on
+    another blueprint does not count, and two overlapping jobs count once.
+    An approach is a guide file graded on the blueprint, by `trial` or
+    `guides`; its revisions are its distinct SHA-256s."""
+    level, _, blueprint = key.rpartition("/")
+    intervals, approaches = [], {}
+    for record in records:
+        if record.get("level") != level or record.get("blueprint") != blueprint:
+            continue
+        if record.get("kind") not in BUSY_KINDS + ("guide",) or record.get("children"):
+            continue
+        if not isinstance(record.get("start"), (int, float)) or not isinstance(record.get("end"), (int, float)):
+            continue
+        thought = 0.0 if record.get("job") else (record.get("idleBefore") or 0.0)
+        intervals.append([record["start"] - thought, record["end"]])
+        guide = record.get("guide")
+        if guide and (record.get("kind") == "guide" or record.get("command") == "trial"):
+            entry = approaches.setdefault(guide, {"guide": guide, "revisions": set(), "trials": 0, "acceptances": 0,
+                                                  "accepted": False, "bestPasses": None})
+            if record.get("guideSha256"):
+                entry["revisions"].add(record["guideSha256"])
+            if record.get("kind") == "guide":
+                entry["acceptances"] += 1
+                entry["accepted"] = entry["accepted"] or bool(record.get("accepted"))
+                if isinstance(record.get("passes"), int):
+                    entry["bestPasses"] = max(entry["bestPasses"] or 0, record["passes"])
+            else:
+                entry["trials"] += 1
+    eligible = sum(end - start for start, end in union(intervals))
+    listed = [dict(entry, revisions=len(entry["revisions"])) for _, entry in sorted(approaches.items())]
+    return {"blueprint": key, "eligibleSeconds": round(eligible, 1), "budgetSeconds": BUDGET_SECONDS,
+            "approaches": listed, "budgetApproaches": BUDGET_APPROACHES,
+            "firstStart": min((start for start, _ in intervals), default=None),
+            "lastEnd": max((end for _, end in intervals), default=None),
+            "budgetSpent": eligible >= BUDGET_SECONDS or len(listed) >= BUDGET_APPROACHES}
 
 
 def _duration(seconds):
@@ -425,6 +475,9 @@ def format_summary(log, summary, problems):
     for name, entry in summary["commands"].items():
         lines.append(f"  {name:>12}: {entry['count']:5d} runs, {_duration(entry['seconds'])}, {entry['frames']} frames, "
                      f"{entry['failed']} not ok")
+    if summary.get("pinnedSeedAcceptance"):
+        lines.append(f"WARNING: {summary['pinnedSeedAcceptance']} acceptance runs used given seeds (--seed-list); "
+                     "they repeat a run and accept nothing")
     jobs = summary["jobs"]
     if jobs["count"]:
         lines.append(f"jobs: {jobs['count']}, queue wait mean {_duration(jobs['queueWaitMean'])}, max {_duration(jobs['queueWaitMax'])}")
