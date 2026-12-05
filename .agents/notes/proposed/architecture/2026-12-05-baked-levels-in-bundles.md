@@ -1,0 +1,128 @@
+# Agent Note: 烘焙关卡进 player：先随 loader 发货再按 episode 切换，bundle 留到定义资产那一步
+
+Status: proposed
+
+## Problem
+
+I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)）已经把 277 关全部烘焙进 `Assets/LevelBaked/`，#278 证明每一关从烘焙 prefab 加载与从 `.bytes` 加载在 Editor 里逐字节相同（加载后的场景快照、PhysX 快照、607 条严格回放和完整物理轨迹）。剩下三件事挡在"删掉 `ObjectDeserializer` 和 `.bytes`"之前：
+
+1. **player 加载不了烘焙关卡。** loader 的 `m_bakedLevel` 是 `BundleDataObject`，烘焙器写进去的是项目路径（`Assets/LevelBaked/episode_1/level_05.prefab`），只有 `BakedLevelLoader.LoadAsset` 的 Editor 分支能用 `AssetDatabase` 加载；player 走 `BundleDataObject.LoadValue`，在已加载的 bundle 里按名字找不到，记一条错误后改读 `.bytes`。所以今天把任何发货 loader 切到 `Baked`，player 里只是多一条错误。
+2. **切换要在 player 里证明。** #278 的证据全部来自 Editor；player 的加载路径（Resources、bundle、IL2CPP）没有被比较过。
+3. **暗关的灯池顺序没有定义。** `PointLightContainer.UpdateMeshes` 按 `FindObjectsByType<PointLightSource>()` 的顺序建灯池、合成蒙皮网格并逐个调 `PointLightSource.Init`。Unity 6.7 的这个查询不排序，返回顺序随进程此前分配过的对象变（与[恢复动态对象的原版顺序](../../implemented/bug-fix/2026-11-30-deterministic-dynamic-object-order.md)里 `DynamicObject` 的问题同源）。#278 实测两次二进制加载之间每轮约 15 个暗关的灯池顺序不同，烘焙运行也只差在这一类；快照只好把灯池当集合比。截图对比在暗关上因此多一类噪声，而原版（2017.4）的顺序是确定的。
+
+今天的 bundle 与关卡资产（`main`，实测）：
+
+- `CreateAssetBundles.Build` 用 `BuildPipeline.BuildAssetBundles`（LZ4，见[资源包改用 LZ4](../../implemented/architecture/2026-12-01-lz4-asset-bundles.md)）按 `.meta` 的 `assetBundleName` 建 11 个包；`ReleaseBuildSteps.StageAssetBundles` 把它们改名复制到 `StreamingAssets/AssetBundles/`，manifest 只交给 `BuildPlayerOptions.assetBundleManifestPath`，不进 player。
+- 9 个关卡包只装 `*_data.bytes`，主线 6 个另有本 episode 的环境音、漫画和音乐（例如 `episode_1_levels`：45 关数据加 `ambient_jungle.ogg`、`AmbientJungle.prefab`、两张漫画）；竞速和两个沙盒包只有关卡数据。
+- 运行时 `Bundle`（`Assets/Prefab/Bundle.prefab` 列出 11 个包 ID）不读 manifest、没有依赖加载：`Loader.LoadLevelAsync` 先 `GameManager.CurrentLevelLoader()`（`Resources.Load` loader prefab）拿到 `LevelLoader.AssetBundleName`，再 `LoadFromFileAsync` 这个包并等它加载完，然后加载 `LevelStub` 场景；回到主菜单或 episode 选择时，所有 `Episode*` 包 `Unload(true)`。
+- 277 个 loader 在 `Assets/Resources/levels/<episode>/`，`m_prefabs` 直接引用 444 个模板（433 个在 `Assets/Prefab/`，11 个是 `Resources/environment/background/` 里的背景），`m_references` 引用 34 张地形纹理和 608 个蓝图 `Assets/TextAsset/*_contraption.bytes`。这些都随 Resources 进 player 的 `resources.assets`。444 个模板里 72 个也被关卡以外的内容引用（`TutorialBook.prefab` 的 63 页教程、`GameData.asset` 的 8 个零件、`ConstructionUI` 的 `GridCell` 等）。
+
+## Proposal
+
+### 一、放置：loader 直接引用烘焙关卡，烘焙产物随 loader 进 player
+
+- `LevelLoader` 的 `m_bakedLevel` 从 `BundleDataObject` 换成对烘焙 prefab 上 `BakedLevel` 组件的直接引用（序列化字段，只由烘焙器写）。烘焙 prefab、它的地形段 `TextAsset` 和它引用的模板都在 loader 的依赖里，`Resources.Load(loader)` 一并加载；模板今天已经因为 `m_prefabs` 在这份依赖里，所以不多出任何模板副本。
+- `BakedLevelLoader.LoadAsset` 的 Editor 分支（`AssetDatabase.LoadAssetAtPath`）删掉：Editor、Editor 回放和 player 走同一条引用，"Editor 里能加载、player 里回退"这一类差别不再存在。`BakedLevelLoader.Validate` 已经核对 `BakedLevel.SceneName` 等于 loader 的场景名，指错关卡的引用在建对象之前被拒。
+- `Assets/LevelBaked/` 不设 `assetBundleName`。一条 EditMode 名字守护（`Assets/Tests/NameGuards/`，经 `AssetDatabase` 读资产，不跑游戏代码）检查：每个 loader 都引用了自己场景的烘焙关卡；`Assets/LevelBaked/` 下没有资产属于任何 bundle（属于 bundle 的话，bundle 构建会把模板复制进去，见"体积"）。
+- 烘焙器 `SetBakedLevelReference` 写对象引用；`LevelBaker.BakeAll()` 重烘时照写，结果就是发货要的引用。[I2 资源 ID](2026-12-05-resource-ids.md) 里"I2-7 的全量重烘要排在把 `m_bakedLevel` 改成 bundle 名之前，否则会被写回项目路径"那条先后约束随之消失。
+- 字段类型和名字变了（loader prefab 的 Unity YAML，名字是数据第 6 类）：不加 `[FormerlySerializedAs]`，旧值是项目路径，player 本来用不了；277 个 loader 由同一次 `BakeAll` 重写，全量重烘比对（`tools/ci/affected.py level-bake`）保证没有漏写。这一步按 `CLAUDE.md` 由主代理批准、另一家模型评审。
+- `.bytes` 路径一个字节不变：`m_data` 仍指向 episode 包里的 `*_data.bytes`，`m_dataSource` 仍默认 `Bytes`。
+
+### 二、体积与内存
+
+- 过渡期（`.bytes` 还在）player 同时带两份关卡数据。试点在 bundle 里实测过烘焙数据的大小：9 个关卡包不压缩时烘焙版 50.15 MB、`.bytes` 版 41.78 MB，两者都含约 17.7 MB 的漫画和音频，所以烘焙数据约 32.5 MB（序列化后的表与带覆盖对象约 12 MB，地形段 20.6 MB 与 `.bytes` 里的地形部分相同）。它进 `resources.assets`，发布构建没有 `BuildOptions.CompressWithLz4`，所以 `.app` 解压后约 +32 MB；ZIP 下载的增量按 LZ4 的比例估计在 +12 MB 上下。这两个数是估算，实现时以 macOS Release 和 Linux 每日构建（Windows、Android、Web）的产物大小为准写回本篇。
+- 删掉 `.bytes` 之后（I3 的第 (d) 步），关卡包只剩漫画和音频，竞速和两个沙盒包变空；相对今天，player 多出烘焙数据减去 `.bytes`，安装体积约 +20 MB，下载接近不变。
+- Web 上 Resources 属于首次下载的数据，关卡不再按 episode 延迟下载；漫画和音频仍在 episode 包里按需加载。
+- 内存：`Resources.Load(loader)` 多加载这一关的烘焙 prefab 和地形段（最大的地形段 `episode_6_level_ii` 588 KB），离开关卡后随场景切换时 Unity 自己的 `UnloadUnusedAssets` 释放；模板的加载与今天相同。`.bytes` 路径读完 `TextAsset` 立刻 `Resources.UnloadAsset`，烘焙路径的地形段被 prefab 引用着，不单独卸。
+
+### 三、player 里的证明（在 macOS CI runner 上，不在维护者的 Mac 上打开任何 player）
+
+- `PhysicsTrace` 改为在 `UNITY_EDITOR || RS_PLAYER_REPLAY` 下编译（今天只在 Editor），回放 player 在第 1 步之前写出 PhysX 里每个刚体、碰撞体、关节的全部参数。`LevelSceneSnapshot` 依赖 `SerializedObject`，只能留在 Editor，player 里没有场景快照。
+- `tools/physics-replay/compare_macos_players.py` 加一个两源模式：同一个 IL2CPP 回放 player 把选定关卡各跑两遍，每遍在新进程里，用 loader 副本上序列化的 `m_dataSource` 选 `Bytes` 或 `Baked`（与 Editor 测试的做法相同），记下每项的哈希、步数、结果、`LevelLoader.LoadedDataSource` 和 PhysX 快照。两遍逐项、逐字节相同，`LoadedDataSource` 等于要测的那个，player 日志里没有 "did not load its baked level" 或 "stopped loading" 才算通过。比的是同一个 player 里的两条路径，不拿 player 去比 Editor 的基线：player 与 Editor 的哈希是否相同是另一项测量，`compare_macos_players.py` 把它当结果而不是门槛。
+- 每个 attempt 都断言 `LoadedDataSource` 等于 loader 序列化的数据源（Editor 的 `Strict` 和 player 回放都加），回退到 `.bytes` 不会被当成通过。
+
+### 四、按 episode 切换
+
+- 切换单位就是关卡包：E1（`episode_1` 与 `episode_1_cave`，45 关）、E2、E3、E4（各 45）、E5（30）、竞速（8）、E6（45，含 15 个暗关，排在灯池排序之后）、沙盒（14：四个 `*_sandbox` 与 `episode_mm`，排最后：没有自己的蓝图，证据只有加载后的场景与 PhysX 快照）。
+- 一个 PR 切一个单位，只改那一组 loader 的 `m_dataSource: 1`，由烘焙器的 Editor 方法用 Unity 的序列化写，不手改 YAML。烘焙器只写 `m_bakedLevel`（`LevelBaker.SetBakedLevelReference`），不动 `m_dataSource`，所以 `BakeAll` 不会把切过去的 loader 改回 `Bytes`；换成对象引用时保持这一点，并用测试钉住。回退就是把这一组改回 `0`。
+- 每个切换 PR 的证据：
+  1. Editor `PhysicsReplayTests.Strict` 与 `osxeditor-arm64.strict.json` 完全一致，基线文件不改。切换之后 `Strict` 自己就从烘焙 prefab 加载这一组，基线来自二进制路径，所以"基线不变"就是"烘焙与二进制回放相同"。Linux 每日构建按各 CPU 的基线比较，同样不改。
+  2. Editor `PhysicsReplayTests.BakedLevelsMatchBytes`（#278）过滤到这一组：场景快照、PhysX 快照、回放和物理轨迹逐字节相同。切换改了 loader prefab，`affected.py level-parity` 本来就会选中它。
+  3. player 两源模式（上一节）跑这一组，通过。
+  4. 截图：`tools/screenshots/capture.py --editor` 用 `LevelLoader.EditorDataSourceOverride` 各拍一遍二进制和烘焙，再拍一遍二进制作噪声；烘焙与二进制之间每个不同的像素都必须落在噪声掩码里（试点笔记的截图门槛）。`compare.py --noise` 今天按整张图比差异量，逐像素掩码要先补上。Editor 和 player 现在走同一条加载路径，player 的证据由第 3 条给出，截图只在 Editor 里拍。
+  5. Play 模式冒烟测试照常。
+  6. 只在 E1：同一 Editor 里二进制与烘焙各跑一遍 1000 步的严格回放（`PHYSICS_REPLAY_STEPS=1000`），结果逐项相同；已知的例外只有[动态对象顺序](../../implemented/bug-fix/2026-11-30-deterministic-dynamic-object-order.md)里记的真实时钟音效（`AudioManager.CheckRepeatLimit` 按真实时间抑制重复音效，可能吵醒熟睡的鸟），出现时单独核对。
+- 不做统计回放：同一引擎上的重构以逐位哈希为绊线，两条路径加载出逐字节相同的 PhysX 状态与随机数状态。
+
+### 五、暗关灯池排成原版顺序
+
+为什么烘焙运行与二进制运行的灯池顺序不同：顺序本来就不由关卡决定。Unity 6.7 的无排序查询按内部存储顺序返回，`EntityId` 的槽会复用；烘焙路径建对象的方式不同（staging 父对象、从烘焙 prefab 复制带覆盖的记录、未激活的地形根），分配过的对象个数和次序都不同，查询就给出另一个顺序。两次二进制加载之间也会不同，所以这不是烘焙的错，是烘焙暴露出原来就没定义的顺序。
+
+原版的顺序：2017.4 的 `FindObjectsOfType` 按组件的有符号实例 ID 升序返回，运行时新建对象的 ID 递减，所以是创建顺序的倒序（[动态对象顺序研究](../../../../docs/research/dynamic-object-order.md)、[原版采样](../../../../docs/research/retail-trace.md)）。loader 按记录顺序复制模板，所以关卡加载时的灯在原版里按记录号降序。
+
+- **A1（加载时的灯）**：`LevelLoader` 在给 `DynamicObject.LoaderRecord` 赋值的同一时刻，把记录号也写给这条记录对象树里的每个 `PointLightSource`（两条加载路径都经过这里，带覆盖的记录由 `BakedLevelLoader` 在同一位置写）。`PointLightContainer.UpdateMeshes` 收集之后、建灯之前排序：不是 loader 建的灯排在前面（原版里它们创建得更晚，ID 更小），其间按层级逆序；loader 的灯按记录号降序，同一条记录内按层级逆序。按脚本 GUID 统计，每个模板 prefab 最多一个 `PointLightSource`（未计嵌套 prefab），同一记录内的次序目前只是保底规则。查询本身和候选集合不变，只在查询之后排序，与 `DynamicObject.SortInCloneOrder` 同一做法。
+- 排序改的是画面：合成网格的顶点和三角形顺序、`PointLightNN`/`BorderNN` 的编号。`Init` 按池的顺序给每盏灯建 `LightCollider`（触发器，`gameObject.isStatic` 时另加运动学刚体），所以触发器进 PhysX 的先后也跟着变。#278 的几轮里约 15 个暗关的池顺序各不相同，607 条 120 步回放的哈希仍全部等于基线，120 步对这个顺序不敏感；更长的影响用统计层看。
+- 快照里的灯池改回按顺序写（去掉按集合比较），以后顺序再漂移会被 `BytesLevelsMatchBytes` 和 `BakedLevelsMatchBytes` 看见；回放每次加载检查灯池按上面的键排好，像 `LevelManager.DynamicObjectTemplates` 那样不符就让回放失败。
+- **A2（运行中加进来的灯）**：进入 `Running` 时 `LightManager` 按 `FindObjectsByType<TNT>`、`<TNTBox>`、`<DynamicTNTBox>`、`<Rocket>` 的顺序给每个对象新建一盏灯，这四个查询也不排序；装置上的灯零件在搭建时创建。它们的原版次序由这几个查询的原版顺序和创建时刻共同决定，推不出唯一答案，要先用原版采样（扩展 `retail-trace.md` 的探针：在 `UpdateMeshes` 里记每盏灯的组件 ID、路径、所属记录和来源）拿证据再定。A2 不挡切换：两源对比和截图比的都是加载完、还没 `Running` 的关卡。
+- A1 是画面行为的改动，按 `CLAUDE.md` 单独一个 PR、带自己的 bug-fix 笔记、另一家模型评审。
+
+### 六、PR 顺序
+
+前提：#278 合并；仓库级命名空间迁移（H3f）先跑完，下面改 C# 的 PR 都在它之后开始。
+
+| 顺序 | 分支 | 内容 | 依赖 |
+|---|---|---|---|
+| 1 | `fix/light-pool-order` | A1：灯的记录号、`UpdateMeshes` 排序、快照按序写灯池、回放检查；bug-fix 笔记 | #278 |
+| 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇 | #278 |
+| 3 | `feat/player-level-source-check` | 第三节：`PhysicsTrace` 进回放 player、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1 | 2 |
+| 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码（只动 `tools/screenshots/`） | 无，可与 1–3 并行 |
+| 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据 | 2、3、4 |
+| 6–10 | `feat/baked-episode-<n>` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑 | 5 |
+| 11 | `feat/baked-episode-6` | E6，含 15 个暗关 | 1、5 |
+| 12 | `feat/baked-sandboxes` | 14 个沙盒 | 5 |
+| — | `fix/light-pool-runtime-order` | A2，先采样后实现 | 1，不挡切换 |
+
+之后才是 I3 的第 (d) 步：全部切到 `Baked`、I2-7 合并之后删除 `ObjectDeserializer`、`IBakeSession`、读覆盖文本的代码、`[LevelDataName]`、`*_data.bytes` 和 loader 的 `m_data`/`m_dataSource`，空掉的竞速与沙盒包随之处理（`EpisodeButton` 用 `Bundle.HasBundle` 判断"内容不可用"，删包之前要改这个判断）。
+
+### 七、终态：关卡与模板进 bundle（留给 `LevelDefinition`/`EpisodeDefinition`）
+
+`docs/architecture/modding.md` 的目标布局是"每个 episode 一个包（定义、关卡 prefab、漫画）"，模组也用自己的包发关卡。烘焙 prefab 直接引用模板，所以关卡进包的前提是模板进一个共享包，而模板能离开 player 的前提是 loader 不再在 Resources 里引用它们：这在第 (d) 步删掉 `m_prefabs` 的使用方、loader 被 `LevelDefinition` 取代时才成立。那一步另写笔记，这里只记下已经查到的约束和运行时依赖加载的做法：
+
+- 包的划分：`level_templates`（只被关卡引用的模板及其依赖），各 episode 包放定义、烘焙 prefab、地形段、漫画和音频。72 个也被关卡以外内容引用的模板（教程页、`GameData` 的零件、`GridCell`、Resources 里的背景）要么连同引用它们的内容一起进包，要么留在 player、由关卡按 ID 引用；留在 player 又被包直接引用，构建会把它们复制进包，运行时变成两份不同的对象。
+- 依赖从哪来：`StageAssetBundles` 把 `BuildAssetBundles` 生成的 manifest 包也复制进 `StreamingAssets/AssetBundles/`，`Bundle` 启动时加载它，用 `AssetBundleManifest.GetAllDependencies` 得到每个包的完整依赖（构建名是小写的 `episode_1_levels.unity3d`，运行时 ID 是 `Episode_1_Levels`，映射沿用 `CreateAssetBundles.GetFileName`）。一个 EditMode 测试核对每个依赖都在 `Bundle.prefab` 的列表里。
+- 加载顺序：`Bundle.LoadBundleAsync(episode)` 先加载全部依赖，再加载 episode 包；`IsBundleLoaded(episode)` 在依赖都就位后才为真，`Loader.LoadLevelAsync` 的等待不变。Web 上依赖同样经 `UnityWebRequestAssetBundle`。
+- 卸载与内存：episode 包照旧在回到菜单时 `Unload(true)`；共享包按引用计数，最后一个依赖它的 episode 包卸掉、关卡场景已经卸载之后才 `Unload(true)`，不能早于场景（否则关卡对象的模板与材质被抽走）。LZ4 包打开时只常驻索引与读过的块，模板按需加载，与今天 Resources 里按需加载相同；实测用 `docs/research/runtime-memory.md` 的方法。
+- 先有"谁来决定加载哪个包"：今天包名是从 Resources 里的 loader 读出来的，loader 进包以后就要由 `EpisodeDefinition` 或一张放在 player 里的表给出，这也是那一步的工作。
+
+## Alternatives considered
+
+- **现在就把烘焙 prefab 放进 episode 包、模板放进共享包，配上依赖加载（任务起初的设想，也是第七节的终态）。** 最强的理由：一步到位符合 `modding.md` 的布局，模组的关卡包可以依赖原版的模板包，Web 上关卡仍按 episode 下载，关卡包只比 `.bytes` 多 2.5 MB（LZ4，试点实测）。现在不做：只要还有 loader 读 `.bytes`（切换是逐个 episode 的，切过去的关卡在建对象之前失败也要回退到 `.bytes`），Resources 里的 loader 就靠 `m_prefabs` 把全部模板留在 player 里，共享包再装一份就是两份：试点实测共享包 67.3 MB（LZ4）、243.5 MB（不压缩），运行时烘焙路径用包里的模板、二进制路径用 Resources 里的模板，是两份不同的对象。72 个模板还被关卡以外的内容引用；loader 若一起进包，`Loader.LoadLevelAsync` 就得在加载 loader 之前知道包名。这些都要等 `.bytes` 和 `m_prefabs` 删掉之后才好解，而把加载架构的改动和数据源的切换绑在同一批 PR 里，出了差别也分不清是哪一个造成的。
+- **烘焙 prefab 进 episode 包，不设共享包。** 改动最小，依赖加载也不用写；但 bundle 构建把模板和它们的纹理复制进每个引用它们的包，试点实测每个包 63–84 MB，合计约 665 MB（LZ4），是今天关卡包的 27 倍。
+- **烘焙 prefab 进 episode 包，记录表按下标指向 loader 的 `m_prefabs`，不直接引用模板。** 包里就没有模板副本，关卡包只多约 2.5 MB，也不用依赖加载。否掉：带覆盖的记录里，关卡数据设置的对象引用（`LevelManager` 的 `m_oneStarContraption` 等指向 `Assets/TextAsset/*_contraption.bytes`，地形纹理）是嵌套实例上的 prefab override，下标表达不了，包照样会复制它们；试点也已经因为可读性和模板列表变动后会错位而否掉了按下标指模板。
+- **把烘焙 prefab 挪进 `Assets/Resources/`，按路径 `Resources.Load`。** 与本方案同样不进包、不复制模板；但又多一个按字符串查的名字（名字是数据），而 loader 本来就在 Resources 里，直接引用不需要任何字符串。
+- **Addressables。** 依赖加载、引用计数和目录都是现成的；但 `modding.md` 定了继续用 AssetBundle、不引入新框架，Addressables 一样不能让包引用 player 里的内容，过渡期的两份模板问题照旧，还多一份内容目录要随构建维护。
+- **只在已切换的 loader 上写对象引用，其余 loader 保留项目路径。** 过渡期 player 只带已切换 episode 的烘焙数据，少约 30 MB；但 loader 上要同时存在两种引用，烘焙器要知道哪些 loader 已切换，`BakeAll` 与切换 PR 互相改同一个字段，名字守护也要分两种情况。这份体积只在过渡期存在，删掉 `.bytes` 后两种做法一样。
+- **一次把 277 关全部切到 `Baked`。** 证据（Editor 两源对比）已经覆盖全部关卡；但 player 两源模式和截图是新的，出了问题按 episode 能二分，回退也只动一组 loader。
+- **灯池按记录号升序（数据顺序）或按 `EntityId` 排序。** 升序最符合直觉，`EntityId` 写法最短；但原版是创建顺序的倒序，`EntityId` 可复用、带版本，排序依据会变成另一个分配器的实现细节，这两条在动态对象顺序那篇里已经否过。
+- **灯池不排序，快照继续按集合比。** 不改画面行为；但暗关每次加载的合成网格不同，截图对比在暗关上多一类噪声，而原版的顺序是确定的。
+- **拿 player 的回放去比 Editor 的严格基线。** 不用新模式，现成的比较脚本就能出数；但 player 与 Editor 的哈希是否一致本身尚无定论，以它为门槛会把后端差别算到切换头上。同一个 player 里比两条路径，差别只可能来自数据源。
+
+## Acceptance criteria
+
+- player 能加载烘焙关卡：回放 player 的两源模式在试点六关和每个已切换的单位上逐项、逐字节相同，`LoadedDataSource` 等于要测的那个，日志里没有烘焙关卡的回退或中止。
+- `BakedLevelLoader.LoadAsset` 没有 Editor 专用分支；名字守护证明每个 loader 都引用了自己场景的烘焙关卡，`Assets/LevelBaked/` 不属于任何 bundle。
+- 体积：macOS、Linux、Windows、Android、Web 的产物大小相对 `main` 的变化写回本篇，过渡期增量与"体积"一节的估算同一量级（`.app` 约 +32 MB）。
+- 每个切换 PR 满足第四节全部证据，`osxeditor-arm64.strict.json` 与 Linux 各 CPU 基线一字不改。
+- 灯池：A1 之后，`BytesLevelsMatchBytes` 在按顺序写灯池的快照下没有任何差别；`Strict` 基线不变；15 个暗关加暗沙盒的统计层与基线比较全部在容差内；暗关的二进制对二进制截图噪声比 A1 之前少（剩下的是按真实时钟闪烁的遮罩和灯笼）。
+- 全部单位切换后，`LevelLoader.DataSource` 的默认值仍是 `Bytes`，但没有任何发货 loader 用它；第 (d) 步再删。
+
+## Risks
+
+- **过渡期体积。** player 同时带 `.bytes` 和烘焙数据，直到第 (d) 步；`.bytes` 版本的关卡也随 loader 加载自己的烘焙 prefab（每关最多约 1 MB 内存，离开关卡即释放）。
+- **改 loader 的序列化字段。** 属于名字是数据的第 6 类：一个 loader 没被重写，它的烘焙关卡就是空引用，`LoadBakedLevel` 记错误后回退 `.bytes`。名字守护与全量重烘比对都会拦住；仍按规则由主代理批准、另一家模型评审。
+- **player 证据只有 macOS IL2CPP。** iOS、Android、Web、Windows、Linux player 的两源一致没有直接测；它们与 macOS 走同一份 C# 和同一个序列化引用，差别只可能来自各平台的资源加载，Linux 每日构建的 Play 模式与回放能看到一部分。
+- **沙盒证据最弱。** 沙盒没有自己的蓝图，切换只靠加载后的场景与 PhysX 快照；它们排在最后，切换前要确认 #280 之后借用蓝图的回放在两次二进制加载之间不再分开，能分开就仍只比快照。
+- **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。A2 之前，进入 `Running` 后新加的灯仍按无排序查询的顺序排在 loader 的灯前面。
+- **烘焙关卡运行时不查值的漂移。** 过期的 player 数据或改了值的模组仍会让关卡带着错值加载（试点笔记"未做与后续"），本方案不改变这一点；仓库里的改动由全量重烘拦住。
+- **终态仍要重做一次放置。** 第七节进 bundle 时，loader 的直接引用会变成 `LevelDefinition` 的引用、模板要离开 Resources；那一步的成本没有因为本方案减少，只是推迟到它不再需要两份模板的时候。
+- **与命名空间迁移（H3f）的先后。** `LevelLoader`、`BakedLevelLoader`、`PointLightContainer` 都在迁移范围里（[文件夹与命名空间](2026-12-04-folders-and-namespaces.md)），本篇说的是类名而非路径；上面改 C# 的 PR 在迁移合并后开分支。
