@@ -15,6 +15,11 @@ on:
         required: false
         default: true
         type: boolean
+      bench:
+        description: Run sandbox/bench.py (player timing, strict comparison of graphics profiles) instead of the smoke
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -24,7 +29,7 @@ jobs:
   smoke:
     name: Debian 13 offline smoke
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -38,11 +43,19 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run the offline sandbox smoke
-        run: bash .github/scripts/simhost-smoke.sh "$RUNNER_TEMP/simhost" "$PWD/ci-output" "${{ inputs.use_checkout_scripts }}"
+        run: bash .github/scripts/simhost-smoke.sh "$RUNNER_TEMP/simhost" "$PWD/ci-output" "${{ inputs.use_checkout_scripts }}" "${{ inputs.bench && 'bench' || 'smoke' }}"
+
+      - name: Bench summary
+        if: ${{ always() && inputs.bench }}
+        run: |
+          if [[ -f ci-output/bench-summary.md ]]; then cat ci-output/bench-summary.md >>"$GITHUB_STEP_SUMMARY"; fi
+          if [[ -f ci-output/telemetry-stats.txt ]]; then
+            { echo; echo '```'; cat ci-output/telemetry-stats.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: simhost-smoke
+          name: ${{ inputs.bench && 'simhost-bench' || 'simhost-smoke' }}
           path: ci-output
           if-no-files-found: ignore
