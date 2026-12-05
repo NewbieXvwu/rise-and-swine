@@ -30,7 +30,8 @@ It makes three commits:
 Then it verifies (unless --no-verify): the style baseline per file and
 category against the base's (nothing grows, every placed file loses its
 global-type rows, nothing else changes), no old path or "OldName,
-Assembly-CSharp" left outside the history files, compile-check.py, check.py,
+Assembly-CSharp" left outside the history files, the same MethodCaller
+inventory summary and --strict findings as at the base (moved paths aside), compile-check.py, check.py,
 the C# tools' self-tests, and (unless --skip-il) compare_il.py
 --namespace-map from the base to the rewrite. The per-category baseline
 totals it prints go into the pull request description.
@@ -204,11 +205,14 @@ def tracked_text_files():
 
 def path_pattern(paths):
     """A whole moved path (group 1), or its .meta (group 2): not part of a
-    longer path or name such as `X.cs.bak`, `X.cs-backup` or `Sub/Assets/X.cs`.
+    longer path or name such as `X.cs.bak`, `X.cs..bak`, `X.cs-backup`,
+    `X.cs.meta/backup` or `Sub/Assets/X.cs`.
     A full stop that ends a sentence is not part of the path, and an escaped
     line break in a source string (`"a\\nAssets/..."`) is not before it."""
     alternatives = "|".join(re.escape(p) for p in sorted(paths, key=len, reverse=True))
-    return re.compile(f"(?:(?<=\\\\[nrt])|(?<![\\w./\\-]))({alternatives})(\\.meta)?(?![\\w\\-+~]|\\.\\w)")
+    before = r"(?:(?<=\\[nrt])|(?<![\w./\-]))"
+    after = r"(\.meta)?(?![\w\-+~/]|\.(?![\s\"'`)\]]|$))"
+    return re.compile(before + "(" + alternatives + ")" + after)
 
 
 def moved_path(moves, match):
@@ -367,6 +371,27 @@ def check_leftovers(moves, types):
     return problems
 
 
+def inventory_report():
+    """The MethodCaller/PullButton inventory's summary and its --strict
+    findings: the pass must change neither (beyond moved paths), so its
+    namespaced type names in assets must still match the code."""
+    result = subprocess.run([sys.executable, "-s", "-E", "tools/analysis/methodcaller_inventory.py", "--strict", "--summary"],
+                            cwd=ROOT, capture_output=True, text=True)
+    if result.returncode not in (0, 1):
+        fail(f"methodcaller_inventory.py failed:\n{result.stderr}")
+    return result.stdout + "--- strict ---\n" + result.stderr
+
+
+def check_inventory(before, after, moves):
+    pattern = path_pattern(moves)
+    expected = pattern.sub(lambda m: moved_path(moves, m), before)
+    if expected == after:
+        return []
+    old, new = set(expected.splitlines()), set(after.splitlines())
+    return ([f"methodcaller_inventory.py --strict: new `{line}`" for line in sorted(new - old)]
+            + [f"methodcaller_inventory.py --strict: lost `{line}`" for line in sorted(old - new)])
+
+
 def check_baseline(base_rows, rows, moves, placed):
     problems = []
     expected = Counter()
@@ -402,6 +427,11 @@ def self_test():
         f"{old}.bak": f"{old}.bak",
         f"{old}-backup": f"{old}-backup",
         f"{old}.meta.bak": f"{old}.meta.bak",
+        f"{old}..bak": f"{old}..bak",
+        f"{old}.meta/backup": f"{old}.meta/backup",
+        f"{old}/x": f"{old}/x",
+        f"({old}.) next": f"({new}.) next",
+        f"end {old}.meta.": f"end {new}.meta.",
         f"{old}x": f"{old}x",
         f"Sub/{old}": f"Sub/{old}",
         f'"a.prefab\\n{old}\\n"': f'"a.prefab\\n{new}\\n"',
@@ -439,6 +469,7 @@ def main():
     dotnet = find_dotnet()
     dlls = {name: build(dotnet, project) for name, project in TOOLS.items()}
     base_rows = read_baseline(git("show", f"{base}:{BASELINE}"))
+    inventory_before = inventory_report()
 
     map_path = os.path.join(args.work, "namespace-map.json")
     log = os.path.join(args.work, "apply.txt")
@@ -488,6 +519,7 @@ def main():
         return 0
 
     problems = check_baseline(base_rows, rows, moves, placed) + check_leftovers(moves, mapping["types"])
+    problems += check_inventory(inventory_before, inventory_report(), moves)
     steps = [
         ("compile-check", [sys.executable, "-I", "tools/ci/compile-check.py"]),
         ("check.py", [sys.executable, "-I", "tools/check.py"]),
