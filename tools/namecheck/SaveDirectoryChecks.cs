@@ -18,8 +18,16 @@ internal static class SaveDirectoryChecks
 	private const string SaveRootAdvice = "use WPFPrefs.PersistentDataPath instead";
 	private const string PersistentDataPathAdvice =
 		"use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder";
+	private const string SessionStateKeyAdvice =
+		"use ModEditorAutomationSession constants/helpers instead";
 
 	public static void Run(string root, List<string> problems)
+	{
+		RunSaveRootChecks(root, problems);
+		RunAutomationSessionKeyChecks(root, problems);
+	}
+
+	private static void RunSaveRootChecks(string root, List<string> problems)
 	{
 		var parses = new List<(string Relative, CompilationUnitSyntax Unit)>();
 		foreach (string file in GameCode.Files(root, problems))
@@ -249,6 +257,95 @@ internal static class SaveDirectoryChecks
 		|| text.Contains("ModLoaderBootstrap", StringComparison.Ordinal)
 		|| text.Contains("Application", StringComparison.Ordinal)
 		|| text.Contains("\\u", StringComparison.OrdinalIgnoreCase);
+
+	private static void RunAutomationSessionKeyChecks(string root, List<string> problems)
+	{
+		List<(string Glob, System.Text.RegularExpressions.Regex Regex)> vendored;
+		List<string> projectFiles;
+		try
+		{
+			vendored = GameCode.VendoredGlobs(root)
+				.Select(g => (g, GameCode.Glob(g)))
+				.ToList();
+			projectFiles = GameCode.ProjectFiles(root);
+		}
+		catch (InvalidDataException e)
+		{
+			problems.Add(e.Message);
+			return;
+		}
+
+		var parses = new List<(string Relative, CompilationUnitSyntax Unit)>();
+		foreach (string relative in projectFiles)
+		{
+			if (!relative.StartsWith("Assets/", StringComparison.Ordinal)
+				|| !relative.EndsWith(".cs", StringComparison.Ordinal)
+				|| GameCode.ExclusionReason(root, relative, vendored) != null)
+			{
+				continue;
+			}
+			string fullPath = Path.Combine(root, relative);
+			if (!File.Exists(fullPath))
+			{
+				continue;
+			}
+			string text = File.ReadAllText(fullPath);
+			if (!MightReferenceAutomationKey(text))
+			{
+				continue;
+			}
+			foreach (string[] symbols in PhysicsQueryChecks.SymbolSets(text))
+			{
+				var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
+				parses.Add((relative, CSharpSyntaxTree.ParseText(text, options, path: fullPath).GetCompilationUnitRoot()));
+			}
+		}
+
+		string? automationSessionNs = GameCode.OnlyClass(
+			"ModEditorAutomationSession",
+			parses.Select(p => (SyntaxNode)p.Unit),
+			problems,
+			"the automation session key check");
+
+		foreach (var group in parses.GroupBy(p => p.Relative))
+		{
+			var found = new SortedSet<(int Line, string Message)>();
+			foreach (var (_, unit) in group)
+			{
+				CollectAutomationKeys(unit, found, automationSessionNs);
+			}
+			foreach (var (line, message) in found)
+			{
+				problems.Add($"{group.Key}: {message} (line {line})");
+			}
+		}
+	}
+
+	private static void CollectAutomationKeys(
+		CompilationUnitSyntax unit,
+		SortedSet<(int Line, string Message)> found,
+		string? automationSessionNs)
+	{
+		foreach (LiteralExpressionSyntax literal in unit.DescendantNodes().OfType<LiteralExpressionSyntax>())
+		{
+			if (!literal.IsKind(SyntaxKind.StringLiteralExpression))
+			{
+				continue;
+			}
+			string value = literal.Token.ValueText;
+			if ((value == "RiseAndSwine.ModLoader.Automation" || value == "RiseAndSwine.ModLoader.Root")
+				&& !GameCode.InsideClass(literal, "ModEditorAutomationSession", automationSessionNs))
+			{
+				found.Add((Line(literal), $"SessionState key literal \"{value}\" is duplicated; {SessionStateKeyAdvice}"));
+			}
+		}
+	}
+
+	private static bool MightReferenceAutomationKey(string text) =>
+		text.Contains("ModEditorAutomationSession", StringComparison.Ordinal)
+		|| text.Contains("RiseAndSwine.ModLoader.", StringComparison.Ordinal)
+		|| text.Contains("\\u", StringComparison.OrdinalIgnoreCase)
+		|| text.Contains("\\x", StringComparison.OrdinalIgnoreCase);
 
 	private static int Line(SyntaxNode node) =>
 		node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;

@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using NUnit.Framework;
+using RiseAndSwine.ModLoader;
 using Unity.Jobs.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,7 +28,6 @@ public sealed class PhysicsReplayTests
 	private const string SessionPathKey = "RiseAndSwine.PhysicsReplay.SessionPath";
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
-	private const string AutomationSessionStateKey = "RiseAndSwine.ModLoader.Automation";
 	private const string PrevAutomationKey = "RiseAndSwine.PhysicsReplay.PrevAutomation";
 
 	[UnityTest]
@@ -617,29 +617,12 @@ public sealed class PhysicsReplayTests
 
 	private static void BeginAutomationSessionState()
 	{
-		if (SessionState.GetInt(PrevAutomationKey, -1) < 0)
-		{
-			SessionState.SetInt(PrevAutomationKey, SessionState.GetBool(AutomationSessionStateKey, false) ? 1 : 0);
-		}
-		SessionState.SetBool(AutomationSessionStateKey, true);
+		ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 	}
 
 	private static void RestoreAutomationSessionState()
 	{
-		int previous = SessionState.GetInt(PrevAutomationKey, -1);
-		if (previous < 0)
-		{
-			return;
-		}
-		if (previous == 0)
-		{
-			SessionState.EraseBool(AutomationSessionStateKey);
-		}
-		else
-		{
-			SessionState.SetBool(AutomationSessionStateKey, true);
-		}
-		SessionState.EraseInt(PrevAutomationKey);
+		ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
 	}
 
 	private static object InvokeReplay(MethodInfo method, object[] args)

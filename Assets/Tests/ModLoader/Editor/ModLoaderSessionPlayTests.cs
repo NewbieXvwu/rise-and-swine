@@ -18,8 +18,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 	/// </summary>
 	public sealed class ModLoaderSessionPlayTests
 	{
-		private const string AutomationKey = "RiseAndSwine.ModLoader.Automation";
-		private const string RootKey = "RiseAndSwine.ModLoader.Root";
+		private const string SessionBackupPrefix = "RiseAndSwine.ModLoaderTests.SessionBackup";
 		private const string TempRootStateKey = "RiseAndSwine.ModLoaderTests.TempRoot";
 		private const string PrevVanillaInstallIdKey = "RiseAndSwine.ModLoaderTests.PrevInstallId";
 		private const string SupportTypeName = "RiseAndSwine.TestSupport.ModLoaderTestSupport, Assembly-CSharp";
@@ -46,8 +45,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 
 		private static void CleanupSessionAndTempDir()
 		{
-			SessionState.EraseBool(AutomationKey);
-			SessionState.EraseString(RootKey);
+			ModEditorAutomationSession.RestoreSessionKeys(SessionBackupPrefix);
 			SessionState.EraseString(PrevVanillaInstallIdKey);
 
 			string tempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
@@ -64,7 +62,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			string tempRoot = CreateTempRoot();
 			string vanillaProgress = Path.Combine(tempRoot, "Progress.dat");
 			File.WriteAllBytes(vanillaProgress, Encoding.UTF8.GetBytes("vanilla"));
-			SessionState.SetString(RootKey, tempRoot);
+			ConfigureSessionForTest(tempRoot, automation: false);
 
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			yield return new EnterPlayMode();
@@ -94,8 +92,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			string tempRoot = CreateTempRoot();
 			Directory.CreateDirectory(ModProfileStore.GetProfilesDirectory(tempRoot));
 			File.WriteAllText(ModProfileStore.GetActiveProfilePath(tempRoot), "{\"format\":99,\"profile\":\"bad\"}\n");
-			SessionState.SetString(RootKey, tempRoot);
-			SessionState.SetBool(AutomationKey, true);
+			ConfigureSessionForTest(tempRoot, automation: true);
 
 			Type preSupport = GetSupportType();
 			string beforeInstallId = (string)preSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
@@ -124,7 +121,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			string tempRoot = CreateTempRoot();
 			Assert.That(ModProfileStore.CreateProfile(tempRoot, "alpha", ModProfileCreationMode.CopyFromVanilla, "profile-id-123").IsSuccess, Is.True);
 			Assert.That(ModProfileStore.SetActiveProfile(tempRoot, "alpha").IsSuccess, Is.True);
-			SessionState.SetString(RootKey, tempRoot);
+			ConfigureSessionForTest(tempRoot, automation: false);
 
 			// First launch: valid profile settles save directory and writes loading.marker.
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -180,12 +177,20 @@ namespace RiseAndSwine.ModLoader.EditorTests
 
 		private static string CreateTempRoot()
 		{
+			ModEditorAutomationSession.SaveSessionKeys(SessionBackupPrefix);
 			string path = Path.GetFullPath(Path.Combine(
 				Path.GetTempPath(),
 				"rs-modloader-l2-play-" + Guid.NewGuid().ToString("N")));
 			Directory.CreateDirectory(path);
 			SessionState.SetString(TempRootStateKey, path);
 			return path;
+		}
+
+		private static void ConfigureSessionForTest(string rootPath, bool automation)
+		{
+			ModEditorAutomationSession.SaveSessionKeys(SessionBackupPrefix);
+			SessionState.SetString(ModEditorAutomationSession.RootSessionStateKey, rootPath);
+			SessionState.SetBool(ModEditorAutomationSession.AutomationSessionStateKey, automation);
 		}
 
 		private static Type GetSupportType()

@@ -926,7 +926,20 @@ internal static class SelfTest
 				"remove InstallId.CanClearPlayerPrefs guard in CheatsUtility",
 				() => Replace(cheatsFile, "if (!InstallId.CanClearPlayerPrefs)", "if (false)"),
 				Restorer(cheatsFile),
-				"CheatsUtility.cs:646: PlayerPrefs in CheatsUtility must be guarded by InstallId.CanClearPlayerPrefs; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs");
+				"PlayerPrefs in CheatsUtility must be guarded by InstallId.CanClearPlayerPrefs");
+
+			var testAutomationProbe = Path.Combine(fixture, "Assets/Tests/SelfTestAutomationKeyProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"duplicate ModLoader SessionState key literal inside test #if branch",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(testAutomationProbe)!);
+					File.WriteAllText(testAutomationProbe, "#if UNITY_EDITOR\npublic static class SelfTestAutomationKeyProbe\n{\n\tprivate const string Key = \"RiseAndSwine.ModLoader.\\u0041utomation\";\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => File.Delete(testAutomationProbe),
+				"Assets/Tests/SelfTestAutomationKeyProbe.cs: SessionState key literal \"RiseAndSwine.ModLoader.Automation\" is duplicated; use ModEditorAutomationSession constants/helpers instead (line 4)");
 
 			// Player build defines: every #if branch is read, comments are not
 			// code, and defines the snapshot cannot hold are problems.

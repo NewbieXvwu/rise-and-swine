@@ -1,5 +1,5 @@
 #if UNITY_EDITOR
-using UnityEditor;
+using RiseAndSwine.ModLoader;
 #endif
 using UnityEngine.TestTools;
 
@@ -12,19 +12,13 @@ namespace RiseAndSwine.PlayModeSmokeTests
 	/// </summary>
 	public sealed class PlayModeSmokeAutomationSetup : IPrebuildSetup, IPostBuildCleanup
 	{
-		private const string AutomationSessionStateKey = "RiseAndSwine.ModLoader.Automation";
 		private const string PrevAutomationKey = "RiseAndSwine.PlayModeSmoke.PrevAutomation";
 
 		/// <summary>Sets the automation SessionState flag before PlayMode tests boot.</summary>
 		public void Setup()
 		{
 #if UNITY_EDITOR
-			if (SessionState.GetInt(PrevAutomationKey, -1) < 0)
-			{
-				bool previous = SessionState.GetBool(AutomationSessionStateKey, false);
-				SessionState.SetInt(PrevAutomationKey, previous ? 1 : 0);
-			}
-			SessionState.SetBool(AutomationSessionStateKey, true);
+			ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 #endif
 		}
 
@@ -32,20 +26,7 @@ namespace RiseAndSwine.PlayModeSmokeTests
 		public void Cleanup()
 		{
 #if UNITY_EDITOR
-			int previous = SessionState.GetInt(PrevAutomationKey, -1);
-			if (previous < 0)
-			{
-				return;
-			}
-			if (previous == 0)
-			{
-				SessionState.EraseBool(AutomationSessionStateKey);
-			}
-			else
-			{
-				SessionState.SetBool(AutomationSessionStateKey, true);
-			}
-			SessionState.EraseInt(PrevAutomationKey);
+			ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
 #endif
 		}
 	}

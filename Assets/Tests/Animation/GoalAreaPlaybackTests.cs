@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
+using RiseAndSwine.ModLoader;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -50,37 +51,18 @@ namespace RiseAndSwine.AnimationTests
 	/// </summary>
 	public sealed class GoalAreaAutomationSetup : IPrebuildSetup, IPostBuildCleanup
 	{
-		private const string AutomationSessionStateKey = "RiseAndSwine.ModLoader.Automation";
 		private const string PrevAutomationKey = "RiseAndSwine.GoalAreaTests.PrevAutomation";
 
 		/// <summary>Sets the automation SessionState flag before PlayMode tests boot.</summary>
 		public void Setup()
 		{
-			if (SessionState.GetInt(PrevAutomationKey, -1) < 0)
-			{
-				bool previous = SessionState.GetBool(AutomationSessionStateKey, false);
-				SessionState.SetInt(PrevAutomationKey, previous ? 1 : 0);
-			}
-			SessionState.SetBool(AutomationSessionStateKey, true);
+			ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 		}
 
 		/// <summary>Restores the automation SessionState flag after PlayMode tests finish.</summary>
 		public void Cleanup()
 		{
-			int previous = SessionState.GetInt(PrevAutomationKey, -1);
-			if (previous < 0)
-			{
-				return;
-			}
-			if (previous == 0)
-			{
-				SessionState.EraseBool(AutomationSessionStateKey);
-			}
-			else
-			{
-				SessionState.SetBool(AutomationSessionStateKey, true);
-			}
-			SessionState.EraseInt(PrevAutomationKey);
+			ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
 		}
 	}
 }

@@ -17,9 +17,6 @@ namespace RiseAndSwine.Core
 	/// </summary>
 	internal static class ModLoaderBootstrap
 	{
-		internal const string AutomationSessionStateKey = "RiseAndSwine.ModLoader.Automation";
-		internal const string RootSessionStateKey = "RiseAndSwine.ModLoader.Root";
-
 #if UNITY_EDITOR
 		private static bool s_initialized;
 		private static bool s_initializing;
@@ -133,7 +130,7 @@ namespace RiseAndSwine.Core
 #if UNITY_WEBGL && !UNITY_EDITOR
 			return (ModSessionStartMode.ForceVanilla, null);
 #elif UNITY_EDITOR
-			if (SessionState.GetBool(AutomationSessionStateKey, false))
+			if (SessionState.GetBool(ModEditorAutomationSession.AutomationSessionStateKey, false))
 			{
 				return (ModSessionStartMode.Automation, null);
 			}
@@ -152,11 +149,11 @@ namespace RiseAndSwine.Core
 #if UNITY_EDITOR
 		private static string ReadEditorRootSessionState()
 		{
-			if (SessionState.GetBool(AutomationSessionStateKey, false))
+			if (SessionState.GetBool(ModEditorAutomationSession.AutomationSessionStateKey, false))
 			{
 				return null;
 			}
-			string configuredRoot = SessionState.GetString(RootSessionStateKey, string.Empty);
+			string configuredRoot = SessionState.GetString(ModEditorAutomationSession.RootSessionStateKey, string.Empty);
 			return string.IsNullOrEmpty(configuredRoot) ? null : Path.GetFullPath(configuredRoot);
 		}
 #endif
