@@ -50,6 +50,7 @@ internal static class YamlChecks
 			.OrderBy(p => p, StringComparer.Ordinal);
 		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
 		var eventEnums = EventEnums.Find(model, problems);
+		var pressActions = PressActionChecks.Load(root, model, problems);
 		foreach (var file in files)
 		{
 			List<YamlDocument> documents;
@@ -76,6 +77,7 @@ internal static class YamlChecks
 			CheckEventProperties(relative, documents, eventEnums, problems);
 			CheckMethodCallers(relative, documents, model, config, problems);
 			CheckPullButtons(relative, documents, model, config, problems);
+			pressActions.CheckAsset(relative, documents, problems);
 			CheckDraggableButtons(relative, documents, model, problems);
 			if (!relative.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
 			{
