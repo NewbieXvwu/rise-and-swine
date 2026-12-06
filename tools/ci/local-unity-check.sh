@@ -400,6 +400,19 @@ summary="compiled"
 # unity-test-run.sh, sourced above: a request that never started must not
 # read as the previous run's result.
 
+# The save operation trace on the maintainer's own save (PartSampleTests;
+# the resource IDs and save DTOs notes): ~/rs-save-baseline holds a frozen
+# copy of the save in save/ and the old code's trace in expected.txt, and is
+# never committed. The test reads a scratch copy, named by RS_SAVE_DIR in the
+# Editor's environment for the test runs only; without the folder it skips.
+save_baseline="$HOME/rs-save-baseline"
+if [[ -d "$save_baseline" ]]; then
+    rm -rf "$results/rs-save-baseline"
+    cp -R "$save_baseline" "$results/rs-save-baseline"
+    editor_eval "System.Environment.SetEnvironmentVariable(\"RS_SAVE_DIR\", \"$results/rs-save-baseline\"); return \"ok\";" >/dev/null ||
+        fail "Could not point RS_SAVE_DIR at the copy of $save_baseline"
+fi
+
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
         grep -q '[A-Za-z]' "$results/$mode-list.json"; then
@@ -434,6 +447,10 @@ for mode in editor playmode; do
         summary="$summary, $passed $mode tests passed"
     fi
 done
+if [[ -d "$save_baseline" ]]; then
+    editor_eval 'System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null); return "ok";' >/dev/null || true
+    summary="$summary (with the maintainer's save)"
+fi
 
 # The full level rebake is [Explicit]: it takes minutes, and only a change to
 # what the level baker reads can fail it. Run it once for the whole tree when
