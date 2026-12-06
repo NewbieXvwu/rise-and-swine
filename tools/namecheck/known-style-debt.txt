@@ -382,7 +382,6 @@ Assets/Scripts/Game/Levels/BakedLevel.cs|magic-number|2
 Assets/Scripts/Game/Levels/BakedLevel.cs|missing-summary|6
 Assets/Scripts/Game/Levels/BakedLevelLoader.cs|magic-number|1
 Assets/Scripts/Game/Levels/BakedLevelLoader.cs|missing-summary|2
-Assets/Scripts/Game/Levels/BaseGameMode.cs|decompiler-local|16
 Assets/Scripts/Game/Levels/BaseGameMode.cs|field-name|8
 Assets/Scripts/Game/Levels/BaseGameMode.cs|missing-summary|1
 Assets/Scripts/Game/Levels/Bird.cs|decompiler-local|30
@@ -489,7 +488,6 @@ Assets/Scripts/Game/Levels/LevelUnloadNotifier.cs|missing-summary|1
 Assets/Scripts/Game/Levels/LoadObject.cs|field-name|2
 Assets/Scripts/Game/Levels/LoadObject.cs|missing-summary|1
 Assets/Scripts/Game/Levels/MetallicObject.cs|missing-summary|1
-Assets/Scripts/Game/Levels/ObjectDeserializer.cs|decompiler-local|19
 Assets/Scripts/Game/Levels/ObjectDeserializer.cs|field-name|5
 Assets/Scripts/Game/Levels/ObjectDeserializer.cs|magic-number|5
 Assets/Scripts/Game/Levels/ObjectDeserializer.cs|missing-summary|4

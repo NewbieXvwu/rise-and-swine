@@ -99,3 +99,5 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 a1ef716e9320576478c8cfbc02e506136ec66e03
 # Rename the LevelManager members (H3)
 e770ca8d24ecfeaa3bed8fa396f71910149aa74e
+# Rename the gameplay core locals from the H2 mapping (H2)
+3f84fc1eecb55f487c5f1ceeb2906992a8889616
