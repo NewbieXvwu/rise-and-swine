@@ -171,6 +171,27 @@ namespace RiseAndSwine.Core
 		internal static string PrepareDarkLevelLightCheck(string filterPattern, int steps, bool flushDeferredLightInit, out int batchCount) =>
 			PrepareSessionCore(false, filterPattern, false, out batchCount, steps, false, true, flushDeferredLightInit);
 
+		// Test-only: runs load, Running, retry and second Running on the three
+		// multi-light and mixed-batch retail trace targets (levels 30 and 32 and
+		// the dark sandbox) and checks every pool against docs/research/retail-light-order.md.
+		internal static string PrepareRetailLightPoolCheck(out int batchCount)
+		{
+			const string retailTargets = @"^(episode_6/episode_6_level_(30|32)|episode_6_sandbox/episode_6_dark sandbox)_loader\.prefab$";
+			string sessionPath = PrepareSessionCore(false, retailTargets, false, out _, 1, false, true, true);
+			SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
+			var merged = new BatchPlan { startLevelIndex = session.batches[0].startLevelIndex };
+			foreach (BatchPlan batch in session.batches)
+			{
+				merged.levelIndices.AddRange(batch.levelIndices);
+				merged.loaderPaths.AddRange(batch.loaderPaths);
+			}
+			session.batches = new List<BatchPlan> { merged };
+			session.RetailLightPoolCheck = true;
+			batchCount = 1;
+			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+			return sessionPath;
+		}
+
 		private static string PrepareSession(bool statistical, string filterOverride, bool forceCompare, out int batchCount) =>
 			PrepareSessionCore(statistical, filterOverride, forceCompare, out batchCount, null, true, null, true);
 
@@ -811,20 +832,32 @@ namespace RiseAndSwine.Core
 					{
 						for (int sample = 0; sample < samples; sample++)
 						{
-							long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
-							long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
-							// Pin each attempt's starting scaled clock deterministically from its
-							// canonical slot within the batch so filtered and full-campaign runs match.
-							yield return AdvanceClock(targetTicks, interval);
-							if (Singleton<AudioManager>.Instance)
+							long startTicks = 0;
+							if (!session.RetailLightPoolCheck)
+							{
+								long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
+								long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
+								// Pin each attempt's starting scaled clock deterministically from its
+								// canonical slot within the batch so filtered and full-campaign runs match.
+								yield return AdvanceClock(targetTicks, interval);
+								if (Singleton<AudioManager>.Instance)
+								{
+									Singleton<AudioManager>.Instance.ResetForReplay();
+								}
+								startTicks = Time.timeAsRational.Count;
+								Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
+							}
+							else if (Singleton<AudioManager>.Instance)
 							{
 								Singleton<AudioManager>.Instance.ResetForReplay();
 							}
-							long startTicks = Time.timeAsRational.Count;
-							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
 							int seed = statistical ? StrictSeed + sample : StrictSeed;
 							Random.InitState(seed);
 							GameTime.Pause(false);
+							if (session.RetailLightPoolCheck && level == DarkSandboxLevel)
+							{
+								AddRetailSandboxParts();
+							}
 							// Each attempt gets a new PhysX scene. Actors that an earlier
 							// attempt or the session added and removed would change it.
 							replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
@@ -874,6 +907,25 @@ namespace RiseAndSwine.Core
 							if (manager.m_darkLevel)
 							{
 								RequireLoadLightPool(level, replayScene);
+							}
+							if (session.RetailLightPoolCheck)
+							{
+								yield return RunRetailLightPoolSequence(level, manager, replayScene);
+								batchResults.Add(new Result { key = level, runs = 1 });
+								ReplayFixture.Scene = null;
+								SceneManager.SetActiveScene(stagingScene);
+								Time.timeScale = 0;
+								if (Singleton<AudioManager>.Instance)
+								{
+									Singleton<AudioManager>.Instance.ResetForReplay();
+								}
+								yield return SceneManager.UnloadSceneAsync(replayScene);
+								replayScene = default;
+								if (level == DarkSandboxLevel)
+								{
+									GameProgress.ReloadForReplay();
+								}
+								break;
 							}
 							var blueprints = manager.m_threeStarContraption
 								.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
@@ -944,6 +996,7 @@ namespace RiseAndSwine.Core
 								}
 								stepFailure = null;
 								attempt = new Attempt(replayScene, statistical, timestep);
+								attempt.Key = result.key;
 								attempt.TracePath = TracePath(result.key, session.traceFolder);
 								attempt.StepHashes = stepHashPath == null ? null : new List<ulong>();
 								for (int tick = 1; tick <= steps; tick++)
@@ -1243,6 +1296,35 @@ namespace RiseAndSwine.Core
 
 		private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;
 
+		private const string DarkSandboxLevel = "episode_6_sandbox/episode_6_dark sandbox";
+
+		private static readonly (BasePart.PartType Type, int Count)[] s_retailSandboxParts =
+		{
+			(BasePart.PartType.WoodenFrame, 4),
+			(BasePart.PartType.TNT, 3),
+			(BasePart.PartType.Rocket, 3),
+			(BasePart.PartType.RedRocket, 3),
+			(BasePart.PartType.PointLight, 2),
+		};
+
+		// The probe's mixed contraption in docs/research/retail-light-order.md
+		// (tools/retail-light/RetailLightProbe.cs), so Running and retry check
+		// LightManager's Rocket and TNT batches in the dark sandbox too.
+		private static readonly (int X, int Y, BasePart.PartType Type)[] s_retailSandboxContraption =
+		{
+			(0, 0, BasePart.PartType.WoodenFrame),
+			(0, 0, BasePart.PartType.Pig),
+			(1, 0, BasePart.PartType.RedRocket),
+			(2, 0, BasePart.PartType.TNT),
+			(3, 0, BasePart.PartType.WoodenFrame),
+			(3, 0, BasePart.PartType.PointLight),
+			(4, 0, BasePart.PartType.Rocket),
+			(-1, 0, BasePart.PartType.TNT),
+			(0, 1, BasePart.PartType.WoodenFrame),
+			(1, 1, BasePart.PartType.TNT),
+			(-1, 1, BasePart.PartType.RedRocket),
+		};
+
 		// The light pools the original game built once these dark levels had
 		// loaded, newest light first (docs/research/retail-light-order.md): rN
 		// is the light of loader record N, Start is LightManager's
@@ -1254,26 +1336,180 @@ namespace RiseAndSwine.Core
 			["episode_6/episode_6_level_32"] = "r30 > Start > r3",
 			["episode_6/episode_6_level_ii"] = "r176 > r165 > r126 > r118 > r40 > Start > r3",
 			["episode_6/episode_6_level_17"] = "r30 > r26 > Start > r3",
-			["episode_6_sandbox/episode_6_dark sandbox"] = "r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start",
+			[DarkSandboxLevel] = "r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start",
 		};
+
+		// The light pools the original game built on first Running for the
+		// sampled campaign blueprints (docs/research/retail-light-order.md).
+		private static readonly Dictionary<string, string> s_retailRunningLightPools = new()
+		{
+			["episode_6/episode_6_level_30/three-star"] = "RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3",
+			["episode_6/episode_6_level_8/one-star"] = "TNT(0,0) > Pig > PointLight(0,2) > r150 > r143 > r142 > r141 > r140 > r139 > r138 > r137 > r136 > r135 > Start > r3",
+			["episode_6/episode_6_level_32/one-star"] = "box r4 > box r5 > box r6 > box r7 > TNT(1,0) > Pig > r30 > Start > r3",
+			["episode_6/episode_6_level_ii/three-star"] = "Pig > PointLight(1,1) > PointLight(0,0) > r176 > r165 > r126 > r118 > r40 > Start > r3",
+			["episode_6/episode_6_level_17/one-star"] = "Pig > SpotLight(0,1) > r30 > r26 > Start > r3",
+		};
+
+		private static readonly Dictionary<string, (string Running, string Retry, string SecondRunning)> s_retailBatchSequences = new()
+		{
+			["episode_6/episode_6_level_30"] = (
+				"RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3",
+				"PointLight(2,0) > r96 > r93 > Start > r3",
+				"RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3"),
+			["episode_6/episode_6_level_32"] = (
+				"box r4 > box r5 > box r6 > box r7 > TNT(1,0) > Pig > r30 > Start > r3",
+				"box r4 > box r5 > box r6 > box r7 > r30 > Start > r3",
+				"box r4 > box r5 > box r6 > box r7 > TNT(1,0) > Pig > box r4 > box r5 > box r6 > box r7 > r30 > Start > r3"),
+			[DarkSandboxLevel] = (
+				"RedRocket(1,0) > Rocket(4,0) > RedRocket(-1,1) > TNT(2,0) > TNT(-1,0) > TNT(1,1) > Pig > PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start",
+				"PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start",
+				"RedRocket(1,0) > Rocket(4,0) > RedRocket(-1,1) > TNT(2,0) > TNT(-1,0) > TNT(1,1) > Pig > PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start"),
+		};
+
+		private static void AddRetailSandboxParts()
+		{
+			foreach (var (type, count) in s_retailSandboxParts)
+			{
+				GameProgress.AddSandboxParts(type, count, false);
+			}
+		}
+
+		private static ContraptionDataset BuildRetailSandboxDataset()
+		{
+			var dataset = new ContraptionDataset();
+			foreach (var (x, y, type) in s_retailSandboxContraption)
+			{
+				dataset.AddPart(x, y, (int)type, 0, BasePart.GridRotation.Deg_0, false);
+			}
+			return dataset;
+		}
+
+		private static IEnumerator RunRetailLightPoolSequence(string level, LevelManager manager, Scene scene)
+		{
+			Require(s_retailBatchSequences.TryGetValue(level, out var expected),
+				$"No retail Running/retry sequence configured for {level}.");
+			ContraptionDataset dataset;
+			if (level == DarkSandboxLevel)
+			{
+				dataset = BuildRetailSandboxDataset();
+			}
+			else
+			{
+				TextAsset blueprint = level == "episode_6/episode_6_level_30"
+					? manager.m_threeStarContraption[0]
+					: manager.m_oneStarContraption;
+				Require(blueprint != null, $"Missing retail blueprint for {level}.");
+				dataset = WPFPrefs.LoadContraptionDataset(blueprint);
+			}
+			manager.InGameGUI.LevelCompleteMenu.enabled = false;
+			manager.SetGameState(LevelManager.GameState.Building);
+			manager.ConstructionUI.ClearContraption();
+			manager.CurrentGameMode.BuildContraption(dataset);
+			Require(manager.ContraptionProto.FindPig(), $"The retail contraption for {level} did not build a pig.");
+			foreach (var pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
+			{
+				RepairMissingExpressionAudio(pig);
+			}
+			yield return null;
+
+			EnterRunningWithSeed();
+			Require(manager.ContraptionRunning, $"Game did not start {level} (Running).");
+			FlushPendingLightUpdates(manager.LightManager);
+			RequireLightPool(level + " Running", scene, expected.Running);
+
+			manager.SetGameState(LevelManager.GameState.Building);
+			// Destroy(ContraptionRunning.gameObject) finishes at the end of the frame.
+			yield return null;
+			FlushPendingLightUpdates(manager.LightManager);
+			RequireLightPool(level + " retry", scene, expected.Retry);
+
+			EnterRunningWithSeed();
+			Require(manager.ContraptionRunning, $"Game did not start {level} (second Running).");
+			FlushPendingLightUpdates(manager.LightManager);
+			RequireLightPool(level + " second Running", scene, expected.SecondRunning);
+
+			void EnterRunningWithSeed()
+			{
+				AttemptSeed = StrictSeed;
+				try
+				{
+					manager.SetGameState(LevelManager.GameState.Running);
+				}
+				finally
+				{
+					AttemptSeed = null;
+				}
+			}
+		}
 
 		// A dark level's light pool once it has loaded is newest light first
 		// (PointLightContainer.SortInCreationOrder) and, where the original
 		// game was sampled, the pool it built.
 		private static void RequireLoadLightPool(string level, Scene scene)
 		{
+			s_retailLoadLightPools.TryGetValue(level, out string retail);
+			RequireLightPool(level + " once loaded", scene, retail);
+		}
+
+		private static void RequireRunningLightPool(string key, Scene scene)
+		{
+			if (string.IsNullOrEmpty(key))
+			{
+				return;
+			}
+			string canonical = key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal)
+				? key.Substring(BakedKeyPrefix.Length)
+				: key;
+			if (s_retailRunningLightPools.TryGetValue(canonical, out string retail))
+			{
+				RequireLightPool(key + " Running", scene, retail);
+			}
+		}
+
+		private static void RequireLightPool(string stage, Scene scene, string expectedRetail)
+		{
 			PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
 				.FirstOrDefault(candidate => candidate.gameObject.scene == scene);
-			Require(container && container.LightSources != null, $"Dark level {level} has no light pool once loaded.");
-			RequireCreationOrder(level, container.LightSources);
-			if (s_retailLoadLightPools.TryGetValue(level, out string retail))
+			Require(container && container.LightSources != null, $"Dark level {stage} has no light pool.");
+			RequireCreationOrder(stage, container.LightSources);
+			if (expectedRetail != null)
 			{
-				string pool = string.Join(" > ", container.LightSources.Select(light =>
-					light.name == "StartPointLight" ? "Start" :
-					light.CreationRecord != PointLightSource.CreatedAfterLoad ? "r" + light.CreationRecord.ToString(CultureInfo.InvariantCulture) :
-					light.name));
-				Require(pool == retail, $"The light pool of {level} once loaded is {pool}; the original game's was {retail}.");
+				string pool = string.Join(" > ", container.LightSources.Select(FormatLight));
+				Require(pool == expectedRetail, $"The light pool of {stage} is {pool}; the original game's was {expectedRetail}.");
 			}
+		}
+
+		private static string FormatLight(PointLightSource light)
+		{
+			if (light.name == "StartPointLight")
+			{
+				return "Start";
+			}
+			if (light.CreationRecord != PointLightSource.CreatedAfterLoad)
+			{
+				return "r" + light.CreationRecord.ToString(CultureInfo.InvariantCulture);
+			}
+			TNTBox box = light.GetComponentInParent<TNTBox>(true);
+			if (box != null)
+			{
+				return "box r" + ((ICreationOrdered)box).CreationKey.Record.ToString(CultureInfo.InvariantCulture);
+			}
+			DynamicTNTBox dynamicBox = light.GetComponentInParent<DynamicTNTBox>(true);
+			if (dynamicBox != null)
+			{
+				int record = ((ICreationOrdered)dynamicBox).CreationKey.Record;
+				return record != PointLightSource.CreatedAfterLoad
+					? "dynamic box r" + record.ToString(CultureInfo.InvariantCulture)
+					: "dynamic box";
+			}
+			BasePart part = light.GetComponentInParent<BasePart>(true);
+			if (part != null)
+			{
+				return part.m_partType == BasePart.PartType.Pig
+					? "Pig"
+					: $"{part.m_partType}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
+			}
+			return light.name;
 		}
 
 		private static void RequireCreationOrder(string level, IReadOnlyList<PointLightSource> pool)
@@ -1306,6 +1542,7 @@ namespace RiseAndSwine.Core
 
 			public int Steps { get; private set; }
 			public ulong Hash { get; private set; } = OffsetBasis;
+			public string Key { get; set; }
 
 			// PHYSICS_REPLAY_STEP_HASHES: Hash after every step, or null.
 			public List<ulong> StepHashes { get; set; }
@@ -1455,6 +1692,7 @@ namespace RiseAndSwine.Core
 				{
 					RequireCreationOrder(scene.name, container.LightSources);
 				}
+				RequireRunningLightPool(Key, scene);
 			}
 
 			private static bool HasInitializedLightCollider(PointLightSource source, int lightLayer)
@@ -1516,6 +1754,7 @@ namespace RiseAndSwine.Core
 			public bool record;
 			public bool writeReport;
 			public bool flushDeferredLightInit = true;
+			public bool RetailLightPoolCheck;
 			public int steps;
 			public int samples;
 			public int levelCount;

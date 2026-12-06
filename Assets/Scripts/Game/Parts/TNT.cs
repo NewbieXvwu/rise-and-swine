@@ -8,8 +8,20 @@ using UnityEngine;
 
 namespace RiseAndSwine.Parts
 {
-	public class TNT : BasePart
+	public class TNT : BasePart, ICreationOrdered
 	{
+		// Taken at component construction so LightManager can reproduce Unity
+		// 2017.4's newest-first FindObjectsOfType order for TNT owners.
+		[NonSerialized]
+		private CreationKey m_creationKey = CreationKey.Take();
+
+		CreationKey ICreationOrdered.CreationKey => m_creationKey;
+
+		void ICreationOrdered.SetLoaderRecord(int record)
+		{
+			m_creationKey = m_creationKey.WithRecord(record);
+		}
+
 		public override bool CanBeEnclosed()
 		{
 			return true;

@@ -487,9 +487,9 @@ namespace RiseAndSwine.Levels
 		}
 
 		// LevelManager clones its templates in reverse creation order, as the
-		// original game did, and PointLightContainer puts the record's lights
-		// where the original game's pool had them. The record's overrides can
-		// add the marker, so this runs after them.
+		// original game did, and PointLightContainer and LightManager put the
+		// record's lights and light owners where the original game had them.
+		// The record's overrides can add the marker, so this runs after them.
 		internal static void MarkTemplate(int record, GameObject obj)
 		{
 			DynamicObject template = obj.GetComponent<DynamicObject>();
@@ -497,9 +497,9 @@ namespace RiseAndSwine.Levels
 			{
 				template.LoaderRecord = record;
 			}
-			foreach (PointLightSource light in obj.GetComponentsInChildren<PointLightSource>(true))
+			foreach (ICreationOrdered ordered in obj.GetComponentsInChildren<ICreationOrdered>(true))
 			{
-				light.SetLoaderRecord(record);
+				ordered.SetLoaderRecord(record);
 			}
 		}
 

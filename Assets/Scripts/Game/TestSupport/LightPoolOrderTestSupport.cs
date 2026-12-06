@@ -1,31 +1,34 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace RiseAndSwine.TestSupport
 {
 	/// <summary>
-	/// Edit mode checks of the light pool's order
-	/// (PointLightContainer.SortInCreationOrder) for LightPoolOrderTests, which
-	/// lives in an asmdef and calls these through reflection. Each returns what
-	/// went wrong, or null. The objects are hidden, never saved and destroyed
-	/// before it returns; PointLightSource has no Awake, OnEnable or Start.
+	/// Edit mode checks of the light pool's creation-order keys
+	/// (CreationKey.SortDescending and PointLightContainer.SortInCreationOrder)
+	/// for LightPoolOrderTests, which lives in an asmdef and calls these through
+	/// reflection. Each returns what went wrong, or null. The objects are
+	/// hidden, never saved and destroyed before it returns; PointLightSource,
+	/// TNT, TNTBox, DynamicTNTBox and Rocket have no ExecuteAlways callbacks.
 	/// </summary>
 	/// <remarks>
-	/// No level and no game code runs here; the replay compares a loaded
-	/// level's pool with the original game's (PhysicsReplay.RequireLoadLightPool).
-	/// CheckRetailPools makes the lights in the order the retail trace says the
-	/// original game made them (docs/research/retail-light-order.md), with
-	/// Unity's own Instantiate and the loader's own marking. It proves that the
-	/// creation key and the sort turn that creation order into the original
-	/// game's pools. It does not prove that the game makes them in that order:
-	/// the order of LightManager's lights within one batch still follows Unity
-	/// 6.7's unsorted query for their owners (TNT, TNT boxes, rockets), a known
-	/// difference left for a later change.
+	/// No level and no game code runs here; live game execution of LightManager
+	/// is checked in Play mode by PhysicsReplay.PrepareRetailLightPoolCheck and
+	/// PhysicsReplay.RequireLoadLightPool. These tests construct lights and the
+	/// four LightManager owner types with Unity's Instantiate and
+	/// LevelLoader.MarkTemplate, sort each owner batch with the same
+	/// CreationKey.SortDescending helper LightManager uses, and prove that
+	/// starting from non-retail query permutations recovers every retail pool
+	/// in docs/research/retail-light-order.md.
 	/// </remarks>
 	public static class LightPoolOrderTestSupport
 	{
@@ -52,17 +55,29 @@ namespace RiseAndSwine.TestSupport
 		private const int Level32LevelManager = 22;
 		private const int Level32Statue = 30;
 
+		// episode_6_dark sandbox's (S-D in docs/research/retail-light-order.md):
+		// LevelManager at record 54, followed by lit terrain records 74 to 82.
+		private const int SandboxLevelManager = 54;
+		private const int SandboxFirstLight = 74;
+		private const int SandboxLastLight = 82;
+
+		// Interleaved records for mixed four-batch owner sorting tests.
+		private const int MixedFirstRecord = 10;
+		private const int MixedSecondRecord = 20;
+		private const int MixedThirdRecord = 30;
+		private const int MixedFourthRecord = 40;
+
 		// The key is taken when Unity makes the object: a copy made inactive and
 		// woken later still sorts by when it was made and gets the record being
-		// loaded then, not its original's; the lights of one copy are made in
+		// loaded then, not its original's; components of one copy are made in
 		// hierarchy order (the running contraption is one copy of the built one,
 		// and the original game listed its light parts last built first); and
-		// the loader's mark gives a copy's lights their record whenever the copy
-		// was made.
+		// the loader's mark gives a copy's keys their record whenever the copy
+		// was made. Covers PointLightSource and all four LightManager owners.
 		public static string CheckKeyIsTakenWhenMade()
 		{
 			var made = new List<GameObject>();
-			int outer = PointLightSource.RecordBeingLoaded;
+			int outer = CreationKey.RecordBeingLoaded;
 			try
 			{
 				GameObject template = Make(made, "Template", null);
@@ -71,9 +86,9 @@ namespace RiseAndSwine.TestSupport
 				Make(made, "Second", template.transform);
 				template.GetComponent<PointLightSource>().SetLoaderRecord(TemplateRecord);
 
-				PointLightSource.RecordBeingLoaded = LoadingRecord;
+				CreationKey.RecordBeingLoaded = LoadingRecord;
 				GameObject during = Copy(made, template);
-				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				GameObject after = Copy(made, template);
 				after.SetActive(true);
 				during.SetActive(true);
@@ -84,7 +99,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					return "A copy made while record " + LoadingRecord + " loaded has records " + Records(duringLights) + ", not the record being loaded, " + LoadingRecord + ".";
 				}
-				if (afterLights.Any(light => light.CreationRecord != PointLightSource.CreatedAfterLoad))
+				if (afterLights.Any(light => light.CreationRecord != CreationKey.CreatedAfterLoad))
 				{
 					return "A copy made after the level loaded has records " + Records(afterLights) + ".";
 				}
@@ -114,173 +129,386 @@ namespace RiseAndSwine.TestSupport
 				GameObject marked = Copy(made, template);
 				LevelLoader.MarkTemplate(MarkedRecord, marked);
 				PointLightSource[] markedLights = marked.GetComponentsInChildren<PointLightSource>(true);
-				return markedLights.All(light => light.CreationRecord == MarkedRecord) ? null
-					: "A copy that LevelLoader.MarkTemplate marked with record " + MarkedRecord + " has records " + Records(markedLights) + ".";
+				if (!markedLights.All(light => light.CreationRecord == MarkedRecord))
+				{
+					return "A copy that LevelLoader.MarkTemplate marked with record " + MarkedRecord + " has records " + Records(markedLights) + ".";
+				}
+
+				return CheckOwnerTypeKeys(made, typeof(TNT))
+					?? CheckOwnerTypeKeys(made, typeof(TNTBox))
+					?? CheckOwnerTypeKeys(made, typeof(DynamicTNTBox))
+					?? CheckOwnerTypeKeys(made, typeof(Rocket));
 			}
 			finally
 			{
-				PointLightSource.RecordBeingLoaded = outer;
+				CreationKey.RecordBeingLoaded = outer;
 				Destroy(made);
 			}
 		}
 
-		// episode_6_level_30 as the retail player went through it: loader
-		// lights at records 3, 93 and 96, StartPointLight made while
-		// LevelManager's record 24 loads, a contraption with a point light at
-		// (2,0) and three red rockets; first Running, back to Building, Running
-		// again, then a full reload that restores the saved contraption in
-		// record 24 before StartPointLight. Then episode_6_level_32, whose TNT
-		// boxes get a light on every Running that stays on them.
-		//
-		// The lights are made in the retail order, by hand: LightManager's
-		// batches (pig, TNT parts, TNT boxes, rockets) each in the order the
-		// original game's query returned the owners, newest first. So this
-		// proves the key and the sort, given that creation order; the game's
-		// own creation order within a batch is not checked (see the class).
+		// Reproduces the sampled retail pools (docs/research/retail-light-order.md)
+		// for episode_6_level_30 (three RedRockets), episode_6_level_32 (four
+		// TNTBoxes + TNT), and episode_6_dark sandbox (S-D: interleaved Rockets
+		// and TNTs) across load, Running, retry, second Running and reload/retry.
+		// Each LightManager owner query is collected oldest-first (opposite
+		// retail) and sorted via CreationKey.SortDescending, matching LightManager.
 		public static string CheckRetailPools()
 		{
 			var made = new List<GameObject>();
 			var problems = new List<string>();
-			int outer = PointLightSource.RecordBeingLoaded;
+			int outer = CreationKey.RecordBeingLoaded;
 			try
 			{
-				LoadLevel30(restored: false);
-				Expect("load", "r96 > r93 > Start > r3");
+				// episode_6_level_30: three RedRockets cloned by Contraption.Clone.
+				LoadLevel30(made, restored: false);
+				ExpectPool(made, problems, "episode_6_level_30 load", "r96 > r93 > Start > r3");
 
-				// The player builds the contraption: its light part is the
-				// newest light.
 				GameObject built = Make(made, "Contraption", null, light: false);
 				Make(made, "PointLight(2,0)", built.transform);
-				foreach (string part in new[] { "RedRocket(0,1)", "RedRocket(1,0)", "RedRocket(3,0)", "Pig" })
-				{
-					Make(made, part + " part", built.transform, light: false);
-				}
+				MakePart<Rocket>(made, "RedRocket(0,1)", built.transform);
+				MakePart<Rocket>(made, "RedRocket(1,0)", built.transform);
+				MakePart<Rocket>(made, "RedRocket(3,0)", built.transform);
+				Make(made, "Pig", built.transform, light: false);
 
-				GameObject running = Run(built, "RedRocket(3,0)", "RedRocket(1,0)", "RedRocket(0,1)");
-				Expect("Running", "RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3");
+				GameObject running = RunWithLightManager(made, built);
+				ExpectPool(made, problems, "episode_6_level_30 Running",
+					"RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3");
 
-				// Back to Building: the running contraption goes, the built one
-				// shows again.
 				Object.DestroyImmediate(running);
 				built.SetActive(true);
-				Expect("retry", "PointLight(2,0) > r96 > r93 > Start > r3");
+				ExpectPool(made, problems, "episode_6_level_30 retry",
+					"PointLight(2,0) > r96 > r93 > Start > r3");
 
-				Run(built, "RedRocket(3,0)", "RedRocket(1,0)", "RedRocket(0,1)");
-				Expect("second Running", "RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3");
+				RunWithLightManager(made, built);
+				ExpectPool(made, problems, "episode_6_level_30 second Running",
+					"RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3");
 
-				// Full reload: the level is made again, and LevelManager's
-				// OnDataLoaded restores the saved contraption.
 				Destroy(made);
-				LoadLevel30(restored: true);
-				Expect("reload, retry", "r96 > r93 > Start > PointLight(2,0) > r3");
+				LoadLevel30(made, restored: true);
+				ExpectPool(made, problems, "episode_6_level_30 reload, retry",
+					"r96 > r93 > Start > PointLight(2,0) > r3");
 
-				// episode_6_level_32: TNT boxes at records 4 to 7 without a light
-				// of their own, LevelManager at record 22.
+				// episode_6_level_32: four TNTBoxes (records 4..7) + TNT(1,0).
 				Destroy(made);
-				var boxes = new List<GameObject>();
-				for (int record = 0; record <= Level32Statue; record++)
-				{
-					PointLightSource.RecordBeingLoaded = record;
-					if (record == Level32Goal || record == Level32Statue)
-					{
-						LoadRecord(made, record, light: true);
-					}
-					else if (record >= Level32FirstBox && record <= Level32LastBox)
-					{
-						boxes.Add(LoadRecord(made, record, light: false));
-					}
-					else if (record == Level32LevelManager)
-					{
-						LoadRecord(made, record, light: false);
-						Make(made, "Start", null);
-					}
-				}
-				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+				LoadLevel32(made);
 				GameObject tntBuilt = Make(made, "Contraption", null, light: false);
-				Make(made, "TNT(1,0) part", tntBuilt.transform, light: false);
-				Make(made, "Pig part", tntBuilt.transform, light: false);
+				MakePart<TNT>(made, "TNT(1,0)", tntBuilt.transform);
+				Make(made, "Pig", tntBuilt.transform, light: false);
 				string boxLights = "box r4 > box r5 > box r6 > box r7";
+				ExpectPool(made, problems, "episode_6_level_32 load", "r30 > Start > r3");
 
-				running = Run(tntBuilt, "TNT(1,0)");
-				LightBoxes(boxes);
-				Expect("episode_6_level_32 Running", boxLights + " > TNT(1,0) > Pig > r30 > Start > r3");
+				running = RunWithLightManager(made, tntBuilt);
+				ExpectPool(made, problems, "episode_6_level_32 Running",
+					boxLights + " > TNT(1,0) > Pig > r30 > Start > r3");
 
 				Object.DestroyImmediate(running);
 				tntBuilt.SetActive(true);
-				Expect("episode_6_level_32 retry", boxLights + " > r30 > Start > r3");
+				ExpectPool(made, problems, "episode_6_level_32 retry",
+					boxLights + " > r30 > Start > r3");
 
-				Run(tntBuilt, "TNT(1,0)");
-				LightBoxes(boxes);
-				Expect("episode_6_level_32 second Running", boxLights + " > TNT(1,0) > Pig > " + boxLights + " > r30 > Start > r3");
+				RunWithLightManager(made, tntBuilt);
+				ExpectPool(made, problems, "episode_6_level_32 second Running",
+					boxLights + " > TNT(1,0) > Pig > " + boxLights + " > r30 > Start > r3");
+
+				Destroy(made);
+				LoadLevel32(made);
+				ExpectPool(made, problems, "episode_6_level_32 reload, retry", "r30 > Start > r3");
+
+				// episode_6_dark sandbox (S-D): interleaved Rockets and TNTs in
+				// RetailLightProbe build order.
+				Destroy(made);
+				LoadDarkSandbox(made, restored: false);
+				ExpectPool(made, problems, "S-D load",
+					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
+
+				GameObject sandboxBuilt = Make(made, "Contraption", null, light: false);
+				Make(made, "Pig", sandboxBuilt.transform, light: false);
+				MakePart<Rocket>(made, "RedRocket(1,0)", sandboxBuilt.transform);
+				MakePart<TNT>(made, "TNT(2,0)", sandboxBuilt.transform);
+				Make(made, "PointLight(3,0)", sandboxBuilt.transform);
+				MakePart<Rocket>(made, "Rocket(4,0)", sandboxBuilt.transform);
+				MakePart<TNT>(made, "TNT(-1,0)", sandboxBuilt.transform);
+				MakePart<TNT>(made, "TNT(1,1)", sandboxBuilt.transform);
+				MakePart<Rocket>(made, "RedRocket(-1,1)", sandboxBuilt.transform);
+
+				running = RunWithLightManager(made, sandboxBuilt);
+				ExpectPool(made, problems, "S-D Running",
+					"RedRocket(1,0) > Rocket(4,0) > RedRocket(-1,1) > TNT(2,0) > TNT(-1,0) > TNT(1,1) > Pig > PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
+
+				Object.DestroyImmediate(running);
+				sandboxBuilt.SetActive(true);
+				ExpectPool(made, problems, "S-D retry",
+					"PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
+
+				RunWithLightManager(made, sandboxBuilt);
+				ExpectPool(made, problems, "S-D second Running",
+					"RedRocket(1,0) > Rocket(4,0) > RedRocket(-1,1) > TNT(2,0) > TNT(-1,0) > TNT(1,1) > Pig > PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
+
+				Destroy(made);
+				LoadDarkSandbox(made, restored: true);
+				ExpectPool(made, problems, "S-D reload, retry",
+					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start > PointLight(3,0)");
+
 				return problems.Count == 0 ? null : string.Join("\n", problems);
 			}
 			finally
 			{
-				PointLightSource.RecordBeingLoaded = outer;
+				CreationKey.RecordBeingLoaded = outer;
 				Destroy(made);
 			}
+		}
 
-			// The loader reads records 0 to 99; these are the ones with lights
-			// and LevelManager's.
-			void LoadLevel30(bool restored)
+		// Verifies all four LightManager owner queries (TNT, TNTBox,
+		// DynamicTNTBox, Rocket) mixed across loader records and contraption
+		// build order: sorting each batch with CreationKey.SortDescending yields
+		// oldest-owner-first within each batch while keeping batch boundaries
+		// (Rocket > DynamicTNTBox > TNTBox > TNT > Pig) invariant under arbitrary
+		// query permutations and retry accumulation.
+		public static string CheckMixedBatchOrder()
+		{
+			var made = new List<GameObject>();
+			var problems = new List<string>();
+			int outer = CreationKey.RecordBeingLoaded;
+			try
 			{
-				for (int record = 0; record < Level30Records; record++)
+				// Interleave TNTBox and DynamicTNTBox creation across loader records.
+				CreationKey.RecordBeingLoaded = MixedFirstRecord;
+				LoadOwnerRecord<TNTBox>(made, "r" + MixedFirstRecord + "_boxA");
+				LoadOwnerRecord<DynamicTNTBox>(made, "r" + MixedFirstRecord + "_dynA");
+
+				CreationKey.RecordBeingLoaded = MixedSecondRecord;
+				LoadOwnerRecord<DynamicTNTBox>(made, "r" + MixedSecondRecord + "_dynB");
+				LoadOwnerRecord<TNTBox>(made, "r" + MixedSecondRecord + "_boxB");
+
+				CreationKey.RecordBeingLoaded = MixedThirdRecord;
+				Make(made, "Start", null);
+
+				CreationKey.RecordBeingLoaded = MixedFourthRecord;
+				LoadOwnerRecord<DynamicTNTBox>(made, "r" + MixedFourthRecord + "_dynC");
+				LoadOwnerRecord<TNTBox>(made, "r" + MixedFourthRecord + "_boxC");
+				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+
+				GameObject built = Make(made, "Contraption", null, light: false);
+				MakePart<Rocket>(made, "roc1", built.transform);
+				MakePart<TNT>(made, "tnt1", built.transform);
+				Make(made, "Pig", built.transform, light: false);
+				MakePart<Rocket>(made, "roc2", built.transform);
+				MakePart<TNT>(made, "tnt2", built.transform);
+
+				string boxBatch = "box r10_boxA > box r20_boxB > box r40_boxC";
+				string dynBatch = "dynamic r10_dynA > dynamic r20_dynB > dynamic r40_dynC";
+				string contraptionBatch = "roc1 > roc2";
+				string tntBatch = "tnt1 > tnt2";
+
+				GameObject running = RunWithLightManager(made, built, rotateInput: false);
+				ExpectPool(made, problems, "mixed Running (oldest-first input)",
+					contraptionBatch + " > " + dynBatch + " > " + boxBatch + " > " + tntBatch + " > Pig > Start");
+
+				Object.DestroyImmediate(running);
+				built.SetActive(true);
+				ExpectPool(made, problems, "mixed retry",
+					dynBatch + " > " + boxBatch + " > Start");
+
+				// Second Running rotates each query result in a non-monotonic order
+				// to prove the pool order does not depend on query ordering.
+				RunWithLightManager(made, built, rotateInput: true);
+				ExpectPool(made, problems, "mixed second Running (rotated input)",
+					contraptionBatch + " > " + dynBatch + " > " + boxBatch + " > " + tntBatch + " > Pig > " + dynBatch + " > " + boxBatch + " > Start");
+
+				return problems.Count == 0 ? null : string.Join("\n", problems);
+			}
+			finally
+			{
+				CreationKey.RecordBeingLoaded = outer;
+				Destroy(made);
+			}
+		}
+
+		private static string CheckOwnerTypeKeys(List<GameObject> made, Type ownerType)
+		{
+			string tag = ownerType.Name;
+			GameObject template = Make(made, tag + "Template", null, light: false);
+			template.SetActive(false);
+			GameObject firstChild = Make(made, tag + "First", template.transform, light: false);
+			firstChild.AddComponent(ownerType);
+			GameObject secondChild = Make(made, tag + "Second", template.transform, light: false);
+			secondChild.AddComponent(ownerType);
+			LevelLoader.MarkTemplate(TemplateRecord, template);
+
+			CreationKey.RecordBeingLoaded = LoadingRecord;
+			GameObject during = Copy(made, template);
+			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+			GameObject after = Copy(made, template);
+			after.SetActive(true);
+			during.SetActive(true);
+
+			ICreationOrdered[] duringOwners = during.GetComponentsInChildren<ICreationOrdered>(true);
+			ICreationOrdered[] afterOwners = after.GetComponentsInChildren<ICreationOrdered>(true);
+			if (duringOwners.Length != 2 || afterOwners.Length != 2)
+			{
+				return tag + ": expected 2 owners per copy, got " + duringOwners.Length + " and " + afterOwners.Length + ".";
+			}
+			if (duringOwners.Any(owner => owner.CreationKey.Record != LoadingRecord))
+			{
+				return tag + ": copy made during record " + LoadingRecord + " had wrong loader record.";
+			}
+			if (afterOwners.Any(owner => owner.CreationKey.Record != CreationKey.CreatedAfterLoad))
+			{
+				return tag + ": copy made after load kept a loader record.";
+			}
+			if (duringOwners[1].CreationKey.Sequence <= duringOwners[0].CreationKey.Sequence
+				|| afterOwners[1].CreationKey.Sequence <= afterOwners[0].CreationKey.Sequence)
+			{
+				return tag + ": Instantiate did not create children in hierarchy order.";
+			}
+			if (afterOwners.Min(owner => owner.CreationKey.Sequence) <= duringOwners.Max(owner => owner.CreationKey.Sequence))
+			{
+				return tag + ": copy woken first sorted ahead of creation order.";
+			}
+
+			// Oldest-first input must sort to newest-first (retail FindObjectsOfType order).
+			ICreationOrdered[] forward = { duringOwners[0], duringOwners[1], afterOwners[0], afterOwners[1] };
+			ICreationOrdered[] scrambled = { afterOwners[0], duringOwners[0], afterOwners[1], duringOwners[1] };
+			CreationKey.SortDescending(forward);
+			CreationKey.SortDescending(scrambled);
+			ICreationOrdered[] expected = { afterOwners[1], afterOwners[0], duringOwners[1], duringOwners[0] };
+			if (!forward.SequenceEqual(expected) || !scrambled.SequenceEqual(expected))
+			{
+				return tag + ": CreationKey.SortDescending did not recover newest-owner-first order.";
+			}
+
+			GameObject marked = Copy(made, template);
+			LevelLoader.MarkTemplate(MarkedRecord, marked);
+			if (!marked.GetComponentsInChildren<ICreationOrdered>(true).All(owner => owner.CreationKey.Record == MarkedRecord))
+			{
+				return tag + ": LevelLoader.MarkTemplate did not update CreationKey.Record.";
+			}
+			return null;
+		}
+
+		private static void LoadLevel30(List<GameObject> made, bool restored)
+		{
+			for (int record = 0; record < Level30Records; record++)
+			{
+				CreationKey.RecordBeingLoaded = record;
+				if (record == Level30Goal || record == Level30Crystal || record == Level30Statue)
 				{
-					PointLightSource.RecordBeingLoaded = record;
-					if (record == Level30Goal || record == Level30Crystal || record == Level30Statue)
+					LoadRecord(made, record, light: true);
+				}
+				else if (record == Level30LevelManager)
+				{
+					LoadRecord(made, record, light: false);
+					if (restored)
 					{
-						LoadRecord(made, record, light: true);
+						Make(made, "PointLight(2,0)", null);
 					}
-					else if (record == Level30LevelManager)
+					Make(made, "Start", null);
+				}
+			}
+			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+		}
+
+		private static void LoadLevel32(List<GameObject> made)
+		{
+			for (int record = 0; record <= Level32Statue; record++)
+			{
+				CreationKey.RecordBeingLoaded = record;
+				if (record == Level32Goal || record == Level32Statue)
+				{
+					LoadRecord(made, record, light: true);
+				}
+				else if (record >= Level32FirstBox && record <= Level32LastBox)
+				{
+					LoadOwnerRecord<TNTBox>(made, "r" + record);
+				}
+				else if (record == Level32LevelManager)
+				{
+					LoadRecord(made, record, light: false);
+					Make(made, "Start", null);
+				}
+			}
+			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+		}
+
+		private static void LoadDarkSandbox(List<GameObject> made, bool restored)
+		{
+			for (int record = 0; record <= SandboxLastLight; record++)
+			{
+				CreationKey.RecordBeingLoaded = record;
+				if (record == SandboxLevelManager)
+				{
+					LoadRecord(made, record, light: false);
+					if (restored)
 					{
-						LoadRecord(made, record, light: false);
-						if (restored)
-						{
-							Make(made, "PointLight(2,0)", null);
-						}
-						Make(made, "Start", null);
+						Make(made, "PointLight(3,0)", null);
 					}
+					Make(made, "Start", null);
 				}
-				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
-			}
-
-			// Contraption.Clone copies the built contraption, which is then
-			// hidden; LightManager lights the pig, then the given parts in that
-			// order.
-			GameObject Run(GameObject contraption, params string[] lit)
-			{
-				GameObject copy = Copy(made, contraption);
-				contraption.SetActive(false);
-				Make(made, "Pig", copy.transform.Find("Pig part"));
-				foreach (string part in lit)
+				else if (record >= SandboxFirstLight && record <= SandboxLastLight)
 				{
-					Make(made, part, copy.transform.Find(part + " part"));
-				}
-				return copy;
-			}
-
-			// The original game's FindObjectsOfType<TNTBox> returned the newest
-			// box first.
-			void LightBoxes(List<GameObject> boxes)
-			{
-				for (int i = boxes.Count - 1; i >= 0; i--)
-				{
-					Make(made, "box " + boxes[i].name, boxes[i].transform);
+					LoadRecord(made, record, light: true);
 				}
 			}
+			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+		}
 
-			// The pool as UpdateMeshes collects it: the active lights, sorted.
-			void Expect(string pool, string expected)
+		// Mirrors Contraption.Clone + LightManager.OnGameStateChanged(Running):
+		// Pig first, then TNT, TNTBox and DynamicTNTBox (sorted per query via
+		// CreationKey.SortDescending), then Rocket (likewise sorted).
+		private static GameObject RunWithLightManager(List<GameObject> made, GameObject contraption, bool rotateInput = false)
+		{
+			GameObject copy = Copy(made, contraption);
+			contraption.SetActive(false);
+
+			Transform pig = copy.transform.Find("Pig");
+			if (pig != null)
 			{
-				var lights = made.Where(root => root != null)
-					.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(false))
-					.ToList();
-				PointLightContainer.SortInCreationOrder(lights);
-				string actual = Names(lights);
-				if (actual != expected)
-				{
-					problems.Add(pool + ": " + actual + ", the original game's " + expected);
-				}
+				Make(made, "Pig", pig);
+			}
+			foreach (TNT tnt in CollectSortedOwners<TNT>(made, rotateInput))
+			{
+				Make(made, tnt.name, tnt.transform);
+			}
+			foreach (TNTBox box in CollectSortedOwners<TNTBox>(made, rotateInput))
+			{
+				Make(made, "box " + box.name, box.transform);
+			}
+			foreach (DynamicTNTBox dynamicBox in CollectSortedOwners<DynamicTNTBox>(made, rotateInput))
+			{
+				Make(made, "dynamic " + dynamicBox.name, dynamicBox.transform);
+			}
+			foreach (Rocket rocket in CollectSortedOwners<Rocket>(made, rotateInput))
+			{
+				Make(made, rocket.name, rocket.transform);
+			}
+			return copy;
+		}
+
+		private static T[] CollectSortedOwners<T>(List<GameObject> made, bool rotateInput)
+			where T : MonoBehaviour, ICreationOrdered
+		{
+			T[] owners = made.Where(root => root != null && root.activeInHierarchy)
+				.SelectMany(root => root.GetComponentsInChildren<T>(false))
+				.ToArray();
+			if (rotateInput && owners.Length > 1)
+			{
+				T first = owners[0];
+				Array.Copy(owners, 1, owners, 0, owners.Length - 1);
+				owners[owners.Length - 1] = first;
+			}
+			return CreationKey.SortDescending(owners);
+		}
+
+		private static void ExpectPool(List<GameObject> made, List<string> problems, string pool, string expected)
+		{
+			var lights = made.Where(root => root != null)
+				.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(false))
+				.ToList();
+			PointLightContainer.SortInCreationOrder(lights);
+			string actual = Names(lights);
+			if (actual != expected)
+			{
+				problems.Add(pool + ": " + actual + ", the original game's " + expected);
 			}
 		}
 
@@ -295,6 +523,24 @@ namespace RiseAndSwine.TestSupport
 			LevelLoader.MarkTemplate(record, copy);
 			Object.DestroyImmediate(template);
 			return copy;
+		}
+
+		private static GameObject LoadOwnerRecord<T>(List<GameObject> made, string name) where T : MonoBehaviour
+		{
+			GameObject template = Make(made, name, null, light: false);
+			template.AddComponent<T>();
+			template.SetActive(false);
+			GameObject copy = Copy(made, template);
+			copy.SetActive(true);
+			LevelLoader.MarkTemplate(CreationKey.RecordBeingLoaded, copy);
+			Object.DestroyImmediate(template);
+			return copy;
+		}
+
+		private static void MakePart<T>(List<GameObject> made, string name, Transform parent) where T : BasePart
+		{
+			GameObject part = Make(made, name, parent, light: false);
+			part.AddComponent<T>();
 		}
 
 		private static GameObject Make(List<GameObject> made, string name, Transform parent, bool light = true)
