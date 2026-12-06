@@ -864,7 +864,7 @@ internal static class SelfTest
 				"read Application.persistentDataPath directly",
 				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
-				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 8)");
 
 			Check(
 				fixture,
@@ -881,6 +881,8 @@ internal static class SelfTest
 				() => File.WriteAllText(saveProbe, "namespace Fake.Saves { public class WPFPrefs { private string Probe() => UnityEngine.Application.persistentDataPath; } }\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
 				"exempts the class WPFPrefs, which 2 namespaces declare",
+				// so no WPFPrefs is exempt
+				"WPFPrefs.cs: Application.persistentDataPath is used directly",
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly");
 
 			var wpfPrefsFile = Script(fixture, "WPFPrefs.cs");
