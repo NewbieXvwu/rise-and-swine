@@ -35,14 +35,14 @@ namespace RiseAndSwine.Levels
 		public override void OnDataLoadedStart()
 		{
 			PartListing.Create().Close();
-			int @int = GameProgress.GetInt("branded_reward_gift_time", 0, GameProgress.Location.Local, null);
+			int lastGiftTime = GameProgress.GetInt("branded_reward_gift_time", 0, GameProgress.Location.Local, null);
 			const int defaultGiftCooldownSeconds = 86400;
-			int num = defaultGiftCooldownSeconds;
+			int giftCooldownSeconds = defaultGiftCooldownSeconds;
 			if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_cooldown", "time"))
 			{
-				num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_cooldown", "time");
+				giftCooldownSeconds = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_cooldown", "time");
 			}
-			if (@int > 0 && Singleton<TimeManager>.Instance.CurrentEpochTime - @int > num)
+			if (lastGiftTime > 0 && Singleton<TimeManager>.Instance.CurrentEpochTime - lastGiftTime > giftCooldownSeconds)
 			{
 				GameProgress.DeleteKey("branded_reward_gift_time", GameProgress.Location.Local);
 				GameProgress.DeleteKey("branded_reward_gifts_today", GameProgress.Location.Local);
@@ -52,24 +52,24 @@ namespace RiseAndSwine.Levels
 		public override void InitGameMode()
 		{
 			CurrentConstructionGridRows = levelManager.ConstructionGridRows;
-			int num = 1;
+			int gridWidth = 1;
 			int newGridHeight = 1;
 			for (int i = 0; i < CurrentConstructionGridRows.Count; i++)
 			{
 				if (CurrentConstructionGridRows[i] != 0)
 				{
 					int numberOfHighestBit = WPFMonoBehaviour.GetNumberOfHighestBit(CurrentConstructionGridRows[i]);
-					if (numberOfHighestBit + 1 > num)
+					if (numberOfHighestBit + 1 > gridWidth)
 					{
-						num = numberOfHighestBit + 1;
+						gridWidth = numberOfHighestBit + 1;
 					}
 					newGridHeight = i + 1;
 				}
 			}
-			int newGridXMin = -(num - 1) / 2;
-			int newGridXMax = num / 2;
+			int newGridXMin = -(gridWidth - 1) / 2;
+			int newGridXMax = gridWidth / 2;
 			Vector3 position = (!levelStart) ? Vector3.zero : levelStart.transform.position;
-			levelManager.CreateGrid(num, newGridHeight, newGridXMin, newGridXMax, position);
+			levelManager.CreateGrid(gridWidth, newGridHeight, newGridXMin, newGridXMax, position);
 			if (levelManager.ConstructionUI)
 			{
 				if (GameProgress.HasKey(SchematicButton.LastLoadedSlotKey, GameProgress.Location.Local, null))
@@ -82,8 +82,8 @@ namespace RiseAndSwine.Levels
 			{
 				EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
 			}
-			GameObject gameObject = new GameObject("CollectibleStash");
-			gameObject.transform.parent = levelManager.transform;
+			GameObject collectibleStash = new GameObject("CollectibleStash");
+			collectibleStash.transform.parent = levelManager.transform;
 			FindChallenges();
 			levelManager.CollectedDessertsCount = 0;
 			PlaceDesserts(false);
@@ -123,65 +123,65 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			GameObject gameObject = GameObject.Find("DessertPlaces");
-			if (gameObject == null)
+			GameObject dessertPlacesRoot = GameObject.Find("DessertPlaces");
+			if (dessertPlacesRoot == null)
 			{
 				return;
 			}
-			if (forceFillAllPlaces || !levelManager.LoadDessertsPlacement(gameObject))
+			if (forceFillAllPlaces || !levelManager.LoadDessertsPlacement(dessertPlacesRoot))
 			{
 				levelManager.UsedDessertPlaces.Clear();
 				int max = gameData.m_desserts.Count - 1;
-				DessertPlace[] array = UnityEngine.Object.FindObjectsByType<DessertPlace>();
-				if (array.Length > 0)
+				DessertPlace[] dessertPlaces = UnityEngine.Object.FindObjectsByType<DessertPlace>();
+				if (dessertPlaces.Length > 0)
 				{
 					var random = new GameplayRandom(UnityEngine.Random.Range(0, int.MaxValue));
-					int num = array.Length - 1;
-					while (--num >= 1)
+					int shuffleIndex = dessertPlaces.Length - 1;
+					while (--shuffleIndex >= 1)
 					{
-						int num2 = random.Range(0, num + 1);
-						DessertPlace dessertPlace = array[num];
-						array[num] = array[num2];
-						array[num2] = dessertPlace;
+						int swapIndex = random.Range(0, shuffleIndex + 1);
+						DessertPlace dessertPlace = dessertPlaces[shuffleIndex];
+						dessertPlaces[shuffleIndex] = dessertPlaces[swapIndex];
+						dessertPlaces[swapIndex] = dessertPlace;
 					}
 					int levelDessertsCount = levelManager.LevelDessertsCount;
-					int num3 = (levelDessertsCount <= array.Length && !forceFillAllPlaces) ? levelDessertsCount : array.Length;
-					int num4 = -1;
+					int dessertCountToPlace = (levelDessertsCount <= dessertPlaces.Length && !forceFillAllPlaces) ? levelDessertsCount : dessertPlaces.Length;
+					int rareDessertIndex = -1;
 					const int dessertRollExclusiveLimit = 100;
 					const int rareDessertWinningRoll = 50;
 					if (random.Range(0, dessertRollExclusiveLimit) == rareDessertWinningRoll)
 					{
-						num4 = random.Range(0, num3);
+						rareDessertIndex = random.Range(0, dessertCountToPlace);
 					}
-					for (int i = 0; i < num3; i++)
+					for (int i = 0; i < dessertCountToPlace; i++)
 					{
-						Transform transform = array[i].transform;
-						GameObject gameObject2 = gameData.m_desserts[random.Range(0, max)];
-						if (num4 == i)
+						Transform placeTransform = dessertPlaces[i].transform;
+						GameObject dessertPrefab = gameData.m_desserts[random.Range(0, max)];
+						if (rareDessertIndex == i)
 						{
-							gameObject2 = gameData.m_desserts[gameData.m_desserts.Count - 1];
+							dessertPrefab = gameData.m_desserts[gameData.m_desserts.Count - 1];
 						}
 						else
 						{
-							gameObject2 = gameData.m_desserts[random.Range(0, max)];
+							dessertPrefab = gameData.m_desserts[random.Range(0, max)];
 						}
-						GameObject gameObject3 = UnityEngine.Object.Instantiate(gameObject2, transform.position, transform.rotation);
-						gameObject3.name = gameObject2.name;
-						gameObject3.GetComponent<Dessert>().place = transform.GetComponent<DessertPlace>();
-						levelManager.UsedDessertPlaces.Add(transform.name, gameObject3.GetComponent<Dessert>().saveId);
+						GameObject dessertInstance = UnityEngine.Object.Instantiate(dessertPrefab, placeTransform.position, placeTransform.rotation);
+						dessertInstance.name = dessertPrefab.name;
+						dessertInstance.GetComponent<Dessert>().place = placeTransform.GetComponent<DessertPlace>();
+						levelManager.UsedDessertPlaces.Add(placeTransform.name, dessertInstance.GetComponent<Dessert>().saveId);
 					}
 					if (levelManager.UsedDessertPlaces.Count > 0)
 					{
-						int num5 = 0;
-						string[] array2 = new string[levelManager.UsedDessertPlaces.Count];
-						foreach (KeyValuePair<string, string> x in levelManager.UsedDessertPlaces)
+						int placementIndex = 0;
+						string[] placementEntries = new string[levelManager.UsedDessertPlaces.Count];
+						foreach (KeyValuePair<string, string> placement in levelManager.UsedDessertPlaces)
 						{
-							array2[num5] = x.Key + ":" + x.Value;
-							num5++;
+							placementEntries[placementIndex] = placement.Key + ":" + placement.Value;
+							placementIndex++;
 						}
-						string value = string.Join(";", array2);
-						string key = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
-						GameProgress.SetString(key, value, GameProgress.Location.Local);
+						string placementText = string.Join(";", placementEntries);
+						string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
+						GameProgress.SetString(placementKey, placementText, GameProgress.Location.Local);
 					}
 				}
 			}
@@ -234,34 +234,34 @@ namespace RiseAndSwine.Levels
 						if (retries == tutorialOfferRetry && !levelManager.IsSandbox && !tutorialBookOpened)
 						{
 							const int tutorialOfferLimit = 3;
-							int num = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
-							if (num < tutorialOfferLimit && !GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
+							int tutorialPromotionCount = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
+							if (tutorialPromotionCount < tutorialOfferLimit && !GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
 							{
 								openTutorial = true;
-								num++;
-								GameProgress.SetInt("Tutorial_Promotion_Count", num, GameProgress.Location.Local);
+								tutorialPromotionCount++;
+								GameProgress.SetInt("Tutorial_Promotion_Count", tutorialPromotionCount, GameProgress.Location.Local);
 								GameProgress.SetInt(TutorialPromotionCount, 1, GameProgress.Location.Local);
 							}
 						}
-						bool @bool = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
-						bool bool2 = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
+						bool autoBuildAvailable = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+						bool hasPermanentBlueprint = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
 						const int mechanicGiftRetryInterval = 5;
 						if (!levelManager.IsSandbox && retries % mechanicGiftRetryInterval == 0)
 						{
-							int @int = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
+							int giftsToday = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
 							const int defaultDailyMechanicGiftLimit = 2;
-							int num2 = defaultDailyMechanicGiftLimit;
+							int dailyGiftLimit = defaultDailyMechanicGiftLimit;
 							if (Singleton<GameConfigurationManager>.IsInstantiated() && Singleton<GameConfigurationManager>.Instance.HasValue("branded_reward_gift_count", "count"))
 							{
-								num2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_gift_count", "count");
+								dailyGiftLimit = Singleton<GameConfigurationManager>.Instance.GetValue<int>("branded_reward_gift_count", "count");
 							}
-							if (@int < num2)
+							if (giftsToday < dailyGiftLimit)
 							{
 								if (!GameProgress.HasKey("branded_reward_gift_time", GameProgress.Location.Local, null))
 								{
 									GameProgress.SetInt("branded_reward_gift_time", Singleton<TimeManager>.Instance.CurrentEpochTime, GameProgress.Location.Local);
 								}
-								GameProgress.SetInt("branded_reward_gifts_today", @int + 1, GameProgress.Location.Local);
+								GameProgress.SetInt("branded_reward_gifts_today", giftsToday + 1, GameProgress.Location.Local);
 								openMechanicGift = true;
 							}
 						}
@@ -278,12 +278,12 @@ namespace RiseAndSwine.Levels
 					}
 					if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
 					{
-						PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
-						for (int i = 0; i < array.Length; i++)
+						PointLightSource[] lightSources = UnityEngine.Object.FindObjectsByType<PointLightSource>();
+						for (int i = 0; i < lightSources.Length; i++)
 						{
-							if (LightManager.enabledLightPositions.Contains(array[i].transform.position))
+							if (LightManager.enabledLightPositions.Contains(lightSources[i].transform.position))
 							{
-								array[i].isEnabled = true;
+								lightSources[i].isEnabled = true;
 							}
 						}
 						GameProgress.SetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local);
@@ -499,31 +499,31 @@ namespace RiseAndSwine.Levels
 					const float superBlueprintCameraTolerance = 1f;
 					if (levelManager.SuperBlueprintsAllowed && levelManager.ThreeStarContraptions.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
 					{
-						bool flag = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
-						int num = GameProgress.BluePrintCount();
-						if (num == 0 && !flag)
+						bool autoBuildAvailable = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+						int blueprintCount = GameProgress.BluePrintCount();
+						if (blueprintCount == 0 && !autoBuildAvailable)
 						{
 							Singleton<GuiManager>.Instance.IsEnabled = true;
 							levelManager.ShowPurchaseDialog(ShopProduct.BlueprintSingle);
 						}
 						else
 						{
-							if (!flag && num > 0)
+							if (!autoBuildAvailable && blueprintCount > 0)
 							{
-								GameProgress.SetBluePrintCount(--num);
+								GameProgress.SetBluePrintCount(--blueprintCount);
 								GameProgress.SetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", true, GameProgress.Location.Local);
-								flag = true;
+								autoBuildAvailable = true;
 								GameProgress.Save();
-								EventManager.Send(new InGameBuildMenu.AutoBuildEvent(num, true));
+								EventManager.Send(new InGameBuildMenu.AutoBuildEvent(blueprintCount, true));
 							}
 							GameObject superBuildSelection = levelManager.InGameGUI.BuildMenu.SuperBuildSelection;
-							if (flag && !superBuildSelection.gameObject.activeSelf)
+							if (autoBuildAvailable && !superBuildSelection.gameObject.activeSelf)
 							{
 								GameObject autoBuildButton = levelManager.InGameGUI.BuildMenu.AutoBuildButton;
 								autoBuildButton.SetActive(false);
 								superBuildSelection.SetActive(true);
 							}
-							if (flag)
+							if (autoBuildAvailable)
 							{
 								EventManager.Send(new UIEvent(UIEvent.Type.RotateSuperBluePrints));
 							}
@@ -533,23 +533,23 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.RotateSuperBluePrints:
 					{
 						int count = levelManager.ThreeStarContraptions.Count;
-						string text = "ABCDEFGH";
+						string blueprintLabels = "ABCDEFGH";
 						levelManager.CurrentSuperBlueprint++;
 						if (levelManager.CurrentSuperBlueprint >= count)
 						{
 							levelManager.CurrentSuperBlueprint = 0;
 						}
-						GameObject superBuildSelection2 = levelManager.InGameGUI.BuildMenu.SuperBuildSelection;
-						if (superBuildSelection2 != null)
+						GameObject rotatedSuperBuildSelection = levelManager.InGameGUI.BuildMenu.SuperBuildSelection;
+						if (rotatedSuperBuildSelection != null)
 						{
-							Transform transform = superBuildSelection2.transform.Find("AmountText");
-							Transform transform2 = superBuildSelection2.transform.Find("AmountTextShadow");
-							if (transform.GetComponent<TextMeshPro>().text == string.Empty)
+							Transform amountTextTransform = rotatedSuperBuildSelection.transform.Find("AmountText");
+							Transform amountShadowTransform = rotatedSuperBuildSelection.transform.Find("AmountTextShadow");
+							if (amountTextTransform.GetComponent<TextMeshPro>().text == string.Empty)
 							{
 								levelManager.CurrentSuperBlueprint = 0;
 							}
-							transform.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBlueprint].ToString();
-							transform2.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBlueprint].ToString();
+							amountTextTransform.GetComponent<TextMeshPro>().text = blueprintLabels[levelManager.CurrentSuperBlueprint].ToString();
+							amountShadowTransform.GetComponent<TextMeshPro>().text = blueprintLabels[levelManager.CurrentSuperBlueprint].ToString();
 						}
 						levelManager.SetGameState(LevelManager.GameState.SuperAutoBuilding);
 						if (!levelManager.FirstTime)
@@ -581,12 +581,12 @@ namespace RiseAndSwine.Levels
 		public override int GetPartCount(BasePart.PartType type)
 		{
 			List<LevelManager.PartCount> partTypeCounts = levelManager.PartTypeCounts;
-			int num = 0;
+			int totalCount = 0;
 			foreach (LevelManager.PartCount partCount in partTypeCounts)
 			{
 				if (partCount.type == type)
 				{
-					num += partCount.count;
+					totalCount += partCount.count;
 					break;
 				}
 			}
@@ -594,11 +594,11 @@ namespace RiseAndSwine.Levels
 			{
 				if (!levelManager.CollectPartBoxesSandbox)
 				{
-					num += GameProgress.GetSandboxPartCount(type);
+					totalCount += GameProgress.GetSandboxPartCount(type);
 				}
-				num += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
+				totalCount += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
 			}
-			return num;
+			return totalCount;
 		}
 
 		private int retries;
