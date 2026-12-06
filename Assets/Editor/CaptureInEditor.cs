@@ -19,6 +19,8 @@ using UnityEngine;
 public static class CaptureInEditor
 {
 	private const string SavedSettingsKey = "RS.CaptureInEditor.PlayerSettings";
+	private const string AutomationSessionStateKey = "RiseAndSwine.ModLoader.Automation";
+	private const string PrevAutomationKey = "RS.CaptureInEditor.PrevAutomation";
 
 	static CaptureInEditor()
 	{
@@ -51,6 +53,11 @@ public static class CaptureInEditor
 		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", arguments);
 
 		SwitchPlayerSettings();
+		if (SessionState.GetInt(PrevAutomationKey, -1) < 0)
+		{
+			SessionState.SetInt(PrevAutomationKey, SessionState.GetBool(AutomationSessionStateKey, false) ? 1 : 0);
+		}
+		SessionState.SetBool(AutomationSessionStateKey, true);
 		EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
 		EditorApplication.isPlaying = true;
 		return "started";
@@ -82,6 +89,7 @@ public static class CaptureInEditor
 
 	private static void RestorePlayerSettings()
 	{
+		RestoreAutomationSessionState();
 		string saved = SessionState.GetString(SavedSettingsKey, string.Empty);
 		if (string.IsNullOrEmpty(saved))
 			return;
@@ -91,5 +99,23 @@ public static class CaptureInEditor
 		EditorUtility.SetDirty(playerSettings);
 		AssetDatabase.SaveAssets();
 		SessionState.EraseString(SavedSettingsKey);
+	}
+
+	private static void RestoreAutomationSessionState()
+	{
+		int previous = SessionState.GetInt(PrevAutomationKey, -1);
+		if (previous < 0)
+		{
+			return;
+		}
+		if (previous == 0)
+		{
+			SessionState.EraseBool(AutomationSessionStateKey);
+		}
+		else
+		{
+			SessionState.SetBool(AutomationSessionStateKey, true);
+		}
+		SessionState.EraseInt(PrevAutomationKey);
 	}
 }

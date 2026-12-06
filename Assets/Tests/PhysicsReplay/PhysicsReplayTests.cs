@@ -27,6 +27,8 @@ public sealed class PhysicsReplayTests
 	private const string SessionPathKey = "RiseAndSwine.PhysicsReplay.SessionPath";
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
+	private const string AutomationSessionStateKey = "RiseAndSwine.ModLoader.Automation";
+	private const string PrevAutomationKey = "RiseAndSwine.PhysicsReplay.PrevAutomation";
 
 	[UnityTest]
 	[Timeout(1_800_000)]
@@ -318,6 +320,7 @@ public sealed class PhysicsReplayTests
 		SessionState.EraseString(SessionPathKey);
 		SessionState.EraseInt(BatchIndexKey);
 		SessionState.EraseInt(BatchCountKey);
+		RestoreAutomationSessionState();
 	}
 
 	// Entering and leaving Play mode reload the scripting domain. The test
@@ -332,6 +335,7 @@ public sealed class PhysicsReplayTests
 		SessionState.EraseString(SessionPathKey);
 		SessionState.EraseInt(BatchIndexKey);
 		SessionState.EraseInt(BatchCountKey);
+		BeginAutomationSessionState();
 		// Thousands of attempts would otherwise play their sounds on the
 		// machine's speakers. PhysicsReplay also switches AudioOutput to
 		// its silent clock; this master mute is belt-and-braces.
@@ -432,13 +436,22 @@ public sealed class PhysicsReplayTests
 			Assert.Fail(failure);
 		}
 
+		string snapshotJson = File.ReadAllText(finalSessionPath);
+		SessionPlanSnapshot snapshot = JsonUtility.FromJson<SessionPlanSnapshot>(snapshotJson);
+		Assert.That(snapshot.ModSession, Is.Not.Null, "PhysicsReplay session did not record ModLoader.Session.");
+		Assert.That(snapshot.ModSession.Kind, Is.EqualTo("Automation"), "PhysicsReplay must run in an Automation session.");
+		Assert.That(snapshot.ModSession.LoadedModIds == null || snapshot.ModSession.LoadedModIds.Length == 0, Is.True,
+			"PhysicsReplay must not have any loaded mods.");
+
 		var completeReplay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		if (levelSourceCheck)
 		{
 			InvokeReplay(completeReplay.GetMethod("CompleteLevelSourceCheck"), new object[] { finalSessionPath });
+			RestoreAutomationSessionState();
 			yield break;
 		}
 		InvokeReplay(completeReplay.GetMethod("CompleteSession"), new object[] { finalSessionPath });
+		RestoreAutomationSessionState();
 	}
 
 	// The replay hooks are all null outside an attempt. Test asmdefs cannot
@@ -484,6 +497,7 @@ public sealed class PhysicsReplayTests
 	private static IEnumerator WithSimHost(string controller)
 	{
 		SessionState.EraseString(FailureKey);
+		BeginAutomationSessionState();
 		SessionState.SetString(ControllerKey, controller ?? string.Empty);
 		SessionState.SetString(EverydayProfileKey, EverydayProfileFingerprint());
 		SessionState.SetBool(MuteKey, EditorUtility.audioMasterMute);
@@ -574,9 +588,15 @@ public sealed class PhysicsReplayTests
 				Assert.Fail(allFailures);
 			}
 			Assert.That(exit, Is.EqualTo("0"), $"rs_sim.py {controller} exit {exit}:\n{output}");
+			if (controller.StartsWith("selftest", StringComparison.Ordinal))
+			{
+				StringAssert.Contains("modSession=Automation loadedMods=0", output,
+					"SimHost selftest must verify an Automation mod session with zero loaded mods.");
+			}
 		}
 		finally
 		{
+			RestoreAutomationSessionState();
 			LogAssert.ignoreFailingMessages = ignoreFailingMessages;
 		}
 	}
@@ -592,6 +612,34 @@ public sealed class PhysicsReplayTests
 	private sealed class SessionPlanSnapshot
 	{
 		public System.Collections.Generic.List<SessionBatchSnapshot> batches = new();
+		public RiseAndSwine.Tests.PhysicsReplaySupport.ModSessionSnapshot ModSession;
+	}
+
+	private static void BeginAutomationSessionState()
+	{
+		if (SessionState.GetInt(PrevAutomationKey, -1) < 0)
+		{
+			SessionState.SetInt(PrevAutomationKey, SessionState.GetBool(AutomationSessionStateKey, false) ? 1 : 0);
+		}
+		SessionState.SetBool(AutomationSessionStateKey, true);
+	}
+
+	private static void RestoreAutomationSessionState()
+	{
+		int previous = SessionState.GetInt(PrevAutomationKey, -1);
+		if (previous < 0)
+		{
+			return;
+		}
+		if (previous == 0)
+		{
+			SessionState.EraseBool(AutomationSessionStateKey);
+		}
+		else
+		{
+			SessionState.SetBool(AutomationSessionStateKey, true);
+		}
+		SessionState.EraseInt(PrevAutomationKey);
 	}
 
 	private static object InvokeReplay(MethodInfo method, object[] args)
@@ -605,5 +653,16 @@ public sealed class PhysicsReplayTests
 			ExceptionDispatchInfo.Capture(e.InnerException).Throw();
 			throw;
 		}
+	}
+}
+
+namespace RiseAndSwine.Tests.PhysicsReplaySupport
+{
+	[Serializable]
+	internal sealed class ModSessionSnapshot
+	{
+		public string Kind;
+		public string ProfileName;
+		public string[] LoadedModIds;
 	}
 }

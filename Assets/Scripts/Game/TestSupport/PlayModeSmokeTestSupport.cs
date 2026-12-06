@@ -9,6 +9,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
@@ -39,6 +40,7 @@ namespace RiseAndSwine.TestSupport
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;
 		private static string s_previousTestProfile;
+		private static string s_previousVanillaInstallId;
 		private static bool s_previousSkipLogin;
 
 		public static bool Finished { get; private set; }
@@ -46,6 +48,8 @@ namespace RiseAndSwine.TestSupport
 		public static string Failure { get; private set; }
 
 		public static string SavedLevel { get; private set; }
+		public static bool AutomationSessionOk => ModLoaderRuntime.Session.IsAutomation && ModLoaderRuntime.Session.LoadedModIds.Count == 0;
+		public static bool VanillaInstallIdUnchanged => string.Equals(InstallId.TryGetExistingVanillaInstallId(), s_previousVanillaInstallId, StringComparison.Ordinal);
 
 		public static bool SavedCompleted { get; private set; }
 
@@ -64,6 +68,7 @@ namespace RiseAndSwine.TestSupport
 			AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 			s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 			HatchManager.SkipOnlineLoginForTests = true;
+			s_previousVanillaInstallId = InstallId.TryGetExistingVanillaInstallId();
 			s_previousTestProfile = WPFPrefs.TestProfilePath;
 			TestProfile.Use(profileDirectory);
 			if (s_runner != null)
