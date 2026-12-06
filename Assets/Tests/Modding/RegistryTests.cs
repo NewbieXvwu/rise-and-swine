@@ -1,36 +1,27 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
-using RiseAndSwine.Modding;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseAndSwine.Modding.Tests
 {
-	/// <summary>An in-memory definition the registry tests can register.</summary>
-	public sealed class TestContent : ContentDefinition
-	{
-		/// <summary>Creates a definition with the given identity.</summary>
-		public static TestContent Create(string id)
-		{
-			TestContent content = CreateInstance<TestContent>();
-			content.SetId(ResourceId.Parse(id));
-			return content;
-		}
-
-		/// <summary>Creates a definition with no identity.</summary>
-		public static TestContent Create()
-		{
-			return CreateInstance<TestContent>();
-		}
-	}
-
 	/// <summary>Tests registration order, lookup, freezing, duplicates and error logs.</summary>
 	public sealed class RegistryTests
 	{
+		private static readonly FieldInfo s_valueField = typeof(ResourceId).GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic);
+
 		private readonly List<ContentDefinition> m_created = new List<ContentDefinition>();
 		private Registry<TestContent> m_registry;
+
+		/// <summary>Holds one resource ID for the serialization path.</summary>
+		[Serializable]
+		public sealed class Holder
+		{
+			public ResourceId Id;
+		}
 
 		[SetUp]
 		public void SetUp()
@@ -68,6 +59,7 @@ namespace RiseAndSwine.Modding.Tests
 		{
 			Assert.IsFalse(m_registry.TryGet(ResourceId.Parse("rs:missing"), out TestContent definition));
 			Assert.IsNull(definition);
+			LogAssert.NoUnexpectedReceived();
 		}
 
 		[Test]
@@ -129,18 +121,94 @@ namespace RiseAndSwine.Modding.Tests
 			Assert.AreSame(first, m_registry.Get(ResourceId.Parse("rs:first")));
 		}
 
+		[Test]
+		public void FreezeIsIdempotent()
+		{
+			TestContent content = Create("rs:first");
+			m_registry.Register(content);
+
+			m_registry.Freeze();
+			m_registry.Freeze();
+
+			Assert.AreEqual(1, m_registry.All.Count);
+			Assert.AreSame(content, m_registry.Get(ResourceId.Parse("rs:first")));
+		}
+
+		[Test]
+		public void GetWorksAfterFreeze()
+		{
+			TestContent content = Create("rs:first");
+			m_registry.Register(content);
+			m_registry.Freeze();
+
+			Assert.AreSame(content, m_registry.Get(ResourceId.Parse("rs:first")));
+		}
+
+		[Test]
+		public void LookupFindsADefinitionRegisteredWithANonInternedId()
+		{
+			ResourceId serialized = SerializedId("rs:balloon");
+			Assert.IsNull(string.IsInterned(ValueOf(serialized)));
+
+			TestContent content = Create(serialized);
+			m_registry.Register(content);
+
+			Assert.AreSame(content, m_registry.Get(ResourceId.Parse("rs:balloon")));
+		}
+
+		[Test]
+		public void SettingTheIdTwiceLogsAndThrows()
+		{
+			TestContent content = Create("rs:balloon");
+
+			LogAssert.Expect(LogType.Error, new Regex("already has the resource ID"));
+
+			Assert.Throws<InvalidOperationException>(() => content.AssignId(ResourceId.Parse("rs:fan")));
+			Assert.AreEqual("rs:balloon", content.Id.ToString());
+		}
+
+		[Test]
+		public void SettingTheIdAfterRegistrationLogsAndThrows()
+		{
+			TestContent content = Create("rs:balloon");
+			m_registry.Register(content);
+
+			LogAssert.Expect(LogType.Error, new Regex("already has the resource ID"));
+
+			Assert.Throws<InvalidOperationException>(() => content.AssignId(ResourceId.Parse("rs:fan")));
+			Assert.AreSame(content, m_registry.Get(ResourceId.Parse("rs:balloon")));
+		}
+
 		private TestContent Create(string id)
 		{
-			TestContent content = TestContent.Create(id);
-			m_created.Add(content);
-			return content;
+			return Track(TestContent.Create(id));
+		}
+
+		private TestContent Create(ResourceId id)
+		{
+			return Track(TestContent.Create(id));
 		}
 
 		private TestContent Create()
 		{
-			TestContent content = TestContent.Create();
+			return Track(TestContent.Create());
+		}
+
+		private TestContent Track(TestContent content)
+		{
 			m_created.Add(content);
 			return content;
+		}
+
+		private static ResourceId SerializedId(string id)
+		{
+			Holder holder = new Holder { Id = ResourceId.Parse(id) };
+			return JsonUtility.FromJson<Holder>(JsonUtility.ToJson(holder)).Id;
+		}
+
+		private static string ValueOf(ResourceId id)
+		{
+			return (string)s_valueField.GetValue(id);
 		}
 	}
 }

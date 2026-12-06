@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace RiseAndSwine.Modding
@@ -11,8 +11,12 @@ namespace RiseAndSwine.Modding
 	/// <remarks>
 	/// <see cref="Parse" /> validates the format and interns the string, so
 	/// equality usually succeeds on the reference and does not allocate.
-	/// Values that came from Unity serialization are compared ordinally.
-	/// The hash code is the string's, so no ordering may depend on it; use
+	/// Values that came from Unity serialization are compared ordinally; a
+	/// registry interns its key when it registers a definition, and every other
+	/// serialized value keeps the ordinal fallback unless it goes through
+	/// <see cref="Parse" />. Unity writes a missing ID as an empty string, so
+	/// null and the empty string are the same value here. The hash code is the
+	/// string's, so no ordering may depend on it; use
 	/// <see cref="Registry{T}.All" /> when an order is needed.
 	/// </remarks>
 	[Serializable]
@@ -21,6 +25,10 @@ namespace RiseAndSwine.Modding
 		/// <summary>Longest accepted identifier, in characters.</summary>
 		private const int MaxLength = 128;
 
+		/// <summary>Longest input echoed in a parse error message.</summary>
+		private const int MaxErrorEchoLength = 64;
+
+		private const string ErrorEchoTruncation = "...";
 		private const char NamespaceSeparator = ':';
 		private const char PathSeparator = '/';
 		private const char CharacterLow = 'a';
@@ -36,9 +44,13 @@ namespace RiseAndSwine.Modding
 
 		/// <summary>
 		/// Whether this value holds a well-formed identifier. The default value
-		/// is not valid; every value returned by <see cref="Parse" /> is.
+		/// and the empty string are not valid; every value returned by
+		/// <see cref="Parse" /> is.
 		/// </summary>
 		public readonly bool IsValid => IsValidFormat(m_value);
+
+		/// <summary>The stored string, treating a missing value as an empty one.</summary>
+		private readonly string Value => m_value ?? string.Empty;
 
 		/// <summary>
 		/// Validates <paramref name="value" /> and returns its interned identity.
@@ -53,40 +65,74 @@ namespace RiseAndSwine.Modding
 			}
 			if (!IsValidFormat(value))
 			{
-				throw new FormatException($"'{value}' is not a resource ID; expected 'namespace:path' with lowercase letters, digits, underscores and '/' between path segments, at most {MaxLength} characters.");
+				throw new FormatException($"'{Echo(value)}' is not a resource ID; expected 'namespace:path' with lowercase letters, digits, underscores and '/' between path segments, at most {MaxLength} characters.");
 			}
 			return new ResourceId { m_value = string.Intern(value) };
+		}
+
+		/// <summary>
+		/// Tries to validate <paramref name="value" /> without throwing. On
+		/// success <paramref name="id" /> is the interned identity; otherwise it
+		/// is <see cref="None" />.
+		/// </summary>
+		public static bool TryParse(string value, out ResourceId id)
+		{
+			if (!IsValidFormat(value))
+			{
+				id = None;
+				return false;
+			}
+			id = new ResourceId { m_value = string.Intern(value) };
+			return true;
 		}
 
 		/// <summary>Returns the identifier, or an empty string for <see cref="None" />.</summary>
 		public readonly override string ToString()
 		{
-			return m_value ?? string.Empty;
+			return Value;
 		}
 
+		/// <summary>Compares the stored strings, treating null and empty alike.</summary>
 		public readonly bool Equals(ResourceId other)
 		{
-			return ReferenceEquals(m_value, other.m_value) || string.Equals(m_value, other.m_value, StringComparison.Ordinal);
+			return ReferenceEquals(Value, other.Value) || string.Equals(Value, other.Value, StringComparison.Ordinal);
 		}
 
+		/// <summary>Returns whether <paramref name="obj" /> is an equal <see cref="ResourceId" />.</summary>
 		public readonly override bool Equals(object obj)
 		{
 			return obj is ResourceId other && Equals(other);
 		}
 
+		/// <summary>
+		/// Returns the ordinal hash of the stored string, or zero for
+		/// <see cref="None" />. The value is process-specific and never orders
+		/// content.
+		/// </summary>
 		public readonly override int GetHashCode()
 		{
-			return m_value == null ? 0 : StringComparer.Ordinal.GetHashCode(m_value);
+			return Value.Length == 0 ? 0 : StringComparer.Ordinal.GetHashCode(Value);
 		}
 
+		/// <summary>Returns whether two IDs are equal.</summary>
 		public static bool operator ==(ResourceId left, ResourceId right)
 		{
 			return left.Equals(right);
 		}
 
+		/// <summary>Returns whether two IDs are different.</summary>
 		public static bool operator !=(ResourceId left, ResourceId right)
 		{
 			return !left.Equals(right);
+		}
+
+		/// <summary>
+		/// Returns a value that shares the interned string for this ID. Used when
+		/// a value that came from serialization first reaches a registry.
+		/// </summary>
+		internal readonly ResourceId Interned()
+		{
+			return Value.Length == 0 ? None : new ResourceId { m_value = string.Intern(Value) };
 		}
 
 		private static bool IsValidFormat(string value)
@@ -132,6 +178,13 @@ namespace RiseAndSwine.Modding
 			return character >= CharacterLow && character <= CharacterHigh
 				|| character >= DigitLow && character <= DigitHigh
 				|| character == WordSeparator;
+		}
+
+		private static string Echo(string value)
+		{
+			return value.Length <= MaxErrorEchoLength
+				? value
+				: value.Substring(0, MaxErrorEchoLength) + ErrorEchoTruncation;
 		}
 	}
 }

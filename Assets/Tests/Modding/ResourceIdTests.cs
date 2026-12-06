@@ -1,8 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
-using RiseAndSwine.Modding;
 
 namespace RiseAndSwine.Modding.Tests
 {
@@ -47,6 +46,17 @@ namespace RiseAndSwine.Modding.Tests
 			Assert.Throws<ArgumentNullException>(() => ResourceId.Parse(null));
 		}
 
+		[Test]
+		public void ParseErrorMessageTruncatesLongInput()
+		{
+			string input = new string('A', MaxIdLength * 2);
+
+			FormatException error = Assert.Throws<FormatException>(() => ResourceId.Parse(input));
+
+			StringAssert.Contains("...", error.Message);
+			Assert.Less(error.Message.Length, input.Length);
+		}
+
 		[TestCase("")]
 		[TestCase("rs")]
 		[TestCase("rs:")]
@@ -65,6 +75,19 @@ namespace RiseAndSwine.Modding.Tests
 		public void ParseRejectsMalformedIds(string value)
 		{
 			Assert.Throws<FormatException>(() => ResourceId.Parse(value));
+		}
+
+		[Test]
+		public void TryParseMatchesParseWithoutThrowing()
+		{
+			Assert.IsTrue(ResourceId.TryParse("rs:balloon", out ResourceId id));
+			Assert.AreEqual(ResourceId.Parse("rs:balloon"), id);
+
+			Assert.IsFalse(ResourceId.TryParse("rs:Balloon", out ResourceId invalid));
+			Assert.AreEqual(ResourceId.None, invalid);
+
+			Assert.IsFalse(ResourceId.TryParse(null, out ResourceId missing));
+			Assert.AreEqual(ResourceId.None, missing);
 		}
 
 		[Test]
@@ -92,6 +115,18 @@ namespace RiseAndSwine.Modding.Tests
 			Assert.IsFalse(none != ResourceId.None);
 			Assert.AreEqual(string.Empty, none.ToString());
 			Assert.AreEqual(0, none.GetHashCode());
+		}
+
+		[Test]
+		public void AnEmptyStringValueEqualsNone()
+		{
+			ResourceId empty = WithValue(string.Empty);
+
+			Assert.IsFalse(empty.IsValid);
+			Assert.AreEqual(ResourceId.None, empty);
+			Assert.IsTrue(empty == ResourceId.None);
+			Assert.AreEqual(ResourceId.None.GetHashCode(), empty.GetHashCode());
+			Assert.AreEqual(string.Empty, empty.ToString());
 		}
 
 		[Test]
@@ -129,6 +164,13 @@ namespace RiseAndSwine.Modding.Tests
 
 			Assert.IsTrue(id.IsValid);
 			Assert.AreEqual(value, id.ToString());
+		}
+
+		private static ResourceId WithValue(string value)
+		{
+			object box = new ResourceId();
+			s_valueField.SetValue(box, value);
+			return (ResourceId)box;
 		}
 
 		private static string ValueOf(ResourceId id)

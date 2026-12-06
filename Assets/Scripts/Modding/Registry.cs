@@ -29,7 +29,9 @@ namespace RiseAndSwine.Modding
 		/// <summary>
 		/// Adds a definition. A null definition, an invalid ID, a duplicate ID or
 		/// a call after <see cref="Freeze" /> logs an error and throws; the
-		/// registry is unchanged in every case.
+		/// registry is unchanged in every case. The ID is interned when it is
+		/// registered, so a later lookup by <see cref="ResourceId.Parse" /> can
+		/// compare references.
 		/// </summary>
 		public void Register(T definition)
 		{
@@ -49,6 +51,7 @@ namespace RiseAndSwine.Modding
 				Debug.LogError($"{Describe()} cannot register a definition with an invalid resource ID.");
 				throw new ArgumentException("The definition has an invalid resource ID.", nameof(definition));
 			}
+			id = id.Interned();
 			if (m_byId.ContainsKey(id))
 			{
 				Debug.LogError($"{Describe()} already contains a definition for '{id}'.");

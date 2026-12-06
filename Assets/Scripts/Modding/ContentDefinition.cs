@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 
 namespace RiseAndSwine.Modding
 {
@@ -14,11 +15,17 @@ namespace RiseAndSwine.Modding
 		public ResourceId Id => m_id;
 
 		/// <summary>
-		/// Sets the identity once, before the definition is registered. The game
-		/// builds definitions in memory during I2; I3 loads them from assets.
+		/// Sets the identity once, before the definition is registered. A second
+		/// call logs an error and throws. Registration requires a valid ID, so
+		/// this also prevents changing the ID after the definition is registered.
 		/// </summary>
 		protected void SetId(ResourceId id)
 		{
+			if (m_id.IsValid)
+			{
+				Debug.LogError($"{GetType().Name} already has the resource ID '{m_id}' and cannot be reassigned.");
+				throw new InvalidOperationException($"{GetType().Name} already has a resource ID.");
+			}
 			m_id = id;
 		}
 	}

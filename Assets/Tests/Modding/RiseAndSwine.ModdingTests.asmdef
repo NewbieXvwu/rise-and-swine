@@ -1,5 +1,5 @@
 {
-    "name": "RiseAndSwine.Tests.Modding",
+    "name": "RiseAndSwine.ModdingTests",
     "rootNamespace": "",
     "references": [
         "UnityEngine.TestRunner",
