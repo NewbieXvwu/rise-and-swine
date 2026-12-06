@@ -8,6 +8,7 @@ using RiseAndSwine.SpineBake;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -15,53 +16,53 @@ namespace RiseAndSwine.Rewards
 	{
 		private void Awake()
 		{
-			horns = transform.Find("Horns");
-			hornAnimations = horns.GetComponentsInChildren<SpineCompactPlayback>();
-			hornRenderers = horns.gameObject.GetComponentsInChildren<Renderer>();
-			if (hornAnimations.Length > 0)
+			m_horns = transform.Find("Horns");
+			m_hornAnimations = m_horns.GetComponentsInChildren<SpineCompactPlayback>();
+			m_hornRenderers = m_horns.gameObject.GetComponentsInChildren<Renderer>();
+			if (m_hornAnimations.Length > 0)
 			{
-				if (hornAnimations[0].State == null) hornAnimations[0].Initialize(true);
-				hornAnimations[0].State.Event += OnAnimationEvent;
+				if (m_hornAnimations[0].State == null) m_hornAnimations[0].Initialize(true);
+				m_hornAnimations[0].State.Event += OnAnimationEvent;
 			}
 			else
 			{
 				Debug.LogError("Loot wheel reward on " + name + " has no horn player.", this);
 			}
-			horns.gameObject.SetActive(false);
-			rewardParticleSystem = CreateParticles(rewardParticles, Vector3.zero, transform);
-			rewardParticleSystem.Stop();
-			ParticleSystem.MainModule rewardMain = rewardParticleSystem.main;
+			m_horns.gameObject.SetActive(false);
+			m_rewardParticleSystem = CreateParticles(m_rewardParticles, Vector3.zero, transform);
+			m_rewardParticleSystem.Stop();
+			ParticleSystem.MainModule rewardMain = m_rewardParticleSystem.main;
 			rewardMain.playOnAwake = false;
-			confetti1ParticleSystem = CreateParticles(confettiParticles, new Vector3(0.333333343f, 0f), transform);
-			ParticleSystem.MainModule confetti1Main = confetti1ParticleSystem.main;
+			m_confetti1ParticleSystem = CreateParticles(m_confettiParticles, new Vector3(0.333333343f, 0f), transform);
+			ParticleSystem.MainModule confetti1Main = m_confetti1ParticleSystem.main;
 			confetti1Main.playOnAwake = false;
-			confetti1ParticleSystem.Stop();
-			confetti2ParticleSystem = CreateParticles(confettiParticles, new Vector3(0.6666667f, 0f), transform);
-			ParticleSystem.MainModule confetti2Main = confetti2ParticleSystem.main;
+			m_confetti1ParticleSystem.Stop();
+			m_confetti2ParticleSystem = CreateParticles(m_confettiParticles, new Vector3(0.6666667f, 0f), transform);
+			ParticleSystem.MainModule confetti2Main = m_confetti2ParticleSystem.main;
 			confetti2Main.playOnAwake = false;
-			confetti2ParticleSystem.Stop();
-			if (rewardAnimation.State == null)
+			m_confetti2ParticleSystem.Stop();
+			if (m_rewardAnimation.State == null)
 			{
-				rewardAnimation.Initialize(true);
+				m_rewardAnimation.Initialize(true);
 			}
-			rewardAnimation.State.Event += OnAnimationEvent;
-			backgroundDictionary = new Dictionary<BackgroundType, GameObject>
+			m_rewardAnimation.State.Event += OnAnimationEvent;
+			m_backgroundDictionary = new Dictionary<BackgroundType, GameObject>
 			{
 				{
 					LootWheelRewardingRoutine.BackgroundType.Epic,
-					epicRewardBackground
+					m_epicRewardBackground
 				},
 				{
 					LootWheelRewardingRoutine.BackgroundType.Rare,
-					rareRewardBackground
+					m_rareRewardBackground
 				},
 				{
 					LootWheelRewardingRoutine.BackgroundType.Common,
-					commonRewardBackground
+					m_commonRewardBackground
 				},
 				{
 					LootWheelRewardingRoutine.BackgroundType.Regular,
-					regularRewardBackground
+					m_regularRewardBackground
 				}
 			};
 		}
@@ -101,23 +102,23 @@ namespace RiseAndSwine.Rewards
 			}
 			KeyListener.keyReleased -= HandleKeyReleased;
 			StopAllCoroutines();
-			horns.gameObject.SetActive(false);
-			if (icon)
+			m_horns.gameObject.SetActive(false);
+			if (m_icon)
 			{
-				Destroy(icon);
+				Destroy(m_icon);
 			}
-			if (onClosed != null)
+			if (m_onClosed != null)
 			{
-				onClosed();
-				onClosed = null;
+				m_onClosed();
+				m_onClosed = null;
 			}
-			foreach (SpineCompactPlayback horn in hornAnimations)
+			foreach (SpineCompactPlayback horn in m_hornAnimations)
 			{
 				if (horn) horn.State?.ClearTracks();
 			}
-			if (rewardAnimation != null && rewardAnimation.State != null)
+			if (m_rewardAnimation != null && m_rewardAnimation.State != null)
 			{
-				rewardAnimation.State.End -= OnAnimationEnd;
+				m_rewardAnimation.State.End -= OnAnimationEnd;
 			}
 		}
 
@@ -129,9 +130,9 @@ namespace RiseAndSwine.Rewards
 			}
 			gameObject.SetActive(false);
 			BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
-			if (onClosed != null)
+			if (m_onClosed != null)
 			{
-				onClosed();
+				m_onClosed();
 			}
 		}
 
@@ -140,19 +141,19 @@ namespace RiseAndSwine.Rewards
 			gameObject.SetActive(true);
 			ShowHorns(showHorns);
 			BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward * 0.1f, false);
-			icon = ConstructIcon(target, bgType, rewardAmount);
-			icon.transform.parent = targetPosition;
-			icon.transform.localPosition = Vector3.zero;
-			icon.transform.localRotation = Quaternion.identity;
-			icon.transform.localScale = Vector3.one;
-			onClosed = OnEnd;
+			m_icon = ConstructIcon(target, bgType, rewardAmount);
+			m_icon.transform.parent = m_targetPosition;
+			m_icon.transform.localPosition = Vector3.zero;
+			m_icon.transform.localRotation = Quaternion.identity;
+			m_icon.transform.localScale = Vector3.one;
+			m_onClosed = OnEnd;
 			ShowAnimation();
 		}
 
 		private GameObject ConstructIcon(GameObject target, BackgroundType bgType, int rewardAmount)
 		{
 			GameObject background = new GameObject();
-			background = Instantiate<GameObject>(backgroundDictionary[bgType]);
+			background = Instantiate<GameObject>(m_backgroundDictionary[bgType]);
 			target.transform.parent = background.transform;
 			target.transform.localPosition = Vector3.back * 0.1f;
 			target.transform.localRotation = Quaternion.identity;
@@ -180,10 +181,10 @@ namespace RiseAndSwine.Rewards
 
 		private void ShowAnimation()
 		{
-			rewardAnimation.State.ClearTracks();
+			m_rewardAnimation.State.ClearTracks();
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelPrizeFly);
-			rewardAnimation.State.AddAnimation(0, rewardAnimationName, false, 0f);
-			rewardAnimation.State.End += OnAnimationEnd;
+			m_rewardAnimation.State.AddAnimation(0, m_rewardAnimationName, false, 0f);
+			m_rewardAnimation.State.End += OnAnimationEnd;
 		}
 
 		private void OnAnimationEnd(SpineCompactAnimationState state, int trackIndex)
@@ -193,12 +194,12 @@ namespace RiseAndSwine.Rewards
 
 		private void HandleAnimationEnd()
 		{
-			if (icon != null)
+			if (m_icon != null)
 			{
-				rewardParticleSystem.transform.position = icon.transform.position;
-				rewardParticleSystem.Play();
+				m_rewardParticleSystem.transform.position = m_icon.transform.position;
+				m_rewardParticleSystem.Play();
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
-				ParticleSystem.MainModule main = rewardParticleSystem.main;
+				ParticleSystem.MainModule main = m_rewardParticleSystem.main;
 				StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 				{
 					OnPressed();
@@ -229,12 +230,12 @@ namespace RiseAndSwine.Rewards
 						}
 						else
 						{
-							confetti2ParticleSystem.Play();
+							m_confetti2ParticleSystem.Play();
 						}
 					}
 					else
 					{
-						confetti1ParticleSystem.Play();
+						m_confetti1ParticleSystem.Play();
 					}
 				}
 				else
@@ -247,7 +248,7 @@ namespace RiseAndSwine.Rewards
 
 		private void ShowHorns(bool show)
 		{
-			horns.gameObject.SetActive(show);
+			m_horns.gameObject.SetActive(show);
 			if (!show)
 			{
 				return;
@@ -257,19 +258,19 @@ namespace RiseAndSwine.Rewards
 
 		private IEnumerator ShowHorns()
 		{
-			for (int i = 0; i < hornRenderers.Length; i++)
+			for (int i = 0; i < m_hornRenderers.Length; i++)
 			{
-				hornRenderers[i].enabled = false;
+				m_hornRenderers[i].enabled = false;
 			}
-			foreach (SpineCompactPlayback horn in hornAnimations)
+			foreach (SpineCompactPlayback horn in m_hornAnimations)
 			{
 				horn.State.ClearTracks();
-				horn.State.AddAnimation(0, hornAnimation, false, 0f);
+				horn.State.AddAnimation(0, m_hornAnimation, false, 0f);
 			}
 			yield return null;
-			for (int k = 0; k < hornRenderers.Length; k++)
+			for (int k = 0; k < m_hornRenderers.Length; k++)
 			{
-				hornRenderers[k].enabled = true;
+				m_hornRenderers[k].enabled = true;
 			}
 			yield return new WaitForSeconds(1f);
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.winTrumpet[0]);
@@ -284,56 +285,67 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
+		[FormerlySerializedAs("showTime")]
 		[SerializeField]
-		private float showTime;
+		private float m_showTime;
 
+		[FormerlySerializedAs("targetPosition")]
 		[SerializeField]
-		private Transform targetPosition;
+		private Transform m_targetPosition;
 
+		[FormerlySerializedAs("hornAnimation")]
 		[SerializeField]
-		private string hornAnimation;
+		private string m_hornAnimation;
 
+		[FormerlySerializedAs("rewardAnimationName")]
 		[SerializeField]
-		private string rewardAnimationName;
+		private string m_rewardAnimationName;
 
+		[FormerlySerializedAs("rewardParticles")]
 		[SerializeField]
-		private GameObject rewardParticles;
+		private GameObject m_rewardParticles;
 
+		[FormerlySerializedAs("confettiParticles")]
 		[SerializeField]
-		private GameObject confettiParticles;
+		private GameObject m_confettiParticles;
 
+		[FormerlySerializedAs("rewardAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback rewardAnimation;
+		private SpineCompactPlayback m_rewardAnimation;
 
+		[FormerlySerializedAs("epicRewardBackground")]
 		[SerializeField]
-		private GameObject epicRewardBackground;
+		private GameObject m_epicRewardBackground;
 
+		[FormerlySerializedAs("rareRewardBackground")]
 		[SerializeField]
-		private GameObject rareRewardBackground;
+		private GameObject m_rareRewardBackground;
 
+		[FormerlySerializedAs("commonRewardBackground")]
 		[SerializeField]
-		private GameObject commonRewardBackground;
+		private GameObject m_commonRewardBackground;
 
+		[FormerlySerializedAs("regularRewardBackground")]
 		[SerializeField]
-		private GameObject regularRewardBackground;
+		private GameObject m_regularRewardBackground;
 
-		private Transform horns;
+		private Transform m_horns;
 
-		private GameObject icon;
+		private GameObject m_icon;
 
-		private SpineCompactPlayback[] hornAnimations = Array.Empty<SpineCompactPlayback>();
+		private SpineCompactPlayback[] m_hornAnimations = Array.Empty<SpineCompactPlayback>();
 
-		private Renderer[] hornRenderers;
+		private Renderer[] m_hornRenderers;
 
-		private ParticleSystem rewardParticleSystem;
+		private ParticleSystem m_rewardParticleSystem;
 
-		private ParticleSystem confetti1ParticleSystem;
+		private ParticleSystem m_confetti1ParticleSystem;
 
-		private ParticleSystem confetti2ParticleSystem;
+		private ParticleSystem m_confetti2ParticleSystem;
 
-		private Dictionary<BackgroundType, GameObject> backgroundDictionary;
+		private Dictionary<BackgroundType, GameObject> m_backgroundDictionary;
 
-		private Action onClosed;
+		private Action m_onClosed;
 
 		public enum BackgroundType
 		{
