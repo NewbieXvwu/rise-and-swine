@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -283,14 +284,8 @@ namespace RiseAndSwine.Presentation
 
 		private static readonly Comparison<PointLightSource> s_creationOrder = CompareCreationOrder;
 
-		internal static int CompareCreationOrder(PointLightSource a, PointLightSource b)
-		{
-			if (a.CreationRecord != b.CreationRecord)
-			{
-				return b.CreationRecord.CompareTo(a.CreationRecord);
-			}
-			return b.CreationSequence.CompareTo(a.CreationSequence);
-		}
+		internal static int CompareCreationOrder(PointLightSource a, PointLightSource b) =>
+			CreationKey.CompareDescending(((ICreationOrdered)a).CreationKey, ((ICreationOrdered)b).CreationKey);
 
 		// The lights of the pool, in its order; null until it is first built.
 		internal IReadOnlyList<PointLightSource> LightSources => lightSources;

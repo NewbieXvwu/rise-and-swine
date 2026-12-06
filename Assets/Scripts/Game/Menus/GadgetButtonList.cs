@@ -97,9 +97,9 @@ namespace RiseAndSwine.Menus
 		private GadgetButton ButtonForHotkey(KeyCode key)
 		{
 			m_visibleButtons.Clear();
-			for (int i = 0; i < m_buttons.Count; i++)
+			for (int buttonIndex = 0; buttonIndex < m_buttons.Count; buttonIndex++)
 			{
-				GadgetButton gadgetButton = m_buttons[i];
+				GadgetButton gadgetButton = m_buttons[buttonIndex];
 				if (gadgetButton != null && gadgetButton.Enabled && gadgetButton.gameObject.activeInHierarchy)
 				{
 					m_visibleButtons.Add(gadgetButton);
@@ -112,21 +112,21 @@ namespace RiseAndSwine.Menus
 			m_visibleButtons.Sort((GadgetButton a, GadgetButton b) => a.transform.position.x.CompareTo(b.transform.position.x));
 			if (key == KeyCode.Space)
 			{
-				for (int j = 0; j < m_visibleButtons.Count; j++)
+				for (int visibleIndex = 0; visibleIndex < m_visibleButtons.Count; visibleIndex++)
 				{
-					if (m_visibleButtons[j].m_partType == BasePart.PartType.Engine)
+					if (m_visibleButtons[visibleIndex].m_partType == BasePart.PartType.Engine)
 					{
-						return m_visibleButtons[j];
+						return m_visibleButtons[visibleIndex];
 					}
 				}
 				return m_visibleButtons[0];
 			}
-			int num = key - KeyCode.Alpha1;
-			if (num < 0 || num > 4 || num >= m_visibleButtons.Count)
+			int hotkeyIndex = key - KeyCode.Alpha1;
+			if (hotkeyIndex < 0 || hotkeyIndex > 4 || hotkeyIndex >= m_visibleButtons.Count)
 			{
 				return null;
 			}
-			return m_visibleButtons[num];
+			return m_visibleButtons[hotkeyIndex];
 		}
 
 		private Vector3 ScreenPosition(GadgetButton button)
@@ -151,42 +151,42 @@ namespace RiseAndSwine.Menus
 
 		private void PlaceButtons(float screenWidth, float screenHeight)
 		{
-			int num = 0;
-			for (int i = 0; i < m_buttons.Count; i++)
+			int enabledCount = 0;
+			for (int buttonIndex = 0; buttonIndex < m_buttons.Count; buttonIndex++)
 			{
-				if (m_buttons[i].Enabled)
+				if (m_buttons[buttonIndex].Enabled)
 				{
-					num++;
+					enabledCount++;
 				}
 			}
-			float num2 = m_spriteSize.x + m_spacing;
-			Vector3 vector = transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
-			float num3 = 1f;
-			float num4 = vector.x - transform.position.x;
-			float num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
-			if (num4 < -num5)
+			float step = m_spriteSize.x + m_spacing;
+			Vector3 nextPosition = transform.position - 0.5f * ((float)(enabledCount - 1) * step) * Vector3.right;
+			float scale = 1f;
+			float leftOffset = nextPosition.x - transform.position.x;
+			float availableHalfWidth = 10f * screenWidth / screenHeight - 0.5f * step;
+			if (leftOffset < -availableHalfWidth)
 			{
-				num2 = m_spriteSize.x + 0.25f * m_spacing;
-				num4 = (transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - transform.position.x;
-				num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
+				step = m_spriteSize.x + 0.25f * m_spacing;
+				leftOffset = (transform.position - 0.5f * ((float)(enabledCount - 1) * step) * Vector3.right).x - transform.position.x;
+				availableHalfWidth = 10f * screenWidth / screenHeight - 0.5f * step;
 			}
-			if (num4 < -num5)
+			if (leftOffset < -availableHalfWidth)
 			{
-				num3 = -num5 / num4;
-				transform.localScale = new Vector3(num3, 1f, 1f);
+				scale = -availableHalfWidth / leftOffset;
+				transform.localScale = new Vector3(scale, 1f, 1f);
 			}
 			else
 			{
 				transform.localScale = Vector3.one;
 			}
-			vector = transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
-			num2 *= num3;
-			for (int j = 0; j < m_buttons.Count; j++)
+			nextPosition = transform.position - scale * (0.5f * ((float)(enabledCount - 1) * step) * Vector3.right);
+			step *= scale;
+			for (int visibleIndex = 0; visibleIndex < m_buttons.Count; visibleIndex++)
 			{
-				if (m_buttons[j].Enabled)
+				if (m_buttons[visibleIndex].Enabled)
 				{
-					m_buttons[j].transform.position = vector;
-					vector += num2 * Vector3.right;
+					m_buttons[visibleIndex].transform.position = nextPosition;
+					nextPosition += step * Vector3.right;
 				}
 			}
 		}
