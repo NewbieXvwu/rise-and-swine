@@ -911,20 +911,31 @@ namespace RiseAndSwine.Core
 							if (session.RetailLightPoolCheck)
 							{
 								yield return RunRetailLightPoolSequence(level, manager, replayScene);
-								batchResults.Add(new Result { key = level, runs = 1 });
-								ReplayFixture.Scene = null;
-								SceneManager.SetActiveScene(stagingScene);
-								Time.timeScale = 0;
-								if (Singleton<AudioManager>.Instance)
-								{
-									Singleton<AudioManager>.Instance.ResetForReplay();
-								}
-								yield return SceneManager.UnloadSceneAsync(replayScene);
+								yield return UnloadRetailLightPoolScene(replayScene, stagingScene);
 								replayScene = default;
-								if (level == DarkSandboxLevel)
+								if (level == "episode_6/episode_6_level_32")
 								{
-									GameProgress.ReloadForReplay();
+									// Cold reload from the profile written during Running: in
+									// retail, reload's load pool matches load, reload+Running
+									// adds the four TNTBox lights, and retry keeps them.
+									Random.InitState(seed);
+									GameTime.Pause(false);
+									replayScene = SceneManager.CreateScene(loader.SceneName,
+										new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+									SceneManager.SetActiveScene(replayScene);
+									ReplayFixture.Scene = replayScene.GetPhysicsScene();
+									Object.Instantiate(loader);
+									yield return null;
+
+									var reloadedManager = Object.FindAnyObjectByType<LevelManager>();
+									Require(reloadedManager && reloadedManager.gameObject.scene == replayScene,
+										$"Level manager failed to reload for {level}.");
+									RequireLoadLightPool(level, replayScene);
+									yield return RunRetailReloadRetrySequence(level, reloadedManager, replayScene);
+									yield return UnloadRetailLightPoolScene(replayScene, stagingScene);
+									replayScene = default;
 								}
+								batchResults.Add(new Result { key = level, runs = 1 });
 								break;
 							}
 							var blueprints = manager.m_threeStarContraption
@@ -1412,7 +1423,7 @@ namespace RiseAndSwine.Core
 			}
 			yield return null;
 
-			EnterRunningWithSeed();
+			EnterRunningWithSeed(manager);
 			Require(manager.ContraptionRunning, $"Game did not start {level} (Running).");
 			FlushPendingLightUpdates(manager.LightManager);
 			RequireLightPool(level + " Running", scene, expected.Running);
@@ -1423,23 +1434,60 @@ namespace RiseAndSwine.Core
 			FlushPendingLightUpdates(manager.LightManager);
 			RequireLightPool(level + " retry", scene, expected.Retry);
 
-			EnterRunningWithSeed();
+			EnterRunningWithSeed(manager);
 			Require(manager.ContraptionRunning, $"Game did not start {level} (second Running).");
 			FlushPendingLightUpdates(manager.LightManager);
 			RequireLightPool(level + " second Running", scene, expected.SecondRunning);
+		}
 
-			void EnterRunningWithSeed()
+		private static IEnumerator RunRetailReloadRetrySequence(string level, LevelManager manager, Scene scene)
+		{
+			Require(s_retailBatchSequences.TryGetValue(level, out var expected),
+				$"No retail Running/retry sequence configured for {level}.");
+			Require(manager.ContraptionProto && manager.ContraptionProto.FindPig(),
+				$"Reloaded {level} did not restore its saved contraption.");
+			foreach (var pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
 			{
-				AttemptSeed = StrictSeed;
-				try
-				{
-					manager.SetGameState(LevelManager.GameState.Running);
-				}
-				finally
-				{
-					AttemptSeed = null;
-				}
+				RepairMissingExpressionAudio(pig);
 			}
+			manager.InGameGUI.LevelCompleteMenu.enabled = false;
+			manager.SetGameState(LevelManager.GameState.Building);
+			yield return null;
+
+			EnterRunningWithSeed(manager);
+			Require(manager.ContraptionRunning, $"Game did not start {level} (reload, Running).");
+			FlushPendingLightUpdates(manager.LightManager);
+			RequireLightPool(level + " reload, Running", scene, expected.Running);
+
+			manager.SetGameState(LevelManager.GameState.Building);
+			yield return null;
+			FlushPendingLightUpdates(manager.LightManager);
+			RequireLightPool(level + " reload, retry", scene, expected.Retry);
+		}
+
+		private static void EnterRunningWithSeed(LevelManager manager)
+		{
+			AttemptSeed = StrictSeed;
+			try
+			{
+				manager.SetGameState(LevelManager.GameState.Running);
+			}
+			finally
+			{
+				AttemptSeed = null;
+			}
+		}
+
+		private static IEnumerator UnloadRetailLightPoolScene(Scene replayScene, Scene stagingScene)
+		{
+			ReplayFixture.Scene = null;
+			SceneManager.SetActiveScene(stagingScene);
+			Time.timeScale = 0;
+			if (Singleton<AudioManager>.Instance)
+			{
+				Singleton<AudioManager>.Instance.ResetForReplay();
+			}
+			yield return SceneManager.UnloadSceneAsync(replayScene);
 		}
 
 		// A dark level's light pool once it has loaded is newest light first
@@ -1485,7 +1533,7 @@ namespace RiseAndSwine.Core
 			{
 				return "Start";
 			}
-			if (light.CreationRecord != PointLightSource.CreatedAfterLoad)
+			if (light.CreationRecord != CreationKey.CreatedAfterLoad)
 			{
 				return "r" + light.CreationRecord.ToString(CultureInfo.InvariantCulture);
 			}
@@ -1498,7 +1546,7 @@ namespace RiseAndSwine.Core
 			if (dynamicBox != null)
 			{
 				int record = ((ICreationOrdered)dynamicBox).CreationKey.Record;
-				return record != PointLightSource.CreatedAfterLoad
+				return record != CreationKey.CreatedAfterLoad
 					? "dynamic box r" + record.ToString(CultureInfo.InvariantCulture)
 					: "dynamic box";
 			}
@@ -1754,6 +1802,8 @@ namespace RiseAndSwine.Core
 			public bool record;
 			public bool writeReport;
 			public bool flushDeferredLightInit = true;
+			// New DTO fields use PascalCase per H3 style checks (like SourceComparisons
+			// and SecondSource below); camelCase triggers field-name debt.
 			public bool RetailLightPoolCheck;
 			public int steps;
 			public int samples;

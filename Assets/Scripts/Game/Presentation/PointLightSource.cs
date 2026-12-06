@@ -8,29 +8,16 @@ namespace RiseAndSwine.Presentation
 	[Serializable]
 	public class PointLightSource : MonoBehaviour, ICreationOrdered
 	{
-		// CreationRecord of a light made after the level loaded: newer than any
-		// light the level made while it loaded.
-		public const int CreatedAfterLoad = CreationKey.CreatedAfterLoad;
-
-		// The level record LevelLoader is making, from the start of the record
-		// until the next one or the end of the level; CreatedAfterLoad
-		// otherwise.
-		internal static int RecordBeingLoaded
-		{
-			get => CreationKey.RecordBeingLoaded;
-			set => CreationKey.RecordBeingLoaded = value;
-		}
-
 		// When this light was made, for the order of the light pool
 		// (PointLightContainer.SortInCreationOrder): the level record being
-		// loaded at the time, or CreatedAfterLoad, and a number that grows with
-		// every ordered object made. The original game's pool was newest light
-		// first, by the instance ID Unity gave the object when it was made,
-		// also when it was made inactive (docs/research/retail-light-order.md).
-		// Awake and OnEnable only run once the object is active, so both are
-		// taken when the component is constructed, which Unity does when it
-		// makes the object. They describe this instance, so they are not
-		// serialized and a copy gets its own.
+		// loaded at the time, or CreationKey.CreatedAfterLoad, and a number
+		// that grows with every ordered object made. The original game's pool
+		// was newest light first, by the instance ID Unity gave the object when
+		// it was made, also when it was made inactive
+		// (docs/research/retail-light-order.md). Awake and OnEnable only run
+		// once the object is active, so both are taken when the component is
+		// constructed, which Unity does when it makes the object. They describe
+		// this instance, so they are not serialized and a copy gets its own.
 		[NonSerialized]
 		private CreationKey m_creationKey = CreationKey.Take();
 

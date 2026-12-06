@@ -195,7 +195,7 @@ namespace RiseAndSwine.Levels
 					// next level's LevelManager and Bridges would wait for an
 					// OnDataLoaded that never comes.
 					LevelLoader.m_isLoadingLevel = false;
-					PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+					CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				}
 			}
 			LoadedDataSource = LevelLoader.DataSource.Bytes;
@@ -226,7 +226,7 @@ namespace RiseAndSwine.Levels
 			}
 			finally
 			{
-				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				DestroyInactiveTerrainRoot();
 				LevelLoader.m_isLoadingLevel = false;
 			}
@@ -260,7 +260,7 @@ namespace RiseAndSwine.Levels
 				finally
 				{
 					LevelLoader.m_isLoadingLevel = false;
-					PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+					CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 					m_bake = null;
 				}
 			}
@@ -278,7 +278,7 @@ namespace RiseAndSwine.Levels
 			}
 			finally
 			{
-				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+				CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 				DestroyInactiveTerrainRoot();
 				m_bake = null;
 			}
@@ -343,9 +343,9 @@ namespace RiseAndSwine.Levels
 		// a terrain section refers to by index.
 		internal GameObject LoadPrefabInstance(int record, GameObject original, string name, GameObject parent, Vector3 position, Vector3 euler, Vector3 localScale, LevelLoader.DataType dataType, BinaryReader data, IReadOnlyList<UnityEngine.Object> references)
 		{
-			// A light made from here on, by the copy or by its code (its
-			// OnDataLoaded included), belongs to this record (PointLightSource).
-			PointLightSource.RecordBeingLoaded = record;
+			// A light or owner made from here on, by the copy or by its code
+			// (its OnDataLoaded included), belongs to this record (CreationKey).
+			CreationKey.RecordBeingLoaded = record;
 			GameObject gameObject = InstantiatePrefabInstance(original, dataType, out List<MeshCollider> disabledColliders);
 			gameObject.name = name;
 			if (parent != null)

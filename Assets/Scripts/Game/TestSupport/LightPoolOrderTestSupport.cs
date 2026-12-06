@@ -26,9 +26,10 @@ namespace RiseAndSwine.TestSupport
 	/// PhysicsReplay.RequireLoadLightPool. These tests construct lights and the
 	/// four LightManager owner types with Unity's Instantiate and
 	/// LevelLoader.MarkTemplate, sort each owner batch with the same
-	/// CreationKey.SortDescending helper LightManager uses, and prove that
-	/// starting from non-retail query permutations recovers every retail pool
-	/// in docs/research/retail-light-order.md.
+	/// CreationKey.SortDescending helper LightManager uses, and verify that
+	/// starting from non-retail query permutations reproduces the sampled retail
+	/// pools for episode_6_level_30, episode_6_level_32 and S-D across load,
+	/// Running, retry, second Running, and post-reload Running -> retry.
 	/// </remarks>
 	public static class LightPoolOrderTestSupport
 	{
@@ -149,9 +150,10 @@ namespace RiseAndSwine.TestSupport
 		// Reproduces the sampled retail pools (docs/research/retail-light-order.md)
 		// for episode_6_level_30 (three RedRockets), episode_6_level_32 (four
 		// TNTBoxes + TNT), and episode_6_dark sandbox (S-D: interleaved Rockets
-		// and TNTs) across load, Running, retry, second Running and reload/retry.
-		// Each LightManager owner query is collected oldest-first (opposite
-		// retail) and sorted via CreationKey.SortDescending, matching LightManager.
+		// and TNTs) across load, Running, retry, second Running, and reload
+		// followed by Running -> retry. Each LightManager owner query is collected
+		// oldest-first (opposite retail) and sorted via CreationKey.SortDescending,
+		// matching LightManager.
 		public static string CheckRetailPools()
 		{
 			var made = new List<GameObject>();
@@ -160,16 +162,10 @@ namespace RiseAndSwine.TestSupport
 			try
 			{
 				// episode_6_level_30: three RedRockets cloned by Contraption.Clone.
-				LoadLevel30(made, restored: false);
+				LoadLevel30(made, out _);
 				ExpectPool(made, problems, "episode_6_level_30 load", "r96 > r93 > Start > r3");
 
-				GameObject built = Make(made, "Contraption", null, light: false);
-				Make(made, "PointLight(2,0)", built.transform);
-				MakePart<Rocket>(made, "RedRocket(0,1)", built.transform);
-				MakePart<Rocket>(made, "RedRocket(1,0)", built.transform);
-				MakePart<Rocket>(made, "RedRocket(3,0)", built.transform);
-				Make(made, "Pig", built.transform, light: false);
-
+				GameObject built = BuildLevel30Contraption(made);
 				GameObject running = RunWithLightManager(made, built);
 				ExpectPool(made, problems, "episode_6_level_30 Running",
 					"RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3");
@@ -183,17 +179,23 @@ namespace RiseAndSwine.TestSupport
 				ExpectPool(made, problems, "episode_6_level_30 second Running",
 					"RedRocket(0,1) > RedRocket(1,0) > RedRocket(3,0) > Pig > PointLight(2,0) > r96 > r93 > Start > r3");
 
+				// Full reload restores the contraption in record 24 before Start;
+				// no level-owner lights persist across retry, so Running -> retry
+				// returns to the restored load pool.
 				Destroy(made);
-				LoadLevel30(made, restored: true);
+				LoadLevel30(made, out GameObject reloaded30);
+				ExpectPool(made, problems, "episode_6_level_30 reload",
+					"r96 > r93 > Start > PointLight(2,0) > r3");
+				running = RunWithLightManager(made, reloaded30);
+				Object.DestroyImmediate(running);
+				reloaded30.SetActive(true);
 				ExpectPool(made, problems, "episode_6_level_30 reload, retry",
 					"r96 > r93 > Start > PointLight(2,0) > r3");
 
 				// episode_6_level_32: four TNTBoxes (records 4..7) + TNT(1,0).
 				Destroy(made);
 				LoadLevel32(made);
-				GameObject tntBuilt = Make(made, "Contraption", null, light: false);
-				MakePart<TNT>(made, "TNT(1,0)", tntBuilt.transform);
-				Make(made, "Pig", tntBuilt.transform, light: false);
+				GameObject tntBuilt = BuildLevel32Contraption(made);
 				string boxLights = "box r4 > box r5 > box r6 > box r7";
 				ExpectPool(made, problems, "episode_6_level_32 load", "r30 > Start > r3");
 
@@ -210,27 +212,28 @@ namespace RiseAndSwine.TestSupport
 				ExpectPool(made, problems, "episode_6_level_32 second Running",
 					boxLights + " > TNT(1,0) > Pig > " + boxLights + " > r30 > Start > r3");
 
+				// Full reload clears the accumulated box lights back to the load
+				// pool; post-reload Running adds one fresh set of box lights that
+				// survive retry.
 				Destroy(made);
 				LoadLevel32(made);
-				ExpectPool(made, problems, "episode_6_level_32 reload, retry", "r30 > Start > r3");
+				GameObject tntReloaded = BuildLevel32Contraption(made);
+				ExpectPool(made, problems, "episode_6_level_32 reload", "r30 > Start > r3");
+
+				running = RunWithLightManager(made, tntReloaded);
+				Object.DestroyImmediate(running);
+				tntReloaded.SetActive(true);
+				ExpectPool(made, problems, "episode_6_level_32 reload, retry",
+					boxLights + " > r30 > Start > r3");
 
 				// episode_6_dark sandbox (S-D): interleaved Rockets and TNTs in
 				// RetailLightProbe build order.
 				Destroy(made);
-				LoadDarkSandbox(made, restored: false);
+				LoadDarkSandbox(made, out _);
 				ExpectPool(made, problems, "S-D load",
 					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
 
-				GameObject sandboxBuilt = Make(made, "Contraption", null, light: false);
-				Make(made, "Pig", sandboxBuilt.transform, light: false);
-				MakePart<Rocket>(made, "RedRocket(1,0)", sandboxBuilt.transform);
-				MakePart<TNT>(made, "TNT(2,0)", sandboxBuilt.transform);
-				Make(made, "PointLight(3,0)", sandboxBuilt.transform);
-				MakePart<Rocket>(made, "Rocket(4,0)", sandboxBuilt.transform);
-				MakePart<TNT>(made, "TNT(-1,0)", sandboxBuilt.transform);
-				MakePart<TNT>(made, "TNT(1,1)", sandboxBuilt.transform);
-				MakePart<Rocket>(made, "RedRocket(-1,1)", sandboxBuilt.transform);
-
+				GameObject sandboxBuilt = BuildDarkSandboxContraption(made);
 				running = RunWithLightManager(made, sandboxBuilt);
 				ExpectPool(made, problems, "S-D Running",
 					"RedRocket(1,0) > Rocket(4,0) > RedRocket(-1,1) > TNT(2,0) > TNT(-1,0) > TNT(1,1) > Pig > PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
@@ -244,8 +247,16 @@ namespace RiseAndSwine.TestSupport
 				ExpectPool(made, problems, "S-D second Running",
 					"RedRocket(1,0) > Rocket(4,0) > RedRocket(-1,1) > TNT(2,0) > TNT(-1,0) > TNT(1,1) > Pig > PointLight(3,0) > r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
 
+				// Reload restores the saved contraption inside record 54 before
+				// Start; Running -> retry destroys the running contraption without
+				// leaving level-owner lights behind.
 				Destroy(made);
-				LoadDarkSandbox(made, restored: true);
+				LoadDarkSandbox(made, out GameObject sandboxReloaded);
+				ExpectPool(made, problems, "S-D reload",
+					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start > PointLight(3,0)");
+				running = RunWithLightManager(made, sandboxReloaded);
+				Object.DestroyImmediate(running);
+				sandboxReloaded.SetActive(true);
 				ExpectPool(made, problems, "S-D reload, retry",
 					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start > PointLight(3,0)");
 
@@ -386,8 +397,9 @@ namespace RiseAndSwine.TestSupport
 			return null;
 		}
 
-		private static void LoadLevel30(List<GameObject> made, bool restored)
+		private static void LoadLevel30(List<GameObject> made, out GameObject restoredContraption)
 		{
+			restoredContraption = null;
 			for (int record = 0; record < Level30Records; record++)
 			{
 				CreationKey.RecordBeingLoaded = record;
@@ -398,14 +410,22 @@ namespace RiseAndSwine.TestSupport
 				else if (record == Level30LevelManager)
 				{
 					LoadRecord(made, record, light: false);
-					if (restored)
-					{
-						Make(made, "PointLight(2,0)", null);
-					}
+					restoredContraption = BuildLevel30Contraption(made);
 					Make(made, "Start", null);
 				}
 			}
 			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+		}
+
+		private static GameObject BuildLevel30Contraption(List<GameObject> made)
+		{
+			GameObject built = Make(made, "Contraption", null, light: false);
+			Make(made, "PointLight(2,0)", built.transform);
+			MakePart<Rocket>(made, "RedRocket(0,1)", built.transform);
+			MakePart<Rocket>(made, "RedRocket(1,0)", built.transform);
+			MakePart<Rocket>(made, "RedRocket(3,0)", built.transform);
+			Make(made, "Pig", built.transform, light: false);
+			return built;
 		}
 
 		private static void LoadLevel32(List<GameObject> made)
@@ -430,18 +450,24 @@ namespace RiseAndSwine.TestSupport
 			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
 		}
 
-		private static void LoadDarkSandbox(List<GameObject> made, bool restored)
+		private static GameObject BuildLevel32Contraption(List<GameObject> made)
 		{
+			GameObject built = Make(made, "Contraption", null, light: false);
+			MakePart<TNT>(made, "TNT(1,0)", built.transform);
+			Make(made, "Pig", built.transform, light: false);
+			return built;
+		}
+
+		private static void LoadDarkSandbox(List<GameObject> made, out GameObject restoredContraption)
+		{
+			restoredContraption = null;
 			for (int record = 0; record <= SandboxLastLight; record++)
 			{
 				CreationKey.RecordBeingLoaded = record;
 				if (record == SandboxLevelManager)
 				{
 					LoadRecord(made, record, light: false);
-					if (restored)
-					{
-						Make(made, "PointLight(3,0)", null);
-					}
+					restoredContraption = BuildDarkSandboxContraption(made);
 					Make(made, "Start", null);
 				}
 				else if (record >= SandboxFirstLight && record <= SandboxLastLight)
@@ -450,6 +476,20 @@ namespace RiseAndSwine.TestSupport
 				}
 			}
 			CreationKey.RecordBeingLoaded = CreationKey.CreatedAfterLoad;
+		}
+
+		private static GameObject BuildDarkSandboxContraption(List<GameObject> made)
+		{
+			GameObject built = Make(made, "Contraption", null, light: false);
+			Make(made, "Pig", built.transform, light: false);
+			MakePart<Rocket>(made, "RedRocket(1,0)", built.transform);
+			MakePart<TNT>(made, "TNT(2,0)", built.transform);
+			Make(made, "PointLight(3,0)", built.transform);
+			MakePart<Rocket>(made, "Rocket(4,0)", built.transform);
+			MakePart<TNT>(made, "TNT(-1,0)", built.transform);
+			MakePart<TNT>(made, "TNT(1,1)", built.transform);
+			MakePart<Rocket>(made, "RedRocket(-1,1)", built.transform);
+			return built;
 		}
 
 		// Mirrors Contraption.Clone + LightManager.OnGameStateChanged(Running):
