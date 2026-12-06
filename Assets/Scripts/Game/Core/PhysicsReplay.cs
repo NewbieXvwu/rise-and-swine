@@ -848,6 +848,10 @@ namespace RiseAndSwine.Core
 
 							var manager = Object.FindAnyObjectByType<LevelManager>();
 							Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+#if UNITY_EDITOR
+							// Only the Editor plans a level source check
+							// (PrepareLevelSourceCheck), and LevelSceneSnapshot reads
+							// serialized properties through the Editor.
 							if (levelSource.HasValue && solution == 0 && sample == 0)
 							{
 								// The level as the game sees it once it has loaded and
@@ -865,6 +869,7 @@ namespace RiseAndSwine.Core
 									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
 								}
 							}
+#endif
 							// Every shipped template comes from the loader, and the clones
 							// enter PhysX in reverse loader order, as in the original game.
 							int[] records = manager.DynamicObjectTemplates
@@ -987,11 +992,13 @@ namespace RiseAndSwine.Core
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
 								attempt = null;
+#if UNITY_EDITOR
 								if (secondRun)
 								{
 									string key = result.key.Substring(BakedKeyPrefix.Length);
 									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
 								}
+#endif
 							}
 							else
 							{

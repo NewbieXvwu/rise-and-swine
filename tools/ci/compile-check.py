@@ -15,7 +15,7 @@ list for the files this checkout puts in that assembly, points references to
 other first-party assemblies at this run's own outputs, and runs Unity's
 bundled Roslyn compiler on it, in dependency order.
 
-Two configurations are compiled:
+Three configurations are compiled:
   editor  the integration Editor's own configuration (UNITY_EDITOR, tests);
   player  a macOS IL2CPP player. Unity writes a player response file only when
           it builds a player, and the integration Library's one goes stale, so
@@ -24,8 +24,10 @@ Two configurations are compiled:
           (defines, engine references, analyzers) is applied to every runtime
           assembly, then Mono is swapped for IL2CPP. Skipped, with a note, when
           the Library holds no player response file. --define adds scripting
-          defines that a build script passes (extraScriptingDefines), such as
-          RS_PLAYER_REPLAY for MacReplayBuild.
+          defines that a build script passes (extraScriptingDefines);
+  replay  the player with RS_PLAYER_REPLAY, the define MacReplayBuild adds to
+          the replay players. Code behind it is compiled into no shipped
+          build, so nothing else would notice it breaking.
 
 The integration worktree is only read: outputs go to a scratch directory under
 /private/tmp that is deleted at the end.
@@ -319,7 +321,7 @@ def ref_key(path):
 	return ("bee", match.group("name")) if match else ("file", path)
 
 
-def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=()):
+def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=(), config="player"):
 	"""Player response files derived from the Editor ones, see the module docstring."""
 	editor_template = editor_rsps["Assembly-CSharp"]
 	player_template = Rsp(player_dag / "Assembly-CSharp.rsp")
@@ -365,7 +367,7 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, ext
 			if kind == "bee" and key in first_party:
 				if key in candidates:
 					deps.append(key)
-					refs.append(str(scratch / "player" / f"{key}.ref.dll"))
+					refs.append(str(scratch / config / f"{key}.ref.dll"))
 				continue
 			if kind == "bee":
 				# A package assembly: the player-compiled one, if the player has it.
@@ -374,7 +376,7 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, ext
 					refs.append(str(player_file))
 				continue
 			refs.append(player_ref(absolute(project, ref)))
-		jobs.append(Job("player", name, render(rsp, scratch / "player", defines, analyzers, refs, sources[name], project), deps))
+		jobs.append(Job(config, name, render(rsp, scratch / config, defines, analyzers, refs, sources[name], project), deps))
 	return jobs
 
 
@@ -488,7 +490,7 @@ def main():
 	parser.add_argument("--warnings", action="store_true", help="print warnings too")
 	parser.add_argument("--no-player", action="store_true", help="compile the Editor configuration only")
 	parser.add_argument("--verbose", action="store_true", help="print each assembly's result and time")
-	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="an extra scripting define for the player configuration")
+	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="an extra scripting define for the player configurations")
 	args = parser.parse_args()
 
 	started = time.monotonic()
@@ -515,6 +517,9 @@ def main():
 		else:
 			(scratch / "player").mkdir()
 			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, args.define)
+			(scratch / "replay").mkdir()
+			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch,
+				[*args.define, "RS_PLAYER_REPLAY"], "replay")
 		outputs = run_jobs(jobs, dotnet, csc, scratch, args.verbose)
 	finally:
 		shutil.rmtree(scratch, ignore_errors=True)
