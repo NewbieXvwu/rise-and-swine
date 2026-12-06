@@ -13,7 +13,7 @@ namespace RiseAndSwine.Rewards
 	{
 		static LootCrateRewards()
 		{
-			SecureJsonManager secureJsonManager = LootCrateRewards.secureJson;
+			SecureJsonManager secureJsonManager = LootCrateRewards.s_secureJson;
 			secureJsonManager.Initialize(new Action<object>(LootCrateRewards.Initialize));
 		}
 
@@ -21,7 +21,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return LootCrateRewards.initialized;
+				return LootCrateRewards.s_initialized;
 			}
 		}
 
@@ -29,21 +29,21 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				if (LootCrateRewards.slots == null)
+				if (LootCrateRewards.s_slots == null)
 				{
-					LootCrateRewards.slots = new Dictionary<LootCrateType, List<Slot>>();
+					LootCrateRewards.s_slots = new Dictionary<LootCrateType, List<Slot>>();
 					int crateTypeCount = Enum.GetNames(typeof(LootCrateType)).Length - 1;
 					for (int i = 0; i < crateTypeCount; i++)
 					{
 						LootCrateType key = (LootCrateType)i;
-						LootCrateRewards.slots.Add(key, new List<Slot>());
+						LootCrateRewards.s_slots.Add(key, new List<Slot>());
 					}
 				}
-				return LootCrateRewards.slots;
+				return LootCrateRewards.s_slots;
 			}
 			set
 			{
-				LootCrateRewards.slots = value;
+				LootCrateRewards.s_slots = value;
 			}
 		}
 
@@ -65,7 +65,7 @@ namespace RiseAndSwine.Rewards
 					}
 				}
 			}
-			LootCrateRewards.initialized = true;
+			LootCrateRewards.s_initialized = true;
 		}
 
 		private static object GetValue(Dictionary<string, object> data, string key)
@@ -91,11 +91,11 @@ namespace RiseAndSwine.Rewards
 		public static List<RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>> MinimumRewards(LootCrateType type)
 		{
 			List<RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>> minimumRewards = new List<RiseAndSwine.Core.Tuple<Reward, BasePart.PartTier>>();
-			if (!LootCrateRewards.initialized)
+			if (!LootCrateRewards.s_initialized)
 			{
 				return minimumRewards;
 			}
-			List<Slot> crateSlots = LootCrateRewards.slots[type];
+			List<Slot> crateSlots = LootCrateRewards.s_slots[type];
 			for (int i = 0; i < crateSlots.Count; i++)
 			{
 				minimumRewards.Add(crateSlots[i].MinimumReward());
@@ -104,11 +104,11 @@ namespace RiseAndSwine.Rewards
 			return minimumRewards;
 		}
 
-		private static bool initialized;
+		private static bool s_initialized;
 
-		private static Dictionary<LootCrateType, List<Slot>> slots;
+		private static Dictionary<LootCrateType, List<Slot>> s_slots;
 
-		private static SecureJsonManager secureJson = new SecureJsonManager("lootcraterewards");
+		private static SecureJsonManager s_secureJson = new SecureJsonManager("lootcraterewards");
 
 		public enum Powerup
 		{
