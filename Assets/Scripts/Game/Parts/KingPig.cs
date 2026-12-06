@@ -4,11 +4,20 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Parts
 {
 	public class KingPig : BasePart
 	{
+		public bool FollowMouse
+		{
+			get => m_followMouse;
+			set => m_followMouse = value;
+		}
+
+		public Pig.Expressions CurrentExpression => m_currentExpression;
+
 		public override void Awake()
 		{
 			base.Awake();
@@ -50,16 +59,16 @@ namespace RiseAndSwine.Parts
 			if (collision.relativeVelocity.magnitude >= 6f)
 			{
 				StartCoroutine(PlayAnimation(Pig.Expressions.Hit, 1f));
-				starsLoop.Play();
+				m_starsLoop.Play();
 				m_starsTimer = 4f;
 			}
 			if (collision.relativeVelocity.magnitude > 4f)
 			{
-				collisionStars.Play();
+				m_collisionStars.Play();
 			}
 			if (m_currentExpression == Pig.Expressions.Fear)
 			{
-				collisionSweat.Play();
+				m_collisionSweat.Play();
 			}
 		}
 
@@ -92,7 +101,7 @@ namespace RiseAndSwine.Parts
 			if (m_faceRotation)
 			{
 				Vector3 targetDirection = Vector3.zero;
-				if (followMouse)
+				if (m_followMouse)
 				{
 					Camera guiCamera = GuiManager.MainOrHudCamera();
 					if (guiCamera == null)
@@ -135,7 +144,7 @@ namespace RiseAndSwine.Parts
 					SetExpression(nextExpression);
 				}
 			}
-			if (starsLoop.isPlaying)
+			if (m_starsLoop.isPlaying)
 			{
 				if (m_starsTimer > 0f)
 				{
@@ -148,7 +157,7 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					starsLoop.Stop();
+					m_starsLoop.Stop();
 				}
 			}
 			if (!m_faceZFlattened && !GetComponent<Joint>())
@@ -165,12 +174,12 @@ namespace RiseAndSwine.Parts
 			if (Time.time > m_expressionSetTime + 1f)
 			{
 				float fearSpeed = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
-				if (fearSpeed > speedFearThreshold)
+				if (fearSpeed > m_speedFearThreshold)
 				{
 					expression = Pig.Expressions.Fear;
 				}
 				float fallSpeed = -velocity.y;
-				if (fallSpeed > fallFearThreshold)
+				if (fallSpeed > m_fallFearThreshold)
 				{
 					expression = Pig.Expressions.Fear;
 				}
@@ -218,10 +227,10 @@ namespace RiseAndSwine.Parts
 				switch (exp)
 				{
 					case Pig.Expressions.Fear:
-						expressionAudio = FearAudio;
+						expressionAudio = m_fearAudio;
 						break;
 					case Pig.Expressions.Hit:
-						expressionAudio = HitAudio;
+						expressionAudio = m_hitAudio;
 						break;
 				}
 				string animationName = ExpressionToAnimationName(exp);
@@ -257,19 +266,33 @@ namespace RiseAndSwine.Parts
 			StartCoroutine(PlayEatingAnimationCoroutine(expr, 1f, normalExpression));
 		}
 
-		public ParticleSystem collisionStars;
+		[FormerlySerializedAs("collisionStars")]
+		[SerializeField]
+		private ParticleSystem m_collisionStars;
 
-		public ParticleSystem collisionSweat;
+		[FormerlySerializedAs("collisionSweat")]
+		[SerializeField]
+		private ParticleSystem m_collisionSweat;
 
-		public ParticleSystem sweatLoop;
+		[FormerlySerializedAs("sweatLoop")]
+		[SerializeField]
+		private ParticleSystem m_sweatLoop;
 
-		public ParticleSystem starsLoop;
+		[FormerlySerializedAs("starsLoop")]
+		[SerializeField]
+		private ParticleSystem m_starsLoop;
 
-		public float speedFearThreshold;
+		[FormerlySerializedAs("speedFearThreshold")]
+		[SerializeField]
+		private float m_speedFearThreshold;
 
-		public float fallFearThreshold;
+		[FormerlySerializedAs("fallFearThreshold")]
+		[SerializeField]
+		private float m_fallFearThreshold;
 
-		public bool followMouse;
+		[FormerlySerializedAs("followMouse")]
+		[SerializeField]
+		private bool m_followMouse;
 
 		private float m_starsTimer;
 
@@ -281,14 +304,20 @@ namespace RiseAndSwine.Parts
 
 		private float m_wanderPhase;
 
-		public AudioSource[] FearAudio;
+		[FormerlySerializedAs("FearAudio")]
+		[SerializeField]
+		private AudioSource[] m_fearAudio;
 
-		public AudioSource[] HitAudio;
+		[FormerlySerializedAs("HitAudio")]
+		[SerializeField]
+		private AudioSource[] m_hitAudio;
 
 		[HideInInspector]
-		public Pig.Expressions m_currentExpression;
+		[SerializeField]
+		private Pig.Expressions m_currentExpression;
 
-		public float m_expressionSetTime;
+		[SerializeField]
+		private float m_expressionSetTime;
 
 		private SpriteAnimation m_faceAnimation;
 

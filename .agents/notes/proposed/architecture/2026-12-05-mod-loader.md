@@ -212,7 +212,7 @@ Status: proposed
 ### 代码放在哪里
 
 - 不依赖游戏的部分（清单模型与解析、版本范围、解析与排序、模组目录扫描、档案文件读写）放新 asmdef `RiseAndSwine.ModLoader`（`Assets/Scripts/ModLoader/`），只引用 `RiseAndSwine.Modding` 和 Newtonsoft，`Assembly-CSharp` 自动引用它。可以只用 EditMode 测试覆盖。
-- 和游戏连接的部分（`AfterAssembliesLoaded` 钩子、`WPFPrefs`、`Localizer` 注册入口、注册表接入、模组界面）在 I4 拆出 `RiseAndSwine.Game` 之前留在游戏代码里，按 [目录与 namespace](2026-12-04-folders-and-namespaces.md) 的布局放；拆分时随游戏代码一起移动，`modding.md` 的 `RiseAndSwine.ModLoader` 到那时再吸收它们。
+- 和游戏连接的部分（`AfterAssembliesLoaded` 钩子、`WPFPrefs`、`Localizer` 注册入口、注册表接入、模组界面）在 I4 拆出 `RiseAndSwine.Game` 之前留在游戏代码里，按 [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md) 的布局放；拆分时随游戏代码一起移动，`modding.md` 的 `RiseAndSwine.ModLoader` 到那时再吸收它们。
 
 ### PR 顺序
 
@@ -239,7 +239,7 @@ Status: proposed
 - [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)：部分重叠。本篇以它的结论划分"现在做"与"等 I6"；它的待定问题 1 改变的只是 C1–C3 的开始时间，不改变加载器设计。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：部分重叠。它推给 I5 的三项（装置 `part` 属性、模组档案的零件存档键、`Registry.Override`）在本篇的"模组档案"和 L5/L6 里落地；两篇互链。
 - [改名与存档目录](../../implemented/feature/2026-11-30-product-name-and-save-folder.md)：相关但不重叠。它定下 macOS 存档目录取 bundle id 目录，本篇的 `SaveRoot` 就是那个目录。
-- [目录与 namespace](2026-12-04-folders-and-namespaces.md)：相关。决定新代码放哪里，本篇遵循它。
+- [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：相关。决定新代码放哪里，本篇遵循它。
 - 其余命中 `mod`/`IL2CPP` 的笔记（回放、动画、烘焙）与加载器无关。
 
 ## 落地时要同步的文档
