@@ -10,6 +10,14 @@ namespace RiseAndSwine.Parts
 {
 	public class KingPig : BasePart
 	{
+		public bool FollowMouse
+		{
+			get => m_followMouse;
+			set => m_followMouse = value;
+		}
+
+		public Pig.Expressions CurrentExpression => m_currentExpression;
+
 		public override void Awake()
 		{
 			base.Awake();
@@ -259,25 +267,32 @@ namespace RiseAndSwine.Parts
 		}
 
 		[FormerlySerializedAs("collisionStars")]
-		public ParticleSystem m_collisionStars;
+		[SerializeField]
+		private ParticleSystem m_collisionStars;
 
 		[FormerlySerializedAs("collisionSweat")]
-		public ParticleSystem m_collisionSweat;
+		[SerializeField]
+		private ParticleSystem m_collisionSweat;
 
 		[FormerlySerializedAs("sweatLoop")]
-		public ParticleSystem m_sweatLoop;
+		[SerializeField]
+		private ParticleSystem m_sweatLoop;
 
 		[FormerlySerializedAs("starsLoop")]
-		public ParticleSystem m_starsLoop;
+		[SerializeField]
+		private ParticleSystem m_starsLoop;
 
 		[FormerlySerializedAs("speedFearThreshold")]
-		public float m_speedFearThreshold;
+		[SerializeField]
+		private float m_speedFearThreshold;
 
 		[FormerlySerializedAs("fallFearThreshold")]
-		public float m_fallFearThreshold;
+		[SerializeField]
+		private float m_fallFearThreshold;
 
 		[FormerlySerializedAs("followMouse")]
-		public bool m_followMouse;
+		[SerializeField]
+		private bool m_followMouse;
 
 		private float m_starsTimer;
 
@@ -290,15 +305,19 @@ namespace RiseAndSwine.Parts
 		private float m_wanderPhase;
 
 		[FormerlySerializedAs("FearAudio")]
-		public AudioSource[] m_fearAudio;
+		[SerializeField]
+		private AudioSource[] m_fearAudio;
 
 		[FormerlySerializedAs("HitAudio")]
-		public AudioSource[] m_hitAudio;
+		[SerializeField]
+		private AudioSource[] m_hitAudio;
 
 		[HideInInspector]
-		public Pig.Expressions m_currentExpression;
+		[SerializeField]
+		private Pig.Expressions m_currentExpression;
 
-		public float m_expressionSetTime;
+		[SerializeField]
+		private float m_expressionSetTime;
 
 		private SpriteAnimation m_faceAnimation;
 

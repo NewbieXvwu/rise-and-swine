@@ -978,7 +978,7 @@ namespace RiseAndSwine.TestSupport
 				// audio reference cannot fail this smoke run.
 				foreach (Pig pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
 				{
-					foreach (Pig.Expression expression in pig.m_expressions)
+					foreach (Pig.Expression expression in pig.ExpressionEntries)
 					{
 						AudioSource[] sounds = expression.Sound;
 						if (sounds == null || sounds.All(sound => sound))

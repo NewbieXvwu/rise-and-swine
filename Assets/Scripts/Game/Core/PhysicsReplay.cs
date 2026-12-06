@@ -1177,7 +1177,7 @@ namespace RiseAndSwine.Core
 		{
 			// One extracted fear sound points to a missing prefab. Preserve the
 			// selection size and the expression update on this replay instance.
-			foreach (var expression in pig.m_expressions)
+			foreach (var expression in pig.ExpressionEntries)
 			{
 				var sounds = expression.Sound;
 				if (sounds == null || sounds.All(sound => sound))

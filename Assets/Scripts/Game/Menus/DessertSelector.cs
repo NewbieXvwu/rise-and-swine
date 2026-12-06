@@ -112,7 +112,7 @@ namespace RiseAndSwine.Menus
 		{
 			SetIdle(false);
 			KingPig component = m_kingPig.GetComponent<KingPig>();
-			component.m_followMouse = true;
+			component.FollowMouse = true;
 			if (!IsEating())
 			{
 				component.SetExpression(Pig.Expressions.WaitForFood);
@@ -126,7 +126,7 @@ namespace RiseAndSwine.Menus
 		public void CancelDrag(Widget widget, object targetObject)
 		{
 			SetIdle(true);
-			m_kingPig.GetComponent<KingPig>().m_followMouse = false;
+			m_kingPig.GetComponent<KingPig>().FollowMouse = false;
 			if (!IsEating())
 			{
 				m_kingPig.GetComponent<KingPig>().SetExpression(Pig.Expressions.Normal);
@@ -150,7 +150,7 @@ namespace RiseAndSwine.Menus
 		public void Drop(Widget widget, Vector3 position, object targetObject)
 		{
 			SetIdle(true);
-			m_kingPig.GetComponent<KingPig>().m_followMouse = false;
+			m_kingPig.GetComponent<KingPig>().FollowMouse = false;
 			m_defaultExpression = Pig.Expressions.Normal;
 			m_draggingDessert = false;
 			Vector3 vector = m_hudCam.WorldToScreenPoint(position);
@@ -554,11 +554,11 @@ namespace RiseAndSwine.Menus
 				Vector3 position = m_mainCam.ScreenToWorldPoint(pointer.position);
 				EventManager.Send(new DraggingPartEvent(BasePart.PartType.Balloon, position));
 				KingPig component = m_kingPig.GetComponent<KingPig>();
-				if (component.m_currentExpression == Pig.Expressions.Normal)
+				if (component.CurrentExpression == Pig.Expressions.Normal)
 				{
 					component.SetExpression(Pig.Expressions.WaitForFood);
 				}
-				if (component.m_currentExpression == Pig.Expressions.WaitForFood)
+				if (component.CurrentExpression == Pig.Expressions.WaitForFood)
 				{
 					m_waitForFoodTimer -= Time.deltaTime;
 					if (m_waitForFoodTimer <= 0f)

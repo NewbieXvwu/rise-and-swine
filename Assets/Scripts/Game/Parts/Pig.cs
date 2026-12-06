@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
@@ -25,6 +26,8 @@ namespace RiseAndSwine.Parts
 				m_checkCameraLimits = value;
 			}
 		}
+
+		public IReadOnlyList<Pig.Expression> ExpressionEntries => m_expressions;
 
 		public float rolledDistance
 		{
@@ -652,21 +655,27 @@ namespace RiseAndSwine.Parts
 			contraption.ActivateAllPoweredParts(ConnectedComponent);
 		}
 
-		public Pig.Expression[] m_expressions;
+		[SerializeField]
+		private Pig.Expression[] m_expressions;
 
 		[FormerlySerializedAs("fallFearThreshold")]
-		public float m_fallFearThreshold;
+		[SerializeField]
+		private float m_fallFearThreshold;
 
 		[FormerlySerializedAs("speedFunThreshold")]
-		public float m_speedFunThreshold;
+		[SerializeField]
+		private float m_speedFunThreshold;
 
 		[FormerlySerializedAs("speedFearThreshold")]
-		public float m_speedFearThreshold;
+		[SerializeField]
+		private float m_speedFearThreshold;
 
 		[HideInInspector]
-		public Pig.Expressions m_currentExpression;
+		[SerializeField]
+		private Pig.Expressions m_currentExpression;
 
-		public float m_expressionSetTime;
+		[SerializeField]
+		private float m_expressionSetTime;
 
 		private AudioSource m_currentSound;
 
@@ -681,18 +690,23 @@ namespace RiseAndSwine.Parts
 		private Transform m_pupilMover;
 
 		[FormerlySerializedAs("collisionStars")]
-		public ParticleSystem m_collisionStars;
+		[SerializeField]
+		private ParticleSystem m_collisionStars;
 
 		[FormerlySerializedAs("sweatLoop")]
-		public ParticleSystem m_sweatLoop;
+		[SerializeField]
+		private ParticleSystem m_sweatLoop;
 
 		[FormerlySerializedAs("starsLoop")]
-		public ParticleSystem m_starsLoop;
+		[SerializeField]
+		private ParticleSystem m_starsLoop;
 
-		public bool m_isSilent;
+		[SerializeField]
+		private bool m_isSilent;
 
 		[Range(0f, 2f)]
-		public float m_pitch = 1f;
+		[SerializeField]
+		private float m_pitch = 1f;
 
 		private float m_starsTimer;
 
