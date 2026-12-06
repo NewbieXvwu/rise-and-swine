@@ -36,6 +36,7 @@ FreeShopCrateWood
 FullVersionUnlocked
 GameProgress_initialized
 InstallVersion
+IsPartTutorialShown_{BasePart.PartType}
 KingPigFeedScale
 Kingpig_Visited
 LastDessertCount
@@ -50,6 +51,8 @@ LootCrateSlot_{} split ','
 LootCrateTutorialShown
 Machine_scrap_amount
 Mechanic_Promotion_Count
+Mechanic_Promotion_Count UndefinedSandboxFile
+Mechanic_Promotion_Count {}
 MenuBackground
 MinimumLockedLevel{}
 NewParts
@@ -62,7 +65,10 @@ Pre_FirstRewardGiven
 Pre_RewardGiven_{BasePart.PartType}
 Pre_RewardsGiven
 REPLAY_LEVEL
+RaceLevelSelection_3starred
 S-F_GoldenCrate
+SECRET_DISCOVERED_UndefinedSandboxFile
+SECRET_DISCOVERED_UndefinedSandboxFile_statue
 SECRET_DISCOVERED_{}
 SECRET_DISCOVERED_{}_statue
 Scrap
@@ -86,8 +92,24 @@ TutorialBookFirstOpenedPage
 TutorialBookLastOpenedPage
 TutorialBookOpenCount
 Tutorial_Promotion_Count
+Tutorial_Promotion_Count_UndefinedSandboxFile
+Tutorial_Promotion_Count_{}
 UndefinedRaceLevelFile_stars
+UndefinedSandboxFile_LastLoadedContraptionSlotIndex
+UndefinedSandboxFile_Rotation_Tutorial_Completed
+UndefinedSandboxFile_autobuild_available
+UndefinedSandboxFile_challenge_0
+UndefinedSandboxFile_challenge_{}
+UndefinedSandboxFile_completed
+UndefinedSandboxFile_dessert_placement
+UndefinedSandboxFile_part_unlocked_{BasePart.PartType}
+UndefinedSandboxFile_part_{BasePart.PartType}
+UndefinedSandboxFile_part_{}
+UndefinedSandboxFile_parts
+UndefinedSandboxFile_played
+UndefinedSandboxFile_star_{}
 UndefinedSandboxFile_stars
+UndefinedSandboxFile_time
 UnlockAllFreeLevels
 UnlockAllLevels
 UnlockShown_CakeRaceButton
@@ -123,6 +145,8 @@ cake_race_week_wins_week
 cheatMimicOlderVersion
 cheat_leaderboard_test
 cheat_leaderboard_test_local_rank
+cr_UndefinedSandboxFile_LastLoadedContraptionSlotIndex
+cr_{}_LastLoadedContraptionSlotIndex
 cup_advance_cheat
 cup_rank_cheat
 double_reward_cooldown_until
@@ -222,6 +246,7 @@ enum PlayerProgress.ExperienceType: RarePartCrafted
 enum PlayerProgress.ExperienceType: StarBoxCollectedSandbox
 enum PlayerProgress.ExperienceType: UnknownSource
 enum PlayerProgress.ExperienceType: WinCakeRace
+exp_{PlayerProgress.ExperienceType}UndefinedSandboxFile
 exp_{PlayerProgress.ExperienceType}{}
 extra_coins_cooldown_until
 fast_notifications
@@ -255,6 +280,7 @@ timer daily_challenge_timer
 traveledDistance
 {LootCrateType}_crates_collected
 {}_3starred
+{}_LastLoadedContraptionSlotIndex
 {}_Rotation_Tutorial_Completed
 {}_autobuild_available
 {}_challenge_0
