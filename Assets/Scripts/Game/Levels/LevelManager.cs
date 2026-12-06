@@ -451,7 +451,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public bool SuperBluePrintsAllowed
+		public bool SuperBlueprintsAllowed
 		{
 			get
 			{
@@ -484,6 +484,121 @@ namespace RiseAndSwine.Levels
 
 		// The templates SetupDynamicObjects clones, in clone order.
 		public IReadOnlyList<GameObject> DynamicObjectTemplates => m_dynamicObjects;
+
+		public int ConstructionUiRows
+		{
+			get => m_constructionUiRows;
+			set => m_constructionUiRows = value;
+		}
+
+		public List<int> ConstructionGridRows => m_constructionGridRows;
+
+		public List<PartCount> PartTypeCounts => m_partTypeCounts;
+
+		public GameObject LevelCompleteTutorialBookPagePrefab
+		{
+			get => m_levelCompleteTutorialBookPagePrefab;
+			set => m_levelCompleteTutorialBookPagePrefab = value;
+		}
+
+		public int TotalAvailableParts
+		{
+			get => m_totalAvailableParts;
+			set => m_totalAvailableParts = value;
+		}
+
+		public float PreviewMoveTime
+		{
+			get => m_previewMoveTime;
+			set => m_previewMoveTime = value;
+		}
+
+		public bool ShowPowerupTutorial
+		{
+			get => m_showPowerupTutorial;
+			set => m_showPowerupTutorial = value;
+		}
+
+		public Texture2D BlueprintTexture => m_blueprintTexture;
+
+		// What the level data allows. SuperGlueAllowed and the others also
+		// allow every power-up in Cake Race.
+		public bool LevelAllowsSuperGlue
+		{
+			get => m_SuperGlueAllowed;
+			set => m_SuperGlueAllowed = value;
+		}
+
+		public bool LevelAllowsSuperMagnet
+		{
+			get => m_SuperMagnetAllowed;
+			set => m_SuperMagnetAllowed = value;
+		}
+
+		public bool LevelAllowsTurboCharge
+		{
+			get => m_TurboChargeAllowed;
+			set => m_TurboChargeAllowed = value;
+		}
+
+		public float PreviewSpeed
+		{
+			get => m_previewSpeed;
+			set => m_previewSpeed = value;
+		}
+
+		public float PreviewTime
+		{
+			get => m_previewTime;
+			set => m_previewTime = value;
+		}
+
+		public bool PreviewDragging
+		{
+			get => m_previewDragging;
+			set => m_previewDragging = value;
+		}
+
+		public TextAsset OneStarContraption => m_oneStarContraption;
+
+		// Every super blueprint of the level; Start adds the one-star contraption.
+		public List<TextAsset> ThreeStarContraptions => m_threeStarContraption;
+
+		public List<PartCount> PartsToUnlockOnCompletion => m_partsToUnlockOnCompletion;
+
+		public bool ShowOnlyEngineButton => m_showOnlyEngineButton;
+
+		public bool DisablePigCollisions => m_disablePigCollisions;
+
+		public bool IsSandbox
+		{
+			get => m_sandbox;
+			set => m_sandbox = value;
+		}
+
+		public bool IsRaceLevel
+		{
+			get => m_raceLevel;
+			set => m_raceLevel = value;
+		}
+
+		public bool CollectPartBoxesSandbox => m_collectPartBoxesSandbox;
+
+		public bool IsDarkLevel => m_darkLevel;
+
+		public bool AutoBuildUnlocked
+		{
+			get => m_autoBuildUnlocked;
+			set => m_autoBuildUnlocked = value;
+		}
+
+		public int CollectedDessertsCount
+		{
+			get => m_collectedDessertsCount;
+			set => m_collectedDessertsCount = value;
+		}
+
+		public bool ToolboxOpenUponShopActivation => m_toolboxOpenUponShopActivation;
 
 		public void AddTemporaryDynamicObject(GameObject obj)
 		{
@@ -848,13 +963,6 @@ namespace RiseAndSwine.Levels
 			{
 				m_inGameGui.Show();
 			}, pageName);
-		}
-
-		private IEnumerator OpenBluePrint()
-		{
-			yield return 0;
-			EventManager.Send(new UIEvent(UIEvent.Type.Blueprint));
-			yield break;
 		}
 
 		public void StartAutoBuild(TextAsset contraptionQuality)
@@ -1493,108 +1601,162 @@ namespace RiseAndSwine.Levels
 		}
 
 		[HideInInspector]
-		public int m_constructionUiRows = 1;
+		[SerializeField]
+		private int m_constructionUiRows = 1;
 
 		[HideInInspector]
-		public List<int> m_constructionGridRows = new List<int>();
+		[SerializeField]
+		private List<int> m_constructionGridRows = new List<int>();
 
 		[HideInInspector]
-		public List<int> m_secondStarConstructionGridRows = new List<int>();
+		[SerializeField]
+		private List<int> m_secondStarConstructionGridRows = new List<int>();
 
 		[HideInInspector]
-		public List<PartCount> m_partTypeCounts = new List<PartCount>();
+		[SerializeField]
+		private List<PartCount> m_partTypeCounts = new List<PartCount>();
 
 		[HideInInspector]
-		public bool m_newHighscore;
+		[SerializeField]
+		private bool m_newHighscore;
 
 		[HideInInspector]
-		public GameObject m_levelCompleteTutorialBookPagePrefab;
+		[SerializeField]
+		private GameObject m_levelCompleteTutorialBookPagePrefab;
 
 		[HideInInspector]
-		public bool m_gridForSecondStar;
+		[SerializeField]
+		private bool m_gridForSecondStar;
 
 		[HideInInspector]
-		public int m_totalAvailableParts;
+		[SerializeField]
+		private int m_totalAvailableParts;
 
 		[HideInInspector]
-		public int m_totalDestroyedParts;
+		[SerializeField]
+		private int m_totalDestroyedParts;
 
-		public GameObject m_inGameGuiPrefab;
+		[SerializeField]
+		private GameObject m_inGameGuiPrefab;
 
-		public Vector3 m_cameraOffset = new Vector3(0f, 0f, -10f);
+		[SerializeField]
+		private Vector3 m_cameraOffset = new Vector3(0f, 0f, -10f);
 
-		public Vector3 m_constructionOffset = new Vector3(0f, 0f, -7f);
+		[SerializeField]
+		private Vector3 m_constructionOffset = new Vector3(0f, 0f, -7f);
 
-		public Vector3 m_previewOffset = new Vector3(0f, 0f, -10f);
+		[SerializeField]
+		private Vector3 m_previewOffset = new Vector3(0f, 0f, -10f);
 
-		public float m_predictionOffset = 2f;
+		// Level data and the prefab still set the few fields nothing reads.
+#pragma warning disable CS0414
+		[SerializeField]
+		private float m_predictionOffset = 2f;
+#pragma warning restore CS0414
 
-		public CameraLimits m_cameraLimits;
+		[SerializeField]
+		private CameraLimits m_cameraLimits;
 
-		public float m_previewZoomOut = 15f;
+#pragma warning disable CS0414
+		[SerializeField]
+		private float m_previewZoomOut = 15f;
+#pragma warning restore CS0414
 
-		public float m_previewMoveTime = 5f;
+		[SerializeField]
+		private float m_previewMoveTime = 5f;
 
-		public float m_previewWaitTime = 5f;
+		[SerializeField]
+		private float m_previewWaitTime = 5f;
 
-		public bool m_showPowerupTutorial;
+		[SerializeField]
+		private bool m_showPowerupTutorial;
 
-		public Texture2D m_blueprintTexture;
+		[SerializeField]
+		private Texture2D m_blueprintTexture;
 
-		public ScoreLimits m_scoreLimits;
+		[SerializeField]
+		private ScoreLimits m_scoreLimits;
 
-		public GameObject m_gridCellPrefab;
+		[SerializeField]
+		private GameObject m_gridCellPrefab;
 
-		public bool m_SuperGlueAllowed = true;
+		[SerializeField]
+		private bool m_SuperGlueAllowed = true;
 
-		public bool m_SuperMagnetAllowed = true;
+		[SerializeField]
+		private bool m_SuperMagnetAllowed = true;
 
-		public bool m_TurboChargeAllowed = true;
+		[SerializeField]
+		private bool m_TurboChargeAllowed = true;
 
-		public float m_tutorialDelayBeforeHint = 3f;
+#pragma warning disable CS0414
+		[SerializeField]
+		private float m_tutorialDelayBeforeHint = 3f;
 
-		public float m_tutorialDelayAfterHint = 1.5f;
+		[SerializeField]
+		private float m_tutorialDelayAfterHint = 1.5f;
+#pragma warning restore CS0414
 
-		public GameData m_gameData;
+		[SerializeField]
+		private GameData m_gameData;
 
-		public GUIStyle m_buttonStyle;
+		[SerializeField]
+		private GUIStyle m_buttonStyle;
 
-		public float m_previewSpeed;
+		[SerializeField]
+		private float m_previewSpeed;
 
-		public float m_previewTime;
+		[SerializeField]
+		private float m_previewTime;
 
-		public bool m_previewDragging;
+		[SerializeField]
+		private bool m_previewDragging;
 
-		public Vector2 m_previewLastMousePos;
+		[SerializeField]
+		private Vector2 m_previewLastMousePos;
 
-		public GameObject m_tutorialBookPagePrefab;
+		[SerializeField]
+		private GameObject m_tutorialBookPagePrefab;
 
-		public TextAsset m_prebuiltContraption;
+		[SerializeField]
+		private TextAsset m_prebuiltContraption;
 
-		public TextAsset m_oneStarContraption;
+		[SerializeField]
+		private TextAsset m_oneStarContraption;
 
-		public List<TextAsset> m_threeStarContraption = new List<TextAsset>();
+		[SerializeField]
+		private List<TextAsset> m_threeStarContraption = new List<TextAsset>();
 
-		public List<PartCount> m_partsToUnlockOnCompletion = new List<PartCount>();
+		[SerializeField]
+		private List<PartCount> m_partsToUnlockOnCompletion = new List<PartCount>();
 
-		public bool m_showOnlyEngineButton;
+		[SerializeField]
+		private bool m_showOnlyEngineButton;
 
-		public bool m_disablePigCollisions;
+		[SerializeField]
+		private bool m_disablePigCollisions;
 
-		public List<PartCount> m_extraPartsForSecondStar = new List<PartCount>();
+		[SerializeField]
+		private List<PartCount> m_extraPartsForSecondStar = new List<PartCount>();
 
-		public bool m_sandbox;
+		[SerializeField]
+		private bool m_sandbox;
 
-		public bool m_raceLevel;
+		[SerializeField]
+		private bool m_raceLevel;
 
-		public bool m_collectPartBoxesSandbox;
+		[SerializeField]
+		private bool m_collectPartBoxesSandbox;
 
-		public bool m_darkLevel;
+		[SerializeField]
+		private bool m_darkLevel;
 
-		public bool m_autoBuildUnlocked;
+		[SerializeField]
+		private bool m_autoBuildUnlocked;
 
 		[FormerlySerializedAs("m_CollectedDessertsCount")]
-		public int m_collectedDessertsCount;
+		[SerializeField]
+		private int m_collectedDessertsCount;
 
 		[SerializeField]
 		private int m_DessertsCount = -1;
@@ -1701,7 +1863,8 @@ namespace RiseAndSwine.Levels
 
 		private GameMode m_gameMode;
 
-		public bool m_toolboxOpenUponShopActivation;
+		[SerializeField]
+		private bool m_toolboxOpenUponShopActivation;
 
 		[Serializable]
 		public class CameraLimits

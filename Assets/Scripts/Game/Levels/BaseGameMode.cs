@@ -51,7 +51,7 @@ namespace RiseAndSwine.Levels
 
 		public override void InitGameMode()
 		{
-			CurrentConstructionGridRows = levelManager.m_constructionGridRows;
+			CurrentConstructionGridRows = levelManager.ConstructionGridRows;
 			int num = 1;
 			int newGridHeight = 1;
 			for (int i = 0; i < CurrentConstructionGridRows.Count; i++)
@@ -85,14 +85,14 @@ namespace RiseAndSwine.Levels
 			GameObject gameObject = new GameObject("CollectibleStash");
 			gameObject.transform.parent = levelManager.transform;
 			FindChallenges();
-			levelManager.m_collectedDessertsCount = 0;
+			levelManager.CollectedDessertsCount = 0;
 			PlaceDesserts(false);
 			InitializeChallenges();
 		}
 
 		public override void OnDataLoadedDone()
 		{
-			levelManager.m_autoBuildUnlocked = (levelManager.m_oneStarContraption != null);
+			levelManager.AutoBuildUnlocked = (levelManager.OneStarContraption != null);
 		}
 
 		private void FindChallenges()
@@ -231,7 +231,7 @@ namespace RiseAndSwine.Levels
 						StopRunningContraption();
 						retries++;
 						const int tutorialOfferRetry = 3;
-						if (retries == tutorialOfferRetry && !levelManager.m_sandbox && !tutorialBookOpened)
+						if (retries == tutorialOfferRetry && !levelManager.IsSandbox && !tutorialBookOpened)
 						{
 							const int tutorialOfferLimit = 3;
 							int num = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
@@ -246,7 +246,7 @@ namespace RiseAndSwine.Levels
 						bool @bool = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
 						bool bool2 = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
 						const int mechanicGiftRetryInterval = 5;
-						if (!levelManager.m_sandbox && retries % mechanicGiftRetryInterval == 0)
+						if (!levelManager.IsSandbox && retries % mechanicGiftRetryInterval == 0)
 						{
 							int @int = GameProgress.GetInt("branded_reward_gifts_today", 0, GameProgress.Location.Local, null);
 							const int defaultDailyMechanicGiftLimit = 2;
@@ -266,7 +266,7 @@ namespace RiseAndSwine.Levels
 							}
 						}
 					}
-					if (levelManager.m_toolboxOpenUponShopActivation)
+					if (levelManager.ToolboxOpenUponShopActivation)
 					{
 						levelManager.InGameGUI.BuildMenu.ToolboxButton.OnPressed();
 					}
@@ -290,8 +290,8 @@ namespace RiseAndSwine.Levels
 					}
 					break;
 				case LevelManager.GameState.Preview:
-					levelManager.m_previewSpeed = 1f;
-					levelManager.m_previewTime = 0f;
+					levelManager.PreviewSpeed = 1f;
+					levelManager.PreviewTime = 0f;
 					ContraptionProto.SetVisible(false);
 					if (levelManager.ConstructionUI)
 					{
@@ -299,7 +299,7 @@ namespace RiseAndSwine.Levels
 					}
 					break;
 				case LevelManager.GameState.PreviewMoving:
-					levelManager.m_previewTime = 0f;
+					levelManager.PreviewTime = 0f;
 					ContraptionProto.SetVisible(false);
 					if (levelManager.ConstructionUI)
 					{
@@ -326,12 +326,12 @@ namespace RiseAndSwine.Levels
 						levelManager.ConstructionUI.SetEnabled(false, true);
 					}
 					levelManager.PreviewCenter = ContraptionProto.transform.position;
-					levelManager.m_previewDragging = false;
+					levelManager.PreviewDragging = false;
 					break;
 				case LevelManager.GameState.PreviewWhileRunning:
 					levelManager.PreviewCenter = ContraptionRunning.transform.position;
 					GameTime.Pause(true);
-					levelManager.m_previewDragging = false;
+					levelManager.PreviewDragging = false;
 					break;
 				case LevelManager.GameState.Running:
 					if (GameTime.IsPaused())
@@ -423,7 +423,7 @@ namespace RiseAndSwine.Levels
 					GameTime.Pause(true);
 					break;
 				case LevelManager.GameState.AutoBuilding:
-					levelManager.StartAutoBuild(levelManager.m_oneStarContraption);
+					levelManager.StartAutoBuild(levelManager.OneStarContraption);
 					break;
 				case LevelManager.GameState.ShowingUnlockedParts:
 					GameTime.Pause(false);
@@ -432,7 +432,7 @@ namespace RiseAndSwine.Levels
 					levelManager.PartShowTimer = 0f;
 					break;
 				case LevelManager.GameState.SuperAutoBuilding:
-					levelManager.StartAutoBuild(levelManager.m_threeStarContraption[levelManager.CurrentSuperBlueprint]);
+					levelManager.StartAutoBuild(levelManager.ThreeStarContraptions[levelManager.CurrentSuperBlueprint]);
 					break;
 			}
 			currentState = newState;
@@ -476,7 +476,7 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.Blueprint:
 					if (GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null))
 					{
-						if (levelManager.m_threeStarContraption.Count == 1)
+						if (levelManager.ThreeStarContraptions.Count == 1)
 						{
 							GameProgress.SetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", true, GameProgress.Location.Local);
 						}
@@ -497,7 +497,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case UIEvent.Type.SuperBlueprint:
 					const float superBlueprintCameraTolerance = 1f;
-					if (levelManager.SuperBluePrintsAllowed && levelManager.m_threeStarContraption.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
+					if (levelManager.SuperBlueprintsAllowed && levelManager.ThreeStarContraptions.Count > 0 && levelManager.gameState == LevelManager.GameState.Building && WPFMonoBehaviour.ingameCamera.IsShowingBuildGrid(superBlueprintCameraTolerance))
 					{
 						bool flag = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
 						int num = GameProgress.BluePrintCount();
@@ -532,7 +532,7 @@ namespace RiseAndSwine.Levels
 					break;
 				case UIEvent.Type.RotateSuperBluePrints:
 					{
-						int count = levelManager.m_threeStarContraption.Count;
+						int count = levelManager.ThreeStarContraptions.Count;
 						string text = "ABCDEFGH";
 						levelManager.CurrentSuperBlueprint++;
 						if (levelManager.CurrentSuperBlueprint >= count)
@@ -564,7 +564,7 @@ namespace RiseAndSwine.Levels
 					}
 				case UIEvent.Type.CloseMechanicInfoAndUseSuperMechanic:
 					levelManager.SetGameState(LevelManager.GameState.Building);
-					if (levelManager.SuperBluePrintsAllowed && levelManager.m_threeStarContraption.Count > 0)
+					if (levelManager.SuperBlueprintsAllowed && levelManager.ThreeStarContraptions.Count > 0)
 					{
 						Singleton<GuiManager>.Instance.IsEnabled = false;
 						levelManager.UseSuperBlueprint = true;
@@ -580,7 +580,7 @@ namespace RiseAndSwine.Levels
 
 		public override int GetPartCount(BasePart.PartType type)
 		{
-			List<LevelManager.PartCount> partTypeCounts = levelManager.m_partTypeCounts;
+			List<LevelManager.PartCount> partTypeCounts = levelManager.PartTypeCounts;
 			int num = 0;
 			foreach (LevelManager.PartCount partCount in partTypeCounts)
 			{
@@ -590,9 +590,9 @@ namespace RiseAndSwine.Levels
 					break;
 				}
 			}
-			if (levelManager.m_sandbox)
+			if (levelManager.IsSandbox)
 			{
-				if (!levelManager.m_collectPartBoxesSandbox)
+				if (!levelManager.CollectPartBoxesSandbox)
 				{
 					num += GameProgress.GetSandboxPartCount(type);
 				}
