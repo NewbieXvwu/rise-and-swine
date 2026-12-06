@@ -828,70 +828,70 @@ namespace RiseAndSwine.SpineBake
 		{
 			bone.AppliedRotation = rotation;
 			float degrees = rotation + 90f + shearY;
-			float num = SpineCompactMath.CosDeg(rotation + shearX) * scaleX;
-			float num2 = SpineCompactMath.CosDeg(degrees) * scaleY;
-			float num3 = SpineCompactMath.SinDeg(rotation + shearX) * scaleX;
-			float num4 = SpineCompactMath.SinDeg(degrees) * scaleY;
+			float matrixA = SpineCompactMath.CosDeg(rotation + shearX) * scaleX;
+			float matrixB = SpineCompactMath.CosDeg(degrees) * scaleY;
+			float matrixC = SpineCompactMath.SinDeg(rotation + shearX) * scaleX;
+			float matrixD = SpineCompactMath.SinDeg(degrees) * scaleY;
 			BoneState parent = bone.Parent;
 			if (parent == null)
 			{
-				bone.A = num;
-				bone.B = num2;
-				bone.C = num3;
-				bone.D = num4;
+				bone.A = matrixA;
+				bone.B = matrixB;
+				bone.C = matrixC;
+				bone.D = matrixD;
 				bone.WorldX = x;
 				bone.WorldY = y;
 				bone.WorldSignX = (float)Math.Sign(scaleX);
 				bone.WorldSignY = (float)Math.Sign(scaleY);
 				return;
 			}
-			float num5 = parent.A;
-			float num6 = parent.B;
-			float num7 = parent.C;
-			float num8 = parent.D;
-			bone.WorldX = num5 * x + num6 * y + parent.WorldX;
-			bone.WorldY = num7 * x + num8 * y + parent.WorldY;
+			float parentA = parent.A;
+			float parentB = parent.B;
+			float parentC = parent.C;
+			float parentD = parent.D;
+			bone.WorldX = parentA * x + parentB * y + parent.WorldX;
+			bone.WorldY = parentC * x + parentD * y + parent.WorldY;
 			bone.WorldSignX = parent.WorldSignX * (float)Math.Sign(scaleX);
 			bone.WorldSignY = parent.WorldSignY * (float)Math.Sign(scaleY);
 			if (bone.InheritRotation && bone.InheritScale)
 			{
-				bone.A = num5 * num + num6 * num3;
-				bone.B = num5 * num2 + num6 * num4;
-				bone.C = num7 * num + num8 * num3;
-				bone.D = num7 * num2 + num8 * num4;
+				bone.A = parentA * matrixA + parentB * matrixC;
+				bone.B = parentA * matrixB + parentB * matrixD;
+				bone.C = parentC * matrixA + parentD * matrixC;
+				bone.D = parentC * matrixB + parentD * matrixD;
 			}
 			else if (bone.InheritRotation)
 			{
-				num5 = 1f;
-				num6 = 0f;
-				num7 = 0f;
-				num8 = 1f;
+				parentA = 1f;
+				parentB = 0f;
+				parentC = 0f;
+				parentD = 1f;
 				BoneState ancestor = parent;
 				do
 				{
 					float cos = SpineCompactMath.CosDeg(ancestor.AppliedRotation);
 					float sin = SpineCompactMath.SinDeg(ancestor.AppliedRotation);
-					float num11 = num5 * cos + num6 * sin;
-					num6 = num6 * cos - num5 * sin;
-					num5 = num11;
-					num11 = num7 * cos + num8 * sin;
-					num8 = num8 * cos - num7 * sin;
-					num7 = num11;
+					float rotationTemp = parentA * cos + parentB * sin;
+					parentB = parentB * cos - parentA * sin;
+					parentA = rotationTemp;
+					rotationTemp = parentC * cos + parentD * sin;
+					parentD = parentD * cos - parentC * sin;
+					parentC = rotationTemp;
 					if (!ancestor.InheritRotation) break;
 					ancestor = ancestor.Parent;
 				}
 				while (ancestor != null);
-				bone.A = num5 * num + num6 * num3;
-				bone.B = num5 * num2 + num6 * num4;
-				bone.C = num7 * num + num8 * num3;
-				bone.D = num7 * num2 + num8 * num4;
+				bone.A = parentA * matrixA + parentB * matrixC;
+				bone.B = parentA * matrixB + parentB * matrixD;
+				bone.C = parentC * matrixA + parentD * matrixC;
+				bone.D = parentC * matrixB + parentD * matrixD;
 			}
 			else if (bone.InheritScale)
 			{
-				num5 = 1f;
-				num6 = 0f;
-				num7 = 0f;
-				num8 = 1f;
+				parentA = 1f;
+				parentB = 0f;
+				parentC = 0f;
+				parentD = 1f;
 				BoneState ancestor = parent;
 				do
 				{
@@ -899,38 +899,38 @@ namespace RiseAndSwine.SpineBake
 					float sin = SpineCompactMath.SinDeg(ancestor.AppliedRotation);
 					float ancestorScaleX = ancestor.Scale.x;
 					float ancestorScaleY = ancestor.Scale.y;
-					float num16 = cos * ancestorScaleX;
-					float num17 = sin * ancestorScaleY;
-					float num18 = sin * ancestorScaleX;
-					float num19 = cos * ancestorScaleY;
-					float num20 = num5 * num16 + num6 * num18;
-					num6 = num6 * num19 - num5 * num17;
-					num5 = num20;
-					num20 = num7 * num16 + num8 * num18;
-					num8 = num8 * num19 - num7 * num17;
-					num7 = num20;
+					float cosScaleX = cos * ancestorScaleX;
+					float sinScaleY = sin * ancestorScaleY;
+					float sinScaleX = sin * ancestorScaleX;
+					float cosScaleY = cos * ancestorScaleY;
+					float temp = parentA * cosScaleX + parentB * sinScaleX;
+					parentB = parentB * cosScaleY - parentA * sinScaleY;
+					parentA = temp;
+					temp = parentC * cosScaleX + parentD * sinScaleX;
+					parentD = parentD * cosScaleY - parentC * sinScaleY;
+					parentC = temp;
 					if (ancestorScaleX >= 0f) sin = -sin;
-					num20 = num5 * cos + num6 * sin;
-					num6 = num6 * cos - num5 * sin;
-					num5 = num20;
-					num20 = num7 * cos + num8 * sin;
-					num8 = num8 * cos - num7 * sin;
-					num7 = num20;
+					temp = parentA * cos + parentB * sin;
+					parentB = parentB * cos - parentA * sin;
+					parentA = temp;
+					temp = parentC * cos + parentD * sin;
+					parentD = parentD * cos - parentC * sin;
+					parentC = temp;
 					if (!ancestor.InheritScale) break;
 					ancestor = ancestor.Parent;
 				}
 				while (ancestor != null);
-				bone.A = num5 * num + num6 * num3;
-				bone.B = num5 * num2 + num6 * num4;
-				bone.C = num7 * num + num8 * num3;
-				bone.D = num7 * num2 + num8 * num4;
+				bone.A = parentA * matrixA + parentB * matrixC;
+				bone.B = parentA * matrixB + parentB * matrixD;
+				bone.C = parentC * matrixA + parentD * matrixC;
+				bone.D = parentC * matrixB + parentD * matrixD;
 			}
 			else
 			{
-				bone.A = num;
-				bone.B = num2;
-				bone.C = num3;
-				bone.D = num4;
+				bone.A = matrixA;
+				bone.B = matrixB;
+				bone.C = matrixC;
+				bone.D = matrixD;
 			}
 		}
 
@@ -943,25 +943,25 @@ namespace RiseAndSwine.SpineBake
 			float targetY = target.WorldY;
 			float alpha = constraint.Mix;
 			BoneState parent = bone.Parent;
-			float num = 1f / (parent.A * parent.D - parent.B * parent.C);
-			float num2 = targetX - parent.WorldX;
-			float num3 = targetY - parent.WorldY;
-			float x = (num2 * parent.D - num3 * parent.B) * num - bone.Position.x;
-			float y = (num3 * parent.A - num2 * parent.C) * num - bone.Position.y;
-			float num4 = SpineCompactMath.Atan2(y, x) * 57.2957764f - bone.ShearX - bone.Rotation;
+			float inverseDeterminant = 1f / (parent.A * parent.D - parent.B * parent.C);
+			float deltaTargetX = targetX - parent.WorldX;
+			float deltaTargetY = targetY - parent.WorldY;
+			float localX = (deltaTargetX * parent.D - deltaTargetY * parent.B) * inverseDeterminant - bone.Position.x;
+			float localY = (deltaTargetY * parent.A - deltaTargetX * parent.C) * inverseDeterminant - bone.Position.y;
+			float rotationDelta = SpineCompactMath.Atan2(localY, localX) * 57.2957764f - bone.ShearX - bone.Rotation;
 			if (bone.Scale.x < 0f)
 			{
-				num4 += 180f;
+				rotationDelta += 180f;
 			}
-			if (num4 > 180f)
+			if (rotationDelta > 180f)
 			{
-				num4 -= 360f;
+				rotationDelta -= 360f;
 			}
-			else if (num4 < -180f)
+			else if (rotationDelta < -180f)
 			{
-				num4 += 360f;
+				rotationDelta += 360f;
 			}
-			UpdateBoneMatrix(bone, bone.Position.x, bone.Position.y, bone.Rotation + num4 * alpha, bone.Scale.x, bone.Scale.y, bone.ShearX, bone.ShearY);
+			UpdateBoneMatrix(bone, bone.Position.x, bone.Position.y, bone.Rotation + rotationDelta * alpha, bone.Scale.x, bone.Scale.y, bone.ShearX, bone.ShearY);
 			// The follower writes the applied rotation, which IK changed.
 			bone.RotationDirty = true;
 		}
@@ -1781,21 +1781,21 @@ namespace RiseAndSwine.SpineBake
 		{
 			float skeletonX = 0f;
 			float skeletonY = 0f;
-			float num = skeletonX + bone.WorldX;
-			float num2 = skeletonY + bone.WorldY;
-			float num3 = bone.A;
-			float num4 = bone.B;
-			float c = bone.C;
-			float d = bone.D;
-			float[] array = quad.Offsets;
-			float x1 = array[0] * num3 + array[1] * num4 + num;
-			float y1 = array[0] * c + array[1] * d + num2;
-			float x2 = array[2] * num3 + array[3] * num4 + num;
-			float y2 = array[2] * c + array[3] * d + num2;
-			float x3 = array[4] * num3 + array[5] * num4 + num;
-			float y3 = array[4] * c + array[5] * d + num2;
-			float x4 = array[6] * num3 + array[7] * num4 + num;
-			float y4 = array[6] * c + array[7] * d + num2;
+			float offsetX = skeletonX + bone.WorldX;
+			float offsetY = skeletonY + bone.WorldY;
+			float boneA = bone.A;
+			float boneB = bone.B;
+			float boneC = bone.C;
+			float boneD = bone.D;
+			float[] offsets = quad.Offsets;
+			float x1 = offsets[0] * boneA + offsets[1] * boneB + offsetX;
+			float y1 = offsets[0] * boneC + offsets[1] * boneD + offsetY;
+			float x2 = offsets[2] * boneA + offsets[3] * boneB + offsetX;
+			float y2 = offsets[2] * boneC + offsets[3] * boneD + offsetY;
+			float x3 = offsets[4] * boneA + offsets[5] * boneB + offsetX;
+			float y3 = offsets[4] * boneC + offsets[5] * boneD + offsetY;
+			float x4 = offsets[6] * boneA + offsets[7] * boneB + offsetX;
+			float y4 = offsets[6] * boneC + offsets[7] * boneD + offsetY;
 			m_Vertices.Add(new Vector3(x1, y1, 0f));
 			m_Vertices.Add(new Vector3(x4, y4, 0f));
 			m_Vertices.Add(new Vector3(x2, y2, 0f));
@@ -1820,20 +1820,20 @@ namespace RiseAndSwine.SpineBake
 			if (mesh.BonePaths == null)
 			{
 				BoneState bone = FindBone(renderer.BonePath);
-				float num = skeletonX;
-				float num2 = skeletonY;
-				num += bone.WorldX;
-				num2 += bone.WorldY;
-				float a = bone.A;
-				float b = bone.B;
-				float c = bone.C;
-				float d = bone.D;
-				Vector3[] items = mesh.Vertices;
-				for (int k = 0; k < items.Length; k++)
+				float offsetX = skeletonX;
+				float offsetY = skeletonY;
+				offsetX += bone.WorldX;
+				offsetY += bone.WorldY;
+				float boneA = bone.A;
+				float boneB = bone.B;
+				float boneC = bone.C;
+				float boneD = bone.D;
+				Vector3[] vertices = mesh.Vertices;
+				for (int k = 0; k < vertices.Length; k++)
 				{
-					float num4 = deformed == null ? items[k].x : deformed[k * 2];
-					float num5 = deformed == null ? items[k].y : deformed[k * 2 + 1];
-					m_Vertices.Add(new Vector3(num4 * a + num5 * b + num, num4 * c + num5 * d + num2, 0f));
+					float deformedX = deformed == null ? vertices[k].x : deformed[k * 2];
+					float deformedY = deformed == null ? vertices[k].y : deformed[k * 2 + 1];
+					m_Vertices.Add(new Vector3(deformedX * boneA + deformedY * boneB + offsetX, deformedX * boneC + deformedY * boneD + offsetY, 0f));
 					m_Uvs.Add(mesh.UVs[k]);
 					m_VertexColors.Add(color);
 				}
@@ -1843,26 +1843,26 @@ namespace RiseAndSwine.SpineBake
 			int deformIndex = 0;
 			for (int k = 0; k < bones.Length; k++)
 			{
-				float num9 = skeletonX;
-				float num10 = skeletonY;
+				float worldX = skeletonX;
+				float worldY = skeletonY;
 				BoneState[] vertexBones = bones[k];
 				Vector2[] offsets = mesh.BoneOffsets[k];
 				float[] weights = mesh.BoneWeights[k];
 				for (int j = 0; j < vertexBones.Length; j++)
 				{
-					BoneState bone2 = vertexBones[j];
-					float num12 = offsets[j].x;
-					float num13 = offsets[j].y;
+					BoneState vertexBone = vertexBones[j];
+					float offsetX = offsets[j].x;
+					float offsetY = offsets[j].y;
 					if (deformed != null)
 					{
-						num12 += deformed[deformIndex++];
-						num13 += deformed[deformIndex++];
+						offsetX += deformed[deformIndex++];
+						offsetY += deformed[deformIndex++];
 					}
-					float num14 = weights[j];
-					num9 += (num12 * bone2.A + num13 * bone2.B + bone2.WorldX) * num14;
-					num10 += (num12 * bone2.C + num13 * bone2.D + bone2.WorldY) * num14;
+					float weight = weights[j];
+					worldX += (offsetX * vertexBone.A + offsetY * vertexBone.B + vertexBone.WorldX) * weight;
+					worldY += (offsetX * vertexBone.C + offsetY * vertexBone.D + vertexBone.WorldY) * weight;
 				}
-				m_Vertices.Add(new Vector3(num9, num10, 0f));
+				m_Vertices.Add(new Vector3(worldX, worldY, 0f));
 				m_Uvs.Add(mesh.UVs[k]);
 				m_VertexColors.Add(color);
 			}
@@ -2348,43 +2348,43 @@ namespace RiseAndSwine.SpineBake
 			{
 				return 0f;
 			}
-			int i = offset * 19;
-			float num = catalog[i];
-			if (num == 0f)
+			int index = offset * 19;
+			float curveType = catalog[index];
+			if (curveType == 0f)
 			{
 				return percent;
 			}
-			if (num == 1f)
+			if (curveType == 1f)
 			{
 				return 0f;
 			}
-			i++;
-			float num2 = 0f;
-			int num3 = i;
-			int num4 = i + 18;
-			while (i < num4)
+			index++;
+			float currentPercent = 0f;
+			int startIndex = index;
+			int endIndex = index + 18;
+			while (index < endIndex)
 			{
-				num2 = catalog[i];
-				if (num2 >= percent)
+				currentPercent = catalog[index];
+				if (currentPercent >= percent)
 				{
-					float num5;
-					float num6;
-					if (i == num3)
+					float previousPercent;
+					float previousValue;
+					if (index == startIndex)
 					{
-						num5 = 0f;
-						num6 = 0f;
+						previousPercent = 0f;
+						previousValue = 0f;
 					}
 					else
 					{
-						num5 = catalog[i - 2];
-						num6 = catalog[i - 1];
+						previousPercent = catalog[index - 2];
+						previousValue = catalog[index - 1];
 					}
-					return num6 + (catalog[i + 1] - num6) * (percent - num5) / (num2 - num5);
+					return previousValue + (catalog[index + 1] - previousValue) * (percent - previousPercent) / (currentPercent - previousPercent);
 				}
-				i += 2;
+				index += 2;
 			}
-			float num7 = catalog[i - 1];
-			return num7 + (1f - num7) * (percent - num2) / (1f - num2);
+			float lastValue = catalog[index - 1];
+			return lastValue + (1f - lastValue) * (percent - currentPercent) / (1f - currentPercent);
 		}
 
 		private static float EvaluateAngle(float[] times, float[] values, byte[] types, int[] offsets, float[] catalog, float time)
