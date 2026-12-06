@@ -200,7 +200,7 @@ internal static class StyleChecks
 
 	private static string Diagnostic(Hit hit) => $"{hit.Key.File}:{hit.Line}: {hit.Key.Rule}: {hit.Item}";
 
-	private static Dictionary<string, string> Renames(string root, string baseRef)
+	internal static Dictionary<string, string> Renames(string root, string baseRef)
 	{
 		var columns = Git(root, "diff", "-M", "--name-status", "-z", baseRef, "--", "Assets/")
 			.Split('\0', StringSplitOptions.RemoveEmptyEntries);
@@ -225,7 +225,7 @@ internal static class StyleChecks
 		return moves;
 	}
 
-	private static string[]? ReadGitBaseline(string root, string baseRef, string relative) =>
+	internal static string[]? ReadGitBaseline(string root, string baseRef, string relative) =>
 		Git(root, "ls-tree", "--name-only", baseRef, "--", relative).Length == 0
 			? null : Git(root, "show", $"{baseRef}:{relative}").ReplaceLineEndings("\n").Split('\n');
 

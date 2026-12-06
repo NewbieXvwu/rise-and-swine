@@ -207,6 +207,7 @@ snapshot:
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
+| `expected/frozen-enums.txt` | `BasePart.PartTier` (`part-tier`), `LootCrateType` (`loot-crate-type`) and `PlayerProgress.ExperienceType` (`experience-type`) members as `Name = number`. These enums stay closed to mods (resource IDs note, I2): their numbers are array indices, bit masks (`1 << (int)type`), arithmetic and integers in the configuration, so a renumbered member changes what they mean |
 
 Adding or removing a name changes the set and fails the check, so the snapshot
 diff is reviewed. Message and coroutine names must also have a method with that
@@ -223,7 +224,10 @@ Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
 argument is followed through constants, `+`, `string.Format`, interpolated
 strings, the initializer and assignments of a local or of a non-serialized
 field of the same class, and the return values of a game method that builds the
-key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`). The
+key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`) or of a
+game property's getter (`PartBox.TutorialShownKey` is
+`IsPartTutorialShown_{BasePart.PartType}`, `GameManager.CurrentSceneName` adds
+the keys of the `UndefinedSandboxFile` fallback; an auto-property stays `{}`). The
 semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
 a static field of any class with its initializer and every assignment
 (`CompactEpisodeSelector.CurrentEpisodeKey`), a constructor parameter to the
@@ -419,6 +423,39 @@ reviewed, so the exception cannot grow. The Unity YAML check (6) also rejects a
 `TextMesh` component (class ID 102) in a prefab, scene or asset, and the level
 data check (1) rejects one in a level's component payload.
 
+### 15. Uses of `BasePart.PartType`
+
+I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moves
+the game from the part enum to `ResourceId` one subsystem at a time.
+`known-part-type-uses.txt` lists, per file, the references to
+`BasePart.PartType` in `Assets/Scripts`, as `path|count`, and may only shrink.
+A reference is a name Roslyn binds to the enum type: `BasePart.PartType`,
+`PartType` inside `BasePart` and its subclasses, a `using` alias of it and the
+alias's uses. A value of the type that never names it (`m_partType`,
+`CustomPartInfo.PartType`) is not one, nor is another type called `PartType`.
+
+- A file with more references than the list allows fails, at every
+  reference, and so does a file the list does not name.
+- A file with fewer fails until the list is updated with `--update-snapshots`.
+- With a base (`tools/check.py` passes its merge base as `--style-base`), no
+  file may allow more than the base's list did, under its old path when Git
+  sees the file moved, so the list cannot be raised by hand either.
+
+I2-6 turns the list into a fixed allowlist of the boundary (the frozen table,
+contraption reading and writing, serialized fields, the cheat menu).
+
+### 16. Contraption blueprints
+
+Every `.bytes` file under `Assets/` whose root element is
+`<ContraptionDataset>` (the levels' `Assets/TextAsset/*_contraption*.bytes`
+and `Resources/menucontraptions`; test fixtures are skipped) is read with
+`XmlReader`, and every `ContraptionDatasetUnit`'s `partType` must be a member
+of `BasePart.PartType` other than `Unknown` and `MAX` (1 to 48 today). The game
+casts the number without checking it: `GameMode` drops an undefined part and
+`LevelManager` and `MenuContraptionController` throw. A missing `partType`,
+which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
+at all. Level data and other binary `.bytes` are skipped by their first byte.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -434,6 +471,8 @@ data check (1) rejects one in a level's component payload.
   (`Library/PackageCache`), never to hide a deleted script.
 - `known-methodcallers.txt`: existing broken or stale `MethodCaller` entries,
   with a reason. Same rule: remove when fixed; a new entry fails.
+- `known-part-type-uses.txt`: see 15. Regenerated with the snapshots below;
+  it may only lose rows or counts.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
   dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots
@@ -525,7 +564,7 @@ the expected problem:
     moving one there unchanged), and creates an `XmlSerializer` for a type
     parameter;
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
-    save key family uses, changes the `part_unlocked_` key prefix, and changes
+    save key family uses (and `expected/frozen-enums.txt` pins), changes the `part_unlocked_` key prefix, and changes
     the key `LootCrateSlot.GetSlotIdentifier` builds, the key `string.Concat`
     builds, a key in a static field another class reads, a key passed to a
     constructor, a `LootCrateSlot.State` member a saved value stores, the shape
@@ -544,7 +583,14 @@ the expected problem:
     `GetField(name)` call it does not list, and lists a call the code does
     not have (passing: calls by constant names and a delegate's `?.Invoke`);
 24. declares a `UnityEngine.TextMesh` field and gets a component by the name
-    `TextMesh`.
+    `TextMesh`;
+25. changes the prefix of `PartBox.TutorialShownKey`, a key a property getter
+    builds, and renumbers `BasePart.PartTier.Legendary`;
+26. writes `partType="49"` (`MAX`) into a blueprint and drops a `partType`;
+27. names `BasePart.PartType` in a new file, also through a `using` alias
+    (passing: another enum called `PartType`), removes a use from `GameData`
+    without updating `known-part-type-uses.txt`, and raises a count over the
+    one committed in the fixture's Git base.
 
 CI runs it on every pull request.
 
@@ -557,7 +603,10 @@ CI runs it on every pull request.
   UTF-8 payloads. Terrain and mesh binary data is not inspected.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
   name; `expected/part-types.txt` makes renumbering `BasePart.PartType` a
-  reviewed change.
+  reviewed change, and check 16 keeps the shipped blueprints inside it.
+- The part type uses (15) are counted in `Assets/Scripts` only. Tests cannot
+  name the enum (they do not reference Assembly-CSharp), but `Assets/Editor`
+  could; no script there does today.
 - Outside save keys, runtime strings built from variables or interpolated
   strings are outside the snapshots. The game code should prefer `nameof`
   where it can.

@@ -102,7 +102,6 @@ internal static class SelfTest
 				"GamePhysics.cs:", "Physics.CheckSphere queries the default physics scene");
 			var fakeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestFakeExemption.cs");
 			var physicsNamespace = NamespacePrefix(gamePhysics).TrimEnd('.');
-			string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 			Check(
 				fixture,
 				failures,
@@ -1093,7 +1092,10 @@ internal static class SelfTest
 				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
 				Restorer(lootCrateType),
 				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
+				// its numbers are frozen by name
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1104,6 +1106,67 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			// PartBox builds its tutorial key in a property getter.
+			var partBox = Script(fixture, "PartBox.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key a property getter builds",
+				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				Restorer(partBox),
+				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartTier member",
+				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
+				Restorer(basePart),
+				"frozen-enums string \"part-tier Legendary = 7\" is new",
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+
+			var blueprint = Path.Combine(fixture, FixtureBlueprint);
+			Check(
+				fixture,
+				failures,
+				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "partType=\"49\" is not a part");
+			Check(
+				fixture,
+				failures,
+				"drop a blueprint part's partType",
+				() => Replace(blueprint, " partType=\"16\"", ""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "a ContraptionDatasetUnit has no partType");
+
+			var partTypeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPartTypeProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType in a new file, also through an alias",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			CheckClean(
+				fixture,
+				failures,
+				"name another type PartType and use CustomPartInfo.PartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe));
+			var gameData = Script(fixture, "GameData.cs");
+			Check(
+				fixture,
+				failures,
+				"remove a use of BasePart.PartType without shrinking the list",
+				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
+				Restorer(gameData),
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+			CheckPartTypeUsesGrowth(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 
 			Check(
 				fixture,
@@ -1667,6 +1730,38 @@ internal static class SelfTest
 		}
 	}
 
+	// The list may only shrink: raising a count over the base's fails even
+	// when the code has the uses it lists.
+	private static void CheckPartTypeUsesGrowth(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
+	{
+		var list = Path.Combine(fixture, PartTypeUses.ListPath);
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", PartTypeUses.ListPath);
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
+		var probe = InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n");
+		try
+		{
+			File.WriteAllText(partTypeProbe, probe, new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			s_breakages++;
+			var problems = new List<string>();
+			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update: false, problems);
+			var expected = $"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink";
+			if (problems.Count != 1 || problems[0] != expected)
+			{
+				failures.Add($"part type uses: a list that grows over the base's should fail with \"{expected}\"; got: {string.Join(" | ", problems)}");
+			}
+		}
+		finally
+		{
+			File.Delete(partTypeProbe);
+			restoreList();
+		}
+	}
+
+	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
+
 	private static void CheckClean(
 		string fixture,
 		List<string> failures,
@@ -2058,7 +2153,12 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		// A contraption blueprint (ContraptionBlueprints needs at least one).
+		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 	}
+
+	private const string FixtureBlueprint = "Assets/Resources/menucontraptions/c1.bytes";
 
 	private static void CopyDirectory(string source, string destination)
 	{

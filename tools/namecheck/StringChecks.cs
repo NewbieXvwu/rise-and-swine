@@ -65,6 +65,7 @@ internal static class StringChecks
 			["event-enums"] = new(StringComparer.Ordinal),
 			["part-types"] = new(StringComparer.Ordinal),
 			["baked-level-enums"] = new(StringComparer.Ordinal),
+			["frozen-enums"] = new(StringComparer.Ordinal),
 		};
 
 		// Prefabs and scenes store these enums as numbers, so a reordered or
@@ -114,6 +115,24 @@ internal static class StringChecks
 			else
 			{
 				problems.Add($"Assets/Scripts: enum {typeName} not found; baked levels store its numbers (update {nameof(StringChecks)}.{nameof(BakedLevelEnums)} if it moved)");
+			}
+		}
+
+		// Enums that stay closed to mods (resource IDs note, I2): their numbers
+		// are array indices, bit masks, arithmetic and configuration integers,
+		// so a renumbered member changes what every stored number means.
+		foreach (var (label, typeName) in FrozenEnums)
+		{
+			if (model.ByNameWithoutNamespace(typeName) is { IsEnum: true } frozenEnum)
+			{
+				foreach (var (member, value) in model.EnumValues(frozenEnum, problems) ?? Array.Empty<(ModelEnumMember, System.Numerics.BigInteger)>())
+				{
+					Add(categories["frozen-enums"], $"{label} {member.Name} = {value}", frozenEnum.FilePath, member.Line);
+				}
+			}
+			else
+			{
+				problems.Add($"Assets/Scripts: enum {typeName} not found; its numbers are frozen (update {nameof(StringChecks)}.{nameof(FrozenEnums)} if it moved)");
 			}
 		}
 
@@ -371,6 +390,13 @@ internal static class StringChecks
 		("engine-member", "BakedLevel.EngineMember"),
 		("data-source", "LevelLoader.DataSource"),
 		("data-type", "LevelLoader.DataType"),
+	};
+
+	private static readonly (string Label, string TypeName)[] FrozenEnums =
+	{
+		("experience-type", "PlayerProgress.ExperienceType"),
+		("loot-crate-type", "LootCrateType"),
+		("part-tier", "BasePart.PartTier"),
 	};
 
 	// "gameprogress" or "usersettings" for a key/value call on GameProgress,
