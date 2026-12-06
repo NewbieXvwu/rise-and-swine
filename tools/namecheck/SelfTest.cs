@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -1678,6 +1678,63 @@ internal static class SelfTest
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
+		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+	}
+
+	private static void Commit(string root, string message)
+	{
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", message);
+	}
+
+	// A base from before the per-file layout keeps the ratchet through the
+	// old single file; a base with no baseline at all is an error, not a
+	// reason to skip the comparison.
+	private static void CheckStyleLegacyBase(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "No baseline");
+		// The working tree has a baseline, so only the base is missing one.
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		foreach (var write in new[] { false, true })
+		{
+			var problems = new List<string>();
+			StyleChecks.Run(root, write, baseRef: "HEAD", problems, []);
+			s_breakages++;
+			if (!problems.Any(problem => problem.Contains("HEAD: has no style baseline", StringComparison.Ordinal))
+				|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt")))
+			{
+				failures.Add($"style legacy: a base without a baseline should fail (write: {write}); got {string.Join(" | ", problems)}");
+			}
+		}
+		File.Delete(Path.Combine(root, StyleChecks.CategoriesFile));
+		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"),
+			"# path|category|count\n# categories: field-name global-type unity-null\nAssets/A.cs|field-name|1\nAssets/A.cs|global-type|1\n");
+		Commit(root, "Legacy baseline");
+		File.Delete(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var written = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", written, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", written, []);
+		s_cleanChanges++;
+		var file = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt");
+		if (written.Count > 0 || !File.Exists(file) || File.ReadAllText(file) != "field-name|1\nglobal-type|1\n")
+		{
+			failures.Add($"style legacy: the writer should split a legacy base: {string.Join(" | ", written)}");
+		}
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad, worse; }");
+		File.WriteAllText(file, "field-name|2\nglobal-type|1\n");
+		var grown = new List<string>();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", grown, []);
+		s_breakages++;
+		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
 	}
 
 	// The baseline's rows as "path|category|count" lines, for assertions.
@@ -1712,9 +1769,7 @@ internal static class SelfTest
 		{
 			failures.Add($"style layout: expected one sorted file per source with debt and the categories file: {string.Join(" | ", problems)}");
 		}
-		StyleChecks.Git(root, "add", ".");
-		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
-			"-c", "commit.gpgsign=false", "commit", "-qm", "Style layout fixture");
+		Commit(root, "Style layout fixture");
 		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
 		s_cleanChanges++;
 		if (problems.Count > 0)
@@ -1761,6 +1816,61 @@ internal static class SelfTest
 			() => File.WriteAllText(debt, "Assets/Deep/Folder/Debt.cs|field-name|1\n"));
 		Expect("an empty file", "Clean.cs.txt: empty baseline file",
 			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), ""));
+		Expect("a blank file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "\n\n"));
+		Expect("a byte order mark", "Debt.cs.txt: starts with a UTF-8 byte order mark",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true)));
+		// unity-null has no row, but the categories file keeps it sealed.
+		const string unityNull = "namespace Fixture { internal class Clean { private bool Check(UnityEngine.Object target) => target is null; } }";
+		Expect("a sealed category coming back", "baseline grew for Assets/Clean.cs|unity-null (0 → 1)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+			File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "unity-null|1\n");
+		});
+		// Nor can the writer seed it again.
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/Clean.cs:1: unity-null:", StringComparison.Ordinal)
+				&& problem.EndsWith("(1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt")))
+		{
+			failures.Add($"style layout: the writer should refuse a sealed category; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		Expect("a case-only rename before regeneration", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs"));
+
+		// The writer fixes a case-only rename in Git too: on a
+		// case-insensitive file system rewriting the file would not.
+		StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var recorded = StyleChecks.Git(root, "ls-files", "--", StyleChecks.BaselineDirectory + "/Assets");
+		if (problems.Count > 0 || !recorded.Contains("Assets/other.cs.txt", StringComparison.Ordinal)
+			|| recorded.Contains("Assets/Other.cs.txt", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: a case-only rename should be recorded in Git and pass: {recorded} {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		// A byte order mark in the base is not part of a category name, so
+		// it cannot make the same rows look like growth.
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true));
+		Commit(root, "Byte order mark");
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a byte order mark in the base should not count as growth: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard", "HEAD~1");
 		Expect("a file outside Assets", "style-debt/Notes.txt: not a baseline file",
 			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Notes.txt"), "field-name|1\n"));
 		Expect("a file without the suffix", "Assets/Deep/Folder/Debt.cs: not a baseline file",
