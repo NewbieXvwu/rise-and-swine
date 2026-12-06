@@ -12,6 +12,11 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// cannot reference, so they are called through reflection, as
 	/// LevelBakeTests does. They read prefabs as assets and run no game code;
 	/// the migration rewrites inactive in-memory copies and saves nothing.
+	///
+	/// The in-memory copy is an Object.Instantiate clone with no prefab link,
+	/// so it cannot exercise the migration's refusal of buttons on nested
+	/// prefab instances: Check (PilotBatchCanBeMigrated) is the run that sees
+	/// those, because it plans the asset itself.
 	/// </summary>
 	public sealed class PressActionTests : NameGuardTest
 	{

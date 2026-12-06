@@ -195,24 +195,43 @@ namespace RiseAndSwine.EditorTools
 			}
 			Manifest manifest = new Manifest { Batch = batch };
 			List<string> written = new List<string>();
+			string current = null;
 			try
 			{
 				foreach (string asset in assets)
 				{
+					current = asset;
 					Migrate(asset, manifest.Sites, written);
+					current = null;
 				}
+				AppendMigrated(assets);
+				Directory.CreateDirectory(ProjectPath(ManifestFolder));
+				File.WriteAllText(ProjectPath(ManifestFolder + "/batch-" + batch + ".json"), JsonUtility.ToJson(manifest, true) + "\n", new UTF8Encoding(false));
 			}
 			catch (Exception e)
 			{
 				// Migrate records a prefab before its first change that outlives
-				// the call, so the failing prefab is listed here too.
+				// the call, so the failing prefab is listed here too. Reimport
+				// it: an edit that never reached SavePrefabAsset would otherwise
+				// stay on the loaded asset for a later SaveAssets to write.
+				string reimported = "";
+				if (current != null)
+				{
+					try
+					{
+						AssetDatabase.ImportAsset(current, ImportAssetOptions.ForceUpdate);
+						reimported = "\nReimported " + current + " to drop an unsaved edit.";
+					}
+					catch (Exception reimportError)
+					{
+						reimported = "\nCould not reimport " + current + ": " + reimportError.Message;
+					}
+				}
 				return "MethodCallerMigration: stopped at " + e.Message
-					+ "\nWritten before it: " + (written.Count == 0 ? "none" : string.Join(", ", written))
-					+ "\nRestore them with git checkout and reimport them before running it again: a prefab edited but not saved keeps the edit in memory.";
+					+ "\nWritten or changed before the failure: " + (written.Count == 0 ? "none" : string.Join(", ", written))
+					+ reimported
+					+ "\nRestore the written files with git checkout before running it again.";
 			}
-			AppendMigrated(assets);
-			Directory.CreateDirectory(ProjectPath(ManifestFolder));
-			File.WriteAllText(ProjectPath(ManifestFolder + "/batch-" + batch + ".json"), JsonUtility.ToJson(manifest, true) + "\n", new UTF8Encoding(false));
 			return null;
 		}
 
@@ -221,8 +240,8 @@ namespace RiseAndSwine.EditorTools
 		/// rewrite leaves bound actions and no site behind, without writing an
 		/// asset. Each copy is instantiated below an inactive GameObject created
 		/// directly in a preview scene, so no Awake or OnEnable of a game script
-		/// runs and a saved active scene is not marked dirty; the preview scene
-		/// is closed afterwards. Null when it did.
+		/// runs and a saved active scene is not marked dirty; the holder is
+		/// destroyed and the preview scene closed afterwards. Null when it did.
 		/// </summary>
 		public static string CheckMigrateInMemory(int batch)
 		{
@@ -241,6 +260,7 @@ namespace RiseAndSwine.EditorTools
 					continue;
 				}
 				Scene preview = EditorSceneManager.NewPreviewScene();
+				GameObject holder = null;
 				try
 				{
 					// The holder is created directly in the preview scene: a
@@ -249,7 +269,7 @@ namespace RiseAndSwine.EditorTools
 					// saved interactive scene dirty. The copy is instantiated
 					// below the inactive holder, so no Awake, OnEnable or Update
 					// of a game script runs on it.
-					GameObject holder = ObjectFactory.CreateGameObject(preview, HideFlags.HideAndDontSave, "MethodCallerMigration check");
+					holder = ObjectFactory.CreateGameObject(preview, HideFlags.None, "MethodCallerMigration check");
 					holder.SetActive(false);
 					GameObject copy = Object.Instantiate(source, holder.transform);
 					copy.name = source.name;
@@ -273,6 +293,13 @@ namespace RiseAndSwine.EditorTools
 				}
 				finally
 				{
+					// ClosePreviewScene alone is not documented to destroy a
+					// DontSave object; destroy the holder and its copy here so
+					// nothing leaks into the Editor session.
+					if (holder != null)
+					{
+						Object.DestroyImmediate(holder);
+					}
 					EditorSceneManager.ClosePreviewScene(preview);
 				}
 			}
@@ -418,6 +445,12 @@ namespace RiseAndSwine.EditorTools
 				errors.Add(owner + ": " + pair + ": " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform) + " has no " + component);
 				return null;
 			}
+			if (IsPrefabOverride(found, root))
+			{
+				errors.Add(owner + ": " + pair + " targets " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform)
+					+ ", which is inside a nested prefab instance or a prefab variant; only an asset's own components are migrated so far");
+				return null;
+			}
 			if (!mapping.TargetType.IsInstanceOfType(found))
 			{
 				errors.Add(owner + ": " + pair + ": the component is a " + found.GetType().FullName + ", not a " + mapping.TargetType.FullName);
@@ -458,20 +491,22 @@ namespace RiseAndSwine.EditorTools
 			return site;
 		}
 
-		// True when the button belongs to a prefab instance nested in the asset,
-		// or the asset is a prefab variant: adding an action there writes an
-		// override against another asset, which this tool does not do yet.
-		// GetCorrespondingObjectFromSource finds an inherited component or the
-		// variant's root; IsPartOfPrefabInstance also finds a component added on
-		// an instance, whose own source is null; IsPartOfVariantPrefab covers
-		// the variant's own objects.
-		private static bool IsPrefabOverride(Button button, GameObject root)
+		// True when the component belongs to a prefab instance nested in the
+		// asset, or the asset is a prefab variant: writing an action there, or
+		// pointing one at it, writes an override against another asset, which
+		// this tool does not do yet. The root checks cover a variant asset; the
+		// component checks cover an inherited or added component on a nested
+		// instance, whose own source may be null. IsPartOfPrefabInstance is
+		// asked about the GameObject because an added component's own
+		// m_PrefabInstance is 0; IsAddedComponentOverride names that case too.
+		private static bool IsPrefabOverride(Component component, GameObject root)
 		{
 			return PrefabUtility.GetCorrespondingObjectFromSource(root) != null
 				|| PrefabUtility.IsPartOfVariantPrefab(root)
-				|| PrefabUtility.GetCorrespondingObjectFromSource(button) != null
-				|| PrefabUtility.IsPartOfPrefabInstance(button)
-				|| PrefabUtility.IsPartOfVariantPrefab(button);
+				|| PrefabUtility.GetCorrespondingObjectFromSource(component) != null
+				|| PrefabUtility.IsPartOfPrefabInstance(component.gameObject)
+				|| PrefabUtility.IsAddedComponentOverride(component)
+				|| PrefabUtility.IsPartOfVariantPrefab(component);
 		}
 
 		// The action's declared m_target accepts the component, and its Kind
