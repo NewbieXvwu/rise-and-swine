@@ -398,7 +398,7 @@ namespace RiseAndSwine.Parts
 						}
 						else
 						{
-							linkDistance = RiseAndSwine.Core.FloatMath.Pow(linkDistance, 2f);
+							linkDistance = linkDistance * linkDistance;
 						}
 						const float maxTensionResponse = 2f;
 						const float linkTensionScale = 70f;

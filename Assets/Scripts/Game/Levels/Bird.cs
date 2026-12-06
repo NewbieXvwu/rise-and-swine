@@ -418,7 +418,7 @@ namespace RiseAndSwine.Levels
 		private void Aim()
 		{
 			m_timer += Time.deltaTime;
-			float num = Mathf.Min(RiseAndSwine.Core.FloatMath.Pow(m_timer * 17f, 0.5f), 3.5f);
+			float num = Mathf.Min(Mathf.Sqrt(m_timer * 17f), 3.5f);
 			float num2 = Vector3.Distance(m_target.transform.position, transform.position);
 			Vector3 position = m_target.transform.position;
 			position.z = 0f;

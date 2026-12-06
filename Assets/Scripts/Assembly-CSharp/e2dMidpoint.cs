@@ -18,7 +18,7 @@ public class e2dMidpoint
 	{
 		int i = this.mInitialStep;
 		float num = 0.9f;
-		float num2 = RiseAndSwine.Core.FloatMath.Pow(2f, Mathf.Lerp(e2dConstants.MIDPOINT_ROUGHNESS_POWER_MIN, e2dConstants.MIDPOINT_ROUGHNESS_POWER_MAX, this.mRoughness));
+		float num2 = Mathf.Pow(2f, Mathf.Lerp(e2dConstants.MIDPOINT_ROUGHNESS_POWER_MIN, e2dConstants.MIDPOINT_ROUGHNESS_POWER_MAX, this.mRoughness));
 		for (int j = 0; j < this.mCells.Length; j++)
 		{
 			this.mCells[j] = -1f;

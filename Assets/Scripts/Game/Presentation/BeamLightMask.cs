@@ -111,8 +111,8 @@ namespace RiseAndSwine.Presentation
 				}
 				if (border != null)
 				{
-					leftCutPoint = new Vector3(leftCutPoint.x - borderWidth * RiseAndSwine.Core.FloatMath.Sin(0.7853982f), leftCutPoint.y - borderWidth * RiseAndSwine.Core.FloatMath.Cos(0.7853982f));
-					rightCutPoint = new Vector3(rightCutPoint.x + borderWidth * RiseAndSwine.Core.FloatMath.Sin(0.7853982f), rightCutPoint.y - borderWidth * RiseAndSwine.Core.FloatMath.Cos(0.7853982f));
+					leftCutPoint = new Vector3(leftCutPoint.x - borderWidth * Mathf.Sin(0.7853982f), leftCutPoint.y - borderWidth * Mathf.Cos(0.7853982f));
+					rightCutPoint = new Vector3(rightCutPoint.x + borderWidth * Mathf.Sin(0.7853982f), rightCutPoint.y - borderWidth * Mathf.Cos(0.7853982f));
 					cutSpan = rightCutPoint - leftCutPoint;
 					cutWidth = Vector3.Distance(rightCutPoint, leftCutPoint);
 					cutStep = cutWidth / (float)(vertexCount - 1);

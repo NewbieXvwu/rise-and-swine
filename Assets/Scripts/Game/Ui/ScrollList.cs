@@ -314,7 +314,7 @@ namespace RiseAndSwine.Ui
 				{
 					targetProgress = 0.1f;
 				}
-				float easedProgress = RiseAndSwine.Core.FloatMath.Pow(4f * (Time.time - scrollTargetSetTime) / targetProgress, 1f);
+				float easedProgress = 4f * (Time.time - scrollTargetSetTime) / targetProgress;
 				if (easedProgress > 1f)
 				{
 					easedProgress = 1f;

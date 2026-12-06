@@ -256,8 +256,9 @@ namespace RiseAndSwine.Parts
 				if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 				{
 					float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
-					const float forceFalloffExponent = 0.5f;
-					forceFactor = RiseAndSwine.Core.FloatMath.Pow(forceFactor, forceFalloffExponent);
+					// IL2CPP compiled Mathf.Pow(x, 0.5f) as a square root (clang turns
+					// powf(x, 0.5f) into sqrtf), which CoreCLR also gets from Mathf.Sqrt.
+					forceFactor = Mathf.Sqrt(forceFactor);
 					float force = m_thrust * m_maximumForce * forceFactor;
 					if (m_onIceSurface = raycastHit.transform.CompareTag("IceSurface"))
 					{
