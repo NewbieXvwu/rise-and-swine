@@ -237,11 +237,11 @@ internal static class SelfTest
 				"read a field the level data sets in a base class method called through base.X()",
 				() =>
 				{
-					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n");
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
 				},
 				Restorer(wpfBehaviour, levelManager),
-				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
+				"level-init-reads: \"read LevelManager.Awake: TimeChallenge.TargetTime (other) in WPFMonoBehaviour.ProbeBase\" is new");
 
 			var basePartSource = Script(fixture, "BasePart.cs");
 			var fanPropeller = Script(fixture, "FanPropeller.cs");
@@ -252,11 +252,11 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
-					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
 				},
 				Restorer(basePartSource, fanPropeller, levelManager),
-				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
+				"level-init-reads: \"read LevelManager.Awake: TimeChallenge.TargetTime (other) in FanPropeller.ProbeRead\" is new");
 
 			// The snapshot names types without their namespace, and the callers
 			// that do not import it yet still bind: moving LevelManager into a
@@ -339,11 +339,11 @@ internal static class SelfTest
 				"rename a field used by a level and keep its old name in [LevelDataName]",
 				() =>
 				{
-					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(levelManager, "m_constructionGridRows", "m_gridRows");
 					Replace(
 						levelManager,
-						"\tpublic List<int> ConstructionGridRows",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows");
+						"\tprivate List<int> m_gridRows",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> m_gridRows");
 				},
 				Restorer(levelManager));
 
@@ -371,11 +371,11 @@ internal static class SelfTest
 				"keep a level's array name on a property, which ObjectDeserializer only reads into fields",
 				() =>
 				{
-					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(levelManager, "ConstructionGridRows => m_constructionGridRows;", "ConstructionGridRows => GridRows;");
 					Replace(
 						levelManager,
-						"\tpublic List<int> ConstructionGridRows = new List<int>();",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows { get; set; } = new List<int>();");
+						"\t[SerializeField]\n\tprivate List<int> m_constructionGridRows = new List<int>();",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> GridRows { get; set; } = new List<int>();");
 				},
 				Restorer(levelManager),
 				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer (array field not found)");
@@ -458,8 +458,8 @@ internal static class SelfTest
 				"alias a level-data name the game has always dropped",
 				() => Replace(
 					levelManager,
-					"\tpublic List<int> m_constructionGridRows",
-					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows"),
+					"\tpublic List<int> ConstructionGridRows =>",
+					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>"),
 				Restorer(levelManager),
 				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
 
@@ -473,8 +473,8 @@ internal static class SelfTest
 				{
 					Replace(
 						levelManager,
-						"\tpublic List<int> m_constructionGridRows",
-						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows");
+						"\tpublic List<int> ConstructionGridRows =>",
+						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>");
 					// A LevelManager already in a namespace needs no other.
 					if (NamespacePrefix(levelManager).Length == 0)
 					{
