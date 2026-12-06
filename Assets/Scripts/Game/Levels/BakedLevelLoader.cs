@@ -511,7 +511,7 @@ namespace RiseAndSwine.Levels
 			private void LoadOverrides(int index, BakedLevel.Record record, GameObject parent)
 			{
 				// As LevelLoader.LoadPrefabInstance.
-				PointLightSource.RecordBeingLoaded = index;
+				CreationKey.RecordBeingLoaded = index;
 				BakedLevel.Override data = m_level.Overrides[m_overridesUsed++];
 				if (m_staging == null)
 				{
