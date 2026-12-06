@@ -16,13 +16,6 @@ namespace RiseAndSwine.Modding.Tests
 		private readonly List<ContentDefinition> m_created = new List<ContentDefinition>();
 		private Registry<TestContent> m_registry;
 
-		/// <summary>Holds one resource ID for the serialization path.</summary>
-		[Serializable]
-		public sealed class Holder
-		{
-			public ResourceId Id;
-		}
-
 		[SetUp]
 		public void SetUp()
 		{
@@ -147,13 +140,25 @@ namespace RiseAndSwine.Modding.Tests
 		[Test]
 		public void LookupFindsADefinitionRegisteredWithANonInternedId()
 		{
-			ResourceId serialized = SerializedId("rs:balloon");
-			Assert.IsNull(string.IsInterned(ValueOf(serialized)));
+			ResourceId serialized = NonInterned("rs:balloon");
+			AssertNotInterned(serialized);
 
 			TestContent content = Create(serialized);
 			m_registry.Register(content);
 
 			Assert.AreSame(content, m_registry.Get(ResourceId.Parse("rs:balloon")));
+		}
+
+		[Test]
+		public void LookupFindsAnInternedDefinitionByANonInternedId()
+		{
+			TestContent content = Create("rs:balloon");
+			m_registry.Register(content);
+
+			ResourceId probe = NonInterned("rs:balloon");
+			AssertNotInterned(probe);
+
+			Assert.AreSame(content, m_registry.Get(probe));
 		}
 
 		[Test]
@@ -200,10 +205,23 @@ namespace RiseAndSwine.Modding.Tests
 			return content;
 		}
 
-		private static ResourceId SerializedId(string id)
+		private static ResourceId NonInterned(string id)
 		{
-			Holder holder = new Holder { Id = ResourceId.Parse(id) };
-			return JsonUtility.FromJson<Holder>(JsonUtility.ToJson(holder)).Id;
+			// new string(char[]) is never interned. JsonUtility can hand back a
+			// value whose content matches an interned literal, and
+			// string.IsInterned reports that by value, so it cannot prove the
+			// non-interned reference path.
+			object box = new ResourceId();
+			s_valueField.SetValue(box, new string(id.ToCharArray()));
+			return (ResourceId)box;
+		}
+
+		private static void AssertNotInterned(ResourceId id)
+		{
+			// string.IsInterned matches by value and returns the interned literal,
+			// so only a reference comparison shows whether this value is interned.
+			string stored = ValueOf(id);
+			Assert.IsFalse(ReferenceEquals(stored, string.IsInterned(stored)));
 		}
 
 		private static string ValueOf(ResourceId id)
