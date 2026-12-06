@@ -59,7 +59,31 @@ The `macos-strict-replay` artifact has a folder per scope with every report, Edi
 
 The replay sets `Application.targetFrameRate` to `PhysicsReplay.UncappedFrameRate` (one million), not `int.MaxValue`. A macOS player's main loop runs on a repeating CoreFoundation timer whose interval follows the target frame rate, and an interval that rounds to zero ticks stops the process with SIGTRAP ("A CFRunLoopTimer with an interval of 0 is set to repeat"). The Editor does not pace its loop that way, which is why only the players died.
 
-To check the player configuration's C# without Unity: `python3 -I tools/ci/compile-check.py --define RS_PLAYER_REPLAY`.
+`python3 -I tools/ci/compile-check.py` compiles the replay players' configuration (`RS_PLAYER_REPLAY`) along with the Editor and the release player, without Unity. Nothing shipped contains that code, so nothing else would notice it breaking: for a while main did not compile it, because the level source check's `LevelSourceComparison` was Editor-only.
+
+## Statistical layer in the players
+
+The statistical layer measures feel: per-blueprint pass rates and completion times over many seeds. In the Editor it runs on the Editor's Mono runtime, which no shipped build uses, and the Editor and the players part within the strict window (the [Unity 7.0 evidence](https://github.com/NewbieXvwu/rise-and-swine/pull/264) found 6 blueprints outside tolerance between the 6.7 and 7.0 Editors that are identical in all three players). So a backend or engine change is judged player against player, with the 6.7 IL2CPP player as the baseline. Dispatch `macOS Release` with `statistical_replay=true`:
+
+```sh
+gh workflow run macos-release.yml --ref <branch> -f statistical_replay=true \
+  -f statistical_backend=IL2CPP -f statistical_levels='.*' -f statistical_seeds=50 \
+  -f statistical_shards=4 -f statistical_baseline=<run ID or report path, optional>
+```
+
+1. The build job, the only one with Unity and a license, builds one replay player (`unity-macos.sh build replay`, the strict comparison's `MacReplayBuild` with one backend). `player_statistical.py plan` then runs `MacReplayBuild.ExportStatisticalPlan` in the Editor, which writes the plan (`PHYSICS_REPLAY_EXPORT_PLAN`) without replaying it: the selected loaders in canonical order, one level per batch. The player (`statistical-player`) and the plan with the build and plan logs (`statistical-build`) are artifacts.
+2. `statistical_shards` runner jobs (`Statistical replay shard <i>`) need no Unity and no license. `player_statistical.py run` gives shard *i* every *N*-th batch from the *i*-th and deals them to one worker per CPU. A worker replays its batches one after another, each in a new `-batchmode` player process (`-rsReplaySession`), because the native clock starts with the process; the session file collects the rows, and the worker's last batch writes `<backend>-s<i>-w<w>.statistical.json`. A batch that fails, times out (30 minutes, stack-sampled first) or a planned level without a row makes the shard incomplete and fails it; the shard stops starting batches after 320 minutes.
+3. `Compare statistical replay` merges the shard reports into `osxplayer-arm64-<backend>.statistical.json` (the `statistical-results` artifact, with `summary.md`, also the job summary) and compares it with the baseline: the `statistical-results` of an earlier run, by run ID, or a report path in the repository. Without a baseline it compares with the checked-in Editor report, for information only.
+
+Every plan spaces its start clocks for 50 seeds (`PHYSICS_REPLAY_SAMPLE_SLOTS=50`, the Editor baseline's count; more seeds get more slots), so attempt *k* of a run with fewer seeds has the seed and the canonical start clock of attempt *k* of any 50-seed run, Editor or player. A small run is a prefix of the full one, and the comparison's tolerance accounts for the two sample sizes. Statistical reports carry `CompletionSteps`, the step at which each passing seed reached the goal.
+
+`compare_statistical.py <baseline> <candidate>` (a report, or a folder whose `*.statistical.json` shard reports it merges, refusing a row that repeats or reports from another engine, platform or timing) compares the candidate's levels; the baseline must cover them and may have more, and both must use the same steps and timestep. Per blueprint:
+
+- **Pass rate:** the two rates may differ by at most 5 percentage points plus 1.96 pooled standard errors, as in the Editor's comparison.
+- **Completion time:** when both sides passed at least 3 seeds, the median completion step may move by at most 10 % of the baseline's, either way.
+- **Inventory:** a blueprint present or replayable on only one side fails, and so does a baseline row recorded under the stale pre-batch clock.
+
+It also lists blueprints that never pass on one side and pass on the other. Exit status 0 is within tolerance, 1 is a blueprint outside it (`--report-only` reports without failing), and 2 is inputs it cannot compare. To judge an engine or backend change, record the IL2CPP player on main first, then dispatch the other player (or the other engine's branch) with `statistical_baseline=<that run ID>`.
 
 ## Replay contract
 

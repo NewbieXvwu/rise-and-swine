@@ -62,9 +62,10 @@ namespace RiseAndSwine.Core
 		internal static int? AttemptSeed { get; private set; }
 
 #if UNITY_EDITOR
-		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a strict recording's
-		// session plan to, for the macOS players to replay the same batches
-		// (tools/physics-replay/compare_macos_players.py). Such a run reads
+		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a recording's session
+		// plan to, for the macOS players to replay the same batches
+		// (tools/physics-replay/compare_macos_players.py for the strict layer,
+		// player_statistical.py for the statistical one). Such a run reads
 		// episode assets and level loaders from the staged bundles and Resources,
 		// as a player does, instead of from the Asset Database.
 		private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
@@ -421,6 +422,10 @@ namespace RiseAndSwine.Core
 
 			int steps = stepsOverride ?? (forceCompare ? 120 : ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120));
 			int samples = statistical ? (forceCompare ? 50 : ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50)) : 1;
+			// PHYSICS_REPLAY_SAMPLE_SLOTS spaces the start clocks as for that many
+			// seeds, so a run with fewer seeds replays the first seeds of a longer
+			// run at the same clocks (the players use 50, the baseline's count).
+			int sampleSlots = statistical && !forceCompare ? Math.Max(samples, ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", samples)) : samples;
 			bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
 			writeReport &= !forceCompare;
 			string layer = statistical ? "statistical" : "strict";
@@ -510,7 +515,7 @@ namespace RiseAndSwine.Core
 				currentBatch.loaderPaths.Add(path);
 			}
 			int maxLocalLevel = batches.Max(batch => batch.levelIndices[^1] - batch.startLevelIndex);
-			ValidateClockPrecision(steps, samples, maxLocalLevel, timestep);
+			ValidateClockPrecision(steps, sampleSlots, maxLocalLevel, timestep);
 
 			string sessionId = Guid.NewGuid().ToString("N");
 			string profileRoot = Path.GetFullPath(Path.Combine(ReportDirectory, $"profiles.{sessionId}"));
@@ -523,6 +528,7 @@ namespace RiseAndSwine.Core
 				flushDeferredLightInit = flushDeferredLightInit,
 				steps = steps,
 				samples = samples,
+				SampleSlots = sampleSlots,
 				levelCount = selected.Length,
 				baselinePath = baselinePath,
 				outputPath = outputPath,
@@ -538,7 +544,7 @@ namespace RiseAndSwine.Core
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 			if (Environment.GetEnvironmentVariable(ExportPlanVariable) is { } planPath)
 			{
-				Require(!statistical && record, "Only a strict recording exports its plan for the players.");
+				Require(record, "Only a recording exports its plan for the players.");
 				File.Copy(sessionPath, planPath, true);
 			}
 			return sessionPath;
@@ -699,6 +705,8 @@ namespace RiseAndSwine.Core
 			bool statistical = session.statistical;
 			int steps = session.steps;
 			int samples = session.samples;
+			// Plans written before SampleSlots existed space the clocks by samples.
+			int sampleSlots = Math.Max(samples, session.SampleSlots);
 
 			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 			var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
@@ -811,7 +819,7 @@ namespace RiseAndSwine.Core
 					{
 						for (int sample = 0; sample < samples; sample++)
 						{
-							long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
+							long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * sampleSlots + sample;
 							long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
 							// Pin each attempt's starting scaled clock deterministically from its
 							// canonical slot within the batch so filtered and full-campaign runs match.
@@ -978,6 +986,12 @@ namespace RiseAndSwine.Core
 								if (manager.HasCompleted)
 								{
 									result.passes++;
+									if (statistical)
+									{
+										// The completion time of every passing seed, the
+										// statistical layer's other measure of feel.
+										result.CompletionSteps.Add(attempt.Steps);
+									}
 								}
 								if (!statistical)
 								{
@@ -1473,6 +1487,8 @@ namespace RiseAndSwine.Core
 			public bool flushDeferredLightInit = true;
 			public int steps;
 			public int samples;
+			// The seed count the start clocks are spaced for (at least samples).
+			public int SampleSlots;
 			public int levelCount;
 			public string baselinePath;
 			public string outputPath;
@@ -1515,6 +1531,8 @@ namespace RiseAndSwine.Core
 			public string hash;
 			public int simulatedSteps;
 			public long startTicks;
+			// Statistical layer: the step at which each passing seed reached the goal.
+			public List<int> CompletionSteps = new();
 		}
 	}
 }
