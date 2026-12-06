@@ -42,7 +42,7 @@ namespace RiseAndSwine.Replay
 				case "level":
 					var limits = manager.CurrentCameraLimits;
 					SimHost.Require(limits != null, "The level has no camera limits.");
-					Frame(game, limits.TopLeft.x, limits.TopLeft.y - limits.size.y, limits.TopLeft.x + limits.size.x, limits.TopLeft.y, width, height);
+					Frame(game, limits.TopLeft.x, limits.TopLeft.y - limits.Size.y, limits.TopLeft.x + limits.Size.x, limits.TopLeft.y, width, height);
 					cameras = new List<Camera> { game };
 					stack?.RemoveAll(IsHud);
 					break;

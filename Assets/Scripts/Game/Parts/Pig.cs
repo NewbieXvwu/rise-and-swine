@@ -295,7 +295,7 @@ namespace RiseAndSwine.Parts
 			if (m_checkCameraLimits)
 			{
 				LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
-				if (pigPosition.y < currentCameraLimits.TopLeft.y - currentCameraLimits.size.y || pigPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.size.x * 1.1f || pigPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.size.x * 0.1f)
+				if (pigPosition.y < currentCameraLimits.TopLeft.y - currentCameraLimits.Size.y || pigPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || pigPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 				{
 					EventManager.Send<Pig.PigOutOfBounds>(new Pig.PigOutOfBounds());
 				}

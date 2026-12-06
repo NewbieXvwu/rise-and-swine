@@ -275,11 +275,13 @@ namespace RiseAndSwine.Levels
 
 		[FormerlySerializedAs("childPrefab")]
 		[LevelDataName("childPrefab")]
-		public GameObject m_childPrefab;
+		[SerializeField]
+		private GameObject m_childPrefab;
 
 		[FormerlySerializedAs("childObject")]
 		[LevelDataName("childObject")]
-		public GameObject m_childObject;
+		[SerializeField]
+		private GameObject m_childObject;
 
 		[FormerlySerializedAs("childPos")]
 		[SerializeField]

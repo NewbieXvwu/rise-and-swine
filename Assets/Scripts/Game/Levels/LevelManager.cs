@@ -31,7 +31,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return (m_DessertsCount < 0) ? WPFMonoBehaviour.gameData.m_LevelDessertsCount : m_DessertsCount;
+				return (m_dessertsCount < 0) ? WPFMonoBehaviour.gameData.m_LevelDessertsCount : m_dessertsCount;
 			}
 		}
 
@@ -1188,9 +1188,9 @@ namespace RiseAndSwine.Levels
 			int count = 0;
 			foreach (PartCount partCountEntry in m_partTypeCounts)
 			{
-				if (partCountEntry.type == type)
+				if (partCountEntry.PartType == type)
 				{
-					count += partCountEntry.count;
+					count += partCountEntry.Count;
 					break;
 				}
 			}
@@ -1198,9 +1198,9 @@ namespace RiseAndSwine.Levels
 			{
 				foreach (PartCount extraPartCount in m_extraPartsForSecondStar)
 				{
-					if (extraPartCount.type == type)
+					if (extraPartCount.PartType == type)
 					{
-						count += extraPartCount.count;
+						count += extraPartCount.Count;
 						break;
 					}
 				}
@@ -1764,8 +1764,10 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private int m_collectedDessertsCount;
 
+		[FormerlySerializedAs("m_DessertsCount")]
+		[LevelDataName("m_DessertsCount")]
 		[SerializeField]
-		private int m_DessertsCount = -1;
+		private int m_dessertsCount = -1;
 
 		[FormerlySerializedAs("animationTimerOverride")]
 		[SerializeField]
@@ -1879,7 +1881,9 @@ namespace RiseAndSwine.Levels
 			[LevelDataName("topLeft")]
 			public Vector2 TopLeft;
 
-			public Vector2 size;
+			[FormerlySerializedAs("size")]
+			[LevelDataName("size")]
+			public Vector2 Size;
 		}
 
 		[Serializable]
@@ -1895,9 +1899,13 @@ namespace RiseAndSwine.Levels
 		[Serializable]
 		public class PartCount
 		{
-			public BasePart.PartType type;
+			[FormerlySerializedAs("type")]
+			[LevelDataName("type")]
+			public BasePart.PartType PartType;
 
-			public int count;
+			[FormerlySerializedAs("count")]
+			[LevelDataName("count")]
+			public int Count;
 		}
 
 		public enum GameState
