@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using RiseAndSwine.Core;
 using RiseAndSwine.Messages;
+using RiseAndSwine.Presentation;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -47,7 +48,8 @@ namespace RiseAndSwine.Levels
 	//    when it was created and moved: a door created where it ends up gets a
 	//    different centre of mass and hinge anchor, in the last bits, than one
 	//    created at the template's place and turned there.
-	// 4. DynamicObject.LoaderRecord and OnDataLoaded, as LevelLoader.
+	// 4. The record number (LevelLoader.MarkTemplate) and OnDataLoaded, as
+	//    LevelLoader; lights the copy makes take the record (PointLightSource).
 	//
 	// What differs is what Awake and OnEnable see of MonoBehaviour fields on
 	// those records: the level's values, where the binary loader's copies still
@@ -508,6 +510,8 @@ namespace RiseAndSwine.Levels
 
 			private void LoadOverrides(int index, BakedLevel.Record record, GameObject parent)
 			{
+				// As LevelLoader.LoadPrefabInstance.
+				PointLightSource.RecordBeingLoaded = index;
 				BakedLevel.Override data = m_level.Overrides[m_overridesUsed++];
 				if (m_staging == null)
 				{
