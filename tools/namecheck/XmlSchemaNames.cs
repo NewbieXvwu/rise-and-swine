@@ -17,6 +17,12 @@ namespace NameCheck;
 /// [XmlArrayItem] names, otherwise the member name, a list's items named after
 /// their type. Members a class inherits from a base class of the game are
 /// written first, as XmlSerializer writes them.
+///
+/// Every name on a path must also be given explicitly, by [XmlRoot],
+/// [XmlElement], [XmlAttribute], [XmlArray] or [XmlArrayItem]: a name taken
+/// from a C# member or type would change when that is renamed. Those
+/// attributes on a member XmlSerializer skips (not public, static) are
+/// reported too, because they look like they name something and do not.
 /// </summary>
 internal static class XmlSchemaNames
 {
@@ -56,9 +62,9 @@ internal static class XmlSchemaNames
 			{
 				continue;
 			}
-			var rootName = AttributeName(type.AttributeLists, "XmlRoot") ?? name;
+			var rootName = Explicit(type.AttributeLists, "XmlRoot", name, Relative(root, type), Line(type.Identifier), problems);
 			result.Add((rootName, Relative(root, type), Line(type.Identifier)));
-			Walk(root, types, type, rootName, new HashSet<string>(StringComparer.Ordinal) { name }, result);
+			Walk(root, types, type, rootName, new HashSet<string>(StringComparer.Ordinal) { name }, result, problems);
 		}
 		return result;
 	}
@@ -69,17 +75,24 @@ internal static class XmlSchemaNames
 		TypeDeclarationSyntax type,
 		string path,
 		HashSet<string> visiting,
-		List<(string, string, int)> result)
+		List<(string, string, int)> result,
+		List<string> problems)
 	{
 		if (type is ClassDeclarationSyntax { BaseList: { } bases }
 			&& bases.Types.Select(b => SimpleName(b.Type)).FirstOrDefault(types.ContainsKey) is { } baseName
 			&& types[baseName] is ClassDeclarationSyntax baseClass && visiting.Add(baseName))
 		{
-			Walk(root, types, baseClass, path, visiting, result);
+			Walk(root, types, baseClass, path, visiting, result, problems);
 			visiting.Remove(baseName);
 		}
 		foreach (var member in type.Members)
 		{
+			if ((!member.Modifiers.Any(SyntaxKind.PublicKeyword) || member.Modifiers.Any(SyntaxKind.StaticKeyword)) &&
+				NameAttributes.FirstOrDefault(a => HasAttribute(member.AttributeLists, a)) is { } ignored)
+			{
+				problems.Add($"{Relative(root, type)}:{member.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: "
+					+ $"XmlSerializer ignores [{ignored}] on a member that is not a public instance member; put it on the public member it should name");
+			}
 			if (!member.Modifiers.Any(SyntaxKind.PublicKeyword) || member.Modifiers.Any(SyntaxKind.StaticKeyword) ||
 				member.Modifiers.Any(SyntaxKind.ConstKeyword) || HasAttribute(member.AttributeLists, "XmlIgnore"))
 			{
@@ -115,28 +128,28 @@ internal static class XmlSchemaNames
 				var element = ElementType(memberType);
 				if (HasAttribute(member.AttributeLists, "XmlAttribute"))
 				{
-					result.Add(($"{path}@{AttributeName(member.AttributeLists, "XmlAttribute") ?? memberName}", file, line));
+					result.Add(($"{path}@{Explicit(member.AttributeLists, "XmlAttribute", memberName, file, line, problems)}", file, line));
 				}
 				else if (element != null && HasAttribute(member.AttributeLists, "XmlElement"))
 				{
 					// A list with [XmlElement] has no wrapper element.
-					var itemPath = $"{path}/{AttributeName(member.AttributeLists, "XmlElement") ?? memberName}";
+					var itemPath = $"{path}/{Explicit(member.AttributeLists, "XmlElement", memberName, file, line, problems)}";
 					result.Add((itemPath, file, line));
-					Recurse(root, types, element, itemPath, visiting, result);
+					Recurse(root, types, element, itemPath, visiting, result, problems);
 				}
 				else if (element != null)
 				{
-					var listPath = $"{path}/{AttributeName(member.AttributeLists, "XmlArray") ?? memberName}";
-					var itemPath = $"{listPath}/{AttributeName(member.AttributeLists, "XmlArrayItem") ?? SimpleName(element)}";
+					var listPath = $"{path}/{Explicit(member.AttributeLists, "XmlArray", memberName, file, line, problems)}";
+					var itemPath = $"{listPath}/{Explicit(member.AttributeLists, "XmlArrayItem", SimpleName(element), file, line, problems)}";
 					result.Add((listPath, file, line));
 					result.Add((itemPath, file, line));
-					Recurse(root, types, element, itemPath, visiting, result);
+					Recurse(root, types, element, itemPath, visiting, result, problems);
 				}
 				else
 				{
-					var elementPath = $"{path}/{AttributeName(member.AttributeLists, "XmlElement") ?? memberName}";
+					var elementPath = $"{path}/{Explicit(member.AttributeLists, "XmlElement", memberName, file, line, problems)}";
 					result.Add((elementPath, file, line));
-					Recurse(root, types, memberType, elementPath, visiting, result);
+					Recurse(root, types, memberType, elementPath, visiting, result, problems);
 				}
 			}
 		}
@@ -148,12 +161,13 @@ internal static class XmlSchemaNames
 		TypeSyntax type,
 		string path,
 		HashSet<string> visiting,
-		List<(string, string, int)> result)
+		List<(string, string, int)> result,
+		List<string> problems)
 	{
 		var name = SimpleName(type);
 		if (types.TryGetValue(name, out var declaration) && visiting.Add(name))
 		{
-			Walk(root, types, declaration, path, visiting, result);
+			Walk(root, types, declaration, path, visiting, result, problems);
 			visiting.Remove(name);
 		}
 	}
@@ -167,6 +181,21 @@ internal static class XmlSchemaNames
 	};
 
 	private static string SimpleName(TypeSyntax type) => type.ToString().Split('.').Last();
+
+	private static readonly string[] NameAttributes = { "XmlAttribute", "XmlElement", "XmlArray", "XmlArrayItem" };
+
+	// The name an attribute gives explicitly. Without one XmlSerializer uses
+	// the C# name, which is returned so the snapshot still shows the path,
+	// and reported.
+	private static string Explicit(SyntaxList<AttributeListSyntax> lists, string attribute, string inferred, string file, int line, List<string> problems)
+	{
+		if (AttributeName(lists, attribute) is { } name)
+		{
+			return name;
+		}
+		problems.Add($"{file}:{line}: the XML name \"{inferred}\" comes from a C# name; give it explicitly with [{attribute}(\"{inferred}\")], because it is the save format");
+		return inferred;
+	}
 
 	private static bool HasAttribute(SyntaxList<AttributeListSyntax> lists, string name) =>
 		lists.SelectMany(l => l.Attributes).Any(a => CodeModel.IsAttribute(a, name));

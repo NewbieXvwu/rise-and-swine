@@ -716,7 +716,8 @@ internal static class ModdingApiChecks
 		{
 			yield return "sealed";
 		}
-		if (member is IFieldSymbol { IsReadOnly: true } or IMethodSymbol { IsReadOnly: true })
+		// Roslyn writes a readonly method or property itself, after these.
+		if (member is IFieldSymbol { IsReadOnly: true })
 		{
 			yield return "readonly";
 		}

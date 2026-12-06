@@ -179,7 +179,7 @@ public sealed class ModServices
   - 改变枚举成员的数值，删除或改名枚举成员；
   - 改变已开放事件的发出时机或语义（例如 `LevelLoaded` 挪到 `OnDataLoadedDone` 之前），或改变 `LevelPhase` 映射。快照看不到这些，由映射测试和 PR 审阅把关，作者手动升版本号。
   - 不算：任何 Game、Desktop、Messages、ModLoader 的改动；Modding 的 `internal` 成员；新增类型、非抽象成员、枚举成员、事件和服务。
-- **快照**（A1 已实现：`tools/namecheck/ModdingApiChecks.cs`，说明在 `tools/namecheck/README.md` 第 18 节）：`tools/namecheck` 新增 `ModdingApi` 检查，结果写进 `tools/namecheck/expected/modding-api.txt`，`--update-snapshots` 重写它：
+- **快照**（A1 已实现：`tools/namecheck/ModdingApiChecks.cs`，说明在 `tools/namecheck/README.md` 第 19 节）：`tools/namecheck` 新增 `ModdingApi` 检查，结果写进 `tools/namecheck/expected/modding-api.txt`，`--update-snapshots` 重写它：
   - 范围按程序集结构找，不按路径：找 `name` 为 `RiseAndSwine.Modding` 的 `.asmdef`，取它目录下（排除嵌套 asmdef）的 `.cs`；引用它的 `.asmref`（按名字或 `GUID:`）所在目录也算进来，因为 Unity 也把那些文件编进这个程序集。namespace pass 和文件移动不会改变范围，文件挪进或挪出程序集则会。
   - 每个文件的每个 `#if` 分支（`PhysicsQueryChecks.SymbolSets` 的符号组合）生成的公开面必须相同，否则报错：快照只有一份，要对所有构建都成立。
   - 用 Roslyn 语义模型编译这些文件：BCL 引用，加一个只声明 API 签名用到的 Unity 类型的小存根，做法同 `AudioOutputChecks.cs:27` 的存根。签名里出现的类型解析不了就报错（失败即关闭），方法体里的 Unity 类型不要求能解析。可能被序列化的字段上有解析不了的特性，也报错：否则分不清它是不是 `[SerializeField]`。
@@ -204,7 +204,7 @@ public sealed class ModServices
 
 | 步 | 内容 | 要等什么 | 验证 | 规模 |
 |---|---|---|---|---|
-| A1 `ci/modding-api-snapshot` | **已实现**：起点是 `0.1.0`，因为 I2-2（#314）在 A1 之时还没合并；#314 合并时要按 A1 的规则更新快照并升到 `0.2.0`（检查只要求至少升修订号，`0.2.0` 是本篇的约定）。I5 L1（#322）的 `ModResolveOptions.DefaultApiVersion` 带着 `TODO(A1)`：它在 A1 之后合并时，改成解析 `ModdingApi.Version`，不再写死。原计划：`ModdingApi.Version = "0.1.0"`（Modding 新文件，带新 GUID 的 `.meta`）；namecheck 的 `ModdingApi` 检查、`expected/modding-api.txt`（初始内容由程序集遍历生成，不手数）、自测；`check.py` 不用改（已经传基点） | **不等** namespace pass（pass 不动 `Assets/Scripts/Modding`）和 H4d；I2-2 先合并时，A1 的初始快照就直接包含它的类型，起点是 `0.2.0` | `--self-test` 的破坏用例和不应报错的用例；`check.py`；本机检查（Modding 的 IL 只多一个类型） | S |
+| A1 `ci/modding-api-snapshot` | **已实现**：I2-2（#314）先合并，A1 合并 main 后快照直接包含 `ResourceId`、`ContentDefinition`、`Registry<T>`，起点是 `0.2.0`（对照只有动画类型的 `0.1.0` 快照，检查接受这次纯新增的升级）。I5 L1（#322）的 `ModResolveOptions.DefaultApiVersion` 带着 `TODO(A1)`：它在 A1 之后合并时，改成解析 `ModdingApi.Version`，不再写死。原计划：`ModdingApi.Version = "0.1.0"`（Modding 新文件，带新 GUID 的 `.meta`）；namecheck 的 `ModdingApi` 检查、`expected/modding-api.txt`（初始内容由程序集遍历生成，不手数）、自测；`check.py` 不用改（已经传基点） | **不等** namespace pass（pass 不动 `Assets/Scripts/Modding`）和 H4d；I2-2 先合并时，A1 的初始快照就直接包含它的类型，起点是 `0.2.0` | `--self-test` 的破坏用例和不应报错的用例；`check.py`；本机检查（Modding 的 IL 只多一个类型） | S |
 | A2 文档同步 | `docs/architecture/modding.md` 的 I4 节和里程碑 2、5 按本篇改写（事件是 Modding 自己的类型、带类型属性的服务表、第一版服务清单、`Mod` 抽象类、不提供 `ctx.Harmony`、`harmony-targets.txt` 推迟、去掉 `[ModApi]`） | 本篇评审通过；可与 A1 同批 | `check.py` | S |
 | I2 期间 | I2-2 把 `ResourceId` 等放进 Modding 时同步更新快照，升到 `0.2.0`；之后 I2、I3 每次碰 Modding 都按 A1 的规则升版本号 | I2 自己的顺序 | A1 的检查 | — |
 | A3 `feat/modding-api-entry` | `Mod`、`ModContext`、`ModEvents`（订阅、`internal` 的 `Raise`、按模组隔离异常、快照遍历）、`IModEvent`、5 个公开事件、`LevelPhase`、`ModServices` 和两个服务接口、`InternalsVisibleTo`；Modding 的 EditMode 测试覆盖分发顺序、异常隔离、分发中途订阅和退订、`internal` 构造函数 | **H4d S**（`InternalsVisibleTo` 的目标程序集要存在）；I2-2（`ResourceId`）；**与 I5 C1 同批合并**（C1 等 I6） | EditMode；快照升到 `0.3.0`；本机检查 | S–M |
