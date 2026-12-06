@@ -137,7 +137,7 @@ namespace RiseAndSwine.Saves
 			xmlWriter.WriteStartElement("data");
 			foreach (KeyValuePair<string, object> keyValuePair in m_data)
 			{
-				xmlWriter.WriteStartElement(keyValuePair.Value.GetType().Name);
+				xmlWriter.WriteStartElement(ElementTag(keyValuePair.Value));
 				xmlWriter.WriteAttributeString("key", keyValuePair.Key);
 				// Invariant culture: with e.g. a German locale floats were written as
 				// "1,5", which does not round-trip once the locale differs.
@@ -289,9 +289,21 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public void Set<T>(string key, T value)
+		// The tag is part of the save format, so it is spelled out here instead of
+		// taken from value.GetType().Name, which wrote the same four names. The
+		// setters above only ever store these types, and LoadXml reads only them.
+		private static string ElementTag(object value)
 		{
-			SetValue(key, value);
+			return value switch
+			{
+				int => "Int32",
+				float => "Single",
+				bool => "Boolean",
+				string => "String",
+				// A null string still throws NullReferenceException here, as the
+				// GetType() call did.
+				_ => throw new InvalidOperationException("SettingsData cannot save a " + value.GetType().FullName),
+			};
 		}
 
 		private void SetValue(string key, object value)

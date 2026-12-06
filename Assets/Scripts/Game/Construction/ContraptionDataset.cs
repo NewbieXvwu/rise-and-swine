@@ -7,6 +7,10 @@ namespace RiseAndSwine.Construction
 	[XmlRoot("ContraptionDataset")]
 	public class ContraptionDataset
 	{
+		// Every XML name is given explicitly: the names are the save format, and a
+		// name XmlSerializer took from a C# member or class would change with it.
+		[XmlArray("ContraptionDatasetList")]
+		[XmlArrayItem("ContraptionDatasetUnit")]
 		public List<ContraptionDatasetUnit> ContraptionDatasetList
 		{
 			get
@@ -27,8 +31,6 @@ namespace RiseAndSwine.Construction
 			m_contraptionDataSet.Add(contraptionDatasetUnit);
 		}
 
-		[XmlArray("ContraptionDatasetList")]
-		[XmlArrayItem("ContraptionDatasetUnit")]
 		protected List<ContraptionDatasetUnit> m_contraptionDataSet = new List<ContraptionDatasetUnit>();
 
 		public class ContraptionDatasetUnit

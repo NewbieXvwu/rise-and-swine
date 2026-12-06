@@ -37,7 +37,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager && (WPFMonoBehaviour.levelManager.TimeLimit == 0f || WPFMonoBehaviour.levelManager.m_raceLevel))
+			if (WPFMonoBehaviour.levelManager && (WPFMonoBehaviour.levelManager.TimeLimit == 0f || WPFMonoBehaviour.levelManager.IsRaceLevel))
 			{
 				timeCounter.SetActive(false);
 			}

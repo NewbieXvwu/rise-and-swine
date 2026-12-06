@@ -102,7 +102,6 @@ internal static class SelfTest
 				"GamePhysics.cs:", "Physics.CheckSphere queries the default physics scene");
 			var fakeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestFakeExemption.cs");
 			var physicsNamespace = NamespacePrefix(gamePhysics).TrimEnd('.');
-			string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 			Check(
 				fixture,
 				failures,
@@ -237,11 +236,11 @@ internal static class SelfTest
 				"read a field the level data sets in a base class method called through base.X()",
 				() =>
 				{
-					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n");
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
 				},
 				Restorer(wpfBehaviour, levelManager),
-				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
+				"level-init-reads: \"read LevelManager.Awake: TimeChallenge.TargetTime (other) in WPFMonoBehaviour.ProbeBase\" is new");
 
 			var basePartSource = Script(fixture, "BasePart.cs");
 			var fanPropeller = Script(fixture, "FanPropeller.cs");
@@ -252,11 +251,11 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
-					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
 				},
 				Restorer(basePartSource, fanPropeller, levelManager),
-				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
+				"level-init-reads: \"read LevelManager.Awake: TimeChallenge.TargetTime (other) in FanPropeller.ProbeRead\" is new");
 
 			// The snapshot names types without their namespace, and the callers
 			// that do not import it yet still bind: moving LevelManager into a
@@ -339,11 +338,11 @@ internal static class SelfTest
 				"rename a field used by a level and keep its old name in [LevelDataName]",
 				() =>
 				{
-					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(levelManager, "m_constructionGridRows", "m_gridRows");
 					Replace(
 						levelManager,
-						"\tpublic List<int> ConstructionGridRows",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows");
+						"\tprivate List<int> m_gridRows",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> m_gridRows");
 				},
 				Restorer(levelManager));
 
@@ -371,11 +370,11 @@ internal static class SelfTest
 				"keep a level's array name on a property, which ObjectDeserializer only reads into fields",
 				() =>
 				{
-					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(levelManager, "ConstructionGridRows => m_constructionGridRows;", "ConstructionGridRows => GridRows;");
 					Replace(
 						levelManager,
-						"\tpublic List<int> ConstructionGridRows = new List<int>();",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows { get; set; } = new List<int>();");
+						"\t[SerializeField]\n\tprivate List<int> m_constructionGridRows = new List<int>();",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> GridRows { get; set; } = new List<int>();");
 				},
 				Restorer(levelManager),
 				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer (array field not found)");
@@ -458,8 +457,8 @@ internal static class SelfTest
 				"alias a level-data name the game has always dropped",
 				() => Replace(
 					levelManager,
-					"\tpublic List<int> m_constructionGridRows",
-					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows"),
+					"\tpublic List<int> ConstructionGridRows =>",
+					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>"),
 				Restorer(levelManager),
 				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
 
@@ -473,8 +472,8 @@ internal static class SelfTest
 				{
 					Replace(
 						levelManager,
-						"\tpublic List<int> m_constructionGridRows",
-						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows");
+						"\tpublic List<int> ConstructionGridRows =>",
+						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>");
 					// A LevelManager already in a namespace needs no other.
 					if (NamespacePrefix(levelManager).Length == 0)
 					{
@@ -837,6 +836,8 @@ internal static class SelfTest
 				Restorer(Script(fixture, "WorkshopMenu.cs")),
 				"PullButton.methodToCall \"ChainPulled\" has no receiver");
 
+			CheckPressActions(fixture, failures);
+
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
 			Check(
 				fixture,
@@ -1016,7 +1017,8 @@ internal static class SelfTest
 				"make a SetMethod target private",
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
-				"SetMethod calls TooltipInfo.Show, which is not a public method");
+				"SetMethod calls TooltipInfo.Show, which is not a public method",
+				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
 			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
 			Check(
@@ -1044,18 +1046,61 @@ internal static class SelfTest
 				() => Replace(contraption, "\t\t[XmlAttribute(\"partType\")]\n", ""),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new",
-				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used");
+				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used",
+				"the XML name \"partType\" comes from a C# name; give it explicitly with [XmlElement(\"partType\")]");
 
 			Check(
 				fixture,
 				failures,
-				"rename the public list XmlSerializer writes",
-				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				"change the XML name of the contraption part list",
+				() => Replace(contraption, "[XmlArray(\"ContraptionDatasetList\")]", "[XmlArray(\"Parts\")]"),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/Parts\" is new",
 				// every element under the list moves with it
 				"wpf-names string \"ContraptionDataset/Parts/",
 				"\"ContraptionDataset/ContraptionDatasetList");
+
+			// The list's XML name is explicit, so the C# property can be renamed.
+			CheckClean(
+				fixture,
+				failures,
+				"rename the public list property XmlSerializer writes",
+				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				Restorer(contraption));
+
+			Check(
+				fixture,
+				failures,
+				"drop the XML name of the contraption part list",
+				() => Replace(contraption, "[XmlArray(\"ContraptionDatasetList\")]", "[XmlArray]"),
+				Restorer(contraption),
+				"the XML name \"ContraptionDatasetList\" comes from a C# name; give it explicitly with [XmlArray(\"ContraptionDatasetList\")]");
+
+			// The item name equals the class name, so dropping it changes no path;
+			// only the explicit-name rule sees it.
+			Check(
+				fixture,
+				failures,
+				"drop the [XmlArrayItem] name of the contraption parts",
+				() => Replace(contraption, "\t\t[XmlArrayItem(\"ContraptionDatasetUnit\")]\n", ""),
+				Restorer(contraption),
+				"the XML name \"ContraptionDatasetUnit\" comes from a C# name; give it explicitly with [XmlArrayItem(\"ContraptionDatasetUnit\")]");
+
+			Check(
+				fixture,
+				failures,
+				"put an XML name on a field XmlSerializer skips",
+				() => Replace(contraption, "\t\tprotected List<ContraptionDatasetUnit> m_contraptionDataSet", "\t\t[XmlArray(\"Parts\")]\n\t\tprotected List<ContraptionDatasetUnit> m_contraptionDataSet"),
+				Restorer(contraption),
+				"XmlSerializer ignores [XmlArray] on a member that is not a public instance member");
+
+			Check(
+				fixture,
+				failures,
+				"drop the XML root name of the contraption",
+				() => Replace(contraption, "[XmlRoot(\"ContraptionDataset\")]", "[XmlRoot]"),
+				Restorer(contraption),
+				"the XML name \"ContraptionDataset\" comes from a C# name; give it explicitly with [XmlRoot(\"ContraptionDataset\")]");
 
 			var customizePart = Script(fixture, "CustomizePartUI.cs");
 			Check(
@@ -1117,7 +1162,10 @@ internal static class SelfTest
 				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
 				Restorer(lootCrateType),
 				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
+				// its numbers are frozen by name
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1128,6 +1176,83 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			// PartBox builds its tutorial key in a property getter.
+			var partBox = Script(fixture, "PartBox.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key a property getter builds",
+				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				Restorer(partBox),
+				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartTier member",
+				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
+				Restorer(basePart),
+				"frozen-enums string \"part-tier Legendary = 7\" is new",
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+
+			var blueprint = Path.Combine(fixture, FixtureBlueprint);
+			Check(
+				fixture,
+				failures,
+				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "partType=\"49\" is not a part");
+			Check(
+				fixture,
+				failures,
+				"drop a blueprint part's partType",
+				() => Replace(blueprint, " partType=\"16\"", ""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "a ContraptionDatasetUnit has no partType");
+
+			Check(
+				fixture,
+				failures,
+				"ship no contraption blueprint",
+				() => File.Delete(blueprint),
+				Restorer(blueprint),
+				"Assets: no contraption blueprint");
+
+			var partTypeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPartTypeProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType in a new file, also through an alias",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType only in Editor code and in nameof",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			CheckClean(
+				fixture,
+				failures,
+				"name another type PartType and use CustomPartInfo.PartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe));
+			var gameData = Script(fixture, "GameData.cs");
+			Check(
+				fixture,
+				failures,
+				"remove a use of BasePart.PartType without shrinking the list",
+				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
+				Restorer(gameData),
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 
 			Check(
 				fixture,
@@ -1256,25 +1381,35 @@ internal static class SelfTest
 				() => Replace(settingsData, "Name == \"Single\"", "Name == \"Float\""),
 				Restorer(settingsData),
 				"xml-names string \"Float\" is new",
-				"xml-names.txt: \"Single\" is listed but no longer used");
+				"SettingsData writes the element tag \"Single\", which LoadXml does not read",
+				"LoadXml reads the element tag \"Float\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
 				failures,
 				"change the element tag SettingsData writes",
-				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
+				() => Replace(settingsData, "int => \"Int32\"", "int => \"Int\""),
 				Restorer(settingsData),
-				"xml-names string \"{}\" is new",
-				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+				"xml-names string \"Int\" is new",
+				"SettingsData writes the element tag \"Int\", which LoadXml does not read",
+				"LoadXml reads the element tag \"Int32\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
 				failures,
-				"write another object's type name as the SettingsData tag",
-				() => Replace(settingsData, ".Value.GetType().Name)", ".Key.GetType().Name)"),
+				"write a value's CLR type name as a SettingsData tag",
+				() => Replace(settingsData, "int => \"Int32\"", "int => value.GetType().Name"),
 				Restorer(settingsData),
-				"xml-names string \"{KeyValuePair.Key.GetType().Name}\" is new",
-				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+				"SettingsData writes an element tag that is not a string literal (\"value.GetType().Name\")",
+				"LoadXml reads the element tag \"Int32\", which SettingsData.Save never writes");
+
+			Check(
+				fixture,
+				failures,
+				"write the SettingsData tag from the value's type directly",
+				() => Replace(settingsData, "WriteStartElement(ElementTag(keyValuePair.Value))", "WriteStartElement(keyValuePair.Value.GetType().Name)"),
+				Restorer(settingsData),
+				"SettingsData writes an element tag that is not spelled out (\"keyValuePair.Value.GetType().Name\")");
 
 			Check(
 				fixture,
@@ -1288,13 +1423,25 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename the contraption part class XmlSerializer names an element after",
-				() => Replace(contraption, "ContraptionDatasetUnit", "PartUnit"),
+				"change the XML name of the contraption parts",
+				() => Replace(contraption, "[XmlArrayItem(\"ContraptionDatasetUnit\")]", "[XmlArrayItem(\"PartUnit\")]"),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit\" is new",
 				// every attribute under the element moves with it
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit@",
 				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit");
+
+			// The item name is explicit, so the C# class can be renamed.
+			CheckClean(
+				fixture,
+				failures,
+				"rename the contraption part class",
+				() =>
+				{
+					Replace(contraption, "ContraptionDatasetUnit", "PartUnit");
+					Replace(contraption, "[XmlArrayItem(\"PartUnit\")]", "[XmlArrayItem(\"ContraptionDatasetUnit\")]");
+				},
+				Restorer(contraption));
 
 			var starLevelTransition = Script(fixture, "StarLevelTransition.cs");
 			Check(
@@ -1598,6 +1745,223 @@ internal static class SelfTest
 		}
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
+		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
+		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+	}
+
+	private static void Commit(string root, string message)
+	{
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", message);
+	}
+
+	// A base from before the per-file layout keeps the ratchet through the
+	// old single file; a base with no baseline at all is an error, not a
+	// reason to skip the comparison.
+	private static void CheckStyleLegacyBase(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "No baseline");
+		// The working tree has a baseline, so only the base is missing one.
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		foreach (var write in new[] { false, true })
+		{
+			var problems = new List<string>();
+			StyleChecks.Run(root, write, baseRef: "HEAD", problems, []);
+			s_breakages++;
+			if (!problems.Any(problem => problem.Contains("HEAD: has no style baseline", StringComparison.Ordinal))
+				|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt")))
+			{
+				failures.Add($"style legacy: a base without a baseline should fail (write: {write}); got {string.Join(" | ", problems)}");
+			}
+		}
+		File.Delete(Path.Combine(root, StyleChecks.CategoriesFile));
+		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"),
+			"# path|category|count\n# categories: field-name global-type unity-null\nAssets/A.cs|field-name|1\nAssets/A.cs|global-type|1\n");
+		Commit(root, "Legacy baseline");
+		File.Delete(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var written = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", written, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", written, []);
+		s_cleanChanges++;
+		var file = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt");
+		if (written.Count > 0 || !File.Exists(file) || File.ReadAllText(file) != "field-name|1\nglobal-type|1\n")
+		{
+			failures.Add($"style legacy: the writer should split a legacy base: {string.Join(" | ", written)}");
+		}
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad, worse; }");
+		File.WriteAllText(file, "field-name|2\nglobal-type|1\n");
+		var grown = new List<string>();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", grown, []);
+		s_breakages++;
+		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
+	}
+
+	// The baseline's rows as "path|category|count" lines, for assertions.
+	private static string StyleRows(string root)
+	{
+		var folder = Path.Combine(root, StyleChecks.BaselineDirectory);
+		return string.Concat(Directory.EnumerateFiles(Path.Combine(folder, "Assets"), "*.txt", SearchOption.AllDirectories)
+			.Order(StringComparer.Ordinal)
+			.SelectMany(file => File.ReadAllLines(file).Select(line =>
+				$"{Path.GetRelativePath(folder, file).Replace('\\', '/')[..^".txt".Length]}|{line}\n")));
+	}
+
+	// The per-file layout: one baseline file per source, each exactly as the
+	// writer writes it, so a stale, empty, misplaced or hand-edited file fails.
+	private static void CheckStyleLayout(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets/Deep/Folder"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"),
+			"internal class Debt { private int bad; private int Value() => 31; }");
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), "namespace Fixture { internal class Clean { } }");
+		File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad; } }");
+		StyleChecks.Git(root, "init", "-q");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		var debt = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep/Folder/Debt.cs.txt");
+		var other = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Other.cs.txt");
+		if (problems.Count > 0 || !File.Exists(debt) || File.ReadAllText(debt) != "field-name|1\nglobal-type|1\nmagic-number|1\n"
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"))
+			|| File.ReadAllText(other) != "field-name|1\n"
+			|| !File.ReadAllText(Path.Combine(root, StyleChecks.CategoriesFile)).Contains("\nmagic-number\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: expected one sorted file per source with debt and the categories file: {string.Join(" | ", problems)}");
+		}
+		Commit(root, "Style layout fixture");
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: the generated baseline should pass against itself: {string.Join(" | ", problems)}");
+		}
+
+		void Expect(string name, string needle, Action change)
+		{
+			change();
+			var found = new List<string>();
+			StyleChecks.Run(root, write: false, baseRef: "HEAD", found, []);
+			s_breakages++;
+			if (!found.Any(problem => problem.Contains(needle, StringComparison.Ordinal)))
+			{
+				failures.Add($"style layout: {name} should report `{needle}`; got {string.Join(" | ", found)}");
+			}
+			StyleChecks.Git(root, "reset", "-q", "--hard");
+			StyleChecks.Git(root, "clean", "-qfd");
+		}
+		var categories = Path.Combine(root, StyleChecks.CategoriesFile);
+		Expect("a lower count", "Debt.bad (1 found, 0 allowed)",
+			() => File.WriteAllText(debt, "global-type|1\nmagic-number|1\n"));
+		Expect("a higher count", "Assets/Deep/Folder/Debt.cs|magic-number: 2 → 1; regenerate",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|2\n"));
+		Expect("growth over the base", "baseline grew for Assets/Other.cs|field-name (1 → 2)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad, worse; } }");
+			File.WriteAllText(other, "field-name|2\n");
+		});
+		Expect("a deleted source's file", "Assets/Other.cs|field-name: 1 → 0; regenerate",
+			() => File.Delete(Path.Combine(root, "Assets/Other.cs")));
+		// The base's allowance follows the move, so the file left at the old
+		// path is more than the old path may keep.
+		Expect("a moved source's file", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/Deep/Other.cs"));
+		Expect("unsorted rows", "Debt.cs.txt: not in the writer's form",
+			() => File.WriteAllText(debt, "magic-number|1\nglobal-type|1\nfield-name|1\n"));
+		Expect("a comment", "Debt.cs.txt: invalid or duplicate baseline entry: # note",
+			() => File.WriteAllText(debt, "# note\nfield-name|1\nglobal-type|1\nmagic-number|1\n"));
+		Expect("a duplicate row", "Debt.cs.txt: invalid or duplicate baseline entry: field-name|1",
+			() => File.AppendAllText(debt, "field-name|1\n"));
+		Expect("an old three-column row", "invalid or duplicate baseline entry: Assets/Deep/Folder/Debt.cs|field-name|1",
+			() => File.WriteAllText(debt, "Assets/Deep/Folder/Debt.cs|field-name|1\n"));
+		Expect("an empty file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), ""));
+		Expect("a blank file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "\n\n"));
+		Expect("a byte order mark", "Debt.cs.txt: starts with a UTF-8 byte order mark",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true)));
+		// unity-null has no row, but the categories file keeps it sealed.
+		const string unityNull = "namespace Fixture { internal class Clean { private bool Check(UnityEngine.Object target) => target is null; } }";
+		Expect("a sealed category coming back", "baseline grew for Assets/Clean.cs|unity-null (0 → 1)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+			File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "unity-null|1\n");
+		});
+		// Nor can the writer seed it again.
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/Clean.cs:1: unity-null:", StringComparison.Ordinal)
+				&& problem.EndsWith("(1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt")))
+		{
+			failures.Add($"style layout: the writer should refuse a sealed category; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		Expect("a case-only rename before regeneration", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs"));
+
+		// The writer fixes a case-only rename in Git too: on a
+		// case-insensitive file system rewriting the file would not.
+		StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var recorded = StyleChecks.Git(root, "ls-files", "--", StyleChecks.BaselineDirectory + "/Assets");
+		if (problems.Count > 0 || !recorded.Contains("Assets/other.cs.txt", StringComparison.Ordinal)
+			|| recorded.Contains("Assets/Other.cs.txt", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: a case-only rename should be recorded in Git and pass: {recorded} {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		// A byte order mark in the base is not part of a category name, so
+		// it cannot make the same rows look like growth.
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true));
+		Commit(root, "Byte order mark");
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a byte order mark in the base should not count as growth: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard", "HEAD~1");
+		Expect("a file outside Assets", "style-debt/Notes.txt: not a baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Notes.txt"), "field-name|1\n"));
+		Expect("a file without the suffix", "Assets/Deep/Folder/Debt.cs: not a baseline file",
+			() => File.Copy(debt, debt[..^".txt".Length]));
+		Expect("a dropped category", "categories.txt: not in the writer's form",
+			() => File.WriteAllText(categories, File.ReadAllText(categories).Replace("unity-null\n", "")));
+		Expect("no categories file", "categories.txt: missing baseline", () => File.Delete(categories));
+
+		// Cleaning a file up removes its baseline file and the folders left empty.
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"), "namespace Fixture { internal class Debt { } }");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0 || File.Exists(debt) || Directory.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep"))
+			|| !File.Exists(other))
+		{
+			failures.Add($"style layout: the writer should delete a cleaned file's baseline and its empty folders: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a cleaned file should pass after regeneration: {string.Join(" | ", problems)}");
+		}
 	}
 
 	private static void CheckStyleUntracked(string root, List<string> failures)
@@ -1605,7 +1969,8 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(root, "Assets"));
 		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
-		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"), "");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
 		StyleChecks.Git(root, "init", "-q");
 		// Not added to the index: the check must see it anyway.
 		File.WriteAllText(Path.Combine(root, "Assets/UntrackedDebt.cs"), "internal class UntrackedDebt { private int skipped; }\n");
@@ -1625,7 +1990,6 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
 		Directory.CreateDirectory(Path.Combine(assets, "Editor"));
 		Directory.CreateDirectory(Path.Combine(assets, "Tests"));
-		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		var before = Path.Combine(assets, "Before.cs");
 		var after = Path.Combine(assets, "After.cs");
 		var source = """
@@ -1659,7 +2023,7 @@ internal static class SelfTest
 		File.WriteAllText(Path.Combine(assets, "Ignored.cs"), "internal class Ignored { private int ignored; }");
 		var problems = new List<string>();
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
-		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var baseline = StyleRows(root);
 		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Ignored.cs")
 			|| baseline.Contains("Deleted.cs")
 			|| !baseline.Contains("Assets/Untracked.cs|field-name|1")
@@ -1718,6 +2082,209 @@ internal static class SelfTest
 			failures.Add($"style move: new debt should fail after git mv: {string.Join(" | ", problems)}");
 		}
 	}
+
+	// A migrated prefab: a ConfirmationPopup and an OK button whose
+	// ConfirmationPopupAction calls ExitGame, as MethodCallerMigration writes it.
+	private static string PressActionPrefab(string fixture)
+	{
+		string Guid(string script) => File.ReadLines(Script(fixture, script) + ".meta")
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		static string GameObject(long id, string name, long transform, params long[] components) =>
+			$"--- !u!1 &{id}\nGameObject:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {{fileID: 0}}\n  m_PrefabInstance: {{fileID: 0}}\n  m_PrefabAsset: {{fileID: 0}}\n  serializedVersion: 6\n  m_Component:\n"
+			+ string.Concat(components.Prepend(transform).Select(c => $"  - component: {{fileID: {c}}}\n"))
+			+ $"  m_Layer: 0\n  m_Name: {name}\n  m_TagString: Untagged\n  m_Icon: {{fileID: 0}}\n  m_NavMeshLayer: 0\n  m_StaticEditorFlags: 0\n  m_IsActive: 1\n";
+		static string Transform(long id, long gameObject, long parent, params long[] children) =>
+			$"--- !u!4 &{id}\nTransform:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {{fileID: 0}}\n  m_PrefabInstance: {{fileID: 0}}\n  m_PrefabAsset: {{fileID: 0}}\n  m_GameObject: {{fileID: {gameObject}}}\n  serializedVersion: 2\n"
+			+ "  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_ConstrainProportionsScale: 0\n"
+			+ (children.Length == 0 ? "  m_Children: []\n" : "  m_Children:\n" + string.Concat(children.Select(c => $"  - {{fileID: {c}}}\n")))
+			+ $"  m_Father: {{fileID: {parent}}}\n  m_LocalEulerAnglesHint: {{x: 0, y: 0, z: 0}}\n";
+		static string Behaviour(long id, long gameObject, string guid, string fields) =>
+			$"--- !u!114 &{id}\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {{fileID: 0}}\n  m_PrefabInstance: {{fileID: 0}}\n  m_PrefabAsset: {{fileID: 0}}\n  m_GameObject: {{fileID: {gameObject}}}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n"
+			+ $"  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n  m_Name:\n  m_EditorClassIdentifier:\n" + fields;
+		return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
+			+ GameObject(100, "SelfTestPopup", 101, 102)
+			+ Transform(101, 100, 0, 201)
+			+ Behaviour(102, 100, Guid("ConfirmationPopup.cs"), "")
+			+ GameObject(200, "OkButton", 201, 202, 203)
+			+ Transform(201, 200, 101)
+			+ Behaviour(202, 200, Guid("Button.cs"),
+				"  methodToCall:\n    m_targetObject: {fileID: 0}\n    m_targetComponent:\n    m_methodToInvoke:\n    m_parameters: []\n  m_action: {fileID: 203}\n")
+			+ Behaviour(203, 200, Guid("ConfirmationPopupAction.cs"), "  m_target: {fileID: 102}\n  m_kind: 2\n");
+	}
+
+	private static void CheckPressActions(string fixture, List<string> failures)
+	{
+		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestPressAction.prefab");
+		var migrated = Path.Combine(fixture, "tools/namecheck/migrated-press-actions.txt");
+		var restoreMigrated = Restorer(migrated);
+		File.WriteAllText(prefab, PressActionPrefab(fixture), new UTF8Encoding(false));
+		File.AppendAllText(migrated, "Assets/Prefab/SelfTestPressAction.prefab\n");
+		try
+		{
+			var action = Script(fixture, "ConfirmationPopupAction.cs");
+			var popup = Script(fixture, "ConfirmationPopup.cs");
+			var restorePrefab = Restorer(prefab);
+			CheckClean(fixture, failures, "add a migrated prefab with a ConfirmationPopupAction", () => { }, () => { });
+			Check(
+				fixture,
+				failures,
+				"store the press action kind None",
+				() => Replace(prefab, "  m_kind: 2\n", "  m_kind: 0\n"),
+				restorePrefab,
+				"ConfirmationPopupAction.m_kind 0 is None or not a value of ConfirmationPopupAction.Kind");
+			Check(
+				fixture,
+				failures,
+				"store an undefined press action kind",
+				() => Replace(prefab, "  m_kind: 2\n", "  m_kind: 7\n"),
+				restorePrefab,
+				"ConfirmationPopupAction.m_kind 7 is None or not a value of ConfirmationPopupAction.Kind");
+			Check(
+				fixture,
+				failures,
+				"point a press action at the wrong component",
+				() => Replace(prefab, "  m_target: {fileID: 102}\n", "  m_target: {fileID: 202}\n"),
+				restorePrefab,
+				"ConfirmationPopupAction.m_target references a Button, which is not a ConfirmationPopup");
+			Check(
+				fixture,
+				failures,
+				"leave a press action without a button",
+				() => Replace(prefab, "  m_action: {fileID: 203}\n", "  m_action: {fileID: 0}\n"),
+				restorePrefab,
+				"ConfirmationPopupAction 203 is used by 0 buttons");
+			Check(
+				fixture,
+				failures,
+				"put a press action on another GameObject than its button",
+				() => Replace(prefab, "  m_GameObject: {fileID: 200}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: " + File.ReadLines(action + ".meta").First(l => l.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim(),
+					"  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: " + File.ReadLines(action + ".meta").First(l => l.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim()),
+				restorePrefab,
+				"Button.m_action references an action on another GameObject");
+			Check(
+				fixture,
+				failures,
+				"set a MethodCaller in a migrated asset",
+				() => Replace(prefab, "    m_methodToInvoke:\n", "    m_methodToInvoke: ExitGame\n"),
+				restorePrefab,
+				"a MethodCaller is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
+			Check(
+				fixture,
+				failures,
+				"rename a method a press action calls",
+				() => Replace(popup, "public void ExitGame()", "public void QuitGame()"),
+				Restorer(popup),
+				"ConfirmationPopupAction.Invoke calls ConfirmationPopup.ExitGame, which is not a public or internal method");
+			Check(
+				fixture,
+				failures,
+				"call another method than the kind names",
+				() => Replace(action, "case Kind.ExitGame:\n\t\t\t\t\tm_target.ExitGame();", "case Kind.ExitGame:\n\t\t\t\t\tm_target.DismissDialog();"),
+				Restorer(action),
+				"case Kind.ExitGame calls DismissDialog; a kind is named after the method it calls");
+			Check(
+				fixture,
+				failures,
+				"add a press action kind without a case",
+				() => Replace(action, "\t\t\tExitGame = 2,\n", "\t\t\tExitGame = 2,\n\t\t\tRestart = 3,\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke has 0 case(s) for Kind.Restart",
+				"press-actions string \"ConfirmationPopupAction.Kind Restart = 3\" is new");
+			Check(
+				fixture,
+				failures,
+				"renumber a press action kind",
+				() =>
+				{
+					Replace(action, "\t\t\tDismissDialog = 1,\n", "\t\t\tDismissDialog = 2,\n");
+					Replace(action, "\t\t\tExitGame = 2,\n", "\t\t\tExitGame = 1,\n");
+				},
+				Restorer(action),
+				"press-actions string \"ConfirmationPopupAction.Kind DismissDialog = 2\" is new",
+				"press-actions string \"ConfirmationPopupAction.Kind ExitGame = 1\" is new",
+				"\"ConfirmationPopupAction.Kind DismissDialog = 1\" is listed but no longer used",
+				"\"ConfirmationPopupAction.Kind ExitGame = 2\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"call a press action target by name",
+				() => Replace(action, "\t\t\t\t\tm_target.ExitGame();\n", "\t\t\t\t\tm_target.ExitGame();\n\t\t\t\t\tm_target.SendMessage(\"ExitGame\");\n"),
+				Restorer(action),
+				"ConfirmationPopupAction calls SendMessage by name",
+				"case Kind.ExitGame must be one call of a method of m_target and break",
+				"send-messages string \"ExitGame\" is new");
+		}
+		finally
+		{
+			File.Delete(prefab);
+			restoreMigrated();
+		}
+	}
+
+	// known-part-type-uses.txt against a Git base: raising a count over the
+	// base's fails even when the code has the uses it lists; a moved file
+	// keeps its allowance; a deleted file's row is stale.
+	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
+	{
+		var list = Path.Combine(fixture, PartTypeUses.ListPath);
+		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"part type uses: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			Expect("raise the list over the base's", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+			File.Delete(partTypeProbe);
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameData));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameData);
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", gameData, moved);
+			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
+			{
+				failures.Add($"part type uses: a moved file should keep its allowance: {string.Join(" | ", afterMove)}");
+			}
+		}
+		finally
+		{
+			File.Delete(partTypeProbe);
+			// Back to the commit: GameData.cs at its path, the list as it was.
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
+			restoreList();
+		}
+	}
+
+	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
 	private static void CheckClean(
 		string fixture,
@@ -2099,9 +2666,22 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
 		}
 
+		// The migrated press action assets, which PressActionChecks reads with
+		// their list, so the real migrated data is part of the clean fixture.
+		foreach (string line in File.ReadLines(Path.Combine(root, PressActionChecks.MigratedListPath)))
+		{
+			string trimmed = line.Trim();
+			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+			{
+				continue;
+			}
+			CopyFile(Path.Combine(root, trimmed), Path.Combine(fixture, trimmed));
+			CopyFile(Path.Combine(root, trimmed + ".meta"), Path.Combine(fixture, trimmed + ".meta"));
+		}
+
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt",
+					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt", "migrated-press-actions.txt",
 					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{
@@ -2110,12 +2690,17 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		// A contraption blueprint (ContraptionBlueprints needs at least one).
+		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.
 		foreach (var path in PlayerBuildDefines.BuildScripts(root))
 		{
 			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
 		}
 	}
+
+	private const string FixtureBlueprint = "Assets/Resources/menucontraptions/c1.bytes";
 
 	private static void CopyDirectory(string source, string destination)
 	{
