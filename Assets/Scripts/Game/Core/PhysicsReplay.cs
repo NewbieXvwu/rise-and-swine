@@ -960,8 +960,11 @@ namespace RiseAndSwine.Core
 									// Cold reload from the profile written during Running: in
 									// retail, reload's load pool matches load, reload+Running
 									// adds the four TNTBox lights, and retry keeps them.
-									// Time.timeScale stays 0 so AdvanceClock's next targetTicks
-									// remains unaffected when the batch continues.
+									// GameTime.Pause(false) sets Time.timeScale = 1, so the
+									// reload/Running/retry frames advance the clock (~6 ticks
+									// inside the level's 6 * 1 * 33 = 198-tick slot headroom),
+									// and the next level's startTicks == targetTicks Require
+									// catches any overrun.
 									Random.InitState(seed);
 									GameTime.Pause(false);
 									replayScene = SceneManager.CreateScene(loader.SceneName,
@@ -1363,9 +1366,10 @@ namespace RiseAndSwine.Core
 
 		private const string DarkSandboxLevel = "episode_6_sandbox/episode_6_dark sandbox";
 
-		// Frozen legacy ContraptionDataset partType integers (I2 LegacyPartIds /
-		// tools/namecheck/expected/frozen-enums.txt); PhysicsReplay does not
-		// reference BasePart.PartType directly so known-part-type-uses.txt stays 0.
+		// Save-format frozen ContraptionDataset.ContraptionDatasetUnit.partType
+		// integers passed to ContraptionDataset.AddPart (expected/part-types.txt).
+		// TODO(I2-3): switch AddRetailSandboxParts, BuildRetailSandboxDataset and
+		// FormatLight below to PartIds / LegacyPartIds once #331 lands.
 		private const int WoodenFramePart = 5;
 		private const int PigPart = 10;
 		private const int RocketPart = 17;
@@ -1627,6 +1631,7 @@ namespace RiseAndSwine.Core
 			BasePart part = light.GetComponentInParent<BasePart>(true);
 			if (part != null)
 			{
+				// TODO(I2-3): format part labels with LegacyPartIds.SaveName once #331 lands.
 				return part is Pig
 					? "Pig"
 					: $"{part.m_partType}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
