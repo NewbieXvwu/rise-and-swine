@@ -542,7 +542,10 @@ namespace RiseAndSwine.TestSupport
 		private static void ExpectPool(List<GameObject> made, List<string> problems, string pool, string expected)
 		{
 			var lights = made.Where(root => root != null)
-				.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(false))
+				.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(true))
+				// FindObjectsByType skips lights under the hidden built contraption;
+				// GetComponentsInChildren(false) on an inactive root does not (#305).
+				.Where(light => light.gameObject.activeInHierarchy)
 				.ToList();
 			PointLightContainer.SortInCreationOrder(lights);
 			string actual = Names(lights);
