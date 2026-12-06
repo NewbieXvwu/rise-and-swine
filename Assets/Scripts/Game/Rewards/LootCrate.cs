@@ -166,9 +166,9 @@ namespace RiseAndSwine.Rewards
 			return createdDialog;
 		}
 
-		public Action OnCollect;
+		public event Action OnCollect;
 
-		public Func<int> RewardExperience;
+		public Func<int> RewardExperience { get; set; }
 
 		[FormerlySerializedAs("crateType")]
 		[SerializeField]

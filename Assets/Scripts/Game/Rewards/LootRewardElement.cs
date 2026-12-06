@@ -65,9 +65,9 @@ namespace RiseAndSwine.Rewards
 			{
 				yield return null;
 			}
-			if (onRewardOpened != null)
+			if (RewardOpened != null)
 			{
-				onRewardOpened();
+				RewardOpened();
 			}
 			if (m_openingEffect != null)
 			{
@@ -107,7 +107,7 @@ namespace RiseAndSwine.Rewards
 			if (m_parentButton != null)
 			{
 				LootCrateButton openingButton = m_parentButton;
-				openingButton.onOpeningStart -= new Action(OnOpenStart);
+				openingButton.OpeningStarted -= new Action(OnOpenStart);
 			}
 			StartCoroutine(WaitForOpening());
 		}
@@ -116,7 +116,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_parentButton = button;
 			LootCrateButton subscribedButton = m_parentButton;
-			subscribedButton.onOpeningStart += new Action(OnOpenStart);
+			subscribedButton.OpeningStarted += new Action(OnOpenStart);
 		}
 
 		private void PlayJumpAnimation()
@@ -193,7 +193,7 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private BasePart.PartTier tier;
 
-		public Action onRewardOpened;
+		public event Action RewardOpened;
 
 		private bool m_waitingAnimation;
 

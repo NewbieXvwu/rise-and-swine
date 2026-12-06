@@ -122,14 +122,14 @@ namespace RiseAndSwine.Rewards
 					m_tutorialRunning = false;
 					canBeHit = false;
 					collider.enabled = false;
-					if (onOpeningStart != null)
+					if (OpeningStarted != null)
 					{
-						onOpeningStart();
+						OpeningStarted();
 					}
 				}
-				else if (onOpeningDone != null)
+				else if (OpeningDone != null)
 				{
-					onOpeningDone();
+					OpeningDone();
 				}
 			}
 		}
@@ -137,9 +137,9 @@ namespace RiseAndSwine.Rewards
 		private void OnOpenEnd(SpineCompactAnimationState state, int trackIndex)
 		{
 			m_skeletonAnimation.State.End -= OnOpenEnd;
-			if (onOpeningDone != null)
+			if (OpeningDone != null)
 			{
-				onOpeningDone();
+				OpeningDone();
 			}
 			StartCoroutine(ScrapDuplicateParts());
 		}
@@ -464,8 +464,8 @@ namespace RiseAndSwine.Rewards
 
 		private GameData m_gameData;
 
-		public Action onOpeningDone;
+		public event Action OpeningDone;
 
-		public Action onOpeningStart;
+		public event Action OpeningStarted;
 	}
 }

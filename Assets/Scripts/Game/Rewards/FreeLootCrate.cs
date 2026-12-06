@@ -80,7 +80,7 @@ namespace RiseAndSwine.Rewards
 			gameObject.SetActive(false);
 		}
 
-		public static Action OnFreeLootCrateCollected;
+		public static event Action OnFreeLootCrateCollected;
 
 		[FormerlySerializedAs("crateType")]
 		[SerializeField]

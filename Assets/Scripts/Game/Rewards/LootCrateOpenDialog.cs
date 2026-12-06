@@ -99,7 +99,7 @@ namespace RiseAndSwine.Rewards
 				crateButton.GainedXP = queueElement.XP;
 				crateButton.Init(lootCrateType);
 				LootCrateButton crateButtonEvents = crateButton;
-				crateButtonEvents.onOpeningDone += new Action(delegate ()
+				crateButtonEvents.OpeningDone += new Action(delegate ()
 				{
 					StartCoroutine(CrateOpened());
 				});
@@ -230,7 +230,7 @@ namespace RiseAndSwine.Rewards
 									if (scrapRewardElement != null)
 									{
 										LootRewardElement scrapElement = scrapRewardElement;
-										scrapElement.onRewardOpened += new Action(delegate ()
+										scrapElement.RewardOpened += new Action(delegate ()
 										{
 											ScrapButton.Instance.AddParticles(scrapRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
 										});
@@ -245,7 +245,7 @@ namespace RiseAndSwine.Rewards
 									if (coinRewardElement != null)
 									{
 										LootRewardElement coinElement = coinRewardElement;
-										coinElement.onRewardOpened += new Action(delegate ()
+										coinElement.RewardOpened += new Action(delegate ()
 										{
 											SnoutButton.Instance.AddParticles(coinRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
 										});
