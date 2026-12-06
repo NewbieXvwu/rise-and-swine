@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using NUnit.Framework;
 
 public sealed class SaveCompatSettingsTests
@@ -125,5 +126,30 @@ public sealed class SaveCompatSettingsTests
 			SaveCompatFixture.LoadAndSaveSettingsXml(sourcePath, destinationPath),
 			Is.EqualTo(SaveCompatFixture.ReadFixture("Settings.xml.bytes")),
 			"Loading and saving Settings.xml changed the file.");
+	}
+
+	// Timer dates were stored through the generic SettingsData.Set<int>, whose
+	// tag came from the value's CLR type name. They are now stored with SetInt;
+	// the bytes must be what Set<int> wrote.
+	private const int DailyChallengeDate = 1544000000;
+	private const int LootCrateSlotDate = -5;
+
+	[Test]
+	public void TimerDataSavesAsInt32Entries()
+	{
+		object[] result = SaveCompatFixture.WriteTimerProgressXml(
+			Path.Combine(m_tempDirectory, "Timers.xml"), "daily_challenge_timer", DailyChallengeDate, "LootCrateSlot_0", LootCrateSlotDate, "missing_timer");
+		string expected =
+			"\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
+			+ "<data>\r\n"
+			+ "  <String key=\"TimerIds\" value=\"daily_challenge_timer,LootCrateSlot_0\" />\r\n"
+			+ "  <Int32 key=\"daily_challenge_timer_date\" value=\"1544000000\" />\r\n"
+			+ "  <Int32 key=\"LootCrateSlot_0_date\" value=\"-5\" />\r\n"
+			+ "</data>";
+		Assert.That(
+			Encoding.UTF8.GetString((byte[])result[0]),
+			Is.EqualTo(expected),
+			"Timer data no longer saves as the Int32 entries Set<int> wrote.");
+		Assert.That(result[1], Is.EqualTo("1544000000,-5,0"), "Timer data did not read back.");
 	}
 }
