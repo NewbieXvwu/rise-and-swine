@@ -2135,7 +2135,9 @@ internal static class SelfTest
 			() => ReplaceOnce(playback, "private AnimationClip m_Clip;", "private AnimationClip m_SelfTestClip;"),
 			Restorer(playback),
 			$"no longer has \"class {ns}AnimationPlayback | serialized | m_Clip: UnityEngine.AnimationClip\"",
-			$"\"class {ns}AnimationPlayback | serialized | m_SelfTestClip: UnityEngine.AnimationClip\", {advice}");
+			$"\"class {ns}AnimationPlayback | serialized | m_SelfTestClip: UnityEngine.AnimationClip\", {advice}",
+			// the prefabs and scenes that store the field lose it too
+			"AnimationPlayback.m_Clip is not a serialized field");
 		Check(fixture, failures, "bump ModdingApi.Version without updating the snapshot",
 			() => SetVersion(patch),
 			Restorer(versionFile),
