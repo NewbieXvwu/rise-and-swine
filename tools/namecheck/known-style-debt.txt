@@ -594,7 +594,6 @@ Assets/Scripts/Game/Localization/TextMeshLocale.cs|missing-summary|1
 Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs|field-name|5
 Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs|missing-summary|1
 Assets/Scripts/Game/Menus/AlienCraftingMachineConverter.cs|public-unity-field|3
-Assets/Scripts/Game/Menus/ComicPlayer.cs|decompiler-local|14
 Assets/Scripts/Game/Menus/ComicPlayer.cs|field-name|13
 Assets/Scripts/Game/Menus/ComicPlayer.cs|magic-number|33
 Assets/Scripts/Game/Menus/ComicPlayer.cs|missing-summary|4
@@ -637,7 +636,6 @@ Assets/Scripts/Game/Menus/DessertSelector.cs|missing-summary|1
 Assets/Scripts/Game/Menus/DessertSelector.cs|public-unity-field|22
 Assets/Scripts/Game/Menus/DessertsCounter.cs|field-name|4
 Assets/Scripts/Game/Menus/DessertsCounter.cs|missing-summary|1
-Assets/Scripts/Game/Menus/EpisodeButton.cs|decompiler-local|9
 Assets/Scripts/Game/Menus/EpisodeButton.cs|field-name|4
 Assets/Scripts/Game/Menus/EpisodeButton.cs|magic-number|7
 Assets/Scripts/Game/Menus/EpisodeButton.cs|missing-summary|1
@@ -649,7 +647,6 @@ Assets/Scripts/Game/Menus/GadgetButton.cs|field-name|8
 Assets/Scripts/Game/Menus/GadgetButton.cs|magic-number|8
 Assets/Scripts/Game/Menus/GadgetButton.cs|missing-summary|1
 Assets/Scripts/Game/Menus/GadgetButton.cs|public-unity-field|4
-Assets/Scripts/Game/Menus/GadgetButtonList.cs|decompiler-local|6
 Assets/Scripts/Game/Menus/GadgetButtonList.cs|magic-number|4
 Assets/Scripts/Game/Menus/GadgetButtonList.cs|missing-summary|2
 Assets/Scripts/Game/Menus/GadgetControlEvent.cs|field-name|2
@@ -718,7 +715,6 @@ Assets/Scripts/Game/Menus/MenuContraptionController.cs|field-name|1
 Assets/Scripts/Game/Menus/MenuContraptionController.cs|magic-number|7
 Assets/Scripts/Game/Menus/MenuContraptionController.cs|missing-summary|1
 Assets/Scripts/Game/Menus/MenuContraptionController.cs|public-unity-field|1
-Assets/Scripts/Game/Menus/MenuContraptionManager.cs|decompiler-local|15
 Assets/Scripts/Game/Menus/MenuContraptionManager.cs|field-name|2
 Assets/Scripts/Game/Menus/MenuContraptionManager.cs|magic-number|25
 Assets/Scripts/Game/Menus/MenuContraptionManager.cs|missing-summary|1
@@ -736,7 +732,6 @@ Assets/Scripts/Game/Menus/PowerupButton.cs|missing-summary|1
 Assets/Scripts/Game/Menus/PreviewMenu.cs|decompiler-local|9
 Assets/Scripts/Game/Menus/PreviewMenu.cs|missing-summary|1
 Assets/Scripts/Game/Menus/ProgressResetButton.cs|missing-summary|1
-Assets/Scripts/Game/Menus/RaceLevelButton.cs|decompiler-local|13
 Assets/Scripts/Game/Menus/RaceLevelButton.cs|field-name|3
 Assets/Scripts/Game/Menus/RaceLevelButton.cs|magic-number|5
 Assets/Scripts/Game/Menus/RaceLevelButton.cs|missing-summary|1
@@ -810,7 +805,6 @@ Assets/Scripts/Game/Menus/StarsCounter.cs|decompiler-local|1
 Assets/Scripts/Game/Menus/StarsCounter.cs|field-name|3
 Assets/Scripts/Game/Menus/StarsCounter.cs|magic-number|1
 Assets/Scripts/Game/Menus/StarsCounter.cs|missing-summary|1
-Assets/Scripts/Game/Menus/Tutorial.cs|decompiler-local|9
 Assets/Scripts/Game/Menus/Tutorial.cs|field-name|7
 Assets/Scripts/Game/Menus/Tutorial.cs|magic-number|25
 Assets/Scripts/Game/Menus/Tutorial.cs|missing-summary|10
