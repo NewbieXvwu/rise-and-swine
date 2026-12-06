@@ -1173,6 +1173,60 @@ internal static class SelfTest
 				Restorer(legacyPartIds),
 				"LegacyPartIds.s_rows is written here");
 			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row outside the table",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_byInteger.Add(49, new Row(49, \"MAX\", \"rs:max\"));\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+			var partIds = Script(fixture, "PartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row in another file",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tpublic static readonly LegacyPartIds.Row Extra = new LegacyPartIds.Row(49, \"MAX\", \"rs:max\");\n"),
+				Restorer(partIds),
+				"PartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+
+			// The boundary files of known-part-type-uses.txt are pinned by path
+			// and by their one top-level type.
+			var partIdsNamespace = NamespacePrefix(partIds).TrimEnd('.');
+			var boundaryProbe = Path.Combine(fixture, ProbeFolder, "SelfTestBoundaryProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a PartIds class in another namespace and file",
+				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(boundaryProbe),
+				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+			Check(
+				fixture,
+				failures,
+				"add a second top-level type to a boundary file",
+				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+				Restorer(partIds),
+				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"/PartIds.cs:");
+			if (partIdsNamespace.Length > 0)
+			{
+				Check(
+					fixture,
+					failures,
+					"move a boundary type to another namespace",
+					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
+					Restorer(partIds),
+					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"/PartIds.cs:");
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"nest a type that names BasePart.PartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			Check(

@@ -463,8 +463,17 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
 
-The files of `LegacyPartIds`, `PartIds` (18) and `LegacyPartIdsTestSupport` are not counted: they are the
-boundary the migration ends at. I2-6 turns the list into a fixed allowlist of
+Three files are not counted, because they are the boundary the migration ends
+at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
+`Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it) and
+`Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs` (the table's
+Editor-only test support, which has to name the enum to check the table). Each
+is pinned by its path and must declare, in every `#if` combination, exactly
+one top-level type, `RiseAndSwine.Parts.LegacyPartIds`,
+`RiseAndSwine.Parts.PartIds` and `RiseAndSwine.TestSupport.LegacyPartIdsTestSupport`;
+a file that declares anything else at top level is reported and counted like
+any other, and a missing one is reported. A type with one of those names
+elsewhere exempts nothing. I2-6 turns the list into a fixed allowlist of
 the whole boundary (the frozen table, contraption reading and writing,
 serialized fields, the cheat menu).
 
@@ -487,8 +496,10 @@ names that contraption XML, level data, assets and save keys store to the
 parts' resource IDs (resource IDs note, I2-3). Its rows are read from the
 source: `s_rows` must be `private static readonly`, written nowhere else in the
 class, and initialized with rows of three literals,
-`new Row(1, "Balloon", "rs:balloon")`, in ascending order of the integer.
-Then:
+`new Row(1, "Balloon", "rs:balloon")`, in ascending order of the integer. No
+`LegacyPartIds.Row` may be constructed anywhere else in `Assets/Scripts`
+(bound with Roslyn, so `new(...)` counts), so no row reaches the lookups
+without being in the table. Then:
 
 - every member of `BasePart.PartType` except `Unknown` and `MAX` has exactly
   one row, with the member's own integer and name, and no row names another
@@ -648,7 +659,11 @@ the expected problem:
     writes an ID that is not a resource ID, gives `MAX` a row, computes a row
     with `nameof` and writes `s_rows` in the static constructor; against a Git
     base, changes a row's ID and deletes a row in both the table and the
-    snapshot (passing: a new member with a new row).
+    snapshot (passing: a new member with a new row); makes a `Row` in the
+    static constructor and in `PartIds`; declares a `PartIds` class that uses
+    the enum in another namespace and file, adds a second top-level type to
+    `PartIds.cs` and moves `PartIds` to another namespace (passing: a nested
+    type in `PartIds` that names the enum).
 
 CI runs it on every pull request.
 

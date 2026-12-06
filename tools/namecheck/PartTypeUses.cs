@@ -14,9 +14,10 @@ namespace NameCheck;
 /// migrate again. A reference is a name Roslyn binds to the enum type, however
 /// it is written (`BasePart.PartType`, `PartType` inside `BasePart`, a
 /// `using` alias); a value of the type that never names it (`m_partType`) is
-/// not one. The files of the table between the enum and resource IDs
-/// (`LegacyPartIds`, `PartIds` and the table's test support) are the boundary the migration ends at, so
-/// their references are not counted.
+/// not one. The three files of the table between the enum and resource IDs
+/// (Boundary) are the boundary the migration ends at, so their references are
+/// not counted; each is pinned by its path and must declare exactly its one
+/// type at top level, or it is counted like any other file.
 /// </summary>
 internal static class PartTypeUses
 {
@@ -24,9 +25,15 @@ internal static class PartTypeUses
 
 	private const string PartTypeName = "BasePart.PartType";
 
-	// The types whose files may reference the enum without limit: the table,
-	// the IDs taken from it and the table's test support.
-	private static readonly string[] BoundaryTypes = { LegacyPartIdTable.TableTypeName, "PartIds", "LegacyPartIdsTestSupport" };
+	// The files that may reference the enum without limit, with the one
+	// top-level type each must declare: the table, the IDs taken from it, and
+	// the table's test support, which has to name the enum to check the table.
+	public static readonly (string Path, string Type)[] Boundary =
+	{
+		("Assets/Scripts/Game/Parts/LegacyPartIds.cs", "RiseAndSwine.Parts.LegacyPartIds"),
+		("Assets/Scripts/Game/Parts/PartIds.cs", "RiseAndSwine.Parts.PartIds"),
+		("Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs", "RiseAndSwine.TestSupport.LegacyPartIdsTestSupport"),
+	};
 
 	public static void Run(string root, CodeModel model, string? baseRef, bool update, List<string> problems)
 	{
@@ -35,12 +42,7 @@ internal static class PartTypeUses
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; {ListPath} counts its uses (update {nameof(PartTypeUses)}.{nameof(PartTypeName)} if it moved)");
 			return;
 		}
-		var boundary = new HashSet<string>(StringComparer.Ordinal);
-		var uses = Uses(root, model, partType, boundary);
-		foreach (var name in BoundaryTypes.Where(name => !boundary.Contains(name)))
-		{
-			problems.Add($"Assets/Scripts: class {name} not found; its file may reference {PartTypeName} (update {nameof(PartTypeUses)}.{nameof(BoundaryTypes)} if it moved)");
-		}
+		var uses = Uses(root, model, partType, problems);
 		var path = Path.Combine(root, ListPath);
 		if (update)
 		{
@@ -102,10 +104,9 @@ internal static class PartTypeUses
 	// Assets/Tests, each file in every combination of the symbols its #if
 	// directives test (PhysicsQueryChecks.SymbolSets), so Editor-only and
 	// platform code counts. A reference is counted once by its position. A
-	// file that declares one of the BoundaryTypes, in any of those
-	// combinations (test support is Editor-only), is skipped, and the names
-	// it declares are added to boundary.
-	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, HashSet<string> boundary)
+	// Boundary file is skipped when, across all those combinations (the test
+	// support is Editor-only), its top-level types are exactly its own one.
+	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, List<string> problems)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var others = new[] { "Editor", "Tests" }
@@ -119,22 +120,22 @@ internal static class PartTypeUses
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 		var uses = new List<(string File, int Line)>();
+		var seen = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var tree in trees)
 		{
 			var text = tree.GetText().ToString();
-			if (BoundaryTypes.Any(name => text.Contains(name, StringComparison.Ordinal)))
+			var file = CodeModel.Relative(root, tree.FilePath);
+			if (Boundary.Where(entry => entry.Path == file).Select(entry => entry.Type).FirstOrDefault() is { } boundaryType)
 			{
+				seen.Add(file);
 				var declared = PhysicsQueryChecks.SymbolSets(text)
-					.SelectMany(symbols => CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), tree.FilePath)
-						.GetCompilationUnitRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
-					.Where(type => type.Parent is not TypeDeclarationSyntax && BoundaryTypes.Contains(type.Identifier.ValueText))
-					.Select(type => type.Identifier.ValueText)
-					.ToList();
-				if (declared.Count > 0)
+					.SelectMany(symbols => TopLevelTypes(CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), tree.FilePath)))
+					.ToHashSet(StringComparer.Ordinal);
+				if (declared.SetEquals(new[] { boundaryType }))
 				{
-					boundary.UnionWith(declared);
 					continue;
 				}
+				problems.Add($"{file}: a {PartTypeName} boundary file must declare {boundaryType} and no other top-level type, but declares {string.Join(", ", declared.Order(StringComparer.Ordinal))}; its references are counted");
 			}
 			// Every reference, an alias's included, spells the name somewhere in the file.
 			if (!text.Contains("PartType", StringComparison.Ordinal))
@@ -169,11 +170,28 @@ internal static class PartTypeUses
 					}
 				}
 			}
-			var file = CodeModel.Relative(root, tree.FilePath);
 			uses.AddRange(found.Select(f => (file, f.Line)));
+		}
+		foreach (var (path, type) in Boundary.Where(entry => !seen.Contains(entry.Path)))
+		{
+			problems.Add($"{path}: not found; it is the {PartTypeName} boundary file of {type} (update {nameof(PartTypeUses)}.{nameof(Boundary)} if it moved)");
 		}
 		return uses.ToLookup(use => use.File, use => use.Line, StringComparer.Ordinal);
 	}
+
+	// The full names of the types and delegates a file declares outside any type.
+	private static IEnumerable<string> TopLevelTypes(SyntaxTree tree) =>
+		tree.GetCompilationUnitRoot().DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+			.OfType<MemberDeclarationSyntax>()
+			.Where(member => member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
+			.Select(member => string.Join('.', member.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse()
+				.Select(ns => ns.Name.ToString())
+				.Append(member switch
+				{
+					BaseTypeDeclarationSyntax type => type.Identifier.ValueText,
+					DelegateDeclarationSyntax @delegate => @delegate.Identifier.ValueText,
+					_ => "",
+				})));
 
 	private static Dictionary<string, int> Parse(IEnumerable<string> lines, string file, List<string> problems)
 	{

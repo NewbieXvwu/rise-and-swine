@@ -22,6 +22,7 @@ internal static class LegacyPartIdTable
 
 	public const string TableTypeName = "LegacyPartIds";
 	public const string RowsFieldName = "s_rows";
+	private const string RowTypeName = "Row";
 
 	private const string PartTypeName = "BasePart.PartType";
 	private const string GameNamespace = "rs";
@@ -40,7 +41,7 @@ internal static class LegacyPartIdTable
 			problems.Add($"Assets/Scripts: class {TableTypeName} not found; {SnapshotPath} pins its rows (update {nameof(LegacyPartIdTable)}.{nameof(TableTypeName)} if it moved)");
 			return;
 		}
-		if (Rows(model, tableType, problems) is not { } rows)
+		if (Rows(root, model, tableType, problems) is not { } rows)
 		{
 			return;
 		}
@@ -104,7 +105,7 @@ internal static class LegacyPartIdTable
 	// The rows of the table field, each written as three literals:
 	// `new Row(1, "Balloon", "rs:balloon")`. Anything else is a problem: a
 	// row computed from code could change without the snapshot noticing.
-	private static List<Row>? Rows(CodeModel model, ModelType tableType, List<string> problems)
+	private static List<Row>? Rows(string root, CodeModel model, ModelType tableType, List<string> problems)
 	{
 		var declarations = model.SyntaxTrees
 			.SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
@@ -155,6 +156,7 @@ internal static class LegacyPartIdTable
 		}
 		var rows = new List<Row>();
 		var valid = true;
+		var tableRows = new HashSet<SyntaxNode>();
 		foreach (var element in elements)
 		{
 			var expression = element is ExpressionElementSyntax item ? item.Expression : element as ExpressionSyntax;
@@ -171,11 +173,28 @@ internal static class LegacyPartIdTable
 				args[2].Expression is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } id)
 			{
 				rows.Add(new Row(integer, name.Token.ValueText, id.Token.ValueText, Line(element)));
+				tableRows.Add(expression!);
 			}
 			else
 			{
 				problems.Add($"{tableType.FilePath}:{Line(element)}: a {TableTypeName} row must be written as literals, new Row(integer, \"Name\", \"rs:id\"); found {element}");
 				valid = false;
+			}
+		}
+		// A row made anywhere else could reach the lookups without being in
+		// the table: no Row may be constructed outside the initializer.
+		foreach (var tree in model.SyntaxTrees)
+		{
+			var semantics = model.Semantics(tree);
+			foreach (var creation in tree.GetRoot().DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+			{
+				if (tableRows.Contains(creation) ||
+					creation is ObjectCreationExpressionSyntax { Type: var type } && !type.ToString().EndsWith(RowTypeName, StringComparison.Ordinal) ||
+					semantics?.GetTypeInfo(creation).Type is not INamedTypeSymbol { Name: RowTypeName, ContainingType.Name: TableTypeName })
+				{
+					continue;
+				}
+				problems.Add($"{CodeModel.Relative(root, tree.FilePath)}:{Line(creation)}: a {TableTypeName}.{RowTypeName} is made outside {TableTypeName}.{RowsFieldName}; the table is only its initializer's literals");
 			}
 		}
 		return valid ? rows : null;
