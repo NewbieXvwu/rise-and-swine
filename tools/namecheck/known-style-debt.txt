@@ -975,11 +975,6 @@ Assets/Scripts/Game/Parts/Pig.cs|field-name|3
 Assets/Scripts/Game/Parts/Pig.cs|magic-number|73
 Assets/Scripts/Game/Parts/Pig.cs|missing-summary|4
 Assets/Scripts/Game/Parts/Pig.cs|property-name|2
-<<<<<<< HEAD
-Assets/Scripts/Game/Parts/Pig.cs|public-unity-field|11
-=======
-Assets/Scripts/Game/Parts/PigExpressionSound.cs|field-name|2
->>>>>>> origin/main
 Assets/Scripts/Game/Parts/PigExpressionSound.cs|missing-summary|1
 Assets/Scripts/Game/Parts/PigHat.cs|decompiler-local|3
 Assets/Scripts/Game/Parts/PigHat.cs|magic-number|1
