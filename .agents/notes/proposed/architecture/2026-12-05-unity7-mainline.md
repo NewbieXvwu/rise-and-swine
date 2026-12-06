@@ -120,7 +120,11 @@ CoreCLR 的 3 个超容差蓝图：`episode_1_cave/level_33/three-star` 50/50 �
 | [47694065632](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47694065632) | v1：所有调用过包装 | 13 行全同 | 12/13 相同，`level_33/three-star` 变了（开方化简丢了） |
 | [47697251237](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697251237) | v2：常量参数的调用按 IL2CPP 编出的样子改写，其余过包装 | **13 行全同** | **13/13 相同**，每步哈希文件逐字节相同；Mono Editor 的也逐字节相同 |
 
-待出结果：全量 607 行 × 120 步的严格回放 run [47697262135](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697262135)（IL2CPP 要与 run 47645451124 相同，CoreCLR 要与 IL2CPP 相同）；CoreCLR 统计层 run [47697291985](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697291985)（3 个超容差蓝图和 test16，对比 6.7 IL2CPP 基准 47645408103）。
+全量结果（2026-12-07，同一 commit）：
+
+- 严格回放 run [47697262135](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697262135)（试点加全量 698 行，每行 120 步）：**CoreCLR 与 IL2CPP 播放器 698/698 行逐位相同**；Editor（6.7 Mono）与仓库里的基线 698/698 相同，说明 `FloatMath` 在 Mono 上不改变结果；IL2CPP、CoreCLR 与 Editor 都是 146 行相同、552 行不同（这是 Mono 与发行运行时之间原有的差异）。
+- CoreCLR 统计层 run [47697291985](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697291985)（4 关 14 个蓝图、700 次尝试，对比 6.7 IL2CPP 基准 47645408103）：两边都是 350/700 通关，0 个蓝图超容差，没有一边能通关而另一边从不通关的蓝图，通关步数中位数变化 0。**CoreCLR 过手感门槛。**
+- 还没有证明"IL2CPP 与 main 逐位相同"覆盖全量：main 的定时构建不出严格回放产物。曾拿 13 行诊断 run 47681957816 的前 120 步对比，有 2 行不同（`test10/one-star` 第 50 步、`episode_6_level_iii/three-star` 第 21 步），但那是比较方法的问题：诊断模式按 1000 步、50 个槽位排起始时钟，13 行的起始时钟与全量回放全都不同（例如 `test10/one-star` 180633536 对 18198828752），受 `Time.time` 影响的行（如 `GoalBox` 的 `Sin(Time.time * 3f)`）自然不同，不能当证据。真正的对照是在 main（b6e26510a，不带 `FloatMath`）上跑同样的全量严格回放：run [47716841745](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47716841745)，逐行比较两次的 IL2CPP 每步哈希。
 
 **建议的修法**（另开任务，归[桌面脚本后端](2026-12-05-desktop-scripting-backend.md)那篇）：
 
