@@ -25,6 +25,11 @@ namespace RiseAndSwine.TestSupport
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
 		private const string StarsKey = "totalStars";
 		private const string VolumeKey = "volume";
+		private const float SeedBackupVolume = 0.25f;
+		private const float SeedPrimaryVolume = 0.75f;
+		private const float UpdatedProfileVolume = 0.4f;
+		private const int ProfileContraptionPartCount = 3;
+		private const int BasePartTypeOffset = 3;
 
 		private static bool s_savedAudioMute;
 		private static bool s_savedSilentMode;
@@ -127,10 +132,10 @@ namespace RiseAndSwine.TestSupport
 
 			string settingsPath = Path.Combine(directory, "Settings.xml");
 			var settings = new SettingsData(settingsPath, false, string.Empty);
-			settings.SetFloat(VolumeKey, 0.25f);
+			settings.SetFloat(VolumeKey, SeedBackupVolume);
 			settings.Save();
 			settings.BackupData();
-			settings.SetFloat(VolumeKey, 0.75f);
+			settings.SetFloat(VolumeKey, SeedPrimaryVolume);
 			settings.Save();
 
 			SaveContraptionIntoDirectory(directory, contraptionLevelName, partCount: 2);
@@ -158,10 +163,10 @@ namespace RiseAndSwine.TestSupport
 			var settings = new SettingsData(Path.Combine(activeDir, "Settings.xml"), false, string.Empty);
 			settings.Load();
 			settings.BackupData();
-			settings.SetFloat(VolumeKey, 0.4f);
+			settings.SetFloat(VolumeKey, UpdatedProfileVolume);
 			settings.Save();
 
-			SaveContraptionIntoDirectory(activeDir, contraptionLevelName, partCount: 3);
+			SaveContraptionIntoDirectory(activeDir, contraptionLevelName, ProfileContraptionPartCount);
 		}
 
 		/// <summary>Loads an integer key via real <c>SettingsData.Load()</c> in the active save folder.</summary>
@@ -207,7 +212,7 @@ namespace RiseAndSwine.TestSupport
 			var contraption = new ContraptionDataset();
 			for (int index = 0; index < partCount; index++)
 			{
-				contraption.AddPart(index, 0, 3 + index, 0, BasePart.GridRotation.Deg_0, false);
+				contraption.AddPart(index, 0, BasePartTypeOffset + index, 0, BasePart.GridRotation.Deg_0, false);
 			}
 			string previousProfilePath = WPFPrefs.TestProfilePath;
 			TestProfile.Use(directory);

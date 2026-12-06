@@ -25,6 +25,13 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		private const string BaselineDirStateKey = "RiseAndSwine.ModLoaderTests.BaselineDir";
 		private const string PrevVanillaInstallIdKey = "RiseAndSwine.ModLoaderTests.PrevInstallId";
 		private const string SupportTypeName = "RiseAndSwine.TestSupport.ModLoaderTestSupport, Assembly-CSharp";
+		private const float MainMenuLoadTimeoutSeconds = 60f;
+		private const int SeededOlderBackupStars = 11;
+		private const int SeededPrimaryStars = 22;
+		private const int UpdatedProfileStars = 99;
+		private const int BlockedSessionStars = 123;
+		private const int RecoveryBackupStars = 42;
+		private const int CorruptPrimaryStars = 77;
 
 		/// <summary>Ensures any failing PlayMode test exits PlayMode before cleaning temp files.</summary>
 		[UnityTearDown]
@@ -110,7 +117,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			try
 			{
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
-				float deadline = Time.realtimeSinceStartup + 60f;
+				float deadline = Time.realtimeSinceStartup + MainMenuLoadTimeoutSeconds;
 				while (Time.realtimeSinceStartup < deadline)
 				{
 					if (SceneManager.GetActiveScene().name == "MainMenu"
@@ -230,7 +237,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		{
 			string tempRoot = CreateTempRoot();
 			Type preSupport = GetSupportType();
-			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, 11, 22, "1-1" });
+			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, SeededOlderBackupStars, SeededPrimaryStars, "1-1" });
 			string beforeInstallId = (string)preSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
 			SessionState.SetString(PrevVanillaInstallIdKey, beforeInstallId);
 			WriteBaselineSnapshot(tempRoot);
@@ -245,7 +252,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Type support = GetSupportType();
 			string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile));
-			support.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { 99, "1-3" });
+			support.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { UpdatedProfileStars, "1-3" });
 			support.GetMethod("NotifyMainMenuReached").Invoke(null, null);
 			AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
 
@@ -264,7 +271,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 				activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 				Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Blocked));
 				Assert.That(ModLoaderRuntime.Session.BlockReason, Is.EqualTo(ModSessionBlockReason.ActiveProfileFormatTooNew));
-				blockedSupport.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { 123, "1-4" });
+				blockedSupport.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { BlockedSessionStars, "1-4" });
 				string afterInstallId = (string)blockedSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
 				Assert.That(afterInstallId, Is.EqualTo(SessionState.GetString(PrevVanillaInstallIdKey, string.Empty)));
 				AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
@@ -282,7 +289,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		{
 			string tempRoot = CreateTempRoot();
 			Type preSupport = GetSupportType();
-			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, 42, 77, "1-1" });
+			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, RecoveryBackupStars, CorruptPrimaryStars, "1-1" });
 			preSupport.GetMethod("CorruptPrimaryProgressFile").Invoke(null, new object[] { tempRoot });
 			WriteBaselineSnapshot(tempRoot);
 
@@ -297,7 +304,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile));
 			int recoveredStars = (int)support.GetMethod("LoadSessionProgressInt").Invoke(null, new object[] { "totalStars", -1 });
-			Assert.That(recoveredStars, Is.EqualTo(42));
+			Assert.That(recoveredStars, Is.EqualTo(RecoveryBackupStars));
 			AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
 
 			yield return new ExitPlayMode();
