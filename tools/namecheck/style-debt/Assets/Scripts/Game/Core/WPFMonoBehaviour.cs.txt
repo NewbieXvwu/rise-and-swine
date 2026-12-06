@@ -1,0 +1,5 @@
+field-name|11
+magic-number|1
+missing-summary|1
+property-name|7
+type-name|1

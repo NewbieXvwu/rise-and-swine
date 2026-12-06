@@ -1,0 +1,3 @@
+field-name|10
+magic-number|99
+missing-summary|1

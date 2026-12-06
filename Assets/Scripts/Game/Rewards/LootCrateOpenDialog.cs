@@ -10,6 +10,7 @@ using RiseAndSwine.SpineBake;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -27,54 +28,54 @@ namespace RiseAndSwine.Rewards
 
 		public static LootCrateOpenDialog CreateLootCrateOpenDialog()
 		{
-			if (LootCrateOpenDialog.instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
+			if (LootCrateOpenDialog.s_instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
 			{
 				GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
-				LootCrateOpenDialog.instance = dialogObject.GetComponent<LootCrateOpenDialog>();
+				LootCrateOpenDialog.s_instance = dialogObject.GetComponent<LootCrateOpenDialog>();
 			}
-			return LootCrateOpenDialog.instance;
+			return LootCrateOpenDialog.s_instance;
 		}
 
 		private void Awake()
 		{
-			lootCrateAnimationInstance = Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
-			lootCrateAnimationInstance.SetActive(false);
+			m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+			m_lootCrateAnimationInstance.SetActive(false);
 		}
 
 		public void PrepareOpening()
 		{
 			if (WPFMonoBehaviour.levelManager)
 			{
-				levelLootCrateOpened = true;
+				m_levelLootCrateOpened = true;
 				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.LootCrateOpening);
 			}
 		}
 
 		public void AddLootCrate(LootCrateType lootCrateType, int amount, LootCrate.AnalyticData data, bool fromQueue = false, int xp = 0)
 		{
-			if (lootCrateRewardQueue == null)
+			if (m_lootCrateRewardQueue == null)
 			{
-				lootCrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
+				m_lootCrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
 			}
-			if (lootCrateAnimation != null)
+			if (m_lootCrateAnimation != null)
 			{
-				if (lootCrateAnimationInstance == null)
+				if (m_lootCrateAnimationInstance == null)
 				{
-					lootCrateAnimationInstance = Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+					m_lootCrateAnimationInstance = Instantiate<GameObject>(m_lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
 				}
 				else
 				{
-					lootCrateAnimationInstance.SetActive(true);
+					m_lootCrateAnimationInstance.SetActive(true);
 				}
-				lootCrateAnimationInstance.transform.parent = transform;
+				m_lootCrateAnimationInstance.transform.parent = transform;
 				LootCrateRewardQueueElement queueElement = null;
 				if (!fromQueue)
 				{
-					bool queueWasEmpty = lootCrateRewardQueue.Count == 0;
+					bool queueWasEmpty = m_lootCrateRewardQueue.Count == 0;
 					for (int i = 0; i < amount; i++)
 					{
 						queueElement = new LootCrateRewardQueueElement(lootCrateType, data, xp);
-						lootCrateRewardQueue.Enqueue(queueElement);
+						m_lootCrateRewardQueue.Enqueue(queueElement);
 					}
 					if (!queueWasEmpty)
 					{
@@ -83,7 +84,7 @@ namespace RiseAndSwine.Rewards
 				}
 				else
 				{
-					queueElement = lootCrateRewardQueue.Peek();
+					queueElement = m_lootCrateRewardQueue.Peek();
 				}
 				closeButton.SetActive(false);
 				closeButtonGfx.SetActive(false);
@@ -94,11 +95,11 @@ namespace RiseAndSwine.Rewards
 					return;
 				}
 				int iconIndex = 0;
-				LootCrateButton crateButton = lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
-				crateButton.GainedXP = queueElement.xp;
+				LootCrateButton crateButton = m_lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
+				crateButton.GainedXP = queueElement.XP;
 				crateButton.Init(lootCrateType);
 				LootCrateButton crateButtonEvents = crateButton;
-				crateButtonEvents.onOpeningDone += new Action(delegate ()
+				crateButtonEvents.OpeningDone += new Action(delegate ()
 				{
 					StartCoroutine(CrateOpened());
 				});
@@ -156,7 +157,7 @@ namespace RiseAndSwine.Rewards
 										CustomizationManager.UnlockPart(randomLootCrateRewardPartFromTier, lootCrateType.ToString() + "_crate");
 									}
 									crateButton.SetIcon(iconIndex, randomLootCrateRewardPartFromTier.m_constructionIconSprite.gameObject, string.Empty, (int)slotReward.PartTier, isDuplicatePart, true);
-									crateButton.SetScrapIcon(iconIndex, scrapIcons[0], salvageAmount.ToString());
+									crateButton.SetScrapIcon(iconIndex, m_scrapIcons[0], salvageAmount.ToString());
 									BasePart.PartTier partTier = slotReward.PartTier;
 									if (partTier != BasePart.PartTier.Common)
 									{
@@ -180,7 +181,7 @@ namespace RiseAndSwine.Rewards
 								}
 							case LootCrateRewards.Reward.Powerup:
 								{
-									GameObject iconPrefab = powerUpIcons[slotReward.Powerup - LootCrateRewards.Powerup.Magnet];
+									GameObject iconPrefab = m_powerUpIcons[slotReward.Powerup - LootCrateRewards.Powerup.Magnet];
 									string customTypeOfGain = lootCrateType.ToString() + " crate";
 									switch (slotReward.Powerup)
 									{
@@ -209,14 +210,14 @@ namespace RiseAndSwine.Rewards
 									GameObject goldenCupcake = WPFMonoBehaviour.gameData.m_desserts[WPFMonoBehaviour.gameData.m_desserts.Count - 1];
 									Dessert goldenDessert = goldenCupcake.GetComponent<Dessert>();
 									GameProgress.AddDesserts(goldenDessert.saveId, 1);
-									crateButton.SetIcon(iconIndex, dessertIcons[1], string.Empty, 0, false, true);
+									crateButton.SetIcon(iconIndex, m_dessertIcons[1], string.Empty, 0, false, true);
 								}
 								else
 								{
 									GameObject dessertObject = WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1)];
 									Dessert dessert = dessertObject.GetComponent<Dessert>();
 									GameProgress.AddDesserts(dessert.saveId, slotReward.Desserts);
-									crateButton.SetIcon(iconIndex, dessertIcons[0], slotReward.Desserts.ToString(), 0, false, true);
+									crateButton.SetIcon(iconIndex, m_dessertIcons[0], slotReward.Desserts.ToString(), 0, false, true);
 								}
 								dessertTotal += slotReward.Desserts;
 								break;
@@ -224,12 +225,12 @@ namespace RiseAndSwine.Rewards
 								{
 									GameProgress.AddScrap(slotReward.Scrap);
 									scrapTotal += slotReward.Scrap;
-									GameObject scrapRewardContainer = crateButton.SetIcon(iconIndex, scrapIcons[0], slotReward.Scrap.ToString(), 0, false, true);
+									GameObject scrapRewardContainer = crateButton.SetIcon(iconIndex, m_scrapIcons[0], slotReward.Scrap.ToString(), 0, false, true);
 									LootRewardElement scrapRewardElement = scrapRewardContainer.GetComponent<LootRewardElement>();
 									if (scrapRewardElement != null)
 									{
 										LootRewardElement scrapElement = scrapRewardElement;
-										scrapElement.onRewardOpened += new Action(delegate ()
+										scrapElement.RewardOpened += new Action(delegate ()
 										{
 											ScrapButton.Instance.AddParticles(scrapRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
 										});
@@ -239,12 +240,12 @@ namespace RiseAndSwine.Rewards
 							case LootCrateRewards.Reward.Coin:
 								{
 									GameProgress.AddSnoutCoins(slotReward.Coins);
-									GameObject coinRewardContainer = crateButton.SetIcon(iconIndex, coinIcons[0], slotReward.Coins.ToString(), 0, false, true);
+									GameObject coinRewardContainer = crateButton.SetIcon(iconIndex, m_coinIcons[0], slotReward.Coins.ToString(), 0, false, true);
 									LootRewardElement coinRewardElement = coinRewardContainer.GetComponent<LootRewardElement>();
 									if (coinRewardElement != null)
 									{
 										LootRewardElement coinElement = coinRewardElement;
-										coinElement.onRewardOpened += new Action(delegate ()
+										coinElement.RewardOpened += new Action(delegate ()
 										{
 											SnoutButton.Instance.AddParticles(coinRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
 										});
@@ -290,26 +291,26 @@ namespace RiseAndSwine.Rewards
 
 		public void Close()
 		{
-			if (lootCrateAnimationInstance != null)
+			if (m_lootCrateAnimationInstance != null)
 			{
-				Destroy(lootCrateAnimationInstance);
-				lootCrateAnimationInstance = null;
+				Destroy(m_lootCrateAnimationInstance);
+				m_lootCrateAnimationInstance = null;
 			}
-			while (lootCrateRewardQueue.Count > 0)
+			while (m_lootCrateRewardQueue.Count > 0)
 			{
-				LootCrateRewardQueueElement queueElement = lootCrateRewardQueue.Peek();
-				if (!queueElement.isRewarded)
+				LootCrateRewardQueueElement queueElement = m_lootCrateRewardQueue.Peek();
+				if (!queueElement.IsRewarded)
 				{
-					AddLootCrate(queueElement.lootCrateType, 1, queueElement.data, true, 0);
+					AddLootCrate(queueElement.CrateType, 1, queueElement.data, true, 0);
 					return;
 				}
-				lootCrateRewardQueue.Dequeue();
+				m_lootCrateRewardQueue.Dequeue();
 			}
-			if (levelLootCrateOpened && WPFMonoBehaviour.levelManager != null)
+			if (m_levelLootCrateOpened && WPFMonoBehaviour.levelManager != null)
 			{
 				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
 			}
-			levelLootCrateOpened = false;
+			m_levelLootCrateOpened = false;
 			gameObject.SetActive(false);
 			if (onClose != null)
 			{
@@ -373,12 +374,13 @@ namespace RiseAndSwine.Rewards
 
 		private static bool s_dialogOpen;
 
-		private static LootCrateOpenDialog instance;
+		private static LootCrateOpenDialog s_instance;
 
-		private Queue<LootCrateRewardQueueElement> lootCrateRewardQueue;
+		private Queue<LootCrateRewardQueueElement> m_lootCrateRewardQueue;
 
+		[FormerlySerializedAs("lootCrateAnimation")]
 		[SerializeField]
-		private GameObject lootCrateAnimation;
+		private GameObject m_lootCrateAnimation;
 
 		[SerializeField]
 		private SpineCompactPlayback closeBtnAnimation;
@@ -389,47 +391,51 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private GameObject closeButtonGfx;
 
+		[FormerlySerializedAs("powerUpIcons")]
 		[SerializeField]
-		private GameObject[] powerUpIcons;
+		private GameObject[] m_powerUpIcons;
 
+		[FormerlySerializedAs("scrapIcons")]
 		[SerializeField]
-		private GameObject[] scrapIcons;
+		private GameObject[] m_scrapIcons;
 
+		[FormerlySerializedAs("dessertIcons")]
 		[SerializeField]
-		private GameObject[] dessertIcons;
+		private GameObject[] m_dessertIcons;
 
+		[FormerlySerializedAs("coinIcons")]
 		[SerializeField]
-		private GameObject[] coinIcons;
+		private GameObject[] m_coinIcons;
 
-		private GameObject lootCrateAnimationInstance;
+		private GameObject m_lootCrateAnimationInstance;
 
 		private bool crateOpened;
 
-		private bool levelLootCrateOpened;
+		private bool m_levelLootCrateOpened;
 
 		private class LootCrateRewardQueueElement
 		{
 			public LootCrateRewardQueueElement(LootCrateType _lootCrateType, LootCrate.AnalyticData _data, int _xp)
 			{
-				lootCrateType = _lootCrateType;
+				CrateType = _lootCrateType;
 				data = _data;
-				isRewarded = false;
-				xp = _xp;
+				IsRewarded = false;
+				XP = _xp;
 			}
 
 			public void SetRewarded()
 			{
-				isRewarded = true;
-				GameProgress.RemoveLootcrate(lootCrateType);
+				IsRewarded = true;
+				GameProgress.RemoveLootcrate(CrateType);
 			}
 
-			public LootCrateType lootCrateType;
+			public LootCrateType CrateType;
 
 			public LootCrate.AnalyticData data;
 
-			public bool isRewarded;
+			public bool IsRewarded;
 
-			public int xp;
+			public int XP;
 		}
 
 		public class LootCrateDelivered : EventManager.Event
