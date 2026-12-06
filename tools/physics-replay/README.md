@@ -65,7 +65,7 @@ To check the player configuration's C# without Unity: `python3 -I tools/ci/compi
 
 ## Statistical layer in the players
 
-The statistical layer measures feel: per-blueprint pass rates and completion times over many seeds. In the Editor it runs on the Editor's Mono runtime, which no shipped build uses, and the Editor and the players part within the strict window (the [Unity 7.0 evidence](https://github.com/NewbieXvwu/rise-and-swine/pull/264) found 6 blueprints outside tolerance between the 6.7 and 7.0 Editors that are identical in all three players). So a backend or engine change is judged player against player, with the 6.7 IL2CPP player as the baseline. Dispatch `macOS Release` with `statistical_replay=true`:
+The statistical layer measures feel: per-blueprint pass rates and completion times over many seeds. In the Editor it runs on the Editor's Mono runtime, which no shipped build uses, and the Editor and the players part within the strict window (with the fully loaded players, the 6.7 Editor replays exactly as the Mono player, the 7.0 Editor exactly as the CoreCLR players, and the IL2CPP player that ships differs from the 6.7 Editor on 552 of 607 rows within 120 steps; [results](../../.agents/notes/proposed/testing/2026-11-30-headless-player-replay.md)). So a backend or engine change is judged player against player, with the 6.7 IL2CPP player as the baseline. Dispatch `macOS Release` with `statistical_replay=true`:
 
 ```sh
 gh workflow run macos-release.yml --ref <branch> -f statistical_replay=true \
