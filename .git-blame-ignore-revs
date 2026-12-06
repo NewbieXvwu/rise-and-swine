@@ -89,3 +89,5 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 
 # Reindent the RiseAndSwine.Replay namespace bodies
 0b0139050a4b72a884bd85f7de1ce0c8c12e19a8
+# Put the first-party scripts in their namespaces
+546b550a21874f0ae275f3c757067c964296b587
