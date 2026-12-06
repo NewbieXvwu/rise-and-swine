@@ -19,6 +19,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
@@ -82,7 +83,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return lightManager;
+				return m_lightManager;
 			}
 		}
 
@@ -250,7 +251,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return m_UsedDessertPlaces;
+				return m_usedDessertPlaces;
 			}
 		}
 
@@ -310,11 +311,11 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return fastBuilding;
+				return m_fastBuilding;
 			}
 			set
 			{
-				fastBuilding = value;
+				m_fastBuilding = value;
 			}
 		}
 
@@ -366,7 +367,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public int CurrentSuperBluePrint { get; set; }
+		public int CurrentSuperBlueprint { get; set; }
 
 		public Vector3 PigStartPosition { get; set; }
 
@@ -450,7 +451,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public bool SuperBluePrintsAllowed
+		public bool SuperBlueprintsAllowed
 		{
 			get
 			{
@@ -483,6 +484,121 @@ namespace RiseAndSwine.Levels
 
 		// The templates SetupDynamicObjects clones, in clone order.
 		public IReadOnlyList<GameObject> DynamicObjectTemplates => m_dynamicObjects;
+
+		public int ConstructionUiRows
+		{
+			get => m_constructionUiRows;
+			set => m_constructionUiRows = value;
+		}
+
+		public List<int> ConstructionGridRows => m_constructionGridRows;
+
+		public List<PartCount> PartTypeCounts => m_partTypeCounts;
+
+		public GameObject LevelCompleteTutorialBookPagePrefab
+		{
+			get => m_levelCompleteTutorialBookPagePrefab;
+			set => m_levelCompleteTutorialBookPagePrefab = value;
+		}
+
+		public int TotalAvailableParts
+		{
+			get => m_totalAvailableParts;
+			set => m_totalAvailableParts = value;
+		}
+
+		public float PreviewMoveTime
+		{
+			get => m_previewMoveTime;
+			set => m_previewMoveTime = value;
+		}
+
+		public bool ShowPowerupTutorial
+		{
+			get => m_showPowerupTutorial;
+			set => m_showPowerupTutorial = value;
+		}
+
+		public Texture2D BlueprintTexture => m_blueprintTexture;
+
+		// What the level data allows. SuperGlueAllowed and the others also
+		// allow every power-up in Cake Race.
+		public bool LevelAllowsSuperGlue
+		{
+			get => m_SuperGlueAllowed;
+			set => m_SuperGlueAllowed = value;
+		}
+
+		public bool LevelAllowsSuperMagnet
+		{
+			get => m_SuperMagnetAllowed;
+			set => m_SuperMagnetAllowed = value;
+		}
+
+		public bool LevelAllowsTurboCharge
+		{
+			get => m_TurboChargeAllowed;
+			set => m_TurboChargeAllowed = value;
+		}
+
+		public float PreviewSpeed
+		{
+			get => m_previewSpeed;
+			set => m_previewSpeed = value;
+		}
+
+		public float PreviewTime
+		{
+			get => m_previewTime;
+			set => m_previewTime = value;
+		}
+
+		public bool PreviewDragging
+		{
+			get => m_previewDragging;
+			set => m_previewDragging = value;
+		}
+
+		public TextAsset OneStarContraption => m_oneStarContraption;
+
+		// Every super blueprint of the level; Start adds the one-star contraption.
+		public List<TextAsset> ThreeStarContraptions => m_threeStarContraption;
+
+		public List<PartCount> PartsToUnlockOnCompletion => m_partsToUnlockOnCompletion;
+
+		public bool ShowOnlyEngineButton => m_showOnlyEngineButton;
+
+		public bool DisablePigCollisions => m_disablePigCollisions;
+
+		public bool IsSandbox
+		{
+			get => m_sandbox;
+			set => m_sandbox = value;
+		}
+
+		public bool IsRaceLevel
+		{
+			get => m_raceLevel;
+			set => m_raceLevel = value;
+		}
+
+		public bool CollectPartBoxesSandbox => m_collectPartBoxesSandbox;
+
+		public bool IsDarkLevel => m_darkLevel;
+
+		public bool AutoBuildUnlocked
+		{
+			get => m_autoBuildUnlocked;
+			set => m_autoBuildUnlocked = value;
+		}
+
+		public int CollectedDessertsCount
+		{
+			get => m_collectedDessertsCount;
+			set => m_collectedDessertsCount = value;
+		}
+
+		public bool ToolboxOpenUponShopActivation => m_toolboxOpenUponShopActivation;
 
 		public void AddTemporaryDynamicObject(GameObject obj)
 		{
@@ -626,7 +742,7 @@ namespace RiseAndSwine.Levels
 				backgroundName = worldRoot.name;
 			}
 			GameProgress.SetString("MenuBackground", backgroundName, GameProgress.Location.Local);
-			KeyListener.keyReleased += HandleKeyListenerkeyReleased;
+			KeyListener.keyReleased += HandleKeyReleased;
 			GameObject ambientClip = null;
 			if (GameObject.Find("Background_Jungle_01_SET"))
 			{
@@ -673,8 +789,8 @@ namespace RiseAndSwine.Levels
 			if (m_darkLevel)
 			{
 				GameObject lightManagerObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/LightManager"));
-				lightManager = lightManagerObject.GetComponent<LightManager>();
-				lightManager.Init(this);
+				m_lightManager = lightManagerObject.GetComponent<LightManager>();
+				m_lightManager.Init(this);
 			}
 			m_gameMode.OnDataLoadedDone();
 			EventManager.Send(new GameLevelLoaded(Singleton<GameManager>.Instance.CurrentLevel, Singleton<GameManager>.Instance.CurrentEpisodeIndex));
@@ -682,7 +798,7 @@ namespace RiseAndSwine.Levels
 
 		private void Start()
 		{
-			audioManager = Singleton<AudioManager>.Instance;
+			m_audioManager = Singleton<AudioManager>.Instance;
 			if (m_oneStarContraption != null)
 			{
 				m_threeStarContraption.Add(m_oneStarContraption);
@@ -699,10 +815,10 @@ namespace RiseAndSwine.Levels
 		{
 			EventManager.Disconnect(new EventManager.OnEvent<GadgetControlEvent>(ReceiveGadgetControlEvent));
 			EventManager.Disconnect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
-			KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
+			KeyListener.keyReleased -= HandleKeyReleased;
 		}
 
-		private void HandleKeyListenerkeyReleased(KeyCode obj)
+		private void HandleKeyReleased(KeyCode obj)
 		{
 			// Desktop shortcuts: Space launches the contraption from the build view
 			// (in flight Space drives the engine, see GadgetButtonList) and R
@@ -849,13 +965,6 @@ namespace RiseAndSwine.Levels
 			}, pageName);
 		}
 
-		private IEnumerator OpenBluePrint()
-		{
-			yield return 0;
-			EventManager.Send(new UIEvent(UIEvent.Type.Blueprint));
-			yield break;
-		}
-
 		public void StartAutoBuild(TextAsset contraptionQuality)
 		{
 			Singleton<GuiManager>.Instance.IsEnabled = false;
@@ -902,16 +1011,16 @@ namespace RiseAndSwine.Levels
 		private void ReceiveDessertCollected(Dessert.DessertCollectedEvent eventData)
 		{
 			GameProgress.AddDesserts(eventData.dessert.saveId, 1);
-			m_CollectedDessertsCount++;
+			m_collectedDessertsCount++;
 			string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
-			if (m_UsedDessertPlaces.Remove(eventData.dessert.place.name))
+			if (m_usedDessertPlaces.Remove(eventData.dessert.place.name))
 			{
 				string placementValue = string.Empty;
-				if (m_UsedDessertPlaces.Count > 0)
+				if (m_usedDessertPlaces.Count > 0)
 				{
 					int placementIndex = 0;
-					string[] placements = new string[m_UsedDessertPlaces.Count];
-					foreach (KeyValuePair<string, string> placementPair in m_UsedDessertPlaces)
+					string[] placements = new string[m_usedDessertPlaces.Count];
+					foreach (KeyValuePair<string, string> placementPair in m_usedDessertPlaces)
 					{
 						placements[placementIndex] = placementPair.Key + ":" + placementPair.Value;
 						placementIndex++;
@@ -929,7 +1038,7 @@ namespace RiseAndSwine.Levels
 				return false;
 			}
 			string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
-			m_UsedDessertPlaces.Clear();
+			m_usedDessertPlaces.Clear();
 			string storedPlacements = GameProgress.GetString(placementKey, null, GameProgress.Location.Local, null);
 			if (string.IsNullOrEmpty(storedPlacements))
 			{
@@ -953,25 +1062,25 @@ namespace RiseAndSwine.Levels
 				}, 2);
 				if (placementParts == null || placementParts.Length < 2 || string.IsNullOrEmpty(placementParts[0]) || string.IsNullOrEmpty(placementParts[1]))
 				{
-					m_UsedDessertPlaces.Clear();
+					m_usedDessertPlaces.Clear();
 					return false;
 				}
 				Transform placeTransform = dessertPlacesRoot.transform.Find(placementParts[0]);
 				GameObject dessertPrefab = WPFMonoBehaviour.gameData.m_desserts.Find((GameObject dessert) => dessert != null && dessert.GetComponent<Dessert>().saveId == placementParts[1]);
 				if (!(placeTransform != null) || !(dessertPrefab != null))
 				{
-					m_UsedDessertPlaces.Clear();
+					m_usedDessertPlaces.Clear();
 					return false;
 				}
-				pairs[pairCount].dessert = dessertPrefab;
-				pairs[pairCount].place = placeTransform;
+				pairs[pairCount].Dessert = dessertPrefab;
+				pairs[pairCount].Place = placeTransform;
 				pairCount++;
-				m_UsedDessertPlaces.Add(placementParts[0], placementParts[1]);
+				m_usedDessertPlaces.Add(placementParts[0], placementParts[1]);
 			}
 			for (int pairIndex = 0; pairIndex < pairCount; pairIndex++)
 			{
-				GameObject dessertPrefab = pairs[pairIndex].dessert;
-				Transform placeTransform = pairs[pairIndex].place;
+				GameObject dessertPrefab = pairs[pairIndex].Dessert;
+				Transform placeTransform = pairs[pairIndex].Place;
 				GameObject dessertInstance = Instantiate<GameObject>(dessertPrefab, placeTransform.position, placeTransform.rotation);
 				dessertInstance.name = dessertPrefab.name;
 				dessertInstance.GetComponent<Dessert>().place = placeTransform.GetComponent<DessertPlace>();
@@ -1299,9 +1408,9 @@ namespace RiseAndSwine.Levels
 				offscreenStart.x += mechanicOffscreenOffset;
 				offscreenStart.y = gridCorner.y;
 				offscreenStart.z = gridCorner.z;
-				if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
+				if (m_autoBuildTimer <= ((!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride))
 				{
-					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
+					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride);
 					GameObject mechanic = GameObject.Find("PigMechanic");
 					mechanic.transform.position = Vector3.Slerp(offscreenStart, gridCorner, curveT);
 					m_mechanicDustTimer += Time.deltaTime;
@@ -1313,7 +1422,7 @@ namespace RiseAndSwine.Levels
 						WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
 					}
 				}
-				else if (m_autoBuildTimer > ((!fastBuilding) ? mechanicArrivalPhaseSeconds : mechanicAnimationTimerOverride))
+				else if (m_autoBuildTimer > ((!m_fastBuilding) ? mechanicArrivalPhaseSeconds : m_mechanicAnimationTimerOverride))
 				{
 					m_autoBuildPhase = 1;
 				}
@@ -1322,7 +1431,7 @@ namespace RiseAndSwine.Levels
 			{
 				if (m_autoBuildPart == null)
 				{
-					if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
+					if (m_autoBuildTimer > ((!m_fastBuilding) ? partPlacementSeconds : m_animationTimerOverride))
 					{
 						m_autoBuildTimer = 0f;
 						if (m_autoBuildIndex < m_autoBuildData.ContraptionDatasetList.Count)
@@ -1345,7 +1454,7 @@ namespace RiseAndSwine.Levels
 						}
 					}
 				}
-				else if (m_autoBuildTimer < ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
+				else if (m_autoBuildTimer < ((!m_fastBuilding) ? partPlacementSeconds : m_animationTimerOverride))
 				{
 					ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
 					GameObject partButton = GameObject.Find("PartSelector").GetComponent<PartSelector>().FindPartButton(m_autoBuildPart);
@@ -1360,7 +1469,7 @@ namespace RiseAndSwine.Levels
 					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, partPlacementSeconds);
 					m_dragIcon.transform.position = Tutorial.PositionOnSpline(spline, curveT);
 				}
-				else if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
+				else if (m_autoBuildTimer > ((!m_fastBuilding) ? partPlacementSeconds : m_animationTimerOverride))
 				{
 					Destroy(m_dragIcon);
 					ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
@@ -1382,9 +1491,9 @@ namespace RiseAndSwine.Levels
 				offscreenStart.x += mechanicOffscreenOffset;
 				offscreenStart.y = gridCorner.y;
 				offscreenStart.z = gridCorner.z;
-				if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
+				if (m_autoBuildTimer <= ((!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride))
 				{
-					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
+					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride);
 					GameObject mechanic = GameObject.Find("PigMechanic");
 					mechanic.transform.position = Vector3.Slerp(gridCorner, offscreenStart, curveT);
 					m_mechanicDustTimer += Time.deltaTime;
@@ -1427,8 +1536,8 @@ namespace RiseAndSwine.Levels
 
 		public void PlayVictorySound()
 		{
-			audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.clearBuildGrid);
-			audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.victory);
+			m_audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.clearBuildGrid);
+			m_audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.victory);
 		}
 
 		private void OnApplicationFocus(bool focus)
@@ -1492,116 +1601,173 @@ namespace RiseAndSwine.Levels
 		}
 
 		[HideInInspector]
-		public int m_constructionUiRows = 1;
+		[SerializeField]
+		private int m_constructionUiRows = 1;
 
 		[HideInInspector]
-		public List<int> m_constructionGridRows = new List<int>();
+		[SerializeField]
+		private List<int> m_constructionGridRows = new List<int>();
 
 		[HideInInspector]
-		public List<int> m_secondStarConstructionGridRows = new List<int>();
+		[SerializeField]
+		private List<int> m_secondStarConstructionGridRows = new List<int>();
 
 		[HideInInspector]
-		public List<PartCount> m_partTypeCounts = new List<PartCount>();
+		[SerializeField]
+		private List<PartCount> m_partTypeCounts = new List<PartCount>();
 
 		[HideInInspector]
-		public bool m_newHighscore;
+		[SerializeField]
+		private bool m_newHighscore;
 
 		[HideInInspector]
-		public GameObject m_levelCompleteTutorialBookPagePrefab;
+		[SerializeField]
+		private GameObject m_levelCompleteTutorialBookPagePrefab;
 
 		[HideInInspector]
-		public bool m_gridForSecondStar;
+		[SerializeField]
+		private bool m_gridForSecondStar;
 
 		[HideInInspector]
-		public int m_totalAvailableParts;
+		[SerializeField]
+		private int m_totalAvailableParts;
 
 		[HideInInspector]
-		public int m_totalDestroyedParts;
+		[SerializeField]
+		private int m_totalDestroyedParts;
 
-		public GameObject m_inGameGuiPrefab;
+		[SerializeField]
+		private GameObject m_inGameGuiPrefab;
 
-		public Vector3 m_cameraOffset = new Vector3(0f, 0f, -10f);
+		[SerializeField]
+		private Vector3 m_cameraOffset = new Vector3(0f, 0f, -10f);
 
-		public Vector3 m_constructionOffset = new Vector3(0f, 0f, -7f);
+		[SerializeField]
+		private Vector3 m_constructionOffset = new Vector3(0f, 0f, -7f);
 
-		public Vector3 m_previewOffset = new Vector3(0f, 0f, -10f);
+		[SerializeField]
+		private Vector3 m_previewOffset = new Vector3(0f, 0f, -10f);
 
-		public float m_predictionOffset = 2f;
+		// Level data and the prefab still set the few fields nothing reads.
+#pragma warning disable CS0414
+		[SerializeField]
+		private float m_predictionOffset = 2f;
+#pragma warning restore CS0414
 
-		public CameraLimits m_cameraLimits;
+		[SerializeField]
+		private CameraLimits m_cameraLimits;
 
-		public float m_previewZoomOut = 15f;
+#pragma warning disable CS0414
+		[SerializeField]
+		private float m_previewZoomOut = 15f;
+#pragma warning restore CS0414
 
-		public float m_previewMoveTime = 5f;
+		[SerializeField]
+		private float m_previewMoveTime = 5f;
 
-		public float m_previewWaitTime = 5f;
+		[SerializeField]
+		private float m_previewWaitTime = 5f;
 
-		public bool m_showPowerupTutorial;
+		[SerializeField]
+		private bool m_showPowerupTutorial;
 
-		public Texture2D m_blueprintTexture;
+		[SerializeField]
+		private Texture2D m_blueprintTexture;
 
-		public ScoreLimits m_scoreLimits;
+		[SerializeField]
+		private ScoreLimits m_scoreLimits;
 
-		public GameObject m_gridCellPrefab;
+		[SerializeField]
+		private GameObject m_gridCellPrefab;
 
-		public bool m_SuperGlueAllowed = true;
+		[SerializeField]
+		private bool m_SuperGlueAllowed = true;
 
-		public bool m_SuperMagnetAllowed = true;
+		[SerializeField]
+		private bool m_SuperMagnetAllowed = true;
 
-		public bool m_TurboChargeAllowed = true;
+		[SerializeField]
+		private bool m_TurboChargeAllowed = true;
 
-		public float m_tutorialDelayBeforeHint = 3f;
+#pragma warning disable CS0414
+		[SerializeField]
+		private float m_tutorialDelayBeforeHint = 3f;
 
-		public float m_tutorialDelayAfterHint = 1.5f;
+		[SerializeField]
+		private float m_tutorialDelayAfterHint = 1.5f;
+#pragma warning restore CS0414
 
-		public GameData m_gameData;
+		[SerializeField]
+		private GameData m_gameData;
 
-		public GUIStyle m_buttonStyle;
+		[SerializeField]
+		private GUIStyle m_buttonStyle;
 
-		public float m_previewSpeed;
+		[SerializeField]
+		private float m_previewSpeed;
 
-		public float m_previewTime;
+		[SerializeField]
+		private float m_previewTime;
 
-		public bool m_previewDragging;
+		[SerializeField]
+		private bool m_previewDragging;
 
-		public Vector2 m_previewLastMousePos;
+		[SerializeField]
+		private Vector2 m_previewLastMousePos;
 
-		public GameObject m_tutorialBookPagePrefab;
+		[SerializeField]
+		private GameObject m_tutorialBookPagePrefab;
 
-		public TextAsset m_prebuiltContraption;
+		[SerializeField]
+		private TextAsset m_prebuiltContraption;
 
-		public TextAsset m_oneStarContraption;
+		[SerializeField]
+		private TextAsset m_oneStarContraption;
 
-		public List<TextAsset> m_threeStarContraption = new List<TextAsset>();
+		[SerializeField]
+		private List<TextAsset> m_threeStarContraption = new List<TextAsset>();
 
-		public List<PartCount> m_partsToUnlockOnCompletion = new List<PartCount>();
+		[SerializeField]
+		private List<PartCount> m_partsToUnlockOnCompletion = new List<PartCount>();
 
-		public bool m_showOnlyEngineButton;
+		[SerializeField]
+		private bool m_showOnlyEngineButton;
 
-		public bool m_disablePigCollisions;
+		[SerializeField]
+		private bool m_disablePigCollisions;
 
-		public List<PartCount> m_extraPartsForSecondStar = new List<PartCount>();
+		[SerializeField]
+		private List<PartCount> m_extraPartsForSecondStar = new List<PartCount>();
 
-		public bool m_sandbox;
+		[SerializeField]
+		private bool m_sandbox;
 
-		public bool m_raceLevel;
+		[SerializeField]
+		private bool m_raceLevel;
 
-		public bool m_collectPartBoxesSandbox;
+		[SerializeField]
+		private bool m_collectPartBoxesSandbox;
 
-		public bool m_darkLevel;
+		[SerializeField]
+		private bool m_darkLevel;
 
-		public bool m_autoBuildUnlocked;
+		[SerializeField]
+		private bool m_autoBuildUnlocked;
 
-		public int m_CollectedDessertsCount;
+		[FormerlySerializedAs("m_CollectedDessertsCount")]
+		[SerializeField]
+		private int m_collectedDessertsCount;
 
 		[SerializeField]
 		private int m_DessertsCount = -1;
 
+		[FormerlySerializedAs("animationTimerOverride")]
 		[SerializeField]
-		private float animationTimerOverride = 0.03f;
+		private float m_animationTimerOverride = 0.03f;
 
+		[FormerlySerializedAs("mechanicAnimationTimerOverride")]
 		[SerializeField]
-		private float mechanicAnimationTimerOverride = 0.2f;
+		private float m_mechanicAnimationTimerOverride = 0.2f;
 
 
 
@@ -1625,9 +1791,9 @@ namespace RiseAndSwine.Levels
 
 		private bool m_timeStarted;
 
-		private AudioManager audioManager;
+		private AudioManager m_audioManager;
 
-		private LightManager lightManager;
+		private LightManager m_lightManager;
 
 		private int m_gridHeight;
 
@@ -1683,7 +1849,7 @@ namespace RiseAndSwine.Levels
 
 		private List<GameObject> m_dynamicObjectClones = new List<GameObject>();
 
-		private Dictionary<string, string> m_UsedDessertPlaces = new Dictionary<string, string>();
+		private Dictionary<string, string> m_usedDessertPlaces = new Dictionary<string, string>();
 
 		private Vector3 m_levelStart;
 
@@ -1691,13 +1857,14 @@ namespace RiseAndSwine.Levels
 
 		private GameObject m_ambientSource;
 
-		private bool fastBuilding;
+		private bool m_fastBuilding;
 
 		private bool m_firstTime = true;
 
 		private GameMode m_gameMode;
 
-		public bool m_toolboxOpenUponShopActivation;
+		[SerializeField]
+		private bool m_toolboxOpenUponShopActivation;
 
 		[Serializable]
 		public class CameraLimits
@@ -1710,9 +1877,11 @@ namespace RiseAndSwine.Levels
 		[Serializable]
 		public class ScoreLimits
 		{
-			public int silverScore;
+			[FormerlySerializedAs("silverScore")]
+			public int SilverScore;
 
-			public int goldScore;
+			[FormerlySerializedAs("goldScore")]
+			public int GoldScore;
 		}
 
 		[Serializable]
@@ -1753,9 +1922,9 @@ namespace RiseAndSwine.Levels
 
 		private struct DessertPlacePair
 		{
-			public GameObject dessert;
+			public GameObject Dessert;
 
-			public Transform place;
+			public Transform Place;
 		}
 	}
 }

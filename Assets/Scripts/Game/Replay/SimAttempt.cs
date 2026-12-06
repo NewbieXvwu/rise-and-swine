@@ -129,8 +129,8 @@ namespace RiseAndSwine.Replay
 		// "three-star-2" and so on.
 		public static List<KeyValuePair<string, TextAsset>> Blueprints(LevelManager manager)
 		{
-			var list = new List<KeyValuePair<string, TextAsset>> { new("one-star", manager.m_oneStarContraption) };
-			var threeStar = manager.m_threeStarContraption.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+			var list = new List<KeyValuePair<string, TextAsset>> { new("one-star", manager.OneStarContraption) };
+			var threeStar = manager.ThreeStarContraptions.Where(asset => asset && asset != manager.OneStarContraption).ToArray();
 			for (int i = 0; i < threeStar.Length; i++)
 			{
 				list.Add(new(i == 0 ? "three-star" : $"three-star-{i + 1}", threeStar[i]));

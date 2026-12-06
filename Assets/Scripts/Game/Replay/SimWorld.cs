@@ -423,7 +423,7 @@ namespace RiseAndSwine.Replay
 				["eggRequired"] = Manager.EggRequired,
 				["pumpkinRequired"] = Manager.PumpkinRequired,
 				["timeLimit"] = Manager.TimeLimit,
-				["darkLevel"] = Manager.m_darkLevel,
+				["darkLevel"] = Manager.IsDarkLevel,
 				["grid"] = new JObject { ["xMin"] = Manager.GridXMin, ["xMax"] = Manager.GridXMax, ["width"] = Manager.GridWidth, ["height"] = Manager.GridHeight },
 			};
 		}
