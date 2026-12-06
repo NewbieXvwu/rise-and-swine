@@ -126,4 +126,4 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。采样若给不出运行中灯的确定次序，这部分在 A1 之后仍随分配历史变。
 - **烘焙关卡运行时不查值的漂移。** 过期的 player 数据或改了值的模组仍会让关卡带着错值加载（试点笔记"未做与后续"），本方案不改变这一点；仓库里的改动由全量重烘拦住。
 - **终态仍要重做一次放置。** 第七节进 bundle 时，loader 的直接引用会变成 `LevelDefinition` 的引用、模板要离开 Resources；那一步的成本没有因为本方案减少，只是推迟到它不再需要两份模板的时候。
-- **与命名空间迁移（H3f）的先后。** `LevelLoader`、`BakedLevelLoader`、`PointLightContainer` 都在迁移范围里（[文件夹与命名空间](2026-12-04-folders-and-namespaces.md)），本篇说的是类名而非路径；上面改 C# 的 PR 在迁移合并后开分支。
+- **与命名空间迁移（H3f）的先后。** `LevelLoader`、`BakedLevelLoader`、`PointLightContainer` 都在迁移范围里（[文件夹与命名空间](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)），本篇说的是类名而非路径；上面改 C# 的 PR 在迁移合并后开分支。
