@@ -98,7 +98,8 @@ class NamedTestTests(unittest.TestCase):
     def env(self, **extra):
         env = dict(os.environ, PATH=self.path, FAKE_PROJECT=self.project, RS_EDITOR_LOCK_FILE=self.lock,
                    RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
-                   UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3", UNITY_STOP_POLL_SECONDS="0", **extra)
+                   UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3", UNITY_TEST_FAST_POLLS="0",
+                   UNITY_STOP_POLL_SECONDS="0", **extra)
         env.pop("RS_EDITOR_LOCK_HELD", None)
         return env
 
@@ -122,7 +123,7 @@ class NamedTestTests(unittest.TestCase):
         with open(os.path.join(self.project, "Temp", "pipeline_test_status.json"), "w", encoding="utf-8") as f:
             json.dump(status, f)
 
-    def run_named(self, name, run_exit=0, run_status=None, take_lock=True, poll_limit="3"):
+    def run_named(self, name, run_exit=0, run_status=None, take_lock=True, poll_limit="3", fast_polls="0"):
         script = (
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
@@ -132,6 +133,8 @@ class NamedTestTests(unittest.TestCase):
         )
         env = self.env(FAKE_RUN_EXIT=str(run_exit), FAKE_RUN_STATUS=json.dumps(run_status) if run_status is not None else "")
         env["UNITY_TEST_POLL_LIMIT"] = poll_limit
+        env["UNITY_TEST_FAST_POLLS"] = fast_polls
+        env["UNITY_TEST_FAST_POLL_SECONDS"] = "0"
         command = ["bash", "-c", script]
         if take_lock:
             command = [sys.executable, "-I", EDITOR_LOCK, "--wait", "20", "--", *command]
@@ -234,6 +237,14 @@ class NamedTestTests(unittest.TestCase):
         with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
             self.assertEqual(len(f.read().split()), 1)
         self.assertLess(time.monotonic() - start, 30)
+
+    def test_the_first_polls_come_sooner_and_are_not_counted_in_the_limit(self):
+        # A request that never reports is polled for the quick polls and then
+        # the limit, no more.
+        outcome = self.run_named(PARITY, run_status=None, poll_limit="3", fast_polls="4")
+        self.assertTrue(outcome.startswith("FAILED"), outcome)
+        with open(os.path.join(self.project, "polls.txt"), encoding="utf-8") as f:
+            self.assertEqual(len(f.read().split()), 7)
 
     def test_a_cancelled_run_ends_the_wait_at_once(self):
         outcome = self.run_named(PARITY, run_status={"status": "cancelled"}, poll_limit="720")
