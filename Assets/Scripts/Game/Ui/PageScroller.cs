@@ -79,8 +79,8 @@ namespace RiseAndSwine.Ui
 			{
 				m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
 			}
-			Vector3 result = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * pageNum), 0f, 0f)).x + m_hudCamera.transform.position.x, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
-			return result;
+			Vector3 targetPosition = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * pageNum), 0f, 0f)).x + m_hudCamera.transform.position.x, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
+			return targetPosition;
 		}
 
 		private void Update()
@@ -92,28 +92,28 @@ namespace RiseAndSwine.Ui
 			}
 			if (pointer.dragging && !LootCrateOpenDialog.DialogOpen && !TextDialog.DialogOpen)
 			{
-				Vector3 vector = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
-				Vector3 vector2 = m_hudCamera.ScreenToWorldPoint(pointer.position);
+				Vector3 previousWorldPosition = m_hudCamera.ScreenToWorldPoint(m_lastInputPos);
+				Vector3 currentWorldPosition = m_hudCamera.ScreenToWorldPoint(pointer.position);
 				m_lastInputPos = pointer.position;
-				float num = vector2.x - vector.x;
-				m_scrollPivot.localPosition = new Vector3(m_scrollPivot.localPosition.x + num, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
-				Vector3 vector3 = m_hudCamera.ScreenToWorldPoint(m_pointerDownPos);
-				if (Mathf.Abs(vector2.x - vector3.x) > 1f)
+				float dragDelta = currentWorldPosition.x - previousWorldPosition.x;
+				m_scrollPivot.localPosition = new Vector3(m_scrollPivot.localPosition.x + dragDelta, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
+				Vector3 dragStartWorldPosition = m_hudCamera.ScreenToWorldPoint(m_pointerDownPos);
+				if (Mathf.Abs(currentWorldPosition.x - dragStartWorldPosition.x) > 1f)
 				{
 					Singleton<GuiManager>.Instance.ResetFocus();
 				}
 			}
 			if (pointer.up)
 			{
-				float num2 = m_lastInputPos.x - m_pointerDownPos.x;
-				if (Mathf.Abs(num2) > (float)(Screen.width / 16))
+				float swipeDistance = m_lastInputPos.x - m_pointerDownPos.x;
+				if (Mathf.Abs(swipeDistance) > (float)(Screen.width / 16))
 				{
-					int page = m_page;
-					m_page += ((num2 >= 0f) ? -1 : 1);
+					int previousPage = m_page;
+					m_page += ((swipeDistance >= 0f) ? -1 : 1);
 					m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
-					if (page != m_page)
+					if (previousPage != m_page)
 					{
-						OnPageChanged(page, m_page);
+						OnPageChanged(previousPage, m_page);
 					}
 				}
 			}
@@ -136,25 +136,25 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			bool flag;
-			float num = m_trackpadSwipe.Update(out flag);
-			if (num != 0f)
+			bool swiped;
+			float swipeDelta = m_trackpadSwipe.Update(out swiped);
+			if (swipeDelta != 0f)
 			{
-				float num2 = num * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
-				m_scrollPivot.localPosition = new Vector3(m_scrollPivot.localPosition.x + num2, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
+				float worldDelta = swipeDelta * 2f * m_hudCamera.orthographicSize / (float)Screen.height;
+				m_scrollPivot.localPosition = new Vector3(m_scrollPivot.localPosition.x + worldDelta, m_scrollPivot.localPosition.y, m_scrollPivot.localPosition.z);
 			}
-			int num3 = 0;
-			if (flag)
+			int pageStep = 0;
+			if (swiped)
 			{
-				num3 = m_trackpadSwipe.PageStep();
+				pageStep = m_trackpadSwipe.PageStep();
 			}
 			else if (!TrackpadInput.IsPreciseScroll && !Singleton<InputManager>.Instance.UsesTouchInput && !GuiManager.PointerGrabbed)
 			{
-				num3 = m_scrollPager.Feed(TrackpadInput.ScrollDelta);
+				pageStep = m_scrollPager.Feed(TrackpadInput.ScrollDelta);
 			}
-			if (num3 != 0)
+			if (pageStep != 0)
 			{
-				ScrollToPage(Mathf.Clamp(m_page + num3, 0, m_pageCount - 1));
+				ScrollToPage(Mathf.Clamp(m_page + pageStep, 0, m_pageCount - 1));
 			}
 		}
 
