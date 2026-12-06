@@ -35,3 +35,9 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 ## Verification
 
 `PhysicsReplayTests.Strict` 用新基线通过；`PhysicsReplayTests.Statistical` 以 50 种子重录并通过（4 小时 39 分）；全量 EditMode/PlayMode 套件；`python3 -I tools/check.py`。
+
+## 并入 #179 时的调整（2026-12-05）
+
+#179 的批量夹具（#223 的 `PrepareSession`、`BeginBatch`、`CompleteSession`）在合并 main 时丢了这里的两项，本分支补回：搭好装置后从 `GuiManager.Update` 发 `UIEvent.Play`，以及每次尝试重建 `<fixture>/attempt` 并重载 `GameProgress`、`PlayerProgress`。计时改用批量夹具自己的机制：`AudioManager.ReplayDeterministicAudioClock = true` 让 `CheckRepeatLimit` 读捕获的 `Time.time`，所以 `ReplayFixture.RealTime` 只在 SimHost（控制器可以在帧间暂停）里使用，批量夹具保持为 null。音频清理由 #223 的 `ResetForReplay` 负责，SimHost 仍用 `ResetForAttempt`。
+
+因此上面的严格/统计基线数字属于 #177 自己的树；#179 里的基线对应批量时钟，Play 和每次尝试的存档目录移植后必须重录，才能让 `PhysicsReplayTests.Strict` 和 `PhysicsReplayTests.Statistical` 通过。
