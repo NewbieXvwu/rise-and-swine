@@ -33,7 +33,7 @@ Status: proposed
 
 ## 播放器统计层
 
-统计层原来只能在 Editor 里跑，而 Editor 的 Mono 运行时没有哪个发行版在用。Unity 7.0 取证（#264）里 6.7 与 7.0 两个 Editor 之间有 6 个蓝图超容差，这 6 个蓝图在三个播放器上前 120 步的哈希却逐位相同，量到的是 Editor 换运行时，不是引擎，也不是玩家拿到的游戏。所以换引擎或后端时，统计层改为播放器对播放器，以 6.7 IL2CPP 播放器为基准。 [7.0 取证 PR](https://github.com/NewbieXvwu/rise-and-swine/pull/264)
+统计层原来只能在 Editor 里跑，而 Editor 的 Mono 运行时没有哪个发行版在用。Unity 7.0 取证（#264）里 6.7 与 7.0 两个 Editor 之间有 6 个蓝图超容差；当时说"这 6 个蓝图在三个播放器上前 120 步逐位相同"，用的是下文所说残缺关卡的播放器，不算数。修好后的重跑（见下文"修好后的重跑"）表明 Editor 和播放器的差异全来自脚本运行时：6.7 Editor 与 Mono 播放器逐行相同，7.0 Editor 与 CoreCLR 播放器逐行相同，而玩家拿到的是 IL2CPP。所以换引擎或后端时，统计层改为播放器对播放器，以 6.7 IL2CPP 播放器为基准。 [7.0 取证 PR](https://github.com/NewbieXvwu/rise-and-swine/pull/264)
 
 `macOS Release` 的手动输入 `statistical_replay=true` 分三类作业：
 
@@ -55,6 +55,36 @@ Status: proposed
 
 做这件事时还发现 main 的回放播放器已经编译不过：关卡来源检查的 `LevelSourceComparison` 只在 Editor 编译，`PhysicsReplay` 在播放器里也引用它。`RS_PLAYER_REPLAY` 下的代码不进任何发行版，平时没人编它。[#306](https://github.com/NewbieXvwu/rise-and-swine/pull/306) 把关卡来源检查的数据整个放进 `#if UNITY_EDITOR`（播放器拿到这种计划就直接报错），名字检查器记下各构建脚本传的 `extraScriptingDefines`，`tools/ci/compile-check.py` 对每组宏各编译一次播放器，`player+RS_PLAYER_REPLAY` 也在其中。 [命令与判定规则](../../../../tools/physics-replay/README.md#statistical-layer-in-the-players)
 
+## 修好后的重跑（2026-12-06）
+
+播放器带上发版场景之后，按本篇的流程重跑了严格对照和统计层全量。6.7 是 #304 合并前的头 `015ef40db`，7.0（`7000.0.0a23`）是 `spike/unity7-evidence` 合并 #304 之后在一次性副本里构建的。所有播放器批次都没有记录异常（否则整批判失败）。
+
+**严格层**（全量 698 行，其中 607 行有蓝图，每行 120 步）：6.7 是 run [47645451124](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47645451124)（Editor 与 IL2CPP、Mono2x、CoreCLR 三个播放器），7.0 是 run [47646136626](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47646136626)（Editor 与 IL2CPP、CoreCLR 播放器）。七份报告按脚本运行时正好分成三组，组内 607 行哈希、步数和结果逐行相同：
+
+| 组 | 成员 |
+| --- | --- |
+| Mono | 6.7 Editor、6.7 Mono2x 播放器、仓库里的 `osxeditor-arm64` 严格基线 |
+| IL2CPP | 6.7 IL2CPP 播放器、7.0 IL2CPP 播放器 |
+| CoreCLR | 6.7 CoreCLR 播放器、7.0 CoreCLR 播放器、7.0 Editor |
+
+组与组之间：Mono 对 IL2CPP 有 552 行不同，Mono 对 CoreCLR 有 551 行不同，都从第 1 步就分开；IL2CPP 对 CoreCLR 有 21 行不同，首个是 `episode_3/test10/three-star` 第 63 步。120 步内三组之间都只差哈希：没有一行步数变了，也没有一行通关翻转。#246 那次的"Editor 对 IL2CPP 只有 6 行相同、2 行步数变化、11 个通关翻转"是残缺关卡造成的，作废。
+
+**统计层**（277 关、607 个蓝图、每个 50 个种子、每次 1,000 步，4 个分片）：以 6.7 IL2CPP 播放器 run [47645408103](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47645408103) 为基准（30,350 次尝试，7,810 次通关，25.7%；回放合计 30,437 CPU 秒，约 8.5 个 CPU 小时，比上面 5 个 CPU 小时的估计多；构建 28 分钟，分片 40 到 52 分钟）。
+
+| 候选 | 运行 | 超容差 | 与基准逐行比较 |
+| --- | --- | --- | --- |
+| 7.0 IL2CPP 播放器 | [47646218309](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47646218309) | 0 | 607 个蓝图的通关数和每个通关种子的步数全部相同 |
+| 6.7 CoreCLR 播放器 | [47663934984](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47663934984) | 3 | 12 个蓝图不同，其中 6 个通关数不同 |
+| 7.0 CoreCLR 播放器 | [47646200879](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47646200879) | 3 | 与 6.7 CoreCLR 播放器逐行相同（通关数和每个种子的步数） |
+
+CoreCLR 的 3 个超容差蓝图：`episode_1_cave/level_33/three-star` 50/50 → 0/50，`episode_5_cave/scenario_97/one-star` 50/50 → 0/50，`episode_3/test10/three-star` 49/50 → 38/50；另有 `episode_3_cave/test16/three-star-3` 0/50 → 5/50（在容差内，但从不通关变成能通关）。两边都至少 3 次通关的 162 个蓝图，通关步数中位数变化都不超过 10%。7.0 IL2CPP 的分片 1 第一次在上传产物时断网（`ENOTFOUND`），回放本身已跑完，重跑该分片后补齐。
+
+结论：
+
+- **Editor 与播放器的差异只取决于脚本运行时。** 同一运行时下，Editor 和播放器、6.7 和 7.0 都逐位相同；没有渲染、无头模式或资源加载造成的差异。Mono Editor 和玩家的 IL2CPP 在 120 步内就有 552/607 行分开，1,000 步的统计上也会分出通关率差异：与仓库里的 Editor 统计报告比，IL2CPP 播放器在仍可比的 26 个蓝图里有 5 个超容差，其中 `episode_6/episode_6_level_36/one-star` 是 50/50 → 0/50（其余 581 行是旧时钟，没有比较）。所以 Editor 统计报告不能当手感基准，基准是这次的 6.7 IL2CPP 播放器。
+- **换引擎（6.7 → 7.0）对每个后端都逐位中性**，严格层和统计层都是。
+- **换后端（IL2CPP → CoreCLR）不中性**：6.7 和 7.0 上都一样，按统计层门槛不过（3 个蓝图），要换就得先逐个定位这几个蓝图。
+
 ## Alternatives considered
 
 - **只跑物理、跳过游戏循环** — 已否，见 [被否的提案](../../rejected/testing/2026-11-30-physics-only-replay.md)。
@@ -70,8 +100,8 @@ Status: proposed
 - [渲染依赖调查](../../../../docs/research/rendering-coupling.md)发现，洞穴光照在帧尾创建物理触发器，鸟的苏醒也会受镜头距离、音源状态和帧间计时影响。
   用同一开发版播放器对照两种模式，记录实际视口、焦点和帧尾协程行为。哈希若有差异，按首个不同的物理步追踪触发器或音源。
 
-- 播放器统计层：同一 IL2CPP 播放器跑两遍结果相同（5 关取样已达成，见上）；跑一次 6.7 IL2CPP 全量，作为之后换引擎或后端的基准。
-- 用修好的播放器重跑严格对照，重新判断 Editor 与播放器之间的差异从何而来。
+- 播放器统计层：同一 IL2CPP 播放器跑两遍结果相同（5 关取样已达成，见上）；跑一次 6.7 IL2CPP 全量，作为之后换引擎或后端的基准（已达成：run 47645408103，见"修好后的重跑"）。
+- 用修好的播放器重跑严格对照，重新判断 Editor 与播放器之间的差异从何而来（已达成：只来自脚本运行时，见"修好后的重跑"）。
 
 ## Risks
 
