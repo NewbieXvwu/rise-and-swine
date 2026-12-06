@@ -14,8 +14,9 @@ namespace RiseAndSwine.Tests.PhysicsReplay
 	{
 		private static readonly Type s_support = Type.GetType("RiseAndSwine.TestSupport.LightPoolOrderTestSupport, Assembly-CSharp", throwOnError: true);
 
-		// A light's place comes from when Unity made it and which level record
-		// was loading then, not from when it woke.
+		// Creation keys for PointLightSource and all four LightManager owners
+		// come from when Unity made them and which level record was loading then,
+		// not from when they woke.
 		[Test]
 		public void KeyIsTakenWhenMade()
 		{
@@ -23,15 +24,24 @@ namespace RiseAndSwine.Tests.PhysicsReplay
 			Assert.IsNull(error, error);
 		}
 
-		// Lights made in the order the retail trace recorded come out in the
-		// pools the original game built (docs/research/retail-light-order.md).
-		// The creation order is made by hand, so this proves the key and the
-		// sort, not the order in which the game makes LightManager's lights
-		// within a batch.
+		// Sorting each LightManager owner batch newest-first with CreationKey
+		// and sorting the final pool newest-light-first reproduces the pools the
+		// original game built for episode_6_level_30, episode_6_level_32 and
+		// the dark sandbox S-D (docs/research/retail-light-order.md).
 		[Test]
 		public void RetailPoolsComeOutInOrder()
 		{
 			string error = (string)s_support.GetMethod("CheckRetailPools").Invoke(null, null);
+			Assert.IsNull(error, error);
+		}
+
+		// Sorting each owner query independently with CreationKey.SortDescending
+		// preserves both within-batch owner creation order and cross-batch order
+		// across all four LightManager batches (TNT, TNTBox, DynamicTNTBox, Rocket).
+		[Test]
+		public void OwnerBatchesFollowRetailCreationOrder()
+		{
+			string error = (string)s_support.GetMethod("CheckMixedBatchOrder").Invoke(null, null);
 			Assert.IsNull(error, error);
 		}
 	}

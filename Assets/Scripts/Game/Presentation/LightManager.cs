@@ -151,16 +151,25 @@ namespace RiseAndSwine.Presentation
 					gameObject2.transform.parent = transform.Find("Graphics");
 					gameObject2.transform.localPosition = Vector3.zero;
 				}
+				// Deliberate exception to CLAUDE.md's general FindObjectsByType rule:
+				// Unity 6.7 returns an unsorted order that depends on allocation
+				// history, whereas Unity 2017.4 sorted FindObjectsOfType by ascending
+				// signed component instance ID (newest runtime-created owner first).
+				// Sort each of the four owner queries individually newest-first while
+				// preserving the batch sequence (TNT, TNTBox, DynamicTNTBox, then
+				// Rocket) and the queries themselves, so PointLightContainer's
+				// newest-first light sort puts each batch into the pool in its
+				// owners' creation order (docs/research/retail-light-order.md).
 				List<WPFMonoBehaviour> list = new List<WPFMonoBehaviour>();
-				foreach (TNT item in FindObjectsByType<TNT>())
+				foreach (TNT item in CreationKey.SortDescending(FindObjectsByType<TNT>()))
 				{
 					list.Add(item);
 				}
-				foreach (TNTBox item2 in FindObjectsByType<TNTBox>())
+				foreach (TNTBox item2 in CreationKey.SortDescending(FindObjectsByType<TNTBox>()))
 				{
 					list.Add(item2);
 				}
-				foreach (DynamicTNTBox item3 in FindObjectsByType<DynamicTNTBox>())
+				foreach (DynamicTNTBox item3 in CreationKey.SortDescending(FindObjectsByType<DynamicTNTBox>()))
 				{
 					list.Add(item3);
 				}
@@ -175,7 +184,7 @@ namespace RiseAndSwine.Presentation
 					gameObject3.transform.parent = wpfmonoBehaviour.transform;
 					gameObject3.transform.localPosition = Vector3.zero;
 				}
-				Rocket[] array4 = FindObjectsByType<Rocket>();
+				Rocket[] array4 = CreationKey.SortDescending(FindObjectsByType<Rocket>());
 				foreach (Rocket rocket in array4)
 				{
 					GameObject gameObject4 = Instantiate<GameObject>(pointLightPrefab);

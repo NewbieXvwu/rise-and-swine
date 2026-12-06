@@ -109,6 +109,11 @@ public sealed class PhysicsReplayTests
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, false,
 			@"reached physics step 1 without (?:an )?initialized light colliders? on ");
 
+	[UnityTest]
+	[Timeout(300_000)]
+	public IEnumerator DarkLevelBatchLightPoolsMatchRetail() =>
+		RunReplaySession(false, null, retailLightPoolCheck: true);
+
 	[Test]
 	public void CanonicalBatchSlotsMatchFullCampaign()
 	{
@@ -340,7 +345,7 @@ public sealed class PhysicsReplayTests
 	// and state must cross reloads in SessionState and the temp session file.
 	private static IEnumerator RunReplaySession(bool statistical, string filteredCheckPattern,
 		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null, bool levelSourceCheck = false,
-		string borrowedBlueprint = null, bool secondSourceBaked = true)
+		string borrowedBlueprint = null, bool secondSourceBaked = true, bool retailLightPoolCheck = false)
 	{
 		SessionState.EraseString(FailureKey);
 		SessionState.EraseString(SessionPathKey);
@@ -356,7 +361,14 @@ public sealed class PhysicsReplayTests
 		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		string sessionPath;
 		int batchCount;
-		if (levelSourceCheck)
+		if (retailLightPoolCheck)
+		{
+			object[] args = { 0 };
+			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareRetailLightPoolCheck",
+				BindingFlags.Static | BindingFlags.NonPublic), args);
+			batchCount = (int)args[0];
+		}
+		else if (levelSourceCheck)
 		{
 			// LevelLoader.DataSource Baked or Bytes, by value: the test cannot
 			// name the type.
