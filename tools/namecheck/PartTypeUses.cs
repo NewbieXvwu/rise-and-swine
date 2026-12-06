@@ -14,13 +14,19 @@ namespace NameCheck;
 /// migrate again. A reference is a name Roslyn binds to the enum type, however
 /// it is written (`BasePart.PartType`, `PartType` inside `BasePart`, a
 /// `using` alias); a value of the type that never names it (`m_partType`) is
-/// not one.
+/// not one. The files of the table between the enum and resource IDs
+/// (`LegacyPartIds`, `PartIds` and the table's test support) are the boundary the migration ends at, so
+/// their references are not counted.
 /// </summary>
 internal static class PartTypeUses
 {
 	public const string ListPath = "tools/namecheck/known-part-type-uses.txt";
 
 	private const string PartTypeName = "BasePart.PartType";
+
+	// The types whose files may reference the enum without limit: the table,
+	// the IDs taken from it and the table's test support.
+	private static readonly string[] BoundaryTypes = { LegacyPartIdTable.TableTypeName, "PartIds", "LegacyPartIdsTestSupport" };
 
 	public static void Run(string root, CodeModel model, string? baseRef, bool update, List<string> problems)
 	{
@@ -29,7 +35,12 @@ internal static class PartTypeUses
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; {ListPath} counts its uses (update {nameof(PartTypeUses)}.{nameof(PartTypeName)} if it moved)");
 			return;
 		}
-		var uses = Uses(root, model, partType);
+		var boundary = new HashSet<string>(StringComparer.Ordinal);
+		var uses = Uses(root, model, partType, boundary);
+		foreach (var name in BoundaryTypes.Where(name => !boundary.Contains(name)))
+		{
+			problems.Add($"Assets/Scripts: class {name} not found; its file may reference {PartTypeName} (update {nameof(PartTypeUses)}.{nameof(BoundaryTypes)} if it moved)");
+		}
 		var path = Path.Combine(root, ListPath);
 		if (update)
 		{
@@ -90,8 +101,11 @@ internal static class PartTypeUses
 	// The line of every reference, by file: the scripts with Assets/Editor and
 	// Assets/Tests, each file in every combination of the symbols its #if
 	// directives test (PhysicsQueryChecks.SymbolSets), so Editor-only and
-	// platform code counts. A reference is counted once by its position.
-	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType)
+	// platform code counts. A reference is counted once by its position. A
+	// file that declares one of the BoundaryTypes, in any of those
+	// combinations (test support is Editor-only), is skipped, and the names
+	// it declares are added to boundary.
+	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, HashSet<string> boundary)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var others = new[] { "Editor", "Tests" }
@@ -108,6 +122,20 @@ internal static class PartTypeUses
 		foreach (var tree in trees)
 		{
 			var text = tree.GetText().ToString();
+			if (BoundaryTypes.Any(name => text.Contains(name, StringComparison.Ordinal)))
+			{
+				var declared = PhysicsQueryChecks.SymbolSets(text)
+					.SelectMany(symbols => CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), tree.FilePath)
+						.GetCompilationUnitRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
+					.Where(type => type.Parent is not TypeDeclarationSyntax && BoundaryTypes.Contains(type.Identifier.ValueText))
+					.Select(type => type.Identifier.ValueText)
+					.ToList();
+				if (declared.Count > 0)
+				{
+					boundary.UnionWith(declared);
+					continue;
+				}
+			}
 			// Every reference, an alias's included, spells the name somewhere in the file.
 			if (!text.Contains("PartType", StringComparison.Ordinal))
 			{

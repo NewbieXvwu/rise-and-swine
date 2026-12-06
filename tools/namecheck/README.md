@@ -463,8 +463,10 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
 
-I2-6 turns the list into a fixed allowlist of the boundary (the frozen table,
-contraption reading and writing, serialized fields, the cheat menu).
+The files of `LegacyPartIds`, `PartIds` (18) and `LegacyPartIdsTestSupport` are not counted: they are the
+boundary the migration ends at. I2-6 turns the list into a fixed allowlist of
+the whole boundary (the frozen table, contraption reading and writing,
+serialized fields, the cheat menu).
 
 ### 17. Contraption blueprints
 
@@ -477,6 +479,26 @@ casts the number without checking it: `GameMode` drops an undefined part and
 `LevelManager` and `MenuContraptionController` throw. A missing `partType`,
 which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
 at all. Level data and other binary `.bytes` are skipped by their first byte.
+
+### 18. The frozen part table
+
+`LegacyPartIds` (`Assets/Scripts/Game/Parts`) maps the part integers and
+names that contraption XML, level data, assets and save keys store to the
+parts' resource IDs (resource IDs note, I2-3). Its rows are read from the
+source: `s_rows` must be `private static readonly`, written nowhere else in the
+class, and initialized with rows of three literals,
+`new Row(1, "Balloon", "rs:balloon")`, in ascending order of the integer.
+Then:
+
+- every member of `BasePart.PartType` except `Unknown` and `MAX` has exactly
+  one row, with the member's own integer and name, and no row names another
+  member or none;
+- every ID is a valid `rs:` resource ID, and no integer, name or ID repeats;
+- the rows are `expected/legacy-part-ids.txt` (`integer name id`, in table
+  order), which `--update-snapshots` rewrites from the table;
+- with a base, every row of the base's snapshot is still there unchanged, so
+  a row is never removed or changed and an ID never reused. A new part
+  integer gets a new row.
 
 ## Files to update deliberately
 
@@ -620,7 +642,13 @@ the expected problem:
     `PartType`), removes a use from `GameData` without updating
     `known-part-type-uses.txt`, and, against a Git base committed in the
     fixture, raises a count over the base's and deletes `GameData.cs` (passing:
-    `git mv` of `GameData.cs` with the list regenerated).
+    `git mv` of `GameData.cs` with the list regenerated);
+29. inserts and renumbers a `BasePart.PartType` member, changes a
+    `LegacyPartIds` row's ID, gives two rows the same ID, deletes a row,
+    writes an ID that is not a resource ID, gives `MAX` a row, computes a row
+    with `nameof` and writes `s_rows` in the static constructor; against a Git
+    base, changes a row's ID and deletes a row in both the table and the
+    snapshot (passing: a new member with a new row).
 
 CI runs it on every pull request.
 
