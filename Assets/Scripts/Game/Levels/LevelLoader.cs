@@ -226,9 +226,9 @@ namespace RiseAndSwine.Levels
 			}
 			finally
 			{
+				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
 				DestroyInactiveTerrainRoot();
 				LevelLoader.m_isLoadingLevel = false;
-				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
 			}
 			if (problem == null)
 			{
@@ -278,8 +278,8 @@ namespace RiseAndSwine.Levels
 			}
 			finally
 			{
-				DestroyInactiveTerrainRoot();
 				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
+				DestroyInactiveTerrainRoot();
 				m_bake = null;
 			}
 		}

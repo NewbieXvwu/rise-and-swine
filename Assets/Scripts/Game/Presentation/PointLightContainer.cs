@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -277,8 +278,10 @@ namespace RiseAndSwine.Presentation
 		// load, the light made last comes first.
 		internal static void SortInCreationOrder(List<PointLightSource> pool)
 		{
-			pool.Sort(CompareCreationOrder);
+			pool.Sort(s_creationOrder);
 		}
+
+		private static readonly Comparison<PointLightSource> s_creationOrder = CompareCreationOrder;
 
 		internal static int CompareCreationOrder(PointLightSource a, PointLightSource b)
 		{

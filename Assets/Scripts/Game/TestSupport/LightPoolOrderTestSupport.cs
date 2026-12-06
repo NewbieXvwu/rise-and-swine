@@ -8,20 +8,50 @@ using UnityEngine;
 
 namespace RiseAndSwine.TestSupport
 {
-	// Edit mode checks of the light pool's order
-	// (PointLightContainer.SortInCreationOrder) for LightPoolOrderTests, which
-	// lives in an asmdef and calls these through reflection. Each returns what
-	// went wrong, or null. The objects are hidden, never saved and destroyed
-	// before it returns; PointLightSource has no Awake, OnEnable or Start.
-	//
-	// No level and no game code runs here: the replay compares a loaded
-	// level's pool with the original game's (PhysicsReplay.RequireLoadLightPool).
-	// These make the creation events of the retail trace
-	// (docs/research/retail-light-order.md) with Unity's own Instantiate and the
-	// loader's own marking, and check that the pools come out as the original
-	// game built them, also the ones after the level loaded.
+	/// <summary>
+	/// Edit mode checks of the light pool's order
+	/// (PointLightContainer.SortInCreationOrder) for LightPoolOrderTests, which
+	/// lives in an asmdef and calls these through reflection. Each returns what
+	/// went wrong, or null. The objects are hidden, never saved and destroyed
+	/// before it returns; PointLightSource has no Awake, OnEnable or Start.
+	/// </summary>
+	/// <remarks>
+	/// No level and no game code runs here; the replay compares a loaded
+	/// level's pool with the original game's (PhysicsReplay.RequireLoadLightPool).
+	/// CheckRetailPools makes the lights in the order the retail trace says the
+	/// original game made them (docs/research/retail-light-order.md), with
+	/// Unity's own Instantiate and the loader's own marking. It proves that the
+	/// creation key and the sort turn that creation order into the original
+	/// game's pools. It does not prove that the game makes them in that order:
+	/// the order of LightManager's lights within one batch still follows Unity
+	/// 6.7's unsorted query for their owners (TNT, TNT boxes, rockets), a known
+	/// difference left for a later change.
+	/// </remarks>
 	public static class LightPoolOrderTestSupport
 	{
+		// CheckKeyIsTakenWhenMade's records: the template's own, the one being
+		// loaded when the first copy is made, and the one LevelLoader marks the
+		// last copy with.
+		private const int TemplateRecord = 7;
+		private const int LoadingRecord = 12;
+		private const int MarkedRecord = 40;
+
+		// episode_6_level_30's records in the retail trace: the goal, the
+		// LevelManager, LitCrystal_02 and SecretStatue, of 100 records.
+		private const int Level30Goal = 3;
+		private const int Level30LevelManager = 24;
+		private const int Level30Crystal = 93;
+		private const int Level30Statue = 96;
+		private const int Level30Records = 100;
+
+		// episode_6_level_32's: the goal, the four TNT boxes, the LevelManager
+		// and SecretStatue, its last record with a light.
+		private const int Level32Goal = 3;
+		private const int Level32FirstBox = 4;
+		private const int Level32LastBox = 7;
+		private const int Level32LevelManager = 22;
+		private const int Level32Statue = 30;
+
 		// The key is taken when Unity makes the object: a copy made inactive and
 		// woken later still sorts by when it was made and gets the record being
 		// loaded then, not its original's; the lights of one copy are made in
@@ -39,9 +69,9 @@ namespace RiseAndSwine.TestSupport
 				template.SetActive(false);
 				Make(made, "First", template.transform);
 				Make(made, "Second", template.transform);
-				template.GetComponent<PointLightSource>().SetLoaderRecord(7);
+				template.GetComponent<PointLightSource>().SetLoaderRecord(TemplateRecord);
 
-				PointLightSource.RecordBeingLoaded = 12;
+				PointLightSource.RecordBeingLoaded = LoadingRecord;
 				GameObject during = Copy(made, template);
 				PointLightSource.RecordBeingLoaded = PointLightSource.CreatedAfterLoad;
 				GameObject after = Copy(made, template);
@@ -50,9 +80,9 @@ namespace RiseAndSwine.TestSupport
 
 				PointLightSource[] duringLights = during.GetComponentsInChildren<PointLightSource>(true);
 				PointLightSource[] afterLights = after.GetComponentsInChildren<PointLightSource>(true);
-				if (duringLights.Any(light => light.CreationRecord != 12))
+				if (duringLights.Any(light => light.CreationRecord != LoadingRecord))
 				{
-					return "A copy made while record 12 loaded has records " + Records(duringLights) + ", not 12 (its original has 7).";
+					return "A copy made while record " + LoadingRecord + " loaded has records " + Records(duringLights) + ", not its original's " + TemplateRecord + ".";
 				}
 				if (afterLights.Any(light => light.CreationRecord != PointLightSource.CreatedAfterLoad))
 				{
@@ -82,10 +112,10 @@ namespace RiseAndSwine.TestSupport
 				}
 
 				GameObject marked = Copy(made, template);
-				LevelLoader.MarkTemplate(40, marked);
+				LevelLoader.MarkTemplate(MarkedRecord, marked);
 				PointLightSource[] markedLights = marked.GetComponentsInChildren<PointLightSource>(true);
-				return markedLights.All(light => light.CreationRecord == 40) ? null
-					: "A copy that LevelLoader.MarkTemplate marked with record 40 has records " + Records(markedLights) + ".";
+				return markedLights.All(light => light.CreationRecord == MarkedRecord) ? null
+					: "A copy that LevelLoader.MarkTemplate marked with record " + MarkedRecord + " has records " + Records(markedLights) + ".";
 			}
 			finally
 			{
@@ -100,10 +130,13 @@ namespace RiseAndSwine.TestSupport
 		// (2,0) and three red rockets; first Running, back to Building, Running
 		// again, then a full reload that restores the saved contraption in
 		// record 24 before StartPointLight. Then episode_6_level_32, whose TNT
-		// boxes get a light on every Running that stays on them. LightManager
-		// makes its lights batch by batch (pig, TNT parts, TNT boxes, rockets),
-		// each batch in the order the original game's query returned the
-		// owners, newest first; this makes them in that order.
+		// boxes get a light on every Running that stays on them.
+		//
+		// The lights are made in the retail order, by hand: LightManager's
+		// batches (pig, TNT parts, TNT boxes, rockets) each in the order the
+		// original game's query returned the owners, newest first. So this
+		// proves the key and the sort, given that creation order; the game's
+		// own creation order within a batch is not checked (see the class).
 		public static string CheckRetailPools()
 		{
 			var made = new List<GameObject>();
@@ -145,20 +178,20 @@ namespace RiseAndSwine.TestSupport
 				// of their own, LevelManager at record 22.
 				Destroy(made);
 				var boxes = new List<GameObject>();
-				for (int record = 0; record <= 30; record++)
+				for (int record = 0; record <= Level32Statue; record++)
 				{
 					PointLightSource.RecordBeingLoaded = record;
-					if (record == 3 || record == 30)
+					if (record == Level32Goal || record == Level32Statue)
 					{
-						MarkedRecord(made, record, light: true);
+						LoadRecord(made, record, light: true);
 					}
-					else if (record >= 4 && record <= 7)
+					else if (record >= Level32FirstBox && record <= Level32LastBox)
 					{
-						boxes.Add(MarkedRecord(made, record, light: false));
+						boxes.Add(LoadRecord(made, record, light: false));
 					}
-					else if (record == 22)
+					else if (record == Level32LevelManager)
 					{
-						MarkedRecord(made, record, light: false);
+						LoadRecord(made, record, light: false);
 						Make(made, "Start", null);
 					}
 				}
@@ -191,16 +224,16 @@ namespace RiseAndSwine.TestSupport
 			// and LevelManager's.
 			void LoadLevel30(bool restored)
 			{
-				for (int record = 0; record < 100; record++)
+				for (int record = 0; record < Level30Records; record++)
 				{
 					PointLightSource.RecordBeingLoaded = record;
-					if (record == 3 || record == 93 || record == 96)
+					if (record == Level30Goal || record == Level30Crystal || record == Level30Statue)
 					{
-						MarkedRecord(made, record, light: true);
+						LoadRecord(made, record, light: true);
 					}
-					else if (record == 24)
+					else if (record == Level30LevelManager)
 					{
-						MarkedRecord(made, record, light: false);
+						LoadRecord(made, record, light: false);
 						if (restored)
 						{
 							Make(made, "PointLight(2,0)", null);
@@ -253,7 +286,7 @@ namespace RiseAndSwine.TestSupport
 
 		// A record's object as the loader makes it: a copy of a template,
 		// marked with its record (LevelLoader.MarkTemplate).
-		private static GameObject MarkedRecord(List<GameObject> made, int record, bool light)
+		private static GameObject LoadRecord(List<GameObject> made, int record, bool light)
 		{
 			GameObject template = Make(made, "r" + record, null, light);
 			template.SetActive(false);
