@@ -798,11 +798,11 @@ namespace RiseAndSwine.Core
 				m_gameState = GameManager.GameState.Level;
 				m_currentEpisodeType = GameManager.EpisodeType.Normal;
 				LevelManager levelManager = levelManagers[0];
-				if (levelManager.m_sandbox)
+				if (levelManager.IsSandbox)
 				{
 					m_currentEpisodeType = GameManager.EpisodeType.Sandbox;
 				}
-				else if (levelManager.m_raceLevel)
+				else if (levelManager.IsRaceLevel)
 				{
 					m_currentEpisodeType = GameManager.EpisodeType.Race;
 				}

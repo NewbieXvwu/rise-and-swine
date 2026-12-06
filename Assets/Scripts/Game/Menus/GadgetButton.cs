@@ -158,7 +158,7 @@ namespace RiseAndSwine.Menus
 			m_partsEnabled = flag;
 			if (m_partType != BasePart.PartType.Engine)
 			{
-				if (!levelManager.m_showOnlyEngineButton)
+				if (!levelManager.ShowOnlyEngineButton)
 				{
 					Enabled = levelManager.ContraptionRunning.HasActiveParts(m_partType, m_direction);
 				}

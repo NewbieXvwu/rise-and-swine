@@ -474,11 +474,10 @@ Assets/Scripts/Game/Levels/LevelLoader.cs|missing-summary|5
 Assets/Scripts/Game/Levels/LevelLoaderMask.cs|field-name|2
 Assets/Scripts/Game/Levels/LevelLoaderMask.cs|magic-number|1
 Assets/Scripts/Game/Levels/LevelLoaderMask.cs|missing-summary|1
-Assets/Scripts/Game/Levels/LevelManager.cs|field-name|63
+Assets/Scripts/Game/Levels/LevelManager.cs|field-name|8
 Assets/Scripts/Game/Levels/LevelManager.cs|magic-number|31
 Assets/Scripts/Game/Levels/LevelManager.cs|missing-summary|5
 Assets/Scripts/Game/Levels/LevelManager.cs|property-name|2
-Assets/Scripts/Game/Levels/LevelManager.cs|public-unity-field|48
 Assets/Scripts/Game/Levels/LevelRigidbody.cs|decompiler-local|7
 Assets/Scripts/Game/Levels/LevelRigidbody.cs|field-name|27
 Assets/Scripts/Game/Levels/LevelRigidbody.cs|magic-number|5
