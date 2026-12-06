@@ -28,7 +28,8 @@ checkout being worked on. The snapshot keeps the layout of a Unity project
 
 A snapshot is named after the Git trees of Assets, Packages and
 ProjectSettings at REV (default HEAD). `create` refuses unless the Unity
-checkout has those same trees with no local changes in them, and its Editor
+checkout has those same trees with no local changes in them (Disable Unity
+Audio, which local-unity-check.sh turns on there, aside), and its Editor
 DAG compiles exactly the tracked C# files under Assets at REV; the Editor
 must have recompiled after the checkout moved there, which this cannot see.
 
@@ -51,6 +52,10 @@ import sys
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
+
+import unity_audio  # noqa: E402
+
 EDITOR_DAG = "200b0aE"
 PLAYER_DAG = "200000P"
 TREES = ("Assets", "Packages", "ProjectSettings")
@@ -70,6 +75,28 @@ def git(*args, cwd=ROOT):
 def trees(rev, cwd=ROOT):
     shas = git("rev-parse", *[f"{rev}:{t}" for t in TREES], cwd=cwd).split()
     return dict(zip(TREES, shas))
+
+
+def local_changes(unity_project):
+    """git status lines under TREES, except Disable Unity Audio.
+
+    local-unity-check.sh leaves the integration worktree with that one key
+    turned on (unity_audio.py), and it must stay on while the Editor runs.
+    It changes nothing the compiler reads, so the change is let through when
+    the file is exactly HEAD's with that key set to 1, and nothing else."""
+    lines = git("status", "--porcelain", "--", *TREES, cwd=unity_project).splitlines()
+    audio = f" M {unity_audio.SETTINGS}"
+    if audio in lines:
+        committed = subprocess.run(["git", "show", f"HEAD:{unity_audio.SETTINGS}"], cwd=unity_project,
+                                   capture_output=True, check=True).stdout.decode("utf-8")
+        with open(os.path.join(unity_project, unity_audio.SETTINGS), "rb") as f:
+            current = f.read().decode("utf-8")
+        try:
+            if current == unity_audio.disabled_text(committed) != committed:
+                lines.remove(audio)
+        except unity_audio.AudioSettingsError:
+            pass
+    return "\n".join(lines).strip()
 
 
 def key_of(tree_shas):
@@ -127,7 +154,7 @@ def create(unity_project, rev):
     have = trees("HEAD", cwd=unity_project)
     if have != wanted:
         sys.exit(f"{unity_project} is not at {rev}'s Assets, Packages and ProjectSettings")
-    dirty = git("status", "--porcelain", "--", *TREES, cwd=unity_project).strip()
+    dirty = local_changes(unity_project)
     if dirty:
         sys.exit(f"{unity_project} has local changes under {', '.join(TREES)}:\n{dirty}")
 
@@ -258,7 +285,7 @@ def refresh(unity_project, rev, unity):
     have = trees("HEAD", cwd=unity_project)
     if have != wanted:
         sys.exit(f"{unity_project} is not at {rev}: check it out there first (refresh never checks out)")
-    dirty = git("status", "--porcelain", "--", *TREES, cwd=unity_project).strip()
+    dirty = local_changes(unity_project)
     if dirty:
         sys.exit(f"{unity_project} has local changes under {', '.join(TREES)}:\n{dirty}")
     key = key_of(wanted)
