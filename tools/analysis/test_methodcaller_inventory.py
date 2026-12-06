@@ -1,4 +1,6 @@
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -14,6 +16,7 @@ import unity_yaml  # noqa: E402
 SCRIPT_A = "11111111111111111111111111111111"
 SCRIPT_B = "22222222222222222222222222222222"
 SCRIPT_C = "33333333333333333333333333333333"
+SCRIPT_D = "44444444444444444444444444444444"
 
 
 def write(path, text, encoding="utf-8"):
@@ -366,6 +369,96 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual([], methodcaller_inventory.strict_problems(result))
         finally:
             fixture.close()
+
+
+def migrated(text):
+    """PREFAB after MethodCallerMigration: the button's MethodCaller emptied,
+    a TestTargetAction (fileID 4) on the button calling the target 12."""
+    before = """    m_targetObject: {fileID: 10}
+    m_targetComponent: TestTarget
+    m_methodToInvoke: ChangePage
+    m_parameters:
+    - typeName: System.String
+      name: page
+      stringValue: Shop
+      intValue: 0
+      boolValue: 0
+    - typeName: System.Boolean
+      name: immediately
+      stringValue:
+      intValue: 0
+      boolValue: 1
+"""
+    after = """    m_targetObject: {fileID: 0}
+    m_targetComponent:
+    m_methodToInvoke:
+    m_parameters: []
+  m_action: {fileID: 4}
+"""
+    assert before in text
+    return text.replace(before, after) + """--- !u!114 &4
+MonoBehaviour:
+  m_GameObject: {fileID: 1}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: SCRIPT_D, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_target: {fileID: 12}
+""".replace("SCRIPT_D", SCRIPT_D)
+
+
+class VerifyTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = Fixture()
+        root = self.fixture.root
+        scripts = os.path.join(root, "Assets", "Scripts")
+        write(os.path.join(scripts, "TestTargetAction.cs"), "public sealed class TestTargetAction : PressAction { }\n")
+        meta(os.path.join(scripts, "TestTargetAction.cs"), SCRIPT_D)
+        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "before"]):
+            subprocess.run(["git", "-C", root] + args, check=True, capture_output=True)
+        self.prefab = os.path.join(root, "Assets", "Test.prefab")
+        with open(self.prefab, encoding="utf-8") as handle:
+            self.after = migrated(handle.read())
+        self.write(self.after)
+        self.manifest = os.path.join(root, "manifest.json")
+        entry = {
+            "Asset": "Assets/Test.prefab", "Owner": "Root", "OwnerFileId": 3, "Component": "TestTarget",
+            "Method": "ChangePage", "StoredParameters": 2, "EffectiveParameters": 0, "State": "migrated",
+            "ActionType": "RiseAndSwine.Ui.TestTargetAction", "ActionScriptGuid": SCRIPT_D, "ActionFileId": 4,
+            "TargetFileId": 12, "Kind": -1,
+        }
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump({"Batch": 1, "Sites": [entry]}, handle)
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def write(self, text):
+        with open(self.prefab, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+
+    def verify(self):
+        return methodcaller_inventory.verify_manifest(self.fixture.root, self.manifest)
+
+    def test_a_faithful_migration_passes(self):
+        self.assertEqual([], self.verify())
+
+    def test_a_target_on_another_component_fails(self):
+        self.write(self.after.replace("  m_target: {fileID: 12}", "  m_target: {fileID: 3}"))
+        self.assertTrue(any("m_target is 3" in problem for problem in self.verify()), self.verify())
+
+    def test_a_method_name_left_fails(self):
+        self.write(self.after.replace("    m_methodToInvoke:\n", "    m_methodToInvoke: ChangePage\n", 1))
+        problems = self.verify()
+        self.assertTrue(any("the MethodCaller is not empty" in problem for problem in problems), problems)
+        self.assertTrue(any("a MethodCaller name is left" in problem for problem in problems), problems)
+
+    def test_a_site_missing_from_the_manifest_fails(self):
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump({"Batch": 1, "Sites": [{"Asset": "Assets/Test.prefab", "Owner": "Target", "OwnerFileId": 12,
+                                              "Component": "", "Method": "", "State": "cleared", "Kind": -1}]}, handle)
+        problems = self.verify()
+        self.assertTrue(any("the MethodCaller of 3 at HEAD is not in the manifest" in problem for problem in problems), problems)
 
 
 if __name__ == "__main__":

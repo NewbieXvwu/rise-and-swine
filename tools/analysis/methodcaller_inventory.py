@@ -10,6 +10,7 @@ Usage:
     python3 tools/analysis/methodcaller_inventory.py
     python3 tools/analysis/methodcaller_inventory.py --json out.json
     python3 tools/analysis/methodcaller_inventory.py --strict
+    python3 tools/analysis/methodcaller_inventory.py --verify tools/analysis/press-action-manifests/batch-1.json
 
 ``--strict`` exits non-zero for a data or code surprise the migration note
 must explain: an unresolved method, a target component that is not attached,
@@ -20,6 +21,7 @@ receiver.
 import argparse
 import json
 import os
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
@@ -1083,6 +1085,126 @@ def strict_problems(inventory: Inventory) -> List[str]:
     return problems
 
 
+def _stem(guid_to_path: Dict[str, str], guid: Optional[str]) -> str:
+    path = guid_to_path.get(guid or "", "")
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def _base_documents(root: str, base: str, asset: str) -> Optional[List[unity_yaml.Document]]:
+    result = subprocess.run(
+        ["git", "-C", root, "show", f"{base}:{asset}"], capture_output=True, text=True, encoding="utf-8"
+    )
+    if result.returncode != 0:
+        return None
+    return unity_yaml.parse_text(result.stdout, f"{base}:{asset}")
+
+
+def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[str]:
+    """Problems with a MethodCallerMigration manifest, read from the YAML alone.
+
+    For each site: the button (same fileID before and after) had the stored
+    component and method at ``base`` and has an empty MethodCaller now; a
+    migrated site's m_action is the listed action, on the button's
+    GameObject, whose script is the listed action type; its m_target is a
+    component of the class the MethodCaller named, on the GameObject the
+    MethodCaller targeted; its m_kind is the listed number. Every site with a
+    target or a name at ``base`` is in the manifest, and no migrated asset
+    has a MethodCaller name left.
+    """
+    with open(manifest_path, encoding="utf-8-sig") as handle:
+        manifest = json.load(handle)
+    guid_to_path, _ = unity_yaml.build_guid_index(root)
+    problems: List[str] = []
+    sites = manifest.get("Sites", [])
+    if not sites:
+        problems.append(f"{manifest_path}: no sites")
+    by_asset: Dict[str, List[dict]] = defaultdict(list)
+    for entry in sites:
+        by_asset[entry["Asset"]].append(entry)
+    for asset, entries in sorted(by_asset.items()):
+        context = AssetContext(os.path.join(root, asset))
+        before = _base_documents(root, base, asset)
+        if before is None:
+            problems.append(f"{asset}: not in {base}")
+            continue
+        old_by_id = unity_yaml.document_by_id(before)
+        old_sites = {
+            document.file_id
+            for document in before
+            for _, node in find_methodcaller_mappings(document)
+            if node.child_value("m_targetComponent").strip()
+            or node.child_value("m_methodToInvoke").strip()
+            or unity_yaml.file_id(node.child_value("m_targetObject"))
+        }
+        listed = {entry["OwnerFileId"] for entry in entries}
+        for missing in sorted(old_sites - listed):
+            problems.append(f"{asset}: the MethodCaller of {missing} at {base} is not in the manifest")
+        for entry in entries:
+            where = f"{asset} {entry['Owner']}"
+            owner = context.document(entry["OwnerFileId"])
+            old_owner = old_by_id.get(entry["OwnerFileId"])
+            if owner is None or old_owner is None:
+                problems.append(f"{where}: button {entry['OwnerFileId']} is not in the asset now and at {base}")
+                continue
+            if context.path_of_document(owner) != "/" + entry["Owner"]:
+                problems.append(f"{where}: button {entry['OwnerFileId']} is at {context.path_of_document(owner)}")
+            old_caller = old_owner.child("methodToCall")
+            caller = owner.child("methodToCall")
+            if old_caller is None or caller is None:
+                problems.append(f"{where}: the button has no methodToCall")
+                continue
+            old_target = unity_yaml.file_id(old_caller.child_value("m_targetObject"))
+            if (old_caller.child_value("m_targetComponent").strip(), old_caller.child_value("m_methodToInvoke").strip()) != (
+                entry["Component"],
+                entry["Method"],
+            ):
+                problems.append(f"{where}: the manifest says {entry['Component']}.{entry['Method']}, {base} has another call")
+            if (
+                caller.child_value("m_targetComponent").strip()
+                or caller.child_value("m_methodToInvoke").strip()
+                or unity_yaml.file_id(caller.child_value("m_targetObject"))
+                or argument_list(caller.child("m_parameters"))
+            ):
+                problems.append(f"{where}: the MethodCaller is not empty")
+            action_id = unity_yaml.file_id(owner.child_value("m_action"))
+            if entry["State"] == "cleared":
+                if old_target:
+                    problems.append(f"{where}: cleared, but it had a target object at {base}")
+                if action_id:
+                    problems.append(f"{where}: cleared, but it has an action")
+                continue
+            if entry["State"] != "migrated":
+                problems.append(f"{where}: unknown state {entry['State']}")
+                continue
+            action = context.document(action_id)
+            if action_id != entry["ActionFileId"] or action is None:
+                problems.append(f"{where}: m_action is {action_id}, the manifest says {entry['ActionFileId']}")
+                continue
+            if script_guid(action) != entry["ActionScriptGuid"] or _stem(guid_to_path, script_guid(action)) != entry["ActionType"].rsplit(".", 1)[-1]:
+                problems.append(f"{where}: the action's script is not {entry['ActionType']}")
+            if unity_yaml.file_id(action.child_value("m_GameObject")) != unity_yaml.file_id(owner.child_value("m_GameObject")):
+                problems.append(f"{where}: the action is not on the button's GameObject")
+            target_id = unity_yaml.file_id(action.child_value("m_target"))
+            target = context.document(target_id)
+            if target_id != entry["TargetFileId"] or target is None:
+                problems.append(f"{where}: m_target is {target_id}, the manifest says {entry['TargetFileId']}")
+            else:
+                if _stem(guid_to_path, script_guid(target)) != entry["Component"]:
+                    problems.append(f"{where}: m_target is a {_stem(guid_to_path, script_guid(target)) or '?'}, the MethodCaller named {entry['Component']}")
+                if unity_yaml.file_id(target.child_value("m_GameObject")) != old_target:
+                    problems.append(f"{where}: m_target is not on the GameObject the MethodCaller targeted")
+            kind = action.child("m_kind")
+            if entry["Kind"] >= 0 and (kind is None or kind.value.strip() != str(entry["Kind"])):
+                problems.append(f"{where}: m_kind is {kind.value.strip() if kind else 'missing'}, the manifest says {entry['Kind']}")
+            if entry["Kind"] < 0 and kind is not None:
+                problems.append(f"{where}: the action has an m_kind, the manifest gives none")
+        for document in context.documents:
+            for _, node in find_methodcaller_mappings(document):
+                if node.child_value("m_targetComponent").strip() or node.child_value("m_methodToInvoke").strip():
+                    problems.append(f"{asset}:{node.line}: a MethodCaller name is left after the migration")
+    return problems
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=ROOT, help="repository root (default: the checkout this file is in)")
@@ -1090,7 +1212,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--text", metavar="PATH", help="write the text inventory to PATH instead of stdout")
     parser.add_argument("--strict", action="store_true", help="fail on a data or code surprise")
     parser.add_argument("--summary", action="store_true", help="print only the summary")
+    parser.add_argument("--verify", metavar="MANIFEST", help="check a MethodCallerMigration manifest against the YAML and exit")
+    parser.add_argument("--base", default="HEAD", help="the commit before the migration, for --verify (default HEAD)")
     args = parser.parse_args(argv)
+
+    if args.verify:
+        problems = verify_manifest(os.path.abspath(args.root), args.verify, args.base)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        if not problems:
+            print(f"{args.verify}: every site verified")
+        return 1 if problems else 0
 
     result = inventory(os.path.abspath(args.root))
     if args.json:
