@@ -8,6 +8,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.SpineBake;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -15,40 +16,40 @@ namespace RiseAndSwine.Rewards
 	{
 		private void FindComponents()
 		{
-			if (areComponentsSet)
+			if (m_areComponentsSet)
 			{
 				return;
 			}
-			lootCrateSlots = base.transform.parent.GetComponent<LootCrateSlots>();
-			priceTf = activeTf.Find("Price");
-			timeTf = activeTf.Find("Time");
-			crateHolder = activeTf.Find("Crate");
-			Transform found = priceTf.Find("Label");
+			m_lootCrateSlots = base.transform.parent.GetComponent<LootCrateSlots>();
+			m_priceRoot = m_activeRoot.Find("Price");
+			m_timeRoot = m_activeRoot.Find("Time");
+			m_crateHolder = m_activeRoot.Find("Crate");
+			Transform found = m_priceRoot.Find("Label");
 			if (found != null)
 			{
-				priceLabel = found.GetComponentsInChildren<TextMeshPro>();
+				m_priceLabels = found.GetComponentsInChildren<TextMeshPro>();
 			}
-			found = timeTf.Find("Label");
+			found = m_timeRoot.Find("Label");
 			if (found != null)
 			{
-				timeLabel = found.GetComponentsInChildren<TextMeshPro>();
+				m_timeLabels = found.GetComponentsInChildren<TextMeshPro>();
 			}
-			found = activeTf.Find("Info");
+			found = m_activeRoot.Find("Info");
 			if (found != null)
 			{
-				activeInfoLabel = found.GetComponentsInChildren<TextMeshPro>();
+				m_activeInfoLabels = found.GetComponentsInChildren<TextMeshPro>();
 			}
-			found = timeTf.Find("Lock");
+			found = m_timeRoot.Find("Lock");
 			if (found != null)
 			{
-				lockIcon = found.GetComponent<Renderer>();
+				m_lockIcon = found.GetComponent<Renderer>();
 			}
-			found = timeTf.Find("Clock");
+			found = m_timeRoot.Find("Clock");
 			if (found != null)
 			{
-				clockIcon = found.GetComponent<Renderer>();
+				m_clockIcon = found.GetComponent<Renderer>();
 			}
-			areComponentsSet = true;
+			m_areComponentsSet = true;
 			ChangeState(LootCrateSlot.State.Empty);
 		}
 
@@ -65,31 +66,31 @@ namespace RiseAndSwine.Rewards
 			state = newState;
 			if (state == LootCrateSlot.State.Empty)
 			{
-				crateType = LootCrateType.None;
+				m_crateType = LootCrateType.None;
 			}
-			activeTf.gameObject.SetActive(state != LootCrateSlot.State.Empty);
-			emptyTf.gameObject.SetActive(state == LootCrateSlot.State.Empty);
-			unlockedTf.gameObject.SetActive(state == LootCrateSlot.State.Unlocked);
-			priceTf.gameObject.SetActive(state == LootCrateSlot.State.Locked);
-			timeTf.gameObject.SetActive(state != LootCrateSlot.State.Unlocked);
-			lockIcon.enabled = (state == LootCrateSlot.State.Inactive);
-			clockIcon.enabled = (state == LootCrateSlot.State.Locked);
+			m_activeRoot.gameObject.SetActive(state != LootCrateSlot.State.Empty);
+			m_emptyRoot.gameObject.SetActive(state == LootCrateSlot.State.Empty);
+			m_unlockedRoot.gameObject.SetActive(state == LootCrateSlot.State.Unlocked);
+			m_priceRoot.gameObject.SetActive(state == LootCrateSlot.State.Locked);
+			m_timeRoot.gameObject.SetActive(state != LootCrateSlot.State.Unlocked);
+			m_lockIcon.enabled = (state == LootCrateSlot.State.Inactive);
+			m_clockIcon.enabled = (state == LootCrateSlot.State.Locked);
 			bool isAccessible = state == LootCrateSlot.State.Unlocked || state == LootCrateSlot.State.Inactive;
-			crateHolder.transform.localScale = Vector3.one * ((!isAccessible) ? 1f : 1.2f);
-			crateHolder.transform.localPosition = Vector3.up * ((!isAccessible) ? 0.1f : 0f);
-			if (crateType != LootCrateType.None && crateHolder.childCount == 0 && state != LootCrateSlot.State.Empty)
+			m_crateHolder.transform.localScale = Vector3.one * ((!isAccessible) ? 1f : 1.2f);
+			m_crateHolder.transform.localPosition = Vector3.up * ((!isAccessible) ? 0.1f : 0f);
+			if (m_crateType != LootCrateType.None && m_crateHolder.childCount == 0 && state != LootCrateSlot.State.Empty)
 			{
-				GameObject crateObject = Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(crateType));
-				crateObject.transform.parent = crateHolder;
+				GameObject crateObject = Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(m_crateType));
+				crateObject.transform.parent = m_crateHolder;
 				crateObject.transform.localPosition = Vector3.zero;
 				crateObject.transform.localScale = Vector3.one;
 				crateObject.transform.localRotation = Quaternion.identity;
 			}
-			else if (crateHolder.childCount > 0 && state == LootCrateSlot.State.Empty)
+			else if (m_crateHolder.childCount > 0 && state == LootCrateSlot.State.Empty)
 			{
-				for (int i = 0; i < crateHolder.childCount; i++)
+				for (int i = 0; i < m_crateHolder.childCount; i++)
 				{
-					Transform childTransform = crateHolder.GetChild(i);
+					Transform childTransform = m_crateHolder.GetChild(i);
 					if (childTransform)
 					{
 						Destroy(childTransform.gameObject);
@@ -98,22 +99,22 @@ namespace RiseAndSwine.Rewards
 			}
 			if (state == LootCrateSlot.State.Locked)
 			{
-				Localizer.LocaleParameters locale = Singleton<Localizer>.Instance.Resolve(openNowLocalization, null);
-				TextMeshHelper.UpdateTextMeshes(activeInfoLabel, locale.translation, false);
-				TextMeshHelper.Wrap(activeInfoLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 8 : 4);
+				Localizer.LocaleParameters locale = Singleton<Localizer>.Instance.Resolve(m_openNowLocalization, null);
+				TextMeshHelper.UpdateTextMeshes(m_activeInfoLabels, locale.translation, false);
+				TextMeshHelper.Wrap(m_activeInfoLabels, (!TextMeshHelper.UsesKanjiCharacters()) ? 8 : 4);
 			}
 			else
 			{
-				TextMeshHelper.UpdateTextMeshes(activeInfoLabel, string.Empty, false);
+				TextMeshHelper.UpdateTextMeshes(m_activeInfoLabels, string.Empty, false);
 			}
 			UpdateLabels();
 		}
 
 		private void Update()
 		{
-			if (nextLabelUpdateTime <= Time.realtimeSinceStartup)
+			if (m_nextLabelUpdateTime <= Time.realtimeSinceStartup)
 			{
-				nextLabelUpdateTime = Time.realtimeSinceStartup + 60f;
+				m_nextLabelUpdateTime = Time.realtimeSinceStartup + 60f;
 				UpdateLabels();
 			}
 		}
@@ -121,10 +122,10 @@ namespace RiseAndSwine.Rewards
 		private void UpdateLabels()
 		{
 			string timeText = LootCrateSlot.GetFormattedTimeFromSeconds((int)TimeLeftInSeconds());
-			nextLabelUpdateTime = Time.realtimeSinceStartup + 1f;
-			TextMeshHelper.UpdateTextMeshes(timeLabel, timeText, false);
-			TextMeshHelper.UpdateTextMeshes(priceLabel, string.Format("{0} [snout]", LootCrateSlot.GetSnoutCoinPrice(crateType, TimeLeftInSeconds())), false);
-			TextMeshSpriteIcons[] iconUpdaters = priceTf.GetComponentsInChildren<TextMeshSpriteIcons>();
+			m_nextLabelUpdateTime = Time.realtimeSinceStartup + 1f;
+			TextMeshHelper.UpdateTextMeshes(m_timeLabels, timeText, false);
+			TextMeshHelper.UpdateTextMeshes(m_priceLabels, string.Format("{0} [snout]", LootCrateSlot.GetSnoutCoinPrice(m_crateType, TimeLeftInSeconds())), false);
+			TextMeshSpriteIcons[] iconUpdaters = m_priceRoot.GetComponentsInChildren<TextMeshSpriteIcons>();
 			if (iconUpdaters != null)
 			{
 				for (int i = 0; i < iconUpdaters.Length; i++)
@@ -171,7 +172,7 @@ namespace RiseAndSwine.Rewards
 			}
 			if (state == LootCrateSlot.State.Inactive)
 			{
-				return (float)LootCrateSlots.GetOpenTimeForCrate(crateType);
+				return (float)LootCrateSlots.GetOpenTimeForCrate(m_crateType);
 			}
 			return 0f;
 		}
@@ -185,9 +186,9 @@ namespace RiseAndSwine.Rewards
 		{
 			FindComponents();
 			this.index = index;
-			this.crateType = crateType;
+			this.m_crateType = crateType;
 			identifier = LootCrateSlot.GetSlotIdentifier(index);
-			hasTimer = false;
+			m_hasTimer = false;
 			if (isNew)
 			{
 				LootCrateSlots.AddLootCrateToSlot(index, crateType);
@@ -223,11 +224,11 @@ namespace RiseAndSwine.Rewards
 		private void UpdateTimer()
 		{
 			Singleton<TimeManager>.Instance.OnInitialize -= UpdateTimer;
-			hasTimer = Singleton<TimeManager>.Instance.HasTimer(identifier);
-			if (hasTimer)
+			m_hasTimer = Singleton<TimeManager>.Instance.HasTimer(identifier);
+			if (m_hasTimer)
 			{
 				Singleton<TimeManager>.Instance.Subscribe(identifier, new OnTimedOut(OnCrateUnlocked));
-				GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), crateType.ToString()), GameProgress.Location.Local);
+				GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), m_crateType.ToString()), GameProgress.Location.Local);
 				ChangeState(LootCrateSlot.State.Locked);
 			}
 		}
@@ -239,30 +240,30 @@ namespace RiseAndSwine.Rewards
 				Singleton<TimeManager>.Instance.RemoveTimer(identifier);
 			}
 			GameProgress.DeleteKey(identifier, GameProgress.Location.Local);
-			LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, WPFMonoBehaviour.s_hudCamera, null, new LootCrate.AnalyticData("Slot", unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+			LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, WPFMonoBehaviour.s_hudCamera, null, new LootCrate.AnalyticData("Slot", m_unlockPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
 			ChangeState(LootCrateSlot.State.Empty);
-			LootCrateSlots.InformCrateOpened(identifier, crateType);
+			LootCrateSlots.InformCrateOpened(identifier, m_crateType);
 		}
 
 		private void OnCrateUnlocked(int secondsSinceDone)
 		{
 			if (GameProgress.HasKey(identifier, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Unlocked.ToString(), crateType.ToString()), GameProgress.Location.Local);
+				GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Unlocked.ToString(), m_crateType.ToString()), GameProgress.Location.Local);
 				ChangeState(LootCrateSlot.State.Unlocked);
 			}
-			LootCrateSlots.InformCrateUnlocked(identifier, crateType, unlockPrice);
+			LootCrateSlots.InformCrateUnlocked(identifier, m_crateType, m_unlockPrice);
 		}
 
 		private bool UpdateSlotFromString(string[] data)
 		{
 			try
 			{
-				crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), data[1], true);
+				m_crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), data[1], true);
 			}
 			catch
 			{
-				crateType = LootCrateType.None;
+				m_crateType = LootCrateType.None;
 			}
 			State recoveredState = LootCrateSlot.State.Empty;
 			try
@@ -278,7 +279,7 @@ namespace RiseAndSwine.Rewards
 				AppearAnimation();
 				GameProgress.SetString(identifier, string.Format("{0},{1}", data[0], data[1]), GameProgress.Location.Local);
 			}
-			if (crateType == LootCrateType.None)
+			if (m_crateType == LootCrateType.None)
 			{
 				recoveredState = LootCrateSlot.State.Empty;
 			}
@@ -338,9 +339,9 @@ namespace RiseAndSwine.Rewards
 
 		private void ShowPurchasePopup(UnlockLootCrateSlotDialog.UnlockType unlockType)
 		{
-			unlockPrice = 0;
-			int snoutPrice = LootCrateSlot.GetSnoutCoinPrice(crateType, TimeLeftInSeconds());
-			lootCrateSlots.ShowUnlockDialog(crateType, snoutPrice, (int)TimeLeftInSeconds(), delegate
+			m_unlockPrice = 0;
+			int snoutPrice = LootCrateSlot.GetSnoutCoinPrice(m_crateType, TimeLeftInSeconds());
+			m_lootCrateSlots.ShowUnlockDialog(m_crateType, snoutPrice, (int)TimeLeftInSeconds(), delegate
 			{
 				if (unlockType == UnlockLootCrateSlotDialog.UnlockType.StartUnlocking)
 				{
@@ -348,7 +349,7 @@ namespace RiseAndSwine.Rewards
 				}
 				else if (GameProgress.UseSnoutCoins(snoutPrice))
 				{
-					unlockPrice = snoutPrice;
+					m_unlockPrice = snoutPrice;
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
 					SnoutButton.Instance.UpdateAmount(false);
 					OnCrateUnlocked(0);
@@ -359,7 +360,7 @@ namespace RiseAndSwine.Rewards
 
 		private void ActivateLootCrateSlot()
 		{
-			int activationResult = LootCrateSlots.TryToActivateLootCrateAtSlot(index, crateType, new OnTimedOut(OnCrateUnlocked));
+			int activationResult = LootCrateSlots.TryToActivateLootCrateAtSlot(index, m_crateType, new OnTimedOut(OnCrateUnlocked));
 			if (activationResult != -1)
 			{
 				if (activationResult != 0)
@@ -383,63 +384,69 @@ namespace RiseAndSwine.Rewards
 
 		private void AppearAnimation()
 		{
-			skeletonAnimation.transform.parent = transform.parent;
-			transform.parent = animationTf;
-			skeletonAnimation.State.AddAnimation(0, "Intro1", false, 0f);
-			skeletonAnimation.State.Update(Time.deltaTime);
+			m_skeletonAnimation.transform.parent = transform.parent;
+			transform.parent = m_animationRoot;
+			m_skeletonAnimation.State.AddAnimation(0, "Intro1", false, 0f);
+			m_skeletonAnimation.State.Update(Time.deltaTime);
 		}
 
+		[FormerlySerializedAs("openNowLocalization")]
 		[SerializeField]
-		private string openNowLocalization;
+		private string m_openNowLocalization;
 
+		[FormerlySerializedAs("activeTf")]
 		[SerializeField]
-		private Transform activeTf;
+		private Transform m_activeRoot;
 
+		[FormerlySerializedAs("emptyTf")]
 		[SerializeField]
-		private Transform emptyTf;
+		private Transform m_emptyRoot;
 
+		[FormerlySerializedAs("unlockedTf")]
 		[SerializeField]
-		private Transform unlockedTf;
+		private Transform m_unlockedRoot;
 
+		[FormerlySerializedAs("animationTf")]
 		[SerializeField]
-		private Transform animationTf;
+		private Transform m_animationRoot;
 
+		[FormerlySerializedAs("skeletonAnimation")]
 		[SerializeField]
-		private SpineCompactPlayback skeletonAnimation;
+		private SpineCompactPlayback m_skeletonAnimation;
 
-		private Transform priceTf;
+		private Transform m_priceRoot;
 
-		private Transform timeTf;
+		private Transform m_timeRoot;
 
-		private Transform crateHolder;
+		private Transform m_crateHolder;
 
-		private Renderer lockIcon;
+		private Renderer m_lockIcon;
 
-		private Renderer clockIcon;
+		private Renderer m_clockIcon;
 
-		private TextMeshPro[] timeLabel;
+		private TextMeshPro[] m_timeLabels;
 
-		private TextMeshPro[] priceLabel;
+		private TextMeshPro[] m_priceLabels;
 
-		private TextMeshPro[] activeInfoLabel;
+		private TextMeshPro[] m_activeInfoLabels;
 
 		private State state;
 
-		private LootCrateType crateType = LootCrateType.None;
+		private LootCrateType m_crateType = LootCrateType.None;
 
 		private int index;
 
 		private string identifier;
 
-		private int unlockPrice;
+		private int m_unlockPrice;
 
-		private LootCrateSlots lootCrateSlots;
+		private LootCrateSlots m_lootCrateSlots;
 
-		private float nextLabelUpdateTime;
+		private float m_nextLabelUpdateTime;
 
-		private bool areComponentsSet;
+		private bool m_areComponentsSet;
 
-		private bool hasTimer;
+		private bool m_hasTimer;
 
 		public enum State
 		{

@@ -24,85 +24,85 @@ namespace RiseAndSwine.Presentation
 				mesh.Clear();
 				newVertices = new Vector3[vertexCount * 2];
 				newTriangles = new int[(vertexCount - 1) * 6];
-				int num = vertexCount;
-				int num2 = 0;
+				int farVertexIndex = vertexCount;
+				int nearVertexIndex = 0;
 				for (int i = 0; i < newTriangles.Length / 2; i += 3)
 				{
-					if (num2 < vertexCount / 2)
+					if (nearVertexIndex < vertexCount / 2)
 					{
-						newTriangles[i] = num2;
-						newTriangles[i + 1] = num;
-						newTriangles[i + 2] = num2 + 1;
+						newTriangles[i] = nearVertexIndex;
+						newTriangles[i + 1] = farVertexIndex;
+						newTriangles[i + 2] = nearVertexIndex + 1;
 					}
 					else
 					{
-						newTriangles[i] = num2;
-						newTriangles[i + 1] = num + 1;
-						newTriangles[i + 2] = num2 + 1;
+						newTriangles[i] = nearVertexIndex;
+						newTriangles[i + 1] = farVertexIndex + 1;
+						newTriangles[i + 2] = nearVertexIndex + 1;
 					}
-					num2++;
-					num++;
+					nearVertexIndex++;
+					farVertexIndex++;
 				}
-				num = vertexCount;
-				num2 = 0;
+				farVertexIndex = vertexCount;
+				nearVertexIndex = 0;
 				for (int j = newTriangles.Length / 2; j < newTriangles.Length; j += 3)
 				{
-					if (num2 < vertexCount / 2)
+					if (nearVertexIndex < vertexCount / 2)
 					{
-						newTriangles[j] = num;
-						newTriangles[j + 1] = num + 1;
-						newTriangles[j + 2] = num2 + 1;
+						newTriangles[j] = farVertexIndex;
+						newTriangles[j + 1] = farVertexIndex + 1;
+						newTriangles[j + 2] = nearVertexIndex + 1;
 					}
 					else
 					{
-						newTriangles[j] = num;
-						newTriangles[j + 1] = num + 1;
-						newTriangles[j + 2] = num2;
+						newTriangles[j] = farVertexIndex;
+						newTriangles[j + 1] = farVertexIndex + 1;
+						newTriangles[j + 2] = nearVertexIndex;
 					}
-					num2++;
-					num++;
+					nearVertexIndex++;
+					farVertexIndex++;
 				}
-				float num3 = angle * 0.0174532924f;
-				float f = 1.57079637f - num3 / 2f;
-				float f2 = 1.57079637f + num3 / 2f;
-				float d = cutHeight / Mathf.Cos(num3 / 2f);
-				Vector3 vector = new Vector3(radius * Mathf.Cos(f2), radius * Mathf.Sin(f2));
-				Vector3 a = new Vector3(radius * Mathf.Cos(f), radius * Mathf.Sin(f));
-				Vector3 vector2 = vector.normalized * d;
-				Vector3 vector3 = a.normalized * d;
-				Vector3 vector4 = vector3 - vector2;
-				float num4 = Vector3.Distance(vector3, vector2);
-				float d2 = num4 / (float)(vertexCount - 1);
-				int num5 = 0;
-				newVertices[newVertices.Length / 2 - 1] = vector3;
+				float angleRadians = angle * 0.0174532924f;
+				float rightEdgeAngle = 1.57079637f - angleRadians / 2f;
+				float leftEdgeAngle = 1.57079637f + angleRadians / 2f;
+				float cutDistance = cutHeight / Mathf.Cos(angleRadians / 2f);
+				Vector3 leftEdgePoint = new Vector3(radius * Mathf.Cos(leftEdgeAngle), radius * Mathf.Sin(leftEdgeAngle));
+				Vector3 rightEdgePoint = new Vector3(radius * Mathf.Cos(rightEdgeAngle), radius * Mathf.Sin(rightEdgeAngle));
+				Vector3 leftCutPoint = leftEdgePoint.normalized * cutDistance;
+				Vector3 rightCutPoint = rightEdgePoint.normalized * cutDistance;
+				Vector3 cutSpan = rightCutPoint - leftCutPoint;
+				float cutWidth = Vector3.Distance(rightCutPoint, leftCutPoint);
+				float cutStep = cutWidth / (float)(vertexCount - 1);
+				int vertexIndex = 0;
+				newVertices[newVertices.Length / 2 - 1] = rightCutPoint;
 				for (int k = 0; k < newVertices.Length / 2 - 1; k++)
 				{
-					newVertices[k] = vector2 + vector4.normalized * (float)num5 * d2;
-					num5++;
+					newVertices[k] = leftCutPoint + cutSpan.normalized * (float)vertexIndex * cutStep;
+					vertexIndex++;
 				}
-				float[] array = new float[vertexCount];
-				float num6 = num3 / 2f;
-				array[0] = -num6;
-				array[array.Length - 1] = 3.14159274f + num6;
-				float num7 = (3.14159274f + 2f * num6) / (float)(vertexCount - 1);
-				for (int l = 1; l < array.Length - 1; l++)
+				float[] arcAngles = new float[vertexCount];
+				float halfAngle = angleRadians / 2f;
+				arcAngles[0] = -halfAngle;
+				arcAngles[arcAngles.Length - 1] = 3.14159274f + halfAngle;
+				float angleStep = (3.14159274f + 2f * halfAngle) / (float)(vertexCount - 1);
+				for (int l = 1; l < arcAngles.Length - 1; l++)
 				{
-					array[l] = array[0] + (float)l * num7;
+					arcAngles[l] = arcAngles[0] + (float)l * angleStep;
 				}
-				float num8 = num3 / 2f;
-				float f3 = 1.57079637f - num8;
-				Vector3 b = new Vector3((vector.x + a.x) / 2f, (vector.y + a.y) / 2f);
-				float magnitude = (a - b).magnitude;
-				float num9 = magnitude / Mathf.Tan(f3);
-				arcCenter = new Vector3(b.x, b.y + num9);
-				float num10 = num9 / Mathf.Cos(f3);
-				num5 = array.Length - 1;
+				float centerHalfAngle = angleRadians / 2f;
+				float centerAngle = 1.57079637f - centerHalfAngle;
+				Vector3 edgeMidpoint = new Vector3((leftEdgePoint.x + rightEdgePoint.x) / 2f, (leftEdgePoint.y + rightEdgePoint.y) / 2f);
+				float halfEdgeDistance = (rightEdgePoint - edgeMidpoint).magnitude;
+				float arcCenterOffset = halfEdgeDistance / Mathf.Tan(centerAngle);
+				arcCenter = new Vector3(edgeMidpoint.x, edgeMidpoint.y + arcCenterOffset);
+				float arcRadius = arcCenterOffset / Mathf.Cos(centerAngle);
+				vertexIndex = arcAngles.Length - 1;
 				for (int m = vertexCount; m < newVertices.Length; m++)
 				{
-					float x = arcCenter.x + num10 * Mathf.Cos(array[num5]);
-					float y = arcCenter.y + num10 * Mathf.Sin(array[num5]);
-					newVertices[m] = new Vector3(x, y);
-					num5--;
+					float arcX = arcCenter.x + arcRadius * Mathf.Cos(arcAngles[vertexIndex]);
+					float arcY = arcCenter.y + arcRadius * Mathf.Sin(arcAngles[vertexIndex]);
+					newVertices[m] = new Vector3(arcX, arcY);
+					vertexIndex--;
 				}
 				newUV = new Vector2[newVertices.Length];
 				for (int n = 0; n < newUV.Length; n++)
@@ -111,39 +111,39 @@ namespace RiseAndSwine.Presentation
 				}
 				if (border != null)
 				{
-					vector2 = new Vector3(vector2.x - borderWidth * Mathf.Sin(0.7853982f), vector2.y - borderWidth * Mathf.Cos(0.7853982f));
-					vector3 = new Vector3(vector3.x + borderWidth * Mathf.Sin(0.7853982f), vector3.y - borderWidth * Mathf.Cos(0.7853982f));
-					vector4 = vector3 - vector2;
-					num4 = Vector3.Distance(vector3, vector2);
-					d2 = num4 / (float)(vertexCount - 1);
-					num5 = 0;
-					Vector3[] array2 = new Vector3[newVertices.Length];
-					array2[array2.Length / 2 - 1] = vector3;
-					for (int num11 = 0; num11 < array2.Length / 2 - 1; num11++)
+					leftCutPoint = new Vector3(leftCutPoint.x - borderWidth * Mathf.Sin(0.7853982f), leftCutPoint.y - borderWidth * Mathf.Cos(0.7853982f));
+					rightCutPoint = new Vector3(rightCutPoint.x + borderWidth * Mathf.Sin(0.7853982f), rightCutPoint.y - borderWidth * Mathf.Cos(0.7853982f));
+					cutSpan = rightCutPoint - leftCutPoint;
+					cutWidth = Vector3.Distance(rightCutPoint, leftCutPoint);
+					cutStep = cutWidth / (float)(vertexCount - 1);
+					vertexIndex = 0;
+					Vector3[] borderMeshVertices = new Vector3[newVertices.Length];
+					borderMeshVertices[borderMeshVertices.Length / 2 - 1] = rightCutPoint;
+					for (int cutVertexIndex = 0; cutVertexIndex < borderMeshVertices.Length / 2 - 1; cutVertexIndex++)
 					{
-						array2[num11] = vector2 + vector4.normalized * (float)num5 * d2;
-						num5++;
+						borderMeshVertices[cutVertexIndex] = leftCutPoint + cutSpan.normalized * (float)vertexIndex * cutStep;
+						vertexIndex++;
 					}
-					array = new float[vertexCount];
-					num6 = num3 / 2f;
-					array[0] = -num6;
-					array[array.Length - 1] = 3.14159274f + num6;
-					num7 = (3.14159274f + 2f * num6) / (float)(vertexCount - 1);
-					for (int num12 = 1; num12 < array.Length - 1; num12++)
+					arcAngles = new float[vertexCount];
+					halfAngle = angleRadians / 2f;
+					arcAngles[0] = -halfAngle;
+					arcAngles[arcAngles.Length - 1] = 3.14159274f + halfAngle;
+					angleStep = (3.14159274f + 2f * halfAngle) / (float)(vertexCount - 1);
+					for (int angleIndex = 1; angleIndex < arcAngles.Length - 1; angleIndex++)
 					{
-						array[num12] = array[0] + (float)num12 * num7;
+						arcAngles[angleIndex] = arcAngles[0] + (float)angleIndex * angleStep;
 					}
-					num10 += borderWidth;
-					colliderSize = num10;
-					num5 = array.Length - 1;
-					for (int num13 = vertexCount; num13 < array2.Length; num13++)
+					arcRadius += borderWidth;
+					colliderSize = arcRadius;
+					vertexIndex = arcAngles.Length - 1;
+					for (int borderVertexIndex = vertexCount; borderVertexIndex < borderMeshVertices.Length; borderVertexIndex++)
 					{
-						float x2 = arcCenter.x + num10 * Mathf.Cos(array[num5]);
-						float y2 = arcCenter.y + num10 * Mathf.Sin(array[num5]);
-						array2[num13] = new Vector3(x2, y2);
-						num5--;
+						float borderX = arcCenter.x + arcRadius * Mathf.Cos(arcAngles[vertexIndex]);
+						float borderY = arcCenter.y + arcRadius * Mathf.Sin(arcAngles[vertexIndex]);
+						borderMeshVertices[borderVertexIndex] = new Vector3(borderX, borderY);
+						vertexIndex--;
 					}
-					borderMesh.vertices = array2;
+					borderMesh.vertices = borderMeshVertices;
 					borderMesh.uv = newUV;
 					borderMesh.triangles = newTriangles;
 					borderMesh.RecalculateNormals();
