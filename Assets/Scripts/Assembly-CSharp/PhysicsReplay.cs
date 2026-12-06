@@ -656,9 +656,19 @@ public static class PhysicsReplay
 		private static IEnumerator Drive(IEnumerator run)
 		{
 			var flat = SimHost.Flatten(run, e => Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}");
-			while (flat.MoveNext())
+			try
 			{
-				yield return flat.Current;
+				while (flat.MoveNext())
+				{
+					yield return flat.Current;
+				}
+			}
+			finally
+			{
+				// Runs the batch's own finally blocks when this one is
+				// disposed early. Unity does not dispose a coroutine it stops,
+				// so ReplayJobWorkers also restores on leaving Play mode.
+				((IDisposable)flat).Dispose();
 			}
 			AudioOutput.SilentMode = previousSilentMode;
 			Finished = true;
@@ -713,6 +723,8 @@ public static class PhysicsReplay
 		{
 			AudioManager.ReplayDeterministicAudioClock = true;
 			Physics.simulationMode = SimulationMode.Script;
+			// One result per physics step (ReplayJobWorkers).
+			ReplayJobWorkers.RunOnMainThread();
 			// The float timestep converts to one clock tick less than the fixed
 			// step, so a frame would skip its physics step every 2.8M frames.
 			Time.captureDeltaTime = timestep;
@@ -1011,6 +1023,7 @@ public static class PhysicsReplay
 			}
 			RestorePlayerLoop(priorLoop);
 			Physics.simulationMode = oldSimulation;
+			ReplayJobWorkers.Restore();
 			Random.state = oldRandom;
 			Time.captureDeltaTimeRational = oldCapture;
 			Time.maximumDeltaTime = oldMaximum;

@@ -32,6 +32,8 @@ on:
         default: false
       level_parity:
         description: Load every level from its binary data and from its baked prefab and require the same scene and replays (PhysicsReplayTests.BakedLevelsMatchBytes)
+        type: boolean
+        default: false
       bench:
         description: Also run the SimHost bench (sandbox/bench.py) on the built simhost player
         type: boolean

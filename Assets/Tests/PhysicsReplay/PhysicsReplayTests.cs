@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using NUnit.Framework;
+using Unity.Jobs.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -65,16 +66,13 @@ public sealed class PhysicsReplayTests
 	// The same for all 277 levels, about 20 minutes on the maintainer's Mac
 	// (most of it writing the scene snapshots):
 	// tools/ci/local-unity-check.sh runs it with the full rebake, when
-	// tools/ci/affected.py level-bake says a change can alter the bakes. The
-	// sandboxes replay no borrowed blueprint here: two replays of one from
-	// the same binary data already part after a step or two in one sandbox
-	// or another (BytesLevelsMatchBytes), so the scene and its PhysX state
-	// once loaded are what they are compared on.
+	// tools/ci/affected.py level-bake says a change can alter the bakes. Every
+	// sandbox replays the borrowed blueprint, as the dark one does above.
 	[UnityTest]
 	[Explicit]
 	[Timeout(7_200_000)]
 	public IEnumerator BakedLevelsMatchBytes() =>
-		RunReplaySession(false, null, levelSourceCheck: true);
+		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
 
 	// The noise floor of the check above: every level loaded from its binary
 	// data in two Play sessions. A difference here is not the baked level's
@@ -83,7 +81,7 @@ public sealed class PhysicsReplayTests
 	[Explicit]
 	[Timeout(7_200_000)]
 	public IEnumerator BytesLevelsMatchBytes() =>
-		RunReplaySession(false, null, levelSourceCheck: true, secondSourceBaked: false);
+		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint, secondSourceBaked: false);
 
 	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 
@@ -275,6 +273,30 @@ public sealed class PhysicsReplayTests
 		double read = (float)clock.GetValue(null);
 		Assert.That(Math.Abs(read - wall), Is.LessThan(1.0),
 			"ReplayFixture.RealTimeSinceStartup must be Time.realtimeSinceStartup while no attempt sets the clock.");
+	}
+
+	// A run that never reaches its finally block (a cancelled test, a forced
+	// exit from Play mode) still gives the Editor its job workers back, and a
+	// second run inside the first keeps the count to restore.
+	[Test]
+	public void JobWorkersComeBackWhenPlayModeExits()
+	{
+		var workers = Type.GetType("RiseAndSwine.Replay.ReplayJobWorkers, Assembly-CSharp", throwOnError: true);
+		const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+		int before = JobsUtility.JobWorkerCount;
+		try
+		{
+			workers.GetMethod("RunOnMainThread", flags).Invoke(null, null);
+			workers.GetMethod("RunOnMainThread", flags).Invoke(null, null);
+			Assert.That(JobsUtility.JobWorkerCount, Is.EqualTo(0));
+			workers.GetMethod("OnPlayModeStateChanged", flags).Invoke(null, new object[] { PlayModeStateChange.ExitingPlayMode });
+			Assert.That(JobsUtility.JobWorkerCount, Is.EqualTo(before));
+		}
+		finally
+		{
+			JobsUtility.JobWorkerCount = before;
+			workers.GetMethod("Restore", flags).Invoke(null, null);
+		}
 	}
 
 	[TearDown]
