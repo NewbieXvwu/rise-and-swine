@@ -102,7 +102,6 @@ internal static class SelfTest
 				"GamePhysics.cs:", "Physics.CheckSphere queries the default physics scene");
 			var fakeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestFakeExemption.cs");
 			var physicsNamespace = NamespacePrefix(gamePhysics).TrimEnd('.');
-			string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 			Check(
 				fixture,
 				failures,
@@ -237,11 +236,11 @@ internal static class SelfTest
 				"read a field the level data sets in a base class method called through base.X()",
 				() =>
 				{
-					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n");
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
 				},
 				Restorer(wpfBehaviour, levelManager),
-				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
+				"level-init-reads: \"read LevelManager.Awake: TimeChallenge.TargetTime (other) in WPFMonoBehaviour.ProbeBase\" is new");
 
 			var basePartSource = Script(fixture, "BasePart.cs");
 			var fanPropeller = Script(fixture, "FanPropeller.cs");
@@ -252,11 +251,11 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
-					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.m_oneStarContraption;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
 				},
 				Restorer(basePartSource, fanPropeller, levelManager),
-				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in FanPropeller.ProbeRead\" is new");
+				"level-init-reads: \"read LevelManager.Awake: TimeChallenge.TargetTime (other) in FanPropeller.ProbeRead\" is new");
 
 			// The snapshot names types without their namespace, and the callers
 			// that do not import it yet still bind: moving LevelManager into a
@@ -339,11 +338,11 @@ internal static class SelfTest
 				"rename a field used by a level and keep its old name in [LevelDataName]",
 				() =>
 				{
-					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(levelManager, "m_constructionGridRows", "m_gridRows");
 					Replace(
 						levelManager,
-						"\tpublic List<int> ConstructionGridRows",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows");
+						"\tprivate List<int> m_gridRows",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> m_gridRows");
 				},
 				Restorer(levelManager));
 
@@ -371,11 +370,11 @@ internal static class SelfTest
 				"keep a level's array name on a property, which ObjectDeserializer only reads into fields",
 				() =>
 				{
-					Replace(levelManager, "m_constructionGridRows", "ConstructionGridRows");
+					Replace(levelManager, "ConstructionGridRows => m_constructionGridRows;", "ConstructionGridRows => GridRows;");
 					Replace(
 						levelManager,
-						"\tpublic List<int> ConstructionGridRows = new List<int>();",
-						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tpublic List<int> ConstructionGridRows { get; set; } = new List<int>();");
+						"\t[SerializeField]\n\tprivate List<int> m_constructionGridRows = new List<int>();",
+						"\t[LevelDataName(\"m_constructionGridRows\")]\n\tprivate List<int> GridRows { get; set; } = new List<int>();");
 				},
 				Restorer(levelManager),
 				"LevelManager.m_constructionGridRows resolves to nothing in ObjectDeserializer (array field not found)");
@@ -458,8 +457,8 @@ internal static class SelfTest
 				"alias a level-data name the game has always dropped",
 				() => Replace(
 					levelManager,
-					"\tpublic List<int> m_constructionGridRows",
-					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows"),
+					"\tpublic List<int> ConstructionGridRows =>",
+					"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>"),
 				Restorer(levelManager),
 				"would set LevelManager.m_currentContraptionIndex, a level-data name the game has always ignored");
 
@@ -473,8 +472,8 @@ internal static class SelfTest
 				{
 					Replace(
 						levelManager,
-						"\tpublic List<int> m_constructionGridRows",
-						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> m_constructionGridRows");
+						"\tpublic List<int> ConstructionGridRows =>",
+						"\t[LevelDataName(\"m_currentContraptionIndex\")]\n\tpublic int CurrentContraption;\n\n\tpublic List<int> ConstructionGridRows =>");
 					// A LevelManager already in a namespace needs no other.
 					if (NamespacePrefix(levelManager).Length == 0)
 					{
@@ -1117,7 +1116,10 @@ internal static class SelfTest
 				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
 				Restorer(lootCrateType),
 				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
+				// its numbers are frozen by name
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1128,6 +1130,83 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			// PartBox builds its tutorial key in a property getter.
+			var partBox = Script(fixture, "PartBox.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key a property getter builds",
+				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				Restorer(partBox),
+				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartTier member",
+				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
+				Restorer(basePart),
+				"frozen-enums string \"part-tier Legendary = 7\" is new",
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+
+			var blueprint = Path.Combine(fixture, FixtureBlueprint);
+			Check(
+				fixture,
+				failures,
+				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "partType=\"49\" is not a part");
+			Check(
+				fixture,
+				failures,
+				"drop a blueprint part's partType",
+				() => Replace(blueprint, " partType=\"16\"", ""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "a ContraptionDatasetUnit has no partType");
+
+			Check(
+				fixture,
+				failures,
+				"ship no contraption blueprint",
+				() => File.Delete(blueprint),
+				Restorer(blueprint),
+				"Assets: no contraption blueprint");
+
+			var partTypeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPartTypeProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType in a new file, also through an alias",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType only in Editor code and in nameof",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			CheckClean(
+				fixture,
+				failures,
+				"name another type PartType and use CustomPartInfo.PartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe));
+			var gameData = Script(fixture, "GameData.cs");
+			Check(
+				fixture,
+				failures,
+				"remove a use of BasePart.PartType without shrinking the list",
+				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
+				Restorer(gameData),
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 
 			Check(
 				fixture,
@@ -1719,6 +1798,71 @@ internal static class SelfTest
 		}
 	}
 
+	// known-part-type-uses.txt against a Git base: raising a count over the
+	// base's fails even when the code has the uses it lists; a moved file
+	// keeps its allowance; a deleted file's row is stale.
+	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
+	{
+		var list = Path.Combine(fixture, PartTypeUses.ListPath);
+		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"part type uses: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			Expect("raise the list over the base's", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+			File.Delete(partTypeProbe);
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameData));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameData);
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", gameData, moved);
+			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
+			{
+				failures.Add($"part type uses: a moved file should keep its allowance: {string.Join(" | ", afterMove)}");
+			}
+		}
+		finally
+		{
+			File.Delete(partTypeProbe);
+			// Back to the commit: GameData.cs at its path, the list as it was.
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
+			restoreList();
+		}
+	}
+
+	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
+
 	private static void CheckClean(
 		string fixture,
 		List<string> failures,
@@ -2110,12 +2254,17 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		// A contraption blueprint (ContraptionBlueprints needs at least one).
+		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.
 		foreach (var path in PlayerBuildDefines.BuildScripts(root))
 		{
 			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
 		}
 	}
+
+	private const string FixtureBlueprint = "Assets/Resources/menucontraptions/c1.bytes";
 
 	private static void CopyDirectory(string source, string destination)
 	{

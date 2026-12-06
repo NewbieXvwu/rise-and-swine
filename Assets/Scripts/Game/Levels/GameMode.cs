@@ -97,7 +97,7 @@ namespace RiseAndSwine.Levels
 						resourceUnloadTimer = 0f;
 						Resources.UnloadUnusedAssets();
 					}
-					if (levelManager.m_sandbox && levelManager.ConstructionUI.UnlockedParts.Count > 0)
+					if (levelManager.IsSandbox && levelManager.ConstructionUI.UnlockedParts.Count > 0)
 					{
 						StopRunningContraption();
 						levelManager.SetGameState(LevelManager.GameState.ShowingUnlockedParts);
@@ -150,7 +150,7 @@ namespace RiseAndSwine.Levels
 					}
 				case UIEvent.Type.ReplayLevel:
 					levelManager.SetGameState(LevelManager.GameState.Undefined);
-					if (levelManager.m_darkLevel)
+					if (levelManager.IsDarkLevel)
 					{
 						LightManager.enabledLightPositions = new List<Vector3>();
 						PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
@@ -229,7 +229,7 @@ namespace RiseAndSwine.Levels
 					Singleton<GameManager>.Instance.LoadEpisodeSelection(true);
 					break;
 				case UIEvent.Type.ApplySuperGlue:
-					if (levelManager.m_SuperGlueAllowed)
+					if (levelManager.LevelAllowsSuperGlue)
 					{
 						int num = GameProgress.SuperGlueCount();
 						if (num > 0 || ContraptionProto.HasRegularGlue)
@@ -258,7 +258,7 @@ namespace RiseAndSwine.Levels
 					}
 					break;
 				case UIEvent.Type.ApplySuperMagnet:
-					if (levelManager.m_SuperMagnetAllowed)
+					if (levelManager.LevelAllowsSuperMagnet)
 					{
 						int num2 = GameProgress.SuperMagnetCount();
 						if (num2 > 0 || ContraptionProto.HasSuperMagnet)
@@ -276,7 +276,7 @@ namespace RiseAndSwine.Levels
 					}
 					break;
 				case UIEvent.Type.ApplyTurboCharge:
-					if (levelManager.m_TurboChargeAllowed)
+					if (levelManager.LevelAllowsTurboCharge)
 					{
 						int num3 = GameProgress.TurboChargeCount();
 						if (num3 > 0 || ContraptionProto.HasTurboCharge)
@@ -303,7 +303,7 @@ namespace RiseAndSwine.Levels
 					LoadContraptionFromSlot(2);
 					break;
 				case UIEvent.Type.ApplyNightVision:
-					if (levelManager.m_darkLevel && levelManager.LightManager != null)
+					if (levelManager.IsDarkLevel && levelManager.LightManager != null)
 					{
 						int num4 = GameProgress.NightVisionCount();
 						if (num4 > 0 || ContraptionProto.HasNightVision)
@@ -448,7 +448,7 @@ namespace RiseAndSwine.Levels
 		public string GetContraptionNameAtSlot(int slotIndex)
 		{
 			string result;
-			if (levelManager.m_sandbox && CurrentContraptionIndex > 0)
+			if (levelManager.IsSandbox && CurrentContraptionIndex > 0)
 			{
 				result = string.Format("{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, CurrentContraptionIndex);
 			}
