@@ -1,13 +1,16 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Parts
 {
 	[Serializable]
 	public class PigExpressionSound
 	{
-		public Pig.Expressions expression;
+		[FormerlySerializedAs("expression")]
+		public Pig.Expressions Expression;
 
-		public AudioSource[] soundFx;
+		[FormerlySerializedAs("soundFx")]
+		public AudioSource[] SoundFx;
 	}
 }

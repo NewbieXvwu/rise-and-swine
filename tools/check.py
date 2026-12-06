@@ -6,6 +6,10 @@ Usage: python3 -I tools/check.py [--base <ref>]
 Every agent and contributor runs this before each commit (see AGENTS.md).
 It exits non-zero and prints one line per problem. Further checks (name
 references in level data, prefabs and scenes) are added to CHECKS below.
+
+The checks see Git's tracked files plus untracked files it does not ignore,
+because agents run this before `git add` as well as before the commit: a
+new file must be checked exactly like a committed one.
 """
 import argparse
 import importlib.util
@@ -32,9 +36,20 @@ def git(*args):
 
 
 def project_files():
-    """Tracked files plus untracked files that are not ignored."""
+    """Tracked files plus untracked files that are not ignored.
+
+    A tracked file deleted from the working tree is left out: there is no
+    file left to check. A file staged in the index and also present as an
+    untracked path is listed by Git only once.
+    """
     out = git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
     return {f for f in out.split("\0") if f and os.path.exists(os.path.join(ROOT, f))}
+
+
+def untracked_files():
+    """Untracked files Git does not ignore, sorted by Git."""
+    out = git("ls-files", "--others", "--exclude-standard", "-z")
+    return [f for f in out.split("\0") if f]
 
 
 def check_meta_files(files):
@@ -85,16 +100,42 @@ def check_duplicate_guids(files):
 
 # Hand-written text files. Unity writes trailing spaces in its own YAML
 # (`m_Name: `), so .meta, .asset, .prefab, .unity and the like are left out.
-WHITESPACE_PATHSPECS = [
-    f"*.{ext}"
-    for ext in ("cs", "py", "sh", "yml", "yaml", "md", "shader", "cginc", "hlsl", "uss", "uxml", "mm", "m", "h", "json")
-]
+WHITESPACE_EXTENSIONS = (
+    "cs", "py", "sh", "yml", "yaml", "md", "shader", "cginc", "hlsl", "uss", "uxml", "mm", "m", "h", "json"
+)
+WHITESPACE_PATHSPECS = [f"*.{ext}" for ext in WHITESPACE_EXTENSIONS]
+
+
+def check_untracked_whitespace():
+    """Whitespace errors in new files that are not staged yet.
+
+    `git diff --check` cannot see an untracked file, so each one is compared
+    with an empty file under the same rules. The exit code is 0 or 1 when
+    there is no error (1 just means the files differ); 3 means errors were
+    found. Any other code is reported as a failure of the check itself.
+    """
+    suffixes = tuple(f".{ext}" for ext in WHITESPACE_EXTENSIONS)
+    problems = []
+    for path in untracked_files():
+        if not path.endswith(suffixes):
+            continue
+        result = subprocess.run(
+            ["git", "diff", "--no-index", "--check", "--", os.devnull, path],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        lines = [line for line in result.stdout.splitlines() if line and not line.startswith("+")]
+        if lines:
+            problems += lines
+        elif result.returncode not in (0, 1):
+            problems.append(f"{path}: git diff --check failed: {result.stderr.strip()}")
+    return problems
 
 
 def check_whitespace(base):
     """No whitespace errors (trailing spaces, conflict markers) in changed lines of hand-written files."""
+    problems = check_untracked_whitespace()
     if base is None:
-        return []
+        return problems
     result = subprocess.run(
         ["git", "diff", "--check", f"{base}...HEAD", "--", *WHITESPACE_PATHSPECS],
         cwd=ROOT, capture_output=True, text=True,
@@ -104,7 +145,8 @@ def check_whitespace(base):
         cwd=ROOT, capture_output=True, text=True,
     )
     out = (result.stdout + staged.stdout).strip()
-    return [line for line in out.splitlines() if line and not line.startswith("+")]
+    problems += [line for line in out.splitlines() if line and not line.startswith("+")]
+    return problems
 
 
 NAME_CHECK_DIR = os.path.join(ROOT, "tools", "namecheck")

@@ -230,7 +230,7 @@ namespace RiseAndSwine.Construction
 								partDesc.useCount = 0;
 								partDesc.maxCount = partTypeCount;
 								partDesc.customPartIndex = 0;
-								if (WPFMonoBehaviour.levelManager.m_sandbox && !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+								if (WPFMonoBehaviour.levelManager.IsSandbox && !(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
 								{
 									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.m_partType);
 									if (unlockedSandboxPartCount > 0)
@@ -256,7 +256,7 @@ namespace RiseAndSwine.Construction
 									}
 								}
 								m_partDescriptors.Add(partDesc);
-								WPFMonoBehaviour.levelManager.m_totalAvailableParts += partTypeCount;
+								WPFMonoBehaviour.levelManager.TotalAvailableParts += partTypeCount;
 								columnIndex++;
 								if (columnIndex >= m_partsPerRow)
 								{
@@ -402,7 +402,7 @@ namespace RiseAndSwine.Construction
 								partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.m_partType);
 								partDesc.maxCount = partTypeCount;
 								partDesc.customPartIndex = 0;
-								if (WPFMonoBehaviour.levelManager.m_sandbox)
+								if (WPFMonoBehaviour.levelManager.IsSandbox)
 								{
 									int unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(basePart.m_partType);
 									if (unlockedSandboxPartCount > 0)
@@ -419,7 +419,7 @@ namespace RiseAndSwine.Construction
 									if (unlockedSandboxPartCount > 0)
 									{
 										unlockedCount += unlockedSandboxPartCount;
-										WPFMonoBehaviour.levelManager.m_totalAvailableParts += unlockedSandboxPartCount;
+										WPFMonoBehaviour.levelManager.TotalAvailableParts += unlockedSandboxPartCount;
 									}
 									unlockedSandboxPartCount = GameProgress.GetUnlockedSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, basePart.m_partType);
 									if (unlockedSandboxPartCount > 0)
@@ -436,7 +436,7 @@ namespace RiseAndSwine.Construction
 									if (unlockedSandboxPartCount > 0)
 									{
 										unlockedCount += unlockedSandboxPartCount;
-										WPFMonoBehaviour.levelManager.m_totalAvailableParts += unlockedSandboxPartCount;
+										WPFMonoBehaviour.levelManager.TotalAvailableParts += unlockedSandboxPartCount;
 									}
 									columnIndex++;
 									if (columnIndex >= m_partsPerRow)
@@ -817,7 +817,7 @@ namespace RiseAndSwine.Construction
 			}
 			GuiManager.Pointer pointer = ApplyDeleteModifier(GuiManager.GetPointer());
 			int constructionUiRows = m_partDescriptors.Count / m_partsPerRow + ((m_partDescriptors.Count % m_partsPerRow != 0) ? 1 : 0);
-			WPFMonoBehaviour.levelManager.m_constructionUiRows = constructionUiRows;
+			WPFMonoBehaviour.levelManager.ConstructionUiRows = constructionUiRows;
 			if (pointer.down && !pointer.onWidget && m_draggedPartIndex == -1 && !m_dragStarted)
 			{
 				Vector3 pointerLevel = WPFMonoBehaviour.ScreenToZ0(pointer.position);

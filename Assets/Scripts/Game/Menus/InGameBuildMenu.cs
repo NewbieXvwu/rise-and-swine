@@ -142,8 +142,8 @@ namespace RiseAndSwine.Menus
 				superGlueButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperGlueAllowed);
 				superMagnetButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperMagnetAllowed);
 				turboChargeButton.SetAvailable(WPFMonoBehaviour.levelManager.TurboChargeAllowed);
-				superBlueprintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBluePrintsAllowed);
-				nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.m_darkLevel);
+				superBlueprintButton.SetAvailable(WPFMonoBehaviour.levelManager.SuperBlueprintsAllowed);
+				nightVisionButton.SetAvailable(WPFMonoBehaviour.levelManager.IsDarkLevel);
 			}
 		}
 
