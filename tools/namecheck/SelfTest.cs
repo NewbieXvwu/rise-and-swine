@@ -2188,6 +2188,19 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
 		}
 
+		// The migrated press action assets, which PressActionChecks reads with
+		// their list, so the real migrated data is part of the clean fixture.
+		foreach (string line in File.ReadLines(Path.Combine(root, PressActionChecks.MigratedListPath)))
+		{
+			string trimmed = line.Trim();
+			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+			{
+				continue;
+			}
+			CopyFile(Path.Combine(root, trimmed), Path.Combine(fixture, trimmed));
+			CopyFile(Path.Combine(root, trimmed + ".meta"), Path.Combine(fixture, trimmed + ".meta"));
+		}
+
 		foreach (var name in new[]
 				 {
 					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt", "migrated-press-actions.txt",
