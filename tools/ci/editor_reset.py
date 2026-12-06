@@ -2,7 +2,7 @@
 """Makes sure the integration Editor does nothing before the lock holder uses it.
 
 Usage:
-    python3 -I tools/ci/editor_reset.py <project folder>
+    python3 -I tools/ci/editor_reset.py [--fresh-after-reloads N] <project folder>
 
 Run under the integration Editor's lock (tools/ci/editor_lock.py), right
 after taking it and before any work on the Editor or its worktree:
@@ -24,6 +24,17 @@ is still not idle, or answers nothing, or no Editor has the project open, it
 terminates the Editor that has the project open (TERM, then KILL) and starts
 a fresh batch-mode one the way ~/rs-logs/run-check.sh does, and waits until
 it is ready and idle. Exits 0 when the Editor is idle, 1 otherwise.
+
+With --fresh-after-reloads N, an idle Editor whose log shows N or more
+domain reloads is replaced too: asked to quit (EditorApplication.Exit), then
+terminated if it has not quit within RS_EDITOR_QUIT_WAIT seconds (default
+120), and a fresh one started. Every reload takes longer than the one
+before in a long-lived Editor (the integration Editor, 2026-12-06: 1.7, 3.1,
+6.4, 13.3 and 25.1 minutes for each successive hundred), and one local
+check makes about 125 (each physics replay batch enters and leaves Play
+mode), so a check in an old Editor spent half its time reloading. A fresh
+Editor starts in under a minute on its warm Library. The count is read from
+the Editor's log (RS_EDITOR_LOG), which a start rotates.
 
 The project is its real path: a symlink to it (the merge queue's
 /private/tmp/rise-and-swine-int) is resolved first. A running process has
@@ -238,7 +249,54 @@ def start(project):
     return True
 
 
-def reset(project):
+def domain_reloads():
+    """The domain reloads in the Editor's log: the Editor started on it has
+    made at least this many."""
+    log = os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            return sum(1 for line in f if line.startswith("Domain Reload Profiling:"))
+    except OSError:
+        return 0
+
+
+def quit_editor(project):
+    """Asks the Editor to quit, which leaves its Library as an orderly exit
+    does, and terminates it if it has not quit in time."""
+    unity(project, "command", "script", "eval", "UnityEditor.EditorApplication.Exit(0); return \"ok\";", timeout=60)
+    deadline = time.monotonic() + env_number("RS_EDITOR_QUIT_WAIT", 120)
+    while time.monotonic() < deadline:
+        if not editor_processes(project):
+            return True
+        time.sleep(0.5)
+    return terminate(project)
+
+
+def replace(project, why):
+    note("the Editor for %s %s: starting a fresh one" % (project, why))
+    if not quit_editor(project):
+        note("the Editor for %s did not exit" % project)
+        return False
+    if not start(project):
+        return False
+    for _ in range(int(env_number("RS_EDITOR_RESET_POLLS", 24))):
+        if is_idle(project):
+            return True
+        time.sleep(env_number("RS_EDITOR_RESET_SECONDS", 5))
+    note("the fresh Editor for %s is not idle" % project)
+    return False
+
+
+def reset(project, fresh_after_reloads=None):
+    if not reset_to_idle(project):
+        return False
+    reloads = domain_reloads()
+    if fresh_after_reloads is not None and reloads >= fresh_after_reloads:
+        return replace(project, "has reloaded its domain %d times" % reloads)
+    return True
+
+
+def reset_to_idle(project):
     if is_idle(project):
         return True
     seconds = env_number("RS_EDITOR_RESET_SECONDS", 5)
@@ -266,7 +324,12 @@ def reset(project):
 
 
 def main(argv):
-    if len(argv) != 2:
+    args = argv[1:]
+    fresh_after_reloads = None
+    if len(args) == 3 and args[0] == "--fresh-after-reloads" and args[1].isdigit():
+        fresh_after_reloads = int(args[1])
+        args = args[2:]
+    if len(args) != 1:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     reason = editor_lock.held_by_ancestor()
@@ -275,11 +338,11 @@ def main(argv):
         return 2
     # The real path: a fresh Editor is started on it, so every unity CLI
     # call names the path the Editor has open.
-    project = os.path.realpath(argv[1])
-    if project != os.path.abspath(argv[1]):
-        print("editor_reset: %s is %s" % (argv[1], project), file=sys.stderr, flush=True)
+    project = os.path.realpath(args[0])
+    if project != os.path.abspath(args[0]):
+        print("editor_reset: %s is %s" % (args[0], project), file=sys.stderr, flush=True)
     try:
-        return 0 if reset(project) else 1
+        return 0 if reset(project, fresh_after_reloads) else 1
     except UnclearProcess as unclear:
         note("%s: nothing is signalled or started; stop it, or rename the folders" % unclear)
         return 1

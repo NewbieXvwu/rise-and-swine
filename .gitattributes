@@ -1,2 +1,5 @@
 # Retail save fixtures are compared byte-for-byte; never apply line-ending conversion.
 Assets/Tests/SaveCompat/Fixtures/Retail*.bytes binary
+# Every PR that adds a mechanical commit appends its hash here; union-merge the
+# appended lines so parallel PRs do not conflict on this file.
+.git-blame-ignore-revs merge=union

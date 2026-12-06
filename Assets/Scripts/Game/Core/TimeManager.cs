@@ -112,7 +112,7 @@ namespace RiseAndSwine.Core
 			{
 				if (!timers.ContainsKey(timerIds[i]))
 				{
-					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData<int>(timerIds[i], "date")), null, this));
+					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i], "date")), null, this));
 				}
 			}
 			initialized = true;

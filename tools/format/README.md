@@ -645,7 +645,7 @@ record its hash in `.git-blame-ignore-revs`. Reviewers rerunning `apply`
 compare everything but the new folders' GUIDs.
 
 The rewrite commit also regenerates the shrink-only style baseline
-(`tools/namecheck/known-style-debt.txt`, keyed by path and category) with
+(`tools/namecheck/style-debt/`, one file per source path) with
 `NameCheck --write-style-baseline`: a moved file's debt otherwise shows up as
 growth under its new path.
 

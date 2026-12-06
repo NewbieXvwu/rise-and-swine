@@ -1,0 +1,898 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.Start()",
+    "old": "i",
+    "new": "stripIndex",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.Start()",
+    "old": "x",
+    "new": "stripWidth",
+    "line": 21
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.Start()",
+    "old": "num",
+    "new": "initialAlpha",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.Start()",
+    "old": "j",
+    "new": "previousStripIndex",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.GetComicPageTime(int)",
+    "old": "x",
+    "new": "stripWidth",
+    "line": 53
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.GetComicPageTime(int)",
+    "old": "num",
+    "new": "endPosition",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.GetComicPageTime(int)",
+    "old": "num2",
+    "new": "speedFactor",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.GetComicPageTime(int)",
+    "old": "num3",
+    "new": "effectiveSpeed",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.GetComicPageTime(int)",
+    "old": "num4",
+    "new": "travelTime",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.GetComicPageTime(int)",
+    "old": "num5",
+    "new": "fadeTime",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.FadeChildren(float,ComicStrip,bool)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.FadeChildren(float,ComicStrip,bool)",
+    "old": "transform",
+    "new": "child",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num",
+    "new": "oldAspect",
+    "line": 130
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num2",
+    "new": "newAspect",
+    "line": 131
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "flag",
+    "new": "newLayoutNarrow",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "i",
+    "new": "stripIndex",
+    "line": 133
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "x",
+    "new": "stripWidth",
+    "line": 140
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num3",
+    "new": "oldStartPosition",
+    "line": 141
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num4",
+    "new": "newStartPosition",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num5",
+    "new": "oldEndPosition",
+    "line": 143
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num6",
+    "new": "newEndPosition",
+    "line": 144
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "position",
+    "new": "stripPosition",
+    "line": 145
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "num7",
+    "new": "stripProgress",
+    "line": 152
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "comicStrip2",
+    "new": "lastStrip",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/ComicPlayer.cs",
+    "member": "RiseAndSwine.Menus.ComicPlayer.RelayoutForScreen()",
+    "old": "x2",
+    "new": "lastStripWidth",
+    "line": 162
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "type",
+    "new": "episodeType",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "gameObject",
+    "new": "contentLock",
+    "line": 47
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "component",
+    "new": "button",
+    "line": 54
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "gameObject2",
+    "new": "contentNotAvailable",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "i",
+    "new": "index",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "transform",
+    "new": "newTag",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "transform2",
+    "new": "background",
+    "line": 87
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "num",
+    "new": "starCount",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "num2",
+    "new": "maxStarCount",
+    "line": 95
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "transform3",
+    "new": "starText",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.Awake()",
+    "old": "transform4",
+    "new": "episodeAnimation",
+    "line": 129
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.CalculateEpisodeStars()",
+    "old": "num",
+    "new": "starCount",
+    "line": 156
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.CalculateSandboxStars()",
+    "old": "num",
+    "new": "starCount",
+    "line": 166
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/EpisodeButton.cs",
+    "member": "RiseAndSwine.Menus.EpisodeButton.CalculateRaceLevelStars()",
+    "old": "num",
+    "new": "starCount",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.ButtonForHotkey(KeyCode)",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.ButtonForHotkey(KeyCode)",
+    "old": "j",
+    "new": "visibleIndex",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.ButtonForHotkey(KeyCode)",
+    "old": "num",
+    "new": "hotkeyIndex",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "num",
+    "new": "enabledCount",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 155
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "num2",
+    "new": "step",
+    "line": 162
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "vector",
+    "new": "nextPosition",
+    "line": 163
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "num3",
+    "new": "scale",
+    "line": 164
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "num4",
+    "new": "leftOffset",
+    "line": 165
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "num5",
+    "new": "availableHalfWidth",
+    "line": 166
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/GadgetButtonList.cs",
+    "member": "RiseAndSwine.Menus.GadgetButtonList.PlaceButtons(float,float)",
+    "old": "j",
+    "new": "visibleIndex",
+    "line": 184
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Start()",
+    "old": "array",
+    "new": "loadedAssets",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Start()",
+    "old": "object",
+    "new": "loadedAsset",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.CameraTargetPosition()",
+    "old": "z",
+    "new": "cameraDepth",
+    "line": 42
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.CameraTargetPosition()",
+    "old": "num",
+    "new": "targetX",
+    "line": 43
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.CameraTargetPosition()",
+    "old": "num2",
+    "new": "targetY",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num",
+    "new": "targetWeight",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num2",
+    "new": "followOrthographicSize",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num3",
+    "new": "zoomDuration",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "t",
+    "new": "zoomProgress",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "vector",
+    "new": "zoomedTarget",
+    "line": 80
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num4",
+    "new": "returnToZoomDuration",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "t2",
+    "new": "returnToZoomProgress",
+    "line": 93
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "vector2",
+    "new": "returnToZoomTarget",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "vector3",
+    "new": "zoomedOutPosition",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "a",
+    "new": "returnToZoomFrom",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num5",
+    "new": "returnToZoomBlend",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "t3",
+    "new": "restartProgress",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "vector4",
+    "new": "followTarget",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "position",
+    "new": "targetPosition",
+    "line": 123
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "position2",
+    "new": "cameraPosition",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "vector5",
+    "new": "halfViewSize",
+    "line": 125
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num6",
+    "new": "leftViewEdge",
+    "line": 126
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num7",
+    "new": "returningDuration",
+    "line": 145
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "t4",
+    "new": "returningProgress",
+    "line": 146
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "num8",
+    "new": "returningBlend",
+    "line": 147
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "vector6",
+    "new": "returningPosition",
+    "line": 148
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.Update()",
+    "old": "a2",
+    "new": "returningFrom",
+    "line": 150
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.CreateContraption()",
+    "old": "gameObject",
+    "new": "controllerObject",
+    "line": 168
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.ShuffleContraptions()",
+    "old": "i",
+    "new": "assetIndex",
+    "line": 185
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/MenuContraptionManager.cs",
+    "member": "RiseAndSwine.Menus.MenuContraptionManager.ShuffleContraptions()",
+    "old": "value",
+    "new": "swappedAsset",
+    "line": 188
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag",
+    "new": "previousLevelCleared",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag2",
+    "new": "previousLevelUnlocked",
+    "line": 21
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag3",
+    "new": "levelUnlocked",
+    "line": 22
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag4",
+    "new": "contentLimited",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "int",
+    "new": "previousLevelStars",
+    "line": 28
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "animation",
+    "new": "shakeAnimation",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "component",
+    "new": "button",
+    "line": 72
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "int2",
+    "new": "collectedStars",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag6",
+    "new": "firstCoinCollected",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag7",
+    "new": "secondCoinCollected",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag8",
+    "new": "thirdCoinCollected",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "array",
+    "new": "starObjects",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "num",
+    "new": "collectedCoins",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "i",
+    "new": "starIndex",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag9",
+    "new": "starCollected",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "flag10",
+    "new": "useCoin",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "sceneName2",
+    "new": "levelSceneName",
+    "line": 108
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.Start()",
+    "old": "num2",
+    "new": "bestTimeSeconds",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.AddRoadHogsUnlockDialog(Button,string,int,Func<bool>)",
+    "old": "gameObject",
+    "new": "finger",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.AddRoadHogsUnlockDialog(Button,string,int,Func<bool>)",
+    "old": "gameObject2",
+    "new": "dialogObject",
+    "line": 134
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/RaceLevelButton.cs",
+    "member": "RiseAndSwine.Menus.RaceLevelButton.AddRoadHogsUnlockDialog(Button,string,int,Func<bool>)",
+    "old": "gameObject3",
+    "new": "confirmButton",
+    "line": 136
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.ReceiveUIEvent(UIEvent)",
+    "old": "type",
+    "new": "eventType",
+    "line": 29
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetRenderQueue(GameObject,int)",
+    "old": "component",
+    "new": "renderer",
+    "line": 45
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetRenderQueue(GameObject,int)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetOrderInLayer(GameObject,int)",
+    "old": "component",
+    "new": "renderer",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetOrderInLayer(GameObject,int)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PositionOnSpline(List<Vector3>,float)",
+    "old": "num",
+    "new": "segment",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PositionOnSpline(List<Vector3>,float)",
+    "old": "a",
+    "new": "previousPoint",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PositionOnSpline(List<Vector3>,float)",
+    "old": "b",
+    "new": "startPoint",
+    "line": 80
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PositionOnSpline(List<Vector3>,float)",
+    "old": "c",
+    "new": "endPoint",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PositionOnSpline(List<Vector3>,float)",
+    "old": "d",
+    "new": "nextPoint",
+    "line": 82
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PositionOnSpline(List<Vector3>,float)",
+    "old": "i",
+    "new": "segmentFraction",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "list",
+    "new": "tutorialPath",
+    "line": 175
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "gameObject",
+    "new": "partButton",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "position",
+    "new": "partButtonPosition",
+    "line": 188
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "vector",
+    "new": "dropPosition",
+    "line": 189
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "list2",
+    "new": "partDragPath",
+    "line": 190
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "list3",
+    "new": "partMovePath",
+    "line": 194
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "partDesc2",
+    "new": "pigPartDesc",
+    "line": 206
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "gameObject2",
+    "new": "pigButton",
+    "line": 207
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "position2",
+    "new": "pigButtonPosition",
+    "line": 208
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "vector2",
+    "new": "pigDropPosition",
+    "line": 209
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "list4",
+    "new": "pigDragPath",
+    "line": 211
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "list5",
+    "new": "pigMovePath",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.SetupTutorial()",
+    "old": "list6",
+    "new": "startPath",
+    "line": 228
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.StartEngineTutorial()",
+    "old": "gameObject",
+    "new": "enginesButton",
+    "line": 317
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.StartEngineTutorial()",
+    "old": "list",
+    "new": "enginesPath",
+    "line": 320
+  },
+  {
+    "file": "Assets/Scripts/Game/Menus/Tutorial.cs",
+    "member": "RiseAndSwine.Menus.Tutorial.PointerTimeLine.Move.Update()",
+    "old": "num",
+    "new": "pathProgress",
+    "line": 590
+  }
+]

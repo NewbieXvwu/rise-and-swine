@@ -25,8 +25,8 @@
 # alone on its last line.
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
-# not the PR's. A PR that changes this script, unity-test-run.sh or
-# affected.py must be checked once with its own copy: from a worktree of the
+# not the PR's. A PR that changes this script, unity-test-run.sh,
+# unity_test_plan.py or affected.py must be checked once with its own copy: from a worktree of the
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
@@ -69,9 +69,11 @@ project="$(cd "$project" && pwd -P)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
-# worktree_reset, merge_head, merge_conflicts_with and worktree_silence.
+# worktree_reset, merge_head, merge_conflicts_with, worktree_silence and
+# the trees that passed (head_passed, record_passed_tree).
 # shellcheck source=tools/ci/local-unity-check-worktree.sh
 source "$(dirname "$0")/local-unity-check-worktree.sh"
+passed_trees="$results/passed-trees.txt"
 
 # Test requests (run_tests, run_named_test, named_test_passed) and
 # stop_editor_work.
@@ -164,6 +166,19 @@ for i in "${!prs[@]}"; do
         fi
         continue
     fi
+    # Its merge with main has the same files as a tree that passed: the
+    # result cannot differ. Alone, it is not run again. In a batch it is
+    # still merged, so the later members are tested on top of it as the
+    # merge queue will merge them; only its own status comes from the
+    # record, so a failure of the batch does not send it back to be run.
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
+        status "${heads[$i]}" success "Same files as a check that passed: $passed"
+        if [[ "$batch" == false ]]; then
+            echo "Skipped: same files as a check that passed: $passed"
+            continue
+        fi
+        echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
+    fi
     batch_prs+=("$pr")
     batch_heads+=("${heads[$i]}")
     batch_changes+=("${changes[$i]}")
@@ -181,10 +196,13 @@ fi
 # replace it with a fresh one. Not before: a check of PRs that change no
 # file Unity reads has ended above, whatever state the Editor is in. The
 # reset may start a fresh Editor on the worktree as a killed run left it,
-# possibly between its reset and its silence: silence it first.
+# possibly between its reset and its silence: silence it first. An Editor
+# that has reloaded its domain 100 times (a check makes about 125) is
+# replaced as well: each reload takes longer than the last in an old Editor
+# (editor_reset.py).
 still_locked || exit 1
 worktree_silence || true
-python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
+python3 -I "$(dirname "$0")/editor_reset.py" --fresh-after-reloads "${LOCAL_UNITY_CHECK_FRESH_AFTER_RELOADS:-100}" "$project" ||
     fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
 
 # The worktree is shared and must be handed back ready for the next run,
@@ -244,6 +262,7 @@ if [[ "$batch" == false ]]; then
         1) fail "Conflicts with main, merge main into the branch: $merge_conflicts" ;;
         *) fail "Could not merge onto main (not a conflict): $merge_error" ;;
     esac
+    tested_tree="$(git -C "$project" rev-parse 'HEAD^{tree}')"
     worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
 else
     # A temporary merge commit per PR, in the given order, on a detached
@@ -326,6 +345,8 @@ else
     check_prs=("${merged_prs[@]}")
     check_heads=("${merged_heads[@]}")
     check_changes=("${merged_changes[@]}")
+    # Only the whole merge is tested, not each member's part of it.
+    tested_tree="$(git -C "$project" rev-parse 'HEAD^{tree}')"
     merged_label=""
     for pr in "${merged_prs[@]}"; do
         merged_label+="#$pr "
@@ -489,24 +510,122 @@ for i in "${!check_prs[@]}"; do
         parity=yes
     fi
 done
+
+# Tests (the test assemblies may not exist yet on older branches), through
+# unity-test-run.sh, sourced above: a request that never started must not
+# read as the previous run's result. The quickest go first, so a failure
+# ends the check within minutes: the quick Edit Mode tests, the Play Mode
+# tests, the full rebake, then the slow Play mode physics replays (Edit Mode
+# tests that enter Play mode themselves), and the full parity check last.
+# unity_test_plan.py splits the Edit Mode tests by category, and leaves out the
+# replays the parity check asserts again when it runs.
+
+# Runs one test request; fails the check unless it completed with no failed
+# test. Sets group_passed; appends the status to $results/<mode>.json and
+# says how long it took and which tests took longest.
+run_group() {
+    local mode="$1" label="$2" state failed started=$SECONDS
+    shift 2
+    state="$(run_tests --mode "$mode" "$@")"
+    printf '%s\n' "$state" >>"$results/$mode.json"
+    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
+    failed="$(jq '.summary.failed' <<<"$state")"
+    if [[ "$failed" != 0 ]]; then
+        jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
+        fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
+    fi
+    group_passed="$(jq '.summary.passed' <<<"$state")"
+    echo "Timing: $mode tests ($label) $((SECONDS - started)) s; longest: $(jq -r '[.results[]? | select(.duration != null)] | sort_by(-.duration) | .[:3] | map("\(.fullName) \(.duration | floor) s") | join(", ")' <<<"$state" 2>/dev/null || true)"
+}
+
+editor_listed=no
+editor_passed=0
+editor_plan=""
+editor_skipped=0
+if unity command test list --mode editor "${target[@]}" --format json >"$results/editor-list.json" 2>/dev/null &&
+    grep -q '[A-Za-z]' "$results/editor-list.json"; then
+    editor_listed=yes
+    plan_args=("$results/editor-list.json")
+    [[ "$parity" == no ]] || plan_args+=(--parity)
+    editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}")" ||
+        fail "Could not plan the Edit Mode tests"
+    editor_skipped="$(grep -c '^skip' <<<"$editor_plan" || true)"
+    : >"$results/editor.json"
+fi
+
+# Runs the Edit Mode requests of one phase of the plan ("first" or "last").
+run_editor_phase() {
+    local kind phase type filter
+    while IFS=$'\t' read -r kind phase type filter <&3; do
+        [[ "$kind" == run && "$phase" == "$1" ]] || continue
+        if [[ "$type" == - ]]; then
+            run_group editor "all"
+        else
+            run_group editor "$filter" --filter-type "$type" --filter "$filter"
+        fi
+        editor_passed=$((editor_passed + group_passed))
+    done 3<<<"$editor_plan"
+}
+
+run_editor_phase first
+
+playmode_listed=no
+playmode_passed=0
+if unity command test list --mode playmode "${target[@]}" --format json >"$results/playmode-list.json" 2>/dev/null &&
+    grep -q '[A-Za-z]' "$results/playmode-list.json"; then
+    playmode_listed=yes
+    # Play mode reloads the domain, which drops a synchronous request, so
+    # start each run and poll its status. [Explicit] tests are left out.
+    # Each Play mode test assembly runs in its own request, so its own play
+    # session, so no assembly sees another's leftover state.
+    assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-list.json")"
+    : >"$results/playmode.json"
+    # Read the list on fd 3: the unity commands inside the loop read stdin.
+    while IFS= read -r assembly <&3; do
+        run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
+        playmode_passed=$((playmode_passed + group_passed))
+    done 3<<<"$assemblies"
+fi
+
 if [[ "$bake" == yes ]]; then
+    started=$SECONDS
     state="$(run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile)"
     printf '%s\n' "$state" >"$results/level-bake.json"
     if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
         jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
         fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
     fi
-    summary="$summary, every level rebaked to the same bytes"
+    echo "Timing: full level rebake $((SECONDS - started)) s"
 fi
+
+run_editor_phase last
+# What ran is checked against the plan, not inferred from the filters.
+if [[ "$editor_listed" == yes ]] &&
+    ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
+    fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
+fi
+
 if [[ "$parity" == yes ]]; then
+    started=$SECONDS
     state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"
     printf '%s\n' "$state" >"$results/level-parity.json"
     if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
         jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
         fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
     fi
-    summary="$summary, every baked level loads as its binary data"
+    echo "Timing: full baked level parity check $((SECONDS - started)) s"
 fi
+
+if [[ "$editor_listed" == yes ]]; then
+    if [[ "$editor_skipped" -gt 0 ]]; then
+        summary="$summary, $editor_passed editor tests passed ($editor_skipped left to the parity check)"
+    else
+        summary="$summary, $editor_passed editor tests passed"
+    fi
+fi
+[[ "$playmode_listed" == no ]] || summary="$summary, $playmode_passed playmode tests passed"
+[[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
+[[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
 
 # Smoke test: splash screen to main menu without console errors.
 editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' >/dev/null
@@ -542,6 +661,17 @@ summary="$summary, main menu and level 1-1 reached with no errors"
 # A check whose lock passed on (its wrapper was killed while it ran) has
 # shared the Editor with the next holder: its result cannot be trusted.
 still_locked || exit 1
+
+# Recorded before the statuses are posted: a post that fails is then made
+# by the next check of the same head, in seconds. Only the tree that ran:
+# a batch's whole merge, not each member's part of it.
+if [[ "$batch" == true ]]; then
+    tested="batch ${merged_label% } on $(date '+%m-%d %H:%M')"
+else
+    tested="#${check_prs[0]} alone on $(date '+%m-%d %H:%M')"
+fi
+record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
+    echo "Could not record the tree that passed in $passed_trees" >&2
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

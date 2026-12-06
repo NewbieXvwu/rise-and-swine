@@ -1,0 +1,4 @@
+field-name|2
+global-type|1
+magic-number|6
+missing-summary|1

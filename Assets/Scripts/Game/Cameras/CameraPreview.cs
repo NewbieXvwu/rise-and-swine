@@ -49,7 +49,7 @@ namespace RiseAndSwine.Cameras
 			}
 			int partSelectorRows = WPFMonoBehaviour.levelManager.ConstructionUI.PartSelectorRowCount();
 			const int tallGridLastRowThreshold = 6;
-			if (partSelectorRows > 1 && WPFMonoBehaviour.levelManager.m_constructionGridRows.Count - 1 >= tallGridLastRowThreshold)
+			if (partSelectorRows > 1 && WPFMonoBehaviour.levelManager.ConstructionGridRows.Count - 1 >= tallGridLastRowThreshold)
 			{
 				const float tallGridVerticalOffset = -0.5f;
 				const float tallGridZoomPadding = 0.5f;
