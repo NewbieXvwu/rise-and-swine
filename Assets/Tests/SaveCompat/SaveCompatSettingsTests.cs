@@ -135,7 +135,7 @@ public sealed class SaveCompatSettingsTests
 	public void TimerDataSavesAsInt32Entries()
 	{
 		object[] result = SaveCompatFixture.WriteTimerProgressXml(
-			Path.Combine(m_tempDirectory, "Timers.xml"), "daily_challenge_timer", "LootCrateSlot_0", "missing_timer");
+			Path.Combine(m_tempDirectory, "Timers.xml"), "daily_challenge_timer", 1544000000, "LootCrateSlot_0", -5, "missing_timer");
 		string expected =
 			"\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
 			+ "<data>\r\n"
