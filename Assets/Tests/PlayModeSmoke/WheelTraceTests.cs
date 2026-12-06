@@ -38,6 +38,14 @@ public sealed class WheelTraceTests
 	{
 		string profile = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "Profile-" + seed));
 		string trace = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "current-" + seed + ".txt"));
+		// Every run starts from a new save. A spin unlocks the part it lands on and
+		// the next spin picks a part that is still locked, so a profile kept between
+		// runs ran out of common parts and the seed-1 spin then paid their salvage
+		// scrap instead. The folder stays after the run, for its Progress.dat.
+		if (Directory.Exists(profile))
+		{
+			Directory.Delete(profile, true);
+		}
 		Directory.CreateDirectory(profile);
 		Assert.That(BeginMethod, Is.Not.Null);
 		Assert.That(EndMethod, Is.Not.Null);
@@ -55,6 +63,8 @@ public sealed class WheelTraceTests
 			}
 			Assert.That(FailureProperty.GetValue(null), Is.Null.Or.Empty, "Wheel trace failed: " + FailureProperty.GetValue(null));
 			Assert.That(File.Exists(trace), Is.True, "No wheel trace was written.");
+			// Scrap|desserts|parts before the payout: a new save has neither scrap nor desserts.
+			Assert.That(BeforeInventoryProperty.GetValue(null), Does.StartWith("0|0|"), "The spin did not start from a new save.");
 			object reward = RewardProperty.GetValue(null);
 			Assert.That(reward, Is.Not.Null, "The real spin did not grant a reward.");
 			Assert.That(reward, Does.StartWith(expectedRewardPrefix), "Unexpected reward " + reward);
