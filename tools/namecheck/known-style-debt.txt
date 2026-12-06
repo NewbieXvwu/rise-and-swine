@@ -390,11 +390,9 @@ Assets/Scripts/Game/Levels/Bird.cs|magic-number|63
 Assets/Scripts/Game/Levels/Bird.cs|missing-summary|2
 Assets/Scripts/Game/Levels/BirdCompass.cs|magic-number|3
 Assets/Scripts/Game/Levels/BirdCompass.cs|missing-summary|1
-Assets/Scripts/Game/Levels/BirdCompassIndicator.cs|decompiler-local|4
 Assets/Scripts/Game/Levels/BirdCompassIndicator.cs|magic-number|8
 Assets/Scripts/Game/Levels/BirdCompassIndicator.cs|missing-summary|1
 Assets/Scripts/Game/Levels/BirdWakeUpEvent.cs|missing-summary|1
-Assets/Scripts/Game/Levels/Bridge.cs|decompiler-local|13
 Assets/Scripts/Game/Levels/Bridge.cs|field-name|10
 Assets/Scripts/Game/Levels/Bridge.cs|magic-number|7
 Assets/Scripts/Game/Levels/Bridge.cs|missing-summary|1
@@ -446,7 +444,6 @@ Assets/Scripts/Game/Levels/EpisodeLevelInfo.cs|field-name|3
 Assets/Scripts/Game/Levels/EpisodeLevelInfo.cs|missing-summary|1
 Assets/Scripts/Game/Levels/GameLevelLoaded.cs|field-name|2
 Assets/Scripts/Game/Levels/GameLevelLoaded.cs|missing-summary|1
-Assets/Scripts/Game/Levels/GameMode.cs|decompiler-local|5
 Assets/Scripts/Game/Levels/GameMode.cs|field-name|4
 Assets/Scripts/Game/Levels/GameMode.cs|missing-summary|1
 Assets/Scripts/Game/Levels/GameMode.cs|property-name|2
@@ -464,7 +461,6 @@ Assets/Scripts/Game/Levels/GoalChallenge.cs|missing-summary|1
 Assets/Scripts/Game/Levels/LevelBalloon.cs|field-name|14
 Assets/Scripts/Game/Levels/LevelBalloon.cs|missing-summary|1
 Assets/Scripts/Game/Levels/LevelBalloon.cs|public-unity-field|6
-Assets/Scripts/Game/Levels/LevelInfo.cs|decompiler-local|4
 Assets/Scripts/Game/Levels/LevelInfo.cs|magic-number|9
 Assets/Scripts/Game/Levels/LevelInfo.cs|missing-summary|1
 Assets/Scripts/Game/Levels/LevelLoader.cs|decompiler-local|9
@@ -478,7 +474,6 @@ Assets/Scripts/Game/Levels/LevelManager.cs|field-name|8
 Assets/Scripts/Game/Levels/LevelManager.cs|magic-number|31
 Assets/Scripts/Game/Levels/LevelManager.cs|missing-summary|5
 Assets/Scripts/Game/Levels/LevelManager.cs|property-name|2
-Assets/Scripts/Game/Levels/LevelRigidbody.cs|decompiler-local|7
 Assets/Scripts/Game/Levels/LevelRigidbody.cs|field-name|27
 Assets/Scripts/Game/Levels/LevelRigidbody.cs|magic-number|5
 Assets/Scripts/Game/Levels/LevelRigidbody.cs|method-name|2
@@ -535,7 +530,6 @@ Assets/Scripts/Game/Levels/SecretStatue.cs|decompiler-local|1
 Assets/Scripts/Game/Levels/SecretStatue.cs|field-name|2
 Assets/Scripts/Game/Levels/SecretStatue.cs|magic-number|1
 Assets/Scripts/Game/Levels/SecretStatue.cs|missing-summary|1
-Assets/Scripts/Game/Levels/Slingshot.cs|decompiler-local|2
 Assets/Scripts/Game/Levels/Slingshot.cs|magic-number|21
 Assets/Scripts/Game/Levels/Slingshot.cs|missing-summary|1
 Assets/Scripts/Game/Levels/StarBox.cs|decompiler-local|1
