@@ -14,6 +14,7 @@ semantic model or Unity references: the game does not compile outside Unity,
 and the checker only needs declared names and types. The audio-output and
 legacy-text guards are the exceptions: both compile the scripts with a minimal
 `UnityEngine` stub so Roslyn binds `AudioSource`/`AudioListener` and `TextMesh`.
+The modding API snapshot (18) binds the modding assembly the same way.
 Save keys (5) and `[LevelDataName]` use a compilation of the scripts with
 corlib only, where game symbols bind and Unity's are error types.
 The binary and YAML readers live in the same app so there is one type model.
@@ -478,6 +479,63 @@ casts the number without checking it: `GameMode` drops an undefined part and
 which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
 at all. Level data and other binary `.bytes` are skipped by their first byte.
 
+### 18. Modding API
+
+`RiseAndSwine.Modding` is the stable modding API, versioned by
+`ModdingApi.Version` (decision note
+`.agents/notes/proposed/architecture/2026-12-06-modding-public-api.md`, step
+A1). `expected/modding-api.txt` is its snapshot: the first line is
+`version <x.y.z>`, then one sorted line per item,
+`<owner kind> <owner> | <role> | <text>`:
+
+- `type`, `base`, `implements`: every type a mod can name (public, or
+  protected inside one), with its access, modifiers, type parameters and
+  constraints; its base class (an enum's underlying type) and each interface
+  it declares.
+- `member` (`abstract` for an abstract member of a class): its public and
+  protected members, with parameter modifiers, default values, constraints,
+  `static`/`virtual`/`override`/`readonly`, constant and enum values, and the
+  accessors a mod can call (`{ get; protected set; }`). Compiler-generated
+  members (`<Clone>$`) are left out.
+- `obsolete`, `obsolete-error`: an `[Obsolete]` type or member.
+- `serialized`: the fields Unity serializes (the rule of
+  `ModelField.IsSerialized`, plus `[SerializeReference]`), from each visible
+  `MonoBehaviour`, `ScriptableObject` or `[Serializable]` type through the
+  `[Serializable]` types and enums their fields store, private nested ones
+  included: asset bundles store them by name. A `[NonSerialized]` cache is
+  not one.
+
+The assembly is found by its structure: the `.cs` files under the folder of
+the `.asmdef` named `RiseAndSwine.Modding` and of each `.asmref` that
+references it, without subfolders that have an assembly definition of their
+own. Moving a file inside the assembly changes nothing; moving it in or out
+does. Roslyn binds the files against the BCL and a stub of the Unity types
+the signatures use (`ModdingApiChecks.Stub`). A signature or serialized field
+type that does not resolve fails, and so does an attribute it cannot resolve
+on a field that may be serialized; method bodies may use any type. Every
+`#if` branch of each file must give the same API.
+
+- The API differs from the snapshot: fails at each line.
+- The snapshot's version is not the string literal `ModdingApi.Version`
+  returns: fails. The version is a property, not a `const`, so a mod reads
+  the game's version, not the one it was compiled against.
+- Against the base (`--style-base`, the merge base `tools/check.py` passes),
+  when the base has a snapshot: the version must not go back. A breaking
+  change needs the next minor version while the API is 0.x (the next major
+  from 1.0); an addition alone needs at least the next patch (from 1.0, the
+  next minor). A breaking change is a removed line (other than an
+  `obsolete` one), and an added line that is anything but `serialized` or
+  `obsolete` on an interface or, for an `abstract` member, a class that the
+  base already had, or an added `obsolete-error`. Everything else added is
+  an addition: new types, members, enum values, serialized fields, a
+  virtual member with a body on an abstract class, a deprecation. With no
+  change the version may stay or grow (a behaviour fix).
+
+Changes the snapshot cannot see, such as when an event is raised, need the
+version bumped by hand. After an intended API change, run
+`--update-snapshots`, review the diff and set `ModdingApi.Version`, then run
+`--update-snapshots` again so the first line follows.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -495,6 +553,8 @@ at all. Level data and other binary `.bytes` are skipped by their first byte.
   with a reason. Same rule: remove when fixed; a new entry fails.
 - `known-part-type-uses.txt`: see 16. Regenerated with the snapshots below;
   it may only lose rows or counts.
+- `expected/modding-api.txt`: see 18. Regenerated with the snapshots below;
+  bump `ModdingApi.Version` as 18 says in the same change.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
   dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots
@@ -621,6 +681,21 @@ the expected problem:
     `known-part-type-uses.txt`, and, against a Git base committed in the
     fixture, raises a count over the base's and deletes `GameData.cs` (passing:
     `git mv` of `GameData.cs` with the list regenerated).
+29. adds a public method to `AnimationPlayback`, renames one of its
+    serialized fields, bumps `ModdingApi.Version` without the snapshot, uses
+    `UnityEngine.Rigidbody` (not in the stub) in a signature, declares a
+    public method under `#if`, and adds a folder to the modding assembly with
+    an `.asmref` (passing: moving a modding file into a subfolder, changing a
+    method body and an internal member, adding a `[NonSerialized]` field to a
+    `[Serializable]` type, a folder with its own `.asmdef` inside the modding
+    folder); then, against a Git base with a probe interface, abstract class
+    and enum committed in the fixture's snapshot, with the snapshot
+    regenerated each time: removes a method and adds one without a bump, adds
+    an interface member, adds an abstract method, renames an
+    `AnimationPlayback` serialized field, changes an enum value and adds an
+    `[Obsolete(error)]`, each with only a patch bump, and moves the version
+    back (passing: no change; a virtual method with a body and a deprecation
+    with a patch bump; a removal with a minor bump).
 
 CI runs it on every pull request.
 
