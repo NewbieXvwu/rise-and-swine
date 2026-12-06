@@ -133,6 +133,9 @@ internal static class SelfTest
 		("a requested attribute missing", Fields, Renamed.Replace("\t[LevelDataName(\"m_limit\")]\n", ""), false),
 		("a requested attribute with another name", Fields, Renamed.Replace("(\"speed\")", "(\"velocity\")"), false),
 		("an attribute nobody asked for", Fields, Renamed.Replace("\tint count;", "\t[System.NonSerialized]\n\tint count;"), false),
+		("the LevelDataName using inserted", Fields, "using RiseAndSwine.Core;\n" + Renamed, true),
+		("the LevelDataName using already there", "using RiseAndSwine.Core;\n" + Fields, "using RiseAndSwine.Core;\n" + Renamed, true),
+		("a using of another RiseAndSwine namespace inserted", Fields, "using RiseAndSwine.Levels;\n" + Renamed, false),
 		("another using inserted", Fields, Renamed.Replace("using UnityEngine.Serialization;\n", "using UnityEngine.Serialization;\nusing System;\n"), false),
 	};
 

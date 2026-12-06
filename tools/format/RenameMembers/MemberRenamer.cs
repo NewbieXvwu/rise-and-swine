@@ -217,7 +217,7 @@ public static class MemberRenamer
 				insertions[tree] = lines = new SortedDictionary<int, string>();
 			lines[line] = lines.GetValueOrDefault(line, "") + text;
 		}
-		var usingAdded = new HashSet<SyntaxTree>();
+		var usingAdded = new HashSet<(SyntaxTree, string)>();
 		foreach (var (tree, position, rename) in declarations.Where(d => d.Rename.FormerlySerializedAs || d.Rename.LevelDataName))
 		{
 			var text = tree.GetText();
@@ -235,23 +235,40 @@ public static class MemberRenamer
 				Insert(tree, line.LineNumber, $"{indent}[FormerlySerializedAs(\"{rename.Old}\")]{end}");
 			if (rename.LevelDataName)
 				Insert(tree, line.LineNumber, $"{indent}[LevelDataName(\"{rename.Old}\")]{end}");
-			if (rename.FormerlySerializedAs && usingAdded.Add(tree)
-				&& !declaration.Ancestors().SelectMany(a => a switch
+			// Code inside RiseAndSwine.Core (or a namespace nested in it) sees
+			// LevelDataName without a using. This one goes first: two usings
+			// inserted at the same line keep the order of these calls.
+			if (rename.LevelDataName && !InCoreNamespace(declaration))
+				InsertUsing(tree, declaration, MemberRenameMapping.LevelDataNameNamespace, end);
+			if (rename.FormerlySerializedAs)
+				InsertUsing(tree, declaration, MemberRenameMapping.SerializationNamespace, end);
+		}
+
+		static bool InCoreNamespace(SyntaxNode node) =>
+			(string.Join(".", node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(ns => ns.Name.ToString())) + ".")
+				.StartsWith(MemberRenameMapping.LevelDataNameNamespace + ".", StringComparison.Ordinal);
+
+		// Adds `using Namespace;` once per file when no using in scope of the
+		// declaration names it, before the first plain using that sorts after
+		// it, or after the last one.
+		void InsertUsing(SyntaxTree tree, MemberDeclarationSyntax declaration, string ns, string end)
+		{
+			if (!usingAdded.Add((tree, ns)) || declaration.Ancestors().SelectMany(a => a switch
 				{
 					CompilationUnitSyntax unit => unit.Usings,
-					BaseNamespaceDeclarationSyntax ns => ns.Usings,
+					BaseNamespaceDeclarationSyntax n => n.Usings,
 					_ => default,
-				}).Any(MemberRenameMapping.IsSerializationUsing))
-			{
-				var usings = ((CompilationUnitSyntax)tree.GetRoot()).Usings;
-				var following = usings.FirstOrDefault(u => u.Alias == null && u.StaticKeyword.RawKind == 0
-					&& string.CompareOrdinal(u.Name?.ToString(), "UnityEngine.Serialization") > 0);
-				var at = following != null ? text.Lines.GetLineFromPosition(following.SpanStart).LineNumber
-					: usings.Count > 0 ? text.Lines.GetLineFromPosition(usings[^1].Span.End).LineNumber + 1 : 0;
-				var anchor = text.Lines[Math.Min(at, text.Lines.Count - 1)];
-				var usingEnd = text.ToString(TextSpan.FromBounds(anchor.End, anchor.EndIncludingLineBreak));
-				Insert(tree, at, "using UnityEngine.Serialization;" + (usingEnd.Length > 0 ? usingEnd : end));
-			}
+				}).Any(u => MemberRenameMapping.IsUsing(u, ns)))
+				return;
+			var text = tree.GetText();
+			var usings = ((CompilationUnitSyntax)tree.GetRoot()).Usings;
+			var following = usings.FirstOrDefault(u => u.Alias == null && u.StaticKeyword.RawKind == 0
+				&& string.CompareOrdinal(u.Name?.ToString(), ns) > 0);
+			var at = following != null ? text.Lines.GetLineFromPosition(following.SpanStart).LineNumber
+				: usings.Count > 0 ? text.Lines.GetLineFromPosition(usings[^1].Span.End).LineNumber + 1 : 0;
+			var anchor = text.Lines[Math.Min(at, text.Lines.Count - 1)];
+			var usingEnd = text.ToString(TextSpan.FromBounds(anchor.End, anchor.EndIncludingLineBreak));
+			Insert(tree, at, $"using {ns};" + (usingEnd.Length > 0 ? usingEnd : end));
 		}
 		if (problems.Count > 0)
 			return new Result(outputs, problems, applied);
