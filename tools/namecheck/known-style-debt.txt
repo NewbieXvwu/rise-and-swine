@@ -371,10 +371,9 @@ Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs|decompiler-local|1
 Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs|magic-number|1
 Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs|missing-summary|1
 Assets/Scripts/Game/Levels/AncestorPig.cs|decompiler-local|4
-Assets/Scripts/Game/Levels/AncestorPig.cs|field-name|15
+Assets/Scripts/Game/Levels/AncestorPig.cs|field-name|1
 Assets/Scripts/Game/Levels/AncestorPig.cs|magic-number|11
 Assets/Scripts/Game/Levels/AncestorPig.cs|missing-summary|1
-Assets/Scripts/Game/Levels/AncestorPig.cs|public-unity-field|2
 Assets/Scripts/Game/Levels/AreaAchievement.cs|field-name|1
 Assets/Scripts/Game/Levels/AreaAchievement.cs|missing-summary|1
 Assets/Scripts/Game/Levels/AreaAchievement.cs|public-unity-field|1
@@ -474,7 +473,6 @@ Assets/Scripts/Game/Levels/LevelLoader.cs|missing-summary|5
 Assets/Scripts/Game/Levels/LevelLoaderMask.cs|field-name|2
 Assets/Scripts/Game/Levels/LevelLoaderMask.cs|magic-number|1
 Assets/Scripts/Game/Levels/LevelLoaderMask.cs|missing-summary|1
-Assets/Scripts/Game/Levels/LevelManager.cs|field-name|8
 Assets/Scripts/Game/Levels/LevelManager.cs|magic-number|31
 Assets/Scripts/Game/Levels/LevelManager.cs|missing-summary|5
 Assets/Scripts/Game/Levels/LevelManager.cs|property-name|2

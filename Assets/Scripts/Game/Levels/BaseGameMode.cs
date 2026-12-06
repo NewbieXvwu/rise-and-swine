@@ -584,9 +584,9 @@ namespace RiseAndSwine.Levels
 			int num = 0;
 			foreach (LevelManager.PartCount partCount in partTypeCounts)
 			{
-				if (partCount.type == type)
+				if (partCount.PartType == type)
 				{
-					num += partCount.count;
+					num += partCount.Count;
 					break;
 				}
 			}

@@ -17,8 +17,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 
 | Type | Name | Applied as | Records |
 |---|---|---|---|
-| AncestorPig | `childObject` | field | 2 |
-| AncestorPig | `childPrefab` | field | 2 |
+| AncestorPig | `childObject` | [LevelDataName] field | 2 |
+| AncestorPig | `childPrefab` | [LevelDataName] field | 2 |
 | Bridge | `stepBreakForces` | field | 1 |
 | Bridge | `stepRopes` | field | 1 |
 | Bridge | `steps` | field | 1 |
@@ -27,8 +27,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | CameraControlPoint | `m_controlPoints/easing` | field | 1 |
 | CameraControlPoint | `m_controlPoints/position` | field | 1 |
 | CameraControlPoint | `m_controlPoints/zoom` | field | 1 |
-| CameraLimits | `m_cameraLimits/size` | field | 1 |
-| CameraLimits | `m_cameraLimits/topLeft` | field | 1 |
+| CameraLimits | `m_cameraLimits/size` | [LevelDataName] field | 1 |
+| CameraLimits | `m_cameraLimits/topLeft` | [LevelDataName] field | 1 |
 | CameraPreview | `m_EditorClassIdentifier` | skipped | 1 |
 | CameraPreview | `m_EditorHideFlags` | skipped | 1 |
 | CameraPreview | `m_Enabled` | engine | 1 |
@@ -46,7 +46,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Color | `m_BackGroundColor/r` | field | 1 |
 | HingeJoint | `m_ConnectedAnchor` | skipped | 1 |
 | HingeJoint | `m_ConnectedBody` | skipped | 1 |
-| LevelManager | `m_DessertsCount` | field | 1 |
+| LevelManager | `m_DessertsCount` | [LevelDataName] field | 1 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
 | LevelManager | `m_cameraOffset` | field | 1 |
@@ -65,8 +65,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_sandbox` | field | 1 |
 | LevelManager | `m_threeStarContraption` | field | 1 |
 | LevelManager | `m_tutorialBookPagePrefab` | field | 1 |
-| PartCount | `m_partTypeCounts/count` | field | 1 |
-| PartCount | `m_partTypeCounts/type` | field | 1 |
+| PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
+| PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
 | PositionSerializer | `childLocalPositions` | field | 1 |
 | PositionSerializer | `forceEnd` | field | 1 |
 | PositionSerializer | `prefab` | field | 1 |
