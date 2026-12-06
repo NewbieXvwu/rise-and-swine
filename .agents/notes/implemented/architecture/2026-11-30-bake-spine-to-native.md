@@ -47,6 +47,7 @@ Status: implemented
 - **Open/可见性**：`TextDialog` 与 Spine 分支相同：`State.ClearTracks()` 后 `SetAnimation(0, "PopUp", false)`，第一帧 `Update` 才应用。
 - **初始 attachment**：`MeshRenderer.enabled` 只表示整体可见（消费者的开关）；槽当前附件是 `SpineCompactSkeleton` 内部状态，`Awake` 时按 setup 写入，绘制成同一张网格。
 - **真实流程 trace**：`WheelTraceTests` 走 SplashScreen -> MainMenu，暂停时间，raycast 真实 Spin 按钮，发送 Press/Release，seed 在点击 FixedUpdate 内立即设置，记录到 payout 结束，并断言奖励。每个 FixedUpdate 记录 root、rootBone、BN_Shake、Wheel Rigidbody、全部 root collider 和 `GuiManager.RayCast`。headless PlayMode 的 Update/Fixed 调度仍让两次运行相差一个 fixed step。四次自然调度、全新 Editor 会话（baseline 两次、candidate 两次）原始 trace 均不一致：baseline F 734/673、candidate 661/722，首次分叉 fixed 0/1/2，奖励均为 `Dessert:40`。因此该偏移是 harness 的 Update/Fixed 相位噪声，不是 cutover 时序变化；对齐比较才是验收标准。奖励断言已改为校验实际 inventory 变化，并加 seed 1 的 Part 奖励覆盖 Shake 路径。
+- **trace 每次用新存档（2026-12-06）**：`Library/WheelTrace/Profile-<seed>` 原先跨运行保留。每次 Part 奖励解锁一个零件，下次 `GetRandomCraftablePartFromTier(Common, onlyLocked: true)` 只从仍锁定的普通零件里挑；集成 worktree 的 Profile-1 自 12-04 起把 72 个可合成的普通零件全部解锁，之后抽到的都是重复件，按 `part_salvage_rewards` 付 `Scrap:30`，测试从此每次失败。与同时合并的命名空间改动无关：存档键只用零件名；同一 main（f724bec5b）用旧目录得 `Scrap:30`，移走后连续两次得 `Part:1`。现在 `Run` 先删再建目录，并断言付奖前 scrap 和甜点都为 0。
 - **AnimateColor**：`SpineBakedRenderer` 暴露 `AnimateColor`，cutover 复制它；Shock renderer 为 1，`pilot/tile_flash` 在 4.87 s 截帧，基线与候选平均差 0.0002。
 - **工具**：试点工具和资源已删除。第九批历史中的 `SpineBatchCutover` 按路径更新图块和转盘层级及已有槽数据。
 - **设置按钮**：cutover 还原了 NeatLayout 改动的三个位置（FacebookButton -4.5、FilmButton 1.5、TwitterButton -1.5）。
