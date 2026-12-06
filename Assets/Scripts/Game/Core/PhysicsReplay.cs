@@ -719,6 +719,11 @@ namespace RiseAndSwine.Core
 			bool flushDeferredLightInit = session.flushDeferredLightInit;
 			LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
 				(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
+#if !UNITY_EDITOR
+			// Only the Editor prepares a level source check (PrepareLevelSourceCheck):
+			// it loads the baked prefabs through the Asset Database.
+			Require(!levelSource.HasValue, "A replay player cannot run a level source check.");
+#endif
 			// The second run of a level source check, whose keys and files carry
 			// the baked prefix.
 			bool secondRun = batch.ComparesWithFirst;
@@ -727,7 +732,9 @@ namespace RiseAndSwine.Core
 			var stopwatch = Stopwatch.StartNew();
 			Scene replayScene = default;
 			var batchResults = new List<Result>();
+#if UNITY_EDITOR
 			var batchComparisons = new List<LevelSourceComparison>();
+#endif
 
 			try
 			{
@@ -848,6 +855,7 @@ namespace RiseAndSwine.Core
 
 							var manager = Object.FindAnyObjectByType<LevelManager>();
 							Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+#if UNITY_EDITOR
 							if (levelSource.HasValue && solution == 0 && sample == 0)
 							{
 								// The level as the game sees it once it has loaded and
@@ -865,6 +873,7 @@ namespace RiseAndSwine.Core
 									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
 								}
 							}
+#endif
 							// Every shipped template comes from the loader, and the clones
 							// enter PhysX in reverse loader order, as in the original game.
 							int[] records = manager.DynamicObjectTemplates
@@ -987,11 +996,13 @@ namespace RiseAndSwine.Core
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
 								attempt = null;
+#if UNITY_EDITOR
 								if (secondRun)
 								{
 									string key = result.key.Substring(BakedKeyPrefix.Length);
 									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
 								}
+#endif
 							}
 							else
 							{
@@ -1048,7 +1059,9 @@ namespace RiseAndSwine.Core
 
 			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
 			session.results.AddRange(batchResults);
+#if UNITY_EDITOR
 			session.SourceComparisons.AddRange(batchComparisons);
+#endif
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 #if !UNITY_EDITOR
 			if (batchIndex == session.batches.Count - 1)
@@ -1477,9 +1490,11 @@ namespace RiseAndSwine.Core
 			public string traceFolder = string.Empty;
 			public List<BatchPlan> batches = new();
 			public List<Result> results = new();
+#if UNITY_EDITOR
 			// The level source check's comparisons of a baked run with the binary
 			// run (PrepareLevelSourceCheck).
 			public List<LevelSourceComparison> SourceComparisons = new();
+#endif
 			// The level source check's second data source.
 			public string SecondSource = string.Empty;
 		}

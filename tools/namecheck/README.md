@@ -419,6 +419,21 @@ reviewed, so the exception cannot grow. The Unity YAML check (6) also rejects a
 `TextMesh` component (class ID 102) in a prefab, scene or asset, and the level
 data check (1) rejects one in a level's component payload.
 
+### 15. Player build defines
+
+`tools/ci/compile-check.py` compiles the player once per set of scripting
+defines a player build adds, so code under a define only a build script sets
+(`RS_PLAYER_REPLAY` in `MacReplayBuild`) is compiled before that build runs.
+`PlayerBuildDefines` reads every `new BuildPlayerOptions { ... }` under
+`Assets`, in every `#if` branch: the string literals of its
+`extraScriptingDefines`, and `DEVELOPMENT_BUILD` when its `options` include
+`BuildOptions.Development`. `expected/player-defines.txt` lists them, one
+line per build: the type that builds it, then its defines. It reports, as
+places the snapshot would miss, `extraScriptingDefines` that is not an array
+of string literals or is set outside such an initializer, `options` that are
+not `BuildOptions` members joined with `|`, and a call to
+`PlayerSettings.SetScriptingDefineSymbols` (or `...ForGroup`).
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -545,6 +560,11 @@ the expected problem:
     not have (passing: calls by constant names and a delegate's `?.Invoke`);
 24. declares a `UnityEngine.TextMesh` field and gets a component by the name
     `TextMesh`.
+25. adds a build script with a development player build under `#if` with two
+    defines, a plain one, one whose defines are a variable, one that sets
+    them after its initializer and a `SetScriptingDefineSymbols` call (a
+    `BuildPlayerOptions` in a comment is not one), and changes
+    `MacReplayBuild`'s define, which the snapshot lists.
 
 CI runs it on every pull request.
 
