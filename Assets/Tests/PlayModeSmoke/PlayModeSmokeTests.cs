@@ -49,6 +49,8 @@ public sealed class PlayModeSmokeTests
 				"PlayModeSmoke must run in an Automation mod session with zero loaded mods.");
 			Assert.That(Property("VanillaInstallIdUnchanged"), Is.True,
 				"PlayModeSmoke must not write Editor PlayerPrefs hatch_install_id.");
+			Assert.That(Property("NoLoaderPathsAtMainMenu"), Is.True,
+				"Reaching MainMenu without active.json must not create mod loader folders or crash markers.");
 			if (workshop) yield break;
 			Assert.That(Property("SavedLevel"), Is.EqualTo("Level_21"), "The smoke run completed a different level.");
 			Assert.That(Property("SavedCompleted"), Is.True,

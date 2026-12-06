@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using NUnit.Framework;
@@ -7,6 +8,7 @@ using RiseAndSwine.ModLoader;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace RiseAndSwine.ModLoader.EditorTests
@@ -20,6 +22,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 	{
 		private const string SessionBackupPrefix = "RiseAndSwine.ModLoaderTests.SessionBackup";
 		private const string TempRootStateKey = "RiseAndSwine.ModLoaderTests.TempRoot";
+		private const string BaselineDirStateKey = "RiseAndSwine.ModLoaderTests.BaselineDir";
 		private const string PrevVanillaInstallIdKey = "RiseAndSwine.ModLoaderTests.PrevInstallId";
 		private const string SupportTypeName = "RiseAndSwine.TestSupport.ModLoaderTestSupport, Assembly-CSharp";
 
@@ -54,6 +57,12 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			{
 				Directory.Delete(tempRoot, recursive: true);
 			}
+			string baselineDir = SessionState.GetString(BaselineDirStateKey, string.Empty);
+			SessionState.EraseString(BaselineDirStateKey);
+			if (!string.IsNullOrEmpty(baselineDir) && Directory.Exists(baselineDir))
+			{
+				Directory.Delete(baselineDir, recursive: true);
+			}
 		}
 
 		[UnityTest]
@@ -82,6 +91,50 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			string mockedInstallId = (string)support.GetMethod("VerifyMockedVanillaInstallId").Invoke(null, args);
 			Assert.That(mockedInstallId, Is.Not.Null.And.Not.Empty);
 			Assert.That((bool)args[0], Is.True);
+
+			yield return new ExitPlayMode();
+		}
+
+		[UnityTest]
+		[Timeout(90_000)]
+		public IEnumerator VanillaBootReachesRealMainMenuWithNoLoaderPathsOnDisk()
+		{
+			string tempRoot = CreateTempRoot();
+			ConfigureSessionForTest(tempRoot, automation: false);
+
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			yield return new EnterPlayMode();
+
+			Type support = GetSupportType();
+			support.GetMethod("BeginVanillaMainMenuCheck").Invoke(null, null);
+			try
+			{
+				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
+				float deadline = Time.realtimeSinceStartup + 60f;
+				while (Time.realtimeSinceStartup < deadline)
+				{
+					if (SceneManager.GetActiveScene().name == "MainMenu"
+						&& Resources.FindObjectsOfTypeAll<MonoBehaviour>() != null
+						&& HasMainMenuComponent())
+					{
+						break;
+					}
+					yield return null;
+				}
+				Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+				yield return null;
+
+				string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
+				Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Vanilla));
+				Assert.That(File.Exists(Path.Combine(activeTempRoot, "Progress.dat")), Is.True);
+				Assert.That(Directory.Exists(ModProfileStore.GetModsDirectory(activeTempRoot)), Is.False);
+				Assert.That(Directory.Exists(ModProfileStore.GetProfilesDirectory(activeTempRoot)), Is.False);
+				Assert.That(File.Exists(Path.Combine(activeTempRoot, ModProfileStore.CrashMarkerFileName)), Is.False);
+			}
+			finally
+			{
+				support.GetMethod("EndVanillaMainMenuCheck").Invoke(null, null);
+			}
 
 			yield return new ExitPlayMode();
 		}
@@ -123,7 +176,6 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Assert.That(ModProfileStore.SetActiveProfile(tempRoot, "alpha").IsSuccess, Is.True);
 			ConfigureSessionForTest(tempRoot, automation: false);
 
-			// First launch: valid profile settles save directory and writes loading.marker.
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			yield return new EnterPlayMode();
 
@@ -138,14 +190,12 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Assert.That(support.GetMethod("GetOrCreateInstallId").Invoke(null, null), Is.EqualTo("profile-id-123"));
 			Assert.That(File.Exists(markerPath), Is.True);
 
-			// Reaching main menu removes loading.marker, then simulate writing it back to test crash recovery.
 			support.GetMethod("NotifyMainMenuReached").Invoke(null, null);
 			Assert.That(File.Exists(markerPath), Is.False);
 			Assert.That(ModProfileStore.TryWriteCrashMarker(expectedProfileDir, out string markerErr), Is.True, markerErr);
 
 			yield return new ExitPlayMode();
 
-			// Second launch sees leftover loading.marker and routes into cleared profiles/.blocked/.
 			activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 			string blockedDir = ModProfileStore.GetBlockedDirectory(activeTempRoot);
 			Directory.CreateDirectory(blockedDir);
@@ -172,6 +222,182 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			finally
 			{
 				LogAssert.ignoreFailingMessages = previousIgnore;
+			}
+		}
+
+		[UnityTest]
+		public IEnumerator ProfileSessionAndBlockedSessionLeaveVanillaBytesAndBackupsIdentical()
+		{
+			string tempRoot = CreateTempRoot();
+			Type preSupport = GetSupportType();
+			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, 11, 22, "1-1" });
+			string beforeInstallId = (string)preSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
+			SessionState.SetString(PrevVanillaInstallIdKey, beforeInstallId);
+			WriteBaselineSnapshot(tempRoot);
+
+			Assert.That(ModProfileStore.CreateProfile(tempRoot, "cloned", ModProfileCreationMode.CopyFromVanilla, "profile-id-xyz").IsSuccess, Is.True);
+			Assert.That(ModProfileStore.SetActiveProfile(tempRoot, "cloned").IsSuccess, Is.True);
+			ConfigureSessionForTest(tempRoot, automation: false);
+
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			yield return new EnterPlayMode();
+
+			Type support = GetSupportType();
+			string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
+			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile));
+			support.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { 99, "1-3" });
+			support.GetMethod("NotifyMainMenuReached").Invoke(null, null);
+			AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
+
+			yield return new ExitPlayMode();
+
+			activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
+			File.WriteAllText(ModProfileStore.GetActiveProfilePath(activeTempRoot), "{\"format\":99,\"profile\":\"cloned\"}\n");
+			bool previousIgnore = LogAssert.ignoreFailingMessages;
+			LogAssert.ignoreFailingMessages = true;
+			try
+			{
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+				yield return new EnterPlayMode();
+
+				Type blockedSupport = GetSupportType();
+				activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
+				Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Blocked));
+				Assert.That(ModLoaderRuntime.Session.BlockReason, Is.EqualTo(ModSessionBlockReason.ActiveProfileFormatTooNew));
+				blockedSupport.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { 123, "1-4" });
+				string afterInstallId = (string)blockedSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
+				Assert.That(afterInstallId, Is.EqualTo(SessionState.GetString(PrevVanillaInstallIdKey, string.Empty)));
+				AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
+
+				yield return new ExitPlayMode();
+			}
+			finally
+			{
+				LogAssert.ignoreFailingMessages = previousIgnore;
+			}
+		}
+
+		[UnityTest]
+		public IEnumerator CopyFromVanillaProfileRecoversProgressFromBakWhenPrimaryIsCorrupt()
+		{
+			string tempRoot = CreateTempRoot();
+			Type preSupport = GetSupportType();
+			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, 42, 77, "1-1" });
+			preSupport.GetMethod("CorruptPrimaryProgressFile").Invoke(null, new object[] { tempRoot });
+			WriteBaselineSnapshot(tempRoot);
+
+			Assert.That(ModProfileStore.CreateProfile(tempRoot, "recovery", ModProfileCreationMode.CopyFromVanilla, "profile-id-bak").IsSuccess, Is.True);
+			Assert.That(ModProfileStore.SetActiveProfile(tempRoot, "recovery").IsSuccess, Is.True);
+			ConfigureSessionForTest(tempRoot, automation: false);
+
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			yield return new EnterPlayMode();
+
+			Type support = GetSupportType();
+			string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
+			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile));
+			int recoveredStars = (int)support.GetMethod("LoadSessionProgressInt").Invoke(null, new object[] { "totalStars", -1 });
+			Assert.That(recoveredStars, Is.EqualTo(42));
+			AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
+
+			yield return new ExitPlayMode();
+		}
+
+		[UnityTest]
+		public IEnumerator StartupExceptionForcesBlockedSessionAndPreservesMockedPlayerPrefs()
+		{
+			string tempRoot = CreateTempRoot();
+			ConfigureSessionForTest(tempRoot, automation: false);
+
+			bool previousIgnore = LogAssert.ignoreFailingMessages;
+			LogAssert.ignoreFailingMessages = true;
+			try
+			{
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+				yield return new EnterPlayMode();
+
+				Type support = GetSupportType();
+				string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
+				object[] args = { null, true, null };
+				bool ok = (bool)support.GetMethod("VerifyStartupExceptionForcesBlockedSession").Invoke(null, args);
+				Assert.That(ok, Is.True);
+				Assert.That((string)args[0], Is.EqualTo(ModProfileStore.GetBlockedDirectory(activeTempRoot)));
+				Assert.That((bool)args[1], Is.False);
+				Assert.That((string)args[2], Is.Not.Null.And.Not.Empty);
+
+				yield return new ExitPlayMode();
+			}
+			finally
+			{
+				LogAssert.ignoreFailingMessages = previousIgnore;
+			}
+		}
+
+		private static bool HasMainMenuComponent()
+		{
+			MonoBehaviour[] behaviours = UnityEngine.Object.FindObjectsByType<MonoBehaviour>();
+			for (int index = 0; index < behaviours.Length; index++)
+			{
+				if (behaviours[index] != null && behaviours[index].GetType().Name == "MainMenu")
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private static Dictionary<string, byte[]> SnapshotVanillaSaveFiles(string root)
+		{
+			var snapshot = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+			string[] rootFiles = { "Progress.dat", "Progress.dat.bak", "Progress.dat.bak2", "Settings.xml", "Settings.xml.bak", "Settings.xml.bak2" };
+			for (int index = 0; index < rootFiles.Length; index++)
+			{
+				string path = Path.Combine(root, rootFiles[index]);
+				if (File.Exists(path))
+				{
+					snapshot[rootFiles[index]] = File.ReadAllBytes(path);
+				}
+			}
+			string contraptionsDir = Path.Combine(root, "contraptions");
+			if (Directory.Exists(contraptionsDir))
+			{
+				string[] files = Directory.GetFiles(contraptionsDir, "*", SearchOption.AllDirectories);
+				Array.Sort(files, StringComparer.Ordinal);
+				for (int index = 0; index < files.Length; index++)
+				{
+					string rel = files[index].Substring(root.Length + 1).Replace('\\', '/');
+					snapshot[rel] = File.ReadAllBytes(files[index]);
+				}
+			}
+			return snapshot;
+		}
+
+		private static void WriteBaselineSnapshot(string root)
+		{
+			string baselineDir = Path.GetFullPath(Path.Combine(
+				Path.GetTempPath(),
+				"rs-modloader-l2-base-" + Guid.NewGuid().ToString("N")));
+			Directory.CreateDirectory(baselineDir);
+			SessionState.SetString(BaselineDirStateKey, baselineDir);
+
+			foreach (KeyValuePair<string, byte[]> entry in SnapshotVanillaSaveFiles(root))
+			{
+				string dest = Path.Combine(baselineDir, entry.Key);
+				Directory.CreateDirectory(Path.GetDirectoryName(dest));
+				File.WriteAllBytes(dest, entry.Value);
+			}
+		}
+
+		private static void AssertVanillaSaveSnapshotUnchanged(string root)
+		{
+			string baselineDir = SessionState.GetString(BaselineDirStateKey, string.Empty);
+			Assert.That(baselineDir, Is.Not.Null.And.Not.Empty);
+			Dictionary<string, byte[]> expected = SnapshotVanillaSaveFiles(baselineDir);
+			Dictionary<string, byte[]> actual = SnapshotVanillaSaveFiles(root);
+			CollectionAssert.AreEquivalent(expected.Keys, actual.Keys);
+			foreach (KeyValuePair<string, byte[]> entry in expected)
+			{
+				CollectionAssert.AreEqual(entry.Value, actual[entry.Key], "Vanilla file changed: " + entry.Key);
 			}
 		}
 

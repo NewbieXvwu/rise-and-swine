@@ -1,10 +1,17 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
+using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
+using UnityEditor;
 
 namespace RiseAndSwine.TestSupport
 {
@@ -15,6 +22,16 @@ namespace RiseAndSwine.TestSupport
 	/// </summary>
 	public static class ModLoaderTestSupport
 	{
+		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
+		private const string StarsKey = "totalStars";
+		private const string VolumeKey = "volume";
+
+		private static bool s_savedAudioMute;
+		private static bool s_savedSilentMode;
+		private static bool s_savedSkipLogin;
+		private static IDisposable s_vanillaPrefsScope;
+		private static Dictionary<string, string> s_mockVanillaPrefs;
+
 		/// <summary>Reads <see cref="WPFPrefs.PersistentDataPath" /> in the active domain.</summary>
 		public static string PersistentDataPath => WPFPrefs.PersistentDataPath;
 
@@ -26,6 +43,9 @@ namespace RiseAndSwine.TestSupport
 
 		/// <summary>Whether <see cref="InstallId.CanClearPlayerPrefs" /> allows clearing <c>PlayerPrefs</c>.</summary>
 		public static bool CanClearPlayerPrefs => InstallId.CanClearPlayerPrefs;
+
+		/// <summary>Number of keys written into the mocked vanilla prefs dictionary during <see cref="BeginVanillaMainMenuCheck" />.</summary>
+		public static int MockedVanillaPrefsCount => s_mockVanillaPrefs != null ? s_mockVanillaPrefs.Count : 0;
 
 		/// <summary>Simulates reaching the main menu, clearing the active profile's <c>loading.marker</c>.</summary>
 		public static void NotifyMainMenuReached()
@@ -71,7 +91,7 @@ namespace RiseAndSwine.TestSupport
 			using (InstallId.OverrideVanillaPrefsForTests(mockVanillaPrefs))
 			{
 				InstallId.ResetEphemeralForTests();
-				ModLoaderBootstrap.RunStartupWithFaultForTests(() => throw new System.IO.IOException("simulated bootstrap fault"));
+				ModLoaderBootstrap.RunStartupWithFaultForTests(() => throw new IOException("simulated bootstrap fault"));
 				ModSessionInfo session = ModLoaderRuntime.Session;
 				resolvedPath = WPFPrefs.PersistentDataPath;
 				canClearPrefs = InstallId.CanClearPlayerPrefs;
@@ -82,6 +102,122 @@ namespace RiseAndSwine.TestSupport
 					&& mockVanillaPrefs.Count == 0
 					&& !canClearPrefs
 					&& !string.IsNullOrEmpty(ephemeralInstallId);
+			}
+		}
+
+		/// <summary>
+		/// Seeds <paramref name="directory" /> with real <c>SettingsData</c> saves (<c>Progress.dat</c>,
+		/// <c>Settings.xml</c>, and both <c>.bak</c>/<c>.bak2</c> backups) plus a real contraption file.
+		/// </summary>
+		public static void SeedVanillaSavesWithBackups(
+			string directory,
+			int olderBackupStars,
+			int primaryStars,
+			string contraptionLevelName)
+		{
+			Directory.CreateDirectory(directory);
+			string progressPath = Path.Combine(directory, "Progress.dat");
+			var progress = new SettingsData(progressPath, true, ProgressKey);
+			progress.SetInt("GameProgress_initialized", 1);
+			progress.SetInt(StarsKey, olderBackupStars);
+			progress.Save();
+			progress.BackupData();
+			progress.SetInt(StarsKey, primaryStars);
+			progress.Save();
+
+			string settingsPath = Path.Combine(directory, "Settings.xml");
+			var settings = new SettingsData(settingsPath, false, string.Empty);
+			settings.SetFloat(VolumeKey, 0.25f);
+			settings.Save();
+			settings.BackupData();
+			settings.SetFloat(VolumeKey, 0.75f);
+			settings.Save();
+
+			SaveContraptionIntoDirectory(directory, contraptionLevelName, partCount: 2);
+		}
+
+		/// <summary>Overwrites <c>Progress.dat</c> in <paramref name="directory" /> with corrupt bytes.</summary>
+		public static void CorruptPrimaryProgressFile(string directory)
+		{
+			File.WriteAllBytes(Path.Combine(directory, "Progress.dat"), Encoding.UTF8.GetBytes("corrupted-progress-bytes"));
+		}
+
+		/// <summary>
+		/// Writes progress, settings backups, and a contraption inside the active PlayMode
+		/// <see cref="WPFPrefs.PersistentDataPath" />.
+		/// </summary>
+		public static void WriteActiveSessionSavesAndContraption(int updatedStars, string contraptionLevelName)
+		{
+			string activeDir = WPFPrefs.PersistentDataPath;
+			var progress = new SettingsData(Path.Combine(activeDir, "Progress.dat"), true, ProgressKey);
+			progress.Load();
+			progress.BackupData();
+			progress.SetInt(StarsKey, updatedStars);
+			progress.Save();
+
+			var settings = new SettingsData(Path.Combine(activeDir, "Settings.xml"), false, string.Empty);
+			settings.Load();
+			settings.BackupData();
+			settings.SetFloat(VolumeKey, 0.4f);
+			settings.Save();
+
+			SaveContraptionIntoDirectory(activeDir, contraptionLevelName, partCount: 3);
+		}
+
+		/// <summary>Loads an integer key via real <c>SettingsData.Load()</c> in the active save folder.</summary>
+		public static int LoadSessionProgressInt(string key, int fallback)
+		{
+			var progress = new SettingsData(Path.Combine(WPFPrefs.PersistentDataPath, "Progress.dat"), true, ProgressKey);
+			progress.Load();
+			return progress.GetInt(key, fallback);
+		}
+
+		/// <summary>Mutes audio, skips online login, and overrides vanilla <c>PlayerPrefs</c> before loading MainMenu.</summary>
+		public static void BeginVanillaMainMenuCheck()
+		{
+			s_savedAudioMute = EditorUtility.audioMasterMute;
+			EditorUtility.audioMasterMute = true;
+			s_savedSilentMode = AudioOutput.SilentMode;
+			AudioOutput.SilentMode = true;
+			s_savedSkipLogin = HatchManager.SkipOnlineLoginForTests;
+			HatchManager.SkipOnlineLoginForTests = true;
+			s_mockVanillaPrefs = new Dictionary<string, string>(StringComparer.Ordinal);
+			s_vanillaPrefsScope = InstallId.OverrideVanillaPrefsForTests(s_mockVanillaPrefs);
+		}
+
+		/// <summary>Disables auto-save and restores Editor/login state after MainMenu smoke verification.</summary>
+		public static void EndVanillaMainMenuCheck()
+		{
+			PropertyInfo autoSave = typeof(GameProgress).GetProperty(
+				"EnableAutoSave",
+				BindingFlags.Static | BindingFlags.NonPublic);
+			if (autoSave != null)
+			{
+				autoSave.SetValue(null, false);
+			}
+			s_vanillaPrefsScope?.Dispose();
+			s_vanillaPrefsScope = null;
+			HatchManager.SkipOnlineLoginForTests = s_savedSkipLogin;
+			AudioOutput.SilentMode = s_savedSilentMode;
+			EditorUtility.audioMasterMute = s_savedAudioMute;
+		}
+
+		private static void SaveContraptionIntoDirectory(string directory, string levelName, int partCount)
+		{
+			var contraption = new ContraptionDataset();
+			for (int index = 0; index < partCount; index++)
+			{
+				contraption.AddPart(index, 0, 3 + index, 0, BasePart.GridRotation.Deg_0, false);
+			}
+			string previousProfilePath = WPFPrefs.TestProfilePath;
+			TestProfile.Use(directory);
+			try
+			{
+				WPFPrefs.SaveContraptionDataset(levelName, contraption);
+			}
+			finally
+			{
+				WPFPrefs.TestProfilePath = previousProfilePath;
 			}
 		}
 	}

@@ -49,6 +49,7 @@ namespace RiseAndSwine.TestSupport
 
 		public static string SavedLevel { get; private set; }
 		public static bool AutomationSessionOk => ModLoaderRuntime.Session.IsAutomation && ModLoaderRuntime.Session.LoadedModIds.Count == 0;
+		public static bool NoLoaderPathsAtMainMenu { get; private set; }
 		public static bool VanillaInstallIdUnchanged => string.Equals(InstallId.TryGetExistingVanillaInstallId(), s_previousVanillaInstallId, StringComparison.Ordinal);
 
 		public static bool SavedCompleted { get; private set; }
@@ -60,6 +61,7 @@ namespace RiseAndSwine.TestSupport
 			Finished = false;
 			Failure = null;
 			SavedLevel = null;
+			NoLoaderPathsAtMainMenu = false;
 			SavedCompleted = false;
 			SavedStars = 0;
 			s_previousMute = EditorUtility.audioMasterMute;
@@ -158,6 +160,11 @@ namespace RiseAndSwine.TestSupport
 				yield return WaitFor(
 					() => SceneManager.GetActiveScene().name == "MainMenu" && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
+
+				string saveDirectory = WPFPrefs.PersistentDataPath;
+				NoLoaderPathsAtMainMenu = !Directory.Exists(ModProfileStore.GetModsDirectory(saveDirectory))
+					&& !Directory.Exists(ModProfileStore.GetProfilesDirectory(saveDirectory))
+					&& !File.Exists(Path.Combine(saveDirectory, ModProfileStore.CrashMarkerFileName));
 
 				if (workshop)
 				{
