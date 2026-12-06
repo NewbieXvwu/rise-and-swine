@@ -242,6 +242,25 @@ def check_offline_cake_race(files):
     return problems
 
 
+BLAME_IGNORE_TOOL = os.path.join(ROOT, "tools", "blame_ignore.py")
+
+
+def check_blame_ignore(files):
+    """Every .git-blame-ignore-revs entry is a full commit hash.
+
+    `git blame --ignore-revs-file` fails on an abbreviated entry, so the
+    file is parsed line by line here instead of being left to the first
+    blame that reads it. The tool asks git for the object's type when this
+    clone has the commit.
+    """
+    if ".git-blame-ignore-revs" not in files:
+        return []
+    spec = importlib.util.spec_from_file_location("rs_blame_ignore", BLAME_IGNORE_TOOL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.check(ROOT)
+
+
 NOTES_DIR = os.path.join(ROOT, ".agents", "notes")
 NOTES_SCRIPTS = os.path.join(".claude", "skills", "write-notes-like-deepseek", "scripts")
 
@@ -268,8 +287,9 @@ def check_decision_notes():
 
 
 # unittest discovery does not enter folders without __init__.py, so the
-# controller's and the sandbox's folders are listed on their own.
-TOOL_TEST_DIRS = [os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"),
+# controller's and the sandbox's folders are listed on their own. The root
+# holds the tests of the blame ignore check.
+TOOL_TEST_DIRS = ["tools", os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"),
                   os.path.join("tools", "physics-replay", "sim"), os.path.join("tools", "physics-replay", "sandbox"), os.path.join("tools", "ci"),
                   os.path.join(".github", "scripts")]
 
@@ -309,7 +329,7 @@ def check_tool_tests(files):
     return problems
 
 
-CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_replay_guides, check_tool_tests]
+CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
 
 
 def default_base():
