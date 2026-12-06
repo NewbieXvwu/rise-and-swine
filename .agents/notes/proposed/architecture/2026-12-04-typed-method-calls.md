@@ -185,24 +185,28 @@ public PressAction Action => m_action;
 
 ## 试点（批次 1）
 
-试点 PR 落地了基础设施和批次 1 的迁移工具，资产本身由迁移脚本在集成 Editor 里改写后单独提交（按 AGENTS.md，子代理不打开 Unity；本笔记不允许手改 YAML）。
+试点 PR 落地了基础设施、批次 1 的迁移工具和批次 1 的迁移本身。资产由 `MethodCallerMigration.Apply(1)` 在集成 Editor 里改写（`editor_lock.py` 下，先 `editor_reset.py`，再把集成 worktree 分离检出到分支头），结果单独成一个提交；本笔记不允许手改 YAML，这批也没有手改。
 
 已落地：
 
 - 运行时：`IPressAction`、`PressAction`（`Target`、`Prepare`、`Invoke`），批次 1 的 5 个动作 `NotificationPopupAction`、`ConfirmationPopupAction`（`Kind`: `None = 0`、`DismissDialog = 1`、`ExitGame = 2`）、`TooltipInfoAction`、`LevelsUnlockDialogAction`、`ButtonCallbackAction`；`Button.m_action` 与双路径。动作放在目标类旁边（`Ui/`、`Menus/`），命名空间跟目标类一致。
-- 迁移脚本 `Assets/Editor/MethodCallerMigration.cs`：映射表用 `typeof`/`nameof` 和 `Kind` 枚举值写，改名会让它编译失败；只支持 prefab、只支持 `Button`、只支持无参方法（有效参数个数为 0；`notificationpopup` 的 OK 按钮和 `ContentNotAvailable` 各有 1 个被 `PrepareCall` 丢掉的陈旧参数，迁移后自然消失），其余情况报错。
+- 迁移脚本 `Assets/Editor/MethodCallerMigration.cs`（命名空间 `RiseAndSwine.EditorTools`）：映射表用 `typeof`/`nameof` 和 `Kind` 枚举值写，改名会让它编译失败；只支持 prefab、只支持 `Button`、只支持无参方法（有效参数个数为 0；`notificationpopup` 的 OK 按钮和 `ContentNotAvailable` 各有 1 个被 `PrepareCall` 丢掉的陈旧参数，迁移后自然消失），其余情况报错。
 - 检查：`PressActionChecks`（namecheck，含自检）、`expected/press-actions.txt` 快照、`migrated-press-actions.txt`、`PressActionAssetChecks` + `PressActionTests`（EditMode）、`methodcaller_inventory.py --verify`（含单元测试）。
+- 迁移结果：6 个 prefab 的 8 个按钮各得到一个动作组件，旧 MethodCaller 清空；6 个资产写进 `migrated-press-actions.txt`；`tools/analysis/press-action-manifests/batch-1.json` 记录 8 个站点。重跑 inventory：active 站点 290 → 282，空槽 187 → 195（迁移后的按钮保留一个清空的 MethodCaller），已知陈旧参数 15 → 13。Unity 保存时把这几个 prefab 里空的 `m_Name:` 等写成带尾随空格，这是 Unity 自己的输出，仓库里大多数 prefab 本来就是这样，没有改回去。
 
 试点证明了什么：
 
-- 强类型动作、双路径和检查都能在不改任何资产的情况下编译并通过 `tools/check.py`；namecheck 自检证明改名目标方法、kind 与方法不一致、新增 kind 无 case、重排 kind、按名字调用、指错组件、动作不在按钮上、孤儿动作、kind 为 `None` 或未定义、已迁移资产残留 MethodCaller 都会失败。
-- 迁移脚本对真实资产的只读校验和在副本上的完整迁移由 EditMode 测试在本地 Unity 检查里跑；它们通过之前，`SavePrefabAsset` 直接改资产这条路径没有被 Unity 实际验证过。
+- 直接改 Prefab 资产（`AddComponent` + `SavePrefabAsset`，不进 prefab stage、不实例化）在 Unity 6.7 上可行，不需要退回 `LoadPrefabContents`。
+- `PressActionTests` 三个测试在迁移前后都通过：`Check(1)` 只读校验、在预览场景的未激活内存副本上改写（不创建资产，不跑游戏脚本的 Awake/OnEnable）、以及对迁移后真实 prefab 的绑定检查。
+- `methodcaller_inventory.py --verify tools/analysis/press-action-manifests/batch-1.json --base <迁移前提交>` 通过；把 `confirmationpopup` OK 按钮的 `m_kind` 临时改成 1 时它报 `m_kind is 1; ConfirmationPopup.ExitGame maps to 2`，说明期望值来自代码而不是 manifest。
+- Play mode：在 MainMenu 打开关于页，按它迁移后的关闭按钮（`Button.Activate()`），调用的是 `LevelsUnlockDialogAction`，页面关闭，控制台 0 条错误。离屏 Editor 截图 `text/menus/AboutPage` 在 `origin/main` 和迁移后逐像素相同。
+- namecheck 自检证明改名目标方法、kind 与方法不一致、新增 kind 无 case、重排 kind、按名字调用、指错组件、动作不在按钮上、孤儿动作、kind 为 `None` 或未定义、已迁移资产残留 MethodCaller 都会失败。
 
 还剩什么：
 
-1. 在集成 Editor 里运行 `MethodCallerMigration.Apply(1)`，提交 6 个 prefab、`migrated-press-actions.txt` 和 `press-action-manifests/batch-1.json`，并在提交前跑 `python3 tools/analysis/methodcaller_inventory.py --verify tools/analysis/press-action-manifests/batch-1.json`；再按“时序与行为”做菜单截图和 PlayMode smoke。
-2. 批次 2 起：带参数的动作（映射表加参数字段、`--verify` 比对参数值）；`AnimatedButton.m_action`；运行时调用方（`Reset`/`SetParameter(s)`/`GetParameter`）与资产同批改写；测试支持代码和 `ScreenshotCapture` 按动作类型找按钮。
-3. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例与 override 检查；批次 7：`PullButton`。
+1. 批次 2 起：带参数的动作（映射表加参数字段、`--verify` 比对参数值）；`AnimatedButton.m_action`；运行时调用方（`Reset`/`SetParameter(s)`/`GetParameter`）与资产同批改写；测试支持代码和 `ScreenshotCapture` 按动作类型找按钮。
+2. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例（届时改用 `LoadPrefabContents`）与 override 检查；批次 7：`PullButton`。
+3. 试点没有覆盖的按钮路径：确认弹窗的“退出游戏”、通知弹窗、资源加载错误提示和 `ContentNotAvailable` 的提示只在 EditMode 绑定检查和 `--verify` 里验证过，没有在 Play mode 里逐个按过。
 
 ## 未决问题
 
