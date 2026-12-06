@@ -92,7 +92,7 @@ Status: proposed
 | `id` | 是 | 就是这个模组在 `ResourceId` 里的 namespace：`[a-z0-9_]+`，1–64 个字符；`rs` 保留给原版；必须等于文件夹名 |
 | `version` | 是 | SemVer 2.0（`主.次.修订`，可带预发布标签；构建元数据不参与比较） |
 | `name` | 是 | 显示名，最多 64 个字符；`description` 最多 1024 个字符；`authors` 最多 16 项 |
-| `api` | 是 | 对 `RiseAndSwine.Modding` API 版本的范围。I4 冻结 API 版本之前只接受 `0.x`，每次 API 变化都算不兼容 |
+| `api` | 是 | 对 `RiseAndSwine.Modding` API 版本的范围。0.x 期间遵循 [I4 公开模组 API](2026-12-06-modding-public-api.md) 的规则：次版本号表示破坏性改动、修订号表示新增，`^0.3.0` 等价于 `>=0.3.0 <0.4.0`（1.0 起按主版本号） |
 | `game` | 否 | 对游戏版本（`Application.version`）的范围。数据模组的 prefab 引用的是 `Game` 程序集里的组件类型，它们的序列化字段不在 API 的 SemVer 保证内，所以给作者一个可选的上限 |
 | `dependencies` | 否 | `id → 版本范围`；缺失或版本不符都让本模组停用 |
 | `loadAfter` | 否 | 软顺序：列出的模组存在时排在它们后面，不存在时忽略 |
@@ -221,7 +221,7 @@ Status: proposed
 | 步 | 内容 | 依赖 | 验证 | 规模 |
 |---|---|---|---|---|
 | **现在可做（IL2CPP 主线）** | | | | |
-| L1 清单与解析 | `RiseAndSwine.ModLoader`：清单格式 1、版本范围、解析与排序（含停用原因）、目录扫描与路径限制、`ModLoaderCapabilities` | 无 | EditMode 夹具：每类错误各一个（坏 ID、`rs`、文件夹名不符、超长、超深、`..`、符号链接、缺依赖、版本不符、环、`loadAfter` 不在场、`format` 过新、不能加载代码时的代码模组及其依赖者），排序结果与枚举顺序无关 | S–M |
+| L1 清单与解析 | **已实现**：`RiseAndSwine.ModLoader`（`Assets/Scripts/ModLoader/`：`ModManifest`、`ModManifestParser`、`SemVer`、`VersionRange`、`ModPathSafety`、`ModDiscovery`、`ModResolver`、`ModLoaderCapabilities`、`ModDisableReasonKind`）及 EditMode 测试（`Assets/Tests/ModLoader/`）；`CodeMods` 默认 `false`（带 `OverrideCodeModsForTests` 内部开关），A1 落地前默认 API 版本为 `0.1.0` | 无 | EditMode 夹具：每类错误各一个（坏 ID、`rs`、文件夹名不符、超长、超深、`..`、符号链接、缺依赖、版本不符、环、`loadAfter` 不在场、`format` 过新、不能加载代码时的代码模组及其依赖者），排序结果与枚举顺序无关 | S–M |
 | L2 档案与会话种类 | `WPFPrefs.SaveRoot`、会话种类（播放器命令行、Editor 的 `Automation`/`Root` 两个 `SessionState` 键及各自动化入口的设置，修掉冒烟写 Editor `PlayerPrefs` 安装 ID 的现有行为）、两阶段加载的骨架、被拦下的会话与 `profiles/.blocked/`、崩溃标记、新建档案（空白/按文件复制含备份）、`InstallId` 与作弊项的会话判断、`ModLoader.Session` 写进回放结果；namecheck 的 `SaveRoot` 和 `PlayerPrefs` 规则 | L1 | 严格回放与基线完全一致，结果里的会话是原版；PlayMode：没有 `active.json` 时启动到主菜单后，加载器自己的路径（`mods/`、`profiles/`、标记）一个都不存在；用一个临时存档根，放一份很小的原版存档（`Progress.dat` 及 `.bak`、`.bak2`，`Settings.xml`，一个装置），依次跑一次档案会话（从原版复制、存进度和装置）和一次被拦下的会话（坏清单），之后原版文件含备份逐字节相同、没有新的 `.bak` 轮换、`PlayerPrefs` 里的安装 ID 没变；主文件损坏的原版存档复制后，档案从 `.bak` 读出原来的进度；Editor 存档根里有 `active.json` 时回放和冒烟仍断言为原版；SaveCompat 通过 | M |
 | L3 模组界面 | 设置面板里的模组页、版本号标签、被拦下时自动打开与"关掉模组并重启"、代码模组提示、Web 的专门提示、8 种语言文本 | L2 | 本机检查；Editor 截图；模拟 `CodeMods = false` 和 Web 的提示截图 | M |
 | L4 本地化表 | `Localizer` 注册入口、新键与覆盖、回退、冲突警告；`slice` 第 1–2 步和模组工作区的打包菜单 | L2（可与 L3 同批合并，免得界面先上线却没有可加载的内容） | PlayMode：`slice` 加载后新键和覆盖生效，原版会话不受影响；`tools/check.py` 的 `assetBundleName` 检查 | M |
@@ -244,7 +244,7 @@ Status: proposed
 
 ## 落地时要同步的文档
 
-L1 合并时同步 `docs/architecture/modding.md` 的 I5 节与里程碑 7、8：
+L1 合并时同步 `docs/architecture/modding.md` 的 I5 节与里程碑 7、8（已随 L1 同步）：
 
 - 模组目录只有 `<root>/mods/`，没有可执行文件旁的 `Mods/`；文件夹名必须等于 `id`。
 - 清单加 `format`，`game` 改为可选，`bundles` 按 `bundles/<BuildTarget>/` 分平台，写明四种版本范围写法。

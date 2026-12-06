@@ -142,61 +142,59 @@ Replacement is only allowed before the freeze, and two replacements conflict as 
 
 ## I5. Mod loader
 
-**Discovery:** `<persistentDataPath>/mods/<folder>/mod.json`, plus `Mods/` next to the executable for portable installs.
+**Discovery:** `<SaveRoot>/mods/<id>/mod.json` only (no `Mods/` next to the executable; `<SaveRoot>` is the vanilla save root, e.g. `~/Library/Application Support/com.newbiexvwu.riseandswine` on macOS). Folder names must match `id` ordinally (`[a-z0-9_]+`, 1–64 characters; `rs` is reserved for vanilla).
 
 ```json
 {
+  "format": 1,
   "id": "bigwheels",
   "version": "1.2.0",
   "name": "Big Wheels",
+  "description": "Heavier wheels.",
   "authors": ["…"],
-  "game": ">=1.0.0 <2.0.0",
   "api": "^1.0.0",
+  "game": ">=1.0.0 <2.0.0",
   "dependencies": { "otherlib": "^0.3.0" },
   "loadAfter": ["somemod"],
-  "assemblies": ["BigWheels.dll"],
-  "bundles": ["bigwheels"]
+  "bundles": ["bigwheels"],
+  "assemblies": []
 }
 ```
 
+- `format` is required (integer; values newer than the loader supports disable the mod and instruct the player to update the game). `game` is optional. `bundles` resolves per platform under `bundles/<BuildTarget>/<name>` (missing a bundle for the active platform disables the mod naming that platform). Non-empty `assemblies` (or any `.dll` inside the mod folder) marks a code mod.
+- Version ranges support four forms only: exact (`1.2.0`), caret (`^1.2.0`, with `0.x` locking the minor version so `^0.3.0` means `>=0.3.0 <0.4.0`), lower bound (`>=1.2.0`), and bounded (`>=1.2.0 <2.0.0`).
+- Manifests are parsed via `Newtonsoft.Json` (`JObject`) with bounds of 64 KiB and 8 nesting levels; unrecognized fields log warnings without failing, while wrong types, missing required fields, `..` traversal, absolute paths, or symlinks at any level inside `mods/<id>/` are rejected.
+
 **Load sequence:**
-1. Parse every manifest and validate the ID, versions and API range.
-2. Sort topologically. Cycles and missing dependencies disable the mods involved.
-3. Load the assemblies. On Mono this is `Assembly.LoadFrom`; on CoreCLR it is a collectible-free `AssemblyLoadContext.Default` load, because unloading is not supported.
-4. Instantiate the type implementing `IMod`. Then:
-   - `OnRegister(ModContext)` registers content and services;
-   - the registries freeze;
-   - `OnLoaded(ModContext)` subscribes events and applies Harmony patches through `ctx.Harmony` (its ID is the mod ID).
+1. Parse and validate every `mods/*/mod.json` (plus path/symlink checks).
+2. Filter the profile's enabled mods for parse/format errors, `api`/`game` mismatches, missing platform bundles, and `ModLoaderCapabilities.CodeMods == false` code mods, then drop mods with unsatisfied `dependencies` to a fixpoint (recording the first disable reason).
+3. Topologically sort by `dependencies` and present `loadAfter` edges, breaking ties ordinally by `id` so load order is independent of filesystem enumeration order; mods on a cycle are disabled. (No manual load-order UI.)
+4. Once C1 lands on a desktop JIT backend: load `assemblies` with `Assembly.LoadFrom` (`AppDomain.AssemblyResolve` mapping inter-mod references), instantiate the `Mod` entry type, run `OnRegister(ModContext)` after singletons are ready, freeze registries, and run `OnLoaded(ModContext)`.
 
-The loader runs from the same `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` bootstrap that builds the vanilla registries. This is required because `ComponentHelper.GetComponentTypeByName` caches all assemblies on first use (`ComponentHelper.cs:8-30`) until `ObjectDeserializer` is removed.
+**Session kind and startup:** `RuntimeInitializeOnLoadMethod(AfterAssembliesLoaded)` decides the session kind (vanilla, automation, mod profile, or blocked) before `BeforeSceneLoad` hooks and before any save opens. In the Editor, `profiles/active.json` never activates mods by default — only explicit `SessionState` keys (`Automation` / `Root`) opt out of vanilla. When `profiles/active.json` is absent (or `-rs-vanilla` is passed), the loader stays completely inert. Modded sessions run a two-stage check (read-only validation + bundle open, then registry/localization publish); the profile save directory is only selected after stage 1 succeeds and no `loading.marker` remains.
 
-**Failure isolation:** any exception during a mod's phase disables that mod for the session, logs it with the mod ID, and shows it on the Mods screen. A new UI Toolkit screen lists mods, their state, errors and conflicts, with enable/disable. Changes take effect on restart, because Harmony patches and loaded assemblies cannot be reliably removed.
+**Failure isolation:** any stage-1 failure, newer profile `format`, or leftover `loading.marker` blocks the session into a temporary `profiles/.blocked/` directory (cleared on blocked launch; vanilla and profile saves are never opened or rotated) and opens the Mods screen with the reason plus "Disable mods and restart" / "Retry". Any failure after reaching the main menu disables that mod for the session, logs it with the mod ID, and displays it in the UI Toolkit Mods page inside the settings panel. Enable/disable changes take effect on restart.
 
-**Saves: a modded profile, chosen before anything loads.**
-- With no mods enabled the game uses the vanilla save exactly as today. A vanilla build or an uninstall always finds a clean vanilla save.
-- With mods enabled the game uses a named **mod profile** under `<persistentDataPath>/profiles/<name>/`. It holds its own `Progress.dat`, `Achievements.xml` and `contraptions/`. A new profile starts empty or as a one-way copy of the vanilla save, the player's choice. Device settings (`Settings.xml`: graphics, audio, language) stay shared.
-- The profile records the mod IDs, versions and overrides it was last played with. A required mod that is missing blocks the profile with an explanation, and its files are not modified.
-- The profile is decided in the bootstrap, before `GameProgress.Awake` and `AchievementData.Awake` open their files (`GameProgress.cs:19-28`, `AchievementData.cs:219-238`). Hooking the loader into an already visible menu would let the game write saves before the profile is known.
-- Per-mod private data goes to `<profile>/modsave/<mod id>/` through `ctx.Storage` (a key-value store in the same `SettingsData` format, unencrypted).
-- Online features stay read-only in every profile (phase C), so modded play cannot affect anyone else.
-- The version label shows "modded" when code mods are active.
-- A startup marker records "loading mods for profile X". If the game does not reach the main menu, the next launch offers to start without mods.
+**Saves and install ID:**
+- With no mods enabled, the game uses `<SaveRoot>` untouched.
+- Mod profiles live under `<SaveRoot>/profiles/<name>/` and hold their own `Progress.dat`, `Settings.xml`, and `contraptions/`. A new profile starts blank or copies files (including `.bak` and `.bak2` backups) from vanilla without invoking `SettingsData` save/rotation.
+- Per-mod private data goes to `<profile>/modsave/<mod id>/` via `ctx.DataDirectory`.
+- Install ID (`hatch_install_id`) is stored per session kind: vanilla reads/writes `PlayerPrefs`, mod profiles store it in `profile.json` (copied from vanilla when duplicating a profile), and automation/blocked sessions keep an ephemeral in-memory ID.
+- Online features remain read-only in every profile (phase C), and the version label shows `"modded"` in profile sessions.
 
-**Mod SDK:** a template Unity project (`tools/mod-sdk/`, generated per game release) that contains the `RiseAndSwine.Modding` reference assembly, stripped reference assemblies of Game for patchers, a build menu that builds the mod's bundles for the target platform and writes `mod.json`, and a sample mod (a new part, a level, a Harmony patch). CI builds the sample mod and runs a PlayMode test that loads it, so the SDK cannot rot.
+**Mod workspace / SDK:** starts inside this repository under `Assets/Mods/<id>/` with an Editor "Build Mod" menu outputting to `Library/ModBuilds/<id>/`; the standalone SDK template project is deferred to milestone 10 (public mod launch).
 
 **Security:** be honest. A code mod runs with the game's full permissions (files, network), and there is no sandbox.
 - The Mods screen says so, naming the mod and its version, the first time a code mod is enabled.
 - It asks again when the mod's assemblies change (by hash).
-- The loader rejects path traversal and symlinks out of the mod folder, and parses manifests with bounds.
+- The loader rejects path traversal and symlinks anywhere inside mod folders, and parses manifests with size and depth bounds.
 - No mod browser or auto-download is built.
 
 ## I6. Scripting backend
 
-- **Desktop** (macOS, Windows, Linux) switches from IL2CPP to Mono on 6.7 once the loader exists. Harmony 2.x works on Unity Mono.
-  - The IL2CPP native-cache machinery in CI goes away.
-  - The statistical physics tests (N seeds per level) must show no significant pass-rate change between IL2CPP and Mono. Strict hashes are kept per backend from then on.
-- **iOS, Android, Web** stay IL2CPP. The loader detects `mod.json` folders with assemblies and shows a localized notice ("Code mods are not supported on this platform"); it then loads nothing.
-  - Data-only mods (bundles with definitions that use only existing component types) are technically loadable on IL2CPP. They come in a later phase, after the desktop path is proven, behind the same manifest with `"assemblies": []`.
+See [desktop scripting backend](../../.agents/notes/proposed/architecture/2026-12-05-desktop-scripting-backend.md): desktop releases stay on IL2CPP during Unity 6.7 (`6000.7.0b11`) and target Unity 7.0 CoreCLR for code mods (6.7 desktop Mono is only an optional fallback gated on statistical replay equivalence).
+
+- **iOS, Android, Web** stay IL2CPP. The loader detects code mods (`assemblies` non-empty or `.dll` files in the mod folder) and shows a localized notice ("Code mods are not supported on this platform"); Web compiles as vanilla-only with a dedicated "Mods cannot be installed on the web build" notice.
 - **CoreCLR (Unity 7.0):** run a spike as soon as I4 exists, on the 6.7 experimental CoreCLR player in a throwaway worktree. It builds the sample mod and checks that a Harmony prefix and postfix on a game method fire, including on a method inlined at the call site.
   - Harmony 2.3+ targets .NET Core through MonoMod.Core, so this is likely to work. The open questions are whether Unity's CoreCLR host allows dynamic code generation and how its tiered JIT handles inlining.
   - Fallbacks, in order:
@@ -209,9 +207,11 @@ The loader runs from the same `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` b
 
 ## Data mods on IL2CPP, localization, UI, tests
 
-- **Localization:** `Localizer` (`Localizer.cs:196-206`) gets `RegisterTable(locale, IReadOnlyDictionary<string,string>)` for namespaced keys (`bigwheels:part.name`). Mods ship CSV or JSON tables in their bundle. Vanilla keys stay as they are.
-- **UI:** new screens (Mods list) use UI Toolkit like the settings panel. The desktop settings panel and the cheats menu get a registration hook (`ISettingsUi`) so mods can add a section; cheats stay available to everyone (GOAL.md §5.1).
-- **Testing:** strict replay with no mods must equal the hashes from before the loader existed, which proves the loader is inert when empty. Each Modding API feature gets a PlayMode test driven by the sample mod.
+Data-only mods (platform-scoped AssetBundles using existing game component types, plus JSON localization tables) are the only mods delivered during Unity 6.7 and land before code-mod assembly loading (which waits for I6):
+
+- **Localization:** `Localizer` (`Localizer.cs:196-206`) gets `RegisterTable(locale, IReadOnlyDictionary<string,string>)` for namespaced keys (`bigwheels:part.name`) and explicit vanilla key overrides (`en-EN` fallback).
+- **UI:** new screens (Mods page) use UI Toolkit inside the settings panel, with all player-facing text localized in all 8 languages.
+- **Testing:** strict replay with no mods must equal the hashes from before the loader existed, proving the loader is inert when empty; a validation mod (`slice`) grows step by step across content types.
 
 ## Milestones (each is one or more PRs; each must keep the replay hashes)
 
@@ -223,11 +223,14 @@ The loader runs from the same `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` b
    - Convert all 277 levels, add `LevelDefinition`/`EpisodeDefinition`, and prove hash and screenshot equality. Done so far: all 277 levels are baked, and each loads the same scene, PhysX state and strict replays from its baked prefab as from its binary data (`PhysicsReplayTests.BakedLevelsMatchBytes`). Still to do: the bundle placement, the per-episode switch and the screenshots.
    - Then delete `ObjectDeserializer` and the `.bytes` files.
 5. **Public API:** events, services, settings hooks, localization tables.
-6. **Mono on desktop:** statistical comparison, then switch; drop the IL2CPP caches from CI.
-7. **Loader:** manifests, ordering, assemblies, Harmony, mod profiles, Mods screen, mod storage, the IL2CPP notice. Prove it with a vertical slice: one new episode with a level and a part, one replacement of a vanilla level, one old contraption save, and one Harmony patch, all in a release-format macOS player.
-8. **SDK and sample mod:** CI-built sample mod, documentation for modders.
+6. **Desktop JIT backend (I6):** CoreCLR verification on Unity 7.0 (or Mono if delivered earlier), statistical comparison.
+7. **Loader (L1–L7, then C1–C2):**
+   - **L1 (done):** `RiseAndSwine.ModLoader` (`ModManifest`, `ModManifestParser`, `SemVer`, `VersionRange`, `ModPathSafety`, `ModDiscovery`, `ModResolver`, `ModLoaderCapabilities`) and EditMode error/ordering tests (`RiseAndSwine.Tests.ModLoader`).
+   - **L2–L7 (IL2CPP mainline):** `WPFPrefs.SaveRoot` and mod profiles, `InstallId`, UI Toolkit Mods page, `Localizer.RegisterTable` + in-repo mod workspace (`slice` steps 1–4), parts, levels/episodes/overrides, mobile file access.
+   - **C1–C2 (after I6):** code-mod assembly loading, `Mod` lifecycle, Harmony, `RS_CODE_MODS`, `slice` step 5 in a release-format macOS player.
+8. **In-repo mod workspace and validation slice:** `Assets/Mods/slice/` built via the Editor "Build Mod" menu and tested in PlayMode checks.
 9. **CoreCLR spike:** runs alongside 6–8 and feeds the 7.0 canary.
-10. **Public mod launch:** freeze `harmony-targets.txt` as the baseline.
+10. **Public mod launch:** export standalone SDK template project, freeze `ModdingApi` at `1.0.0`, and publish `harmony-targets.txt` baseline.
 
 ## Risks
 
