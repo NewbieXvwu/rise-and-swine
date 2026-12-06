@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("RiseAndSwine.Tests.ModLoader")]
+[assembly: InternalsVisibleTo("RiseAndSwine.ModLoaderTests")]

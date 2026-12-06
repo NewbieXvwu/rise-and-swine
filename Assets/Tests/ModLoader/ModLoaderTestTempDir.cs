@@ -6,7 +6,7 @@ using System.Text;
 using NUnit.Framework;
 using RiseAndSwine.ModLoader;
 
-namespace RiseAndSwine.Tests.ModLoader
+namespace RiseAndSwine.ModLoaderTests
 {
 	internal sealed class ModLoaderTestTempDir : IDisposable
 	{
@@ -29,6 +29,15 @@ namespace RiseAndSwine.Tests.ModLoader
 			Directory.CreateDirectory(modDir);
 			string manifestPath = Path.Combine(modDir, ModManifest.ManifestFileName);
 			File.WriteAllText(manifestPath, json, new UTF8Encoding(false));
+			return modDir;
+		}
+
+		public string WriteRawModManifestBytes(string folderName, byte[] bytes)
+		{
+			string modDir = Path.Combine(ModsPath, folderName);
+			Directory.CreateDirectory(modDir);
+			string manifestPath = Path.Combine(modDir, ModManifest.ManifestFileName);
+			File.WriteAllBytes(manifestPath, bytes);
 			return modDir;
 		}
 

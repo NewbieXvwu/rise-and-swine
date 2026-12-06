@@ -1,8 +1,7 @@
-using System;
 using NUnit.Framework;
 using RiseAndSwine.ModLoader;
 
-namespace RiseAndSwine.Tests.ModLoader
+namespace RiseAndSwine.ModLoaderTests
 {
 	/// <summary>
 	/// Unit tests for SemVer 2.0.0 parsing/precedence and the four supported

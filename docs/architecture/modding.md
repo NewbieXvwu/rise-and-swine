@@ -225,7 +225,7 @@ Data-only mods (platform-scoped AssetBundles using existing game component types
 5. **Public API:** events, services, settings hooks, localization tables.
 6. **Desktop JIT backend (I6):** CoreCLR verification on Unity 7.0 (or Mono if delivered earlier), statistical comparison.
 7. **Loader (L1–L7, then C1–C2):**
-   - **L1 (done):** `RiseAndSwine.ModLoader` (`ModManifest`, `ModManifestParser`, `SemVer`, `VersionRange`, `ModPathSafety`, `ModDiscovery`, `ModResolver`, `ModLoaderCapabilities`) and EditMode error/ordering tests (`RiseAndSwine.Tests.ModLoader`).
+   - **L1 (done):** `RiseAndSwine.ModLoader` (`ModManifest`, `ModManifestParser`, `SemVer`, `VersionRange`, `ModPathSafety`, `ModDiscovery`, `ModResolver`, `ModLoaderCapabilities`) and EditMode error/ordering tests (`RiseAndSwine.ModLoaderTests`).
    - **L2–L7 (IL2CPP mainline):** `WPFPrefs.SaveRoot` and mod profiles, `InstallId`, UI Toolkit Mods page, `Localizer.RegisterTable` + in-repo mod workspace (`slice` steps 1–4), parts, levels/episodes/overrides, mobile file access.
    - **C1–C2 (after I6):** code-mod assembly loading, `Mod` lifecycle, Harmony, `RS_CODE_MODS`, `slice` step 5 in a release-format macOS player.
 8. **In-repo mod workspace and validation slice:** `Assets/Mods/slice/` built via the Editor "Build Mod" menu and tested in PlayMode checks.

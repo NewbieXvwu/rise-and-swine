@@ -63,9 +63,7 @@ namespace RiseAndSwine.ModLoader
 			bool hasDllFilesInDirectory,
 			ModDisableReasonKind errorKind,
 			string errorMessage,
-			IReadOnlyList<string> warnings,
-			IReadOnlyList<string> resolvedBundlePaths,
-			IReadOnlyList<string> resolvedAssemblyPaths)
+			IReadOnlyList<string> warnings)
 		{
 			Id = id;
 			FolderName = folderName;
@@ -76,11 +74,13 @@ namespace RiseAndSwine.ModLoader
 			ErrorKind = errorKind;
 			ErrorMessage = errorMessage;
 			Warnings = warnings ?? Array.Empty<string>();
-			ResolvedBundlePaths = resolvedBundlePaths ?? Array.Empty<string>();
-			ResolvedAssemblyPaths = resolvedAssemblyPaths ?? Array.Empty<string>();
 		}
 
-		/// <summary>Mod ID (manifest ID when valid, or folder name / peeked ID fallback).</summary>
+		/// <summary>
+		/// Stable key for this discovered entry: the manifest ID when valid, or the
+		/// folder name on scan/parse failures so an invalid manifest cannot collide
+		/// with another mod's ID.
+		/// </summary>
 		public string Id { get; }
 
 		/// <summary>Directory name directly under <c>mods/</c>.</summary>
@@ -115,12 +115,6 @@ namespace RiseAndSwine.ModLoader
 
 		/// <summary>Non-fatal manifest or directory warnings.</summary>
 		public IReadOnlyList<string> Warnings { get; }
-
-		/// <summary>Resolved bundle paths for the scan target when <see cref="IsValid" /> is true.</summary>
-		public IReadOnlyList<string> ResolvedBundlePaths { get; }
-
-		/// <summary>Resolved assembly paths when <see cref="IsValid" /> is true.</summary>
-		public IReadOnlyList<string> ResolvedAssemblyPaths { get; }
 	}
 
 	/// <summary>
@@ -128,25 +122,21 @@ namespace RiseAndSwine.ModLoader
 	/// </summary>
 	public sealed class ModDiscoveryResult
 	{
-		internal ModDiscoveryResult(string modsDirectory, string bundleTarget, IReadOnlyList<DiscoveredMod> mods)
+		internal ModDiscoveryResult(string modsDirectory, IReadOnlyList<DiscoveredMod> mods)
 		{
 			ModsDirectory = modsDirectory;
-			BundleTarget = bundleTarget;
 			Mods = mods;
 		}
 
 		/// <summary>Scanned <c>mods/</c> root path.</summary>
 		public string ModsDirectory { get; }
 
-		/// <summary>BuildTarget folder name checked during discovery.</summary>
-		public string BundleTarget { get; }
-
 		/// <summary>All discovered mod entries sorted deterministically by folder name.</summary>
 		public IReadOnlyList<DiscoveredMod> Mods { get; }
 	}
 
 	/// <summary>
-	/// Scans <c>mods/*/mod.json</c>, validates manifests and relative paths, and
+	/// Scans <c>mods/*/mod.json</c>, validates manifests and relative path syntax, and
 	/// rejects any symbolic links inside mod directories without creating files.
 	/// </summary>
 	public static class ModDiscovery
@@ -154,19 +144,13 @@ namespace RiseAndSwine.ModLoader
 		/// <summary>
 		/// Scans <paramref name="modsDirectory" /> without creating any files or directories.
 		/// </summary>
-		public static ModDiscoveryResult Scan(
-			string modsDirectory,
-			string bundleTarget = null,
-			IModLog log = null)
+		public static ModDiscoveryResult Scan(string modsDirectory, IModLog log = null)
 		{
-			string effectiveTarget = string.IsNullOrEmpty(bundleTarget)
-				? ModLoaderCapabilities.CurrentBundleTarget
-				: bundleTarget;
 			IModLog effectiveLog = log ?? UnityModLog.Default;
 
 			if (string.IsNullOrWhiteSpace(modsDirectory) || !Directory.Exists(modsDirectory))
 			{
-				return new ModDiscoveryResult(modsDirectory, effectiveTarget, Array.Empty<DiscoveredMod>());
+				return new ModDiscoveryResult(modsDirectory, Array.Empty<DiscoveredMod>());
 			}
 
 			string[] rawEntries;
@@ -174,15 +158,20 @@ namespace RiseAndSwine.ModLoader
 			{
 				rawEntries = Directory.GetFileSystemEntries(modsDirectory);
 			}
+			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException)
+			{
+				effectiveLog.LogError(null, "Invalid mods directory path '" + modsDirectory + "': " + ex.Message);
+				return new ModDiscoveryResult(modsDirectory, Array.Empty<DiscoveredMod>());
+			}
 			catch (UnauthorizedAccessException ex)
 			{
 				effectiveLog.LogError(null, "Access denied scanning mods directory '" + modsDirectory + "': " + ex.Message);
-				return new ModDiscoveryResult(modsDirectory, effectiveTarget, Array.Empty<DiscoveredMod>());
+				return new ModDiscoveryResult(modsDirectory, Array.Empty<DiscoveredMod>());
 			}
 			catch (IOException ex)
 			{
 				effectiveLog.LogError(null, "I/O error scanning mods directory '" + modsDirectory + "': " + ex.Message);
-				return new ModDiscoveryResult(modsDirectory, effectiveTarget, Array.Empty<DiscoveredMod>());
+				return new ModDiscoveryResult(modsDirectory, Array.Empty<DiscoveredMod>());
 			}
 
 			Array.Sort(rawEntries, (left, right) =>
@@ -193,32 +182,28 @@ namespace RiseAndSwine.ModLoader
 			{
 				string entryPath = rawEntries[index];
 				string folderName = Path.GetFileName(entryPath);
-				DiscoveredMod item = InspectModEntry(entryPath, folderName, effectiveTarget, effectiveLog);
+				DiscoveredMod item = InspectModEntry(entryPath, folderName, effectiveLog);
 				if (item != null)
 				{
 					discovered.Add(item);
 				}
 			}
 
-			return new ModDiscoveryResult(modsDirectory, effectiveTarget, discovered);
+			return new ModDiscoveryResult(modsDirectory, discovered);
 		}
 
-		private static DiscoveredMod InspectModEntry(
-			string entryPath,
-			string folderName,
-			string bundleTarget,
-			IModLog log)
+		private static DiscoveredMod InspectModEntry(string entryPath, string folderName, IModLog log)
 		{
-			if (!ModPathSafety.TryHasReparsePoint(entryPath, out bool entryIsSymlink, out string attrError))
+			if (!ModPathSafety.TryHasReparsePoint(entryPath, out bool entryIsSymlink, out ModDisableReasonKind entryAttrKind, out string attrError))
 			{
 				log.LogError(folderName, attrError);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, attrError, null);
+				return FailedDiscovery(folderName, entryPath, null, false, entryAttrKind, attrError, null);
 			}
 			if (entryIsSymlink)
 			{
 				string symlinkError = "Mod entry '" + folderName + "' must not be a symbolic link.";
 				log.LogError(folderName, symlinkError);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.SymlinkNotAllowed, symlinkError, null);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.SymlinkNotAllowed, symlinkError, null);
 			}
 
 			FileAttributes attributes;
@@ -226,17 +211,23 @@ namespace RiseAndSwine.ModLoader
 			{
 				attributes = File.GetAttributes(entryPath);
 			}
+			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException)
+			{
+				string error = "Invalid path '" + entryPath + "': " + ex.Message;
+				log.LogError(folderName, error);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.InvalidPath, error, null);
+			}
 			catch (UnauthorizedAccessException ex)
 			{
 				string error = "Access denied inspecting '" + entryPath + "': " + ex.Message;
 				log.LogError(folderName, error);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, error, null);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, error, null);
 			}
 			catch (IOException ex)
 			{
 				string error = "I/O error inspecting '" + entryPath + "': " + ex.Message;
 				log.LogError(folderName, error);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, error, null);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, error, null);
 			}
 
 			if ((attributes & FileAttributes.Directory) == 0)
@@ -246,41 +237,42 @@ namespace RiseAndSwine.ModLoader
 			}
 
 			string manifestPath = Path.Combine(entryPath, ModManifest.ManifestFileName);
-			if (!ModPathSafety.TryHasReparsePoint(manifestPath, out bool manifestIsSymlink, out string manifestAttrError))
+			if (!ModPathSafety.TryHasReparsePoint(manifestPath, out bool manifestIsSymlink, out ModDisableReasonKind manifestAttrKind, out string manifestAttrError))
 			{
 				log.LogError(folderName, manifestAttrError);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, manifestAttrError, null);
+				return FailedDiscovery(folderName, entryPath, null, false, manifestAttrKind, manifestAttrError, null);
 			}
 			if (manifestIsSymlink)
 			{
 				string symlinkError = "Manifest file '" + manifestPath + "' must not be a symbolic link.";
 				log.LogError(folderName, symlinkError);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.SymlinkNotAllowed, symlinkError, null);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.SymlinkNotAllowed, symlinkError, null);
 			}
 
 			if (Directory.Exists(manifestPath))
 			{
 				string dirError = "Expected manifest file at '" + manifestPath + "', found a directory.";
 				log.LogError(folderName, dirError);
-				return FailedDiscovery(folderName, folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, dirError, null);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, dirError, null);
 			}
 
 			if (!File.Exists(manifestPath))
 			{
-				// Subdirectories without a mod.json are not treated as mods.
-				return null;
+				string missingMessage = BuildMissingManifestMessage(entryPath, folderName);
+				log.LogError(folderName, missingMessage);
+				return FailedDiscovery(folderName, entryPath, null, false, ModDisableReasonKind.ManifestReadError, missingMessage, null);
 			}
 
 			ModManifestParseResult parseResult = ModManifestParser.ParseFile(manifestPath, folderName);
+			string logAttribution = parseResult.IsSuccess ? parseResult.Manifest.Id : folderName;
 			for (int warnIndex = 0; warnIndex < parseResult.Warnings.Count; warnIndex++)
 			{
-				log.LogWarning(parseResult.ModId, parseResult.Warnings[warnIndex]);
+				log.LogWarning(logAttribution, parseResult.Warnings[warnIndex]);
 			}
 			if (!parseResult.IsSuccess)
 			{
-				log.LogError(parseResult.ModId, parseResult.ErrorMessage);
+				log.LogError(folderName, parseResult.ErrorMessage);
 				return FailedDiscovery(
-					parseResult.ModId,
 					folderName,
 					entryPath,
 					parseResult.DisplayName,
@@ -297,9 +289,8 @@ namespace RiseAndSwine.ModLoader
 				out ModDisableReasonKind treeFailKind,
 				out string treeError))
 			{
-				log.LogError(manifest.Id, treeError);
+				log.LogError(folderName, treeError);
 				return FailedDiscovery(
-					manifest.Id,
 					folderName,
 					entryPath,
 					manifest.Name,
@@ -317,56 +308,6 @@ namespace RiseAndSwine.ModLoader
 				log.LogWarning(manifest.Id, UndeclaredDllWarning);
 			}
 
-			var bundlePaths = new List<string>(manifest.Bundles.Count);
-			for (int bundleIndex = 0; bundleIndex < manifest.Bundles.Count; bundleIndex++)
-			{
-				string relativeBundlePath = "bundles/" + bundleTarget + "/" + manifest.Bundles[bundleIndex];
-				if (!ModPathSafety.TryResolveInsideMod(
-					entryPath,
-					relativeBundlePath,
-					out string resolvedBundlePath,
-					out ModDisableReasonKind pathFailKind,
-					out string pathError))
-				{
-					log.LogError(manifest.Id, pathError);
-					return FailedDiscovery(
-						manifest.Id,
-						folderName,
-						entryPath,
-						manifest.Name,
-						hasDllFiles,
-						pathFailKind,
-						pathError,
-						warnings);
-				}
-				bundlePaths.Add(resolvedBundlePath);
-			}
-
-			var assemblyPaths = new List<string>(manifest.Assemblies.Count);
-			for (int asmIndex = 0; asmIndex < manifest.Assemblies.Count; asmIndex++)
-			{
-				string relativeAssemblyPath = manifest.Assemblies[asmIndex];
-				if (!ModPathSafety.TryResolveInsideMod(
-					entryPath,
-					relativeAssemblyPath,
-					out string resolvedAssemblyPath,
-					out ModDisableReasonKind pathFailKind,
-					out string pathError))
-				{
-					log.LogError(manifest.Id, pathError);
-					return FailedDiscovery(
-						manifest.Id,
-						folderName,
-						entryPath,
-						manifest.Name,
-						hasDllFiles,
-						pathFailKind,
-						pathError,
-						warnings);
-				}
-				assemblyPaths.Add(resolvedAssemblyPath);
-			}
-
 			return new DiscoveredMod(
 				manifest.Id,
 				folderName,
@@ -376,13 +317,63 @@ namespace RiseAndSwine.ModLoader
 				hasDllFiles,
 				ModDisableReasonKind.None,
 				null,
-				warnings,
-				bundlePaths,
-				assemblyPaths);
+				warnings);
+		}
+
+		private static string BuildMissingManifestMessage(string modDirectoryPath, string folderName)
+		{
+			string nestedSubfolder = FindSingleNestedManifestFolder(modDirectoryPath);
+			if (nestedSubfolder != null)
+			{
+				return "Missing '" + ModManifest.ManifestFileName + "' in '" + folderName
+					+ "'; found one in '" + folderName + "/" + nestedSubfolder + "/' (was the mod extracted one folder too deep?).";
+			}
+			return "Missing '" + ModManifest.ManifestFileName + "' in folder '" + folderName + "'.";
+		}
+
+		private static string FindSingleNestedManifestFolder(string modDirectoryPath)
+		{
+			string[] entries;
+			try
+			{
+				entries = Directory.GetFileSystemEntries(modDirectoryPath);
+			}
+			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is UnauthorizedAccessException || ex is IOException)
+			{
+				return null;
+			}
+
+			Array.Sort(entries, StringComparer.Ordinal);
+			string match = null;
+			for (int index = 0; index < entries.Length; index++)
+			{
+				string entry = entries[index];
+				if (!ModPathSafety.TryHasReparsePoint(entry, out bool entryIsSymlink, out _, out _) || entryIsSymlink)
+				{
+					continue;
+				}
+				if (!Directory.Exists(entry))
+				{
+					continue;
+				}
+				string nestedManifest = Path.Combine(entry, ModManifest.ManifestFileName);
+				if (!ModPathSafety.TryHasReparsePoint(nestedManifest, out bool manifestIsSymlink, out _, out _) || manifestIsSymlink)
+				{
+					continue;
+				}
+				if (File.Exists(nestedManifest))
+				{
+					if (match != null)
+					{
+						return null;
+					}
+					match = Path.GetFileName(entry);
+				}
+			}
+			return match;
 		}
 
 		private static DiscoveredMod FailedDiscovery(
-			string id,
 			string folderName,
 			string directoryPath,
 			string displayName,
@@ -392,7 +383,7 @@ namespace RiseAndSwine.ModLoader
 			IReadOnlyList<string> warnings)
 		{
 			return new DiscoveredMod(
-				id,
+				folderName,
 				folderName,
 				directoryPath,
 				displayName,
@@ -400,9 +391,7 @@ namespace RiseAndSwine.ModLoader
 				hasDllFiles,
 				errorKind,
 				errorMessage,
-				warnings,
-				Array.Empty<string>(),
-				Array.Empty<string>());
+				warnings);
 		}
 	}
 }

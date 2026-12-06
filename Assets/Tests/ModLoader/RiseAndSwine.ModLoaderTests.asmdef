@@ -1,6 +1,6 @@
 {
-	"name": "RiseAndSwine.Tests.ModLoader",
-	"rootNamespace": "RiseAndSwine.Tests.ModLoader",
+	"name": "RiseAndSwine.ModLoaderTests",
+	"rootNamespace": "RiseAndSwine.ModLoaderTests",
 	"references": [
 		"RiseAndSwine.ModLoader"
 	],

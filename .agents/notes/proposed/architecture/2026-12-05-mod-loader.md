@@ -96,14 +96,16 @@ Status: proposed
 | `game` | 否 | 对游戏版本（`Application.version`）的范围。数据模组的 prefab 引用的是 `Game` 程序集里的组件类型，它们的序列化字段不在 API 的 SemVer 保证内，所以给作者一个可选的上限 |
 | `dependencies` | 否 | `id → 版本范围`；缺失或版本不符都让本模组停用 |
 | `loadAfter` | 否 | 软顺序：列出的模组存在时排在它们后面，不存在时忽略 |
-| `bundles` | 否 | 资源包基名；实际文件是 `bundles/<当前 BuildTarget>/<基名>`，当前平台缺任何一个包，模组停用并说明缺哪个平台 |
+| `bundles` | 否 | 单个路径段命名的资源包基名（不含路径分隔符）；实际文件是 `bundles/<当前 BuildTarget>/<基名>`，当前平台缺任何一个包，模组停用并说明缺哪个平台 |
 | `assemblies` | 否 | 相对路径的 `.dll` 列表；非空即是**代码模组** |
 
 - 版本范围只支持四种写法：`1.2.0`（精确）、`^1.2.0`、`>=1.2.0`、`>=1.2.0 <2.0.0`。自己写几十行解析，不引入 npm 风格的 SemVer 库，也不写 JSON Schema（`modding.md` 原则 4）。
-- 用工程里已有的 Newtonsoft 读成 `JObject` 再逐字段校验：文件最大 64 KiB，嵌套最深 8 层；不认识的字段记警告不报错，让新版清单在旧游戏上仍能报出清楚的错误；类型不对、缺必填字段、多余的 `..`、绝对路径都是错误。
-- 路径（`bundles`、`assemblies`、本地化文件）解析后必须仍在 `mods/<id>/` 里；任何一级是符号链接就拒绝。
+- 用工程里已有的 Newtonsoft 读成 `JObject` 再逐字段校验：文件必须为合法 UTF-8（接受可选 UTF-8 BOM，拒绝 UTF-16 或无效字节序列），最大 64 KiB，嵌套最深 8 层；不认识的字段记警告不报错，让新版清单在旧游戏上仍能报出清楚的错误；类型不对、缺必填字段、自引用 `dependencies`/`loadAfter`、多余的 `..`、绝对路径都是错误。
+- 路径（`bundles`、`assemblies`、本地化文件）按跨平台（含 Windows 非法字符与保留设备名）与单段/相对路径规则校验，解析后必须仍在 `mods/<id>/` 里；任何一级是符号链接就拒绝。
+  - **TOCTOU 再校验（TODO for L4/L5/C1）**：L1 在发现与解析阶段先校验路径；L4（`AssetBundle` 加载）、L5（本地化读取）和 C1（`Assembly.LoadFrom`）在真正打开文件前**必须**再次对最终路径执行与 `ModPathSafety` 相同的重解析/边界校验，防止发现与加载之间发生目录替换。
+  - **符号链接真机检查（TODO for L2）**：目前通过 `FileAttributes.ReparsePoint` 检测符号链接，需在 L2 阶段于 macOS/Windows IL2CPP 播放器中实测确认 `ReparsePoint` 在对应运行时是否可靠反映目录/文件符号链接。
 - 目录里有 `.dll` 但 `assemblies` 为空也按代码模组处理（避免把代码模组误当数据模组加载一半）。
-- 加载器读到的每个错误都写进日志（带模组 ID），也显示在模组界面上；没有静默跳过。
+- 加载器读到的每个错误（包括缺少 `mod.json` 的子目录；解析/扫描错误按文件夹名归因而不与同 ID 合法模组冲突）都写进日志（带模组 ID 或文件夹名），也显示在模组界面上；没有静默跳过。
 
 ### 解析与加载顺序
 
@@ -221,7 +223,7 @@ Status: proposed
 | 步 | 内容 | 依赖 | 验证 | 规模 |
 |---|---|---|---|---|
 | **现在可做（IL2CPP 主线）** | | | | |
-| L1 清单与解析 | **已实现**：`RiseAndSwine.ModLoader`（`Assets/Scripts/ModLoader/`：`ModManifest`、`ModManifestParser`、`SemVer`、`VersionRange`、`ModPathSafety`、`ModDiscovery`、`ModResolver`、`ModLoaderCapabilities`、`ModDisableReasonKind`）及 EditMode 测试（`Assets/Tests/ModLoader/`）；`CodeMods` 默认 `false`（带 `OverrideCodeModsForTests` 内部开关），A1 落地前默认 API 版本为 `0.1.0` | 无 | EditMode 夹具：每类错误各一个（坏 ID、`rs`、文件夹名不符、超长、超深、`..`、符号链接、缺依赖、版本不符、环、`loadAfter` 不在场、`format` 过新、不能加载代码时的代码模组及其依赖者），排序结果与枚举顺序无关 | S–M |
+| L1 清单与解析 | **已实现**：`RiseAndSwine.ModLoader`（`Assets/Scripts/ModLoader/`：`ModManifest`、`ModManifestParser`、`SemVer`、`VersionRange`、`ModPathSafety`、`ModDiscovery`、`ModResolver`、`ModLoaderCapabilities`、`ModDisableReasonKind`）及 `RiseAndSwine.ModLoaderTests`（`Assets/Tests/ModLoader/`）；`CodeMods` 默认 `false`（带 `OverrideCodeModsForTests` 内部开关）；`ModResolveOptions` 要求显式传入 `EnabledModIds`（空集即全部停用）；`DefaultApiVersion` 暂为 `0.1.0`（`TODO(A1)`：A1 接通 `ModdingApi.Version` 后改为读取它，若 I2-2 先合并则为 `0.2.0`）；资源包与程序集路径仅在 `ModResolver` 按目标平台解析一次，L2 需在 IL2CPP 播放器验证符号链接检查，L4/L5/C1 打开文件前需做 TOCTOU 路径再校验 | 无 | EditMode 夹具：每类错误各一个（坏 ID、`rs`、文件夹名不符、缺 `mod.json` 文件夹与套娃解压提示、非法 UTF-8/UTF-16、超长、超深、自引用依赖/`loadAfter`、Windows 非法字符与保留名、非单段 `bundles`、`..`、符号链接、缺依赖、版本不符、环、`loadAfter` 不在场、`format` 过新、不能加载代码时的代码模组及其依赖者），排序结果与枚举顺序无关 | S–M |
 | L2 档案与会话种类 | `WPFPrefs.SaveRoot`、会话种类（播放器命令行、Editor 的 `Automation`/`Root` 两个 `SessionState` 键及各自动化入口的设置，修掉冒烟写 Editor `PlayerPrefs` 安装 ID 的现有行为）、两阶段加载的骨架、被拦下的会话与 `profiles/.blocked/`、崩溃标记、新建档案（空白/按文件复制含备份）、`InstallId` 与作弊项的会话判断、`ModLoader.Session` 写进回放结果；namecheck 的 `SaveRoot` 和 `PlayerPrefs` 规则 | L1 | 严格回放与基线完全一致，结果里的会话是原版；PlayMode：没有 `active.json` 时启动到主菜单后，加载器自己的路径（`mods/`、`profiles/`、标记）一个都不存在；用一个临时存档根，放一份很小的原版存档（`Progress.dat` 及 `.bak`、`.bak2`，`Settings.xml`，一个装置），依次跑一次档案会话（从原版复制、存进度和装置）和一次被拦下的会话（坏清单），之后原版文件含备份逐字节相同、没有新的 `.bak` 轮换、`PlayerPrefs` 里的安装 ID 没变；主文件损坏的原版存档复制后，档案从 `.bak` 读出原来的进度；Editor 存档根里有 `active.json` 时回放和冒烟仍断言为原版；SaveCompat 通过 | M |
 | L3 模组界面 | 设置面板里的模组页、版本号标签、被拦下时自动打开与"关掉模组并重启"、代码模组提示、Web 的专门提示、8 种语言文本 | L2 | 本机检查；Editor 截图；模拟 `CodeMods = false` 和 Web 的提示截图 | M |
 | L4 本地化表 | `Localizer` 注册入口、新键与覆盖、回退、冲突警告；`slice` 第 1–2 步和模组工作区的打包菜单 | L2（可与 L3 同批合并，免得界面先上线却没有可加载的内容） | PlayMode：`slice` 加载后新键和覆盖生效，原版会话不受影响；`tools/check.py` 的 `assetBundleName` 检查 | M |

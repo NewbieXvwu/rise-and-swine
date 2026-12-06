@@ -11,18 +11,28 @@ namespace RiseAndSwine.ModLoader
 	/// </summary>
 	public sealed class ModResolveOptions
 	{
+		// TODO(A1): Replace DefaultApiVersion (0.1.0) with RiseAndSwine.Modding.ModdingApi.Version
+		// once A1 lands (0.2.0 if I2-2 merges before A1).
 		/// <summary>Default modding API version used until A1 exposes <c>ModdingApi.Version</c>.</summary>
 		public static readonly SemVer DefaultApiVersion = new SemVer(0, 1, 0);
 
-		/// <summary>Creates resolution options with explicit runtime parameters.</summary>
+		/// <summary>
+		/// Creates resolution options with explicit runtime parameters.
+		/// <paramref name="enabledModIds" /> is required so callers cannot accidentally enable
+		/// every installed mod; pass an empty collection when no mods are enabled.
+		/// </summary>
 		public ModResolveOptions(
 			SemVer apiVersion,
 			SemVer? gameVersion,
 			string bundleTarget,
 			bool codeModsSupported,
-			IReadOnlyCollection<string> enabledModIds = null,
+			IReadOnlyCollection<string> enabledModIds,
 			IModLog log = null)
 		{
+			if (enabledModIds == null)
+			{
+				throw new ArgumentNullException(nameof(enabledModIds), "Enabled mod IDs must be provided explicitly (use an empty collection for none).");
+			}
 			ApiVersion = apiVersion;
 			GameVersion = gameVersion;
 			BundleTarget = string.IsNullOrEmpty(bundleTarget)
@@ -46,8 +56,8 @@ namespace RiseAndSwine.ModLoader
 		public bool CodeModsSupported { get; }
 
 		/// <summary>
-		/// Optional set of enabled mod IDs from the active profile. When null, all
-		/// discovered mods are treated as enabled.
+		/// Required set of enabled mod IDs from the active profile. An empty collection
+		/// marks every installed mod as disabled (<see cref="ModDisableReasonKind.NotEnabled" />).
 		/// </summary>
 		public IReadOnlyCollection<string> EnabledModIds { get; }
 
@@ -59,8 +69,8 @@ namespace RiseAndSwine.ModLoader
 		/// <see cref="ModLoaderCapabilities" /> for the active runtime.
 		/// </summary>
 		public static ModResolveOptions ForCurrentRuntime(
+			IReadOnlyCollection<string> enabledModIds,
 			SemVer? apiVersion = null,
-			IReadOnlyCollection<string> enabledModIds = null,
 			IModLog log = null)
 		{
 			SemVer? gameVersion = SemVer.TryParse(Application.version, out SemVer parsedGameVersion)
@@ -86,18 +96,22 @@ namespace RiseAndSwine.ModLoader
 			DiscoveredMod discovered,
 			bool isLoaded,
 			ModDisableReasonKind disableReasonKind,
-			string disableReason)
+			string disableReason,
+			IReadOnlyList<string> resolvedBundlePaths,
+			IReadOnlyList<string> resolvedAssemblyPaths)
 		{
 			Discovered = discovered;
 			IsLoaded = isLoaded;
 			DisableReasonKind = disableReasonKind;
 			DisableReason = disableReason;
+			ResolvedBundlePaths = resolvedBundlePaths ?? Array.Empty<string>();
+			ResolvedAssemblyPaths = resolvedAssemblyPaths ?? Array.Empty<string>();
 		}
 
 		/// <summary>Underlying discovered mod record.</summary>
 		public DiscoveredMod Discovered { get; }
 
-		/// <summary>Mod ID (or fallback attribution ID on failed discovery).</summary>
+		/// <summary>Mod ID (or folder name attribution on failed discovery).</summary>
 		public string Id => Discovered.Id;
 
 		/// <summary>Validated manifest when available; otherwise null.</summary>
@@ -114,6 +128,19 @@ namespace RiseAndSwine.ModLoader
 
 		/// <summary>First human-readable reason explaining why this mod was disabled, or null when loaded.</summary>
 		public string DisableReason { get; }
+
+		/// <summary>
+		/// Platform bundle paths verified for <see cref="ModResolveOptions.BundleTarget" /> when
+		/// <see cref="IsLoaded" /> is true. L4/L5 must still re-check with
+		/// <see cref="ModPathSafety.TryResolveInsideMod" /> immediately before opening files (TOCTOU).
+		/// </summary>
+		public IReadOnlyList<string> ResolvedBundlePaths { get; }
+
+		/// <summary>
+		/// Assembly paths verified when <see cref="IsLoaded" /> is true and code mods are supported.
+		/// C1 must still re-check with <see cref="ModPathSafety.TryResolveInsideMod" /> immediately before loading.
+		/// </summary>
+		public IReadOnlyList<string> ResolvedAssemblyPaths { get; }
 	}
 
 	/// <summary>
@@ -154,6 +181,8 @@ namespace RiseAndSwine.ModLoader
 			public bool Active;
 			public ModDisableReasonKind DisableKind;
 			public string DisableReason;
+			public IReadOnlyList<string> ResolvedBundlePaths = Array.Empty<string>();
+			public IReadOnlyList<string> ResolvedAssemblyPaths = Array.Empty<string>();
 
 			public ModState(DiscoveredMod discovered)
 			{
@@ -176,7 +205,7 @@ namespace RiseAndSwine.ModLoader
 		/// <summary>
 		/// Resolves and orders the mods from <paramref name="discovery" /> using <paramref name="options" />.
 		/// </summary>
-		public static ModResolutionResult Resolve(ModDiscoveryResult discovery, ModResolveOptions options = null)
+		public static ModResolutionResult Resolve(ModDiscoveryResult discovery, ModResolveOptions options)
 		{
 			if (discovery == null)
 			{
@@ -189,15 +218,18 @@ namespace RiseAndSwine.ModLoader
 		/// Resolves and orders an arbitrary enumeration of <see cref="DiscoveredMod" /> entries
 		/// deterministically regardless of input order.
 		/// </summary>
-		public static ModResolutionResult Resolve(IReadOnlyList<DiscoveredMod> discoveredMods, ModResolveOptions options = null)
+		public static ModResolutionResult Resolve(IReadOnlyList<DiscoveredMod> discoveredMods, ModResolveOptions options)
 		{
 			if (discoveredMods == null)
 			{
 				throw new ArgumentNullException(nameof(discoveredMods));
 			}
+			if (options == null)
+			{
+				throw new ArgumentNullException(nameof(options));
+			}
 
-			ModResolveOptions effectiveOptions = options ?? ModResolveOptions.ForCurrentRuntime();
-			IModLog log = effectiveOptions.Log ?? UnityModLog.Default;
+			IModLog log = options.Log ?? UnityModLog.Default;
 
 			var states = new List<ModState>(discoveredMods.Count);
 			for (int index = 0; index < discoveredMods.Count; index++)
@@ -216,9 +248,11 @@ namespace RiseAndSwine.ModLoader
 			});
 
 			var byId = new Dictionary<string, ModState>(StringComparer.Ordinal);
+			var discoveredIds = new HashSet<string>(StringComparer.Ordinal);
 			for (int index = 0; index < states.Count; index++)
 			{
 				ModState state = states[index];
+				discoveredIds.Add(state.Discovered.Id);
 				if (!state.Active)
 				{
 					continue;
@@ -232,21 +266,20 @@ namespace RiseAndSwine.ModLoader
 				byId.Add(id, state);
 			}
 
-			HashSet<string> enabledSet = null;
+			// Defensive fallback to empty ("none") if an options subclass or custom instance supplied null.
+			var enabledSet = options.EnabledModIds != null
+				? new HashSet<string>(options.EnabledModIds, StringComparer.Ordinal)
+				: new HashSet<string>(StringComparer.Ordinal);
+			var sortedEnabled = new List<string>(enabledSet);
+			sortedEnabled.Sort(StringComparer.Ordinal);
 			var missingEnabledIds = new List<string>();
-			if (effectiveOptions.EnabledModIds != null)
+			for (int index = 0; index < sortedEnabled.Count; index++)
 			{
-				enabledSet = new HashSet<string>(effectiveOptions.EnabledModIds, StringComparer.Ordinal);
-				var sortedEnabled = new List<string>(enabledSet);
-				sortedEnabled.Sort(StringComparer.Ordinal);
-				for (int index = 0; index < sortedEnabled.Count; index++)
+				string enabledId = sortedEnabled[index];
+				if (!discoveredIds.Contains(enabledId))
 				{
-					string enabledId = sortedEnabled[index];
-					if (!byId.ContainsKey(enabledId))
-					{
-						missingEnabledIds.Add(enabledId);
-						log.LogError(enabledId, "Enabled mod '" + enabledId + "' is not installed or failed validation.");
-					}
+					missingEnabledIds.Add(enabledId);
+					log.LogError(enabledId, "Enabled mod '" + enabledId + "' is not installed.");
 				}
 			}
 
@@ -258,7 +291,7 @@ namespace RiseAndSwine.ModLoader
 					continue;
 				}
 
-				if (enabledSet != null && !enabledSet.Contains(state.Discovered.Id))
+				if (!enabledSet.Contains(state.Discovered.Id))
 				{
 					// Unchecked mods in a profile are disabled by choice, not an error log.
 					state.Active = false;
@@ -267,7 +300,7 @@ namespace RiseAndSwine.ModLoader
 					continue;
 				}
 
-				EvaluateCompatibility(state, effectiveOptions, log);
+				EvaluateCompatibility(state, options, log);
 			}
 
 			PropagateDependencyFailures(states, byId, log);
@@ -279,7 +312,13 @@ namespace RiseAndSwine.ModLoader
 			for (int index = 0; index < orderedStates.Count; index++)
 			{
 				ModState state = orderedStates[index];
-				var resolved = new ResolvedMod(state.Discovered, true, ModDisableReasonKind.None, null);
+				var resolved = new ResolvedMod(
+					state.Discovered,
+					true,
+					ModDisableReasonKind.None,
+					null,
+					state.ResolvedBundlePaths,
+					state.ResolvedAssemblyPaths);
 				loadOrder.Add(resolved);
 				resolvedByState[state] = resolved;
 			}
@@ -294,7 +333,13 @@ namespace RiseAndSwine.ModLoader
 				}
 				else
 				{
-					allMods.Add(new ResolvedMod(state.Discovered, false, state.DisableKind, state.DisableReason));
+					allMods.Add(new ResolvedMod(
+						state.Discovered,
+						false,
+						state.DisableKind,
+						state.DisableReason,
+						Array.Empty<string>(),
+						Array.Empty<string>()));
 				}
 			}
 
@@ -349,9 +394,15 @@ namespace RiseAndSwine.ModLoader
 			string directoryPath = state.Discovered.DirectoryPath;
 			if (!string.IsNullOrEmpty(directoryPath))
 			{
+				var bundlePaths = new List<string>(manifest.Bundles.Count);
 				for (int bundleIndex = 0; bundleIndex < manifest.Bundles.Count; bundleIndex++)
 				{
 					string bundleName = manifest.Bundles[bundleIndex];
+					if (!ModPathSafety.TryValidateBundleName(bundleName, out string bundleNameError))
+					{
+						Disable(state, ModDisableReasonKind.InvalidPath, "Invalid bundle name: " + bundleNameError, log);
+						return;
+					}
 					string relativeBundle = "bundles/" + options.BundleTarget + "/" + bundleName;
 					if (!ModPathSafety.TryResolveInsideMod(
 						directoryPath,
@@ -372,10 +423,13 @@ namespace RiseAndSwine.ModLoader
 							log);
 						return;
 					}
+					bundlePaths.Add(resolvedBundlePath);
 				}
+				state.ResolvedBundlePaths = bundlePaths;
 
 				if (options.CodeModsSupported)
 				{
+					var assemblyPaths = new List<string>(manifest.Assemblies.Count);
 					for (int asmIndex = 0; asmIndex < manifest.Assemblies.Count; asmIndex++)
 					{
 						string assemblyRelative = manifest.Assemblies[asmIndex];
@@ -398,7 +452,9 @@ namespace RiseAndSwine.ModLoader
 								log);
 							return;
 						}
+						assemblyPaths.Add(resolvedAssemblyPath);
 					}
+					state.ResolvedAssemblyPaths = assemblyPaths;
 				}
 			}
 		}

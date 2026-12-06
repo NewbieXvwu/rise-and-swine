@@ -10,11 +10,17 @@ namespace RiseAndSwine.ModLoader
 {
 	/// <summary>
 	/// Parses and validates <c>mod.json</c> manifests with strict size, depth,
-	/// type, ID, SemVer range, and path checks.
+	/// UTF-8, type, ID, SemVer range, and path checks.
 	/// </summary>
 	public static class ModManifestParser
 	{
 		private const string DllExtension = ".dll";
+
+		private static readonly byte[] s_utf8Bom = { 0xEF, 0xBB, 0xBF };
+
+		private static readonly Encoding s_strictUtf8 = new UTF8Encoding(
+			encoderShouldEmitUTF8Identifier: false,
+			throwOnInvalidBytes: true);
 
 		private static readonly HashSet<string> s_knownFields = new HashSet<string>(StringComparer.Ordinal)
 		{
@@ -39,8 +45,8 @@ namespace RiseAndSwine.ModLoader
 		};
 
 		/// <summary>
-		/// Reads and validates a <c>mod.json</c> file on disk, enforcing the
-		/// symlink and 64 KiB size limits before parsing JSON.
+		/// Reads and validates a <c>mod.json</c> file on disk, enforcing symlink,
+		/// 64 KiB size, and strict UTF-8 bounds before parsing JSON.
 		/// </summary>
 		public static ModManifestParseResult ParseFile(string manifestPath, string expectedFolderName)
 		{
@@ -54,12 +60,12 @@ namespace RiseAndSwine.ModLoader
 					"Manifest path must not be empty.");
 			}
 
-			if (!ModPathSafety.TryHasReparsePoint(manifestPath, out bool isSymlink, out string attrError))
+			if (!ModPathSafety.TryHasReparsePoint(manifestPath, out bool isSymlink, out ModDisableReasonKind attrKind, out string attrError))
 			{
 				return ModManifestParseResult.Failure(
 					attributionId,
 					null,
-					ModDisableReasonKind.ManifestReadError,
+					attrKind,
 					attrError);
 			}
 			if (isSymlink)
@@ -115,12 +121,24 @@ namespace RiseAndSwine.ModLoader
 							"Manifest exceeds maximum size of " + ModManifest.MaxManifestBytes + " bytes.");
 					}
 
-					using (var memoryStream = new MemoryStream(buffer, 0, totalRead, writable: false))
-					using (var streamReader = new StreamReader(memoryStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
-					{
-						jsonText = streamReader.ReadToEnd();
-					}
+					jsonText = DecodeStrictUtf8(buffer, totalRead);
 				}
+			}
+			catch (DecoderFallbackException ex)
+			{
+				return ModManifestParseResult.Failure(
+					attributionId,
+					null,
+					ModDisableReasonKind.InvalidJson,
+					"Manifest file '" + manifestPath + "' is not valid UTF-8: " + ex.Message);
+			}
+			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException)
+			{
+				return ModManifestParseResult.Failure(
+					attributionId,
+					null,
+					ModDisableReasonKind.InvalidPath,
+					"Invalid manifest path '" + manifestPath + "': " + ex.Message);
 			}
 			catch (UnauthorizedAccessException ex)
 			{
@@ -144,15 +162,17 @@ namespace RiseAndSwine.ModLoader
 
 		/// <summary>
 		/// Parses and validates a <c>mod.json</c> string. When <paramref name="expectedFolderName" />
-		/// is provided, requires <c>id</c> to match it ordinally.
+		/// is provided, failures are attributed to <paramref name="expectedFolderName" /> and <c>id</c>
+		/// must match it ordinally.
 		/// </summary>
 		public static ModManifestParseResult Parse(string json, string expectedFolderName = null)
 		{
-			string fallbackId = string.IsNullOrEmpty(expectedFolderName) ? "<unknown>" : expectedFolderName;
+			string folderFallback = string.IsNullOrEmpty(expectedFolderName) ? null : expectedFolderName;
+			string initialAttribution = folderFallback ?? "<unknown>";
 			if (json == null)
 			{
 				return ModManifestParseResult.Failure(
-					fallbackId,
+					initialAttribution,
 					null,
 					ModDisableReasonKind.InvalidJson,
 					"Manifest JSON must not be null.");
@@ -161,7 +181,7 @@ namespace RiseAndSwine.ModLoader
 			if (Encoding.UTF8.GetByteCount(json) > ModManifest.MaxManifestBytes)
 			{
 				return ModManifestParseResult.Failure(
-					fallbackId,
+					initialAttribution,
 					null,
 					ModDisableReasonKind.ManifestTooLarge,
 					"Manifest exceeds maximum size of " + ModManifest.MaxManifestBytes + " bytes.");
@@ -180,7 +200,7 @@ namespace RiseAndSwine.ModLoader
 					if (!ReadNextContentToken(reader))
 					{
 						return ModManifestParseResult.Failure(
-							fallbackId,
+							initialAttribution,
 							null,
 							ModDisableReasonKind.InvalidJson,
 							"Manifest JSON is empty.");
@@ -188,7 +208,7 @@ namespace RiseAndSwine.ModLoader
 					if (reader.TokenType != JsonToken.StartObject)
 					{
 						return ModManifestParseResult.Failure(
-							fallbackId,
+							initialAttribution,
 							null,
 							ModDisableReasonKind.InvalidJson,
 							"Manifest JSON root must be an object.");
@@ -198,7 +218,7 @@ namespace RiseAndSwine.ModLoader
 					if (ReadNextContentToken(reader))
 					{
 						return ModManifestParseResult.Failure(
-							fallbackId,
+							initialAttribution,
 							null,
 							ModDisableReasonKind.InvalidJson,
 							"Manifest JSON has unexpected trailing content.");
@@ -210,48 +230,49 @@ namespace RiseAndSwine.ModLoader
 				ModDisableReasonKind kind = IsDepthExceeded(ex)
 					? ModDisableReasonKind.JsonTooDeep
 					: ModDisableReasonKind.InvalidJson;
-				return ModManifestParseResult.Failure(fallbackId, null, kind, ex.Message);
+				return ModManifestParseResult.Failure(initialAttribution, null, kind, ex.Message);
 			}
 			catch (JsonException ex)
 			{
-				return ModManifestParseResult.Failure(fallbackId, null, ModDisableReasonKind.InvalidJson, ex.Message);
+				return ModManifestParseResult.Failure(initialAttribution, null, ModDisableReasonKind.InvalidJson, ex.Message);
 			}
 
-			string peekedId = PeekOptionalString(root, "id") ?? fallbackId;
+			string peekedId = PeekOptionalString(root, "id");
+			string failureAttribution = folderFallback ?? peekedId ?? "<unknown>";
 			string peekedName = PeekOptionalString(root, "name");
 			List<string> warnings = CollectUnknownFieldWarnings(root);
 
-			if (!TryParseFormat(root, peekedId, peekedName, warnings, out int format, out ModManifestParseResult formatFailure))
+			if (!TryParseFormat(root, failureAttribution, peekedId, peekedName, warnings, out int format, out ModManifestParseResult formatFailure))
 			{
 				return formatFailure;
 			}
 
-			if (!TryParseId(root, expectedFolderName, peekedId, peekedName, warnings, out string id, out ModManifestParseResult idFailure))
+			if (!TryParseId(root, expectedFolderName, failureAttribution, peekedName, warnings, out string id, out ModManifestParseResult idFailure))
 			{
 				return idFailure;
 			}
 
-			if (!TryParseRequiredString(root, "version", id, peekedName, warnings, out string versionText, out ModManifestParseResult versionFieldFailure))
+			if (!TryParseRequiredString(root, "version", failureAttribution, peekedName, warnings, out string versionText, out ModManifestParseResult versionFieldFailure))
 			{
 				return versionFieldFailure;
 			}
 			if (!SemVer.TryParse(versionText, out SemVer version, out string versionError))
 			{
-				return ModManifestParseResult.Failure(id, peekedName, ModDisableReasonKind.InvalidVersion, "Invalid 'version': " + versionError, warnings);
+				return ModManifestParseResult.Failure(failureAttribution, peekedName, ModDisableReasonKind.InvalidVersion, "Invalid 'version': " + versionError, warnings);
 			}
 
-			if (!TryParseRequiredString(root, "name", id, peekedName, warnings, out string name, out ModManifestParseResult nameFailure))
+			if (!TryParseRequiredString(root, "name", failureAttribution, peekedName, warnings, out string name, out ModManifestParseResult nameFailure))
 			{
 				return nameFailure;
 			}
 			if (string.IsNullOrWhiteSpace(name))
 			{
-				return ModManifestParseResult.Failure(id, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'name' must not be empty or whitespace.", warnings);
+				return ModManifestParseResult.Failure(failureAttribution, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'name' must not be empty or whitespace.", warnings);
 			}
 			if (name.Length > ModManifest.MaxNameLength)
 			{
 				return ModManifestParseResult.Failure(
-					id,
+					failureAttribution,
 					name,
 					ModDisableReasonKind.FieldTooLong,
 					"Field 'name' exceeds maximum length of " + ModManifest.MaxNameLength + " characters.",
@@ -263,13 +284,13 @@ namespace RiseAndSwine.ModLoader
 			{
 				if (descriptionToken.Type != JTokenType.String)
 				{
-					return ModManifestParseResult.Failure(id, name, ModDisableReasonKind.InvalidFieldType, "Field 'description' must be a string.", warnings);
+					return ModManifestParseResult.Failure(failureAttribution, name, ModDisableReasonKind.InvalidFieldType, "Field 'description' must be a string.", warnings);
 				}
 				description = (string)descriptionToken;
 				if (description.Length > ModManifest.MaxDescriptionLength)
 				{
 					return ModManifestParseResult.Failure(
-						id,
+						failureAttribution,
 						name,
 						ModDisableReasonKind.FieldTooLong,
 						"Field 'description' exceeds maximum length of " + ModManifest.MaxDescriptionLength + " characters.",
@@ -277,18 +298,18 @@ namespace RiseAndSwine.ModLoader
 				}
 			}
 
-			if (!TryParseAuthors(root, id, name, warnings, out IReadOnlyList<string> authors, out ModManifestParseResult authorsFailure))
+			if (!TryParseAuthors(root, failureAttribution, name, warnings, out IReadOnlyList<string> authors, out ModManifestParseResult authorsFailure))
 			{
 				return authorsFailure;
 			}
 
-			if (!TryParseRequiredString(root, "api", id, name, warnings, out string apiText, out ModManifestParseResult apiFieldFailure))
+			if (!TryParseRequiredString(root, "api", failureAttribution, name, warnings, out string apiText, out ModManifestParseResult apiFieldFailure))
 			{
 				return apiFieldFailure;
 			}
 			if (!VersionRange.TryParse(apiText, out VersionRange apiRange, out string apiError))
 			{
-				return ModManifestParseResult.Failure(id, name, ModDisableReasonKind.InvalidVersionRange, "Invalid 'api' range: " + apiError, warnings);
+				return ModManifestParseResult.Failure(failureAttribution, name, ModDisableReasonKind.InvalidVersionRange, "Invalid 'api' range: " + apiError, warnings);
 			}
 
 			VersionRange? gameRange = null;
@@ -296,32 +317,32 @@ namespace RiseAndSwine.ModLoader
 			{
 				if (gameToken.Type != JTokenType.String)
 				{
-					return ModManifestParseResult.Failure(id, name, ModDisableReasonKind.InvalidFieldType, "Field 'game' must be a string.", warnings);
+					return ModManifestParseResult.Failure(failureAttribution, name, ModDisableReasonKind.InvalidFieldType, "Field 'game' must be a string.", warnings);
 				}
 				string gameText = (string)gameToken;
 				if (!VersionRange.TryParse(gameText, out VersionRange parsedGameRange, out string gameError))
 				{
-					return ModManifestParseResult.Failure(id, name, ModDisableReasonKind.InvalidVersionRange, "Invalid 'game' range: " + gameError, warnings);
+					return ModManifestParseResult.Failure(failureAttribution, name, ModDisableReasonKind.InvalidVersionRange, "Invalid 'game' range: " + gameError, warnings);
 				}
 				gameRange = parsedGameRange;
 			}
 
-			if (!TryParseDependencies(root, id, name, warnings, out IReadOnlyList<ModDependency> dependencies, out IReadOnlyDictionary<string, VersionRange> dependencyMap, out ModManifestParseResult depFailure))
+			if (!TryParseDependencies(root, id, failureAttribution, name, warnings, out IReadOnlyList<ModDependency> dependencies, out IReadOnlyDictionary<string, VersionRange> dependencyMap, out ModManifestParseResult depFailure))
 			{
 				return depFailure;
 			}
 
-			if (!TryParseLoadAfter(root, id, name, warnings, out IReadOnlyList<string> loadAfter, out ModManifestParseResult loadAfterFailure))
+			if (!TryParseLoadAfter(root, id, failureAttribution, name, warnings, out IReadOnlyList<string> loadAfter, out ModManifestParseResult loadAfterFailure))
 			{
 				return loadAfterFailure;
 			}
 
-			if (!TryParseBundles(root, id, name, warnings, out IReadOnlyList<string> bundles, out ModManifestParseResult bundlesFailure))
+			if (!TryParseBundles(root, failureAttribution, name, warnings, out IReadOnlyList<string> bundles, out ModManifestParseResult bundlesFailure))
 			{
 				return bundlesFailure;
 			}
 
-			if (!TryParseAssemblies(root, id, name, warnings, out IReadOnlyList<string> assemblies, out ModManifestParseResult assembliesFailure))
+			if (!TryParseAssemblies(root, failureAttribution, name, warnings, out IReadOnlyList<string> assemblies, out ModManifestParseResult assembliesFailure))
 			{
 				return assembliesFailure;
 			}
@@ -365,6 +386,28 @@ namespace RiseAndSwine.ModLoader
 			return true;
 		}
 
+		private static string DecodeStrictUtf8(byte[] buffer, int length)
+		{
+			int offset = 0;
+			if (length >= s_utf8Bom.Length)
+			{
+				bool hasBom = true;
+				for (int index = 0; index < s_utf8Bom.Length; index++)
+				{
+					if (buffer[index] != s_utf8Bom[index])
+					{
+						hasBom = false;
+						break;
+					}
+				}
+				if (hasBom)
+				{
+					offset = s_utf8Bom.Length;
+				}
+			}
+			return s_strictUtf8.GetString(buffer, offset, length - offset);
+		}
+
 		private static bool ReadNextContentToken(JsonTextReader reader)
 		{
 			while (reader.Read())
@@ -379,6 +422,8 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool IsDepthExceeded(JsonReaderException exception)
 		{
+			// Relies on Newtonsoft.Json 13.x's "MaxDepth of <N> has been exceeded" wording
+			// because JsonReaderException does not expose a separate error code.
 			return exception.Message != null
 				&& exception.Message.IndexOf("MaxDepth", StringComparison.Ordinal) >= 0;
 		}
@@ -417,6 +462,7 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryParseFormat(
 			JObject root,
+			string attributionId,
 			string peekedId,
 			string peekedName,
 			List<string> warnings,
@@ -427,30 +473,34 @@ namespace RiseAndSwine.ModLoader
 			failure = null;
 			if (!root.TryGetValue("format", StringComparison.Ordinal, out JToken token))
 			{
-				failure = ModManifestParseResult.Failure(peekedId, peekedName, ModDisableReasonKind.FormatInvalid, "Missing required integer field 'format'.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.FormatInvalid, "Missing required integer field 'format'.", warnings);
 				return false;
 			}
 			if (token.Type != JTokenType.Integer)
 			{
-				failure = ModManifestParseResult.Failure(peekedId, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'format' must be an integer.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'format' must be an integer.", warnings);
 				return false;
 			}
+
+			string idDetail = !string.IsNullOrEmpty(peekedId) && !string.Equals(peekedId, attributionId, StringComparison.Ordinal)
+				? " (declared id '" + peekedId + "')"
+				: string.Empty;
 
 			object rawValue = ((JValue)token).Value;
 			if (rawValue is BigInteger bigValue)
 			{
 				if (bigValue <= 0)
 				{
-					failure = ModManifestParseResult.Failure(peekedId, peekedName, ModDisableReasonKind.FormatInvalid, "Manifest format must be a positive integer.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.FormatInvalid, "Manifest format must be a positive integer.", warnings);
 					return false;
 				}
 				if (bigValue > ModManifest.SupportedFormat)
 				{
 					failure = ModManifestParseResult.Failure(
-						peekedId,
+						attributionId,
 						peekedName,
 						ModDisableReasonKind.FormatTooNew,
-						"Manifest format " + bigValue + " requires updating the game (supported format: " + ModManifest.SupportedFormat + ").",
+						"Manifest format " + bigValue + idDetail + " requires updating the game (supported format: " + ModManifest.SupportedFormat + ").",
 						warnings);
 					return false;
 				}
@@ -461,16 +511,16 @@ namespace RiseAndSwine.ModLoader
 			long longValue = Convert.ToInt64(rawValue);
 			if (longValue <= 0)
 			{
-				failure = ModManifestParseResult.Failure(peekedId, peekedName, ModDisableReasonKind.FormatInvalid, "Manifest format must be a positive integer.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.FormatInvalid, "Manifest format must be a positive integer.", warnings);
 				return false;
 			}
 			if (longValue > ModManifest.SupportedFormat)
 			{
 				failure = ModManifestParseResult.Failure(
-					peekedId,
+					attributionId,
 					peekedName,
 					ModDisableReasonKind.FormatTooNew,
-					"Manifest format " + longValue + " requires updating the game (supported format: " + ModManifest.SupportedFormat + ").",
+					"Manifest format " + longValue + idDetail + " requires updating the game (supported format: " + ModManifest.SupportedFormat + ").",
 					warnings);
 				return false;
 			}
@@ -481,7 +531,7 @@ namespace RiseAndSwine.ModLoader
 		private static bool TryParseId(
 			JObject root,
 			string expectedFolderName,
-			string peekedId,
+			string attributionId,
 			string peekedName,
 			List<string> warnings,
 			out string id,
@@ -491,12 +541,12 @@ namespace RiseAndSwine.ModLoader
 			failure = null;
 			if (!root.TryGetValue("id", StringComparison.Ordinal, out JToken token))
 			{
-				failure = ModManifestParseResult.Failure(peekedId, peekedName, ModDisableReasonKind.MissingRequiredField, "Missing required field 'id'.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.MissingRequiredField, "Missing required field 'id'.", warnings);
 				return false;
 			}
 			if (token.Type != JTokenType.String)
 			{
-				failure = ModManifestParseResult.Failure(peekedId, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'id' must be a string.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'id' must be a string.", warnings);
 				return false;
 			}
 
@@ -509,20 +559,20 @@ namespace RiseAndSwine.ModLoader
 				ModDisableReasonKind kind = candidate != null && candidate.Length > ModManifest.MaxIdLength
 					? ModDisableReasonKind.FieldTooLong
 					: ModDisableReasonKind.InvalidId;
-				failure = ModManifestParseResult.Failure(string.IsNullOrEmpty(candidate) ? peekedId : candidate, peekedName, kind, reason, warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, kind, reason, warnings);
 				return false;
 			}
 
 			if (candidate == ModManifest.ReservedVanillaId)
 			{
-				failure = ModManifestParseResult.Failure(candidate, peekedName, ModDisableReasonKind.ReservedId, "Mod id 'rs' is reserved for vanilla content.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.ReservedId, "Mod id 'rs' is reserved for vanilla content.", warnings);
 				return false;
 			}
 
 			if (expectedFolderName != null && !string.Equals(candidate, expectedFolderName, StringComparison.Ordinal))
 			{
 				failure = ModManifestParseResult.Failure(
-					candidate,
+					attributionId,
 					peekedName,
 					ModDisableReasonKind.FolderNameMismatch,
 					"Mod id '" + candidate + "' does not match folder name '" + expectedFolderName + "'.",
@@ -537,7 +587,7 @@ namespace RiseAndSwine.ModLoader
 		private static bool TryParseRequiredString(
 			JObject root,
 			string fieldName,
-			string id,
+			string attributionId,
 			string displayName,
 			List<string> warnings,
 			out string stringValue,
@@ -547,12 +597,12 @@ namespace RiseAndSwine.ModLoader
 			failure = null;
 			if (!root.TryGetValue(fieldName, StringComparison.Ordinal, out JToken token))
 			{
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.MissingRequiredField, "Missing required field '" + fieldName + "'.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.MissingRequiredField, "Missing required field '" + fieldName + "'.", warnings);
 				return false;
 			}
 			if (token.Type != JTokenType.String)
 			{
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Field '" + fieldName + "' must be a string.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Field '" + fieldName + "' must be a string.", warnings);
 				return false;
 			}
 			stringValue = (string)token;
@@ -561,7 +611,7 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryParseAuthors(
 			JObject root,
-			string id,
+			string attributionId,
 			string displayName,
 			List<string> warnings,
 			out IReadOnlyList<string> authors,
@@ -576,7 +626,7 @@ namespace RiseAndSwine.ModLoader
 			if (token.Type != JTokenType.Array)
 			{
 				authors = null;
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'authors' must be an array of strings.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'authors' must be an array of strings.", warnings);
 				return false;
 			}
 
@@ -585,7 +635,7 @@ namespace RiseAndSwine.ModLoader
 			{
 				authors = null;
 				failure = ModManifestParseResult.Failure(
-					id,
+					attributionId,
 					displayName,
 					ModDisableReasonKind.FieldTooLong,
 					"Field 'authors' exceeds maximum of " + ModManifest.MaxAuthorsCount + " entries.",
@@ -599,14 +649,14 @@ namespace RiseAndSwine.ModLoader
 				if (array[index].Type != JTokenType.String)
 				{
 					authors = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'authors' must be strings.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'authors' must be strings.", warnings);
 					return false;
 				}
 				string author = (string)array[index];
 				if (string.IsNullOrWhiteSpace(author))
 				{
 					authors = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Author entries must not be empty.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Author entries must not be empty.", warnings);
 					return false;
 				}
 				list.Add(author);
@@ -618,7 +668,8 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryParseDependencies(
 			JObject root,
-			string id,
+			string modId,
+			string attributionId,
 			string displayName,
 			List<string> warnings,
 			out IReadOnlyList<ModDependency> dependencies,
@@ -636,7 +687,7 @@ namespace RiseAndSwine.ModLoader
 			{
 				dependencies = null;
 				dependencyMap = null;
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'dependencies' must be an object mapping mod IDs to version ranges.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'dependencies' must be an object mapping mod IDs to version ranges.", warnings);
 				return false;
 			}
 
@@ -658,21 +709,28 @@ namespace RiseAndSwine.ModLoader
 				{
 					dependencies = null;
 					dependencyMap = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidId, "Invalid dependency id '" + depId + "'.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidId, "Invalid dependency id '" + depId + "'.", warnings);
 					return false;
 				}
 				if (depId == ModManifest.ReservedVanillaId)
 				{
 					dependencies = null;
 					dependencyMap = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.ReservedId, "Cannot depend on reserved vanilla id 'rs'; use the 'game' field instead.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.ReservedId, "Cannot depend on reserved vanilla id 'rs'; use the 'game' field instead.", warnings);
+					return false;
+				}
+				if (string.Equals(depId, modId, StringComparison.Ordinal))
+				{
+					dependencies = null;
+					dependencyMap = null;
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidId, "Mod '" + modId + "' cannot list itself in 'dependencies'.", warnings);
 					return false;
 				}
 				if (property.Value.Type != JTokenType.String)
 				{
 					dependencies = null;
 					dependencyMap = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Dependency '" + depId + "' version range must be a string.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Dependency '" + depId + "' version range must be a string.", warnings);
 					return false;
 				}
 
@@ -681,7 +739,7 @@ namespace RiseAndSwine.ModLoader
 				{
 					dependencies = null;
 					dependencyMap = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidVersionRange, "Invalid version range for dependency '" + depId + "': " + rangeError, warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidVersionRange, "Invalid version range for dependency '" + depId + "': " + rangeError, warnings);
 					return false;
 				}
 
@@ -696,7 +754,8 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryParseLoadAfter(
 			JObject root,
-			string id,
+			string modId,
+			string attributionId,
 			string displayName,
 			List<string> warnings,
 			out IReadOnlyList<string> loadAfter,
@@ -711,7 +770,7 @@ namespace RiseAndSwine.ModLoader
 			if (token.Type != JTokenType.Array)
 			{
 				loadAfter = null;
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'loadAfter' must be an array of mod IDs.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'loadAfter' must be an array of mod IDs.", warnings);
 				return false;
 			}
 
@@ -723,7 +782,7 @@ namespace RiseAndSwine.ModLoader
 				if (array[index].Type != JTokenType.String)
 				{
 					loadAfter = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'loadAfter' must be strings.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'loadAfter' must be strings.", warnings);
 					return false;
 				}
 
@@ -731,13 +790,19 @@ namespace RiseAndSwine.ModLoader
 				if (!IsValidIdSyntax(targetId))
 				{
 					loadAfter = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidId, "Invalid 'loadAfter' mod id '" + targetId + "'.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidId, "Invalid 'loadAfter' mod id '" + targetId + "'.", warnings);
 					return false;
 				}
 				if (targetId == ModManifest.ReservedVanillaId)
 				{
 					loadAfter = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.ReservedId, "Field 'loadAfter' cannot reference reserved vanilla id 'rs'.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.ReservedId, "Field 'loadAfter' cannot reference reserved vanilla id 'rs'.", warnings);
+					return false;
+				}
+				if (string.Equals(targetId, modId, StringComparison.Ordinal))
+				{
+					loadAfter = null;
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidId, "Mod '" + modId + "' cannot list itself in 'loadAfter'.", warnings);
 					return false;
 				}
 				if (seen.Add(targetId))
@@ -752,7 +817,7 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryParseBundles(
 			JObject root,
-			string id,
+			string attributionId,
 			string displayName,
 			List<string> warnings,
 			out IReadOnlyList<string> bundles,
@@ -767,7 +832,7 @@ namespace RiseAndSwine.ModLoader
 			if (token.Type != JTokenType.Array)
 			{
 				bundles = null;
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'bundles' must be an array of strings.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'bundles' must be an array of strings.", warnings);
 				return false;
 			}
 
@@ -778,14 +843,14 @@ namespace RiseAndSwine.ModLoader
 				if (array[index].Type != JTokenType.String)
 				{
 					bundles = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'bundles' must be strings.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'bundles' must be strings.", warnings);
 					return false;
 				}
 				string bundleName = (string)array[index];
-				if (!ModPathSafety.TryValidateRelativePath(bundleName, out _, out string pathError))
+				if (!ModPathSafety.TryValidateBundleName(bundleName, out string pathError))
 				{
 					bundles = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidPath, "Invalid bundle path: " + pathError, warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidPath, "Invalid bundle name: " + pathError, warnings);
 					return false;
 				}
 				list.Add(bundleName);
@@ -797,7 +862,7 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryParseAssemblies(
 			JObject root,
-			string id,
+			string attributionId,
 			string displayName,
 			List<string> warnings,
 			out IReadOnlyList<string> assemblies,
@@ -812,7 +877,7 @@ namespace RiseAndSwine.ModLoader
 			if (token.Type != JTokenType.Array)
 			{
 				assemblies = null;
-				failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'assemblies' must be an array of strings.", warnings);
+				failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "Field 'assemblies' must be an array of strings.", warnings);
 				return false;
 			}
 
@@ -823,14 +888,14 @@ namespace RiseAndSwine.ModLoader
 				if (array[index].Type != JTokenType.String)
 				{
 					assemblies = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'assemblies' must be strings.", warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidFieldType, "All entries in 'assemblies' must be strings.", warnings);
 					return false;
 				}
 				string assemblyPath = (string)array[index];
 				if (!ModPathSafety.TryValidateRelativePath(assemblyPath, out string[] segments, out string pathError))
 				{
 					assemblies = null;
-					failure = ModManifestParseResult.Failure(id, displayName, ModDisableReasonKind.InvalidPath, "Invalid assembly path: " + pathError, warnings);
+					failure = ModManifestParseResult.Failure(attributionId, displayName, ModDisableReasonKind.InvalidPath, "Invalid assembly path: " + pathError, warnings);
 					return false;
 				}
 				string fileName = segments[segments.Length - 1];
@@ -838,7 +903,7 @@ namespace RiseAndSwine.ModLoader
 				{
 					assemblies = null;
 					failure = ModManifestParseResult.Failure(
-						id,
+						attributionId,
 						displayName,
 						ModDisableReasonKind.InvalidPath,
 						"Assembly path '" + assemblyPath + "' must name a .dll file.",

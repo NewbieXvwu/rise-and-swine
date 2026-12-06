@@ -8,7 +8,7 @@ using RiseAndSwine.ModLoader;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseAndSwine.Tests.ModLoader
+namespace RiseAndSwine.ModLoaderTests
 {
 	/// <summary>
 	/// EditMode disk-fixture tests covering every manifest, scan, symlink,
@@ -23,6 +23,9 @@ namespace RiseAndSwine.Tests.ModLoader
 		private const int ExpectedPermutationCount = 24;
 		private static readonly SemVer s_currentApi = new SemVer(0, 1, 0);
 		private static readonly SemVer s_currentGame = new SemVer(2, 3, 6);
+		private static readonly byte[] s_utf8Bom = { 0xEF, 0xBB, 0xBF };
+		private static readonly byte[] s_invalidUtf8Bytes = { 0x7B, 0x22, 0x69, 0x64, 0x22, 0x3A, 0x22, 0xFF, 0xFE, 0x22, 0x7D };
+		private static readonly byte[] s_utf16LeBom = { 0xFF, 0xFE };
 
 		private ModLoaderTestTempDir m_temp;
 
@@ -59,8 +62,10 @@ namespace RiseAndSwine.Tests.ModLoader
 			string missingModsPath = Path.Combine(m_temp.RootPath, "uncreated_mods");
 			Assert.That(Directory.Exists(missingModsPath), Is.False);
 
-			ModDiscoveryResult discovery = ModDiscovery.Scan(missingModsPath, Platform);
-			ModResolutionResult resolution = ModResolver.Resolve(discovery, DefaultOptions(codeMods: false));
+			ModDiscoveryResult discovery = ModDiscovery.Scan(missingModsPath);
+			ModResolutionResult resolution = ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods: false, enabledModIds: Array.Empty<string>()));
 
 			Assert.That(Directory.Exists(missingModsPath), Is.False);
 			Assert.That(discovery.Mods, Is.Empty);
@@ -91,14 +96,35 @@ namespace RiseAndSwine.Tests.ModLoader
 		}
 
 		[Test]
-		public void RejectsFolderNameMismatch()
+		public void RejectsFolderNameMismatchAndAttributesFailureToFolderName()
 		{
 			m_temp.WriteModManifest("FolderMismatch", ManifestJson("foldermismatch", "Folder Mismatch"));
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] foldermismatch:.*folder name"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] FolderMismatch:.*folder name"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] foldermismatch:.*not installed"));
 
-			ModResolutionResult result = ScanAndResolve();
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "FolderMismatch", "foldermismatch" });
 			Assert.That(result.LoadOrder, Is.Empty);
-			AssertSingleDisabled(result, "foldermismatch", ModDisableReasonKind.FolderNameMismatch);
+			AssertSingleDisabled(result, "FolderMismatch", ModDisableReasonKind.FolderNameMismatch);
+			CollectionAssert.AreEqual(new[] { "foldermismatch" }, result.MissingEnabledIds);
+		}
+
+		[Test]
+		public void AttributesFailureToFolderNameWithoutCollidingWithRealModId()
+		{
+			m_temp.WriteModManifest("copy", @"{
+				""format"": 2,
+				""id"": ""realmod"",
+				""name"": ""Real Mod v2""
+			}");
+			m_temp.WriteModManifest("realmod", ManifestJson("realmod", "Real Mod"));
+
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] copy:.*declared id 'realmod'.*updating the game"));
+
+			ModDiscoveryResult scan = ModDiscovery.Scan(m_temp.ModsPath);
+			ModResolutionResult result = ModResolver.Resolve(scan, DefaultOptions(codeMods: false, enabledModIds: new[] { "realmod" }));
+
+			CollectionAssert.AreEqual(new[] { "realmod" }, ExtractIds(result.LoadOrder));
+			AssertDisabled(result, "copy", ModDisableReasonKind.FormatTooNew);
 		}
 
 		[Test]
@@ -112,6 +138,25 @@ namespace RiseAndSwine.Tests.ModLoader
 			ModResolutionResult result = ScanAndResolve();
 			Assert.That(result.LoadOrder, Is.Empty);
 			AssertSingleDisabled(result, "too_long", ModDisableReasonKind.ManifestTooLarge);
+		}
+
+		[Test]
+		public void RejectsInvalidUtf8AndUtf16WhileAcceptingUtf8Bom()
+		{
+			m_temp.WriteRawModManifestBytes("bad_utf8", s_invalidUtf8Bytes);
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_utf8:.*not valid UTF-8"));
+
+			byte[] utf16Bytes = CombineBytes(s_utf16LeBom, Encoding.Unicode.GetBytes(ManifestJson("bad_utf16", "UTF16")));
+			m_temp.WriteRawModManifestBytes("bad_utf16", utf16Bytes);
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_utf16:.*not valid UTF-8"));
+
+			byte[] bomUtf8Bytes = CombineBytes(s_utf8Bom, Encoding.UTF8.GetBytes(ManifestJson("good_bom", "Good BOM")));
+			m_temp.WriteRawModManifestBytes("good_bom", bomUtf8Bytes);
+
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "good_bom" });
+			CollectionAssert.AreEqual(new[] { "good_bom" }, ExtractIds(result.LoadOrder));
+			AssertDisabled(result, "bad_utf8", ModDisableReasonKind.InvalidJson);
+			AssertDisabled(result, "bad_utf16", ModDisableReasonKind.InvalidJson);
 		}
 
 		[Test]
@@ -139,7 +184,7 @@ namespace RiseAndSwine.Tests.ModLoader
 		}
 
 		[Test]
-		public void RejectsDotDotTraversalInPaths()
+		public void RejectsDotDotTraversalAndIllegalPathCharactersWithoutAbortingScan()
 		{
 			m_temp.WriteModManifest("traversal", @"{
 				""format"": 1,
@@ -149,11 +194,26 @@ namespace RiseAndSwine.Tests.ModLoader
 				""api"": ""^0.1.0"",
 				""bundles"": [""../escape""]
 			}");
+			m_temp.WriteModManifest("bad_chars", @"{
+				""format"": 1,
+				""id"": ""bad_chars"",
+				""version"": ""1.0.0"",
+				""name"": ""Bad Chars"",
+				""api"": ""^0.1.0"",
+				""bundles"": [""a|b""]
+			}");
+			m_temp.WriteModManifest("valid_sibling", ManifestJson("valid_sibling", "Valid Sibling"));
+
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_chars:.*illegal character"));
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] traversal:.*invalid segment '\.\.'"));
 
-			ModResolutionResult result = ScanAndResolve();
-			Assert.That(result.LoadOrder, Is.Empty);
-			AssertSingleDisabled(result, "traversal", ModDisableReasonKind.InvalidPath);
+			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath);
+			ModResolutionResult result = ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods: false, enabledModIds: new[] { "valid_sibling" }));
+			CollectionAssert.AreEqual(new[] { "valid_sibling" }, ExtractIds(result.LoadOrder));
+			AssertDisabled(result, "bad_chars", ModDisableReasonKind.InvalidPath);
+			AssertDisabled(result, "traversal", ModDisableReasonKind.InvalidPath);
 
 			using (var secondTemp = new ModLoaderTestTempDir())
 			{
@@ -167,8 +227,8 @@ namespace RiseAndSwine.Tests.ModLoader
 				}");
 				LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] asm_traversal:.*invalid segment '\.\.'"));
 
-				ModDiscoveryResult asmScan = ModDiscovery.Scan(secondTemp.ModsPath, Platform);
-				ModResolutionResult asmResult = ModResolver.Resolve(asmScan, DefaultOptions(codeMods: false));
+				ModDiscoveryResult asmScan = ModDiscovery.Scan(secondTemp.ModsPath);
+				ModResolutionResult asmResult = ModResolver.Resolve(asmScan, DefaultOptions(codeMods: false, enabledModIds: Array.Empty<string>()));
 				Assert.That(asmResult.LoadOrder, Is.Empty);
 				AssertSingleDisabled(asmResult, "asm_traversal", ModDisableReasonKind.InvalidPath);
 			}
@@ -178,6 +238,43 @@ namespace RiseAndSwine.Tests.ModLoader
 				ModPathSafety.TryResolveInsideMod(modDir, "localization/../../secret.json", out _, out ModDisableReasonKind failKind, out _),
 				Is.False);
 			Assert.That(failKind, Is.EqualTo(ModDisableReasonKind.InvalidPath));
+
+			Assert.That(
+				ModPathSafety.TryResolveInsideMod(modDir, "localization/bad|name.json", out _, out ModDisableReasonKind pipeKind, out _),
+				Is.False);
+			Assert.That(pipeKind, Is.EqualTo(ModDisableReasonKind.InvalidPath));
+		}
+
+		[Test]
+		public void ReportsFoldersWithoutModJsonAndDetectsUnzippedOneLevelTooDeep()
+		{
+			Directory.CreateDirectory(Path.Combine(m_temp.ModsPath, "empty_folder"));
+			m_temp.WriteFile(
+				Path.Combine("mods", "BigWheels-1.2", "bigwheels", "mod.json"),
+				ManifestJson("bigwheels", "Big Wheels"));
+			m_temp.WriteFile(
+				Path.Combine("mods", "multi_nested", "mod_a", "mod.json"),
+				ManifestJson("mod_a", "Mod A"));
+			m_temp.WriteFile(
+				Path.Combine("mods", "multi_nested", "mod_b", "mod.json"),
+				ManifestJson("mod_b", "Mod B"));
+			m_temp.WriteFile(Path.Combine("mods", ".DS_Store"), "stray-file");
+
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] BigWheels-1\.2:.*BigWheels-1\.2/bigwheels/"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] empty_folder: Missing 'mod\.json'"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] multi_nested: Missing 'mod\.json'"));
+
+			ModDiscoveryResult scan = ModDiscovery.Scan(m_temp.ModsPath);
+			ModResolutionResult result = ModResolver.Resolve(
+				scan,
+				DefaultOptions(codeMods: false, enabledModIds: Array.Empty<string>()));
+
+			Assert.That(result.LoadOrder, Is.Empty);
+			ResolvedMod tooDeep = AssertDisabled(result, "BigWheels-1.2", ModDisableReasonKind.ManifestReadError);
+			Assert.That(tooDeep.DisableReason, Does.Contain("BigWheels-1.2/bigwheels/"));
+			AssertDisabled(result, "empty_folder", ModDisableReasonKind.ManifestReadError);
+			ResolvedMod multi = AssertDisabled(result, "multi_nested", ModDisableReasonKind.ManifestReadError);
+			Assert.That(multi.DisableReason, Does.Not.Contain("mod_a"));
 		}
 
 		[Test]
@@ -209,9 +306,12 @@ namespace RiseAndSwine.Tests.ModLoader
 
 				LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] sym_file:.*Symbolic link"));
 
-				ModDiscoveryResult scan = ModDiscovery.Scan(bundleTemp.ModsPath, Platform);
-				ModResolutionResult fileResult = ModResolver.Resolve(scan, DefaultOptions(codeMods: false));
+				ModDiscoveryResult scan = ModDiscovery.Scan(bundleTemp.ModsPath);
+				ModResolutionResult fileResult = ModResolver.Resolve(
+					scan,
+					DefaultOptions(codeMods: false, enabledModIds: new[] { "sym_file" }));
 				Assert.That(fileResult.LoadOrder, Is.Empty);
+				Assert.That(fileResult.MissingEnabledIds, Is.Empty);
 				AssertSingleDisabled(fileResult, "sym_file", ModDisableReasonKind.SymlinkNotAllowed);
 			}
 
@@ -224,8 +324,10 @@ namespace RiseAndSwine.Tests.ModLoader
 				LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] dangling_mod:.*symbolic link"));
 				LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] sym_manifest:.*symbolic link"));
 
-				ModDiscoveryResult scan = ModDiscovery.Scan(manifestTemp.ModsPath, Platform);
-				ModResolutionResult res = ModResolver.Resolve(scan, DefaultOptions(codeMods: false));
+				ModDiscoveryResult scan = ModDiscovery.Scan(manifestTemp.ModsPath);
+				ModResolutionResult res = ModResolver.Resolve(
+					scan,
+					DefaultOptions(codeMods: false, enabledModIds: Array.Empty<string>()));
 				Assert.That(res.LoadOrder, Is.Empty);
 				AssertDisabled(res, "dangling_mod", ModDisableReasonKind.SymlinkNotAllowed);
 				AssertDisabled(res, "sym_manifest", ModDisableReasonKind.SymlinkNotAllowed);
@@ -246,9 +348,12 @@ namespace RiseAndSwine.Tests.ModLoader
 
 				LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] sym_asm:.*Symbolic link"));
 
-				ModDiscoveryResult scan = ModDiscovery.Scan(asmTemp.ModsPath, Platform);
-				ModResolutionResult res = ModResolver.Resolve(scan, DefaultOptions(codeMods: false));
+				ModDiscoveryResult scan = ModDiscovery.Scan(asmTemp.ModsPath);
+				ModResolutionResult res = ModResolver.Resolve(
+					scan,
+					DefaultOptions(codeMods: false, enabledModIds: new[] { "sym_asm" }));
 				Assert.That(res.LoadOrder, Is.Empty);
+				Assert.That(res.MissingEnabledIds, Is.Empty);
 				AssertSingleDisabled(res, "sym_asm", ModDisableReasonKind.SymlinkNotAllowed);
 			}
 		}
@@ -283,7 +388,7 @@ namespace RiseAndSwine.Tests.ModLoader
 			}");
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] consumer:.*missing_lib"));
 
-			ModResolutionResult result = ScanAndResolve();
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "consumer" });
 			Assert.That(result.LoadOrder, Is.Empty);
 			AssertSingleDisabled(result, "consumer", ModDisableReasonKind.MissingDependency);
 		}
@@ -320,7 +425,7 @@ namespace RiseAndSwine.Tests.ModLoader
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] game_mismatch:.*game version"));
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] dep_mismatch:.*dep_provider"));
 
-			ModResolutionResult result = ScanAndResolve();
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "api_mismatch", "dep_provider", "dep_mismatch", "game_mismatch" });
 			Assert.That(result.LoadOrder.Count, Is.EqualTo(1));
 			Assert.That(result.LoadOrder[0].Id, Is.EqualTo("dep_provider"));
 			AssertDisabled(result, "api_mismatch", ModDisableReasonKind.ApiVersionMismatch);
@@ -368,12 +473,61 @@ namespace RiseAndSwine.Tests.ModLoader
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] beta:.*cycle"));
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] gamma:.*alpha"));
 
-			ModResolutionResult result = ScanAndResolve();
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "alpha", "beta", "gamma", "delta" });
 			Assert.That(result.LoadOrder.Count, Is.EqualTo(1));
 			Assert.That(result.LoadOrder[0].Id, Is.EqualTo("delta"));
 			AssertDisabled(result, "alpha", ModDisableReasonKind.DependencyCycle);
 			AssertDisabled(result, "beta", ModDisableReasonKind.DependencyCycle);
 			AssertDisabled(result, "gamma", ModDisableReasonKind.DependencyDisabled);
+		}
+
+		[Test]
+		public void RejectsSelfLoadAfterAsManifestErrorNotCycleAndDisablesThreeNodeCycle()
+		{
+			m_temp.WriteModManifest("self_after", @"{
+				""format"": 1,
+				""id"": ""self_after"",
+				""version"": ""1.0.0"",
+				""name"": ""Self After"",
+				""api"": ""^0.1.0"",
+				""loadAfter"": [""self_after""]
+			}");
+			m_temp.WriteModManifest("tri_a", @"{
+				""format"": 1,
+				""id"": ""tri_a"",
+				""version"": ""1.0.0"",
+				""name"": ""Tri A"",
+				""api"": ""^0.1.0"",
+				""dependencies"": { ""tri_b"": ""^1.0.0"" }
+			}");
+			m_temp.WriteModManifest("tri_b", @"{
+				""format"": 1,
+				""id"": ""tri_b"",
+				""version"": ""1.0.0"",
+				""name"": ""Tri B"",
+				""api"": ""^0.1.0"",
+				""dependencies"": { ""tri_c"": ""^1.0.0"" }
+			}");
+			m_temp.WriteModManifest("tri_c", @"{
+				""format"": 1,
+				""id"": ""tri_c"",
+				""version"": ""1.0.0"",
+				""name"": ""Tri C"",
+				""api"": ""^0.1.0"",
+				""loadAfter"": [""tri_a""]
+			}");
+
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] self_after:.*loadAfter"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] tri_a:.*cycle"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] tri_b:.*cycle"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] tri_c:.*cycle"));
+
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "tri_a", "tri_b", "tri_c" });
+			Assert.That(result.LoadOrder, Is.Empty);
+			AssertDisabled(result, "self_after", ModDisableReasonKind.InvalidId);
+			AssertDisabled(result, "tri_a", ModDisableReasonKind.DependencyCycle);
+			AssertDisabled(result, "tri_b", ModDisableReasonKind.DependencyCycle);
+			AssertDisabled(result, "tri_c", ModDisableReasonKind.DependencyCycle);
 		}
 
 		[Test]
@@ -396,7 +550,7 @@ namespace RiseAndSwine.Tests.ModLoader
 				""loadAfter"": [""first_mod"", ""also_absent""]
 			}");
 
-			ModResolutionResult result = ScanAndResolve();
+			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "first_mod", "aaa_second" });
 			CollectionAssert.AreEqual(
 				new[] { "first_mod", "aaa_second" },
 				ExtractIds(result.LoadOrder));
@@ -413,7 +567,7 @@ namespace RiseAndSwine.Tests.ModLoader
 				""api"": ""^0.1.0"",
 				""assemblies"": [""CodeLib.dll""]
 			}");
-			m_temp.WriteFile(Path.Combine("mods", "code_lib", "CodeLib.dll"), "placeholder");
+			string expectedDllPath = m_temp.WriteFile(Path.Combine("mods", "code_lib", "CodeLib.dll"), "placeholder");
 
 			m_temp.WriteModManifest("data_consumer", @"{
 				""format"": 1,
@@ -431,8 +585,11 @@ namespace RiseAndSwine.Tests.ModLoader
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] sneaky_dll:.*Code mods cannot be loaded"));
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] data_consumer:.*code_lib.*Code mods cannot be loaded"));
 
-			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath, Platform);
-			ModResolutionResult blocked = ModResolver.Resolve(discovery, DefaultOptions(codeMods: ModLoaderCapabilities.CodeMods));
+			string[] enabled = { "code_lib", "data_consumer", "sneaky_dll" };
+			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath);
+			ModResolutionResult blocked = ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods: ModLoaderCapabilities.CodeMods, enabledModIds: enabled));
 			Assert.That(blocked.LoadOrder, Is.Empty);
 			AssertDisabled(blocked, "code_lib", ModDisableReasonKind.CodeModsNotSupported);
 			AssertDisabled(blocked, "sneaky_dll", ModDisableReasonKind.CodeModsNotSupported);
@@ -444,15 +601,18 @@ namespace RiseAndSwine.Tests.ModLoader
 			{
 				ModResolutionResult allowed = ModResolver.Resolve(
 					discovery,
-					DefaultOptions(codeMods: ModLoaderCapabilities.CodeMods));
+					DefaultOptions(codeMods: ModLoaderCapabilities.CodeMods, enabledModIds: enabled));
 				CollectionAssert.AreEqual(
 					new[] { "code_lib", "data_consumer", "sneaky_dll" },
 					ExtractIds(allowed.LoadOrder));
+				CollectionAssert.AreEqual(
+					new[] { Path.GetFullPath(expectedDllPath) },
+					allowed.LoadOrder[0].ResolvedAssemblyPaths);
 			}
 		}
 
 		[Test]
-		public void DisablesModWhenBundleMissingForCurrentPlatform()
+		public void DisablesModWhenBundleMissingForCurrentPlatformAndResolvesWhenPresent()
 		{
 			m_temp.WriteModManifest("bundled", @"{
 				""format"": 1,
@@ -462,17 +622,89 @@ namespace RiseAndSwine.Tests.ModLoader
 				""api"": ""^0.1.0"",
 				""bundles"": [""wheels""]
 			}");
-			m_temp.WriteFile(Path.Combine("mods", "bundled", "bundles", "StandaloneWindows64", "wheels"), "win-bundle");
+			string winBundlePath = m_temp.WriteFile(Path.Combine("mods", "bundled", "bundles", "StandaloneWindows64", "wheels"), "win-bundle");
 
 			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bundled:.*StandaloneOSX"));
-			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath, Platform);
-			ModResolutionResult missingOnMac = ModResolver.Resolve(discovery, DefaultOptions(codeMods: false, bundleTarget: Platform));
+			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath);
+			ModResolutionResult missingOnMac = ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods: false, bundleTarget: Platform, enabledModIds: new[] { "bundled" }));
 			Assert.That(missingOnMac.LoadOrder, Is.Empty);
 			ResolvedMod disabled = AssertDisabled(missingOnMac, "bundled", ModDisableReasonKind.MissingBundle);
 			Assert.That(disabled.DisableReason, Does.Contain(Platform));
 
-			ModResolutionResult presentOnWin = ModResolver.Resolve(discovery, DefaultOptions(codeMods: false, bundleTarget: "StandaloneWindows64"));
+			ModResolutionResult presentOnWin = ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods: false, bundleTarget: "StandaloneWindows64", enabledModIds: new[] { "bundled" }));
 			CollectionAssert.AreEqual(new[] { "bundled" }, ExtractIds(presentOnWin.LoadOrder));
+			CollectionAssert.AreEqual(
+				new[] { Path.GetFullPath(winBundlePath) },
+				presentOnWin.LoadOrder[0].ResolvedBundlePaths);
+		}
+
+		[Test]
+		public void DisablesCodeModWithMissingAssemblyWhenCodeModsSupported()
+		{
+			m_temp.WriteModManifest("missing_dll_mod", @"{
+				""format"": 1,
+				""id"": ""missing_dll_mod"",
+				""version"": ""1.0.0"",
+				""name"": ""Missing Dll"",
+				""api"": ""^0.1.0"",
+				""assemblies"": [""DoesNotExist.dll""]
+			}");
+
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] missing_dll_mod:.*Missing assembly"));
+
+			using (ModLoaderCapabilities.OverrideCodeModsForTests(true))
+			{
+				ModResolutionResult result = ScanAndResolve(codeMods: ModLoaderCapabilities.CodeMods, enabledModIds: new[] { "missing_dll_mod" });
+				Assert.That(result.LoadOrder, Is.Empty);
+				AssertSingleDisabled(result, "missing_dll_mod", ModDisableReasonKind.MissingAssembly);
+			}
+		}
+
+		[Test]
+		public void RequiresExplicitEnabledModIdsAndDisablesAllWhenEmpty()
+		{
+			m_temp.WriteModManifest("disabled_lib", ManifestJson("disabled_lib", "Disabled Lib"));
+			m_temp.WriteModManifest("enabled_ok", ManifestJson("enabled_ok", "Enabled Ok"));
+			m_temp.WriteModManifest("needs_disabled", @"{
+				""format"": 1,
+				""id"": ""needs_disabled"",
+				""version"": ""1.0.0"",
+				""name"": ""Needs Disabled"",
+				""api"": ""^0.1.0"",
+				""dependencies"": { ""disabled_lib"": ""^1.0.0"" }
+			}");
+
+			Assert.Throws<ArgumentNullException>(() =>
+				new ModResolveOptions(s_currentApi, s_currentGame, Platform, false, null));
+
+			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath);
+			ModResolutionResult noneEnabled = ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods: false, enabledModIds: Array.Empty<string>()));
+			Assert.That(noneEnabled.LoadOrder, Is.Empty);
+			AssertDisabled(noneEnabled, "disabled_lib", ModDisableReasonKind.NotEnabled);
+			AssertDisabled(noneEnabled, "enabled_ok", ModDisableReasonKind.NotEnabled);
+			AssertDisabled(noneEnabled, "needs_disabled", ModDisableReasonKind.NotEnabled);
+
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] ghost_mod:.*not installed"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] needs_disabled:.*disabled_lib"));
+
+			var options = new ModResolveOptions(
+				s_currentApi,
+				s_currentGame,
+				Platform,
+				codeModsSupported: false,
+				enabledModIds: new[] { "enabled_ok", "needs_disabled", "ghost_mod" });
+			ModResolutionResult result = ModResolver.Resolve(discovery, options);
+
+			CollectionAssert.AreEqual(new[] { "enabled_ok" }, ExtractIds(result.LoadOrder));
+			CollectionAssert.AreEqual(new[] { "ghost_mod" }, result.MissingEnabledIds);
+			AssertDisabled(result, "disabled_lib", ModDisableReasonKind.NotEnabled);
+			AssertDisabled(result, "needs_disabled", ModDisableReasonKind.DependencyDisabled);
 		}
 
 		[Test]
@@ -506,134 +738,40 @@ namespace RiseAndSwine.Tests.ModLoader
 			}");
 
 			var silentLog = new RecordingModLog();
-			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath, Platform, silentLog);
+			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath, silentLog);
 			Assert.That(silentLog.Errors, Is.Empty);
 
 			string[] expectedOrder = { "z_base", "a_mid", "b_mid", "c_top" };
-			var baseline = ModResolver.Resolve(discovery.Mods, DefaultOptions(codeMods: false, log: silentLog));
+			var baseline = ModResolver.Resolve(
+				discovery.Mods,
+				DefaultOptions(codeMods: false, enabledModIds: expectedOrder, log: silentLog));
 			CollectionAssert.AreEqual(expectedOrder, ExtractIds(baseline.LoadOrder));
 
 			int permutationCount = 0;
 			foreach (List<DiscoveredMod> permutation in Permute(discovery.Mods))
 			{
 				permutationCount++;
-				ModResolutionResult resolved = ModResolver.Resolve(permutation, DefaultOptions(codeMods: false, log: silentLog));
+				ModResolutionResult resolved = ModResolver.Resolve(
+					permutation,
+					DefaultOptions(codeMods: false, enabledModIds: expectedOrder, log: silentLog));
 				CollectionAssert.AreEqual(expectedOrder, ExtractIds(resolved.LoadOrder));
 			}
 			Assert.That(permutationCount, Is.EqualTo(ExpectedPermutationCount));
 		}
 
-		[Test]
-		public void DisablesSelfCycleAndThreeNodeCycle()
+		private ModResolutionResult ScanAndResolve(
+			bool codeMods = false,
+			IReadOnlyCollection<string> enabledModIds = null)
 		{
-			m_temp.WriteModManifest("self_loop", @"{
-				""format"": 1,
-				""id"": ""self_loop"",
-				""version"": ""1.0.0"",
-				""name"": ""Self"",
-				""api"": ""^0.1.0"",
-				""dependencies"": { ""self_loop"": ""^1.0.0"" }
-			}");
-			m_temp.WriteModManifest("tri_a", @"{
-				""format"": 1,
-				""id"": ""tri_a"",
-				""version"": ""1.0.0"",
-				""name"": ""Tri A"",
-				""api"": ""^0.1.0"",
-				""dependencies"": { ""tri_b"": ""^1.0.0"" }
-			}");
-			m_temp.WriteModManifest("tri_b", @"{
-				""format"": 1,
-				""id"": ""tri_b"",
-				""version"": ""1.0.0"",
-				""name"": ""Tri B"",
-				""api"": ""^0.1.0"",
-				""dependencies"": { ""tri_c"": ""^1.0.0"" }
-			}");
-			m_temp.WriteModManifest("tri_c", @"{
-				""format"": 1,
-				""id"": ""tri_c"",
-				""version"": ""1.0.0"",
-				""name"": ""Tri C"",
-				""api"": ""^0.1.0"",
-				""loadAfter"": [""tri_a""]
-			}");
-
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] self_loop:.*cycle"));
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] tri_a:.*cycle"));
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] tri_b:.*cycle"));
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] tri_c:.*cycle"));
-
-			ModResolutionResult result = ScanAndResolve();
-			Assert.That(result.LoadOrder, Is.Empty);
-			AssertDisabled(result, "self_loop", ModDisableReasonKind.DependencyCycle);
-			AssertDisabled(result, "tri_a", ModDisableReasonKind.DependencyCycle);
-			AssertDisabled(result, "tri_b", ModDisableReasonKind.DependencyCycle);
-			AssertDisabled(result, "tri_c", ModDisableReasonKind.DependencyCycle);
-		}
-
-		[Test]
-		public void DisablesCodeModWithMissingAssemblyWhenCodeModsSupported()
-		{
-			m_temp.WriteModManifest("missing_dll_mod", @"{
-				""format"": 1,
-				""id"": ""missing_dll_mod"",
-				""version"": ""1.0.0"",
-				""name"": ""Missing Dll"",
-				""api"": ""^0.1.0"",
-				""assemblies"": [""DoesNotExist.dll""]
-			}");
-
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] missing_dll_mod:.*Missing assembly"));
-
-			using (ModLoaderCapabilities.OverrideCodeModsForTests(true))
-			{
-				ModResolutionResult result = ScanAndResolve(codeMods: ModLoaderCapabilities.CodeMods);
-				Assert.That(result.LoadOrder, Is.Empty);
-				AssertSingleDisabled(result, "missing_dll_mod", ModDisableReasonKind.MissingAssembly);
-			}
-		}
-
-		[Test]
-		public void FiltersByEnabledModIdsAndReportsMissingProfileEntries()
-		{
-			m_temp.WriteModManifest("disabled_lib", ManifestJson("disabled_lib", "Disabled Lib"));
-			m_temp.WriteModManifest("enabled_ok", ManifestJson("enabled_ok", "Enabled Ok"));
-			m_temp.WriteModManifest("needs_disabled", @"{
-				""format"": 1,
-				""id"": ""needs_disabled"",
-				""version"": ""1.0.0"",
-				""name"": ""Needs Disabled"",
-				""api"": ""^0.1.0"",
-				""dependencies"": { ""disabled_lib"": ""^1.0.0"" }
-			}");
-
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] ghost_mod:.*not installed"));
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] needs_disabled:.*disabled_lib"));
-
-			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath, Platform);
-			var options = new ModResolveOptions(
-				s_currentApi,
-				s_currentGame,
-				Platform,
-				codeModsSupported: false,
-				enabledModIds: new[] { "enabled_ok", "needs_disabled", "ghost_mod" });
-			ModResolutionResult result = ModResolver.Resolve(discovery, options);
-
-			CollectionAssert.AreEqual(new[] { "enabled_ok" }, ExtractIds(result.LoadOrder));
-			CollectionAssert.AreEqual(new[] { "ghost_mod" }, result.MissingEnabledIds);
-			AssertDisabled(result, "disabled_lib", ModDisableReasonKind.NotEnabled);
-			AssertDisabled(result, "needs_disabled", ModDisableReasonKind.DependencyDisabled);
-		}
-
-		private ModResolutionResult ScanAndResolve(bool codeMods = false)
-		{
-			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath, Platform);
-			return ModResolver.Resolve(discovery, DefaultOptions(codeMods));
+			ModDiscoveryResult discovery = ModDiscovery.Scan(m_temp.ModsPath);
+			return ModResolver.Resolve(
+				discovery,
+				DefaultOptions(codeMods, enabledModIds: enabledModIds ?? Array.Empty<string>()));
 		}
 
 		private static ModResolveOptions DefaultOptions(
 			bool codeMods,
+			IReadOnlyCollection<string> enabledModIds,
 			string bundleTarget = Platform,
 			IModLog log = null)
 		{
@@ -642,8 +780,16 @@ namespace RiseAndSwine.Tests.ModLoader
 				s_currentGame,
 				bundleTarget,
 				codeMods,
-				enabledModIds: null,
+				enabledModIds,
 				log: log);
+		}
+
+		private static byte[] CombineBytes(byte[] prefix, byte[] body)
+		{
+			var combined = new byte[prefix.Length + body.Length];
+			Buffer.BlockCopy(prefix, 0, combined, 0, prefix.Length);
+			Buffer.BlockCopy(body, 0, combined, prefix.Length, body.Length);
+			return combined;
 		}
 
 		private static string ManifestJson(string id, string name, string version = "1.0.0")

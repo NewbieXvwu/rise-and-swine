@@ -2,11 +2,11 @@ using System.Text;
 using NUnit.Framework;
 using RiseAndSwine.ModLoader;
 
-namespace RiseAndSwine.Tests.ModLoader
+namespace RiseAndSwine.ModLoaderTests
 {
 	/// <summary>
 	/// Unit tests for <see cref="ModManifestParser" /> covering valid format-1 manifests,
-	/// unknown field warnings, size/depth bounds, and field validation errors.
+	/// unknown field warnings, size/depth bounds, self-reference errors, and path/field validation.
 	/// </summary>
 	public sealed class ModManifestParserTests
 	{
@@ -82,25 +82,6 @@ namespace RiseAndSwine.Tests.ModLoader
 			Assert.That(failResult.ErrorKind, Is.EqualTo(ModDisableReasonKind.JsonTooDeep));
 		}
 
-		private static string BuildNestedJson(string id, int nestedLevels)
-		{
-			var builder = new StringBuilder();
-			builder.Append("{\"format\":1,\"id\":\"");
-			builder.Append(id);
-			builder.Append("\",\"version\":\"1.0.0\",\"name\":\"Deep\",\"api\":\"^0.1.0\",\"extra\":");
-			for (int level = 2; level <= nestedLevels; level++)
-			{
-				builder.Append("{\"n\":");
-			}
-			builder.Append("1");
-			for (int level = 2; level <= nestedLevels; level++)
-			{
-				builder.Append("}");
-			}
-			builder.Append("}");
-			return builder.ToString();
-		}
-
 		[Test]
 		public void RejectsFieldLengthsOverLimits()
 		{
@@ -152,6 +133,94 @@ namespace RiseAndSwine.Tests.ModLoader
 			ModManifestParseResult absResult = ModManifestParser.Parse(AbsPathJson, "abs_path");
 			Assert.That(absResult.IsSuccess, Is.False);
 			Assert.That(absResult.ErrorKind, Is.EqualTo(ModDisableReasonKind.InvalidPath));
+		}
+
+		[Test]
+		public void RejectsSelfReferenceInLoadAfterAndDependencies()
+		{
+			const string SelfLoadAfterJson = @"{
+				""format"": 1,
+				""id"": ""self_after"",
+				""version"": ""1.0.0"",
+				""name"": ""Self After"",
+				""api"": ""^0.1.0"",
+				""loadAfter"": [""self_after""]
+			}";
+			ModManifestParseResult afterResult = ModManifestParser.Parse(SelfLoadAfterJson, "self_after");
+			Assert.That(afterResult.IsSuccess, Is.False);
+			Assert.That(afterResult.ErrorKind, Is.EqualTo(ModDisableReasonKind.InvalidId));
+			Assert.That(afterResult.ErrorMessage, Does.Contain("loadAfter"));
+
+			const string SelfDepJson = @"{
+				""format"": 1,
+				""id"": ""self_dep"",
+				""version"": ""1.0.0"",
+				""name"": ""Self Dep"",
+				""api"": ""^0.1.0"",
+				""dependencies"": { ""self_dep"": ""^1.0.0"" }
+			}";
+			ModManifestParseResult depResult = ModManifestParser.Parse(SelfDepJson, "self_dep");
+			Assert.That(depResult.IsSuccess, Is.False);
+			Assert.That(depResult.ErrorKind, Is.EqualTo(ModDisableReasonKind.InvalidId));
+			Assert.That(depResult.ErrorMessage, Does.Contain("dependencies"));
+		}
+
+		[TestCase("a|b")]
+		[TestCase("a<b>c")]
+		[TestCase("a\"b")]
+		[TestCase("a*b")]
+		[TestCase("a?b")]
+		[TestCase("a\nb")]
+		[TestCase("pack.")]
+		[TestCase("pack ")]
+		[TestCase("NUL")]
+		[TestCase("con")]
+		[TestCase("sub/pack")]
+		public void RejectsInvalidCharactersReservedNamesAndSubfoldersInBundleNames(string bundleName)
+		{
+			string json = "{\"format\":1,\"id\":\"bad_bundle\",\"version\":\"1.0.0\",\"name\":\"Bad Bundle\",\"api\":\"^0.1.0\",\"bundles\":[\""
+				+ bundleName.Replace("\"", "\\\"").Replace("\n", "\\n")
+				+ "\"]}";
+			ModManifestParseResult result = ModManifestParser.Parse(json, "bad_bundle");
+			Assert.That(result.IsSuccess, Is.False);
+			Assert.That(result.ErrorKind, Is.EqualTo(ModDisableReasonKind.InvalidPath));
+		}
+
+		[TestCase("a|b.dll")]
+		[TestCase("a<b>c.dll")]
+		[TestCase("a\"b.dll")]
+		[TestCase("a\nb.dll")]
+		[TestCase("NUL.dll")]
+		[TestCase("sub/COM1.dll")]
+		[TestCase("bad.dll ")]
+		[TestCase("bad.dll.")]
+		public void RejectsInvalidCharactersAndReservedDeviceNamesInAssemblies(string assemblyPath)
+		{
+			string json = "{\"format\":1,\"id\":\"bad_asm\",\"version\":\"1.0.0\",\"name\":\"Bad Asm\",\"api\":\"^0.1.0\",\"assemblies\":[\""
+				+ assemblyPath.Replace("\"", "\\\"").Replace("\n", "\\n")
+				+ "\"]}";
+			ModManifestParseResult result = ModManifestParser.Parse(json, "bad_asm");
+			Assert.That(result.IsSuccess, Is.False);
+			Assert.That(result.ErrorKind, Is.EqualTo(ModDisableReasonKind.InvalidPath));
+		}
+
+		private static string BuildNestedJson(string id, int nestedLevels)
+		{
+			var builder = new StringBuilder();
+			builder.Append("{\"format\":1,\"id\":\"");
+			builder.Append(id);
+			builder.Append("\",\"version\":\"1.0.0\",\"name\":\"Deep\",\"api\":\"^0.1.0\",\"extra\":");
+			for (int level = 2; level <= nestedLevels; level++)
+			{
+				builder.Append("{\"n\":");
+			}
+			builder.Append("1");
+			for (int level = 2; level <= nestedLevels; level++)
+			{
+				builder.Append("}");
+			}
+			builder.Append("}");
+			return builder.ToString();
 		}
 	}
 }
