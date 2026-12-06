@@ -99,6 +99,8 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 4a3021bda75f7a3300c1d4fd0755cf8fb9152f30
 # Rename the high-debt locals (H2)
 7e1c77c53896f252ab44d4bdc94511ede1919ef1
+# Rename the menus locals
+b31f108315c3afa9d7d0f6a92daa2f9e62f60f41
 # Rename loot crate and loot wheel members from the H3 mapping
 a1ef716e9320576478c8cfbc02e506136ec66e03
 # Rename the LevelManager members (H3)
