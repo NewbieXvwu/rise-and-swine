@@ -104,7 +104,7 @@ namespace RiseAndSwine.Levels
 				m_slingshotRestPosition.y = m_slingshotRestPosition.y + 2.25f;
 				m_distanceToSlingShot = num;
 			}
-			springConstant = m_relativeSlingForce * springConstant * CachedRigidbody.mass / 4f;
+			m_springConstant = m_relativeSlingForce * m_springConstant * CachedRigidbody.mass / 4f;
 			CachedRigidbody.isKinematic = true;
 			Vector3 position = transform.position;
 			position.z = -0.2f;
@@ -321,7 +321,7 @@ namespace RiseAndSwine.Levels
 				Vector3 a3 = -a;
 				Vector3 normalized = a3.normalized;
 				float num = Vector3.Dot(lhs, normalized);
-				Vector3 a4 = springConstant * a3;
+				Vector3 a4 = m_springConstant * a3;
 				a4.y += -9.81f * mass;
 				a2 += a4 / mass * 0.02f;
 				a += a2 * 0.02f;
@@ -457,7 +457,7 @@ namespace RiseAndSwine.Levels
 			Vector3 a = m_slingshotRestPosition - b;
 			Vector3 normalized = a.normalized;
 			float num = Vector3.Dot(m_shootDirection, normalized);
-			CachedRigidbody.AddForce(springConstant * a, ForceMode.Force);
+			CachedRigidbody.AddForce(m_springConstant * a, ForceMode.Force);
 			if (num <= 0f)
 			{
 				SetState(Bird.State.Fly);
@@ -616,7 +616,7 @@ namespace RiseAndSwine.Levels
 
 		private Vector3 m_targetAcceleration;
 
-		private float springConstant = 300f;
+		private float m_springConstant = 300f;
 
 		private bool m_waking;
 
@@ -634,7 +634,7 @@ namespace RiseAndSwine.Levels
 
 		private bool m_splitDone;
 
-		private const float m_zPosition = -0.2f;
+		private const float ZPosition = -0.2f;
 
 		private float m_colliderRadius = 1f;
 
@@ -644,7 +644,7 @@ namespace RiseAndSwine.Levels
 
 		private bool m_contraptionHit;
 
-		private const float m_wake_up_threshold = 2.5f;
+		private const float WakeUpThreshold = 2.5f;
 
 		private bool m_flyingRight;
 

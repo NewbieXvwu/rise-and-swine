@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -102,7 +102,6 @@ internal static class SelfTest
 				"GamePhysics.cs:", "Physics.CheckSphere queries the default physics scene");
 			var fakeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestFakeExemption.cs");
 			var physicsNamespace = NamespacePrefix(gamePhysics).TrimEnd('.');
-			string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 			Check(
 				fixture,
 				failures,
@@ -865,6 +864,30 @@ internal static class SelfTest
 				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
 
+			// Player build defines: every #if branch is read, comments are not
+			// code, and defines the snapshot cannot hold are problems.
+			var buildProbe = Path.Combine(fixture, "Assets/Editor/SelfTestBuildProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"add player builds with defines",
+				() => File.WriteAllText(buildProbe, "using UnityEditor;\npublic static class SelfTestBuildProbe\n{\n\t// new BuildPlayerOptions { extraScriptingDefines = new[] { \"IN_A_COMMENT\" } } is not code.\n\tpublic static void Build(string[] defines)\n\t{\n#if SELFTEST_BRANCH\n\t\tBuildPipeline.BuildPlayer(new BuildPlayerOptions\n\t\t{\n\t\t\textraScriptingDefines = new[] { \"SELFTEST_B\", \"SELFTEST_A\" },\n\t\t\toptions = BuildOptions.Development | BuildOptions.StrictMode,\n\t\t});\n#endif\n\t\tBuildPipeline.BuildPlayer(new UnityEditor.BuildPlayerOptions { extraScriptingDefines = defines });\n\t\tvar options = new BuildPlayerOptions { options = BuildOptions.StrictMode };\n\t\toptions.extraScriptingDefines = new[] { \"SELFTEST_C\" };\n\t\tPlayerSettings.SetScriptingDefineSymbols(default, \"SELFTEST_D\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(buildProbe),
+				"Assets/Editor/SelfTestBuildProbe.cs: the player build \"SelfTestBuildProbe DEVELOPMENT_BUILD SELFTEST_A SELFTEST_B\" is new",
+				"Assets/Editor/SelfTestBuildProbe.cs: the player build \"SelfTestBuildProbe\" is new",
+				"Assets/Editor/SelfTestBuildProbe.cs:14: extraScriptingDefines is not an array of string literals",
+				"Assets/Editor/SelfTestBuildProbe.cs:16: extraScriptingDefines is set outside a new BuildPlayerOptions { ... } initializer",
+				"Assets/Editor/SelfTestBuildProbe.cs:17: SetScriptingDefineSymbols changes the scripting defines outside a BuildPlayerOptions");
+			var replayBuild = Path.Combine(fixture, "Assets/Editor/MacReplayBuild.cs");
+			Check(
+				fixture,
+				failures,
+				"change the replay player's define",
+				() => Replace(replayBuild, "\"RS_PLAYER_REPLAY\"", "\"RS_SELFTEST_REPLAY\""),
+				Restorer(replayBuild),
+				"the player build \"MacReplayBuild RS_SELFTEST_REPLAY\" is new",
+				"player-defines.txt: the player build \"MacReplayBuild RS_PLAYER_REPLAY\" is listed but no build script has it");
+
 			var renderingProbe = Path.Combine(fixture, ProbeFolder, "SelfTestRenderingProbe.cs");
 			Check(
 				fixture,
@@ -1093,7 +1116,10 @@ internal static class SelfTest
 				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
 				Restorer(lootCrateType),
 				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
+				// its numbers are frozen by name
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1104,6 +1130,83 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			// PartBox builds its tutorial key in a property getter.
+			var partBox = Script(fixture, "PartBox.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key a property getter builds",
+				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				Restorer(partBox),
+				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartTier member",
+				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
+				Restorer(basePart),
+				"frozen-enums string \"part-tier Legendary = 7\" is new",
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+
+			var blueprint = Path.Combine(fixture, FixtureBlueprint);
+			Check(
+				fixture,
+				failures,
+				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "partType=\"49\" is not a part");
+			Check(
+				fixture,
+				failures,
+				"drop a blueprint part's partType",
+				() => Replace(blueprint, " partType=\"16\"", ""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "a ContraptionDatasetUnit has no partType");
+
+			Check(
+				fixture,
+				failures,
+				"ship no contraption blueprint",
+				() => File.Delete(blueprint),
+				Restorer(blueprint),
+				"Assets: no contraption blueprint");
+
+			var partTypeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPartTypeProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType in a new file, also through an alias",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType only in Editor code and in nameof",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			CheckClean(
+				fixture,
+				failures,
+				"name another type PartType and use CustomPartInfo.PartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe));
+			var gameData = Script(fixture, "GameData.cs");
+			Check(
+				fixture,
+				failures,
+				"remove a use of BasePart.PartType without shrinking the list",
+				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
+				Restorer(gameData),
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 
 			Check(
 				fixture,
@@ -1573,6 +1676,25 @@ internal static class SelfTest
 			failures.Add($"style baseline: expected stale rows to fail; got {string.Join(", ", good.Select(hit => hit.Item))}");
 		}
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
+		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
+	}
+
+	private static void CheckStyleUntracked(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"), "");
+		StyleChecks.Git(root, "init", "-q");
+		// Not added to the index: the check must see it anyway.
+		File.WriteAllText(Path.Combine(root, "Assets/UntrackedDebt.cs"), "internal class UntrackedDebt { private int skipped; }\n");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: false, baseRef: null, problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/UntrackedDebt.cs:1: field-name: UntrackedDebt.skipped", StringComparison.Ordinal)))
+		{
+			failures.Add($"style untracked: an untracked violating file must be reported; got {string.Join(" | ", problems)}");
+		}
 	}
 
 	private static void CheckStyleMove(string root, List<string> failures)
@@ -1597,6 +1719,7 @@ internal static class SelfTest
 		File.WriteAllText(before, source);
 		File.WriteAllText(before + ".meta", "fileFormatVersion: 2\nguid: c8401f55187c44be8a0fdba693be2b11\n");
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, ".gitignore"), "Assets/Ignored.cs\n");
 		File.WriteAllText(Path.Combine(assets, "Vendor/Skipped.cs"), "internal class Skipped { private int skipped = 33; }");
 		File.WriteAllText(Path.Combine(assets, "Generated.cs"), "// <auto-generated/>\ninternal class Generated { private int skipped = 34; }");
 		File.WriteAllText(Path.Combine(assets, "Assembly-CSharp-firstpass/FirstPass.cs"), "internal class FirstPass { private int firstPassDebt = 35; }");
@@ -1604,19 +1727,27 @@ internal static class SelfTest
 		// numbers there count too; only vendored and generated code is out.
 		File.WriteAllText(Path.Combine(assets, "Editor/MagicEditor.cs"), "internal class MagicEditor { private int Value() => 31; }");
 		File.WriteAllText(Path.Combine(assets, "Tests/MagicTests.cs"), "internal class MagicTests { private int Value() => 32; }");
+		File.WriteAllText(Path.Combine(assets, "Deleted.cs"), "internal class Deleted { private int gone; }");
 		StyleChecks.Git(root, "init", "-q");
-		StyleChecks.Git(root, "add", ".editorconfig", "Assets");
+		StyleChecks.Git(root, "add", ".editorconfig", ".gitignore", "Assets");
+		// A tracked file deleted from the working tree has nothing left to check.
+		File.Delete(Path.Combine(assets, "Deleted.cs"));
+		// The check runs before `git add`, so a new file must be reported now.
 		File.WriteAllText(Path.Combine(assets, "Untracked.cs"), "internal class Untracked { private int skipped; }");
+		// An ignored file is not part of the commit this check stands in for.
+		File.WriteAllText(Path.Combine(assets, "Ignored.cs"), "internal class Ignored { private int ignored; }");
 		var problems = new List<string>();
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
 		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
-		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Untracked.cs")
+		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Ignored.cs")
+			|| baseline.Contains("Deleted.cs")
+			|| !baseline.Contains("Assets/Untracked.cs|field-name|1")
 			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|field-name|1")
 			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|magic-number|1")
 			|| !baseline.Contains("Assets/Editor/MagicEditor.cs|magic-number|1")
 			|| !baseline.Contains("Assets/Tests/MagicTests.cs|magic-number|1"))
 		{
-			failures.Add($"style scope: expected only tracked first-party files, including Editor, tests and firstpass; got {baseline}");
+			failures.Add($"style scope: expected tracked and untracked first-party files, but not ignored or deleted ones; got {baseline}");
 		}
 		StyleChecks.Git(root, "add", "tools");
 		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
@@ -1666,6 +1797,71 @@ internal static class SelfTest
 			failures.Add($"style move: new debt should fail after git mv: {string.Join(" | ", problems)}");
 		}
 	}
+
+	// known-part-type-uses.txt against a Git base: raising a count over the
+	// base's fails even when the code has the uses it lists; a moved file
+	// keeps its allowance; a deleted file's row is stale.
+	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
+	{
+		var list = Path.Combine(fixture, PartTypeUses.ListPath);
+		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"part type uses: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			Expect("raise the list over the base's", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+			File.Delete(partTypeProbe);
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameData));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameData);
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", gameData, moved);
+			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
+			{
+				failures.Add($"part type uses: a moved file should keep its allowance: {string.Join(" | ", afterMove)}");
+			}
+		}
+		finally
+		{
+			File.Delete(partTypeProbe);
+			// Back to the commit: GameData.cs at its path, the list as it was.
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
+			restoreList();
+		}
+	}
+
+	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
 	private static void CheckClean(
 		string fixture,
@@ -2058,7 +2254,17 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		// A contraption blueprint (ContraptionBlueprints needs at least one).
+		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
+		// The build scripts whose player defines are snapshotted.
+		foreach (var path in PlayerBuildDefines.BuildScripts(root))
+		{
+			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
+		}
 	}
+
+	private const string FixtureBlueprint = "Assets/Resources/menucontraptions/c1.bytes";
 
 	private static void CopyDirectory(string source, string destination)
 	{

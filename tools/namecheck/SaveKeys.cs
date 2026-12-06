@@ -176,6 +176,10 @@ internal sealed class SaveKeys
 		{
 			return symbolValues.SelectMany(v => Build(v, depth + 1)).ToList();
 		}
+		if (GetterValues(expression) is { Count: > 0 } getterValues)
+		{
+			return getterValues.SelectMany(v => Build(v, depth + 1)).ToList();
+		}
 		return new List<string> { Placeholder(expression) };
 	}
 
@@ -570,6 +574,39 @@ internal sealed class SaveKeys
 			_symbolValues[symbol] = values = symbol is IFieldSymbol staticField
 				? FieldValues(staticField)
 				: ArgumentValues((IParameterSymbol)symbol);
+		}
+		return values;
+	}
+
+	// A game property with a getter body: the values it returns
+	// (`PartBox.TutorialShownKey` is `IsPartTutorialShown_{BasePart.PartType}`).
+	// An auto-property has no body and stays `{}`.
+	private List<ExpressionSyntax>? GetterValues(ExpressionSyntax expression)
+	{
+		if (expression is not (IdentifierNameSyntax or MemberAccessExpressionSyntax) ||
+			Bound(expression) is not IPropertySymbol { GetMethod: { } getter })
+		{
+			return null;
+		}
+		var values = new List<ExpressionSyntax>();
+		foreach (var syntax in getter.OriginalDefinition.DeclaringSyntaxReferences.Select(r => r.GetSyntax()))
+		{
+			switch (syntax)
+			{
+				// `string Key => ...;`
+				case ArrowExpressionClauseSyntax arrow:
+					values.Add(arrow.Expression);
+					break;
+				case AccessorDeclarationSyntax { ExpressionBody: { } body }:
+					values.Add(body.Expression);
+					break;
+				case AccessorDeclarationSyntax { Body: { } block }:
+					values.AddRange(block.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+						.OfType<ReturnStatementSyntax>()
+						.Where(r => r.Expression != null)
+						.Select(r => r.Expression!));
+					break;
+			}
 		}
 		return values;
 	}
