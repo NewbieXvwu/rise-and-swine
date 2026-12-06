@@ -269,11 +269,16 @@ namespace RiseAndSwine.TestSupport
 				}
 			}
 
-			// The pool as UpdateMeshes collects it: the active lights, sorted.
+			// The pool as UpdateMeshes collects it: the lights active in the
+			// hierarchy, as FindObjectsByType finds them (it skips these hidden
+			// objects), sorted. GetComponentsInChildren(false) called on an
+			// inactive root, such as the hidden built contraption, still returns
+			// its children that are active themselves, so the filter is needed.
 			void Expect(string pool, string expected)
 			{
 				var lights = made.Where(root => root != null)
-					.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(false))
+					.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(true))
+					.Where(light => light.gameObject.activeInHierarchy)
 					.ToList();
 				PointLightContainer.SortInCreationOrder(lights);
 				string actual = Names(lights);
