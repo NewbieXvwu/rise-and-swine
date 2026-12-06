@@ -83,6 +83,11 @@ namespace RiseAndSwine.Tests.Samples
 			{
 				Assert.Ignore("RS_SAVE_DIR is not set; the maintainer's save is checked only on the machine that has it.");
 			}
+			// A variable left behind by an aborted check that names a deleted copy.
+			if (!Directory.Exists(root))
+			{
+				Assert.Ignore("RS_SAVE_DIR names a folder that does not exist (" + root + "); the maintainer's save is not checked.");
+			}
 			string save = Path.Combine(root, "save");
 			Assert.That(Directory.Exists(save), Is.True, "RS_SAVE_DIR has no save/ folder: " + root);
 			string trace = Run(profile => CopyDirectory(save, profile), s_support.GetMethod("SaveOperationTrace", PublicStatic));

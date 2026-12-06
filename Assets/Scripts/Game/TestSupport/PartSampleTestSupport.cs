@@ -75,7 +75,8 @@ namespace RiseAndSwine.TestSupport
 		// part type API by reflection: tools/namecheck's known-part-type-uses.txt
 		// may only shrink, so no new file names the enum. An I2 step that changes
 		// one of these signatures changes its lookup here, and the samples stay.
-		private static readonly Type s_partType = typeof(BasePart).GetField(nameof(BasePart.m_partType)).FieldType;
+		private static readonly FieldInfo s_partTypeField = Found(typeof(BasePart).GetField(nameof(BasePart.m_partType)), "BasePart.m_partType");
+		private static readonly Type s_partType = s_partTypeField.FieldType;
 		private static readonly MethodInfo s_baseType = typeof(BasePart).GetMethod(nameof(BasePart.BaseType), new[] { s_partType });
 		private static readonly MethodInfo s_gadgetOrderType = typeof(InGameFlightMenu).GetMethod(nameof(InGameFlightMenu.CombinedTypeForGadgetButtonOrdering), new[] { s_partType });
 		private static readonly MethodInfo s_addSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.AddSandboxParts), new[] { s_partType, typeof(int), typeof(bool) });
@@ -91,6 +92,37 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_partBoxType = typeof(PartBox).GetField(nameof(PartBox.partType));
 
 		private static Sandbox s_sandbox;
+
+		// Fails with the names of the part type API lookups above that found
+		// nothing, before a sample calls one of them.
+		private static void RequirePartApi()
+		{
+			var lookups = new (MemberInfo Member, string Name)[]
+			{
+				(s_baseType, "BasePart.BaseType"),
+				(s_gadgetOrderType, "InGameFlightMenu.CombinedTypeForGadgetButtonOrdering"),
+				(s_addSandboxParts, "GameProgress.AddSandboxParts(part, int, bool)"),
+				(s_addLevelSandboxParts, "GameProgress.AddSandboxParts(string, part, int, bool)"),
+				(s_setUnlockedSandboxParts, "GameProgress.SetUnlockedSandboxPartCount(part, int)"),
+				(s_setLevelUnlockedSandboxParts, "GameProgress.SetUnlockedSandboxPartCount(string, part, int)"),
+				(s_sandboxParts, "GameProgress.GetSandboxPartCount(part)"),
+				(s_levelSandboxParts, "GameProgress.GetSandboxPartCount(string, part)"),
+				(s_unlockedSandboxParts, "GameProgress.GetUnlockedSandboxPartCount(part)"),
+				(s_levelUnlockedSandboxParts, "GameProgress.GetUnlockedSandboxPartCount(string, part)"),
+				(s_setLastUsed, "CustomizationManager.SetLastUsedPartIndex"),
+				(s_getLastUsed, "CustomizationManager.GetLastUsedPartIndex"),
+				(s_partBoxType, "PartBox.partType"),
+			};
+			string[] missing = lookups.Where(lookup => lookup.Member == null).Select(lookup => lookup.Name).ToArray();
+			Require(missing.Length == 0, "Not found: " + string.Join(", ", missing) + "; update the lookups in PartSampleTestSupport");
+		}
+
+		// A member the samples reach by reflection, or an error naming it.
+		private static T Found<T>(T member, string name) where T : MemberInfo
+		{
+			Require(member != null, name + " was not found; the part samples use it");
+			return member;
+		}
 
 		public static void Begin(string profileDirectory)
 		{
@@ -115,6 +147,7 @@ namespace RiseAndSwine.TestSupport
 		public static string PerValueSamples()
 		{
 			Sandbox sandbox = RequireSandbox();
+			RequirePartApi();
 			var text = new StringBuilder();
 			text.Append("# value name | BaseType | gadget button order type | Engine sound (plain, Alien tag) | fan sound (Regular, Legendary tier) | cart wheel sound | SetAutoBuildOrder x order of [WoodenFrame, v, WoodenFrame, v, WoodenFrame]\n");
 			foreach (int value in PartValues())
@@ -205,8 +238,7 @@ namespace RiseAndSwine.TestSupport
 					Draw(text, round, "predefined " + tier, () => Singleton<PredefinedRewards>.Instance.GetReward(tier, out BasePart part) ? part : null);
 				}
 			}
-			MethodInfo updateRandomPart = typeof(CakeRaceKingsFavorite).GetMethod("UpdateRandomPart", Private);
-			Require(updateRandomPart != null, "CakeRaceKingsFavorite.UpdateRandomPart was not found");
+			MethodInfo updateRandomPart = Found(typeof(CakeRaceKingsFavorite).GetMethod("UpdateRandomPart", Private), "CakeRaceKingsFavorite.UpdateRandomPart");
 			foreach (int favoriteSeed in s_favoriteSeeds)
 			{
 				updateRandomPart.Invoke(sandbox.KingsFavorite, new object[] { favoriteSeed });
@@ -227,6 +259,7 @@ namespace RiseAndSwine.TestSupport
 		public static string SaveOperationTrace()
 		{
 			Sandbox sandbox = RequireSandbox();
+			RequirePartApi();
 			var text = new StringBuilder();
 
 			text.Append("== part keys in the input\n");
@@ -476,18 +509,17 @@ namespace RiseAndSwine.TestSupport
 			try
 			{
 				CheatsUtility cheats = host.AddComponent<CheatsUtility>();
-				MethodInfo define = typeof(CheatsUtility).GetMethod("DefineItems", Private);
-				FieldInfo itemsField = typeof(CheatsUtility).GetField("m_items", Private);
-				Require(define != null && itemsField != null, "CheatsUtility.DefineItems or m_items was not found");
+				MethodInfo define = Found(typeof(CheatsUtility).GetMethod("DefineItems", Private), "CheatsUtility.DefineItems");
+				FieldInfo itemsField = Found(typeof(CheatsUtility).GetField("m_items", Private), "CheatsUtility.m_items");
 				define.Invoke(cheats, null);
 				foreach (object item in (IEnumerable)itemsField.GetValue(cheats))
 				{
-					if ((string)item.GetType().GetField("en").GetValue(item) != label)
+					if ((string)Found(item.GetType().GetField("en"), "CheatsUtility.Item.en").GetValue(item) != label)
 					{
 						continue;
 					}
-					object control = ((IList)item.GetType().GetField("controls").GetValue(item))[0];
-					((Action)control.GetType().GetField("action").GetValue(control))();
+					object control = ((IList)Found(item.GetType().GetField("controls"), "CheatsUtility.Item.controls").GetValue(item))[0];
+					((Action)Found(control.GetType().GetField("action"), "CheatsUtility.Control.action").GetValue(control))();
 					return;
 				}
 				throw new InvalidOperationException("The debug menu has no item \"" + label + "\"");
@@ -522,8 +554,8 @@ namespace RiseAndSwine.TestSupport
 		{
 			return sandbox.WithPart<Engine>(value, BasePart.PartTier.Regular, alien, engine =>
 			{
-				Invoke(typeof(Engine).GetMethod("Start", Private), engine);
-				return engine.GetType().GetField("m_engineSound", Private).GetValue(engine) as AudioSource;
+				Invoke(Found(typeof(Engine).GetMethod("Start", Private), "Engine.Start"), engine);
+				return Found(typeof(Engine).GetField("m_engineSound", Private), "Engine.m_engineSound").GetValue(engine) as AudioSource;
 			});
 		}
 
@@ -532,7 +564,7 @@ namespace RiseAndSwine.TestSupport
 			return sandbox.WithPart<FanPropeller>(value, tier, false, fan =>
 			{
 				fan.PlayPropellerSound();
-				return fan.GetType().GetField("m_loopingSoundPrefab", Private).GetValue(fan) as AudioSource;
+				return Found(typeof(FanPropeller).GetField("m_loopingSoundPrefab", Private), "FanPropeller.m_loopingSoundPrefab").GetValue(fan) as AudioSource;
 			});
 		}
 
@@ -540,9 +572,9 @@ namespace RiseAndSwine.TestSupport
 		{
 			return sandbox.WithPart<CartWheel>(value, BasePart.PartTier.Regular, false, wheel =>
 			{
-				Invoke(typeof(CartWheel).GetMethod("SpawnSound", Private), wheel);
+				Invoke(Found(typeof(CartWheel).GetMethod("SpawnSound", Private), "CartWheel.SpawnSound"), wheel);
 				// The sound is only passed on: read the one the audio manager combined.
-				var loops = (IDictionary)typeof(AudioManager).GetField("m_combinedLoops", Private).GetValue(sandbox.Audio);
+				var loops = (IDictionary)Found(typeof(AudioManager).GetField("m_combinedLoops", Private), "AudioManager.m_combinedLoops").GetValue(sandbox.Audio);
 				return loops.Keys.Cast<AudioSource>().SingleOrDefault();
 			});
 		}
@@ -637,7 +669,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static SettingsData GameProgressData()
 		{
-			return (SettingsData)typeof(GameProgress).GetField("m_data", PrivateStatic).GetValue(null);
+			return (SettingsData)Found(typeof(GameProgress).GetField("m_data", PrivateStatic), "GameProgress.m_data").GetValue(null);
 		}
 
 		private static Sandbox RequireSandbox()
@@ -694,24 +726,24 @@ namespace RiseAndSwine.TestSupport
 
 					GameData gameData = AssetDatabase.LoadAssetAtPath<GameData>(GameDataPath);
 					Require(gameData != null, GameDataPath + " was not found");
-					Swap(typeof(WPFMonoBehaviour).GetField("s_gameData", PrivateStatic), gameData);
+					Swap(Found(typeof(WPFMonoBehaviour).GetField("s_gameData", PrivateStatic), "WPFMonoBehaviour.s_gameData"), gameData);
 					m_gameData = gameData;
 					var progress = new SettingsData(Path.Combine(profile, "Progress.dat"), true, ProgressKey);
 					progress.Load();
-					Swap(typeof(GameProgress).GetField("m_data", PrivateStatic), progress);
+					Swap(Found(typeof(GameProgress).GetField("m_data", PrivateStatic), "GameProgress.m_data"), progress);
 					var settings = new SettingsData(Path.Combine(profile, "Settings.xml"), false, string.Empty);
 					settings.Load();
-					Swap(typeof(UserSettings).GetField("m_data", PrivateStatic), settings);
+					Swap(Found(typeof(UserSettings).GetField("m_data", PrivateStatic), "UserSettings.m_data"), settings);
 
 					m_host = new GameObject("Part samples") { hideFlags = HideFlags.HideAndDontSave };
 					LevelManager = m_host.AddComponent<LevelManager>();
 					GameConfigurationManager configuration = AddSingleton<GameConfigurationManager>();
 					string rawConfig = Resources.Load<TextAsset>("rawAppConfig").text;
 					Require(AppConfigJson.TryReadSection(rawConfig, "gameconfiguration", out object section), "rawAppConfig has no gameconfiguration section");
-					typeof(GameConfigurationManager).GetMethod("OnDataLoaded", Private).Invoke(configuration, new[] { section });
+					Found(typeof(GameConfigurationManager).GetMethod("OnDataLoaded", Private), "GameConfigurationManager.OnDataLoaded").Invoke(configuration, new[] { section });
 					// Reads which rewards this profile was already given.
 					PredefinedRewards rewards = AddSingleton<PredefinedRewards>();
-					typeof(PredefinedRewards).GetMethod("Initialize", Private).Invoke(rewards, null);
+					Found(typeof(PredefinedRewards).GetMethod("Initialize", Private), "PredefinedRewards.Initialize").Invoke(rewards, null);
 					Require(rewards.Initialized, "PredefinedRewards did not initialize from the app config");
 					KingsFavorite = AddSingleton<CakeRaceKingsFavorite>();
 					SwapSingleton<AudioManager>(null);
@@ -752,14 +784,15 @@ namespace RiseAndSwine.TestSupport
 			public string WithPart<T>(int value, BasePart.PartTier tier, bool alien, Func<T, AudioSource> action) where T : BasePart
 			{
 				var host = new GameObject("Part sample") { hideFlags = HideFlags.HideAndDontSave };
-				FieldInfo gameDataField = typeof(WPFMonoBehaviour).GetField("s_gameData", PrivateStatic);
+				FieldInfo gameDataField = Found(typeof(WPFMonoBehaviour).GetField("s_gameData", PrivateStatic), "WPFMonoBehaviour.s_gameData");
+				FieldInfo audioField = Found(typeof(Singleton<AudioManager>).GetField("instance", PrivateStatic), "Singleton<AudioManager>.instance");
 				try
 				{
 					gameDataField.SetValue(null, m_soundGameData);
 					Audio = host.AddComponent<AudioManager>();
-					typeof(Singleton<AudioManager>).GetField("instance", PrivateStatic).SetValue(null, Audio);
+					audioField.SetValue(null, Audio);
 					T part = host.AddComponent<T>();
-					typeof(BasePart).GetField(nameof(BasePart.m_partType)).SetValue(part, Part(value));
+					s_partTypeField.SetValue(part, Part(value));
 					part.m_partTier = tier;
 					part.tags = alien ? new List<string> { "Alien" } : new List<string>();
 					AudioSource sound;
@@ -779,7 +812,7 @@ namespace RiseAndSwine.TestSupport
 				}
 				finally
 				{
-					typeof(Singleton<AudioManager>).GetField("instance", PrivateStatic).SetValue(null, null);
+					audioField.SetValue(null, null);
 					gameDataField.SetValue(null, m_gameData);
 					Audio = null;
 					UnityEngine.Object.DestroyImmediate(host);
@@ -799,25 +832,41 @@ namespace RiseAndSwine.TestSupport
 				return source;
 			}
 
+			// The statics go back even when destroying an object throws, and each
+			// restore runs even when an earlier one throws (it is logged, which
+			// fails the test).
 			public void Dispose()
 			{
-				if (m_host != null)
+				try
 				{
-					UnityEngine.Object.DestroyImmediate(m_host);
-				}
-				foreach (UnityEngine.Object created in m_clips.Cast<UnityEngine.Object>().Append(m_sounds).Append(m_soundGameData))
-				{
-					if (created != null)
+					if (m_host != null)
 					{
-						UnityEngine.Object.DestroyImmediate(created);
+						UnityEngine.Object.DestroyImmediate(m_host);
 					}
+					foreach (UnityEngine.Object created in m_clips.Cast<UnityEngine.Object>().Append(m_sounds).Append(m_soundGameData))
+					{
+						if (created != null)
+						{
+							UnityEngine.Object.DestroyImmediate(created);
+						}
+					}
+					m_clips.Clear();
 				}
-				m_clips.Clear();
-				for (int i = m_restore.Count - 1; i >= 0; i--)
+				finally
 				{
-					m_restore[i]();
+					for (int i = m_restore.Count - 1; i >= 0; i--)
+					{
+						try
+						{
+							m_restore[i]();
+						}
+						catch (Exception exception)
+						{
+							Debug.LogException(exception);
+						}
+					}
+					m_restore.Clear();
 				}
-				m_restore.Clear();
 			}
 
 			private T AddSingleton<T>() where T : MonoBehaviour
@@ -829,7 +878,7 @@ namespace RiseAndSwine.TestSupport
 
 			private void SwapSingleton<T>(T component) where T : MonoBehaviour
 			{
-				Swap(typeof(Singleton<T>).GetField("instance", PrivateStatic), component);
+				Swap(Found(typeof(Singleton<T>).GetField("instance", PrivateStatic), "Singleton<" + typeof(T).Name + ">.instance"), component);
 			}
 
 			private void Swap(FieldInfo field, object value)

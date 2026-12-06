@@ -20,24 +20,35 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// </summary>
 	public sealed class AutoBuildSampleTests
 	{
+		private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
+
 		private static readonly Type s_support = Type.GetType("RiseAndSwine.TestSupport.AutoBuildSampleTestSupport, Assembly-CSharp", true);
+		private static readonly MethodInfo s_begin = s_support.GetMethod("Begin", PublicStatic);
+		private static readonly MethodInfo s_end = s_support.GetMethod("End", PublicStatic);
+		private static readonly PropertyInfo s_finished = s_support.GetProperty("Finished", PublicStatic);
+		private static readonly PropertyInfo s_failure = s_support.GetProperty("Failure", PublicStatic);
+		private static readonly PropertyInfo s_sample = s_support.GetProperty("Sample", PublicStatic);
+
+		private string m_profile;
 
 		[UnityTest]
 		[Timeout(180_000)]
 		public IEnumerator PigMechanicBuildsLevelOneInTheRecordedOrder()
 		{
-			string profile = Path.Combine(Path.GetTempPath(), "rs-auto-build-sample-" + Guid.NewGuid().ToString("N"));
-			Directory.CreateDirectory(profile);
-			s_support.GetMethod("Begin", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { profile });
+			Assert.That(s_begin != null && s_end != null && s_finished != null && s_failure != null && s_sample != null, Is.True,
+				"AutoBuildSampleTestSupport.Begin, End, Finished, Failure or Sample was not found");
+			m_profile = Path.Combine(Path.GetTempPath(), "rs-auto-build-sample-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(m_profile);
 			try
 			{
-				while (!(bool)s_support.GetProperty("Finished").GetValue(null))
+				s_begin.Invoke(null, new object[] { m_profile });
+				while (!(bool)s_finished.GetValue(null))
 				{
 					yield return null;
 				}
-				string failure = (string)s_support.GetProperty("Failure").GetValue(null);
+				string failure = (string)s_failure.GetValue(null);
 				Assert.That(failure, Is.Null.Or.Empty, failure);
-				string sample = (string)s_support.GetProperty("Sample").GetValue(null);
+				string sample = (string)s_sample.GetValue(null);
 				string library = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "Samples"));
 				Directory.CreateDirectory(library);
 				string actual = Path.Combine(library, "AutoBuildLevel.txt");
@@ -48,12 +59,26 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			}
 			finally
 			{
-				s_support.GetMethod("End", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
-				if (Directory.Exists(profile))
-				{
-					Directory.Delete(profile, true);
-				}
+				Clean();
 			}
+		}
+
+		// A timed-out test may never reach its finally; the tear-down still runs.
+		// End only restores once.
+		[TearDown]
+		public void TearDown()
+		{
+			Clean();
+		}
+
+		private void Clean()
+		{
+			s_end?.Invoke(null, null);
+			if (m_profile != null && Directory.Exists(m_profile))
+			{
+				Directory.Delete(m_profile, true);
+			}
+			m_profile = null;
 		}
 	}
 }
