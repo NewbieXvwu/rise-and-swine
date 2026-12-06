@@ -15,9 +15,10 @@ namespace RiseAndSwine.Modding
 		public ResourceId Id => m_id;
 
 		/// <summary>
-		/// Sets the identity once, before the definition is registered. A second
-		/// call logs an error and throws. Registration requires a valid ID, so
-		/// this also prevents changing the ID after the definition is registered.
+		/// Sets a valid identity once, before the definition is registered. A call
+		/// while <see cref="Id" /> is already valid logs an error and throws.
+		/// Registration requires a valid ID, so this also prevents changing the
+		/// ID after the definition is registered.
 		/// </summary>
 		protected void SetId(ResourceId id)
 		{
