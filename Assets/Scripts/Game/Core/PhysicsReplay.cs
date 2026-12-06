@@ -919,19 +919,19 @@ namespace RiseAndSwine.Core
 								.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
 							Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
 								$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
-							if (manager.m_darkLevel)
+							if (manager.IsDarkLevel)
 							{
 								RequireLoadLightPool(level, replayScene);
 							}
-							var blueprints = manager.m_threeStarContraption
-								.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+							var blueprints = manager.ThreeStarContraptions
+								.Where(asset => asset && asset != manager.OneStarContraption).ToArray();
 #if UNITY_EDITOR
-							TextAsset borrowed = !manager.m_oneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
+							TextAsset borrowed = !manager.OneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
 								AssetDatabase.LoadAssetAtPath<TextAsset>(batch.borrowedBlueprint) : null;
 #else
 							TextAsset borrowed = null;
 #endif
-							Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.m_oneStarContraption || blueprints.Length > 0,
+							Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.OneStarContraption || blueprints.Length > 0,
 								$"The borrowed blueprint {batch.borrowedBlueprint} does not exist.");
 							Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
 								$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
@@ -957,7 +957,7 @@ namespace RiseAndSwine.Core
 							{
 								result.startTicks = startTicks;
 							}
-							var blueprint = solution == 0 ? manager.m_oneStarContraption :
+							var blueprint = solution == 0 ? manager.OneStarContraption :
 								solution - 1 < blueprints.Length ? blueprints[solution - 1] :
 								result.key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) ? borrowed : null;
 							if (blueprint)
@@ -1484,7 +1484,7 @@ namespace RiseAndSwine.Core
 			{
 				var manager = Object.FindObjectsByType<LevelManager>().FirstOrDefault(candidate => candidate.gameObject.scene == scene);
 				Require(manager, $"Replay scene {scene.name} has no LevelManager before physics step 1.");
-				if (!manager.m_darkLevel)
+				if (!manager.IsDarkLevel)
 				{
 					return;
 				}

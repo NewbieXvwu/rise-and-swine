@@ -21,15 +21,15 @@ namespace RiseAndSwine.Menus
 
 		protected virtual void Awake()
 		{
-			bool flag = WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.m_showPowerupTutorial;
-			if (!flag && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab != null)
+			bool flag = WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ShowPowerupTutorial;
+			if (!flag && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab != null)
 			{
-				m_currentPage = m_pages.IndexOf(WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab);
+				m_currentPage = m_pages.IndexOf(WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab);
 				if (m_currentPage == -1)
 				{
 					m_currentPage = 0;
 				}
-				WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = null;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = null;
 				if (m_currentPage > m_pages.Count - 1)
 				{
 					m_currentPage = m_pages.Count - 1;

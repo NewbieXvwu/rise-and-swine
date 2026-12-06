@@ -97,3 +97,5 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 4a3021bda75f7a3300c1d4fd0755cf8fb9152f30
 # Rename the UI widgets locals from the H2 mapping (H2)
 793024d0cc915ef33daee7e984d19a3e5e950922
+# Rename the LevelManager members (H3)
+e770ca8d24ecfeaa3bed8fa396f71910149aa74e
