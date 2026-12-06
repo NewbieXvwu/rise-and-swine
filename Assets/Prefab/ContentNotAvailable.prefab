@@ -103,8 +103,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 8ad54a5f-b34d-49f1-bb71-258e4f2726ea
   m_scaleX: 1.3
   m_scaleY: 1.3
@@ -246,8 +246,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 05b527b4-5000-423f-b0b8-6425247fc195
   m_scaleX: 1
   m_scaleY: 1
@@ -355,8 +355,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: a6b5ff28-5822-4141-9c38-1e317305e47a
   m_scaleX: 1.15
   m_scaleY: 1.15
@@ -464,8 +464,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: b6a5a4cc-5ad3-4935-b4e7-e43292bc9eeb
   m_scaleX: 1
   m_scaleY: 1
@@ -573,8 +573,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: a57b7642-9d0c-4590-a869-d90d6619704c
   m_scaleX: 1
   m_scaleY: 1
@@ -682,8 +682,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eaa85264a31f76994888187c4d3a9fb9, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_id: 91add43c-3778-4060-bee2-e964602bdb0a
   m_scaleX: 1
   m_scaleY: 1
@@ -704,6 +704,7 @@ GameObject:
   - component: {fileID: 114574161854300469}
   - component: {fileID: 114242818559120067}
   - component: {fileID: 5240702419022055739}
+  - component: {fileID: 8960014333322483489}
   m_Layer: 10
   m_Name: ContentNotAvailable
   m_TagString: Untagged
@@ -738,8 +739,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6169c879e97b538c426649232ef1bf89, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!65 &65597058625553653
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -771,22 +772,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eb71946a771317a44d57b8c3ae63a382, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1942618218745131}
-    m_targetComponent: TooltipInfo
-    m_methodToInvoke: Show
-    m_parameters:
-    - typeName: System.Boolean
-      name: forceLimit
-      stringValue:
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 8960014333322483489}
   messageTargetObject: {fileID: 0}
-  targetComponent:
-  methodToInvoke:
-  messageParameter:
+  targetComponent: 
+  methodToInvoke: 
+  messageParameter: 
   eventToSend:
     m_event:
       m_eventType: 0
@@ -807,8 +804,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d08918f0bfd29ab44aba7f4c3dd1dfd3, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   useAttachedButton: 0
   tooltipLocaleKey: INFO_COME_BACK_LATER
   tooltipTarget: {fileID: 0}
@@ -822,7 +819,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c84291c7ffbf4f84856a9b192c806194, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: RiseAndSwine.Modding::RiseAndSwine.Modding.AnimationPlayback
   m_Clip: {fileID: 7400000, guid: cc578ab784a6a2be40fdf7bd878d469e, type: 2}
   m_Clips:
@@ -837,3 +834,16 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &8960014333322483489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1942618218745131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 010e636cf75d4e478dd7b6ff93ef6352, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.TooltipInfoAction
+  m_target: {fileID: 114242818559120067}

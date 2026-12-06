@@ -25,6 +25,8 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		public PressAction Action => m_action;
+
 		public void Lock(bool lockState)
 		{
 			m_locked = lockState;
@@ -57,6 +59,10 @@ namespace RiseAndSwine.Ui
 			originalScale = transform.localScale;
 			BindTarget();
 			methodToCall.PrepareCall();
+			if (m_action != null)
+			{
+				m_action.Prepare();
+			}
 			ButtonAwake();
 			if (activateOnHold)
 			{
@@ -86,7 +92,15 @@ namespace RiseAndSwine.Ui
 			{
 				eventToSend.Send();
 			}
-			if (methodToCall.TargetComponent != null)
+			// A migrated button has an action and an empty MethodCaller. Code
+			// that still calls SetMethod on the button at run time fills the
+			// MethodCaller's method name, and then that call wins, as it did
+			// before the button had an action.
+			if (m_action != null && string.IsNullOrEmpty(methodToCall.MethodToInvoke))
+			{
+				m_action.Invoke();
+			}
+			else if (methodToCall.TargetComponent != null)
 			{
 				methodToCall.Call();
 			}
@@ -191,6 +205,9 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private MethodCaller methodToCall;
+
+		[SerializeField]
+		private PressAction m_action;
 
 		[SerializeField]
 		private GameObject messageTargetObject;

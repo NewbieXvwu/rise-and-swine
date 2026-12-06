@@ -478,6 +478,29 @@ casts the number without checking it: `GameMode` drops an undefined part and
 which `XmlSerializer` reads as 0, fails too, and so does finding no blueprint
 at all. Level data and other binary `.bytes` are skipped by their first byte.
 
+### 18. Typed button actions (`PressAction`)
+
+Buttons are moving from `MethodCaller` names to `PressAction` components
+([typed method calls note](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)).
+`PressActionChecks` reads every concrete subclass of `PressAction` with Roslyn:
+a serialized `m_target` of a game component type, `Target => m_target`, and an
+`Invoke` that is one call of a method of `m_target`, or, with a nested `Kind`
+enum (`None = 0` first), one `switch (m_kind)` with exactly one
+`case Kind.X:` per member but `None`, calling `m_target.X(...)`, and a
+`default` that calls nothing. Arguments are the action's serialized fields and
+must match a parameter list of the method. An action finds nothing by name
+(`GetMethod`, `SendMessage`, `GetComponent(string)`, ...).
+
+In YAML, a field of a `PressAction` type (`Button.m_action`) references an
+action of the same file on the same GameObject; every action is referenced by
+exactly one; `m_target` references a component of the same file that the
+action's `m_target` can hold; `m_kind` is a defined value other than `None`.
+An asset listed in `migrated-press-actions.txt` must not set a `MethodCaller`
+(target, component or method). The `Kind` numbers are the snapshot
+`expected/press-actions.txt`. Prefab instance overrides of these fields are
+not checked yet. `Assets/Tests/NameGuards/PressActionTests.cs` checks the same
+binding through the AssetDatabase.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -495,6 +518,9 @@ at all. Level data and other binary `.bytes` are skipped by their first byte.
   with a reason. Same rule: remove when fixed; a new entry fails.
 - `known-part-type-uses.txt`: see 16. Regenerated with the snapshots below;
   it may only lose rows or counts.
+- `migrated-press-actions.txt`: assets whose buttons use `PressAction`;
+  `MethodCallerMigration.Apply` appends a batch. Never remove a line to let a
+  `MethodCaller` back in.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
   dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots
