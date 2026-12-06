@@ -12,6 +12,10 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "format"))
+
+import snapshot_inputs  # noqa: E402
+
 # ProjectSettings/AudioManager.asset, cut down.
 AUDIO = (
     "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!11 &1\nAudioManager:\n"
@@ -345,6 +349,17 @@ class WorktreeTests(unittest.TestCase):
         # Against main alone the second PR merges cleanly.
         code, out, _ = self.bash(f'rc=0; merge_conflicts_with origin/main {second} || rc=$?; echo "$rc"')
         self.assertEqual((code, out), (0, "0"))
+
+    def test_a_snapshot_lets_the_audio_setting_through_and_nothing_else(self):
+        # snapshot_inputs.py create reads the worktree this script leaves
+        # with audio disabled.
+        subprocess.run([sys.executable, "-I", AUDIO_TOOL, "disable", self.root], check=True)
+        self.assertEqual(snapshot_inputs.local_changes(self.root), "")
+        self.write("Assets/A.cs", "changed\n")
+        self.assertEqual(snapshot_inputs.local_changes(self.root), "M Assets/A.cs")
+        self.git("checkout", "-q", "--", "Assets/A.cs")
+        self.write(SETTINGS, AUDIO.format(volume=0, disable=1))
+        self.assertEqual(snapshot_inputs.local_changes(self.root), f"M {SETTINGS}")
 
 
 class AudioToolTests(unittest.TestCase):
