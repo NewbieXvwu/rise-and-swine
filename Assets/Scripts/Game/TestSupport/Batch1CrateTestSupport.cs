@@ -171,7 +171,7 @@ namespace RiseAndSwine.TestSupport
 					// 1-1's shipped contraption and press the build screen's play
 					// button, as the PlayMode smoke test does.
 					LevelManager manager = WPFMonoBehaviour.levelManager;
-					TextAsset blueprint = manager.m_oneStarContraption;
+					TextAsset blueprint = manager.OneStarContraption;
 					Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 					manager.ConstructionUI.ClearContraption();
 					manager.CurrentGameMode.BuildContraption(WPFPrefs.LoadContraptionDataset(blueprint));

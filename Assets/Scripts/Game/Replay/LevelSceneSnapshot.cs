@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Text;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
@@ -36,7 +35,6 @@ namespace RiseAndSwine.Replay
 		private const int LayerCount = 32;
 		// The elements of a Matrix4x4, in its indexer's order.
 		private const int MatrixElements = 16;
-		private const int TriangleCorners = 3;
 		private const int BitsPerByte = 8;
 		// A Color32 hashed as one little-endian RGBA word.
 		private const int GreenShift = 8;
@@ -46,14 +44,6 @@ namespace RiseAndSwine.Replay
 		private readonly Scene m_scene;
 		private readonly TextWriter m_writer;
 		private readonly Dictionary<Transform, string> m_paths = new();
-		// The objects PointLightContainer made, and what the snapshot calls
-		// the ones in them, see FindLightPools.
-		private readonly HashSet<Transform> m_lightPools = new();
-		private readonly Dictionary<Transform, string> m_poolNames = new();
-		private readonly HashSet<SkinnedMeshRenderer> m_poolRenderers = new();
-		private readonly Dictionary<Mesh, string[]> m_poolMeshBones = new();
-		private readonly HashSet<Object> m_poolRuntimeObjects = new();
-		private bool m_inLightPool;
 		// The sources AudioManager made, see WriteObject.
 		private readonly HashSet<AudioSource> m_managedSources = new();
 		private readonly Dictionary<Object, int> m_runtimeNumbers = new();
@@ -75,7 +65,6 @@ namespace RiseAndSwine.Replay
 			WritePhysicsSettings();
 			GameObject[] roots = m_scene.GetRootGameObjects();
 			m_writer.WriteLine("roots " + roots.Length.ToString(CultureInfo.InvariantCulture));
-			FindLightPools(roots);
 			if (Singleton<AudioManager>.IsInstantiated())
 			{
 				AudioManager audio = Singleton<AudioManager>.Instance;
@@ -92,9 +81,7 @@ namespace RiseAndSwine.Replay
 			for (int i = 0; i < m_runtimeObjects.Count; i++)
 			{
 				Object runtime = m_runtimeObjects[i];
-				// A light pool's meshes are named by their pool index too.
-				string name = m_poolRuntimeObjects.Contains(runtime) ? TrimIndex(runtime.name) : runtime.name;
-				m_writer.WriteLine($"runtime#{i} {runtime.GetType().FullName} {Quote(name)}");
+				m_writer.WriteLine($"runtime#{i} {runtime.GetType().FullName} {Quote(runtime.name)}");
 				WriteRuntimeObject(runtime);
 			}
 		}
@@ -121,100 +108,10 @@ namespace RiseAndSwine.Replay
 				$"ignoredLayers={layers}");
 		}
 
-		// A dark level's light meshes are a pool: PointLightContainer makes a
-		// mesh and a border per light, in the order FindObjectsByType returns
-		// the lights, names them (and their meshes) by that index, and
-		// combines them into one skinned mesh in the same order. That order
-		// depends on what the process allocated before, so two loads of the
-		// same binary data give the same meshes to different lights. The
-		// snapshot compares the pool as a set: each pool object is named
-		// after the light it follows and written in the order of those names,
-		// the combined mesh's bones are written as a set, and its geometry as
-		// a set of triangles.
-		private void FindLightPools(GameObject[] roots)
-		{
-			var pools = new List<GameObject>();
-			foreach (GameObject root in roots)
-			{
-				foreach (PointLightContainer container in root.GetComponentsInChildren<PointLightContainer>(true))
-				{
-					foreach (GameObject pool in container.MadeObjects)
-					{
-						if (pool != null)
-						{
-							m_lightPools.Add(pool.transform);
-							pools.Add(pool);
-						}
-					}
-				}
-			}
-			var used = new HashSet<string>();
-			foreach (GameObject pool in pools)
-			{
-				foreach (PointLightMask mask in pool.GetComponentsInChildren<PointLightMask>(true))
-				{
-					string light = mask.lightSource != null ? Path(mask.lightSource) : "no light";
-					string name = Unique($"{TrimIndex(mask.name)} of {light}", used);
-					m_poolNames[mask.transform] = name;
-					if (mask.border != null && !m_poolNames.ContainsKey(mask.border.transform))
-					{
-						m_poolNames[mask.border.transform] = Unique($"{TrimIndex(mask.border.name)} of {name}", used);
-					}
-				}
-			}
-			// Bones are named once every pool object has its name.
-			foreach (GameObject pool in pools)
-			{
-				foreach (SkinnedMeshRenderer renderer in pool.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-				{
-					m_poolRenderers.Add(renderer);
-					if (renderer.sharedMesh != null)
-					{
-						m_poolMeshBones[renderer.sharedMesh] = Array.ConvertAll(renderer.bones, bone => bone != null ? Path(bone) : "none");
-					}
-				}
-			}
-		}
-
-		// Two pool objects for one light only exist in the frame a pool is
-		// rebuilt (Destroy waits for the end of the frame); they stay apart.
-		private static string Unique(string name, HashSet<string> used)
-		{
-			string unique = name;
-			for (int i = 2; !used.Add(unique); i++)
-			{
-				unique = $"{name} #{i.ToString(CultureInfo.InvariantCulture)}";
-			}
-			return unique;
-		}
-
-		private static string TrimIndex(string name) => name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
-
-		private bool InLightPool(Transform transform)
-		{
-			for (Transform current = transform; current != null; current = current.parent)
-			{
-				if (m_lightPools.Contains(current))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
 		private void WriteTree(Transform transform)
 		{
 			WriteObject(transform);
-			var children = new List<Transform>();
 			foreach (Transform child in transform)
-			{
-				children.Add(child);
-			}
-			if (children.Exists(m_poolNames.ContainsKey))
-			{
-				children.Sort((a, b) => string.CompareOrdinal(Name(a), Name(b)));
-			}
-			foreach (Transform child in children)
 			{
 				WriteTree(child);
 			}
@@ -223,13 +120,12 @@ namespace RiseAndSwine.Replay
 		private void WriteObject(Transform transform)
 		{
 			GameObject obj = transform.gameObject;
-			m_inLightPool = InLightPool(transform);
 			m_writer.WriteLine($"{Path(transform)} activeInHierarchy={Bool(obj.activeInHierarchy)} pos={V(transform.position)} rot={Q(transform.rotation)} scale={V(transform.lossyScale)}");
 			// m_NavMeshLayer is a leftover Unity no longer uses; on the sources
 			// AudioManager instantiates it holds whatever was in memory, and it
-			// differs between two loads. A pool object's name is its pool index.
+			// differs between two loads.
 			bool managedSource = obj.TryGetComponent(out AudioSource own) && m_managedSources.Contains(own);
-			WriteProperties(obj, "  ", managedSource ? "m_NavMeshLayer" : null, m_poolNames.ContainsKey(transform) ? "m_Name" : null);
+			WriteProperties(obj, "  ", managedSource ? "m_NavMeshLayer" : null);
 			Component[] components = obj.GetComponents<Component>();
 			for (int i = 0; i < components.Length; i++)
 			{
@@ -246,17 +142,6 @@ namespace RiseAndSwine.Replay
 						// The loader's own data source is what the level source
 						// check varies; everything it loaded must be the same.
 						WriteProperties(component, "    ", "m_dataSource");
-						break;
-					case Transform _ when transform.Cast<Transform>().Any(m_poolNames.ContainsKey):
-						// A pool's children are in the order of their names in
-						// the paths; m_Children has them in pool order.
-						WriteProperties(component, "    ", "m_Children");
-						break;
-					case SkinnedMeshRenderer renderer when m_poolRenderers.Contains(renderer):
-						WriteProperties(component, "    ", "m_Bones");
-						string[] bones = Array.ConvertAll(renderer.bones, bone => bone != null ? Path(bone) : "none");
-						Array.Sort(bones, string.CompareOrdinal);
-						m_writer.WriteLine($"    m_Bones (as a set)={string.Join(";", bones)}");
 						break;
 					case AudioSource source:
 						// SilentAudioWatcher hands a play-on-awake source to the
@@ -415,10 +300,6 @@ namespace RiseAndSwine.Replay
 				number = m_runtimeObjects.Count;
 				m_runtimeNumbers.Add(target, number);
 				m_runtimeObjects.Add(target);
-				if (m_inLightPool)
-				{
-					m_poolRuntimeObjects.Add(target);
-				}
 			}
 			return $"runtime#{number}";
 		}
@@ -429,9 +310,6 @@ namespace RiseAndSwine.Replay
 		{
 			switch (runtime)
 			{
-				case Mesh mesh when m_poolMeshBones.TryGetValue(mesh, out string[] bones):
-					m_writer.WriteLine($"  {PoolMeshDigest(mesh, bones)}");
-					return;
 				case Mesh mesh:
 					m_writer.WriteLine($"  {MeshDigest(mesh)}");
 					return;
@@ -466,6 +344,26 @@ namespace RiseAndSwine.Replay
 			{
 				hash.Add(color.r | color.g << GreenShift | color.b << BlueShift | color.a << AlphaShift);
 			}
+			// A dark level's light pool is one skinned mesh, a bone per light
+			// in the pool's order.
+			foreach (BoneWeight weight in mesh.boneWeights)
+			{
+				hash.Add(weight.boneIndex0);
+				hash.Add(weight.weight0);
+				hash.Add(weight.boneIndex1);
+				hash.Add(weight.weight1);
+				hash.Add(weight.boneIndex2);
+				hash.Add(weight.weight2);
+				hash.Add(weight.boneIndex3);
+				hash.Add(weight.weight3);
+			}
+			foreach (Matrix4x4 pose in mesh.bindposes)
+			{
+				for (int e = 0; e < MatrixElements; e++)
+				{
+					hash.Add(pose[e]);
+				}
+			}
 			var builder = new StringBuilder($"{mesh.vertexCount} vertices, {mesh.subMeshCount} submeshes, bounds {V(mesh.bounds.center)}±{V(mesh.bounds.extents)}, streams {hash.Value:x16}, triangles");
 			for (int i = 0; i < mesh.subMeshCount; i++)
 			{
@@ -476,103 +374,6 @@ namespace RiseAndSwine.Replay
 				}
 				builder.Append($" {mesh.GetSubMesh(i).topology}:{triangles.Value:x16}");
 			}
-			return builder.ToString();
-		}
-
-		// The combined mesh of a light pool, whatever order the pool put its
-		// lights in: every triangle as its three vertices (position, UV,
-		// colour, and each bone weight with its bone slot's name and bind
-		// pose, so a weight cannot move to another slot of the same bone),
-		// each turned to start at its smallest vertex so its winding stays,
-		// the triangles sorted; and the bind poses by bone name.
-		private static string PoolMeshDigest(Mesh mesh, string[] bones)
-		{
-			if (!mesh.isReadable)
-			{
-				return $"{mesh.vertexCount} vertices, unreadable";
-			}
-			Vector3[] vertices = mesh.vertices;
-			Vector2[] uv = mesh.uv;
-			Color32[] colors = mesh.colors32;
-			BoneWeight[] weights = mesh.boneWeights;
-			Matrix4x4[] bindposes = mesh.bindposes;
-			string Bone(int index) => index >= 0 && index < bones.Length ? bones[index] : "bone" + index.ToString(CultureInfo.InvariantCulture);
-			string Pose(int index)
-			{
-				if (index < 0 || index >= bindposes.Length)
-				{
-					return "no pose";
-				}
-				var pose = new Fnv();
-				for (int e = 0; e < MatrixElements; e++)
-				{
-					pose.Add(bindposes[index][e]);
-				}
-				return pose.Value.ToString("x16", CultureInfo.InvariantCulture);
-			}
-			// An unused influence has weight 0 and bone index 0, which is
-			// whichever light the pool put first.
-			string Influence(int index, float weight) => weight == 0f ? "-" : $"{Bone(index)}@{Pose(index)}:{F(weight)}";
-			string Vertex(int i)
-			{
-				var key = new StringBuilder(V(vertices[i]));
-				if (i < uv.Length)
-				{
-					key.Append(V(uv[i]));
-				}
-				if (i < colors.Length)
-				{
-					key.Append($"#{colors[i].r:x2}{colors[i].g:x2}{colors[i].b:x2}{colors[i].a:x2}");
-				}
-				if (i < weights.Length)
-				{
-					BoneWeight w = weights[i];
-					key.Append($"[{Influence(w.boneIndex0, w.weight0)},{Influence(w.boneIndex1, w.weight1)},{Influence(w.boneIndex2, w.weight2)},{Influence(w.boneIndex3, w.weight3)}]");
-				}
-				return key.ToString();
-			}
-			var builder = new StringBuilder($"{mesh.vertexCount} vertices, {mesh.subMeshCount} submeshes, bounds {V(mesh.bounds.center)}±{V(mesh.bounds.extents)}, triangle sets");
-			for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
-			{
-				int[] indices = mesh.GetTriangles(submesh);
-				var triangles = new List<string>();
-				for (int t = 0; t + 2 < indices.Length; t += TriangleCorners)
-				{
-					string[] corners = { Vertex(indices[t]), Vertex(indices[t + 1]), Vertex(indices[t + 2]) };
-					int first = 0;
-					for (int c = 1; c < TriangleCorners; c++)
-					{
-						if (string.CompareOrdinal(corners[c], corners[first]) < 0)
-						{
-							first = c;
-						}
-					}
-					triangles.Add(corners[first] + "|" + corners[(first + 1) % TriangleCorners] + "|" + corners[(first + 2) % TriangleCorners]);
-				}
-				triangles.Sort(string.CompareOrdinal);
-				var hash = new Fnv();
-				foreach (string triangle in triangles)
-				{
-					foreach (char c in triangle)
-					{
-						hash.Add(c);
-					}
-					hash.Add(-1);
-				}
-				builder.Append($" {mesh.GetSubMesh(submesh).topology}:{triangles.Count}:{hash.Value:x16}");
-			}
-			var poses = new List<string>();
-			for (int i = 0; i < bindposes.Length; i++)
-			{
-				var pose = new StringBuilder(Bone(i)).Append('=');
-				for (int e = 0; e < MatrixElements; e++)
-				{
-					pose.Append(F(bindposes[i][e]));
-				}
-				poses.Add(pose.ToString());
-			}
-			poses.Sort(string.CompareOrdinal);
-			builder.Append(", bind poses ").Append(string.Join(";", poses));
 			return builder.ToString();
 		}
 
@@ -599,9 +400,8 @@ namespace RiseAndSwine.Replay
 			return path;
 		}
 
-		// A light pool object's name, see FindLightPools.
-		private string Name(Transform transform) =>
-			m_poolNames.TryGetValue(transform, out string name) ? name : $"{transform.name}[{transform.GetSiblingIndex().ToString(CultureInfo.InvariantCulture)}]";
+		private static string Name(Transform transform) =>
+			$"{transform.name}[{transform.GetSiblingIndex().ToString(CultureInfo.InvariantCulture)}]";
 
 		private static string Curve(AnimationCurve curve)
 		{

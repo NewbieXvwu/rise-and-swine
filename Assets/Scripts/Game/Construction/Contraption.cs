@@ -714,7 +714,7 @@ namespace RiseAndSwine.Construction
 						part.GetComponent<Spring>().CreateSpringBody(direction);
 					}
 				}
-				if (part.m_partType == BasePart.PartType.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.m_disablePigCollisions && part.m_enclosedInto != null)
+				if (part.m_partType == BasePart.PartType.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.DisablePigCollisions && part.m_enclosedInto != null)
 				{
 					part.gameObject.layer = LayerMask.NameToLayer("NonCollidingPart");
 				}

@@ -23,9 +23,9 @@ namespace RiseAndSwine.Menus
 		private void OnDisable()
 		{
 			Destroy(m_tutorialBook);
-			if (WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
+			if (WPFMonoBehaviour.levelManager.ShowPowerupTutorial)
 			{
-				WPFMonoBehaviour.levelManager.m_showPowerupTutorial = false;
+				WPFMonoBehaviour.levelManager.ShowPowerupTutorial = false;
 				GameProgress.SetBool("PowerupTutorialShown", true, GameProgress.Location.Local);
 			}
 			Resources.UnloadUnusedAssets();

@@ -28,7 +28,7 @@ namespace RiseAndSwine.Menus
 				SetGadgetButtonOrder(WPFMonoBehaviour.levelManager.ContraptionRunning.PartPlacements);
 			}
 			bool flag = WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
-			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.m_sandbox || flag)
+			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.IsSandbox || flag)
 			{
 				cheatButton1Star.SetActive(false);
 				cheatButton3Stars.SetActive(false);
