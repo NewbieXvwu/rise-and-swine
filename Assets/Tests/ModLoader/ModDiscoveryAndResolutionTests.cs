@@ -144,14 +144,16 @@ namespace RiseAndSwine.ModLoaderTests
 		public void RejectsInvalidUtf8AndUtf16WhileAcceptingUtf8Bom()
 		{
 			m_temp.WriteRawModManifestBytes("bad_utf8", s_invalidUtf8Bytes);
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_utf8:.*not valid UTF-8"));
 
 			byte[] utf16Bytes = CombineBytes(s_utf16LeBom, Encoding.Unicode.GetBytes(ManifestJson("bad_utf16", "UTF16")));
 			m_temp.WriteRawModManifestBytes("bad_utf16", utf16Bytes);
-			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_utf16:.*not valid UTF-8"));
 
 			byte[] bomUtf8Bytes = CombineBytes(s_utf8Bom, Encoding.UTF8.GetBytes(ManifestJson("good_bom", "Good BOM")));
 			m_temp.WriteRawModManifestBytes("good_bom", bomUtf8Bytes);
+
+			// ModDiscovery sorts folders ordinally ('1' < '8'), so bad_utf16 logs before bad_utf8.
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_utf16: Manifest file .* is not valid UTF-8"));
+			LogAssert.Expect(LogType.Error, new Regex(@"\[ModLoader\] bad_utf8: Manifest file .* is not valid UTF-8"));
 
 			ModResolutionResult result = ScanAndResolve(enabledModIds: new[] { "good_bom" });
 			CollectionAssert.AreEqual(new[] { "good_bom" }, ExtractIds(result.LoadOrder));
