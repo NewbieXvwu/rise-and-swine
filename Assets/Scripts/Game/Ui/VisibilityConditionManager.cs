@@ -97,7 +97,7 @@ namespace RiseAndSwine.Ui
 			check[11] = (() => true);
 			check[12] = (() => true);
 			check[13] = (() => false);
-			check[14] = (() => m_levelManager != null && m_levelManager.m_autoBuildUnlocked && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts && !GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null));
+			check[14] = (() => m_levelManager != null && m_levelManager.AutoBuildUnlocked && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts && !GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null));
 			check[15] = (() => m_levelManager != null && m_levelManager.TutorialBookPage != null && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
 			check[16] = (() => (m_levelManager != null && m_levelManager.gameState == LevelManager.GameState.AutoBuilding) || m_levelManager.gameState == LevelManager.GameState.SuperAutoBuilding);
 			check[17] = (() => m_levelManager != null && m_levelManager.ContraptionProto != null && m_levelManager.ContraptionProto.DynamicPartCount() > 0 && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
@@ -106,8 +106,8 @@ namespace RiseAndSwine.Ui
 			check[20] = (() => true);
 			check[21] = (() => chiefPigExploded);
 			check[22] = (() => m_levelManager != null && GameProgress.GetBool(autoBuild, false, GameProgress.Location.Local, null) && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding);
-			check[23] = (() => m_levelManager != null && m_levelManager.m_sandbox);
-			check[24] = (() => m_levelManager != null && m_levelManager.m_sandbox && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
+			check[23] = (() => m_levelManager != null && m_levelManager.IsSandbox);
+			check[24] = (() => m_levelManager != null && m_levelManager.IsSandbox && m_levelManager.gameState != LevelManager.GameState.AutoBuilding && m_levelManager.gameState != LevelManager.GameState.SuperAutoBuilding && m_levelManager.gameState != LevelManager.GameState.ShowingUnlockedParts);
 			// Android only: Game Center is an iOS feature, so conditions 28 and 32 stay false.
 			check[28] = (() => false);
 			check[29] = (() => Singleton<BuildCustomizationLoader>.Instance.IsContentLimited);

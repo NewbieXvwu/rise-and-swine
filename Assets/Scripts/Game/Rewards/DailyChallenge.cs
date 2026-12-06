@@ -106,7 +106,7 @@ namespace RiseAndSwine.Rewards
 		private void OnLevelLoaded(GameLevelLoaded data)
 		{
 			LevelManager levelManager = WPFMonoBehaviour.levelManager;
-			if (levelManager != null && levelManager.CurrentGameMode is BaseGameMode && !levelManager.m_sandbox && !levelManager.m_raceLevel)
+			if (levelManager != null && levelManager.CurrentGameMode is BaseGameMode && !levelManager.IsSandbox && !levelManager.IsRaceLevel)
 			{
 				int index = 0;
 				if (IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !dailyChallenges[index].collected)

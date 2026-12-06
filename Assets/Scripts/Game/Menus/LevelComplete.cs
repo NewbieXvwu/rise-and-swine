@@ -42,12 +42,12 @@ namespace RiseAndSwine.Menus
 			int num = int.Parse(slot) - 2;
 			if (num >= 0 && num <= 1)
 			{
-				WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 			else
 			{
-				WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 		}
@@ -103,7 +103,7 @@ namespace RiseAndSwine.Menus
 			GameObject bestTimeStamp = transform.Find("StarPanel/NewBestTimeStamp").gameObject;
 			bestTimeStamp.SetActive(false);
 			GameObject resultTime = transform.Find("StarPanel/ResultTime").gameObject;
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.m_raceLevel)
+			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.IsRaceLevel)
 			{
 				Transform transform = base.transform.Find("Rewards/Pig");
 				transform.Translate(0f, -1.4f, 0f);
@@ -508,7 +508,7 @@ namespace RiseAndSwine.Menus
 				{
 					string saveId = WPFMonoBehaviour.gameData.m_BonusDessert.GetComponent<Dessert>().saveId;
 					GameProgress.AddDesserts(saveId, 1);
-					WPFMonoBehaviour.levelManager.m_CollectedDessertsCount++;
+					WPFMonoBehaviour.levelManager.CollectedDessertsCount++;
 				}
 				if (WPFMonoBehaviour.levelManager.LevelDessertsCount > 0)
 				{
@@ -665,7 +665,7 @@ namespace RiseAndSwine.Menus
 		{
 			if (WPFMonoBehaviour.levelManager)
 			{
-				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.m_partsToUnlockOnCompletion)
+				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.PartsToUnlockOnCompletion)
 				{
 					GameProgress.AddSandboxParts(partCount.type, partCount.count, true);
 					m_unlockedPart = partCount.type;
@@ -848,9 +848,9 @@ namespace RiseAndSwine.Menus
 		private void ShowDessertButton()
 		{
 			Transform transform = base.transform.FindChildRecursively("KingPigFeedButton");
-			transform.gameObject.SetActive(WPFMonoBehaviour.levelManager.m_CollectedDessertsCount > 0);
+			transform.gameObject.SetActive(WPFMonoBehaviour.levelManager.CollectedDessertsCount > 0);
 			Transform transform2 = transform.Find("DessertReward");
-			string text = "+" + WPFMonoBehaviour.levelManager.m_CollectedDessertsCount.ToString();
+			string text = "+" + WPFMonoBehaviour.levelManager.CollectedDessertsCount.ToString();
 			transform2.Find("Icon/Text").GetComponent<TextMeshPro>().text = text;
 			transform2.Find("Icon/Shadow").GetComponent<TextMeshPro>().text = text;
 		}
@@ -925,7 +925,7 @@ namespace RiseAndSwine.Menus
 		private IEnumerator ShowBackground(float delay1, float delay2)
 		{
 			yield return new WaitForSeconds(delay1);
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.m_raceLevel)
+			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.IsRaceLevel)
 			{
 				m_backgroundPosition.y = m_backgroundPosition.y - 1.6f;
 			}
@@ -936,7 +936,7 @@ namespace RiseAndSwine.Menus
 				m_background.transform.position = Vector3.Slerp(m_backgroundHidePosition, m_backgroundPosition, t);
 				yield return 0;
 			}
-			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.m_raceLevel)
+			if (!WPFMonoBehaviour.levelManager || WPFMonoBehaviour.levelManager.IsRaceLevel)
 			{
 				m_backgroundPosition.y = m_backgroundPosition.y + 1.6f;
 			}

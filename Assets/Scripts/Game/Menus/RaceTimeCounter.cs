@@ -103,7 +103,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (!WPFMonoBehaviour.levelManager.m_raceLevel || !(WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode))
+			if (!WPFMonoBehaviour.levelManager.IsRaceLevel || !(WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode))
 			{
 				gameObject.SetActive(false);
 			}

@@ -24,19 +24,19 @@ namespace RiseAndSwine.Menus
 			int num = int.Parse(slot) - 2;
 			if (num >= 0 && num <= 1)
 			{
-				WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 			else
 			{
-				WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_goal.TutorialPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 		}
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager.m_sandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			if (WPFMonoBehaviour.levelManager.IsSandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 			{
 				GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
 				gameObject.SetActive(false);
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Menus
 		private void Start()
 		{
 			GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
-			if (WPFMonoBehaviour.levelManager.m_sandbox)
+			if (WPFMonoBehaviour.levelManager.IsSandbox)
 			{
 				gameObject.SetActive(false);
 				return;
@@ -105,7 +105,7 @@ namespace RiseAndSwine.Menus
 
 		public void UpdateChallenges()
 		{
-			if (WPFMonoBehaviour.levelManager.m_sandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			if (WPFMonoBehaviour.levelManager.IsSandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 			{
 				return;
 			}
