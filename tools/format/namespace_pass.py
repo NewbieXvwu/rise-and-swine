@@ -7,7 +7,7 @@ Usage:
 
 Run it alone, on a branch made from a fresh origin/main with nothing else
 in flight (the runbook is in
-.agents/notes/proposed/architecture/2026-12-04-folders-and-namespaces.md).
+.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md).
 It needs a clean checkout and a compile-input snapshot: HEAD's own, or one
 from HEAD's first-parent history when HEAD has the same packages, settings,
 assembly definitions and C# file list (only C# contents differ). When there

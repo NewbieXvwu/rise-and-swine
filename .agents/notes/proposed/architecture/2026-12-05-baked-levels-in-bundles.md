@@ -38,7 +38,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 
 ### 三、player 里的证明（在 macOS CI runner 上，不在维护者的 Mac 上打开任何 player）
 
-- `PhysicsTrace` 已在 `UNITY_EDITOR || RS_PLAYER_REPLAY` 下编译，但今天只在 `Attempt.Step` 的第一步写快照，而 attempt 只在关卡有蓝图时创建：没有蓝图的项记为 `missing`，player 里也拿不到借用蓝图（`PhysicsReplay` 用 `AssetDatabase` 读它，player 分支是 `null`）。所以两份报告可以完全相同、`LoadedDataSource` 也都对，而沙盒在两边都没有一份物理快照。改法：关卡加载完、进入蓝图分支之前，每个关卡都写一份加载后的 PhysX 快照（每个刚体、碰撞体、关节的全部参数），与第一步的快照分开存；比较时任何一边缺这份快照就算失败。暗沙盒（`episode_6_dark sandbox`）另外要有一份 player 能读的借用蓝图并跑进 `Running`，覆盖它的绳子和星星箱：Editor 导出批次计划（`PHYSICS_REPLAY_EXPORT_PLAN`）时把借用蓝图的文本写进计划，player 从文本建 `TextAsset` 交给 `WPFPrefs.LoadContraptionDataset`。`LevelSceneSnapshot` 依赖 `SerializedObject`，只能留在 Editor，player 里没有场景快照。
+- `PhysicsTrace` 已在 `UNITY_EDITOR || RS_PLAYER_REPLAY` 下编译，但今天只在 `Attempt.Step` 的第一步写快照，而 attempt 只在关卡有蓝图时创建：没有蓝图的项记为 `missing`，player 里也拿不到借用蓝图（`PhysicsReplay` 用 `AssetDatabase` 读它，player 分支是 `null`）。所以两份报告可以完全相同、`LoadedDataSource` 也都对，而沙盒在两边都没有一份物理快照。改法：关卡加载完、进入蓝图分支之前，每个关卡都写一份加载后的 PhysX 快照（每个刚体、碰撞体、关节的全部参数），与第一步的快照分开存；比较时任何一边缺这份快照就算失败。暗沙盒（`episode_6_dark sandbox`）另外要有一份 player 能读的借用蓝图并跑进 `Running`，覆盖它的绳子和星星箱：Editor 导出批次计划（`PHYSICS_REPLAY_EXPORT_PLAN`）时把借用蓝图的文本写进计划，player 从文本建 `TextAsset` 交给 `WPFPrefs.LoadContraptionDataset`。`LevelSceneSnapshot` 依赖 `SerializedObject`，只能留在 Editor，player 里没有场景快照。今天的关卡来源检查整个只在 Editor：`RunBatch` 里的场景快照与 `LevelSourceComparison` 都在 `#if UNITY_EDITOR` 下，回放 player 遇到带 `levelSource` 的批次直接报错（2026-12-06，#278 让 player 编不过之后）；把检查搬进 player 时要连这些一起放开。
 - `tools/physics-replay/compare_macos_players.py` 加一个两源模式：同一个 IL2CPP 回放 player 把选定关卡各跑两遍，每遍在新进程里，用 loader 副本上序列化的 `m_dataSource` 选 `Bytes` 或 `Baked`（与 Editor 测试的做法相同），记下每项的哈希、步数、结果、`LevelLoader.LoadedDataSource`、加载后的 PhysX 快照和第一步的快照。两遍逐项、逐字节相同，每个关卡两边都有加载后的快照，`LoadedDataSource` 等于要测的那个，player 日志里没有 "did not load its baked level" 或 "stopped loading" 才算通过。比的是同一个 player 里的两条路径，不拿 player 去比 Editor 的基线：player 与 Editor 的哈希是否相同是另一项测量，`compare_macos_players.py` 把它当结果而不是门槛。
 - 每个 attempt 都断言 `LoadedDataSource` 等于 loader 序列化的数据源（Editor 的 `Strict` 和 player 回放都加），回退到 `.bytes` 不会被当成通过。
 
@@ -126,4 +126,4 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。采样若给不出运行中灯的确定次序，这部分在 A1 之后仍随分配历史变。
 - **烘焙关卡运行时不查值的漂移。** 过期的 player 数据或改了值的模组仍会让关卡带着错值加载（试点笔记"未做与后续"），本方案不改变这一点；仓库里的改动由全量重烘拦住。
 - **终态仍要重做一次放置。** 第七节进 bundle 时，loader 的直接引用会变成 `LevelDefinition` 的引用、模板要离开 Resources；那一步的成本没有因为本方案减少，只是推迟到它不再需要两份模板的时候。
-- **与命名空间迁移（H3f）的先后。** `LevelLoader`、`BakedLevelLoader`、`PointLightContainer` 都在迁移范围里（[文件夹与命名空间](2026-12-04-folders-and-namespaces.md)），本篇说的是类名而非路径；上面改 C# 的 PR 在迁移合并后开分支。
+- **与命名空间迁移（H3f）的先后。** `LevelLoader`、`BakedLevelLoader`、`PointLightContainer` 都在迁移范围里（[文件夹与命名空间](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)），本篇说的是类名而非路径；上面改 C# 的 PR 在迁移合并后开分支。

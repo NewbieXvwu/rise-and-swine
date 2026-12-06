@@ -112,7 +112,7 @@ namespace RiseAndSwine.Menus
 		{
 			SetIdle(false);
 			KingPig component = m_kingPig.GetComponent<KingPig>();
-			component.followMouse = true;
+			component.FollowMouse = true;
 			if (!IsEating())
 			{
 				component.SetExpression(Pig.Expressions.WaitForFood);
@@ -126,7 +126,7 @@ namespace RiseAndSwine.Menus
 		public void CancelDrag(Widget widget, object targetObject)
 		{
 			SetIdle(true);
-			m_kingPig.GetComponent<KingPig>().followMouse = false;
+			m_kingPig.GetComponent<KingPig>().FollowMouse = false;
 			if (!IsEating())
 			{
 				m_kingPig.GetComponent<KingPig>().SetExpression(Pig.Expressions.Normal);
@@ -150,7 +150,7 @@ namespace RiseAndSwine.Menus
 		public void Drop(Widget widget, Vector3 position, object targetObject)
 		{
 			SetIdle(true);
-			m_kingPig.GetComponent<KingPig>().followMouse = false;
+			m_kingPig.GetComponent<KingPig>().FollowMouse = false;
 			m_defaultExpression = Pig.Expressions.Normal;
 			m_draggingDessert = false;
 			Vector3 vector = m_hudCam.WorldToScreenPoint(position);
@@ -443,15 +443,15 @@ namespace RiseAndSwine.Menus
 			PigExpressionSound pigExpressionSound = null;
 			foreach (PigExpressionSound x in expressionSounds)
 			{
-				if (x.expression == expr)
+				if (x.Expression == expr)
 				{
 					pigExpressionSound = x;
 					break;
 				}
 			}
-			if (pigExpressionSound != null && pigExpressionSound.soundFx != null && pigExpressionSound.soundFx.Length > 0)
+			if (pigExpressionSound != null && pigExpressionSound.SoundFx != null && pigExpressionSound.SoundFx.Length > 0)
 			{
-				AudioSource effectSource = pigExpressionSound.soundFx[UnityEngine.Random.Range(0, pigExpressionSound.soundFx.Length)];
+				AudioSource effectSource = pigExpressionSound.SoundFx[UnityEngine.Random.Range(0, pigExpressionSound.SoundFx.Length)];
 				m_LastExpressionSound = Singleton<AudioManager>.Instance.Play2dEffect(effectSource);
 				m_LastAudioExpression = expr;
 			}
@@ -554,11 +554,11 @@ namespace RiseAndSwine.Menus
 				Vector3 position = m_mainCam.ScreenToWorldPoint(pointer.position);
 				EventManager.Send(new DraggingPartEvent(BasePart.PartType.Balloon, position));
 				KingPig component = m_kingPig.GetComponent<KingPig>();
-				if (component.m_currentExpression == Pig.Expressions.Normal)
+				if (component.CurrentExpression == Pig.Expressions.Normal)
 				{
 					component.SetExpression(Pig.Expressions.WaitForFood);
 				}
-				if (component.m_currentExpression == Pig.Expressions.WaitForFood)
+				if (component.CurrentExpression == Pig.Expressions.WaitForFood)
 				{
 					m_waitForFoodTimer -= Time.deltaTime;
 					if (m_waitForFoodTimer <= 0f)

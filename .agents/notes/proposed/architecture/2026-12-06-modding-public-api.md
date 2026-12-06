@@ -219,7 +219,7 @@ public sealed class ModServices
 - [I2 资源 ID](2026-12-05-resource-ids.md)：相关。它的 I2-2 往 Modding 加类型，从 A1 起要同步更新快照、升版本号；I2-5e 是零件事件的前置。
 - [H3e 存档 DTO](2026-12-05-save-dtos.md)：相关。这是 `IContraptionStorage` 不进第一版的理由之一（DTO 不进稳定 API）。
 - [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)：相关。A3–A5 的时间跟它走。
-- [目录与 namespace](2026-12-04-folders-and-namespaces.md)：相关。它把 `internal` 推给 asmdef 和 Modding API；A4 在 pass 之后。
+- [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：相关。它把 `internal` 推给 asmdef 和 Modding API；A4 在 pass 之后。
 - `docs/plans/animation-and-text.md:40`：一致。动画播放的类型本来就属于 SemVer API，A1 把它们放进快照。
 
 ## Alternatives considered
