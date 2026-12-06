@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -1677,6 +1677,113 @@ internal static class SelfTest
 		}
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
+		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
+	}
+
+	// The baseline's rows as "path|category|count" lines, for assertions.
+	private static string StyleRows(string root)
+	{
+		var folder = Path.Combine(root, StyleChecks.BaselineDirectory);
+		return string.Concat(Directory.EnumerateFiles(Path.Combine(folder, "Assets"), "*.txt", SearchOption.AllDirectories)
+			.Order(StringComparer.Ordinal)
+			.SelectMany(file => File.ReadAllLines(file).Select(line =>
+				$"{Path.GetRelativePath(folder, file).Replace('\\', '/')[..^".txt".Length]}|{line}\n")));
+	}
+
+	// The per-file layout: one baseline file per source, each exactly as the
+	// writer writes it, so a stale, empty, misplaced or hand-edited file fails.
+	private static void CheckStyleLayout(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets/Deep/Folder"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"),
+			"internal class Debt { private int bad; private int Value() => 31; }");
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), "namespace Fixture { internal class Clean { } }");
+		File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad; } }");
+		StyleChecks.Git(root, "init", "-q");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		var debt = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep/Folder/Debt.cs.txt");
+		var other = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Other.cs.txt");
+		if (problems.Count > 0 || !File.Exists(debt) || File.ReadAllText(debt) != "field-name|1\nglobal-type|1\nmagic-number|1\n"
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"))
+			|| File.ReadAllText(other) != "field-name|1\n"
+			|| !File.ReadAllText(Path.Combine(root, StyleChecks.CategoriesFile)).Contains("\nmagic-number\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: expected one sorted file per source with debt and the categories file: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "add", ".");
+		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Style layout fixture");
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: the generated baseline should pass against itself: {string.Join(" | ", problems)}");
+		}
+
+		void Expect(string name, string needle, Action change)
+		{
+			change();
+			var found = new List<string>();
+			StyleChecks.Run(root, write: false, baseRef: "HEAD", found, []);
+			s_breakages++;
+			if (!found.Any(problem => problem.Contains(needle, StringComparison.Ordinal)))
+			{
+				failures.Add($"style layout: {name} should report `{needle}`; got {string.Join(" | ", found)}");
+			}
+			StyleChecks.Git(root, "reset", "-q", "--hard");
+			StyleChecks.Git(root, "clean", "-qfd");
+		}
+		var categories = Path.Combine(root, StyleChecks.CategoriesFile);
+		Expect("a lower count", "Debt.bad (1 found, 0 allowed)",
+			() => File.WriteAllText(debt, "global-type|1\nmagic-number|1\n"));
+		Expect("a higher count", "Assets/Deep/Folder/Debt.cs|magic-number: 2 → 1; regenerate",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|2\n"));
+		Expect("growth over the base", "baseline grew for Assets/Other.cs|field-name (1 → 2)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad, worse; } }");
+			File.WriteAllText(other, "field-name|2\n");
+		});
+		Expect("a deleted source's file", "Assets/Other.cs|field-name: 1 → 0; regenerate",
+			() => File.Delete(Path.Combine(root, "Assets/Other.cs")));
+		// The base's allowance follows the move, so the file left at the old
+		// path is more than the old path may keep.
+		Expect("a moved source's file", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/Deep/Other.cs"));
+		Expect("unsorted rows", "Debt.cs.txt: not in the writer's form",
+			() => File.WriteAllText(debt, "magic-number|1\nglobal-type|1\nfield-name|1\n"));
+		Expect("a comment", "Debt.cs.txt: invalid or duplicate baseline entry: # note",
+			() => File.WriteAllText(debt, "# note\nfield-name|1\nglobal-type|1\nmagic-number|1\n"));
+		Expect("a duplicate row", "Debt.cs.txt: invalid or duplicate baseline entry: field-name|1",
+			() => File.AppendAllText(debt, "field-name|1\n"));
+		Expect("an old three-column row", "invalid or duplicate baseline entry: Assets/Deep/Folder/Debt.cs|field-name|1",
+			() => File.WriteAllText(debt, "Assets/Deep/Folder/Debt.cs|field-name|1\n"));
+		Expect("an empty file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), ""));
+		Expect("a file outside Assets", "style-debt/Notes.txt: not a baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Notes.txt"), "field-name|1\n"));
+		Expect("a file without the suffix", "Assets/Deep/Folder/Debt.cs: not a baseline file",
+			() => File.Copy(debt, debt[..^".txt".Length]));
+		Expect("a dropped category", "categories.txt: not in the writer's form",
+			() => File.WriteAllText(categories, File.ReadAllText(categories).Replace("unity-null\n", "")));
+		Expect("no categories file", "categories.txt: missing baseline", () => File.Delete(categories));
+
+		// Cleaning a file up removes its baseline file and the folders left empty.
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"), "namespace Fixture { internal class Debt { } }");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0 || File.Exists(debt) || Directory.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep"))
+			|| !File.Exists(other))
+		{
+			failures.Add($"style layout: the writer should delete a cleaned file's baseline and its empty folders: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a cleaned file should pass after regeneration: {string.Join(" | ", problems)}");
+		}
 	}
 
 	private static void CheckStyleUntracked(string root, List<string> failures)
@@ -1684,7 +1791,8 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(root, "Assets"));
 		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
-		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"), "");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
 		StyleChecks.Git(root, "init", "-q");
 		// Not added to the index: the check must see it anyway.
 		File.WriteAllText(Path.Combine(root, "Assets/UntrackedDebt.cs"), "internal class UntrackedDebt { private int skipped; }\n");
@@ -1704,7 +1812,6 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
 		Directory.CreateDirectory(Path.Combine(assets, "Editor"));
 		Directory.CreateDirectory(Path.Combine(assets, "Tests"));
-		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		var before = Path.Combine(assets, "Before.cs");
 		var after = Path.Combine(assets, "After.cs");
 		var source = """
@@ -1738,7 +1845,7 @@ internal static class SelfTest
 		File.WriteAllText(Path.Combine(assets, "Ignored.cs"), "internal class Ignored { private int ignored; }");
 		var problems = new List<string>();
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
-		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var baseline = StyleRows(root);
 		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Ignored.cs")
 			|| baseline.Contains("Deleted.cs")
 			|| !baseline.Contains("Assets/Untracked.cs|field-name|1")

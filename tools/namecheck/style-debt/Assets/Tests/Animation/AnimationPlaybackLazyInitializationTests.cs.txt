@@ -1,0 +1,4 @@
+global-type|2
+magic-number|5
+missing-summary|2
+public-unity-field|2
