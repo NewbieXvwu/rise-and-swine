@@ -82,7 +82,7 @@ namespace RiseAndSwine.TestSupport
 				PointLightSource[] afterLights = after.GetComponentsInChildren<PointLightSource>(true);
 				if (duringLights.Any(light => light.CreationRecord != LoadingRecord))
 				{
-					return "A copy made while record " + LoadingRecord + " loaded has records " + Records(duringLights) + ", not its original's " + TemplateRecord + ".";
+					return "A copy made while record " + LoadingRecord + " loaded has records " + Records(duringLights) + ", not the record being loaded, " + LoadingRecord + ".";
 				}
 				if (afterLights.Any(light => light.CreationRecord != PointLightSource.CreatedAfterLoad))
 				{

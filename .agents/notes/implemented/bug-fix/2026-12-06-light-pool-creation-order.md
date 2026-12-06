@@ -39,7 +39,7 @@ A0 的结论是每个位置都由创建时刻决定；这里逐项说明本实�
 
 ## Consequences
 
-- **收益**：加载后的灯池与原版逐项相同，并由回放在每次 Unity 检查里实测；同一关、同一装置的灯池不再随进程历史变，暗关截图少一类噪声；快照不再需要集合写法，灯池顺序漂移会被 `BytesLevelsMatchBytes`、`BakedLevelsMatchBytes` 看见。
+- **收益**：加载后的灯池与原版逐项相同，并由回放在每次 Unity 检查里实测；同一关、同一装置的灯池在各批之间不再随进程历史变（同一 `LightManager` 批内的顺序仍随 Unity 查询，见上），暗关截图少一类噪声；快照不再需要集合写法，灯池顺序漂移会被 `BytesLevelsMatchBytes`、`BakedLevelsMatchBytes` 看见。
 - **画面与触发器的变化**：合成网格的顶点、三角形顺序，`PointLightNN`、`BorderNN` 的编号，以及 `Init` 建 `LightCollider` 的先后都随之改变。触发器只调 `LightTrigger` 的 `OnTriggerEnter`/`OnTriggerStay`，它们点亮灯（`isEnabled = true`，重复点亮不再起作用）；排序不改随机数调用、物理设置、刚体与关节，也不改触发器的个数和参数。#278 的几轮里约 15 个暗关的池顺序各不相同，607 条 120 步回放的哈希仍全部等于基线，所以严格层对池顺序不敏感，本次不改 `osxeditor-arm64.strict.json`。
 - **代价与已知上限**：`PointLightSource` 的构造函数读一个可变的静态记录号；Unity 可能在加载线程上构造组件，读整数和 `Interlocked.Increment` 都安全，Editor 加载 prefab 资产时也会消耗序号，只影响相对顺序之外的数值。批内顺序仍随 Unity 6.7 的查询变（见上）。统计层（15 个暗关加暗沙盒，千步）在本次没有跑：严格层不敏感，更长的影响要在下一次统计层运行里看，超出容差就停下来查，不改基线了事。同一次 `Instantiate` 内按层级顺序构造是对 Unity 克隆实现的依赖，由 `KeyIsTakenWhenMade` 看住。
 
