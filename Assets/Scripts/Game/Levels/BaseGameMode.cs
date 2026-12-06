@@ -85,7 +85,7 @@ namespace RiseAndSwine.Levels
 			GameObject gameObject = new GameObject("CollectibleStash");
 			gameObject.transform.parent = levelManager.transform;
 			FindChallenges();
-			levelManager.m_CollectedDessertsCount = 0;
+			levelManager.m_collectedDessertsCount = 0;
 			PlaceDesserts(false);
 			InitializeChallenges();
 		}
@@ -432,7 +432,7 @@ namespace RiseAndSwine.Levels
 					levelManager.PartShowTimer = 0f;
 					break;
 				case LevelManager.GameState.SuperAutoBuilding:
-					levelManager.StartAutoBuild(levelManager.m_threeStarContraption[levelManager.CurrentSuperBluePrint]);
+					levelManager.StartAutoBuild(levelManager.m_threeStarContraption[levelManager.CurrentSuperBlueprint]);
 					break;
 			}
 			currentState = newState;
@@ -534,10 +534,10 @@ namespace RiseAndSwine.Levels
 					{
 						int count = levelManager.m_threeStarContraption.Count;
 						string text = "ABCDEFGH";
-						levelManager.CurrentSuperBluePrint++;
-						if (levelManager.CurrentSuperBluePrint >= count)
+						levelManager.CurrentSuperBlueprint++;
+						if (levelManager.CurrentSuperBlueprint >= count)
 						{
-							levelManager.CurrentSuperBluePrint = 0;
+							levelManager.CurrentSuperBlueprint = 0;
 						}
 						GameObject superBuildSelection2 = levelManager.InGameGUI.BuildMenu.SuperBuildSelection;
 						if (superBuildSelection2 != null)
@@ -546,10 +546,10 @@ namespace RiseAndSwine.Levels
 							Transform transform2 = superBuildSelection2.transform.Find("AmountTextShadow");
 							if (transform.GetComponent<TextMeshPro>().text == string.Empty)
 							{
-								levelManager.CurrentSuperBluePrint = 0;
+								levelManager.CurrentSuperBlueprint = 0;
 							}
-							transform.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBluePrint].ToString();
-							transform2.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBluePrint].ToString();
+							transform.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBlueprint].ToString();
+							transform2.GetComponent<TextMeshPro>().text = text[levelManager.CurrentSuperBlueprint].ToString();
 						}
 						levelManager.SetGameState(LevelManager.GameState.SuperAutoBuilding);
 						if (!levelManager.FirstTime)

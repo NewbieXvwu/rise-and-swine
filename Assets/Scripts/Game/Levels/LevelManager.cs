@@ -19,6 +19,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
@@ -82,7 +83,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return lightManager;
+				return m_lightManager;
 			}
 		}
 
@@ -250,7 +251,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return m_UsedDessertPlaces;
+				return m_usedDessertPlaces;
 			}
 		}
 
@@ -310,11 +311,11 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return fastBuilding;
+				return m_fastBuilding;
 			}
 			set
 			{
-				fastBuilding = value;
+				m_fastBuilding = value;
 			}
 		}
 
@@ -366,7 +367,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public int CurrentSuperBluePrint { get; set; }
+		public int CurrentSuperBlueprint { get; set; }
 
 		public Vector3 PigStartPosition { get; set; }
 
@@ -626,7 +627,7 @@ namespace RiseAndSwine.Levels
 				backgroundName = worldRoot.name;
 			}
 			GameProgress.SetString("MenuBackground", backgroundName, GameProgress.Location.Local);
-			KeyListener.keyReleased += HandleKeyListenerkeyReleased;
+			KeyListener.keyReleased += HandleKeyReleased;
 			GameObject ambientClip = null;
 			if (GameObject.Find("Background_Jungle_01_SET"))
 			{
@@ -673,8 +674,8 @@ namespace RiseAndSwine.Levels
 			if (m_darkLevel)
 			{
 				GameObject lightManagerObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/LightManager"));
-				lightManager = lightManagerObject.GetComponent<LightManager>();
-				lightManager.Init(this);
+				m_lightManager = lightManagerObject.GetComponent<LightManager>();
+				m_lightManager.Init(this);
 			}
 			m_gameMode.OnDataLoadedDone();
 			EventManager.Send(new GameLevelLoaded(Singleton<GameManager>.Instance.CurrentLevel, Singleton<GameManager>.Instance.CurrentEpisodeIndex));
@@ -682,7 +683,7 @@ namespace RiseAndSwine.Levels
 
 		private void Start()
 		{
-			audioManager = Singleton<AudioManager>.Instance;
+			m_audioManager = Singleton<AudioManager>.Instance;
 			if (m_oneStarContraption != null)
 			{
 				m_threeStarContraption.Add(m_oneStarContraption);
@@ -699,10 +700,10 @@ namespace RiseAndSwine.Levels
 		{
 			EventManager.Disconnect(new EventManager.OnEvent<GadgetControlEvent>(ReceiveGadgetControlEvent));
 			EventManager.Disconnect(new EventManager.OnEvent<Dessert.DessertCollectedEvent>(ReceiveDessertCollected));
-			KeyListener.keyReleased -= HandleKeyListenerkeyReleased;
+			KeyListener.keyReleased -= HandleKeyReleased;
 		}
 
-		private void HandleKeyListenerkeyReleased(KeyCode obj)
+		private void HandleKeyReleased(KeyCode obj)
 		{
 			// Desktop shortcuts: Space launches the contraption from the build view
 			// (in flight Space drives the engine, see GadgetButtonList) and R
@@ -902,16 +903,16 @@ namespace RiseAndSwine.Levels
 		private void ReceiveDessertCollected(Dessert.DessertCollectedEvent eventData)
 		{
 			GameProgress.AddDesserts(eventData.dessert.saveId, 1);
-			m_CollectedDessertsCount++;
+			m_collectedDessertsCount++;
 			string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
-			if (m_UsedDessertPlaces.Remove(eventData.dessert.place.name))
+			if (m_usedDessertPlaces.Remove(eventData.dessert.place.name))
 			{
 				string placementValue = string.Empty;
-				if (m_UsedDessertPlaces.Count > 0)
+				if (m_usedDessertPlaces.Count > 0)
 				{
 					int placementIndex = 0;
-					string[] placements = new string[m_UsedDessertPlaces.Count];
-					foreach (KeyValuePair<string, string> placementPair in m_UsedDessertPlaces)
+					string[] placements = new string[m_usedDessertPlaces.Count];
+					foreach (KeyValuePair<string, string> placementPair in m_usedDessertPlaces)
 					{
 						placements[placementIndex] = placementPair.Key + ":" + placementPair.Value;
 						placementIndex++;
@@ -929,7 +930,7 @@ namespace RiseAndSwine.Levels
 				return false;
 			}
 			string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
-			m_UsedDessertPlaces.Clear();
+			m_usedDessertPlaces.Clear();
 			string storedPlacements = GameProgress.GetString(placementKey, null, GameProgress.Location.Local, null);
 			if (string.IsNullOrEmpty(storedPlacements))
 			{
@@ -953,25 +954,25 @@ namespace RiseAndSwine.Levels
 				}, 2);
 				if (placementParts == null || placementParts.Length < 2 || string.IsNullOrEmpty(placementParts[0]) || string.IsNullOrEmpty(placementParts[1]))
 				{
-					m_UsedDessertPlaces.Clear();
+					m_usedDessertPlaces.Clear();
 					return false;
 				}
 				Transform placeTransform = dessertPlacesRoot.transform.Find(placementParts[0]);
 				GameObject dessertPrefab = WPFMonoBehaviour.gameData.m_desserts.Find((GameObject dessert) => dessert != null && dessert.GetComponent<Dessert>().saveId == placementParts[1]);
 				if (!(placeTransform != null) || !(dessertPrefab != null))
 				{
-					m_UsedDessertPlaces.Clear();
+					m_usedDessertPlaces.Clear();
 					return false;
 				}
-				pairs[pairCount].dessert = dessertPrefab;
-				pairs[pairCount].place = placeTransform;
+				pairs[pairCount].Dessert = dessertPrefab;
+				pairs[pairCount].Place = placeTransform;
 				pairCount++;
-				m_UsedDessertPlaces.Add(placementParts[0], placementParts[1]);
+				m_usedDessertPlaces.Add(placementParts[0], placementParts[1]);
 			}
 			for (int pairIndex = 0; pairIndex < pairCount; pairIndex++)
 			{
-				GameObject dessertPrefab = pairs[pairIndex].dessert;
-				Transform placeTransform = pairs[pairIndex].place;
+				GameObject dessertPrefab = pairs[pairIndex].Dessert;
+				Transform placeTransform = pairs[pairIndex].Place;
 				GameObject dessertInstance = Instantiate<GameObject>(dessertPrefab, placeTransform.position, placeTransform.rotation);
 				dessertInstance.name = dessertPrefab.name;
 				dessertInstance.GetComponent<Dessert>().place = placeTransform.GetComponent<DessertPlace>();
@@ -1299,9 +1300,9 @@ namespace RiseAndSwine.Levels
 				offscreenStart.x += mechanicOffscreenOffset;
 				offscreenStart.y = gridCorner.y;
 				offscreenStart.z = gridCorner.z;
-				if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
+				if (m_autoBuildTimer <= ((!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride))
 				{
-					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
+					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride);
 					GameObject mechanic = GameObject.Find("PigMechanic");
 					mechanic.transform.position = Vector3.Slerp(offscreenStart, gridCorner, curveT);
 					m_mechanicDustTimer += Time.deltaTime;
@@ -1313,7 +1314,7 @@ namespace RiseAndSwine.Levels
 						WPFMonoBehaviour.effectManager.CreateParticles(WPFMonoBehaviour.gameData.m_dustParticles, mechanicWorld, false);
 					}
 				}
-				else if (m_autoBuildTimer > ((!fastBuilding) ? mechanicArrivalPhaseSeconds : mechanicAnimationTimerOverride))
+				else if (m_autoBuildTimer > ((!m_fastBuilding) ? mechanicArrivalPhaseSeconds : m_mechanicAnimationTimerOverride))
 				{
 					m_autoBuildPhase = 1;
 				}
@@ -1322,7 +1323,7 @@ namespace RiseAndSwine.Levels
 			{
 				if (m_autoBuildPart == null)
 				{
-					if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
+					if (m_autoBuildTimer > ((!m_fastBuilding) ? partPlacementSeconds : m_animationTimerOverride))
 					{
 						m_autoBuildTimer = 0f;
 						if (m_autoBuildIndex < m_autoBuildData.ContraptionDatasetList.Count)
@@ -1345,7 +1346,7 @@ namespace RiseAndSwine.Levels
 						}
 					}
 				}
-				else if (m_autoBuildTimer < ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
+				else if (m_autoBuildTimer < ((!m_fastBuilding) ? partPlacementSeconds : m_animationTimerOverride))
 				{
 					ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
 					GameObject partButton = GameObject.Find("PartSelector").GetComponent<PartSelector>().FindPartButton(m_autoBuildPart);
@@ -1360,7 +1361,7 @@ namespace RiseAndSwine.Levels
 					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, partPlacementSeconds);
 					m_dragIcon.transform.position = Tutorial.PositionOnSpline(spline, curveT);
 				}
-				else if (m_autoBuildTimer > ((!fastBuilding) ? partPlacementSeconds : animationTimerOverride))
+				else if (m_autoBuildTimer > ((!m_fastBuilding) ? partPlacementSeconds : m_animationTimerOverride))
 				{
 					Destroy(m_dragIcon);
 					ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
@@ -1382,9 +1383,9 @@ namespace RiseAndSwine.Levels
 				offscreenStart.x += mechanicOffscreenOffset;
 				offscreenStart.y = gridCorner.y;
 				offscreenStart.z = gridCorner.z;
-				if (m_autoBuildTimer <= ((!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride))
+				if (m_autoBuildTimer <= ((!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride))
 				{
-					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!fastBuilding) ? mechanicTravelSeconds : mechanicAnimationTimerOverride);
+					float curveT = MathsUtil.EaseInOutQuad(m_autoBuildTimer, 0f, 1f, (!m_fastBuilding) ? mechanicTravelSeconds : m_mechanicAnimationTimerOverride);
 					GameObject mechanic = GameObject.Find("PigMechanic");
 					mechanic.transform.position = Vector3.Slerp(gridCorner, offscreenStart, curveT);
 					m_mechanicDustTimer += Time.deltaTime;
@@ -1427,8 +1428,8 @@ namespace RiseAndSwine.Levels
 
 		public void PlayVictorySound()
 		{
-			audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.clearBuildGrid);
-			audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.victory);
+			m_audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.clearBuildGrid);
+			m_audioManager.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.victory);
 		}
 
 		private void OnApplicationFocus(bool focus)
@@ -1592,16 +1593,19 @@ namespace RiseAndSwine.Levels
 
 		public bool m_autoBuildUnlocked;
 
-		public int m_CollectedDessertsCount;
+		[FormerlySerializedAs("m_CollectedDessertsCount")]
+		public int m_collectedDessertsCount;
 
 		[SerializeField]
 		private int m_DessertsCount = -1;
 
+		[FormerlySerializedAs("animationTimerOverride")]
 		[SerializeField]
-		private float animationTimerOverride = 0.03f;
+		private float m_animationTimerOverride = 0.03f;
 
+		[FormerlySerializedAs("mechanicAnimationTimerOverride")]
 		[SerializeField]
-		private float mechanicAnimationTimerOverride = 0.2f;
+		private float m_mechanicAnimationTimerOverride = 0.2f;
 
 
 
@@ -1625,9 +1629,9 @@ namespace RiseAndSwine.Levels
 
 		private bool m_timeStarted;
 
-		private AudioManager audioManager;
+		private AudioManager m_audioManager;
 
-		private LightManager lightManager;
+		private LightManager m_lightManager;
 
 		private int m_gridHeight;
 
@@ -1683,7 +1687,7 @@ namespace RiseAndSwine.Levels
 
 		private List<GameObject> m_dynamicObjectClones = new List<GameObject>();
 
-		private Dictionary<string, string> m_UsedDessertPlaces = new Dictionary<string, string>();
+		private Dictionary<string, string> m_usedDessertPlaces = new Dictionary<string, string>();
 
 		private Vector3 m_levelStart;
 
@@ -1691,7 +1695,7 @@ namespace RiseAndSwine.Levels
 
 		private GameObject m_ambientSource;
 
-		private bool fastBuilding;
+		private bool m_fastBuilding;
 
 		private bool m_firstTime = true;
 
@@ -1710,9 +1714,11 @@ namespace RiseAndSwine.Levels
 		[Serializable]
 		public class ScoreLimits
 		{
-			public int silverScore;
+			[FormerlySerializedAs("silverScore")]
+			public int SilverScore;
 
-			public int goldScore;
+			[FormerlySerializedAs("goldScore")]
+			public int GoldScore;
 		}
 
 		[Serializable]
@@ -1753,9 +1759,9 @@ namespace RiseAndSwine.Levels
 
 		private struct DessertPlacePair
 		{
-			public GameObject dessert;
+			public GameObject Dessert;
 
-			public Transform place;
+			public Transform Place;
 		}
 	}
 }

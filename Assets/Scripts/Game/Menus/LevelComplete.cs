@@ -508,7 +508,7 @@ namespace RiseAndSwine.Menus
 				{
 					string saveId = WPFMonoBehaviour.gameData.m_BonusDessert.GetComponent<Dessert>().saveId;
 					GameProgress.AddDesserts(saveId, 1);
-					WPFMonoBehaviour.levelManager.m_CollectedDessertsCount++;
+					WPFMonoBehaviour.levelManager.m_collectedDessertsCount++;
 				}
 				if (WPFMonoBehaviour.levelManager.LevelDessertsCount > 0)
 				{
@@ -848,9 +848,9 @@ namespace RiseAndSwine.Menus
 		private void ShowDessertButton()
 		{
 			Transform transform = base.transform.FindChildRecursively("KingPigFeedButton");
-			transform.gameObject.SetActive(WPFMonoBehaviour.levelManager.m_CollectedDessertsCount > 0);
+			transform.gameObject.SetActive(WPFMonoBehaviour.levelManager.m_collectedDessertsCount > 0);
 			Transform transform2 = transform.Find("DessertReward");
-			string text = "+" + WPFMonoBehaviour.levelManager.m_CollectedDessertsCount.ToString();
+			string text = "+" + WPFMonoBehaviour.levelManager.m_collectedDessertsCount.ToString();
 			transform2.Find("Icon/Text").GetComponent<TextMeshPro>().text = text;
 			transform2.Find("Icon/Shadow").GetComponent<TextMeshPro>().text = text;
 		}

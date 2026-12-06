@@ -36,8 +36,8 @@ namespace RiseAndSwine.Menus
 			if (needToUpdateCounter)
 			{
 				needToUpdateCounter = false;
-				text.text = WPFMonoBehaviour.levelManager.m_CollectedDessertsCount.ToString();
-				textShadow.text = WPFMonoBehaviour.levelManager.m_CollectedDessertsCount.ToString();
+				text.text = WPFMonoBehaviour.levelManager.m_collectedDessertsCount.ToString();
+				textShadow.text = WPFMonoBehaviour.levelManager.m_collectedDessertsCount.ToString();
 			}
 			if (playEffects)
 			{

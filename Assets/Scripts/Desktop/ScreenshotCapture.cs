@@ -816,7 +816,7 @@ namespace RiseAndSwine.Desktop
 			// otherwise only raised by collecting desserts in the run.
 			if (desserts > 0)
 			{
-				levelManager.m_CollectedDessertsCount = desserts;
+				levelManager.m_collectedDessertsCount = desserts;
 			}
 			UnityEngine.Random.InitState(Seed);
 			EventManager.Send(new UIEvent(UIEvent.Type.Play));

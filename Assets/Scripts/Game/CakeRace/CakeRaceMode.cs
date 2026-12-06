@@ -496,7 +496,7 @@ namespace RiseAndSwine.CakeRace
 					levelManager.PartShowTimer = 0f;
 					break;
 				case LevelManager.GameState.SuperAutoBuilding:
-					levelManager.StartAutoBuild(levelManager.m_threeStarContraption[levelManager.CurrentSuperBluePrint]);
+					levelManager.StartAutoBuild(levelManager.m_threeStarContraption[levelManager.CurrentSuperBlueprint]);
 					break;
 			}
 			currentState = newState;
