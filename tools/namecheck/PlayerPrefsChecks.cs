@@ -34,10 +34,10 @@ internal static class PlayerPrefsChecks
 	public static void Run(string root, List<string> problems)
 	{
 		var parses = new List<(string Relative, CompilationUnitSyntax Unit)>();
-		foreach (string file in GameCode.Files(root, problems))
+		foreach (string file in SaveDirectoryChecks.EnumerateGameScripts(root, problems))
 		{
 			string relative = CodeModel.Relative(root, file);
-			string text = File.ReadAllText(file);
+			string text = Sources.Read(file);
 			if (!MightReferencePlayerPrefs(text))
 			{
 				continue;

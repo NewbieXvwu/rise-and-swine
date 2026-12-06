@@ -27,13 +27,38 @@ internal static class SaveDirectoryChecks
 		RunAutomationSessionKeyChecks(root, problems);
 	}
 
+	internal static List<string> EnumerateGameScripts(string root, List<string> problems)
+	{
+		if (Directory.Exists(Path.Combine(root, ".git")) && File.Exists(Path.Combine(root, ".editorconfig")))
+		{
+			return GameCode.Files(root, problems);
+		}
+		string scriptsRoot = Path.Combine(root, "Assets", "Scripts");
+		if (!Directory.Exists(scriptsRoot))
+		{
+			return new List<string>();
+		}
+		var asmdefFolders = Directory.EnumerateFiles(scriptsRoot, "*.asmdef", SearchOption.AllDirectories)
+			.Select(f => (Path.GetDirectoryName(CodeModel.Relative(root, f)) ?? "").Replace('\\', '/') + "/")
+			.ToList();
+		return Directory.EnumerateFiles(scriptsRoot, "*.cs", SearchOption.AllDirectories)
+			.OrderBy(p => p, StringComparer.Ordinal)
+			.Where(file =>
+			{
+				string relative = CodeModel.Relative(root, file);
+				return !relative.Split('/').Contains("Editor")
+					&& !asmdefFolders.Any(folder => relative.StartsWith(folder, StringComparison.Ordinal));
+			})
+			.ToList();
+	}
+
 	private static void RunSaveRootChecks(string root, List<string> problems)
 	{
 		var parses = new List<(string Relative, CompilationUnitSyntax Unit)>();
-		foreach (string file in GameCode.Files(root, problems))
+		foreach (string file in EnumerateGameScripts(root, problems))
 		{
 			string relative = CodeModel.Relative(root, file);
-			string text = File.ReadAllText(file);
+			string text = Sources.Read(file);
 			if (!MightReferenceSaveRoot(text))
 			{
 				continue;
@@ -260,36 +285,55 @@ internal static class SaveDirectoryChecks
 
 	private static void RunAutomationSessionKeyChecks(string root, List<string> problems)
 	{
-		List<(string Glob, System.Text.RegularExpressions.Regex Regex)> vendored;
-		List<string> projectFiles;
-		try
+		var files = new List<(string Relative, string FullPath)>();
+		if (Directory.Exists(Path.Combine(root, ".git")) && File.Exists(Path.Combine(root, ".editorconfig")))
 		{
-			vendored = GameCode.VendoredGlobs(root)
-				.Select(g => (g, GameCode.Glob(g)))
-				.ToList();
-			projectFiles = GameCode.ProjectFiles(root);
+			List<(string Glob, System.Text.RegularExpressions.Regex Regex)> vendored;
+			List<string> projectFiles;
+			try
+			{
+				vendored = GameCode.VendoredGlobs(root)
+					.Select(g => (g, GameCode.Glob(g)))
+					.ToList();
+				projectFiles = GameCode.ProjectFiles(root);
+			}
+			catch (InvalidDataException e)
+			{
+				problems.Add(e.Message);
+				return;
+			}
+			foreach (string relative in projectFiles)
+			{
+				if (!relative.StartsWith("Assets/", StringComparison.Ordinal)
+					|| !relative.EndsWith(".cs", StringComparison.Ordinal)
+					|| GameCode.ExclusionReason(root, relative, vendored) != null)
+				{
+					continue;
+				}
+				string fullPath = Path.Combine(root, relative);
+				if (File.Exists(fullPath))
+				{
+					files.Add((relative, fullPath));
+				}
+			}
 		}
-		catch (InvalidDataException e)
+		else
 		{
-			problems.Add(e.Message);
-			return;
+			string assetsRoot = Path.Combine(root, "Assets");
+			if (Directory.Exists(assetsRoot))
+			{
+				foreach (string fullPath in Directory.EnumerateFiles(assetsRoot, "*.cs", SearchOption.AllDirectories)
+					.OrderBy(p => p, StringComparer.Ordinal))
+				{
+					files.Add((CodeModel.Relative(root, fullPath), fullPath));
+				}
+			}
 		}
 
 		var parses = new List<(string Relative, CompilationUnitSyntax Unit)>();
-		foreach (string relative in projectFiles)
+		foreach (var (relative, fullPath) in files)
 		{
-			if (!relative.StartsWith("Assets/", StringComparison.Ordinal)
-				|| !relative.EndsWith(".cs", StringComparison.Ordinal)
-				|| GameCode.ExclusionReason(root, relative, vendored) != null)
-			{
-				continue;
-			}
-			string fullPath = Path.Combine(root, relative);
-			if (!File.Exists(fullPath))
-			{
-				continue;
-			}
-			string text = File.ReadAllText(fullPath);
+			string text = Sources.Read(fullPath);
 			if (!MightReferenceAutomationKey(text))
 			{
 				continue;
