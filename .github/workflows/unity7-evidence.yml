@@ -1,0 +1,351 @@
+name: Unity 7.0 evidence (spike)
+
+# Evidence for moving the main line to Unity 7.0 (spike/unity7-evidence, not
+# for main): the strict replay and a statistical sample in the 6.7 and 7.0
+# Editors and in their IL2CPP and CoreCLR players, a screenshot capture with
+# each version's player, and the Harmony probe of PR #201 on both CoreCLRs.
+# Every Unity job joins the shared license group (see linux-unity.yml), so
+# they run one after another. 7.0 only ever opens a throwaway copy.
+# A push to the spike branch that changes tools/unity7-evidence/run.txt starts
+# a run with the parts, seeds and 7.0 version that file names (a manual run
+# needs the workflow on the default branch, which a spike never reaches).
+on:
+  push:
+    branches: [spike/unity7-evidence]
+    paths: [tools/unity7-evidence/run.txt]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Read run.txt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.read.outputs.parts }}
+      seeds: ${{ steps.read.outputs.seeds }}
+      unity7: ${{ steps.read.outputs.unity7 }}
+      slots: ${{ steps.read.outputs.slots }}
+      harmony: ${{ steps.read.outputs.harmony }}
+      shards: ${{ steps.read.outputs.shards }}
+      harmony_builds: ${{ steps.read.outputs.harmony_builds }}
+      harmony_signatures: ${{ steps.read.outputs.harmony_signatures }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: read
+        run: grep -E '^(parts|seeds|unity7|slots|harmony|harmony_builds|harmony_signatures|shards)=' tools/unity7-evidence/run.txt | tee -a "$GITHUB_OUTPUT"
+
+  harmony:
+    needs: plan
+    name: Harmony probe (Unity ${{ matrix.unity }})
+    # run.txt names the versions as a JSON list (harmony=["6.7","7.0"]) and
+    # may narrow the builds and signatures the probe tries.
+    if: contains(needs.plan.outputs.parts, 'harmony')
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        unity: ${{ fromJSON(needs.plan.outputs.harmony || '["6.7","7.0"]') }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pick Unity 7.0
+        if: matrix.unity == '7.0'
+        id: version
+        run: bash tools/unity7-evidence/ci.sh version7 "${{ needs.plan.outputs.unity7 }}"
+      - name: Install Unity
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp ${{ matrix.unity == '6.7' && 'mac-coreclr' || '' }}
+      - name: Activate Unity
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      - name: Build and run the probe players
+        env:
+          I6_BUILDS: ${{ needs.plan.outputs.harmony_builds }}
+          I6_SIGNATURES: ${{ needs.plan.outputs.harmony_signatures }}
+          I6_TRY_FACADE: '1'
+        run: python3 -I tools/i6-harmony/run.py
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: harmony-${{ matrix.unity }}
+          path: ${{ runner.temp }}/i6-harmony/logs
+          retention-days: 30
+
+  replay67:
+    needs: plan
+    name: Replay, statistics and capture (Unity 6.7)
+    if: contains(needs.plan.outputs.parts, 'replay67')
+    runs-on: macos-26
+    timeout-minutes: 330
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    env:
+      STAT_SEEDS: ${{ needs.plan.outputs.seeds }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Unity import cache
+        id: import-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          editor="$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)"
+          prefix="unity-import-v1-${RUNNER_OS}-${RUNNER_ARCH}-macos26-StandaloneOSX-arm64-${editor}-$(git rev-parse HEAD:Packages)-$(git rev-parse HEAD:ProjectSettings)-"
+          printf 'prefix=%s\n' "$prefix" >> "$GITHUB_OUTPUT"
+      - name: Restore Unity asset imports
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            Library/Artifacts
+            Library/ArtifactDB
+            Library/SourceAssetDB
+            Library/ShaderCache
+          key: ${{ steps.import-key.outputs.prefix }}none
+          restore-keys: |
+            ${{ steps.import-key.outputs.prefix }}
+      - name: Install Unity with IL2CPP and CoreCLR
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp mac-coreclr
+      - name: Activate Unity
+        id: activate
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      - name: Strict replay in the Editor and the IL2CPP and CoreCLR players
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' && !contains(needs.plan.outputs.parts, 'skipstrict67') }}
+        continue-on-error: true
+        env:
+          RS_REPLAY_OUTPUT: ${{ runner.temp }}/strict-replay
+          RS_REPLAY_BACKENDS: IL2CPP CoreCLR
+        run: |
+          bash .github/scripts/unity-macos.sh build replay
+          python3 -I tools/physics-replay/compare_macos_players.py
+      - name: Statistical sample in the Editor
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' && needs.plan.outputs.seeds != '0' && !contains(needs.plan.outputs.parts, 'skipstat67') }}
+        continue-on-error: true
+        run: bash tools/unity7-evidence/ci.sh statistical "$PWD"
+      - name: Capture with the Mono player
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        continue-on-error: true
+        run: bash tools/unity7-evidence/ci.sh capture "$PWD" Mono2x
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: replay-6.7
+          path: |
+            ${{ runner.temp }}/evidence
+            ${{ runner.temp }}/strict-replay/evidence
+          retention-days: 30
+
+  replay70:
+    needs: plan
+    name: Replay, statistics and capture (Unity 7.0)
+    if: contains(needs.plan.outputs.parts, 'replay70')
+    runs-on: macos-26
+    timeout-minutes: 350
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    env:
+      STAT_SEEDS: ${{ needs.plan.outputs.seeds }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick Unity 7.0
+        id: version
+        run: bash tools/unity7-evidence/ci.sh version7 "${{ needs.plan.outputs.unity7 }}"
+      - name: Install Unity ${{ steps.version.outputs.version }} with IL2CPP
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp
+      - name: Activate Unity
+        id: activate
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      # Throwaway copy: nothing 7.0 writes can reach the repository.
+      - name: Open a copy with Unity 7.0
+        id: open
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        run: |
+          bash tools/unity7-evidence/ci.sh copy "$RUNNER_TEMP/unity7-copy"
+          bash tools/unity7-evidence/ci.sh open "$RUNNER_TEMP/unity7-copy"
+      - name: Strict replay in the Editor and the IL2CPP and CoreCLR players
+        if: ${{ !cancelled() && steps.open.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/unity7-copy
+        env:
+          RS_REPLAY_OUTPUT: ${{ runner.temp }}/strict-replay
+          RS_REPLAY_BACKENDS: IL2CPP CoreCLR
+        run: |
+          bash .github/scripts/unity-macos.sh build replay
+          python3 -I tools/physics-replay/compare_macos_players.py
+      - name: Capture with the CoreCLR player
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && !contains(needs.plan.outputs.parts, 'skipcapture70') }}
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh capture "$RUNNER_TEMP/unity7-copy" CoreCLR
+      - name: Statistical sample in the Editor
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && needs.plan.outputs.seeds != '0' }}
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh statistical "$RUNNER_TEMP/unity7-copy"
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: replay-7.0
+          path: |
+            ${{ runner.temp }}/evidence
+            ${{ runner.temp }}/strict-replay/evidence
+          retention-days: 30
+
+  # The 7.0 statistical sample in five shards of about an hour each, so the
+  # licence is not held for hours at a stretch and a timeout loses at most
+  # one chunk of levels (ci.sh statistical). Shard 0 also builds the CoreCLR
+  # capture player and samples it if it stalls again.
+  stat70:
+    needs: plan
+    name: Statistical sample shard ${{ matrix.shard }} (Unity 7.0)
+    if: contains(needs.plan.outputs.parts, 'stat70')
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards || '[0, 1, 2, 3, 4]') }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    concurrency:
+      group: unity-license
+      queue: max
+      cancel-in-progress: false
+    env:
+      STAT_SEEDS: ${{ needs.plan.outputs.seeds }}
+      STAT_SLOTS: ${{ needs.plan.outputs.slots }}
+      STAT_BUDGET_MIN: '75'
+      CAPTURE_TIMEOUT: '600'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick Unity 7.0
+        id: version
+        run: bash tools/unity7-evidence/ci.sh version7 "${{ needs.plan.outputs.unity7 }}"
+      - name: Install Unity ${{ steps.version.outputs.version }}
+        run: bash .github/scripts/unity-macos.sh install mac-il2cpp
+      - name: Activate Unity
+        id: activate
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: bash .github/scripts/unity-macos.sh activate
+      - name: Open a copy with Unity 7.0
+        id: open
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
+        run: |
+          bash tools/unity7-evidence/ci.sh copy "$RUNNER_TEMP/unity7-copy"
+          bash tools/unity7-evidence/ci.sh open "$RUNNER_TEMP/unity7-copy"
+      - name: Statistical sample, shard ${{ matrix.shard }} of 5
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && !contains(needs.plan.outputs.parts, 'skipstat70') }}
+        continue-on-error: true
+        timeout-minutes: 110
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh statistical "$RUNNER_TEMP/unity7-copy" ${{ matrix.shard }} 5
+      - name: Capture with the CoreCLR player
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && matrix.shard == 0 }}
+        continue-on-error: true
+        timeout-minutes: 25
+        working-directory: ${{ runner.temp }}/unity7-copy
+        run: bash tools/unity7-evidence/ci.sh capture "$RUNNER_TEMP/unity7-copy" CoreCLR
+      - name: Return the Unity license
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash .github/scripts/unity-macos.sh return-license
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: stat-7.0-${{ matrix.shard }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+
+  report:
+    name: Report
+    needs: [plan, harmony, replay67, replay70, stat70]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: artifacts
+      - name: Compare the captures
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq python3-pil python3-numpy >/dev/null
+          python3 -I tools/screenshots/compare.py \
+            artifacts/replay-6.7/evidence/capture/1920x1080 artifacts/replay-7.0/evidence/capture/1920x1080 \
+            artifacts/capture-compare
+      - name: Write the report
+        run: |
+          python3 -I tools/unity7-evidence/report.py artifacts | tee report.md >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: unity7-evidence-report
+          path: |
+            report.md
+            artifacts/capture-compare
+          retention-days: 30

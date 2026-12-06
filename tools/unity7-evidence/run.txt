@@ -1,0 +1,9 @@
+parts=replay70 skipcapture70
+seeds=0
+slots=50
+unity7=7000.0.0a23
+shards=[0]
+harmony=["6.7","7.0"]
+harmony_builds=CoreCLR-strip-corelib CoreCLR-strip-disabled
+harmony_signatures=unity allow-jit
+# Bump to start another run: 7 (7.0 strict replay with #304's fully loaded replay players)
