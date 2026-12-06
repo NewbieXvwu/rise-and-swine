@@ -89,7 +89,7 @@ class EditorResetTests(unittest.TestCase):
                         RS_EDITOR_LOG=os.path.join(self.root, "int-editor.log"),
                         RS_EDITOR_RESTART_LOG=os.path.join(self.root, "editor-restarts.log"),
                         RS_EDITOR_RESET_POLLS="3", RS_EDITOR_RESET_SECONDS="0", RS_EDITOR_KILL_WAIT="10",
-                        RS_EDITOR_START_TIMEOUT="10",
+                        RS_EDITOR_START_TIMEOUT="10", RS_EDITOR_QUIT_WAIT="1",
                         RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
                         RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
                         UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3")
@@ -126,10 +126,15 @@ class EditorResetTests(unittest.TestCase):
         os.symlink(self.project, path)
         return path
 
-    def reset(self, project=None):
-        result = subprocess.run([sys.executable, "-I", LOCK, "--", sys.executable, "-I", RESET, project or self.project],
+    def reset(self, project=None, *options):
+        result = subprocess.run([sys.executable, "-I", LOCK, "--", sys.executable, "-I", RESET, *options, project or self.project],
                                 env=self.env, capture_output=True, text=True, timeout=60)
         return result.returncode, result.stderr
+
+    def editor_log(self, reloads):
+        with open(self.env["RS_EDITOR_LOG"], "w", encoding="utf-8") as f:
+            for i in range(reloads):
+                f.write("Reloading assemblies\nDomain Reload Profiling: %dms\n" % (1000 + i))
 
     def requests(self):
         path = os.path.join(self.project, "requests.txt")
@@ -214,6 +219,34 @@ class EditorResetTests(unittest.TestCase):
         self.assertEqual(code, 0, stderr)
         self.assertIsNotNone(editor.poll(), "the old Editor was terminated")
         self.assertTrue(self.asked("fresh editor"))
+
+    def test_an_idle_editor_that_reloaded_many_times_is_replaced(self):
+        self.write("test", json.dumps({"status": "completed"}))
+        self.editor_log(100)
+        editor = self.start_editor()
+        code, stderr = self.reset(None, "--fresh-after-reloads", "100")
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("has reloaded its domain 100 times", stderr)
+        # Asked to quit first; the stand-in does not, so it is terminated.
+        self.assertTrue(self.asked("command script eval UnityEditor.EditorApplication.Exit(0)"), self.requests())
+        self.assertIsNotNone(editor.poll(), "the old Editor was stopped")
+        self.assertTrue(self.asked("fresh editor"))
+        # The fresh Editor's log starts empty; the old one is kept.
+        self.assertTrue(os.path.exists(self.env["RS_EDITOR_LOG"][:-len(".log")] + ".prev.log"))
+
+    def test_an_editor_with_fewer_reloads_is_kept(self):
+        self.write("test", json.dumps({"status": "completed"}))
+        self.editor_log(99)
+        editor = self.start_editor()
+        code, stderr = self.reset(None, "--fresh-after-reloads", "100")
+        self.assertEqual(code, 0, stderr)
+        self.assertFalse(self.asked("fresh editor") or self.asked("script eval"), self.requests())
+        self.assertIsNone(editor.poll())
+        # Without the option the count does not matter.
+        self.editor_log(500)
+        code, stderr = self.reset()
+        self.assertEqual(code, 0, stderr)
+        self.assertFalse(self.asked("fresh editor"))
 
     def test_a_missing_editor_is_started(self):
         code, stderr = self.reset()
