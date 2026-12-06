@@ -134,11 +134,11 @@ namespace RiseAndSwine.Levels
 			{
 				m_transform = transform;
 			}
-			bool isKinematic = CachedRigidbody.isKinematic;
+			bool wasKinematic = CachedRigidbody.isKinematic;
 			CachedRigidbody.isKinematic = true;
 			m_transform.localPosition = m_originalPosition;
 			m_transform.localRotation = m_originalRotation;
-			CachedRigidbody.isKinematic = isKinematic;
+			CachedRigidbody.isKinematic = wasKinematic;
 		}
 
 		private void ResetJoints()
@@ -198,81 +198,81 @@ namespace RiseAndSwine.Levels
 			{
 				m_normalColliders = new List<Collider>(gameObject.GetComponentsInChildren<Collider>(true));
 				m_iceColliders = new List<Transform>();
-				for (int i = 0; i < m_normalColliders.Count; i++)
+				for (int colliderIndex = 0; colliderIndex < m_normalColliders.Count; colliderIndex++)
 				{
-					if (m_normalColliders[i].gameObject.layer == LayerMask.NameToLayer("Light") || m_normalColliders[i].gameObject.layer == LayerMask.NameToLayer("Mouth") || m_normalColliders[i].isTrigger)
+					if (m_normalColliders[colliderIndex].gameObject.layer == LayerMask.NameToLayer("Light") || m_normalColliders[colliderIndex].gameObject.layer == LayerMask.NameToLayer("Mouth") || m_normalColliders[colliderIndex].isTrigger)
 					{
-						m_normalColliders.RemoveAt(i--);
+						m_normalColliders.RemoveAt(colliderIndex--);
 					}
 					else
 					{
-						Collider collider = new GameObject("IceCollider_" + i)
+						Collider iceCollider = new GameObject("IceCollider_" + colliderIndex)
 						{
 							transform =
 							{
-								parent = m_normalColliders[i].transform,
+								parent = m_normalColliders[colliderIndex].transform,
 								localScale = Vector3.one,
 								localPosition = Vector3.zero,
 								localRotation = Quaternion.identity
 							},
 							layer = m_icePartLayer
-						}.AddComponent(m_normalColliders[i].GetType()) as Collider;
-						if (collider != null)
+						}.AddComponent(m_normalColliders[colliderIndex].GetType()) as Collider;
+						if (iceCollider != null)
 						{
-							m_iceColliders.Add(collider.transform);
+							m_iceColliders.Add(iceCollider.transform);
 						}
 					}
 				}
 			}
-			bool flag = false;
-			foreach (Transform transform in m_iceColliders)
+			bool collidersDestroyed = false;
+			foreach (Transform iceColliderTransform in m_iceColliders)
 			{
-				if (transform.GetComponent<Collider>() != null)
+				if (iceColliderTransform.GetComponent<Collider>() != null)
 				{
-					Destroy(transform.GetComponent<Collider>());
-					flag = true;
+					Destroy(iceColliderTransform.GetComponent<Collider>());
+					collidersDestroyed = true;
 				}
 			}
-			for (int j = 0; j < m_iceColliders.Count; j++)
+			for (int iceColliderIndex = 0; iceColliderIndex < m_iceColliders.Count; iceColliderIndex++)
 			{
-				if (m_normalColliders[j] is SphereCollider)
+				if (m_normalColliders[iceColliderIndex] is SphereCollider)
 				{
-					SphereCollider sphereCollider = m_iceColliders[j].GetComponent<Collider>() as SphereCollider;
-					if (sphereCollider == null || flag)
+					SphereCollider sphereCollider = m_iceColliders[iceColliderIndex].GetComponent<Collider>() as SphereCollider;
+					if (sphereCollider == null || collidersDestroyed)
 					{
-						sphereCollider = m_iceColliders[j].gameObject.AddComponent<SphereCollider>();
-						sphereCollider.radius = ((!(m_normalColliders[j] as SphereCollider == null)) ? (m_normalColliders[j] as SphereCollider).radius : 0.5f);
-						sphereCollider.center = ((!(m_normalColliders[j] as SphereCollider == null)) ? (m_normalColliders[j] as SphereCollider).center : Vector3.zero);
+						sphereCollider = m_iceColliders[iceColliderIndex].gameObject.AddComponent<SphereCollider>();
+						sphereCollider.radius = ((!(m_normalColliders[iceColliderIndex] as SphereCollider == null)) ? (m_normalColliders[iceColliderIndex] as SphereCollider).radius : 0.5f);
+						sphereCollider.center = ((!(m_normalColliders[iceColliderIndex] as SphereCollider == null)) ? (m_normalColliders[iceColliderIndex] as SphereCollider).center : Vector3.zero);
 					}
 					if (sphereCollider != null)
 					{
 						sphereCollider.sharedMaterial = m_iceMaterial;
 					}
 				}
-				else if (m_normalColliders[j] is BoxCollider)
+				else if (m_normalColliders[iceColliderIndex] is BoxCollider)
 				{
-					BoxCollider boxCollider = m_iceColliders[j].GetComponent<Collider>() as BoxCollider;
-					if (boxCollider == null || flag)
+					BoxCollider boxCollider = m_iceColliders[iceColliderIndex].GetComponent<Collider>() as BoxCollider;
+					if (boxCollider == null || collidersDestroyed)
 					{
-						boxCollider = m_iceColliders[j].gameObject.AddComponent<BoxCollider>();
-						boxCollider.size = (m_normalColliders[j] as BoxCollider).size;
-						boxCollider.center = (m_normalColliders[j] as BoxCollider).center;
+						boxCollider = m_iceColliders[iceColliderIndex].gameObject.AddComponent<BoxCollider>();
+						boxCollider.size = (m_normalColliders[iceColliderIndex] as BoxCollider).size;
+						boxCollider.center = (m_normalColliders[iceColliderIndex] as BoxCollider).center;
 					}
 					if (boxCollider != null)
 					{
 						boxCollider.sharedMaterial = m_iceMaterial;
 					}
 				}
-				else if (m_normalColliders[j] is CapsuleCollider)
+				else if (m_normalColliders[iceColliderIndex] is CapsuleCollider)
 				{
-					CapsuleCollider capsuleCollider = m_iceColliders[j].GetComponent<Collider>() as CapsuleCollider;
-					if (capsuleCollider == null || flag)
+					CapsuleCollider capsuleCollider = m_iceColliders[iceColliderIndex].GetComponent<Collider>() as CapsuleCollider;
+					if (capsuleCollider == null || collidersDestroyed)
 					{
-						capsuleCollider = m_iceColliders[j].gameObject.AddComponent<CapsuleCollider>();
-						capsuleCollider.center = (m_normalColliders[j] as CapsuleCollider).center;
-						capsuleCollider.radius = (m_normalColliders[j] as CapsuleCollider).radius;
-						capsuleCollider.height = (m_normalColliders[j] as CapsuleCollider).height;
-						capsuleCollider.direction = (m_normalColliders[j] as CapsuleCollider).direction;
+						capsuleCollider = m_iceColliders[iceColliderIndex].gameObject.AddComponent<CapsuleCollider>();
+						capsuleCollider.center = (m_normalColliders[iceColliderIndex] as CapsuleCollider).center;
+						capsuleCollider.radius = (m_normalColliders[iceColliderIndex] as CapsuleCollider).radius;
+						capsuleCollider.height = (m_normalColliders[iceColliderIndex] as CapsuleCollider).height;
+						capsuleCollider.direction = (m_normalColliders[iceColliderIndex] as CapsuleCollider).direction;
 					}
 					if (capsuleCollider != null)
 					{
@@ -284,19 +284,19 @@ namespace RiseAndSwine.Levels
 
 		protected void OnCollisionEnter(Collision c)
 		{
-			float num = 0f;
-			for (int i = 0; i < c.contactCount; i++)
+			float maxImpactSpeed = 0f;
+			for (int contactIndex = 0; contactIndex < c.contactCount; contactIndex++)
 			{
-				ContactPoint contactPoint = c.GetContact(i);
-				float num2 = Vector3.Dot(c.relativeVelocity, contactPoint.normal);
-				if (num2 > num)
+				ContactPoint contactPoint = c.GetContact(contactIndex);
+				float impactSpeed = Vector3.Dot(c.relativeVelocity, contactPoint.normal);
+				if (impactSpeed > maxImpactSpeed)
 				{
-					num = num2;
+					maxImpactSpeed = impactSpeed;
 				}
 			}
 			if (!breakOnlyByGoldenPig && !breakOnlyByBird)
 			{
-				Break(num);
+				Break(maxImpactSpeed);
 			}
 			if (!lockPosition && Time.time - m_lastTimePlayedSFX > 0.25f)
 			{
@@ -306,9 +306,9 @@ namespace RiseAndSwine.Levels
 
 		public void OnTriggerEnter(Collider other)
 		{
-			GoldenPig component = other.GetComponent<GoldenPig>();
-			Bird component2 = other.GetComponent<Bird>();
-			if ((breakOnlyByGoldenPig && component) || (breakOnlyByBird && component2))
+			GoldenPig goldenPig = other.GetComponent<GoldenPig>();
+			Bird bird = other.GetComponent<Bird>();
+			if ((breakOnlyByGoldenPig && goldenPig) || (breakOnlyByBird && bird))
 			{
 				Break(1f);
 			}
@@ -331,13 +331,13 @@ namespace RiseAndSwine.Levels
 				CachedRigidbody.isKinematic = true;
 				if (chainReactionBreaking)
 				{
-					Collider[] array = GamePhysics.OverlapSphere(transform.position, 2f);
-					foreach (Collider collider in array)
+					Collider[] nearbyColliders = GamePhysics.OverlapSphere(transform.position, 2f);
+					foreach (Collider nearbyCollider in nearbyColliders)
 					{
-						LevelRigidbody component = collider.GetComponent<LevelRigidbody>();
-						if (component)
+						LevelRigidbody levelRigidbody = nearbyCollider.GetComponent<LevelRigidbody>();
+						if (levelRigidbody)
 						{
-							component.Break(collisionSpeed);
+							levelRigidbody.Break(collisionSpeed);
 						}
 					}
 				}
@@ -347,66 +347,66 @@ namespace RiseAndSwine.Levels
 
 		protected void PlayBreakSFX()
 		{
-			AudioSource[] array = null;
+			AudioSource[] breakSounds = null;
 			if (isRock)
 			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionRockBreak;
+				breakSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionRockBreak;
 			}
-			if (array != null)
+			if (breakSounds != null)
 			{
-				Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, transform.position);
+				Singleton<AudioManager>.Instance.SpawnOneShotEffect(breakSounds, transform.position);
 			}
 		}
 
 		protected void PlayCollisionSFX(Collision collisionData)
 		{
-			AudioSource[] array = null;
-			AudioSource[] array2 = null;
-			AudioManager.AudioMaterial audioMaterial = this.audioMaterial;
-			if (audioMaterial != AudioManager.AudioMaterial.Metal)
+			AudioSource[] hitSounds = null;
+			AudioSource[] damageSounds = null;
+			AudioManager.AudioMaterial audioMaterialType = this.audioMaterial;
+			if (audioMaterialType != AudioManager.AudioMaterial.Metal)
 			{
-				if (audioMaterial != AudioManager.AudioMaterial.Wood)
+				if (audioMaterialType != AudioManager.AudioMaterial.Wood)
 				{
-					array = null;
-					array2 = null;
+					hitSounds = null;
+					damageSounds = null;
 				}
 				else
 				{
-					array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodHit;
-					array2 = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDamage;
+					hitSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodHit;
+					damageSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionWoodDamage;
 				}
 			}
 			else
 			{
-				array = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalHit;
-				array2 = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalDamage;
+				hitSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalHit;
+				damageSounds = WPFMonoBehaviour.gameData.commonAudioCollection.collisionMetalDamage;
 			}
-			if (array != null && array2 != null)
+			if (hitSounds != null && damageSounds != null)
 			{
-				float num = 0f;
+				float maxImpactSpeed = 0f;
 				Vector3 soundPosition = Vector3.zero;
-				for (int i = 0; i < collisionData.contactCount; i++)
+				for (int contactIndex = 0; contactIndex < collisionData.contactCount; contactIndex++)
 				{
-					ContactPoint contactPoint = collisionData.GetContact(i);
-					float num2 = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
-					if (num2 > num)
+					ContactPoint contactPoint = collisionData.GetContact(contactIndex);
+					float impactSpeed = Vector3.Dot(collisionData.relativeVelocity, contactPoint.normal);
+					if (impactSpeed > maxImpactSpeed)
 					{
-						num = num2;
+						maxImpactSpeed = impactSpeed;
 						soundPosition = contactPoint.point;
 					}
 				}
-				if (num > 8f)
+				if (maxImpactSpeed > 8f)
 				{
-					Singleton<AudioManager>.Instance.SpawnOneShotEffect(array2, soundPosition);
+					Singleton<AudioManager>.Instance.SpawnOneShotEffect(damageSounds, soundPosition);
 					m_lastTimePlayedSFX = Time.time;
 				}
-				else if (num > 2.5f)
+				else if (maxImpactSpeed > 2.5f)
 				{
-					AudioSource audioSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(array, soundPosition);
+					AudioSource soundSource = Singleton<AudioManager>.Instance.SpawnOneShotEffect(hitSounds, soundPosition);
 					m_lastTimePlayedSFX = Time.time;
-					if (audioSource)
+					if (soundSource)
 					{
-						audioSource.volume = (num - 2f) / 8f;
+						soundSource.volume = (maxImpactSpeed - 2f) / 8f;
 					}
 				}
 			}

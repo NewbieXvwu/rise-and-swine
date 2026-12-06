@@ -12,10 +12,10 @@ namespace RiseAndSwine.Menus
 			m_camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
 			m_defaultCameraPosition = m_camera.transform.position;
 			m_zoomOutPosition = m_defaultCameraPosition;
-			Object[] array = Resources.LoadAll("MenuContraptions");
-			foreach (Object @object in array)
+			Object[] loadedAssets = Resources.LoadAll("MenuContraptions");
+			foreach (Object loadedAsset in loadedAssets)
 			{
-				m_contraptionAssets.Add(@object as TextAsset);
+				m_contraptionAssets.Add(loadedAsset as TextAsset);
 			}
 			ShuffleContraptions();
 			CreateContraption();
@@ -39,12 +39,12 @@ namespace RiseAndSwine.Menus
 
 		private Vector3 CameraTargetPosition()
 		{
-			float z = m_camera.transform.position.z;
-			float num = m_cameraTarget.transform.position.x;
-			float num2 = m_cameraTarget.transform.position.y;
-			num = Mathf.Clamp(num, -100f, 100f);
-			num2 = Mathf.Clamp(num2, -10f, 50f);
-			return new Vector3(num, num2, z);
+			float cameraDepth = m_camera.transform.position.z;
+			float targetX = m_cameraTarget.transform.position.x;
+			float targetY = m_cameraTarget.transform.position.y;
+			targetX = Mathf.Clamp(targetX, -100f, 100f);
+			targetY = Mathf.Clamp(targetY, -10f, 50f);
+			return new Vector3(targetX, targetY, cameraDepth);
 		}
 
 		private void Update()
@@ -60,8 +60,8 @@ namespace RiseAndSwine.Menus
 				m_resourceUnloadTimer = 0f;
 				Resources.UnloadUnusedAssets();
 			}
-			float num = 0.666f;
-			float num2 = 8f;
+			float targetWeight = 0.666f;
+			float followOrthographicSize = 8f;
 			if (m_state == MenuContraptionManager.State.Default)
 			{
 				if (m_cameraTarget)
@@ -75,13 +75,13 @@ namespace RiseAndSwine.Menus
 			}
 			else if (m_state == MenuContraptionManager.State.Zooming)
 			{
-				float num3 = 4f;
-				float t = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num3);
-				Vector3 vector = CameraTargetPosition();
-				vector = num * vector + (1f - num) * m_defaultCameraPosition;
-				m_camera.transform.position = Vector3.Slerp(m_zoomOutPosition, vector, t);
-				m_camera.orthographicSize = Mathf.Lerp(15f, num2, t);
-				if (m_timer > num3)
+				float zoomDuration = 4f;
+				float zoomProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, zoomDuration);
+				Vector3 zoomedTarget = CameraTargetPosition();
+				zoomedTarget = targetWeight * zoomedTarget + (1f - targetWeight) * m_defaultCameraPosition;
+				m_camera.transform.position = Vector3.Slerp(m_zoomOutPosition, zoomedTarget, zoomProgress);
+				m_camera.orthographicSize = Mathf.Lerp(15f, followOrthographicSize, zoomProgress);
+				if (m_timer > zoomDuration)
 				{
 					SetState(MenuContraptionManager.State.Following);
 				}
@@ -89,22 +89,22 @@ namespace RiseAndSwine.Menus
 			else if (m_state == MenuContraptionManager.State.ReturnToZoom)
 			{
 				m_returnTimer += Time.deltaTime;
-				float num4 = 5f;
-				float t2 = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num4);
-				Vector3 vector2 = CameraTargetPosition();
-				vector2 = num * vector2 + (1f - num) * m_defaultCameraPosition;
-				Vector3 vector3 = Vector3.Slerp(m_zoomOutPosition, vector2, t2);
-				Vector3 a = vector3;
-				float num5 = 1f;
+				float returnToZoomDuration = 5f;
+				float returnToZoomProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, returnToZoomDuration);
+				Vector3 returnToZoomTarget = CameraTargetPosition();
+				returnToZoomTarget = targetWeight * returnToZoomTarget + (1f - targetWeight) * m_defaultCameraPosition;
+				Vector3 zoomedOutPosition = Vector3.Slerp(m_zoomOutPosition, returnToZoomTarget, returnToZoomProgress);
+				Vector3 returnToZoomFrom = zoomedOutPosition;
+				float returnToZoomBlend = 1f;
 				if (m_returnTimer < 4f)
 				{
-					float t3 = MathsUtil.EaseInOutQuad(m_returnTimer, 0f, 1f, 4f);
-					a = Vector3.Slerp(m_cameraStartPosition, m_zoomOutPosition, t3);
-					num5 = MathsUtil.EaseInOutQuad(Mathf.Clamp(m_timer, 0f, 1f), 0f, 1f, 1f);
+					float restartProgress = MathsUtil.EaseInOutQuad(m_returnTimer, 0f, 1f, 4f);
+					returnToZoomFrom = Vector3.Slerp(m_cameraStartPosition, m_zoomOutPosition, restartProgress);
+					returnToZoomBlend = MathsUtil.EaseInOutQuad(Mathf.Clamp(m_timer, 0f, 1f), 0f, 1f, 1f);
 				}
-				m_camera.orthographicSize = Mathf.Lerp(15f, num2, t2);
-				m_camera.transform.position = num5 * vector3 + (1f - num5) * a;
-				if (m_timer > num4)
+				m_camera.orthographicSize = Mathf.Lerp(15f, followOrthographicSize, returnToZoomProgress);
+				m_camera.transform.position = returnToZoomBlend * zoomedOutPosition + (1f - returnToZoomBlend) * returnToZoomFrom;
+				if (m_timer > returnToZoomDuration)
 				{
 					SetState(MenuContraptionManager.State.Following);
 				}
@@ -116,15 +116,15 @@ namespace RiseAndSwine.Menus
 					SetState(MenuContraptionManager.State.Returning);
 					return;
 				}
-				Vector3 vector4 = CameraTargetPosition();
-				vector4 = num * vector4 + (1f - num) * m_defaultCameraPosition;
-				m_camera.transform.position = vector4;
-				m_camera.orthographicSize = num2;
-				Vector3 position = m_cameraTarget.transform.position;
-				Vector3 position2 = m_camera.transform.position;
-				Vector2 vector5 = new Vector2(m_camera.orthographicSize * (float)Screen.width / (float)Screen.height, m_camera.orthographicSize);
-				float num6 = -5f + -15f * (float)Screen.width / (float)Screen.height;
-				if (position.x > position2.x + vector5.x - 5f || position.x < num6 - 10f || position.y > position2.y + vector5.y - 5f || position.y < -15f)
+				Vector3 followTarget = CameraTargetPosition();
+				followTarget = targetWeight * followTarget + (1f - targetWeight) * m_defaultCameraPosition;
+				m_camera.transform.position = followTarget;
+				m_camera.orthographicSize = followOrthographicSize;
+				Vector3 targetPosition = m_cameraTarget.transform.position;
+				Vector3 cameraPosition = m_camera.transform.position;
+				Vector2 halfViewSize = new Vector2(m_camera.orthographicSize * (float)Screen.width / (float)Screen.height, m_camera.orthographicSize);
+				float leftViewEdge = -5f + -15f * (float)Screen.width / (float)Screen.height;
+				if (targetPosition.x > cameraPosition.x + halfViewSize.x - 5f || targetPosition.x < leftViewEdge - 10f || targetPosition.y > cameraPosition.y + halfViewSize.y - 5f || targetPosition.y < -15f)
 				{
 					m_contraptionController.StartRemoveTimer(4f);
 					SetState(MenuContraptionManager.State.Returning);
@@ -142,19 +142,19 @@ namespace RiseAndSwine.Menus
 			}
 			else if (m_state == MenuContraptionManager.State.Returning)
 			{
-				float num7 = 4f;
-				float t4 = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num7);
-				float num8 = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, num7 - 1f);
-				Vector3 vector6 = Vector3.Slerp(m_cameraStartPosition, m_zoomOutPosition, t4);
-				m_camera.orthographicSize = Mathf.Lerp(m_cameraStartSize, 15f, num8);
-				Vector3 a2 = vector6;
+				float returningDuration = 4f;
+				float returningProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, returningDuration);
+				float returningBlend = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, returningDuration - 1f);
+				Vector3 returningPosition = Vector3.Slerp(m_cameraStartPosition, m_zoomOutPosition, returningProgress);
+				m_camera.orthographicSize = Mathf.Lerp(m_cameraStartSize, 15f, returningBlend);
+				Vector3 returningFrom = returningPosition;
 				if (m_cameraTarget)
 				{
-					a2 = CameraTargetPosition();
-					a2 = num * a2 + (1f - num) * m_defaultCameraPosition;
+					returningFrom = CameraTargetPosition();
+					returningFrom = targetWeight * returningFrom + (1f - targetWeight) * m_defaultCameraPosition;
 				}
-				m_camera.transform.position = num8 * vector6 + (1f - num8) * a2;
-				if (m_timer > num7 - 1f)
+				m_camera.transform.position = returningBlend * returningPosition + (1f - returningBlend) * returningFrom;
+				if (m_timer > returningDuration - 1f)
 				{
 					m_returnTimer = m_timer;
 					SetState(MenuContraptionManager.State.ReturnToZoom);
@@ -165,11 +165,11 @@ namespace RiseAndSwine.Menus
 
 		private void CreateContraption()
 		{
-			GameObject gameObject = Instantiate<GameObject>(m_menuContraptionControllerPrefab.gameObject);
-			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = Vector3.zero;
-			m_contraptionController = gameObject.GetComponent<MenuContraptionController>();
-			Contraption contraption = gameObject.GetComponent<MenuContraptionController>().CreateContraption(m_contraptionAssets[m_contraptionIndex]);
+			GameObject controllerObject = Instantiate<GameObject>(m_menuContraptionControllerPrefab.gameObject);
+			controllerObject.transform.parent = transform;
+			controllerObject.transform.localPosition = Vector3.zero;
+			m_contraptionController = controllerObject.GetComponent<MenuContraptionController>();
+			Contraption contraption = controllerObject.GetComponent<MenuContraptionController>().CreateContraption(m_contraptionAssets[m_contraptionIndex]);
 			m_contraption = contraption;
 			m_cameraTarget = contraption.FindPig().gameObject;
 			m_contraptionIndex++;
@@ -182,12 +182,12 @@ namespace RiseAndSwine.Menus
 
 		private void ShuffleContraptions()
 		{
-			for (int i = 0; i < m_contraptionAssets.Count - 1; i++)
+			for (int assetIndex = 0; assetIndex < m_contraptionAssets.Count - 1; assetIndex++)
 			{
-				int index = UnityEngine.Random.Range(i, m_contraptionAssets.Count);
-				TextAsset value = m_contraptionAssets[i];
-				m_contraptionAssets[i] = m_contraptionAssets[index];
-				m_contraptionAssets[index] = value;
+				int index = UnityEngine.Random.Range(assetIndex, m_contraptionAssets.Count);
+				TextAsset swappedAsset = m_contraptionAssets[assetIndex];
+				m_contraptionAssets[assetIndex] = m_contraptionAssets[index];
+				m_contraptionAssets[index] = swappedAsset;
 			}
 		}
 

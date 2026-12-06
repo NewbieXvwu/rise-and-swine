@@ -15,16 +15,16 @@ namespace RiseAndSwine.Menus
 	{
 		private IEnumerator Start()
 		{
-			for (int i = 0; i < m_comicStrips.Count; i++)
+			for (int stripIndex = 0; stripIndex < m_comicStrips.Count; stripIndex++)
 			{
-				ComicStrip comicStrip = m_comicStrips[i];
-				float x = comicStrip.m_strip.GetComponent<UnmanagedSprite>().Size.x;
-				m_startPos = -10f * (float)Screen.width / (float)Screen.height + 0.5f * x + 4f * (float)Screen.width / (float)Screen.height;
-				m_startPos_3_2 = -15f + 0.5f * x + 6f;
-				comicStrip.m_strip.transform.position = new Vector3(m_startPos, 0f, (float)i);
-				float num = 0f;
-				m_comicStrips[i].m_strip.GetComponent<Renderer>().material.SetColor("_Color", new Color(1f, 1f, 1f, num));
-				FadeChildren(num, m_comicStrips[i], false);
+				ComicStrip comicStrip = m_comicStrips[stripIndex];
+				float stripWidth = comicStrip.m_strip.GetComponent<UnmanagedSprite>().Size.x;
+				m_startPos = -10f * (float)Screen.width / (float)Screen.height + 0.5f * stripWidth + 4f * (float)Screen.width / (float)Screen.height;
+				m_startPos_3_2 = -15f + 0.5f * stripWidth + 6f;
+				comicStrip.m_strip.transform.position = new Vector3(m_startPos, 0f, (float)stripIndex);
+				float initialAlpha = 0f;
+				m_comicStrips[stripIndex].m_strip.GetComponent<Renderer>().material.SetColor("_Color", new Color(1f, 1f, 1f, initialAlpha));
+				FadeChildren(initialAlpha, m_comicStrips[stripIndex], false);
 			}
 			m_continueButton.SetActive(GameProgress.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_played", 0, GameProgress.Location.Local, null) == 1);
 			if (ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f))
@@ -41,26 +41,26 @@ namespace RiseAndSwine.Menus
 			{
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(m_soundTrack);
 			}
-			for (int j = 0; j < m_currentStrip; j++)
+			for (int previousStripIndex = 0; previousStripIndex < m_currentStrip; previousStripIndex++)
 			{
-				m_time += GetComicPageTime(j);
+				m_time += GetComicPageTime(previousStripIndex);
 			}
 			yield break;
 		}
 
 		private float GetComicPageTime(int index)
 		{
-			float x = m_comicStrips[index].m_strip.GetComponent<UnmanagedSprite>().Size.x;
-			float num = -0.15f * x;
+			float stripWidth = m_comicStrips[index].m_strip.GetComponent<UnmanagedSprite>().Size.x;
+			float endPosition = -0.15f * stripWidth;
 			if (ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f))
 			{
-				num -= 2.5f;
+				endPosition -= 2.5f;
 			}
-			float num2 = (m_startPos - num) / (m_startPos_3_2 - num);
-			float num3 = num2 * m_comicStrips[index].m_speed;
-			float num4 = Mathf.Abs(m_startPos - num) / num3;
-			float num5 = 2f * (1f / m_comicStrips[index].m_fadingSpeed);
-			return num4 + num5;
+			float speedFactor = (m_startPos - endPosition) / (m_startPos_3_2 - endPosition);
+			float effectiveSpeed = speedFactor * m_comicStrips[index].m_speed;
+			float travelTime = Mathf.Abs(m_startPos - endPosition) / effectiveSpeed;
+			float fadeTime = 2f * (1f / m_comicStrips[index].m_fadingSpeed);
+			return travelTime + fadeTime;
 		}
 
 		private IEnumerator UpdateStrips()
@@ -111,14 +111,14 @@ namespace RiseAndSwine.Menus
 
 		private void FadeChildren(float alpha, ComicStrip currentStrip, bool activateChild)
 		{
-			for (int i = 0; i < currentStrip.m_strip.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < currentStrip.m_strip.transform.childCount; childIndex++)
 			{
-				Transform transform = currentStrip.m_strip.transform.GetChild(i);
+				Transform child = currentStrip.m_strip.transform.GetChild(childIndex);
 				if (activateChild)
 				{
-					transform.gameObject.SetActive(true);
+					child.gameObject.SetActive(true);
 				}
-				transform.GetComponent<Renderer>().material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
+				child.GetComponent<Renderer>().material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
 			}
 		}
 
@@ -127,49 +127,49 @@ namespace RiseAndSwine.Menus
 		// layout (keeping the current strip's progress) instead of leaving it offset.
 		private void RelayoutForScreen()
 		{
-			float num = (float)m_layoutWidth / (float)m_layoutHeight;
-			float num2 = (float)Screen.width / (float)Screen.height;
-			bool flag = ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f);
-			for (int i = m_currentStrip; i < m_comicStrips.Count; i++)
+			float oldAspect = (float)m_layoutWidth / (float)m_layoutHeight;
+			float newAspect = (float)Screen.width / (float)Screen.height;
+			bool newLayoutNarrow = ScreenPlacement.IsAspectRatioNarrowerThan(4f, 3f);
+			for (int stripIndex = m_currentStrip; stripIndex < m_comicStrips.Count; stripIndex++)
 			{
-				ComicStrip comicStrip = m_comicStrips[i];
+				ComicStrip comicStrip = m_comicStrips[stripIndex];
 				if (comicStrip == null || comicStrip.m_strip == null)
 				{
 					continue;
 				}
-				float x = comicStrip.m_strip.GetComponent<UnmanagedSprite>().Size.x;
-				float num3 = -10f * num + 0.5f * x + 4f * num;
-				float num4 = -10f * num2 + 0.5f * x + 4f * num2;
-				float num5 = -0.15f * x - ((!m_layoutNarrow) ? 0f : 2.5f);
-				float num6 = -0.15f * x - ((!flag) ? 0f : 2.5f);
-				Vector3 position = comicStrip.m_strip.transform.position;
-				if (i > m_currentStrip || Mathf.Abs(num3 - num5) < 0.0001f)
+				float stripWidth = comicStrip.m_strip.GetComponent<UnmanagedSprite>().Size.x;
+				float oldStartPosition = -10f * oldAspect + 0.5f * stripWidth + 4f * oldAspect;
+				float newStartPosition = -10f * newAspect + 0.5f * stripWidth + 4f * newAspect;
+				float oldEndPosition = -0.15f * stripWidth - ((!m_layoutNarrow) ? 0f : 2.5f);
+				float newEndPosition = -0.15f * stripWidth - ((!newLayoutNarrow) ? 0f : 2.5f);
+				Vector3 stripPosition = comicStrip.m_strip.transform.position;
+				if (stripIndex > m_currentStrip || Mathf.Abs(oldStartPosition - oldEndPosition) < 0.0001f)
 				{
-					position.x = num4;
+					stripPosition.x = newStartPosition;
 				}
 				else
 				{
-					float num7 = Mathf.Clamp01((num3 - position.x) / (num3 - num5));
-					position.x = num4 - num7 * (num4 - num6);
+					float stripProgress = Mathf.Clamp01((oldStartPosition - stripPosition.x) / (oldStartPosition - oldEndPosition));
+					stripPosition.x = newStartPosition - stripProgress * (newStartPosition - newEndPosition);
 				}
-				comicStrip.m_strip.transform.position = position;
+				comicStrip.m_strip.transform.position = stripPosition;
 			}
 			if (m_comicStrips.Count > 0)
 			{
-				ComicStrip comicStrip2 = m_comicStrips[m_comicStrips.Count - 1];
-				if (comicStrip2 != null && comicStrip2.m_strip != null)
+				ComicStrip lastStrip = m_comicStrips[m_comicStrips.Count - 1];
+				if (lastStrip != null && lastStrip.m_strip != null)
 				{
-					float x2 = comicStrip2.m_strip.GetComponent<UnmanagedSprite>().Size.x;
-					m_startPos = -10f * num2 + 0.5f * x2 + 4f * num2;
+					float lastStripWidth = lastStrip.m_strip.GetComponent<UnmanagedSprite>().Size.x;
+					m_startPos = -10f * newAspect + 0.5f * lastStripWidth + 4f * newAspect;
 				}
 			}
-			if (flag != m_layoutNarrow && m_continueButton != null)
+			if (newLayoutNarrow != m_layoutNarrow && m_continueButton != null)
 			{
-				m_continueButton.transform.Translate((!flag) ? 2.5f : -2.5f, 0f, 0f);
+				m_continueButton.transform.Translate((!newLayoutNarrow) ? 2.5f : -2.5f, 0f, 0f);
 			}
 			m_layoutWidth = Screen.width;
 			m_layoutHeight = Screen.height;
-			m_layoutNarrow = flag;
+			m_layoutNarrow = newLayoutNarrow;
 		}
 
 		private void Update()

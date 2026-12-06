@@ -22,12 +22,12 @@ namespace RiseAndSwine.Menus
 		{
 			if (string.IsNullOrEmpty(m_episodeBundleName))
 			{
-				GameManager.EpisodeType type = m_type;
-				if (type != GameManager.EpisodeType.Normal)
+				GameManager.EpisodeType episodeType = m_type;
+				if (episodeType != GameManager.EpisodeType.Normal)
 				{
-					if (type != GameManager.EpisodeType.Race)
+					if (episodeType != GameManager.EpisodeType.Race)
 					{
-						if (type == GameManager.EpisodeType.Sandbox)
+						if (episodeType == GameManager.EpisodeType.Sandbox)
 						{
 							m_episodeBundleName = "Episode_Sandbox_Levels";
 						}
@@ -44,39 +44,39 @@ namespace RiseAndSwine.Menus
 			}
 			if (m_contentLock)
 			{
-				GameObject gameObject = Instantiate<GameObject>(m_contentLock);
-				gameObject.transform.parent = base.gameObject.transform;
-				gameObject.transform.localPosition = new Vector3(0f, -0.5f, 0f);
-				gameObject.GetComponent<ContentLock>().Activate(false);
+				GameObject contentLock = Instantiate<GameObject>(m_contentLock);
+				contentLock.transform.parent = base.gameObject.transform;
+				contentLock.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+				contentLock.GetComponent<ContentLock>().Activate(false);
 			}
 			if (!Bundle.HasBundle(m_episodeBundleName) && m_contentNotAvailable)
 			{
-				Button component = GetComponent<Button>();
-				if (component != null)
+				Button button = GetComponent<Button>();
+				if (button != null)
 				{
-					DestroyImmediate(component);
+					DestroyImmediate(button);
 				}
-				GameObject gameObject2 = Instantiate<GameObject>(m_contentNotAvailable);
-				gameObject2.transform.parent = gameObject.transform;
-				gameObject2.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+				GameObject contentNotAvailable = Instantiate<GameObject>(m_contentNotAvailable);
+				contentNotAvailable.transform.parent = gameObject.transform;
+				contentNotAvailable.transform.localPosition = new Vector3(0f, -0.5f, 0f);
 				if (m_hideOnContentNotAvailable != null)
 				{
-					for (int i = 0; i < m_hideOnContentNotAvailable.Length; i++)
+					for (int index = 0; index < m_hideOnContentNotAvailable.Length; index++)
 					{
-						if (m_hideOnContentNotAvailable[i] != null)
+						if (m_hideOnContentNotAvailable[index] != null)
 						{
-							m_hideOnContentNotAvailable[i].SetActive(false);
+							m_hideOnContentNotAvailable[index].SetActive(false);
 						}
 					}
 				}
 			}
 			if (m_newContent && Bundle.HasBundle(m_episodeBundleName) && GameProgress.GetBool(m_episodeBundleName + "_new_content", true, GameProgress.Location.Local, null))
 			{
-				Transform transform = base.transform.Find("NewTag");
-				if (transform)
+				Transform newTag = base.transform.Find("NewTag");
+				if (newTag)
 				{
 					m_newContent = Instantiate<GameObject>(m_newContent);
-					m_newContent.transform.parent = transform;
+					m_newContent.transform.parent = newTag;
 					m_newContent.transform.localPosition = Vector3.zero;
 				}
 				else
@@ -84,52 +84,52 @@ namespace RiseAndSwine.Menus
 					m_newContent = null;
 				}
 			}
-			Transform transform2 = transform.Find("Background");
-			if (transform2 != null)
+			Transform background = transform.Find("Background");
+			if (background != null)
 			{
-				materialInstance = transform2.GetComponent<Renderer>().material;
+				materialInstance = background.GetComponent<Renderer>().material;
 				materialInstance.color = m_bgcolor;
 				AtlasMaterials.Instance.AddMaterialInstance(materialInstance);
 			}
-			int num = 0;
-			int num2 = 0;
+			int starCount = 0;
+			int maxStarCount = 0;
 			if (m_type == GameManager.EpisodeType.Sandbox)
 			{
-				num = CalculateSandboxStars();
+				starCount = CalculateSandboxStars();
 				foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 				{
-					num2 += levelData.m_starBoxCount;
+					maxStarCount += levelData.m_starBoxCount;
 				}
 			}
 			else if (m_type == GameManager.EpisodeType.Race)
 			{
-				num = CalculateRaceLevelStars();
-				num2 = 3 * WPFMonoBehaviour.gameData.m_raceLevels.Levels.Count;
+				starCount = CalculateRaceLevelStars();
+				maxStarCount = 3 * WPFMonoBehaviour.gameData.m_raceLevels.Levels.Count;
 			}
 			else
 			{
-				num = CalculateEpisodeStars();
-				num2 = 3 * WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos.Count;
-				if ((pageTwoComingSoon || pageThreeComingSoon) && num2 >= 90)
+				starCount = CalculateEpisodeStars();
+				maxStarCount = 3 * WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos.Count;
+				if ((pageTwoComingSoon || pageThreeComingSoon) && maxStarCount >= 90)
 				{
-					num2 -= 45 * ((!pageTwoComingSoon || !pageThreeComingSoon || num2 < 135) ? 1 : 2);
+					maxStarCount -= 45 * ((!pageTwoComingSoon || !pageThreeComingSoon || maxStarCount < 135) ? 1 : 2);
 				}
 			}
-			Transform transform3 = transform.Find("StarText");
-			if (transform3 != null)
+			Transform starText = transform.Find("StarText");
+			if (starText != null)
 			{
-				transform3.GetComponent<TextMeshPro>().text = string.Concat(new object[]
+				starText.GetComponent<TextMeshPro>().text = string.Concat(new object[]
 				{
 					string.Empty,
-					num,
+					starCount,
 					"/",
-					num2
+					maxStarCount
 				});
 			}
-			Transform transform4 = transform.Find("EpisodeAnimation");
-			if (transform4 != null)
+			Transform episodeAnimation = transform.Find("EpisodeAnimation");
+			if (episodeAnimation != null)
 			{
-				transform4.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 1;
+				episodeAnimation.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 1;
 			}
 		}
 
@@ -153,32 +153,32 @@ namespace RiseAndSwine.Menus
 
 		private int CalculateEpisodeStars()
 		{
-			int num = 0;
+			int starCount = 0;
 			foreach (EpisodeLevelInfo episodeLevelInfo in WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos)
 			{
-				num += GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
 			}
-			return num;
+			return starCount;
 		}
 
 		private int CalculateSandboxStars()
 		{
-			int num = 0;
+			int starCount = 0;
 			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
 			{
-				num += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
 			}
-			return num;
+			return starCount;
 		}
 
 		private int CalculateRaceLevelStars()
 		{
-			int num = 0;
+			int starCount = 0;
 			foreach (RaceLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_raceLevels.Levels)
 			{
-				num += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
 			}
-			return num;
+			return starCount;
 		}
 
 		public Color m_bgcolor;
