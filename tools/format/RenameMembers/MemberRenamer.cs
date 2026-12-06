@@ -322,7 +322,7 @@ public static class MemberRenamer
 				.Where(a => lines.Contains(a.GetLocation().GetLineSpan().StartLinePosition.Line)))
 			{
 				var bound = model.GetSymbolInfo(attribute).Symbol?.ContainingType.ToDisplayString();
-				if (bound is not ("UnityEngine.Serialization.FormerlySerializedAsAttribute" or "LevelDataNameAttribute"))
+				if (bound is not ("UnityEngine.Serialization.FormerlySerializedAsAttribute" or "RiseAndSwine.Core.LevelDataNameAttribute"))
 					problems.Add($"{tree.FilePath}:{attribute.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: the inserted attribute binds to {bound ?? "nothing"}");
 			}
 		}
