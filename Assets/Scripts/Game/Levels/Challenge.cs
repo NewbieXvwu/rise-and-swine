@@ -1,107 +1,111 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public abstract class Challenge : WPFMonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	public static List<Challenge> Challenges
+	public abstract class Challenge : WPFMonoBehaviour
 	{
-		get
+		public static List<Challenge> Challenges
 		{
-			return Challenge.s_challenges;
+			get
+			{
+				return Challenge.s_challenges;
+			}
 		}
-	}
 
-	public virtual ChallengeType Type
-	{
-		get
+		public virtual ChallengeType Type
 		{
-			return Challenge.ChallengeType.DontUseParts;
+			get
+			{
+				return Challenge.ChallengeType.DontUseParts;
+			}
 		}
-	}
 
-	protected virtual void Awake()
-	{
-		Challenge.s_challenges.Add(this);
-		Refresh();
-	}
-
-	protected virtual void OnDestroy()
-	{
-		Challenge.s_challenges.Remove(this);
-		Refresh();
-	}
-
-	private void Refresh()
-	{
-		Challenge.s_challenges.Sort(new ChallengeOrder());
-		for (int i = 0; i < Challenge.s_challenges.Count; i++)
+		protected virtual void Awake()
 		{
-			Challenge.s_challenges[i].m_challengeNumber = i + 1;
+			Challenge.s_challenges.Add(this);
+			Refresh();
 		}
-	}
 
-	public int ChallengeNumber
-	{
-		get
+		protected virtual void OnDestroy()
 		{
-			return m_challengeNumber;
+			Challenge.s_challenges.Remove(this);
+			Refresh();
 		}
-		set
+
+		private void Refresh()
 		{
-			m_challengeNumber = value;
+			Challenge.s_challenges.Sort(new ChallengeOrder());
+			for (int i = 0; i < Challenge.s_challenges.Count; i++)
+			{
+				Challenge.s_challenges[i].m_challengeNumber = i + 1;
+			}
 		}
-	}
 
-	public List<IconPlacement> Icons
-	{
-		get
+		public int ChallengeNumber
 		{
-			return m_icons;
+			get
+			{
+				return m_challengeNumber;
+			}
+			set
+			{
+				m_challengeNumber = value;
+			}
 		}
-	}
 
-	public abstract bool IsCompleted();
-
-	public virtual float TimeLimit()
-	{
-		return 0f;
-	}
-
-	public List<IconPlacement> m_icons;
-
-	public GameObject m_tutorialBookPage;
-
-	private static List<Challenge> s_challenges = new List<Challenge>();
-
-	[SerializeField]
-	private int m_challengeNumber;
-
-	public enum ChallengeType
-	{
-		DontUseParts,
-		Time,
-		PerfectFlight,
-		Transport,
-		Box,
-		Max
-	}
-
-	public class ChallengeOrder : IComparer<Challenge>
-	{
-		public int Compare(Challenge obj1, Challenge obj2)
+		public List<IconPlacement> Icons
 		{
-			return string.Compare(obj1.name, obj2.name);
+			get
+			{
+				return m_icons;
+			}
 		}
-	}
 
-	[Serializable]
-	public class IconPlacement
-	{
-		public Vector3 position;
+		public abstract bool IsCompleted();
 
-		public float scale = 1f;
+		public virtual float TimeLimit()
+		{
+			return 0f;
+		}
 
-		public GameObject icon;
+		public List<IconPlacement> m_icons;
+
+		public GameObject m_tutorialBookPage;
+
+		private static List<Challenge> s_challenges = new List<Challenge>();
+
+		[SerializeField]
+		private int m_challengeNumber;
+
+		public enum ChallengeType
+		{
+			DontUseParts,
+			Time,
+			PerfectFlight,
+			Transport,
+			Box,
+			Max
+		}
+
+		public class ChallengeOrder : IComparer<Challenge>
+		{
+			public int Compare(Challenge obj1, Challenge obj2)
+			{
+				return string.Compare(obj1.name, obj2.name);
+			}
+		}
+
+		[Serializable]
+		public class IconPlacement
+		{
+			public Vector3 position;
+
+			public float scale = 1f;
+
+			public GameObject icon;
+		}
 	}
 }

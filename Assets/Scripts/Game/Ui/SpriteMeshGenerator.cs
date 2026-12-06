@@ -1,4 +1,7 @@
-﻿public interface SpriteMeshGenerator
+﻿namespace RiseAndSwine.Ui
 {
-	void RefreshEditorView();
+	public interface SpriteMeshGenerator
+	{
+		void RefreshEditorView();
+	}
 }

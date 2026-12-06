@@ -2,29 +2,32 @@
 using RiseAndSwine.Modding;
 using UnityEngine;
 
-public class RandomAnimPlay : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Start()
+	public class RandomAnimPlay : MonoBehaviour
 	{
-		StartCoroutine(PlayAnimation());
-	}
-
-	private IEnumerator PlayAnimation()
-	{
-		for (; ; )
+		private void Start()
 		{
-			yield return new WaitForSeconds(minTimeout + UnityEngine.Random.value * (maxTimeout - minTimeout));
-			if (animationName != null && !GetComponent<AnimationPlayback>().IsPlayingClip(animationName))
-			{
-				GetComponent<AnimationPlayback>().Play(animationName);
-			}
+			StartCoroutine(PlayAnimation());
 		}
-		yield break;
+
+		private IEnumerator PlayAnimation()
+		{
+			for (; ; )
+			{
+				yield return new WaitForSeconds(minTimeout + UnityEngine.Random.value * (maxTimeout - minTimeout));
+				if (animationName != null && !GetComponent<AnimationPlayback>().IsPlayingClip(animationName))
+				{
+					GetComponent<AnimationPlayback>().Play(animationName);
+				}
+			}
+			yield break;
+		}
+
+		public string animationName;
+
+		public float minTimeout = 2f;
+
+		public float maxTimeout = 5f;
 	}
-
-	public string animationName;
-
-	public float minTimeout = 2f;
-
-	public float maxTimeout = 5f;
 }

@@ -1,66 +1,70 @@
 ﻿using System;
+using RiseAndSwine.Presentation;
 using UnityEngine;
 
-public class PointLight : BasePart
+namespace RiseAndSwine.Parts
 {
-	public override void Awake()
+	public class PointLight : BasePart
 	{
-		base.Awake();
-		activeSprite.SetActive(activated);
-		inactiveSprite.SetActive(!activated);
-		lightSource = GetComponent<PointLightSource>();
-	}
-
-	public override bool CanBeEnabled()
-	{
-		return true;
-	}
-
-	public override bool HasOnOffToggle()
-	{
-		return true;
-	}
-
-	public override bool IsEnabled()
-	{
-		return activated;
-	}
-
-	public override bool IsIntegralPart()
-	{
-		return false;
-	}
-
-	public override bool CanBeEnclosed()
-	{
-		return true;
-	}
-
-	public override void OnDetach()
-	{
-		base.OnDetach();
-	}
-
-	protected override void OnTouch()
-	{
-		activated = !activated;
-		activeSprite.SetActive(activated);
-		inactiveSprite.SetActive(!activated);
-		if (lightSource)
+		public override void Awake()
 		{
-			lightSource.isEnabled = activated;
+			base.Awake();
+			activeSprite.SetActive(activated);
+			inactiveSprite.SetActive(!activated);
+			lightSource = GetComponent<PointLightSource>();
 		}
-		if (CachedRigidbody)
+
+		public override bool CanBeEnabled()
 		{
-			CachedRigidbody.WakeUp();
+			return true;
 		}
+
+		public override bool HasOnOffToggle()
+		{
+			return true;
+		}
+
+		public override bool IsEnabled()
+		{
+			return activated;
+		}
+
+		public override bool IsIntegralPart()
+		{
+			return false;
+		}
+
+		public override bool CanBeEnclosed()
+		{
+			return true;
+		}
+
+		public override void OnDetach()
+		{
+			base.OnDetach();
+		}
+
+		protected override void OnTouch()
+		{
+			activated = !activated;
+			activeSprite.SetActive(activated);
+			inactiveSprite.SetActive(!activated);
+			if (lightSource)
+			{
+				lightSource.isEnabled = activated;
+			}
+			if (CachedRigidbody)
+			{
+				CachedRigidbody.WakeUp();
+			}
+		}
+
+		public GameObject activeSprite;
+
+		public GameObject inactiveSprite;
+
+		protected bool activated;
+
+		protected PointLightSource lightSource;
 	}
-
-	public GameObject activeSprite;
-
-	public GameObject inactiveSprite;
-
-	protected bool activated;
-
-	protected PointLightSource lightSource;
 }

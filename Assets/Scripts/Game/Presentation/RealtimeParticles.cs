@@ -1,39 +1,42 @@
 ﻿using UnityEngine;
 
-public class RealtimeParticles : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	public class RealtimeParticles : MonoBehaviour
 	{
-		ps = GetComponent<ParticleSystem>();
-	}
-
-	private void Update()
-	{
-		if (ps == null)
+		private void Awake()
 		{
-			return;
+			ps = GetComponent<ParticleSystem>();
 		}
-		if (Time.timeScale < 0.01f)
+
+		private void Update()
 		{
-			if (emitCount > 0 && lastEmitTime + emitInterval < Time.realtimeSinceStartup)
+			if (ps == null)
 			{
-				ps.Emit(emitCount);
-				lastEmitTime = Time.realtimeSinceStartup;
+				return;
 			}
-			if (ps.particleCount > 0)
+			if (Time.timeScale < 0.01f)
 			{
-				ps.Simulate(Time.unscaledDeltaTime, true, false);
+				if (emitCount > 0 && lastEmitTime + emitInterval < Time.realtimeSinceStartup)
+				{
+					ps.Emit(emitCount);
+					lastEmitTime = Time.realtimeSinceStartup;
+				}
+				if (ps.particleCount > 0)
+				{
+					ps.Simulate(Time.unscaledDeltaTime, true, false);
+				}
 			}
 		}
+
+		[SerializeField]
+		private float emitInterval = 1f;
+
+		[SerializeField]
+		private int emitCount;
+
+		private ParticleSystem ps;
+
+		private float lastEmitTime;
 	}
-
-	[SerializeField]
-	private float emitInterval = 1f;
-
-	[SerializeField]
-	private int emitCount;
-
-	private ParticleSystem ps;
-
-	private float lastEmitTime;
 }

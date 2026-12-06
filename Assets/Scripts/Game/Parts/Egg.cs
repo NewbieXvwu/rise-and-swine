@@ -1,9 +1,12 @@
 ﻿using System;
 
-public class Egg : BasePart
+namespace RiseAndSwine.Parts
 {
-	public override bool CanBeEnclosed()
+	public class Egg : BasePart
 	{
-		return true;
+		public override bool CanBeEnclosed()
+		{
+			return true;
+		}
 	}
 }

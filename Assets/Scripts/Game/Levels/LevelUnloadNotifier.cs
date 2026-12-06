@@ -1,20 +1,24 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class LevelUnloadNotifier : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Awake()
+	public class LevelUnloadNotifier : MonoBehaviour
 	{
-	}
-
-	private void OnEnable()
-	{
-	}
-
-	private void OnDisable()
-	{
-		if (Singleton<GameManager>.Instance != null)
+		private void Awake()
 		{
-			Singleton<GameManager>.Instance.OnLevelUnloading();
+		}
+
+		private void OnEnable()
+		{
+		}
+
+		private void OnDisable()
+		{
+			if (Singleton<GameManager>.Instance != null)
+			{
+				Singleton<GameManager>.Instance.OnLevelUnloading();
+			}
 		}
 	}
 }

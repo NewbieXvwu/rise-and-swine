@@ -1,10 +1,13 @@
 ﻿using System.Collections.Generic;
 
-public interface IComplexVisibilityObject
+namespace RiseAndSwine.Ui
 {
-	List<ComplexVisibilityManager.Condition> ShowConditions { get; }
+	public interface IComplexVisibilityObject
+	{
+		List<ComplexVisibilityManager.Condition> ShowConditions { get; }
 
-	List<ComplexVisibilityManager.Condition> HideConditions { get; }
+		List<ComplexVisibilityManager.Condition> HideConditions { get; }
 
-	void OnStateChanged(bool newState);
+		void OnStateChanged(bool newState);
+	}
 }

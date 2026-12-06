@@ -9,7 +9,7 @@ using UnityEngine;
 // by reflection. These tests pin the silent clock that the replay exercises.
 public sealed class AudioOutputTests
 {
-	private const string AudioOutputTypeName = "AudioOutput, Assembly-CSharp";
+	private const string AudioOutputTypeName = "RiseAndSwine.Audio.AudioOutput, Assembly-CSharp";
 	private const string ShortClipPath = "Assets/BundledAssets/audio_collection.unity3d/pressurebutton_release.ogg";
 	private const string LongClipPath = "Assets/BundledAssets/audio_collection.unity3d/goldenpig_hit_01.ogg";
 	private static readonly Type AudioOutputType = Type.GetType(AudioOutputTypeName, throwOnError: true);

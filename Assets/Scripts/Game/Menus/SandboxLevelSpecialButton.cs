@@ -1,78 +1,85 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Store;
+using RiseAndSwine.Ui;
+using TMPro;
 using UnityEngine;
 
-public class SandboxLevelSpecialButton : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void Start()
+	public class SandboxLevelSpecialButton : MonoBehaviour
 	{
-		if (transform.parent != null && transform.parent.parent != null)
+		private void Start()
 		{
-			m_sandboxSelector = transform.parent.parent.GetComponent<SandboxSelector>();
+			if (transform.parent != null && transform.parent.parent != null)
+			{
+				m_sandboxSelector = transform.parent.parent.GetComponent<SandboxSelector>();
+			}
+			starSet = transform.Find("StarSet");
+			if (starSet != null)
+			{
+				starSet.parent = transform.parent;
+			}
+			if (IsUnlocked())
+			{
+				ShowUnlocked();
+			}
+			else
+			{
+				ShowLocked();
+			}
 		}
-		starSet = transform.Find("StarSet");
-		if (starSet != null)
+
+		private void OnEnable()
 		{
-			starSet.parent = transform.parent;
+			ShopManager.onPurchaseSucceeded += HandleShopManageronPurchaseSucceeded;
 		}
-		if (IsUnlocked())
+
+		private void OnDisable()
 		{
+			ShopManager.onPurchaseSucceeded -= HandleShopManageronPurchaseSucceeded;
+		}
+
+		private bool IsUnlocked()
+		{
+			return Singleton<BuildCustomizationLoader>.Instance.IsOdyssey || GameProgress.GetSandboxUnlocked("S-F");
+		}
+
+		private void ShowLocked()
+		{
+			Button component = GetComponent<Button>();
+			component.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.OpenIAPPopup));
+		}
+
+		private void ShowUnlocked()
+		{
+			Button component = GetComponent<Button>();
+			component.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+			transform.Find("Finger").gameObject.SetActive(false);
+			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+			m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
+		}
+
+		private void HandleShopManageronPurchaseSucceeded(ShopProduct type)
+		{
+			// Every shop purchase lands on this event; only the S-F unlock makes
+			// this button playable.
+			if (type != ShopProduct.UnlockSpecialSandbox)
+			{
+				return;
+			}
 			ShowUnlocked();
 		}
-		else
-		{
-			ShowLocked();
-		}
+
+		[SerializeField]
+		private string m_sandboxIdentifier;
+
+		[SerializeField]
+		private SandboxSelector m_sandboxSelector;
+
+		[SerializeField]
+		private TextMeshPro m_starsText;
+
+		private Transform starSet;
 	}
-
-	private void OnEnable()
-	{
-		ShopManager.onPurchaseSucceeded += HandleShopManageronPurchaseSucceeded;
-	}
-
-	private void OnDisable()
-	{
-		ShopManager.onPurchaseSucceeded -= HandleShopManageronPurchaseSucceeded;
-	}
-
-	private bool IsUnlocked()
-	{
-		return Singleton<BuildCustomizationLoader>.Instance.IsOdyssey || GameProgress.GetSandboxUnlocked("S-F");
-	}
-
-	private void ShowLocked()
-	{
-		Button component = GetComponent<Button>();
-		component.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.OpenIAPPopup));
-	}
-
-	private void ShowUnlocked()
-	{
-		Button component = GetComponent<Button>();
-		component.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
-		transform.Find("Finger").gameObject.SetActive(false);
-		string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
-		m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
-	}
-
-	private void HandleShopManageronPurchaseSucceeded(ShopProduct type)
-	{
-		// Every shop purchase lands on this event; only the S-F unlock makes
-		// this button playable.
-		if (type != ShopProduct.UnlockSpecialSandbox)
-		{
-			return;
-		}
-		ShowUnlocked();
-	}
-
-	[SerializeField]
-	private string m_sandboxIdentifier;
-
-	[SerializeField]
-	private SandboxSelector m_sandboxSelector;
-
-	[SerializeField]
-	private TextMeshPro m_starsText;
-
-	private Transform starSet;
 }

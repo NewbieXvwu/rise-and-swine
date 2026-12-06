@@ -1,27 +1,31 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class PartLevitation : WPFMonoBehaviour
+namespace RiseAndSwine.Parts
 {
-	private void Awake()
+	public class PartLevitation : WPFMonoBehaviour
 	{
-		part = GetComponent<BasePart>();
-	}
-
-	private void FixedUpdate()
-	{
-		if (CachedRigidbody != null)
+		private void Awake()
 		{
-			float d = (!(part.enclosedInto == null)) ? enclosedForce : force;
-			CachedRigidbody.AddForce(Vector3.up * d, ForceMode.Force);
+			part = GetComponent<BasePart>();
 		}
+
+		private void FixedUpdate()
+		{
+			if (CachedRigidbody != null)
+			{
+				float d = (!(part.enclosedInto == null)) ? enclosedForce : force;
+				CachedRigidbody.AddForce(Vector3.up * d, ForceMode.Force);
+			}
+		}
+
+		[SerializeField]
+		private float force;
+
+		[SerializeField]
+		private float enclosedForce;
+
+		private BasePart part;
 	}
-
-	[SerializeField]
-	private float force;
-
-	[SerializeField]
-	private float enclosedForce;
-
-	private BasePart part;
 }

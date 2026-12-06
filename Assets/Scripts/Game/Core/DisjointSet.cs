@@ -1,28 +1,31 @@
-public class DisjointSet
+namespace RiseAndSwine.Core
 {
-	public DisjointSet(int count)
+	public class DisjointSet
 	{
-		parents = new int[count];
-		for (int i = 0; i < count; i++)
+		public DisjointSet(int count)
 		{
-			parents[i] = i;
+			parents = new int[count];
+			for (int i = 0; i < count; i++)
+			{
+				parents[i] = i;
+			}
 		}
-	}
 
-	public int FindSet(int x)
-	{
-		int num = parents[x];
-		if (x == num)
+		public int FindSet(int x)
 		{
-			return num;
+			int num = parents[x];
+			if (x == num)
+			{
+				return num;
+			}
+			return parents[x] = FindSet(num);
 		}
-		return parents[x] = FindSet(num);
-	}
 
-	public void Union(int x, int y)
-	{
-		parents[FindSet(x)] = FindSet(y);
-	}
+		public void Union(int x, int y)
+		{
+			parents[FindSet(x)] = FindSet(y);
+		}
 
-	private int[] parents;
+		private int[] parents;
+	}
 }

@@ -1,5 +1,8 @@
 ﻿using UnityEngine;
 
-public class JetEngine : BasePropulsion
+namespace RiseAndSwine.Parts
 {
+	public class JetEngine : BasePropulsion
+	{
+	}
 }

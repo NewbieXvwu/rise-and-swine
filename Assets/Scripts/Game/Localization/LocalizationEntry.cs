@@ -1,22 +1,27 @@
 ﻿using System;
+using RiseAndSwine.Ui;
 using UnityEngine;
+using Sprite = RiseAndSwine.Ui.Sprite;
 
-[RequireComponent(typeof(Sprite))]
-[Serializable]
-public class LocalizationEntry : IComparable<LocalizationEntry>
+namespace RiseAndSwine.Localization
 {
-	public LocalizationEntry(string locale, string sprite)
+	[RequireComponent(typeof(Sprite))]
+	[Serializable]
+	public class LocalizationEntry : IComparable<LocalizationEntry>
 	{
-		this.locale = locale;
-		this.sprite = sprite;
+		public LocalizationEntry(string locale, string sprite)
+		{
+			this.locale = locale;
+			this.sprite = sprite;
+		}
+
+		public int CompareTo(LocalizationEntry other)
+		{
+			return locale.CompareTo(other.locale);
+		}
+
+		public string locale;
+
+		public string sprite;
 	}
-
-	public int CompareTo(LocalizationEntry other)
-	{
-		return locale.CompareTo(other.locale);
-	}
-
-	public string locale;
-
-	public string sprite;
 }

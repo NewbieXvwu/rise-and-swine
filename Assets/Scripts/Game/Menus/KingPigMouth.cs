@@ -1,24 +1,28 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class KingPigMouth : WPFMonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void Awake()
+	public class KingPigMouth : WPFMonoBehaviour
 	{
-		m_collider = GetComponent<Collider>();
-		if (Singleton<GameManager>.Instance.IsInGame() && m_collider != null)
+		private void Awake()
 		{
-			m_collider.enabled = false;
+			m_collider = GetComponent<Collider>();
+			if (Singleton<GameManager>.Instance.IsInGame() && m_collider != null)
+			{
+				m_collider.enabled = false;
+			}
 		}
-	}
 
-	private void OnTriggerEnter(Collider other)
-	{
-		DessertFood food = other.gameObject.GetComponent<DessertFood>();
-		if (food != null)
+		private void OnTriggerEnter(Collider other)
 		{
-			food.OnMouthTriggerEnter(m_collider);
+			DessertFood food = other.gameObject.GetComponent<DessertFood>();
+			if (food != null)
+			{
+				food.OnMouthTriggerEnter(m_collider);
+			}
 		}
-	}
 
-	private Collider m_collider;
+		private Collider m_collider;
+	}
 }

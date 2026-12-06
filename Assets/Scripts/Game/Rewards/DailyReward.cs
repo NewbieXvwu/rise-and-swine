@@ -1,12 +1,15 @@
 ﻿using System;
 using UnityEngine;
 
-[Serializable]
-public struct DailyReward
+namespace RiseAndSwine.Rewards
 {
-	[SerializeField]
-	public PrizeType prize;
+	[Serializable]
+	public struct DailyReward
+	{
+		[SerializeField]
+		public PrizeType prize;
 
-	[SerializeField]
-	public int prizeCount;
+		[SerializeField]
+		public int prizeCount;
+	}
 }

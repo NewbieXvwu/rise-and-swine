@@ -1,20 +1,23 @@
 ﻿using UnityEngine;
 
-public class ReplaceWithPrefab : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	private void Awake()
+	public class ReplaceWithPrefab : MonoBehaviour
 	{
-		if (prefab == null)
+		private void Awake()
 		{
-			return;
+			if (prefab == null)
+			{
+				return;
+			}
+			GameObject gameObject = Instantiate<GameObject>(prefab);
+			gameObject.transform.parent = transform.parent;
+			gameObject.transform.localPosition = transform.localPosition;
+			gameObject.transform.localRotation = transform.localRotation;
+			gameObject.transform.localScale = transform.localScale;
+			Destroy(base.gameObject);
 		}
-		GameObject gameObject = Instantiate<GameObject>(prefab);
-		gameObject.transform.parent = transform.parent;
-		gameObject.transform.localPosition = transform.localPosition;
-		gameObject.transform.localRotation = transform.localRotation;
-		gameObject.transform.localScale = transform.localScale;
-		Destroy(base.gameObject);
-	}
 
-	public GameObject prefab;
+		public GameObject prefab;
+	}
 }

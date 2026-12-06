@@ -1,426 +1,430 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Saves;
 using UnityEngine;
 
-public class TimeManager : Singleton<TimeManager>
+namespace RiseAndSwine.Core
 {
-	public TimeManager()
+	public class TimeManager : Singleton<TimeManager>
 	{
-	}
-
-	public event OnInitializeHandler OnInitialize;
-
-	private bool HasTime
-	{
-		get
+		public TimeManager()
 		{
-			return lastServerTime > 0 && lastServerTimeCheck > 0f;
 		}
-	}
 
-	private bool CanUpdate
-	{
-		get
+		public event OnInitializeHandler OnInitialize;
+
+		private bool HasTime
 		{
-			return (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds - lastServerTimeCheck > 5f;
-		}
-	}
-
-	public bool Initialized
-	{
-		get
-		{
-			return initialized;
-		}
-	}
-
-	public TimeSpan TimeFromStart
-	{
-		get
-		{
-			return new TimeSpan(0, 0, (int)(TimeManager.realtimeSinceStartup - sessionStart));
-		}
-	}
-
-	public DateTime CurrentTime
-	{
-		get
-		{
-			return DateTime.Now;
-		}
-	}
-
-	public DateTime ServerTime
-	{
-		get
-		{
-			return DateTime.Now;
-		}
-	}
-
-	public int CurrentEpochTime
-	{
-		get
-		{
-			return (int)DateTimeOffset.Now.ToUnixTimeSeconds();
-		}
-	}
-
-	public static double realtimeSinceStartup
-	{
-		get
-		{
-			return TimeManager.m_realtimeSinceStartup;
-		}
-	}
-
-	private void Awake()
-	{
-		SetAsPersistant();
-		sessionStart = TimeManager.realtimeSinceStartup;
-		timers = new Dictionary<string, Timer>();
-		lastServerTime = -1;
-		lastServerTimeCheck = -1f;
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-	}
-
-	private void OnPlayerChanged(PlayerChangedEvent data)
-	{
-		initialized = false;
-		sessionStart = TimeManager.realtimeSinceStartup;
-		timers = new Dictionary<string, Timer>();
-		lastServerTime = -1;
-		lastServerTimeCheck = -1f;
-	}
-
-	private void Initialize()
-	{
-		if (initialized)
-		{
-			return;
-		}
-		string[] timerIds = GameProgress.GetTimerIds();
-		for (int i = 0; i < timerIds.Length; i++)
-		{
-			if (!timers.ContainsKey(timerIds[i]))
+			get
 			{
-				timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData<int>(timerIds[i], "date")), null, this));
+				return lastServerTime > 0 && lastServerTimeCheck > 0f;
 			}
 		}
-		initialized = true;
-		if (OnInitialize != null)
-		{
-			OnInitialize();
-		}
-	}
 
-	private void Update()
-	{
-		TimeManager.m_realtimeSinceStartup += (double)Time.unscaledDeltaTime;
-		if (!HasTime && !timePending && CanUpdate)
+		private bool CanUpdate
 		{
-			timePending = true;
-			ServerTimeSuccessfullCallback((ulong)lastServerTime);
-		}
-		else if (HasTime)
-		{
-			UpdateTimers();
-		}
-	}
-
-	private void UpdateTimers()
-	{
-		Action action = null;
-		Action action2 = null;
-		foreach (string key in timers.Keys)
-		{
-			Timer timer = timers[key];
-			if (timer.Check())
+			get
 			{
-				action += new Action(timer.Fire);
-				action2 += new Action(timer.SetRemoved);
+				return (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds - lastServerTimeCheck > 5f;
 			}
 		}
-		if (action != null || action2 != null)
+
+		public bool Initialized
 		{
-			action2();
+			get
+			{
+				return initialized;
+			}
+		}
+
+		public TimeSpan TimeFromStart
+		{
+			get
+			{
+				return new TimeSpan(0, 0, (int)(TimeManager.realtimeSinceStartup - sessionStart));
+			}
+		}
+
+		public DateTime CurrentTime
+		{
+			get
+			{
+				return DateTime.Now;
+			}
+		}
+
+		public DateTime ServerTime
+		{
+			get
+			{
+				return DateTime.Now;
+			}
+		}
+
+		public int CurrentEpochTime
+		{
+			get
+			{
+				return (int)DateTimeOffset.Now.ToUnixTimeSeconds();
+			}
+		}
+
+		public static double realtimeSinceStartup
+		{
+			get
+			{
+				return TimeManager.m_realtimeSinceStartup;
+			}
+		}
+
+		private void Awake()
+		{
+			SetAsPersistant();
+			sessionStart = TimeManager.realtimeSinceStartup;
+			timers = new Dictionary<string, Timer>();
+			lastServerTime = -1;
+			lastServerTimeCheck = -1f;
+			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		}
+
+		private void OnDestroy()
+		{
+			EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		}
+
+		private void OnPlayerChanged(PlayerChangedEvent data)
+		{
+			initialized = false;
+			sessionStart = TimeManager.realtimeSinceStartup;
+			timers = new Dictionary<string, Timer>();
+			lastServerTime = -1;
+			lastServerTimeCheck = -1f;
+		}
+
+		private void Initialize()
+		{
+			if (initialized)
+			{
+				return;
+			}
+			string[] timerIds = GameProgress.GetTimerIds();
+			for (int i = 0; i < timerIds.Length; i++)
+			{
+				if (!timers.ContainsKey(timerIds[i]))
+				{
+					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData<int>(timerIds[i], "date")), null, this));
+				}
+			}
+			initialized = true;
+			if (OnInitialize != null)
+			{
+				OnInitialize();
+			}
+		}
+
+		private void Update()
+		{
+			TimeManager.m_realtimeSinceStartup += (double)Time.unscaledDeltaTime;
+			if (!HasTime && !timePending && CanUpdate)
+			{
+				timePending = true;
+				ServerTimeSuccessfullCallback((ulong)lastServerTime);
+			}
+			else if (HasTime)
+			{
+				UpdateTimers();
+			}
+		}
+
+		private void UpdateTimers()
+		{
+			Action action = null;
+			Action action2 = null;
+			foreach (string key in timers.Keys)
+			{
+				Timer timer = timers[key];
+				if (timer.Check())
+				{
+					action += new Action(timer.Fire);
+					action2 += new Action(timer.SetRemoved);
+				}
+			}
+			if (action != null || action2 != null)
+			{
+				action2();
+				SaveTimers();
+				action();
+			}
+		}
+
+		private void SaveTimers()
+		{
+			List<string> list = new List<string>();
+			List<string> list2 = new List<string>();
+			foreach (string text in timers.Keys)
+			{
+				if (timers[text].Remove)
+				{
+					list.Add(text);
+				}
+				else
+				{
+					list2.Add(text);
+				}
+			}
+			for (int i = 0; i < list.Count; i++)
+			{
+				timers.Remove(list[i]);
+				GameProgress.RemoveTimerData(list[i], "date");
+			}
+			GameProgress.SetTimerIds(list2.ToArray());
+			for (int j = 0; j < list2.Count; j++)
+			{
+				GameProgress.SetTimerData(list2[j], "date", TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
+			}
+		}
+
+		private void ServerTimeSuccessfullCallback(ulong currentTime)
+		{
+			lastServerTimeCheck = (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
+			lastServerTime = (int)currentTime;
+			timePending = false;
+			if (!initialized)
+			{
+				Initialize();
+			}
+		}
+
+		public void Subscribe(string id, OnTimedOut onTimedOut)
+		{
+			if (timers.ContainsKey(id))
+			{
+				timers[id].onTimedOut += onTimedOut;
+			}
+		}
+
+		public void Unsubscribe(string id, OnTimedOut onTimedOut)
+		{
+			if (timers.ContainsKey(id))
+			{
+				timers[id].onTimedOut -= onTimedOut;
+			}
+		}
+
+		public bool HasTimer(string id)
+		{
+			return timers.ContainsKey(id);
+		}
+
+		public float TimeLeft(string id)
+		{
+			if (!timers.ContainsKey(id))
+			{
+				return -1f;
+			}
+			return timers[id].TimeLeft;
+		}
+
+		public void CreateTimer(string id, DateTime time, OnTimedOut onTimedOut)
+		{
+			timers.Add(id, new Timer(id, time, onTimedOut, this));
 			SaveTimers();
-			action();
 		}
-	}
 
-	private void SaveTimers()
-	{
-		List<string> list = new List<string>();
-		List<string> list2 = new List<string>();
-		foreach (string text in timers.Keys)
+		public void RemoveTimer(string id)
 		{
-			if (timers[text].Remove)
+			timers[id].SetRemoved();
+			SaveTimers();
+		}
+
+		public void RemoveAllTimers()
+		{
+			foreach (string key in timers.Keys)
 			{
-				list.Add(text);
+				timers[key].SetRemoved();
 			}
-			else
+			SaveTimers();
+		}
+
+		private int GetTimeOffset()
+		{
+			if (GameProgress.HasKey("TimeOffset", GameProgress.Location.Local, null))
 			{
-				list2.Add(text);
+				return GameProgress.GetInt("TimeOffset", 0, GameProgress.Location.Local, null);
 			}
+			int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
+			GameProgress.SetInt("TimeOffset", num, GameProgress.Location.Local);
+			return num;
 		}
-		for (int i = 0; i < list.Count; i++)
+
+		public static DateTime ConvertSeconds2DateTime(int seconds)
 		{
-			timers.Remove(list[i]);
-			GameProgress.RemoveTimerData(list[i], "date");
+			DateTime dateTime = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+			return dateTime.AddSeconds((double)seconds);
 		}
-		GameProgress.SetTimerIds(list2.ToArray());
-		for (int j = 0; j < list2.Count; j++)
+
+		public static int ConvertDateTime2Seconds(DateTime date)
 		{
-			GameProgress.SetTimerData(list2[j], "date", TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
-		}
-	}
-
-	private void ServerTimeSuccessfullCallback(ulong currentTime)
-	{
-		lastServerTimeCheck = (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
-		lastServerTime = (int)currentTime;
-		timePending = false;
-		if (!initialized)
-		{
-			Initialize();
-		}
-	}
-
-	public void Subscribe(string id, OnTimedOut onTimedOut)
-	{
-		if (timers.ContainsKey(id))
-		{
-			timers[id].onTimedOut += onTimedOut;
-		}
-	}
-
-	public void Unsubscribe(string id, OnTimedOut onTimedOut)
-	{
-		if (timers.ContainsKey(id))
-		{
-			timers[id].onTimedOut -= onTimedOut;
-		}
-	}
-
-	public bool HasTimer(string id)
-	{
-		return timers.ContainsKey(id);
-	}
-
-	public float TimeLeft(string id)
-	{
-		if (!timers.ContainsKey(id))
-		{
-			return -1f;
-		}
-		return timers[id].TimeLeft;
-	}
-
-	public void CreateTimer(string id, DateTime time, OnTimedOut onTimedOut)
-	{
-		timers.Add(id, new Timer(id, time, onTimedOut, this));
-		SaveTimers();
-	}
-
-	public void RemoveTimer(string id)
-	{
-		timers[id].SetRemoved();
-		SaveTimers();
-	}
-
-	public void RemoveAllTimers()
-	{
-		foreach (string key in timers.Keys)
-		{
-			timers[key].SetRemoved();
-		}
-		SaveTimers();
-	}
-
-	private int GetTimeOffset()
-	{
-		if (GameProgress.HasKey("TimeOffset", GameProgress.Location.Local, null))
-		{
-			return GameProgress.GetInt("TimeOffset", 0, GameProgress.Location.Local, null);
-		}
-		int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
-		GameProgress.SetInt("TimeOffset", num, GameProgress.Location.Local);
-		return num;
-	}
-
-	public static DateTime ConvertSeconds2DateTime(int seconds)
-	{
-		DateTime dateTime = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-		return dateTime.AddSeconds((double)seconds);
-	}
-
-	public static int ConvertDateTime2Seconds(DateTime date)
-	{
-		double value = date.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+			double value = date.Subtract(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
 #if !UNITY_WEBGL
-		return (int)value;
+			return (int)value;
 #else
-        try
-        {
-                return Convert.ToInt32(value);
-        }
-        catch (OverflowException ex)
-        {
-                return int.MinValue;
-        }
+	        try
+	        {
+	                return Convert.ToInt32(value);
+	        }
+	        catch (OverflowException ex)
+	        {
+	                return int.MinValue;
+	        }
 #endif
-	}
+		}
 
-	private const float MAX_UPDATE_RATE = 5f;
+		private const float MAX_UPDATE_RATE = 5f;
 
-	private double sessionStart;
+		private double sessionStart;
 
-	private Dictionary<string, Timer> timers;
+		private Dictionary<string, Timer> timers;
 
-	private bool timePending;
+		private bool timePending;
 
-	private int lastServerTime;
+		private int lastServerTime;
 
-	private int offset;
+		private int offset;
 
-	private float lastServerTimeCheck;
+		private float lastServerTimeCheck;
 
-	private bool initialized;
+		private bool initialized;
 
-	private static double m_realtimeSinceStartup;
+		private static double m_realtimeSinceStartup;
 
-	private class Timer
-	{
-		public Timer(string id, DateTime time, OnTimedOut onTimedOut, TimeManager timeMan)
+		private class Timer
 		{
-			confirmed = false;
-			confirming = false;
-			lastCheck = -60f;
-			this.id = id;
-			this.time = (float)time.Subtract(timeMan.CurrentTime).TotalSeconds;
-			inited = (float)timeMan.TimeFromStart.TotalSeconds;
-			if (onTimedOut != null)
+			public Timer(string id, DateTime time, OnTimedOut onTimedOut, TimeManager timeMan)
 			{
-				this.onTimedOut = (OnTimedOut)Delegate.Combine(this.onTimedOut, onTimedOut);
+				confirmed = false;
+				confirming = false;
+				lastCheck = -60f;
+				this.id = id;
+				this.time = (float)time.Subtract(timeMan.CurrentTime).TotalSeconds;
+				inited = (float)timeMan.TimeFromStart.TotalSeconds;
+				if (onTimedOut != null)
+				{
+					this.onTimedOut = (OnTimedOut)Delegate.Combine(this.onTimedOut, onTimedOut);
+				}
+				date = time;
+				fired = false;
 			}
-			date = time;
-			fired = false;
-		}
 
-		public event OnTimedOut onTimedOut;
+			public event OnTimedOut onTimedOut;
 
-		public bool Fired
-		{
-			get
+			public bool Fired
 			{
-				return fired;
+				get
+				{
+					return fired;
+				}
 			}
-		}
 
-		public bool Remove
-		{
-			get
+			public bool Remove
 			{
-				return remove;
+				get
+				{
+					return remove;
+				}
 			}
-		}
 
-		public float FireTime
-		{
-			get
+			public float FireTime
 			{
-				return time;
+				get
+				{
+					return time;
+				}
 			}
-		}
 
-		public float TimeLeft
-		{
-			get
+			public float TimeLeft
 			{
-				return inited + time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
+				get
+				{
+					return inited + time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds;
+				}
 			}
-		}
 
-		public DateTime Date
-		{
-			get
+			public DateTime Date
 			{
-				return date;
+				get
+				{
+					return date;
+				}
 			}
-		}
 
-		private bool CanCheck
-		{
-			get
+			private bool CanCheck
 			{
-				return TimeManager.realtimeSinceStartup - (double)lastCheck > 60.0;
+				get
+				{
+					return TimeManager.realtimeSinceStartup - (double)lastCheck > 60.0;
+				}
 			}
-		}
 
-		public bool Check()
-		{
-			if (TimeLeft < 0f && !confirming && !confirmed && CanCheck)
+			public bool Check()
 			{
-				confirming = true;
-				OnServerTimeSuccessfull(0u);
+				if (TimeLeft < 0f && !confirming && !confirmed && CanCheck)
+				{
+					confirming = true;
+					OnServerTimeSuccessfull(0u);
+				}
+				return !fired && onTimedOut != null && TimeLeft < 0f && confirmed;
 			}
-			return !fired && onTimedOut != null && TimeLeft < 0f && confirmed;
-		}
 
-		public void Fire()
-		{
-			if (onTimedOut != null)
+			public void Fire()
 			{
-				onTimedOut((int)(time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds));
-				fired = true;
+				if (onTimedOut != null)
+				{
+					onTimedOut((int)(time - (float)Singleton<TimeManager>.Instance.TimeFromStart.TotalSeconds));
+					fired = true;
+				}
 			}
+
+			public void SetRemoved()
+			{
+				remove = true;
+			}
+
+			private void OnServerTimeSuccessfull(ulong serverTime)
+			{
+				DateTime t = DateTime.Now;
+				confirmed = (t >= date);
+				lastCheck = (float)TimeManager.realtimeSinceStartup;
+				confirming = false;
+			}
+
+			private void OnServerTimeUnsuccessfull(int errorCode, string message)
+			{
+				lastCheck = (float)TimeManager.realtimeSinceStartup;
+				confirming = false;
+			}
+
+			public const string DATE = "date";
+
+			private const float CHECK_INTERVAL = 60f;
+
+			public string id;
+
+			public DateTime date;
+
+			private bool fired;
+
+			private bool remove;
+
+			private bool confirming;
+
+			private bool confirmed;
+
+			private float time;
+
+			private float inited;
+
+			private float lastCheck;
 		}
-
-		public void SetRemoved()
-		{
-			remove = true;
-		}
-
-		private void OnServerTimeSuccessfull(ulong serverTime)
-		{
-			DateTime t = DateTime.Now;
-			confirmed = (t >= date);
-			lastCheck = (float)TimeManager.realtimeSinceStartup;
-			confirming = false;
-		}
-
-		private void OnServerTimeUnsuccessfull(int errorCode, string message)
-		{
-			lastCheck = (float)TimeManager.realtimeSinceStartup;
-			confirming = false;
-		}
-
-		public const string DATE = "date";
-
-		private const float CHECK_INTERVAL = 60f;
-
-		public string id;
-
-		public DateTime date;
-
-		private bool fired;
-
-		private bool remove;
-
-		private bool confirming;
-
-		private bool confirmed;
-
-		private float time;
-
-		private float inited;
-
-		private float lastCheck;
 	}
 }

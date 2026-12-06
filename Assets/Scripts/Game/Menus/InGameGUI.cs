@@ -1,237 +1,243 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
+using UnityEngine;
 
-public class InGameGUI : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	public InGameBuildMenu BuildMenu
+	public class InGameGUI : MonoBehaviour
 	{
-		get
+		public InGameBuildMenu BuildMenu
 		{
-			return buildMenu;
+			get
+			{
+				return buildMenu;
+			}
 		}
-	}
 
-	public InGameFlightMenu FlightMenu
-	{
-		get
+		public InGameFlightMenu FlightMenu
 		{
-			return flightMenu;
+			get
+			{
+				return flightMenu;
+			}
 		}
-	}
 
-	public PreviewMenu PreviewMenu
-	{
-		get
+		public PreviewMenu PreviewMenu
 		{
-			return previewMenu;
+			get
+			{
+				return previewMenu;
+			}
 		}
-	}
 
-	public PausePage PauseMenu
-	{
-		get
+		public PausePage PauseMenu
 		{
-			return pauseMenu;
+			get
+			{
+				return pauseMenu;
+			}
 		}
-	}
 
-	public LevelComplete LevelCompleteMenu
-	{
-		get
+		public LevelComplete LevelCompleteMenu
 		{
-			return levelCompleteMenu;
+			get
+			{
+				return levelCompleteMenu;
+			}
 		}
-	}
 
-	public TutorialBook TutorialBook
-	{
-		get
+		public TutorialBook TutorialBook
 		{
-			return tutorialBook;
+			get
+			{
+				return tutorialBook;
+			}
 		}
-	}
 
-	public InGameMechanicGift MechanicGiftScreen
-	{
-		get
+		public InGameMechanicGift MechanicGiftScreen
 		{
-			return mechanicGiftScreen;
+			get
+			{
+				return mechanicGiftScreen;
+			}
 		}
-	}
 
-	public CakeRaceHUD CakeRaceHUD
-	{
-		get
+		public CakeRaceHUD CakeRaceHUD
 		{
-			return cakeRaceHud;
+			get
+			{
+				return cakeRaceHud;
+			}
 		}
-	}
 
-	private void Awake()
-	{
-		buildMenuGo = InstantiateMenu(buildMenuPrefab);
-		flightMenuGo = InstantiateMenu(flightMenuPrefab);
-		previewMenuGo = InstantiateMenu(previewMenuPrefab);
-		pauseMenuGo = InstantiateMenu(pauseMenuPrefab);
-		levelCompleteMenuGo = InstantiateMenu(levelCompleteMenuPrefab);
-		tutorialBookMenuGo = InstantiateMenu(tutorialBookMenuPrefab);
-		mechanicGiftScreenGo = InstantiateMenu(mechanicGiftScreenPrefab);
-		cakeRaceCompleteMenuGo = InstantiateMenu(cakeRaceCompleteMenuPrefab);
-		buildMenu = buildMenuGo.GetComponent<InGameBuildMenu>();
-		flightMenu = flightMenuGo.GetComponent<InGameFlightMenu>();
-		previewMenu = previewMenuGo.GetComponent<PreviewMenu>();
-		pauseMenu = pauseMenuGo.GetComponent<PausePage>();
-		levelCompleteMenu = levelCompleteMenuGo.GetComponent<LevelComplete>();
-		tutorialBook = tutorialBookMenuGo.GetComponent<TutorialBook>();
-		mechanicGiftScreen = mechanicGiftScreenGo.GetComponent<InGameMechanicGift>();
-		cakeRaceCompleteMenu = cakeRaceCompleteMenuGo.GetComponent<CakeRaceComplete>();
-		cakeRaceHud = flightMenuGo.GetComponentInChildren<CakeRaceHUD>();
-	}
-
-	private GameObject InstantiateMenu(GameObject prefab)
-	{
-		GameObject gameObject = Instantiate<GameObject>(prefab);
-		gameObject.name = prefab.name;
-		gameObject.transform.position = transform.position;
-		gameObject.transform.parent = transform;
-		gameObject.SetActive(false);
-		return gameObject;
-	}
-
-	private void OnEnable()
-	{
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangedEvent));
-	}
-
-	private void OnDisable()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangedEvent));
-	}
-
-	private void ReceiveGameStateChangedEvent(GameStateChanged data)
-	{
-		switch (data.state)
+		private void Awake()
 		{
-			case LevelManager.GameState.Building:
-				SetMenu(buildMenuGo);
-				break;
-			case LevelManager.GameState.PreviewWhileBuilding:
-				SetMenu(previewMenuGo);
-				break;
-			case LevelManager.GameState.PreviewWhileRunning:
-				SetMenu(previewMenuGo);
-				break;
-			case LevelManager.GameState.Running:
-			case LevelManager.GameState.Continue:
-				SetMenu(flightMenuGo);
-				break;
-			case LevelManager.GameState.Completed:
-				SetMenu(levelCompleteMenuGo);
-				break;
-			case LevelManager.GameState.PausedWhileRunning:
-				SetMenu(pauseMenuGo);
-				break;
-			case LevelManager.GameState.PausedWhileBuilding:
-				SetMenu(pauseMenuGo);
-				break;
-			case LevelManager.GameState.TutorialBook:
-				SetMenu(tutorialBookMenuGo);
-				break;
-			case LevelManager.GameState.ShowingUnlockedParts:
-				SetMenu(buildMenuGo);
-				break;
-			case LevelManager.GameState.MechanicGiftScreen:
-				SetMenu(mechanicGiftScreenGo);
-				break;
-			case LevelManager.GameState.LootCrateOpening:
-				SetMenu(null);
-				break;
-			case LevelManager.GameState.CakeRaceCompleted:
-				SetMenu(cakeRaceCompleteMenuGo);
-				break;
+			buildMenuGo = InstantiateMenu(buildMenuPrefab);
+			flightMenuGo = InstantiateMenu(flightMenuPrefab);
+			previewMenuGo = InstantiateMenu(previewMenuPrefab);
+			pauseMenuGo = InstantiateMenu(pauseMenuPrefab);
+			levelCompleteMenuGo = InstantiateMenu(levelCompleteMenuPrefab);
+			tutorialBookMenuGo = InstantiateMenu(tutorialBookMenuPrefab);
+			mechanicGiftScreenGo = InstantiateMenu(mechanicGiftScreenPrefab);
+			cakeRaceCompleteMenuGo = InstantiateMenu(cakeRaceCompleteMenuPrefab);
+			buildMenu = buildMenuGo.GetComponent<InGameBuildMenu>();
+			flightMenu = flightMenuGo.GetComponent<InGameFlightMenu>();
+			previewMenu = previewMenuGo.GetComponent<PreviewMenu>();
+			pauseMenu = pauseMenuGo.GetComponent<PausePage>();
+			levelCompleteMenu = levelCompleteMenuGo.GetComponent<LevelComplete>();
+			tutorialBook = tutorialBookMenuGo.GetComponent<TutorialBook>();
+			mechanicGiftScreen = mechanicGiftScreenGo.GetComponent<InGameMechanicGift>();
+			cakeRaceCompleteMenu = cakeRaceCompleteMenuGo.GetComponent<CakeRaceComplete>();
+			cakeRaceHud = flightMenuGo.GetComponentInChildren<CakeRaceHUD>();
 		}
-	}
 
-	private void SetMenu(GameObject menu)
-	{
-		if (menu == currentMenu)
+		private GameObject InstantiateMenu(GameObject prefab)
 		{
-			return;
+			GameObject gameObject = Instantiate<GameObject>(prefab);
+			gameObject.name = prefab.name;
+			gameObject.transform.position = transform.position;
+			gameObject.transform.parent = transform;
+			gameObject.SetActive(false);
+			return gameObject;
 		}
-		ShowCurrentMenu(false);
-		currentMenu = menu;
-		if (currentMenu)
+
+		private void OnEnable()
 		{
-			currentMenu.SetActive(true);
+			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangedEvent));
 		}
-	}
 
-	public void ShowCurrentMenu(bool show = true)
-	{
-		if (currentMenu)
+		private void OnDisable()
 		{
-			currentMenu.SetActive(show);
+			EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangedEvent));
 		}
+
+		private void ReceiveGameStateChangedEvent(GameStateChanged data)
+		{
+			switch (data.state)
+			{
+				case LevelManager.GameState.Building:
+					SetMenu(buildMenuGo);
+					break;
+				case LevelManager.GameState.PreviewWhileBuilding:
+					SetMenu(previewMenuGo);
+					break;
+				case LevelManager.GameState.PreviewWhileRunning:
+					SetMenu(previewMenuGo);
+					break;
+				case LevelManager.GameState.Running:
+				case LevelManager.GameState.Continue:
+					SetMenu(flightMenuGo);
+					break;
+				case LevelManager.GameState.Completed:
+					SetMenu(levelCompleteMenuGo);
+					break;
+				case LevelManager.GameState.PausedWhileRunning:
+					SetMenu(pauseMenuGo);
+					break;
+				case LevelManager.GameState.PausedWhileBuilding:
+					SetMenu(pauseMenuGo);
+					break;
+				case LevelManager.GameState.TutorialBook:
+					SetMenu(tutorialBookMenuGo);
+					break;
+				case LevelManager.GameState.ShowingUnlockedParts:
+					SetMenu(buildMenuGo);
+					break;
+				case LevelManager.GameState.MechanicGiftScreen:
+					SetMenu(mechanicGiftScreenGo);
+					break;
+				case LevelManager.GameState.LootCrateOpening:
+					SetMenu(null);
+					break;
+				case LevelManager.GameState.CakeRaceCompleted:
+					SetMenu(cakeRaceCompleteMenuGo);
+					break;
+			}
+		}
+
+		private void SetMenu(GameObject menu)
+		{
+			if (menu == currentMenu)
+			{
+				return;
+			}
+			ShowCurrentMenu(false);
+			currentMenu = menu;
+			if (currentMenu)
+			{
+				currentMenu.SetActive(true);
+			}
+		}
+
+		public void ShowCurrentMenu(bool show = true)
+		{
+			if (currentMenu)
+			{
+				currentMenu.SetActive(show);
+			}
+		}
+
+		public void Hide()
+		{
+			gameObject.SetActive(false);
+		}
+
+		public void Show()
+		{
+			gameObject.SetActive(true);
+		}
+
+		public GameObject buildMenuPrefab;
+
+		public GameObject flightMenuPrefab;
+
+		public GameObject previewMenuPrefab;
+
+		public GameObject pauseMenuPrefab;
+
+		public GameObject levelCompleteMenuPrefab;
+
+		public GameObject tutorialBookMenuPrefab;
+
+		public GameObject mechanicGiftScreenPrefab;
+
+		public GameObject cakeRaceCompleteMenuPrefab;
+
+		private GameObject buildMenuGo;
+
+		private GameObject flightMenuGo;
+
+		private GameObject previewMenuGo;
+
+		private GameObject pauseMenuGo;
+
+		private GameObject levelCompleteMenuGo;
+
+		private GameObject tutorialBookMenuGo;
+
+		private GameObject mechanicGiftScreenGo;
+
+		private GameObject cakeRaceCompleteMenuGo;
+
+		private InGameBuildMenu buildMenu;
+
+		private InGameFlightMenu flightMenu;
+
+		private PreviewMenu previewMenu;
+
+		private PausePage pauseMenu;
+
+		private LevelComplete levelCompleteMenu;
+
+		private TutorialBook tutorialBook;
+
+		private InGameMechanicGift mechanicGiftScreen;
+
+		private CakeRaceComplete cakeRaceCompleteMenu;
+
+		private CakeRaceHUD cakeRaceHud;
+
+		private GameObject currentMenu;
 	}
-
-	public void Hide()
-	{
-		gameObject.SetActive(false);
-	}
-
-	public void Show()
-	{
-		gameObject.SetActive(true);
-	}
-
-	public GameObject buildMenuPrefab;
-
-	public GameObject flightMenuPrefab;
-
-	public GameObject previewMenuPrefab;
-
-	public GameObject pauseMenuPrefab;
-
-	public GameObject levelCompleteMenuPrefab;
-
-	public GameObject tutorialBookMenuPrefab;
-
-	public GameObject mechanicGiftScreenPrefab;
-
-	public GameObject cakeRaceCompleteMenuPrefab;
-
-	private GameObject buildMenuGo;
-
-	private GameObject flightMenuGo;
-
-	private GameObject previewMenuGo;
-
-	private GameObject pauseMenuGo;
-
-	private GameObject levelCompleteMenuGo;
-
-	private GameObject tutorialBookMenuGo;
-
-	private GameObject mechanicGiftScreenGo;
-
-	private GameObject cakeRaceCompleteMenuGo;
-
-	private InGameBuildMenu buildMenu;
-
-	private InGameFlightMenu flightMenu;
-
-	private PreviewMenu previewMenu;
-
-	private PausePage pauseMenu;
-
-	private LevelComplete levelCompleteMenu;
-
-	private TutorialBook tutorialBook;
-
-	private InGameMechanicGift mechanicGiftScreen;
-
-	private CakeRaceComplete cakeRaceCompleteMenu;
-
-	private CakeRaceHUD cakeRaceHud;
-
-	private GameObject currentMenu;
 }

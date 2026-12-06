@@ -73,12 +73,12 @@ RULES = {
 # runs in every Unity check and sees a setting that changes what a bake writes.
 LEVEL_BAKE_PREFIXES = ("Assets/Editor/LevelBake/", "Assets/LevelBaked/", "Assets/Resources/levels/", "Assets/Tests/LevelBake/")
 LEVEL_BAKE_FILES = {
-    "Assets/Scripts/Assembly-CSharp/BakedLevel.cs",
-    "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
-    "Assets/Scripts/Assembly-CSharp/BundleDataObject.cs",
-    "Assets/Scripts/Assembly-CSharp/LevelDataNameAttribute.cs",
-    "Assets/Scripts/Assembly-CSharp/LevelLoader.cs",
-    "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs",
+    "Assets/Scripts/Game/Levels/BakedLevel.cs",
+    "Assets/Scripts/Game/Levels/BakedLevelLoader.cs",
+    "Assets/Scripts/Game/Core/BundleDataObject.cs",
+    "Assets/Scripts/Game/Core/LevelDataNameAttribute.cs",
+    "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
     "Packages/manifest.json",
     "Packages/packages-lock.json",
     "ProjectSettings/ProjectVersion.txt",
@@ -97,11 +97,11 @@ LEVEL_PARITY_FILES = {
     "tools/ci/unity-test-run.sh",
     "tools/ci/editor_lock.py",
     "tools/ci/editor_reset.py",
-    "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs",
-    "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs",
-    "Assets/Scripts/Assembly-CSharp/PhysicsTrace.cs",
-    "Assets/Scripts/Assembly-CSharp/PointLightContainer.cs",
-    "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs",
+    "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs",
+    "Assets/Scripts/Game/Core/PhysicsReplay.cs",
+    "Assets/Scripts/Game/Core/PhysicsTrace.cs",
+    "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "Assets/Scripts/Game/Audio/AudioOutput.cs",
     "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
 }
 

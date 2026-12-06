@@ -1,26 +1,30 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class GoalChallenge : WPFMonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	public Challenge.IconPlacement Icon
+	public class GoalChallenge : WPFMonoBehaviour
 	{
-		get
+		public Challenge.IconPlacement Icon
 		{
-			return m_icon;
+			get
+			{
+				return m_icon;
+			}
 		}
-	}
 
-	public GameObject TutorialPage
-	{
-		get
+		public GameObject TutorialPage
 		{
-			return m_tutorialPage;
+			get
+			{
+				return m_tutorialPage;
+			}
 		}
+
+		[SerializeField]
+		private Challenge.IconPlacement m_icon;
+
+		[SerializeField]
+		private GameObject m_tutorialPage;
 	}
-
-	[SerializeField]
-	private Challenge.IconPlacement m_icon;
-
-	[SerializeField]
-	private GameObject m_tutorialPage;
 }

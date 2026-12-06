@@ -1,48 +1,53 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Messages;
+using UnityEngine;
 
-public class VerticalScrollButton : Widget
+namespace RiseAndSwine.Ui
 {
-	public void SetScroller(VerticalScroller scroller)
+	public class VerticalScrollButton : Widget
 	{
-		vScroller = scroller;
-	}
-
-	protected override void OnInput(InputEvent input)
-	{
-		InputEvent.EventType type = input.type;
-		if (type != InputEvent.EventType.Press)
+		public void SetScroller(VerticalScroller scroller)
 		{
-			if (type != InputEvent.EventType.Release)
+			vScroller = scroller;
+		}
+
+		protected override void OnInput(InputEvent input)
+		{
+			InputEvent.EventType type = input.type;
+			if (type != InputEvent.EventType.Press)
 			{
-				if (type == InputEvent.EventType.Drag)
+				if (type != InputEvent.EventType.Release)
 				{
-					if (Mathf.Abs(dragStartedAt - input.position.y) > dragStartLimit)
+					if (type == InputEvent.EventType.Drag)
 					{
-						dragStartedAt = -1f;
-						vScroller.OnDrag(input.position);
+						if (Mathf.Abs(dragStartedAt - input.position.y) > dragStartLimit)
+						{
+							dragStartedAt = -1f;
+							vScroller.OnDrag(input.position);
+						}
+					}
+				}
+				else
+				{
+					vScroller.OnRelease();
+					if (Mathf.Abs(dragStartedAt - input.position.y) <= dragStartLimit)
+					{
+						MessageDispatch.Send<IVerticalScrollButtonReceiver>(gameObject, r => r.VerticalScrollButtonActivate());
 					}
 				}
 			}
 			else
 			{
-				vScroller.OnRelease();
-				if (Mathf.Abs(dragStartedAt - input.position.y) <= dragStartLimit)
-				{
-					MessageDispatch.Send<IVerticalScrollButtonReceiver>(gameObject, r => r.VerticalScrollButtonActivate());
-				}
+				vScroller.OnPress(input.position);
+				dragStartedAt = input.position.y;
 			}
 		}
-		else
-		{
-			vScroller.OnPress(input.position);
-			dragStartedAt = input.position.y;
-		}
+
+		[SerializeField]
+		private float dragStartLimit = 0.2f;
+
+		private float dragStartedAt = -1f;
+
+		private VerticalScroller vScroller;
 	}
-
-	[SerializeField]
-	private float dragStartLimit = 0.2f;
-
-	private float dragStartedAt = -1f;
-
-	private VerticalScroller vScroller;
 }

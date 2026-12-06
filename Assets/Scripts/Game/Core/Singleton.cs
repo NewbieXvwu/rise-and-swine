@@ -1,29 +1,32 @@
 ﻿using UnityEngine;
 
-public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	public static T Instance
+	public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 	{
-		get
+		public static T Instance
 		{
-			if (Singleton<T>.instance == null)
+			get
 			{
-				Singleton<T>.instance = FindAnyObjectByType<T>();
+				if (Singleton<T>.instance == null)
+				{
+					Singleton<T>.instance = FindAnyObjectByType<T>();
+				}
+				return Singleton<T>.instance;
 			}
-			return Singleton<T>.instance;
 		}
-	}
 
-	public static bool IsInstantiated()
-	{
-		return Singleton<T>.instance != null;
-	}
+		public static bool IsInstantiated()
+		{
+			return Singleton<T>.instance != null;
+		}
 
-	protected void SetAsPersistant()
-	{
-		Singleton<T>.instance = (this as T);
-		DontDestroyOnLoad(this);
-	}
+		protected void SetAsPersistant()
+		{
+			Singleton<T>.instance = (this as T);
+			DontDestroyOnLoad(this);
+		}
 
-	protected static T instance;
+		protected static T instance;
+	}
 }

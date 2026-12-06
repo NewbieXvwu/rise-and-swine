@@ -1,7 +1,8 @@
 ﻿using System;
+using RiseAndSwine.Levels;
 using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	[Serializable]
 	public struct CakeRaceInfo

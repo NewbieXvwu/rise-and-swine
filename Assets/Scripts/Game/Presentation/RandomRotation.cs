@@ -1,26 +1,29 @@
 ﻿using UnityEngine;
 
-public class RandomRotation : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	public class RandomRotation : MonoBehaviour
 	{
-		rotationVelocity = UnityEngine.Random.Range(minRotation, maxRotation);
-		currentRotation = transform.rotation.eulerAngles;
+		private void Awake()
+		{
+			rotationVelocity = UnityEngine.Random.Range(minRotation, maxRotation);
+			currentRotation = transform.rotation.eulerAngles;
+		}
+
+		private void Update()
+		{
+			currentRotation.z = currentRotation.z + rotationVelocity * Time.unscaledDeltaTime;
+			transform.rotation = Quaternion.Euler(currentRotation);
+		}
+
+		[SerializeField]
+		private float maxRotation;
+
+		[SerializeField]
+		private float minRotation;
+
+		private float rotationVelocity;
+
+		private Vector3 currentRotation;
 	}
-
-	private void Update()
-	{
-		currentRotation.z = currentRotation.z + rotationVelocity * Time.unscaledDeltaTime;
-		transform.rotation = Quaternion.Euler(currentRotation);
-	}
-
-	[SerializeField]
-	private float maxRotation;
-
-	[SerializeField]
-	private float minRotation;
-
-	private float rotationVelocity;
-
-	private Vector3 currentRotation;
 }

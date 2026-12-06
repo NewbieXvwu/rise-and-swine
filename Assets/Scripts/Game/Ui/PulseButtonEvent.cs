@@ -1,12 +1,17 @@
-﻿public struct PulseButtonEvent : EventManager.Event
+﻿using RiseAndSwine.Core;
+
+namespace RiseAndSwine.Ui
 {
-	public PulseButtonEvent(UIEvent.Type buttonEvent, bool pulse = true)
+	public struct PulseButtonEvent : EventManager.Event
 	{
-		this.buttonEvent = buttonEvent;
-		this.pulse = pulse;
+		public PulseButtonEvent(UIEvent.Type buttonEvent, bool pulse = true)
+		{
+			this.buttonEvent = buttonEvent;
+			this.pulse = pulse;
+		}
+
+		public UIEvent.Type buttonEvent;
+
+		public bool pulse;
 	}
-
-	public UIEvent.Type buttonEvent;
-
-	public bool pulse;
 }

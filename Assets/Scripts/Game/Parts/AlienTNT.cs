@@ -1,68 +1,74 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Presentation;
 using UnityEngine;
 
-public class AlienTNT : TNT
+namespace RiseAndSwine.Parts
 {
-	public override void Explode()
+	public class AlienTNT : TNT
 	{
-		if (m_triggered)
+		public override void Explode()
 		{
-			return;
-		}
-		m_triggered = true;
-		Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
-		foreach (Collider hitCollider in overlaps)
-		{
-			GameObject hitObject = FindParentWithRigidbody(hitCollider.gameObject);
-			if (hitObject != null)
+			if (m_triggered)
 			{
-				int childColliderCount = CountChildColliders(hitObject, 0);
-				AddExplosionForce(hitObject, 1f / (float)childColliderCount);
+				return;
 			}
-			TNT tnt = hitCollider.GetComponent<TNT>();
-			if (tnt && !(tnt is AlienTNT))
+			m_triggered = true;
+			Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
+			foreach (Collider hitCollider in overlaps)
 			{
-				tnt.Explode();
+				GameObject hitObject = FindParentWithRigidbody(hitCollider.gameObject);
+				if (hitObject != null)
+				{
+					int childColliderCount = CountChildColliders(hitObject, 0);
+					AddExplosionForce(hitObject, 1f / (float)childColliderCount);
+				}
+				TNT tnt = hitCollider.GetComponent<TNT>();
+				if (tnt && !(tnt is AlienTNT))
+				{
+					tnt.Explode();
+				}
 			}
-		}
-		Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
-		WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, transform.position - Vector3.forward * 5f, true);
-		if (extraEffect)
-		{
-			WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
-		}
-		StartCoroutine(ShineLight());
-	}
-
-	public override void OnCollisionEnter(Collision c)
-	{
-	}
-
-	protected new virtual void LateUpdate()
-	{
-		m_triggered = false;
-	}
-
-	protected override IEnumerator ShineLight()
-	{
-		PointLightSource light = GetComponentInChildren<PointLightSource>();
-		if (light)
-		{
-			MeshRenderer meshRenderer = transform.GetComponentInChildren<MeshRenderer>();
-			if (meshRenderer)
+			Singleton<AudioManager>.Instance.SpawnOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.tntExplosion, transform.position);
+			WPFMonoBehaviour.effectManager.CreateParticles(smokeCloud, transform.position - Vector3.forward * 5f, true);
+			if (extraEffect)
 			{
-				meshRenderer.enabled = false;
+				WPFMonoBehaviour.effectManager.CreateParticles(extraEffect, transform.position - Vector3.forward * 4f, true);
 			}
-			PointLightSource lightSource = light;
-			lightSource.onLightTurnOff += new Action(delegate ()
-			{
-				Destroy(gameObject);
-			});
-			light.isEnabled = true;
-			yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
-			light.isEnabled = false;
+			StartCoroutine(ShineLight());
 		}
-		yield break;
+
+		public override void OnCollisionEnter(Collision c)
+		{
+		}
+
+		protected new virtual void LateUpdate()
+		{
+			m_triggered = false;
+		}
+
+		protected override IEnumerator ShineLight()
+		{
+			PointLightSource light = GetComponentInChildren<PointLightSource>();
+			if (light)
+			{
+				MeshRenderer meshRenderer = transform.GetComponentInChildren<MeshRenderer>();
+				if (meshRenderer)
+				{
+					meshRenderer.enabled = false;
+				}
+				PointLightSource lightSource = light;
+				lightSource.onLightTurnOff += new Action(delegate ()
+				{
+					Destroy(gameObject);
+				});
+				light.isEnabled = true;
+				yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
+				light.isEnabled = false;
+			}
+			yield break;
+		}
 	}
 }

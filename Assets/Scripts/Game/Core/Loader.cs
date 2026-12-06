@@ -1,125 +1,131 @@
 ﻿using System.Collections;
+using RiseAndSwine.Levels;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Ui;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class Loader : Singleton<Loader>
+namespace RiseAndSwine.Core
 {
-	public string LastLoadedString
+	public class Loader : Singleton<Loader>
 	{
-		get
+		public string LastLoadedString
 		{
-			return m_lastLoadedLevel;
-		}
-	}
-
-	public void LoadLevel(string levelName, GameManager.GameState nextState, bool showLoadingScreen, bool enableGUIAfterLoad = true)
-	{
-		Loader.isLoadingLevel = true;
-		m_lastLoadedLevel = levelName;
-		if (showLoadingScreen)
-		{
-			Show();
-		}
-		else
-		{
-			gameObject.SetActive(true);
-		}
-		GameProgress.Save();
-		CoroutineRunner.Instance.StartCoroutine(LoadLevelAsync(levelName, nextState, enableGUIAfterLoad));
-	}
-
-	private IEnumerator LoadLevelAsync(string levelName, GameManager.GameState nextState, bool enableGUIAfterLoad = true)
-	{
-		Singleton<GuiManager>.Instance.IsEnabled = false;
-		yield return null;
-		if (!levelName.Equals("DailyChallenge") && !levelName.Equals("CakeRaceIntro") && (levelName.Equals("LevelStub") || nextState == GameManager.GameState.Cutscene || nextState == GameManager.GameState.StarLevelCutscene))
-		{
-			LevelLoader levelLoader = Singleton<GameManager>.instance.CurrentLevelLoader();
-			string bundleId = (!(levelLoader != null)) ? string.Empty : levelLoader.AssetBundleName;
-			if (!string.IsNullOrEmpty(bundleId) && Bundle.HasBundle(bundleId))
+			get
 			{
-				Bundle.LoadBundleAsync(bundleId, null);
-				while (!Bundle.IsBundleLoaded(bundleId))
-				{
-					yield return null;
-				}
+				return m_lastLoadedLevel;
 			}
 		}
-		CoroutineRunner.Instance.StartCoroutine(DelayLoadLevelEvent(Singleton<GameManager>.Instance.GetGameState(), nextState, levelName));
-		Singleton<GameManager>.Instance.SetLoadingLevelGameState(nextState);
-		AsyncOperation async = SceneManager.LoadSceneAsync(levelName);
-		yield return async;
-		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.LevelSelection || Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.SandboxLevelSelection || Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.EpisodeSelection)
+
+		public void LoadLevel(string levelName, GameManager.GameState nextState, bool showLoadingScreen, bool enableGUIAfterLoad = true)
 		{
-			GameTime.Pause(false);
+			Loader.isLoadingLevel = true;
+			m_lastLoadedLevel = levelName;
+			if (showLoadingScreen)
+			{
+				Show();
+			}
+			else
+			{
+				gameObject.SetActive(true);
+			}
+			GameProgress.Save();
+			CoroutineRunner.Instance.StartCoroutine(LoadLevelAsync(levelName, nextState, enableGUIAfterLoad));
 		}
-		Singleton<GuiManager>.Instance.IsEnabled = enableGUIAfterLoad;
-		Loader.isLoadingLevel = false;
-		yield break;
-	}
 
-	private void Awake()
-	{
-		SetAsPersistant();
-		originalPosition = transform.position;
-		SceneManager.sceneLoaded += OnSceneLoaded;
-	}
-
-	private void OnDestroy()
-	{
-		SceneManager.sceneLoaded -= OnSceneLoaded;
-	}
-
-	private void Start()
-	{
-		Hide();
-	}
-
-	private void Show()
-	{
-		RepositionToNearplane();
-		gameObject.SetActive(true);
-	}
-
-	private void Hide()
-	{
-		gameObject.SetActive(false);
-	}
-
-	private void RepositionToNearplane()
-	{
-		Camera hudCamera = WPFMonoBehaviour.hudCamera;
-		if (hudCamera)
+		private IEnumerator LoadLevelAsync(string levelName, GameManager.GameState nextState, bool enableGUIAfterLoad = true)
 		{
-			float z = hudCamera.transform.position.z + hudCamera.nearClipPlane * 2f;
-			transform.position = new Vector3(originalPosition.x, originalPosition.y - hudCamera.transform.InverseTransformPoint(0f, 0f, 0f).y, z);
+			Singleton<GuiManager>.Instance.IsEnabled = false;
+			yield return null;
+			if (!levelName.Equals("DailyChallenge") && !levelName.Equals("CakeRaceIntro") && (levelName.Equals("LevelStub") || nextState == GameManager.GameState.Cutscene || nextState == GameManager.GameState.StarLevelCutscene))
+			{
+				LevelLoader levelLoader = Singleton<GameManager>.instance.CurrentLevelLoader();
+				string bundleId = (!(levelLoader != null)) ? string.Empty : levelLoader.AssetBundleName;
+				if (!string.IsNullOrEmpty(bundleId) && Bundle.HasBundle(bundleId))
+				{
+					Bundle.LoadBundleAsync(bundleId, null);
+					while (!Bundle.IsBundleLoaded(bundleId))
+					{
+						yield return null;
+					}
+				}
+			}
+			CoroutineRunner.Instance.StartCoroutine(DelayLoadLevelEvent(Singleton<GameManager>.Instance.GetGameState(), nextState, levelName));
+			Singleton<GameManager>.Instance.SetLoadingLevelGameState(nextState);
+			AsyncOperation async = SceneManager.LoadSceneAsync(levelName);
+			yield return async;
+			if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.LevelSelection || Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.SandboxLevelSelection || Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.EpisodeSelection)
+			{
+				GameTime.Pause(false);
+			}
+			Singleton<GuiManager>.Instance.IsEnabled = enableGUIAfterLoad;
+			Loader.isLoadingLevel = false;
+			yield break;
 		}
+
+		private void Awake()
+		{
+			SetAsPersistant();
+			originalPosition = transform.position;
+			SceneManager.sceneLoaded += OnSceneLoaded;
+		}
+
+		private void OnDestroy()
+		{
+			SceneManager.sceneLoaded -= OnSceneLoaded;
+		}
+
+		private void Start()
+		{
+			Hide();
+		}
+
+		private void Show()
+		{
+			RepositionToNearplane();
+			gameObject.SetActive(true);
+		}
+
+		private void Hide()
+		{
+			gameObject.SetActive(false);
+		}
+
+		private void RepositionToNearplane()
+		{
+			Camera hudCamera = WPFMonoBehaviour.hudCamera;
+			if (hudCamera)
+			{
+				float z = hudCamera.transform.position.z + hudCamera.nearClipPlane * 2f;
+				transform.position = new Vector3(originalPosition.x, originalPosition.y - hudCamera.transform.InverseTransformPoint(0f, 0f, 0f).y, z);
+			}
+		}
+
+		private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
+		{
+			Singleton<GuiManager>.Instance.IsEnabled = true;
+			Hide();
+			RepositionToNearplane();
+			DisableScreenSleep(Singleton<GameManager>.Instance.IsInGame());
+			EventManager.SendOnNextUpdate(CoroutineRunner.Instance, new LevelLoadedEvent(Singleton<GameManager>.Instance.GetGameState()));
+		}
+
+		private IEnumerator DelayLoadLevelEvent(GameManager.GameState currentState, GameManager.GameState nextState, string levelName)
+		{
+			yield return new WaitForEndOfFrame();
+			EventManager.Send(new LoadLevelEvent(currentState, nextState, levelName));
+			yield break;
+		}
+
+		private void DisableScreenSleep(bool disable)
+		{
+			Screen.sleepTimeout = ((!disable) ? -2 : -1);
+		}
+
+		public static bool isLoadingLevel;
+
+		private Vector3 originalPosition = Vector3.zero;
+
+		private string m_lastLoadedLevel = string.Empty;
 	}
-
-	private void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
-	{
-		Singleton<GuiManager>.Instance.IsEnabled = true;
-		Hide();
-		RepositionToNearplane();
-		DisableScreenSleep(Singleton<GameManager>.Instance.IsInGame());
-		EventManager.SendOnNextUpdate(CoroutineRunner.Instance, new LevelLoadedEvent(Singleton<GameManager>.Instance.GetGameState()));
-	}
-
-	private IEnumerator DelayLoadLevelEvent(GameManager.GameState currentState, GameManager.GameState nextState, string levelName)
-	{
-		yield return new WaitForEndOfFrame();
-		EventManager.Send(new LoadLevelEvent(currentState, nextState, levelName));
-		yield break;
-	}
-
-	private void DisableScreenSleep(bool disable)
-	{
-		Screen.sleepTimeout = ((!disable) ? -2 : -1);
-	}
-
-	public static bool isLoadingLevel;
-
-	private Vector3 originalPosition = Vector3.zero;
-
-	private string m_lastLoadedLevel = string.Empty;
 }

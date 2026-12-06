@@ -1,1 +1,4 @@
-﻿public delegate void OnTimedOut(int secondsAgo);
+﻿namespace RiseAndSwine.Core
+{
+	public delegate void OnTimedOut(int secondsAgo);
+}

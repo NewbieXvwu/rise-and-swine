@@ -1,24 +1,27 @@
 ﻿using UnityEngine;
 
-public struct InputEvent
+namespace RiseAndSwine.Core
 {
-	public InputEvent(EventType type, Vector3 position)
+	public struct InputEvent
 	{
-		this.type = type;
-		this.position = position;
-	}
+		public InputEvent(EventType type, Vector3 position)
+		{
+			this.type = type;
+			this.position = position;
+		}
 
-	public EventType type;
+		public EventType type;
 
-	public Vector3 position;
+		public Vector3 position;
 
-	public enum EventType
-	{
-		Press,
-		Release,
-		MouseEnter,
-		MouseLeave,
-		MouseReturn,
-		Drag
+		public enum EventType
+		{
+			Press,
+			Release,
+			MouseEnter,
+			MouseLeave,
+			MouseReturn,
+			Drag
+		}
 	}
 }

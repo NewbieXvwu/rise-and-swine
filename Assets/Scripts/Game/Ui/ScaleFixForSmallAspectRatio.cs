@@ -1,5 +1,8 @@
 ﻿using UnityEngine;
 
-public class ScaleFixForSmallAspectRatio : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
+	public class ScaleFixForSmallAspectRatio : MonoBehaviour
+	{
+	}
 }

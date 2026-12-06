@@ -1,47 +1,50 @@
 ﻿using System;
 using UnityEngine;
 
-public class GridAnchor : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	private void Awake()
+	public class GridAnchor : MonoBehaviour
 	{
-		OnUpdateLayout();
-		if (grid != null)
+		private void Awake()
 		{
-			GridLayout gridLayout = grid;
-			gridLayout.onUpdateLayout += new Action(OnUpdateLayout);
+			OnUpdateLayout();
+			if (grid != null)
+			{
+				GridLayout gridLayout = grid;
+				gridLayout.onUpdateLayout += new Action(OnUpdateLayout);
+			}
 		}
-	}
 
-	private void OnDestroy()
-	{
-		if (grid != null)
+		private void OnDestroy()
 		{
-			GridLayout gridLayout = grid;
-			gridLayout.onUpdateLayout -= new Action(OnUpdateLayout);
+			if (grid != null)
+			{
+				GridLayout gridLayout = grid;
+				gridLayout.onUpdateLayout -= new Action(OnUpdateLayout);
+			}
 		}
-	}
 
-	private void OnUpdateLayout()
-	{
-		SnapSide snapSide = snapToSide;
-		if (snapSide == GridAnchor.SnapSide.Bottom)
+		private void OnUpdateLayout()
 		{
-			transform.position = grid.transform.position + Vector3.down * (grid.VerticalGap * (float)grid.transform.childCount);
+			SnapSide snapSide = snapToSide;
+			if (snapSide == GridAnchor.SnapSide.Bottom)
+			{
+				transform.position = grid.transform.position + Vector3.down * (grid.VerticalGap * (float)grid.transform.childCount);
+			}
 		}
-	}
 
-	[SerializeField]
-	private GridLayout grid;
+		[SerializeField]
+		private GridLayout grid;
 
-	[SerializeField]
-	private SnapSide snapToSide = GridAnchor.SnapSide.Bottom;
+		[SerializeField]
+		private SnapSide snapToSide = GridAnchor.SnapSide.Bottom;
 
-	public enum SnapSide
-	{
-		Top,
-		Bottom,
-		Left,
-		Right
+		public enum SnapSide
+		{
+			Top,
+			Bottom,
+			Left,
+			Right
+		}
 	}
 }

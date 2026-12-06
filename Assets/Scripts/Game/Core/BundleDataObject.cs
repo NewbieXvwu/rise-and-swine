@@ -1,73 +1,76 @@
 ﻿using System;
 using UnityEngine;
 
-[Serializable]
-public class BundleDataObject
+namespace RiseAndSwine.Core
 {
-	public BundleDataObject()
+	[Serializable]
+	public class BundleDataObject
 	{
-		assetBundle = string.Empty;
-		assetName = string.Empty;
-	}
+		public BundleDataObject()
+		{
+			assetBundle = string.Empty;
+			assetName = string.Empty;
+		}
 
-	public BundleDataObject(string assetBundle, string assetName)
-	{
-		this.assetBundle = assetBundle;
-		this.assetName = assetName;
-	}
+		public BundleDataObject(string assetBundle, string assetName)
+		{
+			this.assetBundle = assetBundle;
+			this.assetName = assetName;
+		}
 
-	public string AssetBundle
-	{
-		get
+		public string AssetBundle
 		{
-			return assetBundle;
+			get
+			{
+				return assetBundle;
+			}
 		}
-	}
 
-	public string AssetName
-	{
-		get
+		public string AssetName
 		{
-			return assetName;
+			get
+			{
+				return assetName;
+			}
+			set
+			{
+				assetName = value;
+			}
 		}
-		set
-		{
-			assetName = value;
-		}
-	}
 
-	public T LoadValue<T>() where T : UnityEngine.Object
-	{
-		string text = assetName;
-		if (typeof(T) == typeof(GameObject))
+		public T LoadValue<T>() where T : UnityEngine.Object
 		{
-			text += ".prefab";
-		}
-		else if (typeof(T) == typeof(TextAsset))
-		{
-			text += ".bytes";
-		}
-		if (string.IsNullOrEmpty(assetName))
-		{
-			return default(T);
-		}
-		if (string.IsNullOrEmpty(assetBundle))
-		{
-			return Bundle.LoadObject<T>(text);
-		}
+			string text = assetName;
+			if (typeof(T) == typeof(GameObject))
+			{
+				text += ".prefab";
+			}
+			else if (typeof(T) == typeof(TextAsset))
+			{
+				text += ".bytes";
+			}
+			if (string.IsNullOrEmpty(assetName))
+			{
+				return default(T);
+			}
+			if (string.IsNullOrEmpty(assetBundle))
+			{
+				return Bundle.LoadObject<T>(text);
+			}
 #if UNITY_EDITOR
-		if ((PhysicsReplay.ReadsEpisodeAssets || PhysicsReplay.ProfilePath != null) && !PhysicsReplay.UseStagedEpisodeBundles &&
-			assetBundle.StartsWith("Episode_", StringComparison.Ordinal))
-		{
-			return PhysicsReplay.LoadEpisodeAsset<T>(assetBundle, text);
-		}
+			if ((PhysicsReplay.ReadsEpisodeAssets || PhysicsReplay.ProfilePath != null) && !PhysicsReplay.UseStagedEpisodeBundles &&
+				assetBundle.StartsWith("Episode_", StringComparison.Ordinal))
+			{
+				return PhysicsReplay.LoadEpisodeAsset<T>(assetBundle, text);
+			}
 #endif
-		return Bundle.LoadObject<T>(assetBundle, text);
+			return Bundle.LoadObject<T>(assetBundle, text);
+		}
+
+		[SerializeField]
+		private string assetBundle;
+
+		[SerializeField]
+		private string assetName;
 	}
-
-	[SerializeField]
-	private string assetBundle;
-
-	[SerializeField]
-	private string assetName;
 }

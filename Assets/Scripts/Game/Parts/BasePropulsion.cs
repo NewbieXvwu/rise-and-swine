@@ -1,22 +1,26 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
 
-public abstract class BasePropulsion : BasePart
+namespace RiseAndSwine.Parts
 {
-	public override bool ValidatePart()
+	public abstract class BasePropulsion : BasePart
 	{
-		if (!WPFMonoBehaviour.levelManager.RequireConnectedContraption)
+		public override bool ValidatePart()
 		{
-			return true;
-		}
-		List<BasePart> neighbours = contraption.FindNeighbours(m_coordX, m_coordY);
-		int connectedCount = 0;
-		foreach (BasePart neighbour in neighbours)
-		{
-			if (neighbour.IsPartOfChassis())
+			if (!WPFMonoBehaviour.levelManager.RequireConnectedContraption)
 			{
-				connectedCount++;
+				return true;
 			}
+			List<BasePart> neighbours = contraption.FindNeighbours(m_coordX, m_coordY);
+			int connectedCount = 0;
+			foreach (BasePart neighbour in neighbours)
+			{
+				if (neighbour.IsPartOfChassis())
+				{
+					connectedCount++;
+				}
+			}
+			return connectedCount >= 1;
 		}
-		return connectedCount >= 1;
 	}
 }

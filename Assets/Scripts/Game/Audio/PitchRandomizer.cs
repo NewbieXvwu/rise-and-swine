@@ -1,16 +1,19 @@
 ﻿using UnityEngine;
 
-public class PitchRandomizer : AudioFX
+namespace RiseAndSwine.Audio
 {
-	protected override void ProcessAudio()
+	public class PitchRandomizer : AudioFX
 	{
-		base.ProcessAudio();
-		Mathf.Clamp(m_pitchMin, -3f, m_pitchMax);
-		Mathf.Clamp(m_pitchMax, m_pitchMin, 3f);
-		GetComponent<AudioSource>().pitch = UnityEngine.Random.Range(m_pitchMin, m_pitchMax);
+		protected override void ProcessAudio()
+		{
+			base.ProcessAudio();
+			Mathf.Clamp(m_pitchMin, -3f, m_pitchMax);
+			Mathf.Clamp(m_pitchMax, m_pitchMin, 3f);
+			GetComponent<AudioSource>().pitch = UnityEngine.Random.Range(m_pitchMin, m_pitchMax);
+		}
+
+		public float m_pitchMin;
+
+		public float m_pitchMax;
 	}
-
-	public float m_pitchMin;
-
-	public float m_pitchMax;
 }

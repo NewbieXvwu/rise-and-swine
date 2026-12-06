@@ -1,73 +1,76 @@
 ﻿using System;
 using System.Collections.Generic;
 
-// A port of Spine 3.4's AnimationStateData: the baked clips by name, the
-// default mix and per-pair mixes. A pair is looked up by direction (from, to)
-// and falls back to the default only when the pair was never set, so an
-// explicit 0 disables the mix for that pair.
-public sealed class SpineCompactAnimationStateData
+namespace RiseAndSwine.SpineBake
 {
-	private readonly SpineCompactClipData[] m_Clips;
-
-	private readonly Dictionary<(SpineCompactClipData From, SpineCompactClipData To), float> m_Mixes =
-		new Dictionary<(SpineCompactClipData From, SpineCompactClipData To), float>();
-
-	public SpineCompactAnimationStateData(SpineCompactClipData[] clips)
+	// A port of Spine 3.4's AnimationStateData: the baked clips by name, the
+	// default mix and per-pair mixes. A pair is looked up by direction (from, to)
+	// and falls back to the default only when the pair was never set, so an
+	// explicit 0 disables the mix for that pair.
+	public sealed class SpineCompactAnimationStateData
 	{
-		m_Clips = clips ?? throw new ArgumentNullException(nameof(clips));
-	}
+		private readonly SpineCompactClipData[] m_Clips;
 
-	public float DefaultMix { get; set; }
+		private readonly Dictionary<(SpineCompactClipData From, SpineCompactClipData To), float> m_Mixes =
+			new Dictionary<(SpineCompactClipData From, SpineCompactClipData To), float>();
 
-	public IReadOnlyList<SpineCompactClipData> Animations => m_Clips;
-
-	/// <summary>SkeletonData.FindAnimation: the clip with this name, or null.</summary>
-	public SpineCompactClipData FindAnimation(string name)
-	{
-		if (name == null)
+		public SpineCompactAnimationStateData(SpineCompactClipData[] clips)
 		{
-			throw new ArgumentNullException(nameof(name));
+			m_Clips = clips ?? throw new ArgumentNullException(nameof(clips));
 		}
-		for (int i = 0; i < m_Clips.Length; i++)
+
+		public float DefaultMix { get; set; }
+
+		public IReadOnlyList<SpineCompactClipData> Animations => m_Clips;
+
+		/// <summary>SkeletonData.FindAnimation: the clip with this name, or null.</summary>
+		public SpineCompactClipData FindAnimation(string name)
 		{
-			if (m_Clips[i].Name == name)
+			if (name == null)
 			{
-				return m_Clips[i];
+				throw new ArgumentNullException(nameof(name));
 			}
+			for (int i = 0; i < m_Clips.Length; i++)
+			{
+				if (m_Clips[i].Name == name)
+				{
+					return m_Clips[i];
+				}
+			}
+			return null;
 		}
-		return null;
-	}
 
-	public void SetMix(string fromName, string toName, float duration)
-	{
-		SpineCompactClipData from = FindAnimation(fromName);
-		if (from == null)
+		public void SetMix(string fromName, string toName, float duration)
 		{
-			throw new ArgumentException("Animation not found: " + fromName);
+			SpineCompactClipData from = FindAnimation(fromName);
+			if (from == null)
+			{
+				throw new ArgumentException("Animation not found: " + fromName);
+			}
+			SpineCompactClipData to = FindAnimation(toName);
+			if (to == null)
+			{
+				throw new ArgumentException("Animation not found: " + toName);
+			}
+			SetMix(from, to, duration);
 		}
-		SpineCompactClipData to = FindAnimation(toName);
-		if (to == null)
-		{
-			throw new ArgumentException("Animation not found: " + toName);
-		}
-		SetMix(from, to, duration);
-	}
 
-	public void SetMix(SpineCompactClipData from, SpineCompactClipData to, float duration)
-	{
-		if (from == null)
+		public void SetMix(SpineCompactClipData from, SpineCompactClipData to, float duration)
 		{
-			throw new ArgumentNullException(nameof(from));
+			if (from == null)
+			{
+				throw new ArgumentNullException(nameof(from));
+			}
+			if (to == null)
+			{
+				throw new ArgumentNullException(nameof(to));
+			}
+			m_Mixes[(from, to)] = duration;
 		}
-		if (to == null)
-		{
-			throw new ArgumentNullException(nameof(to));
-		}
-		m_Mixes[(from, to)] = duration;
-	}
 
-	public float GetMix(SpineCompactClipData from, SpineCompactClipData to)
-	{
-		return m_Mixes.TryGetValue((from, to), out float duration) ? duration : DefaultMix;
+		public float GetMix(SpineCompactClipData from, SpineCompactClipData to)
+		{
+			return m_Mixes.TryGetValue((from, to), out float duration) ? duration : DefaultMix;
+		}
 	}
 }

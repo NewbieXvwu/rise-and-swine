@@ -1,351 +1,312 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Presentation;
 using RiseAndSwine.Replay;
+using RiseAndSwine.Saves;
 using UnityEngine;
 
-public class AudioManager : Singleton<AudioManager>
+namespace RiseAndSwine.Audio
 {
-#if UNITY_EDITOR || RS_PLAYER_REPLAY
-	// Used by PhysicsReplay so per-clip 0.15 s rate limiting depends on the
-	// attempt's deterministic game clock rather than wall-clock timing.
-	internal static bool ReplayDeterministicAudioClock { get; set; }
-
-	internal void ResetForReplay()
+	public class AudioManager : Singleton<AudioManager>
 	{
-		StopAllCoroutines();
-		m_previousPlayTimes.Clear();
-		ClearActiveSources(m_activeLoopingSounds);
-		ClearActiveSources(m_active3dOneShotSounds);
-		ClearActiveSources(m_active2dOneShotSounds);
-		foreach (CombinedLoopingEffect combined in m_combinedLoops.Values)
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+		// Used by PhysicsReplay so per-clip 0.15 s rate limiting depends on the
+		// attempt's deterministic game clock rather than wall-clock timing.
+		internal static bool ReplayDeterministicAudioClock { get; set; }
+
+		internal void ResetForReplay()
 		{
-			if (combined.activeSound)
+			StopAllCoroutines();
+			m_previousPlayTimes.Clear();
+			ClearActiveSources(m_activeLoopingSounds);
+			ClearActiveSources(m_active3dOneShotSounds);
+			ClearActiveSources(m_active2dOneShotSounds);
+			foreach (CombinedLoopingEffect combined in m_combinedLoops.Values)
 			{
-				AudioSource source = combined.activeSound.GetComponent<AudioSource>();
-				if (source)
+				if (combined.activeSound)
 				{
-					AudioOutput.Stop(source);
-				}
-				DestroyImmediate(combined.activeSound);
-			}
-			foreach (GameObject loop in combined.sources)
-			{
-				if (loop)
-				{
-					AudioSource source = loop.GetComponent<AudioSource>();
+					AudioSource source = combined.activeSound.GetComponent<AudioSource>();
 					if (source)
 					{
 						AudioOutput.Stop(source);
 					}
-					DestroyImmediate(loop);
+					DestroyImmediate(combined.activeSound);
+				}
+				foreach (GameObject loop in combined.sources)
+				{
+					if (loop)
+					{
+						AudioSource source = loop.GetComponent<AudioSource>();
+						if (source)
+						{
+							AudioOutput.Stop(source);
+						}
+						DestroyImmediate(loop);
+					}
 				}
 			}
+			m_combinedLoops.Clear();
+			m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+			m_frameCounter = 0;
+			m_paused = false;
 		}
-		m_combinedLoops.Clear();
-		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
-		m_frameCounter = 0;
-		m_paused = false;
-	}
 
-	private static void ClearActiveSources(List<AudioSource> sources)
-	{
-		foreach (AudioSource source in sources)
+		private static void ClearActiveSources(List<AudioSource> sources)
 		{
-			if (source)
+			foreach (AudioSource source in sources)
 			{
-				AudioOutput.Stop(source);
-				DestroyImmediate(source.gameObject);
+				if (source)
+				{
+					AudioOutput.Stop(source);
+					DestroyImmediate(source.gameObject);
+				}
 			}
+			sources.Clear();
 		}
-		sources.Clear();
-	}
 #endif
 
-	public static event OnAudioMuted onAudioMuted;
+		public static event OnAudioMuted onAudioMuted;
 
-	public bool AudioMuted
-	{
-		get
+		public bool AudioMuted
 		{
-			return m_audioMuted;
-		}
-	}
-
-	public bool Paused
-	{
-		get
-		{
-			return m_paused;
-		}
-	}
-
-	public List<AudioSource> GetActiveLoopingSounds()
-	{
-		return m_activeLoopingSounds;
-	}
-
-	public List<AudioSource> GetActive3dOneShotSounds()
-	{
-		return m_active3dOneShotSounds;
-	}
-
-	public List<AudioSource> GetActive2dOneShotSounds()
-	{
-		return m_active2dOneShotSounds;
-	}
-
-	private void OnApplicationPause(bool pause)
-	{
-		m_applicationPaused = pause;
-	}
-
-	public void Play2dEffect(AudioClip effectClip)
-	{
-		if (!AudioMuted && CheckRepeatLimit(ref effectClip))
-		{
-			AudioOutput.PlayClipAtPoint(effectClip, Vector3.zero);
-		}
-	}
-
-	public AudioSource Play2dEffect(AudioSource effectSource)
-	{
-		return Spawn2dOneShotEffect(effectSource);
-	}
-
-	public AudioSource SpawnOneShotEffect(AudioSource[] effectSources, Vector3 soundPosition)
-	{
-		if (CheckRepeatLimit(ref effectSources[0]))
-		{
-			int index = UnityEngine.Random.Range(0, effectSources.Length);
-			return SpawnOneShotEffect(effectSources[index], soundPosition);
-		}
-		return null;
-	}
-
-	public AudioSource SpawnOneShotEffect(AudioSource[] effectSources, Transform sourceParent)
-	{
-		if (CheckRepeatLimit(ref effectSources[0]))
-		{
-			int index = UnityEngine.Random.Range(0, effectSources.Length);
-			return SpawnOneShotEffect(effectSources[index], sourceParent);
-		}
-		return null;
-	}
-
-	public void PlayLoopingEffect(ref AudioSource effectSource)
-	{
-		StartLoopingEffect(effectSource, null);
-	}
-
-	public AudioSource Spawn2dOneShotEffect(AudioSource effectSource)
-	{
-		if (gameObject.activeInHierarchy && !AudioMuted && m_active2dOneShotSounds.Count < 20)
-		{
-			AudioSource audioSource = InstantiateSource(effectSource);
-			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
-			audioSource.gameObject.transform.parent = transform;
-			AudioOutput.Play(audioSource);
-			m_active2dOneShotSounds.Add(audioSource);
-			StartCoroutine(DestroyAfterPlaying2d(audioSource));
-			return audioSource;
-		}
-		return null;
-	}
-
-	public AudioSource SpawnOneShotEffect(AudioSource effectSource, Vector3 soundPosition)
-	{
-		if (gameObject.activeInHierarchy && m_active3dOneShotSounds.Count < 20)
-		{
-			AudioSource audioSource = InstantiateSource(effectSource);
-			audioSource.mute = AudioMuted;
-			audioSource.transform.position = soundPosition;
-			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
-			audioSource.gameObject.transform.parent = transform;
-			AudioOutput.Play(audioSource);
-			m_active3dOneShotSounds.Add(audioSource);
-			StartCoroutine(DestroyAfterPlaying3d(audioSource));
-			return audioSource;
-		}
-		return null;
-	}
-
-	public AudioSource SpawnOneShotEffect(AudioSource effectSource, Transform sourceParent)
-	{
-		if (gameObject.activeInHierarchy && m_active3dOneShotSounds.Count < 20 && effectSource != null)
-		{
-			AudioSource audioSource = InstantiateSource(effectSource);
-			audioSource.mute = AudioMuted;
-			audioSource.transform.parent = sourceParent;
-			audioSource.transform.localPosition = Vector3.zero;
-			audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
-			AudioOutput.Play(audioSource);
-			m_active3dOneShotSounds.Add(audioSource);
-			StartCoroutine(DestroyAfterPlaying3d(audioSource));
-			return audioSource;
-		}
-		return null;
-	}
-
-	private IEnumerator DestroyAfterPlaying2d(AudioSource audioSource)
-	{
-		yield return new WaitForSeconds(audioSource.clip.length);
-		if (audioSource != null)
-		{
-			m_active2dOneShotSounds.Remove(audioSource);
-			Destroy(audioSource.gameObject);
-		}
-		yield break;
-	}
-
-	private IEnumerator DestroyAfterPlaying3d(AudioSource audioSource)
-	{
-		yield return new WaitForSeconds(audioSource.clip.length);
-		if (audioSource != null)
-		{
-			m_active3dOneShotSounds.Remove(audioSource);
-			Destroy(audioSource.gameObject);
-		}
-		yield break;
-	}
-
-	public GameObject SpawnLoopingEffect(AudioSource effectSource, Transform soundHost)
-	{
-		Transform existingLoop = soundHost.Find("LoopingSound-" + effectSource.GetComponent<AudioSource>().clip.name);
-		AudioSource loopingSource;
-		if (existingLoop == null)
-		{
-			loopingSource = InstantiateSource(effectSource);
-		}
-		else
-		{
-			loopingSource = existingLoop.GetComponent<AudioSource>();
-		}
-		loopingSource.gameObject.name = "LoopingSound-" + loopingSource.GetComponent<AudioSource>().clip.name;
-		StartLoopingEffect(loopingSource, soundHost);
-		return loopingSource.gameObject;
-	}
-
-	public void StopLoopingEffect(AudioSource loopingEffect)
-	{
-		if (loopingEffect && AudioOutput.IsPlaying(loopingEffect))
-		{
-			m_activeLoopingSounds.Remove(loopingEffect);
-			AudioVolumeFader fader = loopingEffect.gameObject.GetComponent<AudioVolumeFader>();
-			if (fader && gameObject.activeInHierarchy)
+			get
 			{
-				float delay = fader.FadeOut();
-				StartCoroutine(DelayedStop(loopingEffect, delay));
+				return m_audioMuted;
+			}
+		}
+
+		public bool Paused
+		{
+			get
+			{
+				return m_paused;
+			}
+		}
+
+		public List<AudioSource> GetActiveLoopingSounds()
+		{
+			return m_activeLoopingSounds;
+		}
+
+		public List<AudioSource> GetActive3dOneShotSounds()
+		{
+			return m_active3dOneShotSounds;
+		}
+
+		public List<AudioSource> GetActive2dOneShotSounds()
+		{
+			return m_active2dOneShotSounds;
+		}
+
+		private void OnApplicationPause(bool pause)
+		{
+			m_applicationPaused = pause;
+		}
+
+		public void Play2dEffect(AudioClip effectClip)
+		{
+			if (!AudioMuted && CheckRepeatLimit(ref effectClip))
+			{
+				AudioOutput.PlayClipAtPoint(effectClip, Vector3.zero);
+			}
+		}
+
+		public AudioSource Play2dEffect(AudioSource effectSource)
+		{
+			return Spawn2dOneShotEffect(effectSource);
+		}
+
+		public AudioSource SpawnOneShotEffect(AudioSource[] effectSources, Vector3 soundPosition)
+		{
+			if (CheckRepeatLimit(ref effectSources[0]))
+			{
+				int index = UnityEngine.Random.Range(0, effectSources.Length);
+				return SpawnOneShotEffect(effectSources[index], soundPosition);
+			}
+			return null;
+		}
+
+		public AudioSource SpawnOneShotEffect(AudioSource[] effectSources, Transform sourceParent)
+		{
+			if (CheckRepeatLimit(ref effectSources[0]))
+			{
+				int index = UnityEngine.Random.Range(0, effectSources.Length);
+				return SpawnOneShotEffect(effectSources[index], sourceParent);
+			}
+			return null;
+		}
+
+		public void PlayLoopingEffect(ref AudioSource effectSource)
+		{
+			StartLoopingEffect(effectSource, null);
+		}
+
+		public AudioSource Spawn2dOneShotEffect(AudioSource effectSource)
+		{
+			if (gameObject.activeInHierarchy && !AudioMuted && m_active2dOneShotSounds.Count < 20)
+			{
+				AudioSource audioSource = InstantiateSource(effectSource);
+				audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
+				audioSource.gameObject.transform.parent = transform;
+				AudioOutput.Play(audioSource);
+				m_active2dOneShotSounds.Add(audioSource);
+				StartCoroutine(DestroyAfterPlaying2d(audioSource));
+				return audioSource;
+			}
+			return null;
+		}
+
+		public AudioSource SpawnOneShotEffect(AudioSource effectSource, Vector3 soundPosition)
+		{
+			if (gameObject.activeInHierarchy && m_active3dOneShotSounds.Count < 20)
+			{
+				AudioSource audioSource = InstantiateSource(effectSource);
+				audioSource.mute = AudioMuted;
+				audioSource.transform.position = soundPosition;
+				audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
+				audioSource.gameObject.transform.parent = transform;
+				AudioOutput.Play(audioSource);
+				m_active3dOneShotSounds.Add(audioSource);
+				StartCoroutine(DestroyAfterPlaying3d(audioSource));
+				return audioSource;
+			}
+			return null;
+		}
+
+		public AudioSource SpawnOneShotEffect(AudioSource effectSource, Transform sourceParent)
+		{
+			if (gameObject.activeInHierarchy && m_active3dOneShotSounds.Count < 20 && effectSource != null)
+			{
+				AudioSource audioSource = InstantiateSource(effectSource);
+				audioSource.mute = AudioMuted;
+				audioSource.transform.parent = sourceParent;
+				audioSource.transform.localPosition = Vector3.zero;
+				audioSource.gameObject.name = "AudioOneShot -" + effectSource.name;
+				AudioOutput.Play(audioSource);
+				m_active3dOneShotSounds.Add(audioSource);
+				StartCoroutine(DestroyAfterPlaying3d(audioSource));
+				return audioSource;
+			}
+			return null;
+		}
+
+		private IEnumerator DestroyAfterPlaying2d(AudioSource audioSource)
+		{
+			yield return new WaitForSeconds(audioSource.clip.length);
+			if (audioSource != null)
+			{
+				m_active2dOneShotSounds.Remove(audioSource);
+				Destroy(audioSource.gameObject);
+			}
+			yield break;
+		}
+
+		private IEnumerator DestroyAfterPlaying3d(AudioSource audioSource)
+		{
+			yield return new WaitForSeconds(audioSource.clip.length);
+			if (audioSource != null)
+			{
+				m_active3dOneShotSounds.Remove(audioSource);
+				Destroy(audioSource.gameObject);
+			}
+			yield break;
+		}
+
+		public GameObject SpawnLoopingEffect(AudioSource effectSource, Transform soundHost)
+		{
+			Transform existingLoop = soundHost.Find("LoopingSound-" + effectSource.GetComponent<AudioSource>().clip.name);
+			AudioSource loopingSource;
+			if (existingLoop == null)
+			{
+				loopingSource = InstantiateSource(effectSource);
 			}
 			else
 			{
-				AudioOutput.Stop(loopingEffect);
+				loopingSource = existingLoop.GetComponent<AudioSource>();
+			}
+			loopingSource.gameObject.name = "LoopingSound-" + loopingSource.GetComponent<AudioSource>().clip.name;
+			StartLoopingEffect(loopingSource, soundHost);
+			return loopingSource.gameObject;
+		}
+
+		public void StopLoopingEffect(AudioSource loopingEffect)
+		{
+			if (loopingEffect && AudioOutput.IsPlaying(loopingEffect))
+			{
+				m_activeLoopingSounds.Remove(loopingEffect);
+				AudioVolumeFader fader = loopingEffect.gameObject.GetComponent<AudioVolumeFader>();
+				if (fader && gameObject.activeInHierarchy)
+				{
+					float delay = fader.FadeOut();
+					StartCoroutine(DelayedStop(loopingEffect, delay));
+				}
+				else
+				{
+					AudioOutput.Stop(loopingEffect);
+				}
 			}
 		}
-	}
 
-	public GameObject SpawnCombinedLoopingEffect(AudioSource effectSource, Transform soundHost)
-	{
-		CombinedLoopingEffect combinedLoopingEffect;
-		if (!m_combinedLoops.TryGetValue(effectSource, out combinedLoopingEffect))
+		public GameObject SpawnCombinedLoopingEffect(AudioSource effectSource, Transform soundHost)
 		{
-			combinedLoopingEffect = new CombinedLoopingEffect(effectSource);
-			m_combinedLoops[effectSource] = combinedLoopingEffect;
+			CombinedLoopingEffect combinedLoopingEffect;
+			if (!m_combinedLoops.TryGetValue(effectSource, out combinedLoopingEffect))
+			{
+				combinedLoopingEffect = new CombinedLoopingEffect(effectSource);
+				m_combinedLoops[effectSource] = combinedLoopingEffect;
+				m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+			}
+			return combinedLoopingEffect.AddLoop(soundHost);
+		}
+
+		public void RemoveCombinedLoopingEffect(AudioSource prefab, GameObject loopingEffect)
+		{
+			CombinedLoopingEffect combinedLoopingEffect;
+			if (m_combinedLoops.TryGetValue(prefab, out combinedLoopingEffect))
+			{
+				combinedLoopingEffect.RemoveLoop(loopingEffect);
+			}
+		}
+
+		private IEnumerator DelayedStop(AudioSource stoppingSource, float delay)
+		{
+			yield return new WaitForSeconds(delay);
+			if (stoppingSource != null)
+			{
+				AudioOutput.Stop(stoppingSource);
+			}
+			yield break;
+		}
+
+		public void RemoveLoopingEffect(ref GameObject loopingEffect)
+		{
+			if (loopingEffect && loopingEffect.GetComponent<AudioSource>())
+			{
+				AudioOutput.Stop(loopingEffect.GetComponent<AudioSource>());
+				m_activeLoopingSounds.Remove(loopingEffect.GetComponent<AudioSource>());
+				loopingEffect = null;
+			}
+		}
+
+		// The replay fixture and the SimHost start every attempt from the same
+		// audio state: sources left by an earlier attempt, the sound repeat table
+		// and the cleanup counter must not reach the next attempt.
+		internal void ResetForAttempt()
+		{
+			StopAndDestroy(m_activeLoopingSounds);
+			StopAndDestroy(m_active3dOneShotSounds);
+			StopAndDestroy(m_active2dOneShotSounds);
+			m_activeLoopingSounds.Clear();
+			m_active3dOneShotSounds.Clear();
+			m_active2dOneShotSounds.Clear();
+			m_previousPlayTimes.Clear();
+			m_combinedLoops.Clear();
 			m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+			m_frameCounter = 0;
 		}
-		return combinedLoopingEffect.AddLoop(soundHost);
-	}
 
-	public void RemoveCombinedLoopingEffect(AudioSource prefab, GameObject loopingEffect)
-	{
-		CombinedLoopingEffect combinedLoopingEffect;
-		if (m_combinedLoops.TryGetValue(prefab, out combinedLoopingEffect))
-		{
-			combinedLoopingEffect.RemoveLoop(loopingEffect);
-		}
-	}
-
-	private IEnumerator DelayedStop(AudioSource stoppingSource, float delay)
-	{
-		yield return new WaitForSeconds(delay);
-		if (stoppingSource != null)
-		{
-			AudioOutput.Stop(stoppingSource);
-		}
-		yield break;
-	}
-
-	public void RemoveLoopingEffect(ref GameObject loopingEffect)
-	{
-		if (loopingEffect && loopingEffect.GetComponent<AudioSource>())
-		{
-			AudioOutput.Stop(loopingEffect.GetComponent<AudioSource>());
-			m_activeLoopingSounds.Remove(loopingEffect.GetComponent<AudioSource>());
-			loopingEffect = null;
-		}
-	}
-
-	// The replay fixture and the SimHost start every attempt from the same
-	// audio state: sources left by an earlier attempt, the sound repeat table
-	// and the cleanup counter must not reach the next attempt.
-	internal void ResetForAttempt()
-	{
-		StopAndDestroy(m_activeLoopingSounds);
-		StopAndDestroy(m_active3dOneShotSounds);
-		StopAndDestroy(m_active2dOneShotSounds);
-		m_activeLoopingSounds.Clear();
-		m_active3dOneShotSounds.Clear();
-		m_active2dOneShotSounds.Clear();
-		m_previousPlayTimes.Clear();
-		m_combinedLoops.Clear();
-		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
-		m_frameCounter = 0;
-	}
-
-	private static void StopAndDestroy(List<AudioSource> sounds)
-	{
-		foreach (AudioSource audioSource in sounds)
-		{
-			if (audioSource)
-			{
-				audioSource.mute = true;
-				AudioOutput.Stop(audioSource);
-				UnityEngine.Object.Destroy(audioSource.gameObject);
-			}
-		}
-	}
-
-	public void MuteSounds(List<AudioSource> sounds, bool mute)
-	{
-		foreach (AudioSource audioSource in sounds)
-		{
-			if (audioSource)
-			{
-				audioSource.mute = mute;
-			}
-		}
-	}
-
-	public void PauseSounds(List<AudioSource> sounds, bool pause)
-	{
-		foreach (AudioSource audioSource in sounds)
-		{
-			if (audioSource)
-			{
-				if (pause && AudioOutput.IsPlaying(audioSource))
-				{
-					AudioOutput.Pause(audioSource);
-				}
-				else if (!pause && !AudioOutput.IsPlaying(audioSource) && audioSource.gameObject.activeInHierarchy && audioSource.enabled)
-				{
-					AudioOutput.Play(audioSource);
-				}
-			}
-		}
-	}
-
-	public void AbortSounds(List<AudioSource> sounds, bool pause)
-	{
-		if (pause)
+		private static void StopAndDestroy(List<AudioSource> sounds)
 		{
 			foreach (AudioSource audioSource in sounds)
 			{
@@ -353,427 +314,472 @@ public class AudioManager : Singleton<AudioManager>
 				{
 					audioSource.mute = true;
 					AudioOutput.Stop(audioSource);
+					UnityEngine.Object.Destroy(audioSource.gameObject);
 				}
 			}
 		}
-	}
 
-	// Silent mode must not let Unity start a play-on-awake prefab natively
-	// before the stand-in clock exists. Suppress it only for the instantiate
-	// call; real mode keeps the prefab and its playOnAwake untouched.
-	private static AudioSource InstantiateSource(AudioSource prefab)
-	{
-		if (!AudioOutput.SilentMode)
+		public void MuteSounds(List<AudioSource> sounds, bool mute)
 		{
-			return Instantiate<AudioSource>(prefab);
+			foreach (AudioSource audioSource in sounds)
+			{
+				if (audioSource)
+				{
+					audioSource.mute = mute;
+				}
+			}
 		}
-		bool playOnAwake = prefab.playOnAwake;
-		if (playOnAwake)
+
+		public void PauseSounds(List<AudioSource> sounds, bool pause)
 		{
-			prefab.playOnAwake = false;
+			foreach (AudioSource audioSource in sounds)
+			{
+				if (audioSource)
+				{
+					if (pause && AudioOutput.IsPlaying(audioSource))
+					{
+						AudioOutput.Pause(audioSource);
+					}
+					else if (!pause && !AudioOutput.IsPlaying(audioSource) && audioSource.gameObject.activeInHierarchy && audioSource.enabled)
+					{
+						AudioOutput.Play(audioSource);
+					}
+				}
+			}
 		}
-		try
+
+		public void AbortSounds(List<AudioSource> sounds, bool pause)
 		{
-			return Instantiate<AudioSource>(prefab);
+			if (pause)
+			{
+				foreach (AudioSource audioSource in sounds)
+				{
+					if (audioSource)
+					{
+						audioSource.mute = true;
+						AudioOutput.Stop(audioSource);
+					}
+				}
+			}
 		}
-		finally
+
+		// Silent mode must not let Unity start a play-on-awake prefab natively
+		// before the stand-in clock exists. Suppress it only for the instantiate
+		// call; real mode keeps the prefab and its playOnAwake untouched.
+		private static AudioSource InstantiateSource(AudioSource prefab)
 		{
+			if (!AudioOutput.SilentMode)
+			{
+				return Instantiate<AudioSource>(prefab);
+			}
+			bool playOnAwake = prefab.playOnAwake;
 			if (playOnAwake)
 			{
-				prefab.playOnAwake = true;
+				prefab.playOnAwake = false;
 			}
-		}
-	}
-
-	private static GameObject InstantiateMusic(GameObject prefab)
-	{
-		AudioSource source = prefab.GetComponent<AudioSource>();
-		if (!AudioOutput.SilentMode || source == null || !source.playOnAwake)
-		{
-			return Instantiate<GameObject>(prefab);
-		}
-		source.playOnAwake = false;
-		try
-		{
-			return Instantiate<GameObject>(prefab);
-		}
-		finally
-		{
-			source.playOnAwake = true;
-		}
-	}
-
-	public GameObject SpawnMusic(AudioSource musicPrefab)
-	{
-		GameObject music = InstantiateMusic(musicPrefab.gameObject);
-		music.GetComponent<AudioSource>().mute = m_audioMuted;
-		// AudioListener.volume carries the sound-effects slider; music has its
-		// own slider (MusicManager), so it must not be scaled by the listener.
-		music.GetComponent<AudioSource>().ignoreListenerVolume = true;
-		DontDestroyOnLoad(music);
-		m_activeMusic.Add(music.GetComponent<AudioSource>());
-		return music;
-	}
-
-	public void RemoveMusic(GameObject music)
-	{
-		if (AudioOutput.IsPlaying(music.GetComponent<AudioSource>()))
-		{
-			AudioOutput.Stop(music.GetComponent<AudioSource>());
-		}
-		m_activeMusic.Remove(music.GetComponent<AudioSource>());
-		DestroyImmediate(music);
-	}
-
-	private void Awake()
-	{
-		SetAsPersistant();
-		m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
-		LoadAudioParams();
-		GraphicsOptions.Changed += ApplyListenerVolume;
-		EventManager.Connect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
-		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-	}
-
-	private void OnDestroy()
-	{
-		GraphicsOptions.Changed -= ApplyListenerVolume;
-		EventManager.Disconnect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
-		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-	}
-
-	private void OnEnable()
-	{
-		KeyListener.keyPressed += HandleKeyPressed;
-	}
-
-	private void OnDisable()
-	{
-		KeyListener.keyPressed -= HandleKeyPressed;
-	}
-
-	private void OnLevelLoaded(LevelLoadedEvent e)
-	{
-		AbortSounds(m_active2dOneShotSounds, true);
-		AbortSounds(m_active3dOneShotSounds, true);
-	}
-
-	private void HandleKeyPressed(KeyCode obj)
-	{
-		if (obj == KeyCode.S)
-		{
-			ToggleMute();
-		}
-	}
-
-	private void StartLoopingEffect(AudioSource loopingSource, Transform optionalSoundHost)
-	{
-		loopingSource.loop = true;
-		if (optionalSoundHost)
-		{
-			loopingSource.transform.parent = optionalSoundHost;
-			loopingSource.transform.localPosition = Vector3.zero;
-		}
-		if (loopingSource.enabled)
-		{
-			AudioVolumeFader fader = loopingSource.gameObject.GetComponent<AudioVolumeFader>();
-			if (fader)
+			try
 			{
-				fader.FadeIn();
+				return Instantiate<AudioSource>(prefab);
 			}
-			AudioOutput.Play(loopingSource);
-		}
-		loopingSource.mute = m_audioMuted;
-		m_activeLoopingSounds.Add(loopingSource);
-	}
-
-	private static float AudioClock
-	{
-		get
-		{
-			if (ReplayFixture.HasRealTime)
+			finally
 			{
-				return ReplayFixture.RealTimeSinceStartup;
+				if (playOnAwake)
+				{
+					prefab.playOnAwake = true;
+				}
 			}
+		}
+
+		private static GameObject InstantiateMusic(GameObject prefab)
+		{
+			AudioSource source = prefab.GetComponent<AudioSource>();
+			if (!AudioOutput.SilentMode || source == null || !source.playOnAwake)
+			{
+				return Instantiate<GameObject>(prefab);
+			}
+			source.playOnAwake = false;
+			try
+			{
+				return Instantiate<GameObject>(prefab);
+			}
+			finally
+			{
+				source.playOnAwake = true;
+			}
+		}
+
+		public GameObject SpawnMusic(AudioSource musicPrefab)
+		{
+			GameObject music = InstantiateMusic(musicPrefab.gameObject);
+			music.GetComponent<AudioSource>().mute = m_audioMuted;
+			// AudioListener.volume carries the sound-effects slider; music has its
+			// own slider (MusicManager), so it must not be scaled by the listener.
+			music.GetComponent<AudioSource>().ignoreListenerVolume = true;
+			DontDestroyOnLoad(music);
+			m_activeMusic.Add(music.GetComponent<AudioSource>());
+			return music;
+		}
+
+		public void RemoveMusic(GameObject music)
+		{
+			if (AudioOutput.IsPlaying(music.GetComponent<AudioSource>()))
+			{
+				AudioOutput.Stop(music.GetComponent<AudioSource>());
+			}
+			m_activeMusic.Remove(music.GetComponent<AudioSource>());
+			DestroyImmediate(music);
+		}
+
+		private void Awake()
+		{
+			SetAsPersistant();
+			m_combinedLoopValues = m_combinedLoops.Values.GetEnumerator();
+			LoadAudioParams();
+			GraphicsOptions.Changed += ApplyListenerVolume;
+			EventManager.Connect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+		}
+
+		private void OnDestroy()
+		{
+			GraphicsOptions.Changed -= ApplyListenerVolume;
+			EventManager.Disconnect(new EventManager.OnEvent<GameTimePaused>(ReceiveGameTimePaused));
+			EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+		}
+
+		private void OnEnable()
+		{
+			KeyListener.keyPressed += HandleKeyPressed;
+		}
+
+		private void OnDisable()
+		{
+			KeyListener.keyPressed -= HandleKeyPressed;
+		}
+
+		private void OnLevelLoaded(LevelLoadedEvent e)
+		{
+			AbortSounds(m_active2dOneShotSounds, true);
+			AbortSounds(m_active3dOneShotSounds, true);
+		}
+
+		private void HandleKeyPressed(KeyCode obj)
+		{
+			if (obj == KeyCode.S)
+			{
+				ToggleMute();
+			}
+		}
+
+		private void StartLoopingEffect(AudioSource loopingSource, Transform optionalSoundHost)
+		{
+			loopingSource.loop = true;
+			if (optionalSoundHost)
+			{
+				loopingSource.transform.parent = optionalSoundHost;
+				loopingSource.transform.localPosition = Vector3.zero;
+			}
+			if (loopingSource.enabled)
+			{
+				AudioVolumeFader fader = loopingSource.gameObject.GetComponent<AudioVolumeFader>();
+				if (fader)
+				{
+					fader.FadeIn();
+				}
+				AudioOutput.Play(loopingSource);
+			}
+			loopingSource.mute = m_audioMuted;
+			m_activeLoopingSounds.Add(loopingSource);
+		}
+
+		private static float AudioClock
+		{
+			get
+			{
+				if (ReplayFixture.HasRealTime)
+				{
+					return ReplayFixture.RealTimeSinceStartup;
+				}
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
-			return ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
+				return ReplayDeterministicAudioClock ? Time.time : Time.realtimeSinceStartup;
 #else
-			return Time.realtimeSinceStartup;
+				return Time.realtimeSinceStartup;
 #endif
-		}
-	}
-
-	private bool CheckRepeatLimit(ref AudioClip audioClip)
-	{
-		EntityId clipId = audioClip.GetEntityId();
-		float now = AudioClock;
-		if (!m_previousPlayTimes.ContainsKey(clipId))
-		{
-			m_previousPlayTimes[clipId] = now;
-			return true;
-		}
-		if (m_previousPlayTimes[clipId] < now - 0.15f)
-		{
-			m_previousPlayTimes[clipId] = now;
-			return true;
-		}
-		return false;
-	}
-
-	private bool CheckRepeatLimit(ref AudioSource audioSource)
-	{
-		EntityId clipId = audioSource.clip.GetEntityId();
-		float now = AudioClock;
-		if (!m_previousPlayTimes.ContainsKey(clipId))
-		{
-			m_previousPlayTimes[clipId] = now;
-			return true;
-		}
-		if (m_previousPlayTimes[clipId] < now - 0.15f)
-		{
-			m_previousPlayTimes[clipId] = now;
-			return true;
-		}
-		return false;
-	}
-
-	private void LoadAudioParams()
-	{
-		m_audioMuted = UserSettings.GetBool("AudioMuted", false);
-		ApplyListenerVolume();
-	}
-
-	// Everything except music goes through AudioListener.volume, which therefore
-	// is the sound-effects volume (0 while muted).
-	private void ApplyListenerVolume()
-	{
-		AudioOutput.SetListenerVolume((!m_audioMuted) ? GraphicsOptions.SfxVolume : 0f);
-	}
-
-	private void SaveAudioParams()
-	{
-		UserSettings.SetBool("AudioMuted", m_audioMuted);
-		UserSettings.Save();
-	}
-
-	public void ToggleMute()
-	{
-		m_audioMuted = !m_audioMuted;
-		ApplyListenerVolume();
-		MuteSounds(m_activeLoopingSounds, m_audioMuted);
-		MuteSounds(m_active3dOneShotSounds, m_audioMuted);
-		MuteSounds(m_activeMusic, m_audioMuted);
-		SaveAudioParams();
-		if (AudioManager.onAudioMuted != null)
-		{
-			AudioManager.onAudioMuted(m_audioMuted);
-		}
-	}
-
-	private void ReceiveGameTimePaused(GameTimePaused data)
-	{
-		m_paused = data.paused;
-		PauseSounds(m_activeLoopingSounds, data.paused);
-		PauseSounds(m_activeMusic, data.paused);
-		PauseSounds(m_active3dOneShotSounds, data.paused);
-		AbortSounds(m_active2dOneShotSounds, data.paused);
-	}
-
-	private void Update()
-	{
-		if (m_applicationPaused)
-		{
-			return;
-		}
-		m_frameCounter++;
-		if (m_frameCounter > 10)
-		{
-			m_frameCounter = 0;
-		}
-		if (m_frameCounter == 1)
-		{
-			for (int i = 0; i < m_activeLoopingSounds.Count; i++)
-			{
-				if (!m_activeLoopingSounds[i])
-				{
-					m_activeLoopingSounds.RemoveAt(i);
-					break;
-				}
 			}
 		}
-		if (m_frameCounter == 2)
+
+		private bool CheckRepeatLimit(ref AudioClip audioClip)
 		{
-			for (int j = 0; j < m_active3dOneShotSounds.Count; j++)
+			EntityId clipId = audioClip.GetEntityId();
+			float now = AudioClock;
+			if (!m_previousPlayTimes.ContainsKey(clipId))
 			{
-				if (!m_active3dOneShotSounds[j])
-				{
-					m_active3dOneShotSounds.RemoveAt(j);
-					break;
-				}
+				m_previousPlayTimes[clipId] = now;
+				return true;
+			}
+			if (m_previousPlayTimes[clipId] < now - 0.15f)
+			{
+				m_previousPlayTimes[clipId] = now;
+				return true;
+			}
+			return false;
+		}
+
+		private bool CheckRepeatLimit(ref AudioSource audioSource)
+		{
+			EntityId clipId = audioSource.clip.GetEntityId();
+			float now = AudioClock;
+			if (!m_previousPlayTimes.ContainsKey(clipId))
+			{
+				m_previousPlayTimes[clipId] = now;
+				return true;
+			}
+			if (m_previousPlayTimes[clipId] < now - 0.15f)
+			{
+				m_previousPlayTimes[clipId] = now;
+				return true;
+			}
+			return false;
+		}
+
+		private void LoadAudioParams()
+		{
+			m_audioMuted = UserSettings.GetBool("AudioMuted", false);
+			ApplyListenerVolume();
+		}
+
+		// Everything except music goes through AudioListener.volume, which therefore
+		// is the sound-effects volume (0 while muted).
+		private void ApplyListenerVolume()
+		{
+			AudioOutput.SetListenerVolume((!m_audioMuted) ? GraphicsOptions.SfxVolume : 0f);
+		}
+
+		private void SaveAudioParams()
+		{
+			UserSettings.SetBool("AudioMuted", m_audioMuted);
+			UserSettings.Save();
+		}
+
+		public void ToggleMute()
+		{
+			m_audioMuted = !m_audioMuted;
+			ApplyListenerVolume();
+			MuteSounds(m_activeLoopingSounds, m_audioMuted);
+			MuteSounds(m_active3dOneShotSounds, m_audioMuted);
+			MuteSounds(m_activeMusic, m_audioMuted);
+			SaveAudioParams();
+			if (AudioManager.onAudioMuted != null)
+			{
+				AudioManager.onAudioMuted(m_audioMuted);
 			}
 		}
-		if (m_frameCounter == 3)
+
+		private void ReceiveGameTimePaused(GameTimePaused data)
 		{
-			for (int k = 0; k < m_active2dOneShotSounds.Count; k++)
-			{
-				if (!m_active2dOneShotSounds[k])
-				{
-					m_active2dOneShotSounds.RemoveAt(k);
-					break;
-				}
-			}
-		}
-		m_combinedLoopValues.Reset();
-		while (m_combinedLoopValues.MoveNext())
-		{
-			m_combinedLoopValues.Current.Update();
-		}
-	}
-
-	private bool m_audioMuted;
-
-	private Dictionary<EntityId, float> m_previousPlayTimes = new Dictionary<EntityId, float>();
-
-	private List<AudioSource> m_activeLoopingSounds = new List<AudioSource>();
-
-	private List<AudioSource> m_active3dOneShotSounds = new List<AudioSource>();
-
-	private List<AudioSource> m_active2dOneShotSounds = new List<AudioSource>();
-
-	private Dictionary<AudioSource, CombinedLoopingEffect> m_combinedLoops = new Dictionary<AudioSource, CombinedLoopingEffect>();
-
-	private IEnumerator<CombinedLoopingEffect> m_combinedLoopValues;
-
-	private List<AudioSource> m_activeMusic = new List<AudioSource>();
-
-	private int m_frameCounter;
-
-	private bool m_paused;
-
-	private bool m_applicationPaused;
-
-	public delegate void OnAudioMuted(bool muted);
-
-	public enum AudioMaterial
-	{
-		None,
-		Wood,
-		Metal
-	}
-
-	private class CombinedLoopingEffect
-	{
-		public CombinedLoopingEffect(AudioSource prefab)
-		{
-			this.prefab = prefab;
+			m_paused = data.paused;
+			PauseSounds(m_activeLoopingSounds, data.paused);
+			PauseSounds(m_activeMusic, data.paused);
+			PauseSounds(m_active3dOneShotSounds, data.paused);
+			AbortSounds(m_active2dOneShotSounds, data.paused);
 		}
 
-		public GameObject AddLoop(Transform soundHost)
+		private void Update()
 		{
-			GameObject loop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(prefab, soundHost);
-			AudioOutput.Stop(loop.GetComponent<AudioSource>());
-			loop.GetComponent<AudioSource>().enabled = false;
-			sources.Add(loop);
-			Update();
-			return loop;
-		}
-
-		public void RemoveLoop(GameObject effect)
-		{
-			sources.Remove(effect);
-			Singleton<AudioManager>.Instance.RemoveLoopingEffect(ref effect);
-			Update();
-		}
-
-		public void Update()
-		{
-			GameObject nearest = null;
-			float nearestDistance = 10000f;
-			GameObject mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
-			if (mainCamera == null)
+			if (m_applicationPaused)
 			{
 				return;
 			}
-			Vector3 cameraPosition = mainCamera.transform.position;
-			bool hasMissingSource = false;
-			for (int i = 0; i < sources.Count; i++)
+			m_frameCounter++;
+			if (m_frameCounter > 10)
 			{
-				GameObject source = sources[i];
-				if (source)
+				m_frameCounter = 0;
+			}
+			if (m_frameCounter == 1)
+			{
+				for (int i = 0; i < m_activeLoopingSounds.Count; i++)
 				{
-					float distance = Vector3.Distance(source.transform.position, cameraPosition) / (0.25f + source.GetComponent<AudioSource>().volume);
-					if (distance < nearestDistance)
+					if (!m_activeLoopingSounds[i])
 					{
-						nearestDistance = distance;
-						nearest = source;
-					}
-				}
-				else
-				{
-					hasMissingSource = true;
-				}
-			}
-			if (activeSound)
-			{
-				float neighbourVolume = 0f;
-				if (nearest)
-				{
-					for (int j = 0; j < sources.Count; j++)
-					{
-						GameObject neighbour = sources[j];
-						if (neighbour != null && neighbour != nearest)
-						{
-							neighbourVolume += 0.7f * neighbour.GetComponent<AudioSource>().volume * (4f / (4f + Vector3.Distance(nearest.transform.position, neighbour.transform.position)));
-						}
-					}
-					float maxVolume = Mathf.Min(1.75f * prefab.GetComponent<AudioSource>().volume, 1f);
-					activeSound.GetComponent<AudioSource>().volume = Mathf.Clamp(nearest.GetComponent<AudioSource>().volume + neighbourVolume, 0f, maxVolume);
-				}
-			}
-			if (!nearest)
-			{
-				if (activeSound)
-				{
-					Singleton<AudioManager>.Instance.StopLoopingEffect(activeSound.GetComponent<AudioSource>());
-				}
-			}
-			else if (!activeSound)
-			{
-				activeSound = InstantiateSource(prefab).gameObject;
-				activeSound.gameObject.name = "LoopingSoundCombined-" + prefab.GetComponent<AudioSource>().clip.name;
-				NoiseLevel noiseLevel = activeSound.GetComponent<NoiseLevel>();
-				if (noiseLevel)
-				{
-					Destroy(noiseLevel);
-				}
-				Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), nearest.transform.parent);
-			}
-			else if (!AudioOutput.IsPlaying(activeSound.GetComponent<AudioSource>()) && !Singleton<AudioManager>.Instance.Paused && activeSound.activeInHierarchy && activeSound.GetComponent<AudioSource>().enabled)
-			{
-				Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), nearest.transform.parent);
-			}
-			if (nearest && activeSound && activeSound.transform.parent != nearest.transform.parent)
-			{
-				activeSound.transform.parent = nearest.transform.parent;
-				activeSound.transform.localPosition = Vector3.zero;
-			}
-			if (hasMissingSource)
-			{
-				for (int k = 0; k < sources.Count; k++)
-				{
-					if (!sources[k])
-					{
-						sources.RemoveAt(k);
+						m_activeLoopingSounds.RemoveAt(i);
 						break;
 					}
 				}
 			}
+			if (m_frameCounter == 2)
+			{
+				for (int j = 0; j < m_active3dOneShotSounds.Count; j++)
+				{
+					if (!m_active3dOneShotSounds[j])
+					{
+						m_active3dOneShotSounds.RemoveAt(j);
+						break;
+					}
+				}
+			}
+			if (m_frameCounter == 3)
+			{
+				for (int k = 0; k < m_active2dOneShotSounds.Count; k++)
+				{
+					if (!m_active2dOneShotSounds[k])
+					{
+						m_active2dOneShotSounds.RemoveAt(k);
+						break;
+					}
+				}
+			}
+			m_combinedLoopValues.Reset();
+			while (m_combinedLoopValues.MoveNext())
+			{
+				m_combinedLoopValues.Current.Update();
+			}
 		}
 
-		public AudioSource prefab;
+		private bool m_audioMuted;
 
-		public List<GameObject> sources = new List<GameObject>();
+		private Dictionary<EntityId, float> m_previousPlayTimes = new Dictionary<EntityId, float>();
 
-		public GameObject activeSound;
+		private List<AudioSource> m_activeLoopingSounds = new List<AudioSource>();
+
+		private List<AudioSource> m_active3dOneShotSounds = new List<AudioSource>();
+
+		private List<AudioSource> m_active2dOneShotSounds = new List<AudioSource>();
+
+		private Dictionary<AudioSource, CombinedLoopingEffect> m_combinedLoops = new Dictionary<AudioSource, CombinedLoopingEffect>();
+
+		private IEnumerator<CombinedLoopingEffect> m_combinedLoopValues;
+
+		private List<AudioSource> m_activeMusic = new List<AudioSource>();
+
+		private int m_frameCounter;
+
+		private bool m_paused;
+
+		private bool m_applicationPaused;
+
+		public delegate void OnAudioMuted(bool muted);
+
+		public enum AudioMaterial
+		{
+			None,
+			Wood,
+			Metal
+		}
+
+		private class CombinedLoopingEffect
+		{
+			public CombinedLoopingEffect(AudioSource prefab)
+			{
+				this.prefab = prefab;
+			}
+
+			public GameObject AddLoop(Transform soundHost)
+			{
+				GameObject loop = Singleton<AudioManager>.Instance.SpawnLoopingEffect(prefab, soundHost);
+				AudioOutput.Stop(loop.GetComponent<AudioSource>());
+				loop.GetComponent<AudioSource>().enabled = false;
+				sources.Add(loop);
+				Update();
+				return loop;
+			}
+
+			public void RemoveLoop(GameObject effect)
+			{
+				sources.Remove(effect);
+				Singleton<AudioManager>.Instance.RemoveLoopingEffect(ref effect);
+				Update();
+			}
+
+			public void Update()
+			{
+				GameObject nearest = null;
+				float nearestDistance = 10000f;
+				GameObject mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
+				if (mainCamera == null)
+				{
+					return;
+				}
+				Vector3 cameraPosition = mainCamera.transform.position;
+				bool hasMissingSource = false;
+				for (int i = 0; i < sources.Count; i++)
+				{
+					GameObject source = sources[i];
+					if (source)
+					{
+						float distance = Vector3.Distance(source.transform.position, cameraPosition) / (0.25f + source.GetComponent<AudioSource>().volume);
+						if (distance < nearestDistance)
+						{
+							nearestDistance = distance;
+							nearest = source;
+						}
+					}
+					else
+					{
+						hasMissingSource = true;
+					}
+				}
+				if (activeSound)
+				{
+					float neighbourVolume = 0f;
+					if (nearest)
+					{
+						for (int j = 0; j < sources.Count; j++)
+						{
+							GameObject neighbour = sources[j];
+							if (neighbour != null && neighbour != nearest)
+							{
+								neighbourVolume += 0.7f * neighbour.GetComponent<AudioSource>().volume * (4f / (4f + Vector3.Distance(nearest.transform.position, neighbour.transform.position)));
+							}
+						}
+						float maxVolume = Mathf.Min(1.75f * prefab.GetComponent<AudioSource>().volume, 1f);
+						activeSound.GetComponent<AudioSource>().volume = Mathf.Clamp(nearest.GetComponent<AudioSource>().volume + neighbourVolume, 0f, maxVolume);
+					}
+				}
+				if (!nearest)
+				{
+					if (activeSound)
+					{
+						Singleton<AudioManager>.Instance.StopLoopingEffect(activeSound.GetComponent<AudioSource>());
+					}
+				}
+				else if (!activeSound)
+				{
+					activeSound = InstantiateSource(prefab).gameObject;
+					activeSound.gameObject.name = "LoopingSoundCombined-" + prefab.GetComponent<AudioSource>().clip.name;
+					NoiseLevel noiseLevel = activeSound.GetComponent<NoiseLevel>();
+					if (noiseLevel)
+					{
+						Destroy(noiseLevel);
+					}
+					Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), nearest.transform.parent);
+				}
+				else if (!AudioOutput.IsPlaying(activeSound.GetComponent<AudioSource>()) && !Singleton<AudioManager>.Instance.Paused && activeSound.activeInHierarchy && activeSound.GetComponent<AudioSource>().enabled)
+				{
+					Singleton<AudioManager>.Instance.StartLoopingEffect(activeSound.GetComponent<AudioSource>(), nearest.transform.parent);
+				}
+				if (nearest && activeSound && activeSound.transform.parent != nearest.transform.parent)
+				{
+					activeSound.transform.parent = nearest.transform.parent;
+					activeSound.transform.localPosition = Vector3.zero;
+				}
+				if (hasMissingSource)
+				{
+					for (int k = 0; k < sources.Count; k++)
+					{
+						if (!sources[k])
+						{
+							sources.RemoveAt(k);
+							break;
+						}
+					}
+				}
+			}
+
+			public AudioSource prefab;
+
+			public List<GameObject> sources = new List<GameObject>();
+
+			public GameObject activeSound;
+		}
 	}
 }

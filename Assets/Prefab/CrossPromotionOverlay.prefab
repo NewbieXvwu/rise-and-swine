@@ -131,7 +131,7 @@ MonoBehaviour:
     m_targetComponent: CrossPromotionOverlay
     m_methodToInvoke: OpenUrl
     m_parameters:
-    - typeName: URLManager+LinkType
+    - typeName: RiseAndSwine.Online.URLManager+LinkType
       name: linkType
       stringValue: 18
       intValue: 0
@@ -455,7 +455,7 @@ MonoBehaviour:
     m_targetComponent: CrossPromotionOverlay
     m_methodToInvoke: OpenUrl
     m_parameters:
-    - typeName: URLManager+LinkType
+    - typeName: RiseAndSwine.Online.URLManager+LinkType
       name: linkType
       stringValue: 19
       intValue: 0
@@ -635,7 +635,7 @@ MonoBehaviour:
     m_targetComponent: CrossPromotionOverlay
     m_methodToInvoke: OpenUrl
     m_parameters:
-    - typeName: URLManager+LinkType
+    - typeName: RiseAndSwine.Online.URLManager+LinkType
       name: linkType
       stringValue: 11
       intValue: 0
@@ -1209,7 +1209,7 @@ MonoBehaviour:
     m_targetComponent: CrossPromotionOverlay
     m_methodToInvoke: OpenUrl
     m_parameters:
-    - typeName: URLManager+LinkType
+    - typeName: RiseAndSwine.Online.URLManager+LinkType
       name: linkType
       stringValue: 10
       intValue: 0
@@ -1389,7 +1389,7 @@ MonoBehaviour:
     m_targetComponent: CrossPromotionOverlay
     m_methodToInvoke: OpenUrl
     m_parameters:
-    - typeName: URLManager+LinkType
+    - typeName: RiseAndSwine.Online.URLManager+LinkType
       name: linkType
       stringValue: 20
       intValue: 0
@@ -1619,7 +1619,7 @@ MonoBehaviour:
     m_targetComponent: CrossPromotionOverlay
     m_methodToInvoke: OpenUrl
     m_parameters:
-    - typeName: URLManager+LinkType
+    - typeName: RiseAndSwine.Online.URLManager+LinkType
       name: linkType
       stringValue: 13
       intValue: 0

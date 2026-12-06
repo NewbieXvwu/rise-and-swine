@@ -1,12 +1,18 @@
-﻿public struct GadgetControlEvent : EventManager.Event
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+
+namespace RiseAndSwine.Menus
 {
-	public GadgetControlEvent(BasePart.PartType partType, BasePart.Direction direction)
+	public struct GadgetControlEvent : EventManager.Event
 	{
-		this.partType = partType;
-		this.direction = direction;
+		public GadgetControlEvent(BasePart.PartType partType, BasePart.Direction direction)
+		{
+			this.partType = partType;
+			this.direction = direction;
+		}
+
+		public BasePart.PartType partType;
+
+		public BasePart.Direction direction;
 	}
-
-	public BasePart.PartType partType;
-
-	public BasePart.Direction direction;
 }

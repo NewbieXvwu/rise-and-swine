@@ -1,25 +1,30 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Saves;
+using RiseAndSwine.Ui;
+using UnityEngine;
 
-public class CompactEpisodeTarget : Widget
+namespace RiseAndSwine.Menus
 {
-	protected override void OnActivate()
+	public class CompactEpisodeTarget : Widget
 	{
-		if (episodeSelector != null)
+		protected override void OnActivate()
 		{
-			episodeSelector.MoveToTargetIndex(elementIndex, isSandboxSelection);
+			if (episodeSelector != null)
+			{
+				episodeSelector.MoveToTargetIndex(elementIndex, isSandboxSelection);
+			}
 		}
+
+		public void SetAsLastTarget()
+		{
+			UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, elementIndex);
+		}
+
+		[SerializeField]
+		private int elementIndex;
+
+		[SerializeField]
+		private bool isSandboxSelection;
+
+		public CompactEpisodeSelector episodeSelector;
 	}
-
-	public void SetAsLastTarget()
-	{
-		UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, elementIndex);
-	}
-
-	[SerializeField]
-	private int elementIndex;
-
-	[SerializeField]
-	private bool isSandboxSelection;
-
-	public CompactEpisodeSelector episodeSelector;
 }

@@ -1,23 +1,26 @@
 ﻿using UnityEngine;
 
-public class UnscaledParticles : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	public class UnscaledParticles : MonoBehaviour
 	{
-		if (particles == null)
+		private void Awake()
 		{
-			particles = GetComponent<ParticleSystem>();
+			if (particles == null)
+			{
+				particles = GetComponent<ParticleSystem>();
+			}
 		}
-	}
 
-	private void Update()
-	{
-		if (Time.timeScale != 1f)
+		private void Update()
 		{
-			particles.Simulate(Time.unscaledDeltaTime, true, false);
+			if (Time.timeScale != 1f)
+			{
+				particles.Simulate(Time.unscaledDeltaTime, true, false);
+			}
 		}
-	}
 
-	[SerializeField]
-	private ParticleSystem particles;
+		[SerializeField]
+		private ParticleSystem particles;
+	}
 }

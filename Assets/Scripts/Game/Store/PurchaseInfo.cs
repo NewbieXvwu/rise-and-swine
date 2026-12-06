@@ -1,202 +1,209 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Ui;
 using UnityEngine;
+using Sprite = RiseAndSwine.Ui.Sprite;
 
-public class PurchaseInfo : MonoBehaviour
+namespace RiseAndSwine.Store
 {
-	private void Start()
+	public class PurchaseInfo : MonoBehaviour
 	{
-		Sprite sprite = null;
-		Sprite sprite2 = null;
-		Transform transform = base.transform.Find("Icon");
-		Transform transform2 = base.transform.Find("Deco");
-		if (transform != null)
+		private void Start()
 		{
-			sprite = transform.GetComponent<Sprite>();
+			Sprite sprite = null;
+			Sprite sprite2 = null;
+			Transform transform = base.transform.Find("Icon");
+			Transform transform2 = base.transform.Find("Deco");
+			if (transform != null)
+			{
+				sprite = transform.GetComponent<Sprite>();
+			}
+			if (transform2 != null)
+			{
+				sprite2 = transform2.GetComponent<Sprite>();
+			}
+			if (sprite != null)
+			{
+				currentSpriteID = sprite.Id;
+			}
+			if (sprite2 != null)
+			{
+				currentEffectID = sprite2.Id;
+			}
+			countTf = base.transform.Find("Count");
+			GetComponent<Collider>().enabled = false;
+			SetCount(0, countTf);
+			UpdateParameters();
+			if (Singleton<VirtualCatalogManager>.IsInstantiated() && Singleton<VirtualCatalogManager>.Instance.HasCatalog)
+			{
+				UpdatePurchaseCount();
+			}
+			else
+			{
+				VirtualCatalogManager.onVirtualProductListParsed += UpdatePurchaseCount;
+			}
 		}
-		if (transform2 != null)
-		{
-			sprite2 = transform2.GetComponent<Sprite>();
-		}
-		if (sprite != null)
-		{
-			currentSpriteID = sprite.Id;
-		}
-		if (sprite2 != null)
-		{
-			currentEffectID = sprite2.Id;
-		}
-		countTf = base.transform.Find("Count");
-		GetComponent<Collider>().enabled = false;
-		SetCount(0, countTf);
-		UpdateParameters();
-		if (Singleton<VirtualCatalogManager>.IsInstantiated() && Singleton<VirtualCatalogManager>.Instance.HasCatalog)
-		{
-			UpdatePurchaseCount();
-		}
-		else
-		{
-			VirtualCatalogManager.onVirtualProductListParsed += UpdatePurchaseCount;
-		}
-	}
 
-	private void OnDestroy()
-	{
-		VirtualCatalogManager.onVirtualProductListParsed -= UpdatePurchaseCount;
-		if (offerTimeLocalizer != null)
+		private void OnDestroy()
 		{
-			offerTimeLocalizer.Dispose();
+			VirtualCatalogManager.onVirtualProductListParsed -= UpdatePurchaseCount;
+			if (offerTimeLocalizer != null)
+			{
+				offerTimeLocalizer.Dispose();
+			}
 		}
-	}
 
-	private void UpdateParameters()
-	{
-		Button component = GetComponent<Button>();
-		if (component)
+		private void UpdateParameters()
 		{
-			string text = purchaseItem.ToString();
-			List<MethodCaller.Parameter> parametersForInspector = component.MethodToCall.GetParametersForInspector();
-			int count = parametersForInspector.Count;
-			if (count == 4 && parametersForInspector[3].type != null)
+			Button component = GetComponent<Button>();
+			if (component)
 			{
-				component.MethodToCall.SetParameters(new object[]
+				string text = purchaseItem.ToString();
+				List<MethodCaller.Parameter> parametersForInspector = component.MethodToCall.GetParametersForInspector();
+				int count = parametersForInspector.Count;
+				if (count == 4 && parametersForInspector[3].type != null)
 				{
-					text,
-					currentSpriteID,
-					currentEffectID,
-					currentCount
-				});
-			}
-			else if (count >= 3 && parametersForInspector[2].type != null)
-			{
-				component.MethodToCall.SetParameters(new object[]
-				{
-					text,
-					currentSpriteID,
-					currentCount
-				});
-			}
-			else if (count >= 2 && parametersForInspector[1].type != null)
-			{
-				component.MethodToCall.SetParameters(new string[]
-				{
-					text,
-					currentSpriteID
-				});
-			}
-			else if (count >= 1 && parametersForInspector[0].type != null)
-			{
-				component.MethodToCall.SetParameter(text);
-			}
-		}
-	}
-
-	private void UpdatePurchaseCount()
-	{
-		if (IsCoinLootCrate(purchaseItem))
-		{
-			SetCount(1, countTf);
-		}
-		else
-		{
-			Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(purchaseItem);
-			if (productRewards != null)
-			{
-				foreach (KeyValuePair<string, string> pair in productRewards)
-				{
-					if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
+					component.MethodToCall.SetParameters(new object[]
 					{
-						currentCount = int.Parse(pair.Value);
-						SetCount(currentCount, countTf);
-						break;
-					}
-					if (pair.Key.Equals("WoodenCrate"))
+						text,
+						currentSpriteID,
+						currentEffectID,
+						currentCount
+					});
+				}
+				else if (count >= 3 && parametersForInspector[2].type != null)
+				{
+					component.MethodToCall.SetParameters(new object[]
 					{
-						SetCount(1, countTf);
-						break;
+						text,
+						currentSpriteID,
+						currentCount
+					});
+				}
+				else if (count >= 2 && parametersForInspector[1].type != null)
+				{
+					component.MethodToCall.SetParameters(new string[]
+					{
+						text,
+						currentSpriteID
+					});
+				}
+				else if (count >= 1 && parametersForInspector[0].type != null)
+				{
+					component.MethodToCall.SetParameter(text);
+				}
+			}
+		}
+
+		private void UpdatePurchaseCount()
+		{
+			if (IsCoinLootCrate(purchaseItem))
+			{
+				SetCount(1, countTf);
+			}
+			else
+			{
+				Dictionary<string, string> productRewards = Singleton<VirtualCatalogManager>.Instance.GetProductRewards(purchaseItem);
+				if (productRewards != null)
+				{
+					foreach (KeyValuePair<string, string> pair in productRewards)
+					{
+						if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
+						{
+							currentCount = int.Parse(pair.Value);
+							SetCount(currentCount, countTf);
+							break;
+						}
+						if (pair.Key.Equals("WoodenCrate"))
+						{
+							SetCount(1, countTf);
+							break;
+						}
 					}
+				}
+				else
+				{
+					SetCount(0, countTf);
+				}
+			}
+			UpdateParameters();
+		}
+
+		private bool IsCoinLootCrate(ShopProduct type)
+		{
+			return type == ShopProduct.WoodenLootCrate || type == ShopProduct.MetalLootCrate || type == ShopProduct.GoldenLootCrate;
+		}
+
+		private void SetCount(int count, Transform countTrans)
+		{
+			if (count > 0 || currencyType != CurrencyType.SnoutCoin || purchaseItem != ShopProduct.Undefined)
+			{
+				GetComponent<Collider>().enabled = colliderEnabled;
+				if (countTrans)
+				{
+					countTrans.GetComponent<SpriteText>().Text = ((count != 0) ? ("x" + count.ToString()) : string.Empty);
 				}
 			}
 			else
 			{
-				SetCount(0, countTf);
+				GetComponent<Collider>().enabled = false;
+				if (countTrans)
+				{
+					countTrans.GetComponent<SpriteText>().Text = string.Empty;
+				}
 			}
 		}
-		UpdateParameters();
-	}
 
-	private bool IsCoinLootCrate(ShopProduct type)
-	{
-		return type == ShopProduct.WoodenLootCrate || type == ShopProduct.MetalLootCrate || type == ShopProduct.GoldenLootCrate;
-	}
-
-	private void SetCount(int count, Transform countTrans)
-	{
-		if (count > 0 || currencyType != CurrencyType.SnoutCoin || purchaseItem != ShopProduct.Undefined)
+		public void EnableCollider(bool enable = true)
 		{
-			GetComponent<Collider>().enabled = colliderEnabled;
-			if (countTrans)
+			colliderEnabled = enable;
+		}
+
+		public void Show(bool show)
+		{
+			gameObject.SetActive(show);
+			if (transform.parent != null)
 			{
-				countTrans.GetComponent<SpriteText>().Text = ((count != 0) ? ("x" + count.ToString()) : string.Empty);
+				transform.parent.position += Vector3.right * ((!show) ? xOffsetOnDisable : (-xOffsetOnDisable));
 			}
 		}
-		else
+
+		public void Purchase()
 		{
-			GetComponent<Collider>().enabled = false;
-			if (countTrans)
-			{
-				countTrans.GetComponent<SpriteText>().Text = string.Empty;
-			}
+			EventManager.Send(new ShopManager.PurchaseEvent(purchaseItem));
 		}
-	}
 
-	public void EnableCollider(bool enable = true)
-	{
-		colliderEnabled = enable;
-	}
-
-	public void Show(bool show)
-	{
-		gameObject.SetActive(show);
-		if (transform.parent != null)
+		public void CheckOnSale()
 		{
-			transform.parent.position += Vector3.right * ((!show) ? xOffsetOnDisable : (-xOffsetOnDisable));
+			isSaleItem = false;
 		}
+
+		public ShopProduct purchaseItem;
+
+		public ShopProduct saleItem;
+
+		public CurrencyType currencyType = CurrencyType.SnoutCoin;
+
+		public bool doUpdatePrice = true;
+
+		public bool isSaleItem;
+
+		public float xOffsetOnDisable;
+
+		private int currentCount;
+
+		private string currentSpriteID = string.Empty;
+
+		private string currentEffectID = string.Empty;
+
+		private Transform countTf;
+
+		private bool colliderEnabled = true;
+
+		private RefreshLocalizer offerTimeLocalizer;
+
+		private string currentSaleKey = string.Empty;
 	}
-
-	public void Purchase()
-	{
-		EventManager.Send(new ShopManager.PurchaseEvent(purchaseItem));
-	}
-
-	public void CheckOnSale()
-	{
-		isSaleItem = false;
-	}
-
-	public ShopProduct purchaseItem;
-
-	public ShopProduct saleItem;
-
-	public CurrencyType currencyType = CurrencyType.SnoutCoin;
-
-	public bool doUpdatePrice = true;
-
-	public bool isSaleItem;
-
-	public float xOffsetOnDisable;
-
-	private int currentCount;
-
-	private string currentSpriteID = string.Empty;
-
-	private string currentEffectID = string.Empty;
-
-	private Transform countTf;
-
-	private bool colliderEnabled = true;
-
-	private RefreshLocalizer offerTimeLocalizer;
-
-	private string currentSaleKey = string.Empty;
 }

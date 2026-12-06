@@ -1,103 +1,108 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
 using TMPro;
 using UnityEngine;
 
-public class PlayerLevelRequirement : MonoBehaviour
+namespace RiseAndSwine.Saves
 {
-	public bool IsLocked
+	public class PlayerLevelRequirement : MonoBehaviour
 	{
-		get
+		public bool IsLocked
 		{
-			return isLocked;
+			get
+			{
+				return isLocked;
+			}
 		}
-	}
 
-	public int RequiredLevel
-	{
-		get
+		public int RequiredLevel
 		{
-			return levelRequirement;
+			get
+			{
+				return levelRequirement;
+			}
 		}
-	}
 
-	public static int GetRequiredLevel(string requirementKey)
-	{
-		int result = -1;
-		if (Singleton<GameConfigurationManager>.Instance.HasValue("level_requirements", requirementKey))
+		public static int GetRequiredLevel(string requirementKey)
 		{
-			result = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_requirements", requirementKey);
+			int result = -1;
+			if (Singleton<GameConfigurationManager>.Instance.HasValue("level_requirements", requirementKey))
+			{
+				result = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_requirements", requirementKey);
+			}
+			return result;
 		}
-		return result;
-	}
 
-	public string GetConfigKey()
-	{
-		return levelRequirementKey;
-	}
-
-	private void OnEnable()
-	{
-		int requiredLevel = PlayerLevelRequirement.GetRequiredLevel(levelRequirementKey);
-		if (requiredLevel >= 0)
+		public string GetConfigKey()
 		{
-			levelRequirement = requiredLevel;
+			return levelRequirementKey;
 		}
-		Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
-		EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
-	}
 
-	private void OnDisable()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
-	}
-
-	private void OnPlayerProgressEvent(PlayerProgressEvent data)
-	{
-		Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
-	}
-
-	private void Lock(bool doLock)
-	{
-		isLocked = doLock;
-		if (lockedContainer)
+		private void OnEnable()
 		{
-			lockedContainer.SetActive(doLock);
+			int requiredLevel = PlayerLevelRequirement.GetRequiredLevel(levelRequirementKey);
+			if (requiredLevel >= 0)
+			{
+				levelRequirement = requiredLevel;
+			}
+			Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
+			EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
 		}
-		if (unlockedContainer)
+
+		private void OnDisable()
 		{
-			unlockedContainer.SetActive(!doLock);
+			EventManager.Disconnect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgressEvent));
 		}
-		if (doLock)
+
+		private void OnPlayerProgressEvent(PlayerProgressEvent data)
 		{
-			TextMeshHelper.UpdateTextMeshes(levelLabel, levelRequirement.ToString(), false);
+			Lock(levelRequirement > Singleton<PlayerProgress>.Instance.Level);
 		}
-		if (OnUnlock != null)
+
+		private void Lock(bool doLock)
 		{
-			OnUnlock(!doLock);
+			isLocked = doLock;
+			if (lockedContainer)
+			{
+				lockedContainer.SetActive(doLock);
+			}
+			if (unlockedContainer)
+			{
+				unlockedContainer.SetActive(!doLock);
+			}
+			if (doLock)
+			{
+				TextMeshHelper.UpdateTextMeshes(levelLabel, levelRequirement.ToString(), false);
+			}
+			if (OnUnlock != null)
+			{
+				OnUnlock(!doLock);
+			}
 		}
+
+		public Action<bool> OnUnlock;
+
+		[SerializeField]
+		private GameObject lockedContainer;
+
+		[SerializeField]
+		private GameObject unlockedContainer;
+
+		[SerializeField]
+		private Collider lockCollider;
+
+		[SerializeField]
+		private TextMeshPro[] levelLabel;
+
+		[SerializeField]
+		private int levelRequirement;
+
+		[SerializeField]
+		private string levelRequirementKey = string.Empty;
+
+		private const string CONFIG_LEVEL_REQUIREMENT_KEY = "level_requirements";
+
+		private bool isLocked = true;
 	}
-
-	public Action<bool> OnUnlock;
-
-	[SerializeField]
-	private GameObject lockedContainer;
-
-	[SerializeField]
-	private GameObject unlockedContainer;
-
-	[SerializeField]
-	private Collider lockCollider;
-
-	[SerializeField]
-	private TextMeshPro[] levelLabel;
-
-	[SerializeField]
-	private int levelRequirement;
-
-	[SerializeField]
-	private string levelRequirementKey = string.Empty;
-
-	private const string CONFIG_LEVEL_REQUIREMENT_KEY = "level_requirements";
-
-	private bool isLocked = true;
 }

@@ -1,85 +1,91 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Rewards;
+using RiseAndSwine.Store;
 using UnityEngine;
 
-public class KingPigFeedLevel : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void Awake()
+	public class KingPigFeedLevel : MonoBehaviour
 	{
-		if (GameTime.IsPaused())
+		private void Awake()
 		{
-			GameTime.Pause(false);
+			if (GameTime.IsPaused())
+			{
+				GameTime.Pause(false);
+			}
 		}
-	}
 
-	private void Start()
-	{
-		if (doubleRewardButton)
+		private void Start()
 		{
-			doubleRewardButton.gameObject.SetActive(true);
-			doubleRewardButton.Show();
+			if (doubleRewardButton)
+			{
+				doubleRewardButton.gameObject.SetActive(true);
+				doubleRewardButton.Show();
+			}
 		}
-	}
 
-	private void OnEnable()
-	{
-		KeyListener.keyReleased += HandleKeyReleased;
-	}
-
-	private void OnDisable()
-	{
-		KeyListener.keyReleased -= HandleKeyReleased;
-	}
-
-	public void GoBack()
-	{
-		KingPigFeedButton.LastDessertCount = KingPigFeedButton.CurrentDessertCount();
-		if ((Singleton<GameManager>.Instance.GetPrevGameState() == GameManager.GameState.LevelSelection || Singleton<GameManager>.Instance.GetPrevGameState() == GameManager.GameState.Level) && Singleton<GameManager>.Instance.CurrentEpisode != string.Empty)
+		private void OnEnable()
 		{
-			Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, true);
+			KeyListener.keyReleased += HandleKeyReleased;
 		}
-		else
+
+		private void OnDisable()
 		{
-			Singleton<GameManager>.Instance.LoadEpisodeSelection(true);
+			KeyListener.keyReleased -= HandleKeyReleased;
 		}
-	}
 
-	private void OnDestroy()
-	{
-		if (GameTime.IsPaused())
+		public void GoBack()
 		{
-			GameTime.Pause(false);
+			KingPigFeedButton.LastDessertCount = KingPigFeedButton.CurrentDessertCount();
+			if ((Singleton<GameManager>.Instance.GetPrevGameState() == GameManager.GameState.LevelSelection || Singleton<GameManager>.Instance.GetPrevGameState() == GameManager.GameState.Level) && Singleton<GameManager>.Instance.CurrentEpisode != string.Empty)
+			{
+				Singleton<GameManager>.Instance.LoadLevelSelection(Singleton<GameManager>.Instance.CurrentEpisode, true);
+			}
+			else
+			{
+				Singleton<GameManager>.Instance.LoadEpisodeSelection(true);
+			}
 		}
-		SendKingPigFeedingExitFlurryEvent();
-	}
 
-	public void SendKingPigFeedingExitFlurryEvent()
-	{
-	}
-
-	private void HandleKeyReleased(KeyCode obj)
-	{
-		bool flag = false;
-		if (obj == KeyCode.Escape && !flag)
+		private void OnDestroy()
 		{
-			GoBack();
+			if (GameTime.IsPaused())
+			{
+				GameTime.Pause(false);
+			}
+			SendKingPigFeedingExitFlurryEvent();
 		}
-	}
 
-	public void ShowTutorialScreen()
-	{
-		GameObject original = Resources.Load("UI/TutorialPage", typeof(GameObject)) as GameObject;
-		Instantiate<GameObject>(original);
-	}
-
-	public void OpenShop()
-	{
-		gameObject.SetActive(false);
-		Singleton<ShopManager>.Instance.OpenShopPage(delegate
+		public void SendKingPigFeedingExitFlurryEvent()
 		{
-			gameObject.SetActive(true);
-		}, null);
-	}
+		}
 
-	[SerializeField]
-	private DoubleRewardButton doubleRewardButton;
+		private void HandleKeyReleased(KeyCode obj)
+		{
+			bool flag = false;
+			if (obj == KeyCode.Escape && !flag)
+			{
+				GoBack();
+			}
+		}
+
+		public void ShowTutorialScreen()
+		{
+			GameObject original = Resources.Load("UI/TutorialPage", typeof(GameObject)) as GameObject;
+			Instantiate<GameObject>(original);
+		}
+
+		public void OpenShop()
+		{
+			gameObject.SetActive(false);
+			Singleton<ShopManager>.Instance.OpenShopPage(delegate
+			{
+				gameObject.SetActive(true);
+			}, null);
+		}
+
+		[SerializeField]
+		private DoubleRewardButton doubleRewardButton;
+	}
 }

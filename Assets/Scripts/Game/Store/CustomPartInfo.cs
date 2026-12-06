@@ -1,29 +1,33 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Parts;
 using UnityEngine;
 
-[Serializable]
-public class CustomPartInfo
+namespace RiseAndSwine.Store
 {
-	public BasePart.PartType PartType
+	[Serializable]
+	public class CustomPartInfo
 	{
-		get
+		public BasePart.PartType PartType
 		{
-			return partType;
+			get
+			{
+				return partType;
+			}
 		}
-	}
 
-	public List<BasePart> PartList
-	{
-		get
+		public List<BasePart> PartList
 		{
-			return customParts;
+			get
+			{
+				return customParts;
+			}
 		}
+
+		[SerializeField]
+		private BasePart.PartType partType;
+
+		[SerializeField]
+		private List<BasePart> customParts;
 	}
-
-	[SerializeField]
-	private BasePart.PartType partType;
-
-	[SerializeField]
-	private List<BasePart> customParts;
 }

@@ -1,291 +1,297 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
+using RiseAndSwine.Parts;
 using UnityEngine;
 
-public class LightManager : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	public bool NightVisionOn
+	public class LightManager : MonoBehaviour
 	{
-		get
+		public bool NightVisionOn
 		{
-			return nvOn;
-		}
-	}
-
-	public static LightManager Instance
-	{
-		get
-		{
-			return LightManager.instance;
-		}
-	}
-
-	private void Awake()
-	{
-		LightManager.instance = this;
-		nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
-		nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-		nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
-		nightVisionMask.SetActive(false);
-		EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
-	}
-
-	public void Init(LevelManager _levelManager)
-	{
-		levelManager = _levelManager;
-		mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
-		mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-		mask.transform.localPosition = Vector3.forward * 2.5f;
-		pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
-		GameObject gameObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
-		if (gameObject != null)
-		{
-			gameObject.transform.position = WPFMonoBehaviour.ingameCamera.transform.position + Vector3.forward;
-			container = gameObject.GetComponent<PointLightContainer>();
-			if (container != null)
+			get
 			{
-				GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
-				startPls = gameObject2.GetComponent<PointLightSource>();
-				if (startPls != null)
-				{
-					startPls.size = 1f + 0.5f * (float)Mathf.Max(levelManager.GridWidth, levelManager.GridHeight);
-					startPls.usesCurves = false;
-				}
-				if (gameObject2 != null)
-				{
-					gameObject2.name = "StartPointLight";
-					Vector3 vector = levelManager.StartingPosition;
-					vector += 0.5f * Vector3.up * (float)levelManager.GridHeight;
-					vector -= Vector3.up * 0.5f;
-					if (levelManager.GridWidth % 2 == 0)
-					{
-						vector += Vector3.right * 0.5f;
-					}
-					gameObject2.transform.position = vector;
-				}
+				return nvOn;
 			}
 		}
-		isInit = true;
-	}
 
-	[ContextMenu("Toggle Nightvision")]
-	public void ToggleNightVision()
-	{
-		if (!isInit)
+		public static LightManager Instance
 		{
-			return;
+			get
+			{
+				return LightManager.instance;
+			}
 		}
-		nvOn = !nvOn;
-		nightVisionMask.SetActive(nvOn);
-		Renderer component = mask.GetComponent<Renderer>();
-		component.sharedMaterial = ((!nvOn) ? maskNormalMaterial : maskNVMaterial);
-		container.borderMaterial = ((!nvOn) ? lightBorderNormalMaterial : lightBorderNVMaterial);
-		UpdateLights(true);
-	}
 
-	private void OnGameStateChanged(GameStateChanged newState)
-	{
-		if (!isInit)
+		private void Awake()
 		{
-			return;
+			LightManager.instance = this;
+			nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
+			nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
+			nightVisionMask.SetActive(false);
+			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
-		if (newState.state == LevelManager.GameState.Building)
+
+		private void OnDestroy()
 		{
-			if (startPls)
-			{
-				startPls.isEnabled = true;
-			}
-			if (disableNv && nvOn)
-			{
-				ToggleNightVision();
-				disableNv = false;
-			}
+			EventManager.Disconnect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 		}
-		else if (newState.state == LevelManager.GameState.Running)
+
+		public void Init(LevelManager _levelManager)
 		{
-			if (startPls)
-			{
-				startPls.isEnabled = false;
-			}
-			GameObject gameObject = Instantiate<GameObject>(pointLightPrefab);
-			PointLightSource component = gameObject.GetComponent<PointLightSource>();
-			if (component != null)
-			{
-				component.size = 2f;
-				component.canCollide = true;
-				component.canLitObjects = true;
-				component.usesCurves = false;
-			}
-			if (nvOn)
-			{
-				disableNv = true;
-			}
+			levelManager = _levelManager;
+			mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
+			mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			mask.transform.localPosition = Vector3.forward * 2.5f;
+			pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
+			GameObject gameObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
 			if (gameObject != null)
 			{
-				gameObject.transform.parent = levelManager.ContraptionRunning.FindPig().transform;
-				gameObject.transform.localPosition = Vector3.zero;
-			}
-			BasePart basePart = levelManager.ContraptionRunning.FindPart(BasePart.PartType.GoldenPig);
-			if (basePart)
-			{
-				Transform transform = basePart.transform;
-				GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
-				PointLightSource component2 = gameObject2.GetComponent<PointLightSource>();
-				if (component2 != null)
+				gameObject.transform.position = WPFMonoBehaviour.ingameCamera.transform.position + Vector3.forward;
+				container = gameObject.GetComponent<PointLightContainer>();
+				if (container != null)
 				{
-					component2.size = 2f;
-					component2.canCollide = true;
-					component2.canLitObjects = true;
-					component2.usesCurves = false;
+					GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
+					startPls = gameObject2.GetComponent<PointLightSource>();
+					if (startPls != null)
+					{
+						startPls.size = 1f + 0.5f * (float)Mathf.Max(levelManager.GridWidth, levelManager.GridHeight);
+						startPls.usesCurves = false;
+					}
+					if (gameObject2 != null)
+					{
+						gameObject2.name = "StartPointLight";
+						Vector3 vector = levelManager.StartingPosition;
+						vector += 0.5f * Vector3.up * (float)levelManager.GridHeight;
+						vector -= Vector3.up * 0.5f;
+						if (levelManager.GridWidth % 2 == 0)
+						{
+							vector += Vector3.right * 0.5f;
+						}
+						gameObject2.transform.position = vector;
+					}
 				}
-				gameObject2.transform.parent = transform.Find("Graphics");
-				gameObject2.transform.localPosition = Vector3.zero;
 			}
-			List<WPFMonoBehaviour> list = new List<WPFMonoBehaviour>();
-			foreach (TNT item in FindObjectsByType<TNT>())
+			isInit = true;
+		}
+
+		[ContextMenu("Toggle Nightvision")]
+		public void ToggleNightVision()
+		{
+			if (!isInit)
 			{
-				list.Add(item);
+				return;
 			}
-			foreach (TNTBox item2 in FindObjectsByType<TNTBox>())
-			{
-				list.Add(item2);
-			}
-			foreach (DynamicTNTBox item3 in FindObjectsByType<DynamicTNTBox>())
-			{
-				list.Add(item3);
-			}
-			foreach (WPFMonoBehaviour wpfmonoBehaviour in list)
-			{
-				GameObject gameObject3 = Instantiate<GameObject>(pointLightPrefab);
-				PointLightSource component3 = gameObject3.GetComponent<PointLightSource>();
-				component3.size = 4f;
-				component3.canCollide = true;
-				component3.canLitObjects = true;
-				component3.isEnabled = false;
-				gameObject3.transform.parent = wpfmonoBehaviour.transform;
-				gameObject3.transform.localPosition = Vector3.zero;
-			}
-			Rocket[] array4 = FindObjectsByType<Rocket>();
-			foreach (Rocket rocket in array4)
-			{
-				GameObject gameObject4 = Instantiate<GameObject>(pointLightPrefab);
-				PointLightSource component4 = gameObject4.GetComponent<PointLightSource>();
-				component4.size = 2f;
-				component4.canCollide = true;
-				component4.canLitObjects = true;
-				component4.isEnabled = false;
-				gameObject4.transform.parent = rocket.transform;
-				gameObject4.transform.localPosition = Vector3.zero;
-			}
+			nvOn = !nvOn;
+			nightVisionMask.SetActive(nvOn);
+			Renderer component = mask.GetComponent<Renderer>();
+			component.sharedMaterial = ((!nvOn) ? maskNormalMaterial : maskNVMaterial);
+			container.borderMaterial = ((!nvOn) ? lightBorderNormalMaterial : lightBorderNVMaterial);
 			UpdateLights(true);
 		}
-		if (newState.state == LevelManager.GameState.Building && newState.prevState == LevelManager.GameState.Running)
+
+		private void OnGameStateChanged(GameStateChanged newState)
 		{
-			UpdateLights(true);
-		}
-	}
-
-	public void UpdateLights(bool waitOneFrame = true)
-	{
-		if (waitOneFrame)
-		{
-			// Keep every pending WaitAndUpdate handle individually so flushing skips future
-			// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
-			PendingLightUpdate pending = new PendingLightUpdate();
-			pendingLightUpdates.Add(pending);
-			pending.Coroutine = StartCoroutine(WaitAndUpdate(pending));
-			return;
-		}
-		container.UpdateMeshes();
-	}
-
-	// Kept in every build, not behind #if UNITY_EDITOR: LinuxPlayerBuild ships the same player for
-	// the game and for the SimHost package and does not define RS_PLAYER_REPLAY (only
-	// MacReplayBuild does), so a guarded version would leave this machinery out of the very build
-	// that has to flush it. Normal play is unaffected: both variants start a coroutine that waits
-	// WaitForEndOfFrame and then calls UpdateLights(false); this one only adds and removes a list
-	// entry, and nothing reads that list unless the replay or the SimHost flushes it.
-	private sealed class PendingLightUpdate
-	{
-		public Coroutine Coroutine;
-	}
-
-	private readonly List<PendingLightUpdate> pendingLightUpdates = new List<PendingLightUpdate>();
-
-	internal void FlushPendingLightUpdates()
-	{
-		for (int i = 0; i < pendingLightUpdates.Count; i++)
-		{
-			if (pendingLightUpdates[i].Coroutine != null)
+			if (!isInit)
 			{
-				StopCoroutine(pendingLightUpdates[i].Coroutine);
+				return;
+			}
+			if (newState.state == LevelManager.GameState.Building)
+			{
+				if (startPls)
+				{
+					startPls.isEnabled = true;
+				}
+				if (disableNv && nvOn)
+				{
+					ToggleNightVision();
+					disableNv = false;
+				}
+			}
+			else if (newState.state == LevelManager.GameState.Running)
+			{
+				if (startPls)
+				{
+					startPls.isEnabled = false;
+				}
+				GameObject gameObject = Instantiate<GameObject>(pointLightPrefab);
+				PointLightSource component = gameObject.GetComponent<PointLightSource>();
+				if (component != null)
+				{
+					component.size = 2f;
+					component.canCollide = true;
+					component.canLitObjects = true;
+					component.usesCurves = false;
+				}
+				if (nvOn)
+				{
+					disableNv = true;
+				}
+				if (gameObject != null)
+				{
+					gameObject.transform.parent = levelManager.ContraptionRunning.FindPig().transform;
+					gameObject.transform.localPosition = Vector3.zero;
+				}
+				BasePart basePart = levelManager.ContraptionRunning.FindPart(BasePart.PartType.GoldenPig);
+				if (basePart)
+				{
+					Transform transform = basePart.transform;
+					GameObject gameObject2 = Instantiate<GameObject>(pointLightPrefab);
+					PointLightSource component2 = gameObject2.GetComponent<PointLightSource>();
+					if (component2 != null)
+					{
+						component2.size = 2f;
+						component2.canCollide = true;
+						component2.canLitObjects = true;
+						component2.usesCurves = false;
+					}
+					gameObject2.transform.parent = transform.Find("Graphics");
+					gameObject2.transform.localPosition = Vector3.zero;
+				}
+				List<WPFMonoBehaviour> list = new List<WPFMonoBehaviour>();
+				foreach (TNT item in FindObjectsByType<TNT>())
+				{
+					list.Add(item);
+				}
+				foreach (TNTBox item2 in FindObjectsByType<TNTBox>())
+				{
+					list.Add(item2);
+				}
+				foreach (DynamicTNTBox item3 in FindObjectsByType<DynamicTNTBox>())
+				{
+					list.Add(item3);
+				}
+				foreach (WPFMonoBehaviour wpfmonoBehaviour in list)
+				{
+					GameObject gameObject3 = Instantiate<GameObject>(pointLightPrefab);
+					PointLightSource component3 = gameObject3.GetComponent<PointLightSource>();
+					component3.size = 4f;
+					component3.canCollide = true;
+					component3.canLitObjects = true;
+					component3.isEnabled = false;
+					gameObject3.transform.parent = wpfmonoBehaviour.transform;
+					gameObject3.transform.localPosition = Vector3.zero;
+				}
+				Rocket[] array4 = FindObjectsByType<Rocket>();
+				foreach (Rocket rocket in array4)
+				{
+					GameObject gameObject4 = Instantiate<GameObject>(pointLightPrefab);
+					PointLightSource component4 = gameObject4.GetComponent<PointLightSource>();
+					component4.size = 2f;
+					component4.canCollide = true;
+					component4.canLitObjects = true;
+					component4.isEnabled = false;
+					gameObject4.transform.parent = rocket.transform;
+					gameObject4.transform.localPosition = Vector3.zero;
+				}
+				UpdateLights(true);
+			}
+			if (newState.state == LevelManager.GameState.Building && newState.prevState == LevelManager.GameState.Running)
+			{
+				UpdateLights(true);
 			}
 		}
-		pendingLightUpdates.Clear();
-		UpdateLights(false);
-	}
 
-	private IEnumerator WaitAndUpdate(PendingLightUpdate pending)
-	{
-		yield return new WaitForEndOfFrame();
-		pendingLightUpdates.Remove(pending);
-		UpdateLights(false);
-	}
-
-	// The SimHost draws one frame in 1,000, and Unity resumes WaitForEndOfFrame only on a
-	// frame it draws, so a pending update would run at a frame that depends on how long the
-	// host waited for its controller. The host calls this at the end of every frame instead:
-	// each pending update runs there, as in a player that draws every frame.
-	internal void RunPendingLightUpdates()
-	{
-		while (pendingLightUpdates.Count > 0)
+		public void UpdateLights(bool waitOneFrame = true)
 		{
-			PendingLightUpdate pending = pendingLightUpdates[0];
-			pendingLightUpdates.RemoveAt(0);
-			if (pending.Coroutine != null)
+			if (waitOneFrame)
 			{
-				StopCoroutine(pending.Coroutine);
+				// Keep every pending WaitAndUpdate handle individually so flushing skips future
+				// coroutines while normal gameplay never collapses earlier crate or night-vision updates.
+				PendingLightUpdate pending = new PendingLightUpdate();
+				pendingLightUpdates.Add(pending);
+				pending.Coroutine = StartCoroutine(WaitAndUpdate(pending));
+				return;
 			}
+			container.UpdateMeshes();
+		}
+
+		// Kept in every build, not behind #if UNITY_EDITOR: LinuxPlayerBuild ships the same player for
+		// the game and for the SimHost package and does not define RS_PLAYER_REPLAY (only
+		// MacReplayBuild does), so a guarded version would leave this machinery out of the very build
+		// that has to flush it. Normal play is unaffected: both variants start a coroutine that waits
+		// WaitForEndOfFrame and then calls UpdateLights(false); this one only adds and removes a list
+		// entry, and nothing reads that list unless the replay or the SimHost flushes it.
+		private sealed class PendingLightUpdate
+		{
+			public Coroutine Coroutine;
+		}
+
+		private readonly List<PendingLightUpdate> pendingLightUpdates = new List<PendingLightUpdate>();
+
+		internal void FlushPendingLightUpdates()
+		{
+			for (int i = 0; i < pendingLightUpdates.Count; i++)
+			{
+				if (pendingLightUpdates[i].Coroutine != null)
+				{
+					StopCoroutine(pendingLightUpdates[i].Coroutine);
+				}
+			}
+			pendingLightUpdates.Clear();
 			UpdateLights(false);
 		}
+
+		private IEnumerator WaitAndUpdate(PendingLightUpdate pending)
+		{
+			yield return new WaitForEndOfFrame();
+			pendingLightUpdates.Remove(pending);
+			UpdateLights(false);
+		}
+
+		// The SimHost draws one frame in 1,000, and Unity resumes WaitForEndOfFrame only on a
+		// frame it draws, so a pending update would run at a frame that depends on how long the
+		// host waited for its controller. The host calls this at the end of every frame instead:
+		// each pending update runs there, as in a player that draws every frame.
+		internal void RunPendingLightUpdates()
+		{
+			while (pendingLightUpdates.Count > 0)
+			{
+				PendingLightUpdate pending = pendingLightUpdates[0];
+				pendingLightUpdates.RemoveAt(0);
+				if (pending.Coroutine != null)
+				{
+					StopCoroutine(pending.Coroutine);
+				}
+				UpdateLights(false);
+			}
+		}
+
+		public static List<Vector3> enabledLightPositions;
+
+		private static LightManager instance;
+
+		[SerializeField]
+		private Material maskNormalMaterial;
+
+		[SerializeField]
+		private Material maskNVMaterial;
+
+		[SerializeField]
+		private Material lightBorderNormalMaterial;
+
+		[SerializeField]
+		private Material lightBorderNVMaterial;
+
+		private bool disableNv;
+
+		private bool isInit;
+
+		private bool nvOn;
+
+		private PointLightContainer container;
+
+		private GameObject pointLightPrefab;
+
+		private LevelManager levelManager;
+
+		private PointLightSource startPls;
+
+		private GameObject mask;
+
+		private GameObject nightVisionMask;
 	}
-
-	public static List<Vector3> enabledLightPositions;
-
-	private static LightManager instance;
-
-	[SerializeField]
-	private Material maskNormalMaterial;
-
-	[SerializeField]
-	private Material maskNVMaterial;
-
-	[SerializeField]
-	private Material lightBorderNormalMaterial;
-
-	[SerializeField]
-	private Material lightBorderNVMaterial;
-
-	private bool disableNv;
-
-	private bool isInit;
-
-	private bool nvOn;
-
-	private PointLightContainer container;
-
-	private GameObject pointLightPrefab;
-
-	private LevelManager levelManager;
-
-	private PointLightSource startPls;
-
-	private GameObject mask;
-
-	private GameObject nightVisionMask;
 }

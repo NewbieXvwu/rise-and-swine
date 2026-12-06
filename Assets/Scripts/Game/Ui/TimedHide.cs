@@ -1,26 +1,29 @@
 ﻿using System.Collections;
 using UnityEngine;
 
-public class TimedHide : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	public void Show()
+	public class TimedHide : MonoBehaviour
 	{
-		GetComponent<Renderer>().enabled = true;
-		StartCoroutine(HideCountdown());
-	}
+		public void Show()
+		{
+			GetComponent<Renderer>().enabled = true;
+			StartCoroutine(HideCountdown());
+		}
 
-	private void Start()
-	{
-		StartCoroutine(HideCountdown());
-	}
+		private void Start()
+		{
+			StartCoroutine(HideCountdown());
+		}
 
-	private IEnumerator HideCountdown()
-	{
-		yield return new WaitForSeconds(lifeTime);
-		GetComponent<Renderer>().enabled = false;
-		yield break;
-	}
+		private IEnumerator HideCountdown()
+		{
+			yield return new WaitForSeconds(lifeTime);
+			GetComponent<Renderer>().enabled = false;
+			yield break;
+		}
 
-	[SerializeField]
-	private float lifeTime = 1f;
+		[SerializeField]
+		private float lifeTime = 1f;
+	}
 }

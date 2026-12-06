@@ -1,30 +1,33 @@
 ﻿using UnityEngine;
 
-public class CheatsToggle : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	private void Start()
+	public class CheatsToggle : MonoBehaviour
 	{
-		toggleState = startState;
-		for (int i = 0; i < cheats.Length; i++)
+		private void Start()
 		{
-			cheats[i].SetActive(startState);
+			toggleState = startState;
+			for (int i = 0; i < cheats.Length; i++)
+			{
+				cheats[i].SetActive(startState);
+			}
 		}
-	}
 
-	public void Toggle()
-	{
-		toggleState = !toggleState;
-		for (int i = 0; i < cheats.Length; i++)
+		public void Toggle()
 		{
-			cheats[i].SetActive(toggleState);
+			toggleState = !toggleState;
+			for (int i = 0; i < cheats.Length; i++)
+			{
+				cheats[i].SetActive(toggleState);
+			}
 		}
+
+		[SerializeField]
+		private bool startState;
+
+		[SerializeField]
+		private GameObject[] cheats;
+
+		private bool toggleState;
 	}
-
-	[SerializeField]
-	private bool startState;
-
-	[SerializeField]
-	private GameObject[] cheats;
-
-	private bool toggleState;
 }

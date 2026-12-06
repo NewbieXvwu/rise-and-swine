@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Ui;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -444,7 +446,7 @@ public static class WorldTextConverter
 
 	private static Type LayoutType
 	{
-		get { return Type.GetType("WorldTextLayout, Assembly-CSharp", true); }
+		get { return Type.GetType("RiseAndSwine.Ui.WorldTextLayout, Assembly-CSharp", true); }
 	}
 
 	private static string ConvertText(GameObject owner, string presetFolder)

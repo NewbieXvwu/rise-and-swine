@@ -1,26 +1,29 @@
 ﻿using UnityEngine;
 
-public class InstantiateOnStart : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	private void Start()
+	public class InstantiateOnStart : MonoBehaviour
 	{
-		if (GetComponent<Renderer>())
+		private void Start()
 		{
-			GetComponent<Renderer>().enabled = m_selfRendererEnabled;
-		}
-		if (m_Prefab)
-		{
-			GameObject gameObject = Instantiate<GameObject>(m_Prefab, transform.position, transform.rotation);
-			if (m_MakeItChild)
+			if (GetComponent<Renderer>())
 			{
-				gameObject.transform.parent = transform;
+				GetComponent<Renderer>().enabled = m_selfRendererEnabled;
+			}
+			if (m_Prefab)
+			{
+				GameObject gameObject = Instantiate<GameObject>(m_Prefab, transform.position, transform.rotation);
+				if (m_MakeItChild)
+				{
+					gameObject.transform.parent = transform;
+				}
 			}
 		}
+
+		public GameObject m_Prefab;
+
+		public bool m_MakeItChild = true;
+
+		public bool m_selfRendererEnabled = true;
 	}
-
-	public GameObject m_Prefab;
-
-	public bool m_MakeItChild = true;
-
-	public bool m_selfRendererEnabled = true;
 }

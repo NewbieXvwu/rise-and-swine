@@ -1,190 +1,199 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Menus;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 
-public class LootWheelPopup : TextDialog
+namespace RiseAndSwine.Rewards
 {
-	public bool SpinButtonEnabled
+	public class LootWheelPopup : TextDialog
 	{
-		get
+		public bool SpinButtonEnabled
 		{
-			return enabledSpinButton.activeSelf;
-		}
-		set
-		{
-			enabledSpinButton.SetActive(value);
-			disabledSpinButton.SetActive(!value);
-		}
-	}
-
-	public string SpinButtonText
-	{
-		set
-		{
-			TextMeshPro[] textMeshes = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshPro>(true);
-			for (int i = 0; i < textMeshes.Length; i++)
+			get
 			{
-				textMeshes[i].text = value;
-				TextMeshSpriteIcons.EnsureSpriteIcon(textMeshes[i]);
+				return enabledSpinButton.activeSelf;
+			}
+			set
+			{
+				enabledSpinButton.SetActive(value);
+				disabledSpinButton.SetActive(!value);
 			}
 		}
-	}
 
-	public bool DoneButtonEnabled
-	{
-		get
+		public string SpinButtonText
 		{
-			return enabledDoneButton.activeSelf;
+			set
+			{
+				TextMeshPro[] textMeshes = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshPro>(true);
+				for (int i = 0; i < textMeshes.Length; i++)
+				{
+					textMeshes[i].text = value;
+					TextMeshSpriteIcons.EnsureSpriteIcon(textMeshes[i]);
+				}
+			}
 		}
-		set
+
+		public bool DoneButtonEnabled
 		{
-			enabledDoneButton.SetActive(value);
-			disabledDoneButton.SetActive(!value);
+			get
+			{
+				return enabledDoneButton.activeSelf;
+			}
+			set
+			{
+				enabledDoneButton.SetActive(value);
+				disabledDoneButton.SetActive(!value);
+			}
 		}
-	}
 
-	public bool DoneButtonHidden
-	{
-		get
+		public bool DoneButtonHidden
 		{
-			return enabledDoneButton.activeSelf && disabledDoneButton.activeSelf;
+			get
+			{
+				return enabledDoneButton.activeSelf && disabledDoneButton.activeSelf;
+			}
+			set
+			{
+				enabledDoneButton.SetActive(!value);
+				disabledDoneButton.SetActive(!value);
+			}
 		}
-		set
+
+		public new static bool DialogOpen
 		{
-			enabledDoneButton.SetActive(!value);
-			disabledDoneButton.SetActive(!value);
+			get
+			{
+				return !(LootWheelPopup.s_instance == null) && LootWheelPopup.s_instance.IsOpen;
+			}
 		}
-	}
 
-	public new static bool DialogOpen
-	{
-		get
+		protected override void Awake()
 		{
-			return !(LootWheelPopup.s_instance == null) && LootWheelPopup.s_instance.IsOpen;
+			base.Awake();
+			if (LootWheelPopup.s_instance != null)
+			{
+				Destroy(gameObject);
+				return;
+			}
+			rendererMaterials = new Dictionary<MeshRenderer, Material[]>();
+			MeshRenderer[] renderers = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
+			for (int i = 0; i < renderers.Length; i++)
+			{
+				rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
+			}
+			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
+			DontDestroyOnLoad(this);
+			LootWheelPopup.s_instance = this;
 		}
-	}
 
-	protected override void Awake()
-	{
-		base.Awake();
-		if (LootWheelPopup.s_instance != null)
+		protected override void Start()
 		{
-			Destroy(gameObject);
-			return;
+			base.Start();
+			Close();
 		}
-		rendererMaterials = new Dictionary<MeshRenderer, Material[]>();
-		MeshRenderer[] renderers = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
-		for (int i = 0; i < renderers.Length; i++)
+
+		protected override void OnEnable()
 		{
-			rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
+			base.OnEnable();
+			m_resourceBar = ResourceBar.Instance;
+			m_scrapWasVisible = m_resourceBar.IsItemActive(ResourceBar.Item.Scrap);
+			if (m_scrapWasVisible)
+			{
+				m_resourceBar.ShowItem(ResourceBar.Item.Scrap, false, true);
+			}
+			EventManager.Send(new UIEvent(UIEvent.Type.OpenedLootWheel));
 		}
-		EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
-		DontDestroyOnLoad(this);
-		LootWheelPopup.s_instance = this;
-	}
 
-	protected override void Start()
-	{
-		base.Start();
-		Close();
-	}
-
-	protected override void OnEnable()
-	{
-		base.OnEnable();
-		m_resourceBar = ResourceBar.Instance;
-		m_scrapWasVisible = m_resourceBar.IsItemActive(ResourceBar.Item.Scrap);
-		if (m_scrapWasVisible)
+		protected override void OnDisable()
 		{
-			m_resourceBar.ShowItem(ResourceBar.Item.Scrap, false, true);
+			base.OnDisable();
+			if (m_quitting)
+			{
+				return;
+			}
+			if (m_scrapWasVisible && m_resourceBar != null)
+			{
+				m_resourceBar.ShowItem(ResourceBar.Item.Scrap, true, true);
+			}
+			if (Singleton<GameManager>.IsInstantiated() && Singleton<GameConfigurationManager>.IsInstantiated())
+			{
+				EventManager.Send(new UIEvent(UIEvent.Type.ClosedLootWheel));
+			}
 		}
-		EventManager.Send(new UIEvent(UIEvent.Type.OpenedLootWheel));
-	}
 
-	protected override void OnDisable()
-	{
-		base.OnDisable();
-		if (m_quitting)
+		private void OnApplicationQuit()
 		{
-			return;
+			m_quitting = true;
 		}
-		if (m_scrapWasVisible && m_resourceBar != null)
+
+		private void OnDestroy()
 		{
-			m_resourceBar.ShowItem(ResourceBar.Item.Scrap, true, true);
+			EventManager.Disconnect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 		}
-		if (Singleton<GameManager>.IsInstantiated() && Singleton<GameConfigurationManager>.IsInstantiated())
+
+		private void OnLevelUpEvent(LevelUpEvent data)
 		{
-			EventManager.Send(new UIEvent(UIEvent.Type.ClosedLootWheel));
+			Open();
 		}
-	}
 
-	private void OnApplicationQuit()
-	{
-		m_quitting = true;
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
-	}
-
-	private void OnLevelUpEvent(LevelUpEvent data)
-	{
-		Open();
-	}
-
-	public override void Open()
-	{
-		const float popupDepthFromHudCamera = 6f;
-		base.Open();
-		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * popupDepthFromHudCamera;
-		lootWheel.ForceReInit();
-		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
-	}
-
-	public void RefreshSpinButtonTranslation()
-	{
-		TextMeshLocale[] locales = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
-		for (int i = 0; i < locales.Length; i++)
+		public override void Open()
 		{
-			locales[i].RefreshTranslation(null);
+			const float popupDepthFromHudCamera = 6f;
+			base.Open();
+			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * popupDepthFromHudCamera;
+			lootWheel.ForceReInit();
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
 		}
-	}
 
-	public void ResetSpinButtonTextMaterials()
-	{
-		if (rendererMaterials == null)
+		public void RefreshSpinButtonTranslation()
 		{
-			return;
+			TextMeshLocale[] locales = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
+			for (int i = 0; i < locales.Length; i++)
+			{
+				locales[i].RefreshTranslation(null);
+			}
 		}
-		foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in rendererMaterials)
+
+		public void ResetSpinButtonTextMaterials()
 		{
-			keyValuePair.Key.sharedMaterials = keyValuePair.Value;
+			if (rendererMaterials == null)
+			{
+				return;
+			}
+			foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in rendererMaterials)
+			{
+				keyValuePair.Key.sharedMaterials = keyValuePair.Value;
+			}
 		}
+
+		private static LootWheelPopup s_instance;
+
+		private Dictionary<MeshRenderer, Material[]> rendererMaterials;
+
+		[SerializeField]
+		private LootWheel lootWheel;
+
+		[SerializeField]
+		private GameObject enabledDoneButton;
+
+		[SerializeField]
+		private GameObject disabledDoneButton;
+
+		[SerializeField]
+		private GameObject enabledSpinButton;
+
+		[SerializeField]
+		private GameObject disabledSpinButton;
+
+		private ResourceBar m_resourceBar;
+
+		private bool m_scrapWasVisible;
+
+		private bool m_quitting;
 	}
-
-	private static LootWheelPopup s_instance;
-
-	private Dictionary<MeshRenderer, Material[]> rendererMaterials;
-
-	[SerializeField]
-	private LootWheel lootWheel;
-
-	[SerializeField]
-	private GameObject enabledDoneButton;
-
-	[SerializeField]
-	private GameObject disabledDoneButton;
-
-	[SerializeField]
-	private GameObject enabledSpinButton;
-
-	[SerializeField]
-	private GameObject disabledSpinButton;
-
-	private ResourceBar m_resourceBar;
-
-	private bool m_scrapWasVisible;
-
-	private bool m_quitting;
 }

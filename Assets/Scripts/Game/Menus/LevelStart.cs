@@ -1,9 +1,12 @@
 ﻿using UnityEngine;
 
-public class LevelStart : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void OnDrawGizmos()
+	public class LevelStart : MonoBehaviour
 	{
-		Gizmos.DrawIcon(transform.position, "Marker.tga");
+		private void OnDrawGizmos()
+		{
+			Gizmos.DrawIcon(transform.position, "Marker.tga");
+		}
 	}
 }

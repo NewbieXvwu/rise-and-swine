@@ -1,9 +1,12 @@
 ﻿using System;
 
-public class Pumpkin : BasePart
+namespace RiseAndSwine.Parts
 {
-	public override bool CanBeEnclosed()
+	public class Pumpkin : BasePart
 	{
-		return true;
+		public override bool CanBeEnclosed()
+		{
+			return true;
+		}
 	}
 }

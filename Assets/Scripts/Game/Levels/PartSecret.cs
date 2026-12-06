@@ -1,106 +1,113 @@
-﻿using RiseAndSwine.Modding;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Store;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-public class PartSecret : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Awake()
+	public class PartSecret : MonoBehaviour
 	{
-		if (GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
+		private void Awake()
 		{
-			Destroy(gameObject);
-		}
-	}
-
-	private void Start()
-	{
-		if (gameCamera == null)
-		{
-			gameCamera = WPFMonoBehaviour.mainCamera;
-		}
-	}
-
-	private void Update()
-	{
-		if (gameCamera == null)
-		{
-			return;
-		}
-		Vector3 position = Vector3.zero;
-		bool flag = false;
-		for (int i = 0; i < Touch.activeTouches.Count; i++)
-		{
-			Touch touch = Touch.activeTouches[i];
-			if (touch.phase == TouchPhase.Began)
+			if (GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
 			{
-				position = touch.screenPosition;
+				Destroy(gameObject);
+			}
+		}
+
+		private void Start()
+		{
+			if (gameCamera == null)
+			{
+				gameCamera = WPFMonoBehaviour.mainCamera;
+			}
+		}
+
+		private void Update()
+		{
+			if (gameCamera == null)
+			{
+				return;
+			}
+			Vector3 position = Vector3.zero;
+			bool flag = false;
+			for (int i = 0; i < Touch.activeTouches.Count; i++)
+			{
+				Touch touch = Touch.activeTouches[i];
+				if (touch.phase == TouchPhase.Began)
+				{
+					position = touch.screenPosition;
+					flag = true;
+				}
+			}
+			if (Mouse.current?.leftButton.wasPressedThisFrame == true)
+			{
+				position = InputManager.MousePosition;
 				flag = true;
 			}
-		}
-		if (Mouse.current?.leftButton.wasPressedThisFrame == true)
-		{
-			position = InputManager.MousePosition;
-			flag = true;
-		}
-		if (!flag)
-		{
-			return;
-		}
-		Ray ray = gameCamera.ScreenPointToRay(position);
-		int layerMask = 1 << LayerMask.NameToLayer("Default");
-		RaycastHit raycastHit;
-		if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == transform)
-		{
-			if (onTapAnimation)
+			if (!flag)
 			{
-				onTapAnimation.Play();
+				return;
 			}
-			secretTapCount--;
-			if (secretTapCount == 0)
+			Ray ray = gameCamera.ScreenPointToRay(position);
+			int layerMask = 1 << LayerMask.NameToLayer("Default");
+			RaycastHit raycastHit;
+			if (GamePhysics.Raycast(ray, out raycastHit, 3.40282347E+38f, layerMask) && raycastHit.transform == transform)
 			{
-				SetSecret();
+				if (onTapAnimation)
+				{
+					onTapAnimation.Play();
+				}
+				secretTapCount--;
+				if (secretTapCount == 0)
+				{
+					SetSecret();
+				}
 			}
 		}
-	}
 
-	public void SetSecret()
-	{
-		GameProgress.SetBool(key, true, GameProgress.Location.Local);
-		UnityEngine.Debug.Log(key + " set");
-		Collect();
-	}
+		public void SetSecret()
+		{
+			GameProgress.SetBool(key, true, GameProgress.Location.Local);
+			UnityEngine.Debug.Log(key + " set");
+			Collect();
+		}
 
-	private void Collect()
-	{
-		if (partToUnlock != null)
+		private void Collect()
 		{
-			CustomizationManager.UnlockPart(partToUnlock, "secret");
-		}
-		if (collectEffect != null)
-		{
-			collectEffect.Emit(5);
-		}
-		MeshRenderer[] componentsInChildren = GetComponentsInChildren<MeshRenderer>();
-		if (componentsInChildren != null && componentsInChildren.Length > 0)
-		{
-			for (int i = 0; i < componentsInChildren.Length; i++)
+			if (partToUnlock != null)
 			{
-				componentsInChildren[i].enabled = false;
+				CustomizationManager.UnlockPart(partToUnlock, "secret");
+			}
+			if (collectEffect != null)
+			{
+				collectEffect.Emit(5);
+			}
+			MeshRenderer[] componentsInChildren = GetComponentsInChildren<MeshRenderer>();
+			if (componentsInChildren != null && componentsInChildren.Length > 0)
+			{
+				for (int i = 0; i < componentsInChildren.Length; i++)
+				{
+					componentsInChildren[i].enabled = false;
+				}
 			}
 		}
+
+		public Camera gameCamera;
+
+		public string key = "Secret";
+
+		public int secretTapCount = 3;
+
+		public BasePart partToUnlock;
+
+		public AnimationPlayback onTapAnimation;
+
+		public ParticleSystem collectEffect;
 	}
-
-	public Camera gameCamera;
-
-	public string key = "Secret";
-
-	public int secretTapCount = 3;
-
-	public BasePart partToUnlock;
-
-	public AnimationPlayback onTapAnimation;
-
-	public ParticleSystem collectEffect;
 }

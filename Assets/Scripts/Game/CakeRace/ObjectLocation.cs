@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	[Serializable]
 	public struct ObjectLocation

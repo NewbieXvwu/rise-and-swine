@@ -1,9 +1,14 @@
-﻿public struct PressureButtonReleased : EventManager.Event
-{
-	public PressureButtonReleased(int _id)
-	{
-		id = _id;
-	}
+﻿using RiseAndSwine.Core;
 
-	public int id;
+namespace RiseAndSwine.Levels
+{
+	public struct PressureButtonReleased : EventManager.Event
+	{
+		public PressureButtonReleased(int _id)
+		{
+			id = _id;
+		}
+
+		public int id;
+	}
 }

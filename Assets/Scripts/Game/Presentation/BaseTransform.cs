@@ -1,17 +1,20 @@
 ﻿using UnityEngine;
 
-public class BaseTransform : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	public void Awake()
+	public class BaseTransform : MonoBehaviour
 	{
-		position = transform.position;
-		rotation = transform.rotation;
-		localScale = transform.localScale;
+		public void Awake()
+		{
+			position = transform.position;
+			rotation = transform.rotation;
+			localScale = transform.localScale;
+		}
+
+		public Vector3 position;
+
+		public Quaternion rotation;
+
+		public Vector3 localScale;
 	}
-
-	public Vector3 position;
-
-	public Quaternion rotation;
-
-	public Vector3 localScale;
 }

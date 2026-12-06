@@ -2,86 +2,89 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class SpriteIconData : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	public static SpriteIconData Instance
+	public class SpriteIconData : MonoBehaviour
 	{
-		get
+		public static SpriteIconData Instance
 		{
-			if (SpriteIconData.s_instance == null)
+			get
 			{
-				GameObject gameObject = Resources.Load<GameObject>("Utility/SpriteIconData");
-				if (gameObject != null)
+				if (SpriteIconData.s_instance == null)
 				{
-					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-					SpriteIconData.s_instance = gameObject2.GetComponent<SpriteIconData>();
+					GameObject gameObject = Resources.Load<GameObject>("Utility/SpriteIconData");
+					if (gameObject != null)
+					{
+						GameObject gameObject2 = Instantiate<GameObject>(gameObject);
+						SpriteIconData.s_instance = gameObject2.GetComponent<SpriteIconData>();
+					}
 				}
+				return SpriteIconData.s_instance;
 			}
-			return SpriteIconData.s_instance;
 		}
-	}
 
-	private void Awake()
-	{
-		SpriteIconData.s_instance = this;
-	}
-
-	public SpriteIcon GetSpriteIcon(string tag)
-	{
-		if (icons == null || string.IsNullOrEmpty(tag))
+		private void Awake()
 		{
-			return null;
+			SpriteIconData.s_instance = this;
 		}
-		foreach (SpriteIcon spriteIcon in icons)
+
+		public SpriteIcon GetSpriteIcon(string tag)
 		{
-			if (spriteIcon.tag.Equals(tag))
+			if (icons == null || string.IsNullOrEmpty(tag))
 			{
-				return spriteIcon;
+				return null;
 			}
-		}
-		return null;
-	}
-
-	public List<string> GetTags()
-	{
-		if (iconTags == null || iconTags.Count == 0)
-		{
-			iconTags = new List<string>();
 			foreach (SpriteIcon spriteIcon in icons)
 			{
-				iconTags.Add(spriteIcon.tag);
+				if (spriteIcon.tag.Equals(tag))
+				{
+					return spriteIcon;
+				}
 			}
+			return null;
 		}
-		return iconTags;
-	}
 
-	private static SpriteIconData s_instance;
-
-	[SerializeField]
-	private List<SpriteIcon> icons;
-
-	private List<string> iconTags;
-
-	[Serializable]
-	public class SpriteIcon
-	{
-		public SpriteIcon()
+		public List<string> GetTags()
 		{
-			tag = string.Empty;
-			spriteId = string.Empty;
-			scale = 1f;
-			atlasReference = null;
+			if (iconTags == null || iconTags.Count == 0)
+			{
+				iconTags = new List<string>();
+				foreach (SpriteIcon spriteIcon in icons)
+				{
+					iconTags.Add(spriteIcon.tag);
+				}
+			}
+			return iconTags;
 		}
 
-		public string tag;
+		private static SpriteIconData s_instance;
 
-		public string spriteId;
+		[SerializeField]
+		private List<SpriteIcon> icons;
 
-		public float scale;
+		private List<string> iconTags;
 
-		public Material atlasReference;
+		[Serializable]
+		public class SpriteIcon
+		{
+			public SpriteIcon()
+			{
+				tag = string.Empty;
+				spriteId = string.Empty;
+				scale = 1f;
+				atlasReference = null;
+			}
 
-		[HideInInspector]
-		public string quad;
+			public string tag;
+
+			public string spriteId;
+
+			public float scale;
+
+			public Material atlasReference;
+
+			[HideInInspector]
+			public string quad;
+		}
 	}
 }

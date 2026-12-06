@@ -1,40 +1,44 @@
 using System.Collections;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class SplashPlayer : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	// A SimHost player starts the game session from this prefab without the
-	// splash, as the Editor's physics replay does (SimHostBootstrap).
-	public GameObject SingletonSpawnerPrefab => singletonSpawnerPrefab;
-
-	private IEnumerator Start()
+	public class SplashPlayer : MonoBehaviour
 	{
-		Instantiate<GameObject>(singletonSpawnerPrefab);
-		while (!SingletonSpawner.SpawnDone)
-		{
-			yield return null;
-		}
-		StartSplash();
-		yield break;
-	}
+		// A SimHost player starts the game session from this prefab without the
+		// splash, as the Editor's physics replay does (SimHostBootstrap).
+		public GameObject SingletonSpawnerPrefab => singletonSpawnerPrefab;
 
-	private void StartSplash()
-	{
-		string arg;
-		if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
+		private IEnumerator Start()
 		{
-			// The old platform check always matched Android, so HD builds use
-			// the iPad sequence.
-			arg = "iPad";
+			Instantiate<GameObject>(singletonSpawnerPrefab);
+			while (!SingletonSpawner.SpawnDone)
+			{
+				yield return null;
+			}
+			StartSplash();
+			yield break;
 		}
-		else
-		{
-			arg = "iPhone";
-		}
-		SplashScreenSequence original = Resources.Load<SplashScreenSequence>(string.Format("Splashes/Sequences/SplashSequence_{0}", arg));
-		Instantiate<SplashScreenSequence>(original);
-	}
 
-	[SerializeField]
-	private GameObject singletonSpawnerPrefab;
+		private void StartSplash()
+		{
+			string arg;
+			if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
+			{
+				// The old platform check always matched Android, so HD builds use
+				// the iPad sequence.
+				arg = "iPad";
+			}
+			else
+			{
+				arg = "iPhone";
+			}
+			SplashScreenSequence original = Resources.Load<SplashScreenSequence>(string.Format("Splashes/Sequences/SplashSequence_{0}", arg));
+			Instantiate<SplashScreenSequence>(original);
+		}
+
+		[SerializeField]
+		private GameObject singletonSpawnerPrefab;
+	}
 }

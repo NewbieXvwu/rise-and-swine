@@ -1,22 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class PlayFabUserHandling : MonoBehaviour
+namespace RiseAndSwine.Online
 {
-	private void Awake()
+	public class PlayFabUserHandling : MonoBehaviour
 	{
-		replayKeyCache = new List<string>();
-		for (int i = 0; i < 7; i++)
+		private void Awake()
 		{
-			replayKeyCache.Add(string.Format("replay_track_{0}", i));
+			replayKeyCache = new List<string>();
+			for (int i = 0; i < 7; i++)
+			{
+				replayKeyCache.Add(string.Format("replay_track_{0}", i));
+			}
 		}
-	}
 
-	public void GetUserReplays(string playfabID, Action<Dictionary<string, string>> cb, Action<string> errorCb)
-	{
-		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetUserData(playfabID, replayKeyCache, cb, errorCb));
-	}
+		public void GetUserReplays(string playfabID, Action<Dictionary<string, string>> cb, Action<string> errorCb)
+		{
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.GetUserData(playfabID, replayKeyCache, cb, errorCb));
+		}
 
-	private List<string> replayKeyCache;
+		private List<string> replayKeyCache;
+	}
 }

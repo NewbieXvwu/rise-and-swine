@@ -1,5 +1,8 @@
-﻿internal enum CollectableType
+﻿namespace RiseAndSwine.Levels
 {
-	Skull,
-	Statue
+	internal enum CollectableType
+	{
+		Skull,
+		Statue
+	}
 }

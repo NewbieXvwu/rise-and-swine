@@ -1,9 +1,14 @@
-﻿public struct LocalizationReloaded : EventManager.Event
-{
-	public LocalizationReloaded(string currentLanguage)
-	{
-		this.currentLanguage = currentLanguage;
-	}
+﻿using RiseAndSwine.Core;
 
-	public string currentLanguage;
+namespace RiseAndSwine.Localization
+{
+	public struct LocalizationReloaded : EventManager.Event
+	{
+		public LocalizationReloaded(string currentLanguage)
+		{
+			this.currentLanguage = currentLanguage;
+		}
+
+		public string currentLanguage;
+	}
 }

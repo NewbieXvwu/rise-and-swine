@@ -1,9 +1,14 @@
-﻿public struct BirdWakeUpEvent : EventManager.Event
-{
-	public BirdWakeUpEvent(Bird bird)
-	{
-		this.bird = bird;
-	}
+﻿using RiseAndSwine.Core;
 
-	public Bird bird;
+namespace RiseAndSwine.Levels
+{
+	public struct BirdWakeUpEvent : EventManager.Event
+	{
+		public BirdWakeUpEvent(Bird bird)
+		{
+			this.bird = bird;
+		}
+
+		public Bird bird;
+	}
 }

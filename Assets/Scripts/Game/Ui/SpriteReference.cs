@@ -1,7 +1,10 @@
-﻿public class SpriteReference : Sprite
+﻿namespace RiseAndSwine.Ui
 {
-	protected override bool RenderingEnabled()
+	public class SpriteReference : Sprite
 	{
-		return false;
+		protected override bool RenderingEnabled()
+		{
+			return false;
+		}
 	}
 }

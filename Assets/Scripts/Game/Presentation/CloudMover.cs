@@ -1,24 +1,27 @@
 ﻿using UnityEngine;
 
-public class CloudMover : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Update()
+	public class CloudMover : MonoBehaviour
 	{
-		Vector3 position = transform.position + Vector3.right * m_velocity * Time.deltaTime;
-		if (Mathf.Sign(m_velocity) * position.x > transform.parent.position.x + m_limits)
+		private void Update()
 		{
-			position.x = -m_limits * Mathf.Sign(m_velocity);
+			Vector3 position = transform.position + Vector3.right * m_velocity * Time.deltaTime;
+			if (Mathf.Sign(m_velocity) * position.x > transform.parent.position.x + m_limits)
+			{
+				position.x = -m_limits * Mathf.Sign(m_velocity);
+			}
+			if (Mathf.Sign(m_velocity) * position.x < transform.parent.position.x - m_limits)
+			{
+				position.x = m_limits * Mathf.Sign(m_velocity);
+			}
+			transform.position = position;
 		}
-		if (Mathf.Sign(m_velocity) * position.x < transform.parent.position.x - m_limits)
-		{
-			position.x = m_limits * Mathf.Sign(m_velocity);
-		}
-		transform.position = position;
+
+		[HideInInspector]
+		public float m_velocity = 10f;
+
+		[HideInInspector]
+		public float m_limits = 100f;
 	}
-
-	[HideInInspector]
-	public float m_velocity = 10f;
-
-	[HideInInspector]
-	public float m_limits = 100f;
 }

@@ -2,146 +2,149 @@
 using TMPro;
 using UnityEngine;
 
-public class Reward : MonoBehaviour
+namespace RiseAndSwine.Rewards
 {
-	public RewardIcon RewardIcon
+	public class Reward : MonoBehaviour
 	{
-		get
+		public RewardIcon RewardIcon
 		{
-			return rewardIcon;
+			get
+			{
+				return rewardIcon;
+			}
 		}
-	}
 
-	public TextMeshPro RewardCount
-	{
-		get
+		public TextMeshPro RewardCount
 		{
-			return countTxt;
+			get
+			{
+				return countTxt;
+			}
 		}
-	}
 
-	private void Awake()
-	{
-		countTxt = rewardCount.GetComponent<TextMeshPro>();
-		UpdateBackground(false);
-	}
-
-	private void UpdateBackground(bool lit = false)
-	{
-		rewardBG.SetActive(!lit);
-		rewardBGLit.SetActive(lit);
-	}
-
-	public void SetRewards(List<DailyReward> rewards)
-	{
-		if (rewardIcon != null)
+		private void Awake()
 		{
-			Destroy(rewardIcon.gameObject);
+			countTxt = rewardCount.GetComponent<TextMeshPro>();
+			UpdateBackground(false);
 		}
-		if (rewards.Count > 1)
+
+		private void UpdateBackground(bool lit = false)
 		{
-			rewardIcon = ((GameObject)Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
-			SetRewardCount(0, "x");
+			rewardBG.SetActive(!lit);
+			rewardBGLit.SetActive(lit);
 		}
-		else
+
+		public void SetRewards(List<DailyReward> rewards)
 		{
-			if (rewards.Count <= 0)
+			if (rewardIcon != null)
+			{
+				Destroy(rewardIcon.gameObject);
+			}
+			if (rewards.Count > 1)
+			{
+				rewardIcon = ((GameObject)Instantiate(Resources.Load("UI/Amazon/RewardBundle"))).GetComponent<RewardIcon>();
+				SetRewardCount(0, "x");
+			}
+			else
+			{
+				if (rewards.Count <= 0)
+				{
+					return;
+				}
+				rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
+				SetRewardCount(rewards[0].prizeCount, "x");
+			}
+			rewardIcon.transform.parent = transform;
+			rewardIcon.transform.localPosition = rewardPosition.localPosition;
+			rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
+		}
+
+		public GameObject GetRewardPrefab(PrizeType prizeType)
+		{
+			if (rewardPrefabs == null)
+			{
+				rewardPrefabs = new Dictionary<PrizeType, GameObject>();
+			}
+			if (rewardPrefabs.ContainsKey(prizeType))
+			{
+				return rewardPrefabs[prizeType];
+			}
+			GameObject gameObject = null;
+			switch (prizeType)
+			{
+				case PrizeType.SuperGlue:
+					gameObject = (Resources.Load("UI/Amazon/RewardSuperGlue") as GameObject);
+					break;
+				case PrizeType.SuperMagnet:
+					gameObject = (Resources.Load("UI/Amazon/RewardSuperMagnet") as GameObject);
+					break;
+				case PrizeType.TurboCharge:
+					gameObject = (Resources.Load("UI/Amazon/RewardTurboCharger") as GameObject);
+					break;
+				case PrizeType.SuperMechanic:
+					gameObject = (Resources.Load("UI/Amazon/RewardSuperMechanic") as GameObject);
+					break;
+				case PrizeType.NightVision:
+					gameObject = (Resources.Load("UI/Amazon/RewardNightVision") as GameObject);
+					break;
+			}
+			rewardPrefabs.Add(prizeType, gameObject);
+			return gameObject;
+		}
+
+		public void SetState(RewardIcon.State newState)
+		{
+			if (rewardIcon == null)
 			{
 				return;
 			}
-			rewardIcon = Instantiate<GameObject>(GetRewardPrefab(rewards[0].prize)).GetComponent<RewardIcon>();
-			SetRewardCount(rewards[0].prizeCount, "x");
+			rewardIcon.SetButtonState(newState);
+			claimedIcon.SetActive(newState == RewardIcon.State.Claimed);
+			countTxt.gameObject.SetActive(newState != RewardIcon.State.Claimed);
+			UpdateBackground(newState == RewardIcon.State.ClaimNow);
 		}
-		rewardIcon.transform.parent = transform;
-		rewardIcon.transform.localPosition = rewardPosition.localPosition;
-		rewardIcon.SetButtonState(RewardIcon.State.NotAvailable);
+
+		public void SetDayText(string textKey, int day)
+		{
+		}
+
+		public void SetRewardCount(int count, string prefix = "x")
+		{
+			if (countTxt == null)
+			{
+				return;
+			}
+			if (count > 0)
+			{
+				countTxt.GetComponent<Renderer>().enabled = true;
+				countTxt.text = string.Format("{0}{1}", prefix, count);
+			}
+			else
+			{
+				countTxt.text = string.Empty;
+				countTxt.GetComponent<Renderer>().enabled = false;
+			}
+		}
+
+		[SerializeField]
+		private Transform rewardPosition;
+
+		[SerializeField]
+		private GameObject rewardCount;
+
+		[SerializeField]
+		private GameObject claimedIcon;
+
+		[SerializeField]
+		private GameObject rewardBG;
+
+		[SerializeField]
+		private GameObject rewardBGLit;
+
+		private TextMeshPro countTxt;
+
+		private RewardIcon rewardIcon;
+
+		private Dictionary<PrizeType, GameObject> rewardPrefabs;
 	}
-
-	public GameObject GetRewardPrefab(PrizeType prizeType)
-	{
-		if (rewardPrefabs == null)
-		{
-			rewardPrefabs = new Dictionary<PrizeType, GameObject>();
-		}
-		if (rewardPrefabs.ContainsKey(prizeType))
-		{
-			return rewardPrefabs[prizeType];
-		}
-		GameObject gameObject = null;
-		switch (prizeType)
-		{
-			case PrizeType.SuperGlue:
-				gameObject = (Resources.Load("UI/Amazon/RewardSuperGlue") as GameObject);
-				break;
-			case PrizeType.SuperMagnet:
-				gameObject = (Resources.Load("UI/Amazon/RewardSuperMagnet") as GameObject);
-				break;
-			case PrizeType.TurboCharge:
-				gameObject = (Resources.Load("UI/Amazon/RewardTurboCharger") as GameObject);
-				break;
-			case PrizeType.SuperMechanic:
-				gameObject = (Resources.Load("UI/Amazon/RewardSuperMechanic") as GameObject);
-				break;
-			case PrizeType.NightVision:
-				gameObject = (Resources.Load("UI/Amazon/RewardNightVision") as GameObject);
-				break;
-		}
-		rewardPrefabs.Add(prizeType, gameObject);
-		return gameObject;
-	}
-
-	public void SetState(RewardIcon.State newState)
-	{
-		if (rewardIcon == null)
-		{
-			return;
-		}
-		rewardIcon.SetButtonState(newState);
-		claimedIcon.SetActive(newState == RewardIcon.State.Claimed);
-		countTxt.gameObject.SetActive(newState != RewardIcon.State.Claimed);
-		UpdateBackground(newState == RewardIcon.State.ClaimNow);
-	}
-
-	public void SetDayText(string textKey, int day)
-	{
-	}
-
-	public void SetRewardCount(int count, string prefix = "x")
-	{
-		if (countTxt == null)
-		{
-			return;
-		}
-		if (count > 0)
-		{
-			countTxt.GetComponent<Renderer>().enabled = true;
-			countTxt.text = string.Format("{0}{1}", prefix, count);
-		}
-		else
-		{
-			countTxt.text = string.Empty;
-			countTxt.GetComponent<Renderer>().enabled = false;
-		}
-	}
-
-	[SerializeField]
-	private Transform rewardPosition;
-
-	[SerializeField]
-	private GameObject rewardCount;
-
-	[SerializeField]
-	private GameObject claimedIcon;
-
-	[SerializeField]
-	private GameObject rewardBG;
-
-	[SerializeField]
-	private GameObject rewardBGLit;
-
-	private TextMeshPro countTxt;
-
-	private RewardIcon rewardIcon;
-
-	private Dictionary<PrizeType, GameObject> rewardPrefabs;
 }

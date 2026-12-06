@@ -1,15 +1,20 @@
-﻿public class PerfectFlightChallenge : Challenge
-{
-	public override ChallengeType Type
-	{
-		get
-		{
-			return Challenge.ChallengeType.PerfectFlight;
-		}
-	}
+﻿using RiseAndSwine.Core;
 
-	public override bool IsCompleted()
+namespace RiseAndSwine.Levels
+{
+	public class PerfectFlightChallenge : Challenge
 	{
-		return WPFMonoBehaviour.levelManager.ContraptionRunning && !WPFMonoBehaviour.levelManager.ContraptionRunning.IsBroken();
+		public override ChallengeType Type
+		{
+			get
+			{
+				return Challenge.ChallengeType.PerfectFlight;
+			}
+		}
+
+		public override bool IsCompleted()
+		{
+			return WPFMonoBehaviour.levelManager.ContraptionRunning && !WPFMonoBehaviour.levelManager.ContraptionRunning.IsBroken();
+		}
 	}
 }

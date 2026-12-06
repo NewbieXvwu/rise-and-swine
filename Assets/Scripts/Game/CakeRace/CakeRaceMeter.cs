@@ -1,111 +1,117 @@
 ﻿using System.Collections;
+using RiseAndSwine.Localization;
+using RiseAndSwine.SpineBake;
+using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 
-public class CakeRaceMeter : MonoBehaviour
+namespace RiseAndSwine.CakeRace
 {
-	private void Awake()
+	public class CakeRaceMeter : MonoBehaviour
 	{
-		WorldText.DisableRichText(nameLabel);
-	}
-
-	public void EatCake()
-	{
-		if (currentCake >= 0 && currentCake < cakes.Length)
+		private void Awake()
 		{
-			cakes[currentCake].State.SetAnimation(0, eatAnimationName, false);
-			currentCake++;
+			WorldText.DisableRichText(nameLabel);
 		}
-	}
 
-	public void ResetCakes()
-	{
-		currentCake = 0;
-		if (cakes == null)
+		public void EatCake()
 		{
-			StartCoroutine(Init());
-		}
-		else
-		{
-			for (int i = 4; i >= 0; i--)
+			if (currentCake >= 0 && currentCake < cakes.Length)
 			{
-				if (cakes[i] != null)
+				cakes[currentCake].State.SetAnimation(0, eatAnimationName, false);
+				currentCake++;
+			}
+		}
+
+		public void ResetCakes()
+		{
+			currentCake = 0;
+			if (cakes == null)
+			{
+				StartCoroutine(Init());
+			}
+			else
+			{
+				for (int i = 4; i >= 0; i--)
 				{
-					StartCoroutine(DelayAnimation(cakes[i], 1f + 0.2f * (float)i));
+					if (cakes[i] != null)
+					{
+						StartCoroutine(DelayAnimation(cakes[i], 1f + 0.2f * (float)i));
+					}
 				}
 			}
 		}
-	}
 
-	private IEnumerator DelayAnimation(SpineCompactPlayback anim, float seconds)
-	{
-		Renderer rend = anim.GetComponent<Renderer>();
-		rend.enabled = false;
-		yield return new WaitForSeconds(seconds);
-		anim.State.SetAnimation(0, introAnimationName, false);
-		anim.State.AddAnimation(0, idleAnimationName, true, 0f);
-		yield return null;
-		rend.enabled = true;
-		yield break;
-	}
-
-	private IEnumerator Init()
-	{
-		yield return null;
-		cakes = new SpineCompactPlayback[5];
-		for (int i = 0; i < 5; i++)
+		private IEnumerator DelayAnimation(SpineCompactPlayback anim, float seconds)
 		{
-			Transform transform = base.transform.Find(string.Format("Cakes/Cake{0}", i));
-			if (transform != null)
+			Renderer rend = anim.GetComponent<Renderer>();
+			rend.enabled = false;
+			yield return new WaitForSeconds(seconds);
+			anim.State.SetAnimation(0, introAnimationName, false);
+			anim.State.AddAnimation(0, idleAnimationName, true, 0f);
+			yield return null;
+			rend.enabled = true;
+			yield break;
+		}
+
+		private IEnumerator Init()
+		{
+			yield return null;
+			cakes = new SpineCompactPlayback[5];
+			for (int i = 0; i < 5; i++)
 			{
-				cakes[i] = transform.GetComponent<SpineCompactPlayback>();
+				Transform transform = base.transform.Find(string.Format("Cakes/Cake{0}", i));
+				if (transform != null)
+				{
+					cakes[i] = transform.GetComponent<SpineCompactPlayback>();
+				}
 			}
+			ResetCakes();
+			yield break;
 		}
-		ResetCakes();
-		yield break;
-	}
 
-	public void SetScoreLabel(string text)
-	{
-		TextMeshHelper.UpdateTextMeshes(scoreLabel, text, false);
-	}
-
-	public void SetPlayerInfo(string name, int level, bool refreshTranslation = false)
-	{
-		if (string.IsNullOrEmpty(name))
+		public void SetScoreLabel(string text)
 		{
-			name = "anonpig";
+			TextMeshHelper.UpdateTextMeshes(scoreLabel, text, false);
 		}
-		if (refreshTranslation)
+
+		public void SetPlayerInfo(string name, int level, bool refreshTranslation = false)
 		{
-			// The local player's labels have TextMeshLocale in the prefab, the
-			// opponent's do not. Add it so the key resolves and the locale font
-			// is used for CJK names.
-			TextMeshHelper.EnsureTextMeshLocale(nameLabel);
+			if (string.IsNullOrEmpty(name))
+			{
+				name = "anonpig";
+			}
+			if (refreshTranslation)
+			{
+				// The local player's labels have TextMeshLocale in the prefab, the
+				// opponent's do not. Add it so the key resolves and the locale font
+				// is used for CJK names.
+				TextMeshHelper.EnsureTextMeshLocale(nameLabel);
+			}
+			TextMeshHelper.UpdateTextMeshes(nameLabel, name, refreshTranslation);
+			TextMeshHelper.UpdateTextMeshes(levelLabel, Mathf.Clamp(level, 0, 999).ToString(), refreshTranslation);
 		}
-		TextMeshHelper.UpdateTextMeshes(nameLabel, name, refreshTranslation);
-		TextMeshHelper.UpdateTextMeshes(levelLabel, Mathf.Clamp(level, 0, 999).ToString(), refreshTranslation);
+
+		[SerializeField]
+		private string introAnimationName;
+
+		[SerializeField]
+		private string idleAnimationName;
+
+		[SerializeField]
+		private string eatAnimationName;
+
+		[SerializeField]
+		private TextMeshPro[] scoreLabel;
+
+		[SerializeField]
+		private TextMeshPro[] nameLabel;
+
+		[SerializeField]
+		private TextMeshPro[] levelLabel;
+
+		private SpineCompactPlayback[] cakes;
+
+		private int currentCake;
 	}
-
-	[SerializeField]
-	private string introAnimationName;
-
-	[SerializeField]
-	private string idleAnimationName;
-
-	[SerializeField]
-	private string eatAnimationName;
-
-	[SerializeField]
-	private TextMeshPro[] scoreLabel;
-
-	[SerializeField]
-	private TextMeshPro[] nameLabel;
-
-	[SerializeField]
-	private TextMeshPro[] levelLabel;
-
-	private SpineCompactPlayback[] cakes;
-
-	private int currentCake;
 }

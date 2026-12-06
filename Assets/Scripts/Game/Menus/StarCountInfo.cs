@@ -1,30 +1,35 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Messages;
+using RiseAndSwine.Saves;
+using TMPro;
 using UnityEngine;
 
-public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
+namespace RiseAndSwine.Menus
 {
-	public void OnShowButton(GameObject sender)
+	public class StarCountInfo : MonoBehaviour, IShowButtonReceiver
 	{
-		if (label == null)
+		public void OnShowButton(GameObject sender)
 		{
-			label = transform.GetComponentInChildren<TextMeshPro>();
+			if (label == null)
+			{
+				label = transform.GetComponentInChildren<TextMeshPro>();
+			}
+			UpdateCount();
 		}
-		UpdateCount();
-	}
 
-	public void UpdateCount()
-	{
-		if (label == null)
+		public void UpdateCount()
 		{
-			return;
+			if (label == null)
+			{
+				return;
+			}
+			int num = 0;
+			if (GameProgress.Initialized)
+			{
+				num = GameProgress.GetAllStars();
+			}
+			label.text = string.Format("{0}", num);
 		}
-		int num = 0;
-		if (GameProgress.Initialized)
-		{
-			num = GameProgress.GetAllStars();
-		}
-		label.text = string.Format("{0}", num);
-	}
 
-	private TextMeshPro label;
+		private TextMeshPro label;
+	}
 }

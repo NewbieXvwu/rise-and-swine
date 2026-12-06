@@ -1,83 +1,88 @@
 using System.Diagnostics;
+using RiseAndSwine.Presentation;
+using RiseAndSwine.Ui;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// A small desktop overlay with the frame rate. It uses the same half-second
-// sample window the old IMGUI label had. GraphicsOptions.ShowFps (the toggle in
-// DesktopSettingsPanel) decides whether the overlay exists; on mobile the
-// option reads false, so nothing is created.
-public class FPSCounter : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	private const float UpdateInterval = 0.5f;
-
-	private const int SortingOrder = 1000;
-
-	private readonly Stopwatch stopwatch = new Stopwatch();
-
-	private int frames;
-
-	private string fps = string.Empty;
-
-	private UIDocument document;
-
-	private Label label;
-
-	private void Awake()
+	// A small desktop overlay with the frame rate. It uses the same half-second
+	// sample window the old IMGUI label had. GraphicsOptions.ShowFps (the toggle in
+	// DesktopSettingsPanel) decides whether the overlay exists; on mobile the
+	// option reads false, so nothing is created.
+	public class FPSCounter : MonoBehaviour
 	{
-		DontDestroyOnLoad(gameObject);
-		stopwatch.Start();
-		GraphicsOptions.Changed += Sync;
-		Sync();
-	}
+		private const float UpdateInterval = 0.5f;
 
-	private void OnDestroy()
-	{
-		GraphicsOptions.Changed -= Sync;
-	}
+		private const int SortingOrder = 1000;
 
-	private void Update()
-	{
-		frames++;
-		double elapsed = stopwatch.Elapsed.TotalSeconds;
-		if (elapsed < UpdateInterval)
+		private readonly Stopwatch stopwatch = new Stopwatch();
+
+		private int frames;
+
+		private string fps = string.Empty;
+
+		private UIDocument document;
+
+		private Label label;
+
+		private void Awake()
 		{
-			return;
+			DontDestroyOnLoad(gameObject);
+			stopwatch.Start();
+			GraphicsOptions.Changed += Sync;
+			Sync();
 		}
-		fps = (frames / elapsed).ToString("f2");
-		frames = 0;
-		stopwatch.Restart();
-		if (label != null)
-		{
-			label.text = fps;
-		}
-	}
 
-	private void Sync()
-	{
-		if (!GraphicsOptions.ShowFps)
+		private void OnDestroy()
 		{
-			if (document != null)
+			GraphicsOptions.Changed -= Sync;
+		}
+
+		private void Update()
+		{
+			frames++;
+			double elapsed = stopwatch.Elapsed.TotalSeconds;
+			if (elapsed < UpdateInterval)
 			{
-				document.enabled = false;
+				return;
 			}
-			return;
+			fps = (frames / elapsed).ToString("f2");
+			frames = 0;
+			stopwatch.Restart();
+			if (label != null)
+			{
+				label.text = fps;
+			}
 		}
-		if (document == null)
+
+		private void Sync()
 		{
-			document = RuntimeUi.CreateDocument(gameObject, SortingOrder);
-			VisualElement root = document.rootVisualElement;
-			root.style.unityFontDefinition = RuntimeUi.PlainFont("en-EN");
-			label = RuntimeUi.Text(fps, 13f, Color.white);
-			label.name = "fps";
-			label.style.position = Position.Absolute;
-			label.style.left = 0f;
-			label.style.bottom = 0f;
-			label.style.width = 100f;
-			label.style.height = 20f;
-			label.style.unityTextAlign = TextAnchor.LowerLeft;
-			label.style.whiteSpace = WhiteSpace.NoWrap;
-			root.Add(label);
+			if (!GraphicsOptions.ShowFps)
+			{
+				if (document != null)
+				{
+					document.enabled = false;
+				}
+				return;
+			}
+			if (document == null)
+			{
+				document = RuntimeUi.CreateDocument(gameObject, SortingOrder);
+				VisualElement root = document.rootVisualElement;
+				root.style.unityFontDefinition = RuntimeUi.PlainFont("en-EN");
+				label = RuntimeUi.Text(fps, 13f, Color.white);
+				label.name = "fps";
+				label.style.position = Position.Absolute;
+				label.style.left = 0f;
+				label.style.bottom = 0f;
+				label.style.width = 100f;
+				label.style.height = 20f;
+				label.style.unityTextAlign = TextAnchor.LowerLeft;
+				label.style.whiteSpace = WhiteSpace.NoWrap;
+				root.Add(label);
+			}
+			document.enabled = true;
 		}
-		document.enabled = true;
 	}
 }

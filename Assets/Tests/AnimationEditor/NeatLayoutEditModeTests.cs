@@ -12,7 +12,7 @@ public sealed class NeatLayoutEditModeTests
 	[Test]
 	public void NeatLayoutDoesNotRunInEditMode()
 	{
-		Type type = Type.GetType("NeatLayout, Assembly-CSharp", throwOnError: true);
+		Type type = Type.GetType("RiseAndSwine.Ui.NeatLayout, Assembly-CSharp", throwOnError: true);
 		Assert.IsNull(type.GetCustomAttribute<ExecuteInEditMode>(), "NeatLayout must not run in edit mode");
 
 		var root = new GameObject("NeatLayoutProbe");

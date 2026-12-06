@@ -1,22 +1,25 @@
 ﻿using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody))]
-public class RigidbodyRotationConstraints : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Start()
+	[RequireComponent(typeof(Rigidbody))]
+	public class RigidbodyRotationConstraints : MonoBehaviour
 	{
-		rb = GetComponent<Rigidbody>();
-		startRotation = transform.localRotation;
+		private void Start()
+		{
+			rb = GetComponent<Rigidbody>();
+			startRotation = transform.localRotation;
+		}
+
+		private void LateUpdate()
+		{
+			byte b = (byte)rb.constraints;
+			Quaternion localRotation = new Quaternion(((b & 16) == 0) ? transform.localRotation.x : startRotation.x, ((b & 32) == 0) ? transform.localRotation.y : startRotation.y, ((b & 64) == 0) ? transform.localRotation.z : startRotation.z, transform.localRotation.w);
+			transform.localRotation = localRotation;
+		}
+
+		private Rigidbody rb;
+
+		private Quaternion startRotation;
 	}
-
-	private void LateUpdate()
-	{
-		byte b = (byte)rb.constraints;
-		Quaternion localRotation = new Quaternion(((b & 16) == 0) ? transform.localRotation.x : startRotation.x, ((b & 32) == 0) ? transform.localRotation.y : startRotation.y, ((b & 64) == 0) ? transform.localRotation.z : startRotation.z, transform.localRotation.w);
-		transform.localRotation = localRotation;
-	}
-
-	private Rigidbody rb;
-
-	private Quaternion startRotation;
 }

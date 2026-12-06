@@ -1,147 +1,152 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
 using RiseAndSwine.Modding;
 using UnityEngine;
 
-public class PigHat : MonoBehaviour
+namespace RiseAndSwine.Parts
 {
-	private void Start()
+	public class PigHat : MonoBehaviour
 	{
-		m_transform = transform;
-		if (m_transform.childCount > 0)
+		private void Start()
 		{
-			m_hat = m_transform.GetChild(0).gameObject;
-		}
-		if (m_hat == null && m_hats.Length > 0 && Singleton<GameManager>.IsInstantiated() && Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.Level && Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6"))
-		{
-			int num = UnityEngine.Random.Range(0, m_hats.Length);
-			m_hat = Instantiate<GameObject>(m_hats[num], m_transform.position, m_transform.rotation);
-			m_hat.transform.parent = m_transform;
-			m_hat.transform.localPosition = m_hats[num].transform.position;
-			m_state = new PigHat.State?(PigHat.State.Inactive);
-		}
-		if ((Singleton<GameManager>.IsInstantiated() && !Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6")) || m_hats.Length <= 0)
-		{
-			Destroy(gameObject);
-		}
-	}
-
-	private void Update()
-	{
-		State? state = m_state;
-		if (state == null)
-		{
-			return;
-		}
-		State? state2 = m_state;
-		if (state2 != null)
-		{
-			State value = state2.Value;
-			if (value != PigHat.State.Inactive)
+			m_transform = transform;
+			if (m_transform.childCount > 0)
 			{
-				if (value != PigHat.State.Moving)
+				m_hat = m_transform.GetChild(0).gameObject;
+			}
+			if (m_hat == null && m_hats.Length > 0 && Singleton<GameManager>.IsInstantiated() && Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.Level && Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6"))
+			{
+				int num = UnityEngine.Random.Range(0, m_hats.Length);
+				m_hat = Instantiate<GameObject>(m_hats[num], m_transform.position, m_transform.rotation);
+				m_hat.transform.parent = m_transform;
+				m_hat.transform.localPosition = m_hats[num].transform.position;
+				m_state = new PigHat.State?(PigHat.State.Inactive);
+			}
+			if ((Singleton<GameManager>.IsInstantiated() && !Singleton<GameManager>.Instance.CurrentEpisodeLabel.Equals("6")) || m_hats.Length <= 0)
+			{
+				Destroy(gameObject);
+			}
+		}
+
+		private void Update()
+		{
+			State? state = m_state;
+			if (state == null)
+			{
+				return;
+			}
+			State? state2 = m_state;
+			if (state2 != null)
+			{
+				State value = state2.Value;
+				if (value != PigHat.State.Inactive)
 				{
-					if (value == PigHat.State.Detaching)
+					if (value != PigHat.State.Moving)
 					{
-						Detaching();
+						if (value == PigHat.State.Detaching)
+						{
+							Detaching();
+						}
+					}
+					else
+					{
+						Moving();
 					}
 				}
 				else
 				{
-					Moving();
+					Inactive();
 				}
+			}
+		}
+
+		private void Inactive()
+		{
+			if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running || WPFMonoBehaviour.levelManager.TimeElapsed <= 0f)
+			{
+				return;
+			}
+			m_lastPos = m_transform.position;
+			m_lastTime = Time.time;
+			m_state = new PigHat.State?(PigHat.State.Moving);
+		}
+
+		private void Moving()
+		{
+			float time = Time.time;
+			float num = time - m_lastTime;
+			float num2 = Vector3.Distance(m_transform.position, m_lastPos) / num;
+			if (num2 > m_speedThreshold)
+			{
+				m_state = new PigHat.State?(PigHat.State.Detaching);
 			}
 			else
 			{
-				Inactive();
+				m_lastPos = m_transform.position;
+				m_lastTime = time;
 			}
 		}
-	}
 
-	private void Inactive()
-	{
-		if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Running || WPFMonoBehaviour.levelManager.TimeElapsed <= 0f)
+		private void Detaching()
 		{
-			return;
+			Transform transform = m_hat.transform.Find("Visualization");
+			Quaternion rotation = transform.rotation;
+			m_transform.parent = null;
+			m_transform.localRotation = Quaternion.identity;
+			transform.rotation = rotation;
+			AnimationPlayback playback = m_hat.GetComponent<AnimationPlayback>();
+			if (playback)
+			{
+				playback.Play();
+			}
+			m_state = null;
+			StartCoroutine(DelayedAction(delegate
+			{
+				Destroy(gameObject);
+			}, 1.2f));
 		}
-		m_lastPos = m_transform.position;
-		m_lastTime = Time.time;
-		m_state = new PigHat.State?(PigHat.State.Moving);
-	}
 
-	private void Moving()
-	{
-		float time = Time.time;
-		float num = time - m_lastTime;
-		float num2 = Vector3.Distance(m_transform.position, m_lastPos) / num;
-		if (num2 > m_speedThreshold)
+		public void Show(bool show)
 		{
-			m_state = new PigHat.State?(PigHat.State.Detaching);
+			if (m_hat == null)
+			{
+				return;
+			}
+			Renderer[] componentsInChildren = m_hat.GetComponentsInChildren<Renderer>(true);
+			for (int i = 0; i < componentsInChildren.Length; i++)
+			{
+				componentsInChildren[i].enabled = show;
+			}
 		}
-		else
+
+		private IEnumerator DelayedAction(Action action, float delay)
 		{
-			m_lastPos = m_transform.position;
-			m_lastTime = time;
+			yield return new WaitForSeconds(delay);
+			action();
+			yield break;
 		}
-	}
 
-	private void Detaching()
-	{
-		Transform transform = m_hat.transform.Find("Visualization");
-		Quaternion rotation = transform.rotation;
-		m_transform.parent = null;
-		m_transform.localRotation = Quaternion.identity;
-		transform.rotation = rotation;
-		AnimationPlayback playback = m_hat.GetComponent<AnimationPlayback>();
-		if (playback)
+		public float m_speedThreshold = 1f;
+
+		public GameObject[] m_hats;
+
+		private State? m_state = new PigHat.State?(PigHat.State.Inactive);
+
+		private Vector3 m_lastPos;
+
+		private float m_lastTime;
+
+		private Transform m_transform;
+
+		private GameObject m_hat;
+
+		private enum State
 		{
-			playback.Play();
+			Inactive,
+			Moving,
+			Detaching
 		}
-		m_state = null;
-		StartCoroutine(DelayedAction(delegate
-		{
-			Destroy(gameObject);
-		}, 1.2f));
-	}
-
-	public void Show(bool show)
-	{
-		if (m_hat == null)
-		{
-			return;
-		}
-		Renderer[] componentsInChildren = m_hat.GetComponentsInChildren<Renderer>(true);
-		for (int i = 0; i < componentsInChildren.Length; i++)
-		{
-			componentsInChildren[i].enabled = show;
-		}
-	}
-
-	private IEnumerator DelayedAction(Action action, float delay)
-	{
-		yield return new WaitForSeconds(delay);
-		action();
-		yield break;
-	}
-
-	public float m_speedThreshold = 1f;
-
-	public GameObject[] m_hats;
-
-	private State? m_state = new PigHat.State?(PigHat.State.Inactive);
-
-	private Vector3 m_lastPos;
-
-	private float m_lastTime;
-
-	private Transform m_transform;
-
-	private GameObject m_hat;
-
-	private enum State
-	{
-		Inactive,
-		Moving,
-		Detaching
 	}
 }

@@ -1,9 +1,12 @@
 ﻿using System;
 
-[Serializable]
-public class LoadObject
+namespace RiseAndSwine.Levels
 {
-	public string assetBundleId;
+	[Serializable]
+	public class LoadObject
+	{
+		public string assetBundleId;
 
-	public bool loadAtStart;
+		public bool loadAtStart;
+	}
 }

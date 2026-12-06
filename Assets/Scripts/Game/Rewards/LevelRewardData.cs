@@ -2,15 +2,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class LevelRewardData : MonoBehaviour
+namespace RiseAndSwine.Rewards
 {
-	public List<SandboxUnlock> sandboxUnlocks;
-
-	[Serializable]
-	public class SandboxUnlock
+	public class LevelRewardData : MonoBehaviour
 	{
-		public string levelIdentifier;
+		public List<SandboxUnlock> sandboxUnlocks;
 
-		public string sandboxIdentifier;
+		[Serializable]
+		public class SandboxUnlock
+		{
+			public string levelIdentifier;
+
+			public string sandboxIdentifier;
+		}
 	}
 }

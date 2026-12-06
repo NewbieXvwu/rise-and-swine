@@ -1,34 +1,37 @@
 ﻿using UnityEngine;
 
-public class SimpleFloatingAnimation : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	public class SimpleFloatingAnimation : MonoBehaviour
 	{
-		m_transform = transform;
-		m_startingPosition = Vector3.zero;
-		m_timer = 0f;
-	}
-
-	private void Update()
-	{
-		if (m_startingPosition == Vector3.zero)
+		private void Awake()
 		{
-			m_startingPosition = m_transform.position;
+			m_transform = transform;
+			m_startingPosition = Vector3.zero;
+			m_timer = 0f;
 		}
-		if (enabled)
+
+		private void Update()
 		{
-			m_transform.position = m_startingPosition + m_direction * Mathf.Sin((m_timer - 5f) * m_power);
+			if (m_startingPosition == Vector3.zero)
+			{
+				m_startingPosition = m_transform.position;
+			}
+			if (enabled)
+			{
+				m_transform.position = m_startingPosition + m_direction * Mathf.Sin((m_timer - 5f) * m_power);
+			}
+			m_timer += Time.deltaTime;
 		}
-		m_timer += Time.deltaTime;
+
+		public Vector3 m_direction;
+
+		public float m_power;
+
+		private Vector3 m_startingPosition;
+
+		private float m_timer;
+
+		private Transform m_transform;
 	}
-
-	public Vector3 m_direction;
-
-	public float m_power;
-
-	private Vector3 m_startingPosition;
-
-	private float m_timer;
-
-	private Transform m_transform;
 }

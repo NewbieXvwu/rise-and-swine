@@ -1,45 +1,51 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Ui;
+using UnityEngine;
+using Sprite = RiseAndSwine.Ui.Sprite;
 
-public class CustomShaderSprite : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	public void SetSprite(GameObject sprite)
+	public class CustomShaderSprite : MonoBehaviour
 	{
-		if (currentSprite != null)
+		public void SetSprite(GameObject sprite)
 		{
-			Destroy(currentSprite);
+			if (currentSprite != null)
+			{
+				Destroy(currentSprite);
+			}
+			currentSprite = Instantiate<GameObject>(sprite);
+			currentSprite.transform.parent = transform;
+			currentSprite.transform.localPosition = Vector3.zero;
+			currentSprite.transform.localRotation = Quaternion.identity;
+			currentSprite.transform.localScale = Vector3.one;
+			LayerHelper.SetLayer(currentSprite, gameObject.layer, true);
+			LayerHelper.SetOrderInLayer(currentSprite, 1, true);
+			LayerHelper.SetSortingLayer(currentSprite, "Default", true);
+			Sprite[] componentsInChildren = currentSprite.GetComponentsInChildren<Sprite>();
+			for (int i = 0; i < componentsInChildren.Length; i++)
+			{
+				Renderer component = componentsInChildren[i].gameObject.GetComponent<Renderer>();
+				Material material = component.material;
+				material.shader = m_shader;
+				material.color = m_shaderColor;
+				component.sharedMaterial = material;
+			}
 		}
-		currentSprite = Instantiate<GameObject>(sprite);
-		currentSprite.transform.parent = transform;
-		currentSprite.transform.localPosition = Vector3.zero;
-		currentSprite.transform.localRotation = Quaternion.identity;
-		currentSprite.transform.localScale = Vector3.one;
-		LayerHelper.SetLayer(currentSprite, gameObject.layer, true);
-		LayerHelper.SetOrderInLayer(currentSprite, 1, true);
-		LayerHelper.SetSortingLayer(currentSprite, "Default", true);
-		Sprite[] componentsInChildren = currentSprite.GetComponentsInChildren<Sprite>();
-		for (int i = 0; i < componentsInChildren.Length; i++)
+
+		public void ClearSprite()
 		{
-			Renderer component = componentsInChildren[i].gameObject.GetComponent<Renderer>();
-			Material material = component.material;
-			material.shader = m_shader;
-			material.color = m_shaderColor;
-			component.sharedMaterial = material;
+			if (currentSprite)
+			{
+				Destroy(currentSprite);
+			}
 		}
+
+		[SerializeField]
+		private Shader m_shader;
+
+		[SerializeField]
+		private Color m_shaderColor;
+
+		private GameObject currentSprite;
 	}
-
-	public void ClearSprite()
-	{
-		if (currentSprite)
-		{
-			Destroy(currentSprite);
-		}
-	}
-
-	[SerializeField]
-	private Shader m_shader;
-
-	[SerializeField]
-	private Color m_shaderColor;
-
-	private GameObject currentSprite;
 }

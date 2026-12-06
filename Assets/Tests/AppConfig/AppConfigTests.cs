@@ -9,7 +9,7 @@ using UnityEngine;
 // fixture files were captured from the old MiniJSON pipeline before the switch.
 public sealed class AppConfigTests
 {
-	private const string SupportTypeName = "AppConfigTestSupport, Assembly-CSharp";
+	private const string SupportTypeName = "RiseAndSwine.TestSupport.AppConfigTestSupport, Assembly-CSharp";
 	private static readonly Type SupportType = Type.GetType(SupportTypeName, throwOnError: true);
 	private static readonly string FixtureDirectory = Path.Combine(Application.dataPath, "Tests", "AppConfig", "Fixtures");
 

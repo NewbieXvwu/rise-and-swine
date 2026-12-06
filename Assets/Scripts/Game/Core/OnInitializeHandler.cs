@@ -1,1 +1,4 @@
-﻿public delegate void OnInitializeHandler();
+﻿namespace RiseAndSwine.Core
+{
+	public delegate void OnInitializeHandler();
+}

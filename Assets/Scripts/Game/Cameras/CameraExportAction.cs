@@ -1,19 +1,22 @@
 ﻿using UnityEngine;
 
-public class CameraExportAction : ExportAction
+namespace RiseAndSwine.Cameras
 {
-	public override void StartActions()
+	public class CameraExportAction : ExportAction
 	{
-		CameraPreview preview = GetComponent<CameraPreview>();
-		if (!preview || preview.ControlPoints == null || preview.ControlPoints.Count == 0)
+		public override void StartActions()
 		{
-			return;
+			CameraPreview preview = GetComponent<CameraPreview>();
+			if (!preview || preview.ControlPoints == null || preview.ControlPoints.Count == 0)
+			{
+				return;
+			}
+			Vector2 startPosition = preview.ControlPoints[0].position;
+			transform.position = new Vector3(startPosition.x, startPosition.y, transform.position.z);
 		}
-		Vector2 startPosition = preview.ControlPoints[0].position;
-		transform.position = new Vector3(startPosition.x, startPosition.y, transform.position.z);
-	}
 
-	public override void EndActions()
-	{
+		public override void EndActions()
+		{
+		}
 	}
 }

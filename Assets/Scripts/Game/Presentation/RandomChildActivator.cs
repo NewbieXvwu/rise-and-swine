@@ -1,37 +1,40 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-public class RandomChildActivator : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	public GameObject ActivateChild()
+	public class RandomChildActivator : MonoBehaviour
 	{
-		if (children == null || children.Count == 0 || RandomChildActivator.indexToActivate > children.Count - 1)
+		public GameObject ActivateChild()
 		{
-			return null;
+			if (children == null || children.Count == 0 || RandomChildActivator.indexToActivate > children.Count - 1)
+			{
+				return null;
+			}
+			GameObject result = null;
+			for (int i = 0; i < children.Count; i++)
+			{
+				if (i == RandomChildActivator.indexToActivate)
+				{
+					children[i].SetActive(true);
+					result = children[i];
+				}
+				else
+				{
+					children[i].SetActive(false);
+				}
+			}
+			return result;
 		}
-		GameObject result = null;
-		for (int i = 0; i < children.Count; i++)
+
+		[ContextMenu("Random")]
+		private void Rand()
 		{
-			if (i == RandomChildActivator.indexToActivate)
-			{
-				children[i].SetActive(true);
-				result = children[i];
-			}
-			else
-			{
-				children[i].SetActive(false);
-			}
+			RandomChildActivator.indexToActivate = UnityEngine.Random.Range(0, children.Count);
 		}
-		return result;
+
+		public List<GameObject> children;
+
+		public static int indexToActivate;
 	}
-
-	[ContextMenu("Random")]
-	private void Rand()
-	{
-		RandomChildActivator.indexToActivate = UnityEngine.Random.Range(0, children.Count);
-	}
-
-	public List<GameObject> children;
-
-	public static int indexToActivate;
 }

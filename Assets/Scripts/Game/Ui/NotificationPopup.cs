@@ -1,39 +1,44 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using TMPro;
 using UnityEngine;
 
-public class NotificationPopup : TextDialog
+namespace RiseAndSwine.Ui
 {
-	protected override void OnEnable()
+	public class NotificationPopup : TextDialog
 	{
-		base.OnEnable();
-		EventManager.Send(new UIEvent(UIEvent.Type.OpenedNotificationPopup));
-	}
-
-	protected override void OnDisable()
-	{
-		base.OnDisable();
-		EventManager.Send(new UIEvent(UIEvent.Type.ClosedNotificationPopup));
-	}
-
-	public void SetText(string message)
-	{
-		TextMeshPro[] componentsInChildren = m_text.GetComponentsInChildren<TextMeshPro>();
-		for (int i = 0; i < componentsInChildren.Length; i++)
+		protected override void OnEnable()
 		{
-			componentsInChildren[i].text = message;
+			base.OnEnable();
+			EventManager.Send(new UIEvent(UIEvent.Type.OpenedNotificationPopup));
 		}
-		TextMeshLocale[] componentsInChildren2 = m_text.GetComponentsInChildren<TextMeshLocale>();
-		for (int j = 0; j < componentsInChildren2.Length; j++)
+
+		protected override void OnDisable()
 		{
-			componentsInChildren2[j].RefreshTranslation(null);
+			base.OnDisable();
+			EventManager.Send(new UIEvent(UIEvent.Type.ClosedNotificationPopup));
 		}
-	}
 
-	public new void Close()
-	{
-		base.Close();
-	}
+		public void SetText(string message)
+		{
+			TextMeshPro[] componentsInChildren = m_text.GetComponentsInChildren<TextMeshPro>();
+			for (int i = 0; i < componentsInChildren.Length; i++)
+			{
+				componentsInChildren[i].text = message;
+			}
+			TextMeshLocale[] componentsInChildren2 = m_text.GetComponentsInChildren<TextMeshLocale>();
+			for (int j = 0; j < componentsInChildren2.Length; j++)
+			{
+				componentsInChildren2[j].RefreshTranslation(null);
+			}
+		}
 
-	[SerializeField]
-	private GameObject m_text;
+		public new void Close()
+		{
+			base.Close();
+		}
+
+		[SerializeField]
+		private GameObject m_text;
+	}
 }

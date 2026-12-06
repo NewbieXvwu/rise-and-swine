@@ -1,16 +1,19 @@
 ﻿using UnityEngine;
 
-public class ListenerPosition : MonoBehaviour
+namespace RiseAndSwine.Audio
 {
-	private void Start()
+	public class ListenerPosition : MonoBehaviour
 	{
-		cachedTransform = transform;
-	}
+		private void Start()
+		{
+			cachedTransform = transform;
+		}
 
-	private void Update()
-	{
-		cachedTransform.localPosition = new Vector3(0f, 0f, cachedTransform.parent.transform.InverseTransformPoint(Vector3.zero).z + -1f);
-	}
+		private void Update()
+		{
+			cachedTransform.localPosition = new Vector3(0f, 0f, cachedTransform.parent.transform.InverseTransformPoint(Vector3.zero).z + -1f);
+		}
 
-	private Transform cachedTransform;
+		private Transform cachedTransform;
+	}
 }

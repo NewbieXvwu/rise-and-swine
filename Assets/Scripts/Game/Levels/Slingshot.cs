@@ -1,102 +1,107 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using UnityEngine;
 
-public class Slingshot : WPFMonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Awake()
+	public class Slingshot : WPFMonoBehaviour
 	{
-		m_pad = transform.Find("Pad").gameObject;
-		m_restPosition = m_pad.transform.localPosition;
-		GameObject gameObject = new GameObject("Line1");
-		gameObject.transform.parent = transform;
-		gameObject.transform.localPosition = Vector3.zero;
-		GameObject gameObject2 = new GameObject("Line2");
-		gameObject2.transform.parent = transform;
-		gameObject2.transform.localPosition = Vector3.zero;
-		m_line1 = gameObject.AddComponent<LineRenderer>();
-		m_line1.useWorldSpace = false;
-		m_line1.startWidth = 0.25f;
-		m_line1.endWidth = 0.25f;
-		m_line1.sharedMaterial = m_rubberBandMaterial;
-		m_line1.positionCount = 2;
-		m_line1.SetPosition(0, new Vector3(0.47f, 2.23f, -0.012f));
-		m_line1.SetPosition(1, new Vector3(-3f, -1f, -0.012f));
-		m_line2 = gameObject2.AddComponent<LineRenderer>();
-		m_line2.useWorldSpace = false;
-		m_line2.startWidth = 0.25f;
-		m_line2.endWidth = 0.25f;
-		m_line2.sharedMaterial = m_rubberBandMaterial;
-		m_line2.positionCount = 2;
-		m_line2.SetPosition(0, new Vector3(-0.57f, 2.2f, -0.38f));
-		m_line2.SetPosition(1, new Vector3(-3f, -1f, -0.38f));
-		SetDrawPosition(Vector3.zero);
-	}
-
-	private void Update()
-	{
-		if (m_state == Slingshot.State.Free && m_drawPosition.sqrMagnitude > 0.0001f)
+		private void Awake()
 		{
-			// Frame-rate independent version of "*= 0.95 per 60 Hz frame"; the old
-			// per-frame factor snapped back 2-4x faster on 120-240 Hz displays.
-			m_drawPosition *= Mathf.Pow(0.95f, Time.deltaTime / 0.01666667f);
-			SetDrawPosition(m_drawPosition);
+			m_pad = transform.Find("Pad").gameObject;
+			m_restPosition = m_pad.transform.localPosition;
+			GameObject gameObject = new GameObject("Line1");
+			gameObject.transform.parent = transform;
+			gameObject.transform.localPosition = Vector3.zero;
+			GameObject gameObject2 = new GameObject("Line2");
+			gameObject2.transform.parent = transform;
+			gameObject2.transform.localPosition = Vector3.zero;
+			m_line1 = gameObject.AddComponent<LineRenderer>();
+			m_line1.useWorldSpace = false;
+			m_line1.startWidth = 0.25f;
+			m_line1.endWidth = 0.25f;
+			m_line1.sharedMaterial = m_rubberBandMaterial;
+			m_line1.positionCount = 2;
+			m_line1.SetPosition(0, new Vector3(0.47f, 2.23f, -0.012f));
+			m_line1.SetPosition(1, new Vector3(-3f, -1f, -0.012f));
+			m_line2 = gameObject2.AddComponent<LineRenderer>();
+			m_line2.useWorldSpace = false;
+			m_line2.startWidth = 0.25f;
+			m_line2.endWidth = 0.25f;
+			m_line2.sharedMaterial = m_rubberBandMaterial;
+			m_line2.positionCount = 2;
+			m_line2.SetPosition(0, new Vector3(-0.57f, 2.2f, -0.38f));
+			m_line2.SetPosition(1, new Vector3(-3f, -1f, -0.38f));
+			SetDrawPosition(Vector3.zero);
 		}
-	}
 
-	public void SetDrawPosition(Vector3 drawPosition)
-	{
-		m_drawPosition = drawPosition;
-		Vector3 localPosition = drawPosition + m_restPosition;
-		localPosition.z = m_restPosition.z;
-		m_line1.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.012f));
-		m_line2.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.38f));
-		m_pad.transform.localPosition = localPosition;
-		Vector3 vector = -drawPosition.normalized;
-		float angle = 57.29578f * Mathf.Atan2(vector.y, vector.x);
-		Quaternion quaternion = Quaternion.AngleAxis(angle, Vector3.forward);
-		if (m_state == Slingshot.State.Free)
+		private void Update()
 		{
-			float num = 2f * drawPosition.sqrMagnitude;
-			if (num < 1f)
+			if (m_state == Slingshot.State.Free && m_drawPosition.sqrMagnitude > 0.0001f)
 			{
-				quaternion = Quaternion.RotateTowards(quaternion, Quaternion.AngleAxis(0f, Vector3.forward), 180f * (1f - num));
+				// Frame-rate independent version of "*= 0.95 per 60 Hz frame"; the old
+				// per-frame factor snapped back 2-4x faster on 120-240 Hz displays.
+				m_drawPosition *= Mathf.Pow(0.95f, Time.deltaTime / 0.01666667f);
+				SetDrawPosition(m_drawPosition);
 			}
 		}
-		m_pad.transform.rotation = quaternion;
-	}
 
-	public bool IsFree()
-	{
-		return m_state == Slingshot.State.Free;
-	}
+		public void SetDrawPosition(Vector3 drawPosition)
+		{
+			m_drawPosition = drawPosition;
+			Vector3 localPosition = drawPosition + m_restPosition;
+			localPosition.z = m_restPosition.z;
+			m_line1.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.012f));
+			m_line2.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.38f));
+			m_pad.transform.localPosition = localPosition;
+			Vector3 vector = -drawPosition.normalized;
+			float angle = 57.29578f * Mathf.Atan2(vector.y, vector.x);
+			Quaternion quaternion = Quaternion.AngleAxis(angle, Vector3.forward);
+			if (m_state == Slingshot.State.Free)
+			{
+				float num = 2f * drawPosition.sqrMagnitude;
+				if (num < 1f)
+				{
+					quaternion = Quaternion.RotateTowards(quaternion, Quaternion.AngleAxis(0f, Vector3.forward), 180f * (1f - num));
+				}
+			}
+			m_pad.transform.rotation = quaternion;
+		}
 
-	public void StartShot()
-	{
-		m_state = Slingshot.State.InUse;
-		Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.slingshotStretched);
-	}
+		public bool IsFree()
+		{
+			return m_state == Slingshot.State.Free;
+		}
 
-	public void EndShot()
-	{
-		m_state = Slingshot.State.Free;
-	}
+		public void StartShot()
+		{
+			m_state = Slingshot.State.InUse;
+			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.slingshotStretched);
+		}
 
-	public Material m_rubberBandMaterial;
+		public void EndShot()
+		{
+			m_state = Slingshot.State.Free;
+		}
 
-	private State m_state;
+		public Material m_rubberBandMaterial;
 
-	private LineRenderer m_line1;
+		private State m_state;
 
-	private LineRenderer m_line2;
+		private LineRenderer m_line1;
 
-	private GameObject m_pad;
+		private LineRenderer m_line2;
 
-	private Vector3 m_restPosition;
+		private GameObject m_pad;
 
-	private Vector3 m_drawPosition;
+		private Vector3 m_restPosition;
 
-	private enum State
-	{
-		Free,
-		InUse
+		private Vector3 m_drawPosition;
+
+		private enum State
+		{
+			Free,
+			InUse
+		}
 	}
 }

@@ -1,102 +1,106 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using RiseAndSwine.Modding;
 using UnityEngine;
 
-[RequireComponent(typeof(Button))]
-public class ButtonPulse : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	private void Awake()
+	[RequireComponent(typeof(Button))]
+	public class ButtonPulse : MonoBehaviour
 	{
-		Initialize();
-	}
-
-	private void Initialize()
-	{
-		if (m_initialized)
+		private void Awake()
 		{
-			return;
+			Initialize();
 		}
-		m_button = GetComponent<Button>();
-		m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
-		m_playback = GetComponent<AnimationPlayback>();
-		if (m_button.EventToSend.EventType == EventProperty.EventType.UI)
+
+		private void Initialize()
 		{
-			m_buttonEvent = m_button.EventToSend.UIEventType;
+			if (m_initialized)
+			{
+				return;
+			}
+			m_button = GetComponent<Button>();
+			m_button.SetInputDelegate(new Button.InputDelegate(OnButtonInput));
+			m_playback = GetComponent<AnimationPlayback>();
+			if (m_button.EventToSend.EventType == EventProperty.EventType.UI)
+			{
+				m_buttonEvent = m_button.EventToSend.UIEventType;
+			}
+			EventManager.Connect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
+			m_initialized = true;
 		}
-		EventManager.Connect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
-		m_initialized = true;
-	}
 
-	private void OnEnable()
-	{
-		if (m_playAutomatically)
+		private void OnEnable()
 		{
-			ReceivePulseButtonEvent(new PulseButtonEvent(m_buttonEvent, true));
+			if (m_playAutomatically)
+			{
+				ReceivePulseButtonEvent(new PulseButtonEvent(m_buttonEvent, true));
+			}
 		}
-	}
 
-	private void OnDisable()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
-	}
-
-	private void OnButtonInput(InputEvent input)
-	{
-		StopAnimation();
-	}
-
-	public void Pulse()
-	{
-		Initialize();
-		PlayAnimation();
-	}
-
-	public void StopPulse()
-	{
-		EventManager.Send(new PulseButtonEvent(m_buttonEvent, false));
-	}
-
-	private void ReceivePulseButtonEvent(PulseButtonEvent data)
-	{
-		if (data.buttonEvent != m_buttonEvent)
+		private void OnDisable()
 		{
-			return;
+			EventManager.Disconnect(new EventManager.OnEvent<PulseButtonEvent>(ReceivePulseButtonEvent));
 		}
-		if (data.pulse)
-		{
-			PlayAnimation();
-		}
-		else
+
+		private void OnButtonInput(InputEvent input)
 		{
 			StopAnimation();
 		}
-	}
 
-	private void PlayAnimation()
-	{
-		if (m_playback)
+		public void Pulse()
 		{
-			m_playback.Play(m_animationName);
+			Initialize();
+			PlayAnimation();
 		}
-	}
 
-	private void StopAnimation()
-	{
-		if (m_playback)
+		public void StopPulse()
 		{
-			m_playback.Stop();
+			EventManager.Send(new PulseButtonEvent(m_buttonEvent, false));
 		}
+
+		private void ReceivePulseButtonEvent(PulseButtonEvent data)
+		{
+			if (data.buttonEvent != m_buttonEvent)
+			{
+				return;
+			}
+			if (data.pulse)
+			{
+				PlayAnimation();
+			}
+			else
+			{
+				StopAnimation();
+			}
+		}
+
+		private void PlayAnimation()
+		{
+			if (m_playback)
+			{
+				m_playback.Play(m_animationName);
+			}
+		}
+
+		private void StopAnimation()
+		{
+			if (m_playback)
+			{
+				m_playback.Stop();
+			}
+		}
+
+		public string m_animationName = "ButtonPulse";
+
+		public bool m_playAutomatically;
+
+		private Button m_button;
+
+		private UIEvent.Type m_buttonEvent;
+
+		private AnimationPlayback m_playback;
+
+		private bool m_initialized;
 	}
-
-	public string m_animationName = "ButtonPulse";
-
-	public bool m_playAutomatically;
-
-	private Button m_button;
-
-	private UIEvent.Type m_buttonEvent;
-
-	private AnimationPlayback m_playback;
-
-	private bool m_initialized;
 }

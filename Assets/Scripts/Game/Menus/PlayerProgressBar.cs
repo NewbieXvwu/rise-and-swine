@@ -1,412 +1,420 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Messages;
 using RiseAndSwine.Modding;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Store;
 using TMPro;
 using UnityEngine;
 
-public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, IEnableButtonReceiver, IDisableButtonReceiver
+namespace RiseAndSwine.Menus
 {
-	public static PlayerProgressBar Instance
+	public class PlayerProgressBar : MonoBehaviour, ICurrencyParticleEffectTarget, IEnableButtonReceiver, IDisableButtonReceiver
 	{
-		get
+		public static PlayerProgressBar Instance
 		{
-			return PlayerProgressBar.instance;
-		}
-	}
-
-	public bool CanLevelUp
-	{
-		set
-		{
-			canLevelUp = value;
-			if (canLevelUp && currentState == PlayerProgressBar.State.WaitingLevelInactive)
+			get
 			{
-				SetState(PlayerProgressBar.State.WaitingLevelActive);
-			}
-			else if (!canLevelUp && currentState == PlayerProgressBar.State.WaitingLevelActive)
-			{
-				SetState(PlayerProgressBar.State.WaitingLevelInactive);
+				return PlayerProgressBar.instance;
 			}
 		}
-	}
 
-	public bool Visible
-	{
-		get
+		public bool CanLevelUp
 		{
-			return ResourceBar.Instance.IsItemActive(ResourceBar.Item.PlayerProgress);
-		}
-	}
-
-	public bool Enabled
-	{
-		get
-		{
-			return ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress);
-		}
-	}
-
-	private void Awake()
-	{
-		PlayerProgressBar.instance = this;
-		currentState = PlayerProgressBar.State.None;
-		SetState(PlayerProgressBar.State.Regular);
-		resourceBarItem = GetComponent<ResourceBarItem>();
-		effect = GetComponent<CurrencyParticleEffect>();
-		effect.SetTarget(this);
-		maxFill = experienceFillMeter.localScale.x;
-		EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
-		EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-		EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-	}
-
-	private void OnPlayerChanged(PlayerChangedEvent data)
-	{
-		delayUpdate = false;
-		SetState(PlayerProgressBar.State.Regular);
-		UpdateAmount(true);
-	}
-
-	private void OnEnable()
-	{
-		nextUpdate = Time.realtimeSinceStartup + 2f;
-		UpdateAmount(true);
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
-		EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
-		EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
-	}
-
-	private void OnPlayerProgress(PlayerProgressEvent data)
-	{
-		if (!delayUpdate)
-		{
-			targetExperience = data.experience;
-		}
-		currentRealExperience = data.experience;
-	}
-
-	private void OnReceivedUIEvent(UIEvent data)
-	{
-		ResourceBar resourceBar = ResourceBar.Existing;
-		if (resourceBar == null || !Singleton<GameManager>.IsInstantiated())
-		{
-			return;
-		}
-		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu)
-		{
-			resourceBar.ShowItem(ResourceBar.Item.PlayerProgress, false, false);
-			return;
-		}
-		UIEvent.Type eventType = data.type;
-		if (eventType != UIEvent.Type.OpenedLootWheel)
-		{
-			if (eventType == UIEvent.Type.ClosedLootWheel)
+			set
 			{
-				if (Singleton<PlayerProgress>.Instance.LevelUpPending && resourceBar.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+				canLevelUp = value;
+				if (canLevelUp && currentState == PlayerProgressBar.State.WaitingLevelInactive)
 				{
 					SetState(PlayerProgressBar.State.WaitingLevelActive);
 				}
-				else if (Singleton<PlayerProgress>.Instance.LevelUpPending && !resourceBar.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+				else if (!canLevelUp && currentState == PlayerProgressBar.State.WaitingLevelActive)
 				{
 					SetState(PlayerProgressBar.State.WaitingLevelInactive);
 				}
-				else
-				{
-					SetState(PlayerProgressBar.State.Regular);
-				}
 			}
 		}
-		else
+
+		public bool Visible
 		{
+			get
+			{
+				return ResourceBar.Instance.IsItemActive(ResourceBar.Item.PlayerProgress);
+			}
+		}
+
+		public bool Enabled
+		{
+			get
+			{
+				return ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress);
+			}
+		}
+
+		private void Awake()
+		{
+			PlayerProgressBar.instance = this;
+			currentState = PlayerProgressBar.State.None;
+			SetState(PlayerProgressBar.State.Regular);
+			resourceBarItem = GetComponent<ResourceBarItem>();
+			effect = GetComponent<CurrencyParticleEffect>();
+			effect.SetTarget(this);
+			maxFill = experienceFillMeter.localScale.x;
+			EventManager.Connect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
+			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Connect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
+		}
+
+		private void OnPlayerChanged(PlayerChangedEvent data)
+		{
+			delayUpdate = false;
 			SetState(PlayerProgressBar.State.Regular);
 			UpdateAmount(true);
 		}
-	}
 
-	private void OnLevelLoaded(LevelLoadedEvent data)
-	{
-		GameManager.GameState currentGameState = data.currentGameState;
-		if (currentGameState == GameManager.GameState.MainMenu)
+		private void OnEnable()
 		{
+			nextUpdate = Time.realtimeSinceStartup + 2f;
 			UpdateAmount(true);
 		}
-		UpdateAmount(false);
-	}
 
-	public void LevelUp()
-	{
-		Singleton<PlayerProgress>.Instance.CheckLevelUp();
-	}
-
-	public void DelayUpdate()
-	{
-		delayUpdate = true;
-	}
-
-	public void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, Action<bool> onFinished = null)
-	{
-		delayUpdate = false;
-		if (effect == null)
+		private void OnDestroy()
 		{
-			return;
+			EventManager.Disconnect(new EventManager.OnEvent<PlayerProgressEvent>(OnPlayerProgress));
+			EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
+			EventManager.Disconnect(new EventManager.OnEvent<LevelLoadedEvent>(OnLevelLoaded));
+			EventManager.Disconnect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 		}
-		float particleDelay = 0f;
-		for (int i = 0; i < amount; i++)
+
+		private void OnPlayerProgress(PlayerProgressEvent data)
 		{
-			if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
+			if (!delayUpdate)
 			{
-				particleDelay += 1f / burstRate;
+				targetExperience = data.experience;
 			}
-			effect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(5f, 25f), delay + particleDelay);
+			currentRealExperience = data.experience;
 		}
-		if (onFinished != null)
-		{
-			particlesRemaining = amount;
-			this.onFinished = onFinished;
-		}
-	}
 
-	public void AddParticles(Vector3 position, int amount, float delay = 0f, float burstRate = 0f, Action<bool> onFinished = null)
-	{
-		delayUpdate = false;
-		if (effect == null)
+		private void OnReceivedUIEvent(UIEvent data)
 		{
-			return;
-		}
-		float particleDelay = 0f;
-		for (int i = 0; i < amount; i++)
-		{
-			if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
+			ResourceBar resourceBar = ResourceBar.Existing;
+			if (resourceBar == null || !Singleton<GameManager>.IsInstantiated())
 			{
-				particleDelay += 1f / burstRate;
+				return;
 			}
-			effect.AddParticle(position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delay + particleDelay);
-		}
-		if (onFinished != null)
-		{
-			particlesRemaining = amount;
-			this.onFinished = onFinished;
-		}
-	}
-
-	private void Update()
-	{
-		if (!Singleton<PlayerProgress>.IsInstantiated())
-		{
-			return;
-		}
-		if (currentExperience == Singleton<PlayerProgress>.Instance.ExperienceToNextLevel && Singleton<PlayerProgress>.Instance.LevelUpPending && currentState == PlayerProgressBar.State.Regular)
-		{
-			SetState((!ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress) || !canLevelUp) ? PlayerProgressBar.State.WaitingLevelInactive : PlayerProgressBar.State.WaitingLevelActive);
-		}
-		if (currentExperience != targetExperience && Time.realtimeSinceStartup >= nextUpdate && resourceBarItem.IsShowing && currentState == PlayerProgressBar.State.Regular)
-		{
-			nextUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
-			int deltaAmount = SoftCurrencyButton.GetDeltaAmount(currentExperience, targetExperience);
-			if (currentExperience < targetExperience)
+			if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu)
 			{
-				currentExperience += deltaAmount;
+				resourceBar.ShowItem(ResourceBar.Item.PlayerProgress, false, false);
+				return;
 			}
-			else if (currentExperience > targetExperience)
+			UIEvent.Type eventType = data.type;
+			if (eventType != UIEvent.Type.OpenedLootWheel)
 			{
-				currentExperience -= deltaAmount;
-			}
-			int experienceToNextLevel = Singleton<PlayerProgress>.Instance.ExperienceToNextLevel;
-			int level = Singleton<PlayerProgress>.Instance.Level;
-			currentExperience = Mathf.Min(currentExperience, experienceToNextLevel);
-			TextMeshHelper.UpdateTextMeshes(levelLabel, level.ToString(), false);
-			TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", currentExperience, experienceToNextLevel), false);
-			float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
-			experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
-		}
-	}
-
-	private void SetLevelUpText()
-	{
-		TextMeshHelper.UpdateTextMeshes(experienceLabel, "LOOT_WHEEL_TITLE", true);
-	}
-
-	private void EnableWobble(bool enable)
-	{
-		if (enable)
-		{
-			if (pulseAnimation)
-			{
-				pulseAnimation.Play();
-			}
-		}
-		else
-		{
-			if (pulseAnimation)
-			{
-				pulseAnimation.Stop();
-			}
-			transform.localScale = Vector3.one;
-		}
-	}
-
-	private void EnableShine(bool enable)
-	{
-		shine.SetActive(enable);
-	}
-
-	private void SetState(State state)
-	{
-		if (state == currentState)
-		{
-			return;
-		}
-		if (state != PlayerProgressBar.State.Regular)
-		{
-			if (state != PlayerProgressBar.State.WaitingLevelActive)
-			{
-				if (state == PlayerProgressBar.State.WaitingLevelInactive)
+				if (eventType == UIEvent.Type.ClosedLootWheel)
 				{
-					EnableWobble(false);
+					if (Singleton<PlayerProgress>.Instance.LevelUpPending && resourceBar.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+					{
+						SetState(PlayerProgressBar.State.WaitingLevelActive);
+					}
+					else if (Singleton<PlayerProgress>.Instance.LevelUpPending && !resourceBar.IsItemEnabled(ResourceBar.Item.PlayerProgress))
+					{
+						SetState(PlayerProgressBar.State.WaitingLevelInactive);
+					}
+					else
+					{
+						SetState(PlayerProgressBar.State.Regular);
+					}
+				}
+			}
+			else
+			{
+				SetState(PlayerProgressBar.State.Regular);
+				UpdateAmount(true);
+			}
+		}
+
+		private void OnLevelLoaded(LevelLoadedEvent data)
+		{
+			GameManager.GameState currentGameState = data.currentGameState;
+			if (currentGameState == GameManager.GameState.MainMenu)
+			{
+				UpdateAmount(true);
+			}
+			UpdateAmount(false);
+		}
+
+		public void LevelUp()
+		{
+			Singleton<PlayerProgress>.Instance.CheckLevelUp();
+		}
+
+		public void DelayUpdate()
+		{
+			delayUpdate = true;
+		}
+
+		public void AddParticles(GameObject target, int amount, float delay = 0f, float burstRate = 0f, Action<bool> onFinished = null)
+		{
+			delayUpdate = false;
+			if (effect == null)
+			{
+				return;
+			}
+			float particleDelay = 0f;
+			for (int i = 0; i < amount; i++)
+			{
+				if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
+				{
+					particleDelay += 1f / burstRate;
+				}
+				effect.AddParticle(target.transform, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(5f, 25f), delay + particleDelay);
+			}
+			if (onFinished != null)
+			{
+				particlesRemaining = amount;
+				this.onFinished = onFinished;
+			}
+		}
+
+		public void AddParticles(Vector3 position, int amount, float delay = 0f, float burstRate = 0f, Action<bool> onFinished = null)
+		{
+			delayUpdate = false;
+			if (effect == null)
+			{
+				return;
+			}
+			float particleDelay = 0f;
+			for (int i = 0; i < amount; i++)
+			{
+				if (!Mathf.Approximately(burstRate, 0f) && burstRate > 0f)
+				{
+					particleDelay += 1f / burstRate;
+				}
+				effect.AddParticle(position, UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 25f), delay + particleDelay);
+			}
+			if (onFinished != null)
+			{
+				particlesRemaining = amount;
+				this.onFinished = onFinished;
+			}
+		}
+
+		private void Update()
+		{
+			if (!Singleton<PlayerProgress>.IsInstantiated())
+			{
+				return;
+			}
+			if (currentExperience == Singleton<PlayerProgress>.Instance.ExperienceToNextLevel && Singleton<PlayerProgress>.Instance.LevelUpPending && currentState == PlayerProgressBar.State.Regular)
+			{
+				SetState((!ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress) || !canLevelUp) ? PlayerProgressBar.State.WaitingLevelInactive : PlayerProgressBar.State.WaitingLevelActive);
+			}
+			if (currentExperience != targetExperience && Time.realtimeSinceStartup >= nextUpdate && resourceBarItem.IsShowing && currentState == PlayerProgressBar.State.Regular)
+			{
+				nextUpdate = Time.realtimeSinceStartup + SoftCurrencyButton.updateInterval;
+				int deltaAmount = SoftCurrencyButton.GetDeltaAmount(currentExperience, targetExperience);
+				if (currentExperience < targetExperience)
+				{
+					currentExperience += deltaAmount;
+				}
+				else if (currentExperience > targetExperience)
+				{
+					currentExperience -= deltaAmount;
+				}
+				int experienceToNextLevel = Singleton<PlayerProgress>.Instance.ExperienceToNextLevel;
+				int level = Singleton<PlayerProgress>.Instance.Level;
+				currentExperience = Mathf.Min(currentExperience, experienceToNextLevel);
+				TextMeshHelper.UpdateTextMeshes(levelLabel, level.ToString(), false);
+				TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", currentExperience, experienceToNextLevel), false);
+				float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
+				experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
+			}
+		}
+
+		private void SetLevelUpText()
+		{
+			TextMeshHelper.UpdateTextMeshes(experienceLabel, "LOOT_WHEEL_TITLE", true);
+		}
+
+		private void EnableWobble(bool enable)
+		{
+			if (enable)
+			{
+				if (pulseAnimation)
+				{
+					pulseAnimation.Play();
+				}
+			}
+			else
+			{
+				if (pulseAnimation)
+				{
+					pulseAnimation.Stop();
+				}
+				transform.localScale = Vector3.one;
+			}
+		}
+
+		private void EnableShine(bool enable)
+		{
+			shine.SetActive(enable);
+		}
+
+		private void SetState(State state)
+		{
+			if (state == currentState)
+			{
+				return;
+			}
+			if (state != PlayerProgressBar.State.Regular)
+			{
+				if (state != PlayerProgressBar.State.WaitingLevelActive)
+				{
+					if (state == PlayerProgressBar.State.WaitingLevelInactive)
+					{
+						EnableWobble(false);
+						EnableShine(true);
+						SetLevelUpText();
+					}
+				}
+				else
+				{
+					EnableWobble(true);
 					EnableShine(true);
 					SetLevelUpText();
 				}
 			}
 			else
 			{
-				EnableWobble(true);
-				EnableShine(true);
-				SetLevelUpText();
+				EnableWobble(false);
+				EnableShine(false);
+			}
+			currentState = state;
+		}
+
+		public void CurrencyParticleAdded(int amount = 1)
+		{
+			targetExperience += amount;
+			particlesRemaining = Mathf.Clamp(particlesRemaining - amount, 0, int.MaxValue);
+			if (onFinished != null && particlesRemaining <= 0)
+			{
+				onFinished(Visible);
+				UpdateAmount(true);
+				onFinished = null;
 			}
 		}
-		else
-		{
-			EnableWobble(false);
-			EnableShine(false);
-		}
-		currentState = state;
-	}
 
-	public void CurrencyParticleAdded(int amount = 1)
-	{
-		targetExperience += amount;
-		particlesRemaining = Mathf.Clamp(particlesRemaining - amount, 0, int.MaxValue);
-		if (onFinished != null && particlesRemaining <= 0)
+		public void UpdateAmount(bool force = false)
 		{
-			onFinished(Visible);
-			UpdateAmount(true);
-			onFinished = null;
-		}
-	}
-
-	public void UpdateAmount(bool force = false)
-	{
-		if (!Singleton<PlayerProgress>.IsInstantiated())
-		{
-			return;
-		}
-		nextUpdate = Time.realtimeSinceStartup;
-		targetExperience = currentRealExperience;
-		if (force && currentState == PlayerProgressBar.State.Regular)
-		{
-			int experienceToNextLevel = Singleton<PlayerProgress>.Instance.ExperienceToNextLevel;
-			currentRealExperience = Singleton<PlayerProgress>.Instance.Experience;
-			targetExperience = currentRealExperience;
-			currentExperience = targetExperience;
-			TextMeshHelper.UpdateTextMeshes(levelLabel, Singleton<PlayerProgress>.Instance.Level.ToString(), false);
-			if (Singleton<PlayerProgress>.Instance.LevelUpPending)
+			if (!Singleton<PlayerProgress>.IsInstantiated())
 			{
-				experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * maxFill;
-				if (ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress) && canLevelUp)
+				return;
+			}
+			nextUpdate = Time.realtimeSinceStartup;
+			targetExperience = currentRealExperience;
+			if (force && currentState == PlayerProgressBar.State.Regular)
+			{
+				int experienceToNextLevel = Singleton<PlayerProgress>.Instance.ExperienceToNextLevel;
+				currentRealExperience = Singleton<PlayerProgress>.Instance.Experience;
+				targetExperience = currentRealExperience;
+				currentExperience = targetExperience;
+				TextMeshHelper.UpdateTextMeshes(levelLabel, Singleton<PlayerProgress>.Instance.Level.ToString(), false);
+				if (Singleton<PlayerProgress>.Instance.LevelUpPending)
 				{
-					SetState(PlayerProgressBar.State.WaitingLevelActive);
+					experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * maxFill;
+					if (ResourceBar.Instance.IsItemEnabled(ResourceBar.Item.PlayerProgress) && canLevelUp)
+					{
+						SetState(PlayerProgressBar.State.WaitingLevelActive);
+					}
+					else
+					{
+						SetState(PlayerProgressBar.State.WaitingLevelInactive);
+					}
 				}
 				else
 				{
-					SetState(PlayerProgressBar.State.WaitingLevelInactive);
+					TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", targetExperience, experienceToNextLevel), false);
+					float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
+					experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
 				}
 			}
-			else
+		}
+
+		public void OnEnableButton(GameObject sender)
+		{
+			if (currentState == PlayerProgressBar.State.WaitingLevelInactive)
 			{
-				TextMeshHelper.UpdateTextMeshes(experienceLabel, string.Format("{0}/{1}", targetExperience, experienceToNextLevel), false);
-				float fillRatio = Mathf.Clamp((float)currentExperience / (float)experienceToNextLevel, 0.001f, 1f);
-				experienceFillMeter.localScale = Vector3.forward + Vector3.up + Vector3.right * fillRatio * maxFill;
+				SetState(PlayerProgressBar.State.WaitingLevelActive);
 			}
 		}
-	}
 
-	public void OnEnableButton(GameObject sender)
-	{
-		if (currentState == PlayerProgressBar.State.WaitingLevelInactive)
+		public void OnDisableButton(GameObject sender)
 		{
-			SetState(PlayerProgressBar.State.WaitingLevelActive);
+			if (currentState == PlayerProgressBar.State.WaitingLevelActive)
+			{
+				SetState(PlayerProgressBar.State.WaitingLevelInactive);
+			}
 		}
-	}
 
-	public void OnDisableButton(GameObject sender)
-	{
-		if (currentState == PlayerProgressBar.State.WaitingLevelActive)
+		public AudioSource[] GetHitSounds()
 		{
-			SetState(PlayerProgressBar.State.WaitingLevelInactive);
+			return WPFMonoBehaviour.gameData.commonAudioCollection.xpGain;
 		}
-	}
 
-	public AudioSource[] GetHitSounds()
-	{
-		return WPFMonoBehaviour.gameData.commonAudioCollection.xpGain;
-	}
+		public AudioSource[] GetFlySounds()
+		{
+			return WPFMonoBehaviour.gameData.commonAudioCollection.nutFly;
+		}
 
-	public AudioSource[] GetFlySounds()
-	{
-		return WPFMonoBehaviour.gameData.commonAudioCollection.nutFly;
-	}
+		private static PlayerProgressBar instance;
 
-	private static PlayerProgressBar instance;
+		[SerializeField]
+		private Transform experienceFillMeter;
 
-	[SerializeField]
-	private Transform experienceFillMeter;
+		[SerializeField]
+		private TextMeshPro[] experienceLabel;
 
-	[SerializeField]
-	private TextMeshPro[] experienceLabel;
+		[SerializeField]
+		private TextMeshPro[] levelLabel;
 
-	[SerializeField]
-	private TextMeshPro[] levelLabel;
+		[SerializeField]
+		private AnimationPlayback pulseAnimation;
 
-	[SerializeField]
-	private AnimationPlayback pulseAnimation;
+		[SerializeField]
+		private GameObject shine;
 
-	[SerializeField]
-	private GameObject shine;
+		private float maxFill = 15f;
 
-	private float maxFill = 15f;
+		private bool delayUpdate;
 
-	private bool delayUpdate;
+		private Action<bool> onFinished;
 
-	private Action<bool> onFinished;
+		private bool canLevelUp = true;
 
-	private bool canLevelUp = true;
+		private int particlesRemaining;
 
-	private int particlesRemaining;
+		private CurrencyParticleEffect effect;
 
-	private CurrencyParticleEffect effect;
+		private int targetExperience;
 
-	private int targetExperience;
+		private int currentExperience;
 
-	private int currentExperience;
+		private int currentRealExperience;
 
-	private int currentRealExperience;
+		private float nextUpdate;
 
-	private float nextUpdate;
+		private ResourceBarItem resourceBarItem;
 
-	private ResourceBarItem resourceBarItem;
+		private State currentState;
 
-	private State currentState;
-
-	private enum State
-	{
-		None,
-		Regular,
-		WaitingLevelActive,
-		WaitingLevelInactive
+		private enum State
+		{
+			None,
+			Regular,
+			WaitingLevelActive,
+			WaitingLevelInactive
+		}
 	}
 }

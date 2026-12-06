@@ -1,196 +1,201 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using RiseAndSwine.Core;
+using RiseAndSwine.Online;
 
-public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
+namespace RiseAndSwine.Store
 {
-	public static event Action onVirtualProductListParsed;
-
-	public bool HasCatalog
+	public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 	{
-		get
+		public static event Action onVirtualProductListParsed;
+
+		public bool HasCatalog
 		{
-			return hasCatalog;
-		}
-	}
-
-	private void Awake()
-	{
-		SetAsPersistant();
-		hasCatalog = false;
-		secureJson = new SecureJsonManager("virtualcatalog");
-		secureJson.Initialize(new Action<object>(OnDataLoaded));
-	}
-
-	private void OnDataLoaded(object rawData)
-	{
-		virtualCatalogDictionary = new Dictionary<string, VirtualProductInfo>();
-		Dictionary<string, object> data = JsonValue.ToDictionary(rawData);
-		if (data != null)
-		{
-			if (data.ContainsKey("catalog"))
+			get
 			{
-				List<object> catalog = data["catalog"] as List<object>;
-				foreach (object obj in catalog)
+				return hasCatalog;
+			}
+		}
+
+		private void Awake()
+		{
+			SetAsPersistant();
+			hasCatalog = false;
+			secureJson = new SecureJsonManager("virtualcatalog");
+			secureJson.Initialize(new Action<object>(OnDataLoaded));
+		}
+
+		private void OnDataLoaded(object rawData)
+		{
+			virtualCatalogDictionary = new Dictionary<string, VirtualProductInfo>();
+			Dictionary<string, object> data = JsonValue.ToDictionary(rawData);
+			if (data != null)
+			{
+				if (data.ContainsKey("catalog"))
 				{
-					Dictionary<string, object> product = obj as Dictionary<string, object>;
-					if (product.ContainsKey("productID"))
+					List<object> catalog = data["catalog"] as List<object>;
+					foreach (object obj in catalog)
 					{
-						string key = (string)product["productID"];
-						if (!virtualCatalogDictionary.ContainsKey(key))
+						Dictionary<string, object> product = obj as Dictionary<string, object>;
+						if (product.ContainsKey("productID"))
 						{
-							VirtualProductInfo value = new VirtualProductInfo(product);
-							virtualCatalogDictionary.Add(key, value);
+							string key = (string)product["productID"];
+							if (!virtualCatalogDictionary.ContainsKey(key))
+							{
+								VirtualProductInfo value = new VirtualProductInfo(product);
+								virtualCatalogDictionary.Add(key, value);
+							}
 						}
 					}
-				}
-				hasCatalog = true;
-				if (VirtualCatalogManager.onVirtualProductListParsed != null)
-				{
-					VirtualCatalogManager.onVirtualProductListParsed();
+					hasCatalog = true;
+					if (VirtualCatalogManager.onVirtualProductListParsed != null)
+					{
+						VirtualCatalogManager.onVirtualProductListParsed();
+					}
 				}
 			}
 		}
-	}
 
-	public int GetProductPrice(ShopProduct itemType)
-	{
-		string catalogId = ShopManager.GetCatalogId(itemType);
-		if (string.IsNullOrEmpty(catalogId))
+		public int GetProductPrice(ShopProduct itemType)
 		{
+			string catalogId = ShopManager.GetCatalogId(itemType);
+			if (string.IsNullOrEmpty(catalogId))
+			{
+				return -1;
+			}
+			if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
+			{
+				return virtualCatalogDictionary[catalogId].price;
+			}
 			return -1;
 		}
-		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
-		{
-			return virtualCatalogDictionary[catalogId].price;
-		}
-		return -1;
-	}
 
-	public string GetProductLocalizationKey(ShopProduct itemType)
-	{
-		string catalogId = ShopManager.GetCatalogId(itemType);
-		if (string.IsNullOrEmpty(catalogId))
+		public string GetProductLocalizationKey(ShopProduct itemType)
 		{
+			string catalogId = ShopManager.GetCatalogId(itemType);
+			if (string.IsNullOrEmpty(catalogId))
+			{
+				return string.Empty;
+			}
+			if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
+			{
+				return virtualCatalogDictionary[catalogId].localizationKey;
+			}
 			return string.Empty;
 		}
-		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
-		{
-			return virtualCatalogDictionary[catalogId].localizationKey;
-		}
-		return string.Empty;
-	}
 
-	public int GetProductPrice(string id)
-	{
-		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(id))
+		public int GetProductPrice(string id)
 		{
-			return virtualCatalogDictionary[id].price;
+			if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(id))
+			{
+				return virtualCatalogDictionary[id].price;
+			}
+			return -1;
 		}
-		return -1;
-	}
 
-	public Dictionary<string, string> GetProductRewards(ShopProduct itemType)
-	{
-		string catalogId = ShopManager.GetCatalogId(itemType);
-		if (string.IsNullOrEmpty(catalogId))
+		public Dictionary<string, string> GetProductRewards(ShopProduct itemType)
 		{
+			string catalogId = ShopManager.GetCatalogId(itemType);
+			if (string.IsNullOrEmpty(catalogId))
+			{
+				return null;
+			}
+			if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
+			{
+				return virtualCatalogDictionary[catalogId].rewards;
+			}
 			return null;
 		}
-		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(catalogId))
-		{
-			return virtualCatalogDictionary[catalogId].rewards;
-		}
-		return null;
-	}
 
-	public int GetCustomRewardValue(string itemName, string customKey)
-	{
-		Dictionary<string, string> productRewards = GetProductRewards(itemName);
-		int result;
-		if (productRewards != null && productRewards.TryGetValue(customKey, out string reward) && int.TryParse(reward, out result))
+		public int GetCustomRewardValue(string itemName, string customKey)
 		{
-			return result;
+			Dictionary<string, string> productRewards = GetProductRewards(itemName);
+			int result;
+			if (productRewards != null && productRewards.TryGetValue(customKey, out string reward) && int.TryParse(reward, out result))
+			{
+				return result;
+			}
+			return -1;
 		}
-		return -1;
-	}
 
-	public int GetProductRewardCount(ShopProduct itemType)
-	{
-		Dictionary<string, string> productRewards = GetProductRewards(itemType);
-		if (productRewards == null)
+		public int GetProductRewardCount(ShopProduct itemType)
 		{
-			return 0;
+			Dictionary<string, string> productRewards = GetProductRewards(itemType);
+			if (productRewards == null)
+			{
+				return 0;
+			}
+			return productRewards.Count;
 		}
-		return productRewards.Count;
-	}
 
-	public ShopBundleItem[] GetProductRewardsAsBundleItems(ShopProduct itemType)
-	{
-		Dictionary<string, string> productRewards = GetProductRewards(itemType);
-		List<ShopBundleItem> list = new List<ShopBundleItem>();
-		if (productRewards == null)
+		public ShopBundleItem[] GetProductRewardsAsBundleItems(ShopProduct itemType)
 		{
+			Dictionary<string, string> productRewards = GetProductRewards(itemType);
+			List<ShopBundleItem> list = new List<ShopBundleItem>();
+			if (productRewards == null)
+			{
+				return list.ToArray();
+			}
+			foreach (KeyValuePair<string, string> pair in productRewards)
+			{
+				if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
+				{
+					ShopBundleItem.BundleItemType type = (ShopBundleItem.BundleItemType)Enum.Parse(typeof(ShopBundleItem.BundleItemType), pair.Key);
+					int count = int.Parse(pair.Value);
+					list.Add(new ShopBundleItem(type, count));
+				}
+			}
 			return list.ToArray();
 		}
-		foreach (KeyValuePair<string, string> pair in productRewards)
-		{
-			if (Enum.IsDefined(typeof(ShopBundleItem.BundleItemType), pair.Key))
-			{
-				ShopBundleItem.BundleItemType type = (ShopBundleItem.BundleItemType)Enum.Parse(typeof(ShopBundleItem.BundleItemType), pair.Key);
-				int count = int.Parse(pair.Value);
-				list.Add(new ShopBundleItem(type, count));
-			}
-		}
-		return list.ToArray();
-	}
 
-	public Dictionary<string, string> GetProductRewards(string id)
-	{
-		if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(id))
+		public Dictionary<string, string> GetProductRewards(string id)
 		{
-			return virtualCatalogDictionary[id].rewards;
+			if (virtualCatalogDictionary != null && virtualCatalogDictionary.ContainsKey(id))
+			{
+				return virtualCatalogDictionary[id].rewards;
+			}
+			return null;
 		}
-		return null;
-	}
 
-	private void PrintDictionary(Dictionary<string, object> hash, int indentation, ref StringBuilder contents)
-	{
-		foreach (KeyValuePair<string, object> pair in hash)
+		private void PrintDictionary(Dictionary<string, object> hash, int indentation, ref StringBuilder contents)
 		{
-			if (indentation > 0)
+			foreach (KeyValuePair<string, object> pair in hash)
 			{
-				contents.Append(' ', indentation * 3);
-			}
-			contents.Append(pair.Key + " : ");
-			if (pair.Value is Dictionary<string, object>)
-			{
-				contents.Append('\n');
-				PrintDictionary((Dictionary<string, object>)pair.Value, indentation + 1, ref contents);
-			}
-			else if (pair.Value is List<object>)
-			{
-				contents.Append('\n');
-				foreach (object obj in (List<object>)pair.Value)
+				if (indentation > 0)
 				{
-					if (obj is Dictionary<string, object>)
+					contents.Append(' ', indentation * 3);
+				}
+				contents.Append(pair.Key + " : ");
+				if (pair.Value is Dictionary<string, object>)
+				{
+					contents.Append('\n');
+					PrintDictionary((Dictionary<string, object>)pair.Value, indentation + 1, ref contents);
+				}
+				else if (pair.Value is List<object>)
+				{
+					contents.Append('\n');
+					foreach (object obj in (List<object>)pair.Value)
 					{
-						PrintDictionary((Dictionary<string, object>)obj, indentation + 1, ref contents);
+						if (obj is Dictionary<string, object>)
+						{
+							PrintDictionary((Dictionary<string, object>)obj, indentation + 1, ref contents);
+						}
+						contents.Append('\n');
 					}
+				}
+				else
+				{
+					contents.Append(pair.Value.ToString());
 					contents.Append('\n');
 				}
 			}
-			else
-			{
-				contents.Append(pair.Value.ToString());
-				contents.Append('\n');
-			}
 		}
+
+		private Dictionary<string, VirtualProductInfo> virtualCatalogDictionary;
+
+		private bool hasCatalog;
+
+		private SecureJsonManager secureJson;
 	}
-
-	private Dictionary<string, VirtualProductInfo> virtualCatalogDictionary;
-
-	private bool hasCatalog;
-
-	private SecureJsonManager secureJson;
 }

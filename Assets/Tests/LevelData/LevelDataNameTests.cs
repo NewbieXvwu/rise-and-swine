@@ -21,8 +21,8 @@ public sealed class LevelDataNameTests
 	private const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
 	// Test asmdefs cannot reference the predefined Assembly-CSharp.
-	private static readonly Type Support = Type.GetType("LevelDataTestSupport, Assembly-CSharp", throwOnError: true);
-	private static readonly Type AttributeType = Type.GetType("LevelDataNameAttribute, Assembly-CSharp", throwOnError: true);
+	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.LevelDataTestSupport, Assembly-CSharp", throwOnError: true);
+	private static readonly Type AttributeType = Type.GetType("RiseAndSwine.Core.LevelDataNameAttribute, Assembly-CSharp", throwOnError: true);
 
 	private HashSet<EntityId> m_objects;
 

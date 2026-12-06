@@ -2,9 +2,10 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Newtonsoft.Json.Linq;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	// Local replacement for the PlayFab week and opponent calls. The week comes
 	// from the ISO week of the local date, online or offline, so an offline

@@ -1,11 +1,14 @@
 ﻿using System;
 
-[Serializable]
-public class EpisodeLevelInfo
+namespace RiseAndSwine.Levels
 {
-	public string sceneName;
+	[Serializable]
+	public class EpisodeLevelInfo
+	{
+		public string sceneName;
 
-	public string levelLoaderGUID;
+		public string levelLoaderGUID;
 
-	public string levelLoaderPath;
+		public string levelLoaderPath;
+	}
 }

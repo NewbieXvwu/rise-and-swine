@@ -1,9 +1,12 @@
 ﻿using UnityEngine;
 
-public class FixedRotation : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void LateUpdate()
+	public class FixedRotation : MonoBehaviour
 	{
-		transform.rotation = Quaternion.identity;
+		private void LateUpdate()
+		{
+			transform.rotation = Quaternion.identity;
+		}
 	}
 }

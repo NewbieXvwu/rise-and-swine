@@ -1,25 +1,29 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class ShopTabIndicator : MonoBehaviour
+namespace RiseAndSwine.Store
 {
-	private void OnEnable()
+	public class ShopTabIndicator : MonoBehaviour
 	{
-		UpdateInidicator(ShopProduct.Undefined);
-		ShopManager.onPurchaseSucceeded += UpdateInidicator;
-	}
-
-	private void OnDisable()
-	{
-		ShopManager.onPurchaseSucceeded -= UpdateInidicator;
-	}
-
-	private void UpdateInidicator(ShopProduct type)
-	{
-		if (Singleton<ShopManager>.IsInstantiated())
+		private void OnEnable()
 		{
-			GetComponent<Renderer>().enabled = Singleton<ShopManager>.Instance.IsItemPurchased(m_purchaseItem);
+			UpdateInidicator(ShopProduct.Undefined);
+			ShopManager.onPurchaseSucceeded += UpdateInidicator;
 		}
-	}
 
-	public ShopProduct m_purchaseItem;
+		private void OnDisable()
+		{
+			ShopManager.onPurchaseSucceeded -= UpdateInidicator;
+		}
+
+		private void UpdateInidicator(ShopProduct type)
+		{
+			if (Singleton<ShopManager>.IsInstantiated())
+			{
+				GetComponent<Renderer>().enabled = Singleton<ShopManager>.Instance.IsItemPurchased(m_purchaseItem);
+			}
+		}
+
+		public ShopProduct m_purchaseItem;
+	}
 }

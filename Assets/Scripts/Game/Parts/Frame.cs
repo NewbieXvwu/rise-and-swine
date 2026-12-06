@@ -1,55 +1,58 @@
 ﻿using System;
 using UnityEngine;
 
-public class Frame : BasePart
+namespace RiseAndSwine.Parts
 {
-	public override bool CanEncloseParts()
+	public class Frame : BasePart
 	{
-		return true;
-	}
-
-	public override bool IsPartOfChassis()
-	{
-		return true;
-	}
-
-	public override void Initialize()
-	{
-		if (m_enclosedPart)
+		public override bool CanEncloseParts()
 		{
-			FixedJoint fixedJoint = m_enclosedPart.gameObject.AddJoint<FixedJoint>();
-			fixedJoint.connectedBody = CachedRigidbody;
-			float breakForce = contraption.GetJointConnectionStrength(GetJointConnectionStrength()) + contraption.GetJointConnectionStrength(m_enclosedPart.GetJointConnectionStrength());
-			fixedJoint.breakForce = breakForce;
-			fixedJoint.enablePreprocessing = false;
-			contraption.AddJointToMap(this, m_enclosedPart, fixedJoint);
-			IgnoreCollisionRecursive(CachedCollider, m_enclosedPart.gameObject);
+			return true;
 		}
-	}
 
-	private void IgnoreCollisionRecursive(Collider collider, GameObject part)
-	{
-		if (part.activeInHierarchy && part.GetComponent<Collider>())
+		public override bool IsPartOfChassis()
 		{
-			Physics.IgnoreCollision(collider, part.GetComponent<Collider>());
+			return true;
 		}
-		for (int childIndex = 0; childIndex < part.transform.childCount; childIndex++)
+
+		public override void Initialize()
 		{
-			IgnoreCollisionRecursive(collider, part.transform.GetChild(childIndex).gameObject);
+			if (m_enclosedPart)
+			{
+				FixedJoint fixedJoint = m_enclosedPart.gameObject.AddJoint<FixedJoint>();
+				fixedJoint.connectedBody = CachedRigidbody;
+				float breakForce = contraption.GetJointConnectionStrength(GetJointConnectionStrength()) + contraption.GetJointConnectionStrength(m_enclosedPart.GetJointConnectionStrength());
+				fixedJoint.breakForce = breakForce;
+				fixedJoint.enablePreprocessing = false;
+				contraption.AddJointToMap(this, m_enclosedPart, fixedJoint);
+				IgnoreCollisionRecursive(CachedCollider, m_enclosedPart.gameObject);
+			}
 		}
-	}
 
-	public override void OnBreak()
-	{
-	}
+		private void IgnoreCollisionRecursive(Collider collider, GameObject part)
+		{
+			if (part.activeInHierarchy && part.GetComponent<Collider>())
+			{
+				Physics.IgnoreCollision(collider, part.GetComponent<Collider>());
+			}
+			for (int childIndex = 0; childIndex < part.transform.childCount; childIndex++)
+			{
+				IgnoreCollisionRecursive(collider, part.transform.GetChild(childIndex).gameObject);
+			}
+		}
 
-	public Frame.FrameMaterial m_material;
+		public override void OnBreak()
+		{
+		}
 
-	public Texture2D[] m_brokenTextures;
+		public Frame.FrameMaterial m_material;
 
-	public enum FrameMaterial
-	{
-		Wood,
-		Metal
+		public Texture2D[] m_brokenTextures;
+
+		public enum FrameMaterial
+		{
+			Wood,
+			Metal
+		}
 	}
 }

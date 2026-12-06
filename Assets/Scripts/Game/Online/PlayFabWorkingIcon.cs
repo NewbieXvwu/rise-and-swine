@@ -1,42 +1,45 @@
 ﻿using UnityEngine;
 
-// Uploads are gone, so the cloud-save spinner stays hidden. The component is
-// kept because cloudsaveicon.prefab and MainMenu.unity reference this script.
-public class PlayFabWorkingIcon : MonoBehaviour
+namespace RiseAndSwine.Online
 {
-	private void Awake()
+	// Uploads are gone, so the cloud-save spinner stays hidden. The component is
+	// kept because cloudsaveicon.prefab and MainMenu.unity reference this script.
+	public class PlayFabWorkingIcon : MonoBehaviour
 	{
-		renderers = GetComponentsInChildren<MeshRenderer>();
-		Show(false);
-		DontDestroyOnLoad(gameObject);
-	}
-
-	private void Show(bool show = true)
-	{
-		if (renderers == null || renderers.Length <= 0)
+		private void Awake()
 		{
-			return;
+			renderers = GetComponentsInChildren<MeshRenderer>();
+			Show(false);
+			DontDestroyOnLoad(gameObject);
 		}
-		for (int i = 0; i < renderers.Length; i++)
+
+		private void Show(bool show = true)
 		{
-			if (renderers[i] != null)
+			if (renderers == null || renderers.Length <= 0)
 			{
-				renderers[i].enabled = show;
+				return;
+			}
+			for (int i = 0; i < renderers.Length; i++)
+			{
+				if (renderers[i] != null)
+				{
+					renderers[i].enabled = show;
+				}
 			}
 		}
+
+		// Serialized by cloudsaveicon.prefab and MainMenu.unity. The spinner no
+		// longer runs because uploads are gone, but the fields must stay so those
+		// assets keep their serialized data.
+		[SerializeField]
+		private Transform spinner;
+
+		[SerializeField]
+		private AnimationCurve spinningSpeed;
+
+		[SerializeField]
+		private float speedMultiplier = 720f;
+
+		private MeshRenderer[] renderers;
 	}
-
-	// Serialized by cloudsaveicon.prefab and MainMenu.unity. The spinner no
-	// longer runs because uploads are gone, but the fields must stay so those
-	// assets keep their serialized data.
-	[SerializeField]
-	private Transform spinner;
-
-	[SerializeField]
-	private AnimationCurve spinningSpeed;
-
-	[SerializeField]
-	private float speedMultiplier = 720f;
-
-	private MeshRenderer[] renderers;
 }

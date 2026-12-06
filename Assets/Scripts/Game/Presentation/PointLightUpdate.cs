@@ -1,12 +1,15 @@
 ﻿using UnityEngine;
 
-public class PointLightUpdate : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Start()
+	public class PointLightUpdate : MonoBehaviour
 	{
-		if (LightManager.Instance != null)
+		private void Start()
 		{
-			LightManager.Instance.UpdateLights(true);
+			if (LightManager.Instance != null)
+			{
+				LightManager.Instance.UpdateLights(true);
+			}
 		}
 	}
 }

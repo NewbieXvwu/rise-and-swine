@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	[Serializable]
 	public class CakeRaceData : ScriptableObject

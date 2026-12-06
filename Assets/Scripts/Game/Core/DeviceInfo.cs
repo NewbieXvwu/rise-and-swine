@@ -1,21 +1,24 @@
 using UnityEngine;
 
-public class DeviceInfo
+namespace RiseAndSwine.Core
 {
-	public static bool UsesTouchInput
+	public class DeviceInfo
 	{
-		get
+		public static bool UsesTouchInput
 		{
-			return Singleton<InputManager>.Instance.UsesTouchInput;
+			get
+			{
+				return Singleton<InputManager>.Instance.UsesTouchInput;
+			}
 		}
-	}
 
-	public static bool IsDesktop
-	{
-		get
+		public static bool IsDesktop
 		{
-			RuntimePlatform runtimePlatform = Application.platform;
-			return runtimePlatform == RuntimePlatform.OSXEditor || runtimePlatform == RuntimePlatform.OSXPlayer || runtimePlatform == RuntimePlatform.WindowsPlayer || runtimePlatform == RuntimePlatform.WindowsEditor || runtimePlatform == RuntimePlatform.LinuxPlayer || runtimePlatform == RuntimePlatform.LinuxEditor;
+			get
+			{
+				RuntimePlatform runtimePlatform = Application.platform;
+				return runtimePlatform == RuntimePlatform.OSXEditor || runtimePlatform == RuntimePlatform.OSXPlayer || runtimePlatform == RuntimePlatform.WindowsPlayer || runtimePlatform == RuntimePlatform.WindowsEditor || runtimePlatform == RuntimePlatform.LinuxPlayer || runtimePlatform == RuntimePlatform.LinuxEditor;
+			}
 		}
 	}
 }

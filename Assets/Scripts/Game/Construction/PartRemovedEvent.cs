@@ -1,14 +1,19 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+using UnityEngine;
 
-public struct PartRemovedEvent : EventManager.Event
+namespace RiseAndSwine.Construction
 {
-	public PartRemovedEvent(BasePart.PartType partType, Vector3 position)
+	public struct PartRemovedEvent : EventManager.Event
 	{
-		this.partType = partType;
-		this.position = position;
+		public PartRemovedEvent(BasePart.PartType partType, Vector3 position)
+		{
+			this.partType = partType;
+			this.position = position;
+		}
+
+		public BasePart.PartType partType;
+
+		public Vector3 position;
 	}
-
-	public BasePart.PartType partType;
-
-	public Vector3 position;
 }

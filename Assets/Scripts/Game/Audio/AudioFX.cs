@@ -1,37 +1,40 @@
 ﻿using UnityEngine;
 
-public class AudioFX : MonoBehaviour
+namespace RiseAndSwine.Audio
 {
-	public virtual void Awake()
+	public class AudioFX : MonoBehaviour
 	{
-		if (type == AudioFX.FXType.Preprocess)
+		public virtual void Awake()
 		{
-			ProcessAudio();
+			if (type == AudioFX.FXType.Preprocess)
+			{
+				ProcessAudio();
+			}
 		}
-	}
 
-	public virtual void Update()
-	{
-		if (type == AudioFX.FXType.Continuous)
+		public virtual void Update()
 		{
-			ProcessAudio();
+			if (type == AudioFX.FXType.Continuous)
+			{
+				ProcessAudio();
+			}
 		}
-	}
 
-	protected virtual void ProcessAudio()
-	{
-		if (GetComponent<AudioSource>() == null)
+		protected virtual void ProcessAudio()
 		{
-			return;
+			if (GetComponent<AudioSource>() == null)
+			{
+				return;
+			}
 		}
-	}
 
-	[SerializeField]
-	protected FXType type;
+		[SerializeField]
+		protected FXType type;
 
-	public enum FXType
-	{
-		Preprocess,
-		Continuous
+		public enum FXType
+		{
+			Preprocess,
+			Continuous
+		}
 	}
 }

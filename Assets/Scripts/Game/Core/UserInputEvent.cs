@@ -1,3 +1,6 @@
-﻿public struct UserInputEvent : EventManager.Event
+﻿namespace RiseAndSwine.Core
 {
+	public struct UserInputEvent : EventManager.Event
+	{
+	}
 }

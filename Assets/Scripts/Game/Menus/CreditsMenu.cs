@@ -1,9 +1,12 @@
 ﻿using UnityEngine;
 
-public class CreditsMenu : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	public void CloseCredits()
+	public class CreditsMenu : MonoBehaviour
 	{
-		GameObject.Find("MainMenuLogic").GetComponent<MainMenu>().CloseCredits();
+		public void CloseCredits()
+		{
+			GameObject.Find("MainMenuLogic").GetComponent<MainMenu>().CloseCredits();
+		}
 	}
 }

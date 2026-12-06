@@ -1,30 +1,33 @@
 ﻿using System;
 using UnityEngine;
 
-[Serializable]
-public class BundleSelector
+namespace RiseAndSwine.Core
 {
-	public BundleSelector()
+	[Serializable]
+	public class BundleSelector
 	{
-		assetBundle = string.Empty;
-	}
-
-	public string AssetBundle
-	{
-		get
+		public BundleSelector()
 		{
-			return assetBundle;
+			assetBundle = string.Empty;
 		}
-	}
 
-	public void LoadAssetBundle()
-	{
-	}
+		public string AssetBundle
+		{
+			get
+			{
+				return assetBundle;
+			}
+		}
 
-	public void UnloadAssetBundle()
-	{
-	}
+		public void LoadAssetBundle()
+		{
+		}
 
-	[SerializeField]
-	private string assetBundle;
+		public void UnloadAssetBundle()
+		{
+		}
+
+		[SerializeField]
+		private string assetBundle;
+	}
 }

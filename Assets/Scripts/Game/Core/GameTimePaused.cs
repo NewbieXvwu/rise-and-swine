@@ -1,9 +1,12 @@
-﻿public struct GameTimePaused : EventManager.Event
+﻿namespace RiseAndSwine.Core
 {
-	public GameTimePaused(bool paused)
+	public struct GameTimePaused : EventManager.Event
 	{
-		this.paused = paused;
-	}
+		public GameTimePaused(bool paused)
+		{
+			this.paused = paused;
+		}
 
-	public bool paused;
+		public bool paused;
+	}
 }

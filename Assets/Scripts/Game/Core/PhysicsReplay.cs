@@ -20,1484 +20,1495 @@ using RiseAndSwine.Modding;
 using RiseAndSwine.Replay;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Construction;
+using RiseAndSwine.Levels;
+using RiseAndSwine.Online;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Presentation;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Ui;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-public static class PhysicsReplay
+namespace RiseAndSwine.Core
 {
-	private const string ReportDirectory = "Library/PhysicsReplay";
-	private const string LevelDirectory = "Assets/Resources/levels/";
-	private const string LoaderSuffix = "_loader.prefab";
-	private const int StrictSeed = 20261129;
-	private const int MaxSolutionsPerLevel = 6;
-	private const int StrictBatchSize = 20;
-	private const int StatisticalBatchSize = 1;
-	private const int StartOffsetSteps = 64;
-	private const int SlotHeadroomSteps = 32;
-	// The frame rate cap that leaves replay frames unthrottled. A macOS player
-	// runs its main loop on a repeating run loop timer whose interval follows
-	// targetFrameRate, and CoreFoundation, which counts it in 24 MHz ticks,
-	// stops the process (SIGTRAP, "A CFRunLoopTimer with an interval of 0 is
-	// set to repeat") when it rounds to no tick, as 1/int.MaxValue does. One
-	// microsecond is 24 ticks and still far shorter than any replay frame.
-	private const int UncappedFrameRate = 1000000;
-	// Real-time limit for an asset bundle to load before a replay gives up on it.
-	private const double BundleLoadTimeoutSeconds = 30;
-	private static Attempt attempt;
-	private static Exception stepFailure;
-	private static Scene stagingScene;
+	public static class PhysicsReplay
+	{
+		private const string ReportDirectory = "Library/PhysicsReplay";
+		private const string LevelDirectory = "Assets/Resources/levels/";
+		private const string LoaderSuffix = "_loader.prefab";
+		private const int StrictSeed = 20261129;
+		private const int MaxSolutionsPerLevel = 6;
+		private const int StrictBatchSize = 20;
+		private const int StatisticalBatchSize = 1;
+		private const int StartOffsetSteps = 64;
+		private const int SlotHeadroomSteps = 32;
+		// The frame rate cap that leaves replay frames unthrottled. A macOS player
+		// runs its main loop on a repeating run loop timer whose interval follows
+		// targetFrameRate, and CoreFoundation, which counts it in 24 MHz ticks,
+		// stops the process (SIGTRAP, "A CFRunLoopTimer with an interval of 0 is
+		// set to repeat") when it rounds to no tick, as 1/int.MaxValue does. One
+		// microsecond is 24 ticks and still far shorter than any replay frame.
+		private const int UncappedFrameRate = 1000000;
+		// Real-time limit for an asset bundle to load before a replay gives up on it.
+		private const double BundleLoadTimeoutSeconds = 30;
+		private static Attempt attempt;
+		private static Exception stepFailure;
+		private static Scene stagingScene;
 
-	internal static string ProfilePath { get; private set; }
-	internal static int? AttemptSeed { get; private set; }
+		internal static string ProfilePath { get; private set; }
+		internal static int? AttemptSeed { get; private set; }
 
 #if UNITY_EDITOR
-	// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a strict recording's
-	// session plan to, for the macOS players to replay the same batches
-	// (tools/physics-replay/compare_macos_players.py). Such a run reads
-	// episode assets and level loaders from the staged bundles and Resources,
-	// as a player does, instead of from the Asset Database.
-	private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
-	internal static bool UseStagedEpisodeBundles => Environment.GetEnvironmentVariable(ExportPlanVariable) != null;
+		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a strict recording's
+		// session plan to, for the macOS players to replay the same batches
+		// (tools/physics-replay/compare_macos_players.py). Such a run reads
+		// episode assets and level loaders from the staged bundles and Resources,
+		// as a player does, instead of from the Asset Database.
+		private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
+		internal static bool UseStagedEpisodeBundles => Environment.GetEnvironmentVariable(ExportPlanVariable) != null;
 
-	internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
-	{
-		string path = $"Assets/BundledAssets/{bundle.ToLowerInvariant()}.unity3d/{name}";
-		var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-		Require(asset, $"Missing replay asset: {path}");
-		return asset;
-	}
+		internal static T LoadEpisodeAsset<T>(string bundle, string name) where T : Object
+		{
+			string path = $"Assets/BundledAssets/{bundle.ToLowerInvariant()}.unity3d/{name}";
+			var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+			Require(asset, $"Missing replay asset: {path}");
+			return asset;
+		}
 #else
-	private const bool UseStagedEpisodeBundles = true;
+		private const bool UseStagedEpisodeBundles = true;
 
-	// A replay player (MacReplayBuild) runs one batch of an exported plan per
-	// process: -rsReplaySession <session JSON> <batch index>. It quits with 0
-	// when the batch has finished and 1 when it failed.
-	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-	private static void RunFromCommandLine()
-	{
-		try
+		// A replay player (MacReplayBuild) runs one batch of an exported plan per
+		// process: -rsReplaySession <session JSON> <batch index>. It quits with 0
+		// when the batch has finished and 1 when it failed.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+		private static void RunFromCommandLine()
 		{
-			string[] args = Environment.GetCommandLineArgs();
-			int index = Array.IndexOf(args, "-rsReplaySession");
-			Require(index >= 0 && index + 2 < args.Length, "Expected -rsReplaySession <session JSON> <batch index>.");
-			BeginBatch(args[index + 1], int.Parse(args[index + 2], CultureInfo.InvariantCulture));
+			try
+			{
+				string[] args = Environment.GetCommandLineArgs();
+				int index = Array.IndexOf(args, "-rsReplaySession");
+				Require(index >= 0 && index + 2 < args.Length, "Expected -rsReplaySession <session JSON> <batch index>.");
+				BeginBatch(args[index + 1], int.Parse(args[index + 2], CultureInfo.InvariantCulture));
+			}
+			catch (Exception error)
+			{
+				Debug.LogException(error);
+				Application.Quit(1);
+			}
 		}
-		catch (Exception error)
-		{
-			Debug.LogException(error);
-			Application.Quit(1);
-		}
-	}
 #endif
 
-	// Read by the test after Begin, before it leaves Play mode.
-	public static bool Finished { get; private set; }
+		// Read by the test after Begin, before it leaves Play mode.
+		public static bool Finished { get; private set; }
 
-	private static bool previousSilentMode;
+		private static bool previousSilentMode;
 
-	public static string Failure { get; private set; }
+		public static string Failure { get; private set; }
 
 #if UNITY_EDITOR
-	// BundleDataObject reads episode assets from the Asset Database while a
-	// SimHost session runs in the Editor, instead of from staged bundles.
-	internal static bool ReadsEpisodeAssets { get; private set; }
+		// BundleDataObject reads episode assets from the Asset Database while a
+		// SimHost session runs in the Editor, instead of from staged bundles.
+		internal static bool ReadsEpisodeAssets { get; private set; }
 
-	// Starts the SimHost in this Play session, serving controllers on a local
-	// port until one sends "shutdown".
-	public static void BeginSimHost(int port)
-	{
-		Require(Application.isPlaying, "Begin the SimHost in Play mode.");
-		previousSilentMode = AudioOutput.SilentMode;
-		AudioOutput.SilentMode = true;
-		Finished = false;
-		Failure = null;
-		var host = new GameObject("Physics replay");
-		Object.DontDestroyOnLoad(host);
-		host.AddComponent<Host>().StartSimHost(SimHost.Run(port, StartSession));
-	}
-
-	public static void StopSimHost() => SimHost.StopRequested = true;
-
-	public static bool SimHostRestart => SimHost.RestartRequested;
-
-	private static void StartSession()
-	{
-		Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
-		ReplayFixture.ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
-		Directory.CreateDirectory(ReplayFixture.ProfilePath);
-		stagingScene = SceneManager.CreateScene("SplashScreen");
-		SceneManager.SetActiveScene(stagingScene);
-		SimHost.StartGameSession(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab"));
-		ReadsEpisodeAssets = true;
-	}
-
-	// Plans a batched replay session before Play mode starts, returning the temp
-	// session file path. Splitting across Play sessions resets Time.time and
-	// static cooldowns cleanly so filtered runs match full-campaign startTicks.
-	public static string PrepareSession(bool statistical, out int batchCount) =>
-		PrepareSession(statistical, null, false, out batchCount);
-
-	internal static bool TryPrepareFilteredStrictCheck(string filterOverride, out string sessionPath, out int batchCount)
-	{
-		Require(Application.isBatchMode, "Run the physics replays in a batch-mode Editor.");
-		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
-		string machine = Application.platform == RuntimePlatform.LinuxEditor ?
-			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
-		string baselinePath = Path.Combine("tools", "physics-replay", "baselines", $"{machine}.strict.json");
-		if (Application.platform == RuntimePlatform.LinuxEditor && !File.Exists(baselinePath))
+		// Starts the SimHost in this Play session, serving controllers on a local
+		// port until one sends "shutdown".
+		public static void BeginSimHost(int port)
 		{
-			sessionPath = null;
-			batchCount = 0;
-			return false;
+			Require(Application.isPlaying, "Begin the SimHost in Play mode.");
+			previousSilentMode = AudioOutput.SilentMode;
+			AudioOutput.SilentMode = true;
+			Finished = false;
+			Failure = null;
+			var host = new GameObject("Physics replay");
+			Object.DontDestroyOnLoad(host);
+			host.AddComponent<Host>().StartSimHost(SimHost.Run(port, StartSession));
 		}
-		sessionPath = PrepareSession(false, filterOverride, true, out batchCount);
-		return true;
-	}
 
-	// Test-only: plans one strict-level batch of the given step count without
-	// writing a report or comparing a baseline, for the dark-level light checks.
-	// The flush flag lets the failing variant skip the deferred-light flush.
-	internal static string PrepareDarkLevelLightCheck(string filterPattern, int steps, bool flushDeferredLightInit, out int batchCount) =>
-		PrepareSessionCore(false, filterPattern, false, out batchCount, steps, false, true, flushDeferredLightInit);
+		public static void StopSimHost() => SimHost.StopRequested = true;
 
-	private static string PrepareSession(bool statistical, string filterOverride, bool forceCompare, out int batchCount) =>
-		PrepareSessionCore(statistical, filterOverride, forceCompare, out batchCount, null, true, null, true);
+		public static bool SimHostRestart => SimHost.RestartRequested;
 
-	// Test-only: plans the level baker's check. Every selected level runs
-	// twice, in separate Play sessions with the same canonical start times:
-	// first loaded from its binary data, then from its baked prefab
-	// (LevelLoader.DataSource). Each batch of baked runs follows the binary
-	// runs of the same levels and compares itself with them as it goes: the
-	// loaded scene (LevelSceneSnapshot) and every blueprint's full physics
-	// trace, so only the files of a pair that differs stay on disk.
-	// CompleteLevelSourceCheck checks those comparisons, the hashes, and the
-	// binary runs against the strict baseline when this machine has one.
-	// filterPattern null selects every level. borrowedBlueprint: a
-	// contraption (TextAsset path) to replay a level that has no blueprint of
-	// its own (a sandbox) with, as "<level>/borrowed"; the baseline has no
-	// such entry, so only the two loaders are compared. secondSource Bytes
-	// compares the binary loader with itself in another Play session: what
-	// differs then is not the baked level's doing.
-	internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null,
-		LevelLoader.DataSource secondSource = LevelLoader.DataSource.Baked)
-	{
-		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
-		string machine = Application.platform == RuntimePlatform.LinuxEditor ?
-			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
-		bool hasBaseline = File.Exists(Path.Combine("tools", "physics-replay", "baselines", $"{machine}.strict.json"));
-		string sessionPath = PrepareSessionCore(false, filterPattern, true, out _, null, false, !hasBaseline, true);
-		SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
-		var batches = new List<BatchPlan>();
-		foreach (BatchPlan batch in session.batches)
+		private static void StartSession()
 		{
-			foreach (bool second in new[] { false, true })
+			Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
+			ReplayFixture.ProfilePath = Path.GetFullPath(Path.Combine(ReportDirectory, Guid.NewGuid().ToString("N")));
+			Directory.CreateDirectory(ReplayFixture.ProfilePath);
+			stagingScene = SceneManager.CreateScene("SplashScreen");
+			SceneManager.SetActiveScene(stagingScene);
+			SimHost.StartGameSession(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab"));
+			ReadsEpisodeAssets = true;
+		}
+
+		// Plans a batched replay session before Play mode starts, returning the temp
+		// session file path. Splitting across Play sessions resets Time.time and
+		// static cooldowns cleanly so filtered runs match full-campaign startTicks.
+		public static string PrepareSession(bool statistical, out int batchCount) =>
+			PrepareSession(statistical, null, false, out batchCount);
+
+		internal static bool TryPrepareFilteredStrictCheck(string filterOverride, out string sessionPath, out int batchCount)
+		{
+			Require(Application.isBatchMode, "Run the physics replays in a batch-mode Editor.");
+			string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+			string machine = Application.platform == RuntimePlatform.LinuxEditor ?
+				$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
+			string baselinePath = Path.Combine("tools", "physics-replay", "baselines", $"{machine}.strict.json");
+			if (Application.platform == RuntimePlatform.LinuxEditor && !File.Exists(baselinePath))
 			{
-				batches.Add(new BatchPlan
+				sessionPath = null;
+				batchCount = 0;
+				return false;
+			}
+			sessionPath = PrepareSession(false, filterOverride, true, out batchCount);
+			return true;
+		}
+
+		// Test-only: plans one strict-level batch of the given step count without
+		// writing a report or comparing a baseline, for the dark-level light checks.
+		// The flush flag lets the failing variant skip the deferred-light flush.
+		internal static string PrepareDarkLevelLightCheck(string filterPattern, int steps, bool flushDeferredLightInit, out int batchCount) =>
+			PrepareSessionCore(false, filterPattern, false, out batchCount, steps, false, true, flushDeferredLightInit);
+
+		private static string PrepareSession(bool statistical, string filterOverride, bool forceCompare, out int batchCount) =>
+			PrepareSessionCore(statistical, filterOverride, forceCompare, out batchCount, null, true, null, true);
+
+		// Test-only: plans the level baker's check. Every selected level runs
+		// twice, in separate Play sessions with the same canonical start times:
+		// first loaded from its binary data, then from its baked prefab
+		// (LevelLoader.DataSource). Each batch of baked runs follows the binary
+		// runs of the same levels and compares itself with them as it goes: the
+		// loaded scene (LevelSceneSnapshot) and every blueprint's full physics
+		// trace, so only the files of a pair that differs stay on disk.
+		// CompleteLevelSourceCheck checks those comparisons, the hashes, and the
+		// binary runs against the strict baseline when this machine has one.
+		// filterPattern null selects every level. borrowedBlueprint: a
+		// contraption (TextAsset path) to replay a level that has no blueprint of
+		// its own (a sandbox) with, as "<level>/borrowed"; the baseline has no
+		// such entry, so only the two loaders are compared. secondSource Bytes
+		// compares the binary loader with itself in another Play session: what
+		// differs then is not the baked level's doing.
+		internal static string PrepareLevelSourceCheck(string filterPattern, out int batchCount, string borrowedBlueprint = null,
+			LevelLoader.DataSource secondSource = LevelLoader.DataSource.Baked)
+		{
+			string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+			string machine = Application.platform == RuntimePlatform.LinuxEditor ?
+				$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
+			bool hasBaseline = File.Exists(Path.Combine("tools", "physics-replay", "baselines", $"{machine}.strict.json"));
+			string sessionPath = PrepareSessionCore(false, filterPattern, true, out _, null, false, !hasBaseline, true);
+			SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
+			var batches = new List<BatchPlan>();
+			foreach (BatchPlan batch in session.batches)
+			{
+				foreach (bool second in new[] { false, true })
 				{
-					startLevelIndex = batch.startLevelIndex,
-					levelIndices = new List<int>(batch.levelIndices),
-					loaderPaths = new List<string>(batch.loaderPaths),
-					levelSource = (second ? secondSource : LevelLoader.DataSource.Bytes).ToString(),
-					borrowedBlueprint = borrowedBlueprint ?? string.Empty,
-					ComparesWithFirst = second,
-				});
-			}
-		}
-		session.batches = batches;
-		session.SecondSource = secondSource.ToString();
-		// Both loaders write the loaded scene and their full physics traces,
-		// and the comparison requires them to be the same byte for byte: the
-		// hash covers only bodies, the trace also colliders, joints, mass,
-		// centre of mass, inertia and cooking options before the first step,
-		// and the scene every object, component and serialized value.
-		session.traceFolder = Path.Combine(ReportDirectory, "level-source-traces");
-		if (Directory.Exists(session.traceFolder))
-		{
-			Directory.Delete(session.traceFolder, true);
-		}
-		batchCount = batches.Count;
-		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
-		return sessionPath;
-	}
-
-	// Compares the two loaders of a PrepareLevelSourceCheck session entry by
-	// entry (hash, simulated steps, result, and the full physics trace byte
-	// for byte), and the binary loader's entries with the strict baseline
-	// unless this machine has none. Returns the comparison as a Markdown
-	// table.
-	public static string CompleteLevelSourceCheck(string sessionPath)
-	{
-		SessionStateData session;
-		try
-		{
-			session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
-		}
-		finally
-		{
-			CleanupSession(sessionPath);
-		}
-		var bytes = session.results.Where(row => !row.key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal))
-			.ToDictionary(row => row.key, StringComparer.Ordinal);
-		var baked = session.results.Where(row => row.key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal))
-			.ToDictionary(row => row.key.Substring(BakedKeyPrefix.Length), StringComparer.Ordinal);
-		Dictionary<string, Result> expected = null;
-		if (!session.record)
-		{
-			Report baseline = JsonUtility.FromJson<Report>(File.ReadAllText(session.baselinePath));
-			var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-			expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key))).ToDictionary(row => row.key, StringComparer.Ordinal);
-		}
-		var compared = new Dictionary<string, string>(StringComparer.Ordinal);
-		foreach (LevelSourceComparison comparison in session.SourceComparisons)
-		{
-			compared[comparison.Key] = comparison.Difference;
-		}
-		var errors = new List<string>();
-		var table = new System.Text.StringBuilder();
-		string second = session.SecondSource == nameof(LevelLoader.DataSource.Baked) ? "Baked prefab" : "Binary data again";
-		table.AppendLine($"| Level / blueprint | Binary data: hash, steps, result | {second}: hash, steps, result | Baseline | Equal |");
-		table.AppendLine("|---|---|---|---|---|");
-		// The loaded scenes first, one row per level.
-		foreach (string level in bytes.Keys.Union(baked.Keys).Select(key => key.Substring(0, key.LastIndexOf('/')))
-			.Distinct().OrderBy(level => level, StringComparer.Ordinal))
-		{
-			string key = level + SceneSuffix;
-			string difference = Compared(compared, key);
-			if (difference.Length != 0)
-			{
-				errors.Add($"{key}: the loaded scenes differ: {difference}");
-			}
-			table.AppendLine($"| {key} | loaded | loaded | | {(difference.Length == 0 ? "yes" : "NO")} |");
-		}
-		foreach (string key in bytes.Keys.Union(baked.Keys).OrderBy(key => key, StringComparer.Ordinal))
-		{
-			bytes.TryGetValue(key, out Result a);
-			baked.TryGetValue(key, out Result b);
-			Result c = null;
-			expected?.TryGetValue(key, out c);
-			bool same = a != null && b != null && a.missing == b.missing && a.hash == b.hash &&
-				a.simulatedSteps == b.simulatedSteps && a.passes == b.passes && a.runs == b.runs && a.startTicks == b.startTicks;
-			if (!same)
-			{
-				errors.Add($"{key}: binary {Show(a)}, baked {Show(b)}");
-			}
-			else if (!a.missing)
-			{
-				string traceDifference = Compared(compared, key);
-				if (traceDifference.Length != 0)
-				{
-					same = false;
-					errors.Add($"{key}: the physics traces differ: {traceDifference}");
+					batches.Add(new BatchPlan
+					{
+						startLevelIndex = batch.startLevelIndex,
+						levelIndices = new List<int>(batch.levelIndices),
+						loaderPaths = new List<string>(batch.loaderPaths),
+						levelSource = (second ? secondSource : LevelLoader.DataSource.Bytes).ToString(),
+						borrowedBlueprint = borrowedBlueprint ?? string.Empty,
+						ComparesWithFirst = second,
+					});
 				}
 			}
-			if (expected != null && !key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) && (a == null || c == null || a.missing != c.missing ||
-				(!a.missing && (a.hash != c.hash || a.simulatedSteps != c.simulatedSteps || a.passes != c.passes))))
+			session.batches = batches;
+			session.SecondSource = secondSource.ToString();
+			// Both loaders write the loaded scene and their full physics traces,
+			// and the comparison requires them to be the same byte for byte: the
+			// hash covers only bodies, the trace also colliders, joints, mass,
+			// centre of mass, inertia and cooking options before the first step,
+			// and the scene every object, component and serialized value.
+			session.traceFolder = Path.Combine(ReportDirectory, "level-source-traces");
+			if (Directory.Exists(session.traceFolder))
 			{
-				errors.Add($"{key}: binary {Show(a)} differs from the baseline {Show(c)}");
+				Directory.Delete(session.traceFolder, true);
 			}
-			table.AppendLine($"| {key} | {Show(a)} | {Show(b)} | {(expected == null ? "none for this machine" : Show(c))} | {(same ? "yes" : "NO")} |");
-		}
-		if (expected != null)
-		{
-			foreach (string key in expected.Keys.Except(bytes.Keys))
-			{
-				errors.Add($"{key}: in the baseline but not run");
-			}
-		}
-		Require(bytes.Count > 0 && bytes.Values.Any(row => !row.missing), "The level source check ran no blueprint.");
-		Debug.Log("Physics replay level source check:\n" + table);
-		Directory.CreateDirectory(ReportDirectory);
-		File.WriteAllText(Path.Combine(ReportDirectory, "level-source-check.md"), table.ToString());
-		Require(errors.Count == 0, string.Join("\n", errors));
-		// Pairs that differ are kept for the diff, and PHYSICS_REPLAY_TRACE
-		// keeps them all.
-		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")) && Directory.Exists(session.traceFolder))
-		{
-			Directory.Delete(session.traceFolder, true);
-		}
-		return table.ToString();
-	}
-
-	// What the baked batch recorded for a pair: empty when it was the same,
-	// where it first differs otherwise.
-	private static string Compared(Dictionary<string, string> compared, string key) =>
-		compared.TryGetValue(key, out string difference) ? difference : "the baked run did not compare it";
-
-	// Compares a baked run's file with the binary run's and deletes both when
-	// they are the same, unless PHYSICS_REPLAY_TRACE asks to keep them.
-	private static LevelSourceComparison CompareWithBytes(string key, string bytesPath, string bakedPath)
-	{
-		string difference = TraceDifference(bytesPath, bakedPath);
-		if (difference == null && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")))
-		{
-			File.Delete(bytesPath);
-			File.Delete(bakedPath);
-		}
-		return new LevelSourceComparison { Key = key, Difference = difference ?? string.Empty };
-	}
-
-	private static string SnapshotPath(string level, string sessionFolder)
-	{
-		string trace = TracePath(level, sessionFolder);
-		return trace == null ? null : Path.ChangeExtension(trace, ".scene.txt");
-	}
-
-	// Where two trace files first differ, or null when they are the same
-	// byte for byte.
-	private static string TraceDifference(string bytesPath, string bakedPath)
-	{
-		if (bytesPath == null || !File.Exists(bytesPath) || bakedPath == null || !File.Exists(bakedPath))
-		{
-			return $"a trace is missing ({bytesPath}, {bakedPath})";
-		}
-		if (File.ReadAllBytes(bytesPath).AsSpan().SequenceEqual(File.ReadAllBytes(bakedPath)))
-		{
-			return null;
-		}
-		string[] a = File.ReadAllLines(bytesPath);
-		string[] b = File.ReadAllLines(bakedPath);
-		for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
-		{
-			string lineA = i < a.Length ? a[i] : "(end)";
-			string lineB = i < b.Length ? b[i] : "(end)";
-			if (lineA != lineB)
-			{
-				return $"line {i + 1} of {bytesPath} is \"{lineA}\", baked \"{lineB}\" (both kept)";
-			}
-		}
-		return $"{bytesPath} and {bakedPath} differ in their line endings (both kept)";
-	}
-
-#endif
-
-	// With PHYSICS_REPLAY_TRACE set to a folder, every attempt writes its
-	// physics state there (PhysicsTrace): diff two runs to find the first body
-	// that differs. A level source check writes them to its own folder
-	// otherwise.
-	private static string TracePath(string key, string sessionFolder)
-	{
-		string folder = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE");
-		if (string.IsNullOrEmpty(folder))
-		{
-			folder = sessionFolder;
-		}
-		if (string.IsNullOrEmpty(folder))
-		{
-			return null;
-		}
-		Directory.CreateDirectory(folder);
-		return Path.Combine(folder, key.Replace('/', '_').Replace(':', '_') + ".txt");
-	}
-
-#if UNITY_EDITOR
-	private static string Show(Result row) =>
-		row == null ? "not run" : row.missing ? "no blueprint" : $"{row.hash}, {row.simulatedSteps}, {(row.passes > 0 ? "pass" : "fail")}";
-
-#endif
-
-	private const string BakedKeyPrefix = "baked:";
-	private const string BorrowedSuffix = "/borrowed";
-	private const string SceneSuffix = "/scene";
-
-#if UNITY_EDITOR
-	private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
-		int? stepsOverride, bool writeReport, bool? recordOverride, bool flushDeferredLightInit)
-	{
-		if (!Application.isBatchMode)
-		{
-			throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
+			batchCount = batches.Count;
+			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+			return sessionPath;
 		}
 
-		int steps = stepsOverride ?? (forceCompare ? 120 : ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120));
-		int samples = statistical ? (forceCompare ? 50 : ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50)) : 1;
-		bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
-		writeReport &= !forceCompare;
-		string layer = statistical ? "statistical" : "strict";
-		string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
-		// GitHub's Linux runners come with different CPUs, and the strict hashes
-		// depend on the CPU vendor (AMD EPYC runners give 202 hashes that differ
-		// from an Intel Xeon 6975P-C's, and the same ones at commits far apart),
-		// so Linux strict baselines are also keyed by CPU. macOS runs on the
-		// maintainer's Mac only.
-		string machine = !statistical && Application.platform == RuntimePlatform.LinuxEditor ?
-			$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
-		string reportName = $"{machine}.{layer}.json";
-		string chosenBaseline = forceCompare ? null : Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
-		string baselinePath = chosenBaseline ?? Path.Combine("tools", "physics-replay", "baselines", reportName);
-		string outputPath = Path.Combine(ReportDirectory, reportName);
-		Report baseline = null;
-		if (!record && chosenBaseline == null && machine != platform && !File.Exists(baselinePath))
+		// Compares the two loaders of a PrepareLevelSourceCheck session entry by
+		// entry (hash, simulated steps, result, and the full physics trace byte
+		// for byte), and the binary loader's entries with the strict baseline
+		// unless this machine has none. Returns the comparison as a Markdown
+		// table.
+		public static string CompleteLevelSourceCheck(string sessionPath)
 		{
-			// A CPU without its own baseline records its report. The Linux CI step
-			// then requires it to match one of the other Linux baselines exactly
-			// (tools/physics-replay/match_baseline.py): CPUs of the same vendor
-			// have given identical hashes so far.
-			Debug.LogWarning($"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
-				$"{baselinePath}. This run records {outputPath} and compares nothing itself; compare it with " +
-				"tools/physics-replay/match_baseline.py (tools/physics-replay/README.md).");
-			record = true;
-		}
-		if (!record)
-		{
-			Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
-			baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
-		}
-		string explicitFilter = filterOverride ?? (forceCompare ? null : Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER"));
-		string selection = explicitFilter ?? baseline?.selection ?? ".*";
-		var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-		string[] allPaths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
-			.Select(AssetDatabase.GUIDToAssetPath)
-			.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal))
-			.OrderBy(path => path, StringComparer.Ordinal)
-			.ToArray();
-		var selected = allPaths
-			.Select((path, canonicalIndex) => (path, canonicalIndex))
-			.Where(entry => filter.IsMatch(entry.path.Substring(LevelDirectory.Length)))
-			.ToArray();
-		Require(selected.Length > 0, "The replay filter selected no levels.");
-
-		float timestep = Time.fixedDeltaTime;
-		if (baseline != null)
-		{
-			Require(baseline.platform == platform, $"Replay platform differs from {baselinePath}.");
-			Require(baseline.steps == steps && baseline.timestep == timestep, $"Replay timing differs from {baselinePath}.");
-			Require(statistical || baseline.unity == Application.unityVersion, $"Strict replay baseline uses Unity {baseline.unity}.");
-			var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
-			var selectedLevels = selected.Select(entry => entry.path.Substring(LevelDirectory.Length));
-			var selectedLevelSet = selectedLevels.ToHashSet(StringComparer.Ordinal);
-			bool subsetAllowed = statistical ||
-				(explicitFilter != null && !string.Equals(explicitFilter, baseline.selection ?? ".*", StringComparison.Ordinal));
-			Require(subsetAllowed ? recordedLevels.IsSupersetOf(selectedLevels) : recordedLevels.SetEquals(selectedLevels),
-				subsetAllowed ? $"The {layer} baseline does not cover all selected levels." :
-				"Strict replay requires a baseline recorded with the same level selection.");
-			if (statistical)
-			{
-				var staleKeys = baseline.results
-					.Where(row => !row.missing && row.staleClock && selectedLevelSet.Contains(LoaderPath(row.key)))
-					.Select(row => row.key)
-					.ToArray();
-				Require(staleKeys.Length == 0,
-					$"The {layer} baseline marks {staleKeys.Length} selected entries as staleClock " +
-					$"(for example {string.Join(", ", staleKeys.Take(3))}). Re-record them under the batched clock before comparing.");
-			}
-		}
-
-		int batchSize = statistical ? StatisticalBatchSize : StrictBatchSize;
-		var batches = new List<BatchPlan>();
-		BatchPlan currentBatch = null;
-		int currentGroup = -1;
-		foreach (var (path, canonicalIndex) in selected)
-		{
-			int group = canonicalIndex / batchSize;
-			if (group != currentGroup)
-			{
-				currentGroup = group;
-				currentBatch = new BatchPlan { startLevelIndex = group * batchSize };
-				batches.Add(currentBatch);
-			}
-			currentBatch.levelIndices.Add(canonicalIndex);
-			currentBatch.loaderPaths.Add(path);
-		}
-		int maxLocalLevel = batches.Max(batch => batch.levelIndices[^1] - batch.startLevelIndex);
-		ValidateClockPrecision(steps, samples, maxLocalLevel, timestep);
-
-		string sessionId = Guid.NewGuid().ToString("N");
-		string profileRoot = Path.GetFullPath(Path.Combine(ReportDirectory, $"profiles.{sessionId}"));
-		Directory.CreateDirectory(profileRoot);
-		var session = new SessionStateData
-		{
-			statistical = statistical,
-			record = record,
-			writeReport = writeReport,
-			flushDeferredLightInit = flushDeferredLightInit,
-			steps = steps,
-			samples = samples,
-			levelCount = selected.Length,
-			baselinePath = baselinePath,
-			outputPath = outputPath,
-			profileRoot = profileRoot,
-			platform = platform,
-			selection = selection,
-			timestep = timestep,
-			batches = batches,
-		};
-		batchCount = session.batches.Count;
-		Directory.CreateDirectory(ReportDirectory);
-		string sessionPath = Path.Combine(ReportDirectory, $"session.{sessionId}.json");
-		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
-		if (Environment.GetEnvironmentVariable(ExportPlanVariable) is { } planPath)
-		{
-			Require(!statistical && record, "Only a strict recording exports its plan for the players.");
-			File.Copy(sessionPath, planPath, true);
-		}
-		return sessionPath;
-	}
-
-	internal static void ValidateClockPrecision(int steps, int samples, int maxLocalLevel, float timestep)
-	{
-		double slotSteps = (double)steps + SlotHeadroomSteps;
-		double maxSlot = ((double)maxLocalLevel * MaxSolutionsPerLevel + (MaxSolutionsPerLevel - 1)) * samples + (samples - 1);
-		double lastStartSteps = StartOffsetSteps + maxSlot * slotSteps;
-		double lastStartSeconds = lastStartSteps * timestep;
-		float spacing = Float32StepSpacing(lastStartSeconds);
-		Require(double.IsFinite(lastStartSeconds) && lastStartSteps <= long.MaxValue && spacing < timestep,
-			$"Replay configuration exceeds float32 Time.time resolution ({steps} steps, {samples} seeds, " +
-			$"last slot start {lastStartSeconds:0.###} s has float32 spacing {spacing:0.######} s >= timestep {timestep:0.######} s).");
-	}
-
-	private static float Float32StepSpacing(double seconds)
-	{
-		float value = (float)seconds;
-		if (!float.IsFinite(value) || value < 0f)
-		{
-			return float.PositiveInfinity;
-		}
-		if (value < 1f)
-		{
-			return (float)Math.Pow(2.0, -23);
-		}
-		int bits = BitConverter.SingleToInt32Bits(value);
-		int exponent = ((bits >> 23) & 0xff) - 127;
-		return (float)Math.Pow(2.0, exponent - 23);
-	}
-#endif
-
-	// Removes temporary session state and scratch profile folders after completion or failure.
-	public static void CleanupSession(string sessionPath)
-	{
-		if (string.IsNullOrEmpty(sessionPath))
-		{
-			return;
-		}
-		string profileRoot = null;
-		if (File.Exists(sessionPath))
-		{
+			SessionStateData session;
 			try
 			{
-				profileRoot = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath))?.profileRoot;
+				session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
 			}
-			catch
+			finally
 			{
-				// Always remove the temp file even if a batch wrote invalid JSON.
+				CleanupSession(sessionPath);
 			}
-			File.Delete(sessionPath);
-		}
-		if (!string.IsNullOrEmpty(profileRoot) && Directory.Exists(profileRoot))
-		{
-			Directory.Delete(profileRoot, true);
-		}
-		ReplayFixture.ProfilePath = null;
-	}
-
-	// Starts one batch of a prepared replay in the current Play session.
-	public static void BeginBatch(string sessionPath, int batchIndex)
-	{
-		Require(Application.isPlaying, "Begin a physics replay in Play mode.");
-		previousSilentMode = AudioOutput.SilentMode;
-		// The setter installs the SilentAudioWatcher when it turns silent mode on.
-		AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
-		Finished = false;
-		Failure = null;
-		attempt = null;
-		stagingScene = default;
-		var host = new GameObject("Physics replay");
-		Object.DontDestroyOnLoad(host);
-		host.AddComponent<Host>().StartBatch(sessionPath, batchIndex);
-	}
-
-	public static void CompleteSession(string sessionPath)
-	{
-		SessionStateData session;
-		try
-		{
-			session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
-		}
-		finally
-		{
-			CleanupSession(sessionPath);
-		}
-
-		string layer = session.statistical ? "statistical" : "strict";
-		var report = new Report
-		{
-			unity = Application.unityVersion,
-			platform = session.platform,
-			selection = session.selection,
-			steps = session.steps,
-			timestep = session.timestep,
-			seconds = session.totalSeconds,
-			results = session.results,
-		};
-		if (session.writeReport)
-		{
-			Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(session.outputPath)));
-			File.WriteAllText(session.outputPath, JsonUtility.ToJson(report, true) + "\n");
-		}
-		Debug.Log($"Physics replay {layer}: {session.levelCount} levels, {report.results.Sum(row => row.runs)} attempts " +
-			$"in {report.seconds:0.00}s.{(session.writeReport ? $" Report: {session.outputPath}" : string.Empty)}");
-		Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
-		if (!session.record)
-		{
-			Report baseline = JsonUtility.FromJson<Report>(File.ReadAllText(session.baselinePath));
-			var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-			Compare(report, baseline, session.statistical, filter);
-		}
-	}
-
-	private sealed class Host : MonoBehaviour
-	{
-		public void StartBatch(string sessionPath, int batchIndex) => StartCoroutine(Drive(RunBatch(sessionPath, batchIndex)));
-
-		public void StartSimHost(IEnumerator routine) => StartCoroutine(Drive(routine));
-
-		// Steps nested iterators itself (SimHost.Flatten), so that an exception
-		// anywhere ends the replay with its message instead of a stalled coroutine.
-		private static IEnumerator Drive(IEnumerator run)
-		{
-			var flat = SimHost.Flatten(run, e => Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}");
-			try
+			var bytes = session.results.Where(row => !row.key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal))
+				.ToDictionary(row => row.key, StringComparer.Ordinal);
+			var baked = session.results.Where(row => row.key.StartsWith(BakedKeyPrefix, StringComparison.Ordinal))
+				.ToDictionary(row => row.key.Substring(BakedKeyPrefix.Length), StringComparer.Ordinal);
+			Dictionary<string, Result> expected = null;
+			if (!session.record)
 			{
-				while (flat.MoveNext())
+				Report baseline = JsonUtility.FromJson<Report>(File.ReadAllText(session.baselinePath));
+				var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+				expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key))).ToDictionary(row => row.key, StringComparer.Ordinal);
+			}
+			var compared = new Dictionary<string, string>(StringComparer.Ordinal);
+			foreach (LevelSourceComparison comparison in session.SourceComparisons)
+			{
+				compared[comparison.Key] = comparison.Difference;
+			}
+			var errors = new List<string>();
+			var table = new System.Text.StringBuilder();
+			string second = session.SecondSource == nameof(LevelLoader.DataSource.Baked) ? "Baked prefab" : "Binary data again";
+			table.AppendLine($"| Level / blueprint | Binary data: hash, steps, result | {second}: hash, steps, result | Baseline | Equal |");
+			table.AppendLine("|---|---|---|---|---|");
+			// The loaded scenes first, one row per level.
+			foreach (string level in bytes.Keys.Union(baked.Keys).Select(key => key.Substring(0, key.LastIndexOf('/')))
+				.Distinct().OrderBy(level => level, StringComparer.Ordinal))
+			{
+				string key = level + SceneSuffix;
+				string difference = Compared(compared, key);
+				if (difference.Length != 0)
 				{
-					yield return flat.Current;
+					errors.Add($"{key}: the loaded scenes differ: {difference}");
+				}
+				table.AppendLine($"| {key} | loaded | loaded | | {(difference.Length == 0 ? "yes" : "NO")} |");
+			}
+			foreach (string key in bytes.Keys.Union(baked.Keys).OrderBy(key => key, StringComparer.Ordinal))
+			{
+				bytes.TryGetValue(key, out Result a);
+				baked.TryGetValue(key, out Result b);
+				Result c = null;
+				expected?.TryGetValue(key, out c);
+				bool same = a != null && b != null && a.missing == b.missing && a.hash == b.hash &&
+					a.simulatedSteps == b.simulatedSteps && a.passes == b.passes && a.runs == b.runs && a.startTicks == b.startTicks;
+				if (!same)
+				{
+					errors.Add($"{key}: binary {Show(a)}, baked {Show(b)}");
+				}
+				else if (!a.missing)
+				{
+					string traceDifference = Compared(compared, key);
+					if (traceDifference.Length != 0)
+					{
+						same = false;
+						errors.Add($"{key}: the physics traces differ: {traceDifference}");
+					}
+				}
+				if (expected != null && !key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) && (a == null || c == null || a.missing != c.missing ||
+					(!a.missing && (a.hash != c.hash || a.simulatedSteps != c.simulatedSteps || a.passes != c.passes))))
+				{
+					errors.Add($"{key}: binary {Show(a)} differs from the baseline {Show(c)}");
+				}
+				table.AppendLine($"| {key} | {Show(a)} | {Show(b)} | {(expected == null ? "none for this machine" : Show(c))} | {(same ? "yes" : "NO")} |");
+			}
+			if (expected != null)
+			{
+				foreach (string key in expected.Keys.Except(bytes.Keys))
+				{
+					errors.Add($"{key}: in the baseline but not run");
+				}
+			}
+			Require(bytes.Count > 0 && bytes.Values.Any(row => !row.missing), "The level source check ran no blueprint.");
+			Debug.Log("Physics replay level source check:\n" + table);
+			Directory.CreateDirectory(ReportDirectory);
+			File.WriteAllText(Path.Combine(ReportDirectory, "level-source-check.md"), table.ToString());
+			Require(errors.Count == 0, string.Join("\n", errors));
+			// Pairs that differ are kept for the diff, and PHYSICS_REPLAY_TRACE
+			// keeps them all.
+			if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")) && Directory.Exists(session.traceFolder))
+			{
+				Directory.Delete(session.traceFolder, true);
+			}
+			return table.ToString();
+		}
+
+		// What the baked batch recorded for a pair: empty when it was the same,
+		// where it first differs otherwise.
+		private static string Compared(Dictionary<string, string> compared, string key) =>
+			compared.TryGetValue(key, out string difference) ? difference : "the baked run did not compare it";
+
+		// Compares a baked run's file with the binary run's and deletes both when
+		// they are the same, unless PHYSICS_REPLAY_TRACE asks to keep them.
+		private static LevelSourceComparison CompareWithBytes(string key, string bytesPath, string bakedPath)
+		{
+			string difference = TraceDifference(bytesPath, bakedPath);
+			if (difference == null && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE")))
+			{
+				File.Delete(bytesPath);
+				File.Delete(bakedPath);
+			}
+			return new LevelSourceComparison { Key = key, Difference = difference ?? string.Empty };
+		}
+
+		private static string SnapshotPath(string level, string sessionFolder)
+		{
+			string trace = TracePath(level, sessionFolder);
+			return trace == null ? null : Path.ChangeExtension(trace, ".scene.txt");
+		}
+
+		// Where two trace files first differ, or null when they are the same
+		// byte for byte.
+		private static string TraceDifference(string bytesPath, string bakedPath)
+		{
+			if (bytesPath == null || !File.Exists(bytesPath) || bakedPath == null || !File.Exists(bakedPath))
+			{
+				return $"a trace is missing ({bytesPath}, {bakedPath})";
+			}
+			if (File.ReadAllBytes(bytesPath).AsSpan().SequenceEqual(File.ReadAllBytes(bakedPath)))
+			{
+				return null;
+			}
+			string[] a = File.ReadAllLines(bytesPath);
+			string[] b = File.ReadAllLines(bakedPath);
+			for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+			{
+				string lineA = i < a.Length ? a[i] : "(end)";
+				string lineB = i < b.Length ? b[i] : "(end)";
+				if (lineA != lineB)
+				{
+					return $"line {i + 1} of {bytesPath} is \"{lineA}\", baked \"{lineB}\" (both kept)";
+				}
+			}
+			return $"{bytesPath} and {bakedPath} differ in their line endings (both kept)";
+		}
+
+#endif
+
+		// With PHYSICS_REPLAY_TRACE set to a folder, every attempt writes its
+		// physics state there (PhysicsTrace): diff two runs to find the first body
+		// that differs. A level source check writes them to its own folder
+		// otherwise.
+		private static string TracePath(string key, string sessionFolder)
+		{
+			string folder = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_TRACE");
+			if (string.IsNullOrEmpty(folder))
+			{
+				folder = sessionFolder;
+			}
+			if (string.IsNullOrEmpty(folder))
+			{
+				return null;
+			}
+			Directory.CreateDirectory(folder);
+			return Path.Combine(folder, key.Replace('/', '_').Replace(':', '_') + ".txt");
+		}
+
+#if UNITY_EDITOR
+		private static string Show(Result row) =>
+			row == null ? "not run" : row.missing ? "no blueprint" : $"{row.hash}, {row.simulatedSteps}, {(row.passes > 0 ? "pass" : "fail")}";
+
+#endif
+
+		private const string BakedKeyPrefix = "baked:";
+		private const string BorrowedSuffix = "/borrowed";
+		private const string SceneSuffix = "/scene";
+
+#if UNITY_EDITOR
+		private static string PrepareSessionCore(bool statistical, string filterOverride, bool forceCompare, out int batchCount,
+			int? stepsOverride, bool writeReport, bool? recordOverride, bool flushDeferredLightInit)
+		{
+			if (!Application.isBatchMode)
+			{
+				throw new InvalidOperationException("Run the physics replays in a batch-mode Editor.");
+			}
+
+			int steps = stepsOverride ?? (forceCompare ? 120 : ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120));
+			int samples = statistical ? (forceCompare ? 50 : ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50)) : 1;
+			bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
+			writeReport &= !forceCompare;
+			string layer = statistical ? "statistical" : "strict";
+			string platform = $"{Application.platform}-{RuntimeInformation.ProcessArchitecture}".ToLowerInvariant();
+			// GitHub's Linux runners come with different CPUs, and the strict hashes
+			// depend on the CPU vendor (AMD EPYC runners give 202 hashes that differ
+			// from an Intel Xeon 6975P-C's, and the same ones at commits far apart),
+			// so Linux strict baselines are also keyed by CPU. macOS runs on the
+			// maintainer's Mac only.
+			string machine = !statistical && Application.platform == RuntimePlatform.LinuxEditor ?
+				$"{platform}.{CpuSlug(SystemInfo.processorType)}" : platform;
+			string reportName = $"{machine}.{layer}.json";
+			string chosenBaseline = forceCompare ? null : Environment.GetEnvironmentVariable("PHYSICS_REPLAY_BASELINE");
+			string baselinePath = chosenBaseline ?? Path.Combine("tools", "physics-replay", "baselines", reportName);
+			string outputPath = Path.Combine(ReportDirectory, reportName);
+			Report baseline = null;
+			if (!record && chosenBaseline == null && machine != platform && !File.Exists(baselinePath))
+			{
+				// A CPU without its own baseline records its report. The Linux CI step
+				// then requires it to match one of the other Linux baselines exactly
+				// (tools/physics-replay/match_baseline.py): CPUs of the same vendor
+				// have given identical hashes so far.
+				Debug.LogWarning($"No strict physics replay baseline for this CPU ({SystemInfo.processorType}) at " +
+					$"{baselinePath}. This run records {outputPath} and compares nothing itself; compare it with " +
+					"tools/physics-replay/match_baseline.py (tools/physics-replay/README.md).");
+				record = true;
+			}
+			if (!record)
+			{
+				Require(File.Exists(baselinePath), $"No physics replay baseline at {baselinePath}. Record this platform first.");
+				baseline = JsonUtility.FromJson<Report>(File.ReadAllText(baselinePath));
+			}
+			string explicitFilter = filterOverride ?? (forceCompare ? null : Environment.GetEnvironmentVariable("PHYSICS_REPLAY_FILTER"));
+			string selection = explicitFilter ?? baseline?.selection ?? ".*";
+			var filter = new Regex(selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+			string[] allPaths = AssetDatabase.FindAssets("t:Prefab", new[] { LevelDirectory.TrimEnd('/') })
+				.Select(AssetDatabase.GUIDToAssetPath)
+				.Where(path => path.EndsWith(LoaderSuffix, StringComparison.Ordinal))
+				.OrderBy(path => path, StringComparer.Ordinal)
+				.ToArray();
+			var selected = allPaths
+				.Select((path, canonicalIndex) => (path, canonicalIndex))
+				.Where(entry => filter.IsMatch(entry.path.Substring(LevelDirectory.Length)))
+				.ToArray();
+			Require(selected.Length > 0, "The replay filter selected no levels.");
+
+			float timestep = Time.fixedDeltaTime;
+			if (baseline != null)
+			{
+				Require(baseline.platform == platform, $"Replay platform differs from {baselinePath}.");
+				Require(baseline.steps == steps && baseline.timestep == timestep, $"Replay timing differs from {baselinePath}.");
+				Require(statistical || baseline.unity == Application.unityVersion, $"Strict replay baseline uses Unity {baseline.unity}.");
+				var recordedLevels = baseline.results.Select(row => LoaderPath(row.key)).ToHashSet(StringComparer.Ordinal);
+				var selectedLevels = selected.Select(entry => entry.path.Substring(LevelDirectory.Length));
+				var selectedLevelSet = selectedLevels.ToHashSet(StringComparer.Ordinal);
+				bool subsetAllowed = statistical ||
+					(explicitFilter != null && !string.Equals(explicitFilter, baseline.selection ?? ".*", StringComparison.Ordinal));
+				Require(subsetAllowed ? recordedLevels.IsSupersetOf(selectedLevels) : recordedLevels.SetEquals(selectedLevels),
+					subsetAllowed ? $"The {layer} baseline does not cover all selected levels." :
+					"Strict replay requires a baseline recorded with the same level selection.");
+				if (statistical)
+				{
+					var staleKeys = baseline.results
+						.Where(row => !row.missing && row.staleClock && selectedLevelSet.Contains(LoaderPath(row.key)))
+						.Select(row => row.key)
+						.ToArray();
+					Require(staleKeys.Length == 0,
+						$"The {layer} baseline marks {staleKeys.Length} selected entries as staleClock " +
+						$"(for example {string.Join(", ", staleKeys.Take(3))}). Re-record them under the batched clock before comparing.");
+				}
+			}
+
+			int batchSize = statistical ? StatisticalBatchSize : StrictBatchSize;
+			var batches = new List<BatchPlan>();
+			BatchPlan currentBatch = null;
+			int currentGroup = -1;
+			foreach (var (path, canonicalIndex) in selected)
+			{
+				int group = canonicalIndex / batchSize;
+				if (group != currentGroup)
+				{
+					currentGroup = group;
+					currentBatch = new BatchPlan { startLevelIndex = group * batchSize };
+					batches.Add(currentBatch);
+				}
+				currentBatch.levelIndices.Add(canonicalIndex);
+				currentBatch.loaderPaths.Add(path);
+			}
+			int maxLocalLevel = batches.Max(batch => batch.levelIndices[^1] - batch.startLevelIndex);
+			ValidateClockPrecision(steps, samples, maxLocalLevel, timestep);
+
+			string sessionId = Guid.NewGuid().ToString("N");
+			string profileRoot = Path.GetFullPath(Path.Combine(ReportDirectory, $"profiles.{sessionId}"));
+			Directory.CreateDirectory(profileRoot);
+			var session = new SessionStateData
+			{
+				statistical = statistical,
+				record = record,
+				writeReport = writeReport,
+				flushDeferredLightInit = flushDeferredLightInit,
+				steps = steps,
+				samples = samples,
+				levelCount = selected.Length,
+				baselinePath = baselinePath,
+				outputPath = outputPath,
+				profileRoot = profileRoot,
+				platform = platform,
+				selection = selection,
+				timestep = timestep,
+				batches = batches,
+			};
+			batchCount = session.batches.Count;
+			Directory.CreateDirectory(ReportDirectory);
+			string sessionPath = Path.Combine(ReportDirectory, $"session.{sessionId}.json");
+			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
+			if (Environment.GetEnvironmentVariable(ExportPlanVariable) is { } planPath)
+			{
+				Require(!statistical && record, "Only a strict recording exports its plan for the players.");
+				File.Copy(sessionPath, planPath, true);
+			}
+			return sessionPath;
+		}
+
+		internal static void ValidateClockPrecision(int steps, int samples, int maxLocalLevel, float timestep)
+		{
+			double slotSteps = (double)steps + SlotHeadroomSteps;
+			double maxSlot = ((double)maxLocalLevel * MaxSolutionsPerLevel + (MaxSolutionsPerLevel - 1)) * samples + (samples - 1);
+			double lastStartSteps = StartOffsetSteps + maxSlot * slotSteps;
+			double lastStartSeconds = lastStartSteps * timestep;
+			float spacing = Float32StepSpacing(lastStartSeconds);
+			Require(double.IsFinite(lastStartSeconds) && lastStartSteps <= long.MaxValue && spacing < timestep,
+				$"Replay configuration exceeds float32 Time.time resolution ({steps} steps, {samples} seeds, " +
+				$"last slot start {lastStartSeconds:0.###} s has float32 spacing {spacing:0.######} s >= timestep {timestep:0.######} s).");
+		}
+
+		private static float Float32StepSpacing(double seconds)
+		{
+			float value = (float)seconds;
+			if (!float.IsFinite(value) || value < 0f)
+			{
+				return float.PositiveInfinity;
+			}
+			if (value < 1f)
+			{
+				return (float)Math.Pow(2.0, -23);
+			}
+			int bits = BitConverter.SingleToInt32Bits(value);
+			int exponent = ((bits >> 23) & 0xff) - 127;
+			return (float)Math.Pow(2.0, exponent - 23);
+		}
+#endif
+
+		// Removes temporary session state and scratch profile folders after completion or failure.
+		public static void CleanupSession(string sessionPath)
+		{
+			if (string.IsNullOrEmpty(sessionPath))
+			{
+				return;
+			}
+			string profileRoot = null;
+			if (File.Exists(sessionPath))
+			{
+				try
+				{
+					profileRoot = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath))?.profileRoot;
+				}
+				catch
+				{
+					// Always remove the temp file even if a batch wrote invalid JSON.
+				}
+				File.Delete(sessionPath);
+			}
+			if (!string.IsNullOrEmpty(profileRoot) && Directory.Exists(profileRoot))
+			{
+				Directory.Delete(profileRoot, true);
+			}
+			ReplayFixture.ProfilePath = null;
+		}
+
+		// Starts one batch of a prepared replay in the current Play session.
+		public static void BeginBatch(string sessionPath, int batchIndex)
+		{
+			Require(Application.isPlaying, "Begin a physics replay in Play mode.");
+			previousSilentMode = AudioOutput.SilentMode;
+			// The setter installs the SilentAudioWatcher when it turns silent mode on.
+			AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
+			Finished = false;
+			Failure = null;
+			attempt = null;
+			stagingScene = default;
+			var host = new GameObject("Physics replay");
+			Object.DontDestroyOnLoad(host);
+			host.AddComponent<Host>().StartBatch(sessionPath, batchIndex);
+		}
+
+		public static void CompleteSession(string sessionPath)
+		{
+			SessionStateData session;
+			try
+			{
+				session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
+			}
+			finally
+			{
+				CleanupSession(sessionPath);
+			}
+
+			string layer = session.statistical ? "statistical" : "strict";
+			var report = new Report
+			{
+				unity = Application.unityVersion,
+				platform = session.platform,
+				selection = session.selection,
+				steps = session.steps,
+				timestep = session.timestep,
+				seconds = session.totalSeconds,
+				results = session.results,
+			};
+			if (session.writeReport)
+			{
+				Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(session.outputPath)));
+				File.WriteAllText(session.outputPath, JsonUtility.ToJson(report, true) + "\n");
+			}
+			Debug.Log($"Physics replay {layer}: {session.levelCount} levels, {report.results.Sum(row => row.runs)} attempts " +
+				$"in {report.seconds:0.00}s.{(session.writeReport ? $" Report: {session.outputPath}" : string.Empty)}");
+			Require(report.results.Any(row => row.runs != 0), "No selected level supplied a replayable blueprint.");
+			if (!session.record)
+			{
+				Report baseline = JsonUtility.FromJson<Report>(File.ReadAllText(session.baselinePath));
+				var filter = new Regex(session.selection, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+				Compare(report, baseline, session.statistical, filter);
+			}
+		}
+
+		private sealed class Host : MonoBehaviour
+		{
+			public void StartBatch(string sessionPath, int batchIndex) => StartCoroutine(Drive(RunBatch(sessionPath, batchIndex)));
+
+			public void StartSimHost(IEnumerator routine) => StartCoroutine(Drive(routine));
+
+			// Steps nested iterators itself (SimHost.Flatten), so that an exception
+			// anywhere ends the replay with its message instead of a stalled coroutine.
+			private static IEnumerator Drive(IEnumerator run)
+			{
+				var flat = SimHost.Flatten(run, e => Failure = $"{e.GetType().Name}: {e.Message}\n{e.StackTrace}");
+				try
+				{
+					while (flat.MoveNext())
+					{
+						yield return flat.Current;
+					}
+				}
+				finally
+				{
+					// Runs the batch's own finally blocks when this one is
+					// disposed early. Unity does not dispose a coroutine it stops,
+					// so ReplayJobWorkers also restores on leaving Play mode.
+					((IDisposable)flat).Dispose();
+				}
+				AudioOutput.SilentMode = previousSilentMode;
+				Finished = true;
+#if !UNITY_EDITOR
+				if (Failure != null)
+				{
+					Debug.LogError(Failure);
+				}
+				Application.Quit(Failure == null ? 0 : 1);
+#endif
+			}
+		}
+
+		private static IEnumerator RunBatch(string sessionPath, int batchIndex)
+		{
+			SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
+			BatchPlan batch = session.batches[batchIndex];
+			bool statistical = session.statistical;
+			int steps = session.steps;
+			int samples = session.samples;
+
+			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
+			var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
+			Require(InsertPhysicsStep(ref replayLoop), "Unity's fixed-update loop has no 3D physics phase.");
+			var oldSimulation = Physics.simulationMode;
+			var oldRandom = Random.state;
+			var oldCapture = Time.captureDeltaTimeRational;
+			float oldMaximum = Time.maximumDeltaTime;
+			float oldScale = Time.timeScale;
+			int oldVSync = QualitySettings.vSyncCount;
+			int oldRenderInterval = OnDemandRendering.renderFrameInterval;
+			int oldFrameRate = Application.targetFrameRate;
+			bool oldBackground = Application.runInBackground;
+			bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
+			bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
+			bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
+			float timestep = session.timestep;
+			bool flushDeferredLightInit = session.flushDeferredLightInit;
+			LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
+				(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
+			// The second run of a level source check, whose keys and files carry
+			// the baked prefix.
+			bool secondRun = batch.ComparesWithFirst;
+			string keyPrefix = levelSource == LevelLoader.DataSource.Baked ? BakedKeyPrefix : string.Empty;
+			string stepHashPath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEP_HASHES");
+			var stopwatch = Stopwatch.StartNew();
+			Scene replayScene = default;
+			var batchResults = new List<Result>();
+			var batchComparisons = new List<LevelSourceComparison>();
+
+			try
+			{
+				AudioManager.ReplayDeterministicAudioClock = true;
+				Physics.simulationMode = SimulationMode.Script;
+				// One result per physics step (ReplayJobWorkers).
+				ReplayJobWorkers.RunOnMainThread();
+				// The float timestep converts to one clock tick less than the fixed
+				// step, so a frame would skip its physics step every 2.8M frames.
+				Time.captureDeltaTime = timestep;
+				var clock = Time.captureDeltaTimeRational.Ticks;
+				Time.captureDeltaTimeRational = new RationalTime(
+					(long)Math.Round(timestep * (double)clock.Numerator / clock.Denominator), clock);
+				Time.maximumDeltaTime = timestep;
+				Time.timeScale = 0;
+				PlayerLoop.SetPlayerLoop(replayLoop);
+				AnimationPlayback.RefreshPlayerLoopInstallation();
+				OnDemandRendering.renderFrameInterval = 1000;
+
+				NetworkManager.SkipNetworkChecksForTests = true;
+				HatchManager.SkipOnlineLoginForTests = true;
+				Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
+				ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
+				Directory.CreateDirectory(ProfilePath);
+				ReplayFixture.ProfilePath = ProfilePath;
+				stagingScene = SceneManager.CreateScene("SplashScreen");
+				SceneManager.SetActiveScene(stagingScene);
+				GameObject spawner;
+#if UNITY_EDITOR
+				if (!UseStagedEpisodeBundles)
+				{
+					spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+				}
+				else
+#endif
+				{
+					// The spawner is not in Resources; every level loader refers to it.
+					spawner = LoadReplayLoader(batch.loaderPaths[0]).ReplaySpawner;
+				}
+				Require(spawner, "The replay needs the game's singleton spawner.");
+				Object.Instantiate(spawner);
+				Singleton<GuiManager>.Instance.IsEnabled = false;
+				// The fixture has local progress and no account to log in to.
+				Singleton<HatchManager>.Instance.enabled = false;
+
+				QualitySettings.vSyncCount = 0;
+				Application.targetFrameRate = UncappedFrameRate;
+				Application.runInBackground = true;
+				double timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
+				while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
+				{
+					yield return null;
+				}
+				Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
+
+				var interval = Time.captureDeltaTimeRational;
+				long slotSteps = steps + SlotHeadroomSteps;
+
+				for (int i = 0; i < batch.loaderPaths.Count; i++)
+				{
+					string path = batch.loaderPaths[i];
+					int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
+					var loader = LoadReplayLoader(path);
+					string episodeBundle = loader.AssetBundleName;
+					if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
+					{
+						Bundle.LoadBundleAsync(episodeBundle);
+						timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
+						while (!Bundle.IsBundleLoaded(episodeBundle) && Time.realtimeSinceStartupAsDouble < timeout)
+						{
+							yield return null;
+						}
+						Require(Bundle.IsBundleLoaded(episodeBundle), $"Failed to load {episodeBundle} for {path}.");
+					}
+					Require(levelSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
+						$"{path} has no baked level to load.");
+					string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
+					// Each attempt begins with freshly instantiated level objects and joints.
+					var entries = new List<Result>();
+					for (int solution = 0; solution < entries.Count || solution == 0; solution++)
+					{
+						for (int sample = 0; sample < samples; sample++)
+						{
+							long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
+							long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
+							// Pin each attempt's starting scaled clock deterministically from its
+							// canonical slot within the batch so filtered and full-campaign runs match.
+							yield return AdvanceClock(targetTicks, interval);
+							if (Singleton<AudioManager>.Instance)
+							{
+								Singleton<AudioManager>.Instance.ResetForReplay();
+							}
+							long startTicks = Time.timeAsRational.Count;
+							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
+							int seed = statistical ? StrictSeed + sample : StrictSeed;
+							Random.InitState(seed);
+							GameTime.Pause(false);
+							// Each attempt gets a new PhysX scene. Actors that an earlier
+							// attempt or the session added and removed would change it.
+							replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+							SceneManager.SetActiveScene(replayScene);
+							ReplayFixture.Scene = replayScene.GetPhysicsScene();
+#if UNITY_EDITOR
+							if (levelSource.HasValue)
+							{
+								LevelLoader copy = InstantiateWithDataSource(loader, levelSource.Value);
+								// A baked level that fails its checks falls back to its
+								// binary data, which would compare the binary data with
+								// itself, and one that fails later loads nothing.
+								Require(copy.LoadedDataSource == levelSource.Value, $"{level} loaded from {copy.LoadedDataSource?.ToString() ?? "nothing"}, not {levelSource.Value}.");
+							}
+							else
+#endif
+							{
+								Object.Instantiate(loader);
+							}
+							yield return null;
+
+							var manager = Object.FindAnyObjectByType<LevelManager>();
+							Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+							if (levelSource.HasValue && solution == 0 && sample == 0)
+							{
+								// The level as the game sees it once it has loaded and
+								// started, before any blueprint is built, and what
+								// PhysX has made of its bodies, colliders and joints:
+								// the only physics a level without a blueprint shows.
+								string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
+								using (var writer = new StreamWriter(snapshot, false))
+								{
+									LevelSceneSnapshot.Write(replayScene, writer);
+									PhysicsTrace.WriteSnapshot(replayScene, writer, "physics once loaded");
+								}
+								if (secondRun)
+								{
+									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
+								}
+							}
+							// Every shipped template comes from the loader, and the clones
+							// enter PhysX in reverse loader order, as in the original game.
+							int[] records = manager.DynamicObjectTemplates
+								.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
+							Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
+								$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
+							var blueprints = manager.m_threeStarContraption
+								.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+#if UNITY_EDITOR
+							TextAsset borrowed = !manager.m_oneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
+								AssetDatabase.LoadAssetAtPath<TextAsset>(batch.borrowedBlueprint) : null;
+#else
+							TextAsset borrowed = null;
+#endif
+							Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.m_oneStarContraption || blueprints.Length > 0,
+								$"The borrowed blueprint {batch.borrowedBlueprint} does not exist.");
+							Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
+								$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
+							if (solution == 0 && sample == 0)
+							{
+								entries.Add(new Result { key = $"{keyPrefix}{level}/one-star" });
+								if (blueprints.Length == 0)
+								{
+									entries.Add(new Result { key = $"{keyPrefix}{level}/three-star", missing = true });
+								}
+								for (int blueprintIndex = 0; blueprintIndex < blueprints.Length; blueprintIndex++)
+								{
+									string label = blueprintIndex == 0 ? "three-star" : $"three-star-{blueprintIndex + 1}";
+									entries.Add(new Result { key = $"{keyPrefix}{level}/{label}" });
+								}
+								if (borrowed)
+								{
+									entries.Add(new Result { key = $"{keyPrefix}{level}{BorrowedSuffix}" });
+								}
+							}
+							var result = entries[solution];
+							if (!statistical)
+							{
+								result.startTicks = startTicks;
+							}
+							var blueprint = solution == 0 ? manager.m_oneStarContraption :
+								solution - 1 < blueprints.Length ? blueprints[solution - 1] :
+								result.key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) ? borrowed : null;
+							if (blueprint)
+							{
+								// Observe the goal transition without running the results/rewards screen.
+								manager.InGameGUI.LevelCompleteMenu.enabled = false;
+								manager.SetGameState(LevelManager.GameState.Building);
+								manager.ConstructionUI.ClearContraption();
+								var dataset = WPFPrefs.LoadContraptionDataset(blueprint);
+								Require(dataset.ContraptionDatasetList.Count != 0, $"Empty blueprint for {result.key}.");
+								manager.CurrentGameMode.BuildContraption(dataset);
+								Require(manager.ContraptionProto.FindPig(), $"The blueprint for {result.key} did not build a pig.");
+								foreach (var pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
+								{
+									RepairMissingExpressionAudio(pig);
+								}
+								yield return null;
+
+								AttemptSeed = seed;
+								try
+								{
+									manager.SetGameState(LevelManager.GameState.Running);
+								}
+								finally
+								{
+									AttemptSeed = null;
+								}
+								Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
+								if (flushDeferredLightInit && manager.LightManager != null)
+								{
+									FlushPendingLightUpdates(manager.LightManager);
+								}
+								stepFailure = null;
+								attempt = new Attempt(replayScene, statistical, timestep);
+								attempt.TracePath = TracePath(result.key, session.traceFolder);
+								attempt.StepHashes = stepHashPath == null ? null : new List<ulong>();
+								for (int tick = 1; tick <= steps; tick++)
+								{
+									yield return null;
+									if (stepFailure != null)
+									{
+										ExceptionDispatchInfo.Capture(stepFailure).Throw();
+									}
+									if (attempt.Steps != tick && !GameTime.IsPaused())
+									{
+										throw new InvalidOperationException($"Expected physics step {tick}, got {attempt.Steps} in {result.key}.");
+									}
+									if (manager.HasCompleted || manager.gameState == LevelManager.GameState.Building ||
+										GameTime.IsPaused())
+									{
+										break;
+									}
+									if (tick == 1)
+									{
+										EventManager.Send(new UIEvent(UIEvent.Type.ActivateEngines));
+										EventManager.Send(new UIEvent(UIEvent.Type.ActivateRockets));
+										foreach (var glove in manager.ContraptionRunning.GetComponentsInChildren<SpringBoxingGlove>())
+										{
+											glove.ProcessTouch();
+										}
+									}
+								}
+
+								result.runs++;
+								if (manager.HasCompleted)
+								{
+									result.passes++;
+								}
+								if (!statistical)
+								{
+									result.hash = attempt.Hash.ToString("x16", CultureInfo.InvariantCulture);
+									result.simulatedSteps = attempt.Steps;
+								}
+								if (stepHashPath != null)
+								{
+									// The trajectory hash after every step, to find the first step
+									// at which two runs part (tools/physics-replay/compare_macos_players.py).
+									File.AppendAllText(stepHashPath, result.key + "\t" + string.Join(",",
+										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
+								}
+								attempt = null;
+								if (secondRun)
+								{
+									string key = result.key.Substring(BakedKeyPrefix.Length);
+									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
+								}
+							}
+							else
+							{
+								result.missing = true;
+							}
+
+							ReplayFixture.Scene = null;
+							SceneManager.SetActiveScene(stagingScene);
+							Time.timeScale = 0;
+							if (Singleton<AudioManager>.Instance)
+							{
+								Singleton<AudioManager>.Instance.ResetForReplay();
+							}
+							yield return SceneManager.UnloadSceneAsync(replayScene);
+							replayScene = default;
+							if (result.missing)
+							{
+								break;
+							}
+						}
+					}
+					batchResults.AddRange(entries);
 				}
 			}
 			finally
 			{
-				// Runs the batch's own finally blocks when this one is
-				// disposed early. Unity does not dispose a coroutine it stops,
-				// so ReplayJobWorkers also restores on leaving Play mode.
-				((IDisposable)flat).Dispose();
+				attempt = null;
+				stepFailure = null;
+				ReplayFixture.Scene = null;
+				AudioManager.ReplayDeterministicAudioClock = oldDeterministicAudioClock;
+				if (Singleton<AudioManager>.Instance)
+				{
+					Singleton<AudioManager>.Instance.ResetForReplay();
+				}
+				if (replayScene.IsValid())
+				{
+					SceneManager.SetActiveScene(stagingScene);
+					SceneManager.UnloadSceneAsync(replayScene);
+				}
+				RestorePlayerLoop(priorLoop);
+				Physics.simulationMode = oldSimulation;
+				ReplayJobWorkers.Restore();
+				Random.state = oldRandom;
+				Time.captureDeltaTimeRational = oldCapture;
+				Time.maximumDeltaTime = oldMaximum;
+				Time.timeScale = oldScale;
+				QualitySettings.vSyncCount = oldVSync;
+				OnDemandRendering.renderFrameInterval = oldRenderInterval;
+				Application.targetFrameRate = oldFrameRate;
+				Application.runInBackground = oldBackground;
+				NetworkManager.SkipNetworkChecksForTests = oldSkipNetwork;
+				HatchManager.SkipOnlineLoginForTests = oldSkipOnlineLogin;
 			}
-			AudioOutput.SilentMode = previousSilentMode;
-			Finished = true;
+
+			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
+			session.results.AddRange(batchResults);
+			session.SourceComparisons.AddRange(batchComparisons);
+			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 #if !UNITY_EDITOR
-			if (Failure != null)
+			if (batchIndex == session.batches.Count - 1)
 			{
-				Debug.LogError(Failure);
+				CompleteSession(sessionPath);
 			}
-			Application.Quit(Failure == null ? 0 : 1);
 #endif
 		}
-	}
 
-	private static IEnumerator RunBatch(string sessionPath, int batchIndex)
-	{
-		SessionStateData session = JsonUtility.FromJson<SessionStateData>(File.ReadAllText(sessionPath));
-		BatchPlan batch = session.batches[batchIndex];
-		bool statistical = session.statistical;
-		int steps = session.steps;
-		int samples = session.samples;
-
-		var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
-		var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
-		Require(InsertPhysicsStep(ref replayLoop), "Unity's fixed-update loop has no 3D physics phase.");
-		var oldSimulation = Physics.simulationMode;
-		var oldRandom = Random.state;
-		var oldCapture = Time.captureDeltaTimeRational;
-		float oldMaximum = Time.maximumDeltaTime;
-		float oldScale = Time.timeScale;
-		int oldVSync = QualitySettings.vSyncCount;
-		int oldRenderInterval = OnDemandRendering.renderFrameInterval;
-		int oldFrameRate = Application.targetFrameRate;
-		bool oldBackground = Application.runInBackground;
-		bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
-		bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
-		bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
-		float timestep = session.timestep;
-		bool flushDeferredLightInit = session.flushDeferredLightInit;
-		LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
-			(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
-		// The second run of a level source check, whose keys and files carry
-		// the baked prefix.
-		bool secondRun = batch.ComparesWithFirst;
-		string keyPrefix = levelSource == LevelLoader.DataSource.Baked ? BakedKeyPrefix : string.Empty;
-		string stepHashPath = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_STEP_HASHES");
-		var stopwatch = Stopwatch.StartNew();
-		Scene replayScene = default;
-		var batchResults = new List<Result>();
-		var batchComparisons = new List<LevelSourceComparison>();
-
-		try
+		private static LevelLoader LoadReplayLoader(string path)
 		{
-			AudioManager.ReplayDeterministicAudioClock = true;
-			Physics.simulationMode = SimulationMode.Script;
-			// One result per physics step (ReplayJobWorkers).
-			ReplayJobWorkers.RunOnMainThread();
-			// The float timestep converts to one clock tick less than the fixed
-			// step, so a frame would skip its physics step every 2.8M frames.
-			Time.captureDeltaTime = timestep;
-			var clock = Time.captureDeltaTimeRational.Ticks;
-			Time.captureDeltaTimeRational = new RationalTime(
-				(long)Math.Round(timestep * (double)clock.Numerator / clock.Denominator), clock);
-			Time.maximumDeltaTime = timestep;
-			Time.timeScale = 0;
-			PlayerLoop.SetPlayerLoop(replayLoop);
-			AnimationPlayback.RefreshPlayerLoopInstallation();
-			OnDemandRendering.renderFrameInterval = 1000;
-
-			NetworkManager.SkipNetworkChecksForTests = true;
-			HatchManager.SkipOnlineLoginForTests = true;
-			Require(!SingletonSpawner.SpawnDone, "A game session is already running in the test domain.");
-			ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
-			Directory.CreateDirectory(ProfilePath);
-			ReplayFixture.ProfilePath = ProfilePath;
-			stagingScene = SceneManager.CreateScene("SplashScreen");
-			SceneManager.SetActiveScene(stagingScene);
-			GameObject spawner;
 #if UNITY_EDITOR
 			if (!UseStagedEpisodeBundles)
 			{
-				spawner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/SingletonSpawner.prefab");
+				return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
 			}
-			else
 #endif
-			{
-				// The spawner is not in Resources; every level loader refers to it.
-				spawner = LoadReplayLoader(batch.loaderPaths[0]).ReplaySpawner;
-			}
-			Require(spawner, "The replay needs the game's singleton spawner.");
-			Object.Instantiate(spawner);
-			Singleton<GuiManager>.Instance.IsEnabled = false;
-			// The fixture has local progress and no account to log in to.
-			Singleton<HatchManager>.Instance.enabled = false;
-
-			QualitySettings.vSyncCount = 0;
-			Application.targetFrameRate = UncappedFrameRate;
-			Application.runInBackground = true;
-			double timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
-			while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
-			{
-				yield return null;
-			}
-			Require(Bundle.initialized, "Startup bundles failed to load from Assets/StreamingAssets/AssetBundles.");
-
-			var interval = Time.captureDeltaTimeRational;
-			long slotSteps = steps + SlotHeadroomSteps;
-
-			for (int i = 0; i < batch.loaderPaths.Count; i++)
-			{
-				string path = batch.loaderPaths[i];
-				int localLevel = batch.levelIndices[i] - batch.startLevelIndex;
-				var loader = LoadReplayLoader(path);
-				string episodeBundle = loader.AssetBundleName;
-				if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
-				{
-					Bundle.LoadBundleAsync(episodeBundle);
-					timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
-					while (!Bundle.IsBundleLoaded(episodeBundle) && Time.realtimeSinceStartupAsDouble < timeout)
-					{
-						yield return null;
-					}
-					Require(Bundle.IsBundleLoaded(episodeBundle), $"Failed to load {episodeBundle} for {path}.");
-				}
-				Require(levelSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
-					$"{path} has no baked level to load.");
-				string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
-				// Each attempt begins with freshly instantiated level objects and joints.
-				var entries = new List<Result>();
-				for (int solution = 0; solution < entries.Count || solution == 0; solution++)
-				{
-					for (int sample = 0; sample < samples; sample++)
-					{
-						long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
-						long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
-						// Pin each attempt's starting scaled clock deterministically from its
-						// canonical slot within the batch so filtered and full-campaign runs match.
-						yield return AdvanceClock(targetTicks, interval);
-						if (Singleton<AudioManager>.Instance)
-						{
-							Singleton<AudioManager>.Instance.ResetForReplay();
-						}
-						long startTicks = Time.timeAsRational.Count;
-						Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
-						int seed = statistical ? StrictSeed + sample : StrictSeed;
-						Random.InitState(seed);
-						GameTime.Pause(false);
-						// Each attempt gets a new PhysX scene. Actors that an earlier
-						// attempt or the session added and removed would change it.
-						replayScene = SceneManager.CreateScene(loader.SceneName, new CreateSceneParameters(LocalPhysicsMode.Physics3D));
-						SceneManager.SetActiveScene(replayScene);
-						ReplayFixture.Scene = replayScene.GetPhysicsScene();
-#if UNITY_EDITOR
-						if (levelSource.HasValue)
-						{
-							LevelLoader copy = InstantiateWithDataSource(loader, levelSource.Value);
-							// A baked level that fails its checks falls back to its
-							// binary data, which would compare the binary data with
-							// itself, and one that fails later loads nothing.
-							Require(copy.LoadedDataSource == levelSource.Value, $"{level} loaded from {copy.LoadedDataSource?.ToString() ?? "nothing"}, not {levelSource.Value}.");
-						}
-						else
-#endif
-						{
-							Object.Instantiate(loader);
-						}
-						yield return null;
-
-						var manager = Object.FindAnyObjectByType<LevelManager>();
-						Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
-						if (levelSource.HasValue && solution == 0 && sample == 0)
-						{
-							// The level as the game sees it once it has loaded and
-							// started, before any blueprint is built, and what
-							// PhysX has made of its bodies, colliders and joints:
-							// the only physics a level without a blueprint shows.
-							string snapshot = SnapshotPath(keyPrefix + level, session.traceFolder);
-							using (var writer = new StreamWriter(snapshot, false))
-							{
-								LevelSceneSnapshot.Write(replayScene, writer);
-								PhysicsTrace.WriteSnapshot(replayScene, writer, "physics once loaded");
-							}
-							if (secondRun)
-							{
-								batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
-							}
-						}
-						// Every shipped template comes from the loader, and the clones
-						// enter PhysX in reverse loader order, as in the original game.
-						int[] records = manager.DynamicObjectTemplates
-							.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
-						Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
-							$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
-						var blueprints = manager.m_threeStarContraption
-							.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
-#if UNITY_EDITOR
-						TextAsset borrowed = !manager.m_oneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
-							AssetDatabase.LoadAssetAtPath<TextAsset>(batch.borrowedBlueprint) : null;
-#else
-						TextAsset borrowed = null;
-#endif
-						Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.m_oneStarContraption || blueprints.Length > 0,
-							$"The borrowed blueprint {batch.borrowedBlueprint} does not exist.");
-						Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
-							$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
-						if (solution == 0 && sample == 0)
-						{
-							entries.Add(new Result { key = $"{keyPrefix}{level}/one-star" });
-							if (blueprints.Length == 0)
-							{
-								entries.Add(new Result { key = $"{keyPrefix}{level}/three-star", missing = true });
-							}
-							for (int blueprintIndex = 0; blueprintIndex < blueprints.Length; blueprintIndex++)
-							{
-								string label = blueprintIndex == 0 ? "three-star" : $"three-star-{blueprintIndex + 1}";
-								entries.Add(new Result { key = $"{keyPrefix}{level}/{label}" });
-							}
-							if (borrowed)
-							{
-								entries.Add(new Result { key = $"{keyPrefix}{level}{BorrowedSuffix}" });
-							}
-						}
-						var result = entries[solution];
-						if (!statistical)
-						{
-							result.startTicks = startTicks;
-						}
-						var blueprint = solution == 0 ? manager.m_oneStarContraption :
-							solution - 1 < blueprints.Length ? blueprints[solution - 1] :
-							result.key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) ? borrowed : null;
-						if (blueprint)
-						{
-							// Observe the goal transition without running the results/rewards screen.
-							manager.InGameGUI.LevelCompleteMenu.enabled = false;
-							manager.SetGameState(LevelManager.GameState.Building);
-							manager.ConstructionUI.ClearContraption();
-							var dataset = WPFPrefs.LoadContraptionDataset(blueprint);
-							Require(dataset.ContraptionDatasetList.Count != 0, $"Empty blueprint for {result.key}.");
-							manager.CurrentGameMode.BuildContraption(dataset);
-							Require(manager.ContraptionProto.FindPig(), $"The blueprint for {result.key} did not build a pig.");
-							foreach (var pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
-							{
-								RepairMissingExpressionAudio(pig);
-							}
-							yield return null;
-
-							AttemptSeed = seed;
-							try
-							{
-								manager.SetGameState(LevelManager.GameState.Running);
-							}
-							finally
-							{
-								AttemptSeed = null;
-							}
-							Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
-							if (flushDeferredLightInit && manager.LightManager != null)
-							{
-								FlushPendingLightUpdates(manager.LightManager);
-							}
-							stepFailure = null;
-							attempt = new Attempt(replayScene, statistical, timestep);
-							attempt.TracePath = TracePath(result.key, session.traceFolder);
-							attempt.StepHashes = stepHashPath == null ? null : new List<ulong>();
-							for (int tick = 1; tick <= steps; tick++)
-							{
-								yield return null;
-								if (stepFailure != null)
-								{
-									ExceptionDispatchInfo.Capture(stepFailure).Throw();
-								}
-								if (attempt.Steps != tick && !GameTime.IsPaused())
-								{
-									throw new InvalidOperationException($"Expected physics step {tick}, got {attempt.Steps} in {result.key}.");
-								}
-								if (manager.HasCompleted || manager.gameState == LevelManager.GameState.Building ||
-									GameTime.IsPaused())
-								{
-									break;
-								}
-								if (tick == 1)
-								{
-									EventManager.Send(new UIEvent(UIEvent.Type.ActivateEngines));
-									EventManager.Send(new UIEvent(UIEvent.Type.ActivateRockets));
-									foreach (var glove in manager.ContraptionRunning.GetComponentsInChildren<SpringBoxingGlove>())
-									{
-										glove.ProcessTouch();
-									}
-								}
-							}
-
-							result.runs++;
-							if (manager.HasCompleted)
-							{
-								result.passes++;
-							}
-							if (!statistical)
-							{
-								result.hash = attempt.Hash.ToString("x16", CultureInfo.InvariantCulture);
-								result.simulatedSteps = attempt.Steps;
-							}
-							if (stepHashPath != null)
-							{
-								// The trajectory hash after every step, to find the first step
-								// at which two runs part (tools/physics-replay/compare_macos_players.py).
-								File.AppendAllText(stepHashPath, result.key + "\t" + string.Join(",",
-									attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
-							}
-							attempt = null;
-							if (secondRun)
-							{
-								string key = result.key.Substring(BakedKeyPrefix.Length);
-								batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
-							}
-						}
-						else
-						{
-							result.missing = true;
-						}
-
-						ReplayFixture.Scene = null;
-						SceneManager.SetActiveScene(stagingScene);
-						Time.timeScale = 0;
-						if (Singleton<AudioManager>.Instance)
-						{
-							Singleton<AudioManager>.Instance.ResetForReplay();
-						}
-						yield return SceneManager.UnloadSceneAsync(replayScene);
-						replayScene = default;
-						if (result.missing)
-						{
-							break;
-						}
-					}
-				}
-				batchResults.AddRange(entries);
-			}
+			string resource = Path.ChangeExtension(path, null).Substring("Assets/Resources/".Length);
+			var prefab = Resources.Load<GameObject>(resource);
+			Require(prefab, $"Missing replay loader resource: {resource}.");
+			return prefab.GetComponent<LevelLoader>();
 		}
-		finally
-		{
-			attempt = null;
-			stepFailure = null;
-			ReplayFixture.Scene = null;
-			AudioManager.ReplayDeterministicAudioClock = oldDeterministicAudioClock;
-			if (Singleton<AudioManager>.Instance)
-			{
-				Singleton<AudioManager>.Instance.ResetForReplay();
-			}
-			if (replayScene.IsValid())
-			{
-				SceneManager.SetActiveScene(stagingScene);
-				SceneManager.UnloadSceneAsync(replayScene);
-			}
-			RestorePlayerLoop(priorLoop);
-			Physics.simulationMode = oldSimulation;
-			ReplayJobWorkers.Restore();
-			Random.state = oldRandom;
-			Time.captureDeltaTimeRational = oldCapture;
-			Time.maximumDeltaTime = oldMaximum;
-			Time.timeScale = oldScale;
-			QualitySettings.vSyncCount = oldVSync;
-			OnDemandRendering.renderFrameInterval = oldRenderInterval;
-			Application.targetFrameRate = oldFrameRate;
-			Application.runInBackground = oldBackground;
-			NetworkManager.SkipNetworkChecksForTests = oldSkipNetwork;
-			HatchManager.SkipOnlineLoginForTests = oldSkipOnlineLogin;
-		}
-
-		session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
-		session.results.AddRange(batchResults);
-		session.SourceComparisons.AddRange(batchComparisons);
-		File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
-#if !UNITY_EDITOR
-		if (batchIndex == session.batches.Count - 1)
-		{
-			CompleteSession(sessionPath);
-		}
-#endif
-	}
-
-	private static LevelLoader LoadReplayLoader(string path)
-	{
-#if UNITY_EDITOR
-		if (!UseStagedEpisodeBundles)
-		{
-			return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<LevelLoader>();
-		}
-#endif
-		string resource = Path.ChangeExtension(path, null).Substring("Assets/Resources/".Length);
-		var prefab = Resources.Load<GameObject>(resource);
-		Require(prefab, $"Missing replay loader resource: {resource}.");
-		return prefab.GetComponent<LevelLoader>();
-	}
 
 #if UNITY_EDITOR
-	// Loads the level through the copy's own serialized m_dataSource, as a
-	// player would, not LevelLoader.EditorDataSourceOverride: the copy is
-	// made under an inactive parent, switched, and woken at the scene root.
-	private static LevelLoader InstantiateWithDataSource(LevelLoader loader, LevelLoader.DataSource source)
-	{
-		var holder = new GameObject("PhysicsReplayInactiveLoaderHolder");
-		holder.SetActive(false);
-		LevelLoader copy = Object.Instantiate(loader, holder.transform);
-		copy.SetDataSource(source);
-		copy.transform.SetParent(null, false);
-		Object.DestroyImmediate(holder);
-		return copy;
-	}
+		// Loads the level through the copy's own serialized m_dataSource, as a
+		// player would, not LevelLoader.EditorDataSourceOverride: the copy is
+		// made under an inactive parent, switched, and woken at the scene root.
+		private static LevelLoader InstantiateWithDataSource(LevelLoader loader, LevelLoader.DataSource source)
+		{
+			var holder = new GameObject("PhysicsReplayInactiveLoaderHolder");
+			holder.SetActive(false);
+			LevelLoader copy = Object.Instantiate(loader, holder.transform);
+			copy.SetDataSource(source);
+			copy.transform.SetParent(null, false);
+			Object.DestroyImmediate(holder);
+			return copy;
+		}
 #endif
 
-	private static void FlushPendingLightUpdates(LightManager lightManager)
-	{
-		// Real presenting players resume LightManager.WaitAndUpdate during WaitForEndOfFrame
-		// at the end of the Running transition frame, before step 1 FixedUpdate. Batch mode and
-		// -nographics never resume WaitForEndOfFrame, so cancel only pending WaitAndUpdate
-		// coroutines and run UpdateLights(false) synchronously.
-		lightManager.FlushPendingLightUpdates();
-	}
-
-	internal static void RestorePlayerLoop(PlayerLoopSystem priorLoop)
-	{
-		PlayerLoop.SetPlayerLoop(priorLoop);
-		AnimationPlayback.RefreshPlayerLoopInstallation();
-	}
-
-	private static int ReadPositiveInt(string name, int defaultValue)
-	{
-		string value = Environment.GetEnvironmentVariable(name);
-		if (value == null)
+		private static void FlushPendingLightUpdates(LightManager lightManager)
 		{
-			return defaultValue;
-		}
-		Require(int.TryParse(value, out int number) && number > 0, $"{name} must be a positive integer.");
-		return number;
-	}
-
-	private static IEnumerator AdvanceClock(long targetTicks, RationalTime interval)
-	{
-		long elapsed = targetTicks - Time.timeAsRational.Count;
-		Require(elapsed >= 0, "The native clock passed this replay's start time. Run it in a fresh play session.");
-		if (elapsed == 0)
-		{
-			yield break;
+			// Real presenting players resume LightManager.WaitAndUpdate during WaitForEndOfFrame
+			// at the end of the Running transition frame, before step 1 FixedUpdate. Batch mode and
+			// -nographics never resume WaitForEndOfFrame, so cancel only pending WaitAndUpdate
+			// coroutines and run UpdateLights(false) synchronously.
+			lightManager.FlushPendingLightUpdates();
 		}
 
-		var delta = new RationalTime(elapsed, interval.Ticks);
-		Time.timeScale = 1;
-		Time.maximumDeltaTime = (float)delta.ToDouble() + 1f;
-		Time.captureDeltaTimeRational = delta;
-		yield return null;
-		Time.captureDeltaTimeRational = interval;
-		Time.maximumDeltaTime = Time.fixedDeltaTime;
-		Time.timeScale = 0;
-	}
-
-	private static bool InsertPhysicsStep(ref PlayerLoopSystem loop)
-	{
-		var systems = loop.subSystemList;
-		if (systems == null)
+		internal static void RestorePlayerLoop(PlayerLoopSystem priorLoop)
 		{
-			return false;
-		}
-		int physics = Array.FindIndex(systems, system => system.type == typeof(FixedUpdate.PhysicsFixedUpdate));
-		if (physics >= 0)
-		{
-			var updated = systems.ToList();
-			updated.Insert(physics, new PlayerLoopSystem { type = typeof(PhysicsReplay), updateDelegate = Step });
-			loop.subSystemList = updated.ToArray();
-			return true;
-		}
-		for (int i = 0; i < systems.Length; i++)
-		{
-			if (InsertPhysicsStep(ref systems[i]))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static void Step()
-	{
-		if (attempt != null && Physics.simulationMode == SimulationMode.Script)
-		{
-			try
-			{
-				attempt.Step();
-			}
-			catch (Exception e)
-			{
-				stepFailure = e;
-			}
-		}
-	}
-
-	private static void RepairMissingExpressionAudio(Pig pig)
-	{
-		// One extracted fear sound points to a missing prefab. Preserve the
-		// selection size and the expression update on this replay instance.
-		foreach (var expression in pig.m_expressions)
-		{
-			var sounds = expression.sound;
-			if (sounds == null || sounds.All(sound => sound))
-			{
-				continue;
-			}
-			var replacement = sounds.FirstOrDefault(sound => sound);
-			expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
-		}
-	}
-
-	// tools/physics-replay/match_baseline.py applies the strict rules here to
-	// Linux reports from a CPU without its own baseline; keep the two in step.
-	private static void Compare(Report report, Report baseline, bool statistical, Regex filter)
-	{
-		var actual = report.results.ToDictionary(row => row.key, StringComparer.Ordinal);
-		var expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key)))
-			.ToDictionary(row => row.key, StringComparer.Ordinal);
-		var errors = new List<string>();
-		foreach (string key in actual.Keys.Union(expected.Keys))
-		{
-			if (!actual.TryGetValue(key, out var current) || !expected.TryGetValue(key, out var prior) ||
-				current.missing != prior.missing)
-			{
-				errors.Add($"{key}: blueprint inventory changed");
-			}
-			else if (!current.missing && statistical && prior.staleClock)
-			{
-				errors.Add($"{key}: baseline entry uses stale pre-batch clock; re-record under the batched clock before comparing");
-			}
-			else if (!current.missing && statistical)
-			{
-				double a = (double)prior.passes / prior.runs;
-				double b = (double)current.passes / current.runs;
-				double pooled = ((double)prior.passes + current.passes) / (prior.runs + current.runs);
-				double tolerance = 0.05 + 1.96 * Math.Sqrt(pooled * (1 - pooled) * (1d / prior.runs + 1d / current.runs));
-				if (Math.Abs(a - b) > tolerance)
-				{
-					errors.Add($"{key}: {prior.passes}/{prior.runs} → {current.passes}/{current.runs} (tolerance {tolerance:P1})");
-				}
-			}
-			else if (!current.missing && (current.hash != prior.hash || current.passes != prior.passes ||
-				current.simulatedSteps != prior.simulatedSteps))
-			{
-				errors.Add($"{key}: {prior.hash}/{prior.simulatedSteps}/{prior.passes} → " +
-					$"{current.hash}/{current.simulatedSteps}/{current.passes} (hash/steps/pass)");
-			}
-		}
-		Require(errors.Count == 0, string.Join("\n", errors));
-	}
-
-	// "Intel(R) Xeon(R) 6975P-C" → "intel-xeon-6975p-c".
-	private static string CpuSlug(string processor)
-	{
-		string name = Regex.Replace((processor ?? string.Empty).ToLowerInvariant(), @"\((r|tm)\)", string.Empty);
-		string slug = Regex.Replace(name, "[^a-z0-9]+", "-").Trim('-');
-		return slug.Length != 0 ? slug : "unknown";
-	}
-
-	private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;
-
-	private static void Require(bool condition, string message)
-	{
-		if (!condition)
-		{
-			throw new InvalidOperationException(message);
-		}
-	}
-
-	private sealed class Attempt
-	{
-		private const ulong OffsetBasis = 14695981039346656037UL;
-		private readonly Scene scene;
-		private readonly bool statistical;
-		private readonly float timestep;
-		private readonly List<GameObject> roots = new();
-		private readonly List<Rigidbody> bodies = new();
-		private readonly List<ulong> bodyDigests = new();
-		private readonly Collider[] outsideColliders = new Collider[1];
-
-		public int Steps { get; private set; }
-		public ulong Hash { get; private set; } = OffsetBasis;
-
-		// PHYSICS_REPLAY_STEP_HASHES: Hash after every step, or null.
-		public List<ulong> StepHashes { get; set; }
-
-		// PHYSICS_REPLAY_TRACE: where this attempt writes its physics state
-		// before the first step and its bodies after each step, or null.
-		public string TracePath { get; set; }
-
-		private void Trace(Action<TextWriter> write, bool append)
-		{
-			if (TracePath == null)
-			{
-				return;
-			}
-			using (var writer = new StreamWriter(TracePath, append))
-			{
-				write(writer);
-			}
+			PlayerLoop.SetPlayerLoop(priorLoop);
+			AnimationPlayback.RefreshPlayerLoopInstallation();
 		}
 
-		public Attempt(Scene scene, bool statistical, float timestep)
+		private static int ReadPositiveInt(string name, int defaultValue)
 		{
-			this.scene = scene;
-			this.statistical = statistical;
-			this.timestep = timestep;
+			string value = Environment.GetEnvironmentVariable(name);
+			if (value == null)
+			{
+				return defaultValue;
+			}
+			Require(int.TryParse(value, out int number) && number > 0, $"{name} must be a positive integer.");
+			return number;
 		}
 
-		public void Step()
+		private static IEnumerator AdvanceClock(long targetTicks, RationalTime interval)
 		{
-			RequireNoOutsideActors();
-			if (Steps == 0)
+			long elapsed = targetTicks - Time.timeAsRational.Count;
+			Require(elapsed >= 0, "The native clock passed this replay's start time. Run it in a fresh play session.");
+			if (elapsed == 0)
 			{
-				RequireDarkLevelLightCollidersInitialized();
-				Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer), false);
-			}
-			scene.GetPhysicsScene().Simulate(timestep);
-			Steps++;
-			Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer), true);
-			if (statistical)
-			{
-				return;
-			}
-			bodyDigests.Clear();
-			scene.GetRootGameObjects(roots);
-			foreach (var root in roots)
-			{
-				if (!root.activeInHierarchy)
-				{
-					continue;
-				}
-				root.GetComponentsInChildren(false, bodies);
-				foreach (var body in bodies)
-				{
-					// The camera's kinematic listener only detects audio zones.
-					if (body.isKinematic && body.TryGetComponent<ListenerPosition>(out _))
-					{
-						continue;
-					}
-					ulong digest = OffsetBasis;
-					foreach (char character in body.name)
-					{
-						Add(ref digest, character);
-					}
-					Add(ref digest, -1);
-					Add(ref digest, body.position);
-					var rotation = body.rotation;
-					Add(ref digest, rotation.x);
-					Add(ref digest, rotation.y);
-					Add(ref digest, rotation.z);
-					Add(ref digest, rotation.w);
-					Add(ref digest, body.linearVelocity);
-					Add(ref digest, body.angularVelocity);
-					bodyDigests.Add(digest);
-				}
+				yield break;
 			}
 
-			// Unity can return scene roots in different orders across fresh reloads.
-			bodyDigests.Sort();
-			ulong trajectory = Hash;
-			Add(ref trajectory, Steps);
-			Add(ref trajectory, bodyDigests.Count);
-			foreach (ulong digest in bodyDigests)
-			{
-				Add(ref trajectory, unchecked((int)digest));
-				Add(ref trajectory, unchecked((int)(digest >> 32)));
-			}
-			Hash = trajectory;
-			StepHashes?.Add(trajectory);
+			var delta = new RationalTime(elapsed, interval.Ticks);
+			Time.timeScale = 1;
+			Time.maximumDeltaTime = (float)delta.ToDouble() + 1f;
+			Time.captureDeltaTimeRational = delta;
+			yield return null;
+			Time.captureDeltaTimeRational = interval;
+			Time.maximumDeltaTime = Time.fixedDeltaTime;
+			Time.timeScale = 0;
 		}
 
-		// Anything with physics outside the attempt's scene would be in another
-		// PhysX scene and would no longer touch the level, unlike in the game.
-		// Everything outside it is in the default scene, which must stay empty.
-		private void RequireNoOutsideActors()
+		private static bool InsertPhysicsStep(ref PlayerLoopSystem loop)
 		{
-			Component outside = null;
-			foreach (var body in Object.FindObjectsByType<Rigidbody>())
-			{
-				if (body.gameObject.scene != scene)
-				{
-					outside = body;
-				}
-			}
-			if (Physics.defaultPhysicsScene.OverlapBox(Vector3.zero, Vector3.one * 1e6f, outsideColliders,
-				Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0)
-			{
-				outside = outsideColliders[0];
-			}
-			if (outside)
-			{
-				throw new InvalidOperationException($"{outside.GetType().Name} {outside.name} is outside the replay scene, in {outside.gameObject.scene.name}.");
-			}
-		}
-
-		// LightManager creates PointLightSource components (StartPointLight, Pig, GoldenPig, TNT,
-		// TNTBox, DynamicTNTBox, Rocket) and rebuilds scene/part lights via WaitForEndOfFrame.
-		private void RequireDarkLevelLightCollidersInitialized()
-		{
-			var manager = Object.FindObjectsByType<LevelManager>().FirstOrDefault(candidate => candidate.gameObject.scene == scene);
-			Require(manager, $"Replay scene {scene.name} has no LevelManager before physics step 1.");
-			if (!manager.m_darkLevel)
-			{
-				return;
-			}
-			Require(manager.LightManager && manager.LightManager.gameObject.scene == scene,
-				$"Dark level {scene.name} has no LightManager in the replay scene before physics step 1.");
-			int lightLayer = LayerMask.NameToLayer("Light");
-			foreach (var source in Object.FindObjectsByType<PointLightSource>())
-			{
-				if (source.gameObject.scene != scene || !source.canCollide)
-				{
-					continue;
-				}
-				Require(HasInitializedLightCollider(source, lightLayer),
-					$"Dark level {scene.name} reached physics step 1 without initialized light colliders on {source.name}.");
-			}
-			var pig = manager.ContraptionRunning ? manager.ContraptionRunning.FindPig() : null;
-			if (pig)
-			{
-				var pigLight = pig.GetComponentInChildren<PointLightSource>(true);
-				Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
-					$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
-			}
-		}
-
-		private static bool HasInitializedLightCollider(PointLightSource source, int lightLayer)
-		{
-			var trigger = source.GetComponentInChildren<LightTrigger>(true);
-			if (!trigger || !trigger.gameObject.activeInHierarchy || !trigger.enabled || trigger.gameObject.layer != lightLayer)
+			var systems = loop.subSystemList;
+			if (systems == null)
 			{
 				return false;
 			}
-			bool expectsEnabledCollider = source.lightType == PointLightMask.LightType.PointLight || source.canBeLit || source.isEnabled;
-			return trigger.GetComponents<SphereCollider>()
-				.Any(collider => collider && collider.isTrigger && (!expectsEnabledCollider || collider.enabled));
-		}
-
-		private static void Add(ref ulong hash, Vector3 vector)
-		{
-			Add(ref hash, vector.x);
-			Add(ref hash, vector.y);
-			Add(ref hash, vector.z);
-		}
-
-		private static void Add(ref ulong hash, float value) => Add(ref hash, BitConverter.SingleToInt32Bits(value));
-
-		private static void Add(ref ulong hash, int value)
-		{
-			unchecked
+			int physics = Array.FindIndex(systems, system => system.type == typeof(FixedUpdate.PhysicsFixedUpdate));
+			if (physics >= 0)
 			{
-				var word = (uint)value;
-				for (int i = 0; i < sizeof(int); i++)
+				var updated = systems.ToList();
+				updated.Insert(physics, new PlayerLoopSystem { type = typeof(PhysicsReplay), updateDelegate = Step });
+				loop.subSystemList = updated.ToArray();
+				return true;
+			}
+			for (int i = 0; i < systems.Length; i++)
+			{
+				if (InsertPhysicsStep(ref systems[i]))
 				{
-					hash = (hash ^ (byte)word) * 1099511628211UL;
-					word >>= 8;
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private static void Step()
+		{
+			if (attempt != null && Physics.simulationMode == SimulationMode.Script)
+			{
+				try
+				{
+					attempt.Step();
+				}
+				catch (Exception e)
+				{
+					stepFailure = e;
 				}
 			}
 		}
-	}
 
-	[Serializable]
-	private sealed class BatchPlan
-	{
-		public int startLevelIndex;
-		public List<int> levelIndices = new();
-		public List<string> loaderPaths = new();
-		// A LevelLoader.DataSource name for every level of the batch, or empty
-		// for each loader's own setting.
-		public string levelSource = string.Empty;
-		// The blueprint a level without one of its own replays as
-		// "<level>/borrowed" (PrepareLevelSourceCheck), or empty.
-		public string borrowedBlueprint = string.Empty;
-		// The second run of a level source check: its results carry the
-		// baked prefix, and it compares its files with the first run's.
-		public bool ComparesWithFirst;
-	}
+		private static void RepairMissingExpressionAudio(Pig pig)
+		{
+			// One extracted fear sound points to a missing prefab. Preserve the
+			// selection size and the expression update on this replay instance.
+			foreach (var expression in pig.m_expressions)
+			{
+				var sounds = expression.sound;
+				if (sounds == null || sounds.All(sound => sound))
+				{
+					continue;
+				}
+				var replacement = sounds.FirstOrDefault(sound => sound);
+				expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
+			}
+		}
 
-	[Serializable]
-	private sealed class SessionStateData
-	{
-		public bool statistical;
-		public bool record;
-		public bool writeReport;
-		public bool flushDeferredLightInit = true;
-		public int steps;
-		public int samples;
-		public int levelCount;
-		public string baselinePath;
-		public string outputPath;
-		public string profileRoot;
-		public string platform;
-		public string selection;
-		public float timestep;
-		public double totalSeconds;
-		public string traceFolder = string.Empty;
-		public List<BatchPlan> batches = new();
-		public List<Result> results = new();
-		// The level source check's comparisons of a baked run with the binary
-		// run (PrepareLevelSourceCheck).
-		public List<LevelSourceComparison> SourceComparisons = new();
-		// The level source check's second data source.
-		public string SecondSource = string.Empty;
-	}
+		// tools/physics-replay/match_baseline.py applies the strict rules here to
+		// Linux reports from a CPU without its own baseline; keep the two in step.
+		private static void Compare(Report report, Report baseline, bool statistical, Regex filter)
+		{
+			var actual = report.results.ToDictionary(row => row.key, StringComparer.Ordinal);
+			var expected = baseline.results.Where(row => filter.IsMatch(LoaderPath(row.key)))
+				.ToDictionary(row => row.key, StringComparer.Ordinal);
+			var errors = new List<string>();
+			foreach (string key in actual.Keys.Union(expected.Keys))
+			{
+				if (!actual.TryGetValue(key, out var current) || !expected.TryGetValue(key, out var prior) ||
+					current.missing != prior.missing)
+				{
+					errors.Add($"{key}: blueprint inventory changed");
+				}
+				else if (!current.missing && statistical && prior.staleClock)
+				{
+					errors.Add($"{key}: baseline entry uses stale pre-batch clock; re-record under the batched clock before comparing");
+				}
+				else if (!current.missing && statistical)
+				{
+					double a = (double)prior.passes / prior.runs;
+					double b = (double)current.passes / current.runs;
+					double pooled = ((double)prior.passes + current.passes) / (prior.runs + current.runs);
+					double tolerance = 0.05 + 1.96 * Math.Sqrt(pooled * (1 - pooled) * (1d / prior.runs + 1d / current.runs));
+					if (Math.Abs(a - b) > tolerance)
+					{
+						errors.Add($"{key}: {prior.passes}/{prior.runs} → {current.passes}/{current.runs} (tolerance {tolerance:P1})");
+					}
+				}
+				else if (!current.missing && (current.hash != prior.hash || current.passes != prior.passes ||
+					current.simulatedSteps != prior.simulatedSteps))
+				{
+					errors.Add($"{key}: {prior.hash}/{prior.simulatedSteps}/{prior.passes} → " +
+						$"{current.hash}/{current.simulatedSteps}/{current.passes} (hash/steps/pass)");
+				}
+			}
+			Require(errors.Count == 0, string.Join("\n", errors));
+		}
+
+		// "Intel(R) Xeon(R) 6975P-C" → "intel-xeon-6975p-c".
+		private static string CpuSlug(string processor)
+		{
+			string name = Regex.Replace((processor ?? string.Empty).ToLowerInvariant(), @"\((r|tm)\)", string.Empty);
+			string slug = Regex.Replace(name, "[^a-z0-9]+", "-").Trim('-');
+			return slug.Length != 0 ? slug : "unknown";
+		}
+
+		private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;
+
+		private static void Require(bool condition, string message)
+		{
+			if (!condition)
+			{
+				throw new InvalidOperationException(message);
+			}
+		}
+
+		private sealed class Attempt
+		{
+			private const ulong OffsetBasis = 14695981039346656037UL;
+			private readonly Scene scene;
+			private readonly bool statistical;
+			private readonly float timestep;
+			private readonly List<GameObject> roots = new();
+			private readonly List<Rigidbody> bodies = new();
+			private readonly List<ulong> bodyDigests = new();
+			private readonly Collider[] outsideColliders = new Collider[1];
+
+			public int Steps { get; private set; }
+			public ulong Hash { get; private set; } = OffsetBasis;
+
+			// PHYSICS_REPLAY_STEP_HASHES: Hash after every step, or null.
+			public List<ulong> StepHashes { get; set; }
+
+			// PHYSICS_REPLAY_TRACE: where this attempt writes its physics state
+			// before the first step and its bodies after each step, or null.
+			public string TracePath { get; set; }
+
+			private void Trace(Action<TextWriter> write, bool append)
+			{
+				if (TracePath == null)
+				{
+					return;
+				}
+				using (var writer = new StreamWriter(TracePath, append))
+				{
+					write(writer);
+				}
+			}
+
+			public Attempt(Scene scene, bool statistical, float timestep)
+			{
+				this.scene = scene;
+				this.statistical = statistical;
+				this.timestep = timestep;
+			}
+
+			public void Step()
+			{
+				RequireNoOutsideActors();
+				if (Steps == 0)
+				{
+					RequireDarkLevelLightCollidersInitialized();
+					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer), false);
+				}
+				scene.GetPhysicsScene().Simulate(timestep);
+				Steps++;
+				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer), true);
+				if (statistical)
+				{
+					return;
+				}
+				bodyDigests.Clear();
+				scene.GetRootGameObjects(roots);
+				foreach (var root in roots)
+				{
+					if (!root.activeInHierarchy)
+					{
+						continue;
+					}
+					root.GetComponentsInChildren(false, bodies);
+					foreach (var body in bodies)
+					{
+						// The camera's kinematic listener only detects audio zones.
+						if (body.isKinematic && body.TryGetComponent<ListenerPosition>(out _))
+						{
+							continue;
+						}
+						ulong digest = OffsetBasis;
+						foreach (char character in body.name)
+						{
+							Add(ref digest, character);
+						}
+						Add(ref digest, -1);
+						Add(ref digest, body.position);
+						var rotation = body.rotation;
+						Add(ref digest, rotation.x);
+						Add(ref digest, rotation.y);
+						Add(ref digest, rotation.z);
+						Add(ref digest, rotation.w);
+						Add(ref digest, body.linearVelocity);
+						Add(ref digest, body.angularVelocity);
+						bodyDigests.Add(digest);
+					}
+				}
+
+				// Unity can return scene roots in different orders across fresh reloads.
+				bodyDigests.Sort();
+				ulong trajectory = Hash;
+				Add(ref trajectory, Steps);
+				Add(ref trajectory, bodyDigests.Count);
+				foreach (ulong digest in bodyDigests)
+				{
+					Add(ref trajectory, unchecked((int)digest));
+					Add(ref trajectory, unchecked((int)(digest >> 32)));
+				}
+				Hash = trajectory;
+				StepHashes?.Add(trajectory);
+			}
+
+			// Anything with physics outside the attempt's scene would be in another
+			// PhysX scene and would no longer touch the level, unlike in the game.
+			// Everything outside it is in the default scene, which must stay empty.
+			private void RequireNoOutsideActors()
+			{
+				Component outside = null;
+				foreach (var body in Object.FindObjectsByType<Rigidbody>())
+				{
+					if (body.gameObject.scene != scene)
+					{
+						outside = body;
+					}
+				}
+				if (Physics.defaultPhysicsScene.OverlapBox(Vector3.zero, Vector3.one * 1e6f, outsideColliders,
+					Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Collide) != 0)
+				{
+					outside = outsideColliders[0];
+				}
+				if (outside)
+				{
+					throw new InvalidOperationException($"{outside.GetType().Name} {outside.name} is outside the replay scene, in {outside.gameObject.scene.name}.");
+				}
+			}
+
+			// LightManager creates PointLightSource components (StartPointLight, Pig, GoldenPig, TNT,
+			// TNTBox, DynamicTNTBox, Rocket) and rebuilds scene/part lights via WaitForEndOfFrame.
+			private void RequireDarkLevelLightCollidersInitialized()
+			{
+				var manager = Object.FindObjectsByType<LevelManager>().FirstOrDefault(candidate => candidate.gameObject.scene == scene);
+				Require(manager, $"Replay scene {scene.name} has no LevelManager before physics step 1.");
+				if (!manager.m_darkLevel)
+				{
+					return;
+				}
+				Require(manager.LightManager && manager.LightManager.gameObject.scene == scene,
+					$"Dark level {scene.name} has no LightManager in the replay scene before physics step 1.");
+				int lightLayer = LayerMask.NameToLayer("Light");
+				foreach (var source in Object.FindObjectsByType<PointLightSource>())
+				{
+					if (source.gameObject.scene != scene || !source.canCollide)
+					{
+						continue;
+					}
+					Require(HasInitializedLightCollider(source, lightLayer),
+						$"Dark level {scene.name} reached physics step 1 without initialized light colliders on {source.name}.");
+				}
+				var pig = manager.ContraptionRunning ? manager.ContraptionRunning.FindPig() : null;
+				if (pig)
+				{
+					var pigLight = pig.GetComponentInChildren<PointLightSource>(true);
+					Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
+						$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
+				}
+			}
+
+			private static bool HasInitializedLightCollider(PointLightSource source, int lightLayer)
+			{
+				var trigger = source.GetComponentInChildren<LightTrigger>(true);
+				if (!trigger || !trigger.gameObject.activeInHierarchy || !trigger.enabled || trigger.gameObject.layer != lightLayer)
+				{
+					return false;
+				}
+				bool expectsEnabledCollider = source.lightType == PointLightMask.LightType.PointLight || source.canBeLit || source.isEnabled;
+				return trigger.GetComponents<SphereCollider>()
+					.Any(collider => collider && collider.isTrigger && (!expectsEnabledCollider || collider.enabled));
+			}
+
+			private static void Add(ref ulong hash, Vector3 vector)
+			{
+				Add(ref hash, vector.x);
+				Add(ref hash, vector.y);
+				Add(ref hash, vector.z);
+			}
+
+			private static void Add(ref ulong hash, float value) => Add(ref hash, BitConverter.SingleToInt32Bits(value));
+
+			private static void Add(ref ulong hash, int value)
+			{
+				unchecked
+				{
+					var word = (uint)value;
+					for (int i = 0; i < sizeof(int); i++)
+					{
+						hash = (hash ^ (byte)word) * 1099511628211UL;
+						word >>= 8;
+					}
+				}
+			}
+		}
+
+		[Serializable]
+		private sealed class BatchPlan
+		{
+			public int startLevelIndex;
+			public List<int> levelIndices = new();
+			public List<string> loaderPaths = new();
+			// A LevelLoader.DataSource name for every level of the batch, or empty
+			// for each loader's own setting.
+			public string levelSource = string.Empty;
+			// The blueprint a level without one of its own replays as
+			// "<level>/borrowed" (PrepareLevelSourceCheck), or empty.
+			public string borrowedBlueprint = string.Empty;
+			// The second run of a level source check: its results carry the
+			// baked prefix, and it compares its files with the first run's.
+			public bool ComparesWithFirst;
+		}
+
+		[Serializable]
+		private sealed class SessionStateData
+		{
+			public bool statistical;
+			public bool record;
+			public bool writeReport;
+			public bool flushDeferredLightInit = true;
+			public int steps;
+			public int samples;
+			public int levelCount;
+			public string baselinePath;
+			public string outputPath;
+			public string profileRoot;
+			public string platform;
+			public string selection;
+			public float timestep;
+			public double totalSeconds;
+			public string traceFolder = string.Empty;
+			public List<BatchPlan> batches = new();
+			public List<Result> results = new();
+			// The level source check's comparisons of a baked run with the binary
+			// run (PrepareLevelSourceCheck).
+			public List<LevelSourceComparison> SourceComparisons = new();
+			// The level source check's second data source.
+			public string SecondSource = string.Empty;
+		}
 
 
-	[Serializable]
-	private sealed class Report
-	{
-		public string unity;
-		public string platform;
-		public string selection;
-		public int steps;
-		public float timestep;
-		public double seconds;
-		public List<Result> results = new();
-	}
+		[Serializable]
+		private sealed class Report
+		{
+			public string unity;
+			public string platform;
+			public string selection;
+			public int steps;
+			public float timestep;
+			public double seconds;
+			public List<Result> results = new();
+		}
 
-	[Serializable]
-	private sealed class Result
-	{
-		public string key;
-		public bool missing;
-		public bool staleClock;
-		public int runs;
-		public int passes;
-		public string hash;
-		public int simulatedSteps;
-		public long startTicks;
+		[Serializable]
+		private sealed class Result
+		{
+			public string key;
+			public bool missing;
+			public bool staleClock;
+			public int runs;
+			public int passes;
+			public string hash;
+			public int simulatedSteps;
+			public long startTicks;
+		}
 	}
 }
 #endif

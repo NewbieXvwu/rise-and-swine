@@ -1,86 +1,91 @@
 ﻿using System;
 using Newtonsoft.Json.Linq;
+using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class PlayFabMatchMaking : MonoBehaviour
+namespace RiseAndSwine.Online
 {
-	public void FindOpponentReplay(int trackIndex, int playerLevel, int handiCap, Action<string> callback)
+	public class PlayFabMatchMaking : MonoBehaviour
 	{
-		if (!Singleton<PlayFabManager>.Instance.Initialized)
+		public void FindOpponentReplay(int trackIndex, int playerLevel, int handiCap, Action<string> callback)
 		{
-			CakeRaceMenu.UseDefaultReplay = true;
-			if (callback != null)
-			{
-				callback(string.Empty);
-			}
-			return;
-		}
-		JObject parameters = new JObject
-		{
-			{ "trackIndex", trackIndex },
-			{ "playerLevel", playerLevel },
-			{ "handicap", handiCap }
-		};
-		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate (JObject functionResult)
-		{
-			string replay = string.Empty;
-			JObject replayObject = functionResult["replay"] as JObject;
-			if (replayObject != null)
-			{
-				replay = GetString(replayObject, "Value");
-			}
-			else
+			if (!Singleton<PlayFabManager>.Instance.Initialized)
 			{
 				CakeRaceMenu.UseDefaultReplay = true;
+				if (callback != null)
+				{
+					callback(string.Empty);
+				}
+				return;
 			}
-			if (callback != null)
+			JObject parameters = new JObject
 			{
-				callback(replay);
-			}
-		}, delegate (string error)
-		{
-			CakeRaceMenu.UseDefaultReplay = true;
-			if (callback != null)
+				{ "trackIndex", trackIndex },
+				{ "playerLevel", playerLevel },
+				{ "handicap", handiCap }
+			};
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchOpponentReplay", parameters, delegate (JObject functionResult)
 			{
-				callback(string.Empty);
-			}
-		}));
-	}
-
-	public void GetCakeRaceWeek(Action<string, string> callback)
-	{
-		if (!Singleton<PlayFabManager>.Instance.Initialized)
-		{
-			if (callback != null)
+				string replay = string.Empty;
+				JObject replayObject = functionResult["replay"] as JObject;
+				if (replayObject != null)
+				{
+					replay = GetString(replayObject, "Value");
+				}
+				else
+				{
+					CakeRaceMenu.UseDefaultReplay = true;
+				}
+				if (callback != null)
+				{
+					callback(replay);
+				}
+			}, delegate (string error)
 			{
-				callback(string.Empty, string.Empty);
-			}
-			return;
+				CakeRaceMenu.UseDefaultReplay = true;
+				if (callback != null)
+				{
+					callback(string.Empty);
+				}
+			}));
 		}
-		StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate (JObject functionResult)
-		{
-			string week = GetString(functionResult, "week");
-			string daysLeft = GetString(functionResult, "daysleft");
-			if (callback != null)
-			{
-				callback(week, daysLeft);
-			}
-		}, delegate (string error)
-		{
-			if (callback != null)
-			{
-				callback(string.Empty, string.Empty);
-			}
-		}));
-	}
 
-	private static string GetString(JObject table, string key)
-	{
-		if (table == null)
+		public void GetCakeRaceWeek(Action<string, string> callback)
 		{
-			return string.Empty;
+			if (!Singleton<PlayFabManager>.Instance.Initialized)
+			{
+				if (callback != null)
+				{
+					callback(string.Empty, string.Empty);
+				}
+				return;
+			}
+			StartCoroutine(Singleton<PlayFabManager>.Instance.Rest.ExecuteCloudScript("fetchCakeRaceWeek", null, delegate (JObject functionResult)
+			{
+				string week = GetString(functionResult, "week");
+				string daysLeft = GetString(functionResult, "daysleft");
+				if (callback != null)
+				{
+					callback(week, daysLeft);
+				}
+			}, delegate (string error)
+			{
+				if (callback != null)
+				{
+					callback(string.Empty, string.Empty);
+				}
+			}));
 		}
-		JToken value = table[key];
-		return (value == null) ? string.Empty : value.ToString();
+
+		private static string GetString(JObject table, string key)
+		{
+			if (table == null)
+			{
+				return string.Empty;
+			}
+			JToken value = table[key];
+			return (value == null) ? string.Empty : value.ToString();
+		}
 	}
 }

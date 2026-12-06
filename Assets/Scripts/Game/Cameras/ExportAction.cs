@@ -1,12 +1,17 @@
-﻿public class ExportAction : WPFMonoBehaviour
+﻿using RiseAndSwine.Core;
+
+namespace RiseAndSwine.Cameras
 {
-	public virtual void StartActions()
+	public class ExportAction : WPFMonoBehaviour
 	{
-	}
+		public virtual void StartActions()
+		{
+		}
 
-	public virtual void EndActions()
-	{
-	}
+		public virtual void EndActions()
+		{
+		}
 
-	public bool forceEnd;
+		public bool forceEnd;
+	}
 }

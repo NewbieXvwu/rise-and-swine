@@ -1,44 +1,49 @@
-﻿public class BuildCustomizationSpecificObject : WPFMonoBehaviour
+﻿using RiseAndSwine.Saves;
+
+namespace RiseAndSwine.Core
 {
-	private void Start()
+	public class BuildCustomizationSpecificObject : WPFMonoBehaviour
 	{
-		Condition condition = m_condition;
-		if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimited)
+		private void Start()
 		{
-			if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimitedHasFieldOfDreams)
+			Condition condition = m_condition;
+			if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimited)
 			{
-				if (condition == BuildCustomizationSpecificObject.Condition.HasLeaderboards)
+				if (condition != BuildCustomizationSpecificObject.Condition.IsContentLimitedHasFieldOfDreams)
 				{
-					DestroyIf(true);
+					if (condition == BuildCustomizationSpecificObject.Condition.HasLeaderboards)
+					{
+						DestroyIf(true);
+					}
+				}
+				else
+				{
+					DestroyIf(GameProgress.GetFullVersionUnlocked() || !GameProgress.GetSandboxUnlocked("S-F"));
 				}
 			}
 			else
 			{
-				DestroyIf(GameProgress.GetFullVersionUnlocked() || !GameProgress.GetSandboxUnlocked("S-F"));
+				DestroyIf(GameProgress.GetFullVersionUnlocked());
 			}
 		}
-		else
+
+		private void DestroyIf(bool flag)
 		{
-			DestroyIf(GameProgress.GetFullVersionUnlocked());
+			if (flag && !m_not)
+			{
+				Destroy(gameObject);
+			}
 		}
-	}
 
-	private void DestroyIf(bool flag)
-	{
-		if (flag && !m_not)
+		public Condition m_condition;
+
+		public bool m_not;
+
+		public enum Condition
 		{
-			Destroy(gameObject);
+			IsContentLimited,
+			IsContentLimitedHasFieldOfDreams,
+			HasLeaderboards
 		}
-	}
-
-	public Condition m_condition;
-
-	public bool m_not;
-
-	public enum Condition
-	{
-		IsContentLimited,
-		IsContentLimitedHasFieldOfDreams,
-		HasLeaderboards
 	}
 }

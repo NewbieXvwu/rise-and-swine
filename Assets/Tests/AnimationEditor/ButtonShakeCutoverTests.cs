@@ -58,7 +58,7 @@ public sealed class ButtonShakeCutoverTests
 				Assert.AreEqual((int)PlaybackWrapMode.Once, wraps.GetArrayElementAtIndex(0).intValue, owner.Key + " wrap");
 			}
 			Assert.IsNull(target.GetComponent<Animation>(), owner.Key + " still has a legacy Animation");
-			System.Type buttonType = Type.GetType("ButtonAnimation, Assembly-CSharp", throwOnError: true);
+			System.Type buttonType = Type.GetType("RiseAndSwine.Ui.ButtonAnimation, Assembly-CSharp", throwOnError: true);
 			Component button = target.GetComponentInParent(buttonType);
 			if (button)
 			{
@@ -83,7 +83,7 @@ public sealed class ButtonShakeCutoverTests
 			playback.Clip = clip;
 			Assert.IsTrue(playback.Play("ButtonShake"));
 			float before = playback.GetState(clip).Time;
-			System.Type type = Type.GetType("ButtonAnimation, Assembly-CSharp", throwOnError: true);
+			System.Type type = Type.GetType("RiseAndSwine.Ui.ButtonAnimation, Assembly-CSharp", throwOnError: true);
 			root.AddComponent(type);
 			Assert.IsTrue(playback.IsPlayingClip("ButtonShake"), "empty ActivateAnimationName must not stop the default state");
 			Assert.AreEqual(before, playback.GetState(clip).Time, 1e-4f, "empty ActivateAnimationName must not reset the default state");
@@ -126,7 +126,7 @@ public sealed class ButtonShakeCutoverTests
 		Assert.IsFalse(clip.legacy);
 		Assert.IsNull(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/Playback/ButtonShake_Playback.anim"));
 		GameObject dialog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/DailyChallengeDialog.prefab");
-		Type unscaledType = Type.GetType("UnscaledAnimation, Assembly-CSharp", throwOnError: true);
+		Type unscaledType = Type.GetType("RiseAndSwine.Presentation.UnscaledAnimation, Assembly-CSharp", throwOnError: true);
 		Component[] unscaledTargets = dialog.GetComponentsInChildren(unscaledType, true);
 		Assert.AreEqual(3, unscaledTargets.Length, "expected three UnscaledAnimation targets");
 		foreach (Component unscaled in unscaledTargets)

@@ -1,154 +1,158 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class Episode : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	public string Name
+	public class Episode : MonoBehaviour
 	{
-		get
+		public string Name
 		{
-			return m_name;
+			get
+			{
+				return m_name;
+			}
 		}
-	}
 
-	public string Label
-	{
-		get
+		public string Label
 		{
-			return m_label;
+			get
+			{
+				return m_label;
+			}
 		}
-	}
 
-	public string FlurryID
-	{
-		get
+		public string FlurryID
 		{
-			return m_flurryID;
+			get
+			{
+				return m_flurryID;
+			}
 		}
-	}
 
-	public string ClearAchievement
-	{
-		get
+		public string ClearAchievement
 		{
-			return m_clearAchievement;
+			get
+			{
+				return m_clearAchievement;
+			}
 		}
-	}
 
-	public string ThreeStarAchievement
-	{
-		get
+		public string ThreeStarAchievement
 		{
-			return m_3starAchievement;
+			get
+			{
+				return m_3starAchievement;
+			}
 		}
-	}
 
-	public string SpecialThreeStarAchievement
-	{
-		get
+		public string SpecialThreeStarAchievement
 		{
-			return m_special3StarAchievement;
+			get
+			{
+				return m_special3StarAchievement;
+			}
 		}
-	}
 
-	public bool OverrideInFlightMusic
-	{
-		get
+		public bool OverrideInFlightMusic
 		{
-			return m_overrideInFlightMusic;
+			get
+			{
+				return m_overrideInFlightMusic;
+			}
 		}
-	}
 
-	public bool OverrideBuildMusic
-	{
-		get
+		public bool OverrideBuildMusic
 		{
-			return m_overrideBuildingMusic;
+			get
+			{
+				return m_overrideBuildingMusic;
+			}
 		}
-	}
 
-	public GameObject InFlightMusic
-	{
-		get
+		public GameObject InFlightMusic
 		{
-			return inFlightMusic.LoadValue<GameObject>();
+			get
+			{
+				return inFlightMusic.LoadValue<GameObject>();
+			}
 		}
-	}
 
-	public GameObject BuildingMusic
-	{
-		get
+		public GameObject BuildingMusic
 		{
-			return buildingMusic.LoadValue<GameObject>();
+			get
+			{
+				return buildingMusic.LoadValue<GameObject>();
+			}
 		}
-	}
 
-	public List<EpisodeLevelInfo> LevelInfos
-	{
-		get
+		public List<EpisodeLevelInfo> LevelInfos
 		{
-			return m_levelInfos;
+			get
+			{
+				return m_levelInfos;
+			}
 		}
-	}
 
-	public List<int> StarLevelLimits
-	{
-		get
+		public List<int> StarLevelLimits
 		{
-			return m_starLimits;
+			get
+			{
+				return m_starLimits;
+			}
 		}
-	}
 
-	public int TotalLevelCount
-	{
-		get
+		public int TotalLevelCount
 		{
-			return totalLevelCount;
+			get
+			{
+				return totalLevelCount;
+			}
 		}
+
+		private void Awake()
+		{
+		}
+
+		[SerializeField]
+		private string m_name;
+
+		[SerializeField]
+		private string m_label;
+
+		[SerializeField]
+		private string m_flurryID;
+
+		[SerializeField]
+		private string m_clearAchievement;
+
+		[SerializeField]
+		private string m_3starAchievement;
+
+		[SerializeField]
+		private string m_special3StarAchievement;
+
+		[SerializeField]
+		private bool m_overrideInFlightMusic;
+
+		[SerializeField]
+		private BundleDataObject inFlightMusic;
+
+		[SerializeField]
+		private bool m_overrideBuildingMusic;
+
+		[SerializeField]
+		private BundleDataObject buildingMusic;
+
+		[SerializeField]
+		private int totalLevelCount;
+
+		public bool m_showStarLevelTransition = true;
+
+		[HideInInspector]
+		public List<EpisodeLevelInfo> m_levelInfos = new List<EpisodeLevelInfo>();
+
+		[SerializeField]
+		private List<int> m_starLimits = new List<int>();
 	}
-
-	private void Awake()
-	{
-	}
-
-	[SerializeField]
-	private string m_name;
-
-	[SerializeField]
-	private string m_label;
-
-	[SerializeField]
-	private string m_flurryID;
-
-	[SerializeField]
-	private string m_clearAchievement;
-
-	[SerializeField]
-	private string m_3starAchievement;
-
-	[SerializeField]
-	private string m_special3StarAchievement;
-
-	[SerializeField]
-	private bool m_overrideInFlightMusic;
-
-	[SerializeField]
-	private BundleDataObject inFlightMusic;
-
-	[SerializeField]
-	private bool m_overrideBuildingMusic;
-
-	[SerializeField]
-	private BundleDataObject buildingMusic;
-
-	[SerializeField]
-	private int totalLevelCount;
-
-	public bool m_showStarLevelTransition = true;
-
-	[HideInInspector]
-	public List<EpisodeLevelInfo> m_levelInfos = new List<EpisodeLevelInfo>();
-
-	[SerializeField]
-	private List<int> m_starLimits = new List<int>();
 }

@@ -1,14 +1,18 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Core;
+using TMPro;
 using UnityEngine;
 
-public class PausePage : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void OnEnable()
+	public class PausePage : MonoBehaviour
 	{
-		m_levelNumber = transform.Find("LevelNumber").GetComponent<TextMeshPro>();
-		string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
-		m_levelNumber.text = currentLevelIdentifier;
-	}
+		private void OnEnable()
+		{
+			m_levelNumber = transform.Find("LevelNumber").GetComponent<TextMeshPro>();
+			string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
+			m_levelNumber.text = currentLevelIdentifier;
+		}
 
-	private TextMeshPro m_levelNumber;
+		private TextMeshPro m_levelNumber;
+	}
 }

@@ -1,11 +1,14 @@
-﻿public enum LootCrateType
+﻿namespace RiseAndSwine.Rewards
 {
-	None = -1,
-	Wood,
-	Metal,
-	Gold,
-	Cardboard,
-	Glass,
-	Bronze,
-	Marble
+	public enum LootCrateType
+	{
+		None = -1,
+		Wood,
+		Metal,
+		Gold,
+		Cardboard,
+		Glass,
+		Bronze,
+		Marble
+	}
 }

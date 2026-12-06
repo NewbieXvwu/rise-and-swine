@@ -1,34 +1,40 @@
 ﻿using UnityEngine;
 using TMPro;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Ui;
 
-public class CakeRaceLockedDialog : TextDialog
+namespace RiseAndSwine.CakeRace
 {
-	public new void Close()
+	public class CakeRaceLockedDialog : TextDialog
 	{
-		base.Close();
-	}
-
-	public void SetLevelRequirement(int levelRequirement)
-	{
-		Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(descriptionKey, null);
-		if (localeParameters.translation.Contains("{0}"))
+		public new void Close()
 		{
-			TextMeshHelper.UpdateTextMeshes(descriptionLabel, string.Format(localeParameters.translation, levelRequirement), false);
+			base.Close();
 		}
-		else
+
+		public void SetLevelRequirement(int levelRequirement)
 		{
-			TextMeshHelper.UpdateTextMeshes(descriptionLabel, localeParameters.translation, false);
+			Localizer.LocaleParameters localeParameters = Singleton<Localizer>.Instance.Resolve(descriptionKey, null);
+			if (localeParameters.translation.Contains("{0}"))
+			{
+				TextMeshHelper.UpdateTextMeshes(descriptionLabel, string.Format(localeParameters.translation, levelRequirement), false);
+			}
+			else
+			{
+				TextMeshHelper.UpdateTextMeshes(descriptionLabel, localeParameters.translation, false);
+			}
+			TextMeshHelper.Wrap(descriptionLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 16 : 8);
+			TextMeshHelper.UpdateTextMeshes(levelRequirementLabel, levelRequirement.ToString(), false);
 		}
-		TextMeshHelper.Wrap(descriptionLabel, (!TextMeshHelper.UsesKanjiCharacters()) ? 16 : 8);
-		TextMeshHelper.UpdateTextMeshes(levelRequirementLabel, levelRequirement.ToString(), false);
+
+		[SerializeField]
+		private TMP_Text[] levelRequirementLabel;
+
+		[SerializeField]
+		private TMP_Text[] descriptionLabel;
+
+		[SerializeField]
+		private string descriptionKey;
 	}
-
-	[SerializeField]
-	private TMP_Text[] levelRequirementLabel;
-
-	[SerializeField]
-	private TMP_Text[] descriptionLabel;
-
-	[SerializeField]
-	private string descriptionKey;
 }

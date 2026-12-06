@@ -1,30 +1,34 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 using UnityEngine.Serialization;
 
-public class TimeChallenge : Challenge
+namespace RiseAndSwine.Levels
 {
-	public override ChallengeType Type
+	public class TimeChallenge : Challenge
 	{
-		get
+		public override ChallengeType Type
 		{
-			return Challenge.ChallengeType.Time;
+			get
+			{
+				return Challenge.ChallengeType.Time;
+			}
 		}
-	}
 
-	public override bool IsCompleted()
-	{
-		const float hundredthsPerSecond = 100f;
-		float num = Mathf.Floor(WPFMonoBehaviour.levelManager.CompletionTime * hundredthsPerSecond) / hundredthsPerSecond;
-		return num <= TargetTime;
-	}
+		public override bool IsCompleted()
+		{
+			const float hundredthsPerSecond = 100f;
+			float num = Mathf.Floor(WPFMonoBehaviour.levelManager.CompletionTime * hundredthsPerSecond) / hundredthsPerSecond;
+			return num <= TargetTime;
+		}
 
-	public override float TimeLimit()
-	{
-		return TargetTime;
-	}
+		public override float TimeLimit()
+		{
+			return TargetTime;
+		}
 
-	// Level data and TimeChallenge.prefab store the old name.
-	[LevelDataName("m_targetTime")]
-	[FormerlySerializedAs("m_targetTime")]
-	public float TargetTime;
+		// Level data and TimeChallenge.prefab store the old name.
+		[LevelDataName("m_targetTime")]
+		[FormerlySerializedAs("m_targetTime")]
+		public float TargetTime;
+	}
 }

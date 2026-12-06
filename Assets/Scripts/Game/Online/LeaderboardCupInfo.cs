@@ -1,158 +1,163 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
 using RiseAndSwine.Modding;
 using UnityEngine;
 
-public class LeaderboardCupInfo : MonoBehaviour
+namespace RiseAndSwine.Online
 {
-	private void OnEnable()
+	public class LeaderboardCupInfo : MonoBehaviour
 	{
-		Init(null);
-		if (leaderboardDialog != null && leaderboardDialog.ShowingCupAnimation)
+		private void OnEnable()
 		{
-			return;
-		}
-		int currentLeaderboardCup = (int)CakeRaceMenu.GetCurrentLeaderboardCup();
-		for (int i = 1; i <= cups.Length; i++)
-		{
-			EnableCup((PlayFabLeaderboard.Leaderboard)i, i == currentLeaderboardCup);
-		}
-	}
-
-	private void OnDisable()
-	{
-		for (int i = 0; i < cups.Length; i++)
-		{
-			GameObject gameObject = cups[i].Find("CupIcon").gameObject;
-			AnimationPlayback playback = (!gameObject) ? null : gameObject.GetComponent<AnimationPlayback>();
-			if (playback)
+			Init(null);
+			if (leaderboardDialog != null && leaderboardDialog.ShowingCupAnimation)
 			{
-				playback.Stop();
+				return;
+			}
+			int currentLeaderboardCup = (int)CakeRaceMenu.GetCurrentLeaderboardCup();
+			for (int i = 1; i <= cups.Length; i++)
+			{
+				EnableCup((PlayFabLeaderboard.Leaderboard)i, i == currentLeaderboardCup);
 			}
 		}
-	}
 
-	public void Init(LeaderboardDialog newDialog = null)
-	{
-		if (initialized)
+		private void OnDisable()
 		{
-			return;
-		}
-		if (newDialog != null)
-		{
-			leaderboardDialog = newDialog;
-		}
-		if (cups == null)
-		{
-			cups = new Transform[6];
-			for (int i = 1; i <= 6; i++)
+			for (int i = 0; i < cups.Length; i++)
 			{
-				string name = string.Format("CupGrid/Cup{0}", i);
-				cups[i - 1] = transform.Find(name);
+				GameObject gameObject = cups[i].Find("CupIcon").gameObject;
+				AnimationPlayback playback = (!gameObject) ? null : gameObject.GetComponent<AnimationPlayback>();
+				if (playback)
+				{
+					playback.Stop();
+				}
 			}
 		}
-		initialized = true;
-	}
 
-	private IEnumerator AnimEnableCup(PlayFabLeaderboard.Leaderboard cup, bool enable)
-	{
-		Init(null);
-		if (cups == null)
+		public void Init(LeaderboardDialog newDialog = null)
 		{
-			yield break;
+			if (initialized)
+			{
+				return;
+			}
+			if (newDialog != null)
+			{
+				leaderboardDialog = newDialog;
+			}
+			if (cups == null)
+			{
+				cups = new Transform[6];
+				for (int i = 1; i <= 6; i++)
+				{
+					string name = string.Format("CupGrid/Cup{0}", i);
+					cups[i - 1] = transform.Find(name);
+				}
+			}
+			initialized = true;
 		}
-		int cupIndex = (int)cup;
-		cupIndex--;
-		if (cupIndex >= 0 && cupIndex < cups.Length && cups[cupIndex] != null)
+
+		private IEnumerator AnimEnableCup(PlayFabLeaderboard.Leaderboard cup, bool enable)
 		{
-			Transform currentCupGraphics = cups[cupIndex].Find("BarYou");
-			Transform shine = cups[cupIndex].Find("Shine");
-			if (currentCupGraphics.gameObject.activeSelf == enable)
+			Init(null);
+			if (cups == null)
 			{
 				yield break;
 			}
-			if (!enable && shine)
+			int cupIndex = (int)cup;
+			cupIndex--;
+			if (cupIndex >= 0 && cupIndex < cups.Length && cups[cupIndex] != null)
 			{
-				shine.gameObject.SetActive(true);
-				shine.transform.localScale = Vector3.one;
-				yield return StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
+				Transform currentCupGraphics = cups[cupIndex].Find("BarYou");
+				Transform shine = cups[cupIndex].Find("Shine");
+				if (currentCupGraphics.gameObject.activeSelf == enable)
 				{
-					shine.transform.localScale = Vector3.Lerp(Vector3.zero, Vector3.one, t);
-				}));
-				shine.gameObject.SetActive(false);
-			}
-			else if (enable && shine)
-			{
-				shine.gameObject.SetActive(true);
-				shine.transform.localScale = Vector3.zero;
-				yield return StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
+					yield break;
+				}
+				if (!enable && shine)
 				{
-					shine.transform.localScale = Vector3.Lerp(Vector3.one, Vector3.zero, t);
-				}));
-				GameObject icon = cups[cupIndex].Find("CupIcon").gameObject;
-				AnimationPlayback playback = (!icon) ? null : icon.GetComponent<AnimationPlayback>();
-				if (playback)
+					shine.gameObject.SetActive(true);
+					shine.transform.localScale = Vector3.one;
+					yield return StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
+					{
+						shine.transform.localScale = Vector3.Lerp(Vector3.zero, Vector3.one, t);
+					}));
+					shine.gameObject.SetActive(false);
+				}
+				else if (enable && shine)
 				{
-					playback.Play();
+					shine.gameObject.SetActive(true);
+					shine.transform.localScale = Vector3.zero;
+					yield return StartCoroutine(CoroutineRunner.DeltaAction(0.5f, false, delegate (float t)
+					{
+						shine.transform.localScale = Vector3.Lerp(Vector3.one, Vector3.zero, t);
+					}));
+					GameObject icon = cups[cupIndex].Find("CupIcon").gameObject;
+					AnimationPlayback playback = (!icon) ? null : icon.GetComponent<AnimationPlayback>();
+					if (playback)
+					{
+						playback.Play();
+					}
+				}
+				if (currentCupGraphics != null)
+				{
+					currentCupGraphics.gameObject.SetActive(enable);
 				}
 			}
-			if (currentCupGraphics != null)
+			yield break;
+		}
+
+		private void EnableCup(PlayFabLeaderboard.Leaderboard cup, bool enable)
+		{
+			Init(null);
+			if (cups == null)
 			{
-				currentCupGraphics.gameObject.SetActive(enable);
+				return;
+			}
+			int num = cup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
+			if (num >= 0 && num < cups.Length && cups[num] != null)
+			{
+				Transform transform = cups[num].Find("BarYou");
+				Transform transform2 = cups[num].Find("Shine");
+				if (transform)
+				{
+					transform.gameObject.SetActive(enable);
+				}
+				if (transform2)
+				{
+					transform2.gameObject.SetActive(enable);
+				}
 			}
 		}
-		yield break;
-	}
 
-	private void EnableCup(PlayFabLeaderboard.Leaderboard cup, bool enable)
-	{
-		Init(null);
-		if (cups == null)
+		public void ShowCupAnimation(int cupIndex, Action callback)
 		{
-			return;
+			StartCoroutine(PlayCupAdvanceAnimation((PlayFabLeaderboard.Leaderboard)cupIndex, callback));
 		}
-		int num = cup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
-		if (num >= 0 && num < cups.Length && cups[num] != null)
+
+		private IEnumerator PlayCupAdvanceAnimation(PlayFabLeaderboard.Leaderboard newCup, Action callback)
 		{
-			Transform transform = cups[num].Find("BarYou");
-			Transform transform2 = cups[num].Find("Shine");
-			if (transform)
+			int oldCupIndex = newCup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
+			for (int i = 0; i <= cups.Length; i++)
 			{
-				transform.gameObject.SetActive(enable);
+				EnableCup((PlayFabLeaderboard.Leaderboard)i, false);
 			}
-			if (transform2)
+			EnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, true);
+			yield return new WaitForSeconds(0.75f);
+			yield return StartCoroutine(AnimEnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, false));
+			yield return StartCoroutine(AnimEnableCup(newCup, true));
+			if (callback != null)
 			{
-				transform2.gameObject.SetActive(enable);
+				callback();
 			}
+			yield break;
 		}
+
+		private Transform[] cups;
+
+		private LeaderboardDialog leaderboardDialog;
+
+		private bool initialized;
 	}
-
-	public void ShowCupAnimation(int cupIndex, Action callback)
-	{
-		StartCoroutine(PlayCupAdvanceAnimation((PlayFabLeaderboard.Leaderboard)cupIndex, callback));
-	}
-
-	private IEnumerator PlayCupAdvanceAnimation(PlayFabLeaderboard.Leaderboard newCup, Action callback)
-	{
-		int oldCupIndex = newCup - PlayFabLeaderboard.Leaderboard.CakeRaceCupF;
-		for (int i = 0; i <= cups.Length; i++)
-		{
-			EnableCup((PlayFabLeaderboard.Leaderboard)i, false);
-		}
-		EnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, true);
-		yield return new WaitForSeconds(0.75f);
-		yield return StartCoroutine(AnimEnableCup((PlayFabLeaderboard.Leaderboard)oldCupIndex, false));
-		yield return StartCoroutine(AnimEnableCup(newCup, true));
-		if (callback != null)
-		{
-			callback();
-		}
-		yield break;
-	}
-
-	private Transform[] cups;
-
-	private LeaderboardDialog leaderboardDialog;
-
-	private bool initialized;
 }

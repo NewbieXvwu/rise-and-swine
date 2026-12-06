@@ -1,18 +1,21 @@
 ﻿using UnityEngine;
 
-public class ParallaxCloudMover : CloudMover
+namespace RiseAndSwine.Presentation
 {
-	private void Update()
+	public class ParallaxCloudMover : CloudMover
 	{
-		Vector3 localPosition = transform.localPosition + Vector3.right * m_velocity * Time.deltaTime;
-		if (Mathf.Sign(m_velocity) * localPosition.x > transform.parent.position.x + m_limits)
+		private void Update()
 		{
-			localPosition.x = -m_limits * Mathf.Sign(m_velocity);
+			Vector3 localPosition = transform.localPosition + Vector3.right * m_velocity * Time.deltaTime;
+			if (Mathf.Sign(m_velocity) * localPosition.x > transform.parent.position.x + m_limits)
+			{
+				localPosition.x = -m_limits * Mathf.Sign(m_velocity);
+			}
+			if (Mathf.Sign(m_velocity) * localPosition.x < transform.parent.position.x - m_limits)
+			{
+				localPosition.x = m_limits * Mathf.Sign(m_velocity);
+			}
+			transform.localPosition = localPosition;
 		}
-		if (Mathf.Sign(m_velocity) * localPosition.x < transform.parent.position.x - m_limits)
-		{
-			localPosition.x = m_limits * Mathf.Sign(m_velocity);
-		}
-		transform.localPosition = localPosition;
 	}
 }

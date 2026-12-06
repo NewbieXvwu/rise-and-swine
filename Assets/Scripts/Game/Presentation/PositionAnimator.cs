@@ -3,89 +3,92 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PositionAnimator : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Start()
+	public class PositionAnimator : MonoBehaviour
 	{
-		StartAnimation();
-	}
-
-	private void OnEnable()
-	{
-		StartAnimation();
-	}
-
-	private void OnDisable()
-	{
-		StopAnimation();
-	}
-
-	private void StartAnimation()
-	{
-		if (!animating)
+		private void Start()
 		{
-			StartCoroutine(Animate());
+			StartAnimation();
 		}
-	}
 
-	private void StopAnimation()
-	{
-		animating = false;
-	}
-
-	private IEnumerator Animate()
-	{
-		animating = true;
-		while (animating)
+		private void OnEnable()
 		{
-			for (int i = 0; i < animStates.Count; i++)
+			StartAnimation();
+		}
+
+		private void OnDisable()
+		{
+			StopAnimation();
+		}
+
+		private void StartAnimation()
+		{
+			if (!animating)
 			{
-				for (int j = 0; j < animStates[i].objectStates.Count; j++)
-				{
-					Transform obj = animStates[i].objectStates[j].obj;
-					if (!(obj == null))
-					{
-						if (animStates[i].objectStates[j].enabled)
-						{
-							obj.gameObject.SetActive(true);
-							obj.localPosition = new Vector3(animStates[i].objectStates[j].pos.x, animStates[i].objectStates[j].pos.y, obj.localPosition.z);
-						}
-						else
-						{
-							obj.gameObject.SetActive(false);
-						}
-					}
-				}
-				yield return new WaitForSeconds(animStates[i].length);
+				StartCoroutine(Animate());
 			}
 		}
-		yield break;
-	}
 
-	public List<AnimState> animStates;
+		private void StopAnimation()
+		{
+			animating = false;
+		}
 
-	private bool animating;
+		private IEnumerator Animate()
+		{
+			animating = true;
+			while (animating)
+			{
+				for (int i = 0; i < animStates.Count; i++)
+				{
+					for (int j = 0; j < animStates[i].objectStates.Count; j++)
+					{
+						Transform obj = animStates[i].objectStates[j].obj;
+						if (!(obj == null))
+						{
+							if (animStates[i].objectStates[j].enabled)
+							{
+								obj.gameObject.SetActive(true);
+								obj.localPosition = new Vector3(animStates[i].objectStates[j].pos.x, animStates[i].objectStates[j].pos.y, obj.localPosition.z);
+							}
+							else
+							{
+								obj.gameObject.SetActive(false);
+							}
+						}
+					}
+					yield return new WaitForSeconds(animStates[i].length);
+				}
+			}
+			yield break;
+		}
 
-	[Serializable]
-	public class ObjectState
-	{
-		[SerializeField]
-		public Transform obj;
+		public List<AnimState> animStates;
 
-		[SerializeField]
-		public Vector2 pos;
+		private bool animating;
 
-		[SerializeField]
-		public bool enabled;
-	}
+		[Serializable]
+		public class ObjectState
+		{
+			[SerializeField]
+			public Transform obj;
 
-	[Serializable]
-	public class AnimState
-	{
-		[SerializeField]
-		public List<ObjectState> objectStates;
+			[SerializeField]
+			public Vector2 pos;
 
-		[SerializeField]
-		public float length;
+			[SerializeField]
+			public bool enabled;
+		}
+
+		[Serializable]
+		public class AnimState
+		{
+			[SerializeField]
+			public List<ObjectState> objectStates;
+
+			[SerializeField]
+			public float length;
+		}
 	}
 }

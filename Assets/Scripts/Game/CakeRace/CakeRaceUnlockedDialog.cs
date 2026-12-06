@@ -1,75 +1,82 @@
-﻿public class CakeRaceUnlockedDialog : TextDialog
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Menus;
+using RiseAndSwine.Ui;
+
+namespace RiseAndSwine.CakeRace
 {
-	protected override void Awake()
+	public class CakeRaceUnlockedDialog : TextDialog
 	{
-		base.Awake();
-		onClose += HandleClosed;
-		m_try = false;
-		ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
-	}
-
-	protected override void OnEnable()
-	{
-		base.OnEnable();
-		EventManager.Send(new UIEvent(UIEvent.Type.OpenedCakeRaceUnlockedPopup));
-	}
-
-	protected override void OnDisable()
-	{
-		base.OnDisable();
-		EventManager.Send(new UIEvent(UIEvent.Type.ClosedCakeRaceUnlockedPopup));
-	}
-
-	private void OnDestroy()
-	{
-		onClose -= HandleClosed;
-	}
-
-	public void TryNow()
-	{
-		m_try = true;
-		Close();
-	}
-
-	public new void Close()
-	{
-		if (m_try)
+		protected override void Awake()
 		{
-			ForceCakeRace();
+			base.Awake();
+			onClose += HandleClosed;
+			m_try = false;
+			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
 		}
-		else
-		{
-			UnlockCakeRace();
-		}
-		base.Close();
-	}
 
-	private void ForceCakeRace()
-	{
-		MainMenu mainMenu = FindAnyObjectByType<MainMenu>();
-		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
+		protected override void OnEnable()
 		{
-			mainMenu.ForceCakeRaceButton();
+			base.OnEnable();
+			EventManager.Send(new UIEvent(UIEvent.Type.OpenedCakeRaceUnlockedPopup));
 		}
-		else
+
+		protected override void OnDisable()
 		{
-			Singleton<GameManager>.Instance.LoadMainMenu(true);
+			base.OnDisable();
+			EventManager.Send(new UIEvent(UIEvent.Type.ClosedCakeRaceUnlockedPopup));
 		}
-	}
 
-	private void UnlockCakeRace()
-	{
-		MainMenu mainMenu = FindAnyObjectByType<MainMenu>();
-		if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
+		private void OnDestroy()
 		{
-			mainMenu.UnlockCakeRaceButton();
+			onClose -= HandleClosed;
 		}
-	}
 
-	private void HandleClosed()
-	{
-		Destroy(gameObject);
-	}
+		public void TryNow()
+		{
+			m_try = true;
+			Close();
+		}
 
-	private bool m_try;
+		public new void Close()
+		{
+			if (m_try)
+			{
+				ForceCakeRace();
+			}
+			else
+			{
+				UnlockCakeRace();
+			}
+			base.Close();
+		}
+
+		private void ForceCakeRace()
+		{
+			MainMenu mainMenu = FindAnyObjectByType<MainMenu>();
+			if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
+			{
+				mainMenu.ForceCakeRaceButton();
+			}
+			else
+			{
+				Singleton<GameManager>.Instance.LoadMainMenu(true);
+			}
+		}
+
+		private void UnlockCakeRace()
+		{
+			MainMenu mainMenu = FindAnyObjectByType<MainMenu>();
+			if (Singleton<GameManager>.Instance.GetGameState() == GameManager.GameState.MainMenu && mainMenu != null)
+			{
+				mainMenu.UnlockCakeRaceButton();
+			}
+		}
+
+		private void HandleClosed()
+		{
+			Destroy(gameObject);
+		}
+
+		private bool m_try;
+	}
 }

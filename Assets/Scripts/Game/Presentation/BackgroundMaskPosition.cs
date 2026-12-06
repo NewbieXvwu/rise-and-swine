@@ -1,17 +1,20 @@
 ﻿using UnityEngine;
 
-public class BackgroundMaskPosition : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void OnEnable()
+	public class BackgroundMaskPosition : MonoBehaviour
 	{
-		BackgroundMask.Show(true, this, sortingLayerName, transform, Vector3.zero, false);
-	}
+		private void OnEnable()
+		{
+			BackgroundMask.Show(true, this, sortingLayerName, transform, Vector3.zero, false);
+		}
 
-	private void OnDisable()
-	{
-		BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
-	}
+		private void OnDisable()
+		{
+			BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
+		}
 
-	[SerializeField]
-	private string sortingLayerName = "Default";
+		[SerializeField]
+		private string sortingLayerName = "Default";
+	}
 }

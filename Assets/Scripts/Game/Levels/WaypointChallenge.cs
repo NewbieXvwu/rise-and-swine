@@ -1,17 +1,20 @@
-﻿public class WaypointChallenge : Challenge
+﻿namespace RiseAndSwine.Levels
 {
-	public override ChallengeType Type
+	public class WaypointChallenge : Challenge
 	{
-		get
+		public override ChallengeType Type
 		{
-			return Challenge.ChallengeType.Box;
+			get
+			{
+				return Challenge.ChallengeType.Box;
+			}
 		}
-	}
 
-	public override bool IsCompleted()
-	{
-		return m_target.collected;
-	}
+		public override bool IsCompleted()
+		{
+			return m_target.collected;
+		}
 
-	public Collectable m_target;
+		public Collectable m_target;
+	}
 }

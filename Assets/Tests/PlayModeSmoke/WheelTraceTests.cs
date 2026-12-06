@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 public sealed class WheelTraceTests
 {
-	private static readonly Type Support = Type.GetType("WheelTraceTestSupport, Assembly-CSharp", throwOnError: true);
+	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.WheelTraceTestSupport, Assembly-CSharp", throwOnError: true);
 	private static readonly MethodInfo BeginMethod = Support.GetMethod(
 		"Begin", BindingFlags.Public | BindingFlags.Static, null,
 		new[] { typeof(string), typeof(string), typeof(int) }, null);

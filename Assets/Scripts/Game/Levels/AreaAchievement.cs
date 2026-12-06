@@ -1,11 +1,14 @@
 ﻿using UnityEngine;
 
-public class AreaAchievement : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Awake()
+	public class AreaAchievement : MonoBehaviour
 	{
-		Destroy(gameObject);
-	}
+		private void Awake()
+		{
+			Destroy(gameObject);
+		}
 
-	public string achievementId;
+		public string achievementId;
+	}
 }

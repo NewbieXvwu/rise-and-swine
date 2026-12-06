@@ -1,25 +1,30 @@
-﻿using RiseAndSwine.Modding;
+﻿using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
-public class PlayOnEnable : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void OnEnable()
+	public class PlayOnEnable : MonoBehaviour
 	{
-		if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(animName))
+		private void OnEnable()
 		{
-			GetComponent<AnimationPlayback>().Play(animName);
+			if (GetComponent<AnimationPlayback>() && !string.IsNullOrEmpty(animName))
+			{
+				GetComponent<AnimationPlayback>().Play(animName);
+			}
+			if (GetComponent<ParticleSystem>())
+			{
+				GetComponent<ParticleSystem>().Play();
+			}
+			if (soundEffect2d)
+			{
+				Singleton<AudioManager>.Instance.Play2dEffect(soundEffect2d);
+			}
 		}
-		if (GetComponent<ParticleSystem>())
-		{
-			GetComponent<ParticleSystem>().Play();
-		}
-		if (soundEffect2d)
-		{
-			Singleton<AudioManager>.Instance.Play2dEffect(soundEffect2d);
-		}
+
+		public string animName;
+
+		public AudioSource soundEffect2d;
 	}
-
-	public string animName;
-
-	public AudioSource soundEffect2d;
 }

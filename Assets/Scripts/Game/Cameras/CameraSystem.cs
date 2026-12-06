@@ -1,21 +1,24 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-public class CameraSystem : MonoBehaviour
+namespace RiseAndSwine.Cameras
 {
-	private void Awake()
+	public class CameraSystem : MonoBehaviour
 	{
-		Vector3 cameraPosition = transform.position;
-		const float cameraSpawnDepthOffset = -100f;
-		cameraPosition.z += cameraSpawnDepthOffset;
-		foreach (GameObject cameraPrefab in m_cameraPrefabs)
+		private void Awake()
 		{
-			GameObject cameraObject = Instantiate<GameObject>(cameraPrefab);
-			cameraObject.name = cameraPrefab.name;
-			cameraObject.transform.parent = transform;
-			cameraObject.transform.position = cameraPosition;
+			Vector3 cameraPosition = transform.position;
+			const float cameraSpawnDepthOffset = -100f;
+			cameraPosition.z += cameraSpawnDepthOffset;
+			foreach (GameObject cameraPrefab in m_cameraPrefabs)
+			{
+				GameObject cameraObject = Instantiate<GameObject>(cameraPrefab);
+				cameraObject.name = cameraPrefab.name;
+				cameraObject.transform.parent = transform;
+				cameraObject.transform.position = cameraPosition;
+			}
 		}
-	}
 
-	public List<GameObject> m_cameraPrefabs;
+		public List<GameObject> m_cameraPrefabs;
+	}
 }

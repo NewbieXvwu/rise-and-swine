@@ -1,18 +1,21 @@
 ﻿using UnityEngine;
 
-public class Billboard : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	public void LateUpdate()
+	public class Billboard : MonoBehaviour
 	{
-		Vector3 normalized = (transform.position - Camera.main.transform.position).normalized;
-		Vector3 rhs = transform.right;
-		if (m_upFrom)
+		public void LateUpdate()
 		{
-			rhs = Vector3.Cross(m_upFrom.up, normalized);
+			Vector3 normalized = (transform.position - Camera.main.transform.position).normalized;
+			Vector3 rhs = transform.right;
+			if (m_upFrom)
+			{
+				rhs = Vector3.Cross(m_upFrom.up, normalized);
+			}
+			Vector3 normalized2 = Vector3.Cross(normalized, rhs).normalized;
+			transform.rotation = Quaternion.LookRotation(normalized, normalized2);
 		}
-		Vector3 normalized2 = Vector3.Cross(normalized, rhs).normalized;
-		transform.rotation = Quaternion.LookRotation(normalized, normalized2);
-	}
 
-	public Transform m_upFrom;
+		public Transform m_upFrom;
+	}
 }

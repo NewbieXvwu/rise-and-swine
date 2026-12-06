@@ -1,52 +1,56 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class VisibilityToggle : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	private void Awake()
+	public class VisibilityToggle : MonoBehaviour
 	{
-		Enable(isEnabledAtStart);
-		if (string.IsNullOrEmpty(gameConfigTitle) || string.IsNullOrEmpty(gameConfigKey) || Singleton<GameConfigurationManager>.Instance == null)
+		private void Awake()
 		{
-			return;
+			Enable(isEnabledAtStart);
+			if (string.IsNullOrEmpty(gameConfigTitle) || string.IsNullOrEmpty(gameConfigKey) || Singleton<GameConfigurationManager>.Instance == null)
+			{
+				return;
+			}
+			if (Singleton<GameConfigurationManager>.Instance.HasData)
+			{
+				OnDataFetched();
+			}
+			else
+			{
+				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
+				instance.OnHasData += new Action(OnDataFetched);
+			}
 		}
-		if (Singleton<GameConfigurationManager>.Instance.HasData)
+
+		private void OnDestroy()
 		{
-			OnDataFetched();
+			if (Singleton<GameConfigurationManager>.Instance != null)
+			{
+				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
+				instance.OnHasData -= new Action(OnDataFetched);
+			}
 		}
-		else
+
+		private void OnDataFetched()
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData += new Action(OnDataFetched);
+			Enable(Singleton<GameConfigurationManager>.Instance.GetValue<bool>(gameConfigTitle, gameConfigKey));
 		}
-	}
 
-	private void OnDestroy()
-	{
-		if (Singleton<GameConfigurationManager>.Instance != null)
+		private void Enable(bool enable)
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData -= new Action(OnDataFetched);
+			UnityEngine.Debug.LogWarning("VisibilityToggle: " + enable.ToString());
+			gameObject.SetActive(enable);
 		}
+
+		[SerializeField]
+		private string gameConfigTitle = string.Empty;
+
+		[SerializeField]
+		private string gameConfigKey = string.Empty;
+
+		[SerializeField]
+		private bool isEnabledAtStart = true;
 	}
-
-	private void OnDataFetched()
-	{
-		Enable(Singleton<GameConfigurationManager>.Instance.GetValue<bool>(gameConfigTitle, gameConfigKey));
-	}
-
-	private void Enable(bool enable)
-	{
-		UnityEngine.Debug.LogWarning("VisibilityToggle: " + enable.ToString());
-		gameObject.SetActive(enable);
-	}
-
-	[SerializeField]
-	private string gameConfigTitle = string.Empty;
-
-	[SerializeField]
-	private string gameConfigKey = string.Empty;
-
-	[SerializeField]
-	private bool isEnabledAtStart = true;
 }

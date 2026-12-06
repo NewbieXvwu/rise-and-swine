@@ -1,17 +1,22 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+using UnityEngine;
 
-public struct PartPlacedEvent : EventManager.Event
+namespace RiseAndSwine.Construction
 {
-	public PartPlacedEvent(BasePart.PartType partType, BasePart.PartTier partTier, Vector3 position)
+	public struct PartPlacedEvent : EventManager.Event
 	{
-		this.partType = partType;
-		this.partTier = partTier;
-		this.position = position;
+		public PartPlacedEvent(BasePart.PartType partType, BasePart.PartTier partTier, Vector3 position)
+		{
+			this.partType = partType;
+			this.partTier = partTier;
+			this.position = position;
+		}
+
+		public BasePart.PartType partType;
+
+		public BasePart.PartTier partTier;
+
+		public Vector3 position;
 	}
-
-	public BasePart.PartType partType;
-
-	public BasePart.PartTier partTier;
-
-	public Vector3 position;
 }

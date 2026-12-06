@@ -1,9 +1,14 @@
-﻿public class LevelUpEvent : EventManager.Event
-{
-	public LevelUpEvent(int newLevel)
-	{
-		this.newLevel = newLevel;
-	}
+﻿using RiseAndSwine.Core;
 
-	public int newLevel;
+namespace RiseAndSwine.Saves
+{
+	public class LevelUpEvent : EventManager.Event
+	{
+		public LevelUpEvent(int newLevel)
+		{
+			this.newLevel = newLevel;
+		}
+
+		public int newLevel;
+	}
 }

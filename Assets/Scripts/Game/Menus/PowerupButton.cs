@@ -1,49 +1,53 @@
-﻿using TMPro;
+﻿using RiseAndSwine.Ui;
+using TMPro;
 using UnityEngine;
 
-public class PowerupButton : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void Start()
+	public class PowerupButton : MonoBehaviour
 	{
-		Initialize();
-	}
-
-	private void Initialize()
-	{
-		if (initialized)
+		private void Start()
 		{
-			return;
+			Initialize();
 		}
-		textMeshes = GetComponentsInChildren<TextMeshPro>();
-		initialized = true;
-	}
 
-	public void SetText(string text)
-	{
-		Initialize();
-		for (int i = 0; i < textMeshes.Length; i++)
+		private void Initialize()
 		{
-			textMeshes[i].text = text;
+			if (initialized)
+			{
+				return;
+			}
+			textMeshes = GetComponentsInChildren<TextMeshPro>();
+			initialized = true;
 		}
+
+		public void SetText(string text)
+		{
+			Initialize();
+			for (int i = 0; i < textMeshes.Length; i++)
+			{
+				textMeshes[i].text = text;
+			}
+		}
+
+		public void SetAvailable(bool available)
+		{
+			disabledIcon.SetActive(!available);
+		}
+
+		public void SetUsedState(bool used)
+		{
+			spriteAnimation.Play((!used) ? "Default" : "Used");
+		}
+
+		[SerializeField]
+		private GameObject disabledIcon;
+
+		[SerializeField]
+		private SpriteAnimation spriteAnimation;
+
+		private TextMeshPro[] textMeshes;
+
+		private bool initialized;
 	}
-
-	public void SetAvailable(bool available)
-	{
-		disabledIcon.SetActive(!available);
-	}
-
-	public void SetUsedState(bool used)
-	{
-		spriteAnimation.Play((!used) ? "Default" : "Used");
-	}
-
-	[SerializeField]
-	private GameObject disabledIcon;
-
-	[SerializeField]
-	private SpriteAnimation spriteAnimation;
-
-	private TextMeshPro[] textMeshes;
-
-	private bool initialized;
 }

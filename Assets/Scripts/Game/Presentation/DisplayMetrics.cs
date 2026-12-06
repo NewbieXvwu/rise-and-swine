@@ -1,37 +1,41 @@
+using RiseAndSwine.Core;
 using UnityEngine;
 
-// Physical pixels per logical point, for input thresholds that were written in
-// raw pixels on 1x screens (pan dead zones, double-click tolerance). On a 2x
-// Retina display those constants would otherwise be half as large as intended.
-public static class DisplayMetrics
+namespace RiseAndSwine.Presentation
 {
-	public static float PixelsPerPoint
+	// Physical pixels per logical point, for input thresholds that were written in
+	// raw pixels on 1x screens (pan dead zones, double-click tolerance). On a 2x
+	// Retina display those constants would otherwise be half as large as intended.
+	public static class DisplayMetrics
 	{
-		get
+		public static float PixelsPerPoint
 		{
-			if (!DeviceInfo.IsDesktop)
+			get
 			{
-				// Touch thresholds were tuned on the original mobile builds; keep them.
-				return 1f;
+				if (!DeviceInfo.IsDesktop)
+				{
+					// Touch thresholds were tuned on the original mobile builds; keep them.
+					return 1f;
+				}
+				float backingScale = TrackpadInput.BackingScale;
+				if (backingScale > 0f)
+				{
+					return backingScale;
+				}
+				float dpi = Screen.dpi;
+				if (dpi <= 0f)
+				{
+					return 1f;
+				}
+				RuntimePlatform platform = Application.platform;
+				float pointsPerInch = (platform != RuntimePlatform.OSXPlayer && platform != RuntimePlatform.OSXEditor) ? 96f : 110f;
+				return Mathf.Clamp(dpi / pointsPerInch, 1f, 4f);
 			}
-			float backingScale = TrackpadInput.BackingScale;
-			if (backingScale > 0f)
-			{
-				return backingScale;
-			}
-			float dpi = Screen.dpi;
-			if (dpi <= 0f)
-			{
-				return 1f;
-			}
-			RuntimePlatform platform = Application.platform;
-			float pointsPerInch = (platform != RuntimePlatform.OSXPlayer && platform != RuntimePlatform.OSXEditor) ? 96f : 110f;
-			return Mathf.Clamp(dpi / pointsPerInch, 1f, 4f);
 		}
-	}
 
-	public static float Scale(float logicalPixels)
-	{
-		return logicalPixels * DisplayMetrics.PixelsPerPoint;
+		public static float Scale(float logicalPixels)
+		{
+			return logicalPixels * DisplayMetrics.PixelsPerPoint;
+		}
 	}
 }

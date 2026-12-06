@@ -1,164 +1,168 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class Hook : MonoBehaviour
+namespace RiseAndSwine.Parts
 {
-	public bool activeInHierarchy
+	public class Hook : MonoBehaviour
 	{
-		get
+		public bool activeInHierarchy
 		{
-			return activeInHierarchy;
-		}
-	}
-
-	public void Awake()
-	{
-		m_rigidbody = GetComponent<Rigidbody>();
-		attachType = Hook.AttachType.None;
-	}
-
-	private void FixedUpdate()
-	{
-		float num = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
-		if (num > 0.1f)
-		{
-			Ray ray = new Ray(transform.position, transform.right);
-			LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
-			RaycastHit raycastHit;
-			if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
+			get
 			{
-				transform.parent = null;
-				attachType = Hook.AttachType.Dynamic;
-				m_rigidbody.linearVelocity = Vector3.zero;
-				m_rigidbody.angularVelocity = Vector3.zero;
-				transform.position = raycastHit.point;
-				if (raycastHit.rigidbody != null)
+				return activeInHierarchy;
+			}
+		}
+
+		public void Awake()
+		{
+			m_rigidbody = GetComponent<Rigidbody>();
+			attachType = Hook.AttachType.None;
+		}
+
+		private void FixedUpdate()
+		{
+			float num = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
+			if (num > 0.1f)
+			{
+				Ray ray = new Ray(transform.position, transform.right);
+				LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
+				RaycastHit raycastHit;
+				if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 				{
-					AttachToRigidbody(raycastHit.rigidbody);
+					transform.parent = null;
+					attachType = Hook.AttachType.Dynamic;
+					m_rigidbody.linearVelocity = Vector3.zero;
+					m_rigidbody.angularVelocity = Vector3.zero;
+					transform.position = raycastHit.point;
+					if (raycastHit.rigidbody != null)
+					{
+						AttachToRigidbody(raycastHit.rigidbody);
+					}
 				}
 			}
 		}
-	}
 
-	private void AttachToRigidbody(Rigidbody rb)
-	{
-		if (m_dynamicJoint != null)
+		private void AttachToRigidbody(Rigidbody rb)
 		{
-			Destroy(m_dynamicJoint);
-		}
-		m_dynamicJoint = rb.gameObject.AddJoint<FixedJoint>();
-		m_dynamicJoint.connectedBody = m_rigidbody;
-		m_dynamicJoint.breakForce = GetJointConnectionStrength(m_dynamicAttachJointStrength);
-		m_dynamicJoint.enablePreprocessing = false;
-	}
-
-	public float GetJointConnectionStrength(BasePart.JointConnectionStrength strength)
-	{
-		switch (strength)
-		{
-			case BasePart.JointConnectionStrength.Weak:
-				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthWeak;
-			case BasePart.JointConnectionStrength.Normal:
-				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthNormal;
-			case BasePart.JointConnectionStrength.High:
-				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHigh;
-			case BasePart.JointConnectionStrength.Extreme:
-				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthExtreme;
-			case BasePart.JointConnectionStrength.HighlyExtreme:
-				return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHighlyExtreme;
-			default:
-				return 0f;
-		}
-	}
-
-	public void OnCollisionEnter(Collision coll)
-	{
-		if (coll.collider.tag == "Collectable" || coll.collider.tag == "DynamicCollectable")
-		{
-			return;
-		}
-		if (coll != null && attachType == Hook.AttachType.None && m_stickingAllowed)
-		{
-			transform.parent = null;
-			if (coll.rigidbody != null)
+			if (m_dynamicJoint != null)
 			{
-				AttachToRigidbody(coll.rigidbody);
-				attachType = Hook.AttachType.Dynamic;
+				Destroy(m_dynamicJoint);
 			}
-			else
+			m_dynamicJoint = rb.gameObject.AddJoint<FixedJoint>();
+			m_dynamicJoint.connectedBody = m_rigidbody;
+			m_dynamicJoint.breakForce = GetJointConnectionStrength(m_dynamicAttachJointStrength);
+			m_dynamicJoint.enablePreprocessing = false;
+		}
+
+		public float GetJointConnectionStrength(BasePart.JointConnectionStrength strength)
+		{
+			switch (strength)
 			{
-				m_rigidbody.constraints = RigidbodyConstraints.FreezeAll;
-				attachType = Hook.AttachType.Static;
-			}
-			m_rigidbody.linearVelocity = Vector3.zero;
-			m_rigidbody.angularVelocity = Vector3.zero;
-			if (coll.contactCount > 0)
-			{
-				transform.position = coll.GetContact(0).point;
+				case BasePart.JointConnectionStrength.Weak:
+					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthWeak;
+				case BasePart.JointConnectionStrength.Normal:
+					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthNormal;
+				case BasePart.JointConnectionStrength.High:
+					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHigh;
+				case BasePart.JointConnectionStrength.Extreme:
+					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthExtreme;
+				case BasePart.JointConnectionStrength.HighlyExtreme:
+					return WPFMonoBehaviour.gameData.m_jointConnectionStrengthHighlyExtreme;
+				default:
+					return 0f;
 			}
 		}
-		if (coll.transform.tag == "Goal")
+
+		public void OnCollisionEnter(Collision coll)
 		{
-			Physics.IgnoreCollision(coll.collider, GetComponent<Collider>());
+			if (coll.collider.tag == "Collectable" || coll.collider.tag == "DynamicCollectable")
+			{
+				return;
+			}
+			if (coll != null && attachType == Hook.AttachType.None && m_stickingAllowed)
+			{
+				transform.parent = null;
+				if (coll.rigidbody != null)
+				{
+					AttachToRigidbody(coll.rigidbody);
+					attachType = Hook.AttachType.Dynamic;
+				}
+				else
+				{
+					m_rigidbody.constraints = RigidbodyConstraints.FreezeAll;
+					attachType = Hook.AttachType.Static;
+				}
+				m_rigidbody.linearVelocity = Vector3.zero;
+				m_rigidbody.angularVelocity = Vector3.zero;
+				if (coll.contactCount > 0)
+				{
+					transform.position = coll.GetContact(0).point;
+				}
+			}
+			if (coll.transform.tag == "Goal")
+			{
+				Physics.IgnoreCollision(coll.collider, GetComponent<Collider>());
+			}
 		}
-	}
 
-	public void OnEnable()
-	{
-		attachType = Hook.AttachType.None;
-		allowSticking(true);
-		if (transform.parent != null)
+		public void OnEnable()
 		{
-			transform.position = transform.parent.position;
+			attachType = Hook.AttachType.None;
+			allowSticking(true);
+			if (transform.parent != null)
+			{
+				transform.position = transform.parent.position;
+			}
 		}
-	}
 
-	public Hook.AttachType GetAttachType()
-	{
-		return attachType;
-	}
-
-	public void SetActive(bool active)
-	{
-		gameObject.SetActive(active);
-	}
-
-	public void Reset()
-	{
-		m_rigidbody.constraints = (RigidbodyConstraints)56;
-		if (m_dynamicJoint != null)
+		public Hook.AttachType GetAttachType()
 		{
-			Destroy(m_dynamicJoint);
+			return attachType;
 		}
-		allowSticking(false);
-		attachType = Hook.AttachType.None;
-	}
 
-	public void allowSticking(bool allow)
-	{
-		m_stickingAllowed = allow;
-		GetComponent<Collider>().isTrigger = !allow;
-	}
+		public void SetActive(bool active)
+		{
+			gameObject.SetActive(active);
+		}
 
-	private Vector3 m_lockedPosition;
+		public void Reset()
+		{
+			m_rigidbody.constraints = (RigidbodyConstraints)56;
+			if (m_dynamicJoint != null)
+			{
+				Destroy(m_dynamicJoint);
+			}
+			allowSticking(false);
+			attachType = Hook.AttachType.None;
+		}
 
-	private Quaternion m_lockedRotation;
+		public void allowSticking(bool allow)
+		{
+			m_stickingAllowed = allow;
+			GetComponent<Collider>().isTrigger = !allow;
+		}
 
-	private bool m_stickingAllowed = true;
+		private Vector3 m_lockedPosition;
 
-	private Rigidbody m_rigidbody;
+		private Quaternion m_lockedRotation;
 
-	private FixedJoint m_dynamicJoint;
+		private bool m_stickingAllowed = true;
 
-	private Hook.AttachType attachType;
+		private Rigidbody m_rigidbody;
 
-	[SerializeField]
-	private BasePart.JointConnectionStrength m_dynamicAttachJointStrength;
+		private FixedJoint m_dynamicJoint;
 
-	public enum AttachType
-	{
-		None,
-		Static,
-		Dynamic
+		private Hook.AttachType attachType;
+
+		[SerializeField]
+		private BasePart.JointConnectionStrength m_dynamicAttachJointStrength;
+
+		public enum AttachType
+		{
+			None,
+			Static,
+			Dynamic
+		}
 	}
 }

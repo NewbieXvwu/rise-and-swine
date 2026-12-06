@@ -1,25 +1,28 @@
 ﻿using System;
 using UnityEngine;
 
-public class ButtonCallback : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	public void OkButtonPressed()
+	public class ButtonCallback : MonoBehaviour
 	{
-		if (onOkCallback != null)
+		public void OkButtonPressed()
 		{
-			onOkCallback();
+			if (onOkCallback != null)
+			{
+				onOkCallback();
+			}
 		}
-	}
 
-	public void CancelButtonPressed()
-	{
-		if (onCancelCallback != null)
+		public void CancelButtonPressed()
 		{
-			onCancelCallback();
+			if (onCancelCallback != null)
+			{
+				onCancelCallback();
+			}
 		}
+
+		public Action onOkCallback;
+
+		public Action onCancelCallback;
 	}
-
-	public Action onOkCallback;
-
-	public Action onCancelCallback;
 }

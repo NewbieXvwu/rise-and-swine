@@ -1,35 +1,41 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
+using RiseAndSwine.Saves;
+using UnityEngine;
 
-public class InGameTutorialMenu : WPFMonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void OnEnable()
+	public class InGameTutorialMenu : WPFMonoBehaviour
 	{
-		if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+		private void OnEnable()
 		{
-			m_tutorialBook = Instantiate<GameObject>(m_cakeRaceTutorialBookPrefab);
+			if (WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
+			{
+				m_tutorialBook = Instantiate<GameObject>(m_cakeRaceTutorialBookPrefab);
+			}
+			else
+			{
+				m_tutorialBook = Instantiate<GameObject>(m_tutorialBookPrefab);
+			}
+			m_tutorialBook.transform.parent = transform;
 		}
-		else
+
+		private void OnDisable()
 		{
-			m_tutorialBook = Instantiate<GameObject>(m_tutorialBookPrefab);
+			Destroy(m_tutorialBook);
+			if (WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
+			{
+				WPFMonoBehaviour.levelManager.m_showPowerupTutorial = false;
+				GameProgress.SetBool("PowerupTutorialShown", true, GameProgress.Location.Local);
+			}
+			Resources.UnloadUnusedAssets();
 		}
-		m_tutorialBook.transform.parent = transform;
+
+		public GameObject m_tutorialBookPrefab;
+
+		[SerializeField]
+		private GameObject m_cakeRaceTutorialBookPrefab;
+
+		private GameObject m_tutorialBook;
 	}
-
-	private void OnDisable()
-	{
-		Destroy(m_tutorialBook);
-		if (WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
-		{
-			WPFMonoBehaviour.levelManager.m_showPowerupTutorial = false;
-			GameProgress.SetBool("PowerupTutorialShown", true, GameProgress.Location.Local);
-		}
-		Resources.UnloadUnusedAssets();
-	}
-
-	public GameObject m_tutorialBookPrefab;
-
-	[SerializeField]
-	private GameObject m_cakeRaceTutorialBookPrefab;
-
-	private GameObject m_tutorialBook;
 }

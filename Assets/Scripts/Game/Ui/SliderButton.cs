@@ -1,54 +1,58 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class SliderButton : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	protected virtual void Start()
+	public class SliderButton : MonoBehaviour
 	{
-		SetInitialValues();
-	}
-
-	public void SetInitialValues()
-	{
-		int num = 0;
-		foreach (string text in ButtonOrder)
+		protected virtual void Start()
 		{
-			Transform transform = base.transform.FindChildRecursively(text);
-			if (!(transform == null) && (!(transform.GetComponent<Collider>() != null) || transform.GetComponent<Collider>().enabled))
+			SetInitialValues();
+		}
+
+		public void SetInitialValues()
+		{
+			int num = 0;
+			foreach (string text in ButtonOrder)
 			{
-				if (dicOriginalButtonsTransforms.ContainsKey(text))
+				Transform transform = base.transform.FindChildRecursively(text);
+				if (!(transform == null) && (!(transform.GetComponent<Collider>() != null) || transform.GetComponent<Collider>().enabled))
 				{
-					transform.localPosition = dicOriginalButtonsTransforms[text].position;
-					transform.localRotation = dicOriginalButtonsTransforms[text].rotation;
-					transform.localScale = dicOriginalButtonsTransforms[text].scale;
+					if (dicOriginalButtonsTransforms.ContainsKey(text))
+					{
+						transform.localPosition = dicOriginalButtonsTransforms[text].position;
+						transform.localRotation = dicOriginalButtonsTransforms[text].rotation;
+						transform.localScale = dicOriginalButtonsTransforms[text].scale;
+					}
+					else
+					{
+						OriginalTransform value;
+						value.position = transform.localPosition;
+						value.rotation = transform.localRotation;
+						value.scale = transform.localScale;
+						dicOriginalButtonsTransforms.Add(text, value);
+					}
+					float num2 = Mathf.Sign(transform.transform.position.x);
+					transform.transform.localRotation *= Quaternion.AngleAxis(num2 * -180f, Vector3.back);
+					transform.transform.localScale = Vector3.one * 0.1f;
+					num++;
 				}
-				else
-				{
-					OriginalTransform value;
-					value.position = transform.localPosition;
-					value.rotation = transform.localRotation;
-					value.scale = transform.localScale;
-					dicOriginalButtonsTransforms.Add(text, value);
-				}
-				float num2 = Mathf.Sign(transform.transform.position.x);
-				transform.transform.localRotation *= Quaternion.AngleAxis(num2 * -180f, Vector3.back);
-				transform.transform.localScale = Vector3.one * 0.1f;
-				num++;
 			}
 		}
-	}
 
-	[SerializeField]
-	private List<string> ButtonOrder = new List<string>();
+		[SerializeField]
+		private List<string> ButtonOrder = new List<string>();
 
-	private Dictionary<string, OriginalTransform> dicOriginalButtonsTransforms = new Dictionary<string, OriginalTransform>();
+		private Dictionary<string, OriginalTransform> dicOriginalButtonsTransforms = new Dictionary<string, OriginalTransform>();
 
-	private struct OriginalTransform
-	{
-		public Vector3 position;
+		private struct OriginalTransform
+		{
+			public Vector3 position;
 
-		public Quaternion rotation;
+			public Quaternion rotation;
 
-		public Vector3 scale;
+			public Vector3 scale;
+		}
 	}
 }

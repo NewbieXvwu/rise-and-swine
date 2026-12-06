@@ -2,12 +2,15 @@
 using System.Collections;
 using UnityEngine;
 
-public class GameBuildCustomization : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	private void Awake()
+	public class GameBuildCustomization : MonoBehaviour
 	{
-	}
+		private void Awake()
+		{
+		}
 
-	[SerializeField]
-	private GameObject m_PromoPopupPrefab;
+		[SerializeField]
+		private GameObject m_PromoPopupPrefab;
+	}
 }

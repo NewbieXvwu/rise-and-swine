@@ -1,19 +1,24 @@
-﻿public class AlienPointLight : PointLight
-{
-	private void OnDestroy()
-	{
-		if (LightManager.Instance && LightManager.Instance.NightVisionOn)
-		{
-			LightManager.Instance.ToggleNightVision();
-		}
-	}
+﻿using RiseAndSwine.Presentation;
 
-	protected override void OnTouch()
+namespace RiseAndSwine.Parts
+{
+	public class AlienPointLight : PointLight
 	{
-		base.OnTouch();
-		if (!contraption.HasNightVision && LightManager.Instance != null && (activated ^ LightManager.Instance.NightVisionOn))
+		private void OnDestroy()
 		{
-			LightManager.Instance.ToggleNightVision();
+			if (LightManager.Instance && LightManager.Instance.NightVisionOn)
+			{
+				LightManager.Instance.ToggleNightVision();
+			}
+		}
+
+		protected override void OnTouch()
+		{
+			base.OnTouch();
+			if (!contraption.HasNightVision && LightManager.Instance != null && (activated ^ LightManager.Instance.NightVisionOn))
+			{
+				LightManager.Instance.ToggleNightVision();
+			}
 		}
 	}
 }

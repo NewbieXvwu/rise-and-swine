@@ -1,245 +1,250 @@
 ﻿using System;
 using System.Reflection;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-[RequireComponent(typeof(BoxCollider))]
-public class Button : Widget
+namespace RiseAndSwine.Ui
 {
-	public EventSender EventToSend
+	[RequireComponent(typeof(BoxCollider))]
+	public class Button : Widget
 	{
-		get
+		public EventSender EventToSend
 		{
-			return eventToSend;
+			get
+			{
+				return eventToSend;
+			}
 		}
-	}
 
-	public MethodCaller MethodToCall
-	{
-		get
+		public MethodCaller MethodToCall
 		{
-			return methodToCall;
+			get
+			{
+				return methodToCall;
+			}
 		}
-	}
 
-	public void Lock(bool lockState)
-	{
-		m_locked = lockState;
-	}
-
-	public void SetInputDelegate(InputDelegate handler)
-	{
-		m_inputDelegate += handler;
-	}
-
-	public void RemoveInputDelegate(InputDelegate handler)
-	{
-		m_inputDelegate -= handler;
-	}
-
-	public void SetActivateOnRelease(bool activate)
-	{
-		activateOnRelease = activate;
-	}
-
-	// InactiveButton turns the press animation off while it is attached. It
-	// used to set the field by reflection, which a rename broke silently.
-	internal void SetAnimate(bool state)
-	{
-		animate = state;
-	}
-
-	private void Awake()
-	{
-		originalScale = transform.localScale;
-		BindTarget();
-		methodToCall.PrepareCall();
-		ButtonAwake();
-		if (activateOnHold)
+		public void Lock(bool lockState)
 		{
-			activateOnRelease = false;
+			m_locked = lockState;
 		}
-		if (activateOnPress)
-		{
-			activateOnRelease = false;
-		}
-		if (soundEffect == null && !disableSound)
-		{
-			soundEffect = Singleton<GuiManager>.Instance.DefaultButtonAudio;
-		}
-	}
 
-	protected virtual void ButtonAwake()
-	{
-	}
-
-	private void BindTarget()
-	{
-	}
-
-	protected override void OnActivate()
-	{
-		if (eventToSend.HasEvent())
+		public void SetInputDelegate(InputDelegate handler)
 		{
-			eventToSend.Send();
+			m_inputDelegate += handler;
 		}
-		if (methodToCall.TargetComponent != null)
-		{
-			methodToCall.Call();
-		}
-	}
 
-	protected override void OnInput(InputEvent input)
-	{
-		AudioManager instance = Singleton<AudioManager>.Instance;
-		if (input.type == InputEvent.EventType.Press)
+		public void RemoveInputDelegate(InputDelegate handler)
 		{
-			mouseOver = true;
-			down = true;
+			m_inputDelegate -= handler;
+		}
+
+		public void SetActivateOnRelease(bool activate)
+		{
+			activateOnRelease = activate;
+		}
+
+		// InactiveButton turns the press animation off while it is attached. It
+		// used to set the field by reflection, which a rename broke silently.
+		internal void SetAnimate(bool state)
+		{
+			animate = state;
+		}
+
+		private void Awake()
+		{
+			originalScale = transform.localScale;
+			BindTarget();
+			methodToCall.PrepareCall();
+			ButtonAwake();
+			if (activateOnHold)
+			{
+				activateOnRelease = false;
+			}
 			if (activateOnPress)
 			{
-				if (animate && soundEffect)
+				activateOnRelease = false;
+			}
+			if (soundEffect == null && !disableSound)
+			{
+				soundEffect = Singleton<GuiManager>.Instance.DefaultButtonAudio;
+			}
+		}
+
+		protected virtual void ButtonAwake()
+		{
+		}
+
+		private void BindTarget()
+		{
+		}
+
+		protected override void OnActivate()
+		{
+			if (eventToSend.HasEvent())
+			{
+				eventToSend.Send();
+			}
+			if (methodToCall.TargetComponent != null)
+			{
+				methodToCall.Call();
+			}
+		}
+
+		protected override void OnInput(InputEvent input)
+		{
+			AudioManager instance = Singleton<AudioManager>.Instance;
+			if (input.type == InputEvent.EventType.Press)
+			{
+				mouseOver = true;
+				down = true;
+				if (activateOnPress)
 				{
-					instance.Play2dEffect(soundEffect);
+					if (animate && soundEffect)
+					{
+						instance.Play2dEffect(soundEffect);
+					}
+					if (!m_locked)
+					{
+						Activate();
+					}
 				}
-				if (!m_locked)
+			}
+			else if (input.type == InputEvent.EventType.Release)
+			{
+				down = false;
+				if (activateOnRelease)
+				{
+					if (animate && soundEffect)
+					{
+						instance.Play2dEffect(soundEffect);
+					}
+					if (!m_locked)
+					{
+						Activate();
+					}
+				}
+				if (activateOnPress)
+				{
+					Release();
+				}
+			}
+			else if (input.type == InputEvent.EventType.MouseEnter)
+			{
+				mouseOver = true;
+			}
+			else if (input.type == InputEvent.EventType.MouseReturn)
+			{
+				down = true;
+				if (activateOnPress)
 				{
 					Activate();
 				}
 			}
-		}
-		else if (input.type == InputEvent.EventType.Release)
-		{
-			down = false;
-			if (activateOnRelease)
+			else if (input.type == InputEvent.EventType.MouseLeave)
 			{
-				if (animate && soundEffect)
+				if (activateOnPress && down)
 				{
-					instance.Play2dEffect(soundEffect);
+					Release();
 				}
-				if (!m_locked)
-				{
-					Activate();
-				}
+				mouseOver = false;
+				down = false;
 			}
-			if (activateOnPress)
+			if (m_inputDelegate != null)
 			{
-				Release();
+				m_inputDelegate(input);
 			}
 		}
-		else if (input.type == InputEvent.EventType.MouseEnter)
+
+		private void Update()
 		{
-			mouseOver = true;
-		}
-		else if (input.type == InputEvent.EventType.MouseReturn)
-		{
-			down = true;
-			if (activateOnPress)
+			if (activateOnHold && down && !m_locked)
 			{
 				Activate();
 			}
-		}
-		else if (input.type == InputEvent.EventType.MouseLeave)
-		{
-			if (activateOnPress && down)
+			if (animate)
 			{
-				Release();
+				bool flag = !down && mouseOver;
+				if (Singleton<InputManager>.Instance.UsesTouchInput)
+				{
+					flag = (down || mouseOver);
+				}
+				float num = transform.localScale.x / originalScale.x;
+				if (flag && num < mouseOverScale)
+				{
+					num = Mathf.Min(num + GameTime.RealTimeDelta * 7f, mouseOverScale);
+					transform.localScale = num * originalScale;
+				}
+				else if (!flag && num > 1f)
+				{
+					num = Mathf.Max(num - GameTime.RealTimeDelta * 7f, 1f);
+					transform.localScale = num * originalScale;
+				}
 			}
-			mouseOver = false;
-			down = false;
+			ButtonUpdate();
 		}
-		if (m_inputDelegate != null)
+
+		protected virtual void ButtonUpdate()
 		{
-			m_inputDelegate(input);
 		}
+
+		[SerializeField]
+		private MethodCaller methodToCall;
+
+		[SerializeField]
+		private GameObject messageTargetObject;
+
+		[SerializeField]
+		private string targetComponent;
+
+		[SerializeField]
+		private string methodToInvoke;
+
+		[SerializeField]
+		private string messageParameter;
+
+		[SerializeField]
+		private EventSender eventToSend = new EventSender();
+
+		[SerializeField]
+		private bool animate = true;
+
+		[SerializeField]
+		private float mouseOverScale = 1.2f;
+
+		[SerializeField]
+		private bool activateOnHold;
+
+		[SerializeField]
+		private bool activateOnPress;
+
+		[SerializeField]
+		protected AudioSource soundEffect;
+
+		[SerializeField]
+		private bool disableSound;
+
+		private Component component;
+
+		private MethodInfo methodInfo;
+
+		private object[] parameterArray;
+
+		private bool mouseOver;
+
+		private bool down;
+
+		private const float HoverSoundDelay = 0.15f;
+
+		private Vector3 originalScale;
+
+		private InputDelegate m_inputDelegate;
+
+		private bool activateOnRelease = true;
+
+		private bool m_locked;
+
+		public delegate void InputDelegate(InputEvent input);
 	}
-
-	private void Update()
-	{
-		if (activateOnHold && down && !m_locked)
-		{
-			Activate();
-		}
-		if (animate)
-		{
-			bool flag = !down && mouseOver;
-			if (Singleton<InputManager>.Instance.UsesTouchInput)
-			{
-				flag = (down || mouseOver);
-			}
-			float num = transform.localScale.x / originalScale.x;
-			if (flag && num < mouseOverScale)
-			{
-				num = Mathf.Min(num + GameTime.RealTimeDelta * 7f, mouseOverScale);
-				transform.localScale = num * originalScale;
-			}
-			else if (!flag && num > 1f)
-			{
-				num = Mathf.Max(num - GameTime.RealTimeDelta * 7f, 1f);
-				transform.localScale = num * originalScale;
-			}
-		}
-		ButtonUpdate();
-	}
-
-	protected virtual void ButtonUpdate()
-	{
-	}
-
-	[SerializeField]
-	private MethodCaller methodToCall;
-
-	[SerializeField]
-	private GameObject messageTargetObject;
-
-	[SerializeField]
-	private string targetComponent;
-
-	[SerializeField]
-	private string methodToInvoke;
-
-	[SerializeField]
-	private string messageParameter;
-
-	[SerializeField]
-	private EventSender eventToSend = new EventSender();
-
-	[SerializeField]
-	private bool animate = true;
-
-	[SerializeField]
-	private float mouseOverScale = 1.2f;
-
-	[SerializeField]
-	private bool activateOnHold;
-
-	[SerializeField]
-	private bool activateOnPress;
-
-	[SerializeField]
-	protected AudioSource soundEffect;
-
-	[SerializeField]
-	private bool disableSound;
-
-	private Component component;
-
-	private MethodInfo methodInfo;
-
-	private object[] parameterArray;
-
-	private bool mouseOver;
-
-	private bool down;
-
-	private const float HoverSoundDelay = 0.15f;
-
-	private Vector3 originalScale;
-
-	private InputDelegate m_inputDelegate;
-
-	private bool activateOnRelease = true;
-
-	private bool m_locked;
-
-	public delegate void InputDelegate(InputEvent input);
 }

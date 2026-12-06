@@ -1,12 +1,17 @@
-﻿public class GameLevelLoaded : EventManager.Event
+﻿using RiseAndSwine.Core;
+
+namespace RiseAndSwine.Levels
 {
-	public GameLevelLoaded(int levelIndex, int episodeIndex)
+	public class GameLevelLoaded : EventManager.Event
 	{
-		this.levelIndex = levelIndex;
-		this.episodeIndex = episodeIndex;
+		public GameLevelLoaded(int levelIndex, int episodeIndex)
+		{
+			this.levelIndex = levelIndex;
+			this.episodeIndex = episodeIndex;
+		}
+
+		public int levelIndex;
+
+		public int episodeIndex;
 	}
-
-	public int levelIndex;
-
-	public int episodeIndex;
 }

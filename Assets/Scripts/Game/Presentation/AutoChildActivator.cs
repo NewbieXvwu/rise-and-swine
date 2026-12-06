@@ -1,48 +1,51 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-public class AutoChildActivator : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	public class AutoChildActivator : MonoBehaviour
 	{
-		ActivateChild((activatedChild >= 0) ? activatedChild : UnityEngine.Random.Range(0, children.Count));
-	}
-
-	private void ActivateChild(int childIndex)
-	{
-		if (children == null || children.Count == 0)
+		private void Awake()
 		{
-			return;
+			ActivateChild((activatedChild >= 0) ? activatedChild : UnityEngine.Random.Range(0, children.Count));
 		}
-		for (int i = 0; i < children.Count; i++)
+
+		private void ActivateChild(int childIndex)
 		{
-			if (i == childIndex)
+			if (children == null || children.Count == 0)
 			{
-				children[i].SetActive(true);
+				return;
 			}
-			else
+			for (int i = 0; i < children.Count; i++)
 			{
-				children[i].SetActive(false);
+				if (i == childIndex)
+				{
+					children[i].SetActive(true);
+				}
+				else
+				{
+					children[i].SetActive(false);
+				}
+			}
+			activatedChild = childIndex;
+		}
+
+		private void LateUpdate()
+		{
+			if (persist)
+			{
+				ActivateChild(activatedChild);
 			}
 		}
-		activatedChild = childIndex;
+
+		[SerializeField]
+		private List<GameObject> children;
+
+		[SerializeField]
+		private bool persist;
+
+		[SerializeField]
+		[HideInInspector]
+		private int activatedChild = -1;
 	}
-
-	private void LateUpdate()
-	{
-		if (persist)
-		{
-			ActivateChild(activatedChild);
-		}
-	}
-
-	[SerializeField]
-	private List<GameObject> children;
-
-	[SerializeField]
-	private bool persist;
-
-	[SerializeField]
-	[HideInInspector]
-	private int activatedChild = -1;
 }

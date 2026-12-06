@@ -1,25 +1,31 @@
-﻿public class DontUsePartChallenge : Challenge
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+
+namespace RiseAndSwine.Levels
 {
-	public override ChallengeType Type
+	public class DontUsePartChallenge : Challenge
 	{
-		get
+		public override ChallengeType Type
 		{
-			return Challenge.ChallengeType.DontUseParts;
+			get
+			{
+				return Challenge.ChallengeType.DontUseParts;
+			}
 		}
-	}
 
-	public override bool IsCompleted()
-	{
-		return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(m_partType);
-	}
-
-	private void Start()
-	{
-		if (m_icons.Count >= 1)
+		public override bool IsCompleted()
 		{
-			m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(m_partType).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
+			return !WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(m_partType);
 		}
-	}
 
-	public BasePart.PartType m_partType;
+		private void Start()
+		{
+			if (m_icons.Count >= 1)
+			{
+				m_icons[0].icon = WPFMonoBehaviour.gameData.GetPart(m_partType).GetComponent<BasePart>().m_constructionIconSprite.gameObject;
+			}
+		}
+
+		public BasePart.PartType m_partType;
+	}
 }

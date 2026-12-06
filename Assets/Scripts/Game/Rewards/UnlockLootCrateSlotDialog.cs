@@ -1,234 +1,245 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Saves;
+using RiseAndSwine.SpineBake;
+using RiseAndSwine.Ui;
+using GridLayout = RiseAndSwine.Ui.GridLayout;
 
-public class UnlockLootCrateSlotDialog : TextDialog
+namespace RiseAndSwine.Rewards
 {
-	public int SnoutCoinPrice { get; private set; }
-
-	private bool BeginOpeningTutorialShown
+	public class UnlockLootCrateSlotDialog : TextDialog
 	{
-		get
-		{
-			return GameProgress.GetBool("BeginOpeninTutorialShown", false, GameProgress.Location.Local, null);
-		}
-		set
-		{
-			GameProgress.SetBool("BeginOpeninTutorialShown", value, GameProgress.Location.Local);
-		}
-	}
+		public int SnoutCoinPrice { get; private set; }
 
-	protected override void Awake()
-	{
-		base.Awake();
-		GameObject tutorialObject = GameObject.Find("CakeRaceTutorial");
-		if (tutorialObject != null)
+		private bool BeginOpeningTutorialShown
 		{
-			cakeRaceTutorial = tutorialObject.GetComponent<CakeRaceTutorial>();
-		}
-	}
-
-	protected override void OnEnable()
-	{
-		base.OnEnable();
-		transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
-		if (!BeginOpeningTutorialShown && cakeRaceTutorial != null && unlockNowControls != null)
-		{
-			cakeRaceTutorial.OpenCrateTutorial(unlockNowControls.transform);
-		}
-	}
-
-	protected override void OnDisable()
-	{
-		base.OnDisable();
-		if (cakeRaceTutorial != null)
-		{
-			cakeRaceTutorial.SetActive(false);
-		}
-	}
-
-	public void InitPopup(int price, int secondsLeft, GameObject cratePrefab, LootCrateType lootCrate)
-	{
-		currentCrateType = lootCrate;
-		SnoutCoinPrice = price;
-		if (priceLabel)
-		{
-			TextMeshPro[] textMeshes = priceLabel.gameObject.GetComponentsInChildren<TextMeshPro>();
-			for (int i = 0; i < textMeshes.Length; i++)
+			get
 			{
-				textMeshes[i].text = string.Format("[snout] {0}", SnoutCoinPrice);
-				TextMeshSpriteIcons.EnsureSpriteIcon(textMeshes[i]);
+				return GameProgress.GetBool("BeginOpeninTutorialShown", false, GameProgress.Location.Local, null);
+			}
+			set
+			{
+				GameProgress.SetBool("BeginOpeninTutorialShown", value, GameProgress.Location.Local);
 			}
 		}
-		string timeText = LootCrateSlot.GetFormattedTimeFromSeconds(secondsLeft);
-		if (timerLabel)
+
+		protected override void Awake()
 		{
-			TextMeshPro[] textMeshes = timerLabel.gameObject.GetComponentsInChildren<TextMeshPro>();
-			TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
-		}
-		if (unlockNowControls != null)
-		{
-			Transform timeLabelTransform = unlockNowControls.transform.Find("StartUnlockButton/TimeLabel");
-			if (timeLabelTransform != null)
+			base.Awake();
+			GameObject tutorialObject = GameObject.Find("CakeRaceTutorial");
+			if (tutorialObject != null)
 			{
-				TextMeshPro[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMeshPro>();
+				cakeRaceTutorial = tutorialObject.GetComponent<CakeRaceTutorial>();
+			}
+		}
+
+		protected override void OnEnable()
+		{
+			base.OnEnable();
+			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 10f;
+			if (!BeginOpeningTutorialShown && cakeRaceTutorial != null && unlockNowControls != null)
+			{
+				cakeRaceTutorial.OpenCrateTutorial(unlockNowControls.transform);
+			}
+		}
+
+		protected override void OnDisable()
+		{
+			base.OnDisable();
+			if (cakeRaceTutorial != null)
+			{
+				cakeRaceTutorial.SetActive(false);
+			}
+		}
+
+		public void InitPopup(int price, int secondsLeft, GameObject cratePrefab, LootCrateType lootCrate)
+		{
+			currentCrateType = lootCrate;
+			SnoutCoinPrice = price;
+			if (priceLabel)
+			{
+				TextMeshPro[] textMeshes = priceLabel.gameObject.GetComponentsInChildren<TextMeshPro>();
+				for (int i = 0; i < textMeshes.Length; i++)
+				{
+					textMeshes[i].text = string.Format("[snout] {0}", SnoutCoinPrice);
+					TextMeshSpriteIcons.EnsureSpriteIcon(textMeshes[i]);
+				}
+			}
+			string timeText = LootCrateSlot.GetFormattedTimeFromSeconds(secondsLeft);
+			if (timerLabel)
+			{
+				TextMeshPro[] textMeshes = timerLabel.gameObject.GetComponentsInChildren<TextMeshPro>();
 				TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
 			}
+			if (unlockNowControls != null)
+			{
+				Transform timeLabelTransform = unlockNowControls.transform.Find("StartUnlockButton/TimeLabel");
+				if (timeLabelTransform != null)
+				{
+					TextMeshPro[] textMeshes = timeLabelTransform.gameObject.GetComponentsInChildren<TextMeshPro>();
+					TextMeshHelper.UpdateTextMeshes(textMeshes, timeText, false);
+				}
+			}
+			if (skeletonAnimation)
+			{
+				skeletonAnimation.InitialSkinName = lootCrate.ToString();
+				skeletonAnimation.Initialize(true);
+				skeletonAnimation.State.AddAnimation(0, "Idle", true, 0f);
+			}
+			InitRewardItems(lootCrate);
 		}
-		if (skeletonAnimation)
-		{
-			skeletonAnimation.InitialSkinName = lootCrate.ToString();
-			skeletonAnimation.Initialize(true);
-			skeletonAnimation.State.AddAnimation(0, "Idle", true, 0f);
-		}
-		InitRewardItems(lootCrate);
-	}
 
-	private void InitRewardItems(LootCrateType lootCrate)
-	{
-		if (!gridLayout)
+		private void InitRewardItems(LootCrateType lootCrate)
 		{
-			return;
+			if (!gridLayout)
+			{
+				return;
+			}
+			List<Tuple<LootCrateRewards.Reward, BasePart.PartTier>> rewards = LootCrateRewards.MinimumRewards(lootCrate);
+			for (int i = 0; i < rewards.Count; i++)
+			{
+				LootCrateRewards.Reward rewardType = rewards[i].Item1;
+				GameObject itemPrefab;
+				if (rewardType != LootCrateRewards.Reward.Part)
+				{
+					itemPrefab = randomItemPrefab;
+				}
+				else if (rewards[i].Item2 == BasePart.PartTier.Common)
+				{
+					itemPrefab = commonItemPrefab;
+				}
+				else if (rewards[i].Item2 == BasePart.PartTier.Rare)
+				{
+					itemPrefab = rareItemPrefab;
+				}
+				else
+				{
+					itemPrefab = epicItemPrefab;
+				}
+				GameObject itemObject = Instantiate<GameObject>(itemPrefab, Vector3.zero, Quaternion.identity);
+				LayerHelper.SetLayer(itemObject, base.gameObject.layer, true);
+				LayerHelper.SetSortingLayer(itemObject, "Popup", true);
+				LayerHelper.SetOrderInLayer(itemObject, 0, true);
+				itemObject.transform.parent = gridLayout.transform;
+			}
+			gridLayout.UpdateLayout();
 		}
-		List<Tuple<LootCrateRewards.Reward, BasePart.PartTier>> rewards = LootCrateRewards.MinimumRewards(lootCrate);
-		for (int i = 0; i < rewards.Count; i++)
+
+		public void SetInfoLabel(UnlockType infoType)
 		{
-			LootCrateRewards.Reward rewardType = rewards[i].Item1;
-			GameObject itemPrefab;
-			if (rewardType != LootCrateRewards.Reward.Part)
+			if (timerInfos == null)
 			{
-				itemPrefab = randomItemPrefab;
+				return;
 			}
-			else if (rewards[i].Item2 == BasePart.PartTier.Common)
+			for (int i = 0; i < timerInfos.Length; i++)
 			{
-				itemPrefab = commonItemPrefab;
+				if (timerInfos[i] != null)
+				{
+					timerInfos[i].SetActive(i == (int)infoType);
+				}
 			}
-			else if (rewards[i].Item2 == BasePart.PartTier.Rare)
+			if (openNowControls != null)
 			{
-				itemPrefab = rareItemPrefab;
+				openNowControls.SetActive(infoType <= UnlockLootCrateSlotDialog.UnlockType.PurchaseInactiveCrate);
+			}
+			if (unlockNowControls != null)
+			{
+				unlockNowControls.SetActive(infoType == UnlockLootCrateSlotDialog.UnlockType.StartUnlocking);
+			}
+		}
+
+		public void TryToUnlock()
+		{
+			if (GameProgress.SnoutCoinCount() >= SnoutCoinPrice)
+			{
+				Confirm();
+				Close();
 			}
 			else
 			{
-				itemPrefab = epicItemPrefab;
-			}
-			GameObject itemObject = Instantiate<GameObject>(itemPrefab, Vector3.zero, Quaternion.identity);
-			LayerHelper.SetLayer(itemObject, base.gameObject.layer, true);
-			LayerHelper.SetSortingLayer(itemObject, "Popup", true);
-			LayerHelper.SetOrderInLayer(itemObject, 0, true);
-			itemObject.transform.parent = gridLayout.transform;
-		}
-		gridLayout.UpdateLayout();
-	}
-
-	public void SetInfoLabel(UnlockType infoType)
-	{
-		if (timerInfos == null)
-		{
-			return;
-		}
-		for (int i = 0; i < timerInfos.Length; i++)
-		{
-			if (timerInfos[i] != null)
-			{
-				timerInfos[i].SetActive(i == (int)infoType);
+				OpenShop();
 			}
 		}
-		if (openNowControls != null)
-		{
-			openNowControls.SetActive(infoType <= UnlockLootCrateSlotDialog.UnlockType.PurchaseInactiveCrate);
-		}
-		if (unlockNowControls != null)
-		{
-			unlockNowControls.SetActive(infoType == UnlockLootCrateSlotDialog.UnlockType.StartUnlocking);
-		}
-	}
 
-	public void TryToUnlock()
-	{
-		if (GameProgress.SnoutCoinCount() >= SnoutCoinPrice)
+		public void DiscardCrate()
 		{
+			Close();
+		}
+
+		public void StartUnlockingNow()
+		{
+			BeginOpeningTutorialShown = true;
 			Confirm();
 			Close();
 		}
-		else
+
+		public new void Close()
 		{
-			OpenShop();
-		}
-	}
-
-	public void DiscardCrate()
-	{
-		Close();
-	}
-
-	public void StartUnlockingNow()
-	{
-		BeginOpeningTutorialShown = true;
-		Confirm();
-		Close();
-	}
-
-	public new void Close()
-	{
-		if (crateHolder && crateHolder.childCount > 0)
-		{
-			for (int i = 0; i < crateHolder.childCount; i++)
+			if (crateHolder && crateHolder.childCount > 0)
 			{
-				Destroy(crateHolder.GetChild(i).gameObject);
+				for (int i = 0; i < crateHolder.childCount; i++)
+				{
+					Destroy(crateHolder.GetChild(i).gameObject);
+				}
 			}
+			base.Close();
+			Destroy(gameObject);
 		}
-		base.Close();
-		Destroy(gameObject);
-	}
 
-	[SerializeField]
-	private string[] skinNames;
+		[SerializeField]
+		private string[] skinNames;
 
-	[SerializeField]
-	private TextMeshPro priceLabel;
+		[SerializeField]
+		private TextMeshPro priceLabel;
 
-	[SerializeField]
-	private TextMeshPro timerLabel;
+		[SerializeField]
+		private TextMeshPro timerLabel;
 
-	[SerializeField]
-	private Transform crateHolder;
+		[SerializeField]
+		private Transform crateHolder;
 
-	[SerializeField]
-	private GameObject[] timerInfos;
+		[SerializeField]
+		private GameObject[] timerInfos;
 
-	[SerializeField]
-	private GridLayout gridLayout;
+		[SerializeField]
+		private GridLayout gridLayout;
 
-	[SerializeField]
-	private GameObject epicItemPrefab;
+		[SerializeField]
+		private GameObject epicItemPrefab;
 
-	[SerializeField]
-	private GameObject rareItemPrefab;
+		[SerializeField]
+		private GameObject rareItemPrefab;
 
-	[SerializeField]
-	private GameObject commonItemPrefab;
+		[SerializeField]
+		private GameObject commonItemPrefab;
 
-	[SerializeField]
-	private GameObject randomItemPrefab;
+		[SerializeField]
+		private GameObject randomItemPrefab;
 
-	[SerializeField]
-	private SpineCompactPlayback skeletonAnimation;
+		[SerializeField]
+		private SpineCompactPlayback skeletonAnimation;
 
-	[SerializeField]
-	private GameObject openNowControls;
+		[SerializeField]
+		private GameObject openNowControls;
 
-	[SerializeField]
-	private GameObject unlockNowControls;
+		[SerializeField]
+		private GameObject unlockNowControls;
 
-	private CakeRaceTutorial cakeRaceTutorial;
+		private CakeRaceTutorial cakeRaceTutorial;
 
-	private LootCrateType currentCrateType = LootCrateType.None;
+		private LootCrateType currentCrateType = LootCrateType.None;
 
-	public enum UnlockType
-	{
-		PurchaseLockedCrate,
-		PurchaseInactiveCrate,
-		StartUnlocking,
-		DiscardPopup
+		public enum UnlockType
+		{
+			PurchaseLockedCrate,
+			PurchaseInactiveCrate,
+			StartUnlocking,
+			DiscardPopup
+		}
 	}
 }

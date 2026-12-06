@@ -1,74 +1,78 @@
-﻿using CakeRace;
+﻿using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
 using TMPro;
 using UnityEngine;
 
-public class CakeRacePersonalBestDialog : WPFMonoBehaviour
+namespace RiseAndSwine.CakeRace
 {
-	private void Start()
+	public class CakeRacePersonalBestDialog : WPFMonoBehaviour
 	{
-		if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+		private void Start()
 		{
-			gameObject.SetActive(false);
-		}
-	}
-
-	private void OnEnable()
-	{
-		if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			return;
-		}
-		SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
-	}
-
-	private void SetScore(CakeRaceReplay replay)
-	{
-		if (replay == null)
-		{
-			for (int i = 0; i < cakes.Length; i++)
+			if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
 			{
-				cakes[i].SetActive(false);
-			}
-			score.text = "-";
-			kingsFavorite.SetActive(false);
-		}
-		else
-		{
-			for (int j = 0; j < cakes.Length; j++)
-			{
-				cakes[j].SetActive(replay.CakesCollected > j);
-			}
-			score.text = string.Format("{0:N0}", CakeRaceReplay.TotalScore(replay));
-			kingsFavorite.SetActive(replay.HasKingsFavoritePart);
-		}
-	}
-
-	private void OnUIEvent(UIEvent data)
-	{
-		if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
-		{
-			return;
-		}
-		switch (data.type)
-		{
-			case UIEvent.Type.Building:
-			case UIEvent.Type.Play:
-			case UIEvent.Type.Pause:
 				gameObject.SetActive(false);
-				break;
-			case UIEvent.Type.Preview:
-				SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
-				gameObject.SetActive(true);
-				break;
+			}
 		}
+
+		private void OnEnable()
+		{
+			if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+			{
+				return;
+			}
+			SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+		}
+
+		private void SetScore(CakeRaceReplay replay)
+		{
+			if (replay == null)
+			{
+				for (int i = 0; i < cakes.Length; i++)
+				{
+					cakes[i].SetActive(false);
+				}
+				score.text = "-";
+				kingsFavorite.SetActive(false);
+			}
+			else
+			{
+				for (int j = 0; j < cakes.Length; j++)
+				{
+					cakes[j].SetActive(replay.CakesCollected > j);
+				}
+				score.text = string.Format("{0:N0}", CakeRaceReplay.TotalScore(replay));
+				kingsFavorite.SetActive(replay.HasKingsFavoritePart);
+			}
+		}
+
+		private void OnUIEvent(UIEvent data)
+		{
+			if (!(WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode))
+			{
+				return;
+			}
+			switch (data.type)
+			{
+				case UIEvent.Type.Building:
+				case UIEvent.Type.Play:
+				case UIEvent.Type.Pause:
+					gameObject.SetActive(false);
+					break;
+				case UIEvent.Type.Preview:
+					SetScore((WPFMonoBehaviour.levelManager.CurrentGameMode as CakeRaceMode).PersonalBest());
+					gameObject.SetActive(true);
+					break;
+			}
+		}
+
+		[SerializeField]
+		private GameObject[] cakes;
+
+		[SerializeField]
+		private TextMeshPro score;
+
+		[SerializeField]
+		private GameObject kingsFavorite;
 	}
-
-	[SerializeField]
-	private GameObject[] cakes;
-
-	[SerializeField]
-	private TextMeshPro score;
-
-	[SerializeField]
-	private GameObject kingsFavorite;
 }

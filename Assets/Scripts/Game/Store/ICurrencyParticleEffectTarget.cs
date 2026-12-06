@@ -1,12 +1,15 @@
 ﻿using UnityEngine;
 
-public interface ICurrencyParticleEffectTarget
+namespace RiseAndSwine.Store
 {
-	void CurrencyParticleAdded(int amount = 1);
+	public interface ICurrencyParticleEffectTarget
+	{
+		void CurrencyParticleAdded(int amount = 1);
 
-	void UpdateAmount(bool force = false);
+		void UpdateAmount(bool force = false);
 
-	AudioSource[] GetHitSounds();
+		AudioSource[] GetHitSounds();
 
-	AudioSource[] GetFlySounds();
+		AudioSource[] GetFlySounds();
+	}
 }

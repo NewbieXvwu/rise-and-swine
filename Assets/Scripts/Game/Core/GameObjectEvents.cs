@@ -1,41 +1,44 @@
 ﻿using System;
 using UnityEngine;
 
-public class GameObjectEvents : MonoBehaviour
+namespace RiseAndSwine.Core
 {
-	private void OnEnable()
+	public class GameObjectEvents : MonoBehaviour
 	{
-		if (OnEnabled != null)
+		private void OnEnable()
 		{
-			OnEnabled(true);
+			if (OnEnabled != null)
+			{
+				OnEnabled(true);
+			}
 		}
-	}
 
-	private void OnDisable()
-	{
-		if (OnEnabled != null)
+		private void OnDisable()
 		{
-			OnEnabled(false);
+			if (OnEnabled != null)
+			{
+				OnEnabled(false);
+			}
 		}
-	}
 
-	private void OnBecameVisible()
-	{
-		if (OnVisible != null)
+		private void OnBecameVisible()
 		{
-			OnVisible(true);
+			if (OnVisible != null)
+			{
+				OnVisible(true);
+			}
 		}
-	}
 
-	private void OnBecameInvisible()
-	{
-		if (OnVisible != null)
+		private void OnBecameInvisible()
 		{
-			OnVisible(false);
+			if (OnVisible != null)
+			{
+				OnVisible(false);
+			}
 		}
+
+		public Action<bool> OnVisible;
+
+		public Action<bool> OnEnabled;
 	}
-
-	public Action<bool> OnVisible;
-
-	public Action<bool> OnEnabled;
 }

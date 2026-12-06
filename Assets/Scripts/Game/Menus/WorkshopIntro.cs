@@ -1,87 +1,96 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
+using RiseAndSwine.Presentation;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Store;
+using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 
-public class WorkshopIntro : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void Awake()
+	public class WorkshopIntro : MonoBehaviour
 	{
-		if (Singleton<GameConfigurationManager>.Instance.HasData)
+		private void Awake()
 		{
-			Initialize();
+			if (Singleton<GameConfigurationManager>.Instance.HasData)
+			{
+				Initialize();
+			}
+			else
+			{
+				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
+				instance.OnHasData += new Action(Initialize);
+			}
 		}
-		else
+
+		private void Start()
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData += new Action(Initialize);
+			ChangeButtonText();
 		}
-	}
 
-	private void Start()
-	{
-		ChangeButtonText();
-	}
-
-	private void OnEnable()
-	{
-		BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward, false);
-		EventManager.Send(new UIEvent(UIEvent.Type.OpenedWorkshopIntroduction));
-	}
-
-	private void OnDisable()
-	{
-		BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
-		EventManager.Send(new UIEvent(UIEvent.Type.ClosedWorkshopIntroduction));
-	}
-
-	private void OnDestroy()
-	{
-		if (Singleton<GameConfigurationManager>.IsInstantiated())
+		private void OnEnable()
 		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData -= new Action(Initialize);
+			BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward, false);
+			EventManager.Send(new UIEvent(UIEvent.Type.OpenedWorkshopIntroduction));
 		}
-	}
 
-	private void Initialize()
-	{
-		GetComponent<TextDialog>().onClose += OnPressOk;
-		reward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_crafting_prices", "Common");
-	}
-
-	private void OnPressOk()
-	{
-		GetComponent<TextDialog>().onClose -= OnPressOk;
-		int num = Mathf.Clamp(reward, 0, 200);
-		ScrapButton.Instance.AddParticles(gameObject, num, 0f, (float)num);
-		GameProgress.AddScrap(reward);
-		if (WorkshopIntro.OnPressedOk != null)
+		private void OnDisable()
 		{
-			WorkshopIntro.OnPressedOk();
+			BackgroundMask.Show(false, this, string.Empty, null, default(Vector3), false);
+			EventManager.Send(new UIEvent(UIEvent.Type.ClosedWorkshopIntroduction));
 		}
-	}
 
-	private void ChangeButtonText()
-	{
-		if (okButton == null)
+		private void OnDestroy()
 		{
-			return;
+			if (Singleton<GameConfigurationManager>.IsInstantiated())
+			{
+				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
+				instance.OnHasData -= new Action(Initialize);
+			}
 		}
-		TextMeshPro component = okButton.GetComponent<TextMeshPro>();
-		TextMeshLocale component2 = okButton.GetComponent<TextMeshLocale>();
-		if (component == null || component2 == null)
+
+		private void Initialize()
 		{
-			return;
+			GetComponent<TextDialog>().onClose += OnPressOk;
+			reward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_crafting_prices", "Common");
 		}
-		component2.RefreshTranslation(component.text);
-		component2.enabled = false;
-		component.text = string.Format(component.text, reward);
+
+		private void OnPressOk()
+		{
+			GetComponent<TextDialog>().onClose -= OnPressOk;
+			int num = Mathf.Clamp(reward, 0, 200);
+			ScrapButton.Instance.AddParticles(gameObject, num, 0f, (float)num);
+			GameProgress.AddScrap(reward);
+			if (WorkshopIntro.OnPressedOk != null)
+			{
+				WorkshopIntro.OnPressedOk();
+			}
+		}
+
+		private void ChangeButtonText()
+		{
+			if (okButton == null)
+			{
+				return;
+			}
+			TextMeshPro component = okButton.GetComponent<TextMeshPro>();
+			TextMeshLocale component2 = okButton.GetComponent<TextMeshLocale>();
+			if (component == null || component2 == null)
+			{
+				return;
+			}
+			component2.RefreshTranslation(component.text);
+			component2.enabled = false;
+			component.text = string.Format(component.text, reward);
+		}
+
+		public static Action OnPressedOk;
+
+		[SerializeField]
+		private GameObject okButton;
+
+		private int reward;
 	}
-
-	public static Action OnPressedOk;
-
-	[SerializeField]
-	private GameObject okButton;
-
-	private int reward;
 }

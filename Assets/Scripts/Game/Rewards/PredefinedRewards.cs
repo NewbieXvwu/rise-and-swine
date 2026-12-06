@@ -1,200 +1,207 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Store;
 using UnityEngine;
 
-public class PredefinedRewards : Singleton<PredefinedRewards>
+namespace RiseAndSwine.Rewards
 {
-	public bool Initialized
+	public class PredefinedRewards : Singleton<PredefinedRewards>
 	{
-		get
+		public bool Initialized
 		{
-			return initialized;
-		}
-	}
-
-	public bool AllRewardsGiven
-	{
-		get
-		{
-			return RewardsGiven >= rewardsAmount;
-		}
-	}
-
-	private bool FirstRewardGiven
-	{
-		get
-		{
-			return GameProgress.GetBool("Pre_FirstRewardGiven", false, GameProgress.Location.Local, null);
-		}
-		set
-		{
-			GameProgress.SetBool("Pre_FirstRewardGiven", value, GameProgress.Location.Local);
-		}
-	}
-
-	private int RewardsGiven
-	{
-		get
-		{
-			return GameProgress.GetInt("Pre_RewardsGiven", 0, GameProgress.Location.Local, null);
-		}
-		set
-		{
-			GameProgress.SetInt("Pre_RewardsGiven", value, GameProgress.Location.Local);
-		}
-	}
-
-	private void Awake()
-	{
-		SetAsPersistant();
-		if (Singleton<GameConfigurationManager>.Instance.HasData)
-		{
-			Initialize();
-		}
-		else
-		{
-			GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-			instance.OnHasData += new Action(Initialize);
-		}
-	}
-
-	private void Initialize()
-	{
-		rewards = new List<BasePart.PartType>();
-		Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
-		Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
-		if (values.ContainsKey("reward"))
-		{
-			object obj;
-			if (!TryParse(typeof(BasePart.PartType), values["reward"], out obj))
+			get
 			{
-				return;
+				return initialized;
 			}
-			firstReward = (BasePart.PartType)obj;
 		}
-		if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out rewardsAmount))
+
+		public bool AllRewardsGiven
 		{
-			for (int i = 0; i < rewardsAmount; i++)
+			get
 			{
-				if (!values2.ContainsKey("reward_" + i.ToString()))
+				return RewardsGiven >= rewardsAmount;
+			}
+		}
+
+		private bool FirstRewardGiven
+		{
+			get
+			{
+				return GameProgress.GetBool("Pre_FirstRewardGiven", false, GameProgress.Location.Local, null);
+			}
+			set
+			{
+				GameProgress.SetBool("Pre_FirstRewardGiven", value, GameProgress.Location.Local);
+			}
+		}
+
+		private int RewardsGiven
+		{
+			get
+			{
+				return GameProgress.GetInt("Pre_RewardsGiven", 0, GameProgress.Location.Local, null);
+			}
+			set
+			{
+				GameProgress.SetInt("Pre_RewardsGiven", value, GameProgress.Location.Local);
+			}
+		}
+
+		private void Awake()
+		{
+			SetAsPersistant();
+			if (Singleton<GameConfigurationManager>.Instance.HasData)
+			{
+				Initialize();
+			}
+			else
+			{
+				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
+				instance.OnHasData += new Action(Initialize);
+			}
+		}
+
+		private void Initialize()
+		{
+			rewards = new List<BasePart.PartType>();
+			Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
+			Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
+			if (values.ContainsKey("reward"))
+			{
+				object obj;
+				if (!TryParse(typeof(BasePart.PartType), values["reward"], out obj))
 				{
 					return;
 				}
-				object obj2;
-				if (!TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()], out obj2))
-				{
-					return;
-				}
-				BasePart.PartType type = (BasePart.PartType)obj2;
-				if (!GetRewardGiven(type))
-				{
-					rewards.Add((BasePart.PartType)obj2);
-				}
+				firstReward = (BasePart.PartType)obj;
 			}
-		}
-		initialized = true;
-	}
-
-	private bool TryParse(Type type, string value, out object target)
-	{
-		target = null;
-		try
-		{
-			target = Enum.Parse(type, value);
-			return target != null;
-		}
-		catch (ArgumentException ex)
-		{
-			if (ex is ArgumentNullException)
+			if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out rewardsAmount))
 			{
-			}
-		}
-		return false;
-	}
-
-	public bool GetReward(BasePart.PartTier tier, out BasePart part)
-	{
-		part = null;
-		if (rewards != null && rewards.Count > 0)
-		{
-			int num = UnityEngine.Random.Range(0, rewards.Count);
-			int num2 = num;
-			do
-			{
-				num++;
-				if (num >= rewards.Count)
+				for (int i = 0; i < rewardsAmount; i++)
 				{
-					num = 0;
-				}
-				BasePart.PartType type = (!FirstRewardGiven) ? firstReward : rewards[num];
-				List<BasePart> customParts = CustomizationManager.GetCustomParts(type, tier, true);
-				if (customParts.Count > 0)
-				{
-					int num3 = UnityEngine.Random.Range(0, customParts.Count);
-					int num4 = num3;
-					do
+					if (!values2.ContainsKey("reward_" + i.ToString()))
 					{
-						num3++;
-						if (num3 >= customParts.Count)
-						{
-							num3 = 0;
-						}
-						if (customParts[num3].craftable)
-						{
-							part = customParts[num3];
-							if (FirstRewardGiven)
-							{
-								SetRewardGiven(type, true);
-							}
-							else
-							{
-								FirstRewardGiven = true;
-							}
-							num = num2;
-							num3 = num4;
-						}
+						return;
 					}
-					while (num3 != num4);
+					object obj2;
+					if (!TryParse(typeof(BasePart.PartType), values2["reward_" + i.ToString()], out obj2))
+					{
+						return;
+					}
+					BasePart.PartType type = (BasePart.PartType)obj2;
+					if (!GetRewardGiven(type))
+					{
+						rewards.Add((BasePart.PartType)obj2);
+					}
 				}
 			}
-			while (num != num2);
+			initialized = true;
 		}
-		return part != null;
-	}
 
-	public static PredefinedRewards Create()
-	{
-		if (Singleton<PredefinedRewards>.Instance == null)
+		private bool TryParse(Type type, string value, out object target)
 		{
-			GameObject gameObject = new GameObject("PredefinedRewards (Singleton)");
-			return gameObject.AddComponent<PredefinedRewards>();
+			target = null;
+			try
+			{
+				target = Enum.Parse(type, value);
+				return target != null;
+			}
+			catch (ArgumentException ex)
+			{
+				if (ex is ArgumentNullException)
+				{
+				}
+			}
+			return false;
 		}
-		return Singleton<PredefinedRewards>.Instance;
-	}
 
-	private bool GetRewardGiven(BasePart.PartType type)
-	{
-		return GameProgress.GetBool("Pre_RewardGiven_" + type.ToString(), false, GameProgress.Location.Local, null);
-	}
-
-	private void SetRewardGiven(BasePart.PartType type, bool given)
-	{
-		if (given && rewards.Contains(type))
+		public bool GetReward(BasePart.PartTier tier, out BasePart part)
 		{
-			rewards.Remove(type);
+			part = null;
+			if (rewards != null && rewards.Count > 0)
+			{
+				int num = UnityEngine.Random.Range(0, rewards.Count);
+				int num2 = num;
+				do
+				{
+					num++;
+					if (num >= rewards.Count)
+					{
+						num = 0;
+					}
+					BasePart.PartType type = (!FirstRewardGiven) ? firstReward : rewards[num];
+					List<BasePart> customParts = CustomizationManager.GetCustomParts(type, tier, true);
+					if (customParts.Count > 0)
+					{
+						int num3 = UnityEngine.Random.Range(0, customParts.Count);
+						int num4 = num3;
+						do
+						{
+							num3++;
+							if (num3 >= customParts.Count)
+							{
+								num3 = 0;
+							}
+							if (customParts[num3].craftable)
+							{
+								part = customParts[num3];
+								if (FirstRewardGiven)
+								{
+									SetRewardGiven(type, true);
+								}
+								else
+								{
+									FirstRewardGiven = true;
+								}
+								num = num2;
+								num3 = num4;
+							}
+						}
+						while (num3 != num4);
+					}
+				}
+				while (num != num2);
+			}
+			return part != null;
 		}
-		if (given)
+
+		public static PredefinedRewards Create()
 		{
-			RewardsGiven++;
+			if (Singleton<PredefinedRewards>.Instance == null)
+			{
+				GameObject gameObject = new GameObject("PredefinedRewards (Singleton)");
+				return gameObject.AddComponent<PredefinedRewards>();
+			}
+			return Singleton<PredefinedRewards>.Instance;
 		}
-		GameProgress.SetBool("Pre_RewardGiven_" + type.ToString(), given, GameProgress.Location.Local);
+
+		private bool GetRewardGiven(BasePart.PartType type)
+		{
+			return GameProgress.GetBool("Pre_RewardGiven_" + type.ToString(), false, GameProgress.Location.Local, null);
+		}
+
+		private void SetRewardGiven(BasePart.PartType type, bool given)
+		{
+			if (given && rewards.Contains(type))
+			{
+				rewards.Remove(type);
+			}
+			if (given)
+			{
+				RewardsGiven++;
+			}
+			GameProgress.SetBool("Pre_RewardGiven_" + type.ToString(), given, GameProgress.Location.Local);
+		}
+
+		private BasePart.PartType firstReward;
+
+		private List<BasePart.PartType> rewards;
+
+		private bool initialized;
+
+		private int rewardsAmount;
 	}
-
-	private BasePart.PartType firstReward;
-
-	private List<BasePart.PartType> rewards;
-
-	private bool initialized;
-
-	private int rewardsAmount;
 }

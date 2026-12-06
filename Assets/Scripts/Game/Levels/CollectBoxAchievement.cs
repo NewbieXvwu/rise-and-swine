@@ -1,11 +1,16 @@
-﻿public class CollectBoxAchievement : WPFMonoBehaviour
+﻿using RiseAndSwine.Core;
+
+namespace RiseAndSwine.Levels
 {
-	private void Awake()
+	public class CollectBoxAchievement : WPFMonoBehaviour
 	{
-		Destroy(gameObject);
+		private void Awake()
+		{
+			Destroy(gameObject);
+		}
+
+		public string boxToCollect;
+
+		public string achievementId;
 	}
-
-	public string boxToCollect;
-
-	public string achievementId;
 }

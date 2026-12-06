@@ -1,37 +1,43 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Ui;
+using UnityEngine;
 
-public class StarLevelTransition : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	// Called by name from an animation event in StarLevelMapTransition.anim
-	// (Assets/Tests/NameGuards checks it); rename the event with the method.
-	private void LoadLevel()
+	public class StarLevelTransition : MonoBehaviour
 	{
-		if (!m_loading)
+		// Called by name from an animation event in StarLevelMapTransition.anim
+		// (Assets/Tests/NameGuards checks it); rename the event with the method.
+		private void LoadLevel()
 		{
-			m_loading = true;
-			Singleton<GameManager>.Instance.LoadStarLevelAfterTransition();
+			if (!m_loading)
+			{
+				m_loading = true;
+				Singleton<GameManager>.Instance.LoadStarLevelAfterTransition();
+			}
 		}
-	}
 
-	private void Start()
-	{
-		GameObject ambientCave = Singleton<GameManager>.Instance.gameData.commonAudioCollection.AmbientCave;
-		Singleton<AudioManager>.Instance.Play2dEffect(ambientCave.GetComponent<AudioSource>());
-	}
-
-	private void Update()
-	{
-		m_skipTimer += Time.deltaTime;
-		if (GuiManager.GetPointer().up && !m_skip && m_skipTimer > 1f)
+		private void Start()
 		{
-			m_skip = true;
-			LoadLevel();
+			GameObject ambientCave = Singleton<GameManager>.Instance.gameData.commonAudioCollection.AmbientCave;
+			Singleton<AudioManager>.Instance.Play2dEffect(ambientCave.GetComponent<AudioSource>());
 		}
+
+		private void Update()
+		{
+			m_skipTimer += Time.deltaTime;
+			if (GuiManager.GetPointer().up && !m_skip && m_skipTimer > 1f)
+			{
+				m_skip = true;
+				LoadLevel();
+			}
+		}
+
+		private bool m_skip;
+
+		private bool m_loading;
+
+		private float m_skipTimer;
 	}
-
-	private bool m_skip;
-
-	private bool m_loading;
-
-	private float m_skipTimer;
 }

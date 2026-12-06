@@ -1,68 +1,76 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Rewards;
+using RiseAndSwine.Saves;
+using RiseAndSwine.Store;
+using RiseAndSwine.Ui;
 using UnityEngine;
 
-public class WorkshopButton : Button
+namespace RiseAndSwine.Menus
 {
-	protected override void ButtonAwake()
+	public class WorkshopButton : Button
 	{
-		bool flag = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
-		bool @bool = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
-		gameObject.SetActive(flag);
-		if (flag && !@bool)
+		protected override void ButtonAwake()
 		{
-			Wiggle();
+			bool flag = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
+			bool @bool = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
+			gameObject.SetActive(flag);
+			if (flag && !@bool)
+			{
+				Wiggle();
+			}
+			else if (!flag && !@bool)
+			{
+				FreeLootCrate.OnFreeLootCrateCollected += new Action(ButtonAwake);
+				ShopManager.onPurchaseSucceeded += OnItemPurchase;
+			}
 		}
-		else if (!flag && !@bool)
+
+		private void OnDestroy()
 		{
-			FreeLootCrate.OnFreeLootCrateCollected += new Action(ButtonAwake);
-			ShopManager.onPurchaseSucceeded += OnItemPurchase;
+			FreeLootCrate.OnFreeLootCrateCollected -= new Action(ButtonAwake);
+			ShopManager.onPurchaseSucceeded -= OnItemPurchase;
 		}
-	}
 
-	private void OnDestroy()
-	{
-		FreeLootCrate.OnFreeLootCrateCollected -= new Action(ButtonAwake);
-		ShopManager.onPurchaseSucceeded -= OnItemPurchase;
-	}
-
-	private void Wiggle()
-	{
-		if (tagAdded)
+		private void Wiggle()
 		{
-			return;
+			if (tagAdded)
+			{
+				return;
+			}
+			GameObject gameObject = Instantiate<GameObject>(newTag);
+			gameObject.transform.parent = transform;
+			gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
+			tagAdded = true;
 		}
-		GameObject gameObject = Instantiate<GameObject>(newTag);
-		gameObject.transform.parent = transform;
-		gameObject.transform.localPosition = new Vector3(1.1f, 1.1f, -1f);
-		tagAdded = true;
-	}
 
-	private void Start()
-	{
-	}
-
-	private void OnItemPurchase(ShopProduct type)
-	{
-		switch (type)
+		private void Start()
 		{
-			case ShopProduct.WoodenLootCrate:
-			case ShopProduct.MetalLootCrate:
-			case ShopProduct.GoldenLootCrate:
-			case ShopProduct.WoodenLootCrateSale:
-			case ShopProduct.MetalLootCrateSale:
-			case ShopProduct.GoldenLootCrateSale:
-				ButtonAwake();
-				break;
 		}
+
+		private void OnItemPurchase(ShopProduct type)
+		{
+			switch (type)
+			{
+				case ShopProduct.WoodenLootCrate:
+				case ShopProduct.MetalLootCrate:
+				case ShopProduct.GoldenLootCrate:
+				case ShopProduct.WoodenLootCrateSale:
+				case ShopProduct.MetalLootCrateSale:
+				case ShopProduct.GoldenLootCrateSale:
+					ButtonAwake();
+					break;
+			}
+		}
+
+		protected override void OnActivate()
+		{
+			Singleton<GameManager>.Instance.LoadWorkshop(false);
+		}
+
+		[SerializeField]
+		private GameObject newTag;
+
+		private bool tagAdded;
 	}
-
-	protected override void OnActivate()
-	{
-		Singleton<GameManager>.Instance.LoadWorkshop(false);
-	}
-
-	[SerializeField]
-	private GameObject newTag;
-
-	private bool tagAdded;
 }

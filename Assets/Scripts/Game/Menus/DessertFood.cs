@@ -1,37 +1,41 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Ui;
+using UnityEngine;
 
-public class DessertFood : MonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	private void Start()
+	public class DessertFood : MonoBehaviour
 	{
-		Destroy(gameObject, 10f);
-	}
-
-	public void OnMouthTriggerEnter(Collider other)
-	{
-		if (m_DessertSelector && !m_DessertSelector.IsEating())
+		private void Start()
 		{
-			m_DessertSelector.EatDessert(m_DessertButton);
-			gameObject.GetComponent<Collider>().enabled = false;
-			Destroy(gameObject, 0.02f);
+			Destroy(gameObject, 10f);
 		}
-	}
 
-	public void OnCollisionEnter(Collision coll)
-	{
-		if (coll.collider.tag == "Ground")
+		public void OnMouthTriggerEnter(Collider other)
 		{
-			if (coll.relativeVelocity.magnitude > 3f && m_DessertSelector && !m_DessertSelector.IsEating())
+			if (m_DessertSelector && !m_DessertSelector.IsEating())
 			{
-				m_DessertSelector.MissDessert(m_DessertButton);
+				m_DessertSelector.EatDessert(m_DessertButton);
+				gameObject.GetComponent<Collider>().enabled = false;
+				Destroy(gameObject, 0.02f);
 			}
-			Destroy(gameObject);
 		}
+
+		public void OnCollisionEnter(Collision coll)
+		{
+			if (coll.collider.tag == "Ground")
+			{
+				if (coll.relativeVelocity.magnitude > 3f && m_DessertSelector && !m_DessertSelector.IsEating())
+				{
+					m_DessertSelector.MissDessert(m_DessertButton);
+				}
+				Destroy(gameObject);
+			}
+		}
+
+		[HideInInspector]
+		public Widget m_DessertButton;
+
+		[HideInInspector]
+		public DessertSelector m_DessertSelector;
 	}
-
-	[HideInInspector]
-	public Widget m_DessertButton;
-
-	[HideInInspector]
-	public DessertSelector m_DessertSelector;
 }

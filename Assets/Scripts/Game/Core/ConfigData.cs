@@ -1,131 +1,134 @@
 ﻿using System;
 using System.Collections.Generic;
 
-public class ConfigData
+namespace RiseAndSwine.Core
 {
-	public ConfigData(string configId)
+	public class ConfigData
 	{
-		this.configId = configId;
-		keys = new List<string>();
-		values = new List<string>();
-	}
-
-	public ConfigData(string configId, Dictionary<string, object> data)
-	{
-		this.configId = configId;
-		keys = new List<string>();
-		values = new List<string>();
-		foreach (KeyValuePair<string, object> pair in data)
+		public ConfigData(string configId)
 		{
-			keys.Add(pair.Key);
-			values.Add((string)pair.Value);
+			this.configId = configId;
+			keys = new List<string>();
+			values = new List<string>();
 		}
-	}
 
-	public string ConfigID
-	{
-		get
+		public ConfigData(string configId, Dictionary<string, object> data)
 		{
-			return configId;
+			this.configId = configId;
+			keys = new List<string>();
+			values = new List<string>();
+			foreach (KeyValuePair<string, object> pair in data)
+			{
+				keys.Add(pair.Key);
+				values.Add((string)pair.Value);
+			}
 		}
-		set
-		{
-			configId = value;
-		}
-	}
 
-	public int Count
-	{
-		get
+		public string ConfigID
 		{
-			return keys.Count;
+			get
+			{
+				return configId;
+			}
+			set
+			{
+				configId = value;
+			}
 		}
-	}
 
-	public string[] Keys
-	{
-		get
+		public int Count
 		{
-			return keys.ToArray();
+			get
+			{
+				return keys.Count;
+			}
 		}
-	}
 
-	public string[] Values
-	{
-		get
+		public string[] Keys
 		{
-			return values.ToArray();
+			get
+			{
+				return keys.ToArray();
+			}
 		}
-	}
 
-	public string this[string key]
-	{
-		get
+		public string[] Values
+		{
+			get
+			{
+				return values.ToArray();
+			}
+		}
+
+		public string this[string key]
+		{
+			get
+			{
+				if (keys.Contains(key))
+				{
+					return values[keys.IndexOf(key)];
+				}
+				throw new KeyNotFoundException("Key not found");
+			}
+			set
+			{
+				if (keys.Contains(key))
+				{
+					values[keys.IndexOf(key)] = value;
+					return;
+				}
+				throw new KeyNotFoundException("Key not found");
+			}
+		}
+
+		public bool HasKey(string key)
+		{
+			return keys != null && keys.Contains(key);
+		}
+
+		public void AddValue(string key, string value)
 		{
 			if (keys.Contains(key))
 			{
-				return values[keys.IndexOf(key)];
+				throw new ArgumentException("Key already exists");
 			}
-			throw new KeyNotFoundException("Key not found");
+			keys.Add(key);
+			values.Add(value);
 		}
-		set
+
+		public void RemoveValue(string key)
 		{
-			if (keys.Contains(key))
+			if (!keys.Contains(key))
 			{
-				values[keys.IndexOf(key)] = value;
-				return;
+				throw new KeyNotFoundException("Key not found");
 			}
-			throw new KeyNotFoundException("Key not found");
+			int index = keys.IndexOf(key);
+			keys.RemoveAt(index);
+			values.RemoveAt(index);
 		}
-	}
 
-	public bool HasKey(string key)
-	{
-		return keys != null && keys.Contains(key);
-	}
-
-	public void AddValue(string key, string value)
-	{
-		if (keys.Contains(key))
+		public void ReplaceKey(string oldKey, string newKey)
 		{
-			throw new ArgumentException("Key already exists");
+			if (keys.Contains(oldKey))
+			{
+				keys[keys.IndexOf(oldKey)] = newKey;
+			}
 		}
-		keys.Add(key);
-		values.Add(value);
-	}
 
-	public void RemoveValue(string key)
-	{
-		if (!keys.Contains(key))
+		public Dictionary<string, string> ToDictionary()
 		{
-			throw new KeyNotFoundException("Key not found");
+			Dictionary<string, string> dictionary = new Dictionary<string, string>(keys.Count);
+			for (int i = 0; i < keys.Count; i++)
+			{
+				dictionary.Add(keys[i], values[i]);
+			}
+			return dictionary;
 		}
-		int index = keys.IndexOf(key);
-		keys.RemoveAt(index);
-		values.RemoveAt(index);
+
+		private string configId;
+
+		private List<string> keys;
+
+		private List<string> values;
 	}
-
-	public void ReplaceKey(string oldKey, string newKey)
-	{
-		if (keys.Contains(oldKey))
-		{
-			keys[keys.IndexOf(oldKey)] = newKey;
-		}
-	}
-
-	public Dictionary<string, string> ToDictionary()
-	{
-		Dictionary<string, string> dictionary = new Dictionary<string, string>(keys.Count);
-		for (int i = 0; i < keys.Count; i++)
-		{
-			dictionary.Add(keys[i], values[i]);
-		}
-		return dictionary;
-	}
-
-	private string configId;
-
-	private List<string> keys;
-
-	private List<string> values;
 }

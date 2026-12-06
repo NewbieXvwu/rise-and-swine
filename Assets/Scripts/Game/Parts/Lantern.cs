@@ -1,73 +1,77 @@
 ﻿using System;
+using RiseAndSwine.Presentation;
 using UnityEngine;
 
-public class Lantern : PointLight
+namespace RiseAndSwine.Parts
 {
-	public override void Awake()
+	public class Lantern : PointLight
 	{
-		base.Awake();
-		PointLightSource lightSource = this.lightSource;
-		lightSource.onLightTurnOff += new Action(OnLightOff);
-		PointLightSource lightSource2 = this.lightSource;
-		lightSource2.onLightTurnOn += new Action(OnLightOn);
-	}
-
-	private void OnDestroy()
-	{
-		if (this.lightSource == null)
+		public override void Awake()
 		{
-			return;
+			base.Awake();
+			PointLightSource lightSource = this.lightSource;
+			lightSource.onLightTurnOff += new Action(OnLightOff);
+			PointLightSource lightSource2 = this.lightSource;
+			lightSource2.onLightTurnOn += new Action(OnLightOn);
 		}
-		PointLightSource lightSource = this.lightSource;
-		lightSource.onLightTurnOff -= new Action(OnLightOff);
-		PointLightSource lightSource2 = this.lightSource;
-		lightSource2.onLightTurnOn -= new Action(OnLightOn);
-	}
 
-	private void OnLightOff()
-	{
-		enableFlicker = false;
-	}
-
-	private void OnLightOn()
-	{
-		enableFlicker = true;
-		originalSize = lightSource.size;
-		if (lightTransform == null)
+		private void OnDestroy()
 		{
-			lightTransform = lightSource.lightTransform;
+			if (this.lightSource == null)
+			{
+				return;
+			}
+			PointLightSource lightSource = this.lightSource;
+			lightSource.onLightTurnOff -= new Action(OnLightOff);
+			PointLightSource lightSource2 = this.lightSource;
+			lightSource2.onLightTurnOn -= new Action(OnLightOn);
 		}
-		if (lightCollider == null)
+
+		private void OnLightOff()
 		{
-			lightCollider = GetComponentInChildren<SphereCollider>();
+			enableFlicker = false;
 		}
-	}
 
-	private void Update()
-	{
-		if (!enableFlicker || lightTransform == null)
+		private void OnLightOn()
 		{
-			return;
+			enableFlicker = true;
+			originalSize = lightSource.size;
+			if (lightTransform == null)
+			{
+				lightTransform = lightSource.lightTransform;
+			}
+			if (lightCollider == null)
+			{
+				lightCollider = GetComponentInChildren<SphereCollider>();
+			}
 		}
-		float num = Mathf.Sin(Time.realtimeSinceStartup * mainSinSpeed) * Mathf.Sin(Time.realtimeSinceStartup * subSinSpeed) * flicker;
-		lightTransform.localScale = new Vector3(originalSize + num, originalSize + num, lightTransform.localScale.z);
-		lightCollider.radius = originalSize + num;
+
+		private void Update()
+		{
+			if (!enableFlicker || lightTransform == null)
+			{
+				return;
+			}
+			float num = Mathf.Sin(Time.realtimeSinceStartup * mainSinSpeed) * Mathf.Sin(Time.realtimeSinceStartup * subSinSpeed) * flicker;
+			lightTransform.localScale = new Vector3(originalSize + num, originalSize + num, lightTransform.localScale.z);
+			lightCollider.radius = originalSize + num;
+		}
+
+		[SerializeField]
+		private float mainSinSpeed;
+
+		[SerializeField]
+		private float subSinSpeed;
+
+		[SerializeField]
+		private float flicker;
+
+		private float originalSize;
+
+		private bool enableFlicker;
+
+		private Transform lightTransform;
+
+		private SphereCollider lightCollider;
 	}
-
-	[SerializeField]
-	private float mainSinSpeed;
-
-	[SerializeField]
-	private float subSinSpeed;
-
-	[SerializeField]
-	private float flicker;
-
-	private float originalSize;
-
-	private bool enableFlicker;
-
-	private Transform lightTransform;
-
-	private SphereCollider lightCollider;
 }

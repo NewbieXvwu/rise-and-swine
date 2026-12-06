@@ -1,15 +1,18 @@
-﻿public struct LoadLevelEvent : EventManager.Event
+﻿namespace RiseAndSwine.Core
 {
-	public LoadLevelEvent(GameManager.GameState currentGameState, GameManager.GameState nextGameState, string levelName)
+	public struct LoadLevelEvent : EventManager.Event
 	{
-		this.currentGameState = currentGameState;
-		this.nextGameState = nextGameState;
-		this.levelName = levelName;
+		public LoadLevelEvent(GameManager.GameState currentGameState, GameManager.GameState nextGameState, string levelName)
+		{
+			this.currentGameState = currentGameState;
+			this.nextGameState = nextGameState;
+			this.levelName = levelName;
+		}
+
+		public GameManager.GameState currentGameState;
+
+		public GameManager.GameState nextGameState;
+
+		public string levelName;
 	}
-
-	public GameManager.GameState currentGameState;
-
-	public GameManager.GameState nextGameState;
-
-	public string levelName;
 }

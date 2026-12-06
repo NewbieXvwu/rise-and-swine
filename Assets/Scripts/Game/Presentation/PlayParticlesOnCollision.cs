@@ -1,129 +1,134 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class PlayParticlesOnCollision : WPFMonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	public bool Enabled
+	public class PlayParticlesOnCollision : WPFMonoBehaviour
 	{
-		get
+		public bool Enabled
 		{
-			return m_enabled;
-		}
-		set
-		{
-			m_LastPlayTime = 0f;
-			m_enabled = value;
-		}
-	}
-
-	private bool HandleContactPoint(ContactPoint cp, Collision coll)
-	{
-		bool result = false;
-		if ((m_CollisionLayerMask.value & 1 << cp.otherCollider.gameObject.layer) != 0)
-		{
-			if (Time.time - m_LastPlayTime >= m_Timeout && coll.relativeVelocity.magnitude > m_MinRelativeSpeed)
+			get
 			{
-				Vector3 point = cp.point;
-				point.z += m_ZOffset;
-				using (List<Action>.Enumerator enumerator = m_ActionList.GetEnumerator())
+				return m_enabled;
+			}
+			set
+			{
+				m_LastPlayTime = 0f;
+				m_enabled = value;
+			}
+		}
+
+		private bool HandleContactPoint(ContactPoint cp, Collision coll)
+		{
+			bool result = false;
+			if ((m_CollisionLayerMask.value & 1 << cp.otherCollider.gameObject.layer) != 0)
+			{
+				if (Time.time - m_LastPlayTime >= m_Timeout && coll.relativeVelocity.magnitude > m_MinRelativeSpeed)
 				{
-					while (enumerator.MoveNext())
+					Vector3 point = cp.point;
+					point.z += m_ZOffset;
+					using (List<Action>.Enumerator enumerator = m_ActionList.GetEnumerator())
 					{
-						switch (enumerator.Current)
+						while (enumerator.MoveNext())
 						{
-							case PlayParticlesOnCollision.Action.PlayByEffectManager:
-								WPFMonoBehaviour.effectManager.CreateParticles(m_ParticlesPrefab, point, false);
-								break;
-							case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
-								WPFMonoBehaviour.effectManager.ShowBreakEffect(m_ParticlesPrefab, point, Quaternion.identity);
-								break;
-							case PlayParticlesOnCollision.Action.PlayParticleSystem:
-								m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
-								break;
-							case PlayParticlesOnCollision.Action.Instantinate:
-								Instantiate<GameObject>(m_ParticlesPrefab, point, Quaternion.identity);
-								break;
-							case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
-								if (m_AudioOneShotEffect)
-								{
-									Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_AudioOneShotEffect, point);
-								}
-								break;
+							switch (enumerator.Current)
+							{
+								case PlayParticlesOnCollision.Action.PlayByEffectManager:
+									WPFMonoBehaviour.effectManager.CreateParticles(m_ParticlesPrefab, point, false);
+									break;
+								case PlayParticlesOnCollision.Action.ShowEffectByEffectManager:
+									WPFMonoBehaviour.effectManager.ShowBreakEffect(m_ParticlesPrefab, point, Quaternion.identity);
+									break;
+								case PlayParticlesOnCollision.Action.PlayParticleSystem:
+									m_ParticlesPrefab.GetComponent<ParticleSystem>().Play();
+									break;
+								case PlayParticlesOnCollision.Action.Instantinate:
+									Instantiate<GameObject>(m_ParticlesPrefab, point, Quaternion.identity);
+									break;
+								case PlayParticlesOnCollision.Action.SpawnAudioOneShotEffect:
+									if (m_AudioOneShotEffect)
+									{
+										Singleton<AudioManager>.Instance.SpawnOneShotEffect(m_AudioOneShotEffect, point);
+									}
+									break;
+							}
 						}
 					}
+					m_LastPlayTime = Time.time;
 				}
-				m_LastPlayTime = Time.time;
+				result = !m_PlayOnEachContact;
 			}
-			result = !m_PlayOnEachContact;
+			return result;
 		}
-		return result;
-	}
 
-	private void HandleCollisionEvent(CollisionEvent collEvent, Collision coll)
-	{
-		if (m_enabled && m_CollisionEvent == collEvent)
+		private void HandleCollisionEvent(CollisionEvent collEvent, Collision coll)
 		{
-			for (int i = 0; i < coll.contactCount; i++)
+			if (m_enabled && m_CollisionEvent == collEvent)
 			{
-				ContactPoint cp = coll.GetContact(i);
-				if (HandleContactPoint(cp, coll))
+				for (int i = 0; i < coll.contactCount; i++)
 				{
-					break;
+					ContactPoint cp = coll.GetContact(i);
+					if (HandleContactPoint(cp, coll))
+					{
+						break;
+					}
 				}
 			}
 		}
-	}
 
-	public void OnCollisionEnter(Collision coll)
-	{
-		HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Enter, coll);
-	}
+		public void OnCollisionEnter(Collision coll)
+		{
+			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Enter, coll);
+		}
 
-	public void OnCollisionStay(Collision coll)
-	{
-		HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Stay, coll);
-	}
+		public void OnCollisionStay(Collision coll)
+		{
+			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Stay, coll);
+		}
 
-	public void OnCollisionExit(Collision coll)
-	{
-		HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Exit, coll);
-	}
+		public void OnCollisionExit(Collision coll)
+		{
+			HandleCollisionEvent(PlayParticlesOnCollision.CollisionEvent.Exit, coll);
+		}
 
-	private bool m_enabled = true;
+		private bool m_enabled = true;
 
-	private float m_LastPlayTime;
+		private float m_LastPlayTime;
 
-	public List<Action> m_ActionList = new List<Action>();
+		public List<Action> m_ActionList = new List<Action>();
 
-	public GameObject m_ParticlesPrefab;
+		public GameObject m_ParticlesPrefab;
 
-	public AudioSource m_AudioOneShotEffect;
+		public AudioSource m_AudioOneShotEffect;
 
-	public LayerMask m_CollisionLayerMask;
+		public LayerMask m_CollisionLayerMask;
 
-	public float m_Timeout;
+		public float m_Timeout;
 
-	public bool m_PlayOnEachContact;
+		public bool m_PlayOnEachContact;
 
-	public CollisionEvent m_CollisionEvent;
+		public CollisionEvent m_CollisionEvent;
 
-	public float m_MinRelativeSpeed;
+		public float m_MinRelativeSpeed;
 
-	public float m_ZOffset;
+		public float m_ZOffset;
 
-	public enum CollisionEvent
-	{
-		Enter,
-		Stay,
-		Exit
-	}
+		public enum CollisionEvent
+		{
+			Enter,
+			Stay,
+			Exit
+		}
 
-	public enum Action
-	{
-		PlayByEffectManager,
-		ShowEffectByEffectManager,
-		PlayParticleSystem,
-		Instantinate,
-		SpawnAudioOneShotEffect
+		public enum Action
+		{
+			PlayByEffectManager,
+			ShowEffectByEffectManager,
+			PlayParticleSystem,
+			Instantinate,
+			SpawnAudioOneShotEffect
+		}
 	}
 }

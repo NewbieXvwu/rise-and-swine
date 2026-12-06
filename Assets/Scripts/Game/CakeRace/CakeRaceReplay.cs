@@ -1,9 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceReplay
 	{

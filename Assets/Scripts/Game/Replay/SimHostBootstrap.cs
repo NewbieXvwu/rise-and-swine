@@ -4,6 +4,8 @@ using System.Collections;
 using System.IO;
 using UnityEngine.SceneManagement;
 using UnityEngine;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Menus;
 
 namespace RiseAndSwine.Replay
 {

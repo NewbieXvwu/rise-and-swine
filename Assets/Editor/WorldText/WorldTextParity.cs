@@ -204,7 +204,7 @@ public static class WorldTextParity
 		{
 			root.AddComponent<MeshRenderer>();
 			TextMeshPro text = root.AddComponent<TextMeshPro>();
-			Component layout = root.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true));
+			Component layout = root.AddComponent(Type.GetType("RiseAndSwine.Ui.WorldTextLayout, Assembly-CSharp", true));
 			text.textWrappingMode = TextWrappingModes.NoWrap;
 			text.overflowMode = TextOverflowModes.Overflow;
 			text.parseCtrlCharacters = false;

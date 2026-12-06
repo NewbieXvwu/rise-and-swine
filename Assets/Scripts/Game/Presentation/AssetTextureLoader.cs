@@ -1,41 +1,45 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-[ExecuteInEditMode]
-public class AssetTextureLoader : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	[ExecuteInEditMode]
+	public class AssetTextureLoader : MonoBehaviour
 	{
-		if (Bundle.initialized)
+		private void Awake()
 		{
-			InitTextures();
+			if (Bundle.initialized)
+			{
+				InitTextures();
+			}
+			else
+			{
+				Bundle.AssetBundlesLoaded += new Action(InitTextures);
+			}
 		}
-		else
+
+		private void OnDestroy()
 		{
-			Bundle.AssetBundlesLoaded += new Action(InitTextures);
+			Bundle.AssetBundlesLoaded -= new Action(InitTextures);
 		}
-	}
 
-	private void OnDestroy()
-	{
-		Bundle.AssetBundlesLoaded -= new Action(InitTextures);
-	}
-
-	private void InitTextures()
-	{
-		GC.Collect();
-		Resources.UnloadUnusedAssets();
-		foreach (MaterialTexturePair materialTexturePair in materials)
+		private void InitTextures()
 		{
-			materialTexturePair.material.mainTexture = materialTexturePair.bundleData.LoadValue<Texture2D>();
+			GC.Collect();
+			Resources.UnloadUnusedAssets();
+			foreach (MaterialTexturePair materialTexturePair in materials)
+			{
+				materialTexturePair.material.mainTexture = materialTexturePair.bundleData.LoadValue<Texture2D>();
+			}
+			Destroy(gameObject);
 		}
-		Destroy(gameObject);
+
+		[SerializeField]
+		private List<MaterialTexturePair> materials;
+
+		[SerializeField]
+		private BundleSelector bundleToUnload;
 	}
-
-	[SerializeField]
-	private List<MaterialTexturePair> materials;
-
-	[SerializeField]
-	private BundleSelector bundleToUnload;
 }

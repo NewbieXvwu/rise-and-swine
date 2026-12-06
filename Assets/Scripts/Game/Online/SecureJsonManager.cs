@@ -1,21 +1,25 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class SecureJsonManager
+namespace RiseAndSwine.Online
 {
-	public SecureJsonManager(string newFileName)
+	public class SecureJsonManager
 	{
-		fileName = newFileName;
-	}
-
-	public void Initialize(Action<object> onDataLoaded)
-	{
-		string rawAppConfig = Resources.Load<TextAsset>("rawAppConfig").text;
-		if (AppConfigJson.TryReadSection(rawAppConfig, fileName, out object section) && onDataLoaded != null)
+		public SecureJsonManager(string newFileName)
 		{
-			onDataLoaded(section);
+			fileName = newFileName;
 		}
-	}
 
-	protected string fileName;
+		public void Initialize(Action<object> onDataLoaded)
+		{
+			string rawAppConfig = Resources.Load<TextAsset>("rawAppConfig").text;
+			if (AppConfigJson.TryReadSection(rawAppConfig, fileName, out object section) && onDataLoaded != null)
+			{
+				onDataLoaded(section);
+			}
+		}
+
+		protected string fileName;
+	}
 }

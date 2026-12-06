@@ -1,20 +1,24 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class ShopOpener : MonoBehaviour
+namespace RiseAndSwine.Store
 {
-	public void OpenShop()
+	public class ShopOpener : MonoBehaviour
 	{
-		if (Loader.isLoadingLevel || Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+		public void OpenShop()
 		{
-			return;
+			if (Loader.isLoadingLevel || Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+			{
+				return;
+			}
+			toggledGameObject.SetActive(false);
+			Singleton<ShopManager>.Instance.OpenShopPage(delegate
+			{
+				toggledGameObject.SetActive(true);
+			}, null);
 		}
-		toggledGameObject.SetActive(false);
-		Singleton<ShopManager>.Instance.OpenShopPage(delegate
-		{
-			toggledGameObject.SetActive(true);
-		}, null);
-	}
 
-	[SerializeField]
-	private GameObject toggledGameObject;
+		[SerializeField]
+		private GameObject toggledGameObject;
+	}
 }

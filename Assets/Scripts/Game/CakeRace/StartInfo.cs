@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	[Serializable]
 	public struct StartInfo

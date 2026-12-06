@@ -1,26 +1,30 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-[ExecuteInEditMode]
-public class RenderQueue : WPFMonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Awake()
+	[ExecuteInEditMode]
+	public class RenderQueue : WPFMonoBehaviour
 	{
-		if (CachedRenderer)
+		private void Awake()
 		{
-			renderQueue = CachedRenderer.sharedMaterial.renderQueue;
+			if (CachedRenderer)
+			{
+				renderQueue = CachedRenderer.sharedMaterial.renderQueue;
+			}
 		}
-	}
 
-	private void Update()
-	{
-		if (CachedRenderer && setNow)
+		private void Update()
 		{
-			CachedRenderer.sharedMaterial.renderQueue = renderQueue;
-			setNow = false;
+			if (CachedRenderer && setNow)
+			{
+				CachedRenderer.sharedMaterial.renderQueue = renderQueue;
+				setNow = false;
+			}
 		}
+
+		public int renderQueue;
+
+		public bool setNow;
 	}
-
-	public int renderQueue;
-
-	public bool setNow;
 }

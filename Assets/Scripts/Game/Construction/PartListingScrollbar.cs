@@ -1,134 +1,139 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Ui;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-public class PartListingScrollbar : MonoBehaviour
+namespace RiseAndSwine.Construction
 {
-	private void OnEnable()
+	public class PartListingScrollbar : MonoBehaviour
 	{
-		PartListing partListing = this.partListing;
-		partListing.OnPartListingMoved += new Action<float>(OnPartListMoved);
-		PartListing partListing2 = this.partListing;
-		partListing2.OnPartListDragBegin += new Action(OnPartListDragBegin);
-		PartListingScrollbutton partListingScrollbutton = scrollButton;
-		partListingScrollbutton.OnDragBegin += new Action(OnButtonDragBegin);
-		PartListingScrollbutton partListingScrollbutton2 = scrollButton;
-		partListingScrollbutton2.OnDrag += new Action<float>(OnButtonDrag);
-		PartListingScrollbutton partListingScrollbutton3 = scrollButton;
-		partListingScrollbutton3.OnDragEnd += new Action(OnButtonDragEnd);
-	}
-
-	private void OnDisable()
-	{
-		PartListing partListing = this.partListing;
-		partListing.OnPartListingMoved -= new Action<float>(OnPartListMoved);
-		PartListing partListing2 = this.partListing;
-		partListing2.OnPartListDragBegin -= new Action(OnPartListDragBegin);
-		PartListingScrollbutton partListingScrollbutton = scrollButton;
-		partListingScrollbutton.OnDragBegin -= new Action(OnButtonDragBegin);
-		PartListingScrollbutton partListingScrollbutton2 = scrollButton;
-		partListingScrollbutton2.OnDrag -= new Action<float>(OnButtonDrag);
-		PartListingScrollbutton partListingScrollbutton3 = scrollButton;
-		partListingScrollbutton3.OnDragEnd -= new Action(OnButtonDragEnd);
-	}
-
-	private void OnPartListMoved(float relativePosition)
-	{
-		if (waitingForListToSettle)
+		private void OnEnable()
 		{
-			waitingForListToSettle = (Mathf.Abs(relativePosition - lastPartListMovement) > float.Epsilon);
-			lastPartListMovement = relativePosition;
+			PartListing partListing = this.partListing;
+			partListing.OnPartListingMoved += new Action<float>(OnPartListMoved);
+			PartListing partListing2 = this.partListing;
+			partListing2.OnPartListDragBegin += new Action(OnPartListDragBegin);
+			PartListingScrollbutton partListingScrollbutton = scrollButton;
+			partListingScrollbutton.OnDragBegin += new Action(OnButtonDragBegin);
+			PartListingScrollbutton partListingScrollbutton2 = scrollButton;
+			partListingScrollbutton2.OnDrag += new Action<float>(OnButtonDrag);
+			PartListingScrollbutton partListingScrollbutton3 = scrollButton;
+			partListingScrollbutton3.OnDragEnd += new Action(OnButtonDragEnd);
 		}
-		else if (!draggingButton)
+
+		private void OnDisable()
 		{
-			float x = (relativePosition - 0.5f) * moveArea;
-			scrollThumbTransform.localPosition = new Vector3(x, 0f, -1f);
+			PartListing partListing = this.partListing;
+			partListing.OnPartListingMoved -= new Action<float>(OnPartListMoved);
+			PartListing partListing2 = this.partListing;
+			partListing2.OnPartListDragBegin -= new Action(OnPartListDragBegin);
+			PartListingScrollbutton partListingScrollbutton = scrollButton;
+			partListingScrollbutton.OnDragBegin -= new Action(OnButtonDragBegin);
+			PartListingScrollbutton partListingScrollbutton2 = scrollButton;
+			partListingScrollbutton2.OnDrag -= new Action<float>(OnButtonDrag);
+			PartListingScrollbutton partListingScrollbutton3 = scrollButton;
+			partListingScrollbutton3.OnDragEnd -= new Action(OnButtonDragEnd);
 		}
-	}
 
-	private void OnButtonDragBegin()
-	{
-		draggingButton = true;
-	}
-
-	private void OnButtonDrag(float x)
-	{
-		scrollThumbTransform.localPosition = new Vector3(Mathf.Clamp(x, -moveArea / 2f, moveArea / 2f), 0f, -1f);
-		partListing.SetRelativePosition(Mathf.Clamp01((x + moveArea / 2f) / moveArea));
-	}
-
-	private void OnButtonDragEnd()
-	{
-		draggingButton = false;
-		waitingForListToSettle = true;
-	}
-
-	private void OnPartListDragBegin()
-	{
-		waitingForListToSettle = false;
-		draggingButton = false;
-	}
-
-	public GameObject SetNewPartButton(float relativePosition)
-	{
-		if (newPartMarkers == null)
+		private void OnPartListMoved(float relativePosition)
 		{
-			newPartMarkers = new Dictionary<int, Tuple<GameObject, float>>();
+			if (waitingForListToSettle)
+			{
+				waitingForListToSettle = (Mathf.Abs(relativePosition - lastPartListMovement) > float.Epsilon);
+				lastPartListMovement = relativePosition;
+			}
+			else if (!draggingButton)
+			{
+				float x = (relativePosition - 0.5f) * moveArea;
+				scrollThumbTransform.localPosition = new Vector3(x, 0f, -1f);
+			}
 		}
-		GameObject gameObject = Instantiate<GameObject>(newPartMarkerPrefab);
-		gameObject.transform.parent = transform;
-		gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * moveArea, 0f, -0.5f);
-		Button component = gameObject.GetComponent<Button>();
-		int buttonId = newPartMarkers.Count;
-		component.MethodToCall.SetMethod(this, nameof(OnNewPartButtonPressed), buttonId);
-		newPartMarkers.Add(buttonId, new Tuple<GameObject, float>(gameObject, relativePosition));
-		return gameObject;
-	}
 
-	public void ClearNewPartButtons()
-	{
-		if (newPartMarkers == null)
+		private void OnButtonDragBegin()
 		{
-			return;
+			draggingButton = true;
 		}
-		foreach (KeyValuePair<int, Tuple<GameObject, float>> keyValuePair in newPartMarkers)
+
+		private void OnButtonDrag(float x)
 		{
-			Destroy(newPartMarkers[keyValuePair.Key].Item1);
+			scrollThumbTransform.localPosition = new Vector3(Mathf.Clamp(x, -moveArea / 2f, moveArea / 2f), 0f, -1f);
+			partListing.SetRelativePosition(Mathf.Clamp01((x + moveArea / 2f) / moveArea));
 		}
-		newPartMarkers.Clear();
-	}
 
-	public void OnNewPartButtonPressed(int id)
-	{
-		if (newPartMarkers != null && newPartMarkers.ContainsKey(id))
+		private void OnButtonDragEnd()
 		{
-			partListing.SetRelativePosition(newPartMarkers[id].Item2);
+			draggingButton = false;
+			waitingForListToSettle = true;
 		}
+
+		private void OnPartListDragBegin()
+		{
+			waitingForListToSettle = false;
+			draggingButton = false;
+		}
+
+		public GameObject SetNewPartButton(float relativePosition)
+		{
+			if (newPartMarkers == null)
+			{
+				newPartMarkers = new Dictionary<int, RiseAndSwine.Core.Tuple<GameObject, float>>();
+			}
+			GameObject gameObject = Instantiate<GameObject>(newPartMarkerPrefab);
+			gameObject.transform.parent = transform;
+			gameObject.transform.localPosition = new Vector3((relativePosition - 0.5f) * moveArea, 0f, -0.5f);
+			Button component = gameObject.GetComponent<Button>();
+			int buttonId = newPartMarkers.Count;
+			component.MethodToCall.SetMethod(this, nameof(OnNewPartButtonPressed), buttonId);
+			newPartMarkers.Add(buttonId, new RiseAndSwine.Core.Tuple<GameObject, float>(gameObject, relativePosition));
+			return gameObject;
+		}
+
+		public void ClearNewPartButtons()
+		{
+			if (newPartMarkers == null)
+			{
+				return;
+			}
+			foreach (KeyValuePair<int, RiseAndSwine.Core.Tuple<GameObject, float>> keyValuePair in newPartMarkers)
+			{
+				Destroy(newPartMarkers[keyValuePair.Key].Item1);
+			}
+			newPartMarkers.Clear();
+		}
+
+		public void OnNewPartButtonPressed(int id)
+		{
+			if (newPartMarkers != null && newPartMarkers.ContainsKey(id))
+			{
+				partListing.SetRelativePosition(newPartMarkers[id].Item2);
+			}
+		}
+
+		[FormerlySerializedAs("newBtnPrefab")]
+		[SerializeField]
+		private GameObject newPartMarkerPrefab;
+
+		[FormerlySerializedAs("scrollButtonTf")]
+		[SerializeField]
+		private Transform scrollThumbTransform;
+
+		[SerializeField]
+		private PartListing partListing;
+
+		[SerializeField]
+		private PartListingScrollbutton scrollButton;
+
+		[SerializeField]
+		private float moveArea;
+
+		private Dictionary<int, RiseAndSwine.Core.Tuple<GameObject, float>> newPartMarkers;
+
+		private bool draggingButton;
+
+		private bool waitingForListToSettle;
+
+		private float lastPartListMovement;
 	}
-
-	[FormerlySerializedAs("newBtnPrefab")]
-	[SerializeField]
-	private GameObject newPartMarkerPrefab;
-
-	[FormerlySerializedAs("scrollButtonTf")]
-	[SerializeField]
-	private Transform scrollThumbTransform;
-
-	[SerializeField]
-	private PartListing partListing;
-
-	[SerializeField]
-	private PartListingScrollbutton scrollButton;
-
-	[SerializeField]
-	private float moveArea;
-
-	private Dictionary<int, Tuple<GameObject, float>> newPartMarkers;
-
-	private bool draggingButton;
-
-	private bool waitingForListToSettle;
-
-	private float lastPartListMovement;
 }

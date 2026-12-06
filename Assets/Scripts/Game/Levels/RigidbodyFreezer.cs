@@ -1,112 +1,117 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+using UnityEngine;
 
-public class RigidbodyFreezer : WPFMonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Start()
+	public class RigidbodyFreezer : WPFMonoBehaviour
 	{
-		EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-		frozen = false;
-		rigidbodies = GetComponentsInChildren<Rigidbody>(true);
-		origConstraints = new RigidbodyConstraints[rigidbodies.Length];
-		for (int i = 0; i < rigidbodies.Length; i++)
+		private void Start()
 		{
-			origConstraints[i] = rigidbodies[i].constraints;
-		}
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
-	}
-
-	private void Update()
-	{
-		CheckDistance();
-	}
-
-	private void ReceiveUIEvent(UIEvent data)
-	{
-		UIEvent.Type type = data.type;
-		if (type == UIEvent.Type.Play)
-		{
-			Freeze();
-			FindContraption();
-		}
-	}
-
-	private void FindContraption()
-	{
-		if (contraptionTf == null)
-		{
-			BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig);
-			if (basePart)
+			EventManager.Connect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+			frozen = false;
+			rigidbodies = GetComponentsInChildren<Rigidbody>(true);
+			origConstraints = new RigidbodyConstraints[rigidbodies.Length];
+			for (int i = 0; i < rigidbodies.Length; i++)
 			{
-				contraptionTf = basePart.transform;
+				origConstraints[i] = rigidbodies[i].constraints;
 			}
 		}
-		if (contraptionTf == null)
-		{
-		}
-	}
 
-	private void Freeze()
-	{
-		for (int i = 0; i < rigidbodies.Length; i++)
+		private void OnDestroy()
 		{
-			if (rigidbodies[i])
+			EventManager.Disconnect(new EventManager.OnEvent<UIEvent>(ReceiveUIEvent));
+		}
+
+		private void Update()
+		{
+			CheckDistance();
+		}
+
+		private void ReceiveUIEvent(UIEvent data)
+		{
+			UIEvent.Type type = data.type;
+			if (type == UIEvent.Type.Play)
 			{
-				rigidbodies[i].constraints = RigidbodyConstraints.FreezeAll;
-				rigidbodies[i].Sleep();
+				Freeze();
+				FindContraption();
 			}
 		}
-		frozen = true;
-	}
 
-	private void Unfreeze()
-	{
-		for (int i = 0; i < rigidbodies.Length; i++)
+		private void FindContraption()
 		{
-			rigidbodies[i].constraints = origConstraints[i];
-			rigidbodies[i].WakeUp();
+			if (contraptionTf == null)
+			{
+				BasePart basePart = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig);
+				if (basePart)
+				{
+					contraptionTf = basePart.transform;
+				}
+			}
+			if (contraptionTf == null)
+			{
+			}
 		}
-		frozen = false;
-	}
 
-	private void CheckDistance()
-	{
-		if (contraptionTf == null || (unfreezeOnce && !frozen))
+		private void Freeze()
 		{
-			return;
+			for (int i = 0; i < rigidbodies.Length; i++)
+			{
+				if (rigidbodies[i])
+				{
+					rigidbodies[i].constraints = RigidbodyConstraints.FreezeAll;
+					rigidbodies[i].Sleep();
+				}
+			}
+			frozen = true;
 		}
-		if ((contraptionTf.position - transform.position).sqrMagnitude < sqrDistanceLimit)
+
+		private void Unfreeze()
 		{
-			if (!frozen)
+			for (int i = 0; i < rigidbodies.Length; i++)
+			{
+				rigidbodies[i].constraints = origConstraints[i];
+				rigidbodies[i].WakeUp();
+			}
+			frozen = false;
+		}
+
+		private void CheckDistance()
+		{
+			if (contraptionTf == null || (unfreezeOnce && !frozen))
 			{
 				return;
 			}
-			Unfreeze();
-		}
-		else
-		{
-			if (frozen)
+			if ((contraptionTf.position - transform.position).sqrMagnitude < sqrDistanceLimit)
 			{
-				return;
+				if (!frozen)
+				{
+					return;
+				}
+				Unfreeze();
 			}
-			Freeze();
+			else
+			{
+				if (frozen)
+				{
+					return;
+				}
+				Freeze();
+			}
 		}
+
+		public float sqrDistanceLimit = 500f;
+
+		public bool unfreezeOnce = true;
+
+		private const string CONTRAPTION_NAME = "Part_Pig_01_SET(Clone)(Clone)";
+
+		private Transform contraptionTf;
+
+		private Rigidbody[] rigidbodies;
+
+		private RigidbodyConstraints[] origConstraints;
+
+		private bool frozen;
 	}
-
-	public float sqrDistanceLimit = 500f;
-
-	public bool unfreezeOnce = true;
-
-	private const string CONTRAPTION_NAME = "Part_Pig_01_SET(Clone)(Clone)";
-
-	private Transform contraptionTf;
-
-	private Rigidbody[] rigidbodies;
-
-	private RigidbodyConstraints[] origConstraints;
-
-	private bool frozen;
 }

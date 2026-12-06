@@ -2,21 +2,24 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class ConfirmationPopup : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	public event Action PopupClosed;
-
-	public void DismissDialog()
+	public class ConfirmationPopup : MonoBehaviour
 	{
-		gameObject.SetActive(false);
-		if (PopupClosed != null)
+		public event Action PopupClosed;
+
+		public void DismissDialog()
 		{
-			PopupClosed();
+			gameObject.SetActive(false);
+			if (PopupClosed != null)
+			{
+				PopupClosed();
+			}
 		}
-	}
 
-	public void ExitGame()
-	{
-		Application.Quit();
+		public void ExitGame()
+		{
+			Application.Quit();
+		}
 	}
 }

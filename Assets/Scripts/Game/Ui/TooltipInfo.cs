@@ -1,45 +1,49 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class TooltipInfo : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	private void Awake()
+	public class TooltipInfo : MonoBehaviour
 	{
-		if (!useAttachedButton)
+		private void Awake()
 		{
-			return;
+			if (!useAttachedButton)
+			{
+				return;
+			}
+			Button component = transform.GetComponent<Button>();
+			if (component == null && transform.parent != null)
+			{
+				component = transform.parent.GetComponent<Button>();
+			}
+			if (component != null)
+			{
+				component.enabled = true;
+				component.MethodToCall.SetMethod(this, nameof(Show));
+			}
 		}
-		Button component = transform.GetComponent<Button>();
-		if (component == null && transform.parent != null)
+
+		public void Show()
 		{
-			component = transform.parent.GetComponent<Button>();
+			if (tooltip == null)
+			{
+				GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tooltipPrefab);
+				gameObject.transform.position = transform.position;
+				tooltip = gameObject.GetComponent<Tooltip>();
+				tooltip.SetLocaleKey(tooltipLocaleKey);
+				tooltip.SetTarget((!(tooltipTarget != null)) ? transform : tooltipTarget);
+			}
 		}
-		if (component != null)
-		{
-			component.enabled = true;
-			component.MethodToCall.SetMethod(this, nameof(Show));
-		}
+
+		[SerializeField]
+		private bool useAttachedButton;
+
+		[SerializeField]
+		private string tooltipLocaleKey = "default";
+
+		[SerializeField]
+		private Transform tooltipTarget;
+
+		private Tooltip tooltip;
 	}
-
-	public void Show()
-	{
-		if (tooltip == null)
-		{
-			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tooltipPrefab);
-			gameObject.transform.position = transform.position;
-			tooltip = gameObject.GetComponent<Tooltip>();
-			tooltip.SetLocaleKey(tooltipLocaleKey);
-			tooltip.SetTarget((!(tooltipTarget != null)) ? transform : tooltipTarget);
-		}
-	}
-
-	[SerializeField]
-	private bool useAttachedButton;
-
-	[SerializeField]
-	private string tooltipLocaleKey = "default";
-
-	[SerializeField]
-	private Transform tooltipTarget;
-
-	private Tooltip tooltip;
 }

@@ -1,89 +1,95 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Messages;
+using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 
-public class TextMeshLocale : MonoBehaviour
+namespace RiseAndSwine.Localization
 {
-	public string Postfix
+	public class TextMeshLocale : MonoBehaviour
 	{
-		set
+		public string Postfix
 		{
-			postfix = value;
+			set
+			{
+				postfix = value;
+				targetText.text = localeParameters.translation + postfix;
+			}
+		}
+
+		private void Start()
+		{
+			ApplyLocale(null);
+		}
+
+		private void ApplyLocale(string localeName = null)
+		{
+			localeParameters = Singleton<Localizer>.Instance.Resolve(originalTextContents, localeName);
+			TMP_FontAsset font = Singleton<Localizer>.Instance.GetTextFont(localeName);
+			if (font)
+			{
+				Material material = targetText.fontSharedMaterial;
+				targetText.font = font;
+				targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, material);
+				// LootWheelPopup can restore a stale atlas directly on the renderer.
+				// Reapply the material even when TMP already has the requested preset.
+				targetText.renderer.sharedMaterial = targetText.fontSharedMaterial;
+			}
 			targetText.text = localeParameters.translation + postfix;
+			TextUpdatedMessage.SendUpwards(gameObject);
+			targetText.fontSize = originalFontSize * localeParameters.characterSizeFactor;
+			targetText.lineSpacing = WorldText.ToTextMeshProLineSpacing(originalLineSpacing * localeParameters.lineSpacingFactor);
 		}
-	}
 
-	private void Start()
-	{
-		ApplyLocale(null);
-	}
-
-	private void ApplyLocale(string localeName = null)
-	{
-		localeParameters = Singleton<Localizer>.Instance.Resolve(originalTextContents, localeName);
-		TMP_FontAsset font = Singleton<Localizer>.Instance.GetTextFont(localeName);
-		if (font)
+		public void RefreshTranslation(string localeName = null)
 		{
-			Material material = targetText.fontSharedMaterial;
-			targetText.font = font;
-			targetText.fontSharedMaterial = WorldText.LocaleMaterial(font, material);
-			// LootWheelPopup can restore a stale atlas directly on the renderer.
-			// Reapply the material even when TMP already has the requested preset.
-			targetText.renderer.sharedMaterial = targetText.fontSharedMaterial;
+			Init();
+			originalTextContents = targetText.text;
+			ApplyLocale(localeName);
 		}
-		targetText.text = localeParameters.translation + postfix;
-		TextUpdatedMessage.SendUpwards(gameObject);
-		targetText.fontSize = originalFontSize * localeParameters.characterSizeFactor;
-		targetText.lineSpacing = WorldText.ToTextMeshProLineSpacing(originalLineSpacing * localeParameters.lineSpacingFactor);
-	}
 
-	public void RefreshTranslation(string localeName = null)
-	{
-		Init();
-		originalTextContents = targetText.text;
-		ApplyLocale(localeName);
-	}
-
-	private void Awake()
-	{
-		Init();
-	}
-
-	private void Init()
-	{
-		if (isInitialized)
+		private void Awake()
 		{
-			return;
+			Init();
 		}
-		targetText = GetComponent<TextMeshPro>();
-		originalFontSize = targetText.fontSize;
-		originalLineSpacing = WorldText.ToTextMeshLineSpacing(targetText.lineSpacing);
-		originalTextContents = targetText.text;
-		EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
-		isInitialized = true;
+
+		private void Init()
+		{
+			if (isInitialized)
+			{
+				return;
+			}
+			targetText = GetComponent<TextMeshPro>();
+			originalFontSize = targetText.fontSize;
+			originalLineSpacing = WorldText.ToTextMeshLineSpacing(targetText.lineSpacing);
+			originalTextContents = targetText.text;
+			EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
+			isInitialized = true;
+		}
+
+		private void OnDestroy()
+		{
+			EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
+		}
+
+		private void ReceiveLocalizationReloaded(LocalizationReloaded localizationReloaded)
+		{
+			ApplyLocale(null);
+		}
+
+		private TextMeshPro targetText;
+
+		private float originalFontSize;
+
+		private string originalTextContents = string.Empty;
+
+		private float originalLineSpacing;
+
+		private string postfix = string.Empty;
+
+		private Localizer.LocaleParameters localeParameters;
+
+		private bool isInitialized;
 	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect(new EventManager.OnEvent<LocalizationReloaded>(ReceiveLocalizationReloaded));
-	}
-
-	private void ReceiveLocalizationReloaded(LocalizationReloaded localizationReloaded)
-	{
-		ApplyLocale(null);
-	}
-
-	private TextMeshPro targetText;
-
-	private float originalFontSize;
-
-	private string originalTextContents = string.Empty;
-
-	private float originalLineSpacing;
-
-	private string postfix = string.Empty;
-
-	private Localizer.LocaleParameters localeParameters;
-
-	private bool isInitialized;
 }

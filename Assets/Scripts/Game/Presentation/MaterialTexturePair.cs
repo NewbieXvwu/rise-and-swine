@@ -1,10 +1,14 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-[Serializable]
-public class MaterialTexturePair
+namespace RiseAndSwine.Presentation
 {
-	public Material material;
+	[Serializable]
+	public class MaterialTexturePair
+	{
+		public Material material;
 
-	public BundleDataObject bundleData;
+		public BundleDataObject bundleData;
+	}
 }

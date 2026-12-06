@@ -1,98 +1,101 @@
 ﻿using System.IO;
 using System.Security.Cryptography;
 
-public class CryptoUtility
+namespace RiseAndSwine.Saves
 {
-	public CryptoUtility(string key)
+	public class CryptoUtility
 	{
-		byte[] salt = new byte[]
+		public CryptoUtility(string key)
 		{
-			82,
-			166,
-			66,
-			87,
-			146,
-			51,
-			179,
-			108,
-			242,
-			110,
-			98,
-			237,
-			124
-		};
-		// The explicit 1000 iterations and SHA1 match the defaults the old
-		// two-argument constructor used, so the derived key and IV stay the same.
-		using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(key, salt, 1000, HashAlgorithmName.SHA1))
-		{
-			m_keyBytes = keyDerivation.GetBytes(32);
-			m_ivBytes = keyDerivation.GetBytes(16);
-		}
-	}
-
-	public byte[] Encrypt(byte[] clearTextBytes)
-	{
-		byte[] encryptedBytes;
-		using (Aes aes = Aes.Create())
-		{
-			aes.Key = m_keyBytes;
-			aes.IV = m_ivBytes;
-			using (MemoryStream memoryStream = new MemoryStream())
+			byte[] salt = new byte[]
 			{
-				using (CryptoStream cryptoStream = new CryptoStream(memoryStream, aes.CreateEncryptor(), CryptoStreamMode.Write))
-				{
-					cryptoStream.Write(clearTextBytes, 0, clearTextBytes.Length);
-					cryptoStream.FlushFinalBlock();
-					memoryStream.Position = 0L;
-					byte[] cipherBytes = new byte[memoryStream.Length];
-					memoryStream.Read(cipherBytes, 0, cipherBytes.Length);
-					encryptedBytes = cipherBytes;
-				}
+				82,
+				166,
+				66,
+				87,
+				146,
+				51,
+				179,
+				108,
+				242,
+				110,
+				98,
+				237,
+				124
+			};
+			// The explicit 1000 iterations and SHA1 match the defaults the old
+			// two-argument constructor used, so the derived key and IV stay the same.
+			using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(key, salt, 1000, HashAlgorithmName.SHA1))
+			{
+				m_keyBytes = keyDerivation.GetBytes(32);
+				m_ivBytes = keyDerivation.GetBytes(16);
 			}
 		}
-		return encryptedBytes;
-	}
 
-	public byte[] Decrypt(byte[] encryptedBytes, int offset)
-	{
-		byte[] decryptedBytes;
-		using (Aes aes = Aes.Create())
+		public byte[] Encrypt(byte[] clearTextBytes)
 		{
-			aes.Key = m_keyBytes;
-			aes.IV = m_ivBytes;
-			using (MemoryStream memoryStream = new MemoryStream())
+			byte[] encryptedBytes;
+			using (Aes aes = Aes.Create())
 			{
-				using (CryptoStream cryptoStream = new CryptoStream(memoryStream, aes.CreateDecryptor(), CryptoStreamMode.Write))
+				aes.Key = m_keyBytes;
+				aes.IV = m_ivBytes;
+				using (MemoryStream memoryStream = new MemoryStream())
 				{
-					cryptoStream.Write(encryptedBytes, offset, encryptedBytes.Length - offset);
-					cryptoStream.FlushFinalBlock();
-					memoryStream.Position = 0L;
-					byte[] plainBytes = new byte[memoryStream.Length];
-					memoryStream.Read(plainBytes, 0, plainBytes.Length);
-					decryptedBytes = plainBytes;
+					using (CryptoStream cryptoStream = new CryptoStream(memoryStream, aes.CreateEncryptor(), CryptoStreamMode.Write))
+					{
+						cryptoStream.Write(clearTextBytes, 0, clearTextBytes.Length);
+						cryptoStream.FlushFinalBlock();
+						memoryStream.Position = 0L;
+						byte[] cipherBytes = new byte[memoryStream.Length];
+						memoryStream.Read(cipherBytes, 0, cipherBytes.Length);
+						encryptedBytes = cipherBytes;
+					}
 				}
 			}
+			return encryptedBytes;
 		}
-		return decryptedBytes;
-	}
 
-	public static byte[] ComputeHash(byte[] data)
-	{
-		using (SHA1 sha1 = SHA1.Create())
+		public byte[] Decrypt(byte[] encryptedBytes, int offset)
 		{
-			return sha1.ComputeHash(data);
+			byte[] decryptedBytes;
+			using (Aes aes = Aes.Create())
+			{
+				aes.Key = m_keyBytes;
+				aes.IV = m_ivBytes;
+				using (MemoryStream memoryStream = new MemoryStream())
+				{
+					using (CryptoStream cryptoStream = new CryptoStream(memoryStream, aes.CreateDecryptor(), CryptoStreamMode.Write))
+					{
+						cryptoStream.Write(encryptedBytes, offset, encryptedBytes.Length - offset);
+						cryptoStream.FlushFinalBlock();
+						memoryStream.Position = 0L;
+						byte[] plainBytes = new byte[memoryStream.Length];
+						memoryStream.Read(plainBytes, 0, plainBytes.Length);
+						decryptedBytes = plainBytes;
+					}
+				}
+			}
+			return decryptedBytes;
 		}
-	}
 
-	public byte[] ComputeHash(byte[] data, int offset, int count)
-	{
-		using (SHA1 sha1 = SHA1.Create())
+		public static byte[] ComputeHash(byte[] data)
 		{
-			return sha1.ComputeHash(data, offset, count);
+			using (SHA1 sha1 = SHA1.Create())
+			{
+				return sha1.ComputeHash(data);
+			}
 		}
+
+		public byte[] ComputeHash(byte[] data, int offset, int count)
+		{
+			using (SHA1 sha1 = SHA1.Create())
+			{
+				return sha1.ComputeHash(data, offset, count);
+			}
+		}
+
+		private byte[] m_keyBytes;
+
+		private byte[] m_ivBytes;
 	}
-
-	private byte[] m_keyBytes;
-
-	private byte[] m_ivBytes;
 }

@@ -1,8 +1,11 @@
-﻿internal enum State
+﻿namespace RiseAndSwine.Parts
 {
-	Inactive,
-	DelayedStart,
-	SpinUp,
-	SpinDown,
-	Spinning
+	internal enum State
+	{
+		Inactive,
+		DelayedStart,
+		SpinUp,
+		SpinDown,
+		Spinning
+	}
 }

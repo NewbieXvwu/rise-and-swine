@@ -1,27 +1,31 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class PlayBundleAudio : WPFMonoBehaviour
+namespace RiseAndSwine.Audio
 {
-	private void Start()
+	public class PlayBundleAudio : WPFMonoBehaviour
 	{
-		if (playOnStart)
+		private void Start()
 		{
-			Play2dEffect();
+			if (playOnStart)
+			{
+				Play2dEffect();
+			}
 		}
-	}
 
-	public void Play2dEffect()
-	{
-		AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(bundleAudio);
-		if (loadedAudioSource != null)
+		public void Play2dEffect()
 		{
-			Singleton<AudioManager>.Instance.Play2dEffect(loadedAudioSource);
+			AudioSource loadedAudioSource = WPFMonoBehaviour.gameData.commonAudioCollection.GetLoadedAudioSource(bundleAudio);
+			if (loadedAudioSource != null)
+			{
+				Singleton<AudioManager>.Instance.Play2dEffect(loadedAudioSource);
+			}
 		}
+
+		[SerializeField]
+		private BundleDataObject bundleAudio;
+
+		[SerializeField]
+		private bool playOnStart;
 	}
-
-	[SerializeField]
-	private BundleDataObject bundleAudio;
-
-	[SerializeField]
-	private bool playOnStart;
 }

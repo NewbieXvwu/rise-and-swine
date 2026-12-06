@@ -1,88 +1,94 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Rewards;
+using RiseAndSwine.Saves;
 using UnityEngine;
 
-public class StarBox : OneTimeCollectable
+namespace RiseAndSwine.Levels
 {
-	public static event Collected onCollected;
-
-	public event Collected onCollect;
-
-	public static List<StarBox> StarBoxes
+	public class StarBox : OneTimeCollectable
 	{
-		get
+		public static event Collected onCollected;
+
+		public event Collected onCollect;
+
+		public static List<StarBox> StarBoxes
 		{
-			return StarBox.starBoxes;
-		}
-	}
-
-	protected virtual void Awake()
-	{
-		StarBox.starBoxes.Add(this);
-	}
-
-	protected override void OnDestroy()
-	{
-		base.OnDestroy();
-		StarBox.starBoxes.Remove(this);
-	}
-
-	public override bool IsDisabled()
-	{
-		return false;
-	}
-
-	protected override string GetNameKey()
-	{
-		string result = string.Empty;
-		if (transform.parent != null && transform.parent.name.Contains("FloatingStarBox"))
-		{
-			result = transform.parent.name;
-		}
-		else if (transform.parent && transform.parent.name == "StarBoxes")
-		{
-			result = name;
-		}
-		else
-		{
-			DisableGoal(true);
-		}
-		return result;
-	}
-
-	public override void OnCollected()
-	{
-		int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
-		if (sandboxStarCollectCount <= 1)
-		{
-			int num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("star_box_snout_value", "amount");
-			if (num > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+			get
 			{
-				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, true);
-				num = ((!Singleton<DoubleRewardManager>.Instance.HasDoubleReward) ? num : (num * 2));
-				GameProgress.AddSnoutCoins(num);
-				Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.StarBoxCollectedSandbox);
-				ShowXPParticles();
-				for (int i = 0; i < num; i++)
+				return StarBox.starBoxes;
+			}
+		}
+
+		protected virtual void Awake()
+		{
+			StarBox.starBoxes.Add(this);
+		}
+
+		protected override void OnDestroy()
+		{
+			base.OnDestroy();
+			StarBox.starBoxes.Remove(this);
+		}
+
+		public override bool IsDisabled()
+		{
+			return false;
+		}
+
+		protected override string GetNameKey()
+		{
+			string result = string.Empty;
+			if (transform.parent != null && transform.parent.name.Contains("FloatingStarBox"))
+			{
+				result = transform.parent.name;
+			}
+			else if (transform.parent && transform.parent.name == "StarBoxes")
+			{
+				result = name;
+			}
+			else
+			{
+				DisableGoal(true);
+			}
+			return result;
+		}
+
+		public override void OnCollected()
+		{
+			int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
+			if (sandboxStarCollectCount <= 1)
+			{
+				int num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("star_box_snout_value", "amount");
+				if (num > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 				{
-					SnoutCoinSingle.Spawn(transform.position - Vector3.forward, 1f * (float)i);
+					GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, true);
+					num = ((!Singleton<DoubleRewardManager>.Instance.HasDoubleReward) ? num : (num * 2));
+					GameProgress.AddSnoutCoins(num);
+					Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.StarBoxCollectedSandbox);
+					ShowXPParticles();
+					for (int i = 0; i < num; i++)
+					{
+						SnoutCoinSingle.Spawn(transform.position - Vector3.forward, 1f * (float)i);
+					}
+				}
+				else if (sandboxStarCollectCount < 1)
+				{
+					GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, false);
 				}
 			}
-			else if (sandboxStarCollectCount < 1)
+			if (StarBox.onCollected != null)
 			{
-				GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, false);
+				StarBox.onCollected();
+			}
+			if (onCollect != null)
+			{
+				onCollect();
 			}
 		}
-		if (StarBox.onCollected != null)
-		{
-			StarBox.onCollected();
-		}
-		if (onCollect != null)
-		{
-			onCollect();
-		}
+
+		private static List<StarBox> starBoxes = new List<StarBox>();
+
+		public delegate void Collected();
 	}
-
-	private static List<StarBox> starBoxes = new List<StarBox>();
-
-	public delegate void Collected();
 }

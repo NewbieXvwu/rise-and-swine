@@ -1,70 +1,75 @@
 ﻿using System.Collections.Generic;
-using CakeRace;
+using RiseAndSwine.CakeRace;
+using RiseAndSwine.Core;
+using RiseAndSwine.Menus;
 using UnityEngine;
 
-public class CakeRaceTutorialBook : TutorialBook
+namespace RiseAndSwine.CakeRace
 {
-	protected override void Awake()
+	public class CakeRaceTutorialBook : TutorialBook
 	{
-		if (CakeRaceMenu.WeeklyTrackIdentifiers == null)
+		protected override void Awake()
 		{
-			return;
-		}
-		List<GameObject> pages = new List<GameObject>();
-		for (int i = 0; i < CakeRaceMenu.WeeklyTrackIdentifiers.Length; i++)
-		{
-			CakeRaceInfo? cakeRaceInfo;
-			if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[i], out cakeRaceInfo))
+			if (CakeRaceMenu.WeeklyTrackIdentifiers == null)
 			{
-				if (cakeRaceInfo.Value.TutorialBookPrefab != null)
+				return;
+			}
+			List<GameObject> pages = new List<GameObject>();
+			for (int i = 0; i < CakeRaceMenu.WeeklyTrackIdentifiers.Length; i++)
+			{
+				CakeRaceInfo? cakeRaceInfo;
+				if (WPFMonoBehaviour.gameData.m_cakeRaceData.GetInfo(CakeRaceMenu.WeeklyTrackIdentifiers[i], out cakeRaceInfo))
 				{
-					GameObject bookPrefab = cakeRaceInfo.Value.TutorialBookPrefab;
-					GameObject nextPage = m_pages[m_pages.IndexOf(bookPrefab) + 1];
-					if (!pages.Contains(bookPrefab) && !pages.Contains(nextPage))
+					if (cakeRaceInfo.Value.TutorialBookPrefab != null)
 					{
-						pages.Add(bookPrefab);
-						pages.Add(nextPage);
-					}
-					if (CakeRaceMenu.WinCount <= i)
-					{
-						m_lastOpenedPage = ((pages.IndexOf(bookPrefab) <= m_lastOpenedPage) ? m_lastOpenedPage : pages.IndexOf(bookPrefab));
-					}
-					if (CakeRaceMode.CurrentCakeRaceInfo.UniqueIdentifier == CakeRaceMenu.WeeklyTrackIdentifiers[i])
-					{
-						m_currentPage = pages.IndexOf(bookPrefab);
+						GameObject bookPrefab = cakeRaceInfo.Value.TutorialBookPrefab;
+						GameObject nextPage = m_pages[m_pages.IndexOf(bookPrefab) + 1];
+						if (!pages.Contains(bookPrefab) && !pages.Contains(nextPage))
+						{
+							pages.Add(bookPrefab);
+							pages.Add(nextPage);
+						}
+						if (CakeRaceMenu.WinCount <= i)
+						{
+							m_lastOpenedPage = ((pages.IndexOf(bookPrefab) <= m_lastOpenedPage) ? m_lastOpenedPage : pages.IndexOf(bookPrefab));
+						}
+						if (CakeRaceMode.CurrentCakeRaceInfo.UniqueIdentifier == CakeRaceMenu.WeeklyTrackIdentifiers[i])
+						{
+							m_currentPage = pages.IndexOf(bookPrefab);
+						}
 					}
 				}
 			}
+			if (pages.Count >= 2)
+			{
+				m_pages = pages;
+			}
+			else
+			{
+				m_lastOpenedPage = m_pages.Count;
+			}
+			m_initialized = true;
+			Initialize();
 		}
-		if (pages.Count >= 2)
+
+		private void OnEnable()
 		{
-			m_pages = pages;
+			if (!m_initialized)
+			{
+				gameObject.SetActive(false);
+			}
 		}
-		else
+
+		public override void TurnPageLeft()
 		{
-			m_lastOpenedPage = m_pages.Count;
+			base.TurnPageLeft();
 		}
-		m_initialized = true;
-		Initialize();
-	}
 
-	private void OnEnable()
-	{
-		if (!m_initialized)
+		public override void TurnPageRight()
 		{
-			gameObject.SetActive(false);
+			base.TurnPageRight();
 		}
-	}
 
-	public override void TurnPageLeft()
-	{
-		base.TurnPageLeft();
+		private bool m_initialized;
 	}
-
-	public override void TurnPageRight()
-	{
-		base.TurnPageRight();
-	}
-
-	private bool m_initialized;
 }

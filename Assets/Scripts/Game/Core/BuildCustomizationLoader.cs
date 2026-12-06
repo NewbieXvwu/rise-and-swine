@@ -1,94 +1,97 @@
 ﻿using UnityEngine;
 
-public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
+namespace RiseAndSwine.Core
 {
-	public bool IsChina
+	public class BuildCustomizationLoader : Singleton<BuildCustomizationLoader>
 	{
-		get
+		public bool IsChina
 		{
-			return m_configuration.BuildTypeChina;
+			get
+			{
+				return m_configuration.BuildTypeChina;
+			}
 		}
-	}
 
-	public string SVNRevisionNumber
-	{
-		get
+		public string SVNRevisionNumber
 		{
-			return m_configuration.SvnRevision;
+			get
+			{
+				return m_configuration.SvnRevision;
+			}
 		}
-	}
 
-	public string ApplicationVersion
-	{
-		get
+		public string ApplicationVersion
 		{
-			return m_configuration.ApplicationVersion;
+			get
+			{
+				return m_configuration.ApplicationVersion;
+			}
 		}
-	}
 
-	public bool IsContentLimited
-	{
-		get
+		public bool IsContentLimited
 		{
-			return m_configuration.BuildTypeContentLimited;
+			get
+			{
+				return m_configuration.BuildTypeContentLimited;
+			}
 		}
-	}
 
-	public bool IsHDVersion
-	{
-		get
+		public bool IsHDVersion
 		{
-			return m_configuration.BuildTypeHD;
+			get
+			{
+				return m_configuration.BuildTypeHD;
+			}
 		}
-	}
 
-	public bool IsDevelopmentBuild
-	{
-		get
+		public bool IsDevelopmentBuild
 		{
-			return m_configuration.DevelopmentBuild;
+			get
+			{
+				return m_configuration.DevelopmentBuild;
+			}
 		}
-	}
 
-	public bool CheatsEnabled
-	{
-		get
+		public bool CheatsEnabled
 		{
-			return m_configuration.EnableCheats;
+			get
+			{
+				return m_configuration.EnableCheats;
+			}
 		}
-	}
 
-	public bool LessCheats
-	{
-		get
+		public bool LessCheats
 		{
-			return m_configuration.LessCheats;
+			get
+			{
+				return m_configuration.LessCheats;
+			}
 		}
-	}
 
-	public bool IsOdyssey
-	{
-		get
+		public bool IsOdyssey
 		{
-			// The Odyssey data set is not shipped by this fork.
-			return false;
+			get
+			{
+				// The Odyssey data set is not shipped by this fork.
+				return false;
+			}
 		}
-	}
 
-	private void Awake()
-	{
-		SetAsPersistant();
-		TextAsset textAsset = Resources.Load<TextAsset>("gameConfig");
-		m_configuration = BuildConfigurationReader.Read(textAsset.text);
-		if (m_gameBuildParamLoader)
+		private void Awake()
 		{
-			m_gameBuildParamLoader = Instantiate<GameObject>(m_gameBuildParamLoader);
-			m_gameBuildParamLoader.SetActive(true);
+			SetAsPersistant();
+			TextAsset textAsset = Resources.Load<TextAsset>("gameConfig");
+			m_configuration = BuildConfigurationReader.Read(textAsset.text);
+			if (m_gameBuildParamLoader)
+			{
+				m_gameBuildParamLoader = Instantiate<GameObject>(m_gameBuildParamLoader);
+				m_gameBuildParamLoader.SetActive(true);
+			}
 		}
+
+		public GameObject m_gameBuildParamLoader;
+
+		[SerializeField]
+		private BuildConfiguration m_configuration;
 	}
-
-	public GameObject m_gameBuildParamLoader;
-
-	[SerializeField]
-	private BuildConfiguration m_configuration;
 }

@@ -1,78 +1,83 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
 using UnityEngine;
 
-public class RaceLevelSelector : WPFMonoBehaviour
+namespace RiseAndSwine.Menus
 {
-	public List<RaceLevels.LevelData> Levels
+	public class RaceLevelSelector : WPFMonoBehaviour
 	{
-		get
+		public List<RaceLevels.LevelData> Levels
 		{
-			return m_raceLevels.Levels;
+			get
+			{
+				return m_raceLevels.Levels;
+			}
 		}
-	}
 
-	public RaceLevels.LevelData FindLevel(string identifier)
-	{
-		return m_raceLevels.GetLevelData(identifier);
-	}
-
-	public string FindLevelFile(string identifier)
-	{
-		RaceLevels.LevelData levelData = m_raceLevels.GetLevelData(identifier);
-		if (levelData != null)
+		public RaceLevels.LevelData FindLevel(string identifier)
 		{
-			return levelData.SceneName;
+			return m_raceLevels.GetLevelData(identifier);
 		}
-		return "UndefinedRaceLevelFile";
-	}
 
-	private void OnEnable()
-	{
-		KeyListener.keyPressed += HandleKeyListenerkeyPressed;
-	}
-
-	private void OnDisable()
-	{
-		KeyListener.keyPressed -= HandleKeyListenerkeyPressed;
-	}
-
-	private void Awake()
-	{
-		if (GameTime.IsPaused())
+		public string FindLevelFile(string identifier)
 		{
-			GameTime.Pause(false);
+			RaceLevels.LevelData levelData = m_raceLevels.GetLevelData(identifier);
+			if (levelData != null)
+			{
+				return levelData.SceneName;
+			}
+			return "UndefinedRaceLevelFile";
 		}
-	}
 
-	private void Start()
-	{
-		Singleton<GameManager>.Instance.OpenRaceEpisode(this);
-	}
-
-	public void LoadRaceLevel(string identifier)
-	{
-		Singleton<GameManager>.Instance.LoadRaceLevel(identifier);
-	}
-
-	public void GoToEpisodeSelection()
-	{
-		Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
-	}
-
-	public void OpenLeaderboard()
-	{
-		// Race leaderboards used Apple Game Center. The race menu still names
-		// this method, so keep it as a no-op.
-	}
-
-	private void HandleKeyListenerkeyPressed(KeyCode obj)
-	{
-		if (obj == KeyCode.Escape)
+		private void OnEnable()
 		{
-			GoToEpisodeSelection();
+			KeyListener.keyPressed += HandleKeyListenerkeyPressed;
 		}
+
+		private void OnDisable()
+		{
+			KeyListener.keyPressed -= HandleKeyListenerkeyPressed;
+		}
+
+		private void Awake()
+		{
+			if (GameTime.IsPaused())
+			{
+				GameTime.Pause(false);
+			}
+		}
+
+		private void Start()
+		{
+			Singleton<GameManager>.Instance.OpenRaceEpisode(this);
+		}
+
+		public void LoadRaceLevel(string identifier)
+		{
+			Singleton<GameManager>.Instance.LoadRaceLevel(identifier);
+		}
+
+		public void GoToEpisodeSelection()
+		{
+			Singleton<GameManager>.Instance.LoadEpisodeSelection(false);
+		}
+
+		public void OpenLeaderboard()
+		{
+			// Race leaderboards used Apple Game Center. The race menu still names
+			// this method, so keep it as a no-op.
+		}
+
+		private void HandleKeyListenerkeyPressed(KeyCode obj)
+		{
+			if (obj == KeyCode.Escape)
+			{
+				GoToEpisodeSelection();
+			}
+		}
+
+		public RaceLevels m_raceLevels;
+
 	}
-
-	public RaceLevels m_raceLevels;
-
 }

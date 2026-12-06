@@ -1,6 +1,9 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
+using UnityEngine;
 
-namespace CakeRace
+namespace RiseAndSwine.CakeRace
 {
 	public class Cake : OneTimeCollectable
 	{

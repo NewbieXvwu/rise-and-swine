@@ -1,86 +1,93 @@
 ﻿using System.Collections;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Menus;
+using RiseAndSwine.Saves;
 using UnityEngine;
 
-public class SecretPlace : OneTimeCollectable
+namespace RiseAndSwine.Levels
 {
-	protected override void Start()
+	public class SecretPlace : OneTimeCollectable
 	{
-		base.Start();
-		m_disablingGoal = false;
-		bool @bool = GameProgress.GetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, false, GameProgress.Location.Local, null);
-		if (@bool)
+		protected override void Start()
 		{
-			DisableGoal(true);
-		}
-	}
-
-	public override void Collect()
-	{
-		if (collected)
-		{
-			return;
-		}
-		if (collectedEffect)
-		{
-			Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
-		}
-		AudioManager instance = Singleton<AudioManager>.Instance;
-		instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
-		Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.HiddenSkullFound);
-		if (GameProgress.SecretSkullCount() == GameProgress.MaxSkullCount())
-		{
-			Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.AllHiddenSkullsFound);
-		}
-		collected = true;
-		m_disablingGoal = true;
-		m_animationTimer = 0f;
-		OnCollected();
-	}
-
-	private void Update()
-	{
-		if (m_disablingGoal)
-		{
-			m_animationTimer += Time.deltaTime;
-			if (m_animationTimer < 0.2f)
-			{
-				transform.localScale += Vector3.one * Time.deltaTime;
-			}
-			else if (m_animationTimer < 1f)
-			{
-				transform.localScale -= Vector3.one * Time.deltaTime;
-			}
-			else
+			base.Start();
+			m_disablingGoal = false;
+			bool @bool = GameProgress.GetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, false, GameProgress.Location.Local, null);
+			if (@bool)
 			{
 				DisableGoal(true);
-				m_disablingGoal = false;
 			}
 		}
+
+		public override void Collect()
+		{
+			if (collected)
+			{
+				return;
+			}
+			if (collectedEffect)
+			{
+				Instantiate<ParticleSystem>(collectedEffect, transform.position, transform.rotation);
+			}
+			AudioManager instance = Singleton<AudioManager>.Instance;
+			instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.bonusBoxCollected);
+			Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.HiddenSkullFound);
+			if (GameProgress.SecretSkullCount() == GameProgress.MaxSkullCount())
+			{
+				Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.AllHiddenSkullsFound);
+			}
+			collected = true;
+			m_disablingGoal = true;
+			m_animationTimer = 0f;
+			OnCollected();
+		}
+
+		private void Update()
+		{
+			if (m_disablingGoal)
+			{
+				m_animationTimer += Time.deltaTime;
+				if (m_animationTimer < 0.2f)
+				{
+					transform.localScale += Vector3.one * Time.deltaTime;
+				}
+				else if (m_animationTimer < 1f)
+				{
+					transform.localScale -= Vector3.one * Time.deltaTime;
+				}
+				else
+				{
+					DisableGoal(true);
+					m_disablingGoal = false;
+				}
+			}
+		}
+
+		public override void OnCollected()
+		{
+			StartCoroutine(ShowPopup());
+			GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, true, GameProgress.Location.Local);
+			GameProgress.AddSecretSkull();
+		}
+
+		private IEnumerator ShowPopup()
+		{
+			yield return new WaitForSeconds(0.5f);
+			Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
+			yield break;
+		}
+
+		protected override string GetNameKey()
+		{
+			return string.Empty;
+		}
+
+		private bool m_disablingGoal;
+
+		private float m_animationTimer;
+
+		[SerializeField]
+		private SkullPopup m_skullPopup;
 	}
-
-	public override void OnCollected()
-	{
-		StartCoroutine(ShowPopup());
-		GameProgress.SetBool("SECRET_DISCOVERED_" + Singleton<GameManager>.Instance.CurrentSceneName, true, GameProgress.Location.Local);
-		GameProgress.AddSecretSkull();
-	}
-
-	private IEnumerator ShowPopup()
-	{
-		yield return new WaitForSeconds(0.5f);
-		Instantiate<GameObject>(m_skullPopup.gameObject, WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 50f, Quaternion.identity);
-		yield break;
-	}
-
-	protected override string GetNameKey()
-	{
-		return string.Empty;
-	}
-
-	private bool m_disablingGoal;
-
-	private float m_animationTimer;
-
-	[SerializeField]
-	private SkullPopup m_skullPopup;
 }

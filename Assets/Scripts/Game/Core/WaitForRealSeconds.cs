@@ -1,19 +1,22 @@
 ﻿using UnityEngine;
 
-public class WaitForRealSeconds : CustomYieldInstruction
+namespace RiseAndSwine.Core
 {
-	public WaitForRealSeconds(float time)
+	public class WaitForRealSeconds : CustomYieldInstruction
 	{
-		endTime = Time.realtimeSinceStartup + time;
-	}
-
-	public override bool keepWaiting
-	{
-		get
+		public WaitForRealSeconds(float time)
 		{
-			return Time.realtimeSinceStartup < endTime;
+			endTime = Time.realtimeSinceStartup + time;
 		}
-	}
 
-	private float endTime;
+		public override bool keepWaiting
+		{
+			get
+			{
+				return Time.realtimeSinceStartup < endTime;
+			}
+		}
+
+		private float endTime;
+	}
 }

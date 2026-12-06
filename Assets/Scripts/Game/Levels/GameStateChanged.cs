@@ -1,12 +1,17 @@
-﻿public struct GameStateChanged : EventManager.Event
+﻿using RiseAndSwine.Core;
+
+namespace RiseAndSwine.Levels
 {
-	public GameStateChanged(LevelManager.GameState state, LevelManager.GameState prevState)
+	public struct GameStateChanged : EventManager.Event
 	{
-		this.state = state;
-		this.prevState = prevState;
+		public GameStateChanged(LevelManager.GameState state, LevelManager.GameState prevState)
+		{
+			this.state = state;
+			this.prevState = prevState;
+		}
+
+		public LevelManager.GameState state;
+
+		public LevelManager.GameState prevState;
 	}
-
-	public LevelManager.GameState state;
-
-	public LevelManager.GameState prevState;
 }

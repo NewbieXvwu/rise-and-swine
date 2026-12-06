@@ -1,19 +1,22 @@
 using UnityEngine;
 
-/// <summary>
-/// Marks a Spine bone whose inheritRotation/inheritScale differs from the
-/// defaults. Mesh vertices come from the compact skeleton's Spine world
-/// matrices; Unity Transforms still use the bone's local values, as
-/// SkeletonUtilityBone Follow did.
-/// </summary>
-[DisallowMultipleComponent]
-public sealed class SpineCompactSpecialBone : MonoBehaviour
+namespace RiseAndSwine.SpineBake
 {
-	public bool InheritRotation = true;
+	/// <summary>
+	/// Marks a Spine bone whose inheritRotation/inheritScale differs from the
+	/// defaults. Mesh vertices come from the compact skeleton's Spine world
+	/// matrices; Unity Transforms still use the bone's local values, as
+	/// SkeletonUtilityBone Follow did.
+	/// </summary>
+	[DisallowMultipleComponent]
+	public sealed class SpineCompactSpecialBone : MonoBehaviour
+	{
+		public bool InheritRotation = true;
 
-	public bool InheritScale = true;
+		public bool InheritScale = true;
 
-	public float ShearX;
+		public float ShearX;
 
-	public float ShearY;
+		public float ShearY;
+	}
 }

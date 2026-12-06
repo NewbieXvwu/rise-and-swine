@@ -1,41 +1,46 @@
 ﻿using System;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class GoldenPig : BasePart
+namespace RiseAndSwine.Parts
 {
-	public override bool CanBeEnclosed()
+	public class GoldenPig : BasePart
 	{
-		return true;
-	}
-
-	public override void Initialize()
-	{
-		CachedRigidbody.linearDamping = 0.5f;
-		CachedRigidbody.angularDamping = 1f;
-		if (!loopingRollingSound)
+		public override bool CanBeEnclosed()
 		{
-			loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
+			return true;
 		}
-		loopingRollingSound.volume = 0f;
-		AudioOutput.Play(loopingRollingSound);
-	}
 
-	private void Update()
-	{
-		UpdateSoundEffect();
-	}
-
-	protected override void UpdateSoundEffect()
-	{
-		if (!loopingRollingSound)
+		public override void Initialize()
 		{
-			return;
+			CachedRigidbody.linearDamping = 0.5f;
+			CachedRigidbody.angularDamping = 1f;
+			if (!loopingRollingSound)
+			{
+				loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
+			}
+			loopingRollingSound.volume = 0f;
+			AudioOutput.Play(loopingRollingSound);
 		}
-		targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
-		loopingRollingSound.volume = Mathf.Lerp(loopingRollingSound.volume, targetVolume, Time.deltaTime * 5f);
+
+		private void Update()
+		{
+			UpdateSoundEffect();
+		}
+
+		protected override void UpdateSoundEffect()
+		{
+			if (!loopingRollingSound)
+			{
+				return;
+			}
+			targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
+			loopingRollingSound.volume = Mathf.Lerp(loopingRollingSound.volume, targetVolume, Time.deltaTime * 5f);
+		}
+
+		private AudioSource loopingRollingSound;
+
+		private float targetVolume;
 	}
-
-	private AudioSource loopingRollingSound;
-
-	private float targetVolume;
 }

@@ -1,8 +1,11 @@
 ﻿using UnityEngine;
 
-public class NotificationButton : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	public void ToggleNotifications()
+	public class NotificationButton : MonoBehaviour
 	{
+		public void ToggleNotifications()
+		{
+		}
 	}
 }

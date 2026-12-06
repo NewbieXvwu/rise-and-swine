@@ -1,62 +1,68 @@
 ﻿using System;
+using RiseAndSwine.Core;
 using RiseAndSwine.Modding;
+using RiseAndSwine.Ui;
 using UnityEngine;
+using Sprite = RiseAndSwine.Ui.Sprite;
 
-[RequireComponent(typeof(Sprite))]
-[RequireComponent(typeof(BoxCollider))]
-public class UnavailablePartButton : Widget
+namespace RiseAndSwine.Construction
 {
-	private void Start()
+	[RequireComponent(typeof(Sprite))]
+	[RequireComponent(typeof(BoxCollider))]
+	public class UnavailablePartButton : Widget
 	{
-		m_lockAnimation = FindPlayback("Lock");
-		m_starAnimation = FindPlayback("Star");
-		m_starlimitAnimation = FindPlayback("Starlimit");
-	}
-
-	protected override void OnInput(InputEvent input)
-	{
-		if (input.type == InputEvent.EventType.Press)
+		private void Start()
 		{
-			if (m_lockAnimation != null && !m_lockAnimation.IsPlaying)
+			m_lockAnimation = FindPlayback("Lock");
+			m_starAnimation = FindPlayback("Star");
+			m_starlimitAnimation = FindPlayback("Starlimit");
+		}
+
+		protected override void OnInput(InputEvent input)
+		{
+			if (input.type == InputEvent.EventType.Press)
 			{
-				m_lockAnimation.Play();
+				if (m_lockAnimation != null && !m_lockAnimation.IsPlaying)
+				{
+					m_lockAnimation.Play();
+				}
+				if (m_starAnimation != null && !m_starAnimation.IsPlaying)
+				{
+					m_starAnimation.Play();
+				}
+				if (m_starlimitAnimation != null && !m_starlimitAnimation.IsPlaying)
+				{
+					m_starlimitAnimation.Play();
+				}
 			}
-			if (m_starAnimation != null && !m_starAnimation.IsPlaying)
+			if (input.type == InputEvent.EventType.Release && OnPress != null)
 			{
-				m_starAnimation.Play();
+				OnPress();
 			}
-			if (m_starlimitAnimation != null && !m_starlimitAnimation.IsPlaying)
+		}
+
+		private AnimationPlayback FindPlayback(string child)
+		{
+			Transform target = transform.Find(child);
+			if (!target)
 			{
-				m_starlimitAnimation.Play();
+				Debug.LogError($"UnavailablePartButton is missing the '{child}' child.", this);
+				return null;
 			}
+			AnimationPlayback playback = target.GetComponent<AnimationPlayback>();
+			if (!playback)
+			{
+				Debug.LogError($"UnavailablePartButton's '{child}' child has no AnimationPlayback.", target);
+			}
+			return playback;
 		}
-		if (input.type == InputEvent.EventType.Release && OnPress != null)
-		{
-			OnPress();
-		}
+
+		public Action OnPress;
+
+		private AnimationPlayback m_lockAnimation;
+
+		private AnimationPlayback m_starAnimation;
+
+		private AnimationPlayback m_starlimitAnimation;
 	}
-
-	private AnimationPlayback FindPlayback(string child)
-	{
-		Transform target = transform.Find(child);
-		if (!target)
-		{
-			Debug.LogError($"UnavailablePartButton is missing the '{child}' child.", this);
-			return null;
-		}
-		AnimationPlayback playback = target.GetComponent<AnimationPlayback>();
-		if (!playback)
-		{
-			Debug.LogError($"UnavailablePartButton's '{child}' child has no AnimationPlayback.", target);
-		}
-		return playback;
-	}
-
-	public Action OnPress;
-
-	private AnimationPlayback m_lockAnimation;
-
-	private AnimationPlayback m_starAnimation;
-
-	private AnimationPlayback m_starlimitAnimation;
 }

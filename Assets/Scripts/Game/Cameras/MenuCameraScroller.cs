@@ -1,10 +1,13 @@
 ﻿using UnityEngine;
 
-public class MenuCameraScroller : MonoBehaviour
+namespace RiseAndSwine.Cameras
 {
-	private void Update()
+	public class MenuCameraScroller : MonoBehaviour
 	{
-		const float horizontalPanRange = 14f;
-		transform.position = new Vector3(Mathf.PingPong(Time.time, horizontalPanRange), transform.position.y, transform.position.z);
+		private void Update()
+		{
+			const float horizontalPanRange = 14f;
+			transform.position = new Vector3(Mathf.PingPong(Time.time, horizontalPanRange), transform.position.y, transform.position.z);
+		}
 	}
 }

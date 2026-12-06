@@ -1,75 +1,80 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Ui;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-public class PartListingScrollbutton : Widget
+namespace RiseAndSwine.Construction
 {
-	private void Update()
+	public class PartListingScrollbutton : Widget
 	{
-		if (!interacting)
+		private void Update()
 		{
-			transform.position = thumbGraphicsTransform.position + Vector3.back;
-		}
-	}
-
-	protected override void OnInput(InputEvent input)
-	{
-		if (input.type == InputEvent.EventType.Drag && !interacting)
-		{
-			interacting = true;
-			if (OnDragBegin != null)
+			if (!interacting)
 			{
-				OnDragBegin();
+				transform.position = thumbGraphicsTransform.position + Vector3.back;
 			}
 		}
-		if (input.type == InputEvent.EventType.Drag)
+
+		protected override void OnInput(InputEvent input)
 		{
-			Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(input.position);
-			vector = transform.parent.InverseTransformPoint(vector);
-			vector.z = -1f;
-			transform.localPosition = vector;
-			if (OnDrag != null)
+			if (input.type == InputEvent.EventType.Drag && !interacting)
 			{
-				OnDrag(vector.x);
+				interacting = true;
+				if (OnDragBegin != null)
+				{
+					OnDragBegin();
+				}
+			}
+			if (input.type == InputEvent.EventType.Drag)
+			{
+				Vector3 vector = WPFMonoBehaviour.hudCamera.ScreenToWorldPoint(input.position);
+				vector = transform.parent.InverseTransformPoint(vector);
+				vector.z = -1f;
+				transform.localPosition = vector;
+				if (OnDrag != null)
+				{
+					OnDrag(vector.x);
+				}
+			}
+			if (input.type == InputEvent.EventType.Release && interacting)
+			{
+				interacting = false;
+				if (OnDragEnd != null)
+				{
+					OnDragEnd();
+				}
+			}
+			lastEvent = input.type;
+			receivingInput = true;
+		}
+
+		private void LateUpdate()
+		{
+			if (!receivingInput && lastEvent != InputEvent.EventType.Release)
+			{
+				OnInput(new InputEvent(InputEvent.EventType.Release, InputManager.MousePosition));
+			}
+			else
+			{
+				receivingInput = false;
 			}
 		}
-		if (input.type == InputEvent.EventType.Release && interacting)
-		{
-			interacting = false;
-			if (OnDragEnd != null)
-			{
-				OnDragEnd();
-			}
-		}
-		lastEvent = input.type;
-		receivingInput = true;
+
+		[FormerlySerializedAs("graphicsTf")]
+		[SerializeField]
+		private Transform thumbGraphicsTransform;
+
+		public Action<float> OnDrag;
+
+		public Action OnDragBegin;
+
+		public Action OnDragEnd;
+
+		private bool interacting;
+
+		private bool receivingInput;
+
+		private InputEvent.EventType lastEvent;
 	}
-
-	private void LateUpdate()
-	{
-		if (!receivingInput && lastEvent != InputEvent.EventType.Release)
-		{
-			OnInput(new InputEvent(InputEvent.EventType.Release, InputManager.MousePosition));
-		}
-		else
-		{
-			receivingInput = false;
-		}
-	}
-
-	[FormerlySerializedAs("graphicsTf")]
-	[SerializeField]
-	private Transform thumbGraphicsTransform;
-
-	public Action<float> OnDrag;
-
-	public Action OnDragBegin;
-
-	public Action OnDragEnd;
-
-	private bool interacting;
-
-	private bool receivingInput;
-
-	private InputEvent.EventType lastEvent;
 }

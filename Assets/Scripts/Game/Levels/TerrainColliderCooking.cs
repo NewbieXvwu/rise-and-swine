@@ -1,58 +1,61 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Keeps terrain MeshColliders on PhysX BVH33 (without UseFastMidphase),
-// including colliders added dynamically at runtime by third-party e2dTerrain
-// scripts and scene-placed terrain instances.
-public static class TerrainColliderCooking
+namespace RiseAndSwine.Levels
 {
-	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-	private static void RegisterSceneHook()
+	// Keeps terrain MeshColliders on PhysX BVH33 (without UseFastMidphase),
+	// including colliders added dynamically at runtime by third-party e2dTerrain
+	// scripts and scene-placed terrain instances.
+	public static class TerrainColliderCooking
 	{
-		SceneManager.sceneLoaded -= OnSceneLoaded;
-		SceneManager.sceneLoaded += OnSceneLoaded;
-	}
-
-	private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-	{
-		if (!scene.IsValid())
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+		private static void RegisterSceneHook()
 		{
-			return;
+			SceneManager.sceneLoaded -= OnSceneLoaded;
+			SceneManager.sceneLoaded += OnSceneLoaded;
 		}
-		foreach (GameObject root in scene.GetRootGameObjects())
+
+		private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
 		{
-			foreach (e2dTerrain terrain in root.GetComponentsInChildren<e2dTerrain>(true))
+			if (!scene.IsValid())
 			{
-				Apply(terrain);
+				return;
+			}
+			foreach (GameObject root in scene.GetRootGameObjects())
+			{
+				foreach (e2dTerrain terrain in root.GetComponentsInChildren<e2dTerrain>(true))
+				{
+					Apply(terrain);
+				}
 			}
 		}
-	}
 
-	public static void Apply(e2dTerrain terrain)
-	{
-		if (terrain != null)
+		public static void Apply(e2dTerrain terrain)
 		{
-			Apply(terrain.gameObject);
+			if (terrain != null)
+			{
+				Apply(terrain.gameObject);
+			}
 		}
-	}
 
-	public static void Apply(GameObject root)
-	{
-		if (root == null)
+		public static void Apply(GameObject root)
 		{
-			return;
+			if (root == null)
+			{
+				return;
+			}
+			foreach (MeshCollider collider in root.GetComponentsInChildren<MeshCollider>(true))
+			{
+				Apply(collider);
+			}
 		}
-		foreach (MeshCollider collider in root.GetComponentsInChildren<MeshCollider>(true))
-		{
-			Apply(collider);
-		}
-	}
 
-	public static void Apply(MeshCollider collider)
-	{
-		if (collider != null)
+		public static void Apply(MeshCollider collider)
 		{
-			collider.cookingOptions &= ~MeshColliderCookingOptions.UseFastMidphase;
+			if (collider != null)
+			{
+				collider.cookingOptions &= ~MeshColliderCookingOptions.UseFastMidphase;
+			}
 		}
 	}
 }

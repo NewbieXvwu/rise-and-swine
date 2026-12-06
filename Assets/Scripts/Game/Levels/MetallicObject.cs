@@ -1,5 +1,8 @@
 ﻿using UnityEngine;
 
-public class MetallicObject : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
+	public class MetallicObject : MonoBehaviour
+	{
+	}
 }

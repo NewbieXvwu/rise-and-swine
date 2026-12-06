@@ -1,13 +1,17 @@
 ﻿using System;
+using RiseAndSwine.Construction;
 
-public class AlienEgg : Egg
+namespace RiseAndSwine.Parts
 {
-	public override void Initialize()
+	public class AlienEgg : Egg
 	{
-		if (!contraption.HasRegularGlue)
+		public override void Initialize()
 		{
-			contraption.ApplySuperGlue(Glue.Type.Alien);
-			contraption.MakeUnbreakable();
+			if (!contraption.HasRegularGlue)
+			{
+				contraption.ApplySuperGlue(Glue.Type.Alien);
+				contraption.MakeUnbreakable();
+			}
 		}
 	}
 }

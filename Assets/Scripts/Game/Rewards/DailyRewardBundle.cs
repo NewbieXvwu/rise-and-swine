@@ -1,28 +1,32 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-[Serializable]
-public class DailyRewardBundle
+namespace RiseAndSwine.Rewards
 {
-	public List<DailyReward> GetRewards(int level)
+	[Serializable]
+	public class DailyRewardBundle
 	{
-		if (isBundle)
+		public List<DailyReward> GetRewards(int level)
 		{
-			return rewards;
+			if (isBundle)
+			{
+				return rewards;
+			}
+			// Use Unity's original seeded sequence so the selected reward stays the same.
+			var random = new GameplayRandom(RewardSystem.RandomSeed(level));
+			int rewardIndex = random.Range(0, rewards.Count);
+			return new List<DailyReward>
+			{
+				rewards[rewardIndex]
+			};
 		}
-		// Use Unity's original seeded sequence so the selected reward stays the same.
-		var random = new GameplayRandom(RewardSystem.RandomSeed(level));
-		int rewardIndex = random.Range(0, rewards.Count);
-		return new List<DailyReward>
-		{
-			rewards[rewardIndex]
-		};
+
+		[SerializeField]
+		private bool isBundle;
+
+		[SerializeField]
+		private List<DailyReward> rewards;
 	}
-
-	[SerializeField]
-	private bool isBundle;
-
-	[SerializeField]
-	private List<DailyReward> rewards;
 }

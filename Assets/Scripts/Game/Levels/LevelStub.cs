@@ -1,11 +1,15 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class LevelStub : MonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Awake()
+	public class LevelStub : MonoBehaviour
 	{
-		GameObject gameObject = Singleton<GameManager>.Instance.CurrentLevelLoader().gameObject;
-		Instantiate<GameObject>(gameObject);
-		Destroy(base.gameObject);
+		private void Awake()
+		{
+			GameObject gameObject = Singleton<GameManager>.Instance.CurrentLevelLoader().gameObject;
+			Instantiate<GameObject>(gameObject);
+			Destroy(base.gameObject);
+		}
 	}
 }

@@ -1,64 +1,71 @@
-﻿public class GetMoreScrapDialog : TextDialog
+﻿using RiseAndSwine.Localization;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Ui;
+
+namespace RiseAndSwine.Store
 {
-	protected override void Awake()
+	public class GetMoreScrapDialog : TextDialog
 	{
-		base.Awake();
-		onOpen += RefreshLocalization;
-	}
-
-	protected override void Start()
-	{
-	}
-
-	private void OnDestroy()
-	{
-		onOpen -= RefreshLocalization;
-	}
-
-	public void SetScrapAmount(int scrapAmount, BasePart.PartTier tier)
-	{
-		buyScrapAmount = scrapAmount;
-		partTier = tier;
-	}
-
-	private void RefreshLocalization()
-	{
-		for (int i = 0; i < texts.Length; i++)
+		protected override void Awake()
 		{
-			texts[i].Text = texts[i].localizationKey;
-			TextMeshLocale component = texts[i].textMesh.gameObject.GetComponent<TextMeshLocale>();
-			if (component != null)
+			base.Awake();
+			onOpen += RefreshLocalization;
+		}
+
+		protected override void Start()
+		{
+		}
+
+		private void OnDestroy()
+		{
+			onOpen -= RefreshLocalization;
+		}
+
+		public void SetScrapAmount(int scrapAmount, BasePart.PartTier tier)
+		{
+			buyScrapAmount = scrapAmount;
+			partTier = tier;
+		}
+
+		private void RefreshLocalization()
+		{
+			for (int i = 0; i < texts.Length; i++)
 			{
-				component.RefreshTranslation(null);
-				string text = texts[i].Text;
-				if (texts[i].textMesh.name.Equals("ScrapLabel") && text.Contains("{0}") && text.Contains("{1}"))
+				texts[i].Text = texts[i].localizationKey;
+				TextMeshLocale component = texts[i].textMesh.gameObject.GetComponent<TextMeshLocale>();
+				if (component != null)
 				{
-					string arg = string.Empty;
-					switch (partTier)
+					component.RefreshTranslation(null);
+					string text = texts[i].Text;
+					if (texts[i].textMesh.name.Equals("ScrapLabel") && text.Contains("{0}") && text.Contains("{1}"))
 					{
-						case BasePart.PartTier.Common:
-							arg = "[common_star]";
-							break;
-						case BasePart.PartTier.Rare:
-							arg = "[rare_star][rare_star]";
-							break;
-						case BasePart.PartTier.Epic:
-							arg = "[epic_star][epic_star][epic_star]";
-							break;
-						case BasePart.PartTier.Legendary:
-							arg = "[legendary_icon]";
-							break;
+						string arg = string.Empty;
+						switch (partTier)
+						{
+							case BasePart.PartTier.Common:
+								arg = "[common_star]";
+								break;
+							case BasePart.PartTier.Rare:
+								arg = "[rare_star][rare_star]";
+								break;
+							case BasePart.PartTier.Epic:
+								arg = "[epic_star][epic_star][epic_star]";
+								break;
+							case BasePart.PartTier.Legendary:
+								arg = "[legendary_icon]";
+								break;
+						}
+						texts[i].Text = string.Format(text, buyScrapAmount, arg);
 					}
-					texts[i].Text = string.Format(text, buyScrapAmount, arg);
+					component.enabled = false;
+					texts[i].EnsureSpriteIcon();
+					texts[i].Wrap((!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine);
 				}
-				component.enabled = false;
-				texts[i].EnsureSpriteIcon();
-				texts[i].Wrap((!TextMeshHelper.UsesKanjiCharacters()) ? maxCharactersInLine : maxKanjiCharacterInLine);
 			}
 		}
+
+		private int buyScrapAmount;
+
+		private BasePart.PartTier partTier;
 	}
-
-	private int buyScrapAmount;
-
-	private BasePart.PartTier partTier;
 }

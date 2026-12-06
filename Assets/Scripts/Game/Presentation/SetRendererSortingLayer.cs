@@ -1,17 +1,20 @@
 ﻿using UnityEngine;
 
-[ExecuteInEditMode]
-public class SetRendererSortingLayer : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void OnEnable()
+	[ExecuteInEditMode]
+	public class SetRendererSortingLayer : MonoBehaviour
 	{
-		GetComponent<Renderer>().sortingLayerName = sortingLayerName;
-		GetComponent<Renderer>().sortingOrder = sortingOrder;
+		private void OnEnable()
+		{
+			GetComponent<Renderer>().sortingLayerName = sortingLayerName;
+			GetComponent<Renderer>().sortingOrder = sortingOrder;
+		}
+
+		[SerializeField]
+		private string sortingLayerName = string.Empty;
+
+		[SerializeField]
+		private int sortingOrder;
 	}
-
-	[SerializeField]
-	private string sortingLayerName = string.Empty;
-
-	[SerializeField]
-	private int sortingOrder;
 }

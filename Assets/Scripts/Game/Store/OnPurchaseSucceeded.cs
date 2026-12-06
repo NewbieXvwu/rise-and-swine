@@ -1,45 +1,51 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using RiseAndSwine.Menus;
+using UnityEngine;
 
-public class OnPurchaseSucceeded : WPFMonoBehaviour
+namespace RiseAndSwine.Store
 {
-	private void Awake()
+	public class OnPurchaseSucceeded : WPFMonoBehaviour
 	{
-		GameObject gameObject = Instantiate<GameObject>(particlesPrefab);
-		particles = gameObject.GetComponent<ParticleSystem>();
-		particles.Stop();
-		ShopManager.onPurchaseSucceeded += OnPurchase;
-	}
-
-	private void OnDestroy()
-	{
-		ShopManager.onPurchaseSucceeded -= OnPurchase;
-	}
-
-	private void OnPurchase(ShopProduct item)
-	{
-		for (int i = 0; i < items.Length; i++)
+		private void Awake()
 		{
-			if (items[i] == item)
+			GameObject gameObject = Instantiate<GameObject>(particlesPrefab);
+			particles = gameObject.GetComponent<ParticleSystem>();
+			particles.Stop();
+			ShopManager.onPurchaseSucceeded += OnPurchase;
+		}
+
+		private void OnDestroy()
+		{
+			ShopManager.onPurchaseSucceeded -= OnPurchase;
+		}
+
+		private void OnPurchase(ShopProduct item)
+		{
+			for (int i = 0; i < items.Length; i++)
 			{
-				particles.transform.position = transform.position;
-				particles.Play();
-				Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
-				if (buildMenu != null)
+				if (items[i] == item)
 				{
-					buildMenu.RefreshPowerUpCounts();
+					particles.transform.position = transform.position;
+					particles.Play();
+					Singleton<AudioManager>.Instance.Play2dEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinPurchase);
+					if (buildMenu != null)
+					{
+						buildMenu.RefreshPowerUpCounts();
+					}
+					break;
 				}
-				break;
 			}
 		}
+
+		public InGameBuildMenu buildMenu;
+
+		[SerializeField]
+		private ShopProduct[] items;
+
+		[SerializeField]
+		private GameObject particlesPrefab;
+
+		private ParticleSystem particles;
 	}
-
-	public InGameBuildMenu buildMenu;
-
-	[SerializeField]
-	private ShopProduct[] items;
-
-	[SerializeField]
-	private GameObject particlesPrefab;
-
-	private ParticleSystem particles;
 }

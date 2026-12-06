@@ -1,43 +1,46 @@
 ﻿using RiseAndSwine.Modding;
 using UnityEngine;
 
-public class UnscaledAnimation : MonoBehaviour
+namespace RiseAndSwine.Presentation
 {
-	private void Start()
+	public class UnscaledAnimation : MonoBehaviour
 	{
-		if (!animation)
+		private void Start()
 		{
-			Debug.LogError("UnscaledAnimation requires an AnimationPlayback.", this);
+			if (!animation)
+			{
+				Debug.LogError("UnscaledAnimation requires an AnimationPlayback.", this);
+			}
 		}
+
+		private void Update()
+		{
+			if (!animation)
+			{
+				return;
+			}
+			PlaybackState state = animation.GetState(animation.Clip);
+			if (state == null)
+			{
+				return;
+			}
+			if (animation.IsPlaying && Time.timeScale != 1f)
+			{
+				state.Time = (time += Time.unscaledDeltaTime);
+				animation.Sample();
+			}
+			if (state.Time > animation.Clip.length)
+			{
+				animation.Stop();
+				time = 0f;
+			}
+		}
+
+		[SerializeField]
+		private AnimationPlayback animation;
+
+		private bool playing;
+
+		private float time;
 	}
-
-	private void Update()
-	{
-		if (!animation)
-		{
-			return;
-		}
-		PlaybackState state = animation.GetState(animation.Clip);
-		if (state == null)
-		{
-			return;
-		}
-		if (animation.IsPlaying && Time.timeScale != 1f)
-		{
-			state.Time = (time += Time.unscaledDeltaTime);
-			animation.Sample();
-		}
-		if (state.Time > animation.Clip.length)
-		{
-			animation.Stop();
-			time = 0f;
-		}
-	}
-
-	[SerializeField]
-	private AnimationPlayback animation;
-
-	private bool playing;
-
-	private float time;
 }

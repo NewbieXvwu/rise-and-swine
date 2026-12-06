@@ -1,16 +1,19 @@
 ﻿using UnityEngine;
 
-public class JointBreakEvent : MonoBehaviour
+namespace RiseAndSwine.Parts
 {
-	private void OnJointBreak(float breakForce)
+	public class JointBreakEvent : MonoBehaviour
 	{
-		if (onJointBreak != null)
+		private void OnJointBreak(float breakForce)
 		{
-			onJointBreak(this);
+			if (onJointBreak != null)
+			{
+				onJointBreak(this);
+			}
 		}
+
+		public JointBreak onJointBreak;
+
+		public delegate void JointBreak(JointBreakEvent sender);
 	}
-
-	public JointBreak onJointBreak;
-
-	public delegate void JointBreak(JointBreakEvent sender);
 }

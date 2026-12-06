@@ -1,180 +1,184 @@
 ﻿using System.Collections.Generic;
+using RiseAndSwine.Core;
 using UnityEngine;
 
-public class Effector : WPFMonoBehaviour
+namespace RiseAndSwine.Levels
 {
-	private void Start()
+	public class Effector : WPFMonoBehaviour
 	{
-	}
-
-	private void FixedUpdate()
-	{
-		foreach (GameObject gameObject in m_influenceList)
+		private void Start()
 		{
-			if (gameObject && gameObject.GetComponent<Rigidbody>())
-			{
-				switch (m_type)
-				{
-					case Effector.Type.Wind:
-						if (m_hasLinearFadeout)
-						{
-							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, 100f), ForceMode.Force);
-						}
-						else
-						{
-							gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght, ForceMode.Force);
-						}
-						break;
-					case Effector.Type.Magnet:
-						gameObject.GetComponent<Rigidbody>().AddForce((transform.position + m_effectorCenterPoint - gameObject.transform.position).normalized * m_strenght, ForceMode.Acceleration);
-						break;
-					case Effector.Type.Formula:
-						ApplyFormulaEffector(m_formulaType, gameObject.GetComponent<Rigidbody>());
-						break;
-				}
-			}
 		}
-	}
 
-	private void OnTriggerEnter(Collider c)
-	{
-		if (c.GetComponent<Rigidbody>())
+		private void FixedUpdate()
 		{
-			if (m_interactionTypeList.Count == 0)
+			foreach (GameObject gameObject in m_influenceList)
 			{
-				m_influenceList.Add(c.gameObject);
-				return;
-			}
-			foreach (string type in m_interactionTypeList)
-			{
-				Component component = c.GetComponent(type);
-				if ((component && m_interactionType == Effector.InteractionType.Include) || (!component && m_interactionType == Effector.InteractionType.Exclude))
+				if (gameObject && gameObject.GetComponent<Rigidbody>())
 				{
-					m_influenceList.Add(c.gameObject);
-				}
-			}
-		}
-	}
-
-	private void OnTriggerExit(Collider c)
-	{
-		m_influenceList.Remove(c.gameObject);
-	}
-
-	private void OnCollisionEnter(Collision c)
-	{
-		if (c.rigidbody)
-		{
-			Type type = m_type;
-			if (type == Effector.Type.Bumper)
-			{
-				for (int i = 0; i < c.contactCount; i++)
-				{
-					ContactPoint contactPoint = c.GetContact(i);
-					if (Vector3.Dot(contactPoint.normal, transform.up) <= 0.707f)
+					switch (m_type)
 					{
-						Bump(contactPoint.otherCollider.gameObject);
+						case Effector.Type.Wind:
+							if (m_hasLinearFadeout)
+							{
+								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght / Mathf.Clamp((gameObject.transform.position - transform.position).magnitude, 1f, 100f), ForceMode.Force);
+							}
+							else
+							{
+								gameObject.GetComponent<Rigidbody>().AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght, ForceMode.Force);
+							}
+							break;
+						case Effector.Type.Magnet:
+							gameObject.GetComponent<Rigidbody>().AddForce((transform.position + m_effectorCenterPoint - gameObject.transform.position).normalized * m_strenght, ForceMode.Acceleration);
+							break;
+						case Effector.Type.Formula:
+							ApplyFormulaEffector(m_formulaType, gameObject.GetComponent<Rigidbody>());
+							break;
 					}
 				}
 			}
 		}
-	}
 
-	private void ApplyFormulaEffector(FormulaType type, Rigidbody rb)
-	{
-		switch (type)
+		private void OnTriggerEnter(Collider c)
 		{
-			case Effector.FormulaType.Sin:
-				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Sin(Time.time), ForceMode.Force);
-				break;
-			case Effector.FormulaType.Cos:
-				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Cos(Time.time), ForceMode.Force);
-				break;
-			case Effector.FormulaType.AbsSin:
-				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
-				break;
-			case Effector.FormulaType.AbsCos:
-				rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
-				break;
+			if (c.GetComponent<Rigidbody>())
+			{
+				if (m_interactionTypeList.Count == 0)
+				{
+					m_influenceList.Add(c.gameObject);
+					return;
+				}
+				foreach (string type in m_interactionTypeList)
+				{
+					Component component = c.GetComponent(type);
+					if ((component && m_interactionType == Effector.InteractionType.Include) || (!component && m_interactionType == Effector.InteractionType.Exclude))
+					{
+						m_influenceList.Add(c.gameObject);
+					}
+				}
+			}
 		}
-	}
 
-	private void Bump(GameObject go)
-	{
-		Vector3 vector = transform.up;
-		vector = (go.transform.position - transform.position).normalized;
-		Vector3 velocity = go.GetComponent<Rigidbody>().linearVelocity;
-		float num = Vector3.Dot(vector, velocity);
-		Vector3 b = vector * num;
-		Vector3 a = velocity - b;
-		num = Mathf.Max(m_strenght, Mathf.Abs(num));
-		Vector3 velocity2 = a + vector * num;
-		go.GetComponent<Rigidbody>().linearVelocity = velocity2;
-		if (CachedPlayback)
+		private void OnTriggerExit(Collider c)
 		{
-			CachedPlayback.Play();
+			m_influenceList.Remove(c.gameObject);
 		}
-	}
 
-	public Shape m_shape;
+		private void OnCollisionEnter(Collision c)
+		{
+			if (c.rigidbody)
+			{
+				Type type = m_type;
+				if (type == Effector.Type.Bumper)
+				{
+					for (int i = 0; i < c.contactCount; i++)
+					{
+						ContactPoint contactPoint = c.GetContact(i);
+						if (Vector3.Dot(contactPoint.normal, transform.up) <= 0.707f)
+						{
+							Bump(contactPoint.otherCollider.gameObject);
+						}
+					}
+				}
+			}
+		}
 
-	public bool m_isTrigger = true;
+		private void ApplyFormulaEffector(FormulaType type, Rigidbody rb)
+		{
+			switch (type)
+			{
+				case Effector.FormulaType.Sin:
+					rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Sin(Time.time), ForceMode.Force);
+					break;
+				case Effector.FormulaType.Cos:
+					rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Cos(Time.time), ForceMode.Force);
+					break;
+				case Effector.FormulaType.AbsSin:
+					rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
+					break;
+				case Effector.FormulaType.AbsCos:
+					rb.AddForce((Vector3.right * Mathf.Cos(m_angle * 0.0174532924f) + Vector3.up * Mathf.Sin(m_angle * 0.0174532924f)) * m_strenght * Mathf.Abs(Mathf.Cos(Time.time)), ForceMode.Force);
+					break;
+			}
+		}
 
-	[HideInInspector]
-	public float m_range = 5f;
+		private void Bump(GameObject go)
+		{
+			Vector3 vector = transform.up;
+			vector = (go.transform.position - transform.position).normalized;
+			Vector3 velocity = go.GetComponent<Rigidbody>().linearVelocity;
+			float num = Vector3.Dot(vector, velocity);
+			Vector3 b = vector * num;
+			Vector3 a = velocity - b;
+			num = Mathf.Max(m_strenght, Mathf.Abs(num));
+			Vector3 velocity2 = a + vector * num;
+			go.GetComponent<Rigidbody>().linearVelocity = velocity2;
+			if (CachedPlayback)
+			{
+				CachedPlayback.Play();
+			}
+		}
 
-	[HideInInspector]
-	public float m_strenght = 5f;
+		public Shape m_shape;
 
-	[HideInInspector]
-	public float m_angle;
+		public bool m_isTrigger = true;
 
-	[HideInInspector]
-	public FormulaType m_formulaType;
+		[HideInInspector]
+		public float m_range = 5f;
 
-	[HideInInspector]
-	public bool m_useVectorUpForDirection;
+		[HideInInspector]
+		public float m_strenght = 5f;
 
-	[HideInInspector]
-	public bool m_hasLinearFadeout;
+		[HideInInspector]
+		public float m_angle;
 
-	public InteractionType m_interactionType;
+		[HideInInspector]
+		public FormulaType m_formulaType;
 
-	public List<string> m_interactionTypeList = new List<string>();
+		[HideInInspector]
+		public bool m_useVectorUpForDirection;
 
-	protected List<GameObject> m_influenceList = new List<GameObject>();
+		[HideInInspector]
+		public bool m_hasLinearFadeout;
 
-	[HideInInspector]
-	public Vector3 m_effectorCenterPoint;
+		public InteractionType m_interactionType;
 
-	public Type m_type;
+		public List<string> m_interactionTypeList = new List<string>();
 
-	public enum Type
-	{
-		Wind,
-		Magnet,
-		Formula,
-		Bumper
-	}
+		protected List<GameObject> m_influenceList = new List<GameObject>();
 
-	public enum Shape
-	{
-		Box,
-		Circle,
-		Capsule
-	}
+		[HideInInspector]
+		public Vector3 m_effectorCenterPoint;
 
-	public enum InteractionType
-	{
-		Include,
-		Exclude
-	}
+		public Type m_type;
 
-	public enum FormulaType
-	{
-		Sin,
-		Cos,
-		AbsSin,
-		AbsCos
+		public enum Type
+		{
+			Wind,
+			Magnet,
+			Formula,
+			Bumper
+		}
+
+		public enum Shape
+		{
+			Box,
+			Circle,
+			Capsule
+		}
+
+		public enum InteractionType
+		{
+			Include,
+			Exclude
+		}
+
+		public enum FormulaType
+		{
+			Sin,
+			Cos,
+			AbsSin,
+			AbsCos
+		}
 	}
 }

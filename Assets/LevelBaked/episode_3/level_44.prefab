@@ -81,7 +81,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e081b5429b5b44a2bff099dae4d5a552, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BakedLevel
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Levels.BakedLevel
   m_sceneName: Level_44
   m_topLevelCount: 14
   m_records:
@@ -1111,7 +1111,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d70ce997c2e4dd9042d4df7be68cf357, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CameraPreview
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Cameras.CameraPreview
   m_easing: 0
   m_controlPoints:
   - position: {x: 0.1308208, y: -5.071768}

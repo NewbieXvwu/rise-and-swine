@@ -1,78 +1,85 @@
 ﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Presentation;
+using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 
-public class PartCounter : MonoBehaviour
+namespace RiseAndSwine.Construction
 {
-	private void Awake()
+	public class PartCounter : MonoBehaviour
 	{
-		m_text = GetComponent<TextMeshPro>();
-		EventManager.Connect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
-	}
-
-	private void OnDestroy()
-	{
-		EventManager.Disconnect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
-	}
-
-	private void ReceivePartCountChangedEvent(PartCountChanged data)
-	{
-		if (data.partType == m_partType)
+		private void Awake()
 		{
-			m_text.text = data.count.ToString();
-			GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;
-			if (icon)
+			m_text = GetComponent<TextMeshPro>();
+			EventManager.Connect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
+		}
+
+		private void OnDestroy()
+		{
+			EventManager.Disconnect<PartCountChanged>(new EventManager.OnEvent<PartCountChanged>(ReceivePartCountChangedEvent));
+		}
+
+		private void ReceivePartCountChangedEvent(PartCountChanged data)
+		{
+			if (data.partType == m_partType)
 			{
-				Renderer[] componentsInChildren = icon.GetComponentsInChildren<Renderer>();
-				if (componentsInChildren != null)
+				m_text.text = data.count.ToString();
+				GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;
+				if (icon)
 				{
-					for (int i = 0; i < componentsInChildren.Length; i++)
+					Renderer[] componentsInChildren = icon.GetComponentsInChildren<Renderer>();
+					if (componentsInChildren != null)
 					{
-						componentsInChildren[i].sharedMaterial = GetAtlasMaterial(componentsInChildren[i].sharedMaterial, data.count);
+						for (int i = 0; i < componentsInChildren.Length; i++)
+						{
+							componentsInChildren[i].sharedMaterial = GetAtlasMaterial(componentsInChildren[i].sharedMaterial, data.count);
+						}
 					}
 				}
 			}
 		}
-	}
 
-	private Material GetAtlasMaterial(Material currentAtlasMaterial, int index)
-	{
-		int num = 0;
-		if (currentAtlasMaterial != null)
+		private Material GetAtlasMaterial(Material currentAtlasMaterial, int index)
 		{
-			if (currentAtlasMaterial.name.StartsWith("IngameAtlas2"))
+			int num = 0;
+			if (currentAtlasMaterial != null)
 			{
-				num = 1;
+				if (currentAtlasMaterial.name.StartsWith("IngameAtlas2"))
+				{
+					num = 1;
+				}
+				else if (currentAtlasMaterial.name.StartsWith("IngameAtlas3"))
+				{
+					num = 2;
+				}
 			}
-			else if (currentAtlasMaterial.name.StartsWith("IngameAtlas3"))
+			Material result;
+			if (index == 0)
 			{
-				num = 2;
+				if (num == 0)
+				{
+					result = transform.parent.GetComponent<Renderer>().sharedMaterials[1];
+				}
+				else
+				{
+					result = AtlasMaterials.Instance.GrayMaterials[num];
+				}
 			}
-		}
-		Material result;
-		if (index == 0)
-		{
-			if (num == 0)
+			else if (num == 0)
 			{
-				result = transform.parent.GetComponent<Renderer>().sharedMaterials[1];
+				result = transform.parent.GetComponent<Renderer>().sharedMaterials[0];
 			}
 			else
 			{
-				result = AtlasMaterials.Instance.GrayMaterials[num];
+				result = AtlasMaterials.Instance.RenderQueueMaterials[num];
 			}
+			return result;
 		}
-		else if (num == 0)
-		{
-			result = transform.parent.GetComponent<Renderer>().sharedMaterials[0];
-		}
-		else
-		{
-			result = AtlasMaterials.Instance.RenderQueueMaterials[num];
-		}
-		return result;
+
+		public BasePart.PartType m_partType;
+
+		private TextMeshPro m_text;
 	}
-
-	public BasePart.PartType m_partType;
-
-	private TextMeshPro m_text;
 }

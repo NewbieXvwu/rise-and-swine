@@ -1,24 +1,27 @@
 ﻿using UnityEngine;
 
-internal class SpringJointValues
+namespace RiseAndSwine.Parts
 {
-	public Vector3 anchor;
+	internal class SpringJointValues
+	{
+		public Vector3 anchor;
 
-	public Vector3 connectedAnchor;
+		public Vector3 connectedAnchor;
 
-	public Rigidbody connectedRigidbody;
+		public Rigidbody connectedRigidbody;
 
-	public bool autoConfigureConnectedAnchor;
+		public bool autoConfigureConnectedAnchor;
 
-	public float breakForce;
+		public float breakForce;
 
-	public float breakTorque;
+		public float breakTorque;
 
-	public float damper;
+		public float damper;
 
-	public float minDistance;
+		public float minDistance;
 
-	public float maxDistance;
+		public float maxDistance;
 
-	public bool enableCollision;
+		public bool enableCollision;
+	}
 }

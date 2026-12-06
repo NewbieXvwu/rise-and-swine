@@ -1,9 +1,15 @@
-﻿public class PartSelectedEvent : EventManager.Event
-{
-	public PartSelectedEvent(BasePart.PartType type)
-	{
-		this.type = type;
-	}
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
 
-	public BasePart.PartType type;
+namespace RiseAndSwine.Construction
+{
+	public class PartSelectedEvent : EventManager.Event
+	{
+		public PartSelectedEvent(BasePart.PartType type)
+		{
+			this.type = type;
+		}
+
+		public BasePart.PartType type;
+	}
 }

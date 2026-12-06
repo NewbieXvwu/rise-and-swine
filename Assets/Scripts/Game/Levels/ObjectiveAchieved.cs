@@ -1,3 +1,8 @@
-﻿public struct ObjectiveAchieved : EventManager.Event
+﻿using RiseAndSwine.Core;
+
+namespace RiseAndSwine.Levels
 {
+	public struct ObjectiveAchieved : EventManager.Event
+	{
+	}
 }

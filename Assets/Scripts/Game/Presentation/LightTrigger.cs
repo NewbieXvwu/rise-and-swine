@@ -1,76 +1,80 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Messages;
+using UnityEngine;
 
-public class LightTrigger : MonoBehaviour, ILightReceiver
+namespace RiseAndSwine.Presentation
 {
-	public PointLightSource LightSource
+	public class LightTrigger : MonoBehaviour, ILightReceiver
 	{
-		get
+		public PointLightSource LightSource
 		{
-			return pls;
+			get
+			{
+				return pls;
+			}
 		}
-	}
 
-	public void Init(PointLightSource pls)
-	{
-		this.pls = pls;
-	}
-
-	private void Start()
-	{
-		cachedTransform = transform;
-	}
-
-	private void Update()
-	{
-		cachedTransform.position += Vector3.zero;
-	}
-
-	private void OnTriggerEnter(Collider c)
-	{
-		if (pls == null)
+		public void Init(PointLightSource pls)
 		{
-			return;
+			this.pls = pls;
 		}
-		if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
-		{
-			MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
-		}
-	}
 
-	private void OnTriggerStay(Collider c)
-	{
-		if (pls == null)
+		private void Start()
 		{
-			return;
+			cachedTransform = transform;
 		}
-		if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
+
+		private void Update()
 		{
-			MessageDispatch.Send<ILightReceiver>(c, r => r.Lit());
+			cachedTransform.position += Vector3.zero;
 		}
-		else if (pls.lightType == PointLightMask.LightType.BeamLight && pls.canLitObjects && pls.isEnabled)
+
+		private void OnTriggerEnter(Collider c)
 		{
-			float beamAngle = pls.beamAngle;
-			Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
-			Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
-			Vector3 from = a - b;
-			float num = Vector3.Angle(from, pls.transform.up);
-			float num2 = Vector3.Distance(a, b);
-			if (num2 <= pls.baseLightSize + pls.borderWidth || num < beamAngle * 0.5f)
+			if (pls == null)
+			{
+				return;
+			}
+			if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
 			{
 				MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 			}
 		}
-	}
 
-	public void Lit()
-	{
-		if (pls != null && !pls.isEnabled && pls.canBeLit)
+		private void OnTriggerStay(Collider c)
 		{
-			pls.isEnabled = true;
+			if (pls == null)
+			{
+				return;
+			}
+			if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
+			{
+				MessageDispatch.Send<ILightReceiver>(c, r => r.Lit());
+			}
+			else if (pls.lightType == PointLightMask.LightType.BeamLight && pls.canLitObjects && pls.isEnabled)
+			{
+				float beamAngle = pls.beamAngle;
+				Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
+				Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
+				Vector3 from = a - b;
+				float num = Vector3.Angle(from, pls.transform.up);
+				float num2 = Vector3.Distance(a, b);
+				if (num2 <= pls.baseLightSize + pls.borderWidth || num < beamAngle * 0.5f)
+				{
+					MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
+				}
+			}
 		}
+
+		public void Lit()
+		{
+			if (pls != null && !pls.isEnabled && pls.canBeLit)
+			{
+				pls.isEnabled = true;
+			}
+		}
+
+		private PointLightSource pls;
+
+		private Transform cachedTransform;
 	}
-
-	private PointLightSource pls;
-
-	private Transform cachedTransform;
 }

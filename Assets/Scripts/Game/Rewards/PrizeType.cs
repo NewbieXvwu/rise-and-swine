@@ -1,8 +1,11 @@
-﻿public enum PrizeType
+﻿namespace RiseAndSwine.Rewards
 {
-	SuperGlue,
-	SuperMagnet,
-	TurboCharge,
-	SuperMechanic,
-	NightVision
+	public enum PrizeType
+	{
+		SuperGlue,
+		SuperMagnet,
+		TurboCharge,
+		SuperMechanic,
+		NightVision
+	}
 }

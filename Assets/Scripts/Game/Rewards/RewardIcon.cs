@@ -1,65 +1,68 @@
 ﻿using UnityEngine;
 
-public class RewardIcon : MonoBehaviour
+namespace RiseAndSwine.Rewards
 {
-	public State ButtonState
+	public class RewardIcon : MonoBehaviour
 	{
-		get
+		public State ButtonState
 		{
-			return m_buttonState;
-		}
-	}
-
-	public void Awake()
-	{
-		RefreshButtonImage();
-	}
-
-	public RewardIcon SetButtonState(State state)
-	{
-		m_buttonState = state;
-		RefreshButtonImage();
-		return this;
-	}
-
-	private void RefreshButtonImage()
-	{
-		State buttonState = m_buttonState;
-		if (buttonState != RewardIcon.State.NotAvailable)
-		{
-			if (buttonState != RewardIcon.State.ClaimNow)
+			get
 			{
-				if (buttonState == RewardIcon.State.Claimed)
+				return m_buttonState;
+			}
+		}
+
+		public void Awake()
+		{
+			RefreshButtonImage();
+		}
+
+		public RewardIcon SetButtonState(State state)
+		{
+			m_buttonState = state;
+			RefreshButtonImage();
+			return this;
+		}
+
+		private void RefreshButtonImage()
+		{
+			State buttonState = m_buttonState;
+			if (buttonState != RewardIcon.State.NotAvailable)
+			{
+				if (buttonState != RewardIcon.State.ClaimNow)
 				{
-					disabledSprite.SetActive(true);
-					claimNowSprite.SetActive(false);
+					if (buttonState == RewardIcon.State.Claimed)
+					{
+						disabledSprite.SetActive(true);
+						claimNowSprite.SetActive(false);
+					}
+				}
+				else
+				{
+					disabledSprite.SetActive(false);
+					claimNowSprite.SetActive(true);
 				}
 			}
 			else
 			{
-				disabledSprite.SetActive(false);
-				claimNowSprite.SetActive(true);
+				disabledSprite.SetActive(true);
+				claimNowSprite.SetActive(false);
 			}
 		}
-		else
+
+		[SerializeField]
+		public GameObject disabledSprite;
+
+		[SerializeField]
+		public GameObject claimNowSprite;
+
+		private State m_buttonState;
+
+		public enum State
 		{
-			disabledSprite.SetActive(true);
-			claimNowSprite.SetActive(false);
+			NotAvailable,
+			ClaimNow,
+			Claimed
 		}
-	}
-
-	[SerializeField]
-	public GameObject disabledSprite;
-
-	[SerializeField]
-	public GameObject claimNowSprite;
-
-	private State m_buttonState;
-
-	public enum State
-	{
-		NotAvailable,
-		ClaimNow,
-		Claimed
 	}
 }

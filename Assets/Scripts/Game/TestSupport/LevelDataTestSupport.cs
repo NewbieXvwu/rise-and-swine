@@ -1,44 +1,48 @@
 #if UNITY_EDITOR
 using System.IO;
 using System.Text;
+using RiseAndSwine.Levels;
 using UnityEditor;
 using UnityEngine;
 
-// The LevelData EditMode tests live in an asmdef, and an asmdef cannot
-// reference the predefined Assembly-CSharp. These are their entry points,
-// called through reflection. It is editor-only, so players never see it.
-public static class LevelDataTestSupport
+namespace RiseAndSwine.TestSupport
 {
-	// Reads one ObjectDeserializer payload from a level onto a TimeChallenge,
-	// as LevelLoader.ReadPrefabOverrides does for the prefab instance, and
-	// returns the challenge's limit. The object is hidden, never saved and
-	// destroyed before this returns. TimeChallenge does not run in Edit mode,
-	// so its Awake and OnDestroy (the static challenge list) are not called.
-	public static float ReadTimeChallengeLimit(string objectName, byte[] payload)
+	// The LevelData EditMode tests live in an asmdef, and an asmdef cannot
+	// reference the predefined Assembly-CSharp. These are their entry points,
+	// called through reflection. It is editor-only, so players never see it.
+	public static class LevelDataTestSupport
 	{
-		GameObject gameObject = EditorUtility.CreateGameObjectWithHideFlags(objectName, HideFlags.HideAndDontSave);
-		try
+		// Reads one ObjectDeserializer payload from a level onto a TimeChallenge,
+		// as LevelLoader.ReadPrefabOverrides does for the prefab instance, and
+		// returns the challenge's limit. The object is hidden, never saved and
+		// destroyed before this returns. TimeChallenge does not run in Edit mode,
+		// so its Awake and OnDestroy (the static challenge list) are not called.
+		public static float ReadTimeChallengeLimit(string objectName, byte[] payload)
 		{
-			TimeChallenge challenge = gameObject.AddComponent<TimeChallenge>();
-			using (MemoryStream memoryStream = new MemoryStream(payload))
+			GameObject gameObject = EditorUtility.CreateGameObjectWithHideFlags(objectName, HideFlags.HideAndDontSave);
+			try
 			{
-				using (StreamReader streamReader = new StreamReader(memoryStream, Encoding.UTF8))
+				TimeChallenge challenge = gameObject.AddComponent<TimeChallenge>();
+				using (MemoryStream memoryStream = new MemoryStream(payload))
 				{
-					ObjectDeserializer.ReadFile(gameObject, new ObjectDeserializer.ObjectReader(streamReader, null));
+					using (StreamReader streamReader = new StreamReader(memoryStream, Encoding.UTF8))
+					{
+						ObjectDeserializer.ReadFile(gameObject, new ObjectDeserializer.ObjectReader(streamReader, null));
+					}
 				}
+				return challenge.TimeLimit();
 			}
-			return challenge.TimeLimit();
+			finally
+			{
+				Object.DestroyImmediate(gameObject);
+			}
 		}
-		finally
-		{
-			Object.DestroyImmediate(gameObject);
-		}
-	}
 
-	// The limit Unity reads from a prefab asset; loading an asset runs no script.
-	public static float PrefabTimeChallengeLimit(string path)
-	{
-		return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<TimeChallenge>().TimeLimit();
+		// The limit Unity reads from a prefab asset; loading an asset runs no script.
+		public static float PrefabTimeChallengeLimit(string path)
+		{
+			return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<TimeChallenge>().TimeLimit();
+		}
 	}
 }
 #endif

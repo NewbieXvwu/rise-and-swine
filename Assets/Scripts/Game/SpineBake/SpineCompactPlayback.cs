@@ -1,259 +1,263 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-/// <summary>
-/// Plays baked Spine 3.4 clips the way SkeletonAnimation (and, with the
-/// real-time clock, RealtimeSkeletonAnimation) played the source rig: the same
-/// AnimationState and track entries (SpineCompactAnimationState), the same
-/// Awake, Update and LateUpdate phases, and the same initial-animation rule.
-/// Only Animation.Apply is replaced by the baked timelines in
-/// SpineCompactSkeleton. Consumers use State exactly as they used
-/// SkeletonAnimation.state, and the skeleton draws through the source
-/// MeshRenderer on this GameObject, as SkeletonRenderer did. In Edit mode it
-/// only shows the setup pose (a mesh that is never saved).
-/// </summary>
-[ExecuteAlways]
-[DisallowMultipleComponent]
-[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
-public sealed class SpineCompactPlayback : MonoBehaviour
+namespace RiseAndSwine.SpineBake
 {
-	public enum TimeSource
+	/// <summary>
+	/// Plays baked Spine 3.4 clips the way SkeletonAnimation (and, with the
+	/// real-time clock, RealtimeSkeletonAnimation) played the source rig: the same
+	/// AnimationState and track entries (SpineCompactAnimationState), the same
+	/// Awake, Update and LateUpdate phases, and the same initial-animation rule.
+	/// Only Animation.Apply is replaced by the baked timelines in
+	/// SpineCompactSkeleton. Consumers use State exactly as they used
+	/// SkeletonAnimation.state, and the skeleton draws through the source
+	/// MeshRenderer on this GameObject, as SkeletonRenderer did. In Edit mode it
+	/// only shows the setup pose (a mesh that is never saved).
+	/// </summary>
+	[ExecuteAlways]
+	[DisallowMultipleComponent]
+	[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+	public sealed class SpineCompactPlayback : MonoBehaviour
 	{
-		Scaled,
-		RealTime
-	}
-
-	[SerializeField]
-	private TextAsset m_Clip;
-
-	/// <summary>SkeletonAnimation._animationName: set on track 0 in Awake when not empty.</summary>
-	[SerializeField]
-	private string m_AnimationName;
-
-	/// <summary>SkeletonAnimation.loop: the loop flag of that initial animation.</summary>
-	[SerializeField]
-	private bool m_Loop;
-
-	/// <summary>SkeletonAnimation.timeScale.</summary>
-	[SerializeField]
-	private float m_TimeScale = 1f;
-
-	/// <summary>RealTime for a source that was a RealtimeSkeletonAnimation.</summary>
-	[SerializeField]
-	private TimeSource m_TimeSource;
-
-	/// <summary>The SkeletonDataAsset's default mix.</summary>
-	[SerializeField]
-	private float m_DefaultMix;
-
-	/// <summary>SkeletonRenderer.initialSkinName: applied by Initialize unless empty or "default".</summary>
-	[SerializeField]
-	private string m_InitialSkinName = "default";
-
-	private byte[] m_Data;
-
-	private bool m_Valid;
-
-	private SpineCompactSkeleton m_Skeleton;
-
-	private SpineCompactAnimationState m_State;
-
-	private SpineCompactSkeleton m_Preview;
-
-	/// <summary>The animation state; null until Awake or Initialize, as SkeletonAnimation.state.</summary>
-	public SpineCompactAnimationState State => m_State;
-
-	public SpineCompactSkeleton Skeleton
-	{
-		get
+		public enum TimeSource
 		{
-			Initialize(false);
-			return m_Skeleton;
+			Scaled,
+			RealTime
 		}
-	}
 
-	public bool Valid => m_Valid;
+		[SerializeField]
+		private TextAsset m_Clip;
 
-	public TextAsset Clip => m_Clip;
+		/// <summary>SkeletonAnimation._animationName: set on track 0 in Awake when not empty.</summary>
+		[SerializeField]
+		private string m_AnimationName;
 
-	public string AnimationName => m_AnimationName;
+		/// <summary>SkeletonAnimation.loop: the loop flag of that initial animation.</summary>
+		[SerializeField]
+		private bool m_Loop;
 
-	public bool Loop => m_Loop;
+		/// <summary>SkeletonAnimation.timeScale.</summary>
+		[SerializeField]
+		private float m_TimeScale = 1f;
 
-	public float TimeScale
-	{
-		get => m_TimeScale;
-		set => m_TimeScale = value;
-	}
+		/// <summary>RealTime for a source that was a RealtimeSkeletonAnimation.</summary>
+		[SerializeField]
+		private TimeSource m_TimeSource;
 
-	public TimeSource CurrentTimeSource => m_TimeSource;
+		/// <summary>The SkeletonDataAsset's default mix.</summary>
+		[SerializeField]
+		private float m_DefaultMix;
 
-	public float DefaultMix => m_DefaultMix;
+		/// <summary>SkeletonRenderer.initialSkinName: applied by Initialize unless empty or "default".</summary>
+		[SerializeField]
+		private string m_InitialSkinName = "default";
 
-	/// <summary>SkeletonRenderer.initialSkinName; call Initialize(true) afterwards to apply it, as the workshop's alien conversion does.</summary>
-	public string InitialSkinName
-	{
-		get => m_InitialSkinName;
-		set => m_InitialSkinName = value;
-	}
+		private byte[] m_Data;
 
-	/// <summary>Set by the cutover and tests; call Initialize(true) afterwards to apply it.</summary>
-	public void Configure(TextAsset clip, string animationName, bool loop)
-	{
-		m_Clip = clip;
-		m_Data = null;
-		m_AnimationName = animationName;
-		m_Loop = loop;
-	}
+		private bool m_Valid;
 
-	/// <summary>Test entry point, so a packed clip does not need an asset.</summary>
-	public void Configure(byte[] data, string animationName, bool loop)
-	{
-		m_Clip = null;
-		m_Data = data;
-		m_AnimationName = animationName;
-		m_Loop = loop;
-	}
+		private SpineCompactSkeleton m_Skeleton;
 
-	public void SetTimeSource(TimeSource source)
-	{
-		m_TimeSource = source;
-	}
+		private SpineCompactAnimationState m_State;
 
-	public void SetDefaultMix(float duration)
-	{
-		m_DefaultMix = duration;
-	}
+		private SpineCompactSkeleton m_Preview;
 
-	/// <summary>SkeletonRenderer/SkeletonAnimation.Initialize.</summary>
-	public void Initialize(bool overwrite)
-	{
-		if (m_Valid && !overwrite)
+		/// <summary>The animation state; null until Awake or Initialize, as SkeletonAnimation.state.</summary>
+		public SpineCompactAnimationState State => m_State;
+
+		public SpineCompactSkeleton Skeleton
 		{
-			return;
+			get
+			{
+				Initialize(false);
+				return m_Skeleton;
+			}
 		}
-		ReleasePreview();
-		m_Skeleton?.DestroyMesh();
-		m_Skeleton = null;
-		m_State = null;
-		m_Valid = false;
-		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
-		if (data == null)
-		{
-			return;
-		}
-		SpineCompactClipData[] clips = SpineCompactFormat.Unpack(data);
-		if (clips.Length == 0)
-		{
-			Debug.LogError("SpineCompactPlayback on " + name + ": the compact clip file has no clips.", this);
-			return;
-		}
-		m_Skeleton = new SpineCompactSkeleton(transform, clips);
-		ApplyInitialSkin(m_Skeleton);
-		m_Valid = true;
-		LateUpdate();
-		m_State = new SpineCompactAnimationState(new SpineCompactAnimationStateData(clips) { DefaultMix = m_DefaultMix });
-		if (!string.IsNullOrEmpty(m_AnimationName))
-		{
-			m_State.SetAnimation(0, m_AnimationName, m_Loop);
-			Update(0f);
-		}
-	}
 
-	private void Awake()
-	{
-		if (Application.isPlaying)
-		{
-			Initialize(false);
-		}
-	}
+		public bool Valid => m_Valid;
 
-	private void OnEnable()
-	{
-		if (!Application.isPlaying && !m_Valid)
-		{
-			BuildPreview();
-		}
-	}
+		public TextAsset Clip => m_Clip;
 
-	private void Update()
-	{
-		if (Application.isPlaying)
-		{
-			Update(m_TimeSource == TimeSource.RealTime ? GameTime.RealTimeDelta : UnityEngine.Time.deltaTime);
-		}
-	}
+		public string AnimationName => m_AnimationName;
 
-	/// <summary>SkeletonAnimation.Update(float): advance the state, then apply it.</summary>
-	public void Update(float deltaTime)
-	{
-		if (!m_Valid)
-		{
-			return;
-		}
-		deltaTime *= m_TimeScale;
-		m_State.Update(deltaTime);
-		m_State.Apply(m_Skeleton);
-		m_Skeleton.UpdateTransforms();
-	}
+		public bool Loop => m_Loop;
 
-	/// <summary>SkeletonRenderer.LateUpdate: bring the renderers up to the pose.</summary>
-	public void LateUpdate()
-	{
-		if (m_Valid)
+		public float TimeScale
 		{
-			m_Skeleton.UpdateMesh();
+			get => m_TimeScale;
+			set => m_TimeScale = value;
 		}
-		else if (m_Preview != null)
-		{
-			m_Preview.UpdateMesh();
-		}
-	}
 
-	/// <summary>The setup pose from the current Transforms, for the Scene view and prefab previews.</summary>
-	private void BuildPreview()
-	{
-		ReleasePreview();
-		byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
-		if (data == null)
-		{
-			return;
-		}
-		SpineCompactClipData[] clips = SpineCompactFormat.Unpack(data);
-		if (clips.Length == 0)
-		{
-			return;
-		}
-		m_Preview = new SpineCompactSkeleton(transform, clips, false);
-		ApplyInitialSkin(m_Preview);
-		m_Preview.UpdateMesh();
-	}
+		public TimeSource CurrentTimeSource => m_TimeSource;
 
-	/// <summary>SkeletonRenderer.Initialize: a skin other than "default" is set on the new skeleton.</summary>
-	private void ApplyInitialSkin(SpineCompactSkeleton skeleton)
-	{
-		if (!string.IsNullOrEmpty(m_InitialSkinName) && m_InitialSkinName != "default")
+		public float DefaultMix => m_DefaultMix;
+
+		/// <summary>SkeletonRenderer.initialSkinName; call Initialize(true) afterwards to apply it, as the workshop's alien conversion does.</summary>
+		public string InitialSkinName
 		{
-			skeleton.SetSkin(m_InitialSkinName);
+			get => m_InitialSkinName;
+			set => m_InitialSkinName = value;
 		}
-	}
 
-	private void ReleasePreview()
-	{
-		m_Preview?.DestroyMesh();
-		m_Preview = null;
-	}
+		/// <summary>Set by the cutover and tests; call Initialize(true) afterwards to apply it.</summary>
+		public void Configure(TextAsset clip, string animationName, bool loop)
+		{
+			m_Clip = clip;
+			m_Data = null;
+			m_AnimationName = animationName;
+			m_Loop = loop;
+		}
 
-	private void OnDisable()
-	{
-		if (!Application.isPlaying)
+		/// <summary>Test entry point, so a packed clip does not need an asset.</summary>
+		public void Configure(byte[] data, string animationName, bool loop)
+		{
+			m_Clip = null;
+			m_Data = data;
+			m_AnimationName = animationName;
+			m_Loop = loop;
+		}
+
+		public void SetTimeSource(TimeSource source)
+		{
+			m_TimeSource = source;
+		}
+
+		public void SetDefaultMix(float duration)
+		{
+			m_DefaultMix = duration;
+		}
+
+		/// <summary>SkeletonRenderer/SkeletonAnimation.Initialize.</summary>
+		public void Initialize(bool overwrite)
+		{
+			if (m_Valid && !overwrite)
+			{
+				return;
+			}
+			ReleasePreview();
+			m_Skeleton?.DestroyMesh();
+			m_Skeleton = null;
+			m_State = null;
+			m_Valid = false;
+			byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
+			if (data == null)
+			{
+				return;
+			}
+			SpineCompactClipData[] clips = SpineCompactFormat.Unpack(data);
+			if (clips.Length == 0)
+			{
+				Debug.LogError("SpineCompactPlayback on " + name + ": the compact clip file has no clips.", this);
+				return;
+			}
+			m_Skeleton = new SpineCompactSkeleton(transform, clips);
+			ApplyInitialSkin(m_Skeleton);
+			m_Valid = true;
+			LateUpdate();
+			m_State = new SpineCompactAnimationState(new SpineCompactAnimationStateData(clips) { DefaultMix = m_DefaultMix });
+			if (!string.IsNullOrEmpty(m_AnimationName))
+			{
+				m_State.SetAnimation(0, m_AnimationName, m_Loop);
+				Update(0f);
+			}
+		}
+
+		private void Awake()
+		{
+			if (Application.isPlaying)
+			{
+				Initialize(false);
+			}
+		}
+
+		private void OnEnable()
+		{
+			if (!Application.isPlaying && !m_Valid)
+			{
+				BuildPreview();
+			}
+		}
+
+		private void Update()
+		{
+			if (Application.isPlaying)
+			{
+				Update(m_TimeSource == TimeSource.RealTime ? GameTime.RealTimeDelta : UnityEngine.Time.deltaTime);
+			}
+		}
+
+		/// <summary>SkeletonAnimation.Update(float): advance the state, then apply it.</summary>
+		public void Update(float deltaTime)
+		{
+			if (!m_Valid)
+			{
+				return;
+			}
+			deltaTime *= m_TimeScale;
+			m_State.Update(deltaTime);
+			m_State.Apply(m_Skeleton);
+			m_Skeleton.UpdateTransforms();
+		}
+
+		/// <summary>SkeletonRenderer.LateUpdate: bring the renderers up to the pose.</summary>
+		public void LateUpdate()
+		{
+			if (m_Valid)
+			{
+				m_Skeleton.UpdateMesh();
+			}
+			else if (m_Preview != null)
+			{
+				m_Preview.UpdateMesh();
+			}
+		}
+
+		/// <summary>The setup pose from the current Transforms, for the Scene view and prefab previews.</summary>
+		private void BuildPreview()
 		{
 			ReleasePreview();
+			byte[] data = m_Clip != null ? m_Clip.bytes : m_Data;
+			if (data == null)
+			{
+				return;
+			}
+			SpineCompactClipData[] clips = SpineCompactFormat.Unpack(data);
+			if (clips.Length == 0)
+			{
+				return;
+			}
+			m_Preview = new SpineCompactSkeleton(transform, clips, false);
+			ApplyInitialSkin(m_Preview);
+			m_Preview.UpdateMesh();
 		}
-	}
 
-	private void OnDestroy()
-	{
-		ReleasePreview();
-		m_Skeleton?.DestroyMesh();
+		/// <summary>SkeletonRenderer.Initialize: a skin other than "default" is set on the new skeleton.</summary>
+		private void ApplyInitialSkin(SpineCompactSkeleton skeleton)
+		{
+			if (!string.IsNullOrEmpty(m_InitialSkinName) && m_InitialSkinName != "default")
+			{
+				skeleton.SetSkin(m_InitialSkinName);
+			}
+		}
+
+		private void ReleasePreview()
+		{
+			m_Preview?.DestroyMesh();
+			m_Preview = null;
+		}
+
+		private void OnDisable()
+		{
+			if (!Application.isPlaying)
+			{
+				ReleasePreview();
+			}
+		}
+
+		private void OnDestroy()
+		{
+			ReleasePreview();
+			m_Skeleton?.DestroyMesh();
+		}
 	}
 }

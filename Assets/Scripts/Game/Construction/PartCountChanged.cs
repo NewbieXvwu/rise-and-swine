@@ -1,12 +1,18 @@
-﻿public struct PartCountChanged : EventManager.Event
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+
+namespace RiseAndSwine.Construction
 {
-	public PartCountChanged(BasePart.PartType partType, int count)
+	public struct PartCountChanged : EventManager.Event
 	{
-		this.partType = partType;
-		this.count = count;
+		public PartCountChanged(BasePart.PartType partType, int count)
+		{
+			this.partType = partType;
+			this.count = count;
+		}
+
+		public BasePart.PartType partType;
+
+		public int count;
 	}
-
-	public BasePart.PartType partType;
-
-	public int count;
 }

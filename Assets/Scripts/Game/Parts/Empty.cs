@@ -1,3 +1,6 @@
-﻿public class Empty : BasePart
+﻿namespace RiseAndSwine.Parts
 {
+	public class Empty : BasePart
+	{
+	}
 }

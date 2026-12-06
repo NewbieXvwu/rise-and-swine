@@ -1,60 +1,64 @@
-﻿using UnityEngine;
+﻿using RiseAndSwine.Core;
+using UnityEngine;
 
-public class Widget : MonoBehaviour
+namespace RiseAndSwine.Ui
 {
-	public virtual void SetListener(WidgetListener listener)
+	public class Widget : MonoBehaviour
 	{
-	}
-
-	public void SendInput(InputEvent input)
-	{
-		if (transform.parent && transform.parent.GetComponent<Widget>())
+		public virtual void SetListener(WidgetListener listener)
 		{
-			transform.parent.GetComponent<Widget>().SendInput(input);
 		}
-		OnInput(input);
-	}
 
-	public void Activate()
-	{
-		if (transform.parent && transform.parent.GetComponent<Widget>())
+		public void SendInput(InputEvent input)
 		{
-			transform.parent.GetComponent<Widget>().Activate();
+			if (transform.parent && transform.parent.GetComponent<Widget>())
+			{
+				transform.parent.GetComponent<Widget>().SendInput(input);
+			}
+			OnInput(input);
 		}
-		OnActivate();
-	}
 
-	public void Release()
-	{
-		if (transform.parent && transform.parent.GetComponent<Widget>())
+		public void Activate()
 		{
-			transform.parent.GetComponent<Widget>().Release();
+			if (transform.parent && transform.parent.GetComponent<Widget>())
+			{
+				transform.parent.GetComponent<Widget>().Activate();
+			}
+			OnActivate();
 		}
-		OnRelease();
-	}
 
-	public virtual bool AllowMultitouch()
-	{
-		return false;
-	}
+		public void Release()
+		{
+			if (transform.parent && transform.parent.GetComponent<Widget>())
+			{
+				transform.parent.GetComponent<Widget>().Release();
+			}
+			OnRelease();
+		}
 
-	public virtual void Select()
-	{
-	}
+		public virtual bool AllowMultitouch()
+		{
+			return false;
+		}
 
-	public virtual void Deselect()
-	{
-	}
+		public virtual void Select()
+		{
+		}
 
-	protected virtual void OnInput(InputEvent input)
-	{
-	}
+		public virtual void Deselect()
+		{
+		}
 
-	protected virtual void OnActivate()
-	{
-	}
+		protected virtual void OnInput(InputEvent input)
+		{
+		}
 
-	protected virtual void OnRelease()
-	{
+		protected virtual void OnActivate()
+		{
+		}
+
+		protected virtual void OnRelease()
+		{
+		}
 	}
 }

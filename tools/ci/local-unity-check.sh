@@ -356,8 +356,8 @@ if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
 fi
 
 # Older commits predate AudioOutput; do not fail on them.
-if editor_eval 'return System.Type.GetType("AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
-    editor_eval 'AudioOutput.SilentMode = true; return "ok";' >/dev/null
+if editor_eval 'return System.Type.GetType("RiseAndSwine.Audio.AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
+    editor_eval 'RiseAndSwine.Audio.AudioOutput.SilentMode = true; return "ok";' >/dev/null
 fi
 
 # Play mode loads the bundles staged in Assets/StreamingAssets/AssetBundles,
@@ -486,11 +486,11 @@ sleep 5
 [[ "$scene" == MainMenu ]] || { unity command editor.playmode stop "${target[@]}" >/dev/null; fail "Play mode did not reach the main menu (stuck in $scene)"; }
 
 # Open level 1-1 from the main menu and wait for the construction screen.
-editor_eval 'Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
+editor_eval 'RiseAndSwine.Core.Singleton<RiseAndSwine.Core.GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
 level=""
 for _ in $(seq 1 30); do
     sleep 2
-    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' | tail -n 1)"
+    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' | tail -n 1)"
     [[ "$level" == Building ]] && break
 done
 errors="$(unity command console get --since "$cursor" --level error "${target[@]}" --format json)"

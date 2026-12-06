@@ -1,17 +1,23 @@
-﻿public class TransportChallenge : Challenge
+﻿using RiseAndSwine.Core;
+using RiseAndSwine.Parts;
+
+namespace RiseAndSwine.Levels
 {
-	public override ChallengeType Type
+	public class TransportChallenge : Challenge
 	{
-		get
+		public override ChallengeType Type
 		{
-			return Challenge.ChallengeType.Transport;
+			get
+			{
+				return Challenge.ChallengeType.Transport;
+			}
 		}
-	}
 
-	public override bool IsCompleted()
-	{
-		return WPFMonoBehaviour.levelManager.IsPartTransported(partToTransport);
-	}
+		public override bool IsCompleted()
+		{
+			return WPFMonoBehaviour.levelManager.IsPartTransported(partToTransport);
+		}
 
-	public BasePart.PartType partToTransport;
+		public BasePart.PartType partToTransport;
+	}
 }
