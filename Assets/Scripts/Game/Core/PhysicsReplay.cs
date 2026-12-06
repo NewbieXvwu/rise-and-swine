@@ -994,6 +994,7 @@ namespace RiseAndSwine.Core
 								stepFailure = null;
 								attempt = new Attempt(replayScene, statistical, timestep);
 								attempt.TracePath = TracePath(result.key, session.traceFolder);
+								FloatMath.StartDiagnostics(attempt.TracePath);
 								attempt.StepHashes = stepHashPath == null ? null : new List<ulong>();
 								for (int tick = 1; tick <= steps; tick++)
 								{
@@ -1400,6 +1401,7 @@ namespace RiseAndSwine.Core
 					RequireDarkLevelLightCollidersInitialized();
 					Trace(writer => PhysicsTrace.WriteSnapshot(scene, writer), false);
 				}
+				FloatMath.FlushDiagnostics(Steps + 1);
 				scene.GetPhysicsScene().Simulate(timestep);
 				Steps++;
 				Trace(writer => PhysicsTrace.WriteBodies(scene, Steps, writer), true);
