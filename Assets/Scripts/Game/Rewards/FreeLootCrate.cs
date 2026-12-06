@@ -5,6 +5,7 @@ using RiseAndSwine.Online;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -27,12 +28,12 @@ namespace RiseAndSwine.Rewards
 
 		private void OnEnable()
 		{
-			if (string.IsNullOrEmpty(crateID))
+			if (string.IsNullOrEmpty(m_crateId))
 			{
 				Destroy(gameObject);
 				return;
 			}
-			Initialize(isEnabled);
+			Initialize(m_isEnabled);
 		}
 
 		private void OnDestroy()
@@ -58,35 +59,37 @@ namespace RiseAndSwine.Rewards
 
 		private void Initialize(bool enable)
 		{
-			isEnabled = (GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
-			gameObject.SetActive(isEnabled);
+			m_isEnabled = (GameProgress.GetInt(m_crateId + m_crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
+			gameObject.SetActive(m_isEnabled);
 		}
 
 		public void GiveReward()
 		{
-			int collectedCount = GameProgress.GetInt(crateID + crateType.ToString(), 0, GameProgress.Location.Local, null);
+			int collectedCount = GameProgress.GetInt(m_crateId + m_crateType.ToString(), 0, GameProgress.Location.Local, null);
 			if (collectedCount <= 0)
 			{
-				GameProgress.SetInt(crateID + crateType.ToString(), collectedCount + 1, GameProgress.Location.Local);
+				GameProgress.SetInt(m_crateId + m_crateType.ToString(), collectedCount + 1, GameProgress.Location.Local);
 				WorkshopMenu.AnyLootCrateCollected = true;
 				if (FreeLootCrate.OnFreeLootCrateCollected != null)
 				{
 					FreeLootCrate.OnFreeLootCrateCollected();
 				}
 				Camera rewardCamera = Singleton<GuiManager>.Instance.FindCamera();
-				LootCrate.SpawnLootCrateOpeningDialog(crateType, 1, rewardCamera, null, new LootCrate.AnalyticData(crateID, "free", LootCrate.AdWatched.NotApplicaple));
+				LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, rewardCamera, null, new LootCrate.AnalyticData(m_crateId, "free", LootCrate.AdWatched.NotApplicaple));
 			}
 			gameObject.SetActive(false);
 		}
 
 		public static Action OnFreeLootCrateCollected;
 
+		[FormerlySerializedAs("crateType")]
 		[SerializeField]
-		private LootCrateType crateType;
+		private LootCrateType m_crateType;
 
+		[FormerlySerializedAs("crateID")]
 		[SerializeField]
-		private string crateID = string.Empty;
+		private string m_crateId = string.Empty;
 
-		private bool isEnabled;
+		private bool m_isEnabled;
 	}
 }

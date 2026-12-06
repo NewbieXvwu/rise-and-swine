@@ -7,6 +7,7 @@ using RiseAndSwine.Menus;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -16,7 +17,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return dialog;
+				return m_dialog;
 			}
 		}
 
@@ -24,7 +25,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return crateType;
+				return m_crateType;
 			}
 		}
 
@@ -32,10 +33,10 @@ namespace RiseAndSwine.Rewards
 		{
 			base.Start();
 			OnDataLoaded();
-			originalCratePosition = transform.position;
-			if (dialog == null)
+			m_originalCratePosition = transform.position;
+			if (m_dialog == null)
 			{
-				dialog = LootCrate.SpawnLootCrateOpeningDialog();
+				m_dialog = LootCrate.SpawnLootCrateOpeningDialog();
 			}
 			CachedRigidbody.useGravity = false;
 			CachedRigidbody.isKinematic = true;
@@ -77,7 +78,7 @@ namespace RiseAndSwine.Rewards
 		protected override void OnReset()
 		{
 			collected = false;
-			transform.position = originalCratePosition;
+			transform.position = m_originalCratePosition;
 			DisableGoal(false);
 			CachedRigidbody.useGravity = false;
 			CachedRigidbody.isKinematic = true;
@@ -85,22 +86,22 @@ namespace RiseAndSwine.Rewards
 
 		private IEnumerator SpawnDialog(int experience)
 		{
-			if (dialog != null)
+			if (m_dialog != null)
 			{
-				dialog.PrepareOpening();
+				m_dialog.PrepareOpening();
 			}
-			float remainingWait = 1f / bulletTimeSpeed;
+			float remainingWait = 1f / m_bulletTimeSpeed;
 			while (remainingWait > 0f)
 			{
 				remainingWait -= GameTime.RealTimeDelta;
 				yield return null;
 			}
-			if (dialog != null)
+			if (m_dialog != null)
 			{
-				dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
-				dialog.gameObject.SetActive(true);
-				dialog.onClose += ContinueGame;
-				dialog.AddLootCrate(crateType, 1, new AnalyticData(string.Format("daily_{0}", dailyIndex), "found", (!isAdRevealed) ? LootCrate.AdWatched.No : LootCrate.AdWatched.Yes), false, experience);
+				m_dialog.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 5f;
+				m_dialog.gameObject.SetActive(true);
+				m_dialog.onClose += ContinueGame;
+				m_dialog.AddLootCrate(m_crateType, 1, new AnalyticData(string.Format("daily_{0}", m_dailyIndex), "found", (!m_isAdRevealed) ? LootCrate.AdWatched.No : LootCrate.AdWatched.Yes), false, experience);
 			}
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, true, false);
 			Destroy(gameObject);
@@ -111,9 +112,9 @@ namespace RiseAndSwine.Rewards
 		{
 			ResourceBar.Instance.ShowItem(ResourceBar.Item.PlayerProgress, false, true);
 			CoroutineRunner.Instance.StartCoroutine(BulletTime(false));
-			if (dialog != null)
+			if (m_dialog != null)
 			{
-				dialog.onClose -= ContinueGame;
+				m_dialog.onClose -= ContinueGame;
 			}
 		}
 
@@ -125,7 +126,7 @@ namespace RiseAndSwine.Rewards
 			while (fadeProgress < 1f)
 			{
 				Time.timeScale = Mathf.Lerp(fromScale, toScale, fadeProgress);
-				fadeProgress += GameTime.RealTimeDelta * bulletTimeSpeed;
+				fadeProgress += GameTime.RealTimeDelta * m_bulletTimeSpeed;
 				yield return null;
 			}
 			GameTime.Pause(pause);
@@ -134,8 +135,8 @@ namespace RiseAndSwine.Rewards
 
 		public void SetAnalyticData(int index, bool isAdRevealed)
 		{
-			dailyIndex = index;
-			this.isAdRevealed = isAdRevealed;
+			m_dailyIndex = index;
+			this.m_isAdRevealed = isAdRevealed;
 		}
 
 		public static LootCrateOpenDialog SpawnLootCrateOpeningDialog()
@@ -169,18 +170,19 @@ namespace RiseAndSwine.Rewards
 
 		public Func<int> RewardExperience;
 
+		[FormerlySerializedAs("crateType")]
 		[SerializeField]
-		private LootCrateType crateType;
+		private LootCrateType m_crateType;
 
-		private LootCrateOpenDialog dialog;
+		private LootCrateOpenDialog m_dialog;
 
-		private int dailyIndex;
+		private int m_dailyIndex;
 
-		private bool isAdRevealed;
+		private bool m_isAdRevealed;
 
-		private Vector3 originalCratePosition;
+		private Vector3 m_originalCratePosition;
 
-		private float bulletTimeSpeed = 3f;
+		private float m_bulletTimeSpeed = 3f;
 
 		public enum AdWatched
 		{

@@ -6,6 +6,7 @@ using RiseAndSwine.Parts;
 using RiseAndSwine.SpineBake;
 using RiseAndSwine.Store;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -15,7 +16,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return iconRoot;
+				return m_iconRoot;
 			}
 		}
 
@@ -23,11 +24,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return isDuplicatePart;
+				return m_isDuplicatePart;
 			}
 			set
 			{
-				isDuplicatePart = value;
+				m_isDuplicatePart = value;
 			}
 		}
 
@@ -35,7 +36,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return blingEffect;
+				return m_blingEffect;
 			}
 		}
 
@@ -49,7 +50,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			skeletonAnimation = GetComponentInChildren<SpineCompactPlayback>();
+			m_skeletonAnimation = GetComponentInChildren<SpineCompactPlayback>();
 		}
 
 		private IEnumerator WaitForOpening()
@@ -68,7 +69,7 @@ namespace RiseAndSwine.Rewards
 			{
 				onRewardOpened();
 			}
-			if (openingEffect != null)
+			if (m_openingEffect != null)
 			{
 				waitTimeLeft = 0.5f;
 				while (waitTimeLeft > 0f)
@@ -76,16 +77,16 @@ namespace RiseAndSwine.Rewards
 					waitTimeLeft -= GameTime.RealTimeDelta;
 					yield return null;
 				}
-				GameObject go = Instantiate<GameObject>(openingEffect, transform.position, Quaternion.identity);
+				GameObject go = Instantiate<GameObject>(m_openingEffect, transform.position, Quaternion.identity);
 				go.transform.parent = transform.parent;
 				go.transform.localScale = Vector3.one;
 				go.transform.localPosition = Vector3.right * 1.5f - Vector3.forward * 2f;
-				openingEffectAnimation = go.GetComponentInChildren<SpineCompactPlayback>();
-				if (openingEffectAnimation != null)
+				m_openingEffectAnimation = go.GetComponentInChildren<SpineCompactPlayback>();
+				if (m_openingEffectAnimation != null)
 				{
-					openingEffectAnimation.State.End += OnEffectAnimationEnd;
-					openingEffectAnimation.State.SetAnimation(0, "Intro1", false);
-					openingEffectAnimation.State.AddAnimation(0, "Outro", false, 0f);
+					m_openingEffectAnimation.State.End += OnEffectAnimationEnd;
+					m_openingEffectAnimation.State.SetAnimation(0, "Intro1", false);
+					m_openingEffectAnimation.State.AddAnimation(0, "Outro", false, 0f);
 				}
 			}
 			PlayJumpAnimation();
@@ -94,18 +95,18 @@ namespace RiseAndSwine.Rewards
 
 		private void OnEffectAnimationEnd(SpineCompactAnimationState state, int trackIndex)
 		{
-			if (openingEffectAnimation != null && state.ToString().Equals("Outro"))
+			if (m_openingEffectAnimation != null && state.ToString().Equals("Outro"))
 			{
-				openingEffectAnimation.State.End -= OnEffectAnimationEnd;
-				Destroy(openingEffectAnimation.transform.parent.gameObject);
+				m_openingEffectAnimation.State.End -= OnEffectAnimationEnd;
+				Destroy(m_openingEffectAnimation.transform.parent.gameObject);
 			}
 		}
 
 		private void OnOpenStart()
 		{
-			if (parentButton != null)
+			if (m_parentButton != null)
 			{
-				LootCrateButton openingButton = parentButton;
+				LootCrateButton openingButton = m_parentButton;
 				openingButton.onOpeningStart -= new Action(OnOpenStart);
 			}
 			StartCoroutine(WaitForOpening());
@@ -113,8 +114,8 @@ namespace RiseAndSwine.Rewards
 
 		public void InitElement(LootCrateButton button)
 		{
-			parentButton = button;
-			LootCrateButton subscribedButton = parentButton;
+			m_parentButton = button;
+			LootCrateButton subscribedButton = m_parentButton;
 			subscribedButton.onOpeningStart += new Action(OnOpenStart);
 		}
 
@@ -126,27 +127,27 @@ namespace RiseAndSwine.Rewards
 			}
 			if (tier == BasePart.PartTier.Rare)
 			{
-				skeletonAnimation.State.AddAnimation(0, "Rare_Item", false, 0f);
+				m_skeletonAnimation.State.AddAnimation(0, "Rare_Item", false, 0f);
 			}
 			if (tier == BasePart.PartTier.Epic)
 			{
-				skeletonAnimation.State.AddAnimation(0, "Epic_Item", false, 0f);
+				m_skeletonAnimation.State.AddAnimation(0, "Epic_Item", false, 0f);
 			}
-			waitingAnimation = isDuplicatePart;
-			skeletonAnimation.State.End += OnJumpAnimationEnd;
+			m_waitingAnimation = m_isDuplicatePart;
+			m_skeletonAnimation.State.End += OnJumpAnimationEnd;
 		}
 
 		private void OnJumpAnimationEnd(SpineCompactAnimationState state, int trackIndex)
 		{
-			waitingAnimation = false;
-			skeletonAnimation.State.End -= OnJumpAnimationEnd;
+			m_waitingAnimation = false;
+			m_skeletonAnimation.State.End -= OnJumpAnimationEnd;
 		}
 
 		public void PlayScrapAnimation()
 		{
-			if (skeletonAnimation != null)
+			if (m_skeletonAnimation != null)
 			{
-				skeletonAnimation.State.SetAnimation(0, "Scrap1", false);
+				m_skeletonAnimation.State.SetAnimation(0, "Scrap1", false);
 			}
 			ScrapButton.Instance.AddParticles(gameObject, 10, 1f, 0f);
 			StartCoroutine(DelaySalvageSound());
@@ -166,35 +167,38 @@ namespace RiseAndSwine.Rewards
 
 		public IEnumerator WaitJumpAnimation()
 		{
-			while (waitingAnimation)
+			while (m_waitingAnimation)
 			{
 				yield return null;
 			}
 			yield break;
 		}
 
+		[FormerlySerializedAs("iconRoot")]
 		[SerializeField]
-		private Transform iconRoot;
+		private Transform m_iconRoot;
 
-		private bool isDuplicatePart;
+		private bool m_isDuplicatePart;
 
+		[FormerlySerializedAs("openingEffect")]
 		[SerializeField]
-		private GameObject openingEffect;
+		private GameObject m_openingEffect;
 
-		private LootCrateButton parentButton;
+		private LootCrateButton m_parentButton;
 
+		[FormerlySerializedAs("blingEffect")]
 		[SerializeField]
-		private ParticleSystem blingEffect;
+		private ParticleSystem m_blingEffect;
 
 		[SerializeField]
 		private BasePart.PartTier tier;
 
 		public Action onRewardOpened;
 
-		private bool waitingAnimation;
+		private bool m_waitingAnimation;
 
-		private SpineCompactPlayback skeletonAnimation;
+		private SpineCompactPlayback m_skeletonAnimation;
 
-		private SpineCompactPlayback openingEffectAnimation;
+		private SpineCompactPlayback m_openingEffectAnimation;
 	}
 }
