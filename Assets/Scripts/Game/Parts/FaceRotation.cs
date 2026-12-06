@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Parts
 {
@@ -24,7 +25,7 @@ namespace RiseAndSwine.Parts
 				if (targetInfo != null)
 				{
 					TargetInfo targetInfo2 = targetInfo;
-					targetInfo2.m_targetPosition.z = targetInfo2.m_targetPosition.z * scale;
+					targetInfo2.TargetPosition.z = targetInfo2.TargetPosition.z * scale;
 				}
 			}
 		}
@@ -38,7 +39,7 @@ namespace RiseAndSwine.Parts
 				{
 					if (targetInfo != null)
 					{
-						targetInfo.m_targetPosition = targetInfo.m_target.transform.localPosition;
+						targetInfo.TargetPosition = targetInfo.TargetObject.transform.localPosition;
 					}
 				}
 			}
@@ -84,32 +85,32 @@ namespace RiseAndSwine.Parts
 			{
 				return;
 			}
-			Vector3 targetPosition = info.m_targetPosition;
-			targetPosition.z = info.m_zOffset;
+			Vector3 targetPosition = info.TargetPosition;
+			targetPosition.z = info.ZOffset;
 			Vector3 vector = rotation * targetPosition;
 			Quaternion rotation2 = Quaternion.FromToRotation(targetPosition, vector);
 			Vector3 vector2 = rotation2 * Vector3.right;
 			Vector3 vector3 = rotation2 * Vector3.up;
 			Vector3 one = Vector3.one;
-			if (info.ignoreX)
+			if (info.IgnoreX)
 			{
-				vector.x = info.m_targetPosition.x;
+				vector.x = info.TargetPosition.x;
 			}
 			else
 			{
 				one.x = vector2.x;
 			}
-			if (info.ignoreY)
+			if (info.IgnoreY)
 			{
-				vector.y = info.m_targetPosition.y;
+				vector.y = info.TargetPosition.y;
 			}
 			else
 			{
 				one.y = vector3.y;
 			}
-			vector.z = info.m_targetPosition.z;
-			info.m_target.transform.localPosition = vector;
-			info.m_target.transform.localScale = new Vector3(info.m_scaleFactor.x * one.x + (1f - info.m_scaleFactor.x), info.m_scaleFactor.y * one.y + (1f - info.m_scaleFactor.y), 1f);
+			vector.z = info.TargetPosition.z;
+			info.TargetObject.transform.localPosition = vector;
+			info.TargetObject.transform.localScale = new Vector3(info.ScaleFactor.x * one.x + (1f - info.ScaleFactor.x), info.ScaleFactor.y * one.y + (1f - info.ScaleFactor.y), 1f);
 		}
 
 		public bool m_followMouse;
@@ -135,18 +136,24 @@ namespace RiseAndSwine.Parts
 		[Serializable]
 		public class TargetInfo
 		{
-			public bool ignoreX;
+			[FormerlySerializedAs("ignoreX")]
+			public bool IgnoreX;
 
-			public bool ignoreY;
+			[FormerlySerializedAs("ignoreY")]
+			public bool IgnoreY;
 
-			public GameObject m_target;
+			[FormerlySerializedAs("m_target")]
+			public GameObject TargetObject;
 
-			public float m_zOffset = 1f;
+			[FormerlySerializedAs("m_zOffset")]
+			public float ZOffset = 1f;
 
-			public Vector2 m_scaleFactor = new Vector2(1f, 1f);
+			[FormerlySerializedAs("m_scaleFactor")]
+			public Vector2 ScaleFactor = new Vector2(1f, 1f);
 
+			[FormerlySerializedAs("m_targetPosition")]
 			[HideInInspector]
-			public Vector3 m_targetPosition;
+			public Vector3 TargetPosition;
 		}
 	}
 }

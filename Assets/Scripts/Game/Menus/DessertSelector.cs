@@ -443,15 +443,15 @@ namespace RiseAndSwine.Menus
 			PigExpressionSound pigExpressionSound = null;
 			foreach (PigExpressionSound x in expressionSounds)
 			{
-				if (x.expression == expr)
+				if (x.Expression == expr)
 				{
 					pigExpressionSound = x;
 					break;
 				}
 			}
-			if (pigExpressionSound != null && pigExpressionSound.soundFx != null && pigExpressionSound.soundFx.Length > 0)
+			if (pigExpressionSound != null && pigExpressionSound.SoundFx != null && pigExpressionSound.SoundFx.Length > 0)
 			{
-				AudioSource effectSource = pigExpressionSound.soundFx[UnityEngine.Random.Range(0, pigExpressionSound.soundFx.Length)];
+				AudioSource effectSource = pigExpressionSound.SoundFx[UnityEngine.Random.Range(0, pigExpressionSound.SoundFx.Length)];
 				m_LastExpressionSound = Singleton<AudioManager>.Instance.Play2dEffect(effectSource);
 				m_LastAudioExpression = expr;
 			}
