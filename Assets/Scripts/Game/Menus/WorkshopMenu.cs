@@ -335,7 +335,7 @@ namespace RiseAndSwine.Menus
 		{
 			if (machineArrow != null)
 			{
-				float stutteringTargetAngle = machineArrowTargetAngle + 360f + (Mathf.Sin(Time.time * machineArrowStutterStrength) + Mathf.Sin(Time.time * 2f * machineArrowStutterStrength) * machineArrowStutterStrength * 0.4f);
+				float stutteringTargetAngle = machineArrowTargetAngle + 360f + (RiseAndSwine.Core.FloatMath.Sin(Time.time * machineArrowStutterStrength) + RiseAndSwine.Core.FloatMath.Sin(Time.time * 2f * machineArrowStutterStrength) * machineArrowStutterStrength * 0.4f);
 				Vector3 targetEulerAngles = Vector3.forward * Mathf.Clamp(stutteringTargetAngle, 1f, 359f);
 				arrowAngleFade += GameTime.DeltaTime;
 				machineArrow.localEulerAngles = Vector3.Lerp(Vector3.forward * machineArrowFromAngle, targetEulerAngles, arrowAngleFade);

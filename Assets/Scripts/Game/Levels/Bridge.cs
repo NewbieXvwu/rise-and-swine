@@ -118,7 +118,7 @@ namespace RiseAndSwine.Levels
 			Transform transform2 = steps[steps.Count - 1];
 			HingeJoint component3 = endPoint.GetComponent<HingeJoint>();
 			component3.connectedBody = transform2.GetComponent<Rigidbody>();
-			float d = Mathf.Atan2(vector.y, vector.x) * 57.29578f;
+			float d = RiseAndSwine.Core.FloatMath.Atan2(vector.y, vector.x) * 57.29578f;
 			stepParent.localEulerAngles = Vector3.forward * d;
 			endPoint.position = transform2.position + transform2.right * (stepLength * 0.5f + stepGap);
 			base.transform.rotation = Quaternion.identity;
@@ -223,7 +223,7 @@ namespace RiseAndSwine.Levels
 						}
 					}
 					Vector3 vector2 = a - vector;
-					float d = Mathf.Atan2(vector2.y, vector2.x) * 57.29578f;
+					float d = RiseAndSwine.Core.FloatMath.Atan2(vector2.y, vector2.x) * 57.29578f;
 					stepRopes[i].transform.position = vector + Vector3.forward * 0.01f;
 					stepRopes[i].transform.eulerAngles = Vector3.forward * d;
 					stepRopes[i].transform.localScale = ((vector2.magnitude >= 1f) ? (Vector3.one * 0.01f) : (Vector3.one - Vector3.right * vector2.magnitude));

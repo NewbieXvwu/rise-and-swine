@@ -16,7 +16,7 @@ namespace RiseAndSwine.Presentation
 		{
 			t += Time.unscaledDeltaTime * speed;
 			t %= max;
-			tf.localPosition = original + new Vector3(0f, Mathf.Sin(t) * magnitude);
+			tf.localPosition = original + new Vector3(0f, RiseAndSwine.Core.FloatMath.Sin(t) * magnitude);
 		}
 
 		[SerializeField]

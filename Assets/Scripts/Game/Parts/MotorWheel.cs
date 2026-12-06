@@ -107,7 +107,7 @@ namespace RiseAndSwine.Parts
 				const float wobbleCyclesPerRevolution = 2f;
 				const float radiansPerDegree = 0.0174532924f;
 				const float wobbleAmplitudeDegrees = 8f;
-				float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
+				float fakeWheelAngle = -eulerZ + RiseAndSwine.Core.FloatMath.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 				if (m_onIceSurface)
 				{
 					const float iceFakeWheelAngleMultiplier = 2f;
@@ -220,7 +220,7 @@ namespace RiseAndSwine.Parts
 				m_thrustTimer += Time.deltaTime * 1f;
 				m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
 				const float thrustRampExponent = 0.4f;
-				m_thrust = Mathf.Pow(m_thrustTimer, thrustRampExponent);
+				m_thrust = RiseAndSwine.Core.FloatMath.Pow(m_thrustTimer, thrustRampExponent);
 				if (contraption.ConnectedToGearbox(this))
 				{
 					bool gearboxEnabled = contraption.GetGearbox(this).IsEnabled();
@@ -257,7 +257,7 @@ namespace RiseAndSwine.Parts
 				{
 					float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
 					const float forceFalloffExponent = 0.5f;
-					forceFactor = Mathf.Pow(forceFactor, forceFalloffExponent);
+					forceFactor = RiseAndSwine.Core.FloatMath.Pow(forceFactor, forceFalloffExponent);
 					float force = m_thrust * m_maximumForce * forceFactor;
 					if (m_onIceSurface = raycastHit.transform.CompareTag("IceSurface"))
 					{

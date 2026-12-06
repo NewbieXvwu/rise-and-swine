@@ -26,7 +26,7 @@ namespace RiseAndSwine.Parts
 				Vector3 connectionDelta = remoteConnection - localConnection;
 				const float degreesPerRadian = 57.29578f;
 				const float springSpriteAngleOffsetDegrees = 90f;
-				float visualizationAngle = Mathf.Atan2(connectionDelta.y, connectionDelta.x) * degreesPerRadian + springSpriteAngleOffsetDegrees;
+				float visualizationAngle = RiseAndSwine.Core.FloatMath.Atan2(connectionDelta.y, connectionDelta.x) * degreesPerRadian + springSpriteAngleOffsetDegrees;
 				m_visualization.transform.rotation = Quaternion.Euler(0f, 0f, visualizationAngle);
 			}
 		}

@@ -41,7 +41,7 @@ namespace RiseAndSwine.Levels
 			{
 				// Frame-rate independent version of "*= 0.95 per 60 Hz frame"; the old
 				// per-frame factor snapped back 2-4x faster on 120-240 Hz displays.
-				m_drawPosition *= Mathf.Pow(0.95f, Time.deltaTime / 0.01666667f);
+				m_drawPosition *= RiseAndSwine.Core.FloatMath.Pow(0.95f, Time.deltaTime / 0.01666667f);
 				SetDrawPosition(m_drawPosition);
 			}
 		}
@@ -55,7 +55,7 @@ namespace RiseAndSwine.Levels
 			m_line2.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.38f));
 			m_pad.transform.localPosition = localPosition;
 			Vector3 vector = -drawPosition.normalized;
-			float angle = 57.29578f * Mathf.Atan2(vector.y, vector.x);
+			float angle = 57.29578f * RiseAndSwine.Core.FloatMath.Atan2(vector.y, vector.x);
 			Quaternion quaternion = Quaternion.AngleAxis(angle, Vector3.forward);
 			if (m_state == Slingshot.State.Free)
 			{

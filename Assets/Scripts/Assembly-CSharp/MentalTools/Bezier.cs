@@ -102,7 +102,7 @@ namespace MentalTools
 			Vector3 a = position + this.nodes[num2].ForwardTangent;
 			Vector3 position2 = this.nodes[(num2 + 1 < count) ? (num2 + 1) : 0].Position;
 			Vector3 a2 = position2 + this.nodes[(num2 + 1 < count) ? (num2 + 1) : 0].BackwardTangent;
-			return root + (Mathf.Pow(1f - num3, 3f) * position + 3f * Mathf.Pow(1f - num3, 2f) * num3 * a + 3f * (1f - num3) * Mathf.Pow(num3, 2f) * a2 + Mathf.Pow(num3, 3f) * position2);
+			return root + (RiseAndSwine.Core.FloatMath.Pow(1f - num3, 3f) * position + 3f * RiseAndSwine.Core.FloatMath.Pow(1f - num3, 2f) * num3 * a + 3f * (1f - num3) * RiseAndSwine.Core.FloatMath.Pow(num3, 2f) * a2 + RiseAndSwine.Core.FloatMath.Pow(num3, 3f) * position2);
 		}
 
 		[SerializeField]

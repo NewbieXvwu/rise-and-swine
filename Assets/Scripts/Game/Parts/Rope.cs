@@ -323,7 +323,7 @@ namespace RiseAndSwine.Parts
 
 		private float Sigmoid(float t)
 		{
-			return 1f / (1f + Mathf.Exp(-t));
+			return 1f / (1f + RiseAndSwine.Core.FloatMath.Exp(-t));
 		}
 
 		private float ResponseCurve(float t)
@@ -394,11 +394,11 @@ namespace RiseAndSwine.Parts
 						if (linkDistance < 1f)
 						{
 							const float smallStretchExponent = 0.75f;
-							linkDistance = Mathf.Pow(linkDistance, smallStretchExponent);
+							linkDistance = RiseAndSwine.Core.FloatMath.Pow(linkDistance, smallStretchExponent);
 						}
 						else
 						{
-							linkDistance = Mathf.Pow(linkDistance, 2f);
+							linkDistance = RiseAndSwine.Core.FloatMath.Pow(linkDistance, 2f);
 						}
 						const float maxTensionResponse = 2f;
 						const float linkTensionScale = 70f;

@@ -109,11 +109,11 @@ public class e2dVoronoi
 			}
 			else
 			{
-				num = 1f - Mathf.Pow(1f - num, Mathf.Lerp(e2dConstants.VORONOI_SIN_POWER_MIN, e2dConstants.VORONOI_SIN_POWER_MAX, this.mPeakWidth));
+				num = 1f - RiseAndSwine.Core.FloatMath.Pow(1f - num, Mathf.Lerp(e2dConstants.VORONOI_SIN_POWER_MIN, e2dConstants.VORONOI_SIN_POWER_MAX, this.mPeakWidth));
 				float f = -1.57079637f + num * 3.14159274f;
 				float num2 = 0.5f * (this.mPeaks[index].y - this.mValleys[index2].y);
 				float num3 = 1f;
-				result = this.mValleys[index2].y + (Mathf.Sin(f) + num3) * num2;
+				result = this.mValleys[index2].y + (RiseAndSwine.Core.FloatMath.Sin(f) + num3) * num2;
 			}
 		}
 		else

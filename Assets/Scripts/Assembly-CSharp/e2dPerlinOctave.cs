@@ -29,7 +29,7 @@ public class e2dPerlinOctave
 	private float InterpolateCosine(float a, float b, float x)
 	{
 		float f = x * 3.14159274f;
-		float num = (1f - Mathf.Cos(f)) * 0.5f;
+		float num = (1f - RiseAndSwine.Core.FloatMath.Cos(f)) * 0.5f;
 		return a * (1f - num) + b * num;
 	}
 

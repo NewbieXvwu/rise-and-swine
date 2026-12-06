@@ -65,9 +65,9 @@ namespace RiseAndSwine.Presentation
 				float angleRadians = angle * 0.0174532924f;
 				float rightEdgeAngle = 1.57079637f - angleRadians / 2f;
 				float leftEdgeAngle = 1.57079637f + angleRadians / 2f;
-				float cutDistance = cutHeight / Mathf.Cos(angleRadians / 2f);
-				Vector3 leftEdgePoint = new Vector3(radius * Mathf.Cos(leftEdgeAngle), radius * Mathf.Sin(leftEdgeAngle));
-				Vector3 rightEdgePoint = new Vector3(radius * Mathf.Cos(rightEdgeAngle), radius * Mathf.Sin(rightEdgeAngle));
+				float cutDistance = cutHeight / RiseAndSwine.Core.FloatMath.Cos(angleRadians / 2f);
+				Vector3 leftEdgePoint = new Vector3(radius * RiseAndSwine.Core.FloatMath.Cos(leftEdgeAngle), radius * RiseAndSwine.Core.FloatMath.Sin(leftEdgeAngle));
+				Vector3 rightEdgePoint = new Vector3(radius * RiseAndSwine.Core.FloatMath.Cos(rightEdgeAngle), radius * RiseAndSwine.Core.FloatMath.Sin(rightEdgeAngle));
 				Vector3 leftCutPoint = leftEdgePoint.normalized * cutDistance;
 				Vector3 rightCutPoint = rightEdgePoint.normalized * cutDistance;
 				Vector3 cutSpan = rightCutPoint - leftCutPoint;
@@ -93,14 +93,14 @@ namespace RiseAndSwine.Presentation
 				float centerAngle = 1.57079637f - centerHalfAngle;
 				Vector3 edgeMidpoint = new Vector3((leftEdgePoint.x + rightEdgePoint.x) / 2f, (leftEdgePoint.y + rightEdgePoint.y) / 2f);
 				float halfEdgeDistance = (rightEdgePoint - edgeMidpoint).magnitude;
-				float arcCenterOffset = halfEdgeDistance / Mathf.Tan(centerAngle);
+				float arcCenterOffset = halfEdgeDistance / RiseAndSwine.Core.FloatMath.Tan(centerAngle);
 				arcCenter = new Vector3(edgeMidpoint.x, edgeMidpoint.y + arcCenterOffset);
-				float arcRadius = arcCenterOffset / Mathf.Cos(centerAngle);
+				float arcRadius = arcCenterOffset / RiseAndSwine.Core.FloatMath.Cos(centerAngle);
 				vertexIndex = arcAngles.Length - 1;
 				for (int m = vertexCount; m < newVertices.Length; m++)
 				{
-					float arcX = arcCenter.x + arcRadius * Mathf.Cos(arcAngles[vertexIndex]);
-					float arcY = arcCenter.y + arcRadius * Mathf.Sin(arcAngles[vertexIndex]);
+					float arcX = arcCenter.x + arcRadius * RiseAndSwine.Core.FloatMath.Cos(arcAngles[vertexIndex]);
+					float arcY = arcCenter.y + arcRadius * RiseAndSwine.Core.FloatMath.Sin(arcAngles[vertexIndex]);
 					newVertices[m] = new Vector3(arcX, arcY);
 					vertexIndex--;
 				}
@@ -111,8 +111,8 @@ namespace RiseAndSwine.Presentation
 				}
 				if (border != null)
 				{
-					leftCutPoint = new Vector3(leftCutPoint.x - borderWidth * Mathf.Sin(0.7853982f), leftCutPoint.y - borderWidth * Mathf.Cos(0.7853982f));
-					rightCutPoint = new Vector3(rightCutPoint.x + borderWidth * Mathf.Sin(0.7853982f), rightCutPoint.y - borderWidth * Mathf.Cos(0.7853982f));
+					leftCutPoint = new Vector3(leftCutPoint.x - borderWidth * RiseAndSwine.Core.FloatMath.Sin(0.7853982f), leftCutPoint.y - borderWidth * RiseAndSwine.Core.FloatMath.Cos(0.7853982f));
+					rightCutPoint = new Vector3(rightCutPoint.x + borderWidth * RiseAndSwine.Core.FloatMath.Sin(0.7853982f), rightCutPoint.y - borderWidth * RiseAndSwine.Core.FloatMath.Cos(0.7853982f));
 					cutSpan = rightCutPoint - leftCutPoint;
 					cutWidth = Vector3.Distance(rightCutPoint, leftCutPoint);
 					cutStep = cutWidth / (float)(vertexCount - 1);
@@ -138,8 +138,8 @@ namespace RiseAndSwine.Presentation
 					vertexIndex = arcAngles.Length - 1;
 					for (int borderVertexIndex = vertexCount; borderVertexIndex < borderMeshVertices.Length; borderVertexIndex++)
 					{
-						float borderX = arcCenter.x + arcRadius * Mathf.Cos(arcAngles[vertexIndex]);
-						float borderY = arcCenter.y + arcRadius * Mathf.Sin(arcAngles[vertexIndex]);
+						float borderX = arcCenter.x + arcRadius * RiseAndSwine.Core.FloatMath.Cos(arcAngles[vertexIndex]);
+						float borderY = arcCenter.y + arcRadius * RiseAndSwine.Core.FloatMath.Sin(arcAngles[vertexIndex]);
 						borderMeshVertices[borderVertexIndex] = new Vector3(borderX, borderY);
 						vertexIndex--;
 					}

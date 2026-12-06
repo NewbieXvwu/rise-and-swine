@@ -321,7 +321,7 @@ namespace RiseAndSwine.Ui
 				{
 					targetProgress = 0.1f;
 				}
-				float easedProgress = Mathf.Pow(4f * (Time.time - scrollTargetSetTime) / targetProgress, 1f);
+				float easedProgress = RiseAndSwine.Core.FloatMath.Pow(4f * (Time.time - scrollTargetSetTime) / targetProgress, 1f);
 				if (easedProgress > 1f)
 				{
 					easedProgress = 1f;
@@ -386,7 +386,7 @@ namespace RiseAndSwine.Ui
 					onRightBorder = false;
 				}
 				scrollOffset += inertiaDelta;
-				scrollVelocity *= Mathf.Pow(0.9f, Time.deltaTime / 0.0166666675f);
+				scrollVelocity *= RiseAndSwine.Core.FloatMath.Pow(0.9f, Time.deltaTime / 0.0166666675f);
 				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
 			SetBorderStates();

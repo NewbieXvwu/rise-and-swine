@@ -452,11 +452,11 @@ public class e2dTerrainGenerator : MonoBehaviour
 			float num8 = (float)i / (float)(heightMap.Length - 1);
 			float num9 = Mathf.Min(num8 % num3, num3 - num8 % num3);
 			num9 = 1f - num9 * 2f / num3;
-			num9 = Mathf.Pow(num9, 10f);
+			num9 = RiseAndSwine.Core.FloatMath.Pow(num9, 10f);
 			float num10 = num9 * this.Walk.angleChangePerUnit * num2 * (2f * UnityEngine.Random.value - 1f);
 			num5 = Mathf.Repeat(num5 + num10 + 180f, 360f) - 180f;
 			num5 = Mathf.Clamp(num5, -80f, 80f);
-			float num11 = Mathf.Tan(num5 * 0.0174532924f) * num;
+			float num11 = RiseAndSwine.Core.FloatMath.Tan(num5 * 0.0174532924f) * num;
 			num4 += num11;
 			float num12 = (e2dConstants.WALK_COHESION_MAX - this.Walk.cohesionPerUnit) * (float)i * num * 0.5f;
 			float num13 = Mathf.Clamp(num4, num7 - num12, num6 + num12);
@@ -567,8 +567,8 @@ public class e2dTerrainGenerator : MonoBehaviour
 			{
 				Vector2 vector2 = this.TransformPointIntoTargetArea(this.Terrain.TerrainCurve[curveIndicesInTargetArea[0] + j - 1].position);
 				Vector2 vector3 = this.TransformPointIntoTargetArea(this.Terrain.TerrainCurve[curveIndicesInTargetArea[0] + j + 1].position);
-				float num5 = Mathf.Atan2(vector.y - vector2.y, vector.x - vector2.x) * 57.29578f;
-				float num6 = Mathf.Atan2(vector3.y - vector.y, vector3.x - vector.x) * 57.29578f;
+				float num5 = RiseAndSwine.Core.FloatMath.Atan2(vector.y - vector2.y, vector.x - vector2.x) * 57.29578f;
+				float num6 = RiseAndSwine.Core.FloatMath.Atan2(vector3.y - vector.y, vector3.x - vector.x) * 57.29578f;
 				if ((num5 >= this.CliffStartAngle && num6 >= this.CliffStartAngle) || (num5 <= -this.CliffStartAngle && num6 <= -this.CliffStartAngle))
 				{
 					this.Terrain.TerrainCurve[curveIndicesInTargetArea[0] + j].texture = this.CliffTextureIndex;

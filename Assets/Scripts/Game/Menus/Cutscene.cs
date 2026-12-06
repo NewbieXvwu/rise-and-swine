@@ -54,7 +54,7 @@ namespace RiseAndSwine.Menus
 			else if (m_scrollVelocity.magnitude > 0.01f)
 			{
 				Vector3 vector2 = Time.deltaTime * m_scrollVelocity;
-				m_scrollVelocity *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+				m_scrollVelocity *= RiseAndSwine.Core.FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 				float min3 = Mathf.Min(a, m_position.y);
 				m_position.y = m_position.y + vector2.y;
 				m_position.y = Mathf.Clamp(m_position.y, min3, num2);

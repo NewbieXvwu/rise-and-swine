@@ -91,8 +91,8 @@ namespace RiseAndSwine.Levels
 			for (int i = 0; i < num; i++)
 			{
 				float f = 1.57079637f - (float)i * 0.08726647f;
-				float x = 0.9f * Mathf.Cos(f);
-				float y = 0.9f * Mathf.Sin(f);
+				float x = 0.9f * RiseAndSwine.Core.FloatMath.Cos(f);
+				float y = 0.9f * RiseAndSwine.Core.FloatMath.Sin(f);
 				m_meter.SetPosition(i, new Vector3(x, y));
 			}
 		}

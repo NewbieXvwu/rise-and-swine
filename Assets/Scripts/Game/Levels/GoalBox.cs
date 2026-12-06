@@ -63,7 +63,7 @@ namespace RiseAndSwine.Levels
 			}
 			if (m_goalAchievement)
 			{
-				m_goalAchievement.transform.position = origGoalPosition + Vector3.up * Mathf.Sin(Time.time * 3f) * 0.25f;
+				m_goalAchievement.transform.position = origGoalPosition + Vector3.up * RiseAndSwine.Core.FloatMath.Sin(Time.time * 3f) * 0.25f;
 			}
 		}
 
