@@ -15,9 +15,10 @@ namespace RiseAndSwine.ModLoaderTests
 	/// </summary>
 	public sealed class ModSessionCoordinatorTests
 	{
-		private const string CurrentApiVersion = "0.1.0";
 		private const string CurrentGameVersion = "2.3.6";
-		private static readonly SemVer s_apiVersion = new SemVer(0, 1, 0);
+		// The running API version: the BeginStartup cases resolve against it, so a
+		// fixed fixture value would disable every mod at the next API bump.
+		private static readonly SemVer s_apiVersion = ModResolveOptions.CurrentApiVersion;
 		private static readonly SemVer s_gameVersion = new SemVer(2, 3, 6);
 
 		private ModLoaderTestTempDir m_temp;
@@ -375,7 +376,7 @@ namespace RiseAndSwine.ModLoaderTests
 		private static string ValidManifestJson(string id, string name)
 		{
 			return "{\"format\":1,\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"version\":\"1.0.0\","
-				+ "\"gameVersion\":\"=" + CurrentGameVersion + "\",\"api\":\"^" + CurrentApiVersion + "\"}\n";
+				+ "\"gameVersion\":\"=" + CurrentGameVersion + "\",\"api\":\"^" + s_apiVersion + "\"}\n";
 		}
 
 		private sealed class RecordingStageHandler : IModSessionStageHandler
