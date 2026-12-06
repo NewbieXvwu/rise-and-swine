@@ -164,7 +164,7 @@ namespace RiseAndSwine.Ui
 		private float m_clickThreshold = 1f;
 
 		[SerializeField]
-		public AudioSource m_toggleSound;
+		private AudioSource m_toggleSound;
 
 		private Camera m_hudCamera;
 

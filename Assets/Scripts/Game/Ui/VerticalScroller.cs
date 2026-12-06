@@ -188,7 +188,8 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private float m_snapBackStrength = 10f;
 
-		public float height;
+		[SerializeField]
+		private float height;
 
 		private Camera m_hudCamera;
 

@@ -154,15 +154,15 @@ namespace RiseAndSwine.Construction
 		private void LateUpdate()
 		{
 			Vector3 position = m_toolboxControl.position;
-			if (m_partButtonScrollList.m_leftButton.transform.position.y > position.y)
+			if (m_partButtonScrollList.LeftButton.transform.position.y > position.y)
 			{
-				position.y = m_partButtonScrollList.m_leftButton.transform.position.y;
+				position.y = m_partButtonScrollList.LeftButton.transform.position.y;
 				m_toolboxControl.position = position;
 			}
 			position = m_partListControl.position;
-			if (m_partButtonScrollList.m_rightButton.transform.position.y > position.y)
+			if (m_partButtonScrollList.RightButton.transform.position.y > position.y)
 			{
-				position.y = m_partButtonScrollList.m_rightButton.transform.position.y;
+				position.y = m_partButtonScrollList.RightButton.transform.position.y;
 				m_partListControl.position = position;
 			}
 		}

@@ -16,9 +16,13 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		public GameObject LeftButton => m_leftButton;
+
+		public GameObject RightButton => m_rightButton;
+
 		public void SetButtonScale(float buttonScale)
 		{
-			this.m_buttonScale = buttonScale;
+			m_buttonScale = buttonScale;
 			m_offset *= buttonScale;
 		}
 
@@ -616,38 +620,49 @@ namespace RiseAndSwine.Ui
 		}
 
 		[FormerlySerializedAs("leftButton")]
-		public GameObject m_leftButton;
+		[SerializeField]
+		private GameObject m_leftButton;
 
 		[FormerlySerializedAs("rightButton")]
-		public GameObject m_rightButton;
+		[SerializeField]
+		private GameObject m_rightButton;
 
 		[FormerlySerializedAs("scrollButtonOffset")]
-		public GameObject m_scrollButtonOffset;
+		[SerializeField]
+		private GameObject m_scrollButtonOffset;
 
 		[FormerlySerializedAs("buttonPrefab")]
-		public GameObject m_buttonPrefab;
+		[SerializeField]
+		private GameObject m_buttonPrefab;
 
 		[FormerlySerializedAs("horizontalCount")]
-		public int m_horizontalCount = 10;
+		[SerializeField]
+		private int m_horizontalCount = 10;
 
 		[FormerlySerializedAs("offset")]
-		public Vector2 m_offset = new Vector2(10f, 10f);
+		[SerializeField]
+		private Vector2 m_offset = new Vector2(10f, 10f);
 
-		public int count = 20;
+		[SerializeField]
+		private int count = 20;
 
 		[FormerlySerializedAs("maxRows")]
-		public int m_maxRows = 1;
+		[SerializeField]
+		private int m_maxRows = 1;
 
 		[FormerlySerializedAs("fillScreenWidth")]
-		public bool m_fillScreenWidth = true;
+		[SerializeField]
+		private bool m_fillScreenWidth = true;
 
 		[FormerlySerializedAs("leftMargin")]
-		public float m_leftMargin;
+		[SerializeField]
+		private float m_leftMargin;
 
 		[FormerlySerializedAs("rightMargin")]
-		public float m_rightMargin;
+		[SerializeField]
+		private float m_rightMargin;
 
-		public WidgetListener m_listener;
+		private WidgetListener m_listener;
 
 		private List<GameObject> m_buttons = new List<GameObject>();
 
