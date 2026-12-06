@@ -1,0 +1,2 @@
+magic-number|4
+missing-summary|1

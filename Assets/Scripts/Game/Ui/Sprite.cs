@@ -53,8 +53,8 @@ namespace RiseAndSwine.Ui
 			}
 			else
 			{
-				RuntimeSpriteDatabase component = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
-				SpriteData spriteData = component.Find(m_id);
+				RuntimeSpriteDatabase database = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
+				SpriteData spriteData = database.Find(m_id);
 				if (spriteData != null)
 				{
 					if ((float)spriteData.height > 0f)
@@ -86,9 +86,9 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
-			SpriteData data = instance.Find(m_id);
-			SelectSprite(data, false);
+			RuntimeSpriteDatabase database = Singleton<RuntimeSpriteDatabase>.Instance;
+			SpriteData spriteData = database.Find(m_id);
+			SelectSprite(spriteData, false);
 		}
 
 		private void OnDestroy()
@@ -97,37 +97,37 @@ namespace RiseAndSwine.Ui
 
 		public void RebuildMesh()
 		{
-			MeshFilter component = GetComponent<MeshFilter>();
-			if (component.sharedMesh != null)
+			MeshFilter meshFilter = GetComponent<MeshFilter>();
+			if (meshFilter.sharedMesh != null)
 			{
-				DestroyImmediate(component.sharedMesh);
+				DestroyImmediate(meshFilter.sharedMesh);
 			}
-			component.sharedMesh = null;
-			RuntimeSpriteDatabase component2 = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
-			SpriteData data = component2.Find(m_id);
-			SelectSprite(data, false);
+			meshFilter.sharedMesh = null;
+			RuntimeSpriteDatabase database = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
+			SpriteData spriteData = database.Find(m_id);
+			SelectSprite(spriteData, false);
 		}
 
 		public void SelectSprite(SpriteData data, bool forceResetMesh = false)
 		{
 			m_id = data.id;
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
-			int num = (int)(m_scaleX * (float)data.width);
-			int num2 = (int)(m_scaleY * (float)data.height);
-			int num3 = data.selectionX + data.selectionWidth / 2;
-			int num4 = data.selectionY + data.selectionHeight / 2;
-			int num5 = data.UVx + data.width / 2;
-			int num6 = data.UVy + data.height / 2;
-			int num7 = num3 - num5;
-			int num8 = num4 - num6;
-			int num9 = (int)(m_scaleX * (float)(num7 + data.pivotX + m_pivotX));
-			int num10 = (int)(m_scaleY * (float)(num8 + data.pivotY + m_pivotY));
-			if (meshFilter.sharedMesh == null || forceResetMesh || num != m_spriteWidth || num2 != m_spriteHeight || num9 != m_spritePivotX || num10 != m_spritePivotY)
+			int spriteWidth = (int)(m_scaleX * (float)data.width);
+			int spriteHeight = (int)(m_scaleY * (float)data.height);
+			int selectionCenterX = data.selectionX + data.selectionWidth / 2;
+			int selectionCenterY = data.selectionY + data.selectionHeight / 2;
+			int uvCenterX = data.UVx + data.width / 2;
+			int uvCenterY = data.UVy + data.height / 2;
+			int centerOffsetX = selectionCenterX - uvCenterX;
+			int centerOffsetY = selectionCenterY - uvCenterY;
+			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.pivotX + m_pivotX));
+			int pivotY = (int)(m_scaleY * (float)(centerOffsetY + data.pivotY + m_pivotY));
+			if (meshFilter.sharedMesh == null || forceResetMesh || spriteWidth != m_spriteWidth || spriteHeight != m_spriteHeight || pivotX != m_spritePivotX || pivotY != m_spritePivotY)
 			{
-				m_spritePivotX = num9;
-				m_spritePivotY = num10;
-				m_spriteWidth = num;
-				m_spriteHeight = num2;
+				m_spritePivotX = pivotX;
+				m_spritePivotY = pivotY;
+				m_spriteWidth = spriteWidth;
+				m_spriteHeight = spriteHeight;
 				CreateMesh(meshFilter, m_spriteWidth, m_spriteHeight, m_spritePivotX, m_spritePivotY);
 				ResetUVs(data, meshFilter.sharedMesh);
 				if (m_updateCollider)
@@ -144,26 +144,26 @@ namespace RiseAndSwine.Ui
 		private void ResetUVs(SpriteData data, Mesh mesh)
 		{
 			m_uvRect = data.uv;
-			float num = 0f;
-			float num2 = 0f;
+			float borderInsetX = 0f;
+			float borderInsetY = 0f;
 			if (data.opaqueBorderPixels > 0)
 			{
-				num = (float)data.opaqueBorderPixels * data.uv.width / (float)data.width;
-				num2 = (float)data.opaqueBorderPixels * data.uv.height / (float)data.height;
+				borderInsetX = (float)data.opaqueBorderPixels * data.uv.width / (float)data.width;
+				borderInsetY = (float)data.opaqueBorderPixels * data.uv.height / (float)data.height;
 			}
-			Vector2[] array = new Vector2[4];
-			array[0].x = data.uv.x + num;
-			array[0].y = data.uv.y + num2;
-			array[1].x = data.uv.x + num;
-			array[1].y = data.uv.y + data.uv.height - 1f * num2;
-			array[2].x = data.uv.x + data.uv.width - 1f * num;
-			array[2].y = data.uv.y + data.uv.height - 1f * num2;
-			array[3].x = data.uv.x + data.uv.width - 1f * num;
-			array[3].y = data.uv.y + num2;
+			Vector2[] uvs = new Vector2[4];
+			uvs[0].x = data.uv.x + borderInsetX;
+			uvs[0].y = data.uv.y + borderInsetY;
+			uvs[1].x = data.uv.x + borderInsetX;
+			uvs[1].y = data.uv.y + data.uv.height - 1f * borderInsetY;
+			uvs[2].x = data.uv.x + data.uv.width - 1f * borderInsetX;
+			uvs[2].y = data.uv.y + data.uv.height - 1f * borderInsetY;
+			uvs[3].x = data.uv.x + data.uv.width - 1f * borderInsetX;
+			uvs[3].y = data.uv.y + borderInsetY;
 			m_uvRect = data.uv;
 			if (RenderingEnabled())
 			{
-				mesh.uv = array;
+				mesh.uv = uvs;
 			}
 		}
 
@@ -173,10 +173,10 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			float num = (float)width * 10f / 768f;
-			float num2 = (float)height * 10f / 768f;
-			float num3 = -2f * (float)pivotX * 10f / 768f;
-			float num4 = -2f * (float)pivotY * 10f / 768f;
+			float halfWidth = (float)width * 10f / 768f;
+			float halfHeight = (float)height * 10f / 768f;
+			float centerX = -2f * (float)pivotX * 10f / 768f;
+			float centerY = -2f * (float)pivotY * 10f / 768f;
 			Mesh mesh = new Mesh();
 			mesh.name = string.Concat(new object[]
 			{
@@ -191,10 +191,10 @@ namespace RiseAndSwine.Ui
 			}
 			mesh.vertices = new Vector3[]
 			{
-				new Vector3(num3 - num, num4 - num2, 0f),
-				new Vector3(num3 - num, num4 + num2, 0f),
-				new Vector3(num3 + num, num4 + num2, 0f),
-				new Vector3(num3 + num, num4 - num2, 0f)
+				new Vector3(centerX - halfWidth, centerY - halfHeight, 0f),
+				new Vector3(centerX - halfWidth, centerY + halfHeight, 0f),
+				new Vector3(centerX + halfWidth, centerY + halfHeight, 0f),
+				new Vector3(centerX + halfWidth, centerY - halfHeight, 0f)
 			};
 			mesh.triangles = new int[]
 			{
@@ -212,14 +212,14 @@ namespace RiseAndSwine.Ui
 
 		private void UpdateCollider()
 		{
-			BoxCollider component = GetComponent<BoxCollider>();
-			if (component)
+			BoxCollider boxCollider = GetComponent<BoxCollider>();
+			if (boxCollider)
 			{
-				float z = component.size.z;
-				component.center = SpriteMesh.bounds.center;
-				Vector3 size = 2f * SpriteMesh.bounds.extents;
-				size.z = z;
-				component.size = size;
+				float originalDepth = boxCollider.size.z;
+				boxCollider.center = SpriteMesh.bounds.center;
+				Vector3 colliderSize = 2f * SpriteMesh.bounds.extents;
+				colliderSize.z = originalDepth;
+				boxCollider.size = colliderSize;
 			}
 		}
 
@@ -232,8 +232,8 @@ namespace RiseAndSwine.Ui
 		{
 			if (!Application.isPlaying)
 			{
-				MeshFilter component = transform.GetComponent<MeshFilter>();
-				if (!component)
+				MeshFilter meshFilter = transform.GetComponent<MeshFilter>();
+				if (!meshFilter)
 				{
 					return;
 				}

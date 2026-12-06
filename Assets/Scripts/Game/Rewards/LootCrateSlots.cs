@@ -6,6 +6,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
 using GridLayout = RiseAndSwine.Ui.GridLayout;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -15,11 +16,11 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			LootCrateSlots.instance = this;
+			LootCrateSlots.s_instance = this;
 			List<LootCrateSlot> createdSlots = new List<LootCrateSlot>();
-			for (int i = 0; i < slotCount; i++)
+			for (int i = 0; i < m_slotCount; i++)
 			{
-				GameObject slotObject = Instantiate<GameObject>(lootCrateSlotPrefab);
+				GameObject slotObject = Instantiate<GameObject>(m_lootCrateSlotPrefab);
 				if (slotObject != null)
 				{
 					slotObject.name = string.Format("Slot{0}", i + 1);
@@ -29,46 +30,46 @@ namespace RiseAndSwine.Rewards
 					createdSlots.Add(slot);
 				}
 			}
-			slots = createdSlots.ToArray();
-			LootCrateSlots.SlotsAvailable = slots.Length;
+			m_slots = createdSlots.ToArray();
+			LootCrateSlots.SlotsAvailable = m_slots.Length;
 			GridLayout gridLayout = GetComponent<GridLayout>();
 			gridLayout.UpdateLayout();
-			if (slotsFullBubble != null)
+			if (m_slotsFullBubble != null)
 			{
-				slotsFullBubble.transform.position = slots[slotCount - 1].transform.position;
+				m_slotsFullBubble.transform.position = m_slots[m_slotCount - 1].transform.position;
 			}
 			ShowFullBubble(LootCrateSlots.AreSlotsFull());
-			if (LootCrateSlots.overflowCrateType != LootCrateType.None)
+			if (LootCrateSlots.s_overflowCrateType != LootCrateType.None)
 			{
-				LootCrateType overflowType = LootCrateSlots.overflowCrateType;
-				unlockCrateSlotDialog = ShowNoFreeSlotsDialog(overflowType, delegate
+				LootCrateType overflowType = LootCrateSlots.s_overflowCrateType;
+				m_unlockCrateSlotDialog = ShowNoFreeSlotsDialog(overflowType, delegate
 				{
-					if (unlockCrateSlotDialog != null && GameProgress.UseSnoutCoins(unlockCrateSlotDialog.SnoutCoinPrice))
+					if (m_unlockCrateSlotDialog != null && GameProgress.UseSnoutCoins(m_unlockCrateSlotDialog.SnoutCoinPrice))
 					{
 						Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
-						LootCrate.SpawnLootCrateOpeningDialog(overflowType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
-						SendLootCrateUnlockedFlurryEvent(overflowType, unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
+						LootCrate.SpawnLootCrateOpeningDialog(overflowType, 1, WPFMonoBehaviour.hudCamera, null, new LootCrate.AnalyticData("CakeRaceOverflowUnlock", m_unlockCrateSlotDialog.SnoutCoinPrice.ToString(), LootCrate.AdWatched.NotApplicaple));
+						SendLootCrateUnlockedFlurryEvent(overflowType, m_unlockCrateSlotDialog.SnoutCoinPrice, "overflow");
 					}
 				});
-				LootCrateSlots.overflowCrateType = LootCrateType.None;
+				LootCrateSlots.s_overflowCrateType = LootCrateType.None;
 			}
 		}
 
 		private void OnDestroy()
 		{
-			LootCrateSlots.instance = null;
+			LootCrateSlots.s_instance = null;
 		}
 
 		public bool IsPopUpOpen()
 		{
-			return unlockCrateSlotDialog != null;
+			return m_unlockCrateSlotDialog != null;
 		}
 
 		public void ShowFullBubble(bool show)
 		{
-			if (slotsFullBubble != null)
+			if (m_slotsFullBubble != null)
 			{
-				slotsFullBubble.SetActive(show);
+				m_slotsFullBubble.SetActive(show);
 			}
 		}
 
@@ -88,18 +89,18 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			if (unlockCrateSlotDialogPrefab == null)
+			if (m_unlockCrateSlotDialogPrefab == null)
 			{
 				return;
 			}
-			if (unlockCrateSlotDialog == null)
+			if (m_unlockCrateSlotDialog == null)
 			{
-				unlockCrateSlotDialog = Instantiate<GameObject>(unlockCrateSlotDialogPrefab).GetComponent<UnlockLootCrateSlotDialog>();
+				m_unlockCrateSlotDialog = Instantiate<GameObject>(m_unlockCrateSlotDialogPrefab).GetComponent<UnlockLootCrateSlotDialog>();
 			}
-			unlockCrateSlotDialog.Open();
-			unlockCrateSlotDialog.SetInfoLabel(unlockType);
-			unlockCrateSlotDialog.SetOnConfirm(onConfirm);
-			unlockCrateSlotDialog.InitPopup(price, timeLeft, LootCrateSlots.GetCratePrefab(crateType), crateType);
+			m_unlockCrateSlotDialog.Open();
+			m_unlockCrateSlotDialog.SetInfoLabel(unlockType);
+			m_unlockCrateSlotDialog.SetOnConfirm(onConfirm);
+			m_unlockCrateSlotDialog.InitPopup(price, timeLeft, LootCrateSlots.GetCratePrefab(crateType), crateType);
 		}
 
 		public UnlockLootCrateSlotDialog ShowNoFreeSlotsDialog(LootCrateType crateType, TextDialog.OnConfirm onConfirm)
@@ -137,14 +138,14 @@ namespace RiseAndSwine.Rewards
 					LootCrateSlots.AddLootCrateToSlot(i, crateType);
 					int addedCount = GameProgress.GetInt("loot_crates_added_to_slots", 0, GameProgress.Location.Local, null);
 					GameProgress.SetInt("loot_crates_added_to_slots", ++addedCount, GameProgress.Location.Local);
-					if (LootCrateSlots.instance != null)
+					if (LootCrateSlots.s_instance != null)
 					{
-						LootCrateSlots.instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
+						LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
 					}
 					return;
 				}
 			}
-			LootCrateSlots.overflowCrateType = crateType;
+			LootCrateSlots.s_overflowCrateType = crateType;
 		}
 
 		public static void AddLootCrateToSlot(int index, LootCrateType crateType)
@@ -166,9 +167,9 @@ namespace RiseAndSwine.Rewards
 				DateTime openTime = Singleton<TimeManager>.Instance.CurrentTime.AddSeconds((double)LootCrateSlots.GetOpenTimeForCrate(crateType));
 				Singleton<TimeManager>.Instance.CreateTimer(slotIdentifier, openTime, onCrateUnlocked);
 				GameProgress.SetString("LootCrateSlotOpening", slotIdentifier, GameProgress.Location.Local);
-				if (LootCrateSlots.instance != null)
+				if (LootCrateSlots.s_instance != null)
 				{
-					LootCrateSlots.instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
+					LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
 				}
 				return 0;
 			}
@@ -186,9 +187,9 @@ namespace RiseAndSwine.Rewards
 			{
 				GameProgress.DeleteKey("LootCrateSlotOpening", GameProgress.Location.Local);
 			}
-			if (LootCrateSlots.instance != null)
+			if (LootCrateSlots.s_instance != null)
 			{
-				LootCrateSlots.instance.SendLootCrateUnlockedFlurryEvent(crateType, snoutCoinCost, "default");
+				LootCrateSlots.s_instance.SendLootCrateUnlockedFlurryEvent(crateType, snoutCoinCost, "default");
 			}
 		}
 
@@ -200,9 +201,9 @@ namespace RiseAndSwine.Rewards
 
 		public static void InformCrateOpened(string identifier, LootCrateType crateType)
 		{
-			if (LootCrateSlots.instance != null)
+			if (LootCrateSlots.s_instance != null)
 			{
-				LootCrateSlots.instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
+				LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
 			}
 		}
 
@@ -250,25 +251,29 @@ namespace RiseAndSwine.Rewards
 			return GameProgress.HasKey(slotIdentifier, GameProgress.Location.Local, null);
 		}
 
+		[FormerlySerializedAs("lootCrateSlotPrefab")]
 		[SerializeField]
-		private GameObject lootCrateSlotPrefab;
+		private GameObject m_lootCrateSlotPrefab;
 
+		[FormerlySerializedAs("slotCount")]
 		[SerializeField]
-		private int slotCount = 4;
+		private int m_slotCount = 4;
 
+		[FormerlySerializedAs("unlockCrateSlotDialogPrefab")]
 		[SerializeField]
-		private GameObject unlockCrateSlotDialogPrefab;
+		private GameObject m_unlockCrateSlotDialogPrefab;
 
+		[FormerlySerializedAs("slotsFullBubble")]
 		[SerializeField]
-		private GameObject slotsFullBubble;
+		private GameObject m_slotsFullBubble;
 
-		private UnlockLootCrateSlotDialog unlockCrateSlotDialog;
+		private UnlockLootCrateSlotDialog m_unlockCrateSlotDialog;
 
-		private LootCrateSlot[] slots;
+		private LootCrateSlot[] m_slots;
 
-		private static LootCrateType overflowCrateType = LootCrateType.None;
+		private static LootCrateType s_overflowCrateType = LootCrateType.None;
 
-		private static LootCrateSlots instance;
+		private static LootCrateSlots s_instance;
 
 	}
 }

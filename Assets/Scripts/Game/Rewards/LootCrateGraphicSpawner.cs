@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -28,25 +29,25 @@ namespace RiseAndSwine.Rewards
 			switch (type)
 			{
 				case LootCrateType.Wood:
-					cratePrefab = LootCrateGraphicSpawner.Instance.woodCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_woodCrate;
 					break;
 				case LootCrateType.Metal:
-					cratePrefab = LootCrateGraphicSpawner.Instance.metalCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_metalCrate;
 					break;
 				case LootCrateType.Gold:
-					cratePrefab = LootCrateGraphicSpawner.Instance.goldCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_goldCrate;
 					break;
 				case LootCrateType.Cardboard:
-					cratePrefab = LootCrateGraphicSpawner.Instance.cardboardCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_cardboardCrate;
 					break;
 				case LootCrateType.Glass:
-					cratePrefab = LootCrateGraphicSpawner.Instance.glassCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_glassCrate;
 					break;
 				case LootCrateType.Bronze:
-					cratePrefab = LootCrateGraphicSpawner.Instance.bronzeCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_bronzeCrate;
 					break;
 				case LootCrateType.Marble:
-					cratePrefab = LootCrateGraphicSpawner.Instance.marbleCrate;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_marbleCrate;
 					break;
 				default:
 					return null;
@@ -64,25 +65,25 @@ namespace RiseAndSwine.Rewards
 			switch (type)
 			{
 				case LootCrateType.Wood:
-					cratePrefab = LootCrateGraphicSpawner.Instance.woodCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_woodCrateSmall;
 					break;
 				case LootCrateType.Metal:
-					cratePrefab = LootCrateGraphicSpawner.Instance.metalCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_metalCrateSmall;
 					break;
 				case LootCrateType.Gold:
-					cratePrefab = LootCrateGraphicSpawner.Instance.goldCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_goldCrateSmall;
 					break;
 				case LootCrateType.Cardboard:
-					cratePrefab = LootCrateGraphicSpawner.Instance.cardboardCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_cardboardCrateSmall;
 					break;
 				case LootCrateType.Glass:
-					cratePrefab = LootCrateGraphicSpawner.Instance.glassCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_glassCrateSmall;
 					break;
 				case LootCrateType.Bronze:
-					cratePrefab = LootCrateGraphicSpawner.Instance.bronzeCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_bronzeCrateSmall;
 					break;
 				case LootCrateType.Marble:
-					cratePrefab = LootCrateGraphicSpawner.Instance.marbleCrateSmall;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_marbleCrateSmall;
 					break;
 				default:
 					return null;
@@ -100,25 +101,25 @@ namespace RiseAndSwine.Rewards
 			switch (type)
 			{
 				case LootCrateType.Wood:
-					cratePrefab = LootCrateGraphicSpawner.Instance.woodCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_woodCrateSilhouette;
 					break;
 				case LootCrateType.Metal:
-					cratePrefab = LootCrateGraphicSpawner.Instance.metalCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_metalCrateSilhouette;
 					break;
 				case LootCrateType.Gold:
-					cratePrefab = LootCrateGraphicSpawner.Instance.goldCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_goldCrateSilhouette;
 					break;
 				case LootCrateType.Cardboard:
-					cratePrefab = LootCrateGraphicSpawner.Instance.cardboardCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_cardboardCrateSilhouette;
 					break;
 				case LootCrateType.Glass:
-					cratePrefab = LootCrateGraphicSpawner.Instance.glassCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_glassCrateSilhouette;
 					break;
 				case LootCrateType.Bronze:
-					cratePrefab = LootCrateGraphicSpawner.Instance.bronzeCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_bronzeCrateSilhouette;
 					break;
 				case LootCrateType.Marble:
-					cratePrefab = LootCrateGraphicSpawner.Instance.marbleCrateSilhouette;
+					cratePrefab = LootCrateGraphicSpawner.Instance.m_marbleCrateSilhouette;
 					break;
 				default:
 					return null;
@@ -138,67 +139,88 @@ namespace RiseAndSwine.Rewards
 
 		private static LootCrateGraphicSpawner s_instance;
 
+		[FormerlySerializedAs("woodCrate")]
 		[SerializeField]
-		private GameObject woodCrate;
+		private GameObject m_woodCrate;
 
+		[FormerlySerializedAs("metalCrate")]
 		[SerializeField]
-		private GameObject metalCrate;
+		private GameObject m_metalCrate;
 
+		[FormerlySerializedAs("goldCrate")]
 		[SerializeField]
-		private GameObject goldCrate;
+		private GameObject m_goldCrate;
 
+		[FormerlySerializedAs("cardboardCrate")]
 		[SerializeField]
-		private GameObject cardboardCrate;
+		private GameObject m_cardboardCrate;
 
+		[FormerlySerializedAs("glassCrate")]
 		[SerializeField]
-		private GameObject glassCrate;
+		private GameObject m_glassCrate;
 
+		[FormerlySerializedAs("bronzeCrate")]
 		[SerializeField]
-		private GameObject bronzeCrate;
+		private GameObject m_bronzeCrate;
 
+		[FormerlySerializedAs("marbleCrate")]
 		[SerializeField]
-		private GameObject marbleCrate;
+		private GameObject m_marbleCrate;
 
+		[FormerlySerializedAs("woodCrateSmall")]
 		[SerializeField]
-		private GameObject woodCrateSmall;
+		private GameObject m_woodCrateSmall;
 
+		[FormerlySerializedAs("metalCrateSmall")]
 		[SerializeField]
-		private GameObject metalCrateSmall;
+		private GameObject m_metalCrateSmall;
 
+		[FormerlySerializedAs("goldCrateSmall")]
 		[SerializeField]
-		private GameObject goldCrateSmall;
+		private GameObject m_goldCrateSmall;
 
+		[FormerlySerializedAs("cardboardCrateSmall")]
 		[SerializeField]
-		private GameObject cardboardCrateSmall;
+		private GameObject m_cardboardCrateSmall;
 
+		[FormerlySerializedAs("glassCrateSmall")]
 		[SerializeField]
-		private GameObject glassCrateSmall;
+		private GameObject m_glassCrateSmall;
 
+		[FormerlySerializedAs("bronzeCrateSmall")]
 		[SerializeField]
-		private GameObject bronzeCrateSmall;
+		private GameObject m_bronzeCrateSmall;
 
+		[FormerlySerializedAs("marbleCrateSmall")]
 		[SerializeField]
-		private GameObject marbleCrateSmall;
+		private GameObject m_marbleCrateSmall;
 
+		[FormerlySerializedAs("woodCrateSilhouette")]
 		[SerializeField]
-		private GameObject woodCrateSilhouette;
+		private GameObject m_woodCrateSilhouette;
 
+		[FormerlySerializedAs("metalCrateSilhouette")]
 		[SerializeField]
-		private GameObject metalCrateSilhouette;
+		private GameObject m_metalCrateSilhouette;
 
+		[FormerlySerializedAs("goldCrateSilhouette")]
 		[SerializeField]
-		private GameObject goldCrateSilhouette;
+		private GameObject m_goldCrateSilhouette;
 
+		[FormerlySerializedAs("cardboardCrateSilhouette")]
 		[SerializeField]
-		private GameObject cardboardCrateSilhouette;
+		private GameObject m_cardboardCrateSilhouette;
 
+		[FormerlySerializedAs("glassCrateSilhouette")]
 		[SerializeField]
-		private GameObject glassCrateSilhouette;
+		private GameObject m_glassCrateSilhouette;
 
+		[FormerlySerializedAs("bronzeCrateSilhouette")]
 		[SerializeField]
-		private GameObject bronzeCrateSilhouette;
+		private GameObject m_bronzeCrateSilhouette;
 
+		[FormerlySerializedAs("marbleCrateSilhouette")]
 		[SerializeField]
-		private GameObject marbleCrateSilhouette;
+		private GameObject m_marbleCrateSilhouette;
 	}
 }

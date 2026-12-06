@@ -10,6 +10,7 @@ using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
 using Sprite = RiseAndSwine.Ui.Sprite;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -36,7 +37,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return initialized;
+				return m_initialized;
 			}
 		}
 
@@ -44,35 +45,35 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return currentSpin > 0;
+				return m_currentSpin > 0;
 			}
 		}
 
 		private void Awake()
 		{
-			initialized = false;
-			subscribed = false;
-			shakePlayback = GetComponentInParent<SpineCompactPlayback>();
-			spinner = new LootWheelSpinner(wheelRigidbody, needleTransform, wheelSlots);
+			m_initialized = false;
+			m_subscribed = false;
+			m_shakePlayback = GetComponentInParent<SpineCompactPlayback>();
+			spinner = new LootWheelSpinner(wheelRigidbody, m_needleTransform, wheelSlots);
 			rewards = new LootWheelRewards();
-			epicStarAnim = epicPartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
-			rareStarAnim = rarePartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
-			commonStarAnim = commonPartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
+			m_epicStarAnimation = m_epicPartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
+			m_rareStarAnimation = m_rarePartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
+			m_commonStarAnimation = m_commonPartStarsRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>(true);
 		}
 
 		private void OnDestroy()
 		{
-			if (epicStarAnim != null && epicStarAnim.State != null)
+			if (m_epicStarAnimation != null && m_epicStarAnimation.State != null)
 			{
-				epicStarAnim.State.Complete -= OnStarAnimationComplete;
+				m_epicStarAnimation.State.Complete -= OnStarAnimationComplete;
 			}
-			if (rareStarAnim != null && rareStarAnim.State != null)
+			if (m_rareStarAnimation != null && m_rareStarAnimation.State != null)
 			{
-				rareStarAnim.State.Complete -= OnStarAnimationComplete;
+				m_rareStarAnimation.State.Complete -= OnStarAnimationComplete;
 			}
-			if (commonStarAnim != null && commonStarAnim.State != null)
+			if (m_commonStarAnimation != null && m_commonStarAnimation.State != null)
 			{
-				commonStarAnim.State.Complete -= OnStarAnimationComplete;
+				m_commonStarAnimation.State.Complete -= OnStarAnimationComplete;
 			}
 			if (rewards != null)
 			{
@@ -83,7 +84,7 @@ namespace RiseAndSwine.Rewards
 
 		public void ForceReInit()
 		{
-			initialized = false;
+			m_initialized = false;
 			if (rewards.Initialized)
 			{
 				Initialize();
@@ -102,38 +103,38 @@ namespace RiseAndSwine.Rewards
 				LootWheelRewards.LootWheelReward[] slotRewards = wheelSlots[i].InitReward(rewards);
 				if (wheelSlots[i].SlotType == LootWheel.WheelSlotType.Part)
 				{
-					if (commonPart != null)
+					if (m_commonPart != null)
 					{
-						Destroy(commonPart);
+						Destroy(m_commonPart);
 					}
-					commonPart = InstantiateRewardImage(commonPartRoot, slotRewards[0]);
-					if (rarePart != null)
+					m_commonPart = InstantiateRewardImage(m_commonPartRoot, slotRewards[0]);
+					if (m_rarePart != null)
 					{
-						Destroy(rarePart);
+						Destroy(m_rarePart);
 					}
-					rarePart = InstantiateRewardImage(rarePartRoot, slotRewards[1]);
-					if (epicPart != null)
+					m_rarePart = InstantiateRewardImage(m_rarePartRoot, slotRewards[1]);
+					if (m_epicPart != null)
 					{
-						Destroy(epicPart);
+						Destroy(m_epicPart);
 					}
-					epicPart = InstantiateRewardImage(epicPartRoot, slotRewards[2]);
+					m_epicPart = InstantiateRewardImage(m_epicPartRoot, slotRewards[2]);
 				}
 			}
-			if (!subscribed)
+			if (!m_subscribed)
 			{
-				if (epicStarAnim != null && epicStarAnim.State != null)
+				if (m_epicStarAnimation != null && m_epicStarAnimation.State != null)
 				{
-					epicStarAnim.State.Complete += OnStarAnimationComplete;
+					m_epicStarAnimation.State.Complete += OnStarAnimationComplete;
 				}
-				if (rareStarAnim != null && rareStarAnim.State != null)
+				if (m_rareStarAnimation != null && m_rareStarAnimation.State != null)
 				{
-					rareStarAnim.State.Complete += OnStarAnimationComplete;
+					m_rareStarAnimation.State.Complete += OnStarAnimationComplete;
 				}
-				if (commonStarAnim != null && commonStarAnim.State != null)
+				if (m_commonStarAnimation != null && m_commonStarAnimation.State != null)
 				{
-					commonStarAnim.State.Complete += OnStarAnimationComplete;
+					m_commonStarAnimation.State.Complete += OnStarAnimationComplete;
 				}
-				subscribed = true;
+				m_subscribed = true;
 			}
 			SetStarsEnabled(BasePart.PartTier.Epic, false, null);
 			SetStarsEnabled(BasePart.PartTier.Rare, false, null);
@@ -141,13 +142,13 @@ namespace RiseAndSwine.Rewards
 			SetCheckMark(BasePart.PartTier.Epic, false);
 			SetCheckMark(BasePart.PartTier.Rare, false);
 			SetCheckMark(BasePart.PartTier.Common, false);
-			currentSpin = 0;
-			currentPrice = CalculateSpinPrice(currentSpin);
-			SetPriceToButton(currentPrice);
-			SetSpinText(currentSpin);
-			popup.DoneButtonHidden = true;
-			popup.SpinButtonEnabled = true;
-			initialized = true;
+			m_currentSpin = 0;
+			m_currentPrice = CalculateSpinPrice(m_currentSpin);
+			SetPriceToButton(m_currentPrice);
+			SetSpinText(m_currentSpin);
+			m_popup.DoneButtonHidden = true;
+			m_popup.SpinButtonEnabled = true;
+			m_initialized = true;
 		}
 
 		private GameObject InstantiateRewardImage(Transform root, LootWheelRewards.LootWheelReward reward)
@@ -165,8 +166,8 @@ namespace RiseAndSwine.Rewards
 				const float scrapAmountLabelVerticalOffset = -0.05f;
 				const float scrapAmountLabelDepthOffset = -0.1f;
 				const float scrapAmountLabelScale = 0.08f;
-				rewardObject = Instantiate<GameObject>(scrapIconPrefab);
-				GameObject amountLabel = Instantiate<GameObject>(genericTextPrefab);
+				rewardObject = Instantiate<GameObject>(m_scrapIconPrefab);
+				GameObject amountLabel = Instantiate<GameObject>(m_genericTextPrefab);
 				amountLabel.transform.parent = label.transform;
 				amountLabel.transform.localPosition = Vector3.zero;
 				amountLabel.transform.position += new Vector3(0f, scrapAmountLabelVerticalOffset, scrapAmountLabelDepthOffset);
@@ -198,36 +199,36 @@ namespace RiseAndSwine.Rewards
 
 		public void Spin()
 		{
-			if (!initialized || spinner.IsSpinning)
+			if (!m_initialized || spinner.IsSpinning)
 			{
 				return;
 			}
 			WheelSlot rewardSlot = GetRewardSlot(0);
-			if (rewardSlot != null && GameProgress.UseSnoutCoins(currentPrice))
+			if (rewardSlot != null && GameProgress.UseSnoutCoins(m_currentPrice))
 			{
-				if (currentPrice > 0)
+				if (m_currentPrice > 0)
 				{
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.snoutCoinUse);
 				}
 				SnoutButton.Instance.UpdateAmount(false);
-				popup.SpinButtonEnabled = false;
-				popup.DoneButtonEnabled = false;
-				spinner.Spin(rewardSlot, initialSpinTime, spinVelocity, decelerationRate, tickSoundRate, delegate
+				m_popup.SpinButtonEnabled = false;
+				m_popup.DoneButtonEnabled = false;
+				spinner.Spin(rewardSlot, m_initialSpinTime, m_spinVelocity, m_decelerationRate, m_tickSoundRate, delegate
 				{
 					OnSpinEnd(rewardSlot);
 				});
-				SendFlurryLootWheelSpinEvent(rewardSlot, currentPrice);
+				SendFlurryLootWheelSpinEvent(rewardSlot, m_currentPrice);
 			}
 			else
 			{
 				NotEnoughCoinsPopup.Show();
-				popup.gameObject.SetActive(true);
+				m_popup.gameObject.SetActive(true);
 			}
 		}
 
 		private void OnSpinEnd(WheelSlot reward)
 		{
-			currentSpin++;
+			m_currentSpin++;
 			SpinCompleted?.Invoke(reward);
 			GiveReward(reward);
 		}
@@ -289,7 +290,7 @@ namespace RiseAndSwine.Rewards
 			{
 				SetStarsEnabled((BasePart.PartTier)slot.RewardIndex, true, delegate
 				{
-					shakePlayback.State.AddAnimation(0, shakeAnimationName, false, 0f);
+					m_shakePlayback.State.AddAnimation(0, m_shakeAnimationName, false, 0f);
 					CoroutineRunner.Instance.DelayAction(delegate
 					{
 						ShowRewardRoutine(slot, reward.Amount, reward.Type, delegate
@@ -361,17 +362,17 @@ namespace RiseAndSwine.Rewards
 			{
 				if (slot.RewardIndex == 1)
 				{
-					rewardImage = commonPart.transform.parent.gameObject;
+					rewardImage = m_commonPart.transform.parent.gameObject;
 					backgroundType = LootWheelRewardingRoutine.BackgroundType.Common;
 				}
 				else if (slot.RewardIndex == 2)
 				{
-					rewardImage = rarePart.transform.parent.gameObject;
+					rewardImage = m_rarePart.transform.parent.gameObject;
 					backgroundType = LootWheelRewardingRoutine.BackgroundType.Rare;
 				}
 				else
 				{
-					rewardImage = epicPart.transform.parent.gameObject;
+					rewardImage = m_epicPart.transform.parent.gameObject;
 					backgroundType = LootWheelRewardingRoutine.BackgroundType.Epic;
 				}
 				showHorns = true;
@@ -386,14 +387,14 @@ namespace RiseAndSwine.Rewards
 			}
 			CoroutineRunner.Instance.DelayAction(delegate
 			{
-				rewardRoutine.ShowRewarding(showHorns, rewardAmount, Instantiate<GameObject>(rewardImage), backgroundType, OnEnd);
-				popup.DoneButtonEnabled = true;
-				if ((!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && currentSpin < TotalRewards) || (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && currentSpin < odysseySpinCount))
+				m_rewardRoutine.ShowRewarding(showHorns, rewardAmount, Instantiate<GameObject>(rewardImage), backgroundType, OnEnd);
+				m_popup.DoneButtonEnabled = true;
+				if ((!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && m_currentSpin < TotalRewards) || (Singleton<BuildCustomizationLoader>.Instance.IsOdyssey && m_currentSpin < m_odysseySpinCount))
 				{
-					popup.SpinButtonEnabled = true;
-					currentPrice = CalculateSpinPrice(currentSpin);
-					SetPriceToButton(currentPrice);
-					SetSpinText(currentSpin);
+					m_popup.SpinButtonEnabled = true;
+					m_currentPrice = CalculateSpinPrice(m_currentSpin);
+					SetPriceToButton(m_currentPrice);
+					SetSpinText(m_currentSpin);
 				}
 			}, rewardRevealDelaySeconds, false);
 		}
@@ -401,8 +402,8 @@ namespace RiseAndSwine.Rewards
 		private void SetSpinText(int currentSpins)
 		{
 			bool isFreeSpin = currentSpins <= 0;
-			spinText.SetActive(isFreeSpin);
-			spinAgainText.SetActive(!isFreeSpin);
+			m_spinText.SetActive(isFreeSpin);
+			m_spinAgainText.SetActive(!isFreeSpin);
 		}
 
 		private int CalculateSpinPrice(int currentSpin)
@@ -426,13 +427,13 @@ namespace RiseAndSwine.Rewards
 		{
 			if (price <= 0)
 			{
-				popup.ResetSpinButtonTextMaterials();
-				popup.SpinButtonText = "TEXT_FREE";
-				popup.RefreshSpinButtonTranslation();
+				m_popup.ResetSpinButtonTextMaterials();
+				m_popup.SpinButtonText = "TEXT_FREE";
+				m_popup.RefreshSpinButtonTranslation();
 			}
 			else
 			{
-				popup.SpinButtonText = string.Format("[snout] {0}", price);
+				m_popup.SpinButtonText = string.Format("[snout] {0}", price);
 			}
 		}
 
@@ -444,17 +445,17 @@ namespace RiseAndSwine.Rewards
 				{
 					if (tier == BasePart.PartTier.Common)
 					{
-						SetStarEnabled(commonPartStarsRoot, enabled, OnAnimationEnd);
+						SetStarEnabled(m_commonPartStarsRoot, enabled, OnAnimationEnd);
 					}
 				}
 				else
 				{
-					SetStarEnabled(rarePartStarsRoot, enabled, OnAnimationEnd);
+					SetStarEnabled(m_rarePartStarsRoot, enabled, OnAnimationEnd);
 				}
 			}
 			else
 			{
-				SetStarEnabled(epicPartStarsRoot, enabled, OnAnimationEnd);
+				SetStarEnabled(m_epicPartStarsRoot, enabled, OnAnimationEnd);
 			}
 		}
 
@@ -466,17 +467,17 @@ namespace RiseAndSwine.Rewards
 				{
 					if (tier == BasePart.PartTier.Common)
 					{
-						SetCheckMark(commonPartStarsRoot.parent, enabled);
+						SetCheckMark(m_commonPartStarsRoot.parent, enabled);
 					}
 				}
 				else
 				{
-					SetCheckMark(rarePartStarsRoot.parent, enabled);
+					SetCheckMark(m_rarePartStarsRoot.parent, enabled);
 				}
 			}
 			else
 			{
-				SetCheckMark(epicPartStarsRoot.parent, enabled);
+				SetCheckMark(m_epicPartStarsRoot.parent, enabled);
 			}
 		}
 
@@ -486,18 +487,18 @@ namespace RiseAndSwine.Rewards
 			if (enabled)
 			{
 				Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.lootWheelStarExplosion);
-				onStarAnimationEnd += OnAnimationEnd;
+				m_onStarAnimationEnd += OnAnimationEnd;
 				SpineCompactPlayback starAnimation = starRoot.gameObject.GetComponentInChildren<SpineCompactPlayback>();
-				starAnimation.State.AddAnimation(0, starAnimationName, false, 0f);
+				starAnimation.State.AddAnimation(0, m_starAnimationName, false, 0f);
 			}
 		}
 
 		private void OnStarAnimationComplete(SpineCompactAnimationState state, int trackIndex, int loopCount)
 		{
-			if (onStarAnimationEnd != null)
+			if (m_onStarAnimationEnd != null)
 			{
-				onStarAnimationEnd();
-				onStarAnimationEnd = null;
+				m_onStarAnimationEnd();
+				m_onStarAnimationEnd = null;
 			}
 		}
 
@@ -537,8 +538,9 @@ namespace RiseAndSwine.Rewards
 		{
 		}
 
+		[FormerlySerializedAs("needleTransform")]
 		[SerializeField]
-		private Transform needleTransform;
+		private Transform m_needleTransform;
 
 		[SerializeField]
 		private Rigidbody wheelRigidbody;
@@ -546,90 +548,109 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private WheelSlot[] wheelSlots;
 
+		[FormerlySerializedAs("rewardRoutine")]
 		[SerializeField]
-		private LootWheelRewardingRoutine rewardRoutine;
+		private LootWheelRewardingRoutine m_rewardRoutine;
 
-		private SpineCompactPlayback shakePlayback;
+		private SpineCompactPlayback m_shakePlayback;
 
+		[FormerlySerializedAs("starAnimationName")]
 		[SerializeField]
-		private string starAnimationName;
+		private string m_starAnimationName;
 
+		[FormerlySerializedAs("shakeAnimationName")]
 		[SerializeField]
-		private string shakeAnimationName;
+		private string m_shakeAnimationName;
 
+		[FormerlySerializedAs("epicPartRoot")]
 		[SerializeField]
-		private Transform epicPartRoot;
+		private Transform m_epicPartRoot;
 
+		[FormerlySerializedAs("rarePartRoot")]
 		[SerializeField]
-		private Transform rarePartRoot;
+		private Transform m_rarePartRoot;
 
+		[FormerlySerializedAs("commonPartRoot")]
 		[SerializeField]
-		private Transform commonPartRoot;
+		private Transform m_commonPartRoot;
 
+		[FormerlySerializedAs("epicPartStarsRoot")]
 		[SerializeField]
-		private Transform epicPartStarsRoot;
+		private Transform m_epicPartStarsRoot;
 
+		[FormerlySerializedAs("rarePartStarsRoot")]
 		[SerializeField]
-		private Transform rarePartStarsRoot;
+		private Transform m_rarePartStarsRoot;
 
+		[FormerlySerializedAs("commonPartStarsRoot")]
 		[SerializeField]
-		private Transform commonPartStarsRoot;
+		private Transform m_commonPartStarsRoot;
 
+		[FormerlySerializedAs("popup")]
 		[SerializeField]
-		private LootWheelPopup popup;
+		private LootWheelPopup m_popup;
 
+		[FormerlySerializedAs("spinText")]
 		[SerializeField]
-		private GameObject spinText;
+		private GameObject m_spinText;
 
+		[FormerlySerializedAs("spinAgainText")]
 		[SerializeField]
-		private GameObject spinAgainText;
+		private GameObject m_spinAgainText;
 
+		[FormerlySerializedAs("scrapIconPrefab")]
 		[SerializeField]
-		private GameObject scrapIconPrefab;
+		private GameObject m_scrapIconPrefab;
 
+		[FormerlySerializedAs("genericTextPrefab")]
 		[SerializeField]
-		private GameObject genericTextPrefab;
+		private GameObject m_genericTextPrefab;
 
+		[FormerlySerializedAs("initialSpinTime")]
 		[SerializeField]
-		private float initialSpinTime = 0.75f;
+		private float m_initialSpinTime = 0.75f;
 
+		[FormerlySerializedAs("decelerationRate")]
 		[SerializeField]
-		private float decelerationRate = 0.15f;
+		private float m_decelerationRate = 0.15f;
 
+		[FormerlySerializedAs("spinVelocity")]
 		[SerializeField]
-		private float spinVelocity = 30f;
+		private float m_spinVelocity = 30f;
 
+		[FormerlySerializedAs("tickSoundRate")]
 		[SerializeField]
-		private float tickSoundRate = 5f;
+		private float m_tickSoundRate = 5f;
 
+		[FormerlySerializedAs("odysseySpinCount")]
 		[SerializeField]
-		private int odysseySpinCount;
+		private int m_odysseySpinCount;
 
 		private LootWheelSpinner spinner;
 
 		private LootWheelRewards rewards;
 
-		private bool initialized;
+		private bool m_initialized;
 
-		private bool subscribed;
+		private bool m_subscribed;
 
-		private GameObject epicPart;
+		private GameObject m_epicPart;
 
-		private GameObject rarePart;
+		private GameObject m_rarePart;
 
-		private GameObject commonPart;
+		private GameObject m_commonPart;
 
-		private int currentSpin;
+		private int m_currentSpin;
 
-		private int currentPrice;
+		private int m_currentPrice;
 
-		private Action onStarAnimationEnd;
+		private Action m_onStarAnimationEnd;
 
-		private SpineCompactPlayback epicStarAnim;
+		private SpineCompactPlayback m_epicStarAnimation;
 
-		private SpineCompactPlayback rareStarAnim;
+		private SpineCompactPlayback m_rareStarAnimation;
 
-		private SpineCompactPlayback commonStarAnim;
+		private SpineCompactPlayback m_commonStarAnimation;
 
 		public enum WheelSlotType
 		{

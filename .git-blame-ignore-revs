@@ -91,11 +91,17 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 0b0139050a4b72a884bd85f7de1ce0c8c12e19a8
 # Put the first-party scripts in their namespaces
 546b550a21874f0ae275f3c757067c964296b587
+# Rename the presentation locals from the H2 mapping (H2)
+2dc11c318b268fc3b622fa57c9a14d9025446131
 # Rename bird and pig character members from the H3 mapping
 3e032b47a433e8eddb422a46e213e7f7f09bf966
 # Rename pig and king pig members from the H3 mapping
 4a3021bda75f7a3300c1d4fd0755cf8fb9152f30
+# Rename loot crate and loot wheel members from the H3 mapping
+a1ef716e9320576478c8cfbc02e506136ec66e03
 # Rename the LevelManager members (H3)
 e770ca8d24ecfeaa3bed8fa396f71910149aa74e
 # Rename the level data fields (H3)
 6db7a94c4707cfb4e9e182adca15da1f90331fbd
+# Move the style baseline to the per-file layout
+ffdba3f00e814b43f5e6b6f43e28a5eec8d9a738

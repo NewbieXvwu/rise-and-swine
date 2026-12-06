@@ -102,7 +102,6 @@ internal static class SelfTest
 				"GamePhysics.cs:", "Physics.CheckSphere queries the default physics scene");
 			var fakeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestFakeExemption.cs");
 			var physicsNamespace = NamespacePrefix(gamePhysics).TrimEnd('.');
-			string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 			Check(
 				fixture,
 				failures,
@@ -1117,7 +1116,10 @@ internal static class SelfTest
 				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
 				Restorer(lootCrateType),
 				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used");
+				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
+				// its numbers are frozen by name
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1128,6 +1130,83 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			// PartBox builds its tutorial key in a property getter.
+			var partBox = Script(fixture, "PartBox.cs");
+			Check(
+				fixture,
+				failures,
+				"change the prefix of a save key a property getter builds",
+				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				Restorer(partBox),
+				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartTier member",
+				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
+				Restorer(basePart),
+				"frozen-enums string \"part-tier Legendary = 7\" is new",
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+
+			var blueprint = Path.Combine(fixture, FixtureBlueprint);
+			Check(
+				fixture,
+				failures,
+				"store 49 (BasePart.PartType.MAX) as a blueprint part",
+				() => Replace(blueprint, "partType=\"16\"", "partType=\"49\""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "partType=\"49\" is not a part");
+			Check(
+				fixture,
+				failures,
+				"drop a blueprint part's partType",
+				() => Replace(blueprint, " partType=\"16\"", ""),
+				Restorer(blueprint),
+				"c1.bytes:4: ", "a ContraptionDatasetUnit has no partType");
+
+			Check(
+				fixture,
+				failures,
+				"ship no contraption blueprint",
+				() => File.Delete(blueprint),
+				Restorer(blueprint),
+				"Assets: no contraption blueprint");
+
+			var partTypeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPartTypeProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType in a new file, also through an alias",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType only in Editor code and in nameof",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			CheckClean(
+				fixture,
+				failures,
+				"name another type PartType and use CustomPartInfo.PartType",
+				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe));
+			var gameData = Script(fixture, "GameData.cs");
+			Check(
+				fixture,
+				failures,
+				"remove a use of BasePart.PartType without shrinking the list",
+				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
+				Restorer(gameData),
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 
 			Check(
 				fixture,
@@ -1598,6 +1677,223 @@ internal static class SelfTest
 		}
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
+		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
+		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+	}
+
+	private static void Commit(string root, string message)
+	{
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", message);
+	}
+
+	// A base from before the per-file layout keeps the ratchet through the
+	// old single file; a base with no baseline at all is an error, not a
+	// reason to skip the comparison.
+	private static void CheckStyleLegacyBase(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "No baseline");
+		// The working tree has a baseline, so only the base is missing one.
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		foreach (var write in new[] { false, true })
+		{
+			var problems = new List<string>();
+			StyleChecks.Run(root, write, baseRef: "HEAD", problems, []);
+			s_breakages++;
+			if (!problems.Any(problem => problem.Contains("HEAD: has no style baseline", StringComparison.Ordinal))
+				|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt")))
+			{
+				failures.Add($"style legacy: a base without a baseline should fail (write: {write}); got {string.Join(" | ", problems)}");
+			}
+		}
+		File.Delete(Path.Combine(root, StyleChecks.CategoriesFile));
+		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"),
+			"# path|category|count\n# categories: field-name global-type unity-null\nAssets/A.cs|field-name|1\nAssets/A.cs|global-type|1\n");
+		Commit(root, "Legacy baseline");
+		File.Delete(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var written = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", written, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", written, []);
+		s_cleanChanges++;
+		var file = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt");
+		if (written.Count > 0 || !File.Exists(file) || File.ReadAllText(file) != "field-name|1\nglobal-type|1\n")
+		{
+			failures.Add($"style legacy: the writer should split a legacy base: {string.Join(" | ", written)}");
+		}
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad, worse; }");
+		File.WriteAllText(file, "field-name|2\nglobal-type|1\n");
+		var grown = new List<string>();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", grown, []);
+		s_breakages++;
+		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
+	}
+
+	// The baseline's rows as "path|category|count" lines, for assertions.
+	private static string StyleRows(string root)
+	{
+		var folder = Path.Combine(root, StyleChecks.BaselineDirectory);
+		return string.Concat(Directory.EnumerateFiles(Path.Combine(folder, "Assets"), "*.txt", SearchOption.AllDirectories)
+			.Order(StringComparer.Ordinal)
+			.SelectMany(file => File.ReadAllLines(file).Select(line =>
+				$"{Path.GetRelativePath(folder, file).Replace('\\', '/')[..^".txt".Length]}|{line}\n")));
+	}
+
+	// The per-file layout: one baseline file per source, each exactly as the
+	// writer writes it, so a stale, empty, misplaced or hand-edited file fails.
+	private static void CheckStyleLayout(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets/Deep/Folder"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"),
+			"internal class Debt { private int bad; private int Value() => 31; }");
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), "namespace Fixture { internal class Clean { } }");
+		File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad; } }");
+		StyleChecks.Git(root, "init", "-q");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		var debt = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep/Folder/Debt.cs.txt");
+		var other = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Other.cs.txt");
+		if (problems.Count > 0 || !File.Exists(debt) || File.ReadAllText(debt) != "field-name|1\nglobal-type|1\nmagic-number|1\n"
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"))
+			|| File.ReadAllText(other) != "field-name|1\n"
+			|| !File.ReadAllText(Path.Combine(root, StyleChecks.CategoriesFile)).Contains("\nmagic-number\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: expected one sorted file per source with debt and the categories file: {string.Join(" | ", problems)}");
+		}
+		Commit(root, "Style layout fixture");
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: the generated baseline should pass against itself: {string.Join(" | ", problems)}");
+		}
+
+		void Expect(string name, string needle, Action change)
+		{
+			change();
+			var found = new List<string>();
+			StyleChecks.Run(root, write: false, baseRef: "HEAD", found, []);
+			s_breakages++;
+			if (!found.Any(problem => problem.Contains(needle, StringComparison.Ordinal)))
+			{
+				failures.Add($"style layout: {name} should report `{needle}`; got {string.Join(" | ", found)}");
+			}
+			StyleChecks.Git(root, "reset", "-q", "--hard");
+			StyleChecks.Git(root, "clean", "-qfd");
+		}
+		var categories = Path.Combine(root, StyleChecks.CategoriesFile);
+		Expect("a lower count", "Debt.bad (1 found, 0 allowed)",
+			() => File.WriteAllText(debt, "global-type|1\nmagic-number|1\n"));
+		Expect("a higher count", "Assets/Deep/Folder/Debt.cs|magic-number: 2 → 1; regenerate",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|2\n"));
+		Expect("growth over the base", "baseline grew for Assets/Other.cs|field-name (1 → 2)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad, worse; } }");
+			File.WriteAllText(other, "field-name|2\n");
+		});
+		Expect("a deleted source's file", "Assets/Other.cs|field-name: 1 → 0; regenerate",
+			() => File.Delete(Path.Combine(root, "Assets/Other.cs")));
+		// The base's allowance follows the move, so the file left at the old
+		// path is more than the old path may keep.
+		Expect("a moved source's file", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/Deep/Other.cs"));
+		Expect("unsorted rows", "Debt.cs.txt: not in the writer's form",
+			() => File.WriteAllText(debt, "magic-number|1\nglobal-type|1\nfield-name|1\n"));
+		Expect("a comment", "Debt.cs.txt: invalid or duplicate baseline entry: # note",
+			() => File.WriteAllText(debt, "# note\nfield-name|1\nglobal-type|1\nmagic-number|1\n"));
+		Expect("a duplicate row", "Debt.cs.txt: invalid or duplicate baseline entry: field-name|1",
+			() => File.AppendAllText(debt, "field-name|1\n"));
+		Expect("an old three-column row", "invalid or duplicate baseline entry: Assets/Deep/Folder/Debt.cs|field-name|1",
+			() => File.WriteAllText(debt, "Assets/Deep/Folder/Debt.cs|field-name|1\n"));
+		Expect("an empty file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), ""));
+		Expect("a blank file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "\n\n"));
+		Expect("a byte order mark", "Debt.cs.txt: starts with a UTF-8 byte order mark",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true)));
+		// unity-null has no row, but the categories file keeps it sealed.
+		const string unityNull = "namespace Fixture { internal class Clean { private bool Check(UnityEngine.Object target) => target is null; } }";
+		Expect("a sealed category coming back", "baseline grew for Assets/Clean.cs|unity-null (0 → 1)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+			File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "unity-null|1\n");
+		});
+		// Nor can the writer seed it again.
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/Clean.cs:1: unity-null:", StringComparison.Ordinal)
+				&& problem.EndsWith("(1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt")))
+		{
+			failures.Add($"style layout: the writer should refuse a sealed category; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		Expect("a case-only rename before regeneration", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs"));
+
+		// The writer fixes a case-only rename in Git too: on a
+		// case-insensitive file system rewriting the file would not.
+		StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var recorded = StyleChecks.Git(root, "ls-files", "--", StyleChecks.BaselineDirectory + "/Assets");
+		if (problems.Count > 0 || !recorded.Contains("Assets/other.cs.txt", StringComparison.Ordinal)
+			|| recorded.Contains("Assets/Other.cs.txt", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: a case-only rename should be recorded in Git and pass: {recorded} {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		// A byte order mark in the base is not part of a category name, so
+		// it cannot make the same rows look like growth.
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true));
+		Commit(root, "Byte order mark");
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a byte order mark in the base should not count as growth: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard", "HEAD~1");
+		Expect("a file outside Assets", "style-debt/Notes.txt: not a baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Notes.txt"), "field-name|1\n"));
+		Expect("a file without the suffix", "Assets/Deep/Folder/Debt.cs: not a baseline file",
+			() => File.Copy(debt, debt[..^".txt".Length]));
+		Expect("a dropped category", "categories.txt: not in the writer's form",
+			() => File.WriteAllText(categories, File.ReadAllText(categories).Replace("unity-null\n", "")));
+		Expect("no categories file", "categories.txt: missing baseline", () => File.Delete(categories));
+
+		// Cleaning a file up removes its baseline file and the folders left empty.
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"), "namespace Fixture { internal class Debt { } }");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0 || File.Exists(debt) || Directory.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep"))
+			|| !File.Exists(other))
+		{
+			failures.Add($"style layout: the writer should delete a cleaned file's baseline and its empty folders: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a cleaned file should pass after regeneration: {string.Join(" | ", problems)}");
+		}
 	}
 
 	private static void CheckStyleUntracked(string root, List<string> failures)
@@ -1605,7 +1901,8 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(root, "Assets"));
 		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
-		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"), "");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
 		StyleChecks.Git(root, "init", "-q");
 		// Not added to the index: the check must see it anyway.
 		File.WriteAllText(Path.Combine(root, "Assets/UntrackedDebt.cs"), "internal class UntrackedDebt { private int skipped; }\n");
@@ -1625,7 +1922,6 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
 		Directory.CreateDirectory(Path.Combine(assets, "Editor"));
 		Directory.CreateDirectory(Path.Combine(assets, "Tests"));
-		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		var before = Path.Combine(assets, "Before.cs");
 		var after = Path.Combine(assets, "After.cs");
 		var source = """
@@ -1659,7 +1955,7 @@ internal static class SelfTest
 		File.WriteAllText(Path.Combine(assets, "Ignored.cs"), "internal class Ignored { private int ignored; }");
 		var problems = new List<string>();
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
-		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var baseline = StyleRows(root);
 		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Ignored.cs")
 			|| baseline.Contains("Deleted.cs")
 			|| !baseline.Contains("Assets/Untracked.cs|field-name|1")
@@ -1718,6 +2014,71 @@ internal static class SelfTest
 			failures.Add($"style move: new debt should fail after git mv: {string.Join(" | ", problems)}");
 		}
 	}
+
+	// known-part-type-uses.txt against a Git base: raising a count over the
+	// base's fails even when the code has the uses it lists; a moved file
+	// keeps its allowance; a deleted file's row is stale.
+	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
+	{
+		var list = Path.Combine(fixture, PartTypeUses.ListPath);
+		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"part type uses: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
+			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
+			Expect("raise the list over the base's", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+			File.Delete(partTypeProbe);
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameData));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameData);
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", gameData, moved);
+			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
+			{
+				failures.Add($"part type uses: a moved file should keep its allowance: {string.Join(" | ", afterMove)}");
+			}
+		}
+		finally
+		{
+			File.Delete(partTypeProbe);
+			// Back to the commit: GameData.cs at its path, the list as it was.
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
+			restoreList();
+		}
+	}
+
+	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
 	private static void CheckClean(
 		string fixture,
@@ -2110,12 +2471,17 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		// A contraption blueprint (ContraptionBlueprints needs at least one).
+		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.
 		foreach (var path in PlayerBuildDefines.BuildScripts(root))
 		{
 			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
 		}
 	}
+
+	private const string FixtureBlueprint = "Assets/Resources/menucontraptions/c1.bytes";
 
 	private static void CopyDirectory(string source, string destination)
 	{

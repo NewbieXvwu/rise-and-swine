@@ -1,0 +1,3 @@
+field-name|37
+magic-number|8
+missing-summary|1
