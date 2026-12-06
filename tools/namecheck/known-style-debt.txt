@@ -124,7 +124,6 @@ Assets/Scripts/Game/CakeRace/CakeRaceMode.cs|field-name|11
 Assets/Scripts/Game/CakeRace/CakeRaceMode.cs|missing-summary|1
 Assets/Scripts/Game/CakeRace/CakeRacePersonalBestDialog.cs|field-name|3
 Assets/Scripts/Game/CakeRace/CakeRacePersonalBestDialog.cs|missing-summary|1
-Assets/Scripts/Game/CakeRace/CakeRaceReplay.cs|decompiler-local|8
 Assets/Scripts/Game/CakeRace/CakeRaceReplay.cs|field-name|5
 Assets/Scripts/Game/CakeRace/CakeRaceReplay.cs|magic-number|2
 Assets/Scripts/Game/CakeRace/CakeRaceReplay.cs|missing-summary|1
@@ -359,7 +358,6 @@ Assets/Scripts/Game/Core/Tuple.cs|missing-summary|1
 Assets/Scripts/Game/Core/UIEvent.cs|field-name|1
 Assets/Scripts/Game/Core/UIEvent.cs|missing-summary|2
 Assets/Scripts/Game/Core/UserInputEvent.cs|missing-summary|1
-Assets/Scripts/Game/Core/WPFMonoBehaviour.cs|decompiler-local|8
 Assets/Scripts/Game/Core/WPFMonoBehaviour.cs|field-name|11
 Assets/Scripts/Game/Core/WPFMonoBehaviour.cs|magic-number|1
 Assets/Scripts/Game/Core/WPFMonoBehaviour.cs|missing-summary|1
@@ -576,7 +574,6 @@ Assets/Scripts/Game/Localization/RefreshLocalizer.cs|field-name|7
 Assets/Scripts/Game/Localization/RefreshLocalizer.cs|missing-summary|1
 Assets/Scripts/Game/Localization/SpriteLocalizer.cs|decompiler-local|4
 Assets/Scripts/Game/Localization/SpriteLocalizer.cs|missing-summary|1
-Assets/Scripts/Game/Localization/TextMeshHelper.cs|decompiler-local|16
 Assets/Scripts/Game/Localization/TextMeshHelper.cs|field-name|3
 Assets/Scripts/Game/Localization/TextMeshHelper.cs|magic-number|3
 Assets/Scripts/Game/Localization/TextMeshHelper.cs|missing-summary|1
@@ -621,7 +618,6 @@ Assets/Scripts/Game/Menus/DessertFood.cs|field-name|2
 Assets/Scripts/Game/Menus/DessertFood.cs|magic-number|3
 Assets/Scripts/Game/Menus/DessertFood.cs|missing-summary|1
 Assets/Scripts/Game/Menus/DessertFood.cs|public-unity-field|2
-Assets/Scripts/Game/Menus/DessertSelector.cs|decompiler-local|20
 Assets/Scripts/Game/Menus/DessertSelector.cs|field-name|34
 Assets/Scripts/Game/Menus/DessertSelector.cs|magic-number|27
 Assets/Scripts/Game/Menus/DessertSelector.cs|missing-summary|1
@@ -844,7 +840,6 @@ Assets/Scripts/Game/Online/LeaderboardCupInfo.cs|decompiler-local|2
 Assets/Scripts/Game/Online/LeaderboardCupInfo.cs|field-name|3
 Assets/Scripts/Game/Online/LeaderboardCupInfo.cs|magic-number|3
 Assets/Scripts/Game/Online/LeaderboardCupInfo.cs|missing-summary|1
-Assets/Scripts/Game/Online/LeaderboardDialog.cs|decompiler-local|14
 Assets/Scripts/Game/Online/LeaderboardDialog.cs|field-name|31
 Assets/Scripts/Game/Online/LeaderboardDialog.cs|magic-number|10
 Assets/Scripts/Game/Online/LeaderboardDialog.cs|missing-summary|1
@@ -1124,7 +1119,6 @@ Assets/Scripts/Game/Presentation/MeshCombine.cs|missing-summary|1
 Assets/Scripts/Game/Presentation/OverlayCameraStacking.cs|magic-number|1
 Assets/Scripts/Game/Presentation/OverlayCameraStacking.cs|missing-summary|1
 Assets/Scripts/Game/Presentation/ParallaxCloudMover.cs|missing-summary|1
-Assets/Scripts/Game/Presentation/ParallaxManager.cs|decompiler-local|8
 Assets/Scripts/Game/Presentation/ParallaxManager.cs|field-name|2
 Assets/Scripts/Game/Presentation/ParallaxManager.cs|magic-number|6
 Assets/Scripts/Game/Presentation/ParallaxManager.cs|missing-summary|2

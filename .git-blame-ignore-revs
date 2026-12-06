@@ -95,5 +95,7 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 3e032b47a433e8eddb422a46e213e7f7f09bf966
 # Rename pig and king pig members from the H3 mapping
 4a3021bda75f7a3300c1d4fd0755cf8fb9152f30
+# Rename the high-debt locals (H2)
+7e1c77c53896f252ab44d4bdc94511ede1919ef1
 # Rename the LevelManager members (H3)
 e770ca8d24ecfeaa3bed8fa396f71910149aa74e
