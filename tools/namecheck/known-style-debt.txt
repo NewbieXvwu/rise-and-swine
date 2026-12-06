@@ -1070,7 +1070,6 @@ Assets/Scripts/Game/Presentation/BackgroundScaler.cs|missing-summary|1
 Assets/Scripts/Game/Presentation/BaseTransform.cs|field-name|3
 Assets/Scripts/Game/Presentation/BaseTransform.cs|missing-summary|1
 Assets/Scripts/Game/Presentation/BaseTransform.cs|public-unity-field|3
-Assets/Scripts/Game/Presentation/BeamLightMask.cs|decompiler-local|17
 Assets/Scripts/Game/Presentation/BeamLightMask.cs|field-name|5
 Assets/Scripts/Game/Presentation/BeamLightMask.cs|magic-number|16
 Assets/Scripts/Game/Presentation/BeamLightMask.cs|missing-summary|1
@@ -1117,7 +1116,6 @@ Assets/Scripts/Game/Presentation/MaterialAnimation.cs|magic-number|2
 Assets/Scripts/Game/Presentation/MaterialAnimation.cs|missing-summary|2
 Assets/Scripts/Game/Presentation/MaterialTexturePair.cs|field-name|2
 Assets/Scripts/Game/Presentation/MaterialTexturePair.cs|missing-summary|1
-Assets/Scripts/Game/Presentation/MeshCombine.cs|decompiler-local|22
 Assets/Scripts/Game/Presentation/MeshCombine.cs|field-name|2
 Assets/Scripts/Game/Presentation/MeshCombine.cs|magic-number|5
 Assets/Scripts/Game/Presentation/MeshCombine.cs|missing-summary|1
@@ -1364,7 +1362,6 @@ Assets/Scripts/Game/SpineBake/SpineCompactFormat.cs|magic-number|12
 Assets/Scripts/Game/SpineBake/SpineCompactMath.cs|magic-number|14
 Assets/Scripts/Game/SpineBake/SpineCompactPlayback.cs|field-name|12
 Assets/Scripts/Game/SpineBake/SpineCompactPlayback.cs|missing-summary|1
-Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs|decompiler-local|38
 Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs|field-name|34
 Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs|magic-number|137
 Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs|missing-summary|1
@@ -1599,7 +1596,6 @@ Assets/Scripts/Game/Ui/SliderToggle.cs|field-name|16
 Assets/Scripts/Game/Ui/SliderToggle.cs|magic-number|8
 Assets/Scripts/Game/Ui/SliderToggle.cs|missing-summary|1
 Assets/Scripts/Game/Ui/SliderToggle.cs|public-unity-field|1
-Assets/Scripts/Game/Ui/Sprite.cs|decompiler-local|17
 Assets/Scripts/Game/Ui/Sprite.cs|field-name|7
 Assets/Scripts/Game/Ui/Sprite.cs|magic-number|17
 Assets/Scripts/Game/Ui/Sprite.cs|missing-summary|1
@@ -1627,7 +1623,6 @@ Assets/Scripts/Game/Ui/SpriteManager.cs|missing-summary|1
 Assets/Scripts/Game/Ui/SpriteManager.cs|public-unity-field|7
 Assets/Scripts/Game/Ui/SpriteMeshGenerator.cs|missing-summary|1
 Assets/Scripts/Game/Ui/SpriteReference.cs|missing-summary|1
-Assets/Scripts/Game/Ui/SpriteText.cs|decompiler-local|19
 Assets/Scripts/Game/Ui/SpriteText.cs|field-name|6
 Assets/Scripts/Game/Ui/SpriteText.cs|magic-number|17
 Assets/Scripts/Game/Ui/SpriteText.cs|missing-summary|3
