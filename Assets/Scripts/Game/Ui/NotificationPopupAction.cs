@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Ui
 {
+	/// <summary>Closes a notification popup (its close and OK buttons).</summary>
 	public sealed class NotificationPopupAction : PressAction
 	{
 		[SerializeField]

@@ -373,7 +373,8 @@ class InventoryTests(unittest.TestCase):
 
 def migrated(text):
     """PREFAB after MethodCallerMigration: the button's MethodCaller emptied,
-    a TestTargetAction (fileID 4) on the button calling the target 12."""
+    a TestTargetAction (fileID 4) on the button calling the target 12 with
+    the kind ChangePage (2)."""
     before = """    m_targetObject: {fileID: 10}
     m_targetComponent: TestTarget
     m_methodToInvoke: ChangePage
@@ -404,7 +405,59 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   m_target: {fileID: 12}
+  m_kind: 2
 """.replace("SCRIPT_D", SCRIPT_D)
+
+
+PRESS_ACTION = """
+using UnityEngine;
+
+public abstract class PressAction : MonoBehaviour
+{
+    public abstract void Invoke();
+}
+"""
+
+
+TARGET_ACTION = """
+using UnityEngine;
+
+namespace RiseAndSwine.Ui
+{
+    public sealed class TestTargetAction : PressAction
+    {
+        // m_target.Close() in a comment is not a call.
+        public enum Kind
+        {
+            None = 0,
+            Close = 1,
+            ChangePage = 2,
+        }
+
+        [SerializeField]
+        private TestTarget m_target;
+
+        [SerializeField]
+        private Kind m_kind;
+
+        [SerializeField]
+        private string m_page;
+
+        public override void Invoke()
+        {
+            switch (m_kind)
+            {
+                case Kind.Close:
+                    m_target.Close();
+                    break;
+                case Kind.ChangePage:
+                    m_target.ChangePage(m_page, false);
+                    break;
+            }
+        }
+    }
+}
+"""
 
 
 class VerifyTests(unittest.TestCase):
@@ -412,20 +465,28 @@ class VerifyTests(unittest.TestCase):
         self.fixture = Fixture()
         root = self.fixture.root
         scripts = os.path.join(root, "Assets", "Scripts")
-        write(os.path.join(scripts, "TestTargetAction.cs"), "public sealed class TestTargetAction : PressAction { }\n")
+        write(os.path.join(scripts, "PressAction.cs"), PRESS_ACTION)
+        write(os.path.join(scripts, "TestTargetAction.cs"), TARGET_ACTION)
         meta(os.path.join(scripts, "TestTargetAction.cs"), SCRIPT_D)
+        with open(os.path.join(root, "Assets", "Test.prefab"), encoding="utf-8") as handle:
+            self.before = handle.read()
+        self.second = os.path.join(root, "Assets", "Second.prefab")
+        write(self.second, self.before)
+        self.listed = os.path.join(root, "tools", "namecheck", "migrated-press-actions.txt")
+        write(self.listed, "# migrated\n")
         for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "before"]):
             subprocess.run(["git", "-C", root] + args, check=True, capture_output=True)
         self.prefab = os.path.join(root, "Assets", "Test.prefab")
         with open(self.prefab, encoding="utf-8") as handle:
             self.after = migrated(handle.read())
         self.write(self.after)
+        write(self.listed, "# migrated\nAssets/Test.prefab\n")
         self.manifest = os.path.join(root, "manifest.json")
         entry = {
             "Asset": "Assets/Test.prefab", "Owner": "Root", "OwnerFileId": 3, "Component": "TestTarget",
             "Method": "ChangePage", "StoredParameters": 2, "EffectiveParameters": 0, "State": "migrated",
             "ActionType": "RiseAndSwine.Ui.TestTargetAction", "ActionScriptGuid": SCRIPT_D, "ActionFileId": 4,
-            "TargetFileId": 12, "Kind": -1,
+            "TargetFileId": 12, "Kind": 2,
         }
         with open(self.manifest, "w", encoding="utf-8") as handle:
             json.dump({"Batch": 1, "Sites": [entry]}, handle)
@@ -452,6 +513,28 @@ class VerifyTests(unittest.TestCase):
         problems = self.verify()
         self.assertTrue(any("the MethodCaller is not empty" in problem for problem in problems), problems)
         self.assertTrue(any("a MethodCaller name is left" in problem for problem in problems), problems)
+
+    def test_a_wrong_kind_fails_even_when_the_manifest_agrees(self):
+        self.write(self.after.replace("  m_kind: 2", "  m_kind: 1"))
+        with open(self.manifest, encoding="utf-8") as handle:
+            manifest = json.load(handle)
+        manifest["Sites"][0]["Kind"] = 1
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle)
+        problems = self.verify()
+        self.assertTrue(any("m_kind is 1; TestTarget.ChangePage maps to 2" in problem for problem in problems), problems)
+        self.assertTrue(any("the manifest says kind 1; TestTarget.ChangePage maps to 2" in problem for problem in problems), problems)
+
+    def test_a_migrated_prefab_missing_from_the_manifest_fails(self):
+        with open(self.second, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(migrated(self.before))
+        problems = self.verify()
+        self.assertTrue(any("Assets/Second.prefab: lost MethodCaller sites since HEAD but is not in the manifest" in problem for problem in problems), problems)
+
+    def test_a_listed_prefab_missing_from_the_manifest_fails(self):
+        write(self.listed, "# migrated\nAssets/Test.prefab\nAssets/Second.prefab\n")
+        problems = self.verify()
+        self.assertTrue(any("Assets/Second.prefab: tools/namecheck/migrated-press-actions.txt lists it as migrated" in problem for problem in problems), problems)
 
     def test_a_site_missing_from_the_manifest_fails(self):
         with open(self.manifest, "w", encoding="utf-8") as handle:

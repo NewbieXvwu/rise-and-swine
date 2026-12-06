@@ -1085,6 +1085,87 @@ def strict_problems(inventory: Inventory) -> List[str]:
     return problems
 
 
+@dataclass
+class PressActionInfo:
+    """A PressAction subclass as its source declares it."""
+
+    declaration: csharp_index.TypeDeclaration
+    target: Optional[csharp_index.TypeDeclaration]
+    # Kind member name -> number, or None for an action without a Kind.
+    kinds: Optional[Dict[str, int]]
+    # The methods Invoke calls on m_target.
+    calls: List[str]
+
+
+def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
+    """Every PressAction subclass with its m_target type, Kind and calls.
+
+    Read from tokens (comments and strings are skipped by the tokenizer).
+    namecheck (PressActionChecks) enforces the shape this relies on: a
+    serialized ``m_target``, and a ``case Kind.X:`` that calls
+    ``m_target.X``.
+    """
+    result: List[PressActionInfo] = []
+    for declaration in code.types:
+        if declaration.kind != "class" or declaration.simple == "PressAction" or not code.is_a(declaration, "PressAction"):
+            continue
+        tokens = code.sources[declaration.path].tokens
+        body = range(declaration.body_start + 1, declaration.body_end)
+        target = None
+        calls: List[str] = []
+        for index in body:
+            text = tokens[index].text
+            if text == "m_target" and tokens[index + 1].text == ";" and tokens[index - 1].kind == "id":
+                target = code.resolve_type(tokens[index - 1].text, declaration)
+            if text == "m_target" and tokens[index + 1].text == "." and tokens[index + 3].text == "(":
+                calls.append(tokens[index + 2].text)
+        kinds: Optional[Dict[str, int]] = None
+        for nested in code.types:
+            if nested.kind == "enum" and nested.simple == "Kind" and nested.parent == declaration.full:
+                kinds = {}
+                value = 0
+                index = nested.body_start + 1
+                while index < nested.body_end:
+                    if tokens[index].kind == "id":
+                        name = tokens[index].text
+                        if tokens[index + 1].text == "=" and tokens[index + 2].kind == "number":
+                            value = int(tokens[index + 2].text, 0)
+                        kinds[name] = value
+                        value += 1
+                        while index < nested.body_end and tokens[index].text != ",":
+                            index += 1
+                    index += 1
+        result.append(PressActionInfo(declaration, target, kinds, calls))
+    return result
+
+
+def expected_action(
+    code: csharp_index.CodeIndex, actions: List[PressActionInfo], component: str, method: str
+) -> Tuple[Optional[PressActionInfo], int, str]:
+    """The action and kind (-1 without a Kind) that replace ``component.method``.
+
+    The action is the one whose m_target can hold the component and that
+    calls the method: by a Kind member named after it, or as its only call.
+    Returns (None, -1, reason) when no single action does.
+    """
+    declarations = code.by_simple.get(component, [])
+    if len(declarations) != 1:
+        return None, -1, f"{len(declarations)} classes are called {component}"
+    chain = {item.full for item in code.base_chain(declarations[0])}
+    found = []
+    for action in actions:
+        if action.target is None or action.target.full not in chain:
+            continue
+        if action.kinds is not None:
+            if method in action.kinds and method in action.calls:
+                found.append((action, action.kinds[method]))
+        elif action.calls == [method]:
+            found.append((action, -1))
+    if len(found) != 1:
+        return None, -1, f"{len(found)} actions call {component}.{method}"
+    return found[0][0], found[0][1], ""
+
+
 def _stem(guid_to_path: Dict[str, str], guid: Optional[str]) -> str:
     path = guid_to_path.get(guid or "", "")
     return os.path.splitext(os.path.basename(path))[0]
@@ -1099,21 +1180,49 @@ def _base_documents(root: str, base: str, asset: str) -> Optional[List[unity_yam
     return unity_yaml.parse_text(result.stdout, f"{base}:{asset}")
 
 
+MIGRATED_LIST = "tools/namecheck/migrated-press-actions.txt"
+
+
+def _migrated_list(text: str) -> set:
+    return {line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")}
+
+
+def _site_count(documents: List[unity_yaml.Document]) -> int:
+    return sum(
+        1
+        for document in documents
+        for _, node in find_methodcaller_mappings(document)
+        if node.child_value("m_targetComponent").strip()
+        or node.child_value("m_methodToInvoke").strip()
+        or unity_yaml.file_id(node.child_value("m_targetObject"))
+    )
+
+
 def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[str]:
     """Problems with a MethodCallerMigration manifest, read from the YAML alone.
 
     For each site: the button (same fileID before and after) had the stored
     component and method at ``base`` and has an empty MethodCaller now; a
-    migrated site's m_action is the listed action, on the button's
-    GameObject, whose script is the listed action type; its m_target is a
-    component of the class the MethodCaller named, on the GameObject the
-    MethodCaller targeted; its m_kind is the listed number. Every site with a
-    target or a name at ``base`` is in the manifest, and no migrated asset
-    has a MethodCaller name left.
+    migrated site's m_action is on the button's GameObject and is the action
+    the old pair maps to in the action classes' source (expected_action), with
+    the Kind number of the old method; its m_target is a component of the
+    class the MethodCaller named, on the GameObject the MethodCaller targeted.
+    The manifest has to agree, but is never the source of what is expected.
+    Every site with a target or a name at ``base`` is in the manifest, every
+    asset that lost sites since ``base`` or that the migrated list gained is
+    in it, and no migrated asset has a MethodCaller name left.
     """
     with open(manifest_path, encoding="utf-8-sig") as handle:
         manifest = json.load(handle)
     guid_to_path, _ = unity_yaml.build_guid_index(root)
+    scripts = [
+        os.path.relpath(os.path.join(directory, name), root)
+        for directory, _, names in os.walk(os.path.join(root, "Assets", "Scripts"))
+        for name in names
+        if name.endswith(".cs")
+    ]
+    code = csharp_index.CodeIndex(root, scripts)
+    actions = press_actions(code)
     problems: List[str] = []
     sites = manifest.get("Sites", [])
     if not sites:
@@ -1121,6 +1230,34 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
     by_asset: Dict[str, List[dict]] = defaultdict(list)
     for entry in sites:
         by_asset[entry["Asset"]].append(entry)
+
+    # An asset the migration changed must be in the manifest: one that lost
+    # MethodCaller sites since base, or that the migrated list gained.
+    changed = subprocess.run(
+        ["git", "-C", root, "diff", "--name-only", base, "--", "Assets"], capture_output=True, text=True, encoding="utf-8"
+    )
+    if changed.returncode != 0:
+        problems.append(f"git diff {base} failed: {changed.stderr.strip()}")
+    for asset in sorted(set(changed.stdout.split()) - set(by_asset)):
+        if not asset.endswith(ASSET_EXTENSIONS):
+            continue
+        before = _base_documents(root, base, asset)
+        if before is None or not os.path.isfile(os.path.join(root, asset)):
+            continue
+        if _site_count(before) > _site_count(unity_yaml.parse_file(os.path.join(root, asset))):
+            problems.append(f"{asset}: lost MethodCaller sites since {base} but is not in the manifest")
+    listed_now: set = set()
+    if os.path.isfile(os.path.join(root, MIGRATED_LIST)):
+        with open(os.path.join(root, MIGRATED_LIST), encoding="utf-8") as handle:
+            listed_now = _migrated_list(handle.read())
+    listed_before = subprocess.run(
+        ["git", "-C", root, "show", f"{base}:{MIGRATED_LIST}"], capture_output=True, text=True, encoding="utf-8"
+    )
+    newly_listed = listed_now - (_migrated_list(listed_before.stdout) if listed_before.returncode == 0 else set())
+    for asset in sorted(newly_listed - set(by_asset)):
+        problems.append(f"{asset}: {MIGRATED_LIST} lists it as migrated but the manifest has no site of it")
+    for asset in sorted(set(by_asset) - listed_now):
+        problems.append(f"{asset}: in the manifest but not in {MIGRATED_LIST}")
     for asset, entries in sorted(by_asset.items()):
         context = AssetContext(os.path.join(root, asset))
         before = _base_documents(root, base, asset)
@@ -1154,11 +1291,10 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
                 problems.append(f"{where}: the button has no methodToCall")
                 continue
             old_target = unity_yaml.file_id(old_caller.child_value("m_targetObject"))
-            if (old_caller.child_value("m_targetComponent").strip(), old_caller.child_value("m_methodToInvoke").strip()) != (
-                entry["Component"],
-                entry["Method"],
-            ):
-                problems.append(f"{where}: the manifest says {entry['Component']}.{entry['Method']}, {base} has another call")
+            old_component = old_caller.child_value("m_targetComponent").strip()
+            old_method = old_caller.child_value("m_methodToInvoke").strip()
+            if (old_component, old_method) != (entry["Component"], entry["Method"]):
+                problems.append(f"{where}: the manifest says {entry['Component']}.{entry['Method']}, {base} has {old_component}.{old_method}")
             if (
                 caller.child_value("m_targetComponent").strip()
                 or caller.child_value("m_methodToInvoke").strip()
@@ -1176,12 +1312,18 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
             if entry["State"] != "migrated":
                 problems.append(f"{where}: unknown state {entry['State']}")
                 continue
+            expected, expected_kind, reason = expected_action(code, actions, old_component, old_method)
+            if expected is None:
+                problems.append(f"{where}: {old_component}.{old_method} at {base} maps to no action: {reason}")
+                continue
             action = context.document(action_id)
             if action_id != entry["ActionFileId"] or action is None:
                 problems.append(f"{where}: m_action is {action_id}, the manifest says {entry['ActionFileId']}")
                 continue
             if script_guid(action) != entry["ActionScriptGuid"] or _stem(guid_to_path, script_guid(action)) != entry["ActionType"].rsplit(".", 1)[-1]:
                 problems.append(f"{where}: the action's script is not {entry['ActionType']}")
+            if _stem(guid_to_path, script_guid(action)) != expected.declaration.simple:
+                problems.append(f"{where}: the action is a {_stem(guid_to_path, script_guid(action)) or '?'}; {old_component}.{old_method} maps to {expected.declaration.simple}")
             if unity_yaml.file_id(action.child_value("m_GameObject")) != unity_yaml.file_id(owner.child_value("m_GameObject")):
                 problems.append(f"{where}: the action is not on the button's GameObject")
             target_id = unity_yaml.file_id(action.child_value("m_target"))
@@ -1194,10 +1336,13 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
                 if unity_yaml.file_id(target.child_value("m_GameObject")) != old_target:
                     problems.append(f"{where}: m_target is not on the GameObject the MethodCaller targeted")
             kind = action.child("m_kind")
-            if entry["Kind"] >= 0 and (kind is None or kind.value.strip() != str(entry["Kind"])):
-                problems.append(f"{where}: m_kind is {kind.value.strip() if kind else 'missing'}, the manifest says {entry['Kind']}")
-            if entry["Kind"] < 0 and kind is not None:
-                problems.append(f"{where}: the action has an m_kind, the manifest gives none")
+            stored_kind = kind.value.strip() if kind is not None else None
+            if entry["Kind"] != expected_kind:
+                problems.append(f"{where}: the manifest says kind {entry['Kind']}; {old_component}.{old_method} maps to {expected_kind}")
+            if expected_kind >= 0 and stored_kind != str(expected_kind):
+                problems.append(f"{where}: m_kind is {stored_kind or 'missing'}; {old_component}.{old_method} maps to {expected_kind}")
+            if expected_kind < 0 and kind is not None:
+                problems.append(f"{where}: the action has an m_kind, but {expected.declaration.simple} has no Kind")
         for document in context.documents:
             for _, node in find_methodcaller_mappings(document):
                 if node.child_value("m_targetComponent").strip() or node.child_value("m_methodToInvoke").strip():

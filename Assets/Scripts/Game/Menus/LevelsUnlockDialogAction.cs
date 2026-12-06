@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace RiseAndSwine.Menus
 {
+	/// <summary>Dismisses a LevelsUnlockDialog page (the about and tutorial pages).</summary>
 	public sealed class LevelsUnlockDialogAction : PressAction
 	{
 		[SerializeField]

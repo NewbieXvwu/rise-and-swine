@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Ui
 {
+	/// <summary>Shows the tooltip of a TooltipInfo.</summary>
 	public sealed class TooltipInfoAction : PressAction
 	{
 		[SerializeField]

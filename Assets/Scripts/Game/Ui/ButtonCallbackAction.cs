@@ -2,6 +2,7 @@
 
 namespace RiseAndSwine.Ui
 {
+	/// <summary>Runs the OK callback a ButtonCallback was given.</summary>
 	public sealed class ButtonCallbackAction : PressAction
 	{
 		[SerializeField]
