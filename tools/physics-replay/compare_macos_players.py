@@ -33,6 +33,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tarfile
 import time
 
 
@@ -93,15 +94,23 @@ def record_editor(editor, evidence, selection, env):
     """Runs the Editor's strict recording; returns an error, or None."""
     plan_path = evidence / "plan.json"
     REPORT.unlink(missing_ok=True)
+    steps = str(int(os.environ.get("RS_REPLAY_STEPS") or "0") or 120)
+    run_env = dict(env, PHYSICS_REPLAY_RECORD="1", PHYSICS_REPLAY_STEPS=steps,
+                   PHYSICS_REPLAY_FILTER=selection, PHYSICS_REPLAY_EXPORT_PLAN=str(plan_path),
+                   PHYSICS_REPLAY_STEP_HASHES=str(evidence / "editor.steps.tsv"))
+    if sample_slots := os.environ.get("RS_REPLAY_SAMPLE_SLOTS"):
+        run_env["PHYSICS_REPLAY_SAMPLE_SLOTS"] = sample_slots
+    if batch_size := os.environ.get("RS_REPLAY_BATCH_SIZE"):
+        run_env["PHYSICS_REPLAY_BATCH_SIZE"] = batch_size
+    if os.environ.get("RS_REPLAY_TRACE") == "1":
+        run_env["PHYSICS_REPLAY_TRACE"] = str(evidence / "trace" / "editor")
     try:
         subprocess.run(
             [editor, "-batchmode", "-projectPath", str(Path.cwd()),
              "-buildTarget", "StandaloneOSX", "-logFile", evidence / "editor.log",
              "-runTests", "-testPlatform", "EditMode", "-testFilter", r"^PhysicsReplayTests\.Strict$",
              "-testResults", evidence / "editor-tests.xml"],
-            env=dict(env, PHYSICS_REPLAY_RECORD="1", PHYSICS_REPLAY_STEPS="120",
-                     PHYSICS_REPLAY_FILTER=selection, PHYSICS_REPLAY_EXPORT_PLAN=str(plan_path),
-                     PHYSICS_REPLAY_STEP_HASHES=str(evidence / "editor.steps.tsv")),
+            env=run_env,
             check=True, timeout=1800,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
@@ -147,10 +156,13 @@ def run_player(backend, scope, evidence, plan, env):
         print(f"{scope} {backend} batch {index + 1}/{batches}", flush=True)
         started = time.time()
         log = evidence / f"{backend}-{index:02}.log"
+        player_env = dict(env, PHYSICS_REPLAY_STEP_HASHES=str(evidence / f"{backend}.steps.tsv"))
+        if os.environ.get("RS_REPLAY_TRACE") == "1":
+            player_env["PHYSICS_REPLAY_TRACE"] = str(evidence / "trace" / backend)
         with (evidence / f"{backend}-{index:02}.out").open("w") as output:
             process = subprocess.Popen(
                 [executable, "-batchmode", "-logFile", log, "-rsReplaySession", session_path, str(index)],
-                env=dict(env, PHYSICS_REPLAY_STEP_HASHES=str(evidence / f"{backend}.steps.tsv")),
+                env=player_env,
                 stdout=output, stderr=subprocess.STDOUT)
             try:
                 code = process.wait(BATCH_TIMEOUT)
@@ -292,13 +304,114 @@ def errors_for(errors, scope, backend):
     return "; ".join(error[len(prefix):] for error in errors if error.startswith(prefix))
 
 
+def parse_trace_sections(path):
+    """Splits a PhysicsTrace file into [(heading, [lines...]), ...]."""
+    sections = []
+    heading = "(header)"
+    lines = []
+    for line in path.read_text().splitlines():
+        if line.startswith("# "):
+            if lines:
+                sections.append((heading, lines))
+            heading = line
+            lines = []
+        else:
+            lines.append(line)
+    if lines or heading != "(header)":
+        sections.append((heading, lines))
+    return sections
+
+
+def first_diff_step(a, b):
+    step = next((i + 1 for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+    if step is None and len(a) != len(b):
+        step = min(len(a), len(b)) + 1
+    return step
+
+
+def summarize_traces(scope, evidence):
+    """Summarizes per-step divergences and first trace differences between IL2CPP and CoreCLR."""
+    editor_report = evidence / "editor.json"
+    if not editor_report.exists():
+        return
+    order = [row["key"] for row in load_json(editor_report)["results"]]
+    steps = {name: step_hashes(evidence / f"{name}.steps.tsv") for name in ("editor", *BACKENDS)}
+    lines = [f"### {scope}: per-step trace summary", ""]
+    if "IL2CPP" in BACKENDS and "CoreCLR" in BACKENDS:
+        il2 = steps["IL2CPP"]
+        clr = steps["CoreCLR"]
+        edt = steps["editor"]
+        lines.append("| Blueprint | First IL2CPP != CoreCLR step | Editor vs IL2CPP | Editor vs CoreCLR |")
+        lines.append("| --- | --- | --- | --- |")
+        diff_keys = []
+        for key in order:
+            a, b, e = il2.get(key, []), clr.get(key, []), edt.get(key, [])
+            if not a and not b:
+                continue
+            step = first_diff_step(a, b)
+            e_il2 = first_diff_step(e, a)
+            e_clr = first_diff_step(e, b)
+            step_label = str(step) if step else "identical"
+            lines.append(f"| `{key}` | {step_label} | {e_il2 or 'identical'} | {e_clr or 'identical'} |")
+            if step is not None:
+                diff_keys.append((key, step))
+        lines.append("")
+        trace_dir = evidence / "trace"
+        for key, step in diff_keys:
+            safe = key.replace("/", "_").replace(":", "_") + ".txt"
+            path_a = trace_dir / "IL2CPP" / safe
+            path_b = trace_dir / "CoreCLR" / safe
+            lines.append(f"#### `{key}` (first step hash diff: step {step})")
+            if not path_a.exists() or not path_b.exists():
+                lines.append(f"- Missing trace file ({path_a.exists()}, {path_b.exists()})")
+                continue
+            sec_a = parse_trace_sections(path_a)
+            sec_b = parse_trace_sections(path_b)
+            shown = 0
+            for idx in range(max(len(sec_a), len(sec_b))):
+                ha, la = sec_a[idx] if idx < len(sec_a) else ("(end)", [])
+                hb, lb = sec_b[idx] if idx < len(sec_b) else ("(end)", [])
+                if ha != hb or la != lb:
+                    lines.append(f"- First differing trace section: `{ha}` vs `{hb}`")
+                    diffs = []
+                    for li in range(max(len(la), len(lb))):
+                        xa = la[li] if li < len(la) else "(end)"
+                        xb = lb[li] if li < len(lb) else "(end)"
+                        if xa != xb:
+                            diffs.append((li + 1, xa, xb))
+                    for line_no, xa, xb in diffs[:30]:
+                        lines.append(f"  - L{line_no} IL2CPP: `{xa}`")
+                        lines.append(f"  - L{line_no} CoreCLR: `{xb}`")
+                    if len(diffs) > 30:
+                        lines.append(f"  - ... ({len(diffs) - 30} more differing lines in this section)")
+                    shown += 1
+                    if shown >= 2:
+                        break
+            if shown == 0:
+                lines.append("- Trace files are identical!")
+            lines.append("")
+    trace_root = evidence / "trace"
+    if trace_root.is_dir():
+        archive = evidence / "trace.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            tar.add(trace_root, arcname="trace")
+        shutil.rmtree(trace_root)
+    summary_text = "\n".join(lines) + "\n"
+    (evidence / "trace-summary.md").write_text(summary_text)
+    print(summary_text, end="")
+    if summary_file := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary_file, "a") as output:
+            output.write(summary_text)
+
+
 def main():
     version = Path("ProjectSettings/ProjectVersion.txt").read_text().split()[1]
     editor = f"/Applications/Unity/Hub/Editor/{version}/Unity.app/Contents/MacOS/Unity"
     env = {name: value for name, value in os.environ.items() if not name.startswith("PHYSICS_REPLAY_")}
     errors = []
     failed_backends = set()
-    for scope, selection in SCOPES:
+    scopes = (("diag", custom_filter),) if (custom_filter := os.environ.get("RS_REPLAY_FILTER")) else SCOPES
+    for scope, selection in scopes:
         evidence = EVIDENCE / scope
         evidence.mkdir(parents=True, exist_ok=True)
         if out_of_time():
@@ -317,6 +430,8 @@ def main():
                 errors.append(f"{scope} {backend}: {error}")
                 failed_backends.add(backend)
         compare(scope, evidence, errors)
+        if os.environ.get("RS_REPLAY_TRACE") == "1":
+            summarize_traces(scope, evidence)
     if errors:
         text = "Incomplete measurement:\n" + "".join(f"- {error}\n" for error in errors)
         print(text)

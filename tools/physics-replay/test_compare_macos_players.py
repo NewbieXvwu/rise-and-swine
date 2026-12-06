@@ -211,5 +211,32 @@ class RunPlayerTests(unittest.TestCase):
         self.assert_gone(int(pid_file.read_text()))
 
 
+class SummarizeTracesTests(unittest.TestCase):
+    def test_summarize_traces_reports_first_diff_and_archives_traces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp)
+            (evidence / "editor.json").write_text(json.dumps(report(KEYS)))
+            (evidence / "editor.steps.tsv").write_text(f"{KEYS[0]}\ta,b\n{KEYS[1]}\tc,d\n")
+            (evidence / "IL2CPP.steps.tsv").write_text(f"{KEYS[0]}\ta,b\n{KEYS[1]}\tc,d\n")
+            (evidence / "CoreCLR.steps.tsv").write_text(f"{KEYS[0]}\ta,b\n{KEYS[1]}\tc,e\n")
+            for backend, line in (("IL2CPP", "body v=(1,2,3)"), ("CoreCLR", "body v=(1,2,4)")):
+                folder = evidence / "trace" / backend
+                folder.mkdir(parents=True)
+                safe = KEYS[1].replace("/", "_") + ".txt"
+                (folder / safe).write_text(f"# before step 1\ninit=1\n# after step 1\nbody v=(0,0,0)\n# after step 2\n{line}\n")
+            with mock.patch.object(compare, "BACKENDS", ["IL2CPP", "CoreCLR"]), \
+                    mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}), \
+                    redirect_stdout(io.StringIO()):
+                compare.summarize_traces("diag", evidence)
+            summary = (evidence / "trace-summary.md").read_text()
+            self.assertIn(f"| `{KEYS[0]}` | identical |", summary)
+            self.assertIn(f"| `{KEYS[1]}` | 2 |", summary)
+            self.assertIn("# after step 2", summary)
+            self.assertIn("IL2CPP: `body v=(1,2,3)`", summary)
+            self.assertIn("CoreCLR: `body v=(1,2,4)`", summary)
+            self.assertTrue((evidence / "trace.tar.gz").is_file())
+            self.assertFalse((evidence / "trace").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

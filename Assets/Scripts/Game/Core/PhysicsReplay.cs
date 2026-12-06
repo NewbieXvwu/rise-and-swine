@@ -449,9 +449,9 @@ namespace RiseAndSwine.Core
 			// PHYSICS_REPLAY_SAMPLE_SLOTS, and never fewer than the seeds run), so a
 			// run with fewer seeds, in the Editor or a player, replays the first
 			// seeds of the 50-seed baseline at the same clocks.
-			int sampleSlots = statistical ?
-				Math.Max(samples, forceCompare ? StatisticalSampleSlots : ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", StatisticalSampleSlots)) :
-				samples;
+			int defaultSampleSlots = statistical ? StatisticalSampleSlots : samples;
+			int sampleSlots = forceCompare ? defaultSampleSlots :
+				Math.Max(samples, ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", defaultSampleSlots));
 			bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
 			writeReport &= !forceCompare;
 			string layer = statistical ? "statistical" : "strict";
@@ -524,7 +524,8 @@ namespace RiseAndSwine.Core
 				}
 			}
 
-			int batchSize = statistical ? StatisticalBatchSize : StrictBatchSize;
+			int defaultBatchSize = statistical ? StatisticalBatchSize : StrictBatchSize;
+			int batchSize = forceCompare ? defaultBatchSize : ReadPositiveInt("PHYSICS_REPLAY_BATCH_SIZE", defaultBatchSize);
 			var batches = new List<BatchPlan>();
 			BatchPlan currentBatch = null;
 			int currentGroup = -1;
