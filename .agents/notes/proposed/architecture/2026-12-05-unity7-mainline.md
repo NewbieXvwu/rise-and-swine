@@ -16,7 +16,7 @@ Status: proposed
 
 **现在不迁主线。** 引擎本身已经证明不是障碍，可以把 7.0 迁移从"手感风险"降级为"工具链工作量"；但在下面三件事完成前不切：
 
-1. ~~统计层改在播放器里比较~~（2026-12-06 已完成，见下文"统计层"）：以 6.7 IL2CPP 播放器为基准，7.0 IL2CPP 播放器全量逐位相同；7.0 CoreCLR 播放器有 3 个蓝图超容差，与 6.7 CoreCLR 播放器逐位相同，所以这是换后端（IL2CPP → CoreCLR）的差异，与引擎版本无关。7.0 本身已不再卡手感；发 CoreCLR 版之前，要先定位这 3 个蓝图（归 [桌面脚本后端](2026-12-05-desktop-scripting-backend.md) 那篇管）。
+1. ~~统计层改在播放器里比较~~（2026-12-06 已完成，见下文"统计层"）：以 6.7 IL2CPP 播放器为基准，7.0 IL2CPP 播放器全量逐位相同；7.0 CoreCLR 播放器有 3 个蓝图超容差，与 6.7 CoreCLR 播放器逐位相同，所以这是换后端（IL2CPP → CoreCLR）的差异，与引擎版本无关。7.0 本身已不再卡手感；发 CoreCLR 版之前，要先定位这 3 个蓝图（归 [桌面脚本后端](2026-12-05-desktop-scripting-backend.md) 那篇管）。2026-12-07 已定位（见下文"CoreCLR 分歧的原因"）：IL2CPP 把 `Mathf` 的超越函数编成 C 的单精度函数，CoreCLR 算双精度再舍入；按诊断分支的改法，CoreCLR 与 IL2CPP 在这些蓝图上 1000 步逐位相同，IL2CPP 自身不变。修复另开任务。
 2. 模组加载器进游戏本体，在 7.0 CoreCLR 发行版播放器上跑通 #201 的四个用例。Harmony 本身已经不是障碍：探针播放器保留 CoreLib、解析 `mscorlib` 门面后，6.7 与 7.0 的 CoreCLR 播放器四个用例全过（run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919)，见下文 Harmony 一节），剩下的是把这套做法写进加载器。
 3. 7.0 进入 Beta（a23 日志里已出现 `7000.0.0b1` 的修复标记）。
 
@@ -92,6 +92,42 @@ CoreCLR 的 3 个超容差蓝图：`episode_1_cave/level_33/three-star` 50/50 �
 **按维护者的标准，7.0 Editor 没有过门槛**：6 个蓝图超容差，其中 3 个是确定性蓝图从必过变成几乎必败。原来接着写"这 6 个蓝图在三个播放器上前 120 步逐位相同"，那是残缺关卡的播放器，作废；有效的结论见上面的播放器统计层：这次超容差衡量的是 Editor 从 Mono 换成 CoreCLR，不是引擎，也不是玩家拿到的游戏。
 
 7.0 Editor 跑统计层慢得多：每进一次 Play 模式要做约 75 秒的资源刷新加域重载，统计层每关一个 Play 会话，CI 上每关约 15 分钟，是 6.7 的 3 倍；严格层每 20 关一个会话，只慢 1.3 倍（398 s → 512 s）。
+
+### CoreCLR 分歧的原因（2026-12-07，[#335](https://github.com/NewbieXvwu/rise-and-swine/pull/335)）
+
+**原因。** 6000.7.0b11 的 `Unity.IL2CPP.dll` 里有一张内建函数表，把 `UnityEngine.Mathf::Sin/Cos/Tan/Asin/Acos/Atan/Atan2/Pow/Exp/Log/Log10`（以及 Sqrt/Abs/Ceil/Floor/Round）在调用处直接编成 C 的单精度函数 `sinf`…`powf`、`expf`；Mono 和 CoreCLR 执行 `Mathf` 的托管实现 `(float)Math.X((double)x)`，即双精度函数再舍入成 float，个别输入差最后一位（Sqrt 等五个两种算法结果相同）。#201 的浮点探针只测了加减乘，所以没看到。CoreCLR 上的 `MathF.X` 调用的就是 IL2CPP 用的同一批 C 单精度函数；CoreCLR 播放器定义了 `ENABLE_CORECLR`。
+
+第二层：IL2CPP 生成的 C++ 由 clang 编译，参数是常量时 clang 会在调用处化简或折叠，`Pow(x, 0.5f)` 变成 `sqrtf`（Darwin 默认不设 errno），`Pow(x, 2f)` 变成 `x * x`，`Pow(x, 1f)` 变成 `x`，`Pow(2f, x)` 变成 `exp2f`，`Sin(常量)` 按双精度在编译期算好。不能内联的包装函数会把常量藏起来：诊断分支 v1 让所有调用都过包装，IL2CPP 自己在 `level_33/three-star` 第 127 步变了（`MotorWheel` 的力衰减：`powf` 得 `3f33c6a6`，发行版用的开方是 `3f33c6a7`）。
+
+**每个蓝图的首个分歧步与对应调用**（分歧步来自 Gemini 的诊断 run [47681957816](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47681957816)，13 个蓝图 × 1000 步；调用来自 IL2CPP 播放器的数学日志，正好在分歧那一步单双精度结果不同的调用）：
+
+| 蓝图 | 首个分歧步 | 先不同的量 | 那一步的调用 |
+| --- | --- | --- | --- |
+| `episode_1_cave/level_33/three-star` | 141 | 只有轮子的旋转（速度、角速度相同） | `MotorWheel.cs:110` `Sin`（假轮的摆动） |
+| `episode_3/test10/three-star` | 63 | 只有轮子的旋转 | `CartWheel.cs:99` `Sin`（假轮的摆动） |
+| `episode_5_cave/scenario_97/one-star` | 41 | 绳段速度差 2–3 ulp | `Rope.cs:397` `Pow(linkDistance, 0.75f)` |
+| `level_33/one-star`、`three-star-2`，`test10/three-star-3`，`scenario_97/three-star` | 647、172、56、285 | 轮子旋转或整车速度 | `CartWheel.cs:99` / `MotorWheel.cs:110` `Sin` |
+| `episode_6_level_8/one-star` | 1 | 绳段速度 | `Rope.cs:397` `Pow` |
+| `episode_6_level_iii` 两个蓝图 | 第 1 步之前 | 桥板初始旋转差 2 ulp | `Bridge.cs:121` `Atan2`（`OnDataLoaded`） |
+
+假轮摆动本来是视觉效果，只改轮子刚体的子节点 `m_fakeWheelPivot.localRotation`，但会让刚体旋转差几个 ulp，所以发行版的手感里包含它，修复必须逐位复现它，不能把它删掉。
+
+**证明**（`macos-release.yml` 严格回放，IL2CPP 与 CoreCLR 播放器，6000.7.0b11）：
+
+| run | 分支状态 | CoreCLR 与 IL2CPP（13 行 × 1000 步） | IL2CPP 与改前比 |
+| --- | --- | --- | --- |
+| [47681957816](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47681957816) | 改前 | 3 行相同，10 行不同 | — |
+| [47694065632](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47694065632) | v1：所有调用过包装 | 13 行全同 | 12/13 相同，`level_33/three-star` 变了（开方化简丢了） |
+| [47697251237](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697251237) | v2：常量参数的调用按 IL2CPP 编出的样子改写，其余过包装 | **13 行全同** | **13/13 相同**，每步哈希文件逐字节相同；Mono Editor 的也逐字节相同 |
+
+待出结果：全量 607 行 × 120 步的严格回放 run [47697262135](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697262135)（IL2CPP 要与 run 47645451124 相同，CoreCLR 要与 IL2CPP 相同）；CoreCLR 统计层 run [47697291985](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47697291985)（3 个超容差蓝图和 test16，对比 6.7 IL2CPP 基准 47645408103）。
+
+**建议的修法**（另开任务，归[桌面脚本后端](2026-12-05-desktop-scripting-backend.md)那篇）：
+
+1. `RiseAndSwine.Core.FloatMath` 提供 Sin、Cos、Tan、Asin、Acos、Atan、Atan2、Pow、Exp、Log（单参数）、Log10：`ENABLE_IL2CPP` 或 `ENABLE_MONO` 时调用 `Mathf.X`（IL2CPP 编出的 C++ 同样是 `powf(a, b)`），其余（CoreCLR 播放器和 7.0 的 Editor）调用 `MathF.X`。
+2. 常量参数的调用写成 IL2CPP 编出的形式：`Pow(x, 0.5f)` 改成 `Mathf.Sqrt(x)`（MotorWheel、StickyWheel、Bird），`Pow(x, 2f)` 改成 `x * x`（Rope），`Pow(x, 1f)` 改成 `x`（两个滚动列表）；`Mathf.Sin/Cos(常量)` 和 `Mathf.Pow(2f, x)` 保持原样（与 CoreCLR 结果相同，或只影响渲染和 Editor 里生成地形）。其余约 105 处调用改成 `FloatMath`。
+3. `tools/namecheck` 加检查：第一方代码里除 `FloatMath` 外不许直接调用这些 `Mathf` 函数，参数全是常量的调用和 `Pow(2f, x)` 例外；指数是 0.5、1、2 常量的 `Pow` 必须改写成开方、`x` 或 `x * x`。
+4. 验收：全量严格回放里 IL2CPP 与 main 逐位相同，CoreCLR 与 IL2CPP 逐位相同。
 
 ### CoreCLR 播放器
 
