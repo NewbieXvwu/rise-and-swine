@@ -28,11 +28,21 @@ public sealed class PhysicsReplayTests
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
 
+	// The local Unity check (tools/ci/test_plan.py) runs the quick Edit Mode
+	// tests first and these slow Play mode replays after the Play Mode tests,
+	// so a quick failure ends it early. It leaves out the ParityCovered ones
+	// when the full baked level parity check (BakedLevelsMatchBytes), which
+	// asserts everything they do, runs in the same check.
+	private const string Replay = "PhysicsReplay";
+	private const string ParityCovered = "PhysicsReplayCoveredByParity";
+
 	[UnityTest]
+	[Category(ParityCovered)]
 	[Timeout(1_800_000)]
 	public IEnumerator Strict() => RunReplaySession(false, null);
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator FilteredStrictMatchesBaseline() =>
 		// episode_1/level_14 (canonical index > 0 in batch 0), episode_4/scenario_56
@@ -57,6 +67,7 @@ public sealed class PhysicsReplayTests
 	// whose children have rotations the Transform setter changes, and the dark
 	// sandbox has spring joint ropes and floating star boxes.
 	[UnityTest]
+	[Category(ParityCovered)]
 	[Timeout(900_000)]
 	public IEnumerator BakedPilotLevelsMatchBytes() =>
 		RunReplaySession(false,
@@ -86,11 +97,13 @@ public sealed class PhysicsReplayTests
 	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator DarkLevelInitializesLightCollidersBeforeFirstStep() =>
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, true);
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator DarkLevelFailsBeforeFirstStepWithoutLightColliders() =>
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, false,
@@ -251,6 +264,7 @@ public sealed class PhysicsReplayTests
 	// Pauses, breakpoints, screenshots and rewinds leave every frame's
 	// trajectory hash as it was (rs_sim.py selftest).
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(1_800_000)]
 	public IEnumerator SimHostInvariance() => WithSimHost("selftest --pause 2");
 

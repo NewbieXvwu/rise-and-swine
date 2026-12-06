@@ -139,3 +139,51 @@ merge_head() {
     merge_error="$(first_lines "$output")"
     return 2
 }
+
+# The tree git makes of merging $2 into $1, printed when the merge is clean;
+# returns 1 otherwise. The same merge as merge_head, made in memory.
+clean_merge_tree() {
+    local output
+    output="$(git -C "$project" merge-tree --write-tree --no-messages "$1" "$2" 2>/dev/null)" || return 1
+    head -n 1 <<<"$output"
+}
+
+# The trees that passed a check, in $passed_trees, one per line:
+#   <tree> <checks key> <unix time> <what passed>
+# A check's result depends only on the files of the tree it tested (and the
+# Unity version, a file of that tree) and on the check scripts, named by
+# the checks key. A head whose merge with origin/main is one of these trees
+# under the same key would be tested on exactly the same files, so the next
+# check of it posts the earlier result instead of running Unity again: a
+# branch that passed and then merged main, when main has not moved since
+# (catch-up.sh). A head whose own tree is one of them is the merge that
+# passed, which a success status on the old head stands for as long as it
+# stands. The file lives in the worktree's Logs/, which the reset keeps,
+# and holds the newest PASSED_TREES_KEEP entries.
+PASSED_TREES_KEEP="${PASSED_TREES_KEEP:-500}"
+
+# Prints what passed on tree $1 under checks key $2, the newest entry.
+passed_tree() {
+    [[ -f "$passed_trees" ]] || return 1
+    awk -v tree="$1" -v key="$2" '
+        $1 == tree && $2 == key { found = $0 }
+        END { if (found == "") exit 1; sub(/^[^ ]+ [^ ]+ [^ ]+ /, "", found); print found }' "$passed_trees"
+}
+
+# Records that tree $1 passed under checks key $2; $3 says what passed.
+record_passed_tree() {
+    printf '%s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" >>"$passed_trees" || return 1
+    if [[ "$(wc -l <"$passed_trees")" -gt "$PASSED_TREES_KEEP" ]]; then
+        tail -n "$PASSED_TREES_KEEP" "$passed_trees" >"$passed_trees.new" && mv "$passed_trees.new" "$passed_trees"
+    fi
+}
+
+# Prints what passed on the tree head $1 would be tested on: its merge with
+# origin/main, or its own tree; returns 1 when neither passed under key $2.
+head_passed() {
+    local tree
+    if tree="$(clean_merge_tree origin/main "$1")" && passed_tree "$tree" "$2"; then
+        return 0
+    fi
+    tree="$(git -C "$project" rev-parse -q --verify "$1^{tree}" 2>/dev/null)" && passed_tree "$tree" "$2"
+}

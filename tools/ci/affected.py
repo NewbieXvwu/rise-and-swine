@@ -38,6 +38,7 @@ UNITY_AFFECTED_PREFIXES = (
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/test_plan.py",
     "tools/ci/editor_lock.py",
     "tools/ci/editor_reset.py",
     "tools/ci/unity_audio.py",
@@ -90,11 +91,13 @@ LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "le
 # is [Explicit] and takes about 20 minutes. It runs when the bakes can change
 # (everything level-bake selects) and when the check itself changes: the
 # replay harness, the snapshot it compares, the game code the snapshot asks
-# (the light pool's objects, the silent audio clock's play-on-awake), and the
-# scripts that request it and judge its result.
+# (the light pool's objects, the silent audio clock's play-on-awake), the
+# scripts that request it and judge its result, and the plan that leaves the
+# replays it covers out of the Edit Mode tests when it runs.
 LEVEL_PARITY_FILES = {
     "tools/ci/local-unity-check.sh",
     "tools/ci/unity-test-run.sh",
+    "tools/ci/test_plan.py",
     "tools/ci/editor_lock.py",
     "tools/ci/editor_reset.py",
     "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs",
