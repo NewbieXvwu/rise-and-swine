@@ -463,7 +463,7 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
 
-The files of `LegacyPartIds` and `PartIds` (18) are not counted: they are the
+The files of `LegacyPartIds`, `PartIds` (18) and `LegacyPartIdsTestSupport` are not counted: they are the
 boundary the migration ends at. I2-6 turns the list into a fixed allowlist of
 the whole boundary (the frozen table, contraption reading and writing,
 serialized fields, the cheat menu).

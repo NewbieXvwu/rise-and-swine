@@ -16,6 +16,10 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// </summary>
 	public sealed class LegacyPartIdsTests
 	{
+		// The lookups CheckUndefined makes without a row, each logging once.
+		private const int UndefinedIntegers = 3;
+		private const int UndefinedNames = 4;
+
 		internal static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.LegacyPartIdsTestSupport, Assembly-CSharp", throwOnError: true);
 
 		// Integer, enum value, name and ID each lead to the same row.
@@ -39,11 +43,11 @@ namespace RiseAndSwine.Tests.NameGuards
 		[Test]
 		public void UndefinedValuesLogAnError()
 		{
-			for (int i = 0; i < 3; i++)
+			for (int i = 0; i < UndefinedIntegers; i++)
 			{
 				LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: .* is not a part integer\\.$"));
 			}
-			for (int i = 0; i < 4; i++)
+			for (int i = 0; i < UndefinedNames; i++)
 			{
 				LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: .* is not a part name\\.$"));
 			}

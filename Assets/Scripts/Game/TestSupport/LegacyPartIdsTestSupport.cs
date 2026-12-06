@@ -108,7 +108,7 @@ namespace RiseAndSwine.TestSupport
 		public static string CheckUndefined()
 		{
 			List<string> errors = new List<string>();
-			foreach (int integer in new[] { (int)BasePart.PartType.MAX, -1, 1000 })
+			foreach (int integer in new[] { (int)BasePart.PartType.MAX, -1, int.MaxValue })
 			{
 				if (LegacyPartIds.ToId(integer) != ResourceId.None)
 				{
