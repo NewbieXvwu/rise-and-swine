@@ -6,8 +6,13 @@ Usage: python3 -I tools/check.py [--base <ref>]
 Every agent and contributor runs this before each commit (see AGENTS.md).
 It exits non-zero and prints one line per problem. Further checks (name
 references in level data, prefabs and scenes) are added to CHECKS below.
+
+The checks see Git's tracked files plus untracked files it does not ignore,
+because agents run this before `git add` as well as before the commit: a
+new file must be checked exactly like a committed one.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -31,9 +36,20 @@ def git(*args):
 
 
 def project_files():
-    """Tracked files plus untracked files that are not ignored."""
+    """Tracked files plus untracked files that are not ignored.
+
+    A tracked file deleted from the working tree is left out: there is no
+    file left to check. A file staged in the index and also present as an
+    untracked path is listed by Git only once.
+    """
     out = git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
     return {f for f in out.split("\0") if f and os.path.exists(os.path.join(ROOT, f))}
+
+
+def untracked_files():
+    """Untracked files Git does not ignore, sorted by Git."""
+    out = git("ls-files", "--others", "--exclude-standard", "-z")
+    return [f for f in out.split("\0") if f]
 
 
 def check_meta_files(files):
@@ -84,16 +100,42 @@ def check_duplicate_guids(files):
 
 # Hand-written text files. Unity writes trailing spaces in its own YAML
 # (`m_Name: `), so .meta, .asset, .prefab, .unity and the like are left out.
-WHITESPACE_PATHSPECS = [
-    f"*.{ext}"
-    for ext in ("cs", "py", "sh", "yml", "yaml", "md", "shader", "cginc", "hlsl", "uss", "uxml", "mm", "m", "h", "json")
-]
+WHITESPACE_EXTENSIONS = (
+    "cs", "py", "sh", "yml", "yaml", "md", "shader", "cginc", "hlsl", "uss", "uxml", "mm", "m", "h", "json"
+)
+WHITESPACE_PATHSPECS = [f"*.{ext}" for ext in WHITESPACE_EXTENSIONS]
+
+
+def check_untracked_whitespace():
+    """Whitespace errors in new files that are not staged yet.
+
+    `git diff --check` cannot see an untracked file, so each one is compared
+    with an empty file under the same rules. The exit code is 0 or 1 when
+    there is no error (1 just means the files differ); 3 means errors were
+    found. Any other code is reported as a failure of the check itself.
+    """
+    suffixes = tuple(f".{ext}" for ext in WHITESPACE_EXTENSIONS)
+    problems = []
+    for path in untracked_files():
+        if not path.endswith(suffixes):
+            continue
+        result = subprocess.run(
+            ["git", "diff", "--no-index", "--check", "--", os.devnull, path],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        lines = [line for line in result.stdout.splitlines() if line and not line.startswith("+")]
+        if lines:
+            problems += lines
+        elif result.returncode not in (0, 1):
+            problems.append(f"{path}: git diff --check failed: {result.stderr.strip()}")
+    return problems
 
 
 def check_whitespace(base):
     """No whitespace errors (trailing spaces, conflict markers) in changed lines of hand-written files."""
+    problems = check_untracked_whitespace()
     if base is None:
-        return []
+        return problems
     result = subprocess.run(
         ["git", "diff", "--check", f"{base}...HEAD", "--", *WHITESPACE_PATHSPECS],
         cwd=ROOT, capture_output=True, text=True,
@@ -103,7 +145,8 @@ def check_whitespace(base):
         cwd=ROOT, capture_output=True, text=True,
     )
     out = (result.stdout + staged.stdout).strip()
-    return [line for line in out.splitlines() if line and not line.startswith("+")]
+    problems += [line for line in out.splitlines() if line and not line.startswith("+")]
+    return problems
 
 
 NAME_CHECK_DIR = os.path.join(ROOT, "tools", "namecheck")
@@ -241,6 +284,25 @@ def check_offline_cake_race(files):
     return problems
 
 
+BLAME_IGNORE_TOOL = os.path.join(ROOT, "tools", "blame_ignore.py")
+
+
+def check_blame_ignore(files):
+    """Every .git-blame-ignore-revs entry is a full commit hash.
+
+    `git blame --ignore-revs-file` fails on an abbreviated entry, so the
+    file is parsed line by line here instead of being left to the first
+    blame that reads it. The tool asks git for the object's type when this
+    clone has the commit.
+    """
+    if ".git-blame-ignore-revs" not in files:
+        return []
+    spec = importlib.util.spec_from_file_location("rs_blame_ignore", BLAME_IGNORE_TOOL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.check(ROOT)
+
+
 NOTES_DIR = os.path.join(ROOT, ".agents", "notes")
 NOTES_SCRIPTS = os.path.join(".claude", "skills", "write-notes-like-deepseek", "scripts")
 
@@ -266,7 +328,32 @@ def check_decision_notes():
     return problems
 
 
-TOOL_TEST_DIRS = [os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"), os.path.join("tools", "ci")]
+# unittest discovery does not enter folders without __init__.py, so the
+# controller's and the sandbox's folders are listed on their own. The root
+# holds the tests of the blame ignore check.
+TOOL_TEST_DIRS = ["tools", os.path.join("tools", "analysis"), os.path.join("tools", "screenshots"), os.path.join("tools", "physics-replay"),
+                  os.path.join("tools", "physics-replay", "sim"), os.path.join("tools", "physics-replay", "sandbox"), os.path.join("tools", "ci"),
+                  os.path.join(".github", "scripts")]
+
+
+def check_replay_guides(files):
+    """Every guide's header is valid, checked with Python's AST (not regex).
+
+    The same check the acceptance run makes before it runs a guide, so a
+    malformed guide fails the commit that adds it. guide_header imports its
+    level_index sibling, and only the guide's own folder is on sys.path when
+    the tools run as scripts.
+    """
+    path = os.path.join(ROOT, "tools", "physics-replay", "sim", "guide_header.py")
+    if not os.path.exists(path):
+        return []
+    sim = os.path.dirname(path)
+    if sim not in sys.path:
+        sys.path.insert(0, sim)
+    spec = importlib.util.spec_from_file_location("rs_guide_header", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.check_all(ROOT)
 
 
 def check_tool_tests(files):
@@ -284,7 +371,7 @@ def check_tool_tests(files):
     return problems
 
 
-CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_tool_tests]
+CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
 
 
 def default_base():

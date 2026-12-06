@@ -253,8 +253,19 @@ def main():
     from_grader = os.fdopen(int(sys.argv[1]), "r", encoding="utf-8")
     to_grader = os.fdopen(int(sys.argv[2]), "w", encoding="utf-8")
     sys.stdin = None
+    # The guide's output goes to a file, so Python buffers it until exit; the
+    # grader kills the process group as soon as it reads "end" or "error".
+    # Every message flushes what the guide printed before it, so the log
+    # keeps it however the process ends (CI lost it on Linux). Past the log
+    # cap (RLIMIT_FSIZE) the write fails and the rest is dropped.
+    outputs = (sys.stdout, sys.stderr)
 
     def send(message):
+        for output in outputs:
+            try:
+                output.flush()
+            except OSError:
+                pass
         to_grader.write(json.dumps(message, separators=(",", ":")) + "\n")
         to_grader.flush()
 
@@ -288,13 +299,26 @@ def main():
             raise SimError("the guide defines no play(sim)")
         play(sim)
     except SimError as error:
+        flush_output()
         send({"op": "error", "error": str(error)})
         return 0
     except BaseException as error:
+        flush_output()
         send({"op": "error", "error": describe_exception(error)})
         return 0
+    # The grader may end the process once it has the last message; what the
+    # guide printed must be in its log first.
+    flush_output()
     send({"op": "end"})
     return 0
+
+
+def flush_output():
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except (OSError, ValueError):
+            pass
 
 
 def describe_exception(error):

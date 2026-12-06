@@ -106,7 +106,7 @@ case "${1:-}" in
                         && [[ -d "$RS_REPLAY_OUTPUT/$backend/StrictReplay.app" ]]; then
                         built=$((built + 1))
                     else
-                        echo "::warning::The $backend replay player did not build; see build-$backend.log in the macos-strict-replay artifact."
+                        echo "::warning::The $backend replay player did not build; see build-$backend.log in the replay evidence artifact."
                         mkdir -p "$RS_REPLAY_OUTPUT/$backend"
                         [[ -f "$RS_REPLAY_OUTPUT/$backend/build-failed.txt" ]] ||
                             echo "the Editor build stopped; see build-$backend.log" >"$RS_REPLAY_OUTPUT/$backend/build-failed.txt"

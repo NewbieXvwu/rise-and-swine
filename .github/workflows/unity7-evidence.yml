@@ -223,7 +223,7 @@ jobs:
           bash .github/scripts/unity-macos.sh build replay
           python3 -I tools/physics-replay/compare_macos_players.py
       - name: Capture with the CoreCLR player
-        if: ${{ !cancelled() && steps.open.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.open.outcome == 'success' && !contains(needs.plan.outputs.parts, 'skipcapture70') }}
         continue-on-error: true
         working-directory: ${{ runner.temp }}/unity7-copy
         run: bash tools/unity7-evidence/ci.sh capture "$RUNNER_TEMP/unity7-copy" CoreCLR

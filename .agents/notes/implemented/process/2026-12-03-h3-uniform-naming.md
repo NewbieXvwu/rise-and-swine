@@ -20,10 +20,10 @@ H3 原来的规则有两条：字段向本类多数风格靠拢，序列化字�
 - **可度量的完成标准**：[风格检查](../../../../tools/namecheck/README.md#h3-style-ratchet)用 Roslyn 语义模型统计 Git 跟踪的自有 C#，包括编辑器与测试代码。存量和行为规则（Unity null、结构体属性副本调用、`static readonly` 数值常量）都按文件和类别记在同一个基线里。基线必须与源码精确相等，名额不能比 Git 基准增加。用 `--write-style-baseline` 删除已经修复的条目，或将 Git 识别出的移动文件迁到新路径。行为规则的条目清空后，任何新的一处都会失败。两种过渡特性在迁移期间只计数，数据迁完时才将报告改成必须为零。
 - **序列化字段也改名**：改名工具照常插入 `[FormerlySerializedAs]`。所有序列化字段改完后，在 6.7 集成 Editor 里串行跑一次 Reserialize All 并重建 AssetBundle；检查确认 prefab、场景和资产里都没有旧键（包括 prefab 覆盖项的 `propertyPath`）；然后单独一个提交删掉全部 `[FormerlySerializedAs]`。`.anim` 曲线不认这个特性，字段被曲线绑定时，曲线路径要在同一个 PR 里改写。
 - **`[LevelDataName]` 随 `ObjectDeserializer` 一起删**：关卡烘焙器写出的 prefab 直接用新字段名，所以改名不必等烘焙，两者可以并行。
-- **减少名字即数据**：`MethodCaller` 和 `PullButton.methodToCall` 改成接口，或每种动作一个小组件，加编辑器迁移脚本。存档只经过 DTO 读写，键名和 XML 标签显式写在 DTO 上。`BasePart.PartType` 这类成员名会进存档键的枚举，等 I2 改成字符串 ID 时再动。
+- **减少名字即数据**：`MethodCaller` 和 `PullButton.methodToCall` 改成接口，或每种动作一个小组件，加编辑器迁移脚本。存档只经过 DTO 读写，键名和 XML 标签显式写在 DTO 上（做法见 [H3e 存档键目录与 DTO](../../proposed/architecture/2026-12-05-save-dtos.md)）。`BasePart.PartType` 这类成员名会进存档键的枚举，等 I2 改成字符串 ID 时再动。
 - **按子系统一次做完**：每个子系统依次做局部变量、成员、序列化字段、可以证明 IL 不变的语法现代化、常量命名、类型和重要方法的摘要注释，然后从白名单里删掉。
 - **顺序**：规则和检查 → 收尾进行中的迁移（10 个文件里 13 个旧 Animation 组件、2 个文件里的 TextMesh、19 个 prefab 用的 Spine 运行时），不给马上要删的代码改名 → 目录和 namespace 作为一次串行的机械性改动 → 按子系统清理，同时并行做关卡烘焙和 `MethodCaller` 强类型化 → Reserialize All，删除 `[FormerlySerializedAs]` → 拆巨型类，按 I1 架构收拢全局状态。
-- **namespace 放在大批改名之前**：6.7 只支持 C# 9，没有 file-scoped namespace，加 namespace 等于整个文件多缩进一层。先做完，之后的改名 PR 都在最终结构上进行，不会和它冲突。目录、namespace 映射和工具见[目录与 namespace](../../proposed/architecture/2026-12-04-folders-and-namespaces.md)。`internal` 收紧留到拆 asmdef 时和 Modding API 一起定：只有一个程序集时，`internal` 和 `public` 没有区别。
+- **namespace 放在大批改名之前**：6.7 只支持 C# 9，没有 file-scoped namespace，加 namespace 等于整个文件多缩进一层。先做完，之后的改名 PR 都在最终结构上进行，不会和它冲突。目录、namespace 映射和工具见[目录与 namespace](../architecture/2026-12-04-folders-and-namespaces.md)。`internal` 收紧留到拆 asmdef 时和 Modding API 一起定：只有一个程序集时，`internal` 和 `public` 没有区别。
 
 ## Alternatives considered
 

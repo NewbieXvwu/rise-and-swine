@@ -14715,7 +14715,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 1
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 0
       intValue: 0
@@ -14917,7 +14917,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 1
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 0
       intValue: 0
@@ -14976,7 +14976,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 1
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 0
       intValue: 0
@@ -15116,7 +15116,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 1
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 0
       intValue: 0
@@ -15349,7 +15349,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 1
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 0
       intValue: 0
@@ -15527,7 +15527,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactPlayback
   m_Clip: {fileID: 4900000, guid: 3af2cbe33387e4498803cc62d8899857, type: 3}
   m_AnimationName: 
   m_Loop: 0
@@ -15668,7 +15668,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 16
   SlotName: Pipe_Corner5
   AttachmentName: Pipe_Corner1
@@ -15754,7 +15754,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 11
   SlotName: DustCurtain_Base6
   AttachmentName: DustCurtain_Base
@@ -15904,7 +15904,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 36
   SlotName: AbortButton_Base
   AttachmentName: AbortButton_Base
@@ -15957,7 +15957,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactBoneOverride
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactBoneOverride
   Source: {fileID: 183}
   Position: 1
   Rotation: 1
@@ -16008,7 +16008,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 17
   SlotName: Pipe_Corner7
   AttachmentName: Pipe_Corner1
@@ -16062,7 +16062,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 37
   SlotName: AbortButton
   AttachmentName: AbortButton
@@ -16116,7 +16116,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 48
   SlotName: Datatape2
   AttachmentName: Datatape
@@ -16202,7 +16202,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 58
   SlotName: Lever_Shaft
   AttachmentName: Lever_Shaft
@@ -16256,7 +16256,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 68
   SlotName: Tank_Specular
   AttachmentName: Tank_Specular
@@ -16278,7 +16278,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.WorldTextLayout
   anchor: 4
   alignment: 1
   offsetZ: 0
@@ -16487,7 +16487,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 64
   SlotName: Light3
   AttachmentName: light
@@ -16541,7 +16541,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 6
   SlotName: DustCurtain_Base
   AttachmentName: DustCurtain_Base
@@ -16819,7 +16819,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 18
   SlotName: Pipe_Corner3
   AttachmentName: Pipe_Corner1
@@ -16873,7 +16873,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 31
   SlotName: Datatape4
   AttachmentName: Datatape
@@ -16927,7 +16927,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 62
   SlotName: Light
   AttachmentName: light
@@ -16981,7 +16981,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 22
   SlotName: Pipe_Seam2
   AttachmentName: Pipe_Seam2
@@ -17067,7 +17067,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 26
   SlotName: machine4_Bottom
   AttachmentName: machine4_Bottom
@@ -17089,7 +17089,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactPlayback
   m_Clip: {fileID: 4900000, guid: 83abd0e872b74449bae5c2a3bef62924, type: 3}
   m_AnimationName: 
   m_Loop: 0
@@ -17139,7 +17139,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactBoneOverride
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactBoneOverride
   Source: {fileID: 121}
   Position: 1
   Rotation: 1
@@ -17190,7 +17190,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 30
   SlotName: Datatape3
   AttachmentName: Datatape
@@ -17244,7 +17244,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 5
   SlotName: Pillow
   AttachmentName: Pillow
@@ -17298,7 +17298,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 10
   SlotName: Slime_Drip
   AttachmentName: Slime_Drip
@@ -17352,7 +17352,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 49
   SlotName: Datatape6
   AttachmentName: Datatape
@@ -17406,7 +17406,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 66
   SlotName: Tank_fill
   AttachmentName: Tank_fill
@@ -17460,7 +17460,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 55
   SlotName: Screen_Item
   AttachmentName: Screen_Item
@@ -17514,7 +17514,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 7
   SlotName: DustCurtain_Base2
   AttachmentName: DustCurtain_Base
@@ -17568,7 +17568,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Slime_Droplet
   AttachmentName: Slime_Droplet
@@ -17622,7 +17622,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 15
   SlotName: Pipe_Corner1
   AttachmentName: Pipe_Corner1
@@ -17708,7 +17708,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 21
   SlotName: Pipe_Seam4
   AttachmentName: Pipe_Seam1
@@ -17786,7 +17786,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 56
   SlotName: DataRoll_L5
   AttachmentName: DataRoll_Small
@@ -17840,7 +17840,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 2
   SlotName: DustCurtain_Strip3
   AttachmentName: DustCurtain_Strip
@@ -17894,7 +17894,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: paper1
   AttachmentName: paper1
@@ -17948,7 +17948,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Pipe_Seam3
   AttachmentName: Pipe_Seam1
@@ -18002,7 +18002,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 1
   SlotName: Pipe_Tail
   AttachmentName: Pipe_Tail
@@ -18087,7 +18087,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 3
   SlotName: Pipe_Head2
   AttachmentName: Pipe_Head
@@ -18141,7 +18141,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: DustCurtain_Strip5
   AttachmentName: DustCurtain_Strip
@@ -18227,7 +18227,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 13
   SlotName: Pipe_Corner8
   AttachmentName: Pipe_Corner2
@@ -18281,7 +18281,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 23
   SlotName: Pipe_Seam5
   AttachmentName: Pipe_Seam2
@@ -18335,7 +18335,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 40
   SlotName: Lamp2
   AttachmentName: Lamp
@@ -18389,7 +18389,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 35
   SlotName: DataRoll_S
   AttachmentName: DataRoll_Large
@@ -18443,7 +18443,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 0
   SlotName: Machine_Background
   AttachmentName: Machine_Background
@@ -18561,7 +18561,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 54
   SlotName: Pipe_transparent
   AttachmentName: Pipe_transparent
@@ -18615,7 +18615,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 51
   SlotName: DataRoll_S3
   AttachmentName: DataRoll_Large
@@ -18669,7 +18669,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 24
   SlotName: Machine_Base
   AttachmentName: Machine_Base
@@ -18723,7 +18723,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 44
   SlotName: Meter_Arrow
   AttachmentName: Meter_Arrow
@@ -18840,7 +18840,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 19
   SlotName: Pipe_Seam1
   AttachmentName: Pipe_Seam1
@@ -19023,7 +19023,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 52
   SlotName: DataRoll_L4
   AttachmentName: DataRoll_Small
@@ -19108,7 +19108,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Box
   AttachmentName: Box
@@ -19259,7 +19259,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 33
   SlotName: DataRoll_L2
   AttachmentName: DataRoll_Small
@@ -19345,7 +19345,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 63
   SlotName: Light2
   AttachmentName: light
@@ -19399,7 +19399,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 11
   SlotName: Pipe_Corner2
   AttachmentName: Pipe_Corner2
@@ -19453,7 +19453,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 45
   SlotName: machine2
   AttachmentName: machine2_short
@@ -19507,7 +19507,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 70
   SlotName: Screen_wide
   AttachmentName: Screen_wide
@@ -19593,7 +19593,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 7
   SlotName: Pipe_Head3
   AttachmentName: Pipe_Head
@@ -19679,7 +19679,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 29
   SlotName: machine4_Top
   AttachmentName: machine4_Top
@@ -19733,7 +19733,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 39
   SlotName: Lamp
   AttachmentName: Lamp
@@ -19787,7 +19787,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 43
   SlotName: Meter_Pivot
   AttachmentName: Meter_Pivot
@@ -19841,7 +19841,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 69
   SlotName: Tubing_Long
   AttachmentName: Tubing_Long
@@ -19895,7 +19895,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 50
   SlotName: DataRoll_S2
   AttachmentName: DataRoll_Large
@@ -19949,7 +19949,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 5
   SlotName: DustCurtain_Strip6
   AttachmentName: DustCurtain_Strip
@@ -20003,7 +20003,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 45
   SlotName: machine2
   AttachmentName: machine2
@@ -20057,7 +20057,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 28
   SlotName: paper2
   AttachmentName: paper2
@@ -20111,7 +20111,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 57
   SlotName: machine3
   AttachmentName: machine3
@@ -20196,7 +20196,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 67
   SlotName: Tank
   AttachmentName: Tank
@@ -20346,7 +20346,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 8
   SlotName: Slime_Pipehead
   AttachmentName: Slime_Pipehead
@@ -20400,7 +20400,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 65
   SlotName: Tank_BG
   AttachmentName: Tank_BG
@@ -20454,7 +20454,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 14
   SlotName: Pipe_Corner4
   AttachmentName: Pipe_Corner2
@@ -20508,7 +20508,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 2
   SlotName: Pipe_Head
   AttachmentName: Pipe_Head
@@ -20692,7 +20692,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 32
   SlotName: DataRoll_L
   AttachmentName: DataRoll_Small
@@ -20809,7 +20809,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 38
   SlotName: AbortButton_Mask
   AttachmentName: AbortButton_Mask
@@ -20895,7 +20895,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: DustCurtain_Base4
   AttachmentName: DustCurtain_Base
@@ -20949,7 +20949,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 60
   SlotName: Lever_Handle
   AttachmentName: Lever_Handle
@@ -21003,7 +21003,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 5
   SlotName: Pillow
   AttachmentName: Slime_Pillow
@@ -21057,7 +21057,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 12
   SlotName: Pipe_Corner6
   AttachmentName: Pipe_Corner2
@@ -21111,7 +21111,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: machine1
   AttachmentName: machine1
@@ -21198,7 +21198,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 41
   SlotName: Lamp3
   AttachmentName: Lamp
@@ -21322,7 +21322,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 34
   SlotName: DataRoll_L3
   AttachmentName: DataRoll_Small
@@ -21376,7 +21376,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 1
   SlotName: DustCurtain_Strip2
   AttachmentName: DustCurtain_Strip
@@ -21430,7 +21430,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 8
   SlotName: DustCurtain_Base3
   AttachmentName: DustCurtain_Base
@@ -21484,7 +21484,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactBoneOverride
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactBoneOverride
   Source: {fileID: 211}
   Position: 1
   Rotation: 1
@@ -21535,7 +21535,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 47
   SlotName: Datatape5
   AttachmentName: Datatape
@@ -21589,7 +21589,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 46
   SlotName: Datatape
   AttachmentName: Datatape
@@ -21643,7 +21643,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 42
   SlotName: Meter_Frame
   AttachmentName: Meter_Frame
@@ -21754,7 +21754,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 53
   SlotName: Tubing_Short
   AttachmentName: Tubing_Short
@@ -21808,7 +21808,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 10
   SlotName: DustCurtain_Base5
   AttachmentName: DustCurtain_Base
@@ -21895,7 +21895,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 59
   SlotName: Lever_Mask
   AttachmentName: Lever_Mask
@@ -21949,7 +21949,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 3
   SlotName: DustCurtain_Strip4
   AttachmentName: DustCurtain_Strip
@@ -22003,7 +22003,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 61
   SlotName: Pullchain
   AttachmentName: Pullchain
@@ -22025,7 +22025,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.WorldTextLayout
   anchor: 4
   alignment: 1
   offsetZ: 0
@@ -22170,7 +22170,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 0
   SlotName: DustCurtain_Strip
   AttachmentName: DustCurtain_Strip
@@ -22305,7 +22305,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 0
   InheritScale: 1
   ShearX: 0
@@ -22339,7 +22339,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62f59b4677bc4c8eb5753ae7b5f0dcee, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactBoneOverride
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactBoneOverride
   Source: {fileID: 127}
   Position: 1
   Rotation: 1

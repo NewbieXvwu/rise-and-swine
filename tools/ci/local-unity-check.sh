@@ -7,19 +7,34 @@
 #
 # The PRs are merged in the given order onto origin/main in the worktree
 # (detached, never pushed) and the checks run once on the result, so what is
-# tested is what merging puts on main. One PR that conflicts with main fails;
-# in a batch, a PR that conflicts is skipped and must be run alone. Either way
-# the worktree is returned to a detached origin/main at the end.
+# tested is what merging puts on main. A PR that conflicts with main fails,
+# with the conflicting files in its status, also in a batch, where it is
+# then left out of the PRs to run alone. In a batch, a PR that only
+# conflicts with an earlier member, or that git cannot merge for another
+# reason, gets no status and must be run alone. Either way the worktree is
+# returned to a clean, detached origin/main at the end.
 #
 # The integration worktree must already have a resident Editor (see
 # AGENTS.md, "Unity"):
 #   "$UNITY" -batchmode -projectPath <worktree> -logFile <log> &
-# The script checks out the tree to test (detached), recompiles, runs the
-# EditMode and PlayMode tests, plays from the splash screen to the main
-# menu and into level 1-1, and posts success with a short summary. A failed
-# batch posts nothing and exits 2 (3 when nothing merged), with the PRs to
-# run alone on its last line.
+# The script checks out the tree to test (detached), recompiles, stages the
+# asset bundles built from that tree, runs the EditMode and PlayMode tests,
+# plays from the splash screen to the main menu and into level 1-1, and
+# posts success with a short summary. A failed batch posts nothing beyond
+# those conflicts and exits 2 (3 when nothing merged), with the PRs to run
+# alone on its last line.
+#
+# The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
+# not the PR's. A PR that changes this script, unity-test-run.sh or
+# affected.py must be checked once with its own copy: from a worktree of the
+# PR's branch, holding the queue's lock as run-check.sh does, run
+#   tools/ci/local-unity-check.sh <pr> <integration-worktree>
+# and record the result on the PR.
 set -euo pipefail
+
+if ! python3 -I "$(dirname "$0")/editor_lock.py" --check 2>/dev/null; then
+    exec python3 -I "$(dirname "$0")/editor_lock.py" -- "$0" "$@"
+fi
 
 usage() {
     echo "usage: $0 <pr-number> [<pr-number> ...] [integration-worktree]" >&2
@@ -46,23 +61,47 @@ else
 fi
 
 project="${project:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
-project="$(cd "$project" && pwd)"
+# Its real path, symlinks resolved (the merge queue reaches the worktree
+# through /private/tmp/rise-and-swine-int), the one editor_reset.py resolves
+# and starts the Editor on: every unity CLI call names the path the Editor
+# has open.
+project="$(cd "$project" && pwd -P)"
 results="$project/Logs/local-unity-check"
 mkdir -p "$results"
 
-# A run killed with SIGKILL leaves no chance for the EXIT trap; drop any merge
-# it left behind before the next checkout.
-git -C "$project" merge --abort >/dev/null 2>&1 || true
+# worktree_reset, merge_head, merge_conflicts_with and worktree_silence.
+# shellcheck source=tools/ci/local-unity-check-worktree.sh
+source "$(dirname "$0")/local-unity-check-worktree.sh"
 
-# The worktree is shared and must be handed back ready for the next run.
-# Unity writes tracked files under Assets during a check, and a killed batch
-# may leave a merge in progress.
-cleanup() {
-    git -C "$project" merge --abort >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet -- Assets >/dev/null 2>&1 || true
-    git -C "$project" checkout --quiet --detach origin/main >/dev/null 2>&1 || true
+# Test requests (run_tests, run_named_test, named_test_passed) and
+# stop_editor_work.
+# shellcheck source=tools/ci/unity-test-run.sh
+source "$(dirname "$0")/unity-test-run.sh"
+
+# Succeeds while this check still holds the integration Editor's lock. Every
+# status post and every write to the worktree is made only then: an old
+# check that outlived its lock (its wrapper was killed and the lock passed
+# on, see editor_lock.py) must not report on, or change, what the next
+# holder is doing.
+still_locked() {
+    holds_editor_lock && return 0
+    echo "This check no longer holds the integration Editor's lock: nothing is posted and the worktree is left to its holder" >&2
+    return 1
 }
-trap cleanup EXIT
+
+# A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
+# ends the script through its exit handler, which first tries to stop the
+# Editor's test run and Play mode, then puts the worktree back, all under
+# the lock.
+# Bash runs a trap only once the command it waits for returns: a signal that
+# arrives during a `unity` call or a `$(...)` (a test poll is at most a
+# 10-second sleep and one status request) is handled right after it. That
+# can delay the exit by one such call, not lose it, and the outer alarm
+# still ends the run.
+trap 'exit 142' ALRM
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
@@ -82,6 +121,7 @@ for pr in "${prs[@]}"; do
 done
 
 status() {
+    still_locked || return 0
     # GitHub rejects a description longer than 140 characters.
     local description="$3"
     if [[ ${#description} -gt 140 ]]; then
@@ -135,11 +175,45 @@ if [[ ${#batch_prs[@]} -eq 0 ]]; then
     exit 0
 fi
 
+# Whatever the last lock holder left in the Editor (a test it did not
+# cancel, Play mode, an Editor that hangs) must not overlap with this check:
+# before anything touches the Editor or its worktree, make it idle, or
+# replace it with a fresh one. Not before: a check of PRs that change no
+# file Unity reads has ended above, whatever state the Editor is in. The
+# reset may start a fresh Editor on the worktree as a killed run left it,
+# possibly between its reset and its silence: silence it first.
+still_locked || exit 1
+worktree_silence || true
+python3 -I "$(dirname "$0")/editor_reset.py" "$project" ||
+    fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
+
+# The worktree is shared and must be handed back ready for the next run,
+# with Unity's audio off for the resident Editor. Unity writes files during a
+# check, and a killed batch may leave a merge in progress. A run killed with
+# SIGKILL gets no EXIT trap; the next run resets the worktree before it
+# merges anything and silences it before the Editor reads it.
+cleanup() {
+    # Not the next holder's Editor or worktree; checked again after the
+    # wait for the Editor, right before the worktree is written.
+    still_locked || return
+    # Only once the script has used the Editor (target is set then); best
+    # effort, the next check resets the Editor before it uses it.
+    if declare -p target >/dev/null 2>&1; then
+        stop_editor_work || true
+    fi
+    still_locked || return
+    worktree_reset || true
+    worktree_silence || true
+}
+trap cleanup EXIT
+
 # What this run reports: one head, or the merge members' heads.
 check_prs=()
 check_heads=()
 check_changes=()
 
+# The checkout and merges below write the worktree.
+still_locked || exit 1
 if [[ "$batch" == false ]]; then
     head="${batch_heads[0]}"
     check_prs=("${batch_prs[0]}")
@@ -150,49 +224,85 @@ if [[ "$batch" == false ]]; then
     # green on its own can still break main together with what merged since
     # it branched (two PRs that each pass and fail together).
     git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
-    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
-    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
-    if ! git -C "$project" -c user.name="local-unity-check" \
-        -c user.email="local-unity-check@localhost" \
-        -c commit.gpgsign=false \
-        merge --no-ff --no-edit "$head" >/dev/null 2>&1; then
-        git -C "$project" merge --abort >/dev/null 2>&1 || true
-        fail "Conflicts with main: merge main into the branch"
-    fi
+    worktree_reset || fail "could not reset the integration worktree to origin/main"
+    merged=0
+    merge_head "$head" || merged=$?
+    case "$merged" in
+        0) ;;
+        1) fail "Conflicts with main, merge main into the branch: $merge_conflicts" ;;
+        *) fail "Could not merge onto main (not a conflict): $merge_error" ;;
+    esac
+    worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
 else
     # A temporary merge commit per PR, in the given order, on a detached
     # origin/main. A throwaway identity keeps the maintainer's config out of
     # it. Nothing is pushed and no branch is created.
     git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
-    git -C "$project" checkout --quiet -- Assets 2>/dev/null || true
-    git -C "$project" checkout --quiet --detach origin/main || fail "could not check out origin/main"
-
     for i in "${!batch_prs[@]}"; do
         if ! git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
             fail "could not fetch #${batch_prs[$i]}"
         fi
     done
 
+    # From the reset to worktree_silence only local git commands run, so the
+    # Editor has no reason to read the checkout while its audio is on.
+    worktree_reset || fail "could not reset the integration worktree to origin/main"
+
     merged_prs=()
     merged_heads=()
     merged_changes=()
+    main_conflict_prs=()
+    main_conflict_heads=()
+    main_conflict_files=()
     for i in "${!batch_prs[@]}"; do
         pr="${batch_prs[$i]}"
         sha="${batch_heads[$i]}"
-        before="$(git -C "$project" rev-parse HEAD)"
-        if git -C "$project" -c user.name="local-unity-check" \
-            -c user.email="local-unity-check@localhost" \
-            -c commit.gpgsign=false \
-            merge --no-ff --no-edit "$sha" >/dev/null 2>&1; then
+        # A failed merge is dropped and what already merged is kept.
+        merged=0
+        merge_head "$sha" || merged=$?
+        if [[ "$merged" == 0 ]]; then
             merged_prs+=("$pr")
             merged_heads+=("$sha")
             merged_changes+=("${batch_changes[$i]}")
+        elif [[ "$merged" == 1 ]]; then
+            batch_conflicts="$merge_conflicts"
+            alone=0
+            merge_conflicts_with origin/main "$sha" || alone=$?
+            if [[ "$alone" == 1 ]]; then
+                # Reported once the worktree is silenced, below.
+                main_conflict_prs+=("$pr")
+                main_conflict_heads+=("$sha")
+                main_conflict_files+=("$merge_conflicts")
+            else
+                # It may be fine against main alone; the caller decides by
+                # running it.
+                echo "#$pr conflicts with the batch in $batch_conflicts, run alone" >&2
+            fi
+        elif [[ "$merged" == 2 ]]; then
+            echo "#$pr could not be merged (not a conflict): $merge_error; run alone" >&2
         else
-            # Drop this merge and keep what already merged. The PR may be
-            # fine against main alone; the caller decides by running it.
-            git -C "$project" merge --abort >/dev/null 2>&1 ||
-                git -C "$project" reset --quiet --hard "$before"
-            echo "#$pr conflicts with the batch, run alone" >&2
+            # The worktree still holds part of #$pr: testing it would credit
+            # the PRs merged before it with a tree that is not theirs.
+            fail "$merge_error"
+        fi
+    done
+
+    worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
+
+    # A conflict with main alone belongs to that PR, whatever else is in the
+    # batch, and a solo run could only fail the same way: its failure is
+    # posted now and it is not run alone. If the post fails, a solo run
+    # posts it.
+    for i in "${!main_conflict_prs[@]}"; do
+        pr="${main_conflict_prs[$i]}"
+        if status "${main_conflict_heads[$i]}" failure "Conflicts with main, merge main into the branch: ${main_conflict_files[$i]}"; then
+            echo "#$pr conflicts with main in ${main_conflict_files[$i]}: merge main into the branch" >&2
+            retry=" $retry "
+            retry="${retry/ #$pr / }"
+            retry="${retry# }"
+            retry="${retry% }"
+        else
+            echo "#$pr conflicts with main in ${main_conflict_files[$i]}; its status could not be posted, run alone" >&2
         fi
     done
 
@@ -222,8 +332,10 @@ unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # Keep the maintainer's speakers silent without changing AudioSource state.
 # The master mute is belt-and-braces; AudioOutput.SilentMode is enabled after
 # the recompile below, once the checked-out PR has supplied that type. The
-# Editor still opens the audio device at start-up, so enable Project Settings >
-# Audio > Disable Unity Audio before launching it if pmset must be clean.
+# Editor opens the audio device at start-up unless Project Settings > Audio >
+# Disable Unity Audio is on; worktree_silence turned it on in the checkout
+# above and the EXIT trap does so again, so an Editor started in the
+# worktree between runs starts silent.
 editor_eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' >/dev/null
 
 # A batch-mode Editor does not notice Packages/manifest.json changes by
@@ -244,24 +356,49 @@ if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
 fi
 
 # Older commits predate AudioOutput; do not fail on them.
-if editor_eval 'return System.Type.GetType("AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
-    editor_eval 'AudioOutput.SilentMode = true; return "ok";' >/dev/null
+if editor_eval 'return System.Type.GetType("RiseAndSwine.Audio.AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
+    editor_eval 'RiseAndSwine.Audio.AudioOutput.SilentMode = true; return "ok";' >/dev/null
 fi
+
+# Play mode loads the bundles staged in Assets/StreamingAssets/AssetBundles,
+# which git ignores, so they stay from whatever tree built them. A bundle
+# binds its scripts by assembly, namespace and class name, so they must be
+# built from this tree's scripts and assets: the Editor computes the key of
+# both, and staged_bundles.py keeps the staged set for its key, copies it
+# back from the cache of earlier keys, or empties the folder for a rebuild.
+# Nothing is restored on exit: a killed run skips the trap, and the next run
+# checks the key anyway.
+bundles_tool="$(dirname "$0")/staged_bundles.py"
+if ! output="$(editor_eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Key();')"; then
+    printf '%s\n' "$output" >&2
+    fail "Could not compute the asset bundle key in the Editor"
+fi
+bundle_key="$(tail -n 1 <<<"$output")"
+bundles="$(python3 -I "$bundles_tool" prepare "$project" "$bundle_key")" ||
+    fail "Could not prepare the staged asset bundles"
+case "$bundles" in
+    current) echo "Staged asset bundles: current for key ${bundle_key:0:12}" ;;
+    restored)
+        echo "Staged asset bundles: restored from the cache for key ${bundle_key:0:12}"
+        editor_eval 'UnityEditor.AssetDatabase.Refresh(); return "ok";' >/dev/null
+        ;;
+    build)
+        echo "Staged asset bundles: building for key ${bundle_key:0:12}"
+        # A full build of every bundle took 17 s on a Linux CI runner.
+        unity command script eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Rebuild();' "${target[@]}" --timeout 1800 >&2 ||
+            fail "Could not build the asset bundles"
+        python3 -I "$bundles_tool" record "$project" "$bundle_key" ||
+            fail "Could not record the staged asset bundles"
+        ;;
+    *) fail "Unexpected answer from staged_bundles.py: $bundles" ;;
+esac
+unity status --until-ready "${target[@]}" >/dev/null
 
 summary="compiled"
 
-# Tests (the test assemblies may not exist yet on older branches).
-# Runs one test request and waits for it; prints the final status JSON.
-run_tests() {
-    unity command test run "$@" --timeout 3600 --async-tests true "${target[@]}" >/dev/null
-    local state=""
-    for _ in $(seq 1 720); do
-        sleep 10
-        state="$(unity command test status --detail failures "${target[@]}" --format json 2>/dev/null || true)"
-        [[ "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" == completed ]] && break
-    done
-    printf '%s\n' "$state"
-}
+# Tests (the test assemblies may not exist yet on older branches), through
+# unity-test-run.sh, sourced above: a request that never started must not
+# read as the previous run's result.
 
 for mode in editor playmode; do
     if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
@@ -286,7 +423,7 @@ for mode in editor playmode; do
                 state="$(run_tests --mode "$mode" --filter-type Assembly --filter "$assembly")"
             fi
             printf '%s\n' "$state" >>"$results/$mode.json"
-            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish within 2 hours"
+            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
             failed="$(jq '.summary.failed' <<<"$state")"
             if [[ "$failed" != 0 ]]; then
                 jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
@@ -302,21 +439,37 @@ done
 # what the level baker reads can fail it. Run it once for the whole tree when
 # any member needs it. The tree's own affected.py decides, with the input list
 # its baker wrote; a tree from before the level baker has no level-bake check,
-# and the error then means "not needed".
+# and the error then means "not needed". The full baked level parity check
+# (also [Explicit], about 20 minutes) runs when the bakes can change or the
+# check itself changed (affected.py level-parity, which a tree from before it
+# also does not know).
 bake=no
+parity=no
 for i in "${!check_prs[@]}"; do
     if [[ "$(python3 -I "$project/tools/ci/affected.py" level-bake <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
         bake=yes
-        break
+    fi
+    if [[ "$(python3 -I "$project/tools/ci/affected.py" level-parity <<<"${check_changes[$i]}" 2>/dev/null || true)" == yes ]]; then
+        parity=yes
     fi
 done
 if [[ "$bake" == yes ]]; then
-    state="$(run_tests --mode editor --filter LevelBakeTests.RebakingEveryLevelChangesNoFile --include-explicit true)"
+    state="$(run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile)"
     printf '%s\n' "$state" >"$results/level-bake.json"
-    [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "The full level rebake did not finish within 2 hours"
-    [[ "$(jq '.summary.passed' <<<"$state")" == 1 ]] ||
-        { jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2; fail "Rebaking every level changed files: run LevelBaker.BakeAll() and commit what it writes"; }
+    if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
+        jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+        fail "The full level rebake failed ($why): if files changed, run LevelBaker.BakeAll() and commit what it writes"
+    fi
     summary="$summary, every level rebaked to the same bytes"
+fi
+if [[ "$parity" == yes ]]; then
+    state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"
+    printf '%s\n' "$state" >"$results/level-parity.json"
+    if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
+        jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
+        fail "The baked level parity check failed ($why): see Library/PhysicsReplay/level-source-check.md"
+    fi
+    summary="$summary, every baked level loads as its binary data"
 fi
 
 # Smoke test: splash screen to main menu without console errors.
@@ -333,11 +486,11 @@ sleep 5
 [[ "$scene" == MainMenu ]] || { unity command editor.playmode stop "${target[@]}" >/dev/null; fail "Play mode did not reach the main menu (stuck in $scene)"; }
 
 # Open level 1-1 from the main menu and wait for the construction screen.
-editor_eval 'Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
+editor_eval 'RiseAndSwine.Core.Singleton<RiseAndSwine.Core.GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
 level=""
 for _ in $(seq 1 30); do
     sleep 2
-    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' | tail -n 1)"
+    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' | tail -n 1)"
     [[ "$level" == Building ]] && break
 done
 errors="$(unity command console get --since "$cursor" --level error "${target[@]}" --format json)"
@@ -349,6 +502,10 @@ if [[ "$count" -gt 0 ]]; then
     fail "$count console error(s) in Play mode: $(jq -r '.entries[0].message' <<<"$errors" | cut -c1-80)"
 fi
 summary="$summary, main menu and level 1-1 reached with no errors"
+
+# A check whose lock passed on (its wrapper was killed while it ran) has
+# shared the Editor with the next holder: its result cannot be trusted.
+still_locked || exit 1
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

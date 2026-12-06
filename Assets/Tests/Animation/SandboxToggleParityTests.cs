@@ -16,7 +16,7 @@ public sealed class SandboxToggleParityTests
 	{
 		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 		Assert.IsNotNull(prefab);
-		System.Type databaseType = System.Type.GetType("RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true);
+		System.Type databaseType = System.Type.GetType("RiseAndSwine.Ui.RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true);
 		var database = new GameObject("SpriteDatabase").AddComponent(databaseType);
 		GameObject converted = Object.Instantiate(prefab);
 		GameObject legacy = Object.Instantiate(prefab);

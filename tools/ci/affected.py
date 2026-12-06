@@ -4,8 +4,8 @@
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
 
-<check> is unity, level-bake, namecheck-selftest, format-selftests,
-actionlint, or any.
+<check> is unity, level-bake, level-parity, namecheck-selftest,
+format-selftests, actionlint, or any.
 "any" says "no" only when every check may be skipped: the GitHub run of such
 a pull request repeats exactly what a local `python3 -I tools/check.py` ran,
 so the PR can merge after the local run without waiting for it.
@@ -27,10 +27,24 @@ import sys
 # (tools/ci/local-unity-check.sh) cannot be affected by them. Everything else
 # (Assets/, Packages/, ProjectSettings/, .gitattributes, unknown paths) runs.
 # tools/physics-replay/ holds the baselines PhysicsReplay.cs reads, and the
-# check script itself is what it would skip, so both stay relevant.
+# check script itself (with the worktree helper it sources, and the tool and
+# YAML reader that turn Unity's audio off in the checkout) is what it would
+# skip, so both stay relevant; so does the tool that keeps its staged asset
+# bundles.
 UNITY_UNAFFECTED_PREFIXES = (".agents/", ".claude/", ".github/", "docs/", "tools/")
 UNITY_UNAFFECTED_FILES = {".git-blame-ignore-revs", "LICENSE"}
-UNITY_AFFECTED_PREFIXES = ("tools/physics-replay/", "tools/ci/local-unity-check.sh", "tools/ci/level-bake-inputs.txt")
+UNITY_AFFECTED_PREFIXES = (
+    "tools/physics-replay/",
+    "tools/ci/local-unity-check.sh",
+    "tools/ci/local-unity-check-worktree.sh",
+    "tools/ci/unity-test-run.sh",
+    "tools/ci/editor_lock.py",
+    "tools/ci/editor_reset.py",
+    "tools/ci/unity_audio.py",
+    "tools/ci/staged_bundles.py",
+    "tools/analysis/unity_yaml.py",
+    "tools/ci/level-bake-inputs.txt",
+)
 
 # Changes that alter how the GitHub checks are chosen or run. Unity does not
 # read them, so they do not force the Unity check.
@@ -42,8 +56,9 @@ SELF = ("tools/ci/affected.py", ".github/workflows/checks.yml")
 # cases; that is fixture drift, caught by the full run on main.
 RULES = {
     "namecheck-selftest": ("tools/namecheck/",),
-    # RenameMembers and NamespacePass compile tools/namecheck/*.cs into themselves.
-    "format-selftests": ("tools/format/", "tools/namecheck/"),
+    # RenameMembers and NamespacePass compile tools/namecheck/*.cs into
+    # themselves; namespace_pass.py reads assets with unity_yaml.py.
+    "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py"),
     "actionlint": (".github/",),
 }
 
@@ -58,12 +73,12 @@ RULES = {
 # runs in every Unity check and sees a setting that changes what a bake writes.
 LEVEL_BAKE_PREFIXES = ("Assets/Editor/LevelBake/", "Assets/LevelBaked/", "Assets/Resources/levels/", "Assets/Tests/LevelBake/")
 LEVEL_BAKE_FILES = {
-    "Assets/Scripts/Assembly-CSharp/BakedLevel.cs",
-    "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
-    "Assets/Scripts/Assembly-CSharp/BundleDataObject.cs",
-    "Assets/Scripts/Assembly-CSharp/LevelDataNameAttribute.cs",
-    "Assets/Scripts/Assembly-CSharp/LevelLoader.cs",
-    "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs",
+    "Assets/Scripts/Game/Levels/BakedLevel.cs",
+    "Assets/Scripts/Game/Levels/BakedLevelLoader.cs",
+    "Assets/Scripts/Game/Core/BundleDataObject.cs",
+    "Assets/Scripts/Game/Core/LevelDataNameAttribute.cs",
+    "Assets/Scripts/Game/Levels/LevelLoader.cs",
+    "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
     "Packages/manifest.json",
     "Packages/packages-lock.json",
     "ProjectSettings/ProjectVersion.txt",
@@ -71,7 +86,26 @@ LEVEL_BAKE_FILES = {
 }
 LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "level-bake-inputs.txt")
 
-CHECKS = ("unity", "level-bake") + tuple(RULES)
+# The full baked level parity check (PhysicsReplayTests.BakedLevelsMatchBytes)
+# is [Explicit] and takes about 20 minutes. It runs when the bakes can change
+# (everything level-bake selects) and when the check itself changes: the
+# replay harness, the snapshot it compares, the game code the snapshot asks
+# (the light pool's objects, the silent audio clock's play-on-awake), and the
+# scripts that request it and judge its result.
+LEVEL_PARITY_FILES = {
+    "tools/ci/local-unity-check.sh",
+    "tools/ci/unity-test-run.sh",
+    "tools/ci/editor_lock.py",
+    "tools/ci/editor_reset.py",
+    "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs",
+    "Assets/Scripts/Game/Core/PhysicsReplay.cs",
+    "Assets/Scripts/Game/Core/PhysicsTrace.cs",
+    "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "Assets/Scripts/Game/Audio/AudioOutput.cs",
+    "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
+}
+
+CHECKS = ("unity", "level-bake", "level-parity") + tuple(RULES)
 
 
 def level_bake_inputs(path=None):
@@ -116,11 +150,14 @@ def affected(check, paths, inputs_path=None):
         return False, f"none of the {len(paths)} changed file(s) can affect a check beyond tools/check.py"
     if check not in CHECKS:
         raise ValueError(f"unknown check {check!r}; known: {', '.join(CHECKS)}, any")
-    inputs = level_bake_inputs(inputs_path) if check == "level-bake" else None
+    inputs = level_bake_inputs(inputs_path) if check in ("level-bake", "level-parity") else None
     for path in paths:
-        if check == "level-bake":
+        if check in ("level-bake", "level-parity"):
             if level_bake_affected(path, inputs):
                 return True, f"{path} can change the baked levels"
+            asset = path[: -len(".meta")] if path.endswith(".meta") else path
+            if check == "level-parity" and asset in LEVEL_PARITY_FILES:
+                return True, f"{path} is part of the parity check"
         elif check == "unity":
             if unity_affected(path):
                 return True, f"{path} is read by Unity"

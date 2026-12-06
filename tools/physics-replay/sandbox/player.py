@@ -3,7 +3,10 @@
 The player exits when the controller sends "shutdown" or asks for a fresh Play
 session ("restart"). This supervisor waits for the state file and starts a new
 player process on the same port for a restart, so `rs_sim.py` reconnects as it
-does to the Editor host. One supervisor holds one of the four slots in
+does to the Editor host. endpoint.json carries the player's status
+("starting", "ready", "stopped") for the controller to wait on; a restarted
+player that does not listen within 180 s is ended and counted as a crash, and
+after three crashes the supervisor stops. One supervisor holds one of the four slots in
 /mnt/data/rs-sim-slots for its whole lifetime; the slot gives it a unique
 port, save/state root and log, and all processes are killed as one group.
 
@@ -13,6 +16,13 @@ for a ready file, then exits while the detached supervisor keeps running.
 Every supervisor starts its own Xvfb on a free display, whatever DISPLAY it
 inherited: the package's Xvfb in xvfb/ (Debian 13, see the README) when it is
 there, else the system's.
+
+`--graphics` picks the window (GRAPHICS): `small`, the default, is a 640x360
+window on a 640x360 Xvfb; `full` is 1920x1080 on a 1920x1080 Xvfb. Both give
+the same strict replay hashes (bench run 47491114674), and `small` steps about
+twice as fast with 150 MiB less; screenshots render into a texture of the
+requested size, so they do not depend on the window. A player without graphics (-nographics) builds no contraption, so
+there is no such profile.
 """
 import argparse
 import json
@@ -27,8 +37,13 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sim"))
 
 import slots
+import telemetry
+
+# Xvfb screen and player window per graphics profile.
+GRAPHICS = {"full": (1920, 1080), "small": (640, 360)}
 
 
 def port_is_free(port):
@@ -67,13 +82,13 @@ def find_xvfb(choice="auto"):
     raise RuntimeError(f"no Xvfb: the package has none at {bundled} and none is on PATH")
 
 
-def xvfb_command(binary, bundle, displayfd, tcp=False):
+def xvfb_command(binary, bundle, displayfd, tcp=False, size=(1920, 1080)):
     """The Xvfb command line and environment, and the directory to start it in.
 
     tcp: listen on TCP only, for sandboxes that refuse Unix sockets (Xvfb then
     logs "Failed to find a socket to listen on"). Access control is off: the
     sandbox is offline and the server is only reachable from inside it."""
-    command = [binary, "-displayfd", str(displayfd), "-screen", "0", "1920x1080x24"]
+    command = [binary, "-displayfd", str(displayfd), "-screen", "0", f"{size[0]}x{size[1]}x24"]
     if tcp:
         command += ["-listen", "tcp", "-nolisten", "unix", "-nolisten", "local", "-nolisten", "inet6", "-ac"]
     else:
@@ -108,7 +123,10 @@ def die_with_parent(parent_pid):
 
 class SandboxPlayer:
     def __init__(self, binary, port=None, root=None, slot_dir=None, extra=(), ready_file=None, xvfb="auto",
-                 xvfb_transport="auto"):
+                 xvfb_transport="auto", graphics="small"):
+        if graphics not in GRAPHICS:
+            raise ValueError(f"graphics must be one of {', '.join(GRAPHICS)}")
+        self.graphics = graphics
         self.binary = os.path.abspath(binary)
         self.xvfb_transport_choice = xvfb_transport
         self.requested_port = port
@@ -130,6 +148,7 @@ class SandboxPlayer:
         self.thread = None
         self.restarts = 0
         self.crashes = 0
+        self.status = None
 
     @property
     def address(self):
@@ -171,7 +190,7 @@ class SandboxPlayer:
         self.xvfb_binary = binary
         read_end, write_end = os.pipe()
         try:
-            command, env, cwd = xvfb_command(binary, bundle, write_end, tcp)
+            command, env, cwd = xvfb_command(binary, bundle, write_end, tcp, GRAPHICS[self.graphics])
             self.xvfb = subprocess.Popen(
                 command, env=env, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                 pass_fds=(write_end,), start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
@@ -209,13 +228,14 @@ class SandboxPlayer:
         if self.log_handle:
             self.log_handle.close()
         self.log_handle = open(self.log_path, "a", encoding="utf-8")
+        width, height = GRAPHICS[self.graphics]
         if self.xvfb is None:
             self._start_xvfb(self.log_handle)
         env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", DISPLAY=self.display)
         command = [self.binary, "-force-glcore", "-screen-fullscreen", "0",
-                   "-screen-width", "1920", "-screen-height", "1080",
-                   "-rs-sim-port", str(self.port), "-rs-sim-root", self.root,
-                   "-rs-sim-state", self.state_path, "-logFile", self.unity_log_path] + self.extra
+                   "-screen-width", str(width), "-screen-height", str(height)]
+        command += ["-rs-sim-port", str(self.port), "-rs-sim-root", self.root,
+                    "-rs-sim-state", self.state_path, "-logFile", self.unity_log_path] + self.extra
         self.process = subprocess.Popen(
             command, env=env, cwd=self.root, stdout=self.log_handle, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, start_new_session=True, preexec_fn=die_with_parent(os.getpid()))
@@ -228,8 +248,8 @@ class SandboxPlayer:
     def __exit__(self, *exc):
         self.stop()
 
-    def start(self, timeout=180.0):
-        self.slot = self.slot_directory.acquire(timeout=timeout)
+    def start(self, timeout=180.0, slot_timeout=None):
+        self.slot = self.slot_directory.acquire(timeout=timeout if slot_timeout is None else slot_timeout)
         # The slot is the identity: never let two supervisors share a port,
         # save directory or log.
         self.port = self.slot.port
@@ -238,6 +258,7 @@ class SandboxPlayer:
         try:
             for attempt in range(2):
                 self._spawn()
+                self._publish("starting")
                 if wait_port(self.port, time.monotonic() + timeout):
                     break
                 if self.process.poll() is None:
@@ -250,14 +271,7 @@ class SandboxPlayer:
         except Exception:
             self.stop()
             raise
-        endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index,
-                    "pid": os.getpid(), "pgid": os.getpgid(self.process.pid),
-                    "root": self.root, "log": self.log_path, "unity_log": self.unity_log_path,
-                    "state": self.state_path, "display": self.display, "xvfb": self.xvfb_binary,
-                    "xvfbTransport": self.xvfb_transport}
-        with open(self.endpoint_path, "w", encoding="utf-8") as handle:
-            json.dump(endpoint, handle, sort_keys=True)
-            handle.write("\n")
+        endpoint = self._publish("ready")
         self.slot.write(pgid=endpoint["pgid"], ready=True)
         if self.ready_file:
             with open(self.ready_file, "w", encoding="utf-8") as handle:
@@ -266,9 +280,38 @@ class SandboxPlayer:
         self.thread.start()
         return self
 
+    def _publish(self, status):
+        """Rewrites endpoint.json with the player's status, which rs_sim.py
+        reads while it waits for a restarted player: "ready" (listening),
+        "starting" (a new player process is starting) or "stopped" (no player
+        will come back on this slot from this supervisor)."""
+        self.status = status
+        process = self.process
+        try:
+            pgid = os.getpgid(process.pid) if process is not None else None
+        except OSError:
+            pgid = None
+        endpoint = {"address": self.address, "port": self.port, "slot": self.slot.index if self.slot else None,
+                    "pid": os.getpid(), "pgid": pgid, "status": status, "restarts": self.restarts,
+                    "crashes": self.crashes, "root": self.root, "log": self.log_path,
+                    "unity_log": self.unity_log_path, "state": self.state_path, "display": self.display,
+                    "xvfb": self.xvfb_binary, "xvfbTransport": self.xvfb_transport, "graphics": self.graphics}
+        temporary = self.endpoint_path + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(endpoint, handle, sort_keys=True)
+            handle.write("\n")
+        os.replace(temporary, self.endpoint_path)
+        return endpoint
+
+    def _note(self, text):
+        if self.log_handle:
+            self.log_handle.write(f"[supervisor] {text}\n")
+            self.log_handle.flush()
+
     def _watch(self):
         while not self.stopping:
             code = self.process.wait()
+            exited = time.time()
             if self.stopping:
                 return
             try:
@@ -277,20 +320,36 @@ class SandboxPlayer:
                 reason = "crash"
             if reason == "shutdown":
                 self.stopping = True
+                self._publish("stopped")
                 return
             if reason == "restart":
                 # A requested fresh Play session is expected work, not a crash.
                 self.restarts += 1
             else:
                 self.crashes += 1
+                self._note(f"the player ended without a reason (exit {code}); crash {self.crashes}")
                 if self.crashes > 3:
                     self.stopping = True
+                    self._publish("stopped")
                     return
             time.sleep(1.0 if reason != "restart" else 0.0)
             self._spawn()
-            if not wait_port(self.port, time.monotonic() + 180):
-                self.stopping = True
+            self._publish("starting")
+            listening = wait_port(self.port, time.monotonic() + 180)
+            # A fresh attempt restarts the player: this is the price of each one.
+            telemetry.append({"kind": "player-restart", "command": "player-restart", "slot": self.slot.index if self.slot else None,
+                              "start": round(exited, 3), "end": round(time.time(), 3),
+                              "wall": round(time.time() - exited, 3), "reason": reason, "graphics": self.graphics,
+                              "outcome": "ok" if listening else "timeout"})
+            if self.stopping:
                 return
+            if listening:
+                self._publish("ready")
+                continue
+            # A player that never listens is stuck, not starting: end it,
+            # and the next pass counts it as a crash and starts another.
+            self._note("the restarted player did not listen within 180 s; ending it")
+            self._terminate(self.process)
 
     @staticmethod
     def _terminate(process):
@@ -312,6 +371,11 @@ class SandboxPlayer:
         self.stopping = True
         self._terminate(self.process)
         self._terminate(self.xvfb)
+        if self.status is not None and self.status != "stopped":
+            try:
+                self._publish("stopped")
+            except OSError:
+                pass
         self.process = None
         self.xvfb = None
         if self.log_handle:
@@ -327,31 +391,42 @@ class SandboxPlayer:
         self.stop()
 
 
-def daemonize(player_factory, ready_file, timeout):
+def daemonize(player_factory, ready_file, timeout, slot_timeout=None):
     """Fork, start one supervisor in the child, and return once it is ready."""
     pid = os.fork()
     if pid:
+        command = telemetry.begin("command", "player-start", argv=sys.argv)
+
+        def done(code, outcome, slot=None):
+            command.finish(outcome, slot=slot)
+            return code
+
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if os.path.exists(ready_file):
                 with open(ready_file, encoding="utf-8") as handle:
-                    print(handle.read(), flush=True)
-                return 0
+                    text = handle.read()
+                print(text, flush=True)
+                try:
+                    slot = json.loads(text).get("slot")
+                except ValueError:
+                    slot = None
+                return done(0, "ok", slot)
             if os.path.exists(ready_file + ".error"):
                 with open(ready_file + ".error", encoding="utf-8") as handle:
                     print(f"error: {handle.read().strip()}", file=sys.stderr, flush=True)
-                return 1
+                return done(1, "error")
             try:
                 if os.waitpid(pid, os.WNOHANG)[0] == pid:
                     print("error: the supervisor exited before the player was ready", file=sys.stderr, flush=True)
-                    return 1
+                    return done(1, "error")
             except ChildProcessError:
                 break
             time.sleep(0.2)
         # The supervisor is still alive; the caller must poll status instead
         # of treating the 45 s tool limit as a failed start.
         print(json.dumps({"state": "starting", "ready_file": ready_file}), flush=True)
-        return 0
+        return done(0, "starting")
 
     os.setsid()
     devnull = os.open(os.devnull, os.O_RDWR)
@@ -360,8 +435,14 @@ def daemonize(player_factory, ready_file, timeout):
     os.dup2(devnull, 2)
     os.close(devnull)
     player = player_factory(ready_file)
+
+    def shutdown(*_):
+        # Stop the player and Xvfb with the supervisor, never leave them behind.
+        player.stop()
+
+    signal.signal(signal.SIGTERM, shutdown)
     try:
-        player.start()
+        player.start(slot_timeout=slot_timeout)
         player.run_forever()
     except Exception as error:
         with open(ready_file + ".error", "w", encoding="utf-8") as handle:
@@ -380,6 +461,9 @@ def main():
     parser.add_argument("--ready-file", help="write the address here once the player listens")
     parser.add_argument("--daemon", action="store_true", help="detach; return once ready (45 s tool limit)")
     parser.add_argument("--startup-timeout", type=float, default=38.0)
+    parser.add_argument("--slot-timeout", type=float, help="seconds to wait for a free slot (default 180)")
+    parser.add_argument("--graphics", choices=sorted(GRAPHICS), default="small",
+                        help="small (default): a 640x360 window; full: 1920x1080. Same hashes (README)")
     parser.add_argument("--status", action="store_true", help="report readiness from the ready file")
     parser.add_argument("--xvfb", choices=["auto", "bundled", "system"], default="auto",
                         help="the package's Xvfb (xvfb/), the system's, or the package's when it has one")
@@ -404,14 +488,14 @@ def main():
 
     def factory(ready_file):
         return SandboxPlayer(args.binary, args.port, args.root, args.slot_dir, args.extra, ready_file, args.xvfb,
-                             args.xvfb_transport)
+                             args.xvfb_transport, args.graphics)
 
     if args.daemon:
-        return daemonize(factory, args.ready_file, args.startup_timeout)
+        return daemonize(factory, args.ready_file, args.startup_timeout, args.slot_timeout)
 
     player = factory(args.ready_file)
     try:
-        player.start()
+        player.start(slot_timeout=args.slot_timeout)
     except Exception as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

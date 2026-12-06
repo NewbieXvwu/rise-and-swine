@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -168,6 +168,30 @@ internal static class SelfTest
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
 
+			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a UnityEngine.TextMesh field",
+				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\tprivate UnityEngine.TextMesh m_text;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe),
+				"NameCheckProbes/SelfTestLegacyTextProbe.cs:",
+				"use TextMeshPro instead of UnityEngine.TextMesh");
+			Check(
+				fixture,
+				failures,
+				"get a component by the name TextMesh",
+				() => File.WriteAllText(legacyTextProbe, "using UnityEngine;\npublic class SelfTestLegacyTextProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tGetComponent(\"TextMesh\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe),
+				"NameCheckProbes/SelfTestLegacyTextProbe.cs:",
+				"use TextMeshPro instead of UnityEngine.TextMesh");
+			CheckClean(
+				fixture,
+				failures,
+				"mention UnityEngine.TextMesh only in a comment and a string",
+				() => File.WriteAllText(legacyTextProbe, "public class SelfTestLegacyTextProbe\n{\n\t// UnityEngine.TextMesh is retired.\n\tprivate string m_text = \"UnityEngine.TextMesh\";\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyTextProbe));
+
 			var audioOutput = Script(fixture, "AudioOutput.cs");
 			CheckClean(
 				fixture,
@@ -206,7 +230,7 @@ internal static class SelfTest
 				Restorer(levelManager),
 				"level-init-reads: \"read LevelManager.OnDisable: LevelManager.m_constructionGridRows (own) in LevelManager.OnDisable\" is new");
 
-			var wpfBehaviour = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/WPFMonoBehaviour.cs");
+			var wpfBehaviour = Script(fixture, "WPFMonoBehaviour.cs");
 			Check(
 				fixture,
 				failures,
@@ -219,8 +243,8 @@ internal static class SelfTest
 				Restorer(wpfBehaviour, levelManager),
 				"level-init-reads: \"read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in WPFMonoBehaviour.ProbeBase\" is new");
 
-			var basePartSource = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/BasePart.cs");
-			var fanPropeller = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/FanPropeller.cs");
+			var basePartSource = Script(fixture, "BasePart.cs");
+			var fanPropeller = Script(fixture, "FanPropeller.cs");
 			Check(
 				fixture,
 				failures,
@@ -841,6 +865,30 @@ internal static class SelfTest
 				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
 
+			// Player build defines: every #if branch is read, comments are not
+			// code, and defines the snapshot cannot hold are problems.
+			var buildProbe = Path.Combine(fixture, "Assets/Editor/SelfTestBuildProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"add player builds with defines",
+				() => File.WriteAllText(buildProbe, "using UnityEditor;\npublic static class SelfTestBuildProbe\n{\n\t// new BuildPlayerOptions { extraScriptingDefines = new[] { \"IN_A_COMMENT\" } } is not code.\n\tpublic static void Build(string[] defines)\n\t{\n#if SELFTEST_BRANCH\n\t\tBuildPipeline.BuildPlayer(new BuildPlayerOptions\n\t\t{\n\t\t\textraScriptingDefines = new[] { \"SELFTEST_B\", \"SELFTEST_A\" },\n\t\t\toptions = BuildOptions.Development | BuildOptions.StrictMode,\n\t\t});\n#endif\n\t\tBuildPipeline.BuildPlayer(new UnityEditor.BuildPlayerOptions { extraScriptingDefines = defines });\n\t\tvar options = new BuildPlayerOptions { options = BuildOptions.StrictMode };\n\t\toptions.extraScriptingDefines = new[] { \"SELFTEST_C\" };\n\t\tPlayerSettings.SetScriptingDefineSymbols(default, \"SELFTEST_D\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(buildProbe),
+				"Assets/Editor/SelfTestBuildProbe.cs: the player build \"SelfTestBuildProbe DEVELOPMENT_BUILD SELFTEST_A SELFTEST_B\" is new",
+				"Assets/Editor/SelfTestBuildProbe.cs: the player build \"SelfTestBuildProbe\" is new",
+				"Assets/Editor/SelfTestBuildProbe.cs:14: extraScriptingDefines is not an array of string literals",
+				"Assets/Editor/SelfTestBuildProbe.cs:16: extraScriptingDefines is set outside a new BuildPlayerOptions { ... } initializer",
+				"Assets/Editor/SelfTestBuildProbe.cs:17: SetScriptingDefineSymbols changes the scripting defines outside a BuildPlayerOptions");
+			var replayBuild = Path.Combine(fixture, "Assets/Editor/MacReplayBuild.cs");
+			Check(
+				fixture,
+				failures,
+				"change the replay player's define",
+				() => Replace(replayBuild, "\"RS_PLAYER_REPLAY\"", "\"RS_SELFTEST_REPLAY\""),
+				Restorer(replayBuild),
+				"the player build \"MacReplayBuild RS_SELFTEST_REPLAY\" is new",
+				"player-defines.txt: the player build \"MacReplayBuild RS_PLAYER_REPLAY\" is listed but no build script has it");
+
 			var renderingProbe = Path.Combine(fixture, ProbeFolder, "SelfTestRenderingProbe.cs");
 			Check(
 				fixture,
@@ -1026,7 +1074,14 @@ internal static class SelfTest
 				() => Replace(lootCrateSlot, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
 				Restorer(lootCrateSlot),
 				"gameprogress string \"LootCrateSlot{}\" is new",
-				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used");
+				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used",
+				// the slot's value and timer id are under the same key
+				"gameprogress string \"LootCrateSlot{} = ",
+				"gameprogress.txt: \"LootCrateSlot_{} = ",
+				"gameprogress string \"LootCrateSlot{} split ','\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} split ','\" is listed but no longer used",
+				"gameprogress string \"timer LootCrateSlot{}\" is new",
+				"gameprogress.txt: \"timer LootCrateSlot_{}\" is listed but no longer used");
 
 			// RaceLevelButton builds the key from `this.m_raceLevelSelector.FindLevelFile(...)`
 			// before the `this.` pass and from `m_raceLevelSelector.FindLevelFile(...)` after it.
@@ -1073,6 +1128,173 @@ internal static class SelfTest
 				Restorer(gameProgress),
 				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
 				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change a save key string.Concat builds",
+				() => Replace(gameProgress, "\"star_effect_ep_\",", "\"star_effect_episode_\","),
+				Restorer(gameProgress),
+				"gameprogress string \"star_effect_episode_{}_row_{}\" is new",
+				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
+
+			var compactEpisodeSelector = Script(fixture, "CompactEpisodeSelector.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key in a static field another class reads",
+				() => Replace(compactEpisodeSelector, "CurrentEpisodeKey = \"CurrentEpisode\"", "CurrentEpisodeKey = \"CurrentEpisodeName\""),
+				Restorer(compactEpisodeSelector),
+				"usersettings string \"CurrentEpisodeName\" is new",
+				"usersettings.txt: \"CurrentEpisode\" is listed but no longer used");
+
+			var graphicsOptions = Script(fixture, "GraphicsOptions.cs");
+			Check(
+				fixture,
+				failures,
+				"change a save key passed to a constructor",
+				() => Replace(graphicsOptions, "new Option<int>(\"rs_gfx_msaa\"", "new Option<int>(\"rs_msaa\""),
+				Restorer(graphicsOptions),
+				"usersettings string \"rs_msaa\" is new",
+				"usersettings.txt: \"rs_gfx_msaa\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"rename an enum member a saved value stores",
+				() =>
+				{
+					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
+					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+				},
+				Restorer(lootCrateSlot, Script(fixture, "LootCrateSlots.cs")),
+				"gameprogress string \"enum LootCrateSlot.State: Closed\" is new",
+				"gameprogress.txt: \"enum LootCrateSlot.State: Locked\" is listed but no longer used");
+
+			var lootCrateSlots = Script(fixture, "LootCrateSlots.cs");
+			Check(
+				fixture,
+				failures,
+				"change the shape of a saved value",
+				() => Replace(lootCrateSlots, "string.Format(\"{0},{1},{2}\"", "string.Format(\"{0};{1};{2}\""),
+				Restorer(lootCrateSlots),
+				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlot.State};{LootCrateType};new\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new\" is listed but no longer used");
+
+			var dailyChallenge = Script(fixture, "DailyChallenge.cs");
+			var screenshotCapture = Script(fixture, "ScreenshotCapture.cs");
+			Check(
+				fixture,
+				failures,
+				"change a timer id TimeManager saves",
+				() =>
+				{
+					Replace(dailyChallenge, "\"daily_challenge_timer\"", "\"daily_timer\"");
+					Replace(screenshotCapture, "\"daily_challenge_timer\"", "\"daily_timer\"");
+				},
+				Restorer(dailyChallenge, screenshotCapture),
+				"gameprogress string \"timer daily_timer\" is new",
+				"gameprogress.txt: \"timer daily_challenge_timer\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the read side of a saved value",
+				() => Replace(lootCrateSlot, "\t\t\t','\n", "\t\t\t';'\n"),
+				Restorer(lootCrateSlot),
+				"gameprogress string \"LootCrateSlot_{} split ';'\" is new");
+
+			var timeManager = Script(fixture, "TimeManager.cs");
+			Check(
+				fixture,
+				failures,
+				"change the part a wrapper adds to a save key",
+				() => Replace(timeManager, "\"date\"", "\"expiry\""),
+				Restorer(timeManager),
+				"gameprogress string \"{}_expiry\" is new",
+				"gameprogress.txt: \"{}_date\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"assign a static key field from a fully qualified helper",
+				() => Replace(compactEpisodeSelector, "\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n",
+					"\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n\n" +
+					"\tstatic CompactEpisodeSelector()\n\t{\n\t\tCurrentSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
+					"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
+					"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n"),
+				Restorer(compactEpisodeSelector),
+				"usersettings string \"CurrentSandboxSelection\" is new");
+
+			Check(
+				fixture,
+				failures,
+				// `: this(...)` and a derived class's `: base(...)` bind the same
+				// way; a new type here would also trip the global-type ratchet.
+				"pass a save key to another constructor",
+				() => Replace(graphicsOptions, "\t\tpublic Option(string key, T defaultValue)\n",
+					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option(string key, T defaultValue)\n"),
+				Restorer(graphicsOptions),
+				"usersettings string \"rs_review_base_msaa\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"format the numbers of a save key",
+				() => Replace(gameProgress, "string.Concat(new object[]\n\t\t{\n\t\t\t\"star_effect_ep_\",\n\t\t\tepisodeIndex,\n\t\t\t\"_row_\",\n\t\t\trow\n\t\t})",
+					"$\"star_effect_ep_{episodeIndex:D4}_row_{row:D4}\""),
+				Restorer(gameProgress),
+				"gameprogress string \"star_effect_ep_{:D4}_row_{:D4}\" is new",
+				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
+
+			var settingsData = Script(fixture, "SettingsData.cs");
+			Check(
+				fixture,
+				failures,
+				"change an element tag SettingsData reads",
+				() => Replace(settingsData, "Name == \"Single\"", "Name == \"Float\""),
+				Restorer(settingsData),
+				"xml-names string \"Float\" is new",
+				"xml-names.txt: \"Single\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the element tag SettingsData writes",
+				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
+				Restorer(settingsData),
+				"xml-names string \"{}\" is new",
+				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"write another object's type name as the SettingsData tag",
+				() => Replace(settingsData, ".Value.GetType().Name)", ".Key.GetType().Name)"),
+				Restorer(settingsData),
+				"xml-names string \"{KeyValuePair.Key.GetType().Name}\" is new",
+				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"change the separator a stored local is split on",
+				() => Replace(gameProgress, "\t\t\t','\n", "\t\t\t';'\n"),
+				Restorer(gameProgress),
+				"gameprogress string \"TimerIds split ';'\" is new",
+				"gameprogress.txt: \"TimerIds split ','\" is listed but no longer used");
+
+			Check(
+				fixture,
+				failures,
+				"rename the contraption part class XmlSerializer names an element after",
+				() => Replace(contraption, "ContraptionDatasetUnit", "PartUnit"),
+				Restorer(contraption),
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit\" is new",
+				// every attribute under the element moves with it
+				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit@",
+				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit");
 
 			var starLevelTransition = Script(fixture, "StarLevelTransition.cs");
 			Check(
@@ -1173,6 +1395,23 @@ internal static class SelfTest
 				[OldName("old"), LevelDataName("old")] public int health;
 				private static readonly float maximum = 1 + 2;
 				private const int HTTP = 1;
+				[Range(3, 5)] private float m_rated;
+				private enum Mode : byte { Low = 4, High = 8 }
+				private const int RetryCount = 7;
+				private static readonly int s_limit = 6;
+				private static readonly int[] s_table = { 8, 9, 10 };
+				private static readonly System.Func<int> s_factory = () => 40;
+				private float Scaled(float value) => value * 3f + -4.5f + 100f;
+				private int[] BuildTable(float value)
+				{
+					const int local = 41;
+					var table = new[] { 8, 9, 10 };
+					var grid = new[] { new[] { 4, 5 }, new[] { 6, 7 } };
+					var list = new System.Collections.Generic.List<int> { 51, 52 };
+					var casts = new[] { (int)61, (62) };
+					var partly = new[] { 11, (int)value };
+					return table;
+				}
 				private int hudHUD;
 				private static readonly int s_input = 3;
 				static Probe() { Read(in s_input); }
@@ -1258,9 +1497,9 @@ internal static class SelfTest
 					private const int Http = 2;
 					static Probe()
 					{
-						(s_reset, s_tuple) = (4, 5);
+						(s_reset, s_tuple) = (0, 1);
 						ref int reference = ref s_reference;
-						reference = 5;
+						reference = 2;
 					}
 					public int Health => m_health;
 					private Vector3 m_position;
@@ -1302,7 +1541,7 @@ internal static class SelfTest
 		{
 			["field-name"] = ["Probe.health", "Probe.maximum", "Probe.HTTP", "Probe.hudHUD"],
 			["decompiler-local"] = ["num", "flag3", "array2", "text2", "num2"],
-			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Generic<T>", "Probe.Enumerating<T>", "Probe.Plain", "Probe.BrokenBase"],
+			["global-type"] = ["Probe", "Probe.Shell", "Probe.ICounter", "Probe.Counter", "Probe.ITarget", "Probe.Target", "Probe.lowerType", "Probe.Mode", "Probe.Generic<T>", "Probe.Enumerating<T>", "Probe.Plain", "Probe.BrokenBase"],
 			["public-unity-field"] = ["Probe.health"],
 			["missing-summary"] = ["Probe"],
 			["formerly-serialized-as"] = ["OldName(\"old\")"],
@@ -1314,7 +1553,8 @@ internal static class SelfTest
 			["unity-null"] = ["target?.name", "target ?? default", "target ??= default", "target is not null",
 				"target is { }", "target is { }", "target is not { }", "target is null or Component", "target is null", "case null:", "null => 0"],
 			["struct-property-mutation"] = ["Position.Normalize()", "CopiedPosition.Normalize()", "Current.Reset()", "Current.ResetLocalCopy()", "Wrapped.Field.Reset()", "Value.Reset()", "Value.MoveNext()", "GetComponent<BoxCollider>().bounds.Encapsulate(Position)"],
-			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input"],
+			["numeric-readonly"] = ["Probe.maximum", "Probe.s_input", "Probe.s_limit"],
+			["magic-number"] = ["3f", "-4.5f", "100f", "11", "40"],
 			["unresolved-unity-type"] = ["MissingLabel", "MissingButton"],
 		};
 		foreach (var (rule, items) in expected)
@@ -1357,6 +1597,25 @@ internal static class SelfTest
 			failures.Add($"style baseline: expected stale rows to fail; got {string.Join(", ", good.Select(hit => hit.Item))}");
 		}
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
+		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
+	}
+
+	private static void CheckStyleUntracked(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"), "");
+		StyleChecks.Git(root, "init", "-q");
+		// Not added to the index: the check must see it anyway.
+		File.WriteAllText(Path.Combine(root, "Assets/UntrackedDebt.cs"), "internal class UntrackedDebt { private int skipped; }\n");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: false, baseRef: null, problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/UntrackedDebt.cs:1: field-name: UntrackedDebt.skipped", StringComparison.Ordinal)))
+		{
+			failures.Add($"style untracked: an untracked violating file must be reported; got {string.Join(" | ", problems)}");
+		}
 	}
 
 	private static void CheckStyleMove(string root, List<string> failures)
@@ -1364,6 +1623,8 @@ internal static class SelfTest
 		var assets = Path.Combine(root, "Assets");
 		Directory.CreateDirectory(Path.Combine(assets, "Vendor"));
 		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
+		Directory.CreateDirectory(Path.Combine(assets, "Editor"));
+		Directory.CreateDirectory(Path.Combine(assets, "Tests"));
 		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		var before = Path.Combine(assets, "Before.cs");
 		var after = Path.Combine(assets, "After.cs");
@@ -1379,19 +1640,35 @@ internal static class SelfTest
 		File.WriteAllText(before, source);
 		File.WriteAllText(before + ".meta", "fileFormatVersion: 2\nguid: c8401f55187c44be8a0fdba693be2b11\n");
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
-		File.WriteAllText(Path.Combine(assets, "Vendor/Skipped.cs"), "internal class Skipped { private int skipped; }");
-		File.WriteAllText(Path.Combine(assets, "Generated.cs"), "// <auto-generated/>\ninternal class Generated { private int skipped; }");
-		File.WriteAllText(Path.Combine(assets, "Assembly-CSharp-firstpass/FirstPass.cs"), "internal class FirstPass { private int firstPassDebt; }");
+		File.WriteAllText(Path.Combine(root, ".gitignore"), "Assets/Ignored.cs\n");
+		File.WriteAllText(Path.Combine(assets, "Vendor/Skipped.cs"), "internal class Skipped { private int skipped = 33; }");
+		File.WriteAllText(Path.Combine(assets, "Generated.cs"), "// <auto-generated/>\ninternal class Generated { private int skipped = 34; }");
+		File.WriteAllText(Path.Combine(assets, "Assembly-CSharp-firstpass/FirstPass.cs"), "internal class FirstPass { private int firstPassDebt = 35; }");
+		// Editor and test code are in the style check's scope, so magic
+		// numbers there count too; only vendored and generated code is out.
+		File.WriteAllText(Path.Combine(assets, "Editor/MagicEditor.cs"), "internal class MagicEditor { private int Value() => 31; }");
+		File.WriteAllText(Path.Combine(assets, "Tests/MagicTests.cs"), "internal class MagicTests { private int Value() => 32; }");
+		File.WriteAllText(Path.Combine(assets, "Deleted.cs"), "internal class Deleted { private int gone; }");
 		StyleChecks.Git(root, "init", "-q");
-		StyleChecks.Git(root, "add", ".editorconfig", "Assets");
+		StyleChecks.Git(root, "add", ".editorconfig", ".gitignore", "Assets");
+		// A tracked file deleted from the working tree has nothing left to check.
+		File.Delete(Path.Combine(assets, "Deleted.cs"));
+		// The check runs before `git add`, so a new file must be reported now.
 		File.WriteAllText(Path.Combine(assets, "Untracked.cs"), "internal class Untracked { private int skipped; }");
+		// An ignored file is not part of the commit this check stands in for.
+		File.WriteAllText(Path.Combine(assets, "Ignored.cs"), "internal class Ignored { private int ignored; }");
 		var problems = new List<string>();
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
 		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
-		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Untracked.cs")
-			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|field-name|1"))
+		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Ignored.cs")
+			|| baseline.Contains("Deleted.cs")
+			|| !baseline.Contains("Assets/Untracked.cs|field-name|1")
+			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|field-name|1")
+			|| !baseline.Contains("Assets/Assembly-CSharp-firstpass/FirstPass.cs|magic-number|1")
+			|| !baseline.Contains("Assets/Editor/MagicEditor.cs|magic-number|1")
+			|| !baseline.Contains("Assets/Tests/MagicTests.cs|magic-number|1"))
 		{
-			failures.Add($"style scope: expected only tracked first-party files, including firstpass; got {baseline}");
+			failures.Add($"style scope: expected tracked and untracked first-party files, but not ignored or deleted ones; got {baseline}");
 		}
 		StyleChecks.Git(root, "add", "tools");
 		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
@@ -1725,7 +2002,7 @@ internal static class SelfTest
 	// this script GUID.
 	private static void WriteLevel(string fixture, string scriptGuid)
 	{
-		var levelLoaderGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/LevelLoader.cs.meta"))
+		var levelLoaderGuid = File.ReadLines(Script(fixture, "LevelLoader.cs") + ".meta")
 			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
 		var template = Path.Combine(fixture, "Assets/Prefab/SelfTestTemplate.prefab");
 		File.WriteAllText(template, Prefab("SelfTestTemplate", scriptGuid, ""));
@@ -1833,6 +2110,11 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		// The build scripts whose player defines are snapshotted.
+		foreach (var path in PlayerBuildDefines.BuildScripts(root))
+		{
+			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
+		}
 	}
 
 	private static void CopyDirectory(string source, string destination)

@@ -1,0 +1,199 @@
+# Agent Note: I2 字符串资源 ID 与冻结的旧整数兼容表
+
+Status: proposed
+
+## Problem
+
+零件的身份是封闭枚举 `BasePart.PartType`（`BasePart.cs:1017`，`Unknown = 0` … `TimeBomb = 48`，`MAX = 49`，数值是隐式的）。模组要加零件，就得往这个枚举里插值，而它的**整数值**写在关卡数据、prefab、装置存档里，**成员名**拼进了 `Progress.dat` 和 `Settings.xml` 的键。插一个值会让所有存档悄悄换零件；改一个成员名会让存档里的零件数清零。[可模组化架构](2026-11-29-modding-architecture.md)（`docs/architecture/modding.md` 的 I2 节）已经定下方向：内容用 `namespace:path` 字符串 ID，旧整数只留在一张冻结的兼容表里，原版存档键不变。那里只有方向和举例，没有盘点，也没有能逐个合并、逐个证明行为不变的步骤。
+
+约束：
+
+- 物理手感是第一原则。按 ID 查找不能改变实例化顺序、`UnityEngine.Random` 的调用次数和顺序、执行顺序。
+- 存档只有维护者一个人在用（[改名与存档目录](../../implemented/feature/2026-11-30-product-name-and-save-folder.md)否掉了为假想玩家写的自动迁移），但他自己的存档必须照常读写。
+- 关卡正在从 `.bytes` 烘焙成 prefab（I3，[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)），`.bytes` 仍随 player 发货；`ObjectDeserializer` 把数据里的枚举当整数赋给字段。
+- 目录与 namespace 的串行机械提交（#275 准备、[目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)）要在没有别的 C# PR 时单独跑。
+
+## Proposal
+
+### 结论
+
+- 内存里的零件身份改成 `ResourceId`（原版命名空间 `rs`），比较、查表、事件都用它。
+- I2 期间**不改任何落盘格式**：装置 XML 的 `partType` 整数、存档键里的成员名、关卡 `.bytes`、prefab/资产/烘焙关卡 YAML 里的整数、配置和文本资产里的名字，一个字节都不变。旧值只经过 `LegacyPartIds` 这一张冻结表进出。
+- `Registry<T>` 的枚举顺序就是今天 `GameData.m_parts` 的顺序；今天按枚举数值顺序遍历的三处继续按旧数值顺序遍历。两种顺序不能互相替代。
+- 零件实例的身份是**运行时可改写**的：`Balloons2/3`、`Sandbag2/3` 在 `Initialize` 里把自己改成 `Balloon`/`Sandbag`，平衡关节和按类型触发随后按改写后的身份匹配。`BasePart.Id` 读实例的当前身份，不读 prefab 的定义；改写的时点和结果原样保留。
+- Unity 序列化字段（`PartCount.type`、`BasePart.m_partType` 等）在 I2-1 到 I2-6 保持整数类型，只加 `Id` 访问器。I2-7 在 `.bytes` 和 `ObjectDeserializer` 还在的时候把它们换成 ID：`ObjectDeserializer` 临时加一个整数到 ID 的转换，烘焙器照旧从 `.bytes` 全量重烘；I3 删除旧路径排在 I2-7 之后。
+- `LootCrateType`、`BasePart.PartTier`、`PlayerProgress.ExperienceType` 不开放，只补数值快照；关卡、章节有字符串身份，ID 随 I3 的 `LevelDefinition` 来；成就和本地化没有需要建表的东西（见"其他身份"）。
+
+### 盘点（`origin/main` `51265d74`，路径相对 `Assets/Scripts/Assembly-CSharp/`，namespace 机械提交后按 `tools/format/namespaces/layout.json` 移动）
+
+**代码里的用法。** `PartType` 出现在 62 个文件、343 行（411 处）；其中 `BasePart.PartType` 61 个文件、357 处；`PartType.<成员>` 字面量 160 处（38 个不同成员，`Pig` 27、`Unknown` 18、`Balloon` 12）；`m_partType` 另有 38 个文件 209 处。按 `BasePart.PartType` 次数排前十：`Contraption` 73、`PartListing` 31、`ConstructionUI` 18、`GameMode` 15、`GameData` 14、`CustomizePartUI` 14、`BasePart` 13、`PredefinedRewards` 12、`LevelComplete` 12、`LevelManager` 10。
+
+- 没有 `switch` 语句，只有 5 条反编译出来的 if 链：`BasePart.cs:37-55`（`BaseType`，气球类/沙袋）、`CartWheel.cs:31-38` 和 `Engine.cs:57-62`、`FanPropeller.cs:225-228`（只选音效）、`InGameFlightMenu.cs:78-85`（只分组按钮）。`modding.md` 说的"按 switch 迁移"实际是这 5 条链。
+- 没有对枚举值做 `<`/`>`、算术、排序或数组下标。
+- 枚举数值顺序只在三处可见：`PartListing.cs:8-17` 按 `Enum.GetNames` 顺序填 `parts` 字典，`PartListing.cs:153` 按它实例化选择图标（只有 UI）；`CustomizePartUI.cs:23-27` 遍历 0..49（含 `MAX`），把下标存成按钮参数；`CheatsUtility.cs:447-452`（作弊菜单"补满"）用 `Enum.GetValues` 遍历，跳过 `Unknown`、`ObsoleteWheel`、`JetEngine`，但**包括 `MAX`**，经 `GameProgress.AddSandboxParts`/`GetSandboxPartCount`（`GameProgress.cs:727-747`）读写 `part_MAX` 键。
+- 硬编码整数：`LevelManager.cs:1399` `partType == 10`（`Pig`）。`SetAutoBuildOrder` 把猪换到自动搭建的最后，改变实例化顺序。
+- 按枚举作键并遍历的字典：`Contraption.cs:848,875,879`（只计数和清空）和上面的 `PartListing.cs:153`。.NET/Mono 的 `Dictionary` 按插入顺序枚举，与键的哈希无关。
+- **运行时改写身份**：`Balloon.cs:62` 在 `Initialize` 里先 `m_partType = Balloon`，再调 `ChangeOneShotPartAmount(BaseType(m_partType), …)`；`Sandbag` 相反，先在 `Sandbag.cs:39` 用改写前的 `Sandbag2/3` 计数（`BaseType` 把它们归到 `Sandbag`），到 `Sandbag.cs:49` 才改成 `Sandbag`。两者都在 `Instantiate(gameObject)` 复制额外的气球或沙袋之前改写。`Instantiate` 复制的是序列化字段的当前值，所以副本一出生就是 `Balloon`/`Sandbag`。之后 `Contraption.cs:793` 只给 `Balloon` 装平衡关节，`Contraption.cs:1008`（`ActivateOnePartOfType`）按改写后的类型找零件，prefab（`Part_Balloons2_01_SET.prefab:175`、`Part_Sandbags2_01_SET.prefab:66`）上存的仍是 `Balloons2`/`Sandbag2`。
+- 排序与解析的细节：`Contraption.PartOrder`（`Contraption.cs:2472-2490`）只按横坐标比较，任何一方是气球类时返回相等，`List.Sort` 不稳定，结果依赖输入顺序；皮肤界面播外星猪音效时调用全局 `Random`（`PartListing.cs:1346`）；`PartSelector.cs:160-188` 读 `PartOrder.bytes` 时，没有 prefab 的 `JetEngine`（第 19 行）记成 `Unknown`，序号照常递增；`PartListing.cs:349` 和 `PredefinedRewards.cs:98-103` 的 `Enum.Parse` 都接受数字串。
+- 按零件查 prefab 全是线性扫描、取第一个匹配：`GameData.GetPart`（`GameData.cs:9-19`，扫 `m_parts`）、`GetCustomPart`（`:21-67`，`Pumpkin` 要有 `SecretPumpkin` 键）、`ConstructionUI.FindPartDesc`（`:66-76`）、按名字匹配的 `GameData.cs:126-129`、`PartSelector.cs:177-180`。`GameData.asset` 的 `m_parts` 有 46 个 prefab，数值各不相同，缺 `Basket`（8）和 `JetEngine`（37），顺序不是枚举顺序（7、6、27、4、5、1、2、3…）。
+
+**影响 `Random` 和实例化的顺序来源。** 都不是枚举顺序：
+
+| 来源 | 位置 |
+|---|---|
+| `GameData.m_parts` 顺序 | `CustomizationManager.GetAllTierParts`（`:154-185`）→ 随机取零件 `:273`、`:302`、`:326`（宝箱、合成、转盘、`LootCrateOpenDialog.cs:106,128-133`、`WorkshopMenu.cs:660`、`LootWheelRewards.cs:134-137`）；`ConstructionUI.cs:191-197,362-366` 实例化零件模板；国王最爱（`CakeRaceKingsFavorite.cs:31-36`，PlayFab 种子 → `(PartTier)random.Range(0,4)` → `GetAllTierParts` 下标） |
+| `m_customParts` 与每个 `PartList` 的顺序 | 同上（非普通档）；`MenuContraptionController.cs:68-100` 每种零件首次出现时 `Random` 选皮肤 |
+| 装置数据里的零件顺序 | `GameMode.cs:460-478`、`LevelManager.cs:1313-1360` 搭建；`GameMode.cs:395-398`、`Contraption.cs:608-611` 写回 |
+| `PartOrder.bytes` | `PartListing.cs:369-388`、`PartSelector` 排序 |
+| 配置 `reward_0..n` 顺序 | `PredefinedRewards.cs:115-166`，`Random` 在 `:120`、`:133` |
+
+**落盘和跨边界的形式。**
+
+| 形式 | 位置与数量 | 读写代码 |
+|---|---|---|
+| 整数，关卡 `.bytes`（277 个） | `LevelManager.m_partTypeCounts[].type` 全部 277 个、10,471 项；`m_partsToUnlockOnCompletion` 134 项；`m_extraPartsForSecondStar` 21 个文件里都是空表；`DontUsePartChallenge.m_partType` 77 个文件 79 处；`PartBox.partType` 只在 `MMSandbox`，40 处；`Collectable.m_extraTargetPart` 2 处 | `ObjectDeserializer.cs:139-141,616-618,977` 把 `Enum` 行当整数，按字段名反射赋值 |
+| 整数，烘焙关卡 prefab（277 个） | 只写与模板 `Assets/Prefab/LevelManager.prefab`（默认 35 项）不同的 override：`m_partTypeCounts…type` 272 个文件 1,980 处，`…count` 277 个文件 8,626 处；`m_partsToUnlockOnCompletion` 134 处；`DontUsePartChallenge` 79 处；`PartBox` 40 处。记录表只按模板 GUID 指向 `Part_*` prefab（10 关 20 条） | Unity 序列化 |
+| 整数，prefab/场景/资产 YAML（`LevelBaked` 之外） | 294 个文件含 `m_partType:` 键（`BasePart` 约 289 个文件，另有 `InGameFlightMenu.prefab` 里 68 个 `GadgetButton`、2 个 `PartCounter`、`DontUsePartChallenge.prefab`）；`GameData.asset` 的 `CustomPartInfo.partType` 44 项；`CakeRaceData.asset` 的 `PartCount` 426 项；`EpisodeRaceLevels.prefab` 的 `UnlockableTier.m_part` 108 项；`Goal.m_extraTargetPart` 20 处；`PartBox.partType` 3 个 prefab；`TransportChallenge.partToTransport` 1 处 | Unity 序列化 |
+| 整数，装置 XML | `[XmlAttribute("partType")] int`（`ContraptionDataset.cs:39-40`），`customPartIndex` 是 `CustomPartInfo.PartList` 里的位置（`:42-43`，`GameData.cs:54-67`）。发货蓝图 `Assets/TextAsset/*_contraption*.bytes` 608 个、5,348 个零件，`Resources/menucontraptions` 31 个、502 个；SaveCompat 样本 | 写：`Contraption.cs:611`、`GameMode.cs:397` → `WPFPrefs.cs:66-81`；读：直接强转，`GameMode.cs:468,485`、`LevelManager.cs:1316`、`MenuContraptionController.cs:72`。未定义的整数在 `GameMode.cs:469` 被悄悄丢掉，在 `LevelManager.cs:1323`、`MenuContraptionController.cs:73` 抛 NRE |
+| 成员名，存档键 | `part_`、`part_unlocked_`、`<关卡>_part_`、`<关卡>_part_unlocked_`（`GameProgress.cs:731-774`）；`Pre_RewardGiven_`（`PredefinedRewards.cs:177,190`）；`IsPartTutorialShown_`（`PartBox.cs:14`，**不在 namecheck 快照里**）；`race_level_part_unlocked_<关卡>_<名>`（`PartSelector.cs:234-236` → `GameProgress.cs:313,318`，快照只记成 `{}_{}`）；`Settings.xml` 的 `LastUsed_<名>`（`CustomizationManager.cs:332,337`，值是 `customPartIndex`） | `ToString()` 拼接 |
+| prefab 名，存档键 | 皮肤解锁 `<prefab>`、`<prefab>_isNew`、`<prefab>_isUsed`（`CustomizationManager.cs:13-73`） | — |
+| 成员名，文本与配置 | `PartOrder.bytes` 47 个名（`PartListing.cs:349` `Enum.Parse`，`PartSelector.cs:160-188` 按名匹配）；`PartReactions.bytes` 46 个（`GameData.cs:88-135`）；`rawAppConfig.bytes` 的 `first_predefined_reward`/`predefined_rewards` 11 个（`PredefinedRewards.cs:64-103` `Enum.Parse`，也接受数字串）；`alien_part_craft_order` 15 个 prefab 名（`AlienCustomizationManager.cs:43-62`） | — |
+| 成员名，界面对象名与分析桩 | 选择图标和零件盒图标的 GameObject 名是成员名（`PartListing.cs:157`、`PartBox.cs:27`）；`LevelComplete.cs:592` 把成员名传给空的 Flurry 桩（`:1130`） | 无落盘，按名字找对象的代码要跟着查 |
+| 成员名，工具与测试 | `Replay/SimIds.cs:65` 的 `part:<x>,<y>:<名>`，`SimWorld`/`SimAttempt` 的 JSON `type`，SimHost `structure` 里的 `protoPartTypes`、`runningPartTypes`、`challenges[].partType`（`SimAttempt.cs:588-610`），Python 覆盖工具直接比较这些字符串（`tools/physics-replay/sim/rs_sim.py:1240`）；`tools/physics-replay/guides` 6 个、`guides-unaccepted` 2 个脚本按名字调用（`sim.part("Bellows")`）；`SimHost.cs:226` 拒绝数字；`RetailProgress.xml.bytes` 5 个 `part_` 键；`tools/namecheck/expected/part-types.txt` 50 行 | — |
+| 联网 | 没有：PlayFab 全部只读调用、`CakeRaceReplay` JSON、Hatch、分析桩都不带零件身份 | — |
+
+### ID 格式
+
+`ResourceId` 是 `namespace:path`：namespace 匹配 `[a-z0-9_]+`，path 匹配 `[a-z0-9_]+(/[a-z0-9_]+)*`（只用小写、数字、下划线和分隔层级的 `/`），总长不超过 128。原版用 `rs`，模组用清单里的模组 ID（`mymod:jetpack`）。零件不带类别前缀（`rs:balloon`），因为每类内容有自己的注册表；皮肤和关卡用层级（`rs:balloon/…`、`rs:episode_1/level_05`）。
+
+- **拼写已定**（维护者把这项交给主代理决定）：原版零件的 path 是成员名的 snake_case，词首大写处和数字前加下划线，全部小写：`Balloons2` → `rs:balloons_2`，`TNT` → `rs:tnt`，`SpringBoxingGlove` → `rs:spring_boxing_glove`。结果**写死在表里**，运行时不推导。I2-2 合并起这套拼写冻结，之后只能新增，不能改。
+- `Unknown` 对应 `ResourceId.None`（`default`，`IsValid == false`）。`MAX` 不是零件，不进表。
+- 原版 ID 一旦合并就永不改名、永不复用。
+
+### 冻结兼容表 `LegacyPartIds`
+
+一张静态表（`RiseAndSwine.Parts`），每行 `(旧整数, 旧成员名, ResourceId)`，48 行，永不增删改：
+
+1 `Balloon` `rs:balloon` · 2 `Balloons2` `rs:balloons_2` · 3 `Balloons3` `rs:balloons_3` · 4 `Fan` `rs:fan` · 5 `WoodenFrame` `rs:wooden_frame` · 6 `Bellows` `rs:bellows` · 7 `CartWheel` `rs:cart_wheel` · 8 `Basket` `rs:basket` · 9 `Sandbag` `rs:sandbag` · 10 `Pig` `rs:pig` · 11 `Sandbag2` `rs:sandbag_2` · 12 `Sandbag3` `rs:sandbag_3` · 13 `Propeller` `rs:propeller` · 14 `Wings` `rs:wings` · 15 `Tailplane` `rs:tailplane` · 16 `Engine` `rs:engine` · 17 `Rocket` `rs:rocket` · 18 `MetalFrame` `rs:metal_frame` · 19 `SmallWheel` `rs:small_wheel` · 20 `MetalWing` `rs:metal_wing` · 21 `MetalTail` `rs:metal_tail` · 22 `Rotor` `rs:rotor` · 23 `MotorWheel` `rs:motor_wheel` · 24 `TNT` `rs:tnt` · 25 `EngineSmall` `rs:engine_small` · 26 `EngineBig` `rs:engine_big` · 27 `NormalWheel` `rs:normal_wheel` · 28 `Spring` `rs:spring` · 29 `Umbrella` `rs:umbrella` · 30 `Rope` `rs:rope` · 31 `CokeBottle` `rs:coke_bottle` · 32 `KingPig` `rs:king_pig` · 33 `RedRocket` `rs:red_rocket` · 34 `SodaBottle` `rs:soda_bottle` · 35 `PoweredUmbrella` `rs:powered_umbrella` · 36 `Egg` `rs:egg` · 37 `JetEngine` `rs:jet_engine` · 38 `ObsoleteWheel` `rs:obsolete_wheel` · 39 `SpringBoxingGlove` `rs:spring_boxing_glove` · 40 `StickyWheel` `rs:sticky_wheel` · 41 `GrapplingHook` `rs:grappling_hook` · 42 `Pumpkin` `rs:pumpkin` · 43 `Kicker` `rs:kicker` · 44 `Gearbox` `rs:gearbox` · 45 `GoldenPig` `rs:golden_pig` · 46 `PointLight` `rs:point_light` · 47 `SpotLight` `rs:spot_light` · 48 `TimeBomb` `rs:time_bomb`
+
+- `Basket` 和 `JetEngine` 没有 prefab，也进表：表管的是数据里可能出现的整数，不管零件存不存在。
+- 接口：`ToId(int)`、`ToId(LegacyPartType)`、`TryToLegacy(ResourceId, out LegacyPartType)`、`SaveName(ResourceId)`（旧成员名，用来拼存档键）、`FromSaveName(string)`、`InLegacyOrder`（按旧整数升序的 48 行）。整数或名字查不到时记一条错误日志，返回 `ResourceId.None`。
+- 旧整数和旧名字**只**存在这张表里，`PartDefinition` 不带 `legacyType`/`legacyName` 字段：一处真相；模组零件永远没有旧值；公开 API 不暴露原版兼容细节。
+- `PartIds` 给代码用：48 个 `static readonly ResourceId`（`PartIds.Balloon`），取自表。
+- I2-6 把枚举本身改名为顶层的 `LegacyPartType`，显式写出 `= 1` … `= 48`，成员名不变（存档键用的就是成员名）。
+
+### 类型
+
+放在已有的 `RiseAndSwine.Modding` 程序集（今天只装 `AnimationPlayback`，只引用 Unity），I4 拆 asmdef 时不用再搬：
+
+- `ResourceId`：`[Serializable] struct`，`IEquatable<ResourceId>`，只有一个 `[SerializeField] private string m_value`，没有修改它的成员。**不写成 C# `readonly struct`**：Unity 不序列化 readonly 字段，而 I2-7 要把它放进 prefab。`Parse` 校验格式后驻留（intern）字符串，相等先比引用再按序数比较，不分配；`ToString()` 返回原串。`GetHashCode` 是字符串的哈希，CoreCLR 上每个进程不同，所以任何顺序都不能依赖它。
+- `ContentDefinition : ScriptableObject`，只有 `Id`。
+- `Registry<T> where T : ContentDefinition`：`Register`（ID 重复或无效：记错误并抛异常）、`Freeze`（之后 `Register` 抛异常）、`TryGet`、`Get`（查不到：记错误并抛异常）、`All`（`IReadOnlyList<T>`，注册顺序）。字典只用于查找，枚举永远走 `All`。`Override` 留给 I5。
+- `PartDefinition : ContentDefinition`：I2 只有 `Id` 和 `Prefab`。档位、类别与标签、建造菜单顺序、猪的反应、皮肤在 I3 加进来。
+- `PartRegistry`（Game 侧）：从 `GameData.m_parts` 按列表顺序为每个 prefab 在内存里建一个 `PartDefinition`（`ScriptableObject.CreateInstance`，ID 取 `LegacyPartIds.ToId(prefab 上的 m_partType)`），注册完立刻冻结。只读 prefab 资产的序列化字段，不实例化、不调 `Random`、不触发 `Awake`。在 `GameManager` 拿到 `gameData` 之后、第一次查零件之前建好；更早的查询记错误。编辑器工具和 EditMode 测试从 `AssetDatabase` 读 `GameData.asset` 显式构建。Play 模式每次重载脚本域（[Unity 6.7 域重载](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)），静态状态不会跨轮残留。I3 有了 `PartDefinition` 资产以后，只换数据来源，顺序仍是 `m_parts` 的顺序。
+- `BasePart.Id` 是**实例的运行时身份**，与"这个 prefab 属于哪个定义"分开：I2-1 到 I2-6 期间是 `LegacyPartIds.ToId(m_partType)`，`Balloon`/`Sandbag` 在原来的位置改写 `m_partType`，`Id` 自然跟着变。I2-7 把它换成序列化字段 `[SerializeField] private ResourceId m_partId`（必须序列化：`Instantiate` 只复制序列化字段，副本靠它继承改写后的身份），`Balloon.Initialize`/`Sandbag.Initialize` 在各自原来的位置写 `PartIds.Balloon`/`PartIds.Sandbag`。I3 给 prefab 挂的定义引用只回答"来自哪个 prefab"，**不得**用来代替 `Id` 做比较；`Contraption.cs:793,1008` 和 `BaseType` 一律比较 `Id`。
+- `LevelManager.PartCount`、`CustomPartInfo` 等序列化类型加 `Id` 访问器，字段本身不动（理由见下一节）。
+
+### 旧数据怎么继续读写（逐字节不变）
+
+- **装置 XML**：`ContraptionDatasetUnit.partType` 仍是整数，写的时候 `(int)LegacyPartType` 取自 `LegacyPartIds.TryToLegacy(part.Id)`，读的时候 `LegacyPartIds.ToId(unit.partType)`。未定义的整数照今天的结果处理（`GameMode` 丢掉该零件，另外两处仍走到原来的空引用），只在前面多记一条错误日志，不顺手"修好"。`partType == 10` 写成 `(int)LegacyPartType.Pig`，编译出的 IL 相同。`part="rs:…"` 属性推迟到 I5：只有模组零件需要它，而模组存档是独立档案；现在加只会改动维护者的存档字节和黄金样本，却没有读者。
+- **存档键**：`GameProgress`、`PredefinedRewards`、`PartBox`、`PartSelector`、`CustomizationManager` 的零件参数改成 `ResourceId`，键用 `LegacyPartIds.SaveName(id)` 拼，所以字符串与今天一样。非原版 ID 的键怎么拼由 I5 在模组档案里定，I2 里遇到就记错误。作弊菜单"补满"会读写 `part_MAX`：`MAX` 不进表，所以 `CheatsUtility` 继续遍历旧枚举，`GameProgress` 保留按 `LegacyPartType` 拼键的 `AddSandboxParts`/`GetSandboxPartCount` 重载（与 ID 重载拼出同一个字符串），作弊路径走它，`part_MAX` 键照旧写。"所有零件键都能由表解析"的检查把 `part_MAX`（以及 `{关卡}_part_MAX`）列为已知例外，并且要区分共用 `_part_` 前缀的零件盒标记：`GameProgress.AddPartBox`（`GameProgress.cs:395-404`）写 `{关卡}_part_{零件盒对象名}` 和 `{关卡}_parts`，后缀是关卡里零件盒的 GameObject 名，不是零件名；检查从关卡数据收集零件盒名，按"成员名或零件盒名"解析这一族键。零件盒名取的是 `PartBox.GetNameKey`（`PartBox.cs:57-70`）给出的名字：父物体名含 `FloatingPartBox` 时是**父物体名**（漂浮零件盒），父物体是 `PartBoxes` 时是零件盒自己的名字，所以收集时两种都要按同一规则从关卡层级算出来，旧存档里的漂浮零件盒标记才能被认出来。不借这次删掉这个作弊项：它不影响物理，删掉要单独决定。
+- **皮肤**：`customPartIndex` 和 `LastUsed_` 的值是 `PartList` 里的位置，皮肤解锁键是 prefab 名。I2 不动它们，只用测试钉住 `m_customParts` 每个零件的 `PartList` prefab 名顺序：重排一次就换掉所有存档里的皮肤。`SkinDefinition` 随 I3 来。
+- **关卡 `.bytes` 和 YAML 里的整数**：I2-1 到 I2-6 字段类型保持枚举。烘焙器本身就是用 `ObjectDeserializer` 读 `.bytes` 生成覆盖值的（`LevelBaker.cs:352` 把 `.bytes` 交给 `BakeInto`，`:447-450` 挂上 `ObjectDeserializer.Observer` 后调 `ReadForBake`），所以**不能**先删 `.bytes` 再迁移，否则 I2-7 无法重烘。I2-7 的做法：
+  - **旧名字必须继续绑定**。`ObjectDeserializer.SetProperty` 先按数据里的名字找字段（`ObjectDeserializer.cs:332`），找不到才查 `[LevelDataName]` 别名（`:360`，`Generic` 块里的 `PartCount` 元素也走这条路，`:141` → `SetProperty`）。关卡数据里的零件字段名是 `m_partTypeCounts`/`m_partsToUnlockOnCompletion`/`m_extraPartsForSecondStar` 的元素字段 `type`、`DontUsePartChallenge.m_partType`、`PartBox.partType`、`Goal.m_extraTargetPart`（`Collectable` 继承）。如果 I2-7 只改类型或改名而不留别名，这些名字就绑定不上：读取器记错误、烘焙失败，零件盒的奖励之类的覆盖值丢失。例如 `Assets/LevelBaked/episode_mm/mmsandbox.prefab:10569` 把一个 `PartBox` 的 `partType` 覆盖成 28（`Spring`），而模板 `Assets/Prefab/PartBox_0.prefab:150` 的默认值是 1（`Balloon`）。
+  - 所以每个字段按同一个模式迁移：新字段用新名字（如 `PartBox.m_part`、`PartCount.Part`、`BasePart.m_partId`），类型 `ResourceId`，带 `[LevelDataName("旧名")]`；Unity YAML 这边不能用 `[FormerlySerializedAs]`，因为它不跨类型转换（YAML 里的整数读不进结构体），而是在同一个 PR 里先保留旧字段，编辑器迁移脚本按表把旧字段的值写进新字段并保存资产，再删掉旧字段，保存时 Unity 不再写旧键。`BasePart.m_partType` 不在关卡数据里（关卡只按模板 GUID 引用零件 prefab），只走 YAML 迁移。
+  - **别名在派生类上必须可见**。`ObjectDeserializer` 对数据里的组件类型（例如 `Collectable`）反射，别名表由 `type.GetFields(Instance | Public | NonPublic)` 建（`ObjectDeserializer.cs:469-471`），它只含该类型自己的字段和基类的非私有字段。所以 `Goal` 上的新字段（`Collectable` 继承它，2 个关卡覆盖 `m_extraTargetPart`）必须是 `protected` 加 `[SerializeField]`，或者把别名放在派生类可见的成员上；基类私有字段上的别名会被 namecheck 拒绝（"private to a base class"），实际加载时也找不到。`PartCount`（`LevelManager` 的嵌套类）、`PartBox`、`DontUsePartChallenge` 的字段都在被反射的类型自己身上。
+  - **prefab 覆盖与变体**：实测 `Assets/LevelBaked` 之外没有任何 prefab、场景或资产覆盖这些零件字段（没有 `propertyPath` 指向它们），也没有带零件字段的 prefab 变体。迁移脚本仍要按依赖顺序处理（先基 prefab，再变体和嵌套实例），把每个指向旧字段的 `PropertyModification` 改写成新字段和转换后的值；遇到处理不了的覆盖就失败。验收时对比迁移前后每个资产"哪些属性被覆盖"的集合，要求只有字段名变化：覆盖不能消失，未覆盖的值也不能变成覆盖。烘焙关卡里的覆盖不归脚本管，由 `BakeAll` 重写。
+  - `ObjectDeserializer` 加一条临时转换：`Enum` 数据行的目标字段（或 `Generic` 元素字段）类型是 `ResourceId` 时，整数经 `LegacyPartIds.ToId` 转换，`0` 转成 `ResourceId.None`，未定义的整数记错误。别名和转换都随 `ObjectDeserializer` 一起删掉。namecheck 的关卡名检查（`tools/namecheck/LevelDataNames.cs`）同步：别名要能解析到新字段，`Enum` 行只允许落到枚举字段或 `ResourceId` 字段，其他组合照旧报错。
+  - `.bytes` 加载路径因此照常工作，烘焙器用 `LevelBaker.BakeAll()` 从 `.bytes` 全量重烘，烘焙产物仍然只由烘焙器写，不手改，也不用脚本直接改写烘焙 prefab。**重烘与 bundle 切换的先后**：`BakeAll` 会把 loader 的 `m_bakedLevel` 写回项目路径（`LevelBaker.cs:367` 调 `:607` 的 `SetBakedLevelReference`）。I3 计划第 3 步把烘焙产物放进 bundle、`m_bakedLevel` 改存裸资产名之后，一次普通的全量重烘就会把它们改回项目路径。所以 I2-7 排在那一步之前（[烘焙关卡进 player](2026-12-05-baked-levels-in-bundles.md) 提议改由 loader 直接引用烘焙关卡，`BakeAll` 写的就是发货要的引用；按它落地的话，这条先后约束不再存在）；如果那一步先合并，I2-7 先让烘焙器保留已有的 bundle 引用（`setLoaderReference: false` 那条路径），并验证 loader prefab 一个字节都不变。注意 `BakedLevelLoader` 只在 Editor 里能按项目路径加载烘焙关卡（`BakedLevelLoader.cs:54` 起），所以"两条路径都对照"只在 Editor 里做；player 里只能验证 `.bytes` 路径，烘焙关卡进 bundle 之后才能在 player 里对照烘焙路径。
+  - 证明，覆盖**所有**零件字段而不只是数量表：(1) 一个 EditMode 测试在 Editor 里用 `.bytes` 路径读全部 277 关，记下每条记录上每个零件字段的值（`PartCount` 的类型和数量、`m_partsToUnlockOnCompletion`、`DontUsePartChallenge`、`PartBox`、`m_extraTargetPart`），I2-7 之前记整数，之后记 ID，要求逐条 `新 == LegacyPartIds.ToId(旧)`，`MMSandbox` 的 40 个零件盒都在其中；(2) 读上一版烘焙 prefab（`git show` 出旧文件）与新版，按 `propertyPath` 逐条对照所有零件字段的覆盖值和模板默认值；(3) 重烘确定性；(4) Editor 里 `BakedPilotLevelsMatchBytes`、两种 `DataSource` 的严格回放；(5) 一个 PlayMode 测试在 `MMSandbox` 收一个覆盖值为 `Spring` 的零件盒，检查加到的是 `Spring` 的零件键（与迁移前用同一操作得到的键和数值相同）。
+  - I3 删 `ObjectDeserializer`、`.bytes` 的那一步排在 I2-7 合并之后。
+- **文本与配置**（`PartOrder.bytes`、`PartReactions.bytes`、`rawAppConfig.bytes`）：解析方式原样保留，结果再经表转成 ID。今天用 `Enum.Parse` 的地方（`PartListing.cs:349`、`PredefinedRewards.cs:98-103`）继续对 `LegacyPartType` 调 `Enum.Parse`，所以数字串仍被接受，解析失败时的行为（`PredefinedRewards` 整体停用、`PartListing` 跳过）也不变；今天按名字比较的地方（`PartSelector.cs:160-188`、`GameData.cs:126-129`）只在已有 prefab 的零件（`GameData.m_parts`）里匹配：`PartOrder.bytes` 里的 `JetEngine` 在表里有 ID，却没有 prefab，今天被记成 `Unknown` 且序号照常递增。所以这两处在注册表（与 `m_parts` 同一批零件）里按旧成员名精确匹配，匹配不到记成 `ResourceId.None`、序号照样加一；不能直接用表的 `FromSaveName`，否则 `JetEngine` 会多出一个排序位。每个调用点保留自己的过滤。`PartOrder.bytes`、`PartReactions.bytes` 在 I3 并进 `PartDefinition`。
+- **回放工具**：`SimIds`、指南脚本继续用旧成员名，已接受的指南不用改；`SimHost` 另外接受 `rs:` ID。模组零件用完整 ID。
+
+### 顺序与物理：必须守住的不变量
+
+1. I2-1 到 I2-6 的每个 PR 都**不得**改动 `Assets/` 下任何 YAML、`.bytes`、XML 资产，SaveCompat 黄金样本逐字节不变。改到烘焙输入清单里的脚本（`LevelManager.cs`、`PartBox.cs`、`DontUsePartChallenge.cs` 等，`tools/ci/level-bake-inputs.txt`）时，`tools/ci/affected.py level-bake` 会选中全量重烘（约 3 分钟），重烘必须零差异；这是预期的额外成本，不绕开触发条件。
+2. 实例身份的改写（`Balloon.cs:62`、`Sandbag.cs:49`）**必须**保持各自原来的时点：`Balloon` 在计数之前改写，`Sandbag` 在计数（`Sandbag.cs:39`）之后改写，两者都在 `Instantiate` 复制副本之前；改写后的 `Id` 必须让 `Contraption.cs:793`、`:1008` 得到与今天相同的匹配结果。
+3. 注册表的枚举顺序**必须**是 `GameData.m_parts` 的顺序。今天按枚举数值遍历的三处（`PartListing.cs:8-17`、`CustomizePartUI.cs:23-27`、`CheatsUtility.cs:447-452`）**必须**继续按旧数值遍历（`InLegacyOrder` 或直接遍历 `LegacyPartType`），包括 `CustomizePartUI` 遍历到 `MAX` 的那一格。不得用一种顺序替换另一种。
+4. 把 `Dictionary<PartType, …>` 换成 `Dictionary<ResourceId, …>` 时，插入和删除的次序必须原样保留；**永不**按 `ResourceId` 的哈希排序或分桶。
+5. 线性扫描改成字典时，保留"第一个匹配胜出"。46 个 prefab 今天没有重复，测试钉住这一点。
+6. 注册表构建、`ResourceId.Parse`、表查询都**不得**调 `UnityEngine.Random`、实例化对象或触发组件回调。
+7. 查不到的 ID、整数或名字必须记错误日志，不得静默跳过；但出错后的控制流与今天相同。
+8. 热路径上只比较已驻留的 `ResourceId`，不在 `FixedUpdate`/`Update` 里 `Parse`。
+
+### 其他身份
+
+- **`LootCrateType`**（`None = -1`，其余 0–6）不开放：整数在配置里作位掩码 `1 << (int)type`（`LootCrateRewards.cs:482`）、整数列表（`CakeRaceMode.cs:752-762` 的 200 项、`DailyChallengeProgram.cs:51,77`）和数组下标，名字在 7 族存档键和配置键里。开放它要改配置格式，而模组架构里没有新宝箱类型的需求。冻结方式：补"名字 = 数值"快照。出现真实的模组需求时再按本篇的模式开表。
+- **`BasePart.PartTier`**（5 档）不开放：档位是闭合的稀有度刻度，有数组下标、`(PartTier)random.Range(0,4)`、算术比较，名字是配置键和 `CraftCount<档>`。模组零件从现有档位里选。补数值快照。
+- **`PlayerProgress.ExperienceType`**：名字是配置键和 `exp_` 存档键，`GameProgress.cs:1065,1069` 按偏移 0 和 3 做算术，顺序可见。补数值快照，不开放。
+- **关卡与章节**：存档键用的已经是场景名字符串，没有整数要兼容。ID（`rs:episode_1/level_05`）和 `LegacySaveName` 随 I3 的 `LevelDefinition`/`EpisodeDefinition` 落地，规则同零件：原版键保留旧拼写，ID 不写进原版存档。
+- **成就**：游戏里没有成就数据。`AreaAchievement.achievementId`、`CollectBoxAchievement.achievementId` 只在 3 个烘焙关卡里有值、代码从没读过，不是身份，不建注册表；它们是删死代码的对象。
+- **本地化**：`localization_data.bytes` 的 559 个键都是字面量，没有一个由零件名拼出。模组的命名空间键（`mymod:part.name`）由 I4 的 `Localizer.RegisterTable` 处理，I2 不涉及。
+
+### 与其他工作的先后
+
+- **#275 / H3f 目录与 namespace 先合并**。除本篇以外，I2 的 PR 全部在那次机械提交之后开始，不与它同时在飞。
+- **H3 按子系统清理**和 I2-5 改同一批文件。同一子系统先做 H3 清理再做 I2-5，或者合成一个 PR，不并行开两个。
+- **I3**：I2-1 到 I2-6 不改烘焙器和烘焙产物，但改到烘焙输入清单里的脚本时会触发全量重烘，结果必须零差异（不变量 1）。I2-7 必须在 I3 删除 `ObjectDeserializer` 和 `.bytes` **之前**合并：迁移要靠烘焙器从 `.bytes` 重烘。I3 的 `PartDefinition` 资产（档位、顺序、反应、皮肤）建立在 I2-4 的类型和注册表上。
+- **I4**：公开 API 直接暴露 `ResourceId`、`Registry<T>`、`PartDefinition` 和带 ID 的零件事件（I2-5e）。I2 完成之前不冻结 API 版本。
+- **I5**：装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 都在 I5，具体规则见 [I5 模组加载器](2026-12-05-mod-loader.md)的“模组档案”与 L5、L6。
+- **H3e 存档键目录**（[存档键目录与 DTO](2026-12-05-save-dtos.md)）：I2-5d 之前先合并 H3e-2，零件键直接写成 `ProgressKeys`/`SettingsKeys` 的键族，实参是 `LegacyPartIds.SaveName(id)`；I2-1 的"存档操作对照"与 H3e-0 的操作对照是同一个测试，基线都是旧代码对同一输入的输出。
+
+### PR 计划
+
+验证用语：**严格回放**指 `tools/physics-replay/README.md` 的全量严格基线对照（277 关 × 607 个蓝图，`osxeditor-arm64.strict.json`），**本机检查**指 `tools/ci/local-unity-check.sh <pr>`（EditMode 含 SaveCompat、NameGuards，加 Play 模式冒烟）。每个改 C# 的 PR 推送前跑 `python3 -I tools/ci/compile-check.py`，每个提交前跑 `python3 -I tools/check.py`。
+
+| 步 | 内容 | 验证 | 风险 | 规模 |
+|---|---|---|---|---|
+| I2-1 守护先行 | namecheck `SaveKeys` 跟进属性 getter 和字符串参数，使 `IsPartTutorialShown_{BasePart.PartType}`、`race_level_part_unlocked_{}_{BasePart.PartType}` 进快照；`PartTier`、`LootCrateType`、`ExperienceType` 的"名字 = 数值"快照；只许变短的 `known-part-type-uses.txt`（每个文件引用枚举的次数）；发货蓝图（`Assets/TextAsset`、`Resources/menucontraptions`）里每个 `partType` 都是 1–48 的检查；EditMode 测试钉住 `m_customParts` 的 `PartList` 顺序和 `m_parts` 无重复；"抽奖黄金样本"测试：固定 `Random` 种子，按档调用 `CustomizationManager` 的三种随机取零件、`PredefinedRewards.GetReward` 和国王最爱下标，记下零件名和之后的 `Random.state`；为 5 条 if 链和 `LevelManager.SetAutoBuildOrder` 记下逐值对照样本（50 个值 → 结果）；**自动搭建顺序样本**：严格回放直接调 `GameMode.BuildContraption`（`PhysicsReplay.cs:726`），按 XML 顺序搭建，不经过 `LevelManager.cs:848` 的自动搭建和 `SetAutoBuildOrder`（`:1393-1408`，把第一只猪和最后一项对调），所以另写一个 EditMode 测试，对全部 607 个蓝图调用 `SetAutoBuildOrder`，记下交换后的 `(partType, x, y)` 序列，并在一个自动搭建关卡里记下实际创建零件的顺序；**存档操作对照**：一个脚本化的操作序列（加沙盒零件、`part_MAX` 补满、设 `LastUsed_`、标记教程已看、发放预设奖励、存一个装置），在 `RS_SAVE_DIR` 指向的维护者存档副本上运行（未设置时跳过，存档不提交），输出 `Progress.dat` 解密后的键值、`Settings.xml` 和装置 XML。基线是**旧代码对同一副本执行同样操作的输出**，不是原文件：`SettingsData.Save`（`SettingsData.cs:124`）按字典枚举顺序写键、浮点用固定区域格式，而加载器（`:265`）也接受旧区域格式，所以旧版自己的读写往返就可能规范化字节。这个样本在 I2-1 用现有枚举生成，之后每步对照；I2-1 还用现有枚举核对副本里的零件键（建表之前） | namecheck `--self-test` 加破坏用例（改 `PartBox` 的键前缀、改 `PartTier` 数值、在蓝图里写 49）；本机检查 | 低：不改游戏代码 | M |
+| I2-2 类型 | `ResourceId`、`ContentDefinition`、`Registry<T>` 进 `RiseAndSwine.Modding`，EditMode 测试（格式、驻留、相等、`default`、冻结、重复、查不到时的错误日志、`All` 的顺序、Unity 序列化往返） | 本机检查 | 无：游戏代码不用 | S |
+| I2-3 冻结表 | `LegacyPartIds`、`PartIds`；枚举显式写 `= N`；namecheck 快照 `legacy-part-ids.txt`（整数、成员名、ID），规则：每个枚举成员（除 `Unknown`、`MAX`）恰好一行且整数和名字一致，ID 合法且唯一，已有行永不删改，表只能由字面量构成 | `compare_il.py` 证明显式数值不改 IL；EditMode：双向映射、`GameData` 里每个 prefab 和每个 `CustomPartInfo` 都能映射；namecheck 自测（改一行 ID、删一行、两行同 ID） | 低 | S |
+| I2-4 注册表 | `PartDefinition`、`PartRegistry`、`BasePart.Id`、`GameData.GetPart(ResourceId)` 与皮肤查询的 ID 版本，旧重载转调新的 | EditMode：注册顺序等于 `m_parts`；ID 等于表映射；对全部 50 个枚举值，旧 `GetPart`/`GetCustomPart`/`FindPartDesc` 与新版本返回同一对象（含 `Basket`、`JetEngine` 返回 null、`Pumpkin` 的 `SecretPumpkin` 分支）；严格回放；本机检查 | 低到中：构建时机 | M |
+| I2-5a 零件行为 | `BasePart.BaseType` 等 5 条 if 链、`Balloon`、`Sandbag`（身份改写按不变量 2 原位保留）、`Pig`、`Glue`、`GrapplingHook`、`SpringBoxingGlove`、`CloudCollider`、`RigidbodyFreezer`、`LightManager`、`AncestorPig`、`OneTimeCollectable` 改比较 `PartIds` | 严格回放；EditMode 逐值对照：I2-1 的逐值对照样本不变；PlayMode 测试：一个含 `Balloons2`、`Balloons3`、`Sandbag3` 的装置启动后，各零件的 `Id`、平衡关节数和 `ActivateOnePartOfType` 选中的零件与迁移前样本相同 | 中：物理代码 | M |
+| I2-5b `Contraption` | 单独一个 PR（73 处），`Dictionary` 键换成 `ResourceId`，保持插入删除次序；`PartOrder` 比较器的"气球类返回相等"和 `List.Sort` 的输入顺序不变 | 严格回放；统计回放（`osxeditor-arm64.statistical.json`） | 中 | L |
+| I2-5c 搭建界面 | `PartListing`、`ConstructionUI`、`PartSelector`、`InGameBuildMenu`、`InGameFlightMenu`、`GadgetButton(List)`、`CustomizePartUI/Widget`、`RotationTutorial`、`Tutorial`、`PartCounter`、`DessertSelector`；三处旧顺序遍历按不变量 3 处理；`PartSelector` 读 `PartOrder.bytes` 时 `JetEngine` 记成无 ID 且序号照常递增、`Enum.Parse` 接受数字串，这些解析行为原样保留；外星猪音效的 `Random` 调用不动；图标对象名仍是旧成员名 | 严格回放；本机检查（含 cutover 截图冒烟）；`tools/screenshots` 比对搭建界面 | 低到中：只有 UI 和 `ConstructionUI` 的模板实例化 | L |
+| I2-5d 进度与奖励 | `GameProgress`、`PredefinedRewards`、`CustomizationManager`、`LevelComplete`、`CheatsUtility`、`PartBox`、`RewardView`、`VisibilityConditionManager`、宝箱与转盘对话框；namecheck `SaveKeys` 认 `LegacyPartIds.SaveName(...)` 产生 `{LegacyPartType}` 段；作弊菜单保留旧枚举重载（`part_MAX`）；传给 Flurry 桩的仍是旧成员名 | `gameprogress.txt`/`usersettings.txt` 除类型标签外不变；SaveCompat 全部通过；抽奖黄金样本不变；存档操作对照与 I2-1 的旧代码输出逐字节相同 | 中：存档键 | M–L |
+| I2-5e 事件 | `PartPlacedEvent`、`PartRemovedEvent`、`PartSelectedEvent`、`PartCountChanged`、`GadgetControlEvent`、`DragStartedEvent`、`DraggingPartEvent`、`CustomizePartUI.PartCustomizationEvent`（零件加皮肤下标，发送方 `CustomizePartUI.cs:77`、`PartSelector.cs:298`，订阅方 `ConstructionUI.cs:787`、`PartSelector.cs:110`）改带 `ResourceId`，皮肤下标不变，订阅者跟着改 | 严格回放；本机检查 | 低 | M |
+| I2-5f 关卡、模式与边界 | `LevelManager`、`GameMode`、`BaseGameMode`、`CakeRaceMode`、`MenuContraptionController`、`Goal`、`TransportChallenge`、`DontUsePartChallenge`、`RaceLevels`、`CakeRaceInfo` 的使用方；装置读写走表（含未定义整数的错误日志）；`== 10` → `LegacyPartType.Pig`；序列化字段加 `Id` 访问器 | 严格回放（覆盖 `BuildContraption`）；I2-1 的自动搭建顺序样本（覆盖严格回放不走的 `SetAutoBuildOrder`）；SaveCompat；存档操作对照；改到 `LevelManager.cs` 等烘焙输入，全量重烘零差异 | 中：自动搭建顺序 | M–L |
+| I2-5g 工具与测试支撑 | `Replay/`（`structure` 的 `protoPartTypes`、`runningPartTypes`、`challenges[].partType` 和 `part:` id 仍输出旧成员名）、`TestSupport/`、`Desktop/ScreenshotCapture`、`tools/retail-save` | `tools/physics-replay` 的 Python 测试；已接受指南重跑通过 | 低 | S–M |
+| I2-6 收口 | 枚举改名为顶层 `LegacyPartType`；`known-part-type-uses.txt` 变成固定的边界白名单（表、装置读写、序列化字段所在类型、`PartOrder`/`PartReactions`/配置的解析、`SimHost`、三处旧顺序遍历、作弊菜单）；快照里的 `{BasePart.PartType}` 改成 `{LegacyPartType}`。改名是单独的机械提交，哈希进 `.git-blame-ignore-revs` | `compare_il.py` 带类型改名映射（`--namespace-map` 表达不了嵌套类型移到顶层时先扩展它）；namecheck 自测：边界外引用 `LegacyPartType` 报错 | 低 | M |
+| I2-7 序列化字段换成 ID（I2-6 之后，I3 删除 `ObjectDeserializer` 和 `.bytes` **之前**） | `BasePart`（`m_partId`，运行时可改写，见不变量 2）、`PartCount`、`CustomPartInfo`、`Goal`、`PartBox`、`TransportChallenge`、`DontUsePartChallenge`、`RaceLevels.UnlockableTier`、`GadgetButton`、`PartCounter` 的整数字段换成 `ResourceId`；编辑器迁移脚本按表改写非烘焙的 prefab、场景、资产；`ObjectDeserializer` 加整数到 ID 的临时转换；`LevelBaker.BakeAll()` 从 `.bytes` 全量重烘；重建 AssetBundle | 校验：每个 ID 要么在 `LegacyPartIds` 里（包括没有 prefab 的 `Basket`、`JetEngine`：`LevelManager.prefab` 的默认表含 `Basket`，270 个烘焙关卡的数量表显式写了 `JetEngine`），要么在注册表里；允许"无"的字段（`Goal.m_extraTargetPart`、`PartCounter`、`DontUsePartChallenge` 默认值）接受 `ResourceId.None`，其余字段拒绝；任何 YAML 里不再有旧键；新旧烘焙覆盖值逐条对照；重烘确定性；`.bytes` 与烘焙两条路径的严格回放；截图比对；存档操作对照 | 中：大批资产改写 | L |
+
+I2-5 各批可以按子系统并行（文件不重叠时），但每批都要先跑完 H3 对同一子系统的清理。
+
+### 落地时要同步的文档
+
+`docs/architecture/modding.md` 的 I2 节和里程碑 3 有几处与本篇不同，I2-2 合并时同步改正：`ResourceId` 不是 `readonly struct`；旧整数和旧名字只在 `LegacyPartIds`，不在 `PartDefinition` 上；I2 的定义在内存里由 `GameData.m_parts` 生成，资产随 I3；装置的 `part` 属性推迟到 I5；注册表在 I2 只有 `Parts`，`Levels`/`Episodes`/`Backgrounds` 随 I3 的定义，没有 `Achievements`；"按 switch 迁移"改成 5 条 if 链；`GameProgress.cs:676-725` 的行号现在是 727–776。另外要写明：`BasePart` 的实例身份可在运行时改写，定义引用不代替它；I3 删除 `.bytes` 和 `ObjectDeserializer` 以 I2-7 合并为前提（同步到[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)的"全量转换"计划）。
+
+## Alternatives considered
+
+- **原版命名空间用 `bp`（`bp:engine`）** — 最强理由：内容确实来自 Bad Piggies，模组作者一看就知道是原版。否掉：`modding.md` 已定 `rs`，两份独立方案都选了它；ID 会出现在模组清单、日志和文档里，原版商标在这些地方能少则少（维护者对原版内容冷处理）；`rs` 指"这个发行版自带的内容"，以后加的非原版内容也归它。
+- **path 直接用旧成员名（`rs:Balloons2`）** — 最强理由：`SaveName` 等于 path，表可以省掉一列，不会写错。否掉：大小写混用的 ID 在大小写不敏感的文件系统和手写清单里容易出错，ID 也就和 C# 拼写绑死；表本来就要冻结，多一列不增加风险。
+- **原版继续用枚举，只有模组零件用字符串（`PartKey` 联合类型）** — 最强理由：几乎不用改调用点，I2 只剩几百行。否掉：每个判断都要写两条分支，模组零件永远是二等公民，违背 `modding.md` 原则 2；I4 的事件和 API 也得暴露这个联合类型。
+- **运行时用注册表下标（整数）作身份，只在落盘时转字符串** — 最强理由：比较最快，字典可以换成数组，像 Minecraft 的 raw id。否掉：每帧比较的次数在几百次量级，驻留字符串的引用比较已经够快；下标随模组加载顺序变化，一旦被谁顺手写进存档或回放就是隐患，`modding.md` 明确要求运行时下标不落盘。
+- **现在就把落盘格式改成 ID（装置写 `part="rs:balloon"`、存档键写 ID）并迁移旧存档** — 最强理由：一步到位，以后不再有两种表示。否掉：唯一玩家的存档要么迁移、要么双读，[改名与存档目录](../../implemented/feature/2026-11-30-product-name-and-save-folder.md)已经否掉为这种情况写迁移；没有模组零件之前，新格式没有读者；SaveCompat 的零售样本要重做。
+- **I2 就生成 46 个 `PartDefinition` 资产（`modding.md` 里程碑 3 的写法）** — 最强理由：I3 不用再换数据来源，资产可以直接在 Inspector 里看。否掉：资产放 `Resources` 还是共享 bundle 还没定（烘焙试点笔记的"全量转换"第 3 步），资产与 `GameData.m_parts` 会在过渡期同时存在两份身份；I2 只需要 ID 和 prefab，内存里生成更小，也不改变任何资产加载时机。
+- **一开始（I2-4 前后）就把序列化字段改成 `ResourceId`** — 最强理由：只迁移一次，调用点迁移时直接面对最终类型。否掉：那时调用点还在用枚举，字段换类型会把 I2-5 的七批改动挤进同一个 PR；放到 I2-6 之后，字段换类型只剩边界文件受影响。
+- **I3 删掉 `.bytes` 和 `ObjectDeserializer` 之后，用脚本直接改写烘焙 prefab 里的整数覆盖值** — 最强理由：不用往要删掉的 `ObjectDeserializer` 里加代码。否掉：烘焙产物按规定只由烘焙器生成、从不手改，直接改写的产物以后无法再从源头重烘出来；删掉 `.bytes` 之后也就没有独立的第二条路径来证明改写正确。`ObjectDeserializer` 里的临时转换只有十几行，随它一起删。
+- **把 `LootCrateType`、`PartTier` 也做成注册表** — 最强理由：模式统一，模组以后能加宝箱和档位。否掉：没有这样的需求；宝箱整数在配置位掩码和整数列表里，开放要改 `rawAppConfig.bytes` 的格式；档位是有算术和数组下标的闭合刻度。
+
+## Acceptance criteria
+
+- I2-1 到 I2-6 每一步：严格回放与基线完全一致；SaveCompat 全部通过且样本逐字节不变；抽奖黄金样本、逐值对照样本、自动搭建顺序样本不变；触发全量重烘时零差异；Play 模式冒烟通过；`python3 -I tools/check.py` 输出 `All checks passed.`；`Assets/` 下没有 YAML、`.bytes`、XML 资产变动。
+- I2-6 之后：`LegacyPartType` 只出现在边界白名单的文件里；边界之外没有 `PartType.<成员>` 字面量；零件比较、查找、事件都用 `ResourceId`；`legacy-part-ids.txt` 有 48 行。
+- I2-7 之后：任何 prefab、场景、资产、烘焙关卡里都没有零件整数；剩下的旧表示只有装置 XML 的 `partType`、存档键、配置和文本里的名字、回放指南，全部经过 `LegacyPartIds`。
+- 在维护者的存档副本上执行同一操作序列，I2-5d 和 I2-7 之后的输出与 I2-1 用旧代码生成的输出逐字节相同；`part_MAX` 键照旧读写。
+- `Balloons2/3`、`Sandbag2/3` 的实例在启动后身份变成 `rs:balloon`/`rs:sandbag`，平衡关节和 `ActivateOnePartOfType` 的匹配结果与迁移前相同。
+
+## Risks
+
+- **漏掉的隐式整数用法**：反射、`Enum.Parse` 接受数字串（`PredefinedRewards`）、`ObjectDeserializer` 的按名赋值。缓解：只许变短的引用清单加 I2-6 的边界白名单，加 I2-1 的蓝图检查；表是双向的，所以漏改的地方仍然得到同样的值，只是还在用枚举。
+- **严格回放覆盖不到的路径**：宝箱、转盘、奖励、皮肤选择不走物理回放。缓解：抽奖黄金样本、逐值对照样本和 SaveCompat；这些样本必须在迁移它们的 PR **之前**合并。
+- **与 H3 的冲突**：两边改同一批文件。缓解：按子系统串行，见"先后"。
+- **注册表构建时机**：建得太早拿不到 `gameData`，建得太晚第一次查询失败。查询前未构建会记错误，冒烟测试会看到。
+- **I2-7 的资产改写量大**：约 300 个 prefab/场景/资产加 277 个烘焙关卡和 bundle。缓解：非烘焙资产由脚本按表改写，烘焙关卡只由 `BakeAll` 从 `.bytes` 重烘，新旧覆盖值逐条对照；改写和代码改动分开提交。
+- **I2-7 与 I3 的排期**：I3 若先删掉 `.bytes` 和 `ObjectDeserializer`，I2-7 就只能直接改写烘焙产物。缓解：I3 的删除步骤把 I2-7 合并列为前提，写进烘焙试点笔记的"全量转换"计划。
+- **实例身份被定义引用取代**：I3 给 `BasePart` 挂定义引用后，若有人拿定义代替 `Id` 比较，多气球和多沙袋会漏掉平衡关节。缓解：不变量 2 和 I2-5a 的 PlayMode 样本。
+- **I6 换到 CoreCLR 后字符串哈希每次运行不同**：不变量 4 禁止依赖哈希；Mono 和 IL2CPP 上同样遵守，换后端时不会冒出顺序差异。
+- 回滚：I2-1 到 I2-6 不改数据，任何一步都可以单独 revert；I2-7 连同重烘产物一起 revert。

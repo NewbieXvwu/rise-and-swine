@@ -132,6 +132,8 @@ internal static class Program
 		PhysicsQueryChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
 		LegacyAnimationChecks.Run(root, model, problems);
+		LegacyTextChecks.Run(root, model, problems);
+		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		return problems;
 	}
 

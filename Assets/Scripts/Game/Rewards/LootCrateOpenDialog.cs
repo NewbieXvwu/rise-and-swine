@@ -1,0 +1,453 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using RiseAndSwine.Core;
+using RiseAndSwine.Levels;
+using RiseAndSwine.Menus;
+using RiseAndSwine.Parts;
+using RiseAndSwine.Saves;
+using RiseAndSwine.SpineBake;
+using RiseAndSwine.Store;
+using RiseAndSwine.Ui;
+using UnityEngine;
+
+namespace RiseAndSwine.Rewards
+{
+	public class LootCrateOpenDialog : WPFMonoBehaviour
+	{
+		public static bool DialogOpen
+		{
+			get
+			{
+				return LootCrateOpenDialog.s_dialogOpen;
+			}
+		}
+
+		public event Dialog.OnClose onClose;
+
+		public static LootCrateOpenDialog CreateLootCrateOpenDialog()
+		{
+			if (LootCrateOpenDialog.instance == null && WPFMonoBehaviour.gameData.m_lootcrateOpenDialog != null)
+			{
+				GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_lootcrateOpenDialog, Vector3.zero, Quaternion.identity);
+				LootCrateOpenDialog.instance = dialogObject.GetComponent<LootCrateOpenDialog>();
+			}
+			return LootCrateOpenDialog.instance;
+		}
+
+		private void Awake()
+		{
+			lootCrateAnimationInstance = Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+			lootCrateAnimationInstance.SetActive(false);
+		}
+
+		public void PrepareOpening()
+		{
+			if (WPFMonoBehaviour.levelManager)
+			{
+				levelLootCrateOpened = true;
+				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.LootCrateOpening);
+			}
+		}
+
+		public void AddLootCrate(LootCrateType lootCrateType, int amount, LootCrate.AnalyticData data, bool fromQueue = false, int xp = 0)
+		{
+			if (lootCrateRewardQueue == null)
+			{
+				lootCrateRewardQueue = new Queue<LootCrateRewardQueueElement>();
+			}
+			if (lootCrateAnimation != null)
+			{
+				if (lootCrateAnimationInstance == null)
+				{
+					lootCrateAnimationInstance = Instantiate<GameObject>(lootCrateAnimation, Vector3.up * 1000f, Quaternion.identity);
+				}
+				else
+				{
+					lootCrateAnimationInstance.SetActive(true);
+				}
+				lootCrateAnimationInstance.transform.parent = transform;
+				LootCrateRewardQueueElement queueElement = null;
+				if (!fromQueue)
+				{
+					bool queueWasEmpty = lootCrateRewardQueue.Count == 0;
+					for (int i = 0; i < amount; i++)
+					{
+						queueElement = new LootCrateRewardQueueElement(lootCrateType, data, xp);
+						lootCrateRewardQueue.Enqueue(queueElement);
+					}
+					if (!queueWasEmpty)
+					{
+						return;
+					}
+				}
+				else
+				{
+					queueElement = lootCrateRewardQueue.Peek();
+				}
+				closeButton.SetActive(false);
+				closeButtonGfx.SetActive(false);
+				crateOpened = false;
+				LootCrateRewards.SlotRewards[] randomRewards = LootCrateRewards.GetRandomRewards(lootCrateType);
+				if (randomRewards == null)
+				{
+					return;
+				}
+				int iconIndex = 0;
+				LootCrateButton crateButton = lootCrateAnimationInstance.GetComponentInChildren<LootCrateButton>();
+				crateButton.GainedXP = queueElement.xp;
+				crateButton.Init(lootCrateType);
+				LootCrateButton crateButtonEvents = crateButton;
+				crateButtonEvents.onOpeningDone += new Action(delegate ()
+				{
+					StartCoroutine(CrateOpened());
+				});
+				StartCoroutine(DelayIntro(crateButton, Vector3.forward * -1f));
+				List<BasePart> chosenParts = new List<BasePart>();
+				int scrapTotal = 0;
+				int dessertTotal = 0;
+				int commonCount = 0;
+				int rareCount = 0;
+				int epicCount = 0;
+				int partsScrapped = 0;
+				List<int> chosenRewardIndices = new List<int>();
+				for (int j = 0; j < randomRewards.Length; j++)
+				{
+					int rewardIndex = UnityEngine.Random.Range(0, randomRewards.Length);
+					int remainingTries = randomRewards.Length;
+					while (chosenRewardIndices.Contains(rewardIndex) && remainingTries >= 0)
+					{
+						if (++rewardIndex >= randomRewards.Length)
+						{
+							rewardIndex = 0;
+						}
+						remainingTries--;
+					}
+					if (remainingTries >= 0)
+					{
+						chosenRewardIndices.Add(rewardIndex);
+						LootCrateRewards.SlotRewards slotReward = randomRewards[rewardIndex];
+						LootCrateRewards.Reward rewardType = slotReward.Type;
+						switch (rewardType)
+						{
+							case LootCrateRewards.Reward.Part:
+								{
+									bool isDuplicatePart = false;
+									int salvageAmount = 0;
+									int partTries = 10;
+									BasePart randomLootCrateRewardPartFromTier;
+									do
+									{
+										randomLootCrateRewardPartFromTier = CustomizationManager.GetRandomLootCrateRewardPartFromTier(slotReward.PartTier, false);
+										partTries--;
+									}
+									while (chosenParts.Contains(randomLootCrateRewardPartFromTier) && partTries > 0);
+									chosenParts.Add(randomLootCrateRewardPartFromTier);
+									if (CustomizationManager.IsPartUnlocked(randomLootCrateRewardPartFromTier))
+									{
+										salvageAmount = Singleton<GameConfigurationManager>.Instance.GetValue<int>("part_salvage_rewards", randomLootCrateRewardPartFromTier.m_partTier.ToString());
+										GameProgress.AddScrap(salvageAmount);
+										scrapTotal += salvageAmount;
+										partsScrapped++;
+										isDuplicatePart = true;
+									}
+									else
+									{
+										CustomizationManager.UnlockPart(randomLootCrateRewardPartFromTier, lootCrateType.ToString() + "_crate");
+									}
+									crateButton.SetIcon(iconIndex, randomLootCrateRewardPartFromTier.m_constructionIconSprite.gameObject, string.Empty, (int)slotReward.PartTier, isDuplicatePart, true);
+									crateButton.SetScrapIcon(iconIndex, scrapIcons[0], salvageAmount.ToString());
+									BasePart.PartTier partTier = slotReward.PartTier;
+									if (partTier != BasePart.PartTier.Common)
+									{
+										if (partTier != BasePart.PartTier.Rare)
+										{
+											if (partTier == BasePart.PartTier.Epic)
+											{
+												epicCount++;
+											}
+										}
+										else
+										{
+											rareCount++;
+										}
+									}
+									else
+									{
+										commonCount++;
+									}
+									break;
+								}
+							case LootCrateRewards.Reward.Powerup:
+								{
+									GameObject iconPrefab = powerUpIcons[slotReward.Powerup - LootCrateRewards.Powerup.Magnet];
+									string customTypeOfGain = lootCrateType.ToString() + " crate";
+									switch (slotReward.Powerup)
+									{
+										case LootCrateRewards.Powerup.Magnet:
+											GameProgress.AddSuperMagnet(1);
+											break;
+										case LootCrateRewards.Powerup.Superglue:
+											GameProgress.AddSuperGlue(1);
+											break;
+										case LootCrateRewards.Powerup.Turbo:
+											GameProgress.AddTurboCharge(1);
+											break;
+										case LootCrateRewards.Powerup.Supermechanic:
+											GameProgress.AddBluePrints(1);
+											break;
+										case LootCrateRewards.Powerup.NightVision:
+											GameProgress.AddNightVision(1);
+											break;
+									}
+									crateButton.SetIcon(iconIndex, iconPrefab, string.Empty, 0, false, true);
+									break;
+								}
+							case LootCrateRewards.Reward.Dessert:
+								if (slotReward.GoldenCupcake)
+								{
+									GameObject goldenCupcake = WPFMonoBehaviour.gameData.m_desserts[WPFMonoBehaviour.gameData.m_desserts.Count - 1];
+									Dessert goldenDessert = goldenCupcake.GetComponent<Dessert>();
+									GameProgress.AddDesserts(goldenDessert.saveId, 1);
+									crateButton.SetIcon(iconIndex, dessertIcons[1], string.Empty, 0, false, true);
+								}
+								else
+								{
+									GameObject dessertObject = WPFMonoBehaviour.gameData.m_desserts[UnityEngine.Random.Range(0, WPFMonoBehaviour.gameData.m_desserts.Count - 1)];
+									Dessert dessert = dessertObject.GetComponent<Dessert>();
+									GameProgress.AddDesserts(dessert.saveId, slotReward.Desserts);
+									crateButton.SetIcon(iconIndex, dessertIcons[0], slotReward.Desserts.ToString(), 0, false, true);
+								}
+								dessertTotal += slotReward.Desserts;
+								break;
+							case LootCrateRewards.Reward.Scrap:
+								{
+									GameProgress.AddScrap(slotReward.Scrap);
+									scrapTotal += slotReward.Scrap;
+									GameObject scrapRewardContainer = crateButton.SetIcon(iconIndex, scrapIcons[0], slotReward.Scrap.ToString(), 0, false, true);
+									LootRewardElement scrapRewardElement = scrapRewardContainer.GetComponent<LootRewardElement>();
+									if (scrapRewardElement != null)
+									{
+										LootRewardElement scrapElement = scrapRewardElement;
+										scrapElement.onRewardOpened += new Action(delegate ()
+										{
+											ScrapButton.Instance.AddParticles(scrapRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
+										});
+									}
+									break;
+								}
+							case LootCrateRewards.Reward.Coin:
+								{
+									GameProgress.AddSnoutCoins(slotReward.Coins);
+									GameObject coinRewardContainer = crateButton.SetIcon(iconIndex, coinIcons[0], slotReward.Coins.ToString(), 0, false, true);
+									LootRewardElement coinRewardElement = coinRewardContainer.GetComponent<LootRewardElement>();
+									if (coinRewardElement != null)
+									{
+										LootRewardElement coinElement = coinRewardElement;
+										coinElement.onRewardOpened += new Action(delegate ()
+										{
+											SnoutButton.Instance.AddParticles(coinRewardContainer, slotReward.Scrap, 0f, (float)slotReward.Scrap);
+										});
+									}
+									break;
+								}
+						}
+						iconIndex++;
+					}
+				}
+				if (queueElement != null && iconIndex > 0)
+				{
+					queueElement.SetRewarded();
+					int collectedCount = GameProgress.GetInt(lootCrateType.ToString() + "_crates_collected", 0, GameProgress.Location.Local, null);
+					GameProgress.SetInt(lootCrateType.ToString() + "_crates_collected", collectedCount + 1, GameProgress.Location.Local);
+				}
+				EventManager.Send(new LootCrateDelivered(lootCrateType));
+				int partsScrappedTotal = GameProgress.GetInt("Total_parts_scrapped", 0, GameProgress.Location.Local, null) + partsScrapped;
+				GameProgress.SetInt("Total_parts_scrapped", partsScrappedTotal, GameProgress.Location.Local);
+				int partsReceivedTotal = GameProgress.GetInt("Total_parts_received", 0, GameProgress.Location.Local, null) + commonCount + rareCount + epicCount;
+				GameProgress.SetInt("Total_parts_received", partsReceivedTotal, GameProgress.Location.Local);
+			}
+		}
+
+		private IEnumerator DelayIntro(LootCrateButton button, Vector3 position)
+		{
+			yield return null;
+			button.PlayIntro();
+			yield return null;
+			button.transform.localPosition = position;
+			yield break;
+		}
+
+		private IEnumerator CrateOpened()
+		{
+			closeButton.SetActive(true);
+			closeBtnAnimation.State.AddAnimation(0, "Intro1", false, 0f);
+			crateOpened = true;
+			yield return null;
+			closeButtonGfx.SetActive(true);
+			yield break;
+		}
+
+		public void Close()
+		{
+			if (lootCrateAnimationInstance != null)
+			{
+				Destroy(lootCrateAnimationInstance);
+				lootCrateAnimationInstance = null;
+			}
+			while (lootCrateRewardQueue.Count > 0)
+			{
+				LootCrateRewardQueueElement queueElement = lootCrateRewardQueue.Peek();
+				if (!queueElement.isRewarded)
+				{
+					AddLootCrate(queueElement.lootCrateType, 1, queueElement.data, true, 0);
+					return;
+				}
+				lootCrateRewardQueue.Dequeue();
+			}
+			if (levelLootCrateOpened && WPFMonoBehaviour.levelManager != null)
+			{
+				WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.Continue);
+			}
+			levelLootCrateOpened = false;
+			gameObject.SetActive(false);
+			if (onClose != null)
+			{
+				onClose();
+			}
+		}
+
+		private void OnEnable()
+		{
+			closeButton.SetActive(false);
+			closeButtonGfx.SetActive(false);
+			if (Singleton<GuiManager>.IsInstantiated())
+			{
+				Singleton<GuiManager>.Instance.GrabPointer(this);
+			}
+			if (Singleton<KeyListener>.IsInstantiated())
+			{
+				Singleton<KeyListener>.Instance.GrabFocus(this);
+			}
+			KeyListener.keyReleased += HandleKeyReleased;
+			EventManager.Send(new UIEvent(UIEvent.Type.OpenedLootCrateDialog));
+			if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+			{
+				ResourceBar.Instance.LockItem(ResourceBar.Item.SnoutCoin, true, false, true);
+			}
+			ResourceBar.Instance.LockItem(ResourceBar.Item.Scrap, true, false, true);
+			LootCrateOpenDialog.s_dialogOpen = true;
+		}
+
+		private void OnDisable()
+		{
+			if (Singleton<GuiManager>.IsInstantiated())
+			{
+				Singleton<GuiManager>.Instance.ReleasePointer(this);
+			}
+			if (Singleton<KeyListener>.IsInstantiated())
+			{
+				Singleton<KeyListener>.Instance.ReleaseFocus(this);
+			}
+			KeyListener.keyReleased -= HandleKeyReleased;
+			EventManager.Send(new UIEvent(UIEvent.Type.ClosedLootCrateDialog));
+			if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+			{
+				ResourceBar.Instance.ReleaseItem(ResourceBar.Item.SnoutCoin);
+			}
+			ResourceBar.Instance.ReleaseItem(ResourceBar.Item.Scrap);
+			LootCrateOpenDialog.s_dialogOpen = false;
+		}
+
+		private void HandleKeyReleased(KeyCode obj)
+		{
+			if (!crateOpened)
+			{
+				return;
+			}
+			if (obj == KeyCode.Escape)
+			{
+				Close();
+			}
+		}
+
+		private static bool s_dialogOpen;
+
+		private static LootCrateOpenDialog instance;
+
+		private Queue<LootCrateRewardQueueElement> lootCrateRewardQueue;
+
+		[SerializeField]
+		private GameObject lootCrateAnimation;
+
+		[SerializeField]
+		private SpineCompactPlayback closeBtnAnimation;
+
+		[SerializeField]
+		private GameObject closeButton;
+
+		[SerializeField]
+		private GameObject closeButtonGfx;
+
+		[SerializeField]
+		private GameObject[] powerUpIcons;
+
+		[SerializeField]
+		private GameObject[] scrapIcons;
+
+		[SerializeField]
+		private GameObject[] dessertIcons;
+
+		[SerializeField]
+		private GameObject[] coinIcons;
+
+		private GameObject lootCrateAnimationInstance;
+
+		private bool crateOpened;
+
+		private bool levelLootCrateOpened;
+
+		private class LootCrateRewardQueueElement
+		{
+			public LootCrateRewardQueueElement(LootCrateType _lootCrateType, LootCrate.AnalyticData _data, int _xp)
+			{
+				lootCrateType = _lootCrateType;
+				data = _data;
+				isRewarded = false;
+				xp = _xp;
+			}
+
+			public void SetRewarded()
+			{
+				isRewarded = true;
+				GameProgress.RemoveLootcrate(lootCrateType);
+			}
+
+			public LootCrateType lootCrateType;
+
+			public LootCrate.AnalyticData data;
+
+			public bool isRewarded;
+
+			public int xp;
+		}
+
+		public class LootCrateDelivered : EventManager.Event
+		{
+			public LootCrateDelivered(LootCrateType type)
+			{
+				this.type = type;
+			}
+
+			public LootCrateType Type
+			{
+				get
+				{
+					return type;
+				}
+			}
+
+			private LootCrateType type;
+		}
+	}
+}

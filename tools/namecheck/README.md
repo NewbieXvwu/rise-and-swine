@@ -11,10 +11,12 @@ data" in `AGENTS.md`.
 
 The C# is parsed with Roslyn syntax trees, not regexes. Most checks need no
 semantic model or Unity references: the game does not compile outside Unity,
-and the checker only needs declared names and types. The audio-output guard is
-the exception: it compiles the scripts with a minimal `UnityEngine` stub so
-Roslyn binds `AudioSource` and `AudioListener` members. The binary and YAML
-readers live in the same app so there is one type model.
+and the checker only needs declared names and types. The audio-output and
+legacy-text guards are the exceptions: both compile the scripts with a minimal
+`UnityEngine` stub so Roslyn binds `AudioSource`/`AudioListener` and `TextMesh`.
+Save keys (5) and `[LevelDataName]` use a compilation of the scripts with
+corlib only, where game symbols bind and Unity's are error types.
+The binary and YAML readers live in the same app so there is one type model.
 
 ## Folders and namespaces
 
@@ -54,8 +56,10 @@ rules:
 - **Self-test.** The fixture is a Git repository; it finds a script by its
   file name and writes its probes to `Assets/Scripts/NameCheckProbes/`; edits
   of existing files also match one indentation level deeper, as inside a
-  namespace. Every breakage case restores what it changed and must produce
-  only the problems it expects.
+  namespace. The style fixture keeps an untracked violating script (which
+  must be reported), an ignored one and a tracked one deleted from the
+  working tree (both must be left out). Every breakage case restores what it
+  changed and must produce only the problems it expects.
 
 ## What is checked
 
@@ -199,9 +203,9 @@ snapshot:
 | `expected/send-messages.txt` | `SendMessage`, `SendMessageUpwards`, `BroadcastMessage` (empty: the game sends typed messages with `MessageDispatch`; only `PullButton`'s data-driven name is left, see 3) |
 | `expected/invokes.txt` | `Invoke`, `CancelInvoke`, `StartCoroutine(string)` |
 | `expected/playerprefs.txt` | `PlayerPrefs` keys |
-| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below), and the members of every enum a key is built from |
+| `expected/gameprogress.txt` | `GameProgress` get/set/has/delete keys, as key patterns (see below); `TimeManager` timer ids as `timer <pattern>`, because it saves them in `TimerIds` and `{id}_date`; a stored value that holds an enum name as `<key> = <value>` (`LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}`) and the separators a read value is split on, directly or through the local it is stored in, as `<key> split ','` (`TimerIds split ','`); and the members of every enum a key or such a value is built from |
 | `expected/usersettings.txt` | `UserSettings` (`Settings.xml`) keys, as key patterns |
-| `expected/xml-names.txt` | `Settings.xml` element/attribute names |
+| `expected/xml-names.txt` | `Settings.xml` element/attribute names, and the entry tags `SettingsData.LoadXml` compares an element's `Name` with (`Int32`, `Single`, `Boolean`, `String`), and the tag `Save` writes, with the member whose type it names (`{KeyValuePair.Value.GetType().Name}`; `{}` for any other expression) |
 | `expected/wpf-names.txt` | `WPFPrefs` path/format names, and the XML shape `XmlSerializer` gives each `new XmlSerializer(typeof(T))` type as element paths with `@` before an attribute (`ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType`). XmlSerializer's rules are mirrored: public members only, `[XmlIgnore]`, the names in `[XmlRoot]`/`[XmlElement]`/`[XmlAttribute]`/`[XmlArray]`/`[XmlArrayItem]`, otherwise the member name, and list items named after their type; members a type inherits from a base class of the game come first, as XmlSerializer writes them. An `XmlSerializer` created for a type parameter (`typeof(T)` in a generic factory) is reported, because the types it writes cannot be snapshotted. Dropping `[XmlAttribute]` turns `@partType` into `/partType` and fails |
 | `expected/event-enums.txt` | `EventProperty.EventType` (`event`) and `UIEvent.Type` (`ui-event`) members as `Name = number`, because prefabs store the numbers (see 4) |
 | `expected/part-types.txt` | `BasePart.PartType` members as `Name = number`, because contraption XML stores `partType` as the number |
@@ -221,14 +225,27 @@ Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
 argument is followed through constants, `+`, `string.Format`, interpolated
 strings, the initializer and assignments of a local or of a non-serialized
 field of the same class, and the return values of a game method that builds the
-key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`). Literal text is kept,
+key (`LootCrateSlot.GetSlotIdentifier(index)` is `LootCrateSlot_{}`). The
+semantic model also follows `string.Concat` (also over a `new object[] { ... }`),
+a static field of any class with its initializer and every assignment
+(`CompactEpisodeSelector.CurrentEpisodeKey`), a constructor parameter to the
+arguments of every `new`, `: base(...)` and `: this(...)` of that constructor
+(`GraphicsOptions.Option<T>`'s `rs_*` keys), a helper call to the method it
+binds to however it is qualified, and the type of an enum member
+(`LootCrateSlot.State.Locked`). Both branches of `?:` and `??` are kept. A
+format or alignment that changes the text is kept as `{:D4}` / `{,5}`
+(interpolation, `string.Format` items, `ToString("0000")`). Literal text is kept,
 a value the checker cannot know (a level name, an index, a parameter) becomes
 `{}`, and an enum value becomes `{Type}`, because its `ToString()` is the member
 name. So `levelName + "_part_" + part.ToString()` is
 `{}_part_{BasePart.PartType}`, and every member of `BasePart.PartType` is listed
 as `enum BasePart.PartType: Name`: renaming a member changes the keys of that
 family and fails the check. A pattern that is only `{}` is not collected, and
-parameters are not followed into the caller.
+method parameters are followed into the caller only for a game method with a
+save call in it: each call to it records the key with its arguments
+(`GameProgress.SetTimerData(id, "date", value)` is `{}_date`), one level deep. The value argument of a set call is built the same way and kept
+only when it holds an enum value, because the game reads it back with
+`Enum.Parse`.
 
 ### 6. Unity YAML serialized fields
 
@@ -374,6 +391,51 @@ so moving a component into one changes no line; a new read fails until it is
 reviewed for baked levels. `--level-init-report` prints the components, the
 members the data sets on each, their initializers and the reads as Markdown.
 
+### 13. Audio output
+
+Game code must ask `AudioOutput` for playback and playback state.
+The checker builds a Roslyn semantic model (scripts plus a minimal
+`UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
+`AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
+`UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
+outside the files that declare `AudioOutput` and `SilentAudioWatcher`. A
+`GetComponent<AudioSource>().Play()` fallback covers the case where the
+component call does not bind. Tests, files in a `TestSupport` folder, Editor
+code and vendored code are exempt.
+`ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.
+
+### 14. Legacy world text
+
+The game uses TextMeshPro for world text, and `UnityEngine.TextMesh` is
+retired. `LegacyTextChecks` parses game code plus `Assets/Editor` and
+`Assets/Tests` with a minimal `UnityEngine.TextMesh` stub. It reports every
+identifier that binds to `UnityEngine.TextMesh`, and every
+`GetComponent("TextMesh")` or `AddComponent("TextMesh")` string. A comment or
+another string that mentions `TextMesh` is not a use.
+
+The Editor converter, font measurement and their parity tests may create
+temporary legacy components. Their exact counts are in `LegacyTextChecks.Probes`:
+`WorldTextConverter.cs` 8, `WorldTextFontBuilder.cs` 2, `WorldTextParity.cs` 2
+and `WorldTextLayoutTests.cs` 5. Adding or removing one fails until the count is
+reviewed, so the exception cannot grow. The Unity YAML check (6) also rejects a
+`TextMesh` component (class ID 102) in a prefab, scene or asset, and the level
+data check (1) rejects one in a level's component payload.
+
+### 15. Player build defines
+
+`tools/ci/compile-check.py` compiles the player once per set of scripting
+defines a player build adds, so code under a define only a build script sets
+(`RS_PLAYER_REPLAY` in `MacReplayBuild`) is compiled before that build runs.
+`PlayerBuildDefines` reads every `new BuildPlayerOptions { ... }` under
+`Assets`, in every `#if` branch: the string literals of its
+`extraScriptingDefines`, and `DEVELOPMENT_BUILD` when its `options` include
+`BuildOptions.Development`. `expected/player-defines.txt` lists them, one
+line per build: the type that builds it, then its defines. It reports, as
+places the snapshot would miss, `extraScriptingDefines` that is not an array
+of string literals or is set outside such an initializer, `options` that are
+not `BuildOptions` members joined with `|`, and a call to
+`PlayerSettings.SetScriptingDefineSymbols` (or `...ForGroup`).
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -398,19 +460,23 @@ members the data sets on each, their initializers and the reads as Markdown.
 
 ## H3 style ratchet
 
-The CLI checks Git-tracked first-party C# under `Assets/`, including Editor, tests and any firstpass assembly. It uses the same `.editorconfig` vendor patterns and generated header exclusion as the other source checks. Declarations in global namespaces count even when nested. A `public` type needs a nonempty XML `summary`; one partial declaration may document the whole type. Local names counted are `num` and `flag` with or without ASCII digits, plus the numbered stems in `StyleChecks.cs` (e.g. `array2`, `text2`), including query range variables. Each declaration counts once, regardless of references.
+The CLI checks Git's tracked and untracked, not ignored first-party C# under `Assets/`, including Editor, tests and any firstpass assembly. It uses `GameCode.ProjectFiles`, the namecheck-wide Git file list, so a new file is checked before it is added as well as after (a tracked file deleted from the working tree is left out). It uses the same `.editorconfig` vendor patterns and generated header exclusion as the other source checks. Declarations in global namespaces count even when nested. A `public` type needs a nonempty XML `summary`; one partial declaration may document the whole type. Local names counted are `num` and `flag` with or without ASCII digits, plus the numbered stems in `StyleChecks.cs` (e.g. `array2`, `text2`), including query range variables. Each declaration counts once, regardless of references.
 
 DTO eligibility for public fields is structural: any struct or class outside the `MonoBehaviour` and `ScriptableObject` inheritance chains may expose a `PascalCase` field. There is no suffix or serialization-attribute test. Descendants of either Unity base may expose constants and readonly fields, but their public mutable fields count as debt. Types, properties, methods, events and constants (including enum members) use PascalCase, as do fields outside the private/static and private-or-protected/instance cases. Names contain letters and digits after any required field prefix. Two-letter acronyms may be all caps (`IOStream`); longer ones use normal casing (`HttpClient`). Overrides are skipped (the base declares the name), and so are the Unity messages `OnGUI` and `OnSceneGUI` on Unity object types.
 
 The semantic pass runs without Unity and reports unresolved operand or base types in a Unity inheritance check. Extend `StyleUnityApi.cs` when it reports a missing engine type or signature. A null-handling construct also counts on an interface (or a type constrained to it) with a first-party Unity object implementer. Struct-property calls count when the receiver is a value read through a property that does not return by `ref`, directly or through a field chain, and the method is not `readonly`: every such method declared in first-party code counts (mark a method that does not write `readonly`), and so does an interface method (on a struct-constrained type parameter it reaches a first-party implementation even when the interface is the BCL's), unless the receiver's own implementation is `readonly`; of the engine's methods only the known mutators in `StyleSemantics.cs` count. Numeric readonly fields count when they have a constant initializer, are private or internal, have no `ThreadStatic` and are not written or passed by writable reference in the static constructor. The pass scans Editor declarations and the union of conditional declarations for supported Editor and IL2CPP platform symbols.
 
-`known-style-debt.txt` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented.
+`known-style-debt.txt` stores counts by path and category, for the naming debt and the behaviour rules (`unity-null`, `struct-property-mutation`, `numeric-readonly`) alike. It must match the actual counts exactly: growth fails with source locations, and cleanup requires regenerating the baseline. A category with no rows left cannot come back. Replacing one finding with another in the same bucket at the same count is allowed. The checked-in baseline is compared against the Git base to prevent growth. The writer carries allowances through file renames found by `git diff -M`, including renames detected through a script's unchanged `.meta` sidecar when the source was reindented. It also writes a `# categories:` header; a category listed there stays sealed after its last row is removed. Only a category the base baseline does not list at all is seeded from its measured rows when the writer runs, which is how a new rule starts: its first generation uses the first-setup path above (`--style-base` pointing at a commit that has no baseline).
 
 ```sh
 dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --write-style-baseline
 ```
 
 When the base has no baseline yet (first setup), the writer writes the actual counts; use `--style-base <ref>` if the default branch base is not the intended comparison. `[FormerlySerializedAs]` and `[LevelDataName]` totals are reported separately and carry no allowance: H3 adds them to keep old data readable. Turn that report into a hard zero check during the reserialization/alias cleanup after the relevant data has migrated. The check runs separately from `CheckAll`, which `RenameMembers` uses to verify names stored in data. The small style self-test does not repeat the full asset checks.
+
+### Magic numbers
+
+`magic-number` counts a numeric literal that reaches run-time logic. The allow-list is `0`, `1`, `-1`, `2` and `0.5`; the sign is part of the value, so `-2` counts although `2` does not. A literal is exempt in a `const` declaration (including a local `const`), in a `static readonly` field initializer (but not inside a lambda there, which runs later), in an attribute argument, in an enum member value, and in an array or collection initializer that is a pure data table: every element is a literal, a sign, a cast or parentheses around one, or another pure table. One computed element makes the whole initializer run-time code, so its literals count. `100` is deliberately not on the allow-list: it is a domain value (a percent, a score, a scale), not a structural one. The style check's scope already includes Editor and test code, so magic numbers there count; vendored and generated files stay out. The first baseline measures 3,494 findings in 327 files. The self-test covers the allow-list, every exemption, a non-pure initializer and the Editor/test scope.
 
 ## Self-test
 
@@ -423,7 +489,9 @@ It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
 asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
 high bit set, mentioning `Physics` queries only in comments, strings and
-`Physics2D` calls, and the `[LevelDataName]` cases marked as passing in 1. Then it applies one deliberate breakage at a time and asserts
+`Physics2D` calls, mentioning `TextMesh` only in a comment and a string, and
+the `[LevelDataName]` cases marked as passing in 1. Then it applies one
+deliberate breakage at a time and asserts
 the expected problem:
 
 1. renames `LevelManager.m_constructionGridRows`, which a level uses (with
@@ -475,14 +543,30 @@ the expected problem:
     parameter;
 21. inserts a `BasePart.PartType` member, renames a `LootCrateType` member a
     save key family uses, changes the `part_unlocked_` key prefix, and changes
-    the key `LootCrateSlot.GetSlotIdentifier` builds;
+    the key `LootCrateSlot.GetSlotIdentifier` builds, the key `string.Concat`
+    builds, a key in a static field another class reads, a key passed to a
+    constructor, a `LootCrateSlot.State` member a saved value stores, the shape
+    of that value and the separator it is read with, a `TimeManager` timer id
+    and the `"date"` suffix its wrapper adds, a static key field assigned from
+    a fully qualified helper, a key passed through `: this(...)`, a format on
+    a key's numbers, the separator `GetTimerIds` splits its local on, the
+    `SettingsData` entry tags it reads and writes and the object whose type
+    name it writes, and
+    the contraption part class whose name is an XML element;
 22. renames an animation event receiver a scene plays, renames a receiver on
     an `AnimationPlayback` owner, renames a script field an animation curve
     animates, and points a scene component at a script GUID that does not
     exist;
 23. writes reflection-sites.txt for the fixture's own calls (passing), adds a
     `GetField(name)` call it does not list, and lists a call the code does
-    not have (passing: calls by constant names and a delegate's `?.Invoke`).
+    not have (passing: calls by constant names and a delegate's `?.Invoke`);
+24. declares a `UnityEngine.TextMesh` field and gets a component by the name
+    `TextMesh`.
+25. adds a build script with a development player build under `#if` with two
+    defines, a plain one, one whose defines are a variable, one that sets
+    them after its initializer and a `SetScriptingDefineSymbols` call (a
+    `BuildPlayerOptions` in a comment is not one), and changes
+    `MacReplayBuild`'s define, which the snapshot lists.
 
 CI runs it on every pull request.
 
@@ -504,16 +588,3 @@ CI runs it on every pull request.
 - `GetComponent(string)` for `MethodCaller` is checked against the class name.
   The target object is not required to have the component in the same YAML
   file, because scripts can add it at run time.
-
-### 11. Audio output
-
-Game code must ask `AudioOutput` for playback and playback state.
-The checker builds a Roslyn semantic model (scripts plus a minimal
-`UnityEngine.AudioSource`/`AudioListener` stub) and rejects direct
-`AudioSource.Play`/`PlayOneShot`/`PlayDelayed`/`PlayScheduled`/`Stop`/`Pause`/
-`UnPause`/`isPlaying`/`time`/`timeSamples` and `AudioListener.pause`/`volume`
-outside the files that declare `AudioOutput` and `SilentAudioWatcher`. A
-`GetComponent<AudioSource>().Play()` fallback covers the case where the
-component call does not bind. Tests, files in a `TestSupport` folder, Editor
-code and vendored code are exempt.
-`ParticleSystem.Play` and `Animation.Play` do not bind to the stub and pass.

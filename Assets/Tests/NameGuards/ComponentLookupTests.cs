@@ -33,7 +33,7 @@ public sealed class ComponentLookupTests : NameGuardTest
 	[Test]
 	public void ComponentHelperFindsANamespacedComponentByShortName()
 	{
-		Type helper = Type.GetType("ComponentHelper, Assembly-CSharp", throwOnError: true);
+		Type helper = Type.GetType("RiseAndSwine.Core.ComponentHelper, Assembly-CSharp", throwOnError: true);
 		MethodInfo lookup = helper.GetMethod("GetComponentTypeByName", BindingFlags.Public | BindingFlags.Static);
 		Assert.IsNotNull(lookup, "ComponentHelper.GetComponentTypeByName was not found");
 		Assert.AreSame(typeof(NamespacedLookupProbe), lookup.Invoke(null, new object[] { ProbeName }), "ComponentHelper.GetComponentTypeByName did not find a namespaced component by its class name");

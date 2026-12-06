@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 // this test starts it and polls its result.
 public sealed class PlayModeSmokeTests
 {
-	private const string SupportTypeName = "PlayModeSmokeTestSupport, Assembly-CSharp";
+	private const string SupportTypeName = "RiseAndSwine.TestSupport.PlayModeSmokeTestSupport, Assembly-CSharp";
 	private static readonly Type SupportType = Type.GetType(SupportTypeName, throwOnError: true);
 
 	[UnityTest]

@@ -220,7 +220,7 @@ The loader runs from the same `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` b
 3. **Registries:** `ResourceId`, `Registry<T>`, `LegacyPartType` table, `PartDefinition` assets generated from `GameData`/`PartOrder`/`PartReactions`, call sites migrated, contraption `part` attribute.
 4. **Level baking:**
    - Build the baker and run the pilot with both loaders selectable. Done: `Assets/Editor/LevelBake`, `LevelLoader.DataSource`, `PhysicsReplayTests.BakedPilotLevelsMatchBytes`, the compact format, deterministic rebakes (`LevelBakeTests`) and the initializer audit (`LevelInitReads`).
-   - Convert all 277 levels, add `LevelDefinition`/`EpisodeDefinition`, and prove hash and screenshot equality.
+   - Convert all 277 levels, add `LevelDefinition`/`EpisodeDefinition`, and prove hash and screenshot equality. Done so far: all 277 levels are baked, and each loads the same scene, PhysX state and strict replays from its baked prefab as from its binary data (`PhysicsReplayTests.BakedLevelsMatchBytes`). Still to do: the bundle placement, the per-episode switch and the screenshots.
    - Then delete `ObjectDeserializer` and the `.bytes` files.
 5. **Public API:** events, services, settings hooks, localization tables.
 6. **Mono on desktop:** statistical comparison, then switch; drop the IL2CPP caches from CI.

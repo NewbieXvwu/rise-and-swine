@@ -179,8 +179,8 @@ public sealed class LevelCompleteCutoverTests
 	{
 		foreach (Type type in new[]
 		{
-			Type.GetType("LevelComplete, Assembly-CSharp", throwOnError: true),
-			Type.GetType("RewardView, Assembly-CSharp", throwOnError: true),
+			Type.GetType("RiseAndSwine.Menus.LevelComplete, Assembly-CSharp", throwOnError: true),
+			Type.GetType("RiseAndSwine.Rewards.RewardView, Assembly-CSharp", throwOnError: true),
 		})
 		{
 			Assert.IsFalse(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)

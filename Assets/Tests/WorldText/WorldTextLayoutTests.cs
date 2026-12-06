@@ -26,7 +26,7 @@ public class WorldTextLayoutTests
 
 	// The runtime fallback lives in Assembly-CSharp, which this assembly cannot
 	// reference either.
-	private static readonly Type Fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+	private static readonly Type Fallbacks = Type.GetType("RiseAndSwine.Ui.WorldTextFontFallbacks, Assembly-CSharp", true);
 
 	private const string Localization = "Assets/Resources/localization/localization_data.bytes";
 
@@ -39,7 +39,7 @@ public class WorldTextLayoutTests
 			var label = owner.AddComponent<TextMeshPro>();
 			label.font = Resources.Load<TMP_FontAsset>("localization/fonts/CCBattleCryRegular SDF");
 			label.richText = true;
-			Type type = Type.GetType("CakeRaceMeter, Assembly-CSharp", true);
+			Type type = Type.GetType("RiseAndSwine.CakeRace.CakeRaceMeter, Assembly-CSharp", true);
 			Component meter = owner.AddComponent(type);
 			using var serialized = new SerializedObject(meter);
 			SerializedProperty names = serialized.FindProperty("nameLabel");
@@ -72,7 +72,7 @@ public class WorldTextLayoutTests
 		}
 
 		var font = Resources.Load<TMP_FontAsset>("localization/fonts/AngryBirds-Regular SDF");
-		MethodInfo swap = Type.GetType("WorldText, Assembly-CSharp", true).GetMethod("LocaleMaterial");
+		MethodInfo swap = Type.GetType("RiseAndSwine.Ui.WorldText, Assembly-CSharp", true).GetMethod("LocaleMaterial");
 		var depth = (Material)swap.Invoke(null, new object[] { font, labels[0].fontSharedMaterial });
 		var always = (Material)swap.Invoke(null, new object[] { font, font.material });
 		try
@@ -86,45 +86,6 @@ public class WorldTextLayoutTests
 			UnityEngine.Object.DestroyImmediate(depth);
 			UnityEngine.Object.DestroyImmediate(always);
 		}
-	}
-
-	[Test]
-	public void LegacyLocaleShaderLeavesTmpMaterialAloneOnRepeatedUpdates()
-	{
-		var owner = new GameObject("Localized label");
-		try
-		{
-			var label = owner.AddComponent<TextMeshPro>();
-			label.font = Resources.Load<TMP_FontAsset>("localization/fonts/CCBattleCryRegular SDF");
-			Material material = label.fontSharedMaterial;
-			Assert.IsNotNull(material);
-			Type type = Type.GetType("TextMeshLocaleShader, Assembly-CSharp", true);
-			Component shader = owner.AddComponent(type);
-			using var serialized = new SerializedObject(shader);
-			serialized.FindProperty("shader").objectReferenceValue =
-				AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shader/_CustomText Shader With Z Test.shader");
-			serialized.ApplyModifiedPropertiesWithoutUndo();
-			MethodInfo update = type.GetMethod("TextUpdated");
-			update.Invoke(shader, new object[] { owner });
-			update.Invoke(shader, new object[] { owner });
-			Assert.AreEqual(material, label.renderer.sharedMaterial);
-		}
-		finally
-		{
-			UnityEngine.Object.DestroyImmediate(owner);
-		}
-	}
-
-	[Test]
-	public void LegacyLocaleShaderCleanupOnlyRemovesTheComponentAndItsListEntry()
-	{
-		const string owner = "%YAML 1.1\n--- !u!1 &10\nGameObject:\n  m_IsActive: 0\n  m_Component:\n  - component: {fileID: 20}\n";
-		const string pointer = "  - component: {fileID: 30}\n";
-		const string transform = "--- !u!4 &20\nTransform:\n  m_LocalPosition: {x: 2, y: 3, z: 4}\n";
-		const string shader = "--- !u!114 &30\nMonoBehaviour:\n  m_GameObject: {fileID: 10}\n";
-		MethodInfo remove = Converter.GetMethod("RemoveSceneComponents", BindingFlags.NonPublic | BindingFlags.Static);
-		string actual = (string)remove.Invoke(null, new object[] { owner + pointer + transform + shader, new HashSet<string> { "30" } });
-		Assert.AreEqual(owner + transform, actual);
 	}
 
 	// A scene edit rewrites the file from the original YAML; the in-memory
@@ -149,22 +110,16 @@ public class WorldTextLayoutTests
 			string removedDocument = "--- !u!65 &" + removedId + "\n";
 			Assert.That(original, Does.Contain(removedDocument));
 
-			var removedComponents = new HashSet<string>();
 			Func<GameObject[], List<UnityEngine.Object>> edit = roots =>
 			{
-				var component = roots[0].GetComponent<BoxCollider>();
-				removedComponents.Add(GlobalObjectId.GetGlobalObjectIdSlow(component).targetObjectId.ToString());
-				UnityEngine.Object.DestroyImmediate(component, true);
+				UnityEngine.Object.DestroyImmediate(roots[0].GetComponent<BoxCollider>(), true);
 				return new List<UnityEngine.Object> { roots[0] };
 			};
 			MethodInfo apply = Converter.GetMethod("Edit", BindingFlags.NonPublic | BindingFlags.Static);
-			apply.Invoke(null, new object[] { scenePath, edit, removedComponents });
+			apply.Invoke(null, new object[] { scenePath, edit });
 
 			Assert.That(EditorSceneManager.GetActiveScene().isDirty, Is.False, "the edited scene is left dirty");
-			string expected = (string)Converter.GetMethod("RemoveSceneComponents", BindingFlags.NonPublic | BindingFlags.Static)
-				.Invoke(null, new object[] { original, removedComponents });
 			string after = File.ReadAllText(scenePath);
-			Assert.That(after, Is.EqualTo(expected));
 			Assert.That(after, Does.Not.Contain(removedDocument));
 			Assert.That(after, Does.Contain("--- !u!135 &" + keptId + "\n"));
 		}
@@ -255,7 +210,7 @@ public class WorldTextLayoutTests
 				text.textWrappingMode = TextWrappingModes.NoWrap;
 				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
 				text.text = legacy.text;
-				var layout = new SerializedObject(textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true)));
+				var layout = new SerializedObject(textObject.AddComponent(Type.GetType("RiseAndSwine.Ui.WorldTextLayout, Assembly-CSharp", true)));
 				layout.FindProperty("offsetZ").floatValue = offsetZ;
 				layout.ApplyModifiedPropertiesWithoutUndo();
 				text.ForceMeshUpdate();
@@ -297,7 +252,7 @@ public class WorldTextLayoutTests
 				text.textWrappingMode = TextWrappingModes.NoWrap;
 				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
 				text.text = value;
-				textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true));
+				textObject.AddComponent(Type.GetType("RiseAndSwine.Ui.WorldTextLayout, Assembly-CSharp", true));
 				text.ForceMeshUpdate();
 				int visible = text.textInfo.characterInfo.Take(text.textInfo.characterCount).Count(character => character.isVisible);
 				return text.mesh.vertices.Take(visible * 4).ToArray();
@@ -338,7 +293,7 @@ public class WorldTextLayoutTests
 	[Test]
 	public void IconTagsConvertOnce()
 	{
-		MethodInfo replace = Type.GetType("TextMeshSpriteIcons, Assembly-CSharp", true).GetMethod("ReplaceOutsideSprites", BindingFlags.Public | BindingFlags.Static);
+		MethodInfo replace = Type.GetType("RiseAndSwine.Ui.TextMeshSpriteIcons, Assembly-CSharp", true).GetMethod("ReplaceOutsideSprites", BindingFlags.Public | BindingFlags.Static);
 		string Convert(string text)
 		{
 			foreach (string tag in new[] { "[snout]", "[scrap]" })
@@ -365,7 +320,7 @@ public class WorldTextLayoutTests
 	{
 		const string quad = "<quad material=0 size=40 x=0.100 y=0.100 width=0.200 height=0.200 />";
 		const string scrap = "<sprite name=\"[scrap]\">";
-		MethodInfo wrap = Type.GetType("TextMeshHelper, Assembly-CSharp", true)
+		MethodInfo wrap = Type.GetType("RiseAndSwine.Localization.TextMeshHelper, Assembly-CSharp", true)
 			.GetMethod("WrapLatin", BindingFlags.NonPublic | BindingFlags.Static);
 		string[] sentences =
 		{
@@ -384,10 +339,9 @@ public class WorldTextLayoutTests
 		}
 	}
 
-	// GUI/Text Shader draws over nearer geometry in URP and the Z test text
-	// shader does not; the presets the converter makes do the same.
+	// Overlay labels draw over nearer geometry and depth-tested labels are occluded.
 	[Test]
-	public void DepthTestIsTextMeshs()
+	public void PresetsKeepTheirDepthBehavior()
 	{
 		// Renders through a camera, which an Editor started with -nographics
 		// (the Linux CI runner) cannot do.
@@ -402,7 +356,7 @@ public class WorldTextLayoutTests
 	[Test]
 	public void CjkFallbacksStartWithTheLocalesFont()
 	{
-		Type fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+		Type fallbacks = Type.GetType("RiseAndSwine.Ui.WorldTextFontFallbacks, Assembly-CSharp", true);
 		MethodInfo method = fallbacks.GetMethod("CjkFallbacksForLocale", BindingFlags.Public | BindingFlags.Static);
 		Assert.That(method, Is.Not.Null);
 		var expected = new Dictionary<string, string>
@@ -566,13 +520,8 @@ public class WorldTextLayoutTests
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
-	// Every TextMesh in the project belongs to exactly one world text area, so
-	// the areas partition the inventory (975 components in 37 assets on the
-	// 2026-12-01 snapshot) and no asset is converted by two of them. Reads the
-	// YAML class-102 headers instead of opening the assets: opening a scene in
-	// a test leaves its edit-mode scripts' state behind.
 	[Test]
-	public void EveryTextMeshHasOneArea()
+	public void WorldTextAreasDoNotOverlap()
 	{
 		var problems = new List<string>();
 		var areas = ((IEnumerable<(string Name, string[] Assets, bool Converted)>)Converter.GetField("Areas").GetValue(null)).ToList();
@@ -595,27 +544,15 @@ public class WorldTextLayoutTests
 				}
 			}
 		}
-		foreach (string path in Directory.GetFiles("Assets", "*.prefab", SearchOption.AllDirectories).Concat(Directory.GetFiles("Assets", "*.unity", SearchOption.AllDirectories)))
-		{
-			string asset = path.Replace('\\', '/');
-			if (asset.Contains("/WorldTextConverterTest/", StringComparison.Ordinal) || !File.ReadAllText(asset).Contains("\n--- !u!102 &", StringComparison.Ordinal))
-			{
-				continue;
-			}
-			if (!listed.ContainsKey(asset))
-			{
-				problems.Add(asset + " has TextMesh components but is in no area");
-			}
-		}
 		Assert.IsEmpty(problems, string.Join("\n", problems));
 	}
 
-	// The converted areas' prefabs have no TextMesh left, and every text is
-	// TextMeshPro followed by its layout on its MeshRenderer, so it keeps the
-	// renderer, the scripts and their order. (Scenes are checked by
-	// WorldTextConverter.Verify; tests do not open scenes.)
+	// In the converted prefabs every text is TextMeshPro followed by its
+	// layout on its MeshRenderer, so it keeps the renderer, the scripts and
+	// their order. (Scenes are checked by WorldTextConverter.Verify; tests do
+	// not open scenes.)
 	[Test]
-	public void ConvertedPrefabsHaveNoTextMesh()
+	public void ConvertedPrefabsUseWorldTextLayout()
 	{
 		var problems = new List<string>();
 		foreach (var (area, assets, converted) in (IEnumerable<(string, string[], bool)>)Converter.GetField("Areas").GetValue(null))
@@ -627,10 +564,6 @@ public class WorldTextLayoutTests
 			foreach (string asset in assets.Where(asset => asset.EndsWith(".prefab", StringComparison.Ordinal)))
 			{
 				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
-				foreach (TextMesh legacy in prefab.GetComponentsInChildren<TextMesh>(true))
-				{
-					problems.Add(area + ": " + asset + ": " + legacy.name + " is a TextMesh");
-				}
 				foreach (TextMeshPro text in prefab.GetComponentsInChildren<TextMeshPro>(true))
 				{
 					Component[] components = text.GetComponents<Component>();

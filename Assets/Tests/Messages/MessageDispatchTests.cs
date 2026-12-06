@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using RiseAndSwine.Messages;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;

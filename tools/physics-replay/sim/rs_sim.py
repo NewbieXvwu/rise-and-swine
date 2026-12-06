@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Controller library and command line for the game's SimHost.
 
-The SimHost (Assets/Scripts/Assembly-CSharp/Replay/SimHost.cs) runs one
+The SimHost (Assets/Scripts/Game/Replay/SimHost.cs) runs one
 attempt of a level in lockstep: it runs a frame only when the controller
 asks, and waits otherwise. This module talks to it over a local TCP socket,
 one JSON object per line. Standard library only.
@@ -21,11 +21,16 @@ Command line (python3 -I rs_sim.py --help):
     session    start, inspect and drive a paused attempt across separate
                commands: session start, step, state, events, screenshot,
                act, eval, continue, rewind, result, status, stop
-See tools/physics-replay/README.md.
+    trial      run one guide under the acceptance jitter on authoring seeds
+    jobs       queue guides/trial/coverage/describe runs on every free slot:
+               jobs submit, status, wait, result, cancel, runner
+    stats      summarize the session telemetry (where the wall time went)
+See tools/physics-replay/README.md and sandbox/README.md.
 """
 import argparse
 import base64
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -54,6 +59,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, HERE)
 import guide_header  # noqa: E402
 import level_index  # noqa: E402
+import telemetry  # noqa: E402
 from guide_api import GUIDE_KINDS, Record, SimError, State, guide_events, guide_records  # noqa: E402,F401
 
 DEFAULT_HOST = "127.0.0.1:47610"
@@ -61,6 +67,9 @@ DEFAULT_HOST = "127.0.0.1:47610"
 # them in the report, so nobody can know them while writing a guide. Authoring
 # uses small seeds (1, 2, 3, ...), below the acceptance range.
 ACCEPTANCE_SEEDS = 10
+# Passes above MIN_PASS's bar a sandbox report needs before its guide is
+# delivered (`deliverable`); MIN_PASS and the CI bar stay as they are.
+DELIVERY_MARGIN = 1
 MIN_ACCEPTANCE_SEED = 1 << 20
 # The selftest's fixed seed: it compares runs with each other, not with a bar.
 SELFTEST_SEED = 20261201
@@ -77,6 +86,9 @@ GUIDE_REQUESTS_PER_FRAME = 50
 # The acceptance run moves every attempt as two tries of a real player
 # differ: the launch by 0..MAX_LAUNCH_OFFSET frames of game clock, and every
 # action by a reaction delay of 0..MAX_REACTION_DELAY frames (Perturbation).
+# The launch offset reaches the physics only through parts that time
+# themselves on the float clock (Perturbation); delays reach every guide
+# that acts.
 MAX_LAUNCH_OFFSET = 15
 MAX_REACTION_DELAY = 3
 # Pumps the bellows at many frames, so the rewind replays several actions.
@@ -93,14 +105,60 @@ class RestartNeeded(SimError):
     """The host's game clock has run an attempt; a fresh one needs a new session."""
 
 
+class HostLost(SimError):
+    """The SimHost went away without a restart reply, or did not come back.
+
+    An infrastructure failure, never the result of a guide: acceptance runs
+    the attempt again once, then stops (exit 3) instead of grading it."""
+
+
+def _address_value(text):
+    return text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
+
+
+def _endpoint_candidate(value):
+    # A slot's endpoint lives in its root (sandbox/slots.py, Slot.root).
+    if value.startswith("slot:") or value.startswith("slot-"):
+        return os.path.join(os.environ.get("RS_SIM_DATA", "/mnt/data"), f"rs-simhost-slot-{value[5:]}", "endpoint.json")
+    return value
+
+
+def supervisor_status(text):
+    """What the slot's supervisor (sandbox/player.py) says of its player:
+    "ready", "starting" or "stopped", read from the slot's live endpoint.json
+    (a ready file names that slot's root). None for a host:port address or a
+    supervisor that does not publish a status."""
+    value = _address_value(text)
+    if not value:
+        return None
+    candidate = _endpoint_candidate(value)
+    try:
+        with open(candidate, encoding="utf-8") as handle:
+            endpoint = json.load(handle)
+        live = os.path.join(endpoint.get("root") or "", "endpoint.json")
+        if endpoint.get("root") and os.path.abspath(live) != os.path.abspath(candidate):
+            with open(live, encoding="utf-8") as handle:
+                endpoint = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    status = endpoint.get("status")
+    if status is None:
+        return None
+    try:
+        os.kill(int(endpoint["pid"]), 0)
+    except PermissionError:
+        pass
+    except (OSError, KeyError, TypeError, ValueError):
+        # The supervisor itself is gone: nothing will restart the player.
+        return "stopped"
+    return status
+
+
 def resolve_address(text):
     """An endpoint file, a slot name, or host:port. Never guess a fixed port."""
-    value = text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
+    value = _address_value(text)
     if value:
-        candidate = value
-        # A slot's endpoint lives in its root (sandbox/slots.py, Slot.root).
-        if candidate.startswith("slot:") or candidate.startswith("slot-"):
-            candidate = os.path.join("/mnt/data", f"rs-simhost-slot-{candidate[5:]}", "endpoint.json")
+        candidate = _endpoint_candidate(value)
         if os.path.isfile(candidate):
             with open(candidate, encoding="utf-8") as handle:
                 endpoint = json.load(handle)
@@ -123,6 +181,25 @@ def parse_address(text):
     return host or "127.0.0.1", int(port)
 
 
+def host_slot(text):
+    """The sandbox slot behind --host, for telemetry; None when it is not known."""
+    value = text or os.environ.get("RS_SIM_ENDPOINT") or os.environ.get("RS_SIM_HOST")
+    if not value:
+        return None
+    if value.startswith("slot:") or value.startswith("slot-"):
+        return int(value[5:]) if value[5:].isdigit() else None
+    try:
+        if os.path.isfile(value):
+            with open(value, encoding="utf-8") as handle:
+                slot = json.load(handle).get("slot")
+            return slot if isinstance(slot, int) else None
+        port = int(value.rpartition(":")[2])
+    except (OSError, ValueError, AttributeError):
+        return None
+    index = port - int(os.environ.get("RS_SIM_PORT_BASE", 47610))
+    return index if 0 <= index < 64 else None
+
+
 class Connection:
     """One controller connection to the SimHost."""
 
@@ -132,19 +209,32 @@ class Connection:
         # A monotonic time by which every reply must have come (an
         # acceptance attempt's deadline), or None to wait as long as it takes.
         self.deadline = None
+        telemetry.ensure_library_command()
         self.connect()
 
     def connect(self):
+        """Connects to the host. Behind a slot's supervisor it waits as long
+        as the supervisor says a player is starting (the supervisor gives up
+        on a player that does not listen), and fails at once when it says
+        none will come; otherwise it waits up to `timeout` seconds."""
         host, port = parse_address(self.address)
         deadline = time.monotonic() + self.timeout
         while True:
-            try:
-                self.socket = socket.create_connection((host, port), timeout=5)
-                break
-            except OSError:
-                if time.monotonic() > deadline:
-                    raise SimError(f"No SimHost at {host}:{port} (start one: tools/physics-replay/README.md)")
-                time.sleep(0.2)
+            status = supervisor_status(self.address)
+            if status == "stopped":
+                raise HostLost(f"No SimHost at {host}:{port}: its supervisor stopped (see the slot's player.log "
+                               "and unity.log)")
+            if status == "starting":
+                deadline = time.monotonic() + self.timeout
+            else:
+                try:
+                    self.socket = socket.create_connection((host, port), timeout=5)
+                    break
+                except OSError:
+                    pass
+            if time.monotonic() > deadline:
+                raise HostLost(f"No SimHost at {host}:{port} (start one: tools/physics-replay/README.md)")
+            time.sleep(0.2)
         self.socket.settimeout(None)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.file = self.socket.makefile("rwb")
@@ -163,8 +253,12 @@ class Connection:
             self.deadline = None
             self.reconnect()
             raise SimError(f"The SimHost did not answer {command} before the attempt's deadline") from None
+        except OSError as error:
+            raise HostLost(f"The SimHost connection broke during {command}: {error}") from None
         if not line:
-            raise SimError(f"The SimHost closed the connection during {command}")
+            # A host that ends its session replies "restart" first
+            # (RestartNeeded); one that just goes away has crashed or hung.
+            raise HostLost(f"The SimHost closed the connection during {command}")
         reply = json.loads(line)
         if not reply.get("ok"):
             if reply.get("restart"):
@@ -192,14 +286,25 @@ class Perturbation:
     The seed alone changes only Contraption.GameplayRandom, which most
     contraptions never draw from: every held-out seed would replay one
     trajectory, and a guide timed to that trajectory would pass them all.
-    Here the seed also moves the launch on the game clock (Time.time-based
-    parts start from another value) and delays each action, as a player's
-    reactions vary. Drawn with Python's own generator from the seed, so an
-    attempt still repeats exactly; the game's random sequence is untouched.
+    Here the seed also moves the launch on the game clock and delays each
+    action, as a player's reactions vary. Drawn with Python's own generator
+    from the seed, so an attempt still repeats exactly; the game's random
+    sequence is untouched.
+
+    The launch offset moves only the absolute clock. The host moves it
+    before it builds the level and then runs the same frames to launch, and
+    the game starts the level's bodies at Play, so nothing in the level
+    shifts against the contraption. What changes is the float32 rounding of
+    `Time.time - start` in parts that time themselves (Bellows, Rocket,
+    SpringBoxingGlove, GrapplingHook, SuperMagnet), which can move a
+    threshold by a frame. A guide that fires none of them gets one
+    trajectory for every offset.
     """
 
     def __init__(self, seed):
         self.seed = seed
+        # The clock tick the host launched at (its `load` reply), for the report.
+        self.launch_ticks = None
         self.rewind(0)
 
     def rewind(self, count):
@@ -216,7 +321,7 @@ class Perturbation:
         return delay
 
     def record(self):
-        return {"launchOffset": self.launch_offset, "delays": list(self.delays)}
+        return {"launchOffset": self.launch_offset, "launchTicks": self.launch_ticks, "delays": list(self.delays)}
 
 
 class Sim:
@@ -277,6 +382,13 @@ class Sim:
                 break
             except RestartNeeded:
                 self.connection.reconnect()
+        if self.perturbation:
+            # A host that took the load but launched at another tick would
+            # leave the offset in the report and out of the physics.
+            if reply.get("launchOffset") != self.perturbation.launch_offset:
+                raise SimError(f"the host launched with launchOffset {reply.get('launchOffset')}, "
+                               f"not {self.perturbation.launch_offset}")
+            self.perturbation.launch_ticks = reply.get("launchTicks")
         self.loaded = True
         self.frame = reply["frame"]
         self.ended = None
@@ -315,6 +427,7 @@ class Sim:
         if self.ended:
             raise SimError(f"The attempt has ended ({self.ended})")
         reply = self.request("step", frames=frames, until=list(until) or None)
+        telemetry.count_frames(reply["frame"] - self.frame)
         self.frame = reply["frame"]
         self.ended = reply["ended"]
         self._take(reply["events"])
@@ -450,6 +563,7 @@ class Sim:
             if replay_error is not None:
                 break
             reply = self.request("step", frames=1)
+            telemetry.count_frames(reply["frame"] - self.frame)
             self.frame = reply["frame"]
             self.ended = reply["ended"]
             self.events += [Record(e) for e in reply["events"]]
@@ -812,6 +926,7 @@ def run_guide(header, seed, address=None, connection=None):
     """
     module = load_guide(header)
     sim = Sim(header.level, header.blueprint, seed, address=address, max_frames=header.max_frames, connection=connection)
+    telemetry.count_attempt()
     started = time.monotonic()
     try:
         sim.load()
@@ -819,6 +934,8 @@ def run_guide(header, seed, address=None, connection=None):
         try:
             module.play(sim)
             sim.finish(header.max_frames)
+        except HostLost:
+            raise
         except SimError as failure:
             error = str(failure)
         result = sim.result
@@ -946,8 +1063,16 @@ class GuideProcess:
                 return False
         return True
 
-    def close(self):
-        """Ends the guide process; returns its exit status."""
+    def close(self, grace=2.0):
+        """Ends the guide process; returns its exit status.
+
+        A guide that sent `end` or `error` is exiting: it gets `grace` seconds
+        to flush its output to the log before it is killed."""
+        if grace > 0 and self.process.poll() is None:
+            try:
+                self.process.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                pass
         if self.process.poll() is None:
             try:
                 os.killpg(self.process.pid, 9)
@@ -1004,6 +1129,8 @@ def serve_guide(guide, sim, max_frames):
                 answer = {"ok": True, "frame": sim.frame, "ended": sim.ended, "events": guide_events(events)}
             else:
                 raise SimError(f"a guide can observe, act, step and end, not {json.dumps(message)[:80]}")
+        except HostLost:
+            raise
         except SimError as error:
             guide.reply({"ok": False, "error": str(error)})
             return str(error)
@@ -1029,6 +1156,7 @@ def grade_guide(header, source, seed, connection, log):
     perturbation = Perturbation(seed)
     sim = Sim(header.level, header.blueprint, seed, max_frames=header.max_frames, connection=connection,
               perturbation=perturbation)
+    telemetry.count_attempt()
     started = time.monotonic()
     deadline = started + GUIDE_ATTEMPT_SECONDS
     guide = None
@@ -1044,10 +1172,14 @@ def grade_guide(header, source, seed, connection, log):
         if error is None:
             try:
                 sim.finish(header.max_frames)
+            except HostLost:
+                raise
             except SimError as failure:
                 error = str(failure)
         try:
             result = sim.result
+        except HostLost:
+            raise
         except SimError as failure:
             # The host connection was reset (the attempt's deadline): no
             # host result, and the attempt failed.
@@ -1062,7 +1194,7 @@ def grade_guide(header, source, seed, connection, log):
         return result
     finally:
         if guide is not None:
-            guide.close()
+            guide.close(grace=0)
         connection.deadline = None
         if sim.loaded:
             try:
@@ -1070,6 +1202,33 @@ def grade_guide(header, source, seed, connection, log):
             except (SimError, OSError):
                 pass
             sim.loaded = False
+
+
+def trajectories(attempts):
+    """How many different trajectories the attempts took (distinct final hashes).
+
+    One trajectory for every seed means the perturbation never reached the
+    physics: a guide that sends no action is judged on a single run, however
+    many seeds pass.
+    """
+    return len({attempt["hash"] for attempt in attempts if attempt.get("hash")})
+
+def grade_with_retry(header, source, seed, connection):
+    """grade_guide and the guide's output. A lost host is the infrastructure
+    failing, not the guide: the same seed runs once more on a new connection
+    (the supervisor restarts the player), and a second loss stops acceptance
+    (HostLost, exit 3) without grading the attempt."""
+    for retry in range(2):
+        with tempfile.TemporaryFile() as log:
+            try:
+                run = grade_guide(header, source, seed, connection, log)
+            except HostLost as lost:
+                if retry:
+                    raise
+                progress(f"    the SimHost was lost ({lost}); running the attempt again")
+                connection.reconnect()
+                continue
+            return run, tail(log)
 
 
 def progress(text):
@@ -1160,14 +1319,17 @@ def command_guides(args):
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
                 "target": header.target, "minPass": list(header.min_pass),
-                "passes": 0, "runs": len(seeds), "passRate": 0.0, "accepted": False, "attempts": [],
+                "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
+            command = telemetry.current()
+            guide_start, guide_frames = time.time(), command.frames if command else 0
+            # The pause before the command belongs to the first guide it grades
+            # (the per-target budget, `stats --blueprint`).
+            thought = command.fields.get("idleBefore") if command and header is every[0] else None
             for index, seed in enumerate(seeds):
                 progress(f"guide {every.index(header) + 1}/{len(every)} {header.key}: attempt {index + 1}/{len(seeds)}")
-                with tempfile.TemporaryFile() as log:
-                    run = grade_guide(header, sources[header.path], seed, connection, log)
-                    output = tail(log)
+                run, output = grade_with_retry(header, sources[header.path], seed, connection)
                 if output:
                     run["guideOutput"] = output
                 run["attempt"] = index
@@ -1176,7 +1338,12 @@ def command_guides(args):
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
+                # The sandbox delivers only with one pass to spare: physics
+                # differs across CPUs, and the maintainer's CI grades on its
+                # own seeds and CPU (sandbox/PRO_TASK.md).
+                entry["deliverable"] = entry["passes"] >= needed + DELIVERY_MARGIN
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
+                entry["trajectories"] = trajectories(entry["attempts"])
                 if args.report:
                     write_report(args.report, without_seeds(report))
                     append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path,
@@ -1184,15 +1351,29 @@ def command_guides(args):
             accepted = entry["accepted"]
             failed += not accepted
             runs = entry["attempts"]
+            # The guide's own line: `stats` counts its time for its blueprint.
+            telemetry.append({"kind": "guide", "command": "guides", "guide": header.path, "level": header.level,
+                              "blueprint": header.blueprint, "target": header.target, "slot": host_slot(args.host),
+                              "start": round(guide_start, 3), "end": round(time.time(), 3),
+                              "wall": round(time.time() - guide_start, 3),
+                              "frames": (command.frames if command else 0) - guide_frames, "attempts": len(runs),
+                              "passes": entry["passes"], "accepted": accepted,
+                              "deliverable": entry["deliverable"],
+                              "outcome": "accepted" if accepted else "failed", "idleBefore": thought,
+                              "guideSha256": hashlib.sha256(sources[header.path].encode("utf-8")).hexdigest(),
+                              "seedSource": source, "job": os.environ.get("RS_SIM_JOB_ID")})
             times = [run["completionTime"] for run in runs if run["reached"]]
-            print(f"{'ok  ' if accepted else 'FAIL'} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
-                  f"(needs {needed}); completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
+            label = ("ok  " if entry["deliverable"] else "MARG") if accepted else "FAIL"
+            print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
+                  f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver) on {entry['trajectories']} trajectories; "
+                  f"completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
                   f"ends {sorted({run['ended'] for run in runs})}; {sum(run['seconds'] for run in runs):.1f} s wall")
             for run in runs:
                 if run["error"]:
                     print(f"     attempt {run['attempt']}: {run['error']}")
             if args.report:
                 append_event(args.report + ".jsonl", {"event": "guide", "guide": header.path, "accepted": accepted,
+                                                       "deliverable": entry["deliverable"],
                                                        "passes": entry["passes"], "runs": len(runs), "target": header.target})
         for entry in report["unguided"]:
             print(f"none {entry['blueprint']}: {entry['reason']}")
@@ -1209,6 +1390,64 @@ def command_guides(args):
         if args.report:
             write_report(args.report, report)
     return 1 if failed else 0
+
+
+def trial_seeds(text, count):
+    """Authoring seeds for a trial: given ones or 1..count, all below the acceptance range."""
+    seeds = [int(seed) for seed in text.split(",")] if text else list(range(1, count + 1))
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise SimError("a trial needs distinct seeds")
+    if any(seed < 1 or seed >= MIN_ACCEPTANCE_SEED for seed in seeds):
+        raise SimError(f"trial seeds are authoring seeds from 1 to {MIN_ACCEPTANCE_SEED - 1}; "
+                       "acceptance (`guides`) draws its own")
+    return seeds
+
+
+def command_trial(args):
+    """One guide, graded as acceptance grades it (own process, jitter) on authoring seeds.
+
+    For authoring: it says how a revision does under the jitter, without the
+    acceptance run's fresh seeds, and it accepts nothing."""
+    path = os.path.abspath(args.guide)
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    header, problems = guide_header.read_header(path, ROOT, text)
+    if problems or header is None:
+        print("\n".join(problems), file=sys.stderr)
+        return 2
+    seeds = trial_seeds(args.seeds, args.count)
+    command = telemetry.current()
+    if command:
+        command.update(level=header.level, blueprint=header.blueprint, target=header.target, guide=header.path,
+                       guideSha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
+    connection = Connection(args.host)
+    report = {"trial": True, "guide": header.path, "level": header.level, "blueprint": header.blueprint,
+              "target": header.target, "seeds": seeds, "attempts": []}
+    try:
+        for index, seed in enumerate(seeds):
+            progress(f"trial {header.key}: seed {seed} ({index + 1}/{len(seeds)})")
+            with tempfile.TemporaryFile() as log:
+                run = grade_guide(header, text, seed, connection, log)
+                output = tail(log)
+            if output:
+                run["guideOutput"] = output
+            run["seed"] = seed
+            report["attempts"].append(run)
+            progress(f"    {'reached' if run['reached'] else 'missed'} the target, ended {run['ended']} at frame "
+                     f"{run.get('frame')}{'; ' + str(run['error'])[:200] if run['error'] else ''}")
+            if args.report:
+                write_report(args.report, report)
+    finally:
+        connection.close()
+    passes = sum(run["reached"] for run in report["attempts"])
+    report["passes"] = passes
+    if args.report:
+        write_report(args.report, report)
+    if command:
+        command.update(passes=passes)
+    print(f"trial {header.key}: target {header.target} reached {passes}/{len(seeds)} on authoring seeds "
+          f"{','.join(map(str, seeds))}; this is not acceptance")
+    return 0 if passes == len(seeds) else 1
 
 
 PRIVATE_FIELDS = ("seed", "seeds", "perturbation")
@@ -1323,6 +1562,8 @@ def command_coverage(args):
                     progress(f"coverage {level} {slot['blueprint']}")
                     try:
                         structure = probe_structure(connection, level, slot["blueprint"])
+                    except HostLost:
+                        raise
                     except SimError as error:
                         # Without its structure the blueprint's challenges and
                         # primary target are unknown: an error, not a goal-only
@@ -1721,10 +1962,14 @@ class SessionServer:
                     if not line:
                         continue
                     request = json.loads(line)
+                    command = telemetry.current()
+                    before = command.frames if command else 0
                     try:
                         reply = {"ok": True, **self.handle(request)} if request.get("cmd") != "stop" else {"ok": True}
                     except Exception as error:
                         reply = {"ok": False, "error": f"{type(error).__name__}: {error}"}
+                    # Frames this request ran, for the calling command's telemetry.
+                    reply["simulated"] = (command.frames if command else 0) - before
                     stream.write((json.dumps(reply, default=str) + "\n").encode("utf-8"))
                     stream.flush()
                     if request.get("cmd") == "stop":
@@ -1793,10 +2038,24 @@ def command_session(args):
     return 0
 
 
-def main(argv=None):
-    # Every line reaches a log at once (commands run in the background with
-    # their output in a file; see sandbox/PRO_TASK.md).
-    sys.stdout.reconfigure(line_buffering=True)
+def command_stats(args):
+    log = args.telemetry or telemetry.path() or telemetry.DEFAULT_PATH
+    if not os.path.exists(log):
+        raise SimError(f"no telemetry at {log}")
+    records, problems = telemetry.read(log)
+    if args.blueprint:
+        print(json.dumps(dict(telemetry.blueprint_budget(records, args.blueprint), telemetry=log,
+                              chainProblems=problems), indent=1, sort_keys=True))
+        return 0
+    summary = telemetry.summarize(records, top=args.top)
+    if args.json:
+        print(json.dumps(dict(summary, telemetry=log, chainProblems=problems), indent=1, sort_keys=True))
+    else:
+        print(telemetry.format_summary(log, summary, problems))
+    return 0
+
+
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--host", help=f"SimHost address (default $RS_SIM_HOST or {DEFAULT_HOST})")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1874,11 +2133,103 @@ def main(argv=None):
     serve.add_argument("name")
     serve.add_argument("options")
 
+    trial = commands.add_parser("trial", help="grade one guide under the acceptance jitter on authoring seeds")
+    trial.add_argument("guide", help="the guide's .py file under tools/physics-replay/guides/")
+    trial.add_argument("--seeds", help="comma-separated authoring seeds (below 2^20); default 1..--count")
+    trial.add_argument("--count", type=int, default=5, help="seeds 1..COUNT when --seeds is not given")
+    trial.add_argument("--report", help="write the JSON trial report here")
+
+    jobs = commands.add_parser("jobs", help="queue runs on every free slot and keep working while they run")
+    jobs.add_argument("action", choices=["submit", "status", "wait", "result", "cancel", "runner"])
+    jobs.add_argument("words", nargs=argparse.REMAINDER,
+                      help="submit: [--name N] -- <rs_sim command and arguments>; wait/result/cancel: job ids")
+
+    stats = commands.add_parser("stats", help="summarize the session telemetry")
+    stats.add_argument("--telemetry", help=f"the telemetry file (default $RS_SIM_TELEMETRY or {telemetry.DEFAULT_PATH})")
+    stats.add_argument("--top", type=int, default=15, help="how many blueprints to list by time spent")
+    stats.add_argument("--json", action="store_true", help="print the summary as JSON")
+    stats.add_argument("--blueprint", help="<level>/<blueprint>: the work spent on it (the per-target budget), as JSON")
+    return parser
+
+
+SESSION_COMMANDS = ("step", "state", "events", "screenshot", "session-describe", "act", "get", "eval", "continue",
+                    "rewind", "result", "status")
+
+
+def telemetry_fields(args):
+    """(kind, command name, fields) of a command's telemetry line."""
+    if args.command == "_serve":
+        options = json.loads(args.options)
+        return "session-daemon", "session-daemon", {
+            "slot": host_slot(options.get("host")), "level": options.get("level"), "blueprint": options.get("blueprint"),
+            "session": args.name}
+    if args.command == "jobs":
+        return ("runner" if args.action == "runner" else "command"), f"jobs {args.action}", {}
+    if args.command in SESSION_COMMANDS or args.command == "session":
+        options = {}
+        if args.command == "session" and args.action == "start":
+            options = {"host": args.host, "level": args.level, "blueprint": args.blueprint}
+        else:
+            try:
+                with open(session_file(args.name), encoding="utf-8") as handle:
+                    options = json.load(handle).get("options") or {}
+            except (OSError, ValueError, SimError):
+                pass
+        name = f"session {args.action}" if args.command == "session" else args.command
+        return "command", name, {"slot": host_slot(options.get("host")), "level": options.get("level"),
+                                 "blueprint": options.get("blueprint"), "session": args.name}
+    fields = {"slot": host_slot(args.host) if args.command != "stats" else None}
+    if args.command == "describe":
+        fields.update(level=args.level, blueprint=args.blueprint)
+    if args.command == "guides":
+        # Each graded guide gets its own line; this one is not counted again per blueprint.
+        fields.update(children=True, filter=args.filter, seedSource="given" if args.seed_list else "os.urandom")
+    return "command", args.command, fields
+
+
+def main(argv=None):
+    # Every line reaches a log at once (commands run in the background with
+    # their output in a file; see sandbox/PRO_TASK.md).
+    sys.stdout.reconfigure(line_buffering=True)
+    parser = build_parser()
     args = parser.parse_args(argv)
+    kind, name, fields = telemetry_fields(args)
+    submitted = os.environ.get("RS_SIM_JOB_SUBMITTED")
+    job = os.environ.get("RS_SIM_JOB_ID") if args.command != "jobs" else None
+    command = telemetry.begin(kind, name, argv=list(sys.argv[1:] if argv is None else argv), job=job, **fields)
+    if job and submitted:
+        try:
+            command.update(queueWait=round(command.start - float(submitted), 3))
+        except ValueError:
+            pass
+    code, outcome = 1, "error"
+    try:
+        code = run(parser, args)
+        outcome = "ok" if code == 0 else f"exit {code}"
+        return code
+    except SystemExit as exit_:
+        code = exit_.code if isinstance(exit_.code, int) else 1
+        outcome = "ok" if code == 0 else f"exit {code}"
+        raise
+    except KeyboardInterrupt:
+        outcome = "interrupted"
+        raise
+    finally:
+        command.finish(outcome, exit=code)
+
+
+def run(parser, args):
     split = (lambda text: text.split(",") if text else None)
     try:
         if args.command == "guides":
             return command_guides(args)
+        if args.command == "trial":
+            return command_trial(args)
+        if args.command == "stats":
+            return command_stats(args)
+        if args.command == "jobs":
+            import jobs
+            return jobs.command(args, ROOT, build_parser, Connection)
         if args.command == "coverage":
             return command_coverage(args)
         if args.command == "selftest":
@@ -1912,8 +2263,14 @@ def main(argv=None):
             "result": lambda: {"cmd": "result"},
             "status": lambda: {"cmd": "status"},
         }
-        print(json.dumps(session_request(args.name, requests[args.command]()), indent=1, default=str))
+        reply = session_request(args.name, requests[args.command]())
+        telemetry.count_frames(reply.get("simulated") or 0)
+        print(json.dumps(reply, indent=1, default=str))
         return 0
+    except HostLost as error:
+        # Exit 3: the host failed, not a guide; run the command again.
+        print(f"error: the SimHost was lost (infrastructure, not a guide failure): {error}", file=sys.stderr)
+        return 3
     except SimError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

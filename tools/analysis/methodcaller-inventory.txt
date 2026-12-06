@@ -783,96 +783,96 @@ active	Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:11642	Button	/LootW
 MethodCaller.SetMethod calls
 ----------------------------
 asset:line	containing	receiver	target	target type	method name	args	arg count	name kind
-Assets/Scripts/Assembly-CSharp/ContentLock.cs:24	ContentLock.OverrideButtonAction	component.MethodToCall	gameObject.GetComponent<ContentLock>()	ContentLock	ContentLock.ShowContentLimitNotification		0	nameof
-Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs:44	CustomizePartUI.InitButtons	button.MethodToCall	this	CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:621	LevelComplete.ShowRewards	component.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadJokerLevel	currentRowJokerLevel.sceneName	1	nameof
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:646	LevelComplete.ShowRewards	component2.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadSandboxLevelSelection		0	nameof
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:719	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	LevelComplete	LoadEndingCutscene		0	nameof
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:729	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	LevelComplete	LoadMidCutscene		0	nameof
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:404	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:408	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:766	LevelSelector.UnlockLevel	button.MethodToCall	gameObject.GetComponent<LevelSelector>()	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
-Assets/Scripts/Assembly-CSharp/PartListingScrollbar.cs:84	PartListingScrollbar.SetNewPartButton	component.MethodToCall	this	PartListingScrollbar	OnNewPartButtonPressed	buttonId	1	nameof
-Assets/Scripts/Assembly-CSharp/RaceLevelButton.cs:65	RaceLevelButton.Start	component.MethodToCall	m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	m_raceLevelIdentifier	1	nameof
-Assets/Scripts/Assembly-CSharp/RaceLevelButton.cs:134	RaceLevelButton.AddRoadHogsUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Assembly-CSharp/RaceLevelButton.cs:135	RaceLevelButton.AddRoadHogsUnlockDialog	gameObject3.GetComponent<Button>().MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:19	SandboxLevelButton.OnEnable	component2.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:103	SandboxLevelButton.Start	setTooltipButton.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:114	SandboxLevelButton.Start	component3.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:149	SandboxLevelButton.AddSMSandboxUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:187	SandboxLevelButton.AddSandboxUnlockDialog	button.MethodToCall	this	SandboxLevelButton	OpenSandboxUnlockDialog		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:229	SandboxLevelButton.AddBuyFieldOfDreamsButton	button.MethodToCall	this	SandboxLevelButton	OpenFieldOfDreamsShopPage		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelSpecialButton.cs:45	SandboxLevelSpecialButton.ShowLocked	component.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.OpenIAPPopup		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxLevelSpecialButton.cs:51	SandboxLevelSpecialButton.ShowUnlocked	component.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Assembly-CSharp/SandboxSkullLevelButton.cs:45	SandboxSkullLevelButton.Start	component.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Assembly-CSharp/SandboxSkullLevelButton.cs:84	SandboxSkullLevelButton.Start	component3.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Assembly-CSharp/SandboxSkullLevelButton.cs:110	SandboxSkullLevelButton.AddUnlockPopup	button.MethodToCall	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:182	Runner.Drive	levelButton.MethodToCall	selector	LevelSelector	LevelSelector.LoadLevel	"0"	1	nameof
-Assets/Scripts/Assembly-CSharp/TooltipInfo.cs:19	TooltipInfo.Awake	component.MethodToCall	this	TooltipInfo	Show		0	nameof
+Assets/Scripts/Game/Menus/ContentLock.cs:24	ContentLock.OverrideButtonAction	component.MethodToCall	gameObject.GetComponent<ContentLock>()	ContentLock	ContentLock.ShowContentLimitNotification		0	nameof
+Assets/Scripts/Game/Store/CustomizePartUI.cs:44	CustomizePartUI.InitButtons	button.MethodToCall	this	CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
+Assets/Scripts/Game/Menus/LevelComplete.cs:621	LevelComplete.ShowRewards	component.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadJokerLevel	currentRowJokerLevel.sceneName	1	nameof
+Assets/Scripts/Game/Menus/LevelComplete.cs:646	LevelComplete.ShowRewards	component2.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadSandboxLevelSelection		0	nameof
+Assets/Scripts/Game/Menus/LevelComplete.cs:719	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	LevelComplete	LoadEndingCutscene		0	nameof
+Assets/Scripts/Game/Menus/LevelComplete.cs:729	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	LevelComplete	LoadMidCutscene		0	nameof
+Assets/Scripts/Game/Menus/LevelSelector.cs:404	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
+Assets/Scripts/Game/Menus/LevelSelector.cs:408	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
+Assets/Scripts/Game/Menus/LevelSelector.cs:766	LevelSelector.UnlockLevel	button.MethodToCall	gameObject.GetComponent<LevelSelector>()	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
+Assets/Scripts/Game/Construction/PartListingScrollbar.cs:84	PartListingScrollbar.SetNewPartButton	component.MethodToCall	this	PartListingScrollbar	OnNewPartButtonPressed	buttonId	1	nameof
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:65	RaceLevelButton.Start	component.MethodToCall	m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	m_raceLevelIdentifier	1	nameof
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:134	RaceLevelButton.AddRoadHogsUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:135	RaceLevelButton.AddRoadHogsUnlockDialog	gameObject3.GetComponent<Button>().MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:19	SandboxLevelButton.OnEnable	component2.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:103	SandboxLevelButton.Start	setTooltipButton.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:114	SandboxLevelButton.Start	component3.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:149	SandboxLevelButton.AddSMSandboxUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:187	SandboxLevelButton.AddSandboxUnlockDialog	button.MethodToCall	this	SandboxLevelButton	OpenSandboxUnlockDialog		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:229	SandboxLevelButton.AddBuyFieldOfDreamsButton	button.MethodToCall	this	SandboxLevelButton	OpenFieldOfDreamsShopPage		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:45	SandboxLevelSpecialButton.ShowLocked	component.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.OpenIAPPopup		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:51	SandboxLevelSpecialButton.ShowUnlocked	component.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:45	SandboxSkullLevelButton.Start	component.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:84	SandboxSkullLevelButton.Start	component3.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:110	SandboxSkullLevelButton.AddUnlockPopup	button.MethodToCall	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:182	Runner.Drive	levelButton.MethodToCall	selector	LevelSelector	LevelSelector.LoadLevel	"0"	1	nameof
+Assets/Scripts/Game/Ui/TooltipInfo.cs:19	TooltipInfo.Awake	component.MethodToCall	this	TooltipInfo	Show		0	nameof
 
 PullButton.methodToCall reads
 -----------------------------
 asset:line	containing	kind	expression
-Assets/Scripts/Assembly-CSharp/PullButton.cs:175	PullButton.Activate	read	string.IsNullOrEmpty(methodToCall)) { callObject
-Assets/Scripts/Assembly-CSharp/PullButton.cs:177	PullButton.Activate	read	callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver
-Assets/Scripts/Assembly-CSharp/PullButton.cs:192	PullButton.(initializer)	declaration	SerializeField] private string methodToCall; [SerializeField]
+Assets/Scripts/Game/Ui/PullButton.cs:175	PullButton.Activate	read	string.IsNullOrEmpty(methodToCall)) { callObject
+Assets/Scripts/Game/Ui/PullButton.cs:177	PullButton.Activate	read	callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver
+Assets/Scripts/Game/Ui/PullButton.cs:192	PullButton.(initializer)	declaration	SerializeField] private string methodToCall; [SerializeField]
 
 Other MethodCaller code reads
 -----------------------------
 asset:line	containing	kind	expression
-Assets/Scripts/Assembly-CSharp/CakeRaceMenu.cs:139	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
-Assets/Scripts/Assembly-CSharp/ContentLock.cs:24	ContentLock.OverrideButtonAction	read.SetMethod	component.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Assembly-CSharp/CustomizePartUI.cs:44	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs:366	ScreenshotCapture.BuildTargets	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs:1314	ScreenshotCapture.Opens	read.TargetObject	button.MethodToCall.TargetObject; T
-Assets/Scripts/Assembly-CSharp/Desktop/ScreenshotCapture.cs:1316	ScreenshotCapture.Opens	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:621	LevelComplete.ShowRewards	read.SetMethod	component.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:646	LevelComplete.ShowRewards	read.SetMethod	component2.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:719	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:729	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
-Assets/Scripts/Assembly-CSharp/LevelComplete.cs:892	LevelComplete.ShowUnlockedRaceLevelPart	read.SetParameter	).MethodToCall.SetParameter(m_raceLevelNumber
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:61	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:71	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:81	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:404	LevelSelector.CreateButtons	read.SetMethod	levelButton.MethodToCall.SetMethod(levelButton
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:404	LevelSelector.CreateButtons	read.TargetComponent	levelButton.MethodToCall.TargetComponent),
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:404	LevelSelector.CreateButtons	read.TargetObject	levelButton.MethodToCall.TargetObject.GetComponent
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:408	LevelSelector.CreateButtons	read.SetMethod	levelButton.MethodToCall.SetMethod(levelButton
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:408	LevelSelector.CreateButtons	read.TargetComponent	levelButton.MethodToCall.TargetComponent),
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:408	LevelSelector.CreateButtons	read.TargetObject	levelButton.MethodToCall.TargetObject.GetComponent
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:475	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:476	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:477	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Assembly-CSharp/LevelSelector.cs:766	LevelSelector.UnlockLevel	read.SetMethod	button.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Assembly-CSharp/PartListingScrollbar.cs:84	PartListingScrollbar.SetNewPartButton	read.SetMethod	component.MethodToCall.SetMethod(this
-Assets/Scripts/Assembly-CSharp/PurchaseInfo.cs:58	PurchaseInfo.UpdateParameters	read.GetParametersForInspector	component.MethodToCall.GetParametersForInspector()
-Assets/Scripts/Assembly-CSharp/PurchaseInfo.cs:62	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
-Assets/Scripts/Assembly-CSharp/PurchaseInfo.cs:72	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
-Assets/Scripts/Assembly-CSharp/PurchaseInfo.cs:81	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
-Assets/Scripts/Assembly-CSharp/PurchaseInfo.cs:89	PurchaseInfo.UpdateParameters	read.SetParameter	component.MethodToCall.SetParameter(text
-Assets/Scripts/Assembly-CSharp/RaceLevelButton.cs:65	RaceLevelButton.Start	read.SetMethod	component.MethodToCall.SetMethod(m_raceLevelSelector
-Assets/Scripts/Assembly-CSharp/RaceLevelButton.cs:134	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
-Assets/Scripts/Assembly-CSharp/RaceLevelButton.cs:135	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	).MethodToCall.SetMethod(dialog
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:19	SandboxLevelButton.OnEnable	read.SetMethod	component2.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:103	SandboxLevelButton.Start	read.SetMethod	setTooltipButton.MethodToCall.SetMethod(component2
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:114	SandboxLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:149	SandboxLevelButton.AddSMSandboxUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:187	SandboxLevelButton.AddSandboxUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Assembly-CSharp/SandboxLevelButton.cs:229	SandboxLevelButton.AddBuyFieldOfDreamsButton	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Assembly-CSharp/SandboxLevelSpecialButton.cs:45	SandboxLevelSpecialButton.ShowLocked	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Assembly-CSharp/SandboxLevelSpecialButton.cs:51	SandboxLevelSpecialButton.ShowUnlocked	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Assembly-CSharp/SandboxSkullLevelButton.cs:45	SandboxSkullLevelButton.Start	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Assembly-CSharp/SandboxSkullLevelButton.cs:84	SandboxSkullLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(component2
-Assets/Scripts/Assembly-CSharp/SandboxSkullLevelButton.cs:110	SandboxSkullLevelButton.AddUnlockPopup	read.SetMethod	button.MethodToCall.SetMethod(dialog
-Assets/Scripts/Assembly-CSharp/TestSupport/Batch1CrateTestSupport.cs:287	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:151	Runner.Drive	read.TargetComponent	button.MethodToCall.TargetComponent == "MainMenu"
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:152	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:179	Runner.Drive	read.MethodToInvoke	levelButton.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:182	Runner.Drive	read.SetMethod	levelButton.MethodToCall.SetMethod(selector
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:301	Runner.FindLevelButton	read.TargetComponent	button.MethodToCall.TargetComponent == "LevelSelector"
-Assets/Scripts/Assembly-CSharp/TestSupport/PlayModeSmokeTestSupport.cs:302	Runner.FindLevelButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/TestSupport/WheelTraceTestSupport.cs:158	Runner.FindSpinButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Assembly-CSharp/TooltipInfo.cs:19	TooltipInfo.Awake	read.SetMethod	component.MethodToCall.SetMethod(this
+Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs:139	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
+Assets/Scripts/Game/Menus/ContentLock.cs:24	ContentLock.OverrideButtonAction	read.SetMethod	component.MethodToCall.SetMethod(gameObject
+Assets/Scripts/Game/Store/CustomizePartUI.cs:44	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
+Assets/Scripts/Desktop/ScreenshotCapture.cs:366	ScreenshotCapture.BuildTargets	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Desktop/ScreenshotCapture.cs:1314	ScreenshotCapture.Opens	read.TargetObject	button.MethodToCall.TargetObject; T
+Assets/Scripts/Desktop/ScreenshotCapture.cs:1316	ScreenshotCapture.Opens	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/Menus/LevelComplete.cs:621	LevelComplete.ShowRewards	read.SetMethod	component.MethodToCall.SetMethod(gameObject
+Assets/Scripts/Game/Menus/LevelComplete.cs:646	LevelComplete.ShowRewards	read.SetMethod	component2.MethodToCall.SetMethod(gameObject
+Assets/Scripts/Game/Menus/LevelComplete.cs:719	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
+Assets/Scripts/Game/Menus/LevelComplete.cs:729	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
+Assets/Scripts/Game/Menus/LevelComplete.cs:892	LevelComplete.ShowUnlockedRaceLevelPart	read.SetParameter	).MethodToCall.SetParameter(m_raceLevelNumber
+Assets/Scripts/Game/Menus/LevelSelector.cs:61	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
+Assets/Scripts/Game/Menus/LevelSelector.cs:71	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
+Assets/Scripts/Game/Menus/LevelSelector.cs:81	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
+Assets/Scripts/Game/Menus/LevelSelector.cs:404	LevelSelector.CreateButtons	read.SetMethod	levelButton.MethodToCall.SetMethod(levelButton
+Assets/Scripts/Game/Menus/LevelSelector.cs:404	LevelSelector.CreateButtons	read.TargetComponent	levelButton.MethodToCall.TargetComponent),
+Assets/Scripts/Game/Menus/LevelSelector.cs:404	LevelSelector.CreateButtons	read.TargetObject	levelButton.MethodToCall.TargetObject.GetComponent
+Assets/Scripts/Game/Menus/LevelSelector.cs:408	LevelSelector.CreateButtons	read.SetMethod	levelButton.MethodToCall.SetMethod(levelButton
+Assets/Scripts/Game/Menus/LevelSelector.cs:408	LevelSelector.CreateButtons	read.TargetComponent	levelButton.MethodToCall.TargetComponent),
+Assets/Scripts/Game/Menus/LevelSelector.cs:408	LevelSelector.CreateButtons	read.TargetObject	levelButton.MethodToCall.TargetObject.GetComponent
+Assets/Scripts/Game/Menus/LevelSelector.cs:475	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
+Assets/Scripts/Game/Menus/LevelSelector.cs:476	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
+Assets/Scripts/Game/Menus/LevelSelector.cs:477	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
+Assets/Scripts/Game/Menus/LevelSelector.cs:766	LevelSelector.UnlockLevel	read.SetMethod	button.MethodToCall.SetMethod(gameObject
+Assets/Scripts/Game/Construction/PartListingScrollbar.cs:84	PartListingScrollbar.SetNewPartButton	read.SetMethod	component.MethodToCall.SetMethod(this
+Assets/Scripts/Game/Store/PurchaseInfo.cs:58	PurchaseInfo.UpdateParameters	read.GetParametersForInspector	component.MethodToCall.GetParametersForInspector()
+Assets/Scripts/Game/Store/PurchaseInfo.cs:62	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
+Assets/Scripts/Game/Store/PurchaseInfo.cs:72	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
+Assets/Scripts/Game/Store/PurchaseInfo.cs:81	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
+Assets/Scripts/Game/Store/PurchaseInfo.cs:89	PurchaseInfo.UpdateParameters	read.SetParameter	component.MethodToCall.SetParameter(text
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:65	RaceLevelButton.Start	read.SetMethod	component.MethodToCall.SetMethod(m_raceLevelSelector
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:134	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:135	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	).MethodToCall.SetMethod(dialog
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:19	SandboxLevelButton.OnEnable	read.SetMethod	component2.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:103	SandboxLevelButton.Start	read.SetMethod	setTooltipButton.MethodToCall.SetMethod(component2
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:114	SandboxLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:149	SandboxLevelButton.AddSMSandboxUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:187	SandboxLevelButton.AddSandboxUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(this
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:229	SandboxLevelButton.AddBuyFieldOfDreamsButton	read.SetMethod	button.MethodToCall.SetMethod(this
+Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:45	SandboxLevelSpecialButton.ShowLocked	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:51	SandboxLevelSpecialButton.ShowUnlocked	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:45	SandboxSkullLevelButton.Start	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:84	SandboxSkullLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(component2
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:110	SandboxSkullLevelButton.AddUnlockPopup	read.SetMethod	button.MethodToCall.SetMethod(dialog
+Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:287	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:151	Runner.Drive	read.TargetComponent	button.MethodToCall.TargetComponent == "MainMenu"
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:152	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:179	Runner.Drive	read.MethodToInvoke	levelButton.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:182	Runner.Drive	read.SetMethod	levelButton.MethodToCall.SetMethod(selector
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:301	Runner.FindLevelButton	read.TargetComponent	button.MethodToCall.TargetComponent == "LevelSelector"
+Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:302	Runner.FindLevelButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs:158	Runner.FindSpinButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/Ui/TooltipInfo.cs:19	TooltipInfo.Awake	read.SetMethod	component.MethodToCall.SetMethod(this
 tools/format/RenameMembers/reflection-sites.txt:28	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 
 Warnings

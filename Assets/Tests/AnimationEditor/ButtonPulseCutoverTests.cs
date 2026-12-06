@@ -106,7 +106,7 @@ public sealed class ButtonPulseCutoverTests
 	{
 		GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/ResourceBar.prefab");
 		Assert.IsNotNull(prefab);
-		Type barType = Type.GetType("PlayerProgressBar, Assembly-CSharp", throwOnError: true);
+		Type barType = Type.GetType("RiseAndSwine.Menus.PlayerProgressBar, Assembly-CSharp", throwOnError: true);
 		Component bar = prefab.GetComponentsInChildren(barType, true).FirstOrDefault() as Component;
 		Assert.IsNotNull(bar);
 		using (var serialized = new SerializedObject(bar))
@@ -121,7 +121,7 @@ public sealed class ButtonPulseCutoverTests
 	[Test]
 	public void ButtonPulseCodeNoLongerCachesAnimation()
 	{
-		Type pulseType = Type.GetType("ButtonPulse, Assembly-CSharp", throwOnError: true);
+		Type pulseType = Type.GetType("RiseAndSwine.Ui.ButtonPulse, Assembly-CSharp", throwOnError: true);
 		Assert.IsNull(pulseType.GetField("m_animation", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), "ButtonPulse still has an Animation field");
 		Assert.IsNull(pulseType.GetField("m_legacyAnimation", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), "ButtonPulse still has the fallback field");
 		Assert.IsNotNull(pulseType.GetField("m_playback", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), "ButtonPulse has no playback field");

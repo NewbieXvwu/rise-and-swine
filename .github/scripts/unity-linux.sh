@@ -275,6 +275,23 @@ case "${1:-}" in
         done
         exit "$status"
         ;;
+    level-parity)
+        # Every level loaded from its binary data and from its baked prefab
+        # (PhysicsReplayTests.BakedLevelsMatchBytes, [Explicit]: a filter that
+        # names it runs it). The binary runs are also compared with this
+        # CPU's strict baseline when there is one. The table and the files of
+        # every pair that differed are kept.
+        status=0
+        run_tests "$(editor_for "$(project_version)")" "$PWD" LevelParity EditMode '^PhysicsReplayTests\.BakedLevelsMatchBytes$' \
+            -assemblyNames "$replay_assembly" -buildTarget StandaloneLinux64 || status=$?
+        python3 -I -c 'import sys, xml.etree.ElementTree as ET; sys.exit(0 if any(c.get("name") == "BakedLevelsMatchBytes" and c.get("result") == "Passed" for c in ET.parse(sys.argv[1]).getroot().iter("test-case")) else 1)' \
+            "$out/LevelParity.xml" || { echo "::error::PhysicsReplayTests.BakedLevelsMatchBytes did not pass (an Explicit test the filter did not run counts as not passed)."; status=1; }
+        mkdir -p "$out/level-parity"
+        cp Library/PhysicsReplay/level-source-check.md "$out/level-parity/" 2>/dev/null || true
+        cp -R Library/PhysicsReplay/level-source-traces "$out/level-parity/" 2>/dev/null || true
+        [[ ! -f "$out/level-parity/level-source-check.md" ]] || cat "$out/level-parity/level-source-check.md" >>"$GITHUB_STEP_SUMMARY"
+        exit "$status"
+        ;;
     build)
         # build linux|windows|android|web
         case "$2" in
@@ -396,7 +413,7 @@ case "${1:-}" in
         exit "$status"
         ;;
     *)
-        echo "Usage: $0 {prepare|install|newest-7|activate|return-license|stage-bundles|editmode|playmode|physics-replay|build|package|canary}" >&2
+        echo "Usage: $0 {prepare|install|newest-7|activate|return-license|stage-bundles|editmode|playmode|physics-replay|level-parity|build|package|canary}" >&2
         exit 2
         ;;
 esac

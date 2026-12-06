@@ -5,7 +5,9 @@ Runs inside the debian:13 container from .github/simhost-smoke/Dockerfile with
 the controller selftest (a guide, describe and rewind), checks a rendered PNG,
 and starts two players/sessions at once to prove the slot directory works.
 Last, every guide in the package runs its acceptance (`rs_sim.py guides`, with
-new perturbed seeds) on four players and must be accepted.
+new perturbed seeds) on four players and must be accepted. No player may try
+to reach the network: every Unity log must say the SimHost is offline and show
+no sign of a request.
 """
 import argparse
 import json
@@ -30,6 +32,40 @@ LEVEL = "episode_1/level_05"
 BLUEPRINT = "one-star"
 SEED = rs_sim.SELFTEST_SEED
 
+# What a request leaves in the Unity log when it fails here: the container
+# has no network, and Unity logs the curl error of a UnityWebRequest (a
+# PlayFab call or NetworkManager's check of the title endpoint). The real
+# sandbox reviews outgoing connections, so even a failed one must not happen.
+NETWORK_SIGNS = re.compile(r"playfabapi\.com|Curl error|Cannot resolve destination host|"
+                           r"Cannot connect to destination host|Unable to complete SSL connection")
+# SimHost.Run logs both once per player process: the offline line before the
+# session starts, then the port it serves.
+START_UP_LINES = ("SimHost offline: kept off ", "SimHost listening on ")
+
+
+class CheckedPlayer(player.SandboxPlayer):
+    """A supervised player whose every Unity log is checked for network use.
+
+    The supervisor keeps only a slot's last two Unity logs, so each log is
+    read before a restart replaces it and again when the player stops.
+    """
+
+    def __init__(self, smoke, name, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.smoke = smoke
+        self.name = name
+
+    def _spawn(self):
+        if self.root and self.process is not None:
+            self.smoke.check_offline(self.name, self.unity_log_path)
+        super()._spawn()
+
+    def stop(self):
+        started = self.process is not None
+        super().stop()
+        if started:
+            self.smoke.check_offline(self.name, self.unity_log_path)
+
 
 class Smoke:
     def __init__(self, binary, out, slot_dir):
@@ -39,6 +75,8 @@ class Smoke:
         os.makedirs(out, exist_ok=True)
         self.log_path = os.path.join(out, "smoke.log")
         self.log_handle = open(self.log_path, "w", encoding="utf-8")
+        self.offline_logs = 0
+        self.network_problems = []
 
     def log(self, text):
         print(text, flush=True)
@@ -63,7 +101,39 @@ class Smoke:
 
     def start(self, name, xvfb_transport="auto"):
         # The image has no system Xvfb: every player runs the package's.
-        return player.SandboxPlayer(self.binary, slot_dir=self.slot_dir, xvfb="bundled", xvfb_transport=xvfb_transport)
+        return CheckedPlayer(self, name, self.binary, slot_dir=self.slot_dir, xvfb="bundled",
+                             xvfb_transport=xvfb_transport)
+
+    def check_offline(self, name, path):
+        """Record every sign of a network attempt in one Unity log.
+
+        Runs on the supervisor's thread too, when a restart replaces the log.
+        A log that is missing, empty or lacks the host's start-up lines cannot
+        show that the player stayed offline, so it fails as well.
+        """
+        try:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                lines = handle.read().splitlines()
+        except FileNotFoundError:
+            self.network_problems.append(f"{name} {path}: no Unity log")
+            return
+        self.offline_logs += 1
+        if not lines:
+            self.network_problems.append(f"{name} {path}: the Unity log is empty")
+            return
+        self.network_problems += [f"{name} {path}:{number}: {line.strip()}"
+                                  for number, line in enumerate(lines, 1) if NETWORK_SIGNS.search(line)]
+        for start_up in START_UP_LINES:
+            if not any(line.startswith(start_up) for line in lines):
+                self.network_problems.append(f"{name} {path}: no \"{start_up}...\" line")
+
+    def require_offline(self):
+        if not self.offline_logs and not self.network_problems:
+            self.network_problems.append("no player's Unity log was read")
+        if self.network_problems:
+            raise SystemExit("a SimHost player tried to reach the network, or its log cannot show it did not:\n  "
+                             + "\n  ".join(self.network_problems))
+        self.log(f"{self.offline_logs} player logs show no network attempt")
 
     def check_package(self):
         shipped = [os.path.join(directory, name) for directory, names, _ in os.walk(ROOT) for name in names
@@ -233,6 +303,9 @@ class Smoke:
 
     def run_checks(self):
         self.check_package()
+        self.log(f"slot count {slots.slot_count()}: {slots.cpu_count()} CPUs, "
+                 f"{(slots.memory_bytes() or 0) / (1 << 20):.0f} MiB, {slots.PLAYER_BYTES >> 20} MiB per player, "
+                 f"override {os.environ.get('RS_SIM_SLOTS')}")
         # A supervisor must ignore an inherited display: players that share
         # one take the focus from each other. This one does not exist.
         os.environ["DISPLAY"] = ":4242"
@@ -272,8 +345,10 @@ class Smoke:
                 raise SystemExit(f"the four players share displays: {[item.display for item in four]}")
             for index, item in enumerate(four):
                 self.render(item.endpoint_path, f"four-{index}")
-            peak = sum(self.peak_rss(item.process.pid) for item in four)
-            self.log(f"four players peak RSS {peak / (1024 * 1024):.1f} MiB")
+            each = [self.peak_rss(item.process.pid) for item in four]
+            peak = sum(each)
+            self.log(f"four players peak RSS {peak / (1024 * 1024):.1f} MiB "
+                     f"({', '.join(f'{value / (1024 * 1024):.0f}' for value in each)} MiB)")
             if peak > 4 * 1024 * 1024 * 1024:
                 raise SystemExit(f"four players used {peak / (1024 * 1024):.1f} MiB, over 4 GiB")
         finally:
@@ -307,6 +382,7 @@ class Smoke:
             first.stop()
             second.stop()
         self.check_guides()
+        self.require_offline()
         self.log("smoke passed")
         self.log_handle.close()
 

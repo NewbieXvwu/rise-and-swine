@@ -10,6 +10,23 @@ namespace NameCheck;
 internal static class StyleChecks
 {
 	private const string Baseline = "tools/namecheck/known-style-debt.txt";
+	private const string CategoryHeader = "# categories: ";
+	// Every debt category the checks can report. The baseline's category line
+	// keeps a category sealed after its last row is removed: only a category
+	// the base baseline does not list at all is seeded from its measured rows.
+	private static readonly string[] s_debtCategories =
+	[
+		"decompiler-local", "event-name", "field-name", "global-type", "magic-number", "method-name",
+		"missing-summary", "numeric-readonly", "property-name", "public-unity-field",
+		"struct-property-mutation", "type-name", "unity-null",
+	];
+	// A magic number is a run-time numeric value with no name. Zero and one
+	// are bases (an index, a count), two is a pair and one half is a half;
+	// every other value carries a domain decision and needs a name.
+	private static readonly HashSet<double> s_allowedNumbers = new()
+	{
+		0d, 1d, -1d, 2d, 0.5d,
+	};
 	private static readonly string[] s_platforms =
 		["UNITY_STANDALONE_OSX", "UNITY_STANDALONE_WIN", "UNITY_STANDALONE_LINUX", "UNITY_IOS", "UNITY_ANDROID", "UNITY_WEBGL"];
 	// Unity calls these by name, so their spelling is not ours to choose; the
@@ -31,15 +48,16 @@ internal static class StyleChecks
 	public static void Run(string root, bool write, string? baseRef, List<string> problems, List<string> notices)
 	{
 		var options = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
-		var tracked = Git(root, "ls-files", "-z", "--cached", "--", "Assets/")
-			.Split('\0', StringSplitOptions.RemoveEmptyEntries)
-			.Where(path => path.EndsWith(".cs", StringComparison.Ordinal))
-			.Distinct(StringComparer.Ordinal).OrderBy(path => path, StringComparer.Ordinal)
+		// Tracked and untracked, not ignored, so a file is checked before and
+		// after `git add`; GameCode.ProjectFiles also drops a tracked file
+		// deleted from the working tree.
+		var sources = GameCode.ProjectFiles(root)
+			.Where(path => path.StartsWith("Assets/", StringComparison.Ordinal) && path.EndsWith(".cs", StringComparison.Ordinal))
 			.Select(relative => (Relative: relative, Path: Path.Combine(root, relative))).Where(file => File.Exists(file.Path)).ToArray();
 		var vendored = GameCode.VendoredGlobs(root).Select(glob => (glob, GameCode.Glob(glob))).ToList();
-		var firstParty = tracked.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
+		var firstParty = sources.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
 			.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
-		var trees = tracked.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
+		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
 		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
 		{
 			"formerly-serialized-as" or "level-data-name" => "alias",
@@ -56,11 +74,16 @@ internal static class StyleChecks
 			problems.Add($"{Baseline}: missing baseline");
 			return;
 		}
+		string[] currentLines = exists ? File.ReadAllLines(path) : [];
 		var actual = hits["debt"].ToLookup(hit => hit.Key);
-		var allowed = ParseBaseline(exists ? File.ReadLines(path) : [], Baseline, problems);
+		var allowed = ParseBaseline(currentLines, Baseline, problems);
+		var categories = Categories(currentLines, allowed);
 		// The base's allowance, carried to each file's current path, is the
 		// ceiling: the checked-in file may only lose rows, and the writer may
-		// only write what the base already allowed.
+		// only write what the base already allowed. A category the base does
+		// not list at all is the one exception: that is a new rule being
+		// seeded with its measured rows. A category the base lists stays
+		// sealed even after its last row is removed.
 		if (baseRef != null && ReadGitBaseline(root, baseRef, Baseline) is { } oldLines)
 		{
 			var moves = Renames(root, baseRef);
@@ -73,29 +96,44 @@ internal static class StyleChecks
 					problems.Add($"{moved}: duplicate baseline entry after file move");
 				}
 			}
+			var baseCategories = Categories(oldLines, previous);
 			if (write)
 			{
 				allowed = previous;
+				foreach (var group in actual)
+				{
+					if (!baseCategories.Contains(group.Key.Rule))
+					{
+						allowed[group.Key] = group.Count();
+					}
+				}
 			}
 			else
 			{
 				foreach (var (key, count) in allowed.Where(entry => entry.Value > previous.GetValueOrDefault(entry.Key)))
 				{
-					problems.Add($"{Baseline}: baseline grew for {key} ({previous.GetValueOrDefault(key)} → {count})");
+					if (baseCategories.Contains(key.Rule))
+					{
+						problems.Add($"{Baseline}: baseline grew for {key} ({previous.GetValueOrDefault(key)} → {count})");
+					}
 				}
 			}
+			categories.UnionWith(baseCategories);
 		}
 		else if (write)
 		{
 			// The base has no baseline yet (first setup): nothing to ratchet against.
 			allowed = actual.ToDictionary(group => group.Key, group => group.Count());
 		}
+		categories.UnionWith(actual.Select(group => group.Key.Rule));
+		categories.UnionWith(s_debtCategories);
 		Compare(actual, allowed, Baseline, problems, write);
 		if (write && problems.Count == 0)
 		{
 			var rows = actual.OrderBy(group => group.Key.ToString(), StringComparer.Ordinal)
 				.Select(group => $"{group.Key}|{group.Count().ToString(CultureInfo.InvariantCulture)}");
 			File.WriteAllText(path, "# path|category|count; generated by NameCheck --write-style-baseline\n" +
+				CategoryHeader + string.Join(' ', categories.OrderBy(name => name, StringComparer.Ordinal)) + "\n" +
 				string.Concat(rows.Select(row => row + "\n")));
 		}
 	}
@@ -143,6 +181,22 @@ internal static class StyleChecks
 			}
 		}
 		return entries;
+	}
+
+	// The categories a baseline names: the header's list plus every row's
+	// category. A header written by this writer lists every known category,
+	// including one whose last row was removed, so the category stays sealed.
+	private static HashSet<string> Categories(IEnumerable<string> lines, IEnumerable<KeyValuePair<Key, int>> rows)
+	{
+		var categories = new HashSet<string>(rows.Select(row => row.Key.Rule), StringComparer.Ordinal);
+		foreach (var line in lines)
+		{
+			if (line.StartsWith(CategoryHeader, StringComparison.Ordinal))
+			{
+				categories.UnionWith(line[CategoryHeader.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
+			}
+		}
+		return categories;
 	}
 
 	private static string Diagnostic(Hit hit) => $"{hit.Key.File}:{hit.Line}: {hit.Key.Rule}: {hit.Item}";
@@ -196,7 +250,8 @@ internal static class StyleChecks
 	{
 		var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
 		var references = new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Linq.dll", "System.Collections.dll",
-			"System.Xml.XDocument.dll", "System.Private.Xml.Linq.dll", "System.Private.Xml.dll" }
+			"System.Xml.XDocument.dll", "System.Private.Xml.Linq.dll", "System.Private.Xml.dll", "System.Net.Primitives.dll",
+			"System.Net.Sockets.dll" }
 			.Select(file => MetadataReference.CreateFromFile(Path.Combine(runtime, file)));
 		var compilation = CSharpCompilation.Create("StyleCheck", trees.Append(CSharpSyntaxTree.ParseText(StyleUnityApi.Source, path: "<StyleUnityApi>")),
 			references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -337,6 +392,10 @@ internal static class StyleChecks
 						Add(attribute, "formerly-serialized-as", attribute.ToString());
 					}
 					break;
+				case LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.NumericLiteralExpression)
+					&& !AllowedNumber(literal) && !ExemptNumber(literal, semantic):
+					Add(literal, "magic-number", MagicNumberText(literal));
+					break;
 				case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax } invocation:
 					if (semantic.GetOperation(invocation) is IInvocationOperation call && StyleSemantics.MutatesCopy(call))
 					{
@@ -466,4 +525,97 @@ internal static class StyleChecks
 	};
 
 	private static string SiteText(SyntaxNode node) => node.NormalizeWhitespace(" ", " ").ToString().ReplaceLineEndings(" ");
+
+	private static bool AllowedNumber(LiteralExpressionSyntax literal) =>
+		NumericValue(literal) is { } value && s_allowedNumbers.Contains(value);
+
+	// A numeric literal's value, with any unary minus or plus around it: -1 is
+	// allowed and -2 is not. Parentheses do not hide the sign.
+	private static double? NumericValue(LiteralExpressionSyntax literal)
+	{
+		if (literal.Token.Value is not { } token)
+		{
+			return null;
+		}
+		double value;
+		try
+		{
+			value = Convert.ToDouble(token, CultureInfo.InvariantCulture);
+		}
+		catch (Exception e) when (e is InvalidCastException or OverflowException)
+		{
+			return null;
+		}
+		for (SyntaxNode node = literal; ;)
+		{
+			switch (node.Parent)
+			{
+				case ParenthesizedExpressionSyntax parenthesized:
+					node = parenthesized;
+					continue;
+				case PrefixUnaryExpressionSyntax minus when minus.IsKind(SyntaxKind.UnaryMinusExpression):
+					value = -value;
+					node = minus;
+					continue;
+				case PrefixUnaryExpressionSyntax plus when plus.IsKind(SyntaxKind.UnaryPlusExpression):
+					node = plus;
+					continue;
+				default:
+					return value;
+			}
+		}
+	}
+
+	private static string MagicNumberText(LiteralExpressionSyntax literal) =>
+		(NumericValue(literal) is < 0 ? "-" : "") + literal.Token.Text;
+
+	// The literal is a declaration point, not a run-time value. A lambda in a
+	// static readonly initializer is run-time code and does not qualify.
+	private static bool ExemptNumber(LiteralExpressionSyntax literal, SemanticModel semantic)
+	{
+		if (literal.Ancestors().Any(node => node is AttributeArgumentSyntax or EnumMemberDeclarationSyntax))
+		{
+			return true;
+		}
+		foreach (var declarator in literal.Ancestors().OfType<VariableDeclaratorSyntax>())
+		{
+			if (declarator.Initializer == null || !declarator.Initializer.Span.Contains(literal.Span)
+				|| literal.Ancestors().TakeWhile(node => node != declarator.Initializer)
+					.Any(node => node is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+			{
+				continue;
+			}
+			switch (semantic.GetDeclaredSymbol(declarator))
+			{
+				case IFieldSymbol { IsConst: true }:
+				case ILocalSymbol { IsConst: true }:
+				case IFieldSymbol { IsStatic: true, IsReadOnly: true }:
+					return true;
+			}
+		}
+		return literal.Ancestors().OfType<InitializerExpressionSyntax>()
+			.Any(initializer => (initializer.IsKind(SyntaxKind.ArrayInitializerExpression)
+				|| initializer.IsKind(SyntaxKind.CollectionInitializerExpression)) && PureTable(initializer));
+	}
+
+	// A pure table has only literal elements: numbers, strings, booleans,
+	// null, signs, casts, parentheses and nested tables. One computed element
+	// makes it a run-time expression, whose literals count.
+	private static bool PureTable(InitializerExpressionSyntax initializer) =>
+		initializer.Expressions.All(PureTableElement);
+
+	private static bool PureTableElement(ExpressionSyntax element) => element switch
+	{
+		LiteralExpressionSyntax => true,
+		PrefixUnaryExpressionSyntax unary when unary.IsKind(SyntaxKind.UnaryMinusExpression)
+			|| unary.IsKind(SyntaxKind.UnaryPlusExpression) => PureTableElement(unary.Operand),
+		ParenthesizedExpressionSyntax parenthesized => PureTableElement(parenthesized.Expression),
+		CastExpressionSyntax cast => PureTableElement(cast.Expression),
+		InitializerExpressionSyntax initializer when initializer.IsKind(SyntaxKind.ComplexElementInitializerExpression)
+			=> initializer.Expressions.All(PureTableElement),
+		InitializerExpressionSyntax initializer => PureTable(initializer),
+		ArrayCreationExpressionSyntax array => array.Initializer != null && PureTable(array.Initializer),
+		ImplicitArrayCreationExpressionSyntax array => PureTable(array.Initializer),
+		_ => false,
+	};
 }

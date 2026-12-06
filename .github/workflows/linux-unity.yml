@@ -10,6 +10,8 @@ name: Linux Unity
 # A manual run can do less than all of it, so checking one player or one test
 # does not hold the shared license for the whole job:
 #   gh workflow run linux-unity.yml --ref <branch> -f tests=false -f players=web -f canary=false
+# The baked level parity check over all 277 levels runs only when asked:
+#   gh workflow run linux-unity.yml --ref <branch> -f tests=false -f players=none -f level_parity=true
 # The scheduled run has no inputs and still does everything.
 on:
   schedule:
@@ -28,6 +30,18 @@ on:
         description: Run the Unity 7.0 canary (a scheduled run always does)
         type: boolean
         default: false
+      level_parity:
+        description: Load every level from its binary data and from its baked prefab and require the same scene and replays (PhysicsReplayTests.BakedLevelsMatchBytes)
+        type: boolean
+        default: false
+      bench:
+        description: Also run the SimHost bench (sandbox/bench.py) on the built simhost player
+        type: boolean
+        default: false
+      web_artifact_run:
+        description: Existing run ID for browser-only retesting
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -71,7 +85,9 @@ jobs:
     # The scheduled run has no inputs, so both fall back to everything. A
     # manual run that asks for neither tests nor a player has nothing to do
     # and skips the job, so it does not take the license at all.
-    if: ${{ needs.changes.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.tests || inputs.players != 'none') }}
+    if: ${{ needs.changes.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.tests || inputs.players != 'none' || inputs.level_parity) }}
+    outputs:
+      web: ${{ steps.build-web.outcome }}
     runs-on: ubuntu-24.04
     # Below GitHub's 6-hour limit, so a timeout still runs the license return.
     timeout-minutes: 330
@@ -81,6 +97,7 @@ jobs:
       cancel-in-progress: false
     env:
       RUN_TESTS: ${{ github.event_name != 'workflow_dispatch' || inputs.tests }}
+      LEVEL_PARITY: ${{ github.event_name == 'workflow_dispatch' && inputs.level_parity }}
       PLAYERS: ${{ inputs.players || 'all' }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -89,6 +106,11 @@ jobs:
 
       - name: Prepare the runner
         run: bash .github/scripts/unity-linux.sh prepare
+
+      # Unity's Linux importer uses FFmpeg to encode Web AudioClips to AAC.
+      - name: Install the Web audio encoder
+        if: env.PLAYERS == 'all' || contains(env.PLAYERS, 'web')
+        run: sudo apt-get install -y -qq --no-install-recommends ffmpeg
 
       - name: Select Unity import cache
         id: import-key
@@ -140,7 +162,7 @@ jobs:
       # the other players stage their own bundles inside their build step.
       - name: Import the project and stage the Linux asset bundles
         id: stage
-        if: ${{ !cancelled() && steps.activate.outcome == 'success' && (env.RUN_TESTS == 'true' || env.PLAYERS == 'all' || contains(env.PLAYERS, 'linux')) }}
+        if: ${{ !cancelled() && steps.activate.outcome == 'success' && (env.RUN_TESTS == 'true' || env.LEVEL_PARITY == 'true' || env.PLAYERS == 'all' || contains(env.PLAYERS, 'linux')) }}
         timeout-minutes: 90
         run: bash .github/scripts/unity-linux.sh stage-bundles
 
@@ -159,6 +181,11 @@ jobs:
         if: ${{ !cancelled() && steps.stage.outcome == 'success' && env.RUN_TESTS == 'true' }}
         timeout-minutes: 45
         run: bash .github/scripts/unity-linux.sh physics-replay
+
+      - name: Baked level parity
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && env.LEVEL_PARITY == 'true' }}
+        timeout-minutes: 150
+        run: bash .github/scripts/unity-linux.sh level-parity
 
       - name: Build the Linux x64 player (IL2CPP)
         id: build-linux
@@ -282,6 +309,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # The parity check's table, and the scene snapshots and physics traces
+      # of every pair that differed.
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ always() && env.LEVEL_PARITY == 'true' }}
+        with:
+          name: level-parity
+          path: ci-output/level-parity/
+          if-no-files-found: ignore
+          retention-days: 14
+          compression-level: 9
+
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
@@ -292,6 +330,34 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           compression-level: 9
+
+  web-smoke:
+    name: Web player smoke test
+    needs: unity
+    if: ${{ !cancelled() && (needs.unity.outputs.web == 'success' || inputs.web_artifact_run) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: web
+          path: ${{ runner.temp }}/web
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.web_artifact_run || github.run_id }}
+
+      - name: Load the main menu with headless Chrome
+        shell: bash
+        run: |
+          unzip -q "$RUNNER_TEMP/web/rise-and-swine-web.zip" -d "$RUNNER_TEMP/web"
+          npm install --prefix "$RUNNER_TEMP/web-smoke-deps" --ignore-scripts playwright-core@1.65.2
+          python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8000 &
+          trap 'kill "$!"' EXIT
+          curl --fail --silent --retry 5 --retry-connrefused --output /dev/null http://127.0.0.1:8000/
+          NODE_PATH="$RUNNER_TEMP/web-smoke-deps/node_modules" node .github/scripts/web-smoke.cjs
 
   simhost-smoke:
     name: Linux SimHost sandbox smoke
@@ -316,6 +382,38 @@ jobs:
         if: always()
         with:
           name: simhost-smoke
+          path: ci-output
+          if-no-files-found: ignore
+
+  simhost-bench:
+    name: Linux SimHost bench
+    needs: [unity, simhost-smoke]
+    # After the smoke, so the two never share the runner's CPUs.
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.bench && needs.unity.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: linux-simhost
+          path: ${{ runner.temp }}/simhost
+
+      - name: Run the SimHost bench
+        run: bash .github/scripts/simhost-smoke.sh "$RUNNER_TEMP/simhost" "$PWD/ci-output" false bench
+
+      - name: Bench summary
+        if: always()
+        run: |
+          if [[ -f ci-output/bench-summary.md ]]; then cat ci-output/bench-summary.md >>"$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: simhost-bench
           path: ci-output
           if-no-files-found: ignore
 

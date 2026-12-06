@@ -67,7 +67,7 @@ public sealed class PlaybackEnableOrderTests
 		playback.Clip = clip;
 		playback.PlayAutomatically = false;
 		playback.enabled = false;
-		System.Type rewardViewType = System.Type.GetType("RewardView, Assembly-CSharp", throwOnError: true);
+		System.Type rewardViewType = System.Type.GetType("RiseAndSwine.Rewards.RewardView, Assembly-CSharp", throwOnError: true);
 		Component view = viewObject.AddComponent(rewardViewType);
 		SetField(view, "m_animationPlaying", playback);
 		SetField(view, "m_animationTime", 0.4f);

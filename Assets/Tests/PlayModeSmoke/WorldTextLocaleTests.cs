@@ -11,9 +11,9 @@ public sealed class WorldTextLocaleTests
 	[UnityTest]
 	public IEnumerator LanguageChangeRefreshesTheFallbackGlyphOnAnExistingLabel()
 	{
-		Type eventType = Type.GetType("LocalizationReloaded, Assembly-CSharp", true);
-		MethodInfo send = Type.GetType("EventManager, Assembly-CSharp", true).GetMethod("Send").MakeGenericMethod(eventType);
-		Type localizerType = Type.GetType("Localizer, Assembly-CSharp", true);
+		Type eventType = Type.GetType("RiseAndSwine.Localization.LocalizationReloaded, Assembly-CSharp", true);
+		MethodInfo send = Type.GetType("RiseAndSwine.Core.EventManager, Assembly-CSharp", true).GetMethod("Send").MakeGenericMethod(eventType);
+		Type localizerType = Type.GetType("RiseAndSwine.Localization.Localizer, Assembly-CSharp", true);
 		UnityEngine.Object localizer = UnityEngine.Object.FindAnyObjectByType(localizerType);
 		string originalLocale = localizer ? (string)localizerType.GetProperty("CurrentLocale").GetValue(localizer) : null;
 		TMP_FontAsset font = Resources.Load<TMP_FontAsset>("localization/fonts/CCBattleCryRegular SDF");

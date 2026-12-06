@@ -4,7 +4,10 @@
 # (success or failure) on main, or when there is no such run. Other events
 # (a manual run) always run. A skipped scheduled run counts as finished; its
 # commit had the same Unity inputs as the run before it, so the comparison
-# still starts from the last real build.
+# still starts from the last real build. Only scheduled runs count: a manual
+# run may have built or tested only part of it (linux-unity.yml with only
+# level_parity, say), and taking its commit would let the next scheduled run
+# skip what that run left out.
 #
 # Usage: unity-inputs-changed.sh <workflow file name> <path>...
 set -euo pipefail
@@ -17,7 +20,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" != schedule ]]; then
 	exit 0
 fi
 
-last="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=completed&per_page=30" \
+last="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&event=schedule&status=completed&per_page=30" \
 	--jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].head_sha // empty')"
 
 if [[ -z "$last" ]] || ! git cat-file -e "$last^{commit}" 2>/dev/null; then

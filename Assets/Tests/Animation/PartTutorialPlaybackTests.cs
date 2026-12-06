@@ -20,7 +20,7 @@ public sealed class PartTutorialPlaybackTests
 		playback.AddClip(clip, "LevelCompleteUnlockPartAnimation");
 		playback.Clip = clip;
 		playback.PlayAutomatically = false;
-		System.Type restoreType = System.Type.GetType("AnimationStateRestore, Assembly-CSharp", throwOnError: true);
+		System.Type restoreType = System.Type.GetType("RiseAndSwine.Presentation.AnimationStateRestore, Assembly-CSharp", throwOnError: true);
 		Component restore = root.AddComponent(restoreType);
 		restoreType.GetField("m_time", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(restore, 0.4f);
 		root.SetActive(true);

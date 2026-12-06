@@ -1,14 +1,44 @@
 """Tests for rs_sim.py and guide_header.py; tools/check.py runs them."""
+import json
 import os
 import socket
+import subprocess
+import sys
 import tempfile
+import threading
+import time
 import unittest
 
 import guide_header
+import jobs
 import rs_sim
+import telemetry
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "sandbox"))
+import slots  # noqa: E402
+
+
+class Environment:
+    """Sets environment variables for a test and puts the old values back."""
+
+    def __init__(self, **values):
+        self.values = values
+        self.old = {}
+
+    def __enter__(self):
+        for key, value in self.values.items():
+            self.old[key] = os.environ.get(key)
+            os.environ[key] = value
+        return self
+
+    def __exit__(self, *exc):
+        for key, value in self.old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 class PngTest(unittest.TestCase):
@@ -58,6 +88,102 @@ class AddressTest(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write('{"address": "127.0.0.1:47611"}')
             self.assertEqual(rs_sim.parse_address(path), ("127.0.0.1", 47611))
+
+
+class SupervisorTest(unittest.TestCase):
+    """Connecting through a slot's endpoint.json (sandbox/player.py)."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = self.directory.name
+        self.path = os.path.join(self.root, "endpoint.json")
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def publish(self, status, port=9, pid=None):
+        with open(self.path, "w", encoding="utf-8") as handle:
+            json.dump({"address": f"127.0.0.1:{port}", "port": port, "status": status, "root": self.root,
+                       "pid": os.getpid() if pid is None else pid}, handle)
+
+    def test_a_stopped_supervisor_fails_at_once(self):
+        self.publish("stopped")
+        started = time.monotonic()
+        with self.assertRaises(rs_sim.HostLost) as raised:
+            rs_sim.Connection(self.path, timeout=60)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertIn("supervisor stopped", str(raised.exception))
+
+    def test_a_dead_supervisor_is_stopped(self):
+        process = subprocess.Popen([sys.executable, "-I", "-c", ""])
+        process.wait()
+        self.publish("ready", pid=process.pid)
+        with self.assertRaises(rs_sim.HostLost):
+            rs_sim.Connection(self.path, timeout=60)
+
+    def test_a_ready_file_reads_the_live_endpoint(self):
+        self.publish("stopped")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            ready = os.path.join(elsewhere, "ready.json")
+            with open(ready, "w", encoding="utf-8") as handle:
+                json.dump({"address": "127.0.0.1:9", "status": "ready", "root": self.root, "pid": os.getpid()}, handle)
+            self.assertEqual(rs_sim.supervisor_status(ready), "stopped")
+
+    def test_a_starting_player_is_waited_for_past_the_timeout(self):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        self.publish("starting", port)
+
+        def come_up():
+            time.sleep(1.5)
+            listener.listen()
+            self.publish("ready", port)
+
+        thread = threading.Thread(target=come_up)
+        thread.start()
+        try:
+            connection = rs_sim.Connection(self.path, timeout=0.5)
+            connection.close()
+        finally:
+            thread.join()
+            listener.close()
+
+
+class GradeRetryTest(unittest.TestCase):
+    class FakeConnection:
+        reconnects = 0
+
+        def reconnect(self):
+            self.reconnects += 1
+
+    def grade(self, losses):
+        calls = []
+
+        def grade_guide(header, source, seed, connection, log):
+            calls.append(seed)
+            if len(calls) <= losses:
+                raise rs_sim.HostLost("The SimHost closed the connection during step")
+            log.write(b"printed")
+            return {"reached": True}
+
+        original = rs_sim.grade_guide
+        rs_sim.grade_guide = grade_guide
+        connection = self.FakeConnection()
+        try:
+            return rs_sim.grade_with_retry(None, "", 7, connection), calls, connection.reconnects
+        finally:
+            rs_sim.grade_guide = original
+
+    def test_a_lost_host_runs_the_attempt_again(self):
+        (run, output), calls, reconnects = self.grade(1)
+        self.assertEqual(run, {"reached": True})
+        self.assertEqual(output, "printed")
+        self.assertEqual((calls, reconnects), ([7, 7], 1))
+
+    def test_a_second_loss_is_not_graded(self):
+        with self.assertRaises(rs_sim.HostLost):
+            self.grade(2)
 
 
 class CoverageTest(unittest.TestCase):
@@ -158,7 +284,8 @@ class FakeHost:
     def request(self, command, **fields):
         if command == "load":
             self.frame, self.pending, self.log, self.hashes, self.trajectory = 0, [], [], [], 0
-            return {"frame": 0, "events": []}
+            offset = fields.get("launchOffset") or 0
+            return {"frame": 0, "events": [], "launchOffset": offset, "launchTicks": (64 + offset) * 100}
         if command == "act" and fields.get("type") == "Bogus":
             raise rs_sim.SimError("act: no run-bar button Bogus")
         if command == "act":
@@ -224,6 +351,69 @@ class RewindTest(unittest.TestCase):
         self.assertEqual(replayed, original)
 
 
+class LaunchOffsetTest(unittest.TestCase):
+    """The launch offset must reach the host's fresh load, before any action.
+
+    A guide that sends no action got one trajectory for every offset in the
+    acceptance runs, as it should (Perturbation); these tests make sure that
+    is the game's doing, not a value lost on the way to the host.
+    """
+
+    class Recorder(FakeHost):
+        def __init__(self, echo=True):
+            super().__init__()
+            self.echo = echo
+            self.requests = []
+
+        def request(self, command, **fields):
+            self.requests.append((command, fields))
+            reply = super().request(command, **fields)
+            if command == "load" and not self.echo:
+                reply["launchOffset"] = 0
+            return reply
+
+    def seed_with_an_offset(self):
+        return next(seed for seed in range(1, 1000) if rs_sim.Perturbation(seed).launch_offset > 0)
+
+    def test_the_offset_goes_with_the_fresh_load(self):
+        seed = self.seed_with_an_offset()
+        host = self.Recorder()
+        perturbation = rs_sim.Perturbation(seed)
+        sim = rs_sim.Sim("level", "one-star", seed, connection=host, perturbation=perturbation)
+        sim.load()
+        sim.gadget("Bellows")
+        sim.step(4)
+        self.assertEqual([command for command, _ in host.requests[:2]], ["load", "act"])
+        load = host.requests[0][1]
+        self.assertEqual(load["launchOffset"], perturbation.launch_offset)
+        self.assertIs(load["fresh"], True)
+        record = perturbation.record()
+        self.assertEqual(record["launchOffset"], load["launchOffset"])
+        self.assertEqual(record["launchTicks"], (64 + load["launchOffset"]) * 100)
+        # A rewind launches again at the same offset.
+        sim.rewind(2)
+        loads = [fields for command, fields in host.requests if command == "load"]
+        self.assertEqual([fields["launchOffset"] for fields in loads], [perturbation.launch_offset] * 2)
+
+    def test_a_host_that_drops_the_offset_is_refused(self):
+        seed = self.seed_with_an_offset()
+        sim = rs_sim.Sim("level", "one-star", seed, connection=self.Recorder(echo=False),
+                         perturbation=rs_sim.Perturbation(seed))
+        with self.assertRaises(rs_sim.SimError) as raised:
+            sim.load()
+        self.assertIn("launchOffset", str(raised.exception))
+
+    def test_an_unperturbed_load_sends_no_offset(self):
+        host = self.Recorder()
+        rs_sim.Sim("level", "one-star", 1, connection=host).load()
+        # Connection.request leaves None fields out of the message.
+        self.assertIsNone(host.requests[0][1].get("launchOffset"))
+
+    def test_trajectories_count_distinct_final_hashes(self):
+        attempts = [{"hash": "a"}, {"hash": "a"}, {"hash": "b"}, {"hash": None}, {}]
+        self.assertEqual(rs_sim.trajectories(attempts), 2)
+
+
 class GuideProcessTest(unittest.TestCase):
     class FakeSim:
         def __init__(self):
@@ -278,6 +468,22 @@ class GuideProcessTest(unittest.TestCase):
         self.assertIn("['frame', 'gameState', 'id', 'kind'] 2.0", output)
         self.assertNotIn("issued", output)
         self.assertIn("'Collected'", output)
+
+    def test_output_reaches_the_log_before_each_request(self):
+        # The grader kills the guide as soon as it ends, and Python writes a
+        # file's output only at exit: the output must not wait for that.
+        seen = []
+        with tempfile.TemporaryFile() as log:
+            guide = rs_sim.GuideProcess("guides/test/guide.py", "def play(sim):\n    print('before the step')\n    sim.step()\n",
+                                        log, rs_sim.time.monotonic() + 60)
+            sim = self.FakeSim()
+            step = sim.step
+            sim.step = lambda frames=1, until=(): seen.append(rs_sim.tail(log)) or step(frames, until)
+            try:
+                self.assertIsNone(rs_sim.serve_guide(guide, sim, 100))
+            finally:
+                guide.close()
+        self.assertIn("before the step", seen[0])
 
     def test_the_guide_has_no_rich_api(self):
         error, _, _ = self.serve("def play(sim):\n    sim.describe()\n")
@@ -408,6 +614,322 @@ class GuideHeaderTest(unittest.TestCase):
     def test_every_checked_in_guide_is_valid(self):
         self.assertEqual(guide_header.check_all(ROOT), [])
 
+
+class SlotCountTest(unittest.TestCase):
+    GIB = 1 << 30
+
+    def test_the_sandbox_gets_four(self):
+        # 4 CPUs and 4 GiB (the Pro sandbox and the CI smoke container), or a
+        # MemTotal a little under 4 GiB.
+        self.assertEqual(slots.derived_slot_count(4, 4 * self.GIB), 4)
+        self.assertEqual(slots.derived_slot_count(4, 4 * self.GIB - 100 * (1 << 20)), 4)
+
+    def test_memory_and_cpus_cap_it(self):
+        self.assertEqual(slots.derived_slot_count(4, 3 * self.GIB), 3)
+        self.assertEqual(slots.derived_slot_count(2, 32 * self.GIB), 2)
+        self.assertEqual(slots.derived_slot_count(1, self.GIB // 2), 1)
+        self.assertEqual(slots.derived_slot_count(64, 256 * self.GIB), slots.HARD_MAX_SLOTS)
+        self.assertEqual(slots.derived_slot_count(6, None), 6)
+
+    def test_the_override_is_capped(self):
+        with Environment(RS_SIM_SLOTS="3"):
+            self.assertEqual(slots.slot_count(), 3)
+        with Environment(RS_SIM_SLOTS="99"):
+            self.assertEqual(slots.slot_count(), slots.HARD_MAX_SLOTS)
+        with Environment(RS_SIM_SLOTS="0"):
+            self.assertEqual(slots.slot_count(), 1)
+
+    def test_free_counts_unheld_slots(self):
+        with tempfile.TemporaryDirectory() as root, Environment(RS_SIM_DATA=root):
+            directory = slots.SlotDirectory(root)
+            before = directory.free()
+            self.assertEqual(before, directory.count)
+            with directory.acquire(timeout=1):
+                self.assertEqual(directory.free(), before - 1)
+            self.assertEqual(directory.free(), before)
+
+
+class TelemetryTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.log = os.path.join(self.directory.name, "telemetry.jsonl")
+        self.environment = Environment(RS_SIM_TELEMETRY=self.log)
+        self.environment.__enter__()
+
+    def tearDown(self):
+        self.environment.__exit__()
+        self.directory.cleanup()
+
+    def records(self):
+        records, problems = telemetry.read(self.log)
+        self.assertEqual(problems, [])
+        return records
+
+    def test_idle_gaps_and_overlap(self):
+        first = telemetry.begin("command", "step", slot=0)
+        first.finish("ok")
+        time.sleep(0.2)
+        second = telemetry.begin("command", "guides", slot=1)
+        # A command that starts while another runs was not preceded by idle time.
+        third = telemetry.begin("command", "state", slot=0)
+        third.finish("ok")
+        second.finish("ok")
+        records = self.records()
+        self.assertEqual([r["command"] for r in records], ["step", "state", "guides"])
+        self.assertIsNone(records[0]["idleBefore"])
+        self.assertGreaterEqual(records[2]["idleBefore"], 0.2)
+        self.assertEqual(records[1]["idleBefore"], 0.0)
+        self.assertEqual(records[1]["concurrent"], 1)
+        self.assertEqual([r["seq"] for r in records], [0, 1, 2])
+
+    def test_daemons_do_not_hide_idle_time(self):
+        daemon = telemetry.begin("runner", "jobs runner")
+        telemetry.begin("command", "step").finish("ok")
+        time.sleep(0.1)
+        later = telemetry.begin("command", "step")
+        later.finish("ok")
+        daemon.finish("ok")
+        self.assertGreaterEqual(self.records()[1]["idleBefore"], 0.1)
+
+    def test_an_edited_line_breaks_the_chain(self):
+        for name in ("a", "b", "c"):
+            telemetry.begin("command", name).finish("ok")
+        with open(self.log, encoding="utf-8") as handle:
+            lines = handle.readlines()
+        lines[1] = lines[1].replace('"outcome":"ok"', '"outcome":"accepted"')
+        with open(self.log, "w", encoding="utf-8") as handle:
+            handle.writelines(lines)
+        _, problems = telemetry.read(self.log)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("line 3", problems[0])
+        del lines[1]
+        with open(self.log, "w", encoding="utf-8") as handle:
+            handle.writelines(lines)
+        _, problems = telemetry.read(self.log)
+        self.assertTrue(problems)
+
+    def test_frames_and_attempts_count_into_the_command(self):
+        command = telemetry.begin("command", "trial", slot=2)
+        sim = rs_sim.Sim("level", "one-star", 1, connection=FakeHost())
+        sim.load()
+        sim.step(5)
+        sim.step(7)
+        telemetry.count_attempt()
+        command.finish("ok")
+        record = self.records()[-1]
+        self.assertEqual((record["frames"], record["attempts"], record["slot"]), (12, 1, 2))
+
+    def test_summary(self):
+        records = [
+            {"kind": "command", "command": "guides", "slot": 0, "start": 0, "end": 100, "frames": 26000, "children": True,
+             "level": None, "outcome": "ok"},
+            {"kind": "guide", "command": "guides", "slot": 0, "start": 0, "end": 60, "frames": 16000,
+             "level": "episode_1/level_05", "blueprint": "one-star", "target": "goal", "accepted": True},
+            {"kind": "guide", "command": "guides", "slot": 0, "start": 60, "end": 100, "frames": 10000,
+             "level": "episode_1/level_14", "blueprint": "three-star", "target": [1, 2], "accepted": False},
+            {"kind": "command", "command": "step", "slot": 1, "start": 50, "end": 150, "frames": 1000,
+             "level": "episode_1/level_14", "blueprint": "three-star", "outcome": "exit 1"},
+            {"kind": "player-restart", "slot": 0, "start": 10, "end": 13},
+            {"kind": "command", "command": "jobs status", "start": 400, "end": 401, "outcome": "ok"},
+            {"kind": "command", "command": "guides", "slot": 0, "start": 1000, "end": 1100, "frames": 5000, "job": "j1",
+             "queueWait": 30, "outcome": "ok"},
+        ]
+        summary = telemetry.summarize(records)
+        self.assertEqual(summary["wall"], 1100)
+        self.assertEqual(summary["busy"], 251)
+        self.assertEqual(summary["idle"], 849)
+        gaps = {bucket["bucket"]: bucket["count"] for bucket in summary["idleGaps"]}
+        self.assertEqual(gaps["1-5 min"], 1)
+        self.assertEqual(gaps["5-15 min"], 1)
+        self.assertEqual(summary["slots"]["0"]["busy"], 200)
+        self.assertEqual(summary["slots"]["0"]["framesPerSecond"], 155.0)
+        self.assertEqual(summary["slots"]["0"]["restarts"], 1)
+        self.assertEqual(summary["slots"]["1"]["framesPerSecond"], 10.0)
+        self.assertEqual(summary["commands"]["step"]["failed"], 1)
+        self.assertEqual(summary["jobs"], {"count": 1, "queueWaitMean": 30, "queueWaitMax": 30})
+        top = summary["topBlueprints"]
+        self.assertEqual([entry["blueprint"] for entry in top], ["episode_1/level_14/three-star", "episode_1/level_05/one-star"])
+        self.assertEqual(top[0]["seconds"], 140)
+        self.assertEqual(top[0]["targets"], [[1, 2]])
+        self.assertIn("idle gaps", telemetry.format_summary(self.log, summary, []))
+
+    def test_goal_and_challenge_work_on_one_blueprint(self):
+        records = [
+            {"kind": "guide", "start": 0, "end": 10, "level": "e/l", "blueprint": "one-star", "target": "goal"},
+            {"kind": "guide", "start": 10, "end": 20, "level": "e/l", "blueprint": "one-star", "target": [1]},
+            {"kind": "command", "command": "guides", "start": 0, "end": 20, "children": True, "seedSource": "given"},
+        ]
+        summary = telemetry.summarize(records)
+        self.assertEqual(summary["topBlueprints"][0]["targets"], ["goal", [1]])
+        self.assertEqual(summary["pinnedSeedAcceptance"], 1)
+        self.assertIn("given seeds", telemetry.format_summary(self.log, summary, []))
+
+    def test_blueprint_budget(self):
+        records = [
+            # Thinking 100 s, then a trial of approach a.
+            {"kind": "command", "command": "trial", "start": 100, "end": 160, "idleBefore": 100, "level": "e/l",
+             "blueprint": "b", "guide": "g/a.py", "guideSha256": "1"},
+            # Work on another blueprint does not count.
+            {"kind": "command", "command": "step", "start": 200, "end": 900, "idleBefore": 40, "level": "e/l",
+             "blueprint": "other"},
+            # Two overlapping acceptance jobs: a's revision and approach b; a job's pause is not counted.
+            {"kind": "guide", "start": 1000, "end": 1100, "idleBefore": 500, "job": "j1", "level": "e/l",
+             "blueprint": "b", "guide": "g/a.py", "guideSha256": "2", "passes": 4, "accepted": False},
+            {"kind": "guide", "start": 1050, "end": 1150, "level": "e/l", "blueprint": "b", "guide": "g/b.py",
+             "guideSha256": "3", "passes": 9, "accepted": True, "job": "j2"},
+        ]
+        budget = telemetry.blueprint_budget(records, "e/l/b")
+        self.assertEqual(budget["eligibleSeconds"], 160 + 150)
+        self.assertEqual([(a["guide"], a["revisions"], a["trials"], a["acceptances"]) for a in budget["approaches"]],
+                         [("g/a.py", 2, 1, 1), ("g/b.py", 1, 0, 1)])
+        self.assertFalse(budget["budgetSpent"])
+        records.append({"kind": "command", "command": "trial", "start": 2000, "end": 2010, "level": "e/l",
+                        "blueprint": "b", "guide": "g/c.py"})
+        self.assertTrue(telemetry.blueprint_budget(records, "e/l/b")["budgetSpent"])
+
+    def test_command_line_writes_a_line(self):
+        self.assertEqual(rs_sim.main(["stats", "--telemetry", os.path.join(self.directory.name, "none.jsonl")]), 1)
+        record = self.records()[-1]
+        self.assertEqual((record["command"], record["outcome"], record["exit"]), ("stats", "exit 1", 1))
+
+
+class TrialTest(unittest.TestCase):
+    def test_trials_use_authoring_seeds(self):
+        self.assertEqual(rs_sim.trial_seeds(None, 3), [1, 2, 3])
+        self.assertEqual(rs_sim.trial_seeds("4,9", 3), [4, 9])
+        for text in (str(rs_sim.MIN_ACCEPTANCE_SEED), "0", "2,2"):
+            with self.assertRaises(rs_sim.SimError):
+                rs_sim.trial_seeds(text, 3)
+
+
+class JobsTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        root = self.directory.name
+        self.slot_dir = os.path.join(root, "slots")
+        self.environment = Environment(RS_SIM_JOBS=os.path.join(root, "jobs"), RS_SIM_SLOT_DIR=self.slot_dir,
+                                       RS_SIM_SLOTS="2", RS_SIM_TELEMETRY=os.path.join(root, "telemetry.jsonl"),
+                                       RS_SIM_DATA=root)
+        self.environment.__enter__()
+        self.queue = jobs.Queue()
+
+    def tearDown(self):
+        self.environment.__exit__()
+        self.directory.cleanup()
+
+    def submit(self, words, cwd=None, start_runner=None):
+        words, options = jobs.validate(words, rs_sim.build_parser)
+        job_id, _ = self.queue.submit(words, cwd=cwd or self.directory.name, options=options, start_runner=start_runner)
+        return job_id
+
+    def test_only_player_runs_without_a_host_are_jobs(self):
+        words, options = jobs.validate(["--", "guides", "--filter", "x"], rs_sim.build_parser)
+        self.assertEqual((words, options.command), (["guides", "--filter", "x"], "guides"))
+        # Abbreviations are refused as their full spelling: the checks read the parsed options.
+        for words in (["selftest"], ["session", "start", "a", "b"], ["guides", "--shutdown"], ["guides", "--shut"],
+                      ["--host", "x", "guides"], ["describe", "l", "b", "o.jsonl", "--screenshot", "s.png"],
+                      ["describe", "l", "b", "o.jsonl", "--screen", "s.png"], ["guides", "--no-such-option"], [],
+                      ["guides", "--seed-list", "1,2,3,4,5,6,7,8,9,10"], ["guides", "--seed-l", "5"]):
+            with self.assertRaises(rs_sim.SimError, msg=words):
+                jobs.validate(words, rs_sim.build_parser)
+        # Authoring trials name their seeds.
+        jobs.validate(["trial", "g.py", "--seeds", "1,2"], rs_sim.build_parser)
+
+    def test_reports_are_per_job_and_never_shared(self):
+        first = self.submit(["guides", "--filter", "a"])
+        second = self.submit(["guides", "--filter", "b"])
+        reports = [self.queue.job(job_id)["args"][-1] for job_id in (first, second)]
+        self.assertEqual(reports, [self.queue.job_path(job_id, "report.json") for job_id in (first, second)])
+        shared = self.submit(["guides", "--report", "r.json"])
+        with self.assertRaises(rs_sim.SimError):
+            self.submit(["trial", "g.py", "--report", os.path.join(self.directory.name, "r.json")])
+        self.queue.set_status(shared, state="done")
+        self.submit(["trial", "g.py", "--report", os.path.join(self.directory.name, "r.json")])
+
+    def test_ids_sort_in_submission_order(self):
+        ids = [self.submit(["coverage"]) for _ in range(12)]
+        self.assertEqual(self.queue.ids(), ids)
+
+    def test_the_runner_check_happens_under_the_queue_lock(self):
+        import fcntl
+        held = []
+
+        def start_runner():
+            with open(os.path.join(self.queue.path, "queue.lock"), "a+") as handle:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    held.append(True)
+                else:
+                    fcntl.flock(handle, fcntl.LOCK_UN)
+            return "running"
+
+        self.submit(["coverage"], start_runner=start_runner)
+        self.assertEqual(held, [True])
+
+    def fake_player(self, ready_file):
+        return [sys.executable, "-I", "-B", os.path.join(HERE, "fake_host.py"), "--ready-file", ready_file,
+                "--slot-dir", self.slot_dir]
+
+    def test_the_runner_runs_every_job_on_at_most_the_free_slots(self):
+        held = slots.SlotDirectory(self.slot_dir).acquire(timeout=1)
+        try:
+            ids = [self.submit(["coverage", "--filter", "^episode_1/level_05$"]) for _ in range(3)]
+            ids.append(self.submit(["describe", "episode_1/level_05", "one-star",
+                                    os.path.join(self.directory.name, "d.jsonl")]))
+            cancelled = self.submit(["coverage"])
+            open(self.queue.job_path(cancelled, "cancel"), "w").close()
+            messages = []
+            runner = jobs.Runner(self.queue, self.fake_player, 2, slots.SlotDirectory(self.slot_dir).free,
+                                 jobs.player_shutdown(rs_sim.Connection), idle_timeout=0.3, linger=0.5,
+                                 log=messages.append, poll=0.05)
+            self.assertEqual(runner.run(), 0)
+        finally:
+            held.release()
+        for job_id in ids:
+            status = self.queue.status(job_id)
+            self.assertEqual(status["state"], "done", (job_id, status, messages,
+                                                       jobs.tail_lines(self.queue.job_path(job_id, "output.log"), 40)))
+            # One slot was held by "an agent": the runner used only the other.
+            self.assertEqual(status["slot"], 1)
+        for job_id in ids[:3]:
+            self.assertTrue(os.path.exists(self.queue.job_path(job_id, "report.json")))
+        self.assertEqual(self.queue.status(cancelled)["state"], "cancelled")
+        self.assertEqual(slots.SlotDirectory(self.slot_dir).free(), 2)
+        records, problems = telemetry.read(os.environ["RS_SIM_TELEMETRY"])
+        self.assertEqual(problems, [])
+        job_lines = [r for r in records if r.get("job")]
+        self.assertEqual(sorted(r["job"] for r in job_lines), sorted(ids))
+        self.assertTrue(all(r["slot"] == 1 and r["queueWait"] >= 0 for r in job_lines))
+
+    def test_players_that_never_start_fail_the_queued_jobs(self):
+        ids = [self.submit(["coverage"]) for _ in range(2)]
+        messages = []
+        broken = lambda ready_file: [sys.executable, "-I", "-B", "-c", "raise SystemExit(3)"]
+        runner = jobs.Runner(self.queue, broken, 2, lambda: 2, jobs.player_shutdown(rs_sim.Connection),
+                             idle_timeout=0.3, linger=0.3, log=messages.append, poll=0.05)
+        self.assertEqual(runner.run(), 0)
+        for job_id in ids:
+            status = self.queue.status(job_id)
+            self.assertEqual(status["state"], "failed", messages)
+            self.assertIn("player starts failed", status["error"])
+
+    def test_wait_and_result_on_the_command_line(self):
+        job_id = self.submit(["coverage"])
+        self.queue.set_status(job_id, state="done", exit=0, wall=1.0)
+        with open(self.queue.job_path(job_id, "output.log"), "w", encoding="utf-8") as handle:
+            handle.write("line 1\nline 2\n")
+        self.assertEqual(rs_sim.main(["jobs", "wait", job_id, "--timeout", "1"]), 0)
+        self.assertEqual(rs_sim.main(["jobs", "result", job_id, "--tail", "1"]), 0)
+        # Running (so wait starts no runner of its own here) and not done in time.
+        other = self.submit(["coverage"])
+        self.queue.set_status(other, state="running", pid=os.getpid(), started=time.time())
+        self.assertEqual(rs_sim.main(["jobs", "wait", other, "--timeout", "0.2"]), 3)
+        self.assertEqual(rs_sim.main(["jobs", "cancel", other]), 0)
+        self.assertTrue(os.path.exists(self.queue.job_path(other, "cancel")))
+        queued = self.submit(["coverage"])
+        self.assertEqual(rs_sim.main(["jobs", "cancel", queued]), 0)
+        self.assertEqual(self.queue.status(queued)["state"], "cancelled")
 
 if __name__ == "__main__":
     unittest.main()

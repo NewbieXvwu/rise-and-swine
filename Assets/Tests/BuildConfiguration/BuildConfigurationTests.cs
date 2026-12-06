@@ -6,7 +6,7 @@ using NUnit.Framework;
 // read goes through the editor-only BuildConfigurationTestSupport class.
 public sealed class BuildConfigurationTests
 {
-	private const string SupportTypeName = "BuildConfigurationTestSupport, Assembly-CSharp";
+	private const string SupportTypeName = "RiseAndSwine.TestSupport.BuildConfigurationTestSupport, Assembly-CSharp";
 	private static readonly Type SupportType = Type.GetType(SupportTypeName, throwOnError: true);
 
 	private static readonly string[] ExpectedShipped =
