@@ -13,7 +13,7 @@ using UnityEngine;
 // so the reader and the cases are reached through CakeRaceReplayTestSupport.
 public sealed class CakeRaceReplayTests
 {
-	private static readonly Type SupportType = Type.GetType("CakeRaceReplayTestSupport, Assembly-CSharp", throwOnError: true);
+	private static readonly Type SupportType = Type.GetType("RiseAndSwine.TestSupport.CakeRaceReplayTestSupport, Assembly-CSharp", throwOnError: true);
 	private static readonly string FixtureDirectory = Path.Combine(Application.dataPath, "Tests", "CakeRaceReplay", "Fixtures");
 
 	[Test]

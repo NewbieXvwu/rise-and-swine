@@ -30,7 +30,7 @@ public sealed class AnimationReferenceNullGuardTests : NameGuardTest
 	public void AnimationTypedFieldsAreNotNull()
 	{
 		var failures = new List<string>();
-		Type handlerType = Type.GetType("AnimationHandler, Assembly-CSharp", true);
+		Type handlerType = Type.GetType("RiseAndSwine.Presentation.AnimationHandler, Assembly-CSharp", true);
 		var handlerPrefabs = new HashSet<string>(StringComparer.Ordinal);
 		foreach (string path in NameGuardAssets.Paths(".prefab").Concat(NameGuardAssets.Paths(".unity")))
 		{

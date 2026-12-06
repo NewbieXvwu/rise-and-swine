@@ -44,7 +44,7 @@ public sealed class MaskPlaybackTests
 				}
 			}
 			mask.SetActive(true);
-			Type pigHatType = Type.GetType("PigHat, Assembly-CSharp", throwOnError: true);
+			Type pigHatType = Type.GetType("RiseAndSwine.Parts.PigHat, Assembly-CSharp", throwOnError: true);
 			MonoBehaviour pigHat = (MonoBehaviour)pig.AddComponent(pigHatType);
 			pigHat.enabled = false;
 			SetField(pigHat, pigHatType.GetField("m_transform", BindingFlags.Instance | BindingFlags.NonPublic), pig.transform);

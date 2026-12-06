@@ -16,7 +16,7 @@ public static class SaveCompatFixture
 	public const string PlayerKey = "player-1z9dD2wS2,h";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
 
-	private const string SupportTypeName = "SaveCompatTestSupport, Assembly-CSharp";
+	private const string SupportTypeName = "RiseAndSwine.TestSupport.SaveCompatTestSupport, Assembly-CSharp";
 	private static readonly Type SupportType = Type.GetType(SupportTypeName, throwOnError: true);
 	private static readonly string FixtureDirectory = Path.Combine(Application.dataPath, "Tests", "SaveCompat", "Fixtures");
 

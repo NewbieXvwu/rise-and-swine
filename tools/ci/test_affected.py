@@ -63,7 +63,7 @@ class LevelBakeTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, directory)
         self.inputs = os.path.join(directory, "level-bake-inputs.txt")
         with open(self.inputs, "w", encoding="utf-8") as f:
-            f.write("# header\nAssets/Prefab/Fan.prefab\nAssets/Scripts/Assembly-CSharp/Fan.cs\n")
+            f.write("# header\nAssets/Prefab/Fan.prefab\nAssets/Scripts/Game/Parts/Fan.cs\n")
 
     def bake(self, *paths, inputs=None):
         return affected("level-bake", list(paths), inputs or self.inputs)[0]
@@ -71,12 +71,12 @@ class LevelBakeTests(unittest.TestCase):
     def test_inputs_the_baker_lists_run(self):
         self.assertTrue(self.bake("Assets/Prefab/Fan.prefab"))
         self.assertTrue(self.bake("Assets/Prefab/Fan.prefab.meta"))
-        self.assertTrue(self.bake("Assets/Scripts/Assembly-CSharp/Fan.cs"))
+        self.assertTrue(self.bake("Assets/Scripts/Game/Parts/Fan.cs"))
 
     def test_baker_loaders_and_outputs_run(self):
         for path in ("Assets/Editor/LevelBake/LevelBaker.cs", "Assets/LevelBaked/episode_1/level_01.prefab",
-                     "Assets/Resources/levels/episode_1/level_01_loader.prefab", "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
-                     "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
+                     "Assets/Resources/levels/episode_1/level_01_loader.prefab", "Assets/Scripts/Game/Levels/BakedLevelLoader.cs",
+                     "Assets/Scripts/Game/Levels/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
             self.assertTrue(self.bake(path), path)
 
     def test_unity_version_and_packages_run(self):
@@ -84,7 +84,7 @@ class LevelBakeTests(unittest.TestCase):
             self.assertTrue(self.bake(path), path)
 
     def test_other_files_skip(self):
-        self.assertFalse(self.bake("Assets/Prefab/UI/Button.prefab", "Assets/Scripts/Assembly-CSharp/MainMenu.cs", "docs/x.md"))
+        self.assertFalse(self.bake("Assets/Prefab/UI/Button.prefab", "Assets/Scripts/Game/Menus/MainMenu.cs", "docs/x.md"))
         # The pilot's double bake covers the other settings.
         self.assertFalse(self.bake("ProjectSettings/EditorSettings.asset", "ProjectSettings/ProjectSettings.asset"))
 
@@ -111,19 +111,19 @@ class LevelParityTests(unittest.TestCase):
 
     def test_whatever_can_change_the_bakes_runs(self):
         self.assertTrue(self.parity("Assets/Prefab/Fan.prefab"))
-        self.assertTrue(self.parity("Assets/Scripts/Assembly-CSharp/LevelLoader.cs"))
+        self.assertTrue(self.parity("Assets/Scripts/Game/Levels/LevelLoader.cs"))
 
     def test_the_check_itself_runs(self):
-        for path in ("Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs", "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs.meta",
-                     "Assets/Scripts/Assembly-CSharp/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
-                     "Assets/Scripts/Assembly-CSharp/PointLightContainer.cs", "Assets/Scripts/Assembly-CSharp/Desktop/AudioOutput.cs",
+        for path in ("Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs", "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs.meta",
+                     "Assets/Scripts/Game/Core/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
+                     "Assets/Scripts/Game/Presentation/PointLightContainer.cs", "Assets/Scripts/Game/Audio/AudioOutput.cs",
                      "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh"):
             self.assertTrue(self.parity(path), path)
         # The check's own files do not change what the baker writes.
-        self.assertFalse(affected("level-bake", ["Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs"], self.inputs)[0])
+        self.assertFalse(affected("level-bake", ["Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs"], self.inputs)[0])
 
     def test_other_files_skip(self):
-        self.assertFalse(self.parity("Assets/Scripts/Assembly-CSharp/MainMenu.cs", "docs/x.md"))
+        self.assertFalse(self.parity("Assets/Scripts/Game/Menus/MainMenu.cs", "docs/x.md"))
 
 
 class AnyTests(unittest.TestCase):

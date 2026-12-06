@@ -38,7 +38,7 @@ public sealed class LegacyBatch2SamplingTests
 				animation.AddClip(original, clipName);
 				animation.clip = original;
 				animation.Play();
-				new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+				new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RiseAndSwine.Ui.RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
 			parent.SetActive(true);
 				foreach (float time in new[] { 0.25f, 0.5f, 0.75f })
 				{
@@ -197,13 +197,13 @@ public sealed class LegacyBatch2SamplingTests
 	{
 		InitializeGameProgress();
 		Time.captureDeltaTime = 0.02f;
-		System.Type toolboxType = System.Type.GetType("ToolboxButton, Assembly-CSharp", throwOnError: true);
+		System.Type toolboxType = System.Type.GetType("RiseAndSwine.Construction.ToolboxButton, Assembly-CSharp", throwOnError: true);
 		var parent = new GameObject("On");
 		parent.SetActive(false);
 		GameObject instance = Instantiate("Assets/Prefab/InGameBuildMenu.prefab", parent.transform, "ToolBoxButton", out AnimationPlayback playback, keep: toolboxType);
 		try
 		{
-			new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
+			new GameObject("SpriteDatabase").AddComponent(System.Type.GetType("RiseAndSwine.Ui.RuntimeSpriteDatabase, Assembly-CSharp", throwOnError: true));
 			parent.SetActive(true);
 			Component toolbox = instance.GetComponentInChildren(toolboxType, true);
 			Assert.IsNotNull(toolbox, "ToolboxButton");
@@ -244,9 +244,9 @@ public sealed class LegacyBatch2SamplingTests
 
 	private static void InitializeGameProgress()
 	{
-		System.Type settingsType = System.Type.GetType("SettingsData, Assembly-CSharp", throwOnError: true);
+		System.Type settingsType = System.Type.GetType("RiseAndSwine.Saves.SettingsData, Assembly-CSharp", throwOnError: true);
 		object data = System.Activator.CreateInstance(settingsType, System.IO.Path.GetTempFileName(), false, string.Empty);
-		System.Type progressType = System.Type.GetType("GameProgress, Assembly-CSharp", throwOnError: true);
+		System.Type progressType = System.Type.GetType("RiseAndSwine.Saves.GameProgress, Assembly-CSharp", throwOnError: true);
 		progressType.GetField("m_data", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, data);
 	}
 

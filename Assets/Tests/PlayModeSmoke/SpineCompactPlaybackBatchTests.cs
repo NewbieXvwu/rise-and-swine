@@ -11,11 +11,11 @@ using UnityEngine.TestTools;
 // real-time clocks, and which slots a player and a nested player draw.
 public sealed class SpineCompactPlaybackBatchTests
 {
-	private static readonly Type ClipType = Type.GetType("SpineCompactClipData, Assembly-CSharp", true);
-	private static readonly Type FormatType = Type.GetType("SpineCompactFormat, Assembly-CSharp", true);
-	private static readonly Type PlaybackType = Type.GetType("SpineCompactPlayback, Assembly-CSharp", true);
-	private static readonly Type BakedType = Type.GetType("SpineBakedRenderer, Assembly-CSharp", true);
-	private static readonly Type GameTimeType = Type.GetType("GameTime, Assembly-CSharp", true);
+	private static readonly Type ClipType = Type.GetType("RiseAndSwine.SpineBake.SpineCompactClipData, Assembly-CSharp", true);
+	private static readonly Type FormatType = Type.GetType("RiseAndSwine.SpineBake.SpineCompactFormat, Assembly-CSharp", true);
+	private static readonly Type PlaybackType = Type.GetType("RiseAndSwine.SpineBake.SpineCompactPlayback, Assembly-CSharp", true);
+	private static readonly Type BakedType = Type.GetType("RiseAndSwine.SpineBake.SpineBakedRenderer, Assembly-CSharp", true);
+	private static readonly Type GameTimeType = Type.GetType("RiseAndSwine.Core.GameTime, Assembly-CSharp", true);
 
 	private static object Clip(string name, float duration)
 	{
@@ -196,7 +196,7 @@ public sealed class SpineCompactPlaybackBatchTests
 	private static object QuadClip(string name)
 	{
 		object clip = Clip(name, 1f);
-		Type geometryType = Type.GetType("SpineCompactGeometry, Assembly-CSharp", true);
+		Type geometryType = Type.GetType("RiseAndSwine.SpineBake.SpineCompactGeometry, Assembly-CSharp", true);
 		object geometry = Activator.CreateInstance(geometryType);
 		geometryType.GetField("Vertices").SetValue(geometry, new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f) });
 		geometryType.GetField("UVs").SetValue(geometry, new[] { Vector2.zero, Vector2.up, Vector2.right, Vector2.one });

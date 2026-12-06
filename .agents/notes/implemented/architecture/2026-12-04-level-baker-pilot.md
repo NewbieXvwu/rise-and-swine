@@ -255,4 +255,5 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - 失败恢复：把一次失败的烘焙模拟成写坏的 prefab、删掉的地形文件夹和一个多出来的文件后恢复快照，19 个文件逐字节回到原样，多出来的文件被删掉。
 - 模板改动：见"侧表与模板改动"，在 `Fan.prefab` 里插入 `BoxCollider` 后引擎值仍落在原来的碰撞体上（测完把模板恢复原样）。
 - `LevelBaker.BakePilot()`：六关 0 失败；保存后比较的序列化属性从 1.3 万（`level_01`）到 4.5 万（`level_24`）。
+- 2026-12-06，命名空间 pass（#299）：重烘后 prefab 一字节不差，277 份报告却都差一行：摘要里比较的序列化属性每关多 41。`CompareSerialized` 用 `Next(true)` 也进入字符串，字符串的每个字符是一个子属性；每关的 prefab 里整个保存的 `BakedLevel` 和 `CameraPreview` 的 `m_EditorClassIdentifier` 多了 `RiseAndSwine.Levels.`（20 个字符）和 `RiseAndSwine.Cameras.`（21 个）。改成字符串不进入、按 `stringValue` 整体比较（逐字符比较本来就是重复的），计数与字符串长度无关，以后改 namespace 或类型名不再改动报告；这次所有报告的计数一次性变小并重新提交。不选直接提交 +41 的报告：计数仍跟着类型全名走，下一次改名又让重烘检查失败。
 - `python3 -I tools/check.py`：通过，含 `level-init-reads` 与 `baked-level-enums` 快照。

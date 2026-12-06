@@ -43,7 +43,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 24
   SlotName: Bowtie_Knot2
   AttachmentName: SilverBox_Bowtie_Knot
@@ -128,7 +128,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Bowtie_Ribbon2
   AttachmentName: bronze_box/turquoise_bowtie_string2
@@ -182,7 +182,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: Lock_Ring
   AttachmentName: SilverBox_Lock_Ring
@@ -236,7 +236,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 16
   SlotName: String_02
   AttachmentName: GoldBox_String02
@@ -290,7 +290,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 2
   SlotName: Pillow_indent
   AttachmentName: pillow_indent
@@ -344,7 +344,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 0
   SlotName: BG
   AttachmentName: bg
@@ -429,7 +429,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Bowtie_Ribbon2
   AttachmentName: GoldBox_Bowtie_Ribbon02
@@ -550,7 +550,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 18
   SlotName: String_01
   AttachmentName: WoodBox_String_01
@@ -785,7 +785,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Bowtie_Ribbon2
   AttachmentName: glass_box/Pinkbowtie_string2
@@ -870,7 +870,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: PadLock
   AttachmentName: lock/Lock
@@ -955,7 +955,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 15
   SlotName: crack/crack10
   AttachmentName: crack/crack2
@@ -1040,7 +1040,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 14
   SlotName: crack/crack3
   AttachmentName: crack/crack2
@@ -1094,7 +1094,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 21
   SlotName: Bowtie_Ribbon01
   AttachmentName: WoodBox_Bowtie_Ribbon01
@@ -1148,7 +1148,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: marble_box/marblebox
@@ -1296,7 +1296,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 18
   SlotName: String_01
   AttachmentName: SilverBox_String01
@@ -1476,7 +1476,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 18
   SlotName: String_01
   AttachmentName: cardbox/tape_1
@@ -1530,7 +1530,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 16
   SlotName: String_02
   AttachmentName: WoodBox_String_02
@@ -1650,7 +1650,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: Lock_Ring
   AttachmentName: SilverBox_Lock_Ring
@@ -1704,7 +1704,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: WoodBox_Body
@@ -1789,7 +1789,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 5
   SlotName: crack/crack4
   AttachmentName: crack/crack1
@@ -1843,7 +1843,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 6
   SlotName: crack/crack6
   AttachmentName: crack/crack1
@@ -2053,7 +2053,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: SilverBox_Lid
@@ -2140,7 +2140,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: GoldBox_Lid
@@ -2226,7 +2226,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 3
   SlotName: Pillow_indent2
   AttachmentName: pillow_indent
@@ -2280,7 +2280,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Bowtie_Ribbon2
   AttachmentName: SilverBox_Bowtie_Ribbon02
@@ -2334,7 +2334,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 19
   SlotName: Bowtie_Ribbon02
   AttachmentName: cardbox/Tape_bowtie_string2
@@ -2419,7 +2419,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 10
   SlotName: crack/crack1
   AttachmentName: crack/crack1
@@ -2473,7 +2473,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 8
   SlotName: crack/crack7
   AttachmentName: crack/crack2
@@ -2636,7 +2636,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 1
   InheritScale: 0
   ShearX: 0
@@ -2750,7 +2750,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: PadLock
   AttachmentName: lock/Lock
@@ -2836,7 +2836,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: cardbox/cardbox
@@ -2890,7 +2890,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 1
   SlotName: Pillow
   AttachmentName: Pillow
@@ -2951,7 +2951,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 1
   InheritScale: 0
   ShearX: 0
@@ -3062,7 +3062,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: Lock_Ring
   AttachmentName: SilverBox_Lock_Ring
@@ -3183,7 +3183,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 22
   SlotName: Bowtie_Ribbon1
   AttachmentName: glass_box/Pinkbowtie_string1
@@ -3237,7 +3237,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: bronze_box/bronzebox_lid
@@ -3291,7 +3291,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 23
   SlotName: Bowtie_Knot
   AttachmentName: cardbox/Tape_bowtie
@@ -3376,7 +3376,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 17
   SlotName: String_03
   AttachmentName: cardbox/tape_2
@@ -3430,7 +3430,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: bronze_box/bronzebox
@@ -3484,7 +3484,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 11
   SlotName: crack/crack8
   AttachmentName: crack/crack1
@@ -3544,7 +3544,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 0
   InheritScale: 0
   ShearX: 0
@@ -3625,7 +3625,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 12
   SlotName: crack/crack5
   AttachmentName: crack/crack1
@@ -3679,7 +3679,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: Lock_Ring
   AttachmentName: WoodBox_Lock_Ring
@@ -3796,7 +3796,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 24
   SlotName: Bowtie_Knot2
   AttachmentName: GoldBox_Bowtie_Knot
@@ -3850,7 +3850,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 23
   SlotName: Bowtie_Knot
   AttachmentName: WoodBox_Bowtie_Knot
@@ -3937,7 +3937,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 7
   SlotName: crack/crack2
   AttachmentName: crack/crack2
@@ -3991,7 +3991,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: glass_box/glassbox_lid
@@ -4045,7 +4045,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: glass_box/glassbox
@@ -4099,7 +4099,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 18
   SlotName: String_01
   AttachmentName: GoldBox_String01
@@ -4215,7 +4215,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 16
   SlotName: String_02
   AttachmentName: SilverBox_String02
@@ -4365,7 +4365,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 32
   SlotName: Flash
   AttachmentName: flash
@@ -4419,7 +4419,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 24
   SlotName: Bowtie_Knot2
   AttachmentName: bronze_box/turquoise_bowtie
@@ -4473,7 +4473,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 22
   SlotName: Bowtie_Ribbon1
   AttachmentName: SilverBox_Bowtie_Ribbon01
@@ -4563,7 +4563,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 1
   InheritScale: 0
   ShearX: 0
@@ -4611,7 +4611,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: Lock_Ring
   AttachmentName: WoodBox_Lock_Ring
@@ -4696,7 +4696,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 26
   SlotName: PadLock2
   AttachmentName: GoldBox_lock
@@ -4816,7 +4816,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: SilverBox_Body
@@ -4870,7 +4870,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 22
   SlotName: Bowtie_Ribbon1
   AttachmentName: marble_box/yellow_bowtie_string1
@@ -5077,7 +5077,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactPlayback
   m_Clip: {fileID: 4900000, guid: 81cf51946442448908d621f1b7b726a6, type: 3}
   m_AnimationName: 
   m_Loop: 0
@@ -5159,7 +5159,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: marble_box/marblebox_lid
@@ -5213,7 +5213,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 13
   SlotName: crack/crack9
   AttachmentName: crack/crack1
@@ -5299,7 +5299,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 22
   SlotName: Bowtie_Ribbon1
   AttachmentName: bronze_box/turquoise_bowtie_string1
@@ -5353,7 +5353,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 24
   SlotName: Bowtie_Knot2
   AttachmentName: glass_box/Pinkbowtie
@@ -5407,7 +5407,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Bowtie_Ribbon2
   AttachmentName: marble_box/yellow_bowtie_string2
@@ -5527,7 +5527,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 19
   SlotName: Bowtie_Ribbon02
   AttachmentName: WoodBox_Bowtie_Ribbon02
@@ -5612,7 +5612,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: PadLock
   AttachmentName: WoodBox_PadLock
@@ -5697,7 +5697,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 22
   SlotName: Bowtie_Ribbon1
   AttachmentName: GoldBox_Bowtie_Ribbon01
@@ -5751,7 +5751,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 21
   SlotName: Bowtie_Ribbon01
   AttachmentName: cardbox/Tape_bowtie_string1
@@ -5805,7 +5805,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: PadLock
   AttachmentName: lock/Lock
@@ -5890,7 +5890,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: PadLock
   AttachmentName: SilverBox_PadLock
@@ -5944,7 +5944,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: WoodBox_Lid
@@ -6061,7 +6061,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 25
   SlotName: PadLock
   AttachmentName: lock/Lock
@@ -6115,7 +6115,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Lid
   AttachmentName: cardbox/cardbox_lid
@@ -6169,7 +6169,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 24
   SlotName: Bowtie_Knot2
   AttachmentName: marble_box/yellow_bowtie
@@ -6223,7 +6223,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 27
   SlotName: Lock_Ring
   AttachmentName: SilverBox_Lock_Ring
@@ -6376,7 +6376,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Body
   AttachmentName: GoldBox_Body

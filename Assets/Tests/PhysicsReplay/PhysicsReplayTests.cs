@@ -100,7 +100,7 @@ public sealed class PhysicsReplayTests
 	public void CanonicalBatchSlotsMatchFullCampaign()
 	{
 		const string Filter = @"^episode_6/episode_6_level_30_loader\.prefab$";
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		var cleanupMethod = replayType.GetMethod("CleanupSession");
 		var prepareMethod = replayType.GetMethod("PrepareSession", BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -156,7 +156,7 @@ public sealed class PhysicsReplayTests
 	[Test]
 	public void PrepareSessionRejectsCoarseFloat32ClockPrecision()
 	{
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		var prepareMethod = replayType.GetMethod("PrepareSession", new[] { typeof(bool), typeof(int).MakeByRefType() });
 
 		string previousRecord = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD");
@@ -196,7 +196,7 @@ public sealed class PhysicsReplayTests
 	[Test]
 	public void PrepareSessionRejectsStaleStatisticalClockEntries()
 	{
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		var prepareMethod = replayType.GetMethod("PrepareSession", new[] { typeof(bool), typeof(int).MakeByRefType() });
 
 		string tempBaseline = Path.Combine(Path.GetTempPath(), $"stale-stat-{Guid.NewGuid():N}.json");
@@ -305,7 +305,7 @@ public sealed class PhysicsReplayTests
 		string sessionPath = SessionState.GetString(SessionPathKey, string.Empty);
 		if (!string.IsNullOrEmpty(sessionPath))
 		{
-			var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp");
+			var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp");
 			replayType?.GetMethod("CleanupSession")?.Invoke(null, new object[] { sessionPath });
 		}
 		int previousMute = SessionState.GetInt(MuteKey, -1);
@@ -339,14 +339,14 @@ public sealed class PhysicsReplayTests
 		EditorUtility.audioMasterMute = true;
 
 		// Test asmdefs cannot reference the predefined Assembly-CSharp.
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		string sessionPath;
 		int batchCount;
 		if (levelSourceCheck)
 		{
 			// LevelLoader.DataSource Baked or Bytes, by value: the test cannot
 			// name the type.
-			var dataSource = Type.GetType("LevelLoader+DataSource, Assembly-CSharp", throwOnError: true);
+			var dataSource = Type.GetType("RiseAndSwine.Levels.LevelLoader+DataSource, Assembly-CSharp", throwOnError: true);
 			object[] args = { filteredCheckPattern, 0, borrowedBlueprint, Enum.Parse(dataSource, secondSourceBaked ? "Baked" : "Bytes") };
 			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareLevelSourceCheck",
 				BindingFlags.Static | BindingFlags.NonPublic), args);
@@ -387,7 +387,7 @@ public sealed class PhysicsReplayTests
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			yield return new EnterPlayMode();
 
-			var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+			var replay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 			string activeSessionPath = SessionState.GetString(SessionPathKey, string.Empty);
 			int activeBatch = SessionState.GetInt(BatchIndexKey, 0);
 			InvokeReplay(replay.GetMethod("BeginBatch"), new object[] { activeSessionPath, activeBatch });
@@ -421,7 +421,7 @@ public sealed class PhysicsReplayTests
 
 		if (failure.Length != 0)
 		{
-			var cleanupReplay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+			var cleanupReplay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 			InvokeReplay(cleanupReplay.GetMethod("CleanupSession"), new object[] { finalSessionPath });
 			if (expectedFailurePattern != null)
 			{
@@ -432,7 +432,7 @@ public sealed class PhysicsReplayTests
 			Assert.Fail(failure);
 		}
 
-		var completeReplay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var completeReplay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		if (levelSourceCheck)
 		{
 			InvokeReplay(completeReplay.GetMethod("CompleteLevelSourceCheck"), new object[] { finalSessionPath });
@@ -517,7 +517,7 @@ public sealed class PhysicsReplayTests
 				status = log + ".status";
 				portText = Environment.GetEnvironmentVariable("RS_SIM_PORT");
 				port = portText != null ? int.Parse(portText) : DefaultSimPort;
-				var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+				var replay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 				InvokeReplay(replay.GetMethod("BeginSimHost"), new object[] { port });
 				bool stopping = false;
 				while (!(bool)replay.GetProperty("Finished").GetValue(null))

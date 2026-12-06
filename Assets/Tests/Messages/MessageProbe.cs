@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using RiseAndSwine.Messages;
 using UnityEngine;
 
 // A receiver with a parameter, like TextMeshHelper.TextUpdated(GameObject).

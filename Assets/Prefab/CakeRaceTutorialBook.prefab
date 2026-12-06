@@ -1291,7 +1291,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 1
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 27
       intValue: 0

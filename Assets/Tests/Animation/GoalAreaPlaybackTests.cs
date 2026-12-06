@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 public sealed class GoalAreaPlaybackTests
 {
-	private static readonly Type Support = Type.GetType("GoalAreaTestSupport, Assembly-CSharp", throwOnError: true);
+	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.GoalAreaTestSupport, Assembly-CSharp", throwOnError: true);
 
 	[UnityTest]
 	[Timeout(180_000)]

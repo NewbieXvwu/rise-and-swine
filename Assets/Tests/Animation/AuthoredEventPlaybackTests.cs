@@ -94,7 +94,7 @@ public sealed class AuthoredEventPlaybackTests
 	{
 		Time.captureDeltaTime = 1f / 60f;
 		var go = new GameObject("star");
-		Type starType = Type.GetType("StarLevelTransition, Assembly-CSharp", throwOnError: false);
+		Type starType = Type.GetType("RiseAndSwine.Menus.StarLevelTransition, Assembly-CSharp", throwOnError: false);
 		Assert.IsNotNull(starType, "StarLevelTransition type");
 		Component star = go.AddComponent(starType);
 		FieldInfo loading = starType.GetField("m_loading", BindingFlags.Instance | BindingFlags.NonPublic);

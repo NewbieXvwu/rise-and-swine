@@ -68,6 +68,6 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e3cda8c9b71343cd9d4116dcf7065b9f, type: 3}
   m_Name: RCAS
-  m_EditorClassIdentifier: Assembly-CSharp::RcasRendererFeature
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Presentation.RcasRendererFeature
   m_Active: 1
   m_shader: {fileID: 4800000, guid: 8ccdf36f7ad6433a93b0e6439ff1988f, type: 3}

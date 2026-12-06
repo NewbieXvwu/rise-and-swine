@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Controller library and command line for the game's SimHost.
 
-The SimHost (Assets/Scripts/Assembly-CSharp/Replay/SimHost.cs) runs one
+The SimHost (Assets/Scripts/Game/Replay/SimHost.cs) runs one
 attempt of a level in lockstep: it runs a frame only when the controller
 asks, and waits otherwise. This module talks to it over a local TCP socket,
 one JSON object per line. Standard library only.
