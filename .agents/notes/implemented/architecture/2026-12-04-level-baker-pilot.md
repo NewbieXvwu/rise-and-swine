@@ -154,7 +154,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 
 1. `GameObject.m_NavMeshLayer`：Unity 不再使用的旧字段，`AudioManager` 实例化的音源（对照里只出现在洞穴关的 `LoopingSound-ambient_cave` 上）是未初始化的内存，两次加载不同。快照只在 `AudioManager` 记着的循环、3D 和 2D 一次性音源上不写它，别的对象照写。
 2. `AudioSource.m_PlayOnAwake`：`SilentAudioWatcher` 每 15 帧把 play-on-awake 的音源交给静音时钟并清掉这个标志，而一个 Play 会话等 bundle 加载花了多少帧取决于真实时间。快照写的是交接之前的值：标志还在，或者 `AudioOutput.TookOverPlayOnAwake` 说它已被交接。快照前不再替它交接，回放的音频状态不因检查而变。
-3. 暗关的灯光网格池：`PointLightContainer.UpdateMeshes` 按 `FindObjectsByType<PointLightSource>()` 的顺序给每盏灯建一个 `PointLightNN`、`BorderNN`（网格也按序号命名），再按同样的顺序合成一个蒙皮网格。这个顺序取决于进程之前分配过什么（与 `DynamicObject.SortInCloneOrder` 注释里说的是同一件事），两次二进制加载就把同样的网格分给不同的灯，每轮约 15 个暗关。快照把灯池当集合比：每个池对象以它跟随的灯命名（`PointLight of <灯的路径>`、`Border of …`）并按这个名字排序写出，全部属性照写；`PointLightSource.lightTransform` 等引用指向这个名字；池里网格的名字去掉序号；合成网格的 `m_Bones` 写成排好序的集合，几何写成三角形的集合（每个三角形是它的三个顶点：位置、UV、颜色，以及每个权重连同它的骨骼槽的名字和绑定姿势，同一根骨骼的两个槽互换权重也看得见；从最小的顶点起转、保留绕向；再排序）加按骨骼名的绑定姿势。接错的灯、缺的网格、材质的不同都还看得见，看不见的只有分配顺序。顺序本身只影响画面（合成网格的顶点顺序），不碰物理：`colliderSize` 与顺序无关，别处按 `FindObjectsByType` 遍历灯的代码（`GameMode`、`BaseGameMode`）与顺序无关。
+3. 暗关的灯光网格池：`PointLightContainer.UpdateMeshes` 按 `FindObjectsByType<PointLightSource>()` 的顺序给每盏灯建一个 `PointLightNN`、`BorderNN`（网格也按序号命名），再按同样的顺序合成一个蒙皮网格。这个顺序取决于进程之前分配过什么（与 `DynamicObject.SortInCloneOrder` 注释里说的是同一件事），两次二进制加载就把同样的网格分给不同的灯，每轮约 15 个暗关。当时快照把灯池当集合比（池对象按跟随的灯命名排序、合成网格写成三角形集合）。[暗关灯池恢复原版顺序](../bug-fix/2026-12-06-light-pool-creation-order.md)之后池按创建逆序排好，快照删掉了这套集合写法，按层级顺序写池对象，合成网格的骨骼权重与绑定姿势进网格摘要，顺序再漂移就是差别。顺序本身不碰刚体：`colliderSize` 与顺序无关，别处按 `FindObjectsByType` 遍历灯的代码（`GameMode`、`BaseGameMode`）与顺序无关；它决定的是 `Init` 给各灯建光照触发器的先后。
 
 **沙盒借蓝图。** 每个沙盒用 `episode_6_level_17` 的一星蓝图回放（`<关卡>/borrowed`）。#278 的全量对照里，两次二进制加载的借用回放曾在某个沙盒里第 1、2 步就分开（一轮是 `episode_6_tower sandbox` 的桥，另一轮是 `mmsandbox` 叠放的木板），开始前的 PhysX 状态完全相同，那时全量检查只按加载后的场景和 PhysX 状态比沙盒。原因是 PhysX 在 Unity 的 job worker 上跑一步的任务，同一步的求解结果随线程调度变；回放改为不用 worker 之后一步只有一个结果，全量检查重新给每个沙盒借蓝图，见[回放时不用 job worker](../bug-fix/2026-12-05-replay-physics-without-job-workers.md)。
 
@@ -187,7 +187,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - 运行时不查值的漂移：烘焙关卡里某条引擎值或记录位置被改了而表的结构没变，`Validate` 照样通过，关卡带着错的值加载。仓库里的改动由全量重烘拦住；过期的 bundle 或改了值的 mod 拦不住。这是不在运行时比对 `.bytes` 的代价，全量切换前要再定。
 - `LevelInitReads` 只把数据设置的属性的 setter 经 `this` 写到自己对象上的字段算作数据设置的成员；setter 写到别的对象或静态状态的不算，审计在那里看不到。今天关卡数据设置的属性没有一个带自定义 setter（快照里没有 `set` 行），以后有了要先扩展 `SetterEffects`。
 - `tools/screenshots/compare.py --noise` 按整张图比较差异量（不超过噪声的两倍加余量），不是逐像素掩码；按掩码判定要在全量转换做截图对比之前加到 `compare.py`。
-- 暗关灯池的顺序取决于分配历史（见"两源对比"的噪声底线第 3 条）。可以照 `DynamicObject.SortInCloneOrder` 把 `PointLightContainer.UpdateMeshes` 里的灯排成原版的顺序（2017.4 按带符号实例 ID 升序，运行时对象 ID 递减，即创建顺序的倒序），画面因此稳定，快照也不必再把灯池写成一行；这是画面行为的改动，单独做。
+- 暗关灯池的顺序：已由[暗关灯池恢复原版顺序](../bug-fix/2026-12-06-light-pool-creation-order.md)排成原版的创建逆序，快照不再把灯池当集合。
 - 快照的边界见"两源对比"的"快照看不见的"。
 
 ## Alternatives considered
