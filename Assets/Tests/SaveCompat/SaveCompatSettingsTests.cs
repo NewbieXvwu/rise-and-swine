@@ -131,11 +131,14 @@ public sealed class SaveCompatSettingsTests
 	// Timer dates were stored through the generic SettingsData.Set<int>, whose
 	// tag came from the value's CLR type name. They are now stored with SetInt;
 	// the bytes must be what Set<int> wrote.
+	private const int DailyChallengeDate = 1544000000;
+	private const int LootCrateSlotDate = -5;
+
 	[Test]
 	public void TimerDataSavesAsInt32Entries()
 	{
 		object[] result = SaveCompatFixture.WriteTimerProgressXml(
-			Path.Combine(m_tempDirectory, "Timers.xml"), "daily_challenge_timer", 1544000000, "LootCrateSlot_0", -5, "missing_timer");
+			Path.Combine(m_tempDirectory, "Timers.xml"), "daily_challenge_timer", DailyChallengeDate, "LootCrateSlot_0", LootCrateSlotDate, "missing_timer");
 		string expected =
 			"\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
 			+ "<data>\r\n"
