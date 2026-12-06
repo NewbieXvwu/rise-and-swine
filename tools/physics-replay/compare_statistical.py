@@ -102,7 +102,7 @@ def planned_levels(plan):
 
 
 def compare(baseline, candidate, labels=("baseline", "candidate"), plan=None):
-    """Returns (summary lines, gate failures, problems that make the comparison unusable)."""
+    """Returns (summary lines, gate failures by kind, problems that make the comparison unusable)."""
     unusable = []
     for field in ("steps", "timestep"):
         if baseline.get(field) != candidate.get(field):
@@ -118,6 +118,10 @@ def compare(baseline, candidate, labels=("baseline", "candidate"), plan=None):
         unplanned = [level for level in planned_levels(plan) if level not in set(levels)]
         if unplanned:
             unusable.append(f"{len(unplanned)} planned level(s) have no row in the {labels[1]}, first {unplanned[0]}")
+        # A row that ran fewer seeds would only widen its own tolerance.
+        short = [key for key, row in cand_rows.items() if not row.get("missing") and row.get("runs") != plan["samples"]]
+        if short:
+            unusable.append(f"{len(short)} row(s) of the {labels[1]} did not run the plan's {plan['samples']} seeds, first {short[0]}")
     level_set = set(levels)
     keys = sorted(key for key in base_rows.keys() | cand_rows.keys() if level_of(key) in level_set)
 
@@ -146,7 +150,8 @@ def compare(baseline, candidate, labels=("baseline", "candidate"), plan=None):
             ma, mb = statistics.median(sa), statistics.median(sb)
             timed.append(mb - ma)
             if abs(mb - ma) > TIME_TOLERANCE * ma:
-                moved.append(f"`{key}`: median {ma:g} → {mb:g} steps ({(mb - ma) / ma:+.1%}), "
+                relative = f" ({(mb - ma) / ma:+.1%})" if ma > 0 else ""
+                moved.append(f"`{key}`: median {ma:g} → {mb:g} steps{relative}, "
                              f"{len(sa)} and {len(sb)} passing seeds")
         elif a["passes"] and b["passes"]:
             untimed += 1
@@ -190,8 +195,9 @@ def compare(baseline, candidate, labels=("baseline", "candidate"), plan=None):
         section("Blueprint inventory differs (missing on one side, or no runs)", [f"`{key}`" for key in inventory])
     if stale:
         section(f"Baseline rows recorded under the stale pre-batch clock (re-record the {labels[0]})", [f"`{key}`" for key in stale])
-    failures = len(outside) + len(moved) + len(inventory) + len(stale)
-    return lines, failures, unusable
+    failures = {"pass rate outside tolerance": len(outside), "completion time moved": len(moved),
+                "inventory differs": len(inventory), "stale baseline rows": len(stale)}
+    return lines, {kind: count for kind, count in failures.items() if count}, unusable
 
 
 def main(argv=None):
@@ -210,15 +216,16 @@ def main(argv=None):
             Path(args.merged).write_text(json.dumps(candidate, indent=4) + "\n")
         baseline = load_side(args.baseline)
         plan = json.loads(Path(args.plan).read_text()) if args.plan else None
-    except (Unusable, OSError, ValueError, KeyError) as error:
-        print(f"Cannot compare: {error}", file=sys.stderr)
+        lines, failures, unusable = compare(baseline, candidate, tuple(args.labels), plan)
+    except (Unusable, OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as error:
+        print(f"Cannot compare: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
-    lines, failures, unusable = compare(baseline, candidate, tuple(args.labels), plan)
     if unusable:
         lines[:0] = ["**Cannot compare:**", *(f"- {problem}" for problem in unusable), ""]
     elif failures:
         lines.append("")
-        lines.append(f"**{failures} blueprint(s) outside tolerance.**" + (" Reported only." if args.report_only else ""))
+        breakdown = ", ".join(f"{count} {kind}" for kind, count in failures.items())
+        lines.append(f"**Gate failed: {breakdown}.**" + (" Reported only." if args.report_only else ""))
     else:
         lines.append("")
         lines.append("**Every compared blueprint is within tolerance.**")

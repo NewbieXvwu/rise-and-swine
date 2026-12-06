@@ -87,6 +87,15 @@ jobs:
       queue: max
       cancel-in-progress: false
     steps:
+      # Each replay mode's steps fit this job's timeout with Return the Unity
+      # license still to run; both together would not, and a timed-out job
+      # can leave the license activated. Fail before anything is installed.
+      - name: Allow one replay mode per run
+        if: ${{ inputs.strict_replay && inputs.statistical_replay }}
+        run: |
+          echo "::error::Dispatch strict_replay and statistical_replay in separate runs."
+          exit 1
+
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -330,23 +339,35 @@ jobs:
           fi
 
       # Without a baseline the run is compared with the checked-in Editor
-      # report, whose Mono runtime no player uses: information only.
+      # report, whose Mono runtime no player uses: information only. A shard
+      # that failed makes the result incomplete whatever the comparison says,
+      # so its errors go into the summary and the step fails.
       - name: Merge and compare
         env:
           BACKEND: ${{ inputs.statistical_backend }}
           BASELINE: ${{ inputs.statistical_baseline }}
+          SHARDS_RESULT: ${{ needs.statistical.result }}
         run: |
           results="$RUNNER_TEMP/results"
           mkdir -p "$results"
           args=(--plan "$RUNNER_TEMP/build/plan.json" --summary "$results/summary.md"
             --merged "$results/osxplayer-arm64-${BACKEND,,}.statistical.json")
+          status=0
           if [[ -n "$BASELINE" ]]; then
             python3 -I tools/physics-replay/compare_statistical.py "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/shards" \
-              "${args[@]}" --labels "baseline $BASELINE" "$BACKEND player"
+              "${args[@]}" --labels "baseline $BASELINE" "$BACKEND player" || status=$?
           else
             python3 -I tools/physics-replay/compare_statistical.py tools/physics-replay/baselines/osxeditor-arm64.statistical.json \
-              "$RUNNER_TEMP/shards" "${args[@]}" --report-only --labels "Editor report (information only)" "$BACKEND player"
+              "$RUNNER_TEMP/shards" "${args[@]}" --report-only --labels "Editor report (information only)" "$BACKEND player" || status=$?
           fi
+          if [[ "$SHARDS_RESULT" != success ]]; then
+            {
+              echo "**Incomplete: the shard jobs ended with $SHARDS_RESULT.**"
+              cat "$RUNNER_TEMP"/shards/*/errors-*.txt 2>/dev/null || true
+            } | tee -a "$results/summary.md" "$GITHUB_STEP_SUMMARY"
+            status=1
+          fi
+          exit "$status"
 
       - uses: actions/upload-artifact@v7.0.2
         if: always()

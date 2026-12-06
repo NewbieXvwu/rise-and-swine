@@ -6,8 +6,10 @@ Run by the `macOS Release` workflow with `statistical_replay=true`
     player_statistical.py plan <plan.json>
         In the build job, with the Editor that built the player: writes the
         batch plan (MacReplayBuild.ExportStatisticalPlan) for the levels in
-        $PHYSICS_REPLAY_FILTER and the seeds in $PHYSICS_REPLAY_SEEDS, with
-        the start clocks spaced for SAMPLE_SLOTS seeds.
+        $PHYSICS_REPLAY_FILTER and the seeds in $PHYSICS_REPLAY_SEEDS. Like
+        every statistical plan, it spaces the start clocks for 50 seeds (the
+        baseline's count), so a run with fewer seeds replays the first seeds
+        of a 50-seed run at the same clocks and with the same seeds.
 
     player_statistical.py run <app> <plan.json> <out> [--shard I --shards N]
                           [--workers K] [--backend NAME] [--budget-minutes M]
@@ -18,7 +20,8 @@ Run by the `macOS Release` workflow with `statistical_replay=true`
         so a batch cannot share one), and the last batch of a worker writes
         <out>/<backend>-s<I>-w<W>.statistical.json. Exits with 1 when the
         measurement is incomplete: a batch failed or timed out, a worker wrote
-        no report, a planned level has no row, or the time budget ran out.
+        no report, a planned level has no row, a row has fewer runs than the
+        plan's seeds, or the time budget ran out.
 
 compare_statistical.py merges the shard reports and compares two result sets.
 """
@@ -35,10 +38,6 @@ import sys
 import time
 
 
-# The players space every plan's start clocks for 50 seeds, the checked-in
-# Editor baseline's count, so a run with fewer seeds replays the first seeds
-# of a 50-seed run at the same clocks and with the same seeds.
-SAMPLE_SLOTS = 50
 LEVEL_PREFIX = "Assets/Resources/levels/"
 LOADER_SUFFIX = "_loader.prefab"
 # One level with six blueprints and 50 seeds of 1,000 steps took about two
@@ -80,6 +79,11 @@ def missing_levels(batches, report):
     keys = [row["key"] for row in report["results"]] if report else []
     levels = {key.rsplit("/", 1)[0] for key in keys}
     return [level_of(path) for batch in batches for path in batch["loaderPaths"] if level_of(path) not in levels]
+
+
+def short_rows(report, samples):
+    """The replayable rows that ran fewer or more seeds than planned."""
+    return [row["key"] for row in report["results"] if not row.get("missing") and row.get("runs") != samples]
 
 
 def executable_of(app):
@@ -131,6 +135,9 @@ def run_worker(executable, plan, indices, backend, label, out, env, deadline):
         gone = missing_levels(session["batches"], written)
         if gone:
             errors.append(f"{label}: {len(gone)} planned level(s) have no row, first {gone[0]}")
+        short = short_rows(written, plan["samples"])
+        if short:
+            errors.append(f"{label}: {len(short)} row(s) did not run {plan['samples']} seeds, first {short[0]}")
     return errors
 
 
@@ -166,8 +173,7 @@ def plan(args):
     target.parent.mkdir(parents=True, exist_ok=True)
     target.unlink(missing_ok=True)
     env = dict(os.environ)
-    env.update(PHYSICS_REPLAY_RECORD="1", PHYSICS_REPLAY_EXPORT_PLAN=str(target),
-               PHYSICS_REPLAY_SAMPLE_SLOTS=str(max(SAMPLE_SLOTS, int(env.get("PHYSICS_REPLAY_SEEDS", "50")))))
+    env.update(PHYSICS_REPLAY_RECORD="1", PHYSICS_REPLAY_EXPORT_PLAN=str(target))
     log = target.with_name("plan-editor.log")
     subprocess.run([editor, "-batchmode", "-nographics", "-quit", "-projectPath", str(Path.cwd()),
                     "-buildTarget", "StandaloneOSX", "-logFile", str(log),
@@ -196,6 +202,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "run" and not 0 <= args.shard < args.shards:
         parser.error("--shard must be in [0, --shards)")
+    if args.command == "run" and args.workers < 1:
+        parser.error("--workers must be at least 1")
     args.handler(args)
 
 

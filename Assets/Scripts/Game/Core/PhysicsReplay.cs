@@ -43,6 +43,9 @@ namespace RiseAndSwine.Core
 		private const int MaxSolutionsPerLevel = 6;
 		private const int StrictBatchSize = 20;
 		private const int StatisticalBatchSize = 1;
+		// The seed count of the statistical baseline, whose clocks every
+		// statistical run lines up with.
+		private const int StatisticalSampleSlots = 50;
 		private const int StartOffsetSteps = 64;
 		private const int SlotHeadroomSteps = 32;
 		// The frame rate cap that leaves replay frames unthrottled. A macOS player
@@ -81,11 +84,25 @@ namespace RiseAndSwine.Core
 #else
 		private const bool UseStagedEpisodeBundles = true;
 
-		// The first exception the game logged in this replay player. A level whose
-		// loading threw is not the level the game plays (a player built without
-		// the shader e2dTerrain finds by name stopped every level at its terrain),
-		// so the batch fails instead of measuring it.
+		// The first exception logged in this replay player, on any thread, from
+		// the earliest point a script can listen (subsystem registration, before
+		// the first scene loads). A level whose loading threw is not the level the
+		// game plays (a player built without the shader e2dTerrain finds by name
+		// stopped every level at its terrain), so the batch fails instead of
+		// measuring it.
 		private static string loggedException;
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ListenForExceptions()
+		{
+			Application.logMessageReceivedThreaded += (message, stackTrace, type) =>
+			{
+				if (type == LogType.Exception)
+				{
+					System.Threading.Interlocked.CompareExchange(ref loggedException, $"{message}\n{stackTrace}", null);
+				}
+			};
+		}
 
 		// A replay player (MacReplayBuild) runs one batch of an exported plan per
 		// process: -rsReplaySession <session JSON> <batch index>. It quits with 0
@@ -93,13 +110,6 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void RunFromCommandLine()
 		{
-			Application.logMessageReceived += (message, stackTrace, type) =>
-			{
-				if (type == LogType.Exception && loggedException == null)
-				{
-					loggedException = $"{message}\n{stackTrace}";
-				}
-			};
 			try
 			{
 				string[] args = Environment.GetCommandLineArgs();
@@ -435,10 +445,13 @@ namespace RiseAndSwine.Core
 
 			int steps = stepsOverride ?? (forceCompare ? 120 : ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120));
 			int samples = statistical ? (forceCompare ? 50 : ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50)) : 1;
-			// PHYSICS_REPLAY_SAMPLE_SLOTS spaces the start clocks as for that many
-			// seeds, so a run with fewer seeds replays the first seeds of a longer
-			// run at the same clocks (the players use 50, the baseline's count).
-			int sampleSlots = statistical && !forceCompare ? Math.Max(samples, ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", samples)) : samples;
+			// The start clocks are spaced as for StatisticalSampleSlots seeds (or
+			// PHYSICS_REPLAY_SAMPLE_SLOTS, and never fewer than the seeds run), so a
+			// run with fewer seeds, in the Editor or a player, replays the first
+			// seeds of the 50-seed baseline at the same clocks.
+			int sampleSlots = statistical ?
+				Math.Max(samples, forceCompare ? StatisticalSampleSlots : ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", StatisticalSampleSlots)) :
+				samples;
 			bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
 			writeReport &= !forceCompare;
 			string layer = statistical ? "statistical" : "strict";
@@ -702,9 +715,10 @@ namespace RiseAndSwine.Core
 				AudioOutput.SilentMode = previousSilentMode;
 				Finished = true;
 #if !UNITY_EDITOR
-				if (Failure == null && loggedException != null)
+				string exception = System.Threading.Volatile.Read(ref loggedException);
+				if (Failure == null && exception != null)
 				{
-					Failure = $"The game logged an exception during the replay: {loggedException}";
+					Failure = $"The game logged an exception during the replay: {exception}";
 				}
 				if (Failure != null)
 				{

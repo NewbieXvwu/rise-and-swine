@@ -16,6 +16,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import unittest.mock
 
 import player_statistical as player
 
@@ -82,6 +83,12 @@ class ShardTests(unittest.TestCase):
         self.assertEqual(player.missing_levels(replay["batches"], None), ["episode_1/level_01", "episode_1/sandbox_02"])
 
 
+    def test_short_rows(self):
+        report = {"results": [{"key": "e/l1/one-star", "runs": 10}, {"key": "e/l1/three-star", "runs": 7},
+                              {"key": "e/l1/three-star-2", "missing": True, "runs": 0}]}
+        self.assertEqual(player.short_rows(report, 10), ["e/l1/three-star"])
+
+
 class RunTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -132,6 +139,12 @@ class RunTests(unittest.TestCase):
         errors = (self.root / "out" / "errors-s0.txt").read_text()
         self.assertIn(f"batch 3/7 ({self.levels[2]}) exited with 1", errors)
         self.assertIn(f"1 planned level(s) have no row, first {self.levels[2]}", errors)
+
+    def test_no_workers_is_refused(self):
+        with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as raised, \
+                unittest.mock.patch("sys.stderr", io.StringIO()):
+            self.run_shard(0, 1, workers=0)
+        self.assertEqual(raised.exception.code, 2)
 
     def test_a_strict_plan_is_refused(self):
         self.plan.write_text(json.dumps(dict(plan(self.levels), statistical=False)))

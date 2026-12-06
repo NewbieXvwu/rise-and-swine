@@ -41,7 +41,7 @@ Status: proposed
 - **分片作业**（`statistical_shards` 个，无 Unity、无许可证）：`player_statistical.py run` 取每第 N 批，再按 CPU 数分给几个并行工作进程；每批一个新的 `-batchmode` 播放器进程，因为原生时钟从进程启动算起，一批不能和别的批共用进程。会话文件逐批累积结果，工作进程的最后一批写报告。
 - **对照作业**：`compare_statistical.py` 合并各分片报告，再与基准比较。基准是早先一次运行的 `statistical-results`（填运行号）或仓库里的报告路径；不填时与仓库里的 Editor 报告比，只作参考，不判失败。
 
-起始时钟一律按 50 个种子的间距排（`PHYSICS_REPLAY_SAMPLE_SLOTS`，种子更多时按种子数排）。种子数少的运行，第 k 次尝试与任何 50 种子运行（Editor 或播放器）的第 k 次用同一种子、同一规范起始时钟，小样本就是全量的前缀。统计报告新增 `CompletionSteps`，记录每个通关种子到达目标的步数。判定规则：
+统计层的起始时钟，Editor 和播放器一律默认按 50 个种子的间距排（`PHYSICS_REPLAY_SAMPLE_SLOTS` 可改，种子更多时按种子数排）。种子数少的运行，第 k 次尝试与任何 50 种子运行的第 k 次用同一种子、同一规范起始时钟，小样本就是全量的前缀。50 种子的 Editor 基线时钟不变。统计报告新增 `CompletionSteps`，记录每个通关种子到达目标的步数。判定规则：
 
 - 通关率差不超过 5 个百分点加 1.96 个合并标准误，与 Editor 的比较相同；
 - 两边都至少有 3 个种子通关时，通关步数中位数的变化不超过基准中位数的 10%，快慢都算；
@@ -49,7 +49,7 @@ Status: proposed
 
 候选的关卡必须都在基准里，基准可以多。
 
-第一次播放器统计取样（run [47609353507](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47609353507)）全部 200 次尝试都没通关，Editor 里必过的 `episode_3/test10` 也是 0/40。原因：回放播放器只带一个空场景构建，`e2dTerrainFillMesh` 用 `Shader.Find("_Custom/Unlit_Color_Geometry")` 找的着色器只被 `MainMenu` 场景的材质引用，播放器里没有；`e2dTerrain.OnEnable` 抛异常，`LevelLoader.ReadTerrain` 随之抛空引用，关卡加载停在地形处。#246 的严格对照也是这样：run 47464292065 全量 698 行，每个播放器每一行都有这两个异常，Editor 没有。所以那次"Editor 与 IL2CPP 播放器只有 6/607 行相同、11 个通关翻转"量的是残缺关卡，不能当作脚本运行时差异的证据；播放器之间的相等只说明大家残缺得一样。现在回放播放器在空场景后面带上发版的全部启用场景（不加载，只为带进发版有的资源和相同的裁剪），并且一批里游戏记录过任何异常就判这批失败，残缺的关卡不再算作测量。
+第一次播放器统计取样（run [47609353507](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47609353507)）全部 200 次尝试都没通关，Editor 里必过的 `episode_3/test10` 也是 0/40。原因：回放播放器只带一个空场景构建，`e2dTerrainFillMesh` 用 `Shader.Find("_Custom/Unlit_Color_Geometry")` 找的着色器只被 `MainMenu` 场景的材质引用，播放器里没有；`e2dTerrain.OnEnable` 抛异常，`LevelLoader.ReadTerrain` 随之抛空引用，关卡加载停在地形处。#246 的严格对照也是这样：run 47464292065 全量 698 行，每个播放器每一行都有这两个异常，Editor 没有。所以那次"Editor 与 IL2CPP 播放器只有 6/607 行相同、11 个通关翻转"量的是残缺关卡，不能当作脚本运行时差异的证据；播放器之间的相等只说明大家残缺得一样。现在回放播放器在空场景后面带上发版的全部启用场景（不加载，只为带进发版有的资源和相同的裁剪），并且一批里记录过任何异常就判这批失败（任何线程，从子系统注册起监听），残缺的关卡不再算作测量。strict 与 statistical 两种回放不能在同一次运行里派发：两者加起来超出构建作业的超时，超时的作业可能来不及归还 Unity 许可证。
 
 修好后端到端验证（5 关 × 10 种子，IL2CPP，2 个分片）：run [47611509286](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47611509286) 构建 22 分钟，200 次尝试的回放合计约 120 秒（全量 50 种子约 5 个 CPU 小时，4 片 × 3 进程约半小时），119 次通关。run [47611526638](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47611526638) 重新构建同一配置、在别的 runner 上跑，以前者为基准：20 个蓝图的通关数和每个通关种子的步数逐项相同，判定全部在容差内。与仓库里的 6.7 Mono Editor 报告对照时，`episode_3/test10/one-star` 从 50/50 变成 1/10、`three-star` 从 28/50 变成 10/10，与 7.0 取证里 7.0 Editor 的 1/25、21/25 同向；这五关的其余 16 行在 Editor 报告里标着旧时钟，没有比较。
 

@@ -25,7 +25,8 @@ def report(rows, **overrides):
 class CompareTests(unittest.TestCase):
     def check(self, baseline, candidate, plan=None):
         lines, failures, unusable = compare.compare(baseline, candidate, plan=plan)
-        return "\n".join(lines), failures, unusable
+        self.failures = failures
+        return "\n".join(lines), sum(failures.values()), unusable
 
     def test_the_same_results_pass(self):
         rows = [row("e/l1/one-star", passes=20), row("e/l1/three-star", missing=True)]
@@ -94,11 +95,24 @@ class CompareTests(unittest.TestCase):
         candidate = report([row("e/l1/one-star"), row("e/l1/three-star"), row("e/l1/three-star-2")])
         text, failures, _ = self.check(baseline, candidate)
         self.assertEqual(failures, 2)
+        self.assertEqual(self.failures, {"inventory differs": 1, "stale baseline rows": 1})
         self.assertIn("Blueprint inventory differs (missing on one side, or no runs): **1**", text)
         self.assertIn("stale pre-batch clock", text)
 
+    def test_a_zero_median_does_not_divide(self):
+        baseline = report([row("e/l1/one-star", passes=3, steps=[0, 0, 0])])
+        candidate = report([row("e/l1/one-star", passes=3, steps=[5, 5, 5])])
+        text, failures, _ = self.check(baseline, candidate)
+        self.assertEqual(self.failures, {"completion time moved": 1})
+        self.assertIn("median 0 → 5 steps, 3 and 3 passing seeds", text)
+
+    def test_a_row_with_fewer_seeds_than_planned_is_unusable(self):
+        plan = {"samples": 10, "batches": [{"loaderPaths": ["Assets/Resources/levels/e/l1_loader.prefab"]}]}
+        _, _, unusable = self.check(report([row("e/l1/one-star")]), report([row("e/l1/one-star", runs=7)]), plan)
+        self.assertEqual(unusable, ["1 row(s) of the candidate did not run the plan's 10 seeds, first e/l1/one-star"])
+
     def test_a_planned_level_without_rows_is_unusable(self):
-        plan = {"batches": [{"loaderPaths": ["Assets/Resources/levels/e/l1_loader.prefab"]},
+        plan = {"samples": 50, "batches": [{"loaderPaths": ["Assets/Resources/levels/e/l1_loader.prefab"]},
                             {"loaderPaths": ["Assets/Resources/levels/e/sandbox_loader.prefab"]}]}
         _, _, unusable = self.check(report([row("e/l1/one-star")]), report([row("e/l1/one-star")]), plan)
         self.assertEqual(unusable, ["1 planned level(s) have no row in the candidate, first e/sandbox"])
@@ -145,6 +159,8 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(json.loads(merged.read_text())["results"][0]["passes"], 0)
         with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
             self.assertEqual(compare.main([str(baseline), str(self.root / "nothing-here")]), 2)
+            broken = self.write("broken.statistical.json", report([{"key": "e/l1/one-star"}]))
+            self.assertEqual(compare.main([str(broken), str(self.root / "cand")]), 2)
 
 
 if __name__ == "__main__":
