@@ -16,7 +16,7 @@ Status: proposed
 
 **现在不迁主线。** 引擎本身已经证明不是障碍，可以把 7.0 迁移从"手感风险"降级为"工具链工作量"；但在下面三件事完成前不切：
 
-1. 统计层改在播放器里比较：以玩家手里的 6.7 IL2CPP 播放器为基准，比 7.0 的 IL2CPP 和 CoreCLR 播放器（[无头播放器回放](../testing/2026-11-30-headless-player-replay.md) 的播放器入口现在只跑严格层）。
+1. ~~统计层改在播放器里比较~~（2026-12-06 已完成，见下文"统计层"）：以 6.7 IL2CPP 播放器为基准，7.0 IL2CPP 播放器全量逐位相同；7.0 CoreCLR 播放器有 3 个蓝图超容差，与 6.7 CoreCLR 播放器逐位相同，所以这是换后端（IL2CPP → CoreCLR）的差异，与引擎版本无关。7.0 本身已不再卡手感；发 CoreCLR 版之前，要先定位这 3 个蓝图（归 [桌面脚本后端](2026-12-05-desktop-scripting-backend.md) 那篇管）。
 2. 模组加载器进游戏本体，在 7.0 CoreCLR 发行版播放器上跑通 #201 的四个用例。Harmony 本身已经不是障碍：探针播放器保留 CoreLib、解析 `mscorlib` 门面后，6.7 与 7.0 的 CoreCLR 播放器四个用例全过（run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919)，见下文 Harmony 一节），剩下的是把这套做法写进加载器。
 3. 7.0 进入 Beta（a23 日志里已出现 `7000.0.0b1` 的修复标记）。
 
@@ -34,20 +34,43 @@ Status: proposed
 
 ### 严格回放（120 步，全量 277 关、607 个有蓝图的行）
 
-6.7 侧来自 #246 的 run [47464292065](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47464292065)，7.0 侧来自 run [47464713013](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47464713013)。两边都用 #246 的同一套播放器回放（含帧率修复 7195164a）、同一份规范起始时钟。
+**更正（2026-12-06）。** 本节原来的数字来自 #246 的 run [47464292065](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47464292065)（6.7）和 run [47464713013](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47464713013)（7.0），当时的回放播放器只带一个空场景构建，没有 `e2dTerrainFillMesh` 用 `Shader.Find` 找的地形着色器，每个播放器的每一行都在 `LevelLoader.ReadTerrain` 处停止加载，回放的是残缺关卡（#304 发现并修好，见 [无头播放器回放](../testing/2026-11-30-headless-player-replay.md)）。所以原表里凡是涉及播放器的行都作废："6.7 IL2CPP → 7.0 IL2CPP 607/607 相同"、"IL2CPP → CoreCLR 589/18"、"6.7 Editor → 6.7 IL2CPP 6/588/2/11"、"7.0 Editor → 7.0 CoreCLR 72/522/2/11"。两个 Editor 之间的"56/551"不涉及播放器，重跑结果相同。
+
+重跑：6.7 是 run [47645451124](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47645451124)（Editor 与 IL2CPP、Mono2x、CoreCLR 三个播放器），7.0 是 run [47646136626](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47646136626)（本 spike 合并 #304 后，Editor 与 IL2CPP、CoreCLR 播放器）。两次用同一份规范起始时钟，播放器批次里都没有记录异常（#304 起记录到异常就判整批失败）。七份报告按脚本运行时正好分成三组，组内 607 行的哈希、步数和结果逐行相同：
+
+| 组 | 成员 |
+| --- | --- |
+| Mono | 6.7 Editor、6.7 Mono2x 播放器、仓库里的 `osxeditor-arm64` 严格基线 |
+| IL2CPP | 6.7 IL2CPP 播放器、7.0 IL2CPP 播放器 |
+| CoreCLR | 6.7 CoreCLR 播放器、7.0 CoreCLR 播放器、7.0 Editor |
 
 | 对照 | 完全相同 | 只差哈希 | 步数变化 | 通关翻转 |
 | --- | --- | --- | --- | --- |
 | **6.7 IL2CPP 播放器 → 7.0 IL2CPP 播放器** | **607** | 0 | 0 | 0 |
 | **6.7 CoreCLR 播放器 → 7.0 CoreCLR 播放器** | **607** | 0 | 0 | 0 |
-| IL2CPP → CoreCLR 播放器（6.7 与 7.0 结果相同） | 589 | 18 | 0 | 0 |
+| IL2CPP → CoreCLR 播放器（6.7 与 7.0 结果相同） | 586 | 21 | 0 | 0 |
 | 6.7 Editor（Mono）→ 7.0 Editor（CoreCLR） | 56 | 551 | 0 | 0 |
-| 6.7 Editor → 6.7 IL2CPP 播放器 | 6 | 588 | 2 | 11 |
-| 7.0 Editor → 7.0 CoreCLR 播放器 | 72 | 522 | 2 | 11 |
+| 6.7 Editor → 6.7 IL2CPP 播放器 | 55 | 552 | 0 | 0 |
+| 6.7 Editor → 6.7 Mono2x 播放器 | 607 | 0 | 0 | 0 |
+| 7.0 Editor → 7.0 CoreCLR 播放器 | 607 | 0 | 0 | 0 |
 
-结论：同一后端下，引擎从 6.7 换成 7.0，整个战役的轨迹逐位不变。所有差异都来自脚本运行时：Editor 的 Mono（中间值用双精度，见 #201 浮点探针）与播放器的单精度运行时之间，以及 Editor 与播放器之间（两种 Editor 对各自播放器翻转的是同一组 11 个蓝图）。6.7 Editor 与 7.0 Editor 之间有 293 行在第 1 步就分开。仓库里的 `osxeditor-arm64` 严格基线是在 6.7 Mono Editor 里录的，玩家手里的 IL2CPP 发行版与它本来就只有 6/607 行相同。
+结论：同一后端下，引擎从 6.7 换成 7.0，整个战役的轨迹逐位不变（这条原来就这么写，现在才有有效证据）。Editor 和播放器之间没有自己的差异：Editor 只是用了某个运行时，6.7 Editor 等于 Mono 播放器，7.0 Editor 等于 CoreCLR 播放器。原来说的"Editor 与播放器翻转同一组 11 个蓝图"是残缺关卡造成的，120 步内任何两组之间都没有通关翻转，也没有步数变化。IL2CPP 与 CoreCLR 之间的 21 行，首个是 `episode_3/test10/three-star` 第 63 步，原来的 18 行同样作废。仓库里的 `osxeditor-arm64` 严格基线是在 6.7 Mono Editor 里录的，玩家手里的 IL2CPP 发行版与它只有 55/607 行相同（原来写的 6/607 作废）。
 
 ### 统计层（手感门槛）
+
+**播放器统计层（2026-12-06，有效证据）。** 按 #304 的流程，277 关全量、607 个蓝图、每个 50 个种子、每次 1,000 步，分 4 片在无许可证的 runner 上回放。基准是 6.7 IL2CPP 播放器 run [47645408103](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47645408103)（30,350 次尝试，7,810 次通关，25.7%）。7.0 播放器在本 spike 的一次性副本里用 `macos-release.yml` 的 `unity7` 输入构建，分片与对照作业和 6.7 的相同。
+
+| 候选 | 运行 | 超容差 | 与基准逐行比较 |
+| --- | --- | --- | --- |
+| **7.0 IL2CPP 播放器** | [47646218309](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47646218309) | **0** | 607 个蓝图的通关数和每个通关种子的步数全部相同 |
+| 7.0 CoreCLR 播放器 | [47646200879](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47646200879) | 3 | 12 个蓝图不同，其中 6 个通关数不同 |
+| 6.7 CoreCLR 播放器（对照） | [47663934984](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47663934984) | 3 | 与 7.0 CoreCLR 播放器逐行相同（通关数和每个种子的步数） |
+
+CoreCLR 的 3 个超容差蓝图：`episode_1_cave/level_33/three-star` 50/50 → 0/50，`episode_5_cave/scenario_97/one-star` 50/50 → 0/50，`episode_3/test10/three-star` 49/50 → 38/50；另有 `episode_3_cave/test16/three-star-3` 0/50 → 5/50 在容差内，但从不通关变成能通关。后两个蓝图和 `scenario_97` 在严格层 IL2CPP 与 CoreCLR 不同的 21 行里；`level_33/three-star` 在 120 步内相同，分歧更晚。两边都至少 3 次通关的 162 个蓝图，通关步数中位数最多变 14 步，没有超过 10% 的。
+
+**按维护者的标准，7.0 IL2CPP 过门槛（完全相同），7.0 CoreCLR 不过；但 6.7 CoreCLR 也一样不过，所以挡住的是换后端，不是 7.0。** 下面原来那 6 个在 Editor 里超容差的蓝图，在播放器里是：6.7 IL2CPP 与 7.0 CoreCLR 播放器上 `episode_1/level_32/three-star-2` 都是 0/50、`episode_3/test10/one-star` 都是 1/50、`episode_4_cave/scenario_49/three-star` 都是 42/50、`episode_2/course_04/one-star` 都是 25/50、`episode_4/level_54/one-star` 32/50 与 33/50，只有 `episode_3/test10/three-star` 49/50 与 38/50 超容差。所以那 6 个里有 5 个是 6.7 Mono Editor 偏离所有发行运行时，不是 7.0 的问题。
+
+以下是原来的 Editor 统计层记录，保留作历史；结论那段关于播放器的说法已更正。
 
 37 关、118 个蓝图、每次 1,000 步。6.7 Editor 每蓝图 50 个种子（run [47378294883](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47378294883)，CI 上 3.2 小时）；7.0 Editor 分 5 片、每蓝图 25 个种子（run [47535155612](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47535155612)），起始时钟按 50 个种子的间距排（`PHYSICS_REPLAY_SAMPLE_SLOTS=50`），所以这 25 次正是 6.7 那 50 次里前 25 次的同一时钟。
 
@@ -66,14 +89,14 @@ Status: proposed
 - 一边从不通关、另一边能通关的：4 个（`episode_1/level_32/three-star-2`、`episode_3/level_37/three-star`、`episode_3_cave/test16/three-star-3`、`episode_6/episode_6_level_35/three-star-2`）。
 - 通关时间：两边都通关的 59 个蓝图，中位数变化 0 步；只有 1 个蓝图变化超过 10%（`episode_3/test10/three-star` 中位数 422 → 489 步）。
 
-**按维护者的标准，7.0 Editor 没有过门槛**：6 个蓝图超容差，其中 3 个是确定性蓝图从必过变成几乎必败。但这 6 个蓝图在 6.7 IL2CPP、7.0 IL2CPP、7.0 CoreCLR 三个播放器上前 120 步的哈希逐位相同，而两个 Editor 之间在 120 步内就已经不同。所以这次超容差衡量的是 Editor 从 Mono 换成 CoreCLR，不是引擎，也不是玩家拿到的游戏。统计层目前只能在 Editor 里跑，它的基准（Mono Editor）是哪个发行版都不用的运行时；要按维护者的标准判 7.0，统计层必须挪到播放器里，以 6.7 IL2CPP 为基准。
+**按维护者的标准，7.0 Editor 没有过门槛**：6 个蓝图超容差，其中 3 个是确定性蓝图从必过变成几乎必败。原来接着写"这 6 个蓝图在三个播放器上前 120 步逐位相同"，那是残缺关卡的播放器，作废；有效的结论见上面的播放器统计层：这次超容差衡量的是 Editor 从 Mono 换成 CoreCLR，不是引擎，也不是玩家拿到的游戏。
 
 7.0 Editor 跑统计层慢得多：每进一次 Play 模式要做约 75 秒的资源刷新加域重载，统计层每关一个 Play 会话，CI 上每关约 15 分钟，是 6.7 的 3 倍；严格层每 20 关一个会话，只慢 1.3 倍（398 s → 512 s）。
 
 ### CoreCLR 播放器
 
 - 7.0 的 macOS 播放器只剩 IL2CPP 和 CoreCLR；CoreCLR 支持内置在 Mac Editor 里（Unity 发布 API 里 7.0 没有单独的 `mac-coreclr` 模块，也去掉了 "Experimental" 标记），不再有 Intel Mac。
-- 7.0 CoreCLR 回放播放器构建 4.4 分钟（IL2CPP 21 分钟），以 batchmode 跑完全量 14 批、698 行，关卡从资源包加载，没有崩溃或卡死。
+- 7.0 CoreCLR 回放播放器构建 4.4 分钟（IL2CPP 21 分钟），以 batchmode 跑完全量 14 批、698 行，关卡从资源包加载，没有崩溃或卡死。那一次的关卡是残缺的（见上文严格回放的更正）；带上发版场景后（run 47646136626）同样跑完 698 行，没有异常，统计层全量 50 种子也跑完（run 47646200879）。
 - 走正常启动流程的截图播放器：前两轮零张图，原因是 7.0 移除了 `DEVELOPMENT_BUILD` 宏（构建警告 UAC0009），`ScreenshotCapture` 整个被编出播放器，游戏其实在正常跑帧（batchmode 采样里 `PlayerLoop` 在执行托管 `Update`）。用 `RS_CAPTURE` 宏补回后，6.7 Mono 与 7.0 CoreCLR 截图播放器表现相同：第一个场景加载后停在应用运行循环里。[#287](https://github.com/NewbieXvwu/rise-and-swine/pull/287) 怀疑是等焦点（`SingletonSpawner` 在桌面上关闭 `runInBackground`，CI 启动的窗口拿不到焦点）。run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47570250919) 带上 #287 的 `-rs-capture-trace-focus` 和 `-rs-capture-keep-background` 重试，**否定了焦点这个解释**，两边仍是 0 张图：
   - 6.7 侧是 Mono 播放器（`ci.sh capture "$PWD" Mono2x`），不是 IL2CPP，1800 秒超时；7.0 CoreCLR 600 秒超时。`compare.py` 报告 0 张图、0 张可比。
   - 两个播放器的日志同序：`SplashScreen` 加载时 `focused True, runInBackground True, set back to True`，焦点回调 `True at frame 0`，`Metal RecreateSurface ... surface size 1920x645`，`ScreenshotCapture.Start` 打出 `capture to … at 1920x1080`，之后再无输出。`Update` 每 500 帧打一行、`WaitForWindow` 600 帧后打窗口尺寸警告，都没出现：有焦点、`runInBackground` 为真，10 到 30 分钟里连 500 帧都没跑到。
@@ -119,15 +142,15 @@ run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/4757
 
 ## Alternatives considered
 
-- **现在就迁** — 最强理由：引擎已证明逐位中性，代码模组可以从第一天对准 CoreCLR，迁移工作量（上面的清单）不大，维护者不在乎 Alpha 稳定性。否掉：手感门槛按维护者的定义还没有测成（统计层只有 Editor 数据，而 Editor 的差异恰恰来自 Mono→CoreCLR），Harmony 的障碍已经在探针里解决（保留 CoreLib 加 `mscorlib` 门面），但同样的修法在 6.7 CoreCLR 上也成立，模组加载器也还没写，所以代码模组不要求现在迁；现在迁，换来的是一个更慢的 Editor、要重录的基线和夹具，而手感门槛没测。
-- **迁到 7.0 但发行版继续用 IL2CPP** — 最强理由：严格层 607/607 逐位相同，手感零风险，主线也满足"能在 7.0 编译"。否掉作为"现在"的方案：这样做没有代码模组，等于只付迁移成本；但它是切换时的第一步，切换时应先这样发、再切 CoreCLR。
+- **现在就迁** — 最强理由：引擎已证明逐位中性，代码模组可以从第一天对准 CoreCLR，迁移工作量（上面的清单）不大，维护者不在乎 Alpha 稳定性。否掉：手感门槛现在测成了（2026-12-06 的播放器统计层），但结果是 CoreCLR 后端有 3 个蓝图超容差，6.7 和 7.0 一样，要发带代码模组的 CoreCLR 版还得先定位它们；Harmony 的障碍已经在探针里解决（保留 CoreLib 加 `mscorlib` 门面），但同样的修法在 6.7 CoreCLR 上也成立，模组加载器也还没写，所以代码模组不要求现在迁；现在迁，换来的是一个更慢的 Editor、要重录的基线和夹具，而手感门槛没测。
+- **迁到 7.0 但发行版继续用 IL2CPP** — 最强理由：严格层 607/607、统计层全量 607 个蓝图都逐位相同（2026-12-06 用修好的播放器重测），手感零风险，主线也满足"能在 7.0 编译"。否掉作为"现在"的方案：这样做没有代码模组，等于只付迁移成本；但它是切换时的第一步，切换时应先这样发、再切 CoreCLR。
 - **留在 6.7、用 6.7 实验性 CoreCLR 发带模组的版本** — 否掉作为发行后端：Unity 称其为不适合生产的技术预览（见 #262 的草案 Note）。Harmony 在它上面的两层故障和修法与 7.0 逐项相同（run 47570250919），所以它适合当模组加载器的开发靶子，但发给玩家的 CoreCLR 版应等 7.0。
 
 ## Acceptance criteria
 
 切主线前必须拿到：
 
-1. 播放器统计层：6.7 IL2CPP 播放器为基准，7.0 CoreCLR 播放器（及 7.0 IL2CPP）逐蓝图通关率在容差内、通关时间不变差；6 个在 Editor 里超容差的蓝图要逐个确认。
+1. 播放器统计层：6.7 IL2CPP 播放器为基准，7.0 CoreCLR 播放器（及 7.0 IL2CPP）逐蓝图通关率在容差内、通关时间不变差；6 个在 Editor 里超容差的蓝图要逐个确认。2026-12-06：7.0 IL2CPP 已达成（逐位相同）；7.0 CoreCLR 未达成，3 个蓝图超容差，与 6.7 CoreCLR 相同；Editor 里那 6 个蓝图已确认，5 个在播放器之间相同或在容差内。
 2. 截图对比：6.7 IL2CPP 与 7.0 CoreCLR 的主菜单和第一章前几关，`tools/screenshots/compare.py` 不超阈值。前提是先让截图播放器在 runner 上出帧（见上文 CoreCLR 播放器一节）。
 3. 指南（[回放操作指南](../testing/2026-12-01-replay-operation-guides.md)）在 7.0 上仍达到 `MIN_PASS`。
 4. 游戏本体的模组加载器（保留 CoreLib、解析 `mscorlib` 门面）在 7.0 CoreCLR 发行版播放器上跑通 #201 的四个用例。探针播放器已过，最小签名权限已记录：ad-hoc 不开 hardened runtime 时不需要 entitlement，开了则只要 `allow-jit`。
@@ -135,8 +158,8 @@ run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/4757
 
 ## Risks
 
-- **统计层的 25/50 种子不对称。** 7.0 只跑了前 25 个种子；容差公式按各自样本量算，但对稀有通关（如 1/50）功效有限。
-- **播放器统计层还不存在。** #246 的播放器入口只支持严格层（`PHYSICS_REPLAY_EXPORT_PLAN` 要求严格录制），要扩展到统计层。
-- **7.0 时间表。** Alpha 期间 API 还会变（例如这次的 `architecture`、`DEVELOPMENT_BUILD`），越早迁，跟着 Alpha 改的次数越多。重新评估条件：7.0 Beta 发布，或播放器统计层做出来。
+- **统计层的 25/50 种子不对称。** 只针对上面的 Editor 统计：7.0 只跑了前 25 个种子，对稀有通关（如 1/50）功效有限。播放器统计层两边都是 50 个种子。
+- ~~**播放器统计层还不存在。**~~ #304 做出来了，2026-12-06 的结果见上文。
+- **7.0 时间表。** Alpha 期间 API 还会变（例如这次的 `architecture`、`DEVELOPMENT_BUILD`），越早迁，跟着 Alpha 改的次数越多。重新评估条件：7.0 Beta 发布，或播放器统计层做出来（2026-12-06 已做出来，7.0 IL2CPP 与 6.7 逐位相同，所以剩下的条件是 Beta 和 CoreCLR 那 3 个蓝图）。
 - **截图播放器在 runner 上不出帧**，6.7 Mono 与 7.0 CoreCLR 一样，焦点已经排除（run 47570250919：有焦点、`runInBackground` 为真，主线程空等 Metal display link）。在它修好之前，"肉眼无差别"这一半门槛在 CI 上测不了；本地 Mac 不能开播放器窗口，也不能拿来代测。
 - **`mscorlib` 门面依赖 Harmony 的实现细节。** 它补的是 Harmony 用 Cecil 生成的共享状态程序集对 `mscorlib 4.0.0.0` 的引用；Harmony 或 Unity 的 CoreCLR 播放器改了这一点，加载器的解析器就变成多余或不够。每次升级 Harmony 或 Unity 都重跑 `tools/i6-harmony` 探针。
