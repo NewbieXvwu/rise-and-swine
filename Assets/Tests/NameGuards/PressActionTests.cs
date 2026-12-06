@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Tests.NameGuards
 {
@@ -35,7 +36,13 @@ namespace RiseAndSwine.Tests.NameGuards
 		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
+			Scene active = SceneManager.GetActiveScene();
+			bool dirty = active.isDirty;
 			AssertPasses(s_migration.GetMethod("CheckMigrateInMemory"), PilotBatch);
+			// The copies live in a preview scene. Creating their holder in the
+			// active scene and moving it out would mark a saved interactive
+			// scene dirty.
+			Assert.AreEqual(dirty, SceneManager.GetActiveScene().isDirty, "CheckMigrateInMemory changed the active scene's dirty flag.");
 		}
 
 		private static void AssertPasses(MethodInfo check, params object[] arguments)

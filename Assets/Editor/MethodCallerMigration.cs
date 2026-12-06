@@ -199,16 +199,16 @@ namespace RiseAndSwine.EditorTools
 			{
 				foreach (string asset in assets)
 				{
-					if (Migrate(asset, manifest.Sites))
-					{
-						written.Add(asset);
-					}
+					Migrate(asset, manifest.Sites, written);
 				}
 			}
 			catch (Exception e)
 			{
-				return "MethodCallerMigration: stopped at " + e.Message + "\nWritten before it: " + string.Join(", ", written)
-					+ "\nRestore them with git checkout before running it again.";
+				// Migrate records a prefab before its first change that outlives
+				// the call, so the failing prefab is listed here too.
+				return "MethodCallerMigration: stopped at " + e.Message
+					+ "\nWritten before it: " + (written.Count == 0 ? "none" : string.Join(", ", written))
+					+ "\nRestore them with git checkout and reimport them before running it again: a prefab edited but not saved keeps the edit in memory.";
 			}
 			AppendMigrated(assets);
 			Directory.CreateDirectory(ProjectPath(ManifestFolder));
@@ -219,9 +219,10 @@ namespace RiseAndSwine.EditorTools
 		/// <summary>
 		/// Migrates in-memory copies of a batch (the EditMode test): proves the
 		/// rewrite leaves bound actions and no site behind, without writing an
-		/// asset. Each copy is instantiated below an inactive GameObject in a
-		/// preview scene, so no Awake or OnEnable of a game script runs, and the
-		/// preview scene is closed afterwards. Null when it did.
+		/// asset. Each copy is instantiated below an inactive GameObject created
+		/// directly in a preview scene, so no Awake or OnEnable of a game script
+		/// runs and a saved active scene is not marked dirty; the preview scene
+		/// is closed afterwards. Null when it did.
 		/// </summary>
 		public static string CheckMigrateInMemory(int batch)
 		{
@@ -242,9 +243,14 @@ namespace RiseAndSwine.EditorTools
 				Scene preview = EditorSceneManager.NewPreviewScene();
 				try
 				{
-					GameObject holder = new GameObject("MethodCallerMigration check");
+					// The holder is created directly in the preview scene: a
+					// GameObject made with new GameObject starts in the active
+					// scene even when it is moved out at once, which can mark a
+					// saved interactive scene dirty. The copy is instantiated
+					// below the inactive holder, so no Awake, OnEnable or Update
+					// of a game script runs on it.
+					GameObject holder = ObjectFactory.CreateGameObject(preview, HideFlags.HideAndDontSave, "MethodCallerMigration check");
 					holder.SetActive(false);
-					SceneManager.MoveGameObjectToScene(holder, preview);
 					GameObject copy = Object.Instantiate(source, holder.transform);
 					copy.name = source.name;
 					List<string> planErrors = new List<string>();
@@ -363,9 +369,9 @@ namespace RiseAndSwine.EditorTools
 				errors.Add(owner + ": " + behaviour.GetType().Name + "." + slot.propertyPath + " is not a Button's MethodCaller; only buttons are migrated so far");
 				return null;
 			}
-			if (PrefabUtility.GetCorrespondingObjectFromSource(button) != null)
+			if (IsPrefabOverride(button, root))
 			{
-				errors.Add(owner + ": the button is part of a nested prefab instance; not supported yet");
+				errors.Add(owner + ": the button is an override on a nested prefab instance or a prefab variant; only an asset's own buttons are migrated so far");
 				return null;
 			}
 			if (button.Action != null)
@@ -452,6 +458,22 @@ namespace RiseAndSwine.EditorTools
 			return site;
 		}
 
+		// True when the button belongs to a prefab instance nested in the asset,
+		// or the asset is a prefab variant: adding an action there writes an
+		// override against another asset, which this tool does not do yet.
+		// GetCorrespondingObjectFromSource finds an inherited component or the
+		// variant's root; IsPartOfPrefabInstance also finds a component added on
+		// an instance, whose own source is null; IsPartOfVariantPrefab covers
+		// the variant's own objects.
+		private static bool IsPrefabOverride(Button button, GameObject root)
+		{
+			return PrefabUtility.GetCorrespondingObjectFromSource(root) != null
+				|| PrefabUtility.IsPartOfVariantPrefab(root)
+				|| PrefabUtility.GetCorrespondingObjectFromSource(button) != null
+				|| PrefabUtility.IsPartOfPrefabInstance(button)
+				|| PrefabUtility.IsPartOfVariantPrefab(button);
+		}
+
 		// The action's declared m_target accepts the component, and its Kind
 		// agrees with the mapping: the member named after the method it calls.
 		private static string CheckActionType(Mapping mapping, Component target)
@@ -481,8 +503,9 @@ namespace RiseAndSwine.EditorTools
 			return null;
 		}
 
-		// Migrates one prefab; true when it wrote it.
-		private static bool Migrate(string asset, List<ManifestEntry> manifest)
+		// Migrates one prefab and adds its entries to the manifest; a prefab
+		// without a site is left alone.
+		private static void Migrate(string asset, List<ManifestEntry> manifest, List<string> written)
 		{
 			List<string> errors = new List<string>();
 			GameObject root = LoadPrefab(asset, errors);
@@ -493,8 +516,13 @@ namespace RiseAndSwine.EditorTools
 			}
 			if (sites.Count == 0)
 			{
-				return false;
+				return;
 			}
+			// Rewrite mutates the loaded prefab's objects and SavePrefabAsset
+			// writes the file; the manifest lookups after it can still throw.
+			// The prefab counts as written from here on, so an error report
+			// names it and the recovery restores it too.
+			written.Add(asset);
 			// Edited as an asset, not loaded into a prefab stage, so no
 			// [ExecuteInEditMode] game script runs.
 			List<(Site Site, PressAction Action)> done = Rewrite(sites);
@@ -507,7 +535,6 @@ namespace RiseAndSwine.EditorTools
 			{
 				manifest.Add(Entry(asset, site, action));
 			}
-			return true;
 		}
 
 		// Adds each site's action to its button and empties the MethodCaller.

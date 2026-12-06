@@ -128,11 +128,11 @@ public PressAction Action => m_action;
 1. **映射表**：脚本里放一张审阅过的 `(component, method) -> (actionType, kind, argumentFields)` 表，共 136 个调用对。表由 inventory 生成初稿，人工确认枚举名和字段名。未知的 pair、空 component 或空 method 直接抛异常，不跳过。
 2. **读旧值**：对每个站点读 `MethodCaller` 的 `m_targetObject`、`m_targetComponent`、`m_methodToInvoke` 和 `m_parameters`；按 `MethodCaller.PrepareCall` 的规则算出**有效参数**（方法签名决定个数和类型，多余存储项忽略，缺项用默认值，类型不匹配用默认值）。这一步不能直接用原始 `m_parameters`，因为 15 个已知陈旧站点里有被 `PrepareCall` 丢掉的额外参数。
 3. **写新值**：
-   - Prefab（试点已实现）：直接改 Prefab 资产，不实例化：`AssetDatabase.LoadAssetAtPath<GameObject>`，在按钮对象上 `AddComponent(actionType)`，用 `SerializedObject`/`FindProperty` 写 `m_target`、`m_kind` 和按钮的 `m_action`，把旧 `methodToCall` 清空，最后 `PrefabUtility.SavePrefabAsset(root, out saved)`。不用 `LoadPrefabContents`，因为它把 Prefab 放进预览场景，会运行 `[ExecuteInEditMode]` 脚本（Spine、Sprite 等），而 EditMode 测试不能跑游戏代码。按钮已有动作、按钮属于嵌套 Prefab 实例时直接报错。
+   - Prefab（试点已实现）：直接改 Prefab 资产，不实例化：`AssetDatabase.LoadAssetAtPath<GameObject>`，在按钮对象上 `AddComponent(actionType)`，用 `SerializedObject`/`FindProperty` 写 `m_target`、`m_kind` 和按钮的 `m_action`，把旧 `methodToCall` 清空，最后 `PrefabUtility.SavePrefabAsset(root, out saved)`。不用 `LoadPrefabContents`，因为它把 Prefab 放进预览场景，会运行 `[ExecuteInEditMode]` 脚本（Spine、Sprite 等），而 EditMode 测试不能跑游戏代码。按钮已有动作、按钮属于嵌套 Prefab 实例或 variant（包括在实例上新增的按钮 override）时直接报错。
    - Prefab variant/嵌套实例（未实现，留给第一个需要它的批次）：给实例新增组件要写成 override，届时改用 `LoadPrefabContents`/`SaveAsPrefabAsset` 并对实例调用 `PrefabUtility.RecordPrefabInstancePropertyModifications`。
    - 场景：`EditorSceneManager.OpenScene(path, OpenSceneMode.Single)`，用 `Object.FindObjectsByType`（含 inactive）找 `Button`/`AnimatedButton`/`PullButton`，同上写字段；`EditorSceneManager.MarkSceneDirty` + `SaveScene`。场景不能靠 EditMode 测试打开，这里是 Editor 批处理脚本，允许。
    - `.asset`：`AssetDatabase.LoadAssetAtPath` + `SerializedObject`，`AssetDatabase.SaveAssets`。
-4. **先校验后写**：只读的 `Check(N)` 是默认值，先遍历整批资产，检查每个旧站点都能映射、目标组件在目标 GameObject 上、方法签名与有效参数匹配、动作组件的 `m_target` 能放下该组件、`Kind` 成员与方法同名；任何一项失败就返回 `asset owner: reason` 列表（batchmode 下以非零码退出），**不写任何文件**。`-pressActionApply` / `Apply(N)` 才写；写每个资产前重新校验该资产，失败即停，列出已写资产，要求 `git checkout` 后再跑。写完把资产追加到 `tools/namecheck/migrated-press-actions.txt`，manifest 写到 `tools/analysis/press-action-manifests/batch-N.json`。
+4. **先校验后写**：只读的 `Check(N)` 是默认值，先遍历整批资产，检查每个旧站点都能映射、目标组件在目标 GameObject 上、方法签名与有效参数匹配、动作组件的 `m_target` 能放下该组件、`Kind` 成员与方法同名；任何一项失败就返回 `asset owner: reason` 列表（batchmode 下以非零码退出），**不写任何文件**。`-pressActionApply` / `Apply(N)` 才写；写每个资产前重新校验该资产，失败即停；一旦开始改写就把该资产记为写过（包括出错的那个），报告列出它们，要求 `git checkout` 并 reimport 后再跑（改过但未保存的资产只在内存里）。写完把资产追加到 `tools/namecheck/migrated-press-actions.txt`，manifest 写到 `tools/analysis/press-action-manifests/batch-N.json`。
 5. **失败要响**：未知 pair、重复站点、目标为空但仍存名字、目标组件缺失、方法缺失/重载、参数类型不匹配、同一按钮已有不同动作、Prefab/场景加载或保存失败、`AssetDatabase` 返回空对象，都抛 `InvalidOperationException` 或 `Debug.LogError`，最后 `EditorApplication.Exit(1)`；不吞异常、不跳过资产。
 6. **迁移后验证**：迁移脚本为每个站点写 manifest（`Asset`、按钮 fileID、owner path、旧 pair、存储/有效参数个数、`State`、新动作组件 fileID 与脚本 GUID、actionType、目标组件 fileID、`Kind`）。`methodcaller_inventory.py --verify <manifest.json> [--base <commit>]`（试点已实现）不把 manifest 当作期望值的来源：期望的动作和 kind 由 base 时 YAML 里存的旧 pair 和动作类的源码推出（`press_actions`/`expected_action`：`m_target` 能放下旧组件、且以 `Kind` 成员或唯一调用的方式调用旧方法的那个动作，kind 是与方法同名的成员的数字），prefab 和 manifest 都要等于它。它用 `git show <base>:<asset>` 读迁移前的 YAML，逐条断言按钮在 base 时确实存着 manifest 所说的 pair、现在旧 MethodCaller 已清空、`m_action` 与按钮同一 GameObject、`m_target` 是旧 pair 所指类名的组件且在旧 `m_targetObject` 那个 GameObject 上；base 时有目标或名字的每个站点都在 manifest 里；自 base 起丢了 MethodCaller 站点的资产、以及 `migrated-press-actions.txt` 新增的资产都必须在 manifest 里，manifest 里的资产都必须在清单里；迁移后资产里没有 MethodCaller 名字。Editor 侧写、Python 侧读，互相独立。
 
@@ -151,9 +151,9 @@ public PressAction Action => m_action;
 迁移期间保留双路径：`m_action` 非空走新路径，否则走旧 `MethodCaller`/`methodToCall`；这样每个批次可以独立合并，未迁移资产的行为不变。namecheck 也分两态，用一份已迁移资产清单切换：
 
 1. **旧检查暂时保留**：`tools/namecheck` 的 MethodCaller（第 2 项）、PullButton（第 3 项）和 `MethodCaller.SetMethod`（第 9 项）继续检查未迁移资产；`known-methodcallers.txt` 不动。每批把改过的资产路径追加到 `tools/namecheck/migrated-press-actions.txt`（迁移脚本 `Apply` 自动追加）；对清单内的资产，MethodCaller 的目标、组件名或方法名出现即失败。清单里的路径必须存在、不得重复。最后一批之后删除这份清单和旧检查。
-2. **新检查 `tools/namecheck/PressActionChecks.cs`**（试点已实现，自检 11 个破坏用例 + 1 个无害用例）：用 Roslyn 找所有非抽象的 `PressAction` 子类。
+2. **新检查 `tools/namecheck/PressActionChecks.cs`**（试点已实现，自检 14 个破坏用例 + 1 个无害用例）：用 Roslyn 找所有非抽象的 `PressAction` 子类。
    - 每个类声明序列化的 `m_target`，类型是游戏组件；`Target` 必须写成 `=> m_target`，保证 `Prepare` 检查的就是 `Invoke` 调用的字段。
-   - 无 `Kind` 的类：`Invoke` 恰好是一条 `m_target.X(...)` 调用，且不能有 `m_kind`。有 `Kind` 的类：`Kind` 必须有 `None = 0`、数字不重复；有序列化的 `m_kind`；`Invoke` 恰好是一个 `switch (m_kind)`，每节只有一个 `case Kind.Member:`，内容是一条 `m_target.Member(...)` 加 `break`（kind 以所调方法命名），除 `None` 外每个成员恰好一个 case，`None` 没有 case，必须有不调用 `m_target` 的 `default`。
+   - 无 `Kind` 的类：`Invoke` 恰好是一条 `m_target.X(...)` 调用，且不能有 `m_kind`。有 `Kind` 的类：`Kind` 必须有 `None = 0`、数字不重复；有序列化的 `m_kind`；`Invoke` 恰好是一个 `switch (m_kind)`，每节只有一个 `case Kind.Member:`，内容是一条 `m_target.Member(...)` 加 `break`（kind 以所调方法命名），除 `None` 外每个成员恰好一个 case，`None` 没有 case，必须有只 `LogError` 并 `break`、且不触及动作任何序列化字段的 `default`（不能 `goto case` 派发）。
    - 调用的方法必须是目标类型（含基类）的 public 或 internal 方法；参数只能是动作自己的序列化字段，按反射类型名逐个与某个重载的参数类型一致。
    - 动作类里不允许按名字查找：`ReflectionSites.NameCalls` 里的调用（`GetMethod`、`SendMessage`、`FindProperty` 等），以及带非 `typeof` 参数的 `GetComponent*`/`AddComponent`/`Invoke`/`StartCoroutine`。
    - 从 YAML 侧检查：任何类型为 `PressAction`（或子类）的序列化字段（即 `Button.m_action`）引用的都是同一文件里、同一 GameObject 上、脚本 GUID 映射到能赋给该字段的动作类的组件；每个动作组件恰好被一个这样的字段引用；`m_target` 指向同一文件里的脚本组件，且其类型能赋给动作类声明的 `m_target`；`m_kind` 是已定义且不是 `None` 的值。这直接替代旧的“组件名存在、方法存在”检查，并且能发现“组件名对但没挂在目标对象上”的旧检查盲区（`LootWheel_Baked.prefab` 就是这种）。Prefab 实例对这些字段的 override 暂不检查（试点资产没有嵌套实例），由第一个迁移嵌套实例的批次补上。
@@ -161,7 +161,7 @@ public PressAction Action => m_action;
 4. **EditMode 测试 `Assets/Tests/NameGuards/PressActionTests.cs`**（试点已实现）：检查代码在 Editor 程序集里（`Assets/Editor/PressActionAssetChecks.cs`、`MethodCallerMigration.cs`），测试按 `LevelBakeTests` 的方式反射调用。
    - `PrefabActionsAreBound`：对每个依赖动作脚本的 prefab（读资产，不实例化），每个 `Button.m_action` 是本 prefab 的动作、在按钮的 GameObject 上，有动作的按钮没有 MethodCaller 调用；每个动作恰好属于一个按钮，`Target` 非空且在同一 prefab 里，`m_kind` 已定义且不是 `None`。
    - `PilotBatchCanBeMigrated`：对批次 1 只读运行 `MethodCallerMigration.Check(1)`。
-   - `MigratingCopiesOfThePilotLeavesBoundActions`：对批次 1 的每个 prefab，在预览场景里一个未激活的 GameObject 下 `Instantiate` 一份内存副本（未激活，所以任何游戏脚本的 Awake/OnEnable 都不运行），在副本上做与 `Apply` 相同的改写（`Rewrite`），断言改写数等于计划数、改写后不剩站点、`PressActionAssetChecks.CheckRoot` 通过，最后关闭预览场景。不创建、不保存任何资产，所以不会在 Editor 会话里留下已删除资产占用的 GUID（早先“复制到 Fixtures 再删除”的做法会留下）。
+   - `MigratingCopiesOfThePilotLeavesBoundActions`：对批次 1 的每个 prefab，在预览场景里由 `ObjectFactory.CreateGameObject` 直接创建一个未激活的 GameObject，在其下 `Instantiate` 一份内存副本（未激活，所以任何游戏脚本的 Awake/OnEnable 都不运行），在副本上做与 `Apply` 相同的改写（`Rewrite`），断言改写数等于计划数、改写后不剩站点、`PressActionAssetChecks.CheckRoot` 通过，最后关闭预览场景。不创建、不保存任何资产，所以不会在 Editor 会话里留下已删除资产占用的 GUID（早先“复制到 Fixtures 再删除”的做法会留下）。
    - 不调用 `Invoke()`，不触发任何 `Awake`/`Update`；测试结束不改变 Editor 状态。
    - 场景不在 EditMode 打开，场景里的同一组断言由 namecheck 的 YAML 检查完成。AnimatedButton/PullButton 还没有 `m_action`，在它们的批次里加入。
 5. **删除旧基础设施**：最后一批之后删 `MethodCaller`、`PullButton.methodToCall`/`callObject`、`SetMethod` 调用、`known-methodcallers.txt`、`reflection-sites.txt` 里 `PullButton.methodToCall` 行、`DraggableButton` 的两条字符串（如果到那时还在用；当前数据全空，可一并删），以及 `AGENTS.md` 第 2 条和 phase-h H3 里“待迁移”的措辞。namecheck 的旧 2/3/9 项同时删除，避免检查一个不存在的类型。
@@ -200,12 +200,12 @@ public PressAction Action => m_action;
 - `PressActionTests` 三个测试在迁移前后都通过：`Check(1)` 只读校验、在预览场景的未激活内存副本上改写（不创建资产，不跑游戏脚本的 Awake/OnEnable）、以及对迁移后真实 prefab 的绑定检查。
 - `methodcaller_inventory.py --verify tools/analysis/press-action-manifests/batch-1.json --base <迁移前提交>` 通过；把 `confirmationpopup` OK 按钮的 `m_kind` 临时改成 1 时它报 `m_kind is 1; ConfirmationPopup.ExitGame maps to 2`，说明期望值来自代码而不是 manifest。
 - Play mode：在 MainMenu 打开关于页，按它迁移后的关闭按钮（`Button.Activate()`），调用的是 `LevelsUnlockDialogAction`，页面关闭，控制台 0 条错误。离屏 Editor 截图 `text/menus/AboutPage` 在 `origin/main` 和迁移后逐像素相同。
-- namecheck 自检证明改名目标方法、kind 与方法不一致、新增 kind 无 case、重排 kind、按名字调用、指错组件、动作不在按钮上、孤儿动作、kind 为 `None` 或未定义、已迁移资产残留 MethodCaller 都会失败。
+- namecheck 自检证明改名目标方法、kind 与方法不一致、新增 kind 无 case、重排 kind、按名字调用、指错组件、动作不在按钮上、孤儿动作、kind 为 `None` 或未定义、default 不记日志或 `goto case` 派发或在 default 里读动作字段、已迁移资产残留 MethodCaller 都会失败。
 
 还剩什么：
 
 1. 批次 2 起：带参数的动作（映射表加参数字段、`--verify` 比对参数值）；`AnimatedButton.m_action`；运行时调用方（`Reset`/`SetParameter(s)`/`GetParameter`）与资产同批改写；测试支持代码和 `ScreenshotCapture` 按动作类型找按钮。
-2. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例（届时改用 `LoadPrefabContents`）与 override 检查；批次 7：`PullButton`。
+2. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例与 variant（脚本已显式拒绝，届时改用 `LoadPrefabContents`）；批次 7：`PullButton`。
 3. 试点没有覆盖的按钮路径：确认弹窗的“退出游戏”、通知弹窗、资源加载错误提示和 `ContentNotAvailable` 的提示只在 EditMode 绑定检查和 `--verify` 里验证过，没有在 Play mode 里逐个按过。
 
 ## 未决问题
