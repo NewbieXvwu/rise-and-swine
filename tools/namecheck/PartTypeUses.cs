@@ -6,7 +6,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace NameCheck;
 
 /// <summary>
-/// The references to `BasePart.PartType` in the scripts, counted per file
+/// The references to `BasePart.PartType` in `Assets/Scripts`, `Assets/Editor`
+/// and `Assets/Tests`, in every `#if` branch, counted per file
 /// and compared with `known-part-type-uses.txt`, which may only shrink. I2
 /// (the resource IDs note) moves the code to `ResourceId` one subsystem at a
 /// time; a new use of the enum would be code that the next step has to
@@ -86,34 +87,62 @@ internal static class PartTypeUses
 		}
 	}
 
-	// The line of every reference, by file.
+	// The line of every reference, by file: the scripts with Assets/Editor and
+	// Assets/Tests, each file in every combination of the symbols its #if
+	// directives test (PhysicsQueryChecks.SymbolSets), so Editor-only and
+	// platform code counts. A reference is counted once by its position.
 	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType)
 	{
+		var options = new CSharpParseOptions(LanguageVersion.Latest);
+		var others = new[] { "Editor", "Tests" }
+			.Select(dir => Path.Combine(root, "Assets", dir))
+			.Where(Directory.Exists)
+			.SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+			.OrderBy(path => path, StringComparer.Ordinal)
+			.Select(path => CSharpSyntaxTree.ParseText(Sources.Read(path), options, path));
+		var trees = model.SyntaxTrees.Concat(others).ToArray();
+		var compilation = CSharpCompilation.Create("PartTypeUses", trees,
+			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 		var uses = new List<(string File, int Line)>();
-		foreach (var tree in model.SyntaxTrees)
+		foreach (var tree in trees)
 		{
-			var unit = tree.GetCompilationUnitRoot();
-			// The names a reference can have: the type's own and every
-			// `using` alias in the file (`using PT = BasePart.PartType;`).
-			var names = unit.DescendantNodes().OfType<UsingDirectiveSyntax>()
-				.Where(u => u.Alias != null)
-				.Select(u => u.Alias!.Name.Identifier.ValueText)
-				.Append("PartType")
-				.ToHashSet(StringComparer.Ordinal);
-			var semantics = model.Semantics(tree);
-			foreach (var name in unit.DescendantNodes().OfType<IdentifierNameSyntax>())
+			var text = tree.GetText().ToString();
+			// Every reference, an alias's included, spells the name somewhere in the file.
+			if (!text.Contains("PartType", StringComparison.Ordinal))
 			{
-				if (!names.Contains(name.Identifier.ValueText) || semantics == null)
+				continue;
+			}
+			var found = new SortedSet<(int Line, int Column)>();
+			foreach (var symbols in PhysicsQueryChecks.SymbolSets(text))
+			{
+				var variant = symbols.Length == 0 ? tree : CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), tree.FilePath);
+				var semantics = (variant == tree ? compilation : compilation.ReplaceSyntaxTree(tree, variant)).GetSemanticModel(variant);
+				var unit = variant.GetCompilationUnitRoot();
+				// The names a reference can have: the type's own and every
+				// `using` alias in the file (`using PT = BasePart.PartType;`).
+				var names = unit.DescendantNodes().OfType<UsingDirectiveSyntax>()
+					.Where(u => u.Alias != null)
+					.Select(u => u.Alias!.Name.Identifier.ValueText)
+					.Append("PartType")
+					.ToHashSet(StringComparer.Ordinal);
+				foreach (var name in unit.DescendantNodes().OfType<IdentifierNameSyntax>())
 				{
-					continue;
-				}
-				var info = semantics.GetSymbolInfo(name);
-				var symbol = info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
-				if (symbol is INamedTypeSymbol named && model.FromSymbol(named) == partType)
-				{
-					uses.Add((CodeModel.Relative(root, tree.FilePath), name.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
+					if (!names.Contains(name.Identifier.ValueText))
+					{
+						continue;
+					}
+					var info = semantics.GetSymbolInfo(name);
+					var symbol = info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
+					if (symbol is INamedTypeSymbol named && model.FromSymbol(named) == partType)
+					{
+						var position = name.GetLocation().GetLineSpan().StartLinePosition;
+						found.Add((position.Line + 1, position.Character));
+					}
 				}
 			}
+			var file = CodeModel.Relative(root, tree.FilePath);
+			uses.AddRange(found.Select(f => (file, f.Line)));
 		}
 		return uses.ToLookup(use => use.File, use => use.Line, StringComparer.Ordinal);
 	}

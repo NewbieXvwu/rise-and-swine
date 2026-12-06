@@ -428,15 +428,20 @@ data check (1) rejects one in a level's component payload.
 I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moves
 the game from the part enum to `ResourceId` one subsystem at a time.
 `known-part-type-uses.txt` lists, per file, the references to
-`BasePart.PartType` in `Assets/Scripts`, as `path|count`, and may only shrink.
+`BasePart.PartType` in `Assets/Scripts`, `Assets/Editor` and `Assets/Tests`,
+as `path|count`, and may only shrink. Each file is read in every combination
+of the symbols its `#if` directives test (as the physics query check does), so
+Editor-only and platform code counts; a reference is counted once by its
+position.
 A reference is a name Roslyn binds to the enum type: `BasePart.PartType`,
-`PartType` inside `BasePart` and its subclasses, a `using` alias of it and the
-alias's uses. A value of the type that never names it (`m_partType`,
+`PartType` inside `BasePart` and its subclasses, `nameof(BasePart.PartType)`,
+a `using` alias of it and the alias's uses. A value of the type that never names it (`m_partType`,
 `CustomPartInfo.PartType`) is not one, nor is another type called `PartType`.
 
 - A file with more references than the list allows fails, at every
   reference, and so does a file the list does not name.
-- A file with fewer fails until the list is updated with `--update-snapshots`.
+- A file with fewer, or a deleted file the list still names, fails until the
+  list is updated with `--update-snapshots`.
 - With a base (`tools/check.py` passes its merge base as `--style-base`), no
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
@@ -586,11 +591,14 @@ the expected problem:
     `TextMesh`;
 25. changes the prefix of `PartBox.TutorialShownKey`, a key a property getter
     builds, and renumbers `BasePart.PartTier.Legendary`;
-26. writes `partType="49"` (`MAX`) into a blueprint and drops a `partType`;
-27. names `BasePart.PartType` in a new file, also through a `using` alias
-    (passing: another enum called `PartType`), removes a use from `GameData`
-    without updating `known-part-type-uses.txt`, and raises a count over the
-    one committed in the fixture's Git base.
+26. writes `partType="49"` (`MAX`) into a blueprint, drops a `partType`, and
+    removes the fixture's only blueprint;
+27. names `BasePart.PartType` in a new file, also through a `using` alias, and
+    only under `#if UNITY_EDITOR` and in `nameof` (passing: another enum called
+    `PartType`), removes a use from `GameData` without updating
+    `known-part-type-uses.txt`, and, against a Git base committed in the
+    fixture, raises a count over the base's and deletes `GameData.cs` (passing:
+    `git mv` of `GameData.cs` with the list regenerated).
 
 CI runs it on every pull request.
 
@@ -604,9 +612,6 @@ CI runs it on every pull request.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
   name; `expected/part-types.txt` makes renumbering `BasePart.PartType` a
   reviewed change, and check 16 keeps the shipped blueprints inside it.
-- The part type uses (15) are counted in `Assets/Scripts` only. Tests cannot
-  name the enum (they do not reference Assembly-CSharp), but `Assets/Editor`
-  could; no script there does today.
 - Outside save keys, runtime strings built from variables or interpolated
   strings are outside the snapshots. The game code should prefer `nameof`
   where it can.

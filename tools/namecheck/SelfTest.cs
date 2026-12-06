@@ -1143,6 +1143,14 @@ internal static class SelfTest
 				Restorer(blueprint),
 				"c1.bytes:4: ", "a ContraptionDatasetUnit has no partType");
 
+			Check(
+				fixture,
+				failures,
+				"ship no contraption blueprint",
+				() => File.Delete(blueprint),
+				Restorer(blueprint),
+				"Assets: no contraption blueprint");
+
 			var partTypeProbe = Path.Combine(fixture, ProbeFolder, "SelfTestPartTypeProbe.cs");
 			Check(
 				fixture,
@@ -1152,6 +1160,14 @@ internal static class SelfTest
 					"using Kind = BasePart.PartType;\npublic class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n\tprivate bool IsPig() => m_type == Kind.Pig;\n}\n"), new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe),
 				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (3 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
+			Check(
+				fixture,
+				failures,
+				"name BasePart.PartType only in Editor code and in nameof",
+				() => File.WriteAllText(partTypeProbe, InNamespace(NamespacePrefix(basePart).TrimEnd('.'),
+					"public class SelfTestPartTypeProbe\n{\n#if UNITY_EDITOR\n\tprivate BasePart.PartType m_type;\n#endif\n\tprivate string m_name = nameof(BasePart.PartType);\n}\n"), new UTF8Encoding(false)),
+				() => File.Delete(partTypeProbe),
+				"SelfTestPartTypeProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed by tools/namecheck/known-part-type-uses.txt)");
 			CheckClean(
 				fixture,
 				failures,
@@ -1166,7 +1182,7 @@ internal static class SelfTest
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
 				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
-			CheckPartTypeUsesGrowth(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
+			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 
 			Check(
 				fixture,
@@ -1730,32 +1746,65 @@ internal static class SelfTest
 		}
 	}
 
-	// The list may only shrink: raising a count over the base's fails even
-	// when the code has the uses it lists.
-	private static void CheckPartTypeUsesGrowth(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
+	// known-part-type-uses.txt against a Git base: raising a count over the
+	// base's fails even when the code has the uses it lists; a moved file
+	// keeps its allowance; a deleted file's row is stale.
+	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
+		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
+		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
 		var restoreList = Restorer(list);
-		RunGit(fixture, "add", PartTypeUses.ListPath);
+		RunGit(fixture, "add", PartTypeUses.ListPath, gameData, gameData + ".meta");
 		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
 			"-c", "commit.gpgsign=false", "commit", "-qm", "Part type uses");
-		var probe = InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"part type uses: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
 		try
 		{
-			File.WriteAllText(partTypeProbe, probe, new UTF8Encoding(false));
+			File.WriteAllText(partTypeProbe, InNamespace(partTypeNamespace, "public class SelfTestPartTypeProbe\n{\n\tprivate BasePart.PartType m_type;\n}\n"), new UTF8Encoding(false));
 			File.AppendAllText(list, ProbeFolder + "/SelfTestPartTypeProbe.cs|1\n");
-			s_breakages++;
-			var problems = new List<string>();
-			PartTypeUses.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update: false, problems);
-			var expected = $"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink";
-			if (problems.Count != 1 || problems[0] != expected)
+			Expect("raise the list over the base's", Run(),
+				$"{PartTypeUses.ListPath}: the list grew for {ProbeFolder}/SelfTestPartTypeProbe.cs (0 → 1); it may only shrink");
+			File.Delete(partTypeProbe);
+			restoreList();
+
+			File.Delete(Path.Combine(fixture, gameData));
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			RunGit(fixture, "checkout", "-q", "--", gameData);
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", gameData, moved);
+			RunGit(fixture, "mv", gameData + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
 			{
-				failures.Add($"part type uses: a list that grows over the base's should fail with \"{expected}\"; got: {string.Join(" | ", problems)}");
+				failures.Add($"part type uses: a moved file should keep its allowance: {string.Join(" | ", afterMove)}");
 			}
 		}
 		finally
 		{
 			File.Delete(partTypeProbe);
+			// Back to the commit: GameData.cs at its path, the list as it was.
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
 			restoreList();
 		}
 	}
