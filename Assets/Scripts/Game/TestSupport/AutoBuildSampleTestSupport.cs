@@ -213,7 +213,7 @@ namespace RiseAndSwine.TestSupport
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
 				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen of level 1-1", LoadTimeoutSeconds);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
-				Require(manager.m_oneStarContraption != null, "Level 1-1 has no blueprint for the pig mechanic.");
+				Require(manager.OneStarContraption != null, "Level 1-1 has no blueprint for the pig mechanic.");
 				Require(manager.ContraptionProto.Parts.Count == 0, "Level 1-1 started with parts on the grid.");
 
 				// What the mechanic button does (BaseGameMode: AutoBuilding builds
@@ -222,7 +222,7 @@ namespace RiseAndSwine.TestSupport
 				yield return WaitFor(() => manager.gameState == LevelManager.GameState.Building, "the pig mechanic to finish", LoadTimeoutSeconds);
 
 				var sample = new StringBuilder();
-				sample.Append(manager.m_oneStarContraption.name).Append('\n');
+				sample.Append(manager.OneStarContraption.name).Append('\n');
 				foreach (BasePart part in manager.ContraptionProto.Parts)
 				{
 					sample.Append(part.m_partType)
