@@ -22,7 +22,7 @@ namespace RiseAndSwine.Ui
 		public static UIDocument CreateDocument(GameObject host, int sortingOrder)
 		{
 			PanelSettings panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
-			panelSettings.hideFlags = HideFlags.DontSave;
+			panelSettings.hideFlags = RuntimeUi.Unsaved;
 			panelSettings.themeStyleSheet = ScriptableObject.CreateInstance<ThemeStyleSheet>();
 			panelSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
 			panelSettings.scale = RuntimeUi.PointScale(0f, 0f);
@@ -123,7 +123,7 @@ namespace RiseAndSwine.Ui
 				{
 					return FontDefinition.FromFont(font);
 				}
-				fontAsset.hideFlags = HideFlags.DontSave;
+				fontAsset.hideFlags = RuntimeUi.Unsaved;
 				List<FontAsset> list = new List<FontAsset>();
 				foreach (string path in paths)
 				{
@@ -160,7 +160,7 @@ namespace RiseAndSwine.Ui
 				}
 				if (fontAsset != null)
 				{
-					fontAsset.hideFlags = HideFlags.DontSave;
+					fontAsset.hideFlags = RuntimeUi.Unsaved;
 				}
 				RuntimeUi.s_assets[font] = fontAsset;
 			}
@@ -529,6 +529,12 @@ namespace RiseAndSwine.Ui
 			VisualElement visualElement = panel.Pick(point);
 			return visualElement != null && visualElement != document.rootVisualElement;
 		}
+
+		// Made in code, so never saved, but free to unload. HideFlags.DontSave also
+		// has DontUnloadUnusedAsset: in the Editor every Play mode session then left
+		// its panel settings and, once a domain reload had emptied the caches below,
+		// their font assets loaded until the Editor quit (PlayModeObjectLeakTests).
+		private const HideFlags Unsaved = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
 
 		private static readonly Dictionary<Font, FontAsset> s_assets = new Dictionary<Font, FontAsset>();
 

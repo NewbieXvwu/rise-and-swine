@@ -170,7 +170,7 @@ namespace RiseAndSwine.TestSupport
 				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0);
 				yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, "the build screen", 60f);
 				LevelManager manager = WPFMonoBehaviour.levelManager;
-				TextAsset blueprint = manager.m_oneStarContraption;
+				TextAsset blueprint = manager.OneStarContraption;
 				Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 				manager.ConstructionUI.ClearContraption();
 				manager.CurrentGameMode.BuildContraption(WPFPrefs.LoadContraptionDataset(blueprint));

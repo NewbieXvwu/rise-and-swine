@@ -7,6 +7,7 @@ using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -16,12 +17,12 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return enabledSpinButton.activeSelf;
+				return m_enabledSpinButton.activeSelf;
 			}
 			set
 			{
-				enabledSpinButton.SetActive(value);
-				disabledSpinButton.SetActive(!value);
+				m_enabledSpinButton.SetActive(value);
+				m_disabledSpinButton.SetActive(!value);
 			}
 		}
 
@@ -29,7 +30,7 @@ namespace RiseAndSwine.Rewards
 		{
 			set
 			{
-				TextMeshPro[] textMeshes = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshPro>(true);
+				TextMeshPro[] textMeshes = m_enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshPro>(true);
 				for (int i = 0; i < textMeshes.Length; i++)
 				{
 					textMeshes[i].text = value;
@@ -42,12 +43,12 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return enabledDoneButton.activeSelf;
+				return m_enabledDoneButton.activeSelf;
 			}
 			set
 			{
-				enabledDoneButton.SetActive(value);
-				disabledDoneButton.SetActive(!value);
+				m_enabledDoneButton.SetActive(value);
+				m_disabledDoneButton.SetActive(!value);
 			}
 		}
 
@@ -55,12 +56,12 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return enabledDoneButton.activeSelf && disabledDoneButton.activeSelf;
+				return m_enabledDoneButton.activeSelf && m_disabledDoneButton.activeSelf;
 			}
 			set
 			{
-				enabledDoneButton.SetActive(!value);
-				disabledDoneButton.SetActive(!value);
+				m_enabledDoneButton.SetActive(!value);
+				m_disabledDoneButton.SetActive(!value);
 			}
 		}
 
@@ -80,11 +81,11 @@ namespace RiseAndSwine.Rewards
 				Destroy(gameObject);
 				return;
 			}
-			rendererMaterials = new Dictionary<MeshRenderer, Material[]>();
-			MeshRenderer[] renderers = enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
+			m_rendererMaterials = new Dictionary<MeshRenderer, Material[]>();
+			MeshRenderer[] renderers = m_enabledSpinButton.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
 			for (int i = 0; i < renderers.Length; i++)
 			{
-				rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
+				m_rendererMaterials.Add(renderers[i], renderers[i].sharedMaterials);
 			}
 			EventManager.Connect(new EventManager.OnEvent<LevelUpEvent>(OnLevelUpEvent));
 			DontDestroyOnLoad(this);
@@ -146,13 +147,13 @@ namespace RiseAndSwine.Rewards
 			const float popupDepthFromHudCamera = 6f;
 			base.Open();
 			transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * popupDepthFromHudCamera;
-			lootWheel.ForceReInit();
+			m_lootWheel.ForceReInit();
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
 		}
 
 		public void RefreshSpinButtonTranslation()
 		{
-			TextMeshLocale[] locales = enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
+			TextMeshLocale[] locales = m_enabledSpinButton.transform.parent.GetComponentsInChildren<TextMeshLocale>(true);
 			for (int i = 0; i < locales.Length; i++)
 			{
 				locales[i].RefreshTranslation(null);
@@ -161,11 +162,11 @@ namespace RiseAndSwine.Rewards
 
 		public void ResetSpinButtonTextMaterials()
 		{
-			if (rendererMaterials == null)
+			if (m_rendererMaterials == null)
 			{
 				return;
 			}
-			foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in rendererMaterials)
+			foreach (KeyValuePair<MeshRenderer, Material[]> keyValuePair in m_rendererMaterials)
 			{
 				keyValuePair.Key.sharedMaterials = keyValuePair.Value;
 			}
@@ -173,22 +174,27 @@ namespace RiseAndSwine.Rewards
 
 		private static LootWheelPopup s_instance;
 
-		private Dictionary<MeshRenderer, Material[]> rendererMaterials;
+		private Dictionary<MeshRenderer, Material[]> m_rendererMaterials;
 
+		[FormerlySerializedAs("lootWheel")]
 		[SerializeField]
-		private LootWheel lootWheel;
+		private LootWheel m_lootWheel;
 
+		[FormerlySerializedAs("enabledDoneButton")]
 		[SerializeField]
-		private GameObject enabledDoneButton;
+		private GameObject m_enabledDoneButton;
 
+		[FormerlySerializedAs("disabledDoneButton")]
 		[SerializeField]
-		private GameObject disabledDoneButton;
+		private GameObject m_disabledDoneButton;
 
+		[FormerlySerializedAs("enabledSpinButton")]
 		[SerializeField]
-		private GameObject enabledSpinButton;
+		private GameObject m_enabledSpinButton;
 
+		[FormerlySerializedAs("disabledSpinButton")]
 		[SerializeField]
-		private GameObject disabledSpinButton;
+		private GameObject m_disabledSpinButton;
 
 		private ResourceBar m_resourceBar;
 

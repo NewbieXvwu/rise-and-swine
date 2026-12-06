@@ -1,12 +1,42 @@
 ﻿using System;
 using System.Collections;
+using RiseAndSwine.Core;
 using UnityEngine;
 
 namespace RiseAndSwine.Presentation
 {
 	[Serializable]
-	public class PointLightSource : MonoBehaviour
+	public class PointLightSource : MonoBehaviour, ICreationOrdered
 	{
+		// When this light was made, for the order of the light pool
+		// (PointLightContainer.SortInCreationOrder): the level record being
+		// loaded at the time, or CreationKey.CreatedAfterLoad, and a number
+		// that grows with every ordered object made. The original game's pool
+		// was newest light first, by the instance ID Unity gave the object when
+		// it was made, also when it was made inactive
+		// (docs/research/retail-light-order.md). Awake and OnEnable only run
+		// once the object is active, so both are taken when the component is
+		// constructed, which Unity does when it makes the object. They describe
+		// this instance, so they are not serialized and a copy gets its own.
+		[NonSerialized]
+		private CreationKey m_creationKey = CreationKey.Take();
+
+		public int CreationRecord => m_creationKey.Record;
+
+		public long CreationSequence => m_creationKey.Sequence;
+
+		CreationKey ICreationOrdered.CreationKey => m_creationKey;
+
+		// A light that came with a level record: LevelLoader gives it the
+		// record itself, so its place in the pool does not depend on when a
+		// data source makes the record's objects.
+		internal void SetLoaderRecord(int record)
+		{
+			m_creationKey = m_creationKey.WithRecord(record);
+		}
+
+		void ICreationOrdered.SetLoaderRecord(int record) => SetLoaderRecord(record);
+
 		public bool isEnabled
 		{
 			get

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -14,16 +15,16 @@ namespace RiseAndSwine.Ui
 		public void SetInitialValues()
 		{
 			int num = 0;
-			foreach (string text in ButtonOrder)
+			foreach (string text in m_buttonOrder)
 			{
 				Transform transform = base.transform.FindChildRecursively(text);
 				if (!(transform == null) && (!(transform.GetComponent<Collider>() != null) || transform.GetComponent<Collider>().enabled))
 				{
-					if (dicOriginalButtonsTransforms.ContainsKey(text))
+					if (m_originalButtonTransforms.ContainsKey(text))
 					{
-						transform.localPosition = dicOriginalButtonsTransforms[text].position;
-						transform.localRotation = dicOriginalButtonsTransforms[text].rotation;
-						transform.localScale = dicOriginalButtonsTransforms[text].scale;
+						transform.localPosition = m_originalButtonTransforms[text].position;
+						transform.localRotation = m_originalButtonTransforms[text].rotation;
+						transform.localScale = m_originalButtonTransforms[text].scale;
 					}
 					else
 					{
@@ -31,7 +32,7 @@ namespace RiseAndSwine.Ui
 						value.position = transform.localPosition;
 						value.rotation = transform.localRotation;
 						value.scale = transform.localScale;
-						dicOriginalButtonsTransforms.Add(text, value);
+						m_originalButtonTransforms.Add(text, value);
 					}
 					float num2 = Mathf.Sign(transform.transform.position.x);
 					transform.transform.localRotation *= Quaternion.AngleAxis(num2 * -180f, Vector3.back);
@@ -41,10 +42,11 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		[FormerlySerializedAs("ButtonOrder")]
 		[SerializeField]
-		private List<string> ButtonOrder = new List<string>();
+		private List<string> m_buttonOrder = new List<string>();
 
-		private Dictionary<string, OriginalTransform> dicOriginalButtonsTransforms = new Dictionary<string, OriginalTransform>();
+		private Dictionary<string, OriginalTransform> m_originalButtonTransforms = new Dictionary<string, OriginalTransform>();
 
 		private struct OriginalTransform
 		{

@@ -64,9 +64,9 @@ namespace RiseAndSwine.Construction
 			{
 				ActivateToggleList(false);
 			}
-			if (!m_powerupTutorialShown && !WPFMonoBehaviour.levelManager.m_showPowerupTutorial)
+			if (!m_powerupTutorialShown && !WPFMonoBehaviour.levelManager.ShowPowerupTutorial)
 			{
-				WPFMonoBehaviour.levelManager.m_showPowerupTutorial = true;
+				WPFMonoBehaviour.levelManager.ShowPowerupTutorial = true;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 				m_openList = true;
 			}

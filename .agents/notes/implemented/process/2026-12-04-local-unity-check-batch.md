@@ -73,7 +73,7 @@ Status: implemented
 
 - **收益**：8–10 个不冲突的 PR 从 1.5 小时降到约 10 分钟；成功状态仍覆盖每个 PR 的 head；冲突 PR 不会被误测，也不会被误发状态。
 - **代价与已知上限**：批量失败时没有逐 PR 归因，调用者要把列表里的 PR 逐个重跑（每个最多 10 分钟）；这是有意的，因为归因需要人的判断，也需要额外测试。合并顺序会影响冲突结果：后面的 PR 可能只是和前面的 PR 冲突，报告只说“单独跑”，不自动换顺序重试。运行期间被 force-push 的 PR，状态仍贴在开始时测过的旧 head 上；新 head 没有状态，需要重跑。
-- **单 PR 也测合并树**：状态贴在 head 上，但测的是 `origin/main` + head；检查之后 main 又前进时，合并前不会重测（与批量相同）。和 main 冲突的 PR 得到 failure 状态，要先把 main 合进分支。运行结束时 worktree 回到 detached `origin/main`。失败详情（失败的测试、编译错误、控制台错误）打印到调用者的日志，因为 `Logs/local-unity-check/` 会被下一次运行覆盖。
+- **单 PR 也测合并树**：状态贴在 head 上，但测的是 `origin/main` + head；检查之后 main 又前进时，合并前不会重测（与批量相同）。通过的合并树记在 `Logs/local-unity-check/passed-trees.txt`，同样内容的新 head 直接沿用结果（[本机 Unity 检查提速](2026-12-07-local-check-speed.md)，那里也写了测试顺序、每次检查前换 Editor 和 parity 覆盖的回放）。和 main 冲突的 PR 得到 failure 状态，要先把 main 合进分支。运行结束时 worktree 回到 detached `origin/main`。失败详情（失败的测试、编译错误、控制台错误）打印到调用者的日志，因为 `Logs/local-unity-check/` 会被下一次运行覆盖。
 - **改动文件列表在本地算**：`gh pr diff` 对超过 300 个文件的 PR 返回 406（#241），以前会退回“全部重跑”并让 level-bake 探测失效；现在 fetch `refs/pull/<pr>/head` 后用 `git diff origin/main...head`。所有 `script eval` 走 `editor_eval`，超时 300 秒：CLI 默认 30 秒，Editor 在导入大检出时会超时（#241 的单独运行因此失败一次）。
 - **对 level-bake 的前向依赖**：当前 main 的 `affected.py` 还没有 `level-bake`；在它出现之前，探测会以非零退出，脚本把 stderr 丢掉并按“不需要”处理。level baker 的 PR 把该检查合入后，这段代码会自动生效；如果那个检查改名或改语义，这里要同步。
 - **重置会删掉集成 worktree 里未跟踪、未忽略的文件**：这个 worktree 只给检查用，不放手写的东西。要保留的未跟踪目录写在 `worktree_keep` 里；新加一个 Editor 或 CLI 需要跨运行保留、又没有被忽略的目录时，要加到那里。

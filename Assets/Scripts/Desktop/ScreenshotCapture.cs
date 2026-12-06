@@ -803,7 +803,7 @@ namespace RiseAndSwine.Desktop
 			ScreenshotCapture.RemoveDailyLootCrates();
 			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 			LevelManager levelManager = WPFMonoBehaviour.levelManager;
-			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || levelManager.m_oneStarContraption == null)
+			if (levelManager == null || levelManager.gameState != LevelManager.GameState.Building || levelManager.OneStarContraption == null)
 			{
 				Fail(id, "build", "no construction screen or no one-star blueprint");
 				yield break;
@@ -817,7 +817,7 @@ namespace RiseAndSwine.Desktop
 			// otherwise only raised by collecting desserts in the run.
 			if (desserts > 0)
 			{
-				levelManager.m_CollectedDessertsCount = desserts;
+				levelManager.CollectedDessertsCount = desserts;
 			}
 			UnityEngine.Random.InitState(Seed);
 			EventManager.Send(new UIEvent(UIEvent.Type.Play));
@@ -848,7 +848,7 @@ namespace RiseAndSwine.Desktop
 				yield break;
 			}
 			Stage(id, "toolbox");
-			WPFMonoBehaviour.levelManager.m_showPowerupTutorial = true;
+			WPFMonoBehaviour.levelManager.ShowPowerupTutorial = true;
 			ToolboxButton toolbox = FindAnyObjectByType<ToolboxButton>(FindObjectsInactive.Include);
 			if (toolbox == null)
 			{
@@ -882,7 +882,7 @@ namespace RiseAndSwine.Desktop
 			}
 			Stage(id, "auto-build");
 			UnityEngine.Random.InitState(Seed);
-			if (levelManager.m_oneStarContraption != null)
+			if (levelManager.OneStarContraption != null)
 			{
 				levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
 				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
@@ -916,9 +916,9 @@ namespace RiseAndSwine.Desktop
 				yield break;
 			}
 			Stage(id, "gift");
-			WPFMonoBehaviour.levelManager.m_SuperGlueAllowed = true;
-			WPFMonoBehaviour.levelManager.m_SuperMagnetAllowed = false;
-			WPFMonoBehaviour.levelManager.m_TurboChargeAllowed = false;
+			WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue = true;
+			WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet = false;
+			WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge = false;
 			WPFMonoBehaviour.levelManager.SetGameState(LevelManager.GameState.MechanicGiftScreen);
 			UnityEngine.Random.InitState(Seed);
 			ScreenshotCapture.RestartParticles();
@@ -983,7 +983,7 @@ namespace RiseAndSwine.Desktop
 				}
 				Stage(id, "auto-build");
 				UnityEngine.Random.InitState(Seed);
-				if (levelManager.m_oneStarContraption != null)
+				if (levelManager.OneStarContraption != null)
 				{
 					levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
 					yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
@@ -1194,7 +1194,7 @@ namespace RiseAndSwine.Desktop
 		// which a forced cake race never fetches, so a missing one becomes the Pig.
 		private bool BuildCakeRaceBlueprint(string id, LevelManager levelManager)
 		{
-			if (levelManager.m_oneStarContraption == null)
+			if (levelManager.OneStarContraption == null)
 			{
 				Fail(id, "build", "the level has no one-star blueprint");
 				return false;
@@ -1214,7 +1214,7 @@ namespace RiseAndSwine.Desktop
 					ScreenshotCapture.SetKingsFavorite(favoriteComponent);
 				}
 			}
-			foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(levelManager.m_oneStarContraption).ContraptionDatasetList)
+			foreach (ContraptionDataset.ContraptionDatasetUnit unit in WPFPrefs.LoadContraptionDataset(levelManager.OneStarContraption).ContraptionDatasetList)
 			{
 				GameObject prefab = WPFMonoBehaviour.gameData.GetPart((BasePart.PartType)unit.partType);
 				if (prefab == null)
@@ -1253,14 +1253,14 @@ namespace RiseAndSwine.Desktop
 			ScreenshotCapture.RemoveDailyLootCrates();
 			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 			LevelManager levelManager = WPFMonoBehaviour.levelManager;
-			if (levelManager == null || !levelManager.m_raceLevel)
+			if (levelManager == null || !levelManager.IsRaceLevel)
 			{
 				Fail(id, "build", "R-1 did not load as a race level");
 				yield break;
 			}
 			Stage(id, "auto-build");
 			UnityEngine.Random.InitState(Seed);
-			if (levelManager.m_oneStarContraption != null)
+			if (levelManager.OneStarContraption != null)
 			{
 				levelManager.SetGameState(LevelManager.GameState.AutoBuilding);
 				yield return WaitFor(() => levelManager == null || levelManager.gameState == LevelManager.GameState.Building, AutoBuildTimeoutFrames);
@@ -2389,7 +2389,7 @@ namespace RiseAndSwine.Desktop
 			Stage(runId, "auto-build");
 			// An empty grid cannot start, so the level's own one-star blueprint is
 			// built first, as the blueprint button would.
-			if (levelManager.m_oneStarContraption != null)
+			if (levelManager.OneStarContraption != null)
 			{
 				UnityEngine.Random.InitState(Seed);
 				levelManager.SetGameState(LevelManager.GameState.AutoBuilding);

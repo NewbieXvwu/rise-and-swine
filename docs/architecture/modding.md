@@ -12,51 +12,52 @@ Status: **decided** (GOAL.md phase I1, 2026-11-29). This is the target architect
 ## I2. Open registries
 
 ### IDs
-`ResourceId` is a readonly struct `namespace:path`. The namespace matches `[a-z0-9_]+` and the path `[a-z0-9_./-]+`. Vanilla uses the namespace `rs`; a mod uses its manifest ID. Examples: `rs:balloon`, `rs:episode_1/level_05`, `rs:achievement/well_grounded`.
+`ResourceId` is a mutable `[Serializable]` struct spelling `namespace:path`. The namespace matches `[a-z0-9_]+` and the path `[a-z0-9_]+(/[a-z0-9_]+)*`, at most 128 characters. Vanilla uses the namespace `rs`; a mod uses its manifest ID. Examples: `rs:balloon`, `rs:episode_1/level_05`.
 
-`ResourceId` parses once, compares ordinally and serializes as its string. A `[ResourceIdField]` property drawer edits it in the Inspector.
+`ResourceId.Parse` validates the format and interns the string; equality compares the reference first and then ordinally, and `GetHashCode` is the string's, so no ordering may depend on it. A value that came from Unity serialization is compared ordinally and is interned as the registry key when it is registered. The default value is `ResourceId.None`, is invalid, and is the same value as the empty string Unity writes for a missing ID. There is no Inspector drawer yet; a `[ResourceIdField]` attribute is deferred.
 
 ### Registry
-`Registry<T> where T : ContentDefinition` is a `ScriptableObject`-based definition keyed by `ResourceId`. Its lifecycle:
+`Registry<T> where T : ContentDefinition` is a plain class (not a `ScriptableObject`) that holds definitions keyed by `ResourceId`. `Register` logs an error and throws for a null definition, an invalid or duplicate ID, or a call after `Freeze`; `Get` logs and throws when the ID is absent; `TryGet` is the silent probe. Lookups go through a dictionary; `All` keeps registration order. Runtime indices are never persisted or sent anywhere.
 
-1. **Bootstrap:** before the first scene, a `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` hook builds the registries.
-2. **Vanilla:** register in the order of the vanilla catalog asset, which keeps today's order (`GameData.m_parts`, `PartOrder.bytes`).
-3. **Mods:** register in the mod load order (topological by dependency, ties broken by mod ID).
-4. **Freeze:** after freezing, the registry is read-only. Lookups go through a dictionary; enumeration keeps registration order. Runtime indices are never persisted or sent anywhere.
+Its lifecycle:
 
-The registries are `Parts`, `Levels`, `Episodes`, `Achievements`, `LocalizationTables` and `Backgrounds`. Today these are found by `Resources.Load` paths (`GameManager.cs:917`, `Environment/Background/<name>`).
+1. **Vanilla:** `PartRegistry` builds `PartDefinition`s in memory from `GameData.m_parts`, in the same order, after `GameManager` has `gameData` and before the first lookup (I2-4). In I2 the definitions carry only `Id` and `Prefab`.
+2. **Mods:** mod definitions register after the vanilla ones, in mod load order (topological by dependency, ties broken by mod ID).
+3. **Freeze:** the game freezes the registry after registration; `Register` throws from then on. `Registry.Override` arrives with I5.
+
+In I2 the only registry is `Parts`. `Levels` and `Episodes` come with the I3 definitions, and `Backgrounds` with its own definition; there is no `Achievements` registry.
 
 ### Parts and the legacy enum
-`BasePart.PartType` (`BasePart.cs:1023-1075`) has implicit values 0..49. Inserting a value today would silently renumber saves.
+`BasePart.PartType` (`BasePart.cs:1017`) has implicit values 0..49 (`Unknown = 0` … `TimeBomb = 48`, `MAX = 49`). Inserting a value today would silently renumber saves.
 
 1. Freeze it as `LegacyPartType` with explicit values (`Balloon = 1`, …, `TimeBomb = 48`). Its only consumers are the compatibility table and the readers of old data.
-2. Each `PartDefinition` carries `legacyType` (nullable) and `legacyName` (the enum spelling that save keys use: `part_Balloon`, `IsPartTutorialShown_Balloon`, `LastUsed_Balloon`; see `GameProgress.cs:676-725`, `PartBox.cs:13`, `CustomizationManager.cs:333`).
-3. The 154 hard-coded uses (top files: `Contraption.cs` 62, `PartListing.cs` 37, `ConstructionUI.cs` 15) become one of three things:
+2. The legacy integers and member names live only in `LegacyPartIds` (in `RiseAndSwine.Parts`): 48 rows, with `ToId(int)`, `TryToLegacy(ResourceId, out LegacyPartType)`, `SaveName(ResourceId)` and `FromSaveName(string)`. `PartDefinition` carries no legacy fields. Save keys such as `part_Balloon`, `IsPartTutorialShown_Balloon` and `LastUsed_Balloon` are built with `LegacyPartIds.SaveName` (`GameProgress.cs:727-776`, `PartBox.cs:13`, `CustomizationManager.cs:333`).
+3. The 343 lines that use the enum (411 occurrences; 160 `PartType.<member>` literals in 38 members) become one of three things:
    - comparisons against `PartIds.Balloon` constants (`static readonly ResourceId`);
-   - capability flags on the definition. Many `switch`es ask "is this an engine/wheel/balloon-like part"; those become `PartDefinition.Category` and tags. This is what lets a modded part behave like a vanilla one without patching every switch;
-   - polymorphism on the part's component, where a switch really dispatches behaviour.
+   - capability flags on the definition. The five if-chains that ask "is this an engine/wheel/balloon-like part" (`BasePart.BaseType`, `CartWheel`, `Engine`, `FanPropeller`, `InGameFlightMenu`) become `PartDefinition.Category` and tags. This is what lets a modded part behave like a vanilla one without patching every if-chain;
+   - polymorphism on the part's component, where an if-chain really dispatches behaviour.
+4. `BasePart.Id` is the instance's runtime identity, not the definition it came from. `Balloons2/3` and `Sandbag2/3` rewrite their own type during `Initialize` (`Balloon` before counting, `Sandbag` after counting, both before `Instantiate` copies the extra parts), and comparisons follow the rewritten ID. A definition reference added in I3 answers "which prefab"; it must never replace `Id` in a comparison.
 
 ### Persistence
-- **Contraption XML** (`ContraptionDataset.cs:39-40`, written in `Contraption.cs:597`, `GameMode.cs:400`): add attribute `part="rs:balloon"` (and `variant` for skins) and keep writing `partType="1"` for vanilla parts.
-  - An old build can still read a new vanilla save. Readers prefer `part` and fall back to `partType`.
+- **Contraption XML** (`ContraptionDataset.cs:39-40`, written in `Contraption.cs:597`, `GameMode.cs:400`): the `partType` integer stays for I2 and is read and written through `LegacyPartIds` (`ToId`/`TryToLegacy`). An undefined integer logs an error and keeps today's control flow. The `part="rs:…"` attribute and `variant` are deferred to I5, when only mod parts need them.
   - **Validate every unit before building.** If any part is not registered (a mod was removed), the contraption is not built and the file is not touched. Building a partial contraption that autosave would then overwrite is the failure mode to avoid. The player gets "missing parts: …" with the option to discard.
   - The 608 + 31 bundled blueprint `.bytes` stay as they are. They contain vanilla ints only, read through the table.
-- **GameProgress:** vanilla keeps its existing key strings exactly. `PartDefinition.LegacySaveName` produces `Balloon` for vanilla. Modded play uses its own save profile (I5), so a vanilla save never meets a mod ID.
-- **Level data:** `m_partTypeCounts`, `m_partsToUnlockOnCompletion` and `m_extraPartsForSecondStar` (`LevelManager.cs:1546,1619,1625`) store enum ints inside `.bytes`. They are converted to `ResourceId` lists during level baking (I3), so after I3 no level contains a part integer.
-- **Skins:** custom parts are keyed by prefab name (`CustomizationManager.cs:6-75`). They become `SkinDefinition`s (`rs:balloon/gold`) with `legacySaveName` = today's prefab name, so unlock state carries over unchanged.
+- **GameProgress:** vanilla keeps its existing key strings exactly; the part keys use `LegacyPartIds.SaveName(Id)` and produce the same `part_Balloon` spelling. Modded play uses its own save profile (I5), so a vanilla save never meets a mod ID.
+- **Level data:** `m_partTypeCounts`, `m_partsToUnlockOnCompletion` and `m_extraPartsForSecondStar` (`LevelManager.cs:1546,1619,1625`) store enum ints inside `.bytes` today. I2-7 changes the serialized fields to `ResourceId` (with `[LevelDataName]` aliases) and adds a temporary integer-to-ID conversion to `ObjectDeserializer`; the baker rebakes all 277 levels from `.bytes`, so after I2-7 no serialized level field holds a part integer even though the `.bytes` payloads still do. I3 deletes `ObjectDeserializer` and `.bytes` only after I2-7 has merged.
+- **Skins:** custom parts are keyed by prefab name (`CustomizationManager.cs:6-75`). I2 leaves this unchanged; I3's `SkinDefinition`s (`rs:balloon/gold`) keep the vanilla unlock keys as today's prefab names, so unlock state carries over unchanged.
 
-The same pattern applies to levels (`Level_05` scene names are save keys: `<scene>_stars`, `<scene>_completed`, `GameProgress.cs:145-387`; `LevelDefinition.legacySaveName = "Level_05"`), achievements (`Achievements.xml` ids) and localization keys.
+The same pattern applies to levels (`Level_05` scene names are save keys: `<scene>_stars`, `<scene>_completed`, `GameProgress.cs:145-387`; I3's `LevelDefinition` records the legacy name while the vanilla key stays the scene name), to localization keys (the 559 keys are literals, none built from a part name), and to achievements (there is no achievement data or registry; the unused achievement IDs are dead code).
 
 ## I3. Content as data
 
 ### Part definitions
-`PartDefinition : ScriptableObject` holds:
-- the ID, the legacy fields, the prefab reference and its skins;
+In I2 `PartDefinition : ContentDefinition` is built in memory from each `GameData.m_parts` entry and carries only `Id` and `Prefab`. I3 turns it into an asset that adds:
 - the tier, the category and tags, and the construction-grid icon;
+- the skins (`SkinDefinition`);
 - the build-menu order (from `PartOrder.bytes`) and the pig reactions (from `PartReactions.bytes`);
 - unlock rules and loot-crate eligibility.
 
-Physics parameters stay on the prefab's components. Moving them would change serialization and risk behaviour for no gain. This replaces `GameData.m_parts` (a linear scan, `GameData.cs:208`), `GameData.m_customParts`, `PartOrder.bytes`, `PartReactions.bytes`, and the `ValidPart` exclusions in `PartListing.cs:363`.
+Physics parameters stay on the prefab's components. Moving them would change serialization and risk behaviour for no gain. I2 keeps `GameData.m_parts` as the source; I3 replaces it (a linear scan, `GameData.cs:208`), `GameData.m_customParts`, `PartOrder.bytes`, `PartReactions.bytes`, and the `ValidPart` exclusions in `PartListing.cs:363`.
 
 ### Levels: bake to prefabs, keep the scene flow
 Today a level is a `*_loader.prefab` in `Resources/levels/`. Its `LevelLoader` reads a `.bytes` blob from an episode bundle, instantiates prefabs by index, builds e2d terrain meshes and applies reflection-based overrides through `ObjectDeserializer` (`LevelLoader.cs:65-258`, `ObjectDeserializer.cs`). The `LevelStub` scene instantiates the loader (`LevelStub.cs:5-10`).
@@ -92,7 +93,7 @@ The pilot (`episode_6_level_iii`, `episode_6_level_24`, `level_race_02`, then `e
 
 `LevelDefinition : ScriptableObject` holds the ID, the episode, the label (`1-5`, `1-I`), the legacy scene name, the prefab reference, the star limits (today on `Episode` components, `Episode.cs`), the bundled contraptions (`m_oneStarContraption`, …) and the unlock rule. `EpisodeDefinition` replaces the six `Episode*Levels.prefab` and the hand-written index map in `Bundle.GetAssetBundleID` (`Bundle.cs:184-201`).
 
-**Proof of equivalence:** for all 277 levels × both reference contraptions (a borrowed one for the 14 sandboxes), the strict replay hash and the full physics trace of the baked prefab must equal those of the `.bytes` path on the same backend, and the screenshots must agree within the capture tool's own noise: two runs of the same binary give a noise mask (the pixels that changed between them), and every pixel that differs between the baked and binary runs must fall inside that mask, or the level fails. Two binary runs differ because physics state carries over from level to level in a Play session, dark levels flicker on the real clock, and tied translucent sprites draw in no fixed order; making every shot bit-exact (each level in its own Play session, lanterns on the game clock) is a later step. Only after every level passes are `ObjectDeserializer`, `LevelLoader`'s reader, the `.bytes` files and the "names are data" level-field rule removed. After that, `m_targetTime`-style names are ordinary serialized fields protected by `[FormerlySerializedAs]` and the E1 YAML check.
+**Proof of equivalence:** for all 277 levels × both reference contraptions (a borrowed one for the 14 sandboxes), the strict replay hash and the full physics trace of the baked prefab must equal those of the `.bytes` path on the same backend, and the screenshots must agree within the capture tool's own noise: two runs of the same binary give a noise mask (the pixels that changed between them), and every pixel that differs between the baked and binary runs must fall inside that mask, or the level fails. Two binary runs differ because physics state carries over from level to level in a Play session, dark levels flicker on the real clock, and tied translucent sprites draw in no fixed order; making every shot bit-exact (each level in its own Play session, lanterns on the game clock) is a later step. Only after every level passes, and after I2-7 has moved the part fields to `ResourceId`, are `ObjectDeserializer`, `LevelLoader`'s reader, the `.bytes` files and the "names are data" level-field rule removed. After that, `m_targetTime`-style names are ordinary serialized fields protected by `[FormerlySerializedAs]` and the E1 YAML check.
 
 ### Bundles
 Keep AssetBundles. One bundle per episode (definitions, level prefabs, comics), plus audio and music as today. A mod ships its own bundle(s) with its definitions, and the loader registers every `ContentDefinition` found in a mod bundle's catalog asset.
@@ -100,6 +101,7 @@ Keep AssetBundles. One bundle per episode (definitions, level prefabs, comics), 
 Addressables are not used. Its catalog and label system duplicates the registries, adds a package and build step, and does not solve the hard part (IDs, ordering, save compatibility).
 
 ### Overriding content
+`Registry.Override` and `ctx.Parts` arrive with I5; I2 has no override. When they land:
 A mod may add content freely. Replacing a vanilla definition is explicit: `ctx.Parts.Override(PartIds.Balloon, myDefinition)`.
 - The override is recorded, and two mods overriding the same ID is a load-time conflict shown in the mods screen. The later one in load order wins, with a warning.
 - Level replacement uses the same rule.
@@ -111,7 +113,7 @@ A mod may add content freely. Replacing a vanilla definition is explicit: `ctx.P
 | Assembly | Contents | References |
 |---|---|---|
 | `RiseAndSwine.ThirdParty.Spine`, `.E2d`, `.MentalTools` | upstream or untouched third-party code | Unity |
-| `RiseAndSwine.Modding` | public API: `ResourceId`, definitions, registries, events, service interfaces, mod context, `[ModApi]` attribute | Unity only |
+| `RiseAndSwine.Modding` | public API: `ResourceId`, definitions, registries, events, service interfaces, mod context | Unity only |
 | `RiseAndSwine.Game` | all game code (namespaces `RiseAndSwine.Parts`, `.Levels`, `.Ui`, `.Progress`, …) | Modding, ThirdParty |
 | `RiseAndSwine.Desktop` | trackpad, graphics pipeline, settings panel | Game, Modding |
 | `RiseAndSwine.ModLoader` | discovery, manifests, assembly loading, Harmony | Modding, Game, `0Harmony` |
@@ -124,21 +126,25 @@ Before the Desktop asmdef can exist, a dependency cycle has to go. Game code cal
 Moving scripts between assemblies keeps their `.meta` GUIDs, so prefab references survive. `[MovedFrom]` covers serialized references by type name (`SerializeReference`), and `Assets/link.xml` must list the new assemblies before the IL2CPP players are tested.
 
 ### Events
-`EventManager` already has typed events: marker interface, `Connect<T>`/`Send<T>`, 38 event types, 363 call sites (`EventManager.cs`). Keep the mechanism and move a curated set of event types into `RiseAndSwine.Modding.Events`:
-- `LevelLoaded`, `LevelCompleted`, `ContraptionStarted`, `PartPlaced`, `PartRemoved`, `GameStateChanged`, `LocalizationReloaded`.
-- Each gets a documented payload of IDs and read-only views, not raw `GameObject`s where avoidable.
+The game's `EventManager` typed events stay in Game and are not part of the public Modding API; `EventManager.Event` is not the public API. `RiseAndSwine.Modding.Events` declares its own `readonly struct` events implementing `IModEvent`:
+- `LevelLoaded`, `LevelPhaseChanged`, `PartPlaced`, `PartRemoved`, `LocaleChanged`.
 
-Mod handlers are wrapped in try/catch with per-mod attribution, so one mod's exception does not break the game's own handlers. Game-internal events stay internal. A few cancelable "before" events are added only where a mod needs to veto something (`PartPlacing`), never in physics code.
+Payloads are IDs and value copies, never game objects, and the constructors are `internal` so only Game can send them. `EventManager.Send<T>` calls an internal `ModEventHook<T>` after the game's own handlers; `ModEventBridge` converts the five game events only in a session that has code mods. A per-mod try/catch logs with the mod ID and disables that mod for the session; it never stops the game's handlers or the other mods. No other event is public in the first version.
 
 ### Services
-`ModServices.Get<T>()` / `Replace<T>(T impl)` covers a short list of interfaces whose replacement makes sense: `IContraptionStorage`, `ILevelCatalog` (read-only), `IOnlineService` (the read-only REST client from phase C), `IAudioService`, `ISettingsUi` (for adding sections to the desktop settings panel and the cheats menu, which are list-driven today but private: `DesktopSettingsPanel.cs:239-244`, `CheatsUtility.cs:1340`).
+`ModServices` exposes typed query services, not a type lookup: `ILocalization` (`CurrentLocale`, `Resolve(key)`) and `ISettingsUi` (`AddSection(titleKey, Action<VisualElement>)`). The first version has no replaceable service.
 
-Replacement is only allowed before the freeze, and two replacements conflict as with overrides.
+Fixed replacement rules, applied when a real replaceable service appears:
+- each replaceable service gets its own `Replace<Service>(Func<I, I> wrap)` method; the `OnRegister` phase is the only place to call it, and the service table is frozen afterwards;
+- replacements wrap in mod load order, so the last-loaded mod is outermost;
+- every game call site goes through one internal access point; a service boundary must not call `UnityEngine.Random`.
+
+`IContraptionStorage`, `ILevelCatalog`, `IOnlineService` and `IAudioService` are not in the first version: storage would freeze the XML DTO into the stable API, the level catalog duplicates `Registry<T>`, online is read-only, and replacing the audio service would move a `Random` call across the boundary.
 
 ### Stability policy
-- `RiseAndSwine.Modding` follows SemVer. Its public surface is snapshot-tested with a `PublicAPI.txt` file generated by a Roslyn tool in CI (the E1 tool already parses the code), and any change needs a version bump and a changelog entry.
+- `RiseAndSwine.Modding` follows SemVer. `tools/namecheck` generates its public surface and serialized field names into `expected/modding-api.txt` and checks `ModdingApi.Version`; 0.x treats a breaking change as a minor bump and an addition as a patch bump.
 - For patchers, each release publishes `harmony-targets.txt`: every non-compiler-generated method signature in `RiseAndSwine.Game`. CI diffs it against the previous release, and the release notes list removed or renamed targets. Renames of patchable methods after the public mod launch need a deprecation cycle: keep the old method as a forwarding stub for one minor version.
-- `[ModApi]` marks members of Game that are effectively public (safe hooks), so modders know which internals the project tries to keep stable.
+- `RiseAndSwine.Game` is not a stable API even where its members are public; patch it with Harmony at your own risk. There is no `[ModApi]` marker.
 
 ## I5. Mod loader
 
@@ -169,7 +175,8 @@ Replacement is only allowed before the freeze, and two replacements conflict as 
 1. Parse and validate every `mods/*/mod.json` (plus path/symlink checks).
 2. Filter the profile's enabled mods for parse/format errors, `api`/`game` mismatches, missing platform bundles, and `ModLoaderCapabilities.CodeMods == false` code mods, then drop mods with unsatisfied `dependencies` to a fixpoint (recording the first disable reason).
 3. Topologically sort by `dependencies` and present `loadAfter` edges, breaking ties ordinally by `id` so load order is independent of filesystem enumeration order; mods on a cycle are disabled. (No manual load-order UI.)
-4. Once C1 lands on a desktop JIT backend: load `assemblies` with `Assembly.LoadFrom` (`AppDomain.AssemblyResolve` mapping inter-mod references), instantiate the `Mod` entry type, run `OnRegister(ModContext)` after singletons are ready, freeze registries, and run `OnLoaded(ModContext)`.
+4. Once C1 lands on a desktop JIT backend: load `assemblies` with `Assembly.LoadFrom` (on CoreCLR, a collectible-free `AssemblyLoadContext.Default` load, because unloading is not supported; `AppDomain.AssemblyResolve` maps inter-mod references), instantiate the `Mod` entry type, run `OnRegister(ModContext)` after singletons are ready, freeze registries, and run `OnLoaded(ModContext)`.
+   - `OnLoaded` subscribes events and applies Harmony patches; the mod creates `new Harmony(ctx.Id)` itself, because `ModContext` carries no Harmony instance.
 
 **Session kind and startup:** `RuntimeInitializeOnLoadMethod(AfterAssembliesLoaded)` decides the session kind (vanilla, automation, mod profile, or blocked) before `BeforeSceneLoad` hooks and before any save opens. In the Editor, `profiles/active.json` never activates mods by default — only explicit `SessionState` keys (`Automation` / `Root`) opt out of vanilla. When `profiles/active.json` is absent (or `-rs-vanilla` is passed), the loader stays completely inert. Modded sessions run a two-stage check (read-only validation + bundle open, then registry/localization publish); the profile save directory is only selected after stage 1 succeeds and no `loading.marker` remains.
 
@@ -199,7 +206,7 @@ See [desktop scripting backend](../../.agents/notes/proposed/architecture/2026-1
   - Harmony 2.3+ targets .NET Core through MonoMod.Core, so this is likely to work. The open questions are whether Unity's CoreCLR host allows dynamic code generation and how its tiered JIT handles inlining.
   - Fallbacks, in order:
     1. MonoMod.RuntimeDetour directly.
-    2. Mark patch-worthy methods `[MethodImpl(NoInlining)]` (only the `[ModApi]` set).
+    2. Mark patch-worthy methods `[MethodImpl(NoInlining)]` (only the documented patch targets).
     3. Load-time IL weaving: a launcher step rewrites `RiseAndSwine.Game.dll` with Mono.Cecil before start, applying patches declared by mods. Mixin-style, slower to iterate, but independent of runtime detours.
   - If no rung works, 7.x ships with data mods and the SemVer API only (no Harmony), and the last 6.7 desktop build stays the supported target for patch mods.
   - The 7.0 canary CI job runs the spike's test so a regression is noticed early.
@@ -217,7 +224,7 @@ Data-only mods (platform-scoped AssetBundles using existing game component types
 
 1. **Phase H done:** names and namespaces stable.
 2. **Assemblies:** asmdef split, `RiseAndSwine.Modding` skeleton, `PublicAPI.txt` and `harmony-targets.txt` tooling.
-3. **Registries:** `ResourceId`, `Registry<T>`, `LegacyPartType` table, `PartDefinition` assets generated from `GameData`/`PartOrder`/`PartReactions`, call sites migrated, contraption `part` attribute.
+3. **Registries:** `ResourceId`, `Registry<T>`, the `LegacyPartType` table, `PartDefinition` built in memory from `GameData.m_parts` (`Id` + `Prefab` only) and the call sites migrated; I3 turns the definitions into assets with order and reactions, and I5 adds the contraption `part` attribute.
 4. **Level baking:**
    - Build the baker and run the pilot with both loaders selectable. Done: `Assets/Editor/LevelBake`, `LevelLoader.DataSource`, `PhysicsReplayTests.BakedPilotLevelsMatchBytes`, the compact format, deterministic rebakes (`LevelBakeTests`) and the initializer audit (`LevelInitReads`).
    - Convert all 277 levels, add `LevelDefinition`/`EpisodeDefinition`, and prove hash and screenshot equality. Done so far: all 277 levels are baked, and each loads the same scene, PhysX state and strict replays from its baked prefab as from its binary data (`PhysicsReplayTests.BakedLevelsMatchBytes`). Still to do: the bundle placement, the per-episode switch and the screenshots.
@@ -237,10 +244,10 @@ Data-only mods (platform-scoped AssetBundles using existing game component types
 | Risk | Mitigation |
 |---|---|
 | Baked levels differ subtly (activation order, `Awake` timing, float round-trips in transforms) | Equality gate on replay hashes for every level and solution. The baker reuses the real loader instead of reimplementing it. |
-| Part capability flags miss a special case hidden in a `switch` | Migrate per switch with the replay tests. Keep `legacyType` comparisons where a flag would be speculative. |
+| Part capability flags miss a special case hidden in one of the five if-chains | Migrate the five if-chains with the replay tests. Keep concrete `PartIds` comparisons where a flag would be speculative. |
 | Mono vs IL2CPP floating point changes feel | Statistical tests per level. If a level regresses, investigate before switching. Keep the IL2CPP desktop build available as a "vanilla" download if needed. |
 | Harmony unusable on Unity CoreCLR | Fallback ladder in I6. 7.0 is not adopted for the main line until one rung works. |
-| Mods depend on internals that later change | `harmony-targets.txt` diffs, `[ModApi]` markers, deprecation stubs for renamed patch targets. |
+| Mods depend on internals that later change | `harmony-targets.txt` diffs and deprecation stubs for renamed patch targets. |
 
 ## Decision record
 
@@ -269,7 +276,7 @@ Where they differed, this document takes:
 | Modding API and Unity types | `RiseAndSwine.Modding` may reference UnityEngine | Claude | Content definitions are ScriptableObjects and every mod is built against Unity; a Unity-free API (GPT) would need parallel DTOs for no gain. |
 | Mod events | Synchronous, with per-handler exception isolation | Claude | Deferring delivery to the next update (GPT) makes vetoes impossible and surprises modders used to Minecraft/Forge-style buses. Mods that affect physics are the mod author's choice. |
 | Competing overrides | Load order wins with a warning; the player can reorder | Claude | Simpler than a per-conflict selection UI (GPT), and it matches how players already think about load order. |
-| Harmony targets | Publish the full signature diff of `RiseAndSwine.Game` each release, plus `[ModApi]` markers | Claude | A short list of "common" targets (GPT) leaves most patchers without notice of breakage. |
+| Harmony targets | Publish the full signature diff of `RiseAndSwine.Game` each release | Claude | A short list of "common" targets (GPT) leaves most patchers without notice of breakage. |
 | Online in modded play | Unchanged (read-only everywhere) | Claude | Phase C already makes online read-only, so nothing a mod does can reach other players. |
-| CoreCLR fallback | MonoMod.RuntimeDetour, `NoInlining` on `[ModApi]` targets, Cecil load-time weaving; else 7.x without Harmony and 6.7 kept for patch mods | Both | GPT's "keep 6.7 for Harmony" is the final fallback after Claude's ladder. |
+| CoreCLR fallback | MonoMod.RuntimeDetour, `NoInlining` on the documented patch targets, Cecil load-time weaving; else 7.x without Harmony and 6.7 kept for patch mods | Both | GPT's "keep 6.7 for Harmony" is the final fallback after Claude's ladder. |
 | Qualification | In the packaged, signed player, not the Editor | GPT | Hardened-runtime and JIT behaviour differ from the Editor. |

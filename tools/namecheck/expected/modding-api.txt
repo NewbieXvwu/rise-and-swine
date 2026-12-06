@@ -1,0 +1,123 @@
+version 0.2.0
+class RiseAndSwine.Modding.AnimationPlayback | base | UnityEngine.MonoBehaviour
+class RiseAndSwine.Modding.AnimationPlayback | member | public AnimationPlayback()
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackClock Clock { get; set; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackCulling Culling { get; set; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackState CrossFadeQueued(string name, float fadeLength = 0.3, RiseAndSwine.Modding.PlaybackQueueMode queue = CompleteOthers, RiseAndSwine.Modding.PlaybackStopMode mode = SameLayer)
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackState DefaultState { get; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackState GetState(UnityEngine.AnimationClip clip)
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackState PlayQueued(string name, RiseAndSwine.Modding.PlaybackQueueMode queue = CompleteOthers, RiseAndSwine.Modding.PlaybackStopMode mode = SameLayer)
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackState this[string name] { get; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackWrapMode WrapMode { get; set; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public UnityEngine.AnimationClip Clip { get; set; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public UnityEngine.AnimationClip GetClip(string name)
+class RiseAndSwine.Modding.AnimationPlayback | member | public bool AnimatePhysics { get; set; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public bool IsPlaying { get; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public bool IsPlayingClip(string name)
+class RiseAndSwine.Modding.AnimationPlayback | member | public bool Play(RiseAndSwine.Modding.PlaybackStopMode mode = SameLayer)
+class RiseAndSwine.Modding.AnimationPlayback | member | public bool Play(string name, RiseAndSwine.Modding.PlaybackStopMode mode = SameLayer)
+class RiseAndSwine.Modding.AnimationPlayback | member | public bool PlayAutomatically { get; set; }
+class RiseAndSwine.Modding.AnimationPlayback | member | public event System.Action<RiseAndSwine.Modding.PlaybackState, RiseAndSwine.Modding.PlaybackEvent> EventFired
+class RiseAndSwine.Modding.AnimationPlayback | member | public event System.Action<RiseAndSwine.Modding.PlaybackState> StateCompleted
+class RiseAndSwine.Modding.AnimationPlayback | member | public static void RefreshPlayerLoopInstallation()
+class RiseAndSwine.Modding.AnimationPlayback | member | public void AddClip(UnityEngine.AnimationClip clip, string name, RiseAndSwine.Modding.PlaybackWrapMode clipWrap = Default)
+class RiseAndSwine.Modding.AnimationPlayback | member | public void Blend(string name, float targetWeight = 1, float fadeLength = 0.3)
+class RiseAndSwine.Modding.AnimationPlayback | member | public void CrossFade(string name, float fadeLength = 0.3, RiseAndSwine.Modding.PlaybackStopMode mode = SameLayer)
+class RiseAndSwine.Modding.AnimationPlayback | member | public void Rewind()
+class RiseAndSwine.Modding.AnimationPlayback | member | public void Rewind(string name)
+class RiseAndSwine.Modding.AnimationPlayback | member | public void Sample()
+class RiseAndSwine.Modding.AnimationPlayback | member | public void Stop()
+class RiseAndSwine.Modding.AnimationPlayback | member | public void Stop(string name)
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_AnimatePhysics: bool
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_Clip: UnityEngine.AnimationClip
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_ClipNames: string[]
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_ClipWrapModes: RiseAndSwine.Modding.PlaybackWrapMode[]
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_Clips: UnityEngine.AnimationClip[]
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_Clock: RiseAndSwine.Modding.PlaybackClock
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_Culling: RiseAndSwine.Modding.PlaybackCulling
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_MaterialCurves: RiseAndSwine.Modding.AnimationPlayback.MaterialCurveBinding[]
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_PlayAutomatically: bool
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_PlaybackCurves: RiseAndSwine.Modding.AnimationPlayback.PlaybackCurveBinding[]
+class RiseAndSwine.Modding.AnimationPlayback | serialized | m_WrapMode: RiseAndSwine.Modding.PlaybackWrapMode
+class RiseAndSwine.Modding.AnimationPlayback | type | public sealed class RiseAndSwine.Modding.AnimationPlayback
+class RiseAndSwine.Modding.AnimationPlayback.MaterialCurveBinding | serialized | clip: string
+class RiseAndSwine.Modding.AnimationPlayback.MaterialCurveBinding | serialized | curve: UnityEngine.AnimationCurve
+class RiseAndSwine.Modding.AnimationPlayback.MaterialCurveBinding | serialized | path: string
+class RiseAndSwine.Modding.AnimationPlayback.MaterialCurveBinding | serialized | property: string
+class RiseAndSwine.Modding.AnimationPlayback.PlaybackCurveBinding | serialized | clip: string
+class RiseAndSwine.Modding.AnimationPlayback.PlaybackCurveBinding | serialized | curve: UnityEngine.AnimationCurve
+class RiseAndSwine.Modding.AnimationPlayback.PlaybackCurveBinding | serialized | path: string
+class RiseAndSwine.Modding.AnimationPlayback.PlaybackCurveBinding | serialized | property: string
+class RiseAndSwine.Modding.ContentDefinition | base | UnityEngine.ScriptableObject
+class RiseAndSwine.Modding.ContentDefinition | member | protected ContentDefinition()
+class RiseAndSwine.Modding.ContentDefinition | member | protected void SetId(RiseAndSwine.Modding.ResourceId id)
+class RiseAndSwine.Modding.ContentDefinition | member | public RiseAndSwine.Modding.ResourceId Id { get; }
+class RiseAndSwine.Modding.ContentDefinition | serialized | m_id: RiseAndSwine.Modding.ResourceId
+class RiseAndSwine.Modding.ContentDefinition | type | public abstract class RiseAndSwine.Modding.ContentDefinition
+class RiseAndSwine.Modding.ModdingApi | member | public static string Version { get; }
+class RiseAndSwine.Modding.ModdingApi | type | public static class RiseAndSwine.Modding.ModdingApi
+class RiseAndSwine.Modding.PlaybackEvent | member | public UnityEngine.Object ObjectParameter { get; }
+class RiseAndSwine.Modding.PlaybackEvent | member | public float FloatParameter { get; }
+class RiseAndSwine.Modding.PlaybackEvent | member | public float Time { get; }
+class RiseAndSwine.Modding.PlaybackEvent | member | public int IntParameter { get; }
+class RiseAndSwine.Modding.PlaybackEvent | member | public string FunctionName { get; }
+class RiseAndSwine.Modding.PlaybackEvent | member | public string StringParameter { get; }
+class RiseAndSwine.Modding.PlaybackEvent | type | public sealed class RiseAndSwine.Modding.PlaybackEvent
+class RiseAndSwine.Modding.PlaybackState | member | public RiseAndSwine.Modding.PlaybackWrapMode WrapMode { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public UnityEngine.AnimationClip Clip { get; }
+class RiseAndSwine.Modding.PlaybackState | member | public bool Enabled { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public float Length { get; }
+class RiseAndSwine.Modding.PlaybackState | member | public float NormalizedTime { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public float Speed { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public float Time { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public float Weight { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public int Layer { get; set; }
+class RiseAndSwine.Modding.PlaybackState | member | public string Name { get; }
+class RiseAndSwine.Modding.PlaybackState | type | public sealed class RiseAndSwine.Modding.PlaybackState
+class RiseAndSwine.Modding.Registry<T> | constraint | where T : RiseAndSwine.Modding.ContentDefinition
+class RiseAndSwine.Modding.Registry<T> | member | public Registry()
+class RiseAndSwine.Modding.Registry<T> | member | public System.Collections.Generic.IReadOnlyList<T> All { get; }
+class RiseAndSwine.Modding.Registry<T> | member | public T Get(RiseAndSwine.Modding.ResourceId id)
+class RiseAndSwine.Modding.Registry<T> | member | public bool TryGet(RiseAndSwine.Modding.ResourceId id, out T definition)
+class RiseAndSwine.Modding.Registry<T> | member | public void Freeze()
+class RiseAndSwine.Modding.Registry<T> | member | public void Register(T definition)
+class RiseAndSwine.Modding.Registry<T> | type | public sealed class RiseAndSwine.Modding.Registry<T>
+enum RiseAndSwine.Modding.PlaybackClock | base | int
+enum RiseAndSwine.Modding.PlaybackClock | member | Fixed = 1
+enum RiseAndSwine.Modding.PlaybackClock | member | Normal = 0
+enum RiseAndSwine.Modding.PlaybackClock | type | public enum RiseAndSwine.Modding.PlaybackClock
+enum RiseAndSwine.Modding.PlaybackCulling | base | int
+enum RiseAndSwine.Modding.PlaybackCulling | member | AlwaysAnimate = 0
+enum RiseAndSwine.Modding.PlaybackCulling | member | BasedOnRenderers = 1
+enum RiseAndSwine.Modding.PlaybackCulling | type | public enum RiseAndSwine.Modding.PlaybackCulling
+enum RiseAndSwine.Modding.PlaybackQueueMode | base | int
+enum RiseAndSwine.Modding.PlaybackQueueMode | member | CompleteOthers = 0
+enum RiseAndSwine.Modding.PlaybackQueueMode | member | PlayNow = 2
+enum RiseAndSwine.Modding.PlaybackQueueMode | type | public enum RiseAndSwine.Modding.PlaybackQueueMode
+enum RiseAndSwine.Modding.PlaybackStopMode | base | int
+enum RiseAndSwine.Modding.PlaybackStopMode | member | All = 4
+enum RiseAndSwine.Modding.PlaybackStopMode | member | SameLayer = 0
+enum RiseAndSwine.Modding.PlaybackStopMode | type | public enum RiseAndSwine.Modding.PlaybackStopMode
+enum RiseAndSwine.Modding.PlaybackWrapMode | base | int
+enum RiseAndSwine.Modding.PlaybackWrapMode | member | ClampForever = 8
+enum RiseAndSwine.Modding.PlaybackWrapMode | member | Default = 0
+enum RiseAndSwine.Modding.PlaybackWrapMode | member | Loop = 2
+enum RiseAndSwine.Modding.PlaybackWrapMode | member | Once = 1
+enum RiseAndSwine.Modding.PlaybackWrapMode | member | PingPong = 4
+enum RiseAndSwine.Modding.PlaybackWrapMode | type | public enum RiseAndSwine.Modding.PlaybackWrapMode
+interface RiseAndSwine.Modding.IPlaybackColorTarget | member | public UnityEngine.Color PlaybackColor { get; set; }
+interface RiseAndSwine.Modding.IPlaybackColorTarget | type | public interface RiseAndSwine.Modding.IPlaybackColorTarget
+struct RiseAndSwine.Modding.ResourceId | implements | System.IEquatable<RiseAndSwine.Modding.ResourceId>
+struct RiseAndSwine.Modding.ResourceId | member | public ResourceId()
+struct RiseAndSwine.Modding.ResourceId | member | public override readonly bool Equals(object obj)
+struct RiseAndSwine.Modding.ResourceId | member | public override readonly int GetHashCode()
+struct RiseAndSwine.Modding.ResourceId | member | public override readonly string ToString()
+struct RiseAndSwine.Modding.ResourceId | member | public readonly bool Equals(RiseAndSwine.Modding.ResourceId other)
+struct RiseAndSwine.Modding.ResourceId | member | public readonly bool IsValid { get; }
+struct RiseAndSwine.Modding.ResourceId | member | public static RiseAndSwine.Modding.ResourceId Parse(string value)
+struct RiseAndSwine.Modding.ResourceId | member | public static bool TryParse(string value, out RiseAndSwine.Modding.ResourceId id)
+struct RiseAndSwine.Modding.ResourceId | member | public static bool operator !=(RiseAndSwine.Modding.ResourceId left, RiseAndSwine.Modding.ResourceId right)
+struct RiseAndSwine.Modding.ResourceId | member | public static bool operator ==(RiseAndSwine.Modding.ResourceId left, RiseAndSwine.Modding.ResourceId right)
+struct RiseAndSwine.Modding.ResourceId | member | public static readonly RiseAndSwine.Modding.ResourceId None
+struct RiseAndSwine.Modding.ResourceId | serialized | m_value: string
+struct RiseAndSwine.Modding.ResourceId | type | public struct RiseAndSwine.Modding.ResourceId

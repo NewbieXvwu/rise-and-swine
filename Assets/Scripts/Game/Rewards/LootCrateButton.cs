@@ -8,6 +8,7 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
 using RiseAndSwine.SpineBake;
 using RiseAndSwine.Ui;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -17,48 +18,48 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			gameData = WPFMonoBehaviour.gameData;
+			m_gameData = WPFMonoBehaviour.gameData;
 			rewardElements = new List<LootRewardElement>();
 			SpineCompactLootCrate marker = GetComponentInChildren<SpineCompactLootCrate>(true);
-			skeletonAnimation = marker != null
+			m_skeletonAnimation = marker != null
 				? marker.GetComponent<SpineCompactPlayback>()
 				: throw new InvalidOperationException(name + " has no compact crate player.");
 			collider = GetComponent<Collider>();
 			const string pathFormat = "root/Item{0}_Adjustment/Item{0}/Item{0}_Socket{1}";
-			iconRoots = new Transform[maxRewardCount];
-			backfaceRoots = new Transform[maxRewardCount];
-			for (int i = 1; i <= maxRewardCount; i++)
+			m_iconRoots = new Transform[m_maxRewardCount];
+			m_backfaceRoots = new Transform[m_maxRewardCount];
+			for (int i = 1; i <= m_maxRewardCount; i++)
 			{
-				Transform iconRoot = skeletonAnimation.transform.Find(string.Format(pathFormat, i, string.Empty));
-				Transform backfaceRoot = skeletonAnimation.transform.Find(string.Format(pathFormat, i, 2));
-				iconRoots[i - 1] = iconRoot;
-				backfaceRoots[i - 1] = backfaceRoot;
+				Transform iconRoot = m_skeletonAnimation.transform.Find(string.Format(pathFormat, i, string.Empty));
+				Transform backfaceRoot = m_skeletonAnimation.transform.Find(string.Format(pathFormat, i, 2));
+				m_iconRoots[i - 1] = iconRoot;
+				m_backfaceRoots[i - 1] = backfaceRoot;
 			}
-			if (backfacePrefab != null && backfaceRoots != null && backfaceRoots.Length > 0)
+			if (m_backfacePrefab != null && m_backfaceRoots != null && m_backfaceRoots.Length > 0)
 			{
-				for (int j = 0; j < backfaceRoots.Length; j++)
+				for (int j = 0; j < m_backfaceRoots.Length; j++)
 				{
-					GameObject backface = Instantiate<GameObject>(backfacePrefab);
-					backface.transform.parent = backfaceRoots[j];
+					GameObject backface = Instantiate<GameObject>(m_backfacePrefab);
+					backface.transform.parent = m_backfaceRoots[j];
 					backface.transform.localPosition = Vector3.zero;
-					backface.transform.localScale = backfacePrefab.transform.localScale;
+					backface.transform.localScale = m_backfacePrefab.transform.localScale;
 				}
 			}
-			GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
-			GameObject clickObject = Instantiate<GameObject>(clickPrefab);
+			GameObject pointerObject = Instantiate<GameObject>(m_pointerPrefab);
+			GameObject clickObject = Instantiate<GameObject>(m_clickPrefab);
 			pointerObject.layer = gameObject.layer;
 			clickObject.layer = gameObject.layer;
 			pointerObject.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 			clickObject.GetComponentInChildren<Renderer>().sortingLayerName = "Popup";
 			Tutorial.SetOrderInLayer(pointerObject, 3002);
 			Tutorial.SetOrderInLayer(clickObject, 3002);
-			pointer = new Tutorial.Pointer(pointerObject, clickObject);
-			pointer.Show(false);
+			m_pointer = new Tutorial.Pointer(pointerObject, clickObject);
+			m_pointer.Show(false);
 		}
 
 		private void OnDestroy()
 		{
-			skeletonAnimation.State.Event -= OnAnimationEvent;
+			m_skeletonAnimation.State.Event -= OnAnimationEvent;
 		}
 
 		private void Start()
@@ -68,29 +69,29 @@ namespace RiseAndSwine.Rewards
 
 		public void Init(LootCrateType crateType)
 		{
-			openIndex = -1;
-			hitCounter = 0;
+			m_openIndex = -1;
+			m_hitCounter = 0;
 			collider.enabled = true;
-			lootCrateType = crateType;
-			int skinIndex = (int)lootCrateType;
-			skeletonAnimation.InitialSkinName = skinNames[skinIndex];
-			skeletonAnimation.Initialize(true);
-			skeletonAnimation.State.Event -= OnAnimationEvent;
-			skeletonAnimation.State.Event += OnAnimationEvent;
+			m_lootCrateType = crateType;
+			int skinIndex = (int)m_lootCrateType;
+			m_skeletonAnimation.InitialSkinName = m_skinNames[skinIndex];
+			m_skeletonAnimation.Initialize(true);
+			m_skeletonAnimation.State.Event -= OnAnimationEvent;
+			m_skeletonAnimation.State.Event += OnAnimationEvent;
 		}
 
 		public void PlayIntro()
 		{
-			skeletonAnimation.State.SetAnimation(0, introAnimationName, false);
-			skeletonAnimation.State.Complete += OnIntroEnd;
+			m_skeletonAnimation.State.SetAnimation(0, m_introAnimationName, false);
+			m_skeletonAnimation.State.Complete += OnIntroEnd;
 		}
 
 		private void OnIntroEnd(SpineCompactAnimationState state, int trackIndex, int loopCount)
 		{
-			skeletonAnimation.State.Complete -= OnIntroEnd;
-			skeletonAnimation.State.SetAnimation(0, idleAnimationName, true);
+			m_skeletonAnimation.State.Complete -= OnIntroEnd;
+			m_skeletonAnimation.State.SetAnimation(0, m_idleAnimationName, true);
 			canBeHit = true;
-			tutorial = CreateTutorial();
+			m_tutorial = CreateTutorial();
 			StartCoroutine(TutorialCoroutine());
 		}
 
@@ -98,47 +99,47 @@ namespace RiseAndSwine.Rewards
 		{
 			if (canBeHit && input.type == InputEvent.EventType.Press)
 			{
-				if (hitAnimationNames != null && hitCounter < hitAnimationNames.Length)
+				if (m_hitAnimationNames != null && m_hitCounter < m_hitAnimationNames.Length)
 				{
-					if (tutorialRunning)
+					if (m_tutorialRunning)
 					{
 						StopAllCoroutines();
 					}
 					StartCoroutine(TutorialCoroutine());
-					skeletonAnimation.State.SetAnimation(0, hitAnimationNames[hitCounter], false);
-					PlayHitSound(hitCounter);
-					hitCounter++;
+					m_skeletonAnimation.State.SetAnimation(0, m_hitAnimationNames[m_hitCounter], false);
+					PlayHitSound(m_hitCounter);
+					m_hitCounter++;
 				}
-				else if (openAnimationNames != null)
+				else if (m_openAnimationNames != null)
 				{
-					if (openIndex < 0 || openIndex >= openAnimationNames.Length)
+					if (m_openIndex < 0 || m_openIndex >= m_openAnimationNames.Length)
 					{
-						openIndex = 0;
+						m_openIndex = 0;
 					}
-					skeletonAnimation.State.SetAnimation(0, openAnimationNames[openIndex], false);
-					PlayHitSound(hitCounter);
-					skeletonAnimation.State.End += OnOpenEnd;
-					tutorialRunning = false;
+					m_skeletonAnimation.State.SetAnimation(0, m_openAnimationNames[m_openIndex], false);
+					PlayHitSound(m_hitCounter);
+					m_skeletonAnimation.State.End += OnOpenEnd;
+					m_tutorialRunning = false;
 					canBeHit = false;
 					collider.enabled = false;
-					if (onOpeningStart != null)
+					if (OpeningStarted != null)
 					{
-						onOpeningStart();
+						OpeningStarted();
 					}
 				}
-				else if (onOpeningDone != null)
+				else if (OpeningDone != null)
 				{
-					onOpeningDone();
+					OpeningDone();
 				}
 			}
 		}
 
 		private void OnOpenEnd(SpineCompactAnimationState state, int trackIndex)
 		{
-			skeletonAnimation.State.End -= OnOpenEnd;
-			if (onOpeningDone != null)
+			m_skeletonAnimation.State.End -= OnOpenEnd;
+			if (OpeningDone != null)
 			{
-				onOpeningDone();
+				OpeningDone();
 			}
 			StartCoroutine(ScrapDuplicateParts());
 		}
@@ -162,9 +163,9 @@ namespace RiseAndSwine.Rewards
 					{
 						element.BlingEffect.Stop();
 					}
-					for (int i = iconRoots[rewardIndex].childCount - 1; i >= 0; i--)
+					for (int i = m_iconRoots[rewardIndex].childCount - 1; i >= 0; i--)
 					{
-						iconRoots[rewardIndex].GetChild(i).gameObject.SetActive(true);
+						m_iconRoots[rewardIndex].GetChild(i).gameObject.SetActive(true);
 					}
 				}
 				rewardIndex++;
@@ -186,14 +187,14 @@ namespace RiseAndSwine.Rewards
 
 		public GameObject SetIcon(int index, GameObject iconPrefab, string label = "", int lootRewardPrefabIndex = 0, bool isDuplicatePart = false, bool addToRewardsList = true)
 		{
-			if (iconRoots == null || index < 0 || index >= iconRoots.Length || iconPrefab == null || lootRewardPrefabs == null || lootRewardPrefabIndex < 0 || lootRewardPrefabIndex >= lootRewardPrefabs.Length)
+			if (m_iconRoots == null || index < 0 || index >= m_iconRoots.Length || iconPrefab == null || m_lootRewardPrefabs == null || lootRewardPrefabIndex < 0 || lootRewardPrefabIndex >= m_lootRewardPrefabs.Length)
 			{
 				return null;
 			}
-			GameObject rewardElementObject = Instantiate<GameObject>(lootRewardPrefabs[lootRewardPrefabIndex]);
-			rewardElementObject.transform.parent = iconRoots[index];
+			GameObject rewardElementObject = Instantiate<GameObject>(m_lootRewardPrefabs[lootRewardPrefabIndex]);
+			rewardElementObject.transform.parent = m_iconRoots[index];
 			rewardElementObject.transform.localPosition = Vector3.zero;
-			rewardElementObject.transform.localScale = lootRewardPrefabs[lootRewardPrefabIndex].transform.localScale;
+			rewardElementObject.transform.localScale = m_lootRewardPrefabs[lootRewardPrefabIndex].transform.localScale;
 			LootRewardElement rewardElement = rewardElementObject.GetComponent<LootRewardElement>();
 			if (rewardElement != null && addToRewardsList)
 			{
@@ -236,17 +237,17 @@ namespace RiseAndSwine.Rewards
 			}
 			if (addToRewardsList)
 			{
-				openIndex++;
+				m_openIndex++;
 			}
 			return rewardElementObject;
 		}
 
 		private Tutorial.PointerTimeLine CreateTutorial()
 		{
-			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
+			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(m_pointer);
 			List<Vector3> waypoints = new List<Vector3>();
-			waypoints.Add(tutorialTarget.position + 21f * Vector3.down);
-			waypoints.Add(tutorialTarget.position);
+			waypoints.Add(m_tutorialTarget.position + 21f * Vector3.down);
+			waypoints.Add(m_tutorialTarget.position);
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
@@ -260,51 +261,51 @@ namespace RiseAndSwine.Rewards
 		private IEnumerator TutorialCoroutine()
 		{
 			float elapsed = 0f;
-			tutorialRunning = true;
-			pointer.Show(false);
-			while (elapsed < tutorialDelay)
+			m_tutorialRunning = true;
+			m_pointer.Show(false);
+			while (elapsed < m_tutorialDelay)
 			{
 				elapsed += Time.unscaledDeltaTime;
 				yield return null;
 			}
-			tutorial.Start();
-			while (tutorialRunning)
+			m_tutorial.Start();
+			while (m_tutorialRunning)
 			{
-				if (!tutorial.IsFinished())
+				if (!m_tutorial.IsFinished())
 				{
-					tutorial.Update();
+					m_tutorial.Update();
 				}
 				else
 				{
-					tutorial.Start();
+					m_tutorial.Start();
 				}
 				yield return null;
 			}
-			pointer.Show(false);
+			m_pointer.Show(false);
 			yield break;
 		}
 
 		private void PlayHitSound(int index)
 		{
 			AudioSource hitSound = null;
-			switch (lootCrateType)
+			switch (m_lootCrateType)
 			{
 				case LootCrateType.Wood:
 				case LootCrateType.Cardboard:
-					hitSound = gameData.commonAudioCollection.woodenCrateHits[index];
+					hitSound = m_gameData.commonAudioCollection.woodenCrateHits[index];
 					break;
 				case LootCrateType.Metal:
 				case LootCrateType.Bronze:
-					hitSound = gameData.commonAudioCollection.metalCrateHits[index];
+					hitSound = m_gameData.commonAudioCollection.metalCrateHits[index];
 					break;
 				case LootCrateType.Gold:
-					hitSound = gameData.commonAudioCollection.goldenCrateHits[index];
+					hitSound = m_gameData.commonAudioCollection.goldenCrateHits[index];
 					break;
 				case LootCrateType.Glass:
-					hitSound = gameData.commonAudioCollection.glassCrateHits[index];
+					hitSound = m_gameData.commonAudioCollection.glassCrateHits[index];
 					break;
 				case LootCrateType.Marble:
-					hitSound = gameData.commonAudioCollection.marbleCrateHits[index];
+					hitSound = m_gameData.commonAudioCollection.marbleCrateHits[index];
 					break;
 			}
 			if (hitSound != null)
@@ -326,21 +327,21 @@ namespace RiseAndSwine.Rewards
 						{
 							if (eventName == "Item_Bounce")
 							{
-								AudioSource[] bounceClips = gameData.commonAudioCollection.rewardBounce;
+								AudioSource[] bounceClips = m_gameData.commonAudioCollection.rewardBounce;
 								Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(bounceClips[UnityEngine.Random.Range(0, bounceClips.Length)]);
-								if (bounceEffect)
+								if (m_bounceEffect)
 								{
-									bounceEffect.Emit(1);
+									m_bounceEffect.Emit(1);
 								}
 							}
 						}
 						else
 						{
-							if (explosionEffect)
+							if (m_explosionEffect)
 							{
-								explosionEffect.Emit(5);
+								m_explosionEffect.Emit(5);
 							}
-							AudioSource laughSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(openLaugh[UnityEngine.Random.Range(0, openLaugh.Length)]);
+							AudioSource laughSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(m_openLaugh[UnityEngine.Random.Range(0, m_openLaugh.Length)]);
 							if (laughSource != null)
 							{
 								laughSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
@@ -349,21 +350,21 @@ namespace RiseAndSwine.Rewards
 					}
 					else
 					{
-						AudioSource[] pillowHitClips = gameData.commonAudioCollection.cratePillowHit;
+						AudioSource[] pillowHitClips = m_gameData.commonAudioCollection.cratePillowHit;
 						AudioSource pillowHitSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowHitClips[UnityEngine.Random.Range(0, pillowHitClips.Length)]);
 						if (pillowHitSource != null)
 						{
 							pillowHitSource.transform.position = WPFMonoBehaviour.hudCamera.transform.position;
 						}
-						if (PlayerProgressBar.Instance && pillow && GainedXP > 0)
+						if (PlayerProgressBar.Instance && m_pillow && GainedXP > 0)
 						{
-							PlayerProgressBar.Instance.AddParticles(pillow, GainedXP, 0f, 0f, null);
+							PlayerProgressBar.Instance.AddParticles(m_pillow, GainedXP, 0f, 0f, null);
 						}
 					}
 				}
 				else
 				{
-					AudioSource[] pillowDropClips = gameData.commonAudioCollection.pillowDrops;
+					AudioSource[] pillowDropClips = m_gameData.commonAudioCollection.pillowDrops;
 					AudioSource pillowDropSource = Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(pillowDropClips[UnityEngine.Random.Range(0, pillowDropClips.Length)]);
 					if (pillowDropSource != null)
 					{
@@ -373,82 +374,98 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
+		[FormerlySerializedAs("skinNames")]
 		[SerializeField]
-		private string[] skinNames;
+		private string[] m_skinNames;
 
+		[FormerlySerializedAs("pointerPrefab")]
 		[SerializeField]
-		private GameObject pointerPrefab;
+		private GameObject m_pointerPrefab;
 
+		[FormerlySerializedAs("clickPrefab")]
 		[SerializeField]
-		private GameObject clickPrefab;
+		private GameObject m_clickPrefab;
 
+		[FormerlySerializedAs("tutorialTarget")]
 		[SerializeField]
-		private Transform tutorialTarget;
+		private Transform m_tutorialTarget;
 
+		[FormerlySerializedAs("pillow")]
 		[SerializeField]
-		private GameObject pillow;
+		private GameObject m_pillow;
 
+		[FormerlySerializedAs("lootRewardPrefabs")]
 		[SerializeField]
-		private GameObject[] lootRewardPrefabs;
+		private GameObject[] m_lootRewardPrefabs;
 
+		[FormerlySerializedAs("backfacePrefab")]
 		[SerializeField]
-		private GameObject backfacePrefab;
+		private GameObject m_backfacePrefab;
 
-		private SpineCompactPlayback skeletonAnimation;
+		private SpineCompactPlayback m_skeletonAnimation;
 
+		[FormerlySerializedAs("tutorialDelay")]
 		[SerializeField]
-		private float tutorialDelay;
+		private float m_tutorialDelay;
 
+		[FormerlySerializedAs("introAnimationName")]
 		[SerializeField]
-		private string introAnimationName;
+		private string m_introAnimationName;
 
+		[FormerlySerializedAs("idleAnimationName")]
 		[SerializeField]
-		private string idleAnimationName;
+		private string m_idleAnimationName;
 
+		[FormerlySerializedAs("hitAnimationNames")]
 		[SerializeField]
-		private string[] hitAnimationNames;
+		private string[] m_hitAnimationNames;
 
+		[FormerlySerializedAs("openAnimationNames")]
 		[SerializeField]
-		private string[] openAnimationNames;
+		private string[] m_openAnimationNames;
 
+		[FormerlySerializedAs("maxRewardCount")]
 		[SerializeField]
-		private int maxRewardCount = 8;
+		private int m_maxRewardCount = 8;
 
+		[FormerlySerializedAs("explosionEffect")]
 		[SerializeField]
-		private ParticleSystem explosionEffect;
+		private ParticleSystem m_explosionEffect;
 
+		[FormerlySerializedAs("bounceEffect")]
 		[SerializeField]
-		private ParticleSystem bounceEffect;
+		private ParticleSystem m_bounceEffect;
 
+		[FormerlySerializedAs("openLaugh")]
 		[SerializeField]
-		private AudioSource[] openLaugh;
+		private AudioSource[] m_openLaugh;
 
-		private Transform[] iconRoots;
+		private Transform[] m_iconRoots;
 
-		private Transform[] backfaceRoots;
+		private Transform[] m_backfaceRoots;
 
 		private List<LootRewardElement> rewardElements;
 
-		private Tutorial.Pointer pointer;
+		private Tutorial.Pointer m_pointer;
 
-		private Tutorial.PointerTimeLine tutorial;
+		private Tutorial.PointerTimeLine m_tutorial;
 
-		private bool tutorialRunning;
+		private bool m_tutorialRunning;
 
 		private bool canBeHit;
 
-		private int hitCounter;
+		private int m_hitCounter;
 
-		private int openIndex = -1;
+		private int m_openIndex = -1;
 
 		private Collider collider;
 
-		private LootCrateType lootCrateType;
+		private LootCrateType m_lootCrateType;
 
-		private GameData gameData;
+		private GameData m_gameData;
 
-		public Action onOpeningDone;
+		public event Action OpeningDone;
 
-		public Action onOpeningStart;
+		public event Action OpeningStarted;
 	}
 }

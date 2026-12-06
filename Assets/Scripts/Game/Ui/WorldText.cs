@@ -48,7 +48,9 @@ namespace RiseAndSwine.Ui
 			if (!WorldText.s_localeMaterials.TryGetValue(key, out Material material) || material == null)
 			{
 				material = new Material(font.material);
-				material.hideFlags = HideFlags.HideAndDontSave;
+				// Not DontUnloadUnusedAsset: a domain reload empties the cache, and the
+				// material must then be free to unload (PlayModeObjectLeakTests).
+				material.hideFlags = HideFlags.HideAndDontSave & ~HideFlags.DontUnloadUnusedAsset;
 				material.SetColor(ShaderUtilities.ID_FaceColor, color);
 				material.SetFloat(DepthTestProperty, depthTest);
 				WorldText.s_localeMaterials[key] = material;

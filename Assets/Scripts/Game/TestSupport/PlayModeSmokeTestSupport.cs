@@ -230,11 +230,11 @@ namespace RiseAndSwine.TestSupport
 				// baseline records its three-star entry as missing). That shipped
 				// solution completes all three objectives, so the result screen
 				// still records three stars.
-				TextAsset blueprint = manager.m_threeStarContraption
-					.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption);
+				TextAsset blueprint = manager.ThreeStarContraptions
+					.FirstOrDefault(asset => asset != null && asset != manager.OneStarContraption);
 				if (blueprint == null)
 				{
-					blueprint = manager.m_oneStarContraption;
+					blueprint = manager.OneStarContraption;
 				}
 				Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 				ContraptionDataset dataset = WPFPrefs.LoadContraptionDataset(blueprint);
