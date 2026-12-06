@@ -228,8 +228,8 @@ namespace RiseAndSwine.CakeRace
 			{
 				levelManager.GoalPosition.gameObject.SetActive(false);
 			}
-			levelManager.m_sandbox = false;
-			levelManager.m_raceLevel = false;
+			levelManager.IsSandbox = false;
+			levelManager.IsRaceLevel = false;
 			Singleton<GuiManager>.Instance.enabled = true;
 		}
 
@@ -287,7 +287,7 @@ namespace RiseAndSwine.CakeRace
 						StopRunningContraption();
 						retries++;
 						const int tutorialOfferRetry = 3;
-						if (retries == tutorialOfferRetry && !levelManager.m_sandbox && !tutorialBookOpened)
+						if (retries == tutorialOfferRetry && !levelManager.IsSandbox && !tutorialBookOpened)
 						{
 							const int tutorialOfferLimit = 3;
 							int tutorialPromotionCount = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
@@ -306,7 +306,7 @@ namespace RiseAndSwine.CakeRace
 						// original gate was the missing ad texture, which kept this branch
 						// dead until the ad code was removed.
 						const int mechanicOfferRetry = 5;
-						if (!levelManager.m_sandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBluePrintsAllowed) || (!autoBuildAvailable && levelManager.SuperBluePrintsAllowed)))
+						if (!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed)))
 						{
 							int mechanicPromotionCount = GameProgress.GetInt("Mechanic_Promotion_Count", 0, GameProgress.Location.Local, null);
 							long lastPromotionTicks = Convert.ToInt64(GameProgress.GetString("Last_Mechanic_Promotion_Time_Binary", "0", GameProgress.Location.Local, null));
@@ -335,7 +335,7 @@ namespace RiseAndSwine.CakeRace
 							}
 						}
 					}
-					if (levelManager.m_toolboxOpenUponShopActivation)
+					if (levelManager.ToolboxOpenUponShopActivation)
 					{
 						levelManager.InGameGUI.BuildMenu.ToolboxButton.OnPressed();
 					}
@@ -364,8 +364,8 @@ namespace RiseAndSwine.CakeRace
 					{
 						GameTime.Pause(false);
 					}
-					levelManager.m_previewSpeed = 1f;
-					levelManager.m_previewTime = 0f;
+					levelManager.PreviewSpeed = 1f;
+					levelManager.PreviewTime = 0f;
 					ContraptionProto.SetVisible(false);
 					if (levelManager.ConstructionUI)
 					{
@@ -373,7 +373,7 @@ namespace RiseAndSwine.CakeRace
 					}
 					break;
 				case LevelManager.GameState.PreviewMoving:
-					levelManager.m_previewTime = 0f;
+					levelManager.PreviewTime = 0f;
 					ContraptionProto.SetVisible(false);
 					if (levelManager.ConstructionUI)
 					{
@@ -400,12 +400,12 @@ namespace RiseAndSwine.CakeRace
 						levelManager.ConstructionUI.SetEnabled(false, true);
 					}
 					levelManager.PreviewCenter = ContraptionProto.transform.position;
-					levelManager.m_previewDragging = false;
+					levelManager.PreviewDragging = false;
 					break;
 				case LevelManager.GameState.PreviewWhileRunning:
 					levelManager.PreviewCenter = ContraptionRunning.transform.position;
 					GameTime.Pause(true);
-					levelManager.m_previewDragging = false;
+					levelManager.PreviewDragging = false;
 					break;
 				case LevelManager.GameState.Running:
 					if (GameTime.IsPaused())
@@ -488,7 +488,7 @@ namespace RiseAndSwine.CakeRace
 					GameTime.Pause(true);
 					break;
 				case LevelManager.GameState.AutoBuilding:
-					levelManager.StartAutoBuild(levelManager.m_oneStarContraption);
+					levelManager.StartAutoBuild(levelManager.OneStarContraption);
 					break;
 				case LevelManager.GameState.ShowingUnlockedParts:
 					GameTime.Pause(false);
@@ -496,7 +496,7 @@ namespace RiseAndSwine.CakeRace
 					levelManager.PartShowTimer = 0f;
 					break;
 				case LevelManager.GameState.SuperAutoBuilding:
-					levelManager.StartAutoBuild(levelManager.m_threeStarContraption[levelManager.CurrentSuperBluePrint]);
+					levelManager.StartAutoBuild(levelManager.ThreeStarContraptions[levelManager.CurrentSuperBlueprint]);
 					break;
 			}
 			currentState = newState;

@@ -43,7 +43,7 @@ namespace RiseAndSwine.Construction
 		protected override void Start()
 		{
 			base.Start();
-			if (SchematicButton.LevelManager != null && !SchematicButton.LevelManager.m_sandbox)
+			if (SchematicButton.LevelManager != null && !SchematicButton.LevelManager.IsSandbox)
 			{
 				return;
 			}
@@ -105,7 +105,7 @@ namespace RiseAndSwine.Construction
 
 		private void OnReceivedEvent(UIEvent data)
 		{
-			if (SchematicButton.LevelManager != null && !SchematicButton.LevelManager.m_sandbox)
+			if (SchematicButton.LevelManager != null && !SchematicButton.LevelManager.IsSandbox)
 			{
 				return;
 			}

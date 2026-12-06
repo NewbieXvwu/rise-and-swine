@@ -49,6 +49,6 @@ A0 的结论是每个位置（含批间与 `LightManager` 批内）都由创建�
 
 ## Verification
 
-- `python3 -I tools/ci/compile-check.py`：无错误（Editor 与 macOS IL2CPP player 两种配置）。
-- `python3 -I tools/check.py`：全部通过。
-- Unity 检查（合并队列，在 PR #305 合并之后跑）：EditMode `LightPoolOrderTests`（`KeyIsTakenWhenMade`、`RetailPoolsComeOutInOrder`、`OwnerBatchesFollowRetailCreationOrder`）；PlayMode `PhysicsReplayTests.DarkLevelBatchLightPoolsMatchRetail`（`episode_6_level_30`、`episode_6_level_32`、`episode_6_dark sandbox` 的加载 / `Running` / 重试 / 二次 `Running`，及 `episode_6_level_32` 重载后的 `reload` / `Running` / `retry`）；`PhysicsReplayTests.Strict` 与基线一致并在全部暗关上跑 `RequireLoadLightPool`、在五个已采蓝图上于第 0 步跑 `RequireRunningLightPool`、在第 1 步前跑排序检查（120 步严格哈希待本次 Unity 检查实测确认）；`BakedPilotLevelsMatchBytes`、`DarkLevelInitializesLightCollidersBeforeFirstStep`、`DarkLevelFailsBeforeFirstStepWithoutLightColliders` 与全量烘焙 / `LevelParity` 检查。
+- `python3 -I tools/ci/compile-check.py` 与 `--define RS_PLAYER_REPLAY`：无错误（Editor、macOS player、`DEVELOPMENT_BUILD` 与 `RS_PLAYER_REPLAY` 配置）。
+- `python3 -I tools/check.py`：全部通过（合并 `origin/main` 的 `#304`/`#305`/`#313`/`#315` 后，`PhysicsReplay` 不改动正常批次的 `SampleSlots`/`AdvanceClock` 时钟固定语义，也不在 `PhysicsReplay.cs` 新增 `BasePart.PartType` 引用）。
+- Unity 检查（合并队列，在 `#305` 与 `#304` 合并到 `main` 后运行）：EditMode `LightPoolOrderTests`（`KeyIsTakenWhenMade`、`RetailPoolsComeOutInOrder`、`OwnerBatchesFollowRetailCreationOrder`）；PlayMode `PhysicsReplayTests.DarkLevelBatchLightPoolsMatchRetail`（`episode_6_level_30`、`episode_6_level_32`、`episode_6_dark sandbox` 的加载 / `Running` / 重试 / 二次 `Running`，及 `episode_6_level_32` 重载后的 `reload` / `Running` / `retry`）；`PhysicsReplayTests.Strict` 与基线一致并在全部暗关上跑 `RequireLoadLightPool`、在五个已采蓝图上于第 0 步跑 `RequireRunningLightPool`、在第 1 步前跑排序检查（120 步严格哈希待本次 Unity 检查实测确认）；`BakedPilotLevelsMatchBytes`、`DarkLevelInitializesLightCollidersBeforeFirstStep`、`DarkLevelFailsBeforeFirstStepWithoutLightColliders` 与全量烘焙 / `LevelParity` 检查。

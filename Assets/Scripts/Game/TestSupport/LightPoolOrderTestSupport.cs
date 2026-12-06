@@ -527,8 +527,9 @@ namespace RiseAndSwine.TestSupport
 		private static T[] CollectSortedOwners<T>(List<GameObject> made, bool rotateInput)
 			where T : MonoBehaviour, ICreationOrdered
 		{
-			T[] owners = made.Where(root => root != null && root.activeInHierarchy)
-				.SelectMany(root => root.GetComponentsInChildren<T>(false))
+			T[] owners = made.Where(root => root != null)
+				.SelectMany(root => root.GetComponentsInChildren<T>(true))
+				.Where(owner => owner.gameObject.activeInHierarchy)
 				.ToArray();
 			if (rotateInput && owners.Length > 1)
 			{
@@ -539,10 +540,16 @@ namespace RiseAndSwine.TestSupport
 			return CreationKey.SortDescending(owners);
 		}
 
+		// The pool as UpdateMeshes collects it: the lights active in the
+		// hierarchy, as FindObjectsByType finds them (it skips these hidden
+		// objects), sorted. GetComponentsInChildren(false) called on an
+		// inactive root, such as the hidden built contraption, still returns
+		// its children that are active themselves, so the filter is needed.
 		private static void ExpectPool(List<GameObject> made, List<string> problems, string pool, string expected)
 		{
 			var lights = made.Where(root => root != null)
-				.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(false))
+				.SelectMany(root => root.GetComponentsInChildren<PointLightSource>(true))
+				.Where(light => light.gameObject.activeInHierarchy)
 				.ToList();
 			PointLightContainer.SortInCreationOrder(lights);
 			string actual = Names(lights);

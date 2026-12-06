@@ -43,6 +43,9 @@ namespace RiseAndSwine.Core
 		private const int MaxSolutionsPerLevel = 6;
 		private const int StrictBatchSize = 20;
 		private const int StatisticalBatchSize = 1;
+		// The seed count of the statistical baseline, whose clocks every
+		// statistical run lines up with.
+		private const int StatisticalSampleSlots = 50;
 		private const int StartOffsetSteps = 64;
 		private const int SlotHeadroomSteps = 32;
 		// The frame rate cap that leaves replay frames unthrottled. A macOS player
@@ -62,9 +65,10 @@ namespace RiseAndSwine.Core
 		internal static int? AttemptSeed { get; private set; }
 
 #if UNITY_EDITOR
-		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a strict recording's
-		// session plan to, for the macOS players to replay the same batches
-		// (tools/physics-replay/compare_macos_players.py). Such a run reads
+		// PHYSICS_REPLAY_EXPORT_PLAN names a file to copy a recording's session
+		// plan to, for the macOS players to replay the same batches
+		// (tools/physics-replay/compare_macos_players.py for the strict layer,
+		// player_statistical.py for the statistical one). Such a run reads
 		// episode assets and level loaders from the staged bundles and Resources,
 		// as a player does, instead of from the Asset Database.
 		private const string ExportPlanVariable = "PHYSICS_REPLAY_EXPORT_PLAN";
@@ -79,6 +83,26 @@ namespace RiseAndSwine.Core
 		}
 #else
 		private const bool UseStagedEpisodeBundles = true;
+
+		// The first exception logged in this replay player, on any thread, from
+		// the earliest point a script can listen (subsystem registration, before
+		// the first scene loads). A level whose loading threw is not the level the
+		// game plays (a player built without the shader e2dTerrain finds by name
+		// stopped every level at its terrain), so the batch fails instead of
+		// measuring it.
+		private static string loggedException;
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ListenForExceptions()
+		{
+			Application.logMessageReceivedThreaded += (message, stackTrace, type) =>
+			{
+				if (type == LogType.Exception)
+				{
+					System.Threading.Interlocked.CompareExchange(ref loggedException, $"{message}\n{stackTrace}", null);
+				}
+			};
+		}
 
 		// A replay player (MacReplayBuild) runs one batch of an exported plan per
 		// process: -rsReplaySession <session JSON> <batch index>. It quits with 0
@@ -186,6 +210,8 @@ namespace RiseAndSwine.Core
 				merged.loaderPaths.AddRange(batch.loaderPaths);
 			}
 			session.batches = new List<BatchPlan> { merged };
+			ValidateClockPrecision(session.steps, session.SampleSlots,
+				merged.levelIndices[^1] - merged.startLevelIndex, session.timestep);
 			session.RetailLightPoolCheck = true;
 			batchCount = 1;
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
@@ -442,6 +468,13 @@ namespace RiseAndSwine.Core
 
 			int steps = stepsOverride ?? (forceCompare ? 120 : ReadPositiveInt("PHYSICS_REPLAY_STEPS", statistical ? 1000 : 120));
 			int samples = statistical ? (forceCompare ? 50 : ReadPositiveInt("PHYSICS_REPLAY_SEEDS", 50)) : 1;
+			// The start clocks are spaced as for StatisticalSampleSlots seeds (or
+			// PHYSICS_REPLAY_SAMPLE_SLOTS, and never fewer than the seeds run), so a
+			// run with fewer seeds, in the Editor or a player, replays the first
+			// seeds of the 50-seed baseline at the same clocks.
+			int sampleSlots = statistical ?
+				Math.Max(samples, forceCompare ? StatisticalSampleSlots : ReadPositiveInt("PHYSICS_REPLAY_SAMPLE_SLOTS", StatisticalSampleSlots)) :
+				samples;
 			bool record = recordOverride ?? (!forceCompare && Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD") == "1");
 			writeReport &= !forceCompare;
 			string layer = statistical ? "statistical" : "strict";
@@ -531,7 +564,7 @@ namespace RiseAndSwine.Core
 				currentBatch.loaderPaths.Add(path);
 			}
 			int maxLocalLevel = batches.Max(batch => batch.levelIndices[^1] - batch.startLevelIndex);
-			ValidateClockPrecision(steps, samples, maxLocalLevel, timestep);
+			ValidateClockPrecision(steps, sampleSlots, maxLocalLevel, timestep);
 
 			string sessionId = Guid.NewGuid().ToString("N");
 			string profileRoot = Path.GetFullPath(Path.Combine(ReportDirectory, $"profiles.{sessionId}"));
@@ -544,6 +577,7 @@ namespace RiseAndSwine.Core
 				flushDeferredLightInit = flushDeferredLightInit,
 				steps = steps,
 				samples = samples,
+				SampleSlots = sampleSlots,
 				levelCount = selected.Length,
 				baselinePath = baselinePath,
 				outputPath = outputPath,
@@ -559,7 +593,7 @@ namespace RiseAndSwine.Core
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 			if (Environment.GetEnvironmentVariable(ExportPlanVariable) is { } planPath)
 			{
-				Require(!statistical && record, "Only a strict recording exports its plan for the players.");
+				Require(record, "Only a recording exports its plan for the players.");
 				File.Copy(sessionPath, planPath, true);
 			}
 			return sessionPath;
@@ -704,6 +738,11 @@ namespace RiseAndSwine.Core
 				AudioOutput.SilentMode = previousSilentMode;
 				Finished = true;
 #if !UNITY_EDITOR
+				string exception = System.Threading.Volatile.Read(ref loggedException);
+				if (Failure == null && exception != null)
+				{
+					Failure = $"The game logged an exception during the replay: {exception}";
+				}
 				if (Failure != null)
 				{
 					Debug.LogError(Failure);
@@ -720,6 +759,8 @@ namespace RiseAndSwine.Core
 			bool statistical = session.statistical;
 			int steps = session.steps;
 			int samples = session.samples;
+			// Plans written before SampleSlots existed space the clocks by samples.
+			int sampleSlots = Math.Max(samples, session.SampleSlots);
 
 			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 			var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
@@ -740,6 +781,11 @@ namespace RiseAndSwine.Core
 			bool flushDeferredLightInit = session.flushDeferredLightInit;
 			LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
 				(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
+#if !UNITY_EDITOR
+			// Only the Editor prepares a level source check (PrepareLevelSourceCheck):
+			// it loads the baked prefabs through the Asset Database.
+			Require(!levelSource.HasValue, "A replay player cannot run a level source check.");
+#endif
 			// The second run of a level source check, whose keys and files carry
 			// the baked prefix.
 			bool secondRun = batch.ComparesWithFirst;
@@ -748,7 +794,9 @@ namespace RiseAndSwine.Core
 			var stopwatch = Stopwatch.StartNew();
 			Scene replayScene = default;
 			var batchResults = new List<Result>();
+#if UNITY_EDITOR
 			var batchComparisons = new List<LevelSourceComparison>();
+#endif
 
 			try
 			{
@@ -832,25 +880,17 @@ namespace RiseAndSwine.Core
 					{
 						for (int sample = 0; sample < samples; sample++)
 						{
-							long startTicks = 0;
-							if (!session.RetailLightPoolCheck)
-							{
-								long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * samples + sample;
-								long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
-								// Pin each attempt's starting scaled clock deterministically from its
-								// canonical slot within the batch so filtered and full-campaign runs match.
-								yield return AdvanceClock(targetTicks, interval);
-								if (Singleton<AudioManager>.Instance)
-								{
-									Singleton<AudioManager>.Instance.ResetForReplay();
-								}
-								startTicks = Time.timeAsRational.Count;
-								Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
-							}
-							else if (Singleton<AudioManager>.Instance)
+							long localSlot = ((long)localLevel * MaxSolutionsPerLevel + solution) * sampleSlots + sample;
+							long targetTicks = (StartOffsetSteps + localSlot * slotSteps) * interval.Count;
+							// Pin each attempt's starting scaled clock deterministically from its
+							// canonical slot within the batch so filtered and full-campaign runs match.
+							yield return AdvanceClock(targetTicks, interval);
+							if (Singleton<AudioManager>.Instance)
 							{
 								Singleton<AudioManager>.Instance.ResetForReplay();
 							}
+							long startTicks = Time.timeAsRational.Count;
+							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
 							int seed = statistical ? StrictSeed + sample : StrictSeed;
 							Random.InitState(seed);
 							GameTime.Pause(false);
@@ -881,6 +921,7 @@ namespace RiseAndSwine.Core
 
 							var manager = Object.FindAnyObjectByType<LevelManager>();
 							Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+#if UNITY_EDITOR
 							if (levelSource.HasValue && solution == 0 && sample == 0)
 							{
 								// The level as the game sees it once it has loaded and
@@ -898,13 +939,14 @@ namespace RiseAndSwine.Core
 									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
 								}
 							}
+#endif
 							// Every shipped template comes from the loader, and the clones
 							// enter PhysX in reverse loader order, as in the original game.
 							int[] records = manager.DynamicObjectTemplates
 								.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
 							Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
 								$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
-							if (manager.m_darkLevel)
+							if (manager.IsDarkLevel)
 							{
 								RequireLoadLightPool(level, replayScene);
 							}
@@ -918,6 +960,8 @@ namespace RiseAndSwine.Core
 									// Cold reload from the profile written during Running: in
 									// retail, reload's load pool matches load, reload+Running
 									// adds the four TNTBox lights, and retry keeps them.
+									// Time.timeScale stays 0 so AdvanceClock's next targetTicks
+									// remains unaffected when the batch continues.
 									Random.InitState(seed);
 									GameTime.Pause(false);
 									replayScene = SceneManager.CreateScene(loader.SceneName,
@@ -938,15 +982,15 @@ namespace RiseAndSwine.Core
 								batchResults.Add(new Result { key = level, runs = 1 });
 								break;
 							}
-							var blueprints = manager.m_threeStarContraption
-								.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
+							var blueprints = manager.ThreeStarContraptions
+								.Where(asset => asset && asset != manager.OneStarContraption).ToArray();
 #if UNITY_EDITOR
-							TextAsset borrowed = !manager.m_oneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
+							TextAsset borrowed = !manager.OneStarContraption && blueprints.Length == 0 && !string.IsNullOrEmpty(batch.borrowedBlueprint) ?
 								AssetDatabase.LoadAssetAtPath<TextAsset>(batch.borrowedBlueprint) : null;
 #else
 							TextAsset borrowed = null;
 #endif
-							Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.m_oneStarContraption || blueprints.Length > 0,
+							Require(string.IsNullOrEmpty(batch.borrowedBlueprint) || borrowed || manager.OneStarContraption || blueprints.Length > 0,
 								$"The borrowed blueprint {batch.borrowedBlueprint} does not exist.");
 							Require(1 + blueprints.Length <= MaxSolutionsPerLevel,
 								$"Level {level} has {1 + blueprints.Length} blueprints (max {MaxSolutionsPerLevel}).");
@@ -972,7 +1016,7 @@ namespace RiseAndSwine.Core
 							{
 								result.startTicks = startTicks;
 							}
-							var blueprint = solution == 0 ? manager.m_oneStarContraption :
+							var blueprint = solution == 0 ? manager.OneStarContraption :
 								solution - 1 < blueprints.Length ? blueprints[solution - 1] :
 								result.key.EndsWith(BorrowedSuffix, StringComparison.Ordinal) ? borrowed : null;
 							if (blueprint)
@@ -1041,6 +1085,12 @@ namespace RiseAndSwine.Core
 								if (manager.HasCompleted)
 								{
 									result.passes++;
+									if (statistical)
+									{
+										// The completion time of every passing seed, the
+										// statistical layer's other measure of feel.
+										result.CompletionSteps.Add(attempt.Steps);
+									}
 								}
 								if (!statistical)
 								{
@@ -1055,11 +1105,13 @@ namespace RiseAndSwine.Core
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
 								attempt = null;
+#if UNITY_EDITOR
 								if (secondRun)
 								{
 									string key = result.key.Substring(BakedKeyPrefix.Length);
 									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
 								}
+#endif
 							}
 							else
 							{
@@ -1116,7 +1168,9 @@ namespace RiseAndSwine.Core
 
 			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
 			session.results.AddRange(batchResults);
+#if UNITY_EDITOR
 			session.SourceComparisons.AddRange(batchComparisons);
+#endif
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 #if !UNITY_EDITOR
 			if (batchIndex == session.batches.Count - 1)
@@ -1245,15 +1299,15 @@ namespace RiseAndSwine.Core
 		{
 			// One extracted fear sound points to a missing prefab. Preserve the
 			// selection size and the expression update on this replay instance.
-			foreach (var expression in pig.m_expressions)
+			foreach (var expression in pig.ExpressionEntries)
 			{
-				var sounds = expression.sound;
+				var sounds = expression.Sound;
 				if (sounds == null || sounds.All(sound => sound))
 				{
 					continue;
 				}
 				var replacement = sounds.FirstOrDefault(sound => sound);
-				expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
+				expression.Sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
 			}
 		}
 
@@ -1309,31 +1363,41 @@ namespace RiseAndSwine.Core
 
 		private const string DarkSandboxLevel = "episode_6_sandbox/episode_6_dark sandbox";
 
-		private static readonly (BasePart.PartType Type, int Count)[] s_retailSandboxParts =
+		// Frozen legacy ContraptionDataset partType integers (I2 LegacyPartIds /
+		// tools/namecheck/expected/frozen-enums.txt); PhysicsReplay does not
+		// reference BasePart.PartType directly so known-part-type-uses.txt stays 0.
+		private const int WoodenFramePart = 5;
+		private const int PigPart = 10;
+		private const int RocketPart = 17;
+		private const int TntPart = 24;
+		private const int RedRocketPart = 33;
+		private const int PointLightPart = 46;
+
+		private static readonly (int PartType, int Count)[] s_retailSandboxParts =
 		{
-			(BasePart.PartType.WoodenFrame, 4),
-			(BasePart.PartType.TNT, 3),
-			(BasePart.PartType.Rocket, 3),
-			(BasePart.PartType.RedRocket, 3),
-			(BasePart.PartType.PointLight, 2),
+			(WoodenFramePart, 4),
+			(TntPart, 3),
+			(RocketPart, 3),
+			(RedRocketPart, 3),
+			(PointLightPart, 2),
 		};
 
 		// The probe's mixed contraption in docs/research/retail-light-order.md
 		// (tools/retail-light/RetailLightProbe.cs), so Running and retry check
 		// LightManager's Rocket and TNT batches in the dark sandbox too.
-		private static readonly (int X, int Y, BasePart.PartType Type)[] s_retailSandboxContraption =
+		private static readonly (int X, int Y, int PartType)[] s_retailSandboxContraption =
 		{
-			(0, 0, BasePart.PartType.WoodenFrame),
-			(0, 0, BasePart.PartType.Pig),
-			(1, 0, BasePart.PartType.RedRocket),
-			(2, 0, BasePart.PartType.TNT),
-			(3, 0, BasePart.PartType.WoodenFrame),
-			(3, 0, BasePart.PartType.PointLight),
-			(4, 0, BasePart.PartType.Rocket),
-			(-1, 0, BasePart.PartType.TNT),
-			(0, 1, BasePart.PartType.WoodenFrame),
-			(1, 1, BasePart.PartType.TNT),
-			(-1, 1, BasePart.PartType.RedRocket),
+			(0, 0, WoodenFramePart),
+			(0, 0, PigPart),
+			(1, 0, RedRocketPart),
+			(2, 0, TntPart),
+			(3, 0, WoodenFramePart),
+			(3, 0, PointLightPart),
+			(4, 0, RocketPart),
+			(-1, 0, TntPart),
+			(0, 1, WoodenFramePart),
+			(1, 1, TntPart),
+			(-1, 1, RedRocketPart),
 		};
 
 		// The light pools the original game built once these dark levels had
@@ -1379,18 +1443,28 @@ namespace RiseAndSwine.Core
 
 		private static void AddRetailSandboxParts()
 		{
-			foreach (var (type, count) in s_retailSandboxParts)
+			var partsByType = new Dictionary<int, BasePart>();
+			foreach (GameObject prefab in WPFMonoBehaviour.gameData.m_parts)
 			{
-				GameProgress.AddSandboxParts(type, count, false);
+				if (prefab != null && prefab.TryGetComponent(out BasePart part))
+				{
+					partsByType.TryAdd((int)part.m_partType, part);
+				}
+			}
+			foreach (var (partType, count) in s_retailSandboxParts)
+			{
+				Require(partsByType.TryGetValue(partType, out BasePart part),
+					$"Missing retail sandbox partType {partType.ToString(CultureInfo.InvariantCulture)} in GameData.");
+				GameProgress.AddSandboxParts(part.m_partType, count, false);
 			}
 		}
 
 		private static ContraptionDataset BuildRetailSandboxDataset()
 		{
 			var dataset = new ContraptionDataset();
-			foreach (var (x, y, type) in s_retailSandboxContraption)
+			foreach (var (x, y, partType) in s_retailSandboxContraption)
 			{
-				dataset.AddPart(x, y, (int)type, 0, BasePart.GridRotation.Deg_0, false);
+				dataset.AddPart(x, y, partType, 0, BasePart.GridRotation.Deg_0, false);
 			}
 			return dataset;
 		}
@@ -1407,8 +1481,8 @@ namespace RiseAndSwine.Core
 			else
 			{
 				TextAsset blueprint = level == "episode_6/episode_6_level_30"
-					? manager.m_threeStarContraption[0]
-					: manager.m_oneStarContraption;
+					? manager.ThreeStarContraptions[0]
+					: manager.OneStarContraption;
 				Require(blueprint != null, $"Missing retail blueprint for {level}.");
 				dataset = WPFPrefs.LoadContraptionDataset(blueprint);
 			}
@@ -1553,7 +1627,7 @@ namespace RiseAndSwine.Core
 			BasePart part = light.GetComponentInParent<BasePart>(true);
 			if (part != null)
 			{
-				return part.m_partType == BasePart.PartType.Pig
+				return part is Pig
 					? "Pig"
 					: $"{part.m_partType}({part.m_coordX.ToString(CultureInfo.InvariantCulture)},{part.m_coordY.ToString(CultureInfo.InvariantCulture)})";
 			}
@@ -1711,7 +1785,7 @@ namespace RiseAndSwine.Core
 			{
 				var manager = Object.FindObjectsByType<LevelManager>().FirstOrDefault(candidate => candidate.gameObject.scene == scene);
 				Require(manager, $"Replay scene {scene.name} has no LevelManager before physics step 1.");
-				if (!manager.m_darkLevel)
+				if (!manager.IsDarkLevel)
 				{
 					return;
 				}
@@ -1807,6 +1881,8 @@ namespace RiseAndSwine.Core
 			public bool RetailLightPoolCheck;
 			public int steps;
 			public int samples;
+			// The seed count the start clocks are spaced for (at least samples).
+			public int SampleSlots;
 			public int levelCount;
 			public string baselinePath;
 			public string outputPath;
@@ -1818,9 +1894,11 @@ namespace RiseAndSwine.Core
 			public string traceFolder = string.Empty;
 			public List<BatchPlan> batches = new();
 			public List<Result> results = new();
+#if UNITY_EDITOR
 			// The level source check's comparisons of a baked run with the binary
 			// run (PrepareLevelSourceCheck).
 			public List<LevelSourceComparison> SourceComparisons = new();
+#endif
 			// The level source check's second data source.
 			public string SecondSource = string.Empty;
 		}
@@ -1849,6 +1927,8 @@ namespace RiseAndSwine.Core
 			public string hash;
 			public int simulatedSteps;
 			public long startTicks;
+			// Statistical layer: the step at which each passing seed reached the goal.
+			public List<int> CompletionSteps = new();
 		}
 	}
 }

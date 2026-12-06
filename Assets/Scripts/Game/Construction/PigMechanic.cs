@@ -88,13 +88,17 @@ namespace RiseAndSwine.Construction
 			return path;
 		}
 
-		public float m_minWrenchAnimationDelay;
+		[SerializeField]
+		private float m_minWrenchAnimationDelay;
 
-		public float m_maxWrenchAnimationDelay;
+		[SerializeField]
+		private float m_maxWrenchAnimationDelay;
 
-		public float m_minBlinkAnimationDelay;
+		[SerializeField]
+		private float m_minBlinkAnimationDelay;
 
-		public float m_maxBlinkAnimationDelay;
+		[SerializeField]
+		private float m_maxBlinkAnimationDelay;
 
 		private float m_wrenchAnimationTimer;
 

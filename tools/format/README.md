@@ -562,7 +562,7 @@ One serial mechanical pass puts every first-party file under `Assets/Scripts`
 in its final folder and namespace, so the later asmdef split only adds
 `.asmdef` files. The decision, the namespace map, the names-are-data audit and
 the prerequisites are in
-`.agents/notes/proposed/architecture/2026-12-04-folders-and-namespaces.md`.
+`.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md`.
 Third-party code stays where it is and is never edited.
 
 ### 1. The layout

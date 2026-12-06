@@ -195,7 +195,7 @@ namespace RiseAndSwine.Parts
 			Pig pig = target.GetComponent<Pig>();
 			if (pig)
 			{
-				pig.PrepareForTNT(transform.position, impulse);
+				pig.PrepareForTnt(transform.position, impulse);
 				impulse *= 1.15f;
 			}
 			targetBody.AddForce(impulse * offset.normalized, ForceMode.Impulse);

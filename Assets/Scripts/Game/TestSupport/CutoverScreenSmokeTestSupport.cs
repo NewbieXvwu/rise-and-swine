@@ -667,11 +667,11 @@ namespace RiseAndSwine.TestSupport
 					"the level 1-1 build screen", 30f);
 				Require(manager != null && manager.gameState == LevelManager.GameState.Building, "Level 1-1 did not reach the build screen.");
 
-				TextAsset blueprint = manager.m_threeStarContraption
-					.FirstOrDefault(asset => asset != null && asset != manager.m_oneStarContraption);
+				TextAsset blueprint = manager.ThreeStarContraptions
+					.FirstOrDefault(asset => asset != null && asset != manager.OneStarContraption);
 				if (blueprint == null)
 				{
-					blueprint = manager.m_oneStarContraption;
+					blueprint = manager.OneStarContraption;
 				}
 				Require(blueprint != null, "Level 1-1 has no shipped contraption.");
 				manager.ConstructionUI.ClearContraption();
@@ -978,15 +978,15 @@ namespace RiseAndSwine.TestSupport
 				// audio reference cannot fail this smoke run.
 				foreach (Pig pig in manager.ContraptionProto.GetComponentsInChildren<Pig>())
 				{
-					foreach (Pig.Expression expression in pig.m_expressions)
+					foreach (Pig.Expression expression in pig.ExpressionEntries)
 					{
-						AudioSource[] sounds = expression.sound;
+						AudioSource[] sounds = expression.Sound;
 						if (sounds == null || sounds.All(sound => sound))
 						{
 							continue;
 						}
 						AudioSource replacement = sounds.FirstOrDefault(sound => sound);
-						expression.sound = replacement
+						expression.Sound = replacement
 							? sounds.Select(sound => sound ? sound : replacement).ToArray()
 							: Array.Empty<AudioSource>();
 					}
