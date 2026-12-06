@@ -1,6 +1,7 @@
 ﻿using RiseAndSwine.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -10,7 +11,7 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return upperPadding + lowerPadding + height;
+				return m_upperPadding + m_lowerPadding + height;
 			}
 		}
 
@@ -18,7 +19,7 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return upperBound - upperPadding;
+				return m_upperBound - m_upperPadding;
 			}
 		}
 
@@ -26,54 +27,54 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return lowerBound;
+				return m_lowerBound;
 			}
 		}
 
 		private void Awake()
 		{
-			hudCamera = WPFMonoBehaviour.hudCamera;
-			if (lowerBound > upperBound)
+			m_hudCamera = WPFMonoBehaviour.hudCamera;
+			if (m_lowerBound > m_upperBound)
 			{
-				lowerBound = upperBound;
+				m_lowerBound = m_upperBound;
 			}
 		}
 
 		private void Update()
 		{
-			if (isDragging && Mouse.current?.leftButton.wasReleasedThisFrame == true)
+			if (m_isDragging && Mouse.current?.leftButton.wasReleasedThisFrame == true)
 			{
-				isDragging = false;
+				m_isDragging = false;
 			}
-			if (!isDragging)
+			if (!m_isDragging)
 			{
 				if (root.transform.localPosition.y < UpperBound)
 				{
 					float d = UpperBound - root.transform.localPosition.y;
-					Move(Vector3.up * Time.deltaTime * d * snapBackStrength);
+					Move(Vector3.up * Time.deltaTime * d * m_snapBackStrength);
 				}
 				else if (root.transform.localPosition.y > TotalHeight + LowerBound)
 				{
 					float d2 = root.transform.localPosition.y - (TotalHeight + LowerBound);
-					Move(Vector3.down * Time.deltaTime * d2 * snapBackStrength);
+					Move(Vector3.down * Time.deltaTime * d2 * m_snapBackStrength);
 				}
-				else if (!Mathf.Approximately(velocity, 0f))
+				else if (!Mathf.Approximately(m_velocity, 0f))
 				{
-					Move(Vector3.up * Time.deltaTime * velocity);
-					if (velocity > 0f)
+					Move(Vector3.up * Time.deltaTime * m_velocity);
+					if (m_velocity > 0f)
 					{
-						velocity -= Time.deltaTime * 10f;
-						if (velocity < 0f)
+						m_velocity -= Time.deltaTime * 10f;
+						if (m_velocity < 0f)
 						{
-							velocity = 0f;
+							m_velocity = 0f;
 						}
 					}
 					else
 					{
-						velocity += Time.deltaTime * 10f;
-						if (velocity > 0f)
+						m_velocity += Time.deltaTime * 10f;
+						if (m_velocity > 0f)
 						{
-							velocity = 0f;
+							m_velocity = 0f;
 						}
 					}
 				}
@@ -83,9 +84,9 @@ namespace RiseAndSwine.Ui
 		private void Move(Vector3 deltaMovement)
 		{
 			root.transform.localPosition += deltaMovement;
-			for (int i = 0; i < followRoot.Length; i++)
+			for (int i = 0; i < m_followRoots.Length; i++)
 			{
-				followRoot[i].transform.localPosition += deltaMovement;
+				m_followRoots[i].transform.localPosition += deltaMovement;
 			}
 		}
 
@@ -119,76 +120,82 @@ namespace RiseAndSwine.Ui
 
 		public void OnPress(Vector3 position)
 		{
-			if (isDragging)
+			if (m_isDragging)
 			{
 				return;
 			}
-			isDragging = true;
-			lastPosition = hudCamera.ScreenToWorldPoint(position).y;
+			m_isDragging = true;
+			m_lastPosition = m_hudCamera.ScreenToWorldPoint(position).y;
 		}
 
 		public new void OnRelease()
 		{
-			isDragging = false;
+			m_isDragging = false;
 		}
 
 		public void OnDrag(Vector3 position)
 		{
-			if (isDragging)
+			if (m_isDragging)
 			{
-				Vector3 vector = hudCamera.ScreenToWorldPoint(position);
-				Move(Vector3.up * (vector.y - lastPosition));
-				velocity = vector.y - lastPosition;
-				lastPosition = vector.y;
+				Vector3 vector = m_hudCamera.ScreenToWorldPoint(position);
+				Move(Vector3.up * (vector.y - m_lastPosition));
+				m_velocity = vector.y - m_lastPosition;
+				m_lastPosition = vector.y;
 			}
 		}
 
 		public void SetLowerPadding(float newValue)
 		{
-			lowerPadding = newValue;
+			m_lowerPadding = newValue;
 		}
 
 		private void OnDrawGizmos()
 		{
 			Gizmos.color = Color.white;
-			Gizmos.DrawLine(transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f);
-			Gizmos.DrawLine(transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f, transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
-			Gizmos.DrawLine(transform.position + Vector3.up * lowerBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * lowerBound + Vector3.right * width * 0.5f);
-			Gizmos.DrawLine(transform.position + Vector3.up * upperBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * upperBound + Vector3.right * width * 0.5f);
+			Gizmos.DrawLine(transform.position + Vector3.up * m_lowerBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * m_upperBound + Vector3.left * width * 0.5f);
+			Gizmos.DrawLine(transform.position + Vector3.up * m_lowerBound + Vector3.right * width * 0.5f, transform.position + Vector3.up * m_upperBound + Vector3.right * width * 0.5f);
+			Gizmos.DrawLine(transform.position + Vector3.up * m_lowerBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * m_lowerBound + Vector3.right * width * 0.5f);
+			Gizmos.DrawLine(transform.position + Vector3.up * m_upperBound + Vector3.left * width * 0.5f, transform.position + Vector3.up * m_upperBound + Vector3.right * width * 0.5f);
 		}
 
 		[SerializeField]
 		private GameObject root;
 
+		[FormerlySerializedAs("followRoot")]
 		[SerializeField]
-		private GameObject[] followRoot;
+		private GameObject[] m_followRoots;
 
+		[FormerlySerializedAs("upperBound")]
 		[SerializeField]
-		private float upperBound = 10f;
+		private float m_upperBound = 10f;
 
+		[FormerlySerializedAs("lowerBound")]
 		[SerializeField]
-		private float lowerBound = -10f;
+		private float m_lowerBound = -10f;
 
 		[SerializeField]
 		private float width = 10f;
 
+		[FormerlySerializedAs("upperPadding")]
 		[SerializeField]
-		private float upperPadding;
+		private float m_upperPadding;
 
+		[FormerlySerializedAs("lowerPadding")]
 		[SerializeField]
-		private float lowerPadding;
+		private float m_lowerPadding;
 
+		[FormerlySerializedAs("snapBackStrength")]
 		[SerializeField]
-		private float snapBackStrength = 10f;
+		private float m_snapBackStrength = 10f;
 
 		public float height;
 
-		private Camera hudCamera;
+		private Camera m_hudCamera;
 
-		private bool isDragging;
+		private bool m_isDragging;
 
-		private float lastPosition;
+		private float m_lastPosition;
 
-		private float velocity;
+		private float m_velocity;
 	}
 }

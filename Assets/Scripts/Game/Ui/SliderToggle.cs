@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -11,70 +12,70 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return episodeSelector != null && episodeSelector.IsRotated;
+				return m_episodeSelector != null && m_episodeSelector.IsRotated;
 			}
 		}
 
 		private void Awake()
 		{
-			hudCamera = Singleton<GuiManager>.Instance.FindCamera();
-			slider = transform.Find("Slider");
-			leftIcon = transform.Find("LeftIcon");
-			rightIcon = transform.Find("RightIcon");
-			if (slider == null)
+			m_hudCamera = Singleton<GuiManager>.Instance.FindCamera();
+			m_slider = transform.Find("Slider");
+			m_leftIcon = transform.Find("LeftIcon");
+			m_rightIcon = transform.Find("RightIcon");
+			if (m_slider == null)
 			{
 				return;
 			}
-			sliderLeftPosition = slider.localPosition;
-			sliderRightPosition = Vector3.up * sliderLeftPosition.y + Vector3.right * Mathf.Abs(sliderLeftPosition.x);
+			m_sliderLeftPosition = m_slider.localPosition;
+			m_sliderRightPosition = Vector3.up * m_sliderLeftPosition.y + Vector3.right * Mathf.Abs(m_sliderLeftPosition.x);
 		}
 
 		private void Start()
 		{
-			slider.localPosition = ((!IsToggled) ? sliderLeftPosition : sliderRightPosition);
+			m_slider.localPosition = ((!IsToggled) ? m_sliderLeftPosition : m_sliderRightPosition);
 		}
 
 		private void Update()
 		{
-			if (leftIcon != null)
+			if (m_leftIcon != null)
 			{
-				leftIcon.localScale = Vector3.Lerp(leftIcon.localScale, (!IsToggled) ? (Vector3.one * 1.2f) : Vector3.one, Time.deltaTime * 20f);
+				m_leftIcon.localScale = Vector3.Lerp(m_leftIcon.localScale, (!IsToggled) ? (Vector3.one * 1.2f) : Vector3.one, Time.deltaTime * 20f);
 			}
-			if (rightIcon != null)
+			if (m_rightIcon != null)
 			{
-				rightIcon.localScale = Vector3.Lerp(rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * 1.2f), Time.deltaTime * 20f);
+				m_rightIcon.localScale = Vector3.Lerp(m_rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * 1.2f), Time.deltaTime * 20f);
 			}
-			if (isDragging)
+			if (m_isDragging)
 			{
-				if (wasToggled != IsToggled && m_toggleSound && Time.realtimeSinceStartup - lastTimeToggleSoundPlayed > m_toggleSound.clip.length * 0.3f)
+				if (m_wasToggled != IsToggled && m_toggleSound && Time.realtimeSinceStartup - m_lastToggleSoundTime > m_toggleSound.clip.length * 0.3f)
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(m_toggleSound);
-					lastTimeToggleSoundPlayed = Time.realtimeSinceStartup;
+					m_lastToggleSoundTime = Time.realtimeSinceStartup;
 				}
 				GuiManager.Pointer pointer = GuiManager.GetPointer();
 				if (pointer.widget != this)
 				{
 					OnInput(new InputEvent(InputEvent.EventType.Release, pointer.position));
 				}
-				wasToggled = IsToggled;
+				m_wasToggled = IsToggled;
 				return;
 			}
-			wasToggled = IsToggled;
-			if (freezeFrames > 0)
+			m_wasToggled = IsToggled;
+			if (m_freezeFrames > 0)
 			{
-				freezeFrames--;
+				m_freezeFrames--;
 				return;
 			}
-			slider.localPosition = Vector3.Lerp(slider.localPosition, (!IsToggled) ? sliderLeftPosition : sliderRightPosition, Time.deltaTime * 20f);
+			m_slider.localPosition = Vector3.Lerp(m_slider.localPosition, (!IsToggled) ? m_sliderLeftPosition : m_sliderRightPosition, Time.deltaTime * 20f);
 		}
 
 		protected override void OnInput(InputEvent input)
 		{
-			if (slider == null)
+			if (m_slider == null)
 			{
 				return;
 			}
-			if (episodeSelector != null && episodeSelector.IsRotating)
+			if (m_episodeSelector != null && m_episodeSelector.IsRotating)
 			{
 				return;
 			}
@@ -103,90 +104,92 @@ namespace RiseAndSwine.Ui
 		{
 			if (pressed)
 			{
-				toggleStateAtPress = IsToggled;
-				pressStartTime = Time.realtimeSinceStartup;
-				isDragging = true;
-				lastDragPosition = position;
-				if (episodeSelector != null)
+				m_toggleStateAtPress = IsToggled;
+				m_pressStartTime = Time.realtimeSinceStartup;
+				m_isDragging = true;
+				m_lastDragPosition = position;
+				if (m_episodeSelector != null)
 				{
-					episodeSelector.PrepareRotation();
+					m_episodeSelector.PrepareRotation();
 				}
 			}
-			else if (isDragging)
+			else if (m_isDragging)
 			{
-				isDragging = false;
-				Vector3 vector = hudCamera.WorldToScreenPoint(transform.position);
-				bool flag = toggleStateAtPress == IsToggled && Time.realtimeSinceStartup - pressStartTime < clickThreshold && ((!toggleStateAtPress && lastDragPosition.x > vector.x) || (toggleStateAtPress && lastDragPosition.x < vector.x));
+				m_isDragging = false;
+				Vector3 vector = m_hudCamera.WorldToScreenPoint(transform.position);
+				bool flag = m_toggleStateAtPress == IsToggled && Time.realtimeSinceStartup - m_pressStartTime < m_clickThreshold && ((!m_toggleStateAtPress && m_lastDragPosition.x > vector.x) || (m_toggleStateAtPress && m_lastDragPosition.x < vector.x));
 				if (m_toggleSound && flag)
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(m_toggleSound);
 				}
 				if (flag || forceToggle)
 				{
-					freezeFrames = 4;
+					m_freezeFrames = 4;
 				}
-				if (episodeSelector != null)
+				if (m_episodeSelector != null)
 				{
-					episodeSelector.ReleaseRotation(flag || forceToggle);
+					m_episodeSelector.ReleaseRotation(flag || forceToggle);
 				}
 			}
 		}
 
 		private void OnDrag(Vector3 position)
 		{
-			if (!isDragging)
+			if (!m_isDragging)
 			{
 				return;
 			}
-			slider.position += Vector3.right * ((position - lastDragPosition) * (20f / (float)Screen.height)).x;
-			if (slider.localPosition.x < sliderLeftPosition.x)
+			m_slider.position += Vector3.right * ((position - m_lastDragPosition) * (20f / (float)Screen.height)).x;
+			if (m_slider.localPosition.x < m_sliderLeftPosition.x)
 			{
-				slider.localPosition = sliderLeftPosition;
+				m_slider.localPosition = m_sliderLeftPosition;
 			}
-			else if (slider.localPosition.x > sliderRightPosition.x)
+			else if (m_slider.localPosition.x > m_sliderRightPosition.x)
 			{
-				slider.localPosition = sliderRightPosition;
+				m_slider.localPosition = m_sliderRightPosition;
 			}
-			lastDragPosition = position;
-			if (episodeSelector != null)
+			m_lastDragPosition = position;
+			if (m_episodeSelector != null)
 			{
-				episodeSelector.SetRotation(slider.localPosition.x / sliderRightPosition.x);
+				m_episodeSelector.SetRotation(m_slider.localPosition.x / m_sliderRightPosition.x);
 			}
 		}
 
+		[FormerlySerializedAs("episodeSelector")]
 		[SerializeField]
-		private CompactEpisodeSelector episodeSelector;
+		private CompactEpisodeSelector m_episodeSelector;
 
+		[FormerlySerializedAs("clickThreshold")]
 		[SerializeField]
-		private float clickThreshold = 1f;
+		private float m_clickThreshold = 1f;
 
 		[SerializeField]
 		public AudioSource m_toggleSound;
 
-		private Camera hudCamera;
+		private Camera m_hudCamera;
 
-		private Transform leftIcon;
+		private Transform m_leftIcon;
 
-		private Transform rightIcon;
+		private Transform m_rightIcon;
 
-		private Transform slider;
+		private Transform m_slider;
 
-		private bool isDragging;
+		private bool m_isDragging;
 
-		private Vector3 lastDragPosition = Vector3.zero;
+		private Vector3 m_lastDragPosition = Vector3.zero;
 
-		private Vector3 sliderLeftPosition = Vector3.zero;
+		private Vector3 m_sliderLeftPosition = Vector3.zero;
 
-		private Vector3 sliderRightPosition = Vector3.zero;
+		private Vector3 m_sliderRightPosition = Vector3.zero;
 
-		private float pressStartTime;
+		private float m_pressStartTime;
 
-		private bool toggleStateAtPress;
+		private bool m_toggleStateAtPress;
 
-		private int freezeFrames;
+		private int m_freezeFrames;
 
-		private bool wasToggled;
+		private bool m_wasToggled;
 
-		private float lastTimeToggleSoundPlayed;
+		private float m_lastToggleSoundTime;
 	}
 }
