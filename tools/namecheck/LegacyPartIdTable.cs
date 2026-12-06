@@ -160,6 +160,11 @@ internal static class LegacyPartIdTable
 		foreach (var element in elements)
 		{
 			var expression = element is ExpressionElementSyntax item ? item.Expression : element as ExpressionSyntax;
+			// In the initializer, even when not written as literals (reported below).
+			if (expression != null)
+			{
+				tableRows.Add(expression);
+			}
 			var arguments = expression switch
 			{
 				ObjectCreationExpressionSyntax { Initializer: null } creation => creation.ArgumentList?.Arguments,
@@ -173,7 +178,6 @@ internal static class LegacyPartIdTable
 				args[2].Expression is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } id)
 			{
 				rows.Add(new Row(integer, name.Token.ValueText, id.Token.ValueText, Line(element)));
-				tableRows.Add(expression!);
 			}
 			else
 			{
