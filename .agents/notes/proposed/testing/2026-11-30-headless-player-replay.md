@@ -53,7 +53,7 @@ Status: proposed
 
 修好后端到端验证（5 关 × 10 种子，IL2CPP，2 个分片）：run [47611509286](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47611509286) 构建 22 分钟，200 次尝试的回放合计约 120 秒（全量 50 种子约 5 个 CPU 小时，4 片 × 3 进程约半小时），119 次通关。run [47611526638](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47611526638) 重新构建同一配置、在别的 runner 上跑，以前者为基准：20 个蓝图的通关数和每个通关种子的步数逐项相同，判定全部在容差内。与仓库里的 6.7 Mono Editor 报告对照时，`episode_3/test10/one-star` 从 50/50 变成 1/10、`three-star` 从 28/50 变成 10/10，与 7.0 取证里 7.0 Editor 的 1/25、21/25 同向；这五关的其余 16 行在 Editor 报告里标着旧时钟，没有比较。
 
-做这件事时还发现 main 的回放播放器已经编译不过：关卡来源检查的 `LevelSourceComparison` 写在只在 Editor 编译的 `LevelSceneSnapshot.cs` 里，而 `PhysicsReplay` 的会话数据在播放器里也引用它。`RS_PLAYER_REPLAY` 下的代码不进任何发行版，平时没人编它，所以没人发现。现在这个数据类单独成文件，在 Editor 和回放播放器里都编译；场景快照和逐文件比较只在 Editor 编译。`tools/ci/compile-check.py` 也把 `RS_PLAYER_REPLAY` 的播放器配置作为第三种配置默认编译。 [命令与判定规则](../../../../tools/physics-replay/README.md#statistical-layer-in-the-players)
+做这件事时还发现 main 的回放播放器已经编译不过：关卡来源检查的 `LevelSourceComparison` 只在 Editor 编译，`PhysicsReplay` 在播放器里也引用它。`RS_PLAYER_REPLAY` 下的代码不进任何发行版，平时没人编它。[#306](https://github.com/NewbieXvwu/rise-and-swine/pull/306) 把关卡来源检查的数据整个放进 `#if UNITY_EDITOR`（播放器拿到这种计划就直接报错），名字检查器记下各构建脚本传的 `extraScriptingDefines`，`tools/ci/compile-check.py` 对每组宏各编译一次播放器，`player+RS_PLAYER_REPLAY` 也在其中。 [命令与判定规则](../../../../tools/physics-replay/README.md#statistical-layer-in-the-players)
 
 ## Alternatives considered
 

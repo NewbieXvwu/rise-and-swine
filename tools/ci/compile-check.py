@@ -15,7 +15,7 @@ list for the files this checkout puts in that assembly, points references to
 other first-party assemblies at this run's own outputs, and runs Unity's
 bundled Roslyn compiler on it, in dependency order.
 
-Three configurations are compiled:
+Two configurations are compiled:
   editor  the integration Editor's own configuration (UNITY_EDITOR, tests);
   player  a macOS IL2CPP player. Unity writes a player response file only when
           it builds a player, and the integration Library's one goes stale, so
@@ -23,11 +23,17 @@ Three configurations are compiled:
           difference between Assembly-CSharp's Editor and player response files
           (defines, engine references, analyzers) is applied to every runtime
           assembly, then Mono is swapped for IL2CPP. Skipped, with a note, when
-          the Library holds no player response file. --define adds scripting
-          defines that a build script passes (extraScriptingDefines);
-  replay  the player with RS_PLAYER_REPLAY, the define MacReplayBuild adds to
-          the replay players. Code behind it is compiled into no shipped
-          build, so nothing else would notice it breaking.
+          the Library holds no player response file.
+
+The player is compiled once more for every other set of scripting defines a
+build script adds (BuildPlayerOptions.extraScriptingDefines, and
+DEVELOPMENT_BUILD for BuildOptions.Development), as
+player+RS_PLAYER_REPLAY and so on: code that only such a build compiles, such
+as the replay player's (MacReplayBuild), is checked with the rest. The sets
+are read from tools/namecheck/expected/player-defines.txt, which the name
+checker (tools/check.py) keeps equal to what the build scripts under Assets
+pass. --define SYMBOL compiles one more player configuration with those
+defines.
 
 The integration worktree is only read: outputs go to a scratch directory under
 /private/tmp that is deleted at the end.
@@ -43,7 +49,8 @@ packages, ProjectSettings defines and csc.rsp, so a change to an .asmdef's
 references or constraints, to Packages/ or to ProjectSettings is compiled with
 the old ones; a new assembly is reported as not checked until Unity has
 compiled it once; iOS-only code (UNITY_IOS) and IL post-processing are not
-covered.
+covered, and a player built with Mono or for Linux is compiled as the macOS
+IL2CPP one (no first-party code tests UNITY_STANDALONE_LINUX).
 """
 
 import argparse
@@ -66,6 +73,10 @@ FIRSTPASS_FOLDERS = ("Plugins", "Standard Assets", "Pro Standard Assets")
 # The player platform whose asmdef include/exclude lists decide which
 # assemblies a release build compiles.
 PLAYER_PLATFORM = "macOSStandalone"
+
+# The scripting defines of each player build script, kept by the name checker
+# (tools/namecheck/PlayerBuildDefines.cs).
+PLAYER_DEFINES = ROOT / "tools" / "namecheck" / "expected" / "player-defines.txt"
 
 BEE_OUTPUT = re.compile(r"^Library/Bee/artifacts/[^/]+\.dag/(?P<name>.+?)(?:\.ref)?\.dll$")
 DIAGNOSTIC = re.compile(r"^(?P<file>.+?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\): (?P<sev>error|warning) (?P<code>\w+): (?P<msg>.*)$")
@@ -321,8 +332,30 @@ def ref_key(path):
 	return ("bee", match.group("name")) if match else ("file", path)
 
 
-def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=(), config="player"):
+def player_define_sets(path=PLAYER_DEFINES):
+	"""The distinct sets of extra defines the player build scripts pass, the empty one first.
+
+	Each line of the snapshot is a build script's type and then its defines.
+	"""
+	try:
+		text = path.read_text(encoding="utf-8-sig")
+	except OSError as error:
+		fail(f"cannot read {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {error.strerror}")
+	sets = {()}
+	for line in text.splitlines():
+		words = line.split()
+		if words and not words[0].startswith("#"):
+			sets.add(tuple(sorted(set(words[1:]))))
+	return sorted(sets, key=lambda defines: (len(defines), defines))
+
+
+def player_config(defines):
+	return "+".join(("player", *defines))
+
+
+def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=()):
 	"""Player response files derived from the Editor ones, see the module docstring."""
+	config = player_config(extra_defines)
 	editor_template = editor_rsps["Assembly-CSharp"]
 	player_template = Rsp(player_dag / "Assembly-CSharp.rsp")
 
@@ -490,7 +523,7 @@ def main():
 	parser.add_argument("--warnings", action="store_true", help="print warnings too")
 	parser.add_argument("--no-player", action="store_true", help="compile the Editor configuration only")
 	parser.add_argument("--verbose", action="store_true", help="print each assembly's result and time")
-	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="an extra scripting define for the player configurations")
+	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="compile one more player configuration with this scripting define (repeatable; the build scripts' own sets are always compiled)")
 	args = parser.parse_args()
 
 	started = time.monotonic()
@@ -515,18 +548,19 @@ def main():
 		elif player_dag is None:
 			note("no player response files in the integration Library, so the player configuration is not checked")
 		else:
-			(scratch / "player").mkdir()
-			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, args.define)
-			(scratch / "replay").mkdir()
-			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch,
-				[*args.define, "RS_PLAYER_REPLAY"], "replay")
+			define_sets = player_define_sets()
+			if args.define and tuple(sorted(set(args.define))) not in define_sets:
+				define_sets.append(tuple(sorted(set(args.define))))
+			for defines in define_sets:
+				(scratch / player_config(defines)).mkdir()
+				jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, defines)
 		outputs = run_jobs(jobs, dotnet, csc, scratch, args.verbose)
 	finally:
 		shutil.rmtree(scratch, ignore_errors=True)
 
 	errors = report(outputs, args.warnings)
 	sys.stdout.flush()
-	configs = sorted({job.config for job in jobs})
+	configs = list(dict.fromkeys(job.config for job in jobs))
 	summary = f"{len(outputs)} of {len(jobs)} assembly compiles ({', '.join(configs)}) in {time.monotonic() - started:.0f}s"
 	if errors:
 		note(f"{errors} error(s); {summary}")

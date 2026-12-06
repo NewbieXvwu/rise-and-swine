@@ -61,7 +61,7 @@ The players start in the empty scene, but are built with the release build's ena
 
 The replay sets `Application.targetFrameRate` to `PhysicsReplay.UncappedFrameRate` (one million), not `int.MaxValue`. A macOS player's main loop runs on a repeating CoreFoundation timer whose interval follows the target frame rate, and an interval that rounds to zero ticks stops the process with SIGTRAP ("A CFRunLoopTimer with an interval of 0 is set to repeat"). The Editor does not pace its loop that way, which is why only the players died.
 
-`python3 -I tools/ci/compile-check.py` compiles the replay players' configuration (`RS_PLAYER_REPLAY`) along with the Editor and the release player, without Unity. Nothing shipped contains that code, so nothing else would notice it breaking: for a while main did not compile it, because the level source check's `LevelSourceComparison` was Editor-only.
+To check the player configuration's C# without Unity: `python3 -I tools/ci/compile-check.py`. It compiles the player with `RS_PLAYER_REPLAY` too (`player+RS_PLAYER_REPLAY`), because the name checker snapshots `MacReplayBuild`'s `extraScriptingDefines`.
 
 ## Statistical layer in the players
 
