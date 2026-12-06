@@ -1,0 +1,63 @@
+using System;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace RiseAndSwine.Tests.NameGuards
+{
+	/// <summary>
+	/// The frozen table between part integers and names and resource IDs
+	/// (LegacyPartIds, resource IDs note I2-3) maps both ways. The game code is
+	/// in the predefined Assembly-CSharp, which an asmdef test cannot
+	/// reference, so the checks are called through reflection
+	/// (LegacyPartIdsTestSupport). namecheck pins the rows themselves
+	/// (tools/namecheck/expected/legacy-part-ids.txt).
+	/// </summary>
+	public sealed class LegacyPartIdsTests
+	{
+		internal static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.LegacyPartIdsTestSupport, Assembly-CSharp", throwOnError: true);
+
+		// Integer, enum value, name and ID each lead to the same row.
+		[Test]
+		public void EveryRowMapsBothWays()
+		{
+			string error = (string)Support.GetMethod("CheckRows").Invoke(null, null);
+			Assert.IsNull(error, error);
+		}
+
+		// Unknown (0) is ResourceId.None in both directions, without an error.
+		[Test]
+		public void UnknownIsNone()
+		{
+			string error = (string)Support.GetMethod("CheckUnknown").Invoke(null, null);
+			Assert.IsNull(error, error);
+		}
+
+		// Every lookup without a row logs an error and returns no ID: three
+		// integers, four names and one ID that is not the game's own.
+		[Test]
+		public void UndefinedValuesLogAnError()
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: .* is not a part integer\\.$"));
+			}
+			for (int i = 0; i < 4; i++)
+			{
+				LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: .* is not a part name\\.$"));
+			}
+			LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: 'mod:part' is not one of the game's own parts"));
+			string error = (string)Support.GetMethod("CheckUndefined").Invoke(null, null);
+			Assert.IsNull(error, error);
+		}
+
+		// PartIds has the table's IDs under the enum members' names.
+		[Test]
+		public void PartIdsMatchTheTable()
+		{
+			string error = (string)Support.GetMethod("CheckPartIds").Invoke(null, null);
+			Assert.IsNull(error, error);
+		}
+	}
+}

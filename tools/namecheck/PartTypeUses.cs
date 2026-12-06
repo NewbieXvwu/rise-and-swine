@@ -14,13 +14,18 @@ namespace NameCheck;
 /// migrate again. A reference is a name Roslyn binds to the enum type, however
 /// it is written (`BasePart.PartType`, `PartType` inside `BasePart`, a
 /// `using` alias); a value of the type that never names it (`m_partType`) is
-/// not one.
+/// not one. The files of the table between the enum and resource IDs
+/// (`LegacyPartIds`, `PartIds`) are the boundary the migration ends at, so
+/// their references are not counted.
 /// </summary>
 internal static class PartTypeUses
 {
 	public const string ListPath = "tools/namecheck/known-part-type-uses.txt";
 
 	private const string PartTypeName = "BasePart.PartType";
+
+	// The types whose files may reference the enum without limit.
+	private static readonly string[] BoundaryTypes = { LegacyPartIdTable.TableTypeName, "PartIds" };
 
 	public static void Run(string root, CodeModel model, string? baseRef, bool update, List<string> problems)
 	{
@@ -29,7 +34,19 @@ internal static class PartTypeUses
 			problems.Add($"Assets/Scripts: enum {PartTypeName} not found; {ListPath} counts its uses (update {nameof(PartTypeUses)}.{nameof(PartTypeName)} if it moved)");
 			return;
 		}
-		var uses = Uses(root, model, partType);
+		var boundary = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var name in BoundaryTypes)
+		{
+			if (model.ByNameWithoutNamespace(name) is { } type)
+			{
+				boundary.Add(type.FilePath);
+			}
+			else
+			{
+				problems.Add($"Assets/Scripts: class {name} not found; its file may reference {PartTypeName} (update {nameof(PartTypeUses)}.{nameof(BoundaryTypes)} if it moved)");
+			}
+		}
+		var uses = Uses(root, model, partType, boundary);
 		var path = Path.Combine(root, ListPath);
 		if (update)
 		{
@@ -91,7 +108,7 @@ internal static class PartTypeUses
 	// Assets/Tests, each file in every combination of the symbols its #if
 	// directives test (PhysicsQueryChecks.SymbolSets), so Editor-only and
 	// platform code counts. A reference is counted once by its position.
-	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType)
+	private static ILookup<string, int> Uses(string root, CodeModel model, ModelType partType, HashSet<string> boundary)
 	{
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var others = new[] { "Editor", "Tests" }
@@ -107,6 +124,10 @@ internal static class PartTypeUses
 		var uses = new List<(string File, int Line)>();
 		foreach (var tree in trees)
 		{
+			if (boundary.Contains(CodeModel.Relative(root, tree.FilePath)))
+			{
+				continue;
+			}
 			var text = tree.GetText().ToString();
 			// Every reference, an alias's included, spells the name somewhere in the file.
 			if (!text.Contains("PartType", StringComparison.Ordinal))
