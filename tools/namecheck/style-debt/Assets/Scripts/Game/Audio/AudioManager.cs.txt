@@ -1,0 +1,4 @@
+event-name|1
+field-name|3
+magic-number|13
+missing-summary|3
