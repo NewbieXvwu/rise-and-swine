@@ -20,6 +20,10 @@
 
 UNITY_TEST_POLL_SECONDS="${UNITY_TEST_POLL_SECONDS:-10}"
 UNITY_TEST_POLL_LIMIT="${UNITY_TEST_POLL_LIMIT:-720}"
+# A request that takes seconds would otherwise wait for the first 10-second
+# poll: the first polls come sooner. They are not counted in the limit.
+UNITY_TEST_FAST_POLLS="${UNITY_TEST_FAST_POLLS:-10}"
+UNITY_TEST_FAST_POLL_SECONDS="${UNITY_TEST_FAST_POLL_SECONDS:-1}"
 UNITY_STOP_POLL_SECONDS="${UNITY_STOP_POLL_SECONDS:-5}"
 UNITY_STOP_POLL_LIMIT="${UNITY_STOP_POLL_LIMIT:-12}"
 unity_test_run_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,9 +61,14 @@ not_started() {
 # Waits for the request made just now; prints the final status JSON. Stops
 # at "completed", and at once at "error" or "cancelled": those are final.
 wait_for_tests() {
-    local detail="$1" state=""
-    for _ in $(seq 1 "$UNITY_TEST_POLL_LIMIT"); do
-        sleep "$UNITY_TEST_POLL_SECONDS"
+    local detail="$1" state="" poll=0
+    for _ in $(seq 1 $((UNITY_TEST_FAST_POLLS + UNITY_TEST_POLL_LIMIT))); do
+        poll=$((poll + 1))
+        if [[ "$poll" -le "$UNITY_TEST_FAST_POLLS" ]]; then
+            sleep "$UNITY_TEST_FAST_POLL_SECONDS"
+        else
+            sleep "$UNITY_TEST_POLL_SECONDS"
+        fi
         state="$(unity command test status --detail "$detail" "${target[@]}" --format json 2>/dev/null || true)"
         case "$(jq -r '.status // empty' <<<"$state" 2>/dev/null)" in
             completed | error | cancelled) break ;;
@@ -69,8 +78,8 @@ wait_for_tests() {
 }
 
 # Runs one test request and waits for it; prints the final status JSON:
-# the Editor's, or {"status":"not started"} or the last poll's when it
-# never finished.
+# the Editor's, with every test's result and duration, or {"status":"not
+# started"} or the last poll's when it never finished.
 run_tests() {
     if ! holds_editor_lock; then
         not_started "this check does not run under the integration Editor's lock (tools/ci/editor_lock.py)"
@@ -82,7 +91,7 @@ run_tests() {
         not_started "$started"
         return
     fi
-    wait_for_tests failures
+    wait_for_tests full
 }
 
 # Runs one test by its full name, [Explicit] ones included, and prints the

@@ -1,0 +1,12 @@
+# Assets whose buttons use PressAction components instead of MethodCaller
+# names (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
+# One path per line. MethodCallerMigration.Apply (Assets/Editor) appends the
+# assets of each batch it migrates; namecheck (PressActionChecks) then fails
+# on any MethodCaller target, component or method left in a listed asset.
+# Delete this file, and the old MethodCaller checks, with the last batch.
+Assets/Prefab/ContentNotAvailable.prefab
+Assets/Resources/prefabs/assetloaderrortext.prefab
+Assets/Resources/ui/aboutpage.prefab
+Assets/Resources/ui/confirmationpopup.prefab
+Assets/Resources/ui/notificationpopup.prefab
+Assets/Resources/ui/tutorialpage.prefab

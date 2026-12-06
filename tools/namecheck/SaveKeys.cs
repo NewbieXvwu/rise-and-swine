@@ -498,35 +498,6 @@ internal sealed class SaveKeys
 		return string.Join(" ", separators.Where(t => t.Length > 0));
 	}
 
-	/// <summary>
-	/// `x.GetType().Name` as `{Owner.Member.GetType().Name}`, with the member
-	/// x binds to (`KeyValuePair.Value`), so writing another object's type
-	/// name is a change; `{}` for any other expression.
-	/// </summary>
-	public string TypeNameSource(ExpressionSyntax expression)
-	{
-		if (expression is not MemberAccessExpressionSyntax
-			{
-				Name.Identifier.ValueText: "Name",
-				Expression: InvocationExpressionSyntax
-				{
-					Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetType" } getType,
-					ArgumentList.Arguments.Count: 0,
-				},
-			})
-		{
-			return "{}";
-		}
-		var symbol = Bound(getType.Expression);
-		var owner = symbol switch
-		{
-			IPropertySymbol or IFieldSymbol or IMethodSymbol => symbol.ContainingType.Name + "." + symbol.Name,
-			ILocalSymbol or IParameterSymbol => symbol.Name,
-			_ => "?",
-		};
-		return "{" + owner + ".GetType().Name}";
-	}
-
 	// The symbol an expression binds to, or the only candidate when binding
 	// fails on a Unity type in an argument.
 	private ISymbol? Bound(SyntaxNode expression)

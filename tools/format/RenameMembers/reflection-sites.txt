@@ -14,6 +14,7 @@ UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP
 DraggableButton.BindTarget()	component.GetType().GetMethod(methodToInvoke)	DraggableButton targetComponent and methodToInvoke in prefabs (namecheck)
 MethodCaller.GetParameters()	component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
 MethodCaller.PrepareCall()	m_component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
+MethodCallerMigration.PlanSite(string,GameObject,MonoBehaviour,string,SerializedProperty,List<string>)	found.GetType().GetMethod(method)	MethodCaller method names in prefabs (namecheck), resolved as MethodCaller.PrepareCall resolves them; a one-off migration tool, deleted with the last batch
 ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(propertyData.name)	level data field names; namecheck reads every name in the shipped levels
 ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetField(name)	level data field and property names; namecheck reads every name in the shipped levels
 ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetProperty(name)	level data field and property names; namecheck reads every name in the shipped levels

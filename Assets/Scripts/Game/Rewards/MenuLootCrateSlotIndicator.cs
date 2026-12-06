@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Saves;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -9,7 +10,7 @@ namespace RiseAndSwine.Rewards
 	{
 		private void Awake()
 		{
-			shine.SetActive(false);
+			m_shine.SetActive(false);
 		}
 
 		private void Start()
@@ -51,7 +52,7 @@ namespace RiseAndSwine.Rewards
 		private bool AnyLootCrateCollectible(out int index)
 		{
 			index = -1;
-			for (int i = 0; i < slotCount; i++)
+			for (int i = 0; i < m_slotCount; i++)
 			{
 				string slotIdentifier = LootCrateSlot.GetSlotIdentifier(i);
 				if (GameProgress.HasKey(slotIdentifier, GameProgress.Location.Local, null))
@@ -89,7 +90,7 @@ namespace RiseAndSwine.Rewards
 		{
 			index = -1;
 			float nearestUnlockTime = float.MaxValue;
-			for (int i = 0; i < slotCount; i++)
+			for (int i = 0; i < m_slotCount; i++)
 			{
 				string slotIdentifier = LootCrateSlot.GetSlotIdentifier(i);
 				if (Singleton<TimeManager>.Instance.HasTimer(slotIdentifier) && Singleton<TimeManager>.Instance.TimeLeft(slotIdentifier) < nearestUnlockTime)
@@ -117,13 +118,15 @@ namespace RiseAndSwine.Rewards
 			LayerHelper.SetLayer(silhouette, gameObject.layer, true);
 			GameObject crateIcon = LootCrateGraphicSpawner.CreateCrateSmall(type, transform, Vector3.back * 0.1f, Vector3.one, Quaternion.identity);
 			LayerHelper.SetLayer(crateIcon, gameObject.layer, true);
-			shine.SetActive(true);
+			m_shine.SetActive(true);
 		}
 
+		[FormerlySerializedAs("shine")]
 		[SerializeField]
-		private GameObject shine;
+		private GameObject m_shine;
 
+		[FormerlySerializedAs("slotCount")]
 		[SerializeField]
-		private int slotCount;
+		private int m_slotCount;
 	}
 }

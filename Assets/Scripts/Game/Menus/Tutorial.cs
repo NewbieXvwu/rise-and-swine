@@ -26,10 +26,10 @@ namespace RiseAndSwine.Menus
 
 		public void ReceiveUIEvent(UIEvent data)
 		{
-			UIEvent.Type type = data.type;
-			if (type != UIEvent.Type.OpenIapMenu)
+			UIEvent.Type eventType = data.type;
+			if (eventType != UIEvent.Type.OpenIapMenu)
 			{
-				if (type == UIEvent.Type.CloseIapMenu)
+				if (eventType == UIEvent.Type.CloseIapMenu)
 				{
 					m_shopIsOpen = false;
 				}
@@ -42,27 +42,27 @@ namespace RiseAndSwine.Menus
 
 		public static void SetRenderQueue(GameObject parent, int queue)
 		{
-			Renderer component = parent.GetComponent<Renderer>();
-			if (component != null && component.sharedMaterial != null)
+			Renderer renderer = parent.GetComponent<Renderer>();
+			if (renderer != null && renderer.sharedMaterial != null)
 			{
-				component.material.renderQueue = queue;
+				renderer.material.renderQueue = queue;
 			}
-			for (int i = 0; i < parent.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < parent.transform.childCount; childIndex++)
 			{
-				Tutorial.SetRenderQueue(parent.transform.GetChild(i).gameObject, queue);
+				Tutorial.SetRenderQueue(parent.transform.GetChild(childIndex).gameObject, queue);
 			}
 		}
 
 		public static void SetOrderInLayer(GameObject parent, int order)
 		{
-			Renderer component = parent.GetComponent<Renderer>();
-			if (component != null)
+			Renderer renderer = parent.GetComponent<Renderer>();
+			if (renderer != null)
 			{
-				component.sortingOrder = order;
+				renderer.sortingOrder = order;
 			}
-			for (int i = 0; i < parent.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < parent.transform.childCount; childIndex++)
 			{
-				Tutorial.SetOrderInLayer(parent.transform.GetChild(i).gameObject, order);
+				Tutorial.SetOrderInLayer(parent.transform.GetChild(childIndex).gameObject, order);
 			}
 		}
 
@@ -75,13 +75,13 @@ namespace RiseAndSwine.Menus
 		public static Vector3 PositionOnSpline(List<Vector3> controlPoints, float t)
 		{
 			int count = controlPoints.Count;
-			int num = Mathf.FloorToInt(t * (float)(count - 1));
-			Vector3 a = controlPoints[Mathf.Clamp(num - 1, 0, count - 1)];
-			Vector3 b = controlPoints[Mathf.Clamp(num, 0, count - 1)];
-			Vector3 c = controlPoints[Mathf.Clamp(num + 1, 0, count - 1)];
-			Vector3 d = controlPoints[Mathf.Clamp(num + 2, 0, count - 1)];
-			float i = t * (float)(count - 1) - (float)num;
-			return MathsUtil.CatmullRomInterpolate(a, b, c, d, i);
+			int segment = Mathf.FloorToInt(t * (float)(count - 1));
+			Vector3 previousPoint = controlPoints[Mathf.Clamp(segment - 1, 0, count - 1)];
+			Vector3 startPoint = controlPoints[Mathf.Clamp(segment, 0, count - 1)];
+			Vector3 endPoint = controlPoints[Mathf.Clamp(segment + 1, 0, count - 1)];
+			Vector3 nextPoint = controlPoints[Mathf.Clamp(segment + 2, 0, count - 1)];
+			float segmentFraction = t * (float)(count - 1) - (float)segment;
+			return MathsUtil.CatmullRomInterpolate(previousPoint, startPoint, endPoint, nextPoint, segmentFraction);
 		}
 
 		private void Update()
@@ -172,11 +172,11 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			m_tutorialTimeline = new PointerTimeLine(m_pointer);
-			List<Vector3> list = new List<Vector3>();
-			list.Add(tutorialButton.transform.position + 21f * Vector3.down);
-			list.Add(tutorialButton.transform.position);
+			List<Vector3> tutorialPath = new List<Vector3>();
+			tutorialPath.Add(tutorialButton.transform.position + 21f * Vector3.down);
+			tutorialPath.Add(tutorialButton.transform.position);
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(0.1f));
-			m_tutorialTimeline.AddEvent(new PointerTimeLine.Move(list, 2.5f));
+			m_tutorialTimeline.AddEvent(new PointerTimeLine.Move(tutorialPath, 2.5f));
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Press());
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Release());
@@ -184,53 +184,53 @@ namespace RiseAndSwine.Menus
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPartTimeline = new PointerTimeLine(m_pointer);
 			ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc(BasePart.PartType.WoodenFrame);
-			GameObject gameObject = m_partselector.FindPartButton(partDesc);
-			Vector3 position = gameObject.transform.position;
-			Vector3 vector = m_constructionUI.GridPositionToGuiPosition(m_dragTargetX, m_dragTargetY);
-			List<Vector3> list2 = new List<Vector3>();
-			list2.Add(position + 3f * Vector3.down + 1f * Vector3.left);
-			list2.Add(position);
-			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(list2, 1.5f));
-			List<Vector3> list3 = new List<Vector3>();
-			list3.Add(position);
-			list3.Add(0.5f * (position + vector) + 0.5f * Vector3.left);
-			list3.Add(vector);
+			GameObject partButton = m_partselector.FindPartButton(partDesc);
+			Vector3 partButtonPosition = partButton.transform.position;
+			Vector3 dropPosition = m_constructionUI.GridPositionToGuiPosition(m_dragTargetX, m_dragTargetY);
+			List<Vector3> partDragPath = new List<Vector3>();
+			partDragPath.Add(partButtonPosition + 3f * Vector3.down + 1f * Vector3.left);
+			partDragPath.Add(partButtonPosition);
+			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(partDragPath, 1.5f));
+			List<Vector3> partMovePath = new List<Vector3>();
+			partMovePath.Add(partButtonPosition);
+			partMovePath.Add(0.5f * (partButtonPosition + dropPosition) + 0.5f * Vector3.left);
+			partMovePath.Add(dropPosition);
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Press());
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
-			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(list3, 1.75f));
+			m_dragPartTimeline.AddEvent(new PointerTimeLine.Move(partMovePath, 1.75f));
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.2f));
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Release());
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(2f));
-			ConstructionUI.PartDesc partDesc2 = m_constructionUI.FindPartDesc(BasePart.PartType.Pig);
-			GameObject gameObject2 = m_partselector.FindPartButton(partDesc2);
-			Vector3 position2 = gameObject2.transform.position;
-			Vector3 vector2 = m_constructionUI.GridPositionToGuiPosition(m_pigTargetX, m_pigTargetY);
+			ConstructionUI.PartDesc pigPartDesc = m_constructionUI.FindPartDesc(BasePart.PartType.Pig);
+			GameObject pigButton = m_partselector.FindPartButton(pigPartDesc);
+			Vector3 pigButtonPosition = pigButton.transform.position;
+			Vector3 pigDropPosition = m_constructionUI.GridPositionToGuiPosition(m_pigTargetX, m_pigTargetY);
 			m_dragPigTimeline = new PointerTimeLine(m_pointer);
-			List<Vector3> list4 = new List<Vector3>();
-			list4.Add(position2 + 3f * Vector3.down + 1f * Vector3.left);
-			list4.Add(position2);
-			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(list4, 1.5f));
-			List<Vector3> list5 = new List<Vector3>();
-			list5.Add(position2);
-			list5.Add(0.5f * (position2 + vector2) + 0.5f * Vector3.left);
-			list5.Add(vector2);
+			List<Vector3> pigDragPath = new List<Vector3>();
+			pigDragPath.Add(pigButtonPosition + 3f * Vector3.down + 1f * Vector3.left);
+			pigDragPath.Add(pigButtonPosition);
+			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(pigDragPath, 1.5f));
+			List<Vector3> pigMovePath = new List<Vector3>();
+			pigMovePath.Add(pigButtonPosition);
+			pigMovePath.Add(0.5f * (pigButtonPosition + pigDropPosition) + 0.5f * Vector3.left);
+			pigMovePath.Add(pigDropPosition);
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Press());
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
-			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(list5, 1.75f));
+			m_dragPigTimeline.AddEvent(new PointerTimeLine.Move(pigMovePath, 1.75f));
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(0.2f));
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Release());
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPigTimeline.AddEvent(new PointerTimeLine.Wait(2f));
 			m_startContraptionTimeline = new PointerTimeLine(m_pointer);
-			List<Vector3> list6 = new List<Vector3>();
-			list6.Add(playButton.transform.position + 11f * Vector3.down);
-			list6.Add(playButton.transform.position + 5.5f * Vector3.down + 0.5f * Vector3.left);
-			list6.Add(playButton.transform.position);
+			List<Vector3> startPath = new List<Vector3>();
+			startPath.Add(playButton.transform.position + 11f * Vector3.down);
+			startPath.Add(playButton.transform.position + 5.5f * Vector3.down + 0.5f * Vector3.left);
+			startPath.Add(playButton.transform.position);
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Wait(1f));
-			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Move(list6, 2f));
+			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Move(startPath, 2f));
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Press());
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_startContraptionTimeline.AddEvent(new PointerTimeLine.Release());
@@ -314,15 +314,15 @@ namespace RiseAndSwine.Menus
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
 			{
 				m_startEnginesTimeLine = new PointerTimeLine(m_pointer);
-				GameObject gameObject = GameObject.Find("300_EnginesButton");
-				if (gameObject)
+				GameObject enginesButton = GameObject.Find("300_EnginesButton");
+				if (enginesButton)
 				{
-					List<Vector3> list = new List<Vector3>();
-					list.Add(gameObject.transform.position + 11f * Vector3.down);
-					list.Add(gameObject.transform.position + 5.5f * Vector3.down + 0.5f * Vector3.left);
-					list.Add(gameObject.transform.position);
+					List<Vector3> enginesPath = new List<Vector3>();
+					enginesPath.Add(enginesButton.transform.position + 11f * Vector3.down);
+					enginesPath.Add(enginesButton.transform.position + 5.5f * Vector3.down + 0.5f * Vector3.left);
+					enginesPath.Add(enginesButton.transform.position);
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Wait(1f));
-					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Move(list, 2f));
+					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Move(enginesPath, 2f));
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Press());
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Wait(0.5f));
 					m_startEnginesTimeLine.AddEvent(new PointerTimeLine.Release());
@@ -587,9 +587,9 @@ namespace RiseAndSwine.Menus
 					{
 						m_finished = true;
 					}
-					float num = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_time);
-					num = 0.5f * num + 0.5f * (m_timer / m_time);
-					m_pointer.SetPosition(Tutorial.PositionOnSpline(m_positions, num));
+					float pathProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_time);
+					pathProgress = 0.5f * pathProgress + 0.5f * (m_timer / m_time);
+					m_pointer.SetPosition(Tutorial.PositionOnSpline(m_positions, pathProgress));
 				}
 
 				private float m_time;

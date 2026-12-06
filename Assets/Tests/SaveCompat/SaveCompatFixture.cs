@@ -137,6 +137,11 @@ public static class SaveCompatFixture
 		Invoke("RestoreProgress", previous);
 	}
 
+	public static object[] WriteTimerProgressXml(string path, string firstTimerId, int firstDate, string secondTimerId, int secondDate, string missingTimerId)
+	{
+		return (object[])Invoke("WriteTimerProgressXml", path, firstTimerId, firstDate, secondTimerId, secondDate, missingTimerId);
+	}
+
 	public static int ProgressInt(string key, int fallback)
 	{
 		return (int)Invoke("ProgressInt", key, fallback);

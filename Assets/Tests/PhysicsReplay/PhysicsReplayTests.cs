@@ -28,11 +28,21 @@ public sealed class PhysicsReplayTests
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
 
+	// The local Unity check (tools/ci/unity_test_plan.py) runs the quick Edit Mode
+	// tests first and these slow Play mode replays after the Play Mode tests,
+	// so a quick failure ends it early. It leaves out the ParityCovered ones
+	// when the full baked level parity check (BakedLevelsMatchBytes), which
+	// asserts everything they do, runs in the same check.
+	private const string Replay = "PhysicsReplay";
+	private const string ParityCovered = "PhysicsReplayCoveredByParity";
+
 	[UnityTest]
+	[Category(ParityCovered)]
 	[Timeout(1_800_000)]
 	public IEnumerator Strict() => RunReplaySession(false, null);
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator FilteredStrictMatchesBaseline() =>
 		// episode_1/level_14 (canonical index > 0 in batch 0), episode_4/scenario_56
@@ -57,6 +67,7 @@ public sealed class PhysicsReplayTests
 	// whose children have rotations the Transform setter changes, and the dark
 	// sandbox has spring joint ropes and floating star boxes.
 	[UnityTest]
+	[Category(ParityCovered)]
 	[Timeout(900_000)]
 	public IEnumerator BakedPilotLevelsMatchBytes() =>
 		RunReplaySession(false,
@@ -86,15 +97,22 @@ public sealed class PhysicsReplayTests
 	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator DarkLevelInitializesLightCollidersBeforeFirstStep() =>
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, true);
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator DarkLevelFailsBeforeFirstStepWithoutLightColliders() =>
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, false,
 			@"reached physics step 1 without (?:an )?initialized light colliders? on ");
+
+	[UnityTest]
+	[Timeout(300_000)]
+	public IEnumerator DarkLevelBatchLightPoolsMatchRetail() =>
+		RunReplaySession(false, null, retailLightPoolCheck: true);
 
 	[Test]
 	public void CanonicalBatchSlotsMatchFullCampaign()
@@ -251,6 +269,7 @@ public sealed class PhysicsReplayTests
 	// Pauses, breakpoints, screenshots and rewinds leave every frame's
 	// trajectory hash as it was (rs_sim.py selftest).
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(1_800_000)]
 	public IEnumerator SimHostInvariance() => WithSimHost("selftest --pause 2");
 
@@ -326,7 +345,7 @@ public sealed class PhysicsReplayTests
 	// and state must cross reloads in SessionState and the temp session file.
 	private static IEnumerator RunReplaySession(bool statistical, string filteredCheckPattern,
 		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null, bool levelSourceCheck = false,
-		string borrowedBlueprint = null, bool secondSourceBaked = true)
+		string borrowedBlueprint = null, bool secondSourceBaked = true, bool retailLightPoolCheck = false)
 	{
 		SessionState.EraseString(FailureKey);
 		SessionState.EraseString(SessionPathKey);
@@ -342,7 +361,14 @@ public sealed class PhysicsReplayTests
 		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		string sessionPath;
 		int batchCount;
-		if (levelSourceCheck)
+		if (retailLightPoolCheck)
+		{
+			object[] args = { 0 };
+			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareRetailLightPoolCheck",
+				BindingFlags.Static | BindingFlags.NonPublic), args);
+			batchCount = (int)args[0];
+		}
+		else if (levelSourceCheck)
 		{
 			// LevelLoader.DataSource Baked or Bytes, by value: the test cannot
 			// name the type.

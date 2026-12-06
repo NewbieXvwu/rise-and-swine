@@ -1,0 +1,5 @@
+field-name|54
+magic-number|8
+method-name|1
+missing-summary|1
+public-unity-field|2
