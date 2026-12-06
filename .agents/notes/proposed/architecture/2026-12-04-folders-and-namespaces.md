@@ -184,6 +184,18 @@ Status: proposed
 
 这个 dry run 还发现：三个共享类型移出 Desktop 后，#292（C2）必须先合并——否则 `GameTime` 对 `ScreenshotCapture.PinRealtime` 的引用会让 pass 在发行播放器里引用一个只在 Editor/Development Build 存在的 namespace，pass 拒绝。该检查已写进上面的准备步骤。
 
+### 正式执行（2026-12-06，`main` `51153ab9` + layout 提交 `16b8e7a6`）
+
+在 `chore/namespace-pass`（从 `origin/main` `51153ab99`，#280 的合并）上按上面的 runbook 执行，没有打开 Unity：
+
+- 准备检查：`origin/main` 上 `check.py` 通过。`layout.json` 与跟踪的脚本逐一对比：626 个 `Assets/Scripts/**/*.cs` 里只缺 `LevelSceneSnapshot.cs` 和 `Replay/ReplayJobWorkers.cs`（#278/#280 加的，已经声明 `namespace RiseAndSwine.Replay`），其余 33 个是不放置的 MentalTools/e2d 第三方文件；两个文件加进 `RiseAndSwine.Replay`，作为普通提交 `16b8e7a6` 先提交，现在 593 个条目。pass 没有报非活动 `#if` 的拒绝。
+- compile-input snapshot：最新的 `501ce14d` 早于这两个新文件，pass 用不上；而 #283 之后集成 worktree 两次运行之间总带着 `m_DisableAudio: 1`，`snapshot_inputs.py create` 把它当本地改动拒绝。工具缺陷单独在 #298 修（只放过恰好这一个键的改动），用 #298 的脚本在编辑器锁内建快照：`editor_reset.py` 之后把集成 worktree 强制切到 detached `origin/main`、重新静音、`Resolve` 和 `recompile`（`up_to_date`，无错误），再只读地 `create --rev origin/main`，得到 `79d16f0b`（rev `51153ab9`，22 个程序集，含 player DAG）。结束后集成 worktree 停在 detached `origin/main`，只有静音这一处改动。pass 按 tree 找到了这个快照。
+- NamespacePass：593 个文件放进 21 个 namespace，移动 583 个，600 个类型换了全名，改写 632 个文件；1283 个 using、24 个别名（`Sprite` 15、`GridLayout` 7、`Button` 1、`InputEvent` 1，后两个都在 `ScreenshotCapture.cs`）、48 处限定（第 1 轮共加 72 处别名或限定）、38 个文件里 78 个 `"Type, Assembly-CSharp"` 字面量；3 个配置 37 秒，0 个问题，不需要 `--allow-third-party`。
+- 三个提交：移动 `5bff5947`（1187 个文件：583 个脚本连 `.meta` 共 1166 个 100% 改名，20 个新目录 `.meta`，删 7 个空目录 `.meta`；git 把其中 6 对目录 `.meta` 认成 77% 相似的改名，GUID 不同）；改写 `546b550a`（1045 个文件：632 个 C#，406 个资源里 3658 个 `m_EditorClassIdentifier`（`SpineBakedRenderer` 1664、`WorldTextLayout` 1235、`BakedLevel` 277、`CameraPreview` 277、`SpineCompactPlayback` 126、`SpineCompactSpecialBone` 69、`SpineCompactBoneOverride` 5、`SpineCompactLootCrate` 4、`RcasRendererFeature` 1）和 65 个 `typeName`（`UIEvent+Type` 56、`URLManager+LinkType` 6、`LevelManager+GameState` 2、`LootCrateType` 1），加风格基线、`local-unity-check.sh` 和 5 个带路径的工具输入：`methodcaller-inventory.txt`、`affected.py`、`level-bake-inputs.txt`、`test_affected.py`、`rs_sim.py`）；`.git-blame-ignore-revs` `a17f834f`。
+- 风格基线各类别总数：`global-type` 1014 → 126，其余（`decompiler-local` 702、`event-name` 20、`field-name` 3600、`magic-number` 3484、`method-name` 14、`missing-summary` 880、`property-name` 34、`public-unity-field` 994、`type-name` 13）不变；逐文件逐类别核对通过。
+- `compile-check.py` 无错误（25/25）；`check.py` 通过；6 个 C# 工具自测通过（NameCheck 120 处故意破坏全部发现）；IL 证明 28 个程序集（Editor 22 个，macOS、iOS IL2CPP 各 3 个）全部相同，`Assembly-CSharp` 在 Editor 里 589 个、IL2CPP 里 574 个类型按新名比较。最后一行 `The pass is committed and verified.`。
+- 第 5 步没有在本分支手动跑 `local-unity-check.sh`，而是把 `<pr> own` 加进合并队列：队列在编辑器锁内用这个 PR 自己的 `tools/ci` 脚本跑（满足 `EVAL_SITES` 和 `affected.py` 要用新路径的要求），`needs-review` 标签让它跑完也不合并。
+
 ## Alternatives considered
 
 - **只加 namespace，不移目录** — 改动小，目录结构维持现状。但 I4 拆 asmdef 必须按目录分开，到时还要移一次 582 个文件，再和所有进行中的分支冲突一次；一次做完，以后的批次都在最终位置上。
