@@ -838,7 +838,6 @@ Assets/Scripts/Game/Online/CrossPromotionOverlay.cs|missing-summary|1
 Assets/Scripts/Game/Online/FacebookLoginButton.cs|field-name|5
 Assets/Scripts/Game/Online/FacebookLoginButton.cs|missing-summary|1
 Assets/Scripts/Game/Online/HatchManager.cs|field-name|7
-Assets/Scripts/Game/Online/HatchManager.cs|magic-number|1
 Assets/Scripts/Game/Online/HatchManager.cs|missing-summary|2
 Assets/Scripts/Game/Online/HatchManager.cs|public-unity-field|4
 Assets/Scripts/Game/Online/LeaderboardCupInfo.cs|decompiler-local|2

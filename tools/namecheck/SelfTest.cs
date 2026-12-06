@@ -854,6 +854,7 @@ internal static class SelfTest
 				"add a PlayerPrefs key through a const",
 				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate const string Key = \"selftest_key\";\n\n\tprivate void Probe()\n\t{\n\t\tPlayerPrefs.SetString(Key, \"x\");\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:8: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs",
 				"playerprefs string \"selftest_key\" is new");
 
 			var saveProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSaveProbe.cs");
@@ -863,7 +864,82 @@ internal static class SelfTest
 				"read Application.persistentDataPath directly",
 				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 8)");
+
+			Check(
+				fixture,
+				failures,
+				"read Application.persistentDataPath inside an #if branch",
+				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\tprivate string Probe()\n\t{\n#if SELFTEST_STANDALONE\n\t\treturn Application.persistentDataPath;\n#else\n\t\treturn string.Empty;\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"spoof WPFPrefs in another namespace to bypass persistentDataPath check",
+				() => File.WriteAllText(saveProbe, "namespace Fake.Saves { public class WPFPrefs { private string Probe() => UnityEngine.Application.persistentDataPath; } }\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"exempts the class WPFPrefs, which 2 namespaces declare",
+				// so no WPFPrefs is exempt
+				"WPFPrefs.cs: Application.persistentDataPath is used directly",
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly");
+
+			var wpfPrefsFile = Script(fixture, "WPFPrefs.cs");
+			Check(
+				fixture,
+				failures,
+				"reject Application.persistentDataPath outside SaveRoot inside WPFPrefs",
+				() => Replace(wpfPrefsFile, "return SaveRoot;", "return Application.persistentDataPath;"),
+				Restorer(wpfPrefsFile),
+				"WPFPrefs.cs: Application.persistentDataPath is used directly in WPFPrefs outside SaveRoot; use WPFPrefs.SaveRoot or WPFPrefs.PersistentDataPath");
+
+			Check(
+				fixture,
+				failures,
+				"read WPFPrefs.SaveRoot directly outside WPFPrefs/ModLoaderBootstrap",
+				() => File.WriteAllText(saveProbe, "using RiseAndSwine.Saves;\nusing W = RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe()\n\t{\n\t\treturn WPFPrefs.SaveRoot + W.SaveRoot;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"bring WPFPrefs.SaveRoot into scope with using static",
+				() => File.WriteAllText(saveProbe, "using static RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe() => SaveRoot;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: using static RiseAndSwine.Saves.WPFPrefs brings SaveRoot into scope; use WPFPrefs.PersistentDataPath instead (line 1)",
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 4)");
+
+			Check(
+				fixture,
+				failures,
+				"call UnityEngine.PlayerPrefs through an alias inside an #if branch",
+				() => File.WriteAllText(prefsProbe, "using P = UnityEngine.PlayerPrefs;\npublic class SelfTestPrefsProbe\n{\n\tprivate void Probe()\n\t{\n#if SELFTEST_PLAYERPREFS\n\t\tP.DeleteAll();\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:7: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs");
+
+			var cheatsFile = Script(fixture, "CheatsUtility.cs");
+			Check(
+				fixture,
+				failures,
+				"remove InstallId.CanClearPlayerPrefs guard in CheatsUtility",
+				() => Replace(cheatsFile, "if (!InstallId.CanClearPlayerPrefs)", "if (false)"),
+				Restorer(cheatsFile),
+				"PlayerPrefs in CheatsUtility must be guarded by InstallId.CanClearPlayerPrefs");
+
+			var testAutomationProbe = Path.Combine(fixture, "Assets/Tests/SelfTestAutomationKeyProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"duplicate ModLoader SessionState key literal inside test #if branch",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(testAutomationProbe)!);
+					File.WriteAllText(testAutomationProbe, "#if UNITY_EDITOR\npublic static class SelfTestAutomationKeyProbe\n{\n\tprivate const string Key = \"RiseAndSwine.ModLoader.\\u0041utomation\";\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => File.Delete(testAutomationProbe),
+				"Assets/Tests/SelfTestAutomationKeyProbe.cs: SessionState key literal \"RiseAndSwine.ModLoader.Automation\" is duplicated; use ModEditorAutomationSession constants/helpers instead (line 4)");
 
 			// Player build defines: every #if branch is read, comments are not
 			// code, and defines the snapshot cannot hold are problems.

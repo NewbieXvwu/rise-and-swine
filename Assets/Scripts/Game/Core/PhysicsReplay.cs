@@ -17,6 +17,7 @@ using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
 using RiseAndSwine.Modding;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Replay;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -637,6 +638,7 @@ namespace RiseAndSwine.Core
 				steps = session.steps,
 				timestep = session.timestep,
 				seconds = session.totalSeconds,
+				ModSession = session.ModSession,
 				results = session.results,
 			};
 			if (session.writeReport)
@@ -699,6 +701,11 @@ namespace RiseAndSwine.Core
 			bool statistical = session.statistical;
 			int steps = session.steps;
 			int samples = session.samples;
+
+			ModSessionInfo modSession = ModLoaderRuntime.Session;
+			Require(!modSession.IsProfile && modSession.LoadedModIds.Count == 0,
+				$"PhysicsReplay requires an unmodded session (got {modSession.Kind}, {modSession.LoadedModIds.Count} mod(s)).");
+			session.ModSession = CaptureModSessionReport(modSession);
 
 			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 			var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
@@ -1497,6 +1504,7 @@ namespace RiseAndSwine.Core
 #endif
 			// The level source check's second data source.
 			public string SecondSource = string.Empty;
+			public ModSessionReport ModSession;
 		}
 
 
@@ -1509,7 +1517,31 @@ namespace RiseAndSwine.Core
 			public int steps;
 			public float timestep;
 			public double seconds;
+			public ModSessionReport ModSession;
 			public List<Result> results = new();
+		}
+
+		[Serializable]
+		private sealed class ModSessionReport
+		{
+			public string Kind;
+			public string ProfileName;
+			public string[] LoadedModIds;
+		}
+
+		private static ModSessionReport CaptureModSessionReport(ModSessionInfo session)
+		{
+			var loaded = new string[session.LoadedModIds.Count];
+			for (int i = 0; i < loaded.Length; i++)
+			{
+				loaded[i] = session.LoadedModIds[i];
+			}
+			return new ModSessionReport
+			{
+				Kind = session.Kind.ToString(),
+				ProfileName = session.ProfileName ?? string.Empty,
+				LoadedModIds = loaded,
+			};
 		}
 
 		[Serializable]

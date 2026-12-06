@@ -218,7 +218,7 @@ snapshotted.
 Most categories collect string literals only; a name built with string
 concatenation or an interpolated string is not in their snapshot. `PlayerPrefs`
 keys are also resolved through `const string` fields (`Const` in the same or an
-outer type, or `Type.Const`), so `PlayerPrefs.GetString(HatchManager.InstallIdKey)`
+outer type, or `Type.Const`), so `PlayerPrefs.GetString(InstallId.Key)`
 is in the snapshot.
 
 Save keys (`gameprogress`, `usersettings`) are collected as patterns. The first
@@ -247,6 +247,14 @@ save call in it: each call to it records the key with its arguments
 only when it holds an enum value, because the game reads it back with
 `Enum.Parse`.
 
+### 5b. `PlayerPrefs` usage
+
+`PlayerPrefsChecks` restricts `UnityEngine.PlayerPrefs` in `Assets/Scripts`
+across all `#if` branches to `InstallId` (which manages `"hatch_install_id"`),
+`ScreenshotCapture`, and `CheatsUtility` (where `PlayerPrefs.DeleteAll()` must
+be structurally guarded by `InstallId.CanClearPlayerPrefs`). `using static
+UnityEngine.PlayerPrefs` and alias bypasses are rejected.
+
 ### 6. Unity YAML serialized fields
 
 For every `MonoBehaviour` in `.prefab`, `.unity` and `.asset` files, `m_Script`
@@ -262,10 +270,15 @@ Unity's own header keys (`m_ObjectHideFlags`, `m_CorrespondingSourceObject`,
 `serializedVersion`) are exempt. Unity engine fields (Vector3 x/y/z and so on)
 are not modelled; recursion stops at them.
 
-### 7. Save folder
+### 7. Save folder and automation SessionState keys
 
 Game code must reach the save folder through `WPFPrefs.PersistentDataPath`; a
-direct `Application.persistentDataPath` anywhere else in `Assets/Scripts` fails.
+direct `Application.persistentDataPath` anywhere in `Assets/Scripts` outside
+`WPFPrefs.SaveRoot`, or a direct `WPFPrefs.SaveRoot` read outside `WPFPrefs` and
+`ModLoaderBootstrap`, fails across every `#if` branch. Additionally, the
+`"RiseAndSwine.ModLoader.Automation"` and `"RiseAndSwine.ModLoader.Root"`
+`SessionState` key literals may appear only in `ModEditorAutomationSession` across
+all first-party files under `Assets/` (including Editor scripts and tests).
 A macOS player's `persistentDataPath` switches to
 `~/Library/Application Support/<company>/<product>` when that folder exists,
 which only the Editor creates, so the property pins the bundle identifier
@@ -526,7 +539,12 @@ the expected problem:
    public method with one string parameter);
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
-12. reads `Application.persistentDataPath` directly (split across two lines);
+12. reads `Application.persistentDataPath` directly (split across two lines or
+    under `#if`), reads it outside `WPFPrefs.SaveRoot`, reads `WPFPrefs.SaveRoot`
+    directly or through `using static`, duplicates the `"RiseAndSwine.ModLoader.Automation"`
+    literal in a test `#if` branch, calls `UnityEngine.PlayerPrefs` via an
+    alias under `#if`, or removes the `InstallId.CanClearPlayerPrefs` guard in
+    `CheatsUtility`;
 13. changes a `GamePhysics.OverlapSphere` call in `TNT.cs` back to `Physics`;
 14. queries through `using static UnityEngine.Physics`;
 15. queries through an alias of `UnityEngine.Physics`;
