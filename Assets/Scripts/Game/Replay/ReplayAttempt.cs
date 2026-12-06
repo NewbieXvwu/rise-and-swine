@@ -85,13 +85,13 @@ namespace RiseAndSwine.Replay
 			// selection size and the expression update on this replay instance.
 			foreach (var expression in pig.m_expressions)
 			{
-				var sounds = expression.sound;
+				var sounds = expression.Sound;
 				if (sounds == null || sounds.All(sound => sound))
 				{
 					continue;
 				}
 				var replacement = sounds.FirstOrDefault(sound => sound);
-				expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
+				expression.Sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
 			}
 		}
 
