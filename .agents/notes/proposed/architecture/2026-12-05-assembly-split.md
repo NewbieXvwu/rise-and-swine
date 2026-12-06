@@ -4,7 +4,7 @@ Status: proposed
 
 ## Problem
 
-[modding 架构](2026-11-29-modding-architecture.md) 的 I4 要把 `Assets/Scripts/Assembly-CSharp` 拆成 `RiseAndSwine.Game`、`RiseAndSwine.Desktop`、`RiseAndSwine.ThirdParty.E2d`、`RiseAndSwine.ThirdParty.MentalTools` 四个 asmdef（H4f：两个第三方程序集只读），与已有的 `RiseAndSwine.Messages`、`RiseAndSwine.Modding` 并列。[目录与 namespace](2026-12-04-folders-and-namespaces.md) 的 pass 已经把文件放进将来的 asmdef 目录，但明确不处理拆分前必须切断的循环依赖。拆分有三类风险：
+[modding 架构](2026-11-29-modding-architecture.md) 的 I4 要把 `Assets/Scripts/Assembly-CSharp` 拆成 `RiseAndSwine.Game`、`RiseAndSwine.Desktop`、`RiseAndSwine.ThirdParty.E2d`、`RiseAndSwine.ThirdParty.MentalTools` 四个 asmdef（H4f：两个第三方程序集只读），与已有的 `RiseAndSwine.Messages`、`RiseAndSwine.Modding` 并列。[目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md) 的 pass 已经把文件放进将来的 asmdef 目录，但明确不处理拆分前必须切断的循环依赖。拆分有三类风险：
 
 - **编译期**：asmdef 之间不能有环。哪些边会成环，以前只有 `docs/plans/phase-h.md`"Assembly dependency cuts"表里人读代码列出的几处行号，没有完整清单，也没法在 Unity 编译新程序集之前验证。`compile-check.py` 在 Unity 编译过一次新程序集之前看不到它。
 - **运行期，不报编译错误**：代码和数据里有按程序集名或"同一个程序集"找类型的地方：`Type.GetType("X, Assembly-CSharp")`、`typeof(X).Assembly`、`AppDomain.GetAssemblies()` 的顺序、AssetBundle 里 MonoScript 记录的程序集名、资源里的 `m_EditorClassIdentifier`、`link.xml`。拆分后这些会静默变化。
@@ -117,7 +117,7 @@ T0 改 `local-unity-check.sh`，按身份键在每次运行里重建，而不是
   - **拆分模式**：基线的 `Assembly-CSharp` 和头部四个程序集的并集按类型全名比较，类型引用的程序集作用域按映射规范化，Unity 生成的 MonoScript 表和 `TypeManagerV2` 注册表按类型取并集比较；其余程序集（Editor、测试）按名字一一比较，各用自己那边的 rsp。
   - **字符串迁移白名单**：S 有意改 `ldstr` 操作数和常量字段值：79 处 `"…, Assembly-CSharp"` → `"…, RiseAndSwine.Game"`，`GameTypeByName.Find` 里的 `"Assembly-CSharp"` → `"RiseAndSwine.Game"`（`GameTypeByName.cs:20`）。改写工具在改写时写出白名单（程序集、方法或字段、旧值、新值），证明要求每一条恰好出现一次，任何不在单子上的字符串差异、方法体差异、类型集合差异都拒绝。自测覆盖：只换作用域的接受，白名单里的迁移接受，同一方法里另一个字符串被改就拒绝。
 
-**`[RuntimeInitializeOnLoadMethod]`**：拆分后同一加载阶段内不同程序集的方法顺序 Unity 不保证。[目录与 namespace](2026-12-04-folders-and-namespaces.md) 的 P6 已逐个核对，同一加载阶段内没有依赖；Desktop 里只剩 `ScreenshotCapture.Bootstrap`，它在 P6 的清单里。上面的切法不新增这样的方法。
+**`[RuntimeInitializeOnLoadMethod]`**：拆分后同一加载阶段内不同程序集的方法顺序 Unity 不保证。[目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md) 的 P6 已逐个核对，同一加载阶段内没有依赖；Desktop 里只剩 `ScreenshotCapture.Bootstrap`，它在 P6 的清单里。上面的切法不新增这样的方法。
 
 ### PR 顺序（T0 在 namespace pass 之前，其余在它合并之后）
 

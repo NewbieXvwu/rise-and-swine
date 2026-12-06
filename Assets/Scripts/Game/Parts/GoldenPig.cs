@@ -16,12 +16,12 @@ namespace RiseAndSwine.Parts
 		{
 			CachedRigidbody.linearDamping = 0.5f;
 			CachedRigidbody.angularDamping = 1f;
-			if (!loopingRollingSound)
+			if (!m_loopingRollingSound)
 			{
-				loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
+				m_loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
 			}
-			loopingRollingSound.volume = 0f;
-			AudioOutput.Play(loopingRollingSound);
+			m_loopingRollingSound.volume = 0f;
+			AudioOutput.Play(m_loopingRollingSound);
 		}
 
 		private void Update()
@@ -31,16 +31,16 @@ namespace RiseAndSwine.Parts
 
 		protected override void UpdateSoundEffect()
 		{
-			if (!loopingRollingSound)
+			if (!m_loopingRollingSound)
 			{
 				return;
 			}
-			targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
-			loopingRollingSound.volume = Mathf.Lerp(loopingRollingSound.volume, targetVolume, Time.deltaTime * 5f);
+			m_targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
+			m_loopingRollingSound.volume = Mathf.Lerp(m_loopingRollingSound.volume, m_targetVolume, Time.deltaTime * 5f);
 		}
 
-		private AudioSource loopingRollingSound;
+		private AudioSource m_loopingRollingSound;
 
-		private float targetVolume;
+		private float m_targetVolume;
 	}
 }

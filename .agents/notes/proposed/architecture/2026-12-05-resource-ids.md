@@ -11,7 +11,7 @@ Status: proposed
 - 物理手感是第一原则。按 ID 查找不能改变实例化顺序、`UnityEngine.Random` 的调用次数和顺序、执行顺序。
 - 存档只有维护者一个人在用（[改名与存档目录](../../implemented/feature/2026-11-30-product-name-and-save-folder.md)否掉了为假想玩家写的自动迁移），但他自己的存档必须照常读写。
 - 关卡正在从 `.bytes` 烘焙成 prefab（I3，[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)），`.bytes` 仍随 player 发货；`ObjectDeserializer` 把数据里的枚举当整数赋给字段。
-- 目录与 namespace 的串行机械提交（#275 准备、[目录与 namespace](2026-12-04-folders-and-namespaces.md)）要在没有别的 C# PR 时单独跑。
+- 目录与 namespace 的串行机械提交（#275 准备、[目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)）要在没有别的 C# PR 时单独跑。
 
 ## Proposal
 

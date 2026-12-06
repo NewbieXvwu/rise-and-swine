@@ -6,9 +6,9 @@ namespace RiseAndSwine.Levels
 	{
 		public BirdWakeUpEvent(Bird bird)
 		{
-			this.bird = bird;
+			Bird = bird;
 		}
 
-		public Bird bird;
+		public Bird Bird;
 	}
 }
