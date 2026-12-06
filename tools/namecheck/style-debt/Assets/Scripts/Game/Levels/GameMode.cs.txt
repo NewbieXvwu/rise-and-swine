@@ -1,0 +1,4 @@
+decompiler-local|5
+field-name|4
+missing-summary|1
+property-name|2

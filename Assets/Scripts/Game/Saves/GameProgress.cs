@@ -839,14 +839,16 @@ namespace RiseAndSwine.Saves
 			GameProgress.m_data.SetString("TimerIds", stringBuilder.ToString());
 		}
 
-		public static T GetTimerData<T>(string timerId, string timerValue)
+		// Timer data is always a date in seconds. Only the four value types the
+		// save format has tags for can be stored, so this is not generic.
+		public static int GetTimerData(string timerId, string timerValue)
 		{
-			return GameProgress.m_data.Get(string.Format("{0}_{1}", timerId, timerValue), default(T));
+			return GameProgress.m_data.GetInt(string.Format("{0}_{1}", timerId, timerValue), 0);
 		}
 
-		public static void SetTimerData<T>(string timerId, string timerValue, T value)
+		public static void SetTimerData(string timerId, string timerValue, int value)
 		{
-			GameProgress.m_data.Set(string.Format("{0}_{1}", timerId, timerValue), value);
+			GameProgress.m_data.SetInt(string.Format("{0}_{1}", timerId, timerValue), value);
 		}
 
 		public static void RemoveTimerData(string timerId, string timerValue)
