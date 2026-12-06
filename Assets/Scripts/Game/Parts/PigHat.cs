@@ -128,9 +128,11 @@ namespace RiseAndSwine.Parts
 			yield break;
 		}
 
-		public float m_speedThreshold = 1f;
+		[SerializeField]
+		private float m_speedThreshold = 1f;
 
-		public GameObject[] m_hats;
+		[SerializeField]
+		private GameObject[] m_hats;
 
 		private State? m_state = new PigHat.State?(PigHat.State.Inactive);
 

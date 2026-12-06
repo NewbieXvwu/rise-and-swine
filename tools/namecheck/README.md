@@ -56,8 +56,10 @@ rules:
 - **Self-test.** The fixture is a Git repository; it finds a script by its
   file name and writes its probes to `Assets/Scripts/NameCheckProbes/`; edits
   of existing files also match one indentation level deeper, as inside a
-  namespace. Every breakage case restores what it changed and must produce
-  only the problems it expects.
+  namespace. The style fixture keeps an untracked violating script (which
+  must be reported), an ignored one and a tracked one deleted from the
+  working tree (both must be left out). Every breakage case restores what it
+  changed and must produce only the problems it expects.
 
 ## What is checked
 
@@ -423,7 +425,22 @@ reviewed, so the exception cannot grow. The Unity YAML check (6) also rejects a
 `TextMesh` component (class ID 102) in a prefab, scene or asset, and the level
 data check (1) rejects one in a level's component payload.
 
-### 15. Uses of `BasePart.PartType`
+### 15. Player build defines
+
+`tools/ci/compile-check.py` compiles the player once per set of scripting
+defines a player build adds, so code under a define only a build script sets
+(`RS_PLAYER_REPLAY` in `MacReplayBuild`) is compiled before that build runs.
+`PlayerBuildDefines` reads every `new BuildPlayerOptions { ... }` under
+`Assets`, in every `#if` branch: the string literals of its
+`extraScriptingDefines`, and `DEVELOPMENT_BUILD` when its `options` include
+`BuildOptions.Development`. `expected/player-defines.txt` lists them, one
+line per build: the type that builds it, then its defines. It reports, as
+places the snapshot would miss, `extraScriptingDefines` that is not an array
+of string literals or is set outside such an initializer, `options` that are
+not `BuildOptions` members joined with `|`, and a call to
+`PlayerSettings.SetScriptingDefineSymbols` (or `...ForGroup`).
+
+### 16. Uses of `BasePart.PartType`
 
 I2 (`.agents/notes/proposed/architecture/2026-12-05-resource-ids.md`) moves
 the game from the part enum to `ResourceId` one subsystem at a time.
@@ -449,7 +466,7 @@ a `using` alias of it and the alias's uses. A value of the type that never names
 I2-6 turns the list into a fixed allowlist of the boundary (the frozen table,
 contraption reading and writing, serialized fields, the cheat menu).
 
-### 16. Contraption blueprints
+### 17. Contraption blueprints
 
 Every `.bytes` file under `Assets/` whose root element is
 `<ContraptionDataset>` (the levels' `Assets/TextAsset/*_contraption*.bytes`
@@ -476,7 +493,7 @@ at all. Level data and other binary `.bytes` are skipped by their first byte.
   (`Library/PackageCache`), never to hide a deleted script.
 - `known-methodcallers.txt`: existing broken or stale `MethodCaller` entries,
   with a reason. Same rule: remove when fixed; a new entry fails.
-- `known-part-type-uses.txt`: see 15. Regenerated with the snapshots below;
+- `known-part-type-uses.txt`: see 16. Regenerated with the snapshots below;
   it may only lose rows or counts.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
@@ -487,7 +504,7 @@ at all. Level data and other binary `.bytes` are skipped by their first byte.
 
 ## H3 style ratchet
 
-The CLI checks Git-tracked first-party C# under `Assets/`, including Editor, tests and any firstpass assembly. It uses the same `.editorconfig` vendor patterns and generated header exclusion as the other source checks. Declarations in global namespaces count even when nested. A `public` type needs a nonempty XML `summary`; one partial declaration may document the whole type. Local names counted are `num` and `flag` with or without ASCII digits, plus the numbered stems in `StyleChecks.cs` (e.g. `array2`, `text2`), including query range variables. Each declaration counts once, regardless of references.
+The CLI checks Git's tracked and untracked, not ignored first-party C# under `Assets/`, including Editor, tests and any firstpass assembly. It uses `GameCode.ProjectFiles`, the namecheck-wide Git file list, so a new file is checked before it is added as well as after (a tracked file deleted from the working tree is left out). It uses the same `.editorconfig` vendor patterns and generated header exclusion as the other source checks. Declarations in global namespaces count even when nested. A `public` type needs a nonempty XML `summary`; one partial declaration may document the whole type. Local names counted are `num` and `flag` with or without ASCII digits, plus the numbered stems in `StyleChecks.cs` (e.g. `array2`, `text2`), including query range variables. Each declaration counts once, regardless of references.
 
 DTO eligibility for public fields is structural: any struct or class outside the `MonoBehaviour` and `ScriptableObject` inheritance chains may expose a `PascalCase` field. There is no suffix or serialization-attribute test. Descendants of either Unity base may expose constants and readonly fields, but their public mutable fields count as debt. Types, properties, methods, events and constants (including enum members) use PascalCase, as do fields outside the private/static and private-or-protected/instance cases. Names contain letters and digits after any required field prefix. Two-letter acronyms may be all caps (`IOStream`); longer ones use normal casing (`HttpClient`). Overrides are skipped (the base declares the name), and so are the Unity messages `OnGUI` and `OnSceneGUI` on Unity object types.
 
@@ -589,11 +606,16 @@ the expected problem:
     not have (passing: calls by constant names and a delegate's `?.Invoke`);
 24. declares a `UnityEngine.TextMesh` field and gets a component by the name
     `TextMesh`;
-25. changes the prefix of `PartBox.TutorialShownKey`, a key a property getter
+25. adds a build script with a development player build under `#if` with two
+    defines, a plain one, one whose defines are a variable, one that sets
+    them after its initializer and a `SetScriptingDefineSymbols` call (a
+    `BuildPlayerOptions` in a comment is not one), and changes
+    `MacReplayBuild`'s define, which the snapshot lists;
+26. changes the prefix of `PartBox.TutorialShownKey`, a key a property getter
     builds, and renumbers `BasePart.PartTier.Legendary`;
-26. writes `partType="49"` (`MAX`) into a blueprint, drops a `partType`, and
+27. writes `partType="49"` (`MAX`) into a blueprint, drops a `partType`, and
     removes the fixture's only blueprint;
-27. names `BasePart.PartType` in a new file, also through a `using` alias, and
+28. names `BasePart.PartType` in a new file, also through a `using` alias, and
     only under `#if UNITY_EDITOR` and in `nameof` (passing: another enum called
     `PartType`), removes a use from `GameData` without updating
     `known-part-type-uses.txt`, and, against a Git base committed in the
@@ -611,7 +633,7 @@ CI runs it on every pull request.
   UTF-8 payloads. Terrain and mesh binary data is not inspected.
 - Enum values stored as integers (`WPFPrefs` `partType`) cannot be checked by
   name; `expected/part-types.txt` makes renumbering `BasePart.PartType` a
-  reviewed change, and check 16 keeps the shipped blueprints inside it.
+  reviewed change, and check 17 keeps the shipped blueprints inside it.
 - Outside save keys, runtime strings built from variables or interpolated
   strings are outside the snapshots. The game code should prefer `nameof`
   where it can.
