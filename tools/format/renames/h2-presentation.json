@@ -1,0 +1,1171 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num",
+    "new": "farVertexIndex",
+    "line": 27
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num2",
+    "new": "nearVertexIndex",
+    "line": 28
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num3",
+    "new": "angleRadians",
+    "line": 65
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "f",
+    "new": "rightEdgeAngle",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "f2",
+    "new": "leftEdgeAngle",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "d",
+    "new": "cutDistance",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "vector",
+    "new": "leftEdgePoint",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "a",
+    "new": "rightEdgePoint",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "vector2",
+    "new": "leftCutPoint",
+    "line": 71
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "vector3",
+    "new": "rightCutPoint",
+    "line": 72
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "vector4",
+    "new": "cutSpan",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num4",
+    "new": "cutWidth",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "d2",
+    "new": "cutStep",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num5",
+    "new": "vertexIndex",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "array",
+    "new": "arcAngles",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num6",
+    "new": "halfAngle",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num7",
+    "new": "angleStep",
+    "line": 87
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num8",
+    "new": "centerHalfAngle",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "f3",
+    "new": "centerAngle",
+    "line": 93
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "b",
+    "new": "edgeMidpoint",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "magnitude",
+    "new": "halfEdgeDistance",
+    "line": 95
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num9",
+    "new": "arcCenterOffset",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num10",
+    "new": "arcRadius",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "x",
+    "new": "arcX",
+    "line": 102
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "y",
+    "new": "arcY",
+    "line": 103
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "array2",
+    "new": "borderMeshVertices",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num11",
+    "new": "cutVertexIndex",
+    "line": 122
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num12",
+    "new": "angleIndex",
+    "line": 132
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "num13",
+    "new": "borderVertexIndex",
+    "line": 139
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "x2",
+    "new": "borderX",
+    "line": 141
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BeamLightMask.cs",
+    "member": "RiseAndSwine.Presentation.BeamLightMask.UpdateMesh()",
+    "old": "y2",
+    "new": "borderY",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.CombineScene()",
+    "old": "list",
+    "new": "grounds",
+    "line": 35
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.CombineScene()",
+    "old": "list2",
+    "new": "groundObjects",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.CombineScene()",
+    "old": "list3",
+    "new": "materialGroups",
+    "line": 43
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.CombineScene()",
+    "old": "list4",
+    "new": "props",
+    "line": 49
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.CombineScene()",
+    "old": "list5",
+    "new": "propGroups",
+    "line": 52
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindChilds(GameObject)",
+    "old": "list",
+    "new": "children",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindChilds(GameObject)",
+    "old": "gameObject",
+    "new": "child",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(GameObject[])",
+    "old": "list",
+    "new": "meshFilters",
+    "line": 82
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(GameObject[])",
+    "old": "num",
+    "new": "depth",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(GameObject[])",
+    "old": "component",
+    "new": "meshFilter",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(GameObject[])",
+    "old": "num2",
+    "new": "vertexCount",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(GameObject[])",
+    "old": "flag",
+    "new": "hasRemaining",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(GameObject[])",
+    "old": "list2",
+    "new": "batch",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(MeshFilter[],float)",
+    "old": "array",
+    "new": "combineInstances",
+    "line": 131
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(MeshFilter[],float)",
+    "old": "gameObject",
+    "new": "combined",
+    "line": 139
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.Combine(MeshFilter[],float)",
+    "old": "meshFilter",
+    "new": "combinedFilter",
+    "line": 141
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.SortGameObjectsByMaterial(List<GameObject>)",
+    "old": "list",
+    "new": "materialKeys",
+    "line": 170
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.SortGameObjectsByMaterial(List<GameObject>)",
+    "old": "list2",
+    "new": "groups",
+    "line": 171
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.SortGameObjectsByMaterial(List<GameObject>)",
+    "old": "item",
+    "new": "materialKey",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.SortGameObjectsByMaterial(List<GameObject>)",
+    "old": "item2",
+    "new": "materialKey",
+    "line": 199
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "list",
+    "new": "grounds",
+    "line": 219
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "list2",
+    "new": "groups",
+    "line": 220
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "list3",
+    "new": "depths",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "list4",
+    "new": "groundNames",
+    "line": 228
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "num",
+    "new": "depth",
+    "line": 231
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "flag",
+    "new": "depthKnown",
+    "line": 232
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindGrounds()",
+    "old": "num2",
+    "new": "insertIndex",
+    "line": 242
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "list",
+    "new": "props",
+    "line": 288
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "list2",
+    "new": "groups",
+    "line": 289
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "list3",
+    "new": "groupUsed",
+    "line": 294
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "list4",
+    "new": "propGroup",
+    "line": 301
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "num",
+    "new": "depth",
+    "line": 304
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "num2",
+    "new": "insertIndex",
+    "line": 307
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/MeshCombine.cs",
+    "member": "RiseAndSwine.Presentation.MeshCombine.FindProps()",
+    "old": "num3",
+    "new": "otherDepth",
+    "line": 310
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num",
+    "new": "matrixA",
+    "line": 831
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num2",
+    "new": "matrixB",
+    "line": 832
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num3",
+    "new": "matrixC",
+    "line": 833
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num4",
+    "new": "matrixD",
+    "line": 834
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num5",
+    "new": "parentA",
+    "line": 848
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num6",
+    "new": "parentB",
+    "line": 849
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num7",
+    "new": "parentC",
+    "line": 850
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num8",
+    "new": "parentD",
+    "line": 851
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num11",
+    "new": "rotationTemp",
+    "line": 874
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num16",
+    "new": "cosScaleX",
+    "line": 902
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num17",
+    "new": "sinScaleY",
+    "line": 903
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num18",
+    "new": "sinScaleX",
+    "line": 904
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num19",
+    "new": "cosScaleY",
+    "line": 905
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.UpdateBoneMatrix(BoneState,float,float,float,float,float,float,float)",
+    "old": "num20",
+    "new": "temp",
+    "line": 906
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.ApplyIkConstraint(ConstraintState)",
+    "old": "num",
+    "new": "inverseDeterminant",
+    "line": 946
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.ApplyIkConstraint(ConstraintState)",
+    "old": "num2",
+    "new": "deltaTargetX",
+    "line": 947
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.ApplyIkConstraint(ConstraintState)",
+    "old": "num3",
+    "new": "deltaTargetY",
+    "line": 948
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.ApplyIkConstraint(ConstraintState)",
+    "old": "x",
+    "new": "localX",
+    "line": 949
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.ApplyIkConstraint(ConstraintState)",
+    "old": "y",
+    "new": "localY",
+    "line": 950
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.ApplyIkConstraint(ConstraintState)",
+    "old": "num4",
+    "new": "rotationDelta",
+    "line": 951
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "num",
+    "new": "offsetX",
+    "line": 1784
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "num2",
+    "new": "offsetY",
+    "line": 1785
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "num3",
+    "new": "boneA",
+    "line": 1786
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "num4",
+    "new": "boneB",
+    "line": 1787
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "c",
+    "new": "boneC",
+    "line": 1788
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "d",
+    "new": "boneD",
+    "line": 1789
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddRegion(SpineCompactGeometry,BoneState,Color32)",
+    "old": "array",
+    "new": "offsets",
+    "line": 1790
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num",
+    "new": "offsetX",
+    "line": 1823
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num2",
+    "new": "offsetY",
+    "line": 1824
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "a",
+    "new": "boneA",
+    "line": 1827
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "b",
+    "new": "boneB",
+    "line": 1828
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "c",
+    "new": "boneC",
+    "line": 1829
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "d",
+    "new": "boneD",
+    "line": 1830
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "items",
+    "new": "vertices",
+    "line": 1831
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num4",
+    "new": "deformedX",
+    "line": 1834
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num5",
+    "new": "deformedY",
+    "line": 1835
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num9",
+    "new": "worldX",
+    "line": 1846
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num10",
+    "new": "worldY",
+    "line": 1847
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "bone2",
+    "new": "vertexBone",
+    "line": 1853
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num12",
+    "new": "offsetX",
+    "line": 1854
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num13",
+    "new": "offsetY",
+    "line": 1855
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.AddMesh(SpineCompactGeometry,SpineBakedRenderer,Color32,SpineCompactExposedList<float>)",
+    "old": "num14",
+    "new": "weight",
+    "line": 1861
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "i",
+    "new": "index",
+    "line": 2351
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num",
+    "new": "curveType",
+    "line": 2352
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num2",
+    "new": "currentPercent",
+    "line": 2362
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num3",
+    "new": "startIndex",
+    "line": 2363
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num4",
+    "new": "endIndex",
+    "line": 2364
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num5",
+    "new": "previousPercent",
+    "line": 2370
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num6",
+    "new": "previousValue",
+    "line": 2371
+  },
+  {
+    "file": "Assets/Scripts/Game/SpineBake/SpineCompactSkeleton.cs",
+    "member": "RiseAndSwine.SpineBake.SpineCompactSkeleton.CurvePercent(byte,int,float[],float)",
+    "old": "num7",
+    "new": "lastValue",
+    "line": 2386
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.GetPreviewImage(out float,out Rect)",
+    "old": "component",
+    "new": "database",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.Awake()",
+    "old": "instance",
+    "new": "database",
+    "line": 89
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.Awake()",
+    "old": "data",
+    "new": "spriteData",
+    "line": 90
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.RebuildMesh()",
+    "old": "component",
+    "new": "meshFilter",
+    "line": 100
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.RebuildMesh()",
+    "old": "component2",
+    "new": "database",
+    "line": 106
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.RebuildMesh()",
+    "old": "data",
+    "new": "spriteData",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num",
+    "new": "spriteWidth",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num2",
+    "new": "spriteHeight",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num3",
+    "new": "selectionCenterX",
+    "line": 117
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num4",
+    "new": "selectionCenterY",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num5",
+    "new": "uvCenterX",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num6",
+    "new": "uvCenterY",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num7",
+    "new": "centerOffsetX",
+    "line": 121
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num8",
+    "new": "centerOffsetY",
+    "line": 122
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num9",
+    "new": "pivotX",
+    "line": 123
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.SelectSprite(SpriteData,bool)",
+    "old": "num10",
+    "new": "pivotY",
+    "line": 124
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.ResetUVs(SpriteData,Mesh)",
+    "old": "num",
+    "new": "borderInsetX",
+    "line": 147
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.ResetUVs(SpriteData,Mesh)",
+    "old": "num2",
+    "new": "borderInsetY",
+    "line": 148
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.ResetUVs(SpriteData,Mesh)",
+    "old": "array",
+    "new": "uvs",
+    "line": 154
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.CreateMesh(MeshFilter,int,int,int,int)",
+    "old": "num",
+    "new": "halfWidth",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.CreateMesh(MeshFilter,int,int,int,int)",
+    "old": "num2",
+    "new": "halfHeight",
+    "line": 177
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.CreateMesh(MeshFilter,int,int,int,int)",
+    "old": "num3",
+    "new": "centerX",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.CreateMesh(MeshFilter,int,int,int,int)",
+    "old": "num4",
+    "new": "centerY",
+    "line": 179
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.UpdateCollider()",
+    "old": "component",
+    "new": "boxCollider",
+    "line": 215
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.UpdateCollider()",
+    "old": "z",
+    "new": "originalDepth",
+    "line": 218
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.UpdateCollider()",
+    "old": "size",
+    "new": "colliderSize",
+    "line": 220
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Sprite.cs",
+    "member": "RiseAndSwine.Ui.Sprite.RefreshEditorView()",
+    "old": "component",
+    "new": "meshFilter",
+    "line": 235
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "length",
+    "new": "characterCount",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "num",
+    "new": "maxHeight",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "num2",
+    "new": "totalWidth",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "num3",
+    "new": "letterSpacing",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "c",
+    "new": "character",
+    "line": 42
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "num4",
+    "new": "symbolWidth",
+    "line": 45
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.GetSize()",
+    "old": "num5",
+    "new": "symbolHeight",
+    "line": 46
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "length",
+    "new": "characterCount",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "size",
+    "new": "textSize",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "array",
+    "new": "vertices",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "array2",
+    "new": "uvs",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "array3",
+    "new": "triangles",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num",
+    "new": "cursorX",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num2",
+    "new": "cursorY",
+    "line": 64
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num3",
+    "new": "vertexIndex",
+    "line": 65
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num4",
+    "new": "triangleIndex",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num5",
+    "new": "horizontalOffset",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num6",
+    "new": "verticalOffset",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num7",
+    "new": "letterSpacing",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "c",
+    "new": "character",
+    "line": 72
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num8",
+    "new": "symbolWidth",
+    "line": 75
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num9",
+    "new": "symbolHeight",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num10",
+    "new": "letterOffsetY",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num11",
+    "new": "borderInsetX",
+    "line": 88
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteText.cs",
+    "member": "RiseAndSwine.Ui.SpriteText.BuildMesh()",
+    "old": "num12",
+    "new": "borderInsetY",
+    "line": 89
+  }
+]

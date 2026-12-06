@@ -32,27 +32,27 @@ namespace RiseAndSwine.Presentation
 
 		private void CombineScene()
 		{
-			List<List<GameObject>> list = FindGrounds();
-			for (int i = 0; i < list.Count; i++)
+			List<List<GameObject>> grounds = FindGrounds();
+			for (int i = 0; i < grounds.Count; i++)
 			{
-				List<GameObject> list2 = new List<GameObject>();
-				for (int j = 0; j < list[i].Count; j++)
+				List<GameObject> groundObjects = new List<GameObject>();
+				for (int j = 0; j < grounds[i].Count; j++)
 				{
-					list2.AddRange(FindChilds(list[i][j]));
+					groundObjects.AddRange(FindChilds(grounds[i][j]));
 				}
-				List<List<GameObject>> list3 = SortGameObjectsByMaterial(list2);
-				for (int k = 0; k < list3.Count; k++)
+				List<List<GameObject>> materialGroups = SortGameObjectsByMaterial(groundObjects);
+				for (int k = 0; k < materialGroups.Count; k++)
 				{
-					Combine(list3[k].ToArray());
+					Combine(materialGroups[k].ToArray());
 				}
 			}
-			List<List<GameObject>> list4 = FindProps();
-			for (int l = 0; l < list4.Count; l++)
+			List<List<GameObject>> props = FindProps();
+			for (int l = 0; l < props.Count; l++)
 			{
-				List<List<GameObject>> list5 = SortGameObjectsByMaterial(list4[l]);
-				for (int m = 0; m < list5.Count; m++)
+				List<List<GameObject>> propGroups = SortGameObjectsByMaterial(props[l]);
+				for (int m = 0; m < propGroups.Count; m++)
 				{
-					Combine(list5[m].ToArray());
+					Combine(propGroups[m].ToArray());
 				}
 			}
 			StartCoroutine(DelayedAction(delegate
@@ -64,61 +64,61 @@ namespace RiseAndSwine.Presentation
 
 		private List<GameObject> FindChilds(GameObject parent)
 		{
-			List<GameObject> list = new List<GameObject>();
+			List<GameObject> children = new List<GameObject>();
 			for (int i = 0; i < parent.transform.childCount; i++)
 			{
-				GameObject gameObject = parent.transform.GetChild(i).gameObject;
-				if (gameObject.tag == "Static" && gameObject.GetComponent<Renderer>() != null)
+				GameObject child = parent.transform.GetChild(i).gameObject;
+				if (child.tag == "Static" && child.GetComponent<Renderer>() != null)
 				{
-					list.Add(gameObject);
+					children.Add(child);
 				}
-				list.AddRange(FindChilds(gameObject));
+				children.AddRange(FindChilds(child));
 			}
-			return list;
+			return children;
 		}
 
 		private void Combine(GameObject[] objects)
 		{
-			List<MeshFilter> list = new List<MeshFilter>();
-			float num = 0f;
+			List<MeshFilter> meshFilters = new List<MeshFilter>();
+			float depth = 0f;
 			for (int i = 0; i < objects.Length; i++)
 			{
 				if (i == 0)
 				{
-					num = objects[i].transform.position.z;
+					depth = objects[i].transform.position.z;
 				}
 				else
 				{
-					num = (num + objects[i].transform.position.z) * 0.5f;
+					depth = (depth + objects[i].transform.position.z) * 0.5f;
 				}
-				MeshFilter component = objects[i].GetComponent<MeshFilter>();
-				if (component != null)
+				MeshFilter meshFilter = objects[i].GetComponent<MeshFilter>();
+				if (meshFilter != null)
 				{
-					list.Add(component);
+					meshFilters.Add(meshFilter);
 				}
 			}
-			int num2 = 0;
-			bool flag = true;
-			while (flag)
+			int vertexCount = 0;
+			bool hasRemaining = true;
+			while (hasRemaining)
 			{
-				List<MeshFilter> list2 = new List<MeshFilter>();
-				while (list.Count > 0 && num2 + list[0].sharedMesh.vertexCount < 65534)
+				List<MeshFilter> batch = new List<MeshFilter>();
+				while (meshFilters.Count > 0 && vertexCount + meshFilters[0].sharedMesh.vertexCount < 65534)
 				{
-					MeshFilter meshFilter = FindMeshFilter(list, 65534 - num2);
+					MeshFilter meshFilter = FindMeshFilter(meshFilters, 65534 - vertexCount);
 					if (!(meshFilter != null))
 					{
 						break;
 					}
-					if (!list2.Contains(meshFilter))
+					if (!batch.Contains(meshFilter))
 					{
-						list2.Add(meshFilter);
-						num2 += meshFilter.sharedMesh.vertexCount;
-						list.Remove(meshFilter);
+						batch.Add(meshFilter);
+						vertexCount += meshFilter.sharedMesh.vertexCount;
+						meshFilters.Remove(meshFilter);
 					}
 				}
-				Combine(list2.ToArray(), num);
-				num2 = 0;
-				flag = (list.Count > 0);
+				Combine(batch.ToArray(), depth);
+				vertexCount = 0;
+				hasRemaining = (meshFilters.Count > 0);
 			}
 		}
 
@@ -128,22 +128,22 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			CombineInstance[] array = new CombineInstance[meshFilters.Length];
-			for (int i = 0; i < array.Length; i++)
+			CombineInstance[] combineInstances = new CombineInstance[meshFilters.Length];
+			for (int i = 0; i < combineInstances.Length; i++)
 			{
 				meshFilters[i].transform.position -= Vector3.forward * depth;
-				array[i].mesh = meshFilters[i].sharedMesh;
-				array[i].transform = meshFilters[i].transform.localToWorldMatrix;
+				combineInstances[i].mesh = meshFilters[i].sharedMesh;
+				combineInstances[i].transform = meshFilters[i].transform.localToWorldMatrix;
 				meshFilters[i].GetComponent<Renderer>().enabled = false;
 			}
-			GameObject gameObject = new GameObject("CombinedMesh_" + meshFilters[0].GetComponent<Renderer>().sharedMaterial.name);
-			gameObject.transform.position += Vector3.forward * depth;
-			MeshFilter meshFilter = gameObject.AddComponent<MeshFilter>();
-			gameObject.AddComponent<MeshRenderer>();
-			gameObject.GetComponent<Renderer>().sharedMaterial = meshFilters[0].GetComponent<Renderer>().sharedMaterial;
-			meshFilter.sharedMesh = new Mesh();
-			meshFilter.sharedMesh.name = "CombinedMesh";
-			meshFilter.sharedMesh.CombineMeshes(array);
+			GameObject combined = new GameObject("CombinedMesh_" + meshFilters[0].GetComponent<Renderer>().sharedMaterial.name);
+			combined.transform.position += Vector3.forward * depth;
+			MeshFilter combinedFilter = combined.AddComponent<MeshFilter>();
+			combined.AddComponent<MeshRenderer>();
+			combined.GetComponent<Renderer>().sharedMaterial = meshFilters[0].GetComponent<Renderer>().sharedMaterial;
+			combinedFilter.sharedMesh = new Mesh();
+			combinedFilter.sharedMesh.name = "CombinedMesh";
+			combinedFilter.sharedMesh.CombineMeshes(combineInstances);
 			for (int j = 0; j < meshFilters.Length; j++)
 			{
 				if (meshFilters[j].gameObject.GetComponent<PointLightSource>() == null)
@@ -167,111 +167,111 @@ namespace RiseAndSwine.Presentation
 
 		private List<List<GameObject>> SortGameObjectsByMaterial(List<GameObject> gameObjects)
 		{
-			List<string> list = new List<string>();
-			List<List<GameObject>> list2 = new List<List<GameObject>>();
+			List<string> materialKeys = new List<string>();
+			List<List<GameObject>> groups = new List<List<GameObject>>();
 			for (int i = 0; i < gameObjects.Count; i++)
 			{
 				if (!(gameObjects[i].GetComponent<Renderer>() == null))
 				{
-					string item = string.Empty;
+					string materialKey = string.Empty;
 					if (gameObjects[i].GetComponent<Renderer>().sharedMaterial.mainTexture != null)
 					{
-						item = gameObjects[i].GetComponent<Renderer>().sharedMaterial.name + "_" + gameObjects[i].GetComponent<Renderer>().sharedMaterial.mainTexture.name;
+						materialKey = gameObjects[i].GetComponent<Renderer>().sharedMaterial.name + "_" + gameObjects[i].GetComponent<Renderer>().sharedMaterial.mainTexture.name;
 					}
 					else
 					{
-						item = gameObjects[i].GetComponent<Renderer>().sharedMaterial.name;
+						materialKey = gameObjects[i].GetComponent<Renderer>().sharedMaterial.name;
 					}
-					if (!list.Contains(item))
+					if (!materialKeys.Contains(materialKey))
 					{
-						list.Add(item);
+						materialKeys.Add(materialKey);
 					}
 				}
 			}
-			for (int j = 0; j < list.Count; j++)
+			for (int j = 0; j < materialKeys.Count; j++)
 			{
-				list2.Add(new List<GameObject>());
+				groups.Add(new List<GameObject>());
 			}
 			for (int k = 0; k < gameObjects.Count; k++)
 			{
 				if (!(gameObjects[k].GetComponent<Renderer>() == null))
 				{
-					string item2 = string.Empty;
+					string materialKey = string.Empty;
 					if (gameObjects[k].GetComponent<Renderer>().sharedMaterial.mainTexture != null)
 					{
-						item2 = gameObjects[k].GetComponent<Renderer>().sharedMaterial.name + "_" + gameObjects[k].GetComponent<Renderer>().sharedMaterial.mainTexture.name;
+						materialKey = gameObjects[k].GetComponent<Renderer>().sharedMaterial.name + "_" + gameObjects[k].GetComponent<Renderer>().sharedMaterial.mainTexture.name;
 					}
 					else
 					{
-						item2 = gameObjects[k].GetComponent<Renderer>().sharedMaterial.name;
+						materialKey = gameObjects[k].GetComponent<Renderer>().sharedMaterial.name;
 					}
-					if (!list2[list.IndexOf(item2)].Contains(gameObjects[k]))
+					if (!groups[materialKeys.IndexOf(materialKey)].Contains(gameObjects[k]))
 					{
-						list2[list.IndexOf(item2)].Add(gameObjects[k]);
+						groups[materialKeys.IndexOf(materialKey)].Add(gameObjects[k]);
 					}
 				}
 			}
-			return list2;
+			return groups;
 		}
 
 		private List<List<GameObject>> FindGrounds()
 		{
-			List<GameObject> list = new List<GameObject>(GameObject.FindGameObjectsWithTag("Ground"));
-			List<List<GameObject>> list2 = new List<List<GameObject>>();
-			List<int> list3 = new List<int>();
+			List<GameObject> grounds = new List<GameObject>(GameObject.FindGameObjectsWithTag("Ground"));
+			List<List<GameObject>> groups = new List<List<GameObject>>();
+			List<int> depths = new List<int>();
 			groundDepths = new List<int>();
 			groundDepths.Add(0);
-			if (list.Count == 0)
+			if (grounds.Count == 0)
 			{
-				return list2;
+				return groups;
 			}
-			List<string> list4 = new List<string>();
-			for (int i = 0; i < list.Count; i++)
+			List<string> groundNames = new List<string>();
+			for (int i = 0; i < grounds.Count; i++)
 			{
-				int num = (int)(list[i].transform.position.z * 100f);
-				bool flag = false;
+				int depth = (int)(grounds[i].transform.position.z * 100f);
+				bool depthKnown = false;
 				for (int j = 0; j < groundDepths.Count; j++)
 				{
-					if (groundDepths[j] == num)
+					if (groundDepths[j] == depth)
 					{
-						flag = true;
+						depthKnown = true;
 					}
 				}
-				if (!flag)
+				if (!depthKnown)
 				{
-					int num2 = -1;
+					int insertIndex = -1;
 					for (int k = 0; k < groundDepths.Count; k++)
 					{
-						if (groundDepths[k] > num)
+						if (groundDepths[k] > depth)
 						{
-							num2 = k;
+							insertIndex = k;
 							break;
 						}
 					}
-					if (num2 >= 0)
+					if (insertIndex >= 0)
 					{
-						groundDepths.Insert(num2, num);
+						groundDepths.Insert(insertIndex, depth);
 					}
 					else
 					{
-						groundDepths.Add(num);
+						groundDepths.Add(depth);
 					}
 				}
-				list3.Add(num);
-				if (!list4.Contains(GenerateGroundName(list[i], num)))
+				depths.Add(depth);
+				if (!groundNames.Contains(GenerateGroundName(grounds[i], depth)))
 				{
-					list4.Add(GenerateGroundName(list[i], num));
+					groundNames.Add(GenerateGroundName(grounds[i], depth));
 				}
 			}
-			for (int l = 0; l < list4.Count; l++)
+			for (int l = 0; l < groundNames.Count; l++)
 			{
-				list2.Add(new List<GameObject>());
+				groups.Add(new List<GameObject>());
 			}
-			for (int m = 0; m < list.Count; m++)
+			for (int m = 0; m < grounds.Count; m++)
 			{
-				list2[list4.IndexOf(GenerateGroundName(list[m], list3[m]))].Add(list[m]);
+				groups[groundNames.IndexOf(GenerateGroundName(grounds[m], depths[m]))].Add(grounds[m]);
 			}
-			return list2;
+			return groups;
 		}
 
 		private string GenerateGroundName(GameObject go, int depth)
@@ -285,52 +285,52 @@ namespace RiseAndSwine.Presentation
 
 		private List<List<GameObject>> FindProps()
 		{
-			List<GameObject> list = new List<GameObject>(GameObject.FindGameObjectsWithTag("Prop"));
-			List<List<GameObject>> list2 = new List<List<GameObject>>();
-			if (list.Count == 0)
+			List<GameObject> props = new List<GameObject>(GameObject.FindGameObjectsWithTag("Prop"));
+			List<List<GameObject>> groups = new List<List<GameObject>>();
+			if (props.Count == 0)
 			{
-				return list2;
+				return groups;
 			}
-			List<bool> list3 = new List<bool>();
-			for (int i = 0; i < list.Count; i++)
+			List<bool> groupUsed = new List<bool>();
+			for (int i = 0; i < props.Count; i++)
 			{
-				list3.Add(false);
+				groupUsed.Add(false);
 			}
 			for (int j = 0; j < groundDepths.Count; j++)
 			{
-				List<GameObject> list4 = new List<GameObject>();
-				for (int k = 0; k < list.Count; k++)
+				List<GameObject> propGroup = new List<GameObject>();
+				for (int k = 0; k < props.Count; k++)
 				{
-					int num = (int)(list[k].transform.position.z * 100f);
-					if (!list3[k] && num < groundDepths[j])
+					int depth = (int)(props[k].transform.position.z * 100f);
+					if (!groupUsed[k] && depth < groundDepths[j])
 					{
-						int num2 = -1;
-						for (int l = 0; l < list4.Count; l++)
+						int insertIndex = -1;
+						for (int l = 0; l < propGroup.Count; l++)
 						{
-							int num3 = (int)(list4[l].transform.position.z * 100f);
-							if (num3 < num)
+							int otherDepth = (int)(propGroup[l].transform.position.z * 100f);
+							if (otherDepth < depth)
 							{
-								num2 = l;
+								insertIndex = l;
 								break;
 							}
 						}
-						if (num2 >= 0)
+						if (insertIndex >= 0)
 						{
-							list4.Insert(num2, list[k]);
+							propGroup.Insert(insertIndex, props[k]);
 						}
 						else
 						{
-							list4.Add(list[k]);
+							propGroup.Add(props[k]);
 						}
-						list3[k] = true;
+						groupUsed[k] = true;
 					}
 				}
-				if (list4.Count > 0)
+				if (propGroup.Count > 0)
 				{
-					list2.Add(list4);
+					groups.Add(propGroup);
 				}
 			}
-			return list2;
+			return groups;
 		}
 
 		private IEnumerator DelayedAction(Action action)

@@ -223,7 +223,12 @@ internal static class StyleUnityApi
 			public class Editor : UnityEngine.ScriptableObject { public UnityEngine.Object target { get; } }
 			public class EditorWindow : UnityEngine.ScriptableObject { }
 			public class SerializedObject { public SerializedProperty FindProperty(string name) => default; }
-			public class SerializedProperty { public UnityEngine.Object objectReferenceValue { get; set; } }
+			public class SerializedProperty
+			{
+				public UnityEngine.Object objectReferenceValue { get; set; }
+				public string stringValue { get; set; }
+				public SerializedProperty FindPropertyRelative(string relativePropertyPath) => default;
+			}
 			public class ShaderData
 			{
 				public class Pass { public UnityEngine.Rendering.ShaderTagId FindTagValue(UnityEngine.Rendering.ShaderTagId tag) => default; }

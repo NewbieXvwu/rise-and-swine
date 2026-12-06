@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Saves;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -10,7 +11,7 @@ namespace RiseAndSwine.Rewards
 		private void Awake()
 		{
 			renderers = GetComponentsInChildren<Renderer>(true);
-			colliders = GetComponentsInChildren<Collider>(true);
+			m_colliders = GetComponentsInChildren<Collider>(true);
 			Activate(false);
 			if (Singleton<GameConfigurationManager>.Instance.HasData)
 			{
@@ -47,12 +48,12 @@ namespace RiseAndSwine.Rewards
 
 		private void CreateCrateIcon()
 		{
-			if (currentCrateIcon != null)
+			if (m_currentCrateIcon != null)
 			{
-				Destroy(currentCrateIcon);
+				Destroy(m_currentCrateIcon);
 			}
-			currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(reward, cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
-			LayerHelper.SetLayer(currentCrateIcon, gameObject.layer, true);
+			m_currentCrateIcon = LootCrateGraphicSpawner.CreateCrate(reward, m_cratePosition, Vector3.zero, Vector3.one, Quaternion.identity);
+			LayerHelper.SetLayer(m_currentCrateIcon, gameObject.layer, true);
 		}
 
 		private void Activate(bool activate)
@@ -64,16 +65,16 @@ namespace RiseAndSwine.Rewards
 					renderers[i].enabled = activate;
 				}
 			}
-			for (int j = 0; j < colliders.Length; j++)
+			for (int j = 0; j < m_colliders.Length; j++)
 			{
-				if (colliders[j] != null)
+				if (m_colliders[j] != null)
 				{
-					colliders[j].enabled = activate;
+					m_colliders[j].enabled = activate;
 				}
 			}
-			if (currentCrateIcon != null)
+			if (m_currentCrateIcon != null)
 			{
-				currentCrateIcon.SetActive(activate);
+				m_currentCrateIcon.SetActive(activate);
 			}
 		}
 
@@ -90,18 +91,19 @@ namespace RiseAndSwine.Rewards
 
 		private const int CooldownSeconds = 14400;
 
+		[FormerlySerializedAs("cratePosition")]
 		[SerializeField]
-		private Transform cratePosition;
+		private Transform m_cratePosition;
 
 		[SerializeField]
 		private GameObject m_errorPopup;
 
 		private Renderer[] renderers;
 
-		private Collider[] colliders;
+		private Collider[] m_colliders;
 
 		private LootCrateType reward;
 
-		private GameObject currentCrateIcon;
+		private GameObject m_currentCrateIcon;
 	}
 }
