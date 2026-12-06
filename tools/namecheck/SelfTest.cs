@@ -1378,7 +1378,8 @@ internal static class SelfTest
 				() => Replace(settingsData, "Name == \"Single\"", "Name == \"Float\""),
 				Restorer(settingsData),
 				"xml-names string \"Float\" is new",
-				"xml-names.txt: \"Single\" is listed but no longer used");
+				"SettingsData writes the element tag \"Single\", which LoadXml does not read",
+				"LoadXml reads the element tag \"Float\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
@@ -1396,7 +1397,8 @@ internal static class SelfTest
 				"write a value's CLR type name as a SettingsData tag",
 				() => Replace(settingsData, "int => \"Int32\"", "int => value.GetType().Name"),
 				Restorer(settingsData),
-				"SettingsData writes an element tag that is not a string literal (\"value.GetType().Name\")");
+				"SettingsData writes an element tag that is not a string literal (\"value.GetType().Name\")",
+				"LoadXml reads the element tag \"Int32\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
