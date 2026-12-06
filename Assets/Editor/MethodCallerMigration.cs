@@ -306,6 +306,101 @@ namespace RiseAndSwine.EditorTools
 			return Report(errors);
 		}
 
+		// TEMPORARY diagnostic for PR #316: which step marks the active scene
+		// dirty. Each variant runs with a fresh additive untitled scene active.
+		public static string DiagnoseDirty()
+		{
+			StringBuilder trace = new StringBuilder();
+			Scene original = SceneManager.GetActiveScene();
+			trace.AppendLine("original active scene '" + original.path + "' dirty=" + original.isDirty + " sceneCount=" + SceneManager.sceneCount);
+			string[] assets = BatchAssets(1, out _);
+			foreach (string variant in new[] { "objectfactory", "new+move", "dontsave+move", "new-in-active" })
+			{
+				Scene probe;
+				try
+				{
+					probe = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+					SceneManager.SetActiveScene(probe);
+				}
+				catch (Exception e)
+				{
+					trace.AppendLine(variant + ": cannot make a probe scene: " + e.Message);
+					continue;
+				}
+				int undoGroup = Undo.GetCurrentGroup();
+				List<string> steps = new List<string>();
+				void Step(string label)
+				{
+					steps.Add(label + "=" + (probe.isDirty ? "D" : "c"));
+				}
+				Step("start");
+				try
+				{
+					foreach (string asset in assets)
+					{
+						GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+						Scene preview = variant == "new-in-active" ? default : EditorSceneManager.NewPreviewScene();
+						Step("newpreview");
+						GameObject holder;
+						switch (variant)
+						{
+							case "objectfactory":
+								holder = ObjectFactory.CreateGameObject(preview, HideFlags.None, "diag");
+								Step("objectfactory");
+								holder.SetActive(false);
+								break;
+							case "dontsave+move":
+								holder = EditorUtility.CreateGameObjectWithHideFlags("diag", HideFlags.HideAndDontSave);
+								Step("createdontsave");
+								holder.SetActive(false);
+								Step("setactive");
+								SceneManager.MoveGameObjectToScene(holder, preview);
+								break;
+							default:
+								holder = new GameObject("diag");
+								Step("newgameobject");
+								holder.SetActive(false);
+								Step("setactive");
+								if (variant == "new+move")
+								{
+									SceneManager.MoveGameObjectToScene(holder, preview);
+								}
+								break;
+						}
+						Step("holderready");
+						GameObject copy = Object.Instantiate(source, holder.transform);
+						Step("instantiate");
+						copy.name = source.name;
+						List<string> errors = new List<string>();
+						List<Site> sites = Plan(asset, copy, errors);
+						Step("plan");
+						Rewrite(sites);
+						Step("rewrite");
+						Plan(asset, copy, errors);
+						PressActionAssetChecks.CheckRoot(asset, copy, errors);
+						Step("checks");
+						Object.DestroyImmediate(holder);
+						Step("destroy");
+						if (preview.IsValid())
+						{
+							EditorSceneManager.ClosePreviewScene(preview);
+							Step("closepreview");
+						}
+						steps.Add("|");
+					}
+				}
+				catch (Exception e)
+				{
+					steps.Add("threw " + e.GetType().Name + ": " + e.Message);
+				}
+				trace.AppendLine(variant + " (undo group " + undoGroup + " -> " + Undo.GetCurrentGroup() + "): " + string.Join(" ", steps));
+				SceneManager.SetActiveScene(original);
+				EditorSceneManager.CloseScene(probe, true);
+			}
+			trace.AppendLine("original active scene dirty after=" + SceneManager.GetActiveScene().isDirty);
+			return trace.ToString();
+		}
+
 		private static string[] BatchAssets(int batch, out string error)
 		{
 			if (batch < 1 || batch > s_batches.Length)

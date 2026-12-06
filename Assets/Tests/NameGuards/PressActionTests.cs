@@ -38,6 +38,13 @@ namespace RiseAndSwine.Tests.NameGuards
 			AssertPasses(s_migration.GetMethod("Check"), PilotBatch);
 		}
 
+		// TEMPORARY diagnostic for PR #316; always fails to show its trace.
+		[Test]
+		public void AaaDiagnoseDirty()
+		{
+			Assert.Fail((string)s_migration.GetMethod("DiagnoseDirty").Invoke(null, null));
+		}
+
 		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
