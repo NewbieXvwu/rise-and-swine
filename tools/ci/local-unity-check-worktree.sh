@@ -150,17 +150,42 @@ clean_merge_tree() {
 
 # The trees that passed a check, in $passed_trees, one per line:
 #   <tree> <checks key> <unix time> <what passed>
-# A check's result depends only on the files of the tree it tested (and the
-# Unity version, a file of that tree) and on the check scripts, named by
-# the checks key. A head whose merge with origin/main is one of these trees
-# under the same key would be tested on exactly the same files, so the next
-# check of it posts the earlier result instead of running Unity again: a
-# branch that passed and then merged main, when main has not moved since
-# (catch-up.sh). A head whose own tree is one of them is the merge that
-# passed, which a success status on the old head stands for as long as it
-# stands. The file lives in the worktree's Logs/, which the reset keeps,
-# and holds the newest PASSED_TREES_KEEP entries.
+# Only trees a check ran end to end are recorded: a single PR's merge with
+# main, or a batch's whole merge. A check's result depends on the files of
+# the tree it tested (the Unity version is one of them) and on what the
+# checks key covers (checks_key). A head whose merge with the
+# current origin/main is one of these trees under the same key would be
+# tested on exactly the same files, so its check posts the earlier result
+# instead of running Unity again: a branch that passed and then merged main,
+# when main has not moved since (catch-up.sh). The file lives in the
+# worktree's Logs/, which the reset keeps, and holds the newest
+# PASSED_TREES_KEEP entries.
 PASSED_TREES_KEEP="${PASSED_TREES_KEEP:-500}"
+
+# The checks key: what a check's result depends on besides the tree it
+# tests. The check scripts in folder $1, the Unity Editor that runs it
+# (started from the worktree's ProjectVersion.txt when it started, not from
+# the tree under test; its command line ends the folder with a space), the
+# macOS version (the strict replay hashes are platform-sensitive), and the
+# maintainer's save baseline outside the repository (RS_SAVE_BASELINE, default
+# ~/rs-save-baseline), which a test reads when it is there. A tree that
+# passed under another key has not passed this one.
+checks_key() {
+    local scripts="$1" save="${RS_SAVE_BASELINE:-$HOME/rs-save-baseline}" file
+    {
+        (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
+            unity_test_plan.py staged_bundles.py affected.py editor_reset.py unity_audio.py)
+        echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
+        echo "Editor $( (ps -A -ww -o command= | grep -F -- "-projectPath $project " | grep -o '/Editor/[^/]*/Unity.app' | head -n 1) || true)"
+        if [[ -d "$save" ]]; then
+            echo "save baseline"
+            (cd "$save" && find . -type f -print0 | LC_ALL=C sort -z |
+                while IFS= read -r -d '' file; do printf '%s %s\n' "$file" "$(shasum -a 256 <"$file")"; done)
+        else
+            echo "no save baseline"
+        fi
+    } | shasum -a 256 | cut -c1-16
+}
 
 # Prints what passed on tree $1 under checks key $2, the newest entry.
 passed_tree() {
@@ -178,12 +203,9 @@ record_passed_tree() {
     fi
 }
 
-# Prints what passed on the tree head $1 would be tested on: its merge with
-# origin/main, or its own tree; returns 1 when neither passed under key $2.
+# Prints what passed on the tree head $1 would be tested on, its merge with
+# origin/main; returns 1 when that tree did not pass under key $2.
 head_passed() {
     local tree
-    if tree="$(clean_merge_tree origin/main "$1")" && passed_tree "$tree" "$2"; then
-        return 0
-    fi
-    tree="$(git -C "$project" rev-parse -q --verify "$1^{tree}" 2>/dev/null)" && passed_tree "$tree" "$2"
+    tree="$(clean_merge_tree origin/main "$1")" && passed_tree "$tree" "$2"
 }

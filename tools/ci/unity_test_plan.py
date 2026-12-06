@@ -2,7 +2,8 @@
 """Split the Edit Mode tests of a local Unity check into ordered requests.
 
 Usage:
-    test_plan.py <test-list.json> [--parity]
+    unity_test_plan.py <test-list.json> [--parity]
+    unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity]
 
 <test-list.json> is what `unity command test list --mode editor --format json`
 wrote (one JSON object per test, or an array of them). Prints one line per
@@ -30,6 +31,14 @@ gives that plan too.
 
 A test is skipped only when it is in COVERED_BY_PARITY. Putting another
 test in the COVERED category does not skip it: that category is then run.
+
+--verify checks what ran against the plan instead of trusting the filters:
+<statuses.json> holds the final status of every Edit Mode request of the
+check, one JSON object per line, with every test's result (`test status
+--detail full`). It exits 0 when every test of the plan ran exactly once
+and nothing else ran, and 1, saying which tests differ, otherwise. A
+change in how the pipeline lists or filters tests then fails the check
+instead of leaving tests out unnoticed.
 """
 
 import json
@@ -47,6 +56,16 @@ COVERED = "PhysicsReplayCoveredByParity"
 # Strict would. It also loads every level, the pilot levels included, from
 # its baked prefab and requires the same scene, hashes and full physics
 # traces, which is what BakedPilotLevelsMatchBytes asks of the pilot levels.
+# Two things this rests on, to look at again when either test changes:
+# - BakedLevelsMatchBytes does not fail when this machine has no strict
+#   baseline (it records instead, PrepareLevelSourceCheck), where Strict
+#   would. FilteredStrictMatchesBaseline, which always runs, requires the
+#   baseline file, so a check without it still fails.
+# - Its binary run also writes the loaded scene and a per-step physics
+#   trace. Watching can only make it stricter: if it changed the physics,
+#   the binary run would differ from the baseline and the check would fail.
+# Nothing ties this list to what the two tests assert: a change to Strict,
+# BakedPilotLevelsMatchBytes or BakedLevelsMatchBytes must keep it true.
 COVERED_BY_PARITY = frozenset({
     "PhysicsReplayTests.Strict",
     "PhysicsReplayTests.BakedPilotLevelsMatchBytes",
@@ -92,7 +111,7 @@ def plan(tests, parity):
     covered = [test["FullName"] for test in candidates if in_category(test, COVERED)]
     skip_covered = parity and bool(covered) and set(covered) <= COVERED_BY_PARITY
     if parity and covered and not skip_covered:
-        print(f"test_plan: {COVERED} holds tests the parity check does not cover "
+        print(f"unity_test_plan: {COVERED} holds tests the parity check does not cover "
               f"({', '.join(sorted(set(covered) - COVERED_BY_PARITY))}): it runs", file=sys.stderr)
 
     for test in candidates:
@@ -113,11 +132,40 @@ def in_category(test, category):
     return any(c.lower() == category.lower() for c in test.get("Categories") or [])
 
 
+def ran_names(statuses):
+    """Every test name in the results of the statuses, with repeats."""
+    names = []
+    for status in statuses:
+        for result in status.get("results") or []:
+            names.append(result.get("fullName"))
+    return names
+
+
+def verify(tests, statuses, parity):
+    """None when the requests ran exactly the planned tests, or why not."""
+    _, skipped, _ = plan(tests, parity)
+    expected = {t["FullName"] for t in tests if not t.get("Explicit")} - set(skipped)
+    names = ran_names(statuses)
+    ran = set(names)
+    problems = []
+    twice = sorted({n for n in names if names.count(n) > 1})
+    if twice:
+        problems.append(f"ran more than once: {', '.join(twice)}")
+    if expected - ran:
+        problems.append(f"planned but not run: {', '.join(sorted(expected - ran))}")
+    if ran - expected:
+        problems.append(f"run but not planned: {', '.join(sorted(n or '(no name)' for n in ran - expected))}")
+    return "; ".join(problems) or None
+
+
 def main(argv):
     args = argv[1:]
     parity = "--parity" in args
     args = [a for a in args if a != "--parity"]
-    if len(args) != 1:
+    checking = bool(args) and args[0] == "--verify"
+    if checking:
+        args = args[1:]
+    if len(args) != (2 if checking else 1):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     with open(args[0], encoding="utf-8") as f:
@@ -125,11 +173,23 @@ def main(argv):
     try:
         tests = read_tests(text)
     except ValueError as error:
-        print(f"test_plan: cannot read {args[0]}: {error}", file=sys.stderr)
+        print(f"unity_test_plan: cannot read {args[0]}: {error}", file=sys.stderr)
         tests = []
+    if checking:
+        with open(args[1], encoding="utf-8") as f:
+            try:
+                statuses = read_tests(f.read())
+            except ValueError as error:
+                print(f"cannot read {args[1]}: {error}")
+                return 1
+        why = verify(tests, statuses, parity)
+        if why:
+            print(why)
+            return 1
+        return 0
     requests, skipped, why = plan(tests, parity)
     if why:
-        print(f"test_plan: one request for every Edit Mode test: {why}", file=sys.stderr)
+        print(f"unity_test_plan: one request for every Edit Mode test: {why}", file=sys.stderr)
     for phase, kind, value in requests:
         print(f"run\t{phase}\t{kind}\t{value}")
     for name in skipped:

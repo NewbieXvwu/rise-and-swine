@@ -17,7 +17,7 @@ Status: implemented
 
 **一次检查前换一个新 Editor。** `tools/ci/editor_reset.py --fresh-after-reloads N`：Editor 闲下来之后，如果它的日志（`RS_EDITOR_LOG`，每次启动都会轮转）里 `Domain Reload Profiling:` 的行数达到 N，就先 `EditorApplication.Exit(0)` 请它退出，`RS_EDITOR_QUIT_WAIT`（120 秒）内没退再 TERM/KILL，然后照常启动新的。`local-unity-check.sh` 在需要 Unity 时用 N=100 调它，所以每次完整检查之后的下一次检查都用新 Editor。新 Editor 在已有 Library 上 4 秒加载完，加上退出和首次编译，不到一分钟。
 
-**测试先快后慢，parity 运行时不再跑它已覆盖的回放。** 新增 `tools/ci/test_plan.py`：读 `unity command test list --mode editor` 的输出，把 Edit Mode 测试按 category 拆成几次请求。流水线的过滤器只接受一个值（名字或程序集的子串，或者一个精确匹配的 category），没有排除；Unity 把没写 `[Category]` 的测试放进 `Uncategorized`，所以一次 `Category Uncategorized` 请求就是全部快测试。`PhysicsReplayTests.cs` 给慢回放标两个 category：`PhysicsReplay`（`FilteredStrictMatchesBaseline`、两个暗关测试、`SimHostInvariance`）和 `PhysicsReplayCoveredByParity`（`Strict`、`BakedPilotLevelsMatchBytes`）。检查的顺序：
+**测试先快后慢，parity 运行时不再跑它已覆盖的回放。** 新增 `tools/ci/unity_test_plan.py`：读 `unity command test list --mode editor` 的输出，把 Edit Mode 测试按 category 拆成几次请求。流水线的过滤器只接受一个值（名字或程序集的子串，或者一个精确匹配的 category），没有排除；Unity 把没写 `[Category]` 的测试放进 `Uncategorized`，所以一次 `Category Uncategorized` 请求就是全部快测试。`PhysicsReplayTests.cs` 给慢回放标两个 category：`PhysicsReplay`（`FilteredStrictMatchesBaseline`、两个暗关测试、`SimHostInvariance`）和 `PhysicsReplayCoveredByParity`（`Strict`、`BakedPilotLevelsMatchBytes`）。检查的顺序：
 
 1. 快的 Edit Mode 测试（`Uncategorized`，约 4 分钟）；没人认识的 category 紧跟其后；
 2. Play Mode 测试，每个程序集一次请求，和以前一样；
@@ -27,19 +27,19 @@ Status: implemented
 6. 全量 parity（选中时）；
 7. 冒烟（启动画面 → 主菜单 → 1-1），和以前一样放在最后。
 
-跳过的条件写死在 `test_plan.py` 的 `COVERED_BY_PARITY` 里，只有这两个全名。别的测试被标上这个 category 也照样跑。每个非 `[Explicit]` 测试必须正好被一次请求选中（或者被跳过）；有测试同时属于两个已知 category 时，计划退回到不带过滤器的一次请求，跑全部，和改动前一样。列表读不出来、或者 tree 里还没有这些 category（本 PR 之前的分支）时，结果都是一次请求跑全部，而且不跳过任何测试。
+跳过的条件写死在 `unity_test_plan.py` 的 `COVERED_BY_PARITY` 里，只有这两个全名。别的测试被标上这个 category 也照样跑。每个非 `[Explicit]` 测试必须正好被一次请求选中（或者被跳过）；有测试同时属于两个已知 category 时，计划退回到不带过滤器的一次请求，跑全部，和改动前一样。列表读不出来、或者 tree 里还没有这些 category（本 PR 之前的分支）时，结果都是一次请求跑全部，而且不跳过任何测试。覆盖范围不只靠过滤规则推断：最后一次 Edit Mode 请求之后，`unity_test_plan.py --verify` 把各次请求实际跑过的测试名（`--detail full` 的全部结果）和计划对一遍，要求计划里的每个测试正好跑一次、没有计划外的测试，否则检查失败。流水线包更新、列表或过滤语义变了，检查会直接失败，不会悄悄少跑。
 
-为什么 parity 能替代这两个测试：`BakedLevelsMatchBytes` 把 277 关的每个蓝图先从二进制数据回放一遍，每批一个 Play 会话，用同样的规范 `startTicks`，和同一份 `osxeditor-arm64.strict.json` 基线比 missing、哈希、步数和通过数，并要求基线里每一项都跑到。这正是 `Strict` 的 `Compare` 做的全部比较（`CompleteLevelSourceCheck` 与 `Compare`，`PhysicsReplay.cs`）。准备阶段的检查也相同：Unity 版本、步长、关卡集合与基线一致。它还从烘焙 prefab 再加载每一关（试点的六关也在内），要求场景快照、哈希和完整物理轨迹逐字节相同，这就是 `BakedPilotLevelsMatchBytes` 对试点关卡的全部断言。两者唯一的差别是 parity 在二进制那一侧多写了轨迹和场景快照。如果写快照改变了物理，parity 的二进制一侧会和基线对不上，检查失败，不会让本该失败的检查通过。另外，被过滤的会话能否复现全量结果，由每次都跑的 `FilteredStrictMatchesBaseline` 负责。
+为什么 parity 能替代这两个测试：`BakedLevelsMatchBytes` 把 277 关的每个蓝图先从二进制数据回放一遍，每批一个 Play 会话，用同样的规范 `startTicks`，和同一份 `osxeditor-arm64.strict.json` 基线比 missing、哈希、步数和通过数，并要求基线里每一项都跑到。这正是 `Strict` 的 `Compare` 做的全部比较（`CompleteLevelSourceCheck` 与 `Compare`，`PhysicsReplay.cs`）。准备阶段的检查也相同：Unity 版本、步长、关卡集合与基线一致。它还从烘焙 prefab 再加载每一关（试点的六关也在内），要求场景快照、哈希和完整物理轨迹逐字节相同，这就是 `BakedPilotLevelsMatchBytes` 对试点关卡的全部断言。两者唯一的差别是 parity 在二进制那一侧多写了轨迹和场景快照。如果写快照改变了物理，parity 的二进制一侧会和基线对不上，检查失败，不会让本该失败的检查通过。另外，被过滤的会话能否复现全量结果，由每次都跑的 `FilteredStrictMatchesBaseline` 负责。还有一处依赖：本机没有严格基线文件时，parity 只录不比，`Strict` 会失败；这种情况下仍然要求基线文件、并让检查失败的，是始终运行的 `FilteredStrictMatchesBaseline`。这两条都写在 `COVERED_BY_PARITY` 的注释里，改这三个测试中任何一个时都要重新确认。
 
 `unity-test-run.sh` 的前 10 次状态轮询间隔 1 秒（`UNITY_TEST_FAST_POLLS`、`UNITY_TEST_FAST_POLL_SECONDS`），不计入原来的上限。原来每次几秒钟的 Edit Mode 请求至少要等一个 10 秒轮询，实测每次请求有约 10 秒开销。状态改用 `--detail full` 读取，`$results/<mode>.json` 里有每个测试的时长，日志里每次请求多一行 `Timing:`，写明这次请求的耗时和最慢的三个测试。
 
-**已经通过的 tree 不再测第二遍。** `local-unity-check-worktree.sh` 的 `record_passed_tree`、`passed_tree`、`head_passed`、`clean_merge_tree`，以及集成 worktree 的 `Logs/local-unity-check/passed-trees.txt`（worktree 重置时 `Logs/` 不清，文件只保留最新 500 行）。检查通过时，为每个成员合并后的 tree 记一行 `<tree> <checks key> <时间> <什么通过了>`。批量运行中，第 i 个成员记的是合并到它为止的 tree，描述写明是哪一批，和它在批量里拿到的 `passed in batch with ...` 是同一份证据。下一次检查一个 PR 时，在动 Editor 之前（和"PR 不改 Unity 读的文件"同一处），只要它和 `origin/main` 合并后的 tree、或者它自己的 tree，在同一个 checks key 下通过过，就直接贴 `Same files as a check that passed: ...`，不进批量，也不跑 Unity。checks key 是检查脚本（`local-unity-check.sh`、它 source 的两个脚本、`test_plan.py`、`staged_bundles.py`、`affected.py`、`editor_reset.py`、`unity_audio.py`）内容的哈希，换了检查脚本，之前通过的 tree 都不算。tree 哈希相同就是全部文件相同，`ProjectVersion.txt` 也包含在内，所以 Unity 看到的东西完全一样。命中"自己的 tree"只有一种情况：main 在那次检查之后又动了，这和旧 head 上的成功状态一直有效是同一个约定，合并队列对旧 head 也这样处理（`already checked on this head`）。`LOCAL_UNITY_CHECK_FORCE=1` 时照常运行。
+**已经通过的 tree 不再测第二遍。** 相关代码是 `local-unity-check-worktree.sh` 的 `checks_key`、`record_passed_tree`、`passed_tree`、`head_passed`、`clean_merge_tree`，记录在集成 worktree 的 `Logs/local-unity-check/passed-trees.txt`（worktree 重置时不清 `Logs/`，文件只保留最新 500 行）。检查通过时只记真正从头跑到尾的那一个 tree，一行 `<tree> <checks key> <时间> <什么通过了>`：单个 PR 记它和 main 的合并，批量记整批的合并。批量里每个成员各自的前缀（A+B 一批中的 main+A）没有单独跑过，不记。之后检查一个 PR 时，在动 Editor 之前（和“PR 不改 Unity 读的文件”同一处）只看它和当前 `origin/main` 的合并：这个 tree 在同一个 checks key 下通过过，就贴 `Same files as a check that passed: ...`。PR 自己的 tree 不算：main 动过之后，它会在另一个 tree 上被测。单个 PR 命中就不再跑 Unity；批量里的成员命中后仍然合进这一批，后面的成员照样在它上面测（合并队列也是按这个顺序合并的），只是它自己的状态取自记录，这一批失败时它不必回去重跑。checks key 是这些东西的哈希：检查脚本（`local-unity-check.sh`、它 source 的两个脚本、`unity_test_plan.py`、`staged_bundles.py`、`affected.py`、`editor_reset.py`、`unity_audio.py`）；正在跑的 Editor 的版本（从它的命令行读，Editor 是按启动时 worktree 里的 `ProjectVersion.txt` 起的，不是按被测的 tree）；macOS 版本（严格回放的哈希随平台变）；仓库外的维护者存档基线 `~/rs-save-baseline`（`RS_SAVE_BASELINE` 可改路径）是否存在，存在时还包括每个文件的内容。#321 会让一个测试读这份基线，它和本 PR 改的是 `local-unity-check.sh` 的同一段，哪个后合并，哪个就要把 `RS_SAVE_DIR` 的设置移进 `run_group` 的流程。tree 哈希相同就是全部文件相同，`ProjectVersion.txt` 也在其中。`LOCAL_UNITY_CHECK_FORCE=1` 时照常运行。
 
-`affected.py` 把 `tools/ci/test_plan.py` 加进 Unity 和 level-parity 都要跑的文件：它决定 parity 运行时少跑哪些测试。改它的 PR 和改其他检查脚本的 PR 一样，要用自己的脚本跑一次（队列里的 `<pr> own`）。
+`affected.py` 把 `tools/ci/unity_test_plan.py` 加进 Unity 和 level-parity 都要跑的文件：它决定 parity 运行时少跑哪些测试。改它的 PR 和改其他检查脚本的 PR 一样，要用自己的脚本跑一次（队列里的 `<pr> own`）。
 
 ## 批量大小与批次构成
 
-批量大小保持 3。从 60 次运行看，在真正跑了 Unity 的批次里，11 次通过、4 次失败（约 27%）。按单个 PR 失败率约 10% 估算，每个 PR 的平均成本在 3–4 个一批时最低（3 个：0.53 个单次运行；4 个：0.52；5 个：0.54）。改成先快后慢以后失败的批次便宜了，这个最优点也不变。批量的真正损失在冲突：多数"通过"的批次实际只测了一个 PR，其余成员和 main 或批内成员冲突后被剔除，回去单独跑。`.git-blame-ignore-revs` 在 12-06 18:32 已改为 union 合并，之后本机检查里没再因为它冲突；现在的热点是 `tools/namecheck/known-style-debt.txt`（每个 H2 PR 都删其中几行）。同类 PR 放在一批（都要 parity 或都不要）现在最多省约 7 分钟：parity 批多跑 21 分钟，但少跑 14 分钟已被覆盖的回放。这里不改队列的选批方式。
+批量大小保持 3。从 60 次运行看，在真正跑了 Unity 的批次里，11 次通过、4 次失败（约 27%）。按单个 PR 失败率约 10% 估算，每个 PR 的平均成本在 3–4 个一批时最低（3 个：0.53 个单次运行；4 个：0.52；5 个：0.54）。改成先快后慢以后失败的批次便宜了，这个最优点也不变。批量的真正损失在冲突：多数"通过"的批次实际只测了一个 PR，其余成员和 main 或批内成员冲突后被剔除，回去单独跑。`.git-blame-ignore-revs` 在 12-06 18:32 已改为 union 合并，之后本机检查里没再因为它冲突；现在的热点是 `tools/namecheck/known-style-debt.txt`（每个 H2 PR 都删其中几行）。同类 PR 放在一批（都要 parity 或都不要）现在最多省约 7 分钟：parity 批多跑 21 分钟，但少跑 14 分钟已被覆盖的回放。这里不改队列的选批方式。队列脚本（仓库外的 `~/rs-logs/queue.sh`）有三处改动：通过的批次里被剔除、自己又没失败的成员回到队首时不标 solo，可以和下一批一起跑；只有在被测合并里的成员没合进 main 时，才拦住后面的成员；从批次带回来的成功状态记在 `~/rs-logs/stale-success.txt`，在那个 head 上有更晚的检查之前，`already checked on this head` 和合并都不认它。最后这一处补的是评审发现的一个漏洞：一个成员是叠在另一个没合并的成员上测的，它带着这个成功状态回来，就能在真正的 main 上一次都没跑过就被合并。
 
 ## Alternatives considered
 
@@ -57,16 +57,17 @@ Status: implemented
   - 带 parity 的检查少跑 `Strict` 和试点 parity，约 14 分钟（836 秒）。
   - 失败时，快测试的失败约 5 分钟内报出（原来约 28 分钟），Play Mode 测试的失败约 9 分钟内。
   - 每次请求少等约 5 秒的轮询。
-  - 测过的 tree 被再次提交时，状态几秒钟内贴好（历史重放：三天 14 次）。
+  - 测过的 tree 被再次提交时，状态几秒钟内贴好。按 GitHub 状态重放历史，三天里有 14 次运行测的是已经通过的 tree。这个数是按旧规则（也算前缀和 PR 自己的 tree）估的，现在只认整次跑完的 tree 加当前 main 的合并，实际命中会少一些。
   - 合计：带 parity 的检查从约 57 分钟（12-06 23:45 那批，Editor 已有约 375 次 reload）降到约 25–30 分钟（新 Editor：编译 2、快测试 4、Play Mode 3–4、重烘 2、回放 10、parity 约 10–21、冒烟 2）；不带 parity 的检查降到约 22–25 分钟。
 - **代价与已知上限**：
   - parity 运行时，`Library/PhysicsReplay/osxeditor-arm64.strict.json`（`Strict` 写的报告）不再更新；需要它的人单独跑 `Strict`。
   - 每次检查多一次 Editor 退出和启动（不到一分钟），Editor 日志每次检查都轮转，`int-editor.prev.log` 只保留上一次检查的日志。
-  - category 名在 `PhysicsReplayTests.cs` 和 `test_plan.py` 里各写一遍，没有检查把两边绑在一起。改了名的后果只是失去跳过和排序：测试仍然全部会跑，`test_test_plan.py` 证明了这一点。
+  - category 名在 `PhysicsReplayTests.cs` 和 `unity_test_plan.py` 里各写一遍，没有检查把两边绑在一起。改了名的后果只是失去跳过和排序：测试仍然全部会跑，`test_unity_test_plan.py` 证明了这一点。
   - 已通过 tree 的记录信任通过时的结果；不稳定的测试在那一次碰巧通过，后来同内容的 head 不会再暴露它（这和对同一个 head 不重跑是同一个约定）。
+  - Edit Mode 拆成几次请求后，测试的先后顺序、以及哪些测试同在一次运行里都变了。一个只因别的测试漏下的状态而失败的测试，现在可能不再失败。这和产品行为无关。
   - 需要重新审视的信号：检查里出现新的慢测试（看 `Timing:` 行，考虑给它加 category）；reload 的变慢被修好（这时可以放宽 N）；parity 不再覆盖 `Strict`，比如二进制一侧不再对基线比较、或者改成按 filter 抽样，这时 `COVERED_BY_PARITY` 必须清空。
 
 ## Verification
 
-- `python3 -I -B -m unittest discover -s tools/ci -p 'test_*.py'`：`test_test_plan.py`（分组、跳过、退回一次请求、两种列表格式），`test_editor_reset.py`（达到 N 次 reload 时先请退出再换新 Editor，不到 N 或不给参数时保留），`test_local_unity_check.py`（合并 main 后同一个 tree 命中，换 checks key、main 动了之后合进新 main、冲突、提交不存在时不命中，记录只保留最新若干行），`test_unity_test_run.py`（快轮询不计入上限），`test_affected.py`（`test_plan.py` 选中 Unity 和 parity，它的测试文件不选中）。
+- `python3 -I -B -m unittest discover -s tools/ci -p 'test_*.py'`：`test_unity_test_plan.py`（分组、跳过、退回一次请求、两种列表格式，`--verify` 发现漏跑、重复和计划外的测试），`test_editor_reset.py`（达到 N 次 reload 时先请退出再换新 Editor，不到 N 或不给参数时保留），`test_local_unity_check.py`（合并 main 后同一个 tree 命中；换 checks key、main 动了之后的旧 head 和合进新 main 的 head、冲突、提交不存在时都不命中；checks key 随脚本和存档基线的有无、内容而变；记录只保留最新若干行），`test_unity_test_run.py`（快轮询不计入上限），`test_affected.py`（`unity_test_plan.py` 选中 Unity 和 parity，它的测试文件不选中）。
 - 合入后每次检查的日志里有 `Timing:` 行，`~/rs-logs/editor-restarts.log` 里有 `has reloaded its domain N times` 行；`Logs/local-unity-check/editor.json` 每行一次请求，带每个测试的时长。

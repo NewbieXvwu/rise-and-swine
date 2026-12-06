@@ -28,7 +28,7 @@ public sealed class PhysicsReplayTests
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
 
-	// The local Unity check (tools/ci/test_plan.py) runs the quick Edit Mode
+	// The local Unity check (tools/ci/unity_test_plan.py) runs the quick Edit Mode
 	// tests first and these slow Play mode replays after the Play Mode tests,
 	// so a quick failure ends it early. It leaves out the ParityCovered ones
 	// when the full baked level parity check (BakedLevelsMatchBytes), which

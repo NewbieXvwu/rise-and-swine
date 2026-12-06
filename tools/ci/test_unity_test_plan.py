@@ -1,4 +1,4 @@
-"""Tests of tools/ci/test_plan.py: which Edit Mode test requests a local
+"""Tests of tools/ci/unity_test_plan.py: which Edit Mode test requests a local
 Unity check makes, and which replays it leaves to the parity check."""
 
 import json
@@ -12,9 +12,9 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import test_plan  # noqa: E402
+import unity_test_plan as test_plan  # noqa: E402
 
-PLAN = os.path.join(HERE, "test_plan.py")
+PLAN = os.path.join(HERE, "unity_test_plan.py")
 
 
 def test(name, *categories, explicit=False, assembly="RiseAndSwine.Tests"):
@@ -109,6 +109,36 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(why)
 
 
+def status(*names):
+    return {"status": "completed", "results": [{"fullName": n, "status": "Passed", "duration": 1.0} for n in names]}
+
+
+RAN_WITH_PARITY = [
+    status("AudioTests.A", "SaveCompatTests.B", "PhysicsReplayTests.ReplayHooksAreInert"),
+    status("PhysicsReplayTests.FilteredStrictMatchesBaseline", "PhysicsReplayTests.SimHostInvariance"),
+]
+
+
+class VerifyTests(unittest.TestCase):
+    def test_the_planned_tests_ran(self):
+        self.assertIsNone(test_plan.verify(TESTS, RAN_WITH_PARITY, parity=True))
+        everything = RAN_WITH_PARITY + [status("PhysicsReplayTests.Strict", "PhysicsReplayTests.BakedPilotLevelsMatchBytes")]
+        self.assertIsNone(test_plan.verify(TESTS, everything, parity=False))
+
+    def test_a_test_that_did_not_run_fails(self):
+        # Without parity Strict and the pilot are planned.
+        why = test_plan.verify(TESTS, RAN_WITH_PARITY, parity=False)
+        self.assertIn("planned but not run: PhysicsReplayTests.BakedPilotLevelsMatchBytes, PhysicsReplayTests.Strict", why)
+
+    def test_a_test_that_ran_twice_or_was_not_planned_fails(self):
+        why = test_plan.verify(TESTS, RAN_WITH_PARITY + [status("AudioTests.A", "Other.C")], parity=True)
+        self.assertIn("ran more than once: AudioTests.A", why)
+        self.assertIn("run but not planned: Other.C", why)
+
+    def test_explicit_tests_are_not_expected(self):
+        self.assertIsNone(test_plan.verify([test("A"), test("B", explicit=True)], [status("A")], parity=False))
+
+
 class CommandTests(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -133,6 +163,21 @@ class CommandTests(unittest.TestCase):
     def test_reads_an_array(self):
         lines, _ = self.plan(json.dumps(TESTS))
         self.assertEqual(len([line for line in lines if line[0] == "run"]), 3)
+
+    def test_verify(self):
+        statuses = os.path.join(self.root, "editor.json")
+        with open(statuses, "w", encoding="utf-8") as f:
+            f.write("\n".join(json.dumps(x) for x in RAN_WITH_PARITY) + "\n")
+        listing = os.path.join(self.root, "list.json")
+        with open(listing, "w", encoding="utf-8") as f:
+            f.write("\n".join(json.dumps(t) for t in TESTS))
+        ok = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, "--parity", statuses],
+                            capture_output=True, text=True, timeout=30)
+        self.assertEqual((ok.returncode, ok.stdout), (0, ""), ok.stderr)
+        bad = subprocess.run([sys.executable, "-I", PLAN, "--verify", listing, statuses],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("planned but not run", bad.stdout)
 
     def test_an_unreadable_list_runs_everything(self):
         # Never fewer tests than one unfiltered request runs.

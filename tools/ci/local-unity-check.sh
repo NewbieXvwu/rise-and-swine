@@ -26,7 +26,7 @@
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh,
-# test_plan.py or affected.py must be checked once with its own copy: from a worktree of the
+# unity_test_plan.py or affected.py must be checked once with its own copy: from a worktree of the
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
@@ -74,10 +74,6 @@ mkdir -p "$results"
 # shellcheck source=tools/ci/local-unity-check-worktree.sh
 source "$(dirname "$0")/local-unity-check-worktree.sh"
 passed_trees="$results/passed-trees.txt"
-# What the check does: a tree that passed under other check scripts has not
-# passed these.
-checks_key="$(cd "$(dirname "$0")" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
-    test_plan.py staged_bundles.py affected.py editor_reset.py unity_audio.py | shasum -a 256 | cut -c1-16)"
 
 # Test requests (run_tests, run_named_test, named_test_passed) and
 # stop_editor_work.
@@ -170,15 +166,18 @@ for i in "${!prs[@]}"; do
         fi
         continue
     fi
-    # The same files as a tree that passed: the result cannot differ.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$checks_key")"; then
+    # Its merge with main has the same files as a tree that passed: the
+    # result cannot differ. Alone, it is not run again. In a batch it is
+    # still merged, so the later members are tested on top of it as the
+    # merge queue will merge them; only its own status comes from the
+    # record, so a failure of the batch does not send it back to be run.
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
-        if [[ "$batch" == true ]]; then
-            echo "#$pr skipped: same files as a check that passed: $passed"
-        else
+        if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
+            continue
         fi
-        continue
+        echo "#$pr: same files as a check that passed ($passed); merged into the batch all the same"
     fi
     batch_prs+=("$pr")
     batch_heads+=("${heads[$i]}")
@@ -251,7 +250,7 @@ if [[ "$batch" == false ]]; then
         1) fail "Conflicts with main, merge main into the branch: $merge_conflicts" ;;
         *) fail "Could not merge onto main (not a conflict): $merge_error" ;;
     esac
-    check_trees=("$(git -C "$project" rev-parse 'HEAD^{tree}')")
+    tested_tree="$(git -C "$project" rev-parse 'HEAD^{tree}')"
     worktree_silence || fail "could not turn on Disable Unity Audio in the integration worktree"
 else
     # A temporary merge commit per PR, in the given order, on a detached
@@ -271,9 +270,6 @@ else
     merged_prs=()
     merged_heads=()
     merged_changes=()
-    # The tree after each member's merge: what the batch puts on main up to
-    # that member.
-    merged_trees=()
     main_conflict_prs=()
     main_conflict_heads=()
     main_conflict_files=()
@@ -287,7 +283,6 @@ else
             merged_prs+=("$pr")
             merged_heads+=("$sha")
             merged_changes+=("${batch_changes[$i]}")
-            merged_trees+=("$(git -C "$project" rev-parse 'HEAD^{tree}')")
         elif [[ "$merged" == 1 ]]; then
             batch_conflicts="$merge_conflicts"
             alone=0
@@ -338,7 +333,8 @@ else
     check_prs=("${merged_prs[@]}")
     check_heads=("${merged_heads[@]}")
     check_changes=("${merged_changes[@]}")
-    check_trees=("${merged_trees[@]}")
+    # Only the whole merge is tested, not each member's part of it.
+    tested_tree="$(git -C "$project" rev-parse 'HEAD^{tree}')"
     merged_label=""
     for pr in "${merged_prs[@]}"; do
         merged_label+="#$pr "
@@ -446,7 +442,7 @@ done
 # ends the check within minutes: the quick Edit Mode tests, the Play Mode
 # tests, the full rebake, then the slow Play mode physics replays (Edit Mode
 # tests that enter Play mode themselves), and the full parity check last.
-# test_plan.py splits the Edit Mode tests by category, and leaves out the
+# unity_test_plan.py splits the Edit Mode tests by category, and leaves out the
 # replays the parity check asserts again when it runs.
 
 # Runs one test request; fails the check unless it completed with no failed
@@ -476,7 +472,7 @@ if unity command test list --mode editor "${target[@]}" --format json >"$results
     editor_listed=yes
     plan_args=("$results/editor-list.json")
     [[ "$parity" == no ]] || plan_args+=(--parity)
-    editor_plan="$(python3 -I "$(dirname "$0")/test_plan.py" "${plan_args[@]}")" ||
+    editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}")" ||
         fail "Could not plan the Edit Mode tests"
     editor_skipped="$(grep -c '^skip' <<<"$editor_plan" || true)"
     : >"$results/editor.json"
@@ -528,6 +524,11 @@ if [[ "$bake" == yes ]]; then
 fi
 
 run_editor_phase last
+# What ran is checked against the plan, not inferred from the filters.
+if [[ "$editor_listed" == yes ]] &&
+    ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
+    fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
+fi
 
 if [[ "$parity" == yes ]]; then
     started=$SECONDS
@@ -587,18 +588,15 @@ summary="$summary, main menu and level 1-1 reached with no errors"
 still_locked || exit 1
 
 # Recorded before the statuses are posted: a post that fails is then made
-# by the next check of the same head, in seconds. In a batch each member's
-# tree is the merge up to it, which the batch passed with the later members
-# on top, as its status says.
-when="$(date '+%m-%d %H:%M')"
+# by the next check of the same head, in seconds. Only the tree that ran:
+# a batch's whole merge, not each member's part of it.
 if [[ "$batch" == true ]]; then
-    tested="in batch ${merged_label% } on $when"
+    tested="batch ${merged_label% } on $(date '+%m-%d %H:%M')"
 else
-    tested="#${check_prs[0]} alone on $when"
+    tested="#${check_prs[0]} alone on $(date '+%m-%d %H:%M')"
 fi
-for tree in "${check_trees[@]}"; do
-    record_passed_tree "$tree" "$checks_key" "$tested" || echo "Could not record the tree that passed in $passed_trees" >&2
-done
+record_passed_tree "$tested_tree" "$(checks_key "$(dirname "$0")")" "$tested" ||
+    echo "Could not record the tree that passed in $passed_trees" >&2
 
 if [[ "$batch" == true ]]; then
     for i in "${!check_prs[@]}"; do

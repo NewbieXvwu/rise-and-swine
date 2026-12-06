@@ -38,7 +38,7 @@ UNITY_AFFECTED_PREFIXES = (
     "tools/ci/local-unity-check.sh",
     "tools/ci/local-unity-check-worktree.sh",
     "tools/ci/unity-test-run.sh",
-    "tools/ci/test_plan.py",
+    "tools/ci/unity_test_plan.py",
     "tools/ci/editor_lock.py",
     "tools/ci/editor_reset.py",
     "tools/ci/unity_audio.py",
@@ -97,7 +97,7 @@ LEVEL_BAKE_INPUTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "le
 LEVEL_PARITY_FILES = {
     "tools/ci/local-unity-check.sh",
     "tools/ci/unity-test-run.sh",
-    "tools/ci/test_plan.py",
+    "tools/ci/unity_test_plan.py",
     "tools/ci/editor_lock.py",
     "tools/ci/editor_reset.py",
     "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs",

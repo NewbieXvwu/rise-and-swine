@@ -378,12 +378,12 @@ class WorktreeTests(unittest.TestCase):
         self.passed_trees(f'record_passed_tree {tree} key1 "#1 alone"')
         # Other check scripts.
         self.assertEqual(self.passed_trees(f"head_passed {head} key2")[0], 1)
-        # Main has moved. The head's own tree is still the one tested (it
-        # was up to date with the main it was tested on), as its status
-        # would still be; merging the new main into it makes another tree.
+        # Main has moved: the head would now be tested on another tree, even
+        # though its own tree is still the one that passed, and so would a
+        # head that merges the new main.
         main = self.branch("main2", {"Assets/A.cs": "main\n"})
         self.git("update-ref", "refs/remotes/origin/main", main)
-        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[:2], (0, "#1 alone"))
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[0], 1)
         self.git("checkout", "-q", "--detach", head)
         self.git("merge", "-q", "--no-ff", "--no-edit", main)
         caught_up = self.rev("HEAD")
@@ -395,6 +395,40 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(self.passed_trees(f"head_passed {conflicting} key1")[0], 1)
         # A commit that is not there.
         self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
+
+    def test_the_checks_key_follows_the_scripts_and_the_save_baseline(self):
+        scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
+        self.addCleanup(shutil.rmtree, scripts)
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
+                     "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+            with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
+                f.write(name)
+        save = os.path.join(scripts, "save-baseline")
+
+        def key():
+            code, out, err = self.bash(f'RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
+            self.assertEqual(code, 0, err)
+            self.assertRegex(out, "^[0-9a-f]{16}$")
+            return out
+
+        absent = key()
+        self.assertEqual(key(), absent)
+        os.makedirs(os.path.join(save, "save"))
+        with open(os.path.join(save, "expected.txt"), "w", encoding="utf-8") as f:
+            f.write("a\n")
+        present = key()
+        self.assertNotEqual(present, absent)
+        with open(os.path.join(save, "save", "Progress.dat"), "w", encoding="utf-8") as f:
+            f.write("x")
+        saved = key()
+        self.assertNotEqual(saved, present)
+        with open(os.path.join(save, "expected.txt"), "w", encoding="utf-8") as f:
+            f.write("b\n")
+        self.assertNotEqual(key(), saved)
+        with open(os.path.join(scripts, "affected.py"), "a", encoding="utf-8") as f:
+            f.write("changed")
+        changed = key()
+        self.assertNotEqual(changed, saved)
 
     def test_no_record_means_no_pass(self):
         head = self.branch("pr", {"Assets/B.cs": "b\n"})
