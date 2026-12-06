@@ -48,15 +48,16 @@ internal static class StyleChecks
 	public static void Run(string root, bool write, string? baseRef, List<string> problems, List<string> notices)
 	{
 		var options = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
-		var tracked = Git(root, "ls-files", "-z", "--cached", "--", "Assets/")
-			.Split('\0', StringSplitOptions.RemoveEmptyEntries)
-			.Where(path => path.EndsWith(".cs", StringComparison.Ordinal))
-			.Distinct(StringComparer.Ordinal).OrderBy(path => path, StringComparer.Ordinal)
+		// Tracked and untracked, not ignored, so a file is checked before and
+		// after `git add`; GameCode.ProjectFiles also drops a tracked file
+		// deleted from the working tree.
+		var sources = GameCode.ProjectFiles(root)
+			.Where(path => path.StartsWith("Assets/", StringComparison.Ordinal) && path.EndsWith(".cs", StringComparison.Ordinal))
 			.Select(relative => (Relative: relative, Path: Path.Combine(root, relative))).Where(file => File.Exists(file.Path)).ToArray();
 		var vendored = GameCode.VendoredGlobs(root).Select(glob => (glob, GameCode.Glob(glob))).ToList();
-		var firstParty = tracked.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
+		var firstParty = sources.Where(file => GameCode.ExclusionReason(root, file.Relative, vendored) == null)
 			.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
-		var trees = tracked.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
+		var trees = sources.Select(file => CSharpSyntaxTree.ParseText(Sources.Read(file.Path), options, file.Path)).ToArray();
 		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
 		{
 			"formerly-serialized-as" or "level-data-name" => "alias",
