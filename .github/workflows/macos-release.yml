@@ -246,7 +246,9 @@ jobs:
   statistical:
     name: Statistical replay shard ${{ matrix.shard }}
     needs: build
-    if: inputs.statistical_replay
+    # The changes job is skipped for a dispatch, and without !cancelled()
+    # that skip would skip this job too, as it would the build job.
+    if: ${{ !cancelled() && inputs.statistical_replay && needs.build.result == 'success' }}
     runs-on: macos-26
     # The shard stops starting batches after 320 min; a batch times out
     # after 30.
