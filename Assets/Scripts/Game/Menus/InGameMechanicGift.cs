@@ -46,7 +46,7 @@ namespace RiseAndSwine.Menus
 			superGlueButton.SetActive(false);
 			turboChargeButton.SetActive(false);
 			superMagnetButton.SetActive(false);
-			if (!WPFMonoBehaviour.levelManager.m_SuperGlueAllowed && !WPFMonoBehaviour.levelManager.m_SuperMagnetAllowed && !WPFMonoBehaviour.levelManager.m_TurboChargeAllowed)
+			if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue && !WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet && !WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge)
 			{
 				SendClose();
 			}
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Menus
 			switch (num)
 			{
 				default:
-					if (!WPFMonoBehaviour.levelManager.m_SuperGlueAllowed)
+					if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue)
 					{
 						GiveGift();
 					}
@@ -87,7 +87,7 @@ namespace RiseAndSwine.Menus
 					}
 					break;
 				case 1:
-					if (!WPFMonoBehaviour.levelManager.m_TurboChargeAllowed)
+					if (!WPFMonoBehaviour.levelManager.LevelAllowsTurboCharge)
 					{
 						GiveGift();
 					}
@@ -98,7 +98,7 @@ namespace RiseAndSwine.Menus
 					}
 					break;
 				case 2:
-					if (!WPFMonoBehaviour.levelManager.m_SuperMagnetAllowed)
+					if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperMagnet)
 					{
 						GiveGift();
 					}

@@ -8,6 +8,7 @@ IsEpisodeRotatorToggled
 LastUsed_{BasePart.PartType}
 MusicVolume
 RaceLevelSelection_active_page
+UndefinedSandboxFile_active_page
 game_mode
 rs_audio_music_volume
 rs_audio_sfx_volume

@@ -1,14 +1,16 @@
 #if UNITY_EDITOR_OSX && UNITY_STANDALONE_OSX
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using RiseAndSwine.Core;
 
-// The macOS players of the strict replay comparison
-// (tools/physics-replay/compare_macos_players.py): one arm64 player per
+// The macOS replay players (tools/physics-replay/compare_macos_players.py for
+// the strict layer, player_statistical.py for the statistical one): one arm64 player per
 // scripting backend, each with the release build's settings for that
 // backend, plus the RS_PLAYER_REPLAY define that compiles PhysicsReplay in.
 // The players start in an empty scene, as the Editor replay does, and
@@ -68,7 +70,12 @@ public static class MacReplayBuild
 					PlayerSettings.SetScriptingBackend(standalone, Enum.Parse<ScriptingImplementation>(name));
 					var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
 					{
-						scenes = new[] { scenePath },
+						// The player starts in the empty scene; the release
+						// scenes after it are never loaded, but bring in what
+						// the release build has and the replay reaches by name
+						// (e2dTerrainFillMesh's Shader.Find of a shader only
+						// MainMenu's materials use) and the release's stripping.
+						scenes = new[] { scenePath }.Concat(ReleaseBuildSteps.EnabledScenes()).ToArray(),
 						target = Target,
 						subtarget = (int)StandaloneBuildSubtarget.Player,
 						locationPathName = Path.Combine(destination, "StrictReplay.app"),
@@ -100,6 +107,21 @@ public static class MacReplayBuild
 		}
 		if (built == 0)
 			throw new BuildFailedException("No replay player built.");
+	}
+
+	// Writes the statistical layer's batch plan to PHYSICS_REPLAY_EXPORT_PLAN
+	// without replaying it: the players replay every batch, and the Editor
+	// only lists the loaders and spaces their canonical start clocks. The
+	// usual variables choose the plan (PHYSICS_REPLAY_FILTER, _SEEDS, _STEPS,
+	// _SAMPLE_SLOTS); PHYSICS_REPLAY_RECORD=1 is required, as a plan has no
+	// baseline to compare with.
+	public static void ExportStatisticalPlan()
+	{
+		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PHYSICS_REPLAY_EXPORT_PLAN")))
+			throw new InvalidOperationException("PHYSICS_REPLAY_EXPORT_PLAN must name the plan file to write.");
+		string session = PhysicsReplay.PrepareSession(true, out int batches);
+		PhysicsReplay.CleanupSession(session);
+		Debug.Log($"Exported a statistical replay plan of {batches} batches.");
 	}
 }
 #endif

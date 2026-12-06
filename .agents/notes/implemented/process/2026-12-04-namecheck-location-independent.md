@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-[目录与 namespace](../../proposed/architecture/2026-12-04-folders-and-namespaces.md) 的 dry run 把 572 个脚本移进 `Assets/Scripts/Game/...` 并加上 namespace 后，`tools/check.py` 报 465 个问题，没有一个来自游戏本身，都来自 namecheck 对位置的假设：
+[目录与 namespace](../architecture/2026-12-04-folders-and-namespaces.md) 的 dry run 把 572 个脚本移进 `Assets/Scripts/Game/...` 并加上 namespace 后，`tools/check.py` 报 465 个问题，没有一个来自游戏本身，都来自 namecheck 对位置的假设：
 
 - 检查范围写成 `Assets/Scripts/Assembly-CSharp/`：`AudioOutputChecks`、`PhysicsQueryChecks`、`LegacyAnimationChecks` 在文件移走后不再检查它们，而且不报错，悄悄失效。豁免也按路径写（`Desktop/AudioOutput.cs`、`GamePhysics.cs`、`PhysicsReplay.cs`、`TestSupport/`）。
 - 按全局元数据名找类型：`GetTypeByMetadataName("LevelDataNameAttribute")` 找不到后，104 个关卡的 `m_targetTime` 别名全部失效；`BasePart.PartType` 找不到，零件编号快照不再检查；`YamlChecks` 里 `CakeRaceMenu` 的特例匹配不到。

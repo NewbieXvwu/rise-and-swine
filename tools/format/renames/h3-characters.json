@@ -1,0 +1,16 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.Bird.springConstant", "new": "m_springConstant" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.Bird.m_zPosition", "new": "ZPosition" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.Bird.m_wake_up_threshold", "new": "WakeUpThreshold" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.BirdWakeUpEvent.bird", "new": "Bird" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.FaceRotation.TargetInfo.ignoreX", "new": "IgnoreX", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.FaceRotation.TargetInfo.ignoreY", "new": "IgnoreY", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.FaceRotation.TargetInfo.m_target", "new": "TargetObject", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.FaceRotation.TargetInfo.m_zOffset", "new": "ZOffset", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.FaceRotation.TargetInfo.m_scaleFactor", "new": "ScaleFactor", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.FaceRotation.TargetInfo.m_targetPosition", "new": "TargetPosition", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.GoldenPig.loopingRollingSound", "new": "m_loopingRollingSound" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.GoldenPig.targetVolume", "new": "m_targetVolume" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.PigExpressionSound.expression", "new": "Expression", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.PigExpressionSound.soundFx", "new": "SoundFx", "formerlySerializedAs": true }
+]

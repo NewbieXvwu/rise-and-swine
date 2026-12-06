@@ -210,7 +210,7 @@ namespace RiseAndSwine.Construction
 				int num2 = 0;
 				int num3 = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
 				bool flag2 = false;
-				if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.m_raceLevel && WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode)
+				if (WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.IsRaceLevel && WPFMonoBehaviour.levelManager.CurrentGameMode is BaseGameMode)
 				{
 					string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 					RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);

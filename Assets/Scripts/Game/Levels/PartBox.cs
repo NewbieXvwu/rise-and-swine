@@ -142,7 +142,7 @@ namespace RiseAndSwine.Levels
 			base.OnUIEvent(data);
 			if (showTutorial && data.type == UIEvent.Type.Building)
 			{
-				WPFMonoBehaviour.levelManager.m_levelCompleteTutorialBookPagePrefab = tutoPage;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = tutoPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 				GameProgress.SetBool(TutorialShownKey, true, GameProgress.Location.Local);
 				showTutorial = false;
