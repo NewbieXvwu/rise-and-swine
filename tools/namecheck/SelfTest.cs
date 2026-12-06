@@ -836,6 +836,8 @@ internal static class SelfTest
 				Restorer(Script(fixture, "WorkshopMenu.cs")),
 				"PullButton.methodToCall \"ChainPulled\" has no receiver");
 
+			CheckPressActions(fixture, failures);
+
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
 			Check(
 				fixture,
@@ -1015,7 +1017,8 @@ internal static class SelfTest
 				"make a SetMethod target private",
 				() => Replace(tooltip, "public void Show(", "private void Show("),
 				Restorer(tooltip),
-				"SetMethod calls TooltipInfo.Show, which is not a public method");
+				"SetMethod calls TooltipInfo.Show, which is not a public method",
+				"TooltipInfoAction.Invoke calls TooltipInfo.Show, which is not a public or internal method");
 
 			var sandboxButton = Script(fixture, "SandboxLevelSpecialButton.cs");
 			Check(
@@ -2015,6 +2018,144 @@ internal static class SelfTest
 		}
 	}
 
+	// A migrated prefab: a ConfirmationPopup and an OK button whose
+	// ConfirmationPopupAction calls ExitGame, as MethodCallerMigration writes it.
+	private static string PressActionPrefab(string fixture)
+	{
+		string Guid(string script) => File.ReadLines(Script(fixture, script) + ".meta")
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		static string GameObject(long id, string name, long transform, params long[] components) =>
+			$"--- !u!1 &{id}\nGameObject:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {{fileID: 0}}\n  m_PrefabInstance: {{fileID: 0}}\n  m_PrefabAsset: {{fileID: 0}}\n  serializedVersion: 6\n  m_Component:\n"
+			+ string.Concat(components.Prepend(transform).Select(c => $"  - component: {{fileID: {c}}}\n"))
+			+ $"  m_Layer: 0\n  m_Name: {name}\n  m_TagString: Untagged\n  m_Icon: {{fileID: 0}}\n  m_NavMeshLayer: 0\n  m_StaticEditorFlags: 0\n  m_IsActive: 1\n";
+		static string Transform(long id, long gameObject, long parent, params long[] children) =>
+			$"--- !u!4 &{id}\nTransform:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {{fileID: 0}}\n  m_PrefabInstance: {{fileID: 0}}\n  m_PrefabAsset: {{fileID: 0}}\n  m_GameObject: {{fileID: {gameObject}}}\n  serializedVersion: 2\n"
+			+ "  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n  m_LocalScale: {x: 1, y: 1, z: 1}\n  m_ConstrainProportionsScale: 0\n"
+			+ (children.Length == 0 ? "  m_Children: []\n" : "  m_Children:\n" + string.Concat(children.Select(c => $"  - {{fileID: {c}}}\n")))
+			+ $"  m_Father: {{fileID: {parent}}}\n  m_LocalEulerAnglesHint: {{x: 0, y: 0, z: 0}}\n";
+		static string Behaviour(long id, long gameObject, string guid, string fields) =>
+			$"--- !u!114 &{id}\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {{fileID: 0}}\n  m_PrefabInstance: {{fileID: 0}}\n  m_PrefabAsset: {{fileID: 0}}\n  m_GameObject: {{fileID: {gameObject}}}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n"
+			+ $"  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n  m_Name:\n  m_EditorClassIdentifier:\n" + fields;
+		return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
+			+ GameObject(100, "SelfTestPopup", 101, 102)
+			+ Transform(101, 100, 0, 201)
+			+ Behaviour(102, 100, Guid("ConfirmationPopup.cs"), "")
+			+ GameObject(200, "OkButton", 201, 202, 203)
+			+ Transform(201, 200, 101)
+			+ Behaviour(202, 200, Guid("Button.cs"),
+				"  methodToCall:\n    m_targetObject: {fileID: 0}\n    m_targetComponent:\n    m_methodToInvoke:\n    m_parameters: []\n  m_action: {fileID: 203}\n")
+			+ Behaviour(203, 200, Guid("ConfirmationPopupAction.cs"), "  m_target: {fileID: 102}\n  m_kind: 2\n");
+	}
+
+	private static void CheckPressActions(string fixture, List<string> failures)
+	{
+		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestPressAction.prefab");
+		var migrated = Path.Combine(fixture, "tools/namecheck/migrated-press-actions.txt");
+		var restoreMigrated = Restorer(migrated);
+		File.WriteAllText(prefab, PressActionPrefab(fixture), new UTF8Encoding(false));
+		File.AppendAllText(migrated, "Assets/Prefab/SelfTestPressAction.prefab\n");
+		try
+		{
+			var action = Script(fixture, "ConfirmationPopupAction.cs");
+			var popup = Script(fixture, "ConfirmationPopup.cs");
+			var restorePrefab = Restorer(prefab);
+			CheckClean(fixture, failures, "add a migrated prefab with a ConfirmationPopupAction", () => { }, () => { });
+			Check(
+				fixture,
+				failures,
+				"store the press action kind None",
+				() => Replace(prefab, "  m_kind: 2\n", "  m_kind: 0\n"),
+				restorePrefab,
+				"ConfirmationPopupAction.m_kind 0 is None or not a value of ConfirmationPopupAction.Kind");
+			Check(
+				fixture,
+				failures,
+				"store an undefined press action kind",
+				() => Replace(prefab, "  m_kind: 2\n", "  m_kind: 7\n"),
+				restorePrefab,
+				"ConfirmationPopupAction.m_kind 7 is None or not a value of ConfirmationPopupAction.Kind");
+			Check(
+				fixture,
+				failures,
+				"point a press action at the wrong component",
+				() => Replace(prefab, "  m_target: {fileID: 102}\n", "  m_target: {fileID: 202}\n"),
+				restorePrefab,
+				"ConfirmationPopupAction.m_target references a Button, which is not a ConfirmationPopup");
+			Check(
+				fixture,
+				failures,
+				"leave a press action without a button",
+				() => Replace(prefab, "  m_action: {fileID: 203}\n", "  m_action: {fileID: 0}\n"),
+				restorePrefab,
+				"ConfirmationPopupAction 203 is used by 0 buttons");
+			Check(
+				fixture,
+				failures,
+				"put a press action on another GameObject than its button",
+				() => Replace(prefab, "  m_GameObject: {fileID: 200}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: " + File.ReadLines(action + ".meta").First(l => l.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim(),
+					"  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n  m_Script: {fileID: 11500000, guid: " + File.ReadLines(action + ".meta").First(l => l.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim()),
+				restorePrefab,
+				"Button.m_action references an action on another GameObject");
+			Check(
+				fixture,
+				failures,
+				"set a MethodCaller in a migrated asset",
+				() => Replace(prefab, "    m_methodToInvoke:\n", "    m_methodToInvoke: ExitGame\n"),
+				restorePrefab,
+				"a MethodCaller is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
+			Check(
+				fixture,
+				failures,
+				"rename a method a press action calls",
+				() => Replace(popup, "public void ExitGame()", "public void QuitGame()"),
+				Restorer(popup),
+				"ConfirmationPopupAction.Invoke calls ConfirmationPopup.ExitGame, which is not a public or internal method");
+			Check(
+				fixture,
+				failures,
+				"call another method than the kind names",
+				() => Replace(action, "case Kind.ExitGame:\n\t\t\t\t\tm_target.ExitGame();", "case Kind.ExitGame:\n\t\t\t\t\tm_target.DismissDialog();"),
+				Restorer(action),
+				"case Kind.ExitGame calls DismissDialog; a kind is named after the method it calls");
+			Check(
+				fixture,
+				failures,
+				"add a press action kind without a case",
+				() => Replace(action, "\t\t\tExitGame = 2,\n", "\t\t\tExitGame = 2,\n\t\t\tRestart = 3,\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke has 0 case(s) for Kind.Restart",
+				"press-actions string \"ConfirmationPopupAction.Kind Restart = 3\" is new");
+			Check(
+				fixture,
+				failures,
+				"renumber a press action kind",
+				() =>
+				{
+					Replace(action, "\t\t\tDismissDialog = 1,\n", "\t\t\tDismissDialog = 2,\n");
+					Replace(action, "\t\t\tExitGame = 2,\n", "\t\t\tExitGame = 1,\n");
+				},
+				Restorer(action),
+				"press-actions string \"ConfirmationPopupAction.Kind DismissDialog = 2\" is new",
+				"press-actions string \"ConfirmationPopupAction.Kind ExitGame = 1\" is new",
+				"\"ConfirmationPopupAction.Kind DismissDialog = 1\" is listed but no longer used",
+				"\"ConfirmationPopupAction.Kind ExitGame = 2\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"call a press action target by name",
+				() => Replace(action, "\t\t\t\t\tm_target.ExitGame();\n", "\t\t\t\t\tm_target.ExitGame();\n\t\t\t\t\tm_target.SendMessage(\"ExitGame\");\n"),
+				Restorer(action),
+				"ConfirmationPopupAction calls SendMessage by name",
+				"case Kind.ExitGame must be one call of a method of m_target and break",
+				"send-messages string \"ExitGame\" is new");
+		}
+		finally
+		{
+			File.Delete(prefab);
+			restoreMigrated();
+		}
+	}
+
 	// known-part-type-uses.txt against a Git base: raising a count over the
 	// base's fails even when the code has the uses it lists; a moved file
 	// keeps its allowance; a deleted file's row is stale.
@@ -2460,9 +2601,22 @@ internal static class SelfTest
 			CopyFile(Path.Combine(root, path + ".meta"), Path.Combine(fixture, path + ".meta"));
 		}
 
+		// The migrated press action assets, which PressActionChecks reads with
+		// their list, so the real migrated data is part of the clean fixture.
+		foreach (string line in File.ReadLines(Path.Combine(root, PressActionChecks.MigratedListPath)))
+		{
+			string trimmed = line.Trim();
+			if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+			{
+				continue;
+			}
+			CopyFile(Path.Combine(root, trimmed), Path.Combine(fixture, trimmed));
+			CopyFile(Path.Combine(root, trimmed + ".meta"), Path.Combine(fixture, trimmed + ".meta"));
+		}
+
 		foreach (var name in new[]
 				 {
-					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt",
+					 "unity-members.txt", "known-unresolved.txt", "known-methodcallers.txt", "package-scripts.txt", "migrated-press-actions.txt",
 					 "known-legacy-animation-code.txt", "known-legacy-animation-assets.txt",
 				 })
 		{

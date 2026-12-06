@@ -65,8 +65,16 @@ internal static class StringChecks
 			["event-enums"] = new(StringComparer.Ordinal),
 			["part-types"] = new(StringComparer.Ordinal),
 			["baked-level-enums"] = new(StringComparer.Ordinal),
+			["press-actions"] = new(StringComparer.Ordinal),
 			["frozen-enums"] = new(StringComparer.Ordinal),
 		};
+
+		// A button's PressAction stores its Kind as a number in prefabs and
+		// scenes (PressActionChecks).
+		foreach (var (name, path, line) in PressActionChecks.KindSnapshot(model))
+		{
+			Add(categories["press-actions"], name, path, line);
+		}
 
 		// Prefabs and scenes store these enums as numbers, so a reordered or
 		// renumbered member silently changes what every stored number means.

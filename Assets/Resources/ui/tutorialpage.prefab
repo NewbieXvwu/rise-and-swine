@@ -1508,6 +1508,7 @@ GameObject:
   - component: {fileID: 65258544091123731}
   - component: {fileID: 114961427742220129}
   - component: {fileID: 114014123555739189}
+  - component: {fileID: -7524752006964807495}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -1621,10 +1622,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1586030315295400}
-    m_targetComponent: LevelsUnlockDialog
-    m_methodToInvoke: DismissDialog
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -7524752006964807495}
   messageTargetObject: {fileID: 0}
   targetComponent: RegistrationDialog
   methodToInvoke: DismissDialog
@@ -1657,3 +1659,16 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-7524752006964807495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1937186908233945}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6447a9431dc54c41964ec685d6692509, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.LevelsUnlockDialogAction
+  m_target: {fileID: 114362591137482941}
