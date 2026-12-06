@@ -23,12 +23,16 @@ namespace NameCheck;
 /// Three rules: the surface must match the snapshot; the snapshot's version
 /// must be ModdingApi.Version's literal; and, against the merge base's
 /// snapshot, the version must not go back and must be bumped as SemVer
-/// says (0.x: a breaking change bumps the minor version, an addition at
-/// least the patch; from 1.0: major for breaking, at least minor for
-/// additions). A breaking change is a removed line; an added member, base
-/// interface or anything else on an interface that already existed; an
-/// added abstract member of a class that already existed; or a new
-/// Obsolete(error). Everything else added is an addition.
+/// says (0.x: a breaking change bumps the minor version, any other change
+/// at least the patch; from 1.0: major for breaking, at least minor for any
+/// other change). A breaking change is a removed line that no added line
+/// relaxes; a constraint added to a declaration that already existed, or
+/// one that allows less than before; an added member, base interface or
+/// anything else on an interface that already existed; an added abstract
+/// member of a class that already existed; or a new Obsolete(error).
+/// A relaxation keeps the declaration and its other modifiers and only
+/// widens the access of a member that cannot be overridden, drops `sealed`,
+/// or drops constraints; removing an [Obsolete] is one too.
 /// </summary>
 internal static class ModdingApiChecks
 {
@@ -39,6 +43,9 @@ internal static class ModdingApiChecks
 	private const string VersionType = "RiseAndSwine.Modding.ModdingApi";
 
 	private const string VersionProperty = "Version";
+
+	// The check's own source: a base that has it has a snapshot too.
+	private const string CheckSource = "tools/namecheck/ModdingApiChecks.cs";
 
 	private const string UpdateAdvice = "run `dotnet run --project tools/namecheck -- --update-snapshots` and bump ModdingApi.Version (tools/namecheck/README.md, \"Modding API\")";
 
@@ -51,6 +58,16 @@ internal static class ModdingApiChecks
 	private const string RoleSerialized = "serialized";
 	private const string RoleObsolete = "obsolete";
 	private const string RoleObsoleteError = "obsolete-error";
+	private const string RoleConstraint = "constraint";
+
+	// The leading words of a type or member line, in the order Text and
+	// Declare write them; the rest of the line is its declaration.
+	private static readonly (string Word, int Rank)[] AccessWords = { ("public", 3), ("protected internal", 2), ("protected", 1) };
+	private static readonly HashSet<string> ModifierWords = new(StringComparer.Ordinal)
+	{
+		"static", "abstract", "virtual", "override", "sealed", "readonly", "const", "volatile", "ref",
+	};
+	private static readonly string[] Overridable = { "virtual", "abstract", "override" };
 
 	/// <summary>
 	/// The Unity types the API's signatures and serialized fields use, and the
@@ -91,12 +108,14 @@ internal static class ModdingApiChecks
 		genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
 		miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
 
-	private static readonly SymbolDisplayFormat Declaration = new(
+	// A declaration without its access, modifiers and constraints, which
+	// Text, Declare and Constraint write themselves so that the comparison
+	// can tell a relaxation from a change.
+	private static readonly SymbolDisplayFormat Core = new(
 		globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
 		typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
-		genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters | SymbolDisplayGenericsOptions.IncludeTypeConstraints | SymbolDisplayGenericsOptions.IncludeVariance,
-		memberOptions: SymbolDisplayMemberOptions.IncludeAccessibility | SymbolDisplayMemberOptions.IncludeModifiers |
-			SymbolDisplayMemberOptions.IncludeType | SymbolDisplayMemberOptions.IncludeParameters | SymbolDisplayMemberOptions.IncludeConstantValue |
+		genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters | SymbolDisplayGenericsOptions.IncludeVariance,
+		memberOptions: SymbolDisplayMemberOptions.IncludeType | SymbolDisplayMemberOptions.IncludeParameters | SymbolDisplayMemberOptions.IncludeConstantValue |
 			SymbolDisplayMemberOptions.IncludeRef | SymbolDisplayMemberOptions.IncludeExplicitInterface,
 		delegateStyle: SymbolDisplayDelegateStyle.NameAndSignature,
 		extensionMethodStyle: SymbolDisplayExtensionMethodStyle.StaticMethod,
@@ -173,12 +192,42 @@ internal static class ModdingApiChecks
 
 		// Without a snapshot in the base (the check's first commit) there is
 		// no released API to compare with.
-		if (version == null || baseRef == null || StyleChecks.ReadGitBaseline(root, baseRef, SnapshotPath) is not { } baseLines ||
-			Parse(baseLines, $"{baseRef}:{SnapshotPath}", problems) is not { } previous)
+		if (version == null || baseRef == null || BaseSnapshot(root, baseRef, problems) is not { } baseFile ||
+			Parse(baseFile.Lines, $"{baseRef}:{baseFile.Path}", problems) is not { } previous)
 		{
 			return;
 		}
 		CompareWithBase(previous, surface, version.Value, problems);
+	}
+
+	// The base's snapshot, under its old path when Git sees it moved here.
+	// Without one the check is new and there is nothing to compare with,
+	// unless the base already ran the check: then the snapshot was lost.
+	private static (string Path, string[] Lines)? BaseSnapshot(string root, string baseRef, List<string> problems)
+	{
+		if (StyleChecks.ReadGitBaseline(root, baseRef, SnapshotPath) is { } lines)
+		{
+			return (SnapshotPath, lines);
+		}
+		var columns = StyleChecks.Git(root, "diff", "-M", "--name-status", "-z", baseRef, "--", "tools/namecheck")
+			.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+		for (var index = 0; index < columns.Length;)
+		{
+			var status = columns[index++];
+			var path = columns[index++];
+			if (status.StartsWith('R') || status.StartsWith('C'))
+			{
+				if (columns[index++] == SnapshotPath && StyleChecks.ReadGitBaseline(root, baseRef, path) is { } moved)
+				{
+					return (path, moved);
+				}
+			}
+		}
+		if (StyleChecks.ReadGitBaseline(root, baseRef, CheckSource) != null)
+		{
+			problems.Add($"{SnapshotPath}: the merge base runs the modding API check but has no snapshot here, and Git sees none moved here; restore the base's snapshot (move it with `git mv`) so the version rules can compare with it");
+		}
+		return null;
 	}
 
 	private static void CompareWithBase(Snapshot previous, SortedSet<string> surface, ApiVersion version, List<string> problems)
@@ -189,10 +238,38 @@ internal static class ModdingApiChecks
 			return;
 		}
 		var existing = previous.Lines.Select(Split).Where(line => line.Role == RoleType).Select(line => line.Owner).ToHashSet(StringComparer.Ordinal);
-		var breaking = previous.Lines.Except(surface).Where(line => Split(line).Role != RoleObsolete)
-			.Concat(surface.Except(previous.Lines).Where(line => IsBreakingAddition(Split(line), existing)))
-			.ToList();
+		var removed = previous.Lines.Except(surface).OrderBy(line => line, StringComparer.Ordinal).ToList();
 		var added = surface.Except(previous.Lines).ToList();
+		// Removing a deprecation or a constraint breaks nothing; a constraint
+		// that changed is judged by its added line.
+		var relaxations = new HashSet<string>(StringComparer.Ordinal);
+		var breaking = new List<string>();
+		foreach (var line in removed)
+		{
+			var old = Split(line);
+			if (old.Role is RoleObsolete or RoleObsoleteError or RoleConstraint)
+			{
+				continue;
+			}
+			if (added.FirstOrDefault(a => !relaxations.Contains(a) && Relaxes(old, Split(a))) is { } relaxed)
+			{
+				relaxations.Add(relaxed);
+				continue;
+			}
+			breaking.Add(line);
+		}
+		var baseDeclarations = previous.Lines.Select(Split).Where(line => line.Role is RoleMember or RoleAbstract)
+			.Select(line => (line.Owner, Declared(line.Text)?.Core ?? line.Text)).ToHashSet();
+		var oldConstraints = removed.Select(Split).Where(line => line.Role == RoleConstraint).Select(line => Constraint(line)).ToList();
+		foreach (var line in added.Where(a => !relaxations.Contains(a)))
+		{
+			var item = Split(line);
+			if (item.Role == RoleConstraint ? ConstraintBreaks(Constraint(item), oldConstraints, existing, baseDeclarations) : IsBreakingAddition(item, existing))
+			{
+				breaking.Add(line);
+			}
+		}
+		var changed = removed.Concat(added).ToList();
 		var stable = previous.Version.Major > 0;
 		ApiVersion? required = null;
 		string? what = null;
@@ -201,16 +278,92 @@ internal static class ModdingApiChecks
 			required = stable ? new ApiVersion(previous.Version.Major + 1, 0, 0) : new ApiVersion(0, previous.Version.Minor + 1, 0);
 			what = "a breaking change";
 		}
-		else if (added.Count > 0)
+		else if (changed.Count > 0)
 		{
 			required = stable ? new ApiVersion(previous.Version.Major, previous.Version.Minor + 1, 0) : new ApiVersion(0, previous.Version.Minor, previous.Version.Patch + 1);
-			what = "an addition";
+			what = "a change that breaks nothing";
 		}
 		if (required is { } needed && version.CompareTo(needed) < 0)
 		{
-			var lines = (breaking.Count > 0 ? breaking : added).Take(3).Select(line => $"\"{line}\"");
+			var lines = (breaking.Count > 0 ? breaking : changed).Take(3).Select(line => $"\"{line}\"");
 			problems.Add($"{SnapshotPath}: the {AssemblyName} API has {what} since the merge base ({previous.Version}), so ModdingApi.Version must be {needed} or later, not {version}: {string.Join(", ", lines)}");
 		}
+	}
+
+	// The same declaration with nothing taken away: wider access where no
+	// override can depend on it, or `sealed` dropped.
+	private static bool Relaxes((string Kind, string Owner, string Role, string Text) old, (string Kind, string Owner, string Role, string Text) now)
+	{
+		if (old.Kind != now.Kind || old.Owner != now.Owner || old.Role != now.Role || old.Role is not (RoleType or RoleMember or RoleAbstract) ||
+			Declared(old.Text) is not { } before || Declared(now.Text) is not { } after || before.Core != after.Core || after.Access < before.Access)
+		{
+			return false;
+		}
+		if (after.Access > before.Access && before.Modifiers.Overlaps(Overridable))
+		{
+			// An override in a mod keeps the old access and stops compiling.
+			return false;
+		}
+		return after.Modifiers.SetEquals(before.Modifiers) || after.Modifiers.SetEquals(before.Modifiers.Where(m => m != "sealed"));
+	}
+
+	/// <summary>A type or member line's access rank, modifiers and the rest of the declaration.</summary>
+	private static (int Access, HashSet<string> Modifiers, string Core)? Declared(string text)
+	{
+		var (word, rank) = AccessWords.FirstOrDefault(a => text.StartsWith(a.Word + " ", StringComparison.Ordinal));
+		if (word == null)
+		{
+			return null;
+		}
+		var modifiers = new HashSet<string>(StringComparer.Ordinal);
+		var rest = text[(word.Length + 1)..];
+		for (var space = rest.IndexOf(' '); space > 0 && ModifierWords.Contains(rest[..space]); space = rest.IndexOf(' '))
+		{
+			modifiers.Add(rest[..space]);
+			rest = rest[(space + 1)..];
+		}
+		return (rank, modifiers, rest);
+	}
+
+	/// <summary>"[declaration ]where T : a, b": whose parameter, and its constraints.</summary>
+	private static (string Owner, string Declaration, string Parameter, string[] Items) Constraint((string Kind, string Owner, string Role, string Text) line)
+	{
+		var at = line.Text.StartsWith("where ", StringComparison.Ordinal) ? 0 : line.Text.LastIndexOf(" where ", StringComparison.Ordinal) + 1;
+		var clause = line.Text[(at + "where ".Length)..];
+		var colon = clause.IndexOf(" : ", StringComparison.Ordinal);
+		return (line.Owner, line.Text[..Math.Max(at - 1, 0)], clause[..colon], SplitTopLevel(clause[(colon + 3)..]));
+	}
+
+	// A constraint that allows less than the base's breaks callers; a new
+	// one on a declaration the base had breaks them too.
+	private static bool ConstraintBreaks((string Owner, string Declaration, string Parameter, string[] Items) constraint,
+		List<(string Owner, string Declaration, string Parameter, string[] Items)> old, HashSet<string> existing, HashSet<(string, string)> baseDeclarations)
+	{
+		var before = old.FirstOrDefault(o => o.Owner == constraint.Owner && o.Declaration == constraint.Declaration && o.Parameter == constraint.Parameter);
+		if (before.Items != null)
+		{
+			return !constraint.Items.All(before.Items.Contains);
+		}
+		return constraint.Declaration.Length == 0 ? existing.Contains(constraint.Owner) : baseDeclarations.Contains((constraint.Owner, constraint.Declaration));
+	}
+
+	// "a, B<C, D>, new()" → a | B<C, D> | new()
+	private static string[] SplitTopLevel(string text)
+	{
+		var items = new List<string>();
+		var depth = 0;
+		var start = 0;
+		for (var i = 0; i < text.Length; i++)
+		{
+			depth += text[i] is '<' or '(' or '[' ? 1 : text[i] is '>' or ')' or ']' ? -1 : 0;
+			if (depth == 0 && text[i] == ',' && i + 1 < text.Length && text[i + 1] == ' ')
+			{
+				items.Add(text[start..i]);
+				start = i + 2;
+			}
+		}
+		items.Add(text[start..]);
+		return items.ToArray();
 	}
 
 	private static bool IsBreakingAddition((string Kind, string Owner, string Role, string Text) line, HashSet<string> existing) =>
@@ -295,7 +448,7 @@ internal static class ModdingApiChecks
 		var roots = definitions
 			.Where(path => path == ours[0] || (path.EndsWith(".asmref", StringComparison.Ordinal) &&
 				JsonString(path, "reference", problems) is { } reference &&
-				(reference == AssemblyName || (guid != null && reference == "GUID:" + guid))))
+				(reference == AssemblyName || (guid != null && string.Equals(reference, "GUID:" + guid, StringComparison.OrdinalIgnoreCase)))))
 			.Select(path => Path.GetDirectoryName(path)!)
 			.ToHashSet(StringComparer.Ordinal);
 		var owners = definitions.Select(path => Path.GetDirectoryName(path)!).ToHashSet(StringComparer.Ordinal);
@@ -371,6 +524,10 @@ internal static class ModdingApiChecks
 			foreach (var parameter in type.TypeParameters)
 			{
 				parameter.ConstraintTypes.ToList().ForEach(constraint => Need(constraint, type));
+				if (Constraint(parameter) is { } constraint)
+				{
+					Add(RoleConstraint, constraint);
+				}
 			}
 			if (type.TypeKind == TypeKind.Enum)
 			{
@@ -378,6 +535,7 @@ internal static class ModdingApiChecks
 				foreach (var field in type.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue))
 				{
 					Add(RoleMember, EnumValue(field));
+					AddObsolete(field, EnumValue(field), Add);
 				}
 				continue;
 			}
@@ -406,6 +564,16 @@ internal static class ModdingApiChecks
 				}
 				Add(member.IsAbstract && type.TypeKind == TypeKind.Class ? RoleAbstract : RoleMember, text);
 				AddObsolete(member, text, Add);
+				if (member is IMethodSymbol { IsGenericMethod: true } generic)
+				{
+					foreach (var parameter in generic.TypeParameters)
+					{
+						if (Constraint(parameter) is { } constraint)
+						{
+							Add(RoleConstraint, generic.ToDisplayString(Core) + " " + constraint);
+						}
+					}
+				}
 			}
 		}
 
@@ -454,7 +622,8 @@ internal static class ModdingApiChecks
 				{
 					unresolved.Add($"{Where(root, field)}: the attribute {attribute.AttributeClass?.Name ?? "?"} on a field of {owner} does not resolve, so the API snapshot cannot tell whether Unity serializes the field; declare it in the Unity stub in tools/namecheck/{nameof(ModdingApiChecks)}.cs");
 				}
-				var serializeField = attributes.Any(a => a.AttributeClass?.ToDisplayString() is "UnityEngine.SerializeField" or "UnityEngine.SerializeReference");
+				var reference = attributes.Any(a => a.AttributeClass?.ToDisplayString() == "UnityEngine.SerializeReference");
+				var serializeField = reference || attributes.Any(a => a.AttributeClass?.ToDisplayString() == "UnityEngine.SerializeField");
 				var nonSerialized = attributes.Any(a => a.AttributeClass?.ToDisplayString() == "System.NonSerializedAttribute");
 				if (!ModelField.IsSerialized(field.IsStatic, field.IsConst, field.IsReadOnly, nonSerialized,
 						field.DeclaredAccessibility == Accessibility.Public, serializeField))
@@ -462,7 +631,8 @@ internal static class ModdingApiChecks
 					continue;
 				}
 				Need(field.Type, field);
-				lines.Add($"{kind} {owner} | {RoleSerialized} | {field.Name}: {field.Type.ToDisplayString(TypeName)}");
+				// [SerializeReference] stores the field another way than by value.
+				lines.Add($"{kind} {owner} | {RoleSerialized} | {field.Name}: {field.Type.ToDisplayString(TypeName)}{(reference ? " [SerializeReference]" : "")}");
 				Visit(field.Type);
 			}
 		}
@@ -489,6 +659,7 @@ internal static class ModdingApiChecks
 	/// <summary>A member's line text, or null for members that are part of another line.</summary>
 	private static string? Text(ISymbol member, Action<ITypeSymbol?, ISymbol> need)
 	{
+		string Line(string core) => string.Join(" ", Modifiers(member).Prepend(Access(member.DeclaredAccessibility)).Append(core));
 		switch (member)
 		{
 			case IMethodSymbol method:
@@ -500,20 +671,87 @@ internal static class ModdingApiChecks
 				need(method.ReturnType, method);
 				method.Parameters.ToList().ForEach(p => need(p.Type, method));
 				method.TypeParameters.SelectMany(p => p.ConstraintTypes).ToList().ForEach(t => need(t, method));
-				return method.ToDisplayString(Declaration);
+				return Line(method.ToDisplayString(Core));
 			case IPropertySymbol property:
 				need(property.Type, property);
 				property.Parameters.ToList().ForEach(p => need(p.Type, property));
-				return property.ToDisplayString(Declaration) + " " + Accessors(property);
+				return Line(property.ToDisplayString(Core) + " " + Accessors(property));
 			case IFieldSymbol field:
 				need(field.Type, field);
-				return field.ToDisplayString(Declaration);
+				return Line(field.ToDisplayString(Core));
 			case IEventSymbol @event:
 				need(@event.Type, @event);
-				return @event.ToDisplayString(Declaration);
+				return Line(@event.ToDisplayString(Core));
 			default:
-				return member.ToDisplayString(Declaration);
+				return Line(member.ToDisplayString(Core));
 		}
+	}
+
+	// In this order, which Declared reads back. An interface member is
+	// abstract without saying so; a const is static without saying so.
+	private static IEnumerable<string> Modifiers(ISymbol member)
+	{
+		if (member is IFieldSymbol { IsConst: true })
+		{
+			yield return "const";
+			yield break;
+		}
+		if (member.IsStatic)
+		{
+			yield return "static";
+		}
+		if (member.IsAbstract && (member.ContainingType.TypeKind != TypeKind.Interface || member.IsStatic))
+		{
+			yield return "abstract";
+		}
+		if (member.IsVirtual)
+		{
+			yield return "virtual";
+		}
+		if (member.IsOverride)
+		{
+			yield return "override";
+		}
+		if (member.IsSealed)
+		{
+			yield return "sealed";
+		}
+		if (member is IFieldSymbol { IsReadOnly: true } or IMethodSymbol { IsReadOnly: true })
+		{
+			yield return "readonly";
+		}
+		if (member is IFieldSymbol { IsVolatile: true })
+		{
+			yield return "volatile";
+		}
+	}
+
+	/// <summary>"where T : class, I, new()", or null for an unconstrained parameter.</summary>
+	private static string? Constraint(ITypeParameterSymbol parameter)
+	{
+		var items = new List<string>();
+		if (parameter.HasReferenceTypeConstraint)
+		{
+			items.Add("class");
+		}
+		if (parameter.HasUnmanagedTypeConstraint)
+		{
+			items.Add("unmanaged");
+		}
+		else if (parameter.HasValueTypeConstraint)
+		{
+			items.Add("struct");
+		}
+		if (parameter.HasNotNullConstraint)
+		{
+			items.Add("notnull");
+		}
+		items.AddRange(parameter.ConstraintTypes.Select(type => type.ToDisplayString(TypeName)));
+		if (parameter.HasConstructorConstraint)
+		{
+			items.Add("new()");
+		}
+		return items.Count == 0 ? null : $"where {parameter.Name} : {string.Join(", ", items)}";
 	}
 
 	// "{ get; protected set; }": only the accessors a mod can call, with
@@ -535,8 +773,8 @@ internal static class ModdingApiChecks
 		return "{ " + string.Join(" ", parts) + " }";
 	}
 
-	// "public sealed class N<T> where T : C": Roslyn leaves out a type's
-	// access and modifiers.
+	// "public sealed class N<T>": Roslyn leaves out a type's access and
+	// modifiers; its constraints have lines of their own.
 	private static string Declare(INamedTypeSymbol type)
 	{
 		var modifiers = new List<string> { Access(type.DeclaredAccessibility) };
@@ -555,7 +793,7 @@ internal static class ModdingApiChecks
 			_ when type.IsRecord => type.TypeKind == TypeKind.Struct ? "record struct" : "record",
 			_ => Kind(type),
 		};
-		return string.Join(" ", modifiers.Append(keyword).Append(type.ToDisplayString(Declaration.WithKindOptions(type.TypeKind == TypeKind.Delegate ? SymbolDisplayKindOptions.IncludeTypeKeyword : SymbolDisplayKindOptions.None)))
+		return string.Join(" ", modifiers.Append(keyword).Append(type.ToDisplayString(Core.WithKindOptions(type.TypeKind == TypeKind.Delegate ? SymbolDisplayKindOptions.IncludeTypeKeyword : SymbolDisplayKindOptions.None)))
 			.Where(part => part.Length > 0));
 	}
 

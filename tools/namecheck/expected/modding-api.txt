@@ -91,5 +91,5 @@ enum RiseAndSwine.Modding.PlaybackWrapMode | member | Loop = 2
 enum RiseAndSwine.Modding.PlaybackWrapMode | member | Once = 1
 enum RiseAndSwine.Modding.PlaybackWrapMode | member | PingPong = 4
 enum RiseAndSwine.Modding.PlaybackWrapMode | type | public enum RiseAndSwine.Modding.PlaybackWrapMode
-interface RiseAndSwine.Modding.IPlaybackColorTarget | member | UnityEngine.Color PlaybackColor { get; set; }
+interface RiseAndSwine.Modding.IPlaybackColorTarget | member | public UnityEngine.Color PlaybackColor { get; set; }
 interface RiseAndSwine.Modding.IPlaybackColorTarget | type | public interface RiseAndSwine.Modding.IPlaybackColorTarget

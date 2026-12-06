@@ -2196,18 +2196,67 @@ internal static class SelfTest
 			},
 			() => Directory.Delete(nested, recursive: true));
 
-		// Against a base: the probe and the snapshot with it are committed,
-		// and each case regenerates the snapshot as its author would.
+		// Against a base: the snapshot with the probe's API is committed (the
+		// probe file itself stays untracked), and each case regenerates the
+		// snapshot as its author would, so only the version rules can fail.
 		var restoreOriginalSnapshot = Restorer(snapshot);
-		WriteProbe("public interface ISelfTestApi\n{\n\tvoid Run();\n}\n\npublic abstract class SelfTestApiBase\n{\n\tpublic abstract void Run();\n\n\tpublic void Remove() { }\n}\n\npublic enum SelfTestApiMode\n{\n\tFirst = 1,\n}\n");
+		var restoreOriginalSource = Restorer(versionFile, playback);
+		WriteProbe("""
+			public interface ISelfTestApi
+			{
+				void Run();
+			}
+
+			public abstract class SelfTestApiBase
+			{
+				public abstract void Run();
+
+				public void Remove() { }
+
+				protected void Widen() { }
+
+				protected virtual void WidenVirtual() { }
+
+				public void Generic<T>() where T : class, System.IDisposable { }
+
+				[System.Obsolete("old")]
+				public void Deprecated() { }
+
+				[System.Obsolete("gone", true)]
+				public void Gone() { }
+			}
+
+			public sealed class SelfTestApiSealed
+			{
+			}
+
+			public class SelfTestApiOpen
+			{
+			}
+
+			public enum SelfTestApiMode
+			{
+				First = 1,
+			}
+
+			""".Replace("\r\n", "\n"));
 		var restoreSnapshot = restoreOriginalSnapshot;
 		var restoreSource = Restorer(probe, versionFile, playback);
 		var gitIdentity = new[] { "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid", "-c", "commit.gpgsign=false" };
+		var start = StyleChecks.Git(fixture, "rev-parse", "HEAD").Trim();
 		List<string> Run(bool update = false)
 		{
 			var problems = new List<string>();
 			ModdingApiChecks.Run(fixture, "HEAD", update, problems);
 			return problems;
+		}
+		void Commit(string message, params string[] paths)
+		{
+			if (paths.Length > 0)
+			{
+				RunGit(fixture, ["add", "--", .. paths]);
+			}
+			RunGit(fixture, [.. gitIdentity, "commit", "-qm", message]);
 		}
 		void Case(string name, Action mutate, params string[] expected)
 		{
@@ -2229,37 +2278,57 @@ internal static class SelfTest
 			restoreSource();
 			restoreSnapshot();
 		}
+		string Needs(string what, ModdingApiChecks.ApiVersion needed, ModdingApiChecks.ApiVersion actual) =>
+			$"has {what} since the merge base ({current}), so ModdingApi.Version must be {needed} or later, not {actual}";
+		const string Breaking = "a breaking change";
+		const string Compatible = "a change that breaks nothing";
 		try
 		{
 			Run(update: true);
 			restoreSnapshot = Restorer(snapshot);
 			RunGit(fixture, "add", ModdingApiChecks.SnapshotPath);
 			RunGit(fixture, [.. gitIdentity, "commit", "-qm", "Modding API"]);
-			var breaking = $"has a breaking change since the merge base ({current}), so ModdingApi.Version must be {minor} or later, not ";
-			var addition = $"has an addition since the merge base ({current}), so ModdingApi.Version must be {patch} or later, not {current}";
 
 			Case("change nothing", () => { });
 			Case("remove a public method without a bump",
 				() => ReplaceOnce(probe, "public void Remove() { }", ""),
-				breaking + current);
+				Needs(Breaking, minor, current));
 			Case("add a public method without a bump",
 				() => ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"),
-				addition);
+				Needs(Compatible, patch, current));
+			Case("add a type without a bump",
+				() => File.AppendAllText(probe, "namespace " + ns.TrimEnd('.') + "\n{\n\tpublic static class SelfTestApiAdded\n\t{\n\t}\n}\n"),
+				Needs(Compatible, patch, current));
+			Case("remove a deprecation without a bump",
+				() => ReplaceOnce(probe, "[System.Obsolete(\"old\")]\n\tpublic void Deprecated()", "public void Deprecated()"),
+				Needs(Compatible, patch, current));
 			Case("add a member to an interface with a patch bump",
 				() => { ReplaceOnce(probe, "\tvoid Run();", "\tvoid Run();\n\tvoid Stop();"); SetVersion(patch); },
-				breaking + patch);
+				Needs(Breaking, minor, patch));
 			Case("add an abstract method to an abstract class with a patch bump",
 				() => { ReplaceOnce(probe, "public abstract void Run();", "public abstract void Run();\n\tpublic abstract void Stop();"); SetVersion(patch); },
-				breaking + patch);
+				Needs(Breaking, minor, patch));
 			Case("rename a serialized field of AnimationPlayback with a patch bump",
 				() => { ReplaceOnce(playback, "private AnimationClip m_Clip;", "private AnimationClip m_SelfTestClip;"); SetVersion(patch); },
-				breaking + patch);
+				Needs(Breaking, minor, patch));
 			Case("change an enum value with a patch bump",
 				() => { ReplaceOnce(probe, "First = 1,", "First = 2,"); SetVersion(patch); },
-				breaking + patch);
+				Needs(Breaking, minor, patch));
 			Case("make a member an Obsolete error with a patch bump",
 				() => { ReplaceOnce(probe, "public void Remove() { }", "[System.Obsolete(\"gone\", true)]\n\tpublic void Remove() { }"); SetVersion(patch); },
-				breaking + patch);
+				Needs(Breaking, minor, patch));
+			Case("make an enum member an Obsolete error with a patch bump",
+				() => { ReplaceOnce(probe, "First = 1,", "[System.Obsolete(\"gone\", true)]\n\tFirst = 1,"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("widen a virtual method from protected to public with a patch bump",
+				() => { ReplaceOnce(probe, "protected virtual void WidenVirtual()", "public virtual void WidenVirtual()"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("add a constraint to a generic method with a patch bump",
+				() => { ReplaceOnce(probe, "where T : class, System.IDisposable", "where T : class, System.IDisposable, new()"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("seal a class with a patch bump",
+				() => { ReplaceOnce(probe, "public class SelfTestApiOpen", "public sealed class SelfTestApiOpen"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
 			var earlier = current.Patch > 0 ? current with { Patch = current.Patch - 1 }
 				: current.Minor > 0 ? current with { Minor = current.Minor - 1 }
 				: current with { Major = current.Major - 1 };
@@ -2271,13 +2340,74 @@ internal static class SelfTest
 				() => { ReplaceOnce(probe, "public abstract void Run();", "public abstract void Run();\n\tpublic virtual void Stop() { }"); SetVersion(patch); });
 			Case("deprecate a member with a patch bump",
 				() => { ReplaceOnce(probe, "public void Remove() { }", "[System.Obsolete(\"use Run\")]\n\tpublic void Remove() { }"); SetVersion(patch); });
+			Case("add a type, an interface to a class and an enum member with a patch bump",
+				() =>
+				{
+					ReplaceOnce(probe, "public sealed class SelfTestApiSealed\n{\n}", "public sealed class SelfTestApiSealed : System.IDisposable\n{\n\tpublic void Dispose() { }\n}\n\npublic static class SelfTestApiAdded\n{\n}");
+					ReplaceOnce(probe, "First = 1,", "First = 1,\n\tSecond = 2,");
+					SetVersion(patch);
+				});
+			Case("remove an Obsolete error with a patch bump",
+				() => { ReplaceOnce(probe, "[System.Obsolete(\"gone\", true)]\n\tpublic void Gone()", "public void Gone()"); SetVersion(patch); });
+			Case("widen a method that cannot be overridden from protected to public with a patch bump",
+				() => { ReplaceOnce(probe, "protected void Widen()", "public void Widen()"); SetVersion(patch); });
+			Case("unseal a class with a patch bump",
+				() => { ReplaceOnce(probe, "public sealed class SelfTestApiSealed", "public class SelfTestApiSealed"); SetVersion(patch); });
+			Case("drop a constraint of a generic method with a patch bump",
+				() => { ReplaceOnce(probe, "where T : class, System.IDisposable", "where T : class"); SetVersion(patch); });
 			Case("remove a public method with a minor bump",
 				() => { ReplaceOnce(probe, "public void Remove() { }", ""); SetVersion(minor); });
+
+			// A snapshot Git sees moved is followed; one the base had at a
+			// path Git cannot connect to this one is not silently skipped.
+			const string oldPath = "tools/namecheck/expected/modding-api-old.txt";
+			RunGit(fixture, "mv", ModdingApiChecks.SnapshotPath, oldPath);
+			Commit("Move the snapshot");
+			RunGit(fixture, "mv", oldPath, ModdingApiChecks.SnapshotPath);
+			Case("add a public method without a bump after moving the snapshot",
+				() => ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"),
+				Needs(Compatible, patch, current));
+			RunGit(fixture, "mv", ModdingApiChecks.SnapshotPath, oldPath);
+			const string checkSource = "tools/namecheck/ModdingApiChecks.cs";
+			File.WriteAllText(Path.Combine(fixture, checkSource), "// the check\n");
+			Commit("Run the check", checkSource);
+			File.Copy(Path.Combine(fixture, oldPath), snapshot, overwrite: true);
+			Case("lose the snapshot of a base that runs the check",
+				() => { },
+				"the merge base runs the modding API check but has no snapshot here");
+			RunGit(fixture, "reset", "-q", "--hard", start);
+			Commit("Modding API again", ModdingApiChecks.SnapshotPath);
+
+			// From 1.0, a breaking change needs the next major version and
+			// any other change the next minor one.
+			var one = new ModdingApiChecks.ApiVersion(1, 0, 0);
+			SetVersion(one);
+			Run(update: true);
+			Commit("Modding API 1.0", ModdingApiChecks.SnapshotPath);
+			current = one;
+			restoreSource = Restorer(probe, versionFile, playback);
+			restoreSnapshot = Restorer(snapshot);
+			var onePatch = new ModdingApiChecks.ApiVersion(1, 0, 1);
+			var oneMinor = new ModdingApiChecks.ApiVersion(1, 1, 0);
+			var two = new ModdingApiChecks.ApiVersion(2, 0, 0);
+			Case("add a public method with a patch bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"); SetVersion(onePatch); },
+				Needs(Compatible, oneMinor, onePatch));
+			Case("remove a public method with a minor bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", ""); SetVersion(oneMinor); },
+				Needs(Breaking, two, oneMinor));
+			Case("add a public method with a minor bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"); SetVersion(oneMinor); });
+			Case("remove a public method with a major bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", ""); SetVersion(two); });
+			Case("fix behaviour with a patch bump from 1.0",
+				() => SetVersion(onePatch));
 		}
 		finally
 		{
-			restoreSource();
 			File.Delete(probe);
+			RunGit(fixture, "reset", "-q", "--hard", start);
+			restoreOriginalSource();
 			restoreOriginalSnapshot();
 		}
 	}
