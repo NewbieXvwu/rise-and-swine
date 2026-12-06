@@ -61,11 +61,11 @@ d1a980dc03a610e4be4de62cd5a2a8bf0169defd
 # Rename propulsion and wheel part locals from the H2 mapping (H2)
 eafe29201122b6fe5a82944b8ce4349f4a05865f
 # Rename balloon, umbrella and wing part locals from the H2 mapping (H2)
-e59709d4
+e59709d49ea8de1800ecae83749665983fbc20f3
 # Rename rope and grappling hook part locals from the H2 mapping (H2)
-e4b9a03b
+e4b9a03bbdc1970dace863c41676b4c06c11f200
 # Rename the remaining part locals from the H2 mapping (H2)
-94476245
+94476245eba801d67d700883831d739793a658a4
 # Rename the level selector and scroll list locals from the H2 mapping (H2)
 def9d54a25eb0e2b80e48e9281bfb2695858ead7
 # Rename Contraption and WorkshopMenu locals from the H2 mapping (H2)
