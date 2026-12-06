@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
@@ -8,6 +9,7 @@ using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Parts
 {
@@ -24,6 +26,8 @@ namespace RiseAndSwine.Parts
 				m_checkCameraLimits = value;
 			}
 		}
+
+		public IReadOnlyList<Pig.Expression> ExpressionEntries => m_expressions;
 
 		public float rolledDistance
 		{
@@ -145,7 +149,7 @@ namespace RiseAndSwine.Parts
 			}
 		}
 
-		public void PrepareForTNT(Vector3 tntPosition, float force)
+		public void PrepareForTnt(Vector3 tntPosition, float force)
 		{
 			if (Vector3.Distance(tntPosition, transform.position) > 1.5f)
 			{
@@ -205,7 +209,7 @@ namespace RiseAndSwine.Parts
 			if (Mathf.Abs(m_currentSpeed - m_previousSpeed) > 5f && !m_isPlayingAnimation)
 			{
 				PlayAnimation(Pig.Expressions.Hit, 1f);
-				starsLoop.Play();
+				m_starsLoop.Play();
 				m_starsTimer = 4f;
 				m_previousSpeed = m_currentSpeed;
 				return;
@@ -222,16 +226,16 @@ namespace RiseAndSwine.Parts
 			if (!contraption.HasComponentEngine(ConnectedComponent) && contraption.HasPoweredPartsRunning(ConnectedComponent))
 			{
 				PlayWorkingAnimation();
-				if (!sweatLoop.isPlaying)
+				if (!m_sweatLoop.isPlaying)
 				{
-					sweatLoop.Play();
+					m_sweatLoop.Play();
 				}
 			}
 			else
 			{
-				if (sweatLoop.isPlaying)
+				if (m_sweatLoop.isPlaying)
 				{
-					sweatLoop.Stop();
+					m_sweatLoop.Stop();
 				}
 				if (m_visualizationPart.localScale.x > 1.001f || m_visualizationPart.localScale.y > 1.001f || m_visualizationPart.localPosition.y > 0.001f)
 				{
@@ -240,7 +244,7 @@ namespace RiseAndSwine.Parts
 					m_workAnimationTime = 0.5f;
 				}
 			}
-			if (starsLoop.isPlaying)
+			if (m_starsLoop.isPlaying)
 			{
 				if (m_starsTimer > 0f)
 				{
@@ -253,7 +257,7 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					starsLoop.Stop();
+					m_starsLoop.Stop();
 				}
 			}
 			if (!m_replayPulseDone && Singleton<GameManager>.Instance.IsInGame())
@@ -305,22 +309,22 @@ namespace RiseAndSwine.Parts
 			if (Time.time > m_expressionSetTime + 1f)
 			{
 				float funSpeed = velocity.magnitude + 0.3f * Mathf.Abs(velocity.y);
-				if (funSpeed > speedFunThreshold)
+				if (funSpeed > m_speedFunThreshold)
 				{
 					expression = Pig.Expressions.Grin;
 				}
-				if (funSpeed > 0.5f * (speedFunThreshold + speedFearThreshold))
+				if (funSpeed > 0.5f * (m_speedFunThreshold + m_speedFearThreshold))
 				{
 					expression = Pig.Expressions.FearfulGrin;
 				}
-				if (funSpeed > speedFearThreshold)
+				if (funSpeed > m_speedFearThreshold)
 				{
 					expression = Pig.Expressions.Fear;
 				}
 				if (Time.time - contraption.GetGroundTouchTime(ConnectedComponent) > 0.25f)
 				{
 					float fallSpeed = -velocity.y;
-					if (fallSpeed > fallFearThreshold)
+					if (fallSpeed > m_fallFearThreshold)
 					{
 						expression = Pig.Expressions.Fear2;
 					}
@@ -506,7 +510,7 @@ namespace RiseAndSwine.Parts
 			base.OnCollisionEnter(collision);
 			if (collision.relativeVelocity.magnitude > 2f)
 			{
-				collisionStars.Play();
+				m_collisionStars.Play();
 			}
 		}
 
@@ -543,7 +547,7 @@ namespace RiseAndSwine.Parts
 				}
 				if (Singleton<GameManager>.Instance.IsInGame() && WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
 				{
-					AudioSource[] expressionSounds = m_expressions[(int)exp].sound;
+					AudioSource[] expressionSounds = m_expressions[(int)exp].Sound;
 					if (expressionSounds != null && expressionSounds.Length > 0)
 					{
 						for (int clipIndex = 0; clipIndex < expressionSounds.Length; clipIndex++)
@@ -651,18 +655,27 @@ namespace RiseAndSwine.Parts
 			contraption.ActivateAllPoweredParts(ConnectedComponent);
 		}
 
-		public Pig.Expression[] m_expressions;
+		[SerializeField]
+		private Pig.Expression[] m_expressions;
 
-		public float fallFearThreshold;
+		[FormerlySerializedAs("fallFearThreshold")]
+		[SerializeField]
+		private float m_fallFearThreshold;
 
-		public float speedFunThreshold;
+		[FormerlySerializedAs("speedFunThreshold")]
+		[SerializeField]
+		private float m_speedFunThreshold;
 
-		public float speedFearThreshold;
+		[FormerlySerializedAs("speedFearThreshold")]
+		[SerializeField]
+		private float m_speedFearThreshold;
 
 		[HideInInspector]
-		public Pig.Expressions m_currentExpression;
+		[SerializeField]
+		private Pig.Expressions m_currentExpression;
 
-		public float m_expressionSetTime;
+		[SerializeField]
+		private float m_expressionSetTime;
 
 		private AudioSource m_currentSound;
 
@@ -676,16 +689,24 @@ namespace RiseAndSwine.Parts
 
 		private Transform m_pupilMover;
 
-		public ParticleSystem collisionStars;
+		[FormerlySerializedAs("collisionStars")]
+		[SerializeField]
+		private ParticleSystem m_collisionStars;
 
-		public ParticleSystem sweatLoop;
+		[FormerlySerializedAs("sweatLoop")]
+		[SerializeField]
+		private ParticleSystem m_sweatLoop;
 
-		public ParticleSystem starsLoop;
+		[FormerlySerializedAs("starsLoop")]
+		[SerializeField]
+		private ParticleSystem m_starsLoop;
 
-		public bool m_isSilent;
+		[SerializeField]
+		private bool m_isSilent;
 
 		[Range(0f, 2f)]
-		public float m_pitch = 1f;
+		[SerializeField]
+		private float m_pitch = 1f;
 
 		private float m_starsTimer;
 
@@ -786,7 +807,8 @@ namespace RiseAndSwine.Parts
 
 			public Texture texture;
 
-			public AudioSource[] sound;
+			[FormerlySerializedAs("sound")]
+			public AudioSource[] Sound;
 		}
 
 		public class PigOutOfBounds : EventManager.Event

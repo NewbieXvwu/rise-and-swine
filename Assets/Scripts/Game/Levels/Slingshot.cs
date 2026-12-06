@@ -84,7 +84,8 @@ namespace RiseAndSwine.Levels
 			m_state = Slingshot.State.Free;
 		}
 
-		public Material m_rubberBandMaterial;
+		[SerializeField]
+		private Material m_rubberBandMaterial;
 
 		private State m_state;
 

@@ -719,6 +719,11 @@ namespace RiseAndSwine.Core
 			bool flushDeferredLightInit = session.flushDeferredLightInit;
 			LevelLoader.DataSource? levelSource = string.IsNullOrEmpty(batch.levelSource) ? (LevelLoader.DataSource?)null :
 				(LevelLoader.DataSource)Enum.Parse(typeof(LevelLoader.DataSource), batch.levelSource);
+#if !UNITY_EDITOR
+			// Only the Editor prepares a level source check (PrepareLevelSourceCheck):
+			// it loads the baked prefabs through the Asset Database.
+			Require(!levelSource.HasValue, "A replay player cannot run a level source check.");
+#endif
 			// The second run of a level source check, whose keys and files carry
 			// the baked prefix.
 			bool secondRun = batch.ComparesWithFirst;
@@ -727,7 +732,9 @@ namespace RiseAndSwine.Core
 			var stopwatch = Stopwatch.StartNew();
 			Scene replayScene = default;
 			var batchResults = new List<Result>();
+#if UNITY_EDITOR
 			var batchComparisons = new List<LevelSourceComparison>();
+#endif
 
 			try
 			{
@@ -848,6 +855,7 @@ namespace RiseAndSwine.Core
 
 							var manager = Object.FindAnyObjectByType<LevelManager>();
 							Require(manager && manager.gameObject.scene == replayScene, $"Level manager failed to load for {level}.");
+#if UNITY_EDITOR
 							if (levelSource.HasValue && solution == 0 && sample == 0)
 							{
 								// The level as the game sees it once it has loaded and
@@ -865,12 +873,17 @@ namespace RiseAndSwine.Core
 									batchComparisons.Add(CompareWithBytes(level + SceneSuffix, SnapshotPath(level, session.traceFolder), snapshot));
 								}
 							}
+#endif
 							// Every shipped template comes from the loader, and the clones
 							// enter PhysX in reverse loader order, as in the original game.
 							int[] records = manager.DynamicObjectTemplates
 								.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
 							Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
 								$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
+							if (manager.IsDarkLevel)
+							{
+								RequireLoadLightPool(level, replayScene);
+							}
 							var blueprints = manager.ThreeStarContraptions
 								.Where(asset => asset && asset != manager.OneStarContraption).ToArray();
 #if UNITY_EDITOR
@@ -987,11 +1000,13 @@ namespace RiseAndSwine.Core
 										attempt.StepHashes.Select(hash => hash.ToString("x16", CultureInfo.InvariantCulture))) + "\n");
 								}
 								attempt = null;
+#if UNITY_EDITOR
 								if (secondRun)
 								{
 									string key = result.key.Substring(BakedKeyPrefix.Length);
 									batchComparisons.Add(CompareWithBytes(key, TracePath(key, session.traceFolder), TracePath(result.key, session.traceFolder)));
 								}
+#endif
 							}
 							else
 							{
@@ -1048,7 +1063,9 @@ namespace RiseAndSwine.Core
 
 			session.totalSeconds += stopwatch.Elapsed.TotalSeconds;
 			session.results.AddRange(batchResults);
+#if UNITY_EDITOR
 			session.SourceComparisons.AddRange(batchComparisons);
+#endif
 			File.WriteAllText(sessionPath, JsonUtility.ToJson(session, true));
 #if !UNITY_EDITOR
 			if (batchIndex == session.batches.Count - 1)
@@ -1177,15 +1194,15 @@ namespace RiseAndSwine.Core
 		{
 			// One extracted fear sound points to a missing prefab. Preserve the
 			// selection size and the expression update on this replay instance.
-			foreach (var expression in pig.m_expressions)
+			foreach (var expression in pig.ExpressionEntries)
 			{
-				var sounds = expression.sound;
+				var sounds = expression.Sound;
 				if (sounds == null || sounds.All(sound => sound))
 				{
 					continue;
 				}
 				var replacement = sounds.FirstOrDefault(sound => sound);
-				expression.sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
+				expression.Sound = replacement ? sounds.Select(sound => sound ? sound : replacement).ToArray() : Array.Empty<AudioSource>();
 			}
 		}
 
@@ -1238,6 +1255,48 @@ namespace RiseAndSwine.Core
 		}
 
 		private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;
+
+		// The light pools the original game built once these dark levels had
+		// loaded, newest light first (docs/research/retail-light-order.md): rN
+		// is the light of loader record N, Start is LightManager's
+		// StartPointLight.
+		private static readonly Dictionary<string, string> s_retailLoadLightPools = new()
+		{
+			["episode_6/episode_6_level_30"] = "r96 > r93 > Start > r3",
+			["episode_6/episode_6_level_8"] = "r150 > r143 > r142 > r141 > r140 > r139 > r138 > r137 > r136 > r135 > Start > r3",
+			["episode_6/episode_6_level_32"] = "r30 > Start > r3",
+			["episode_6/episode_6_level_ii"] = "r176 > r165 > r126 > r118 > r40 > Start > r3",
+			["episode_6/episode_6_level_17"] = "r30 > r26 > Start > r3",
+			["episode_6_sandbox/episode_6_dark sandbox"] = "r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start",
+		};
+
+		// A dark level's light pool once it has loaded is newest light first
+		// (PointLightContainer.SortInCreationOrder) and, where the original
+		// game was sampled, the pool it built.
+		private static void RequireLoadLightPool(string level, Scene scene)
+		{
+			PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
+				.FirstOrDefault(candidate => candidate.gameObject.scene == scene);
+			Require(container && container.LightSources != null, $"Dark level {level} has no light pool once loaded.");
+			RequireCreationOrder(level, container.LightSources);
+			if (s_retailLoadLightPools.TryGetValue(level, out string retail))
+			{
+				string pool = string.Join(" > ", container.LightSources.Select(light =>
+					light.name == "StartPointLight" ? "Start" :
+					light.CreationRecord != PointLightSource.CreatedAfterLoad ? "r" + light.CreationRecord.ToString(CultureInfo.InvariantCulture) :
+					light.name));
+				Require(pool == retail, $"The light pool of {level} once loaded is {pool}; the original game's was {retail}.");
+			}
+		}
+
+		private static void RequireCreationOrder(string level, IReadOnlyList<PointLightSource> pool)
+		{
+			for (int i = 1; i < pool.Count; i++)
+			{
+				Require(PointLightContainer.CompareCreationOrder(pool[i - 1], pool[i]) < 0,
+					$"The light pool of {level} is not newest light first at {i.ToString(CultureInfo.InvariantCulture)}.");
+			}
+		}
 
 		private static void Require(bool condition, string message)
 		{
@@ -1403,6 +1462,12 @@ namespace RiseAndSwine.Core
 					Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
 						$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
 				}
+				PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
+					.FirstOrDefault(candidate => candidate.gameObject.scene == scene);
+				if (container && container.LightSources != null)
+				{
+					RequireCreationOrder(scene.name, container.LightSources);
+				}
 			}
 
 			private static bool HasInitializedLightCollider(PointLightSource source, int lightLayer)
@@ -1477,9 +1542,11 @@ namespace RiseAndSwine.Core
 			public string traceFolder = string.Empty;
 			public List<BatchPlan> batches = new();
 			public List<Result> results = new();
+#if UNITY_EDITOR
 			// The level source check's comparisons of a baked run with the binary
 			// run (PrepareLevelSourceCheck).
 			public List<LevelSourceComparison> SourceComparisons = new();
+#endif
 			// The level source check's second data source.
 			public string SecondSource = string.Empty;
 		}

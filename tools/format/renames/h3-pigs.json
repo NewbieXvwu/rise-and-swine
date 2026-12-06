@@ -1,0 +1,19 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.collisionStars", "new": "m_collisionStars", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.collisionSweat", "new": "m_collisionSweat", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.sweatLoop", "new": "m_sweatLoop", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.starsLoop", "new": "m_starsLoop", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.speedFearThreshold", "new": "m_speedFearThreshold", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.fallFearThreshold", "new": "m_fallFearThreshold", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.followMouse", "new": "m_followMouse", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.FearAudio", "new": "m_fearAudio", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.KingPig.HitAudio", "new": "m_hitAudio", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Parts.Pig.PrepareForTNT(UnityEngine.Vector3,System.Single)", "new": "PrepareForTnt" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.fallFearThreshold", "new": "m_fallFearThreshold", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.speedFunThreshold", "new": "m_speedFunThreshold", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.speedFearThreshold", "new": "m_speedFearThreshold", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.collisionStars", "new": "m_collisionStars", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.sweatLoop", "new": "m_sweatLoop", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.starsLoop", "new": "m_starsLoop", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Parts.Pig.Expression.sound", "new": "Sound", "formerlySerializedAs": true }
+]

@@ -59,7 +59,7 @@ The `macos-strict-replay` artifact has a folder per scope with every report, Edi
 
 The replay sets `Application.targetFrameRate` to `PhysicsReplay.UncappedFrameRate` (one million), not `int.MaxValue`. A macOS player's main loop runs on a repeating CoreFoundation timer whose interval follows the target frame rate, and an interval that rounds to zero ticks stops the process with SIGTRAP ("A CFRunLoopTimer with an interval of 0 is set to repeat"). The Editor does not pace its loop that way, which is why only the players died.
 
-To check the player configuration's C# without Unity: `python3 -I tools/ci/compile-check.py --define RS_PLAYER_REPLAY`.
+To check the player configuration's C# without Unity: `python3 -I tools/ci/compile-check.py`. It compiles the player with `RS_PLAYER_REPLAY` too (`player+RS_PLAYER_REPLAY`), because the name checker snapshots `MacReplayBuild`'s `extraScriptingDefines`.
 
 ## Replay contract
 
