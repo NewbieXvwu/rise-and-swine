@@ -865,6 +865,30 @@ internal static class SelfTest
 				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
 
+			// Player build defines: every #if branch is read, comments are not
+			// code, and defines the snapshot cannot hold are problems.
+			var buildProbe = Path.Combine(fixture, "Assets/Editor/SelfTestBuildProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"add player builds with defines",
+				() => File.WriteAllText(buildProbe, "using UnityEditor;\npublic static class SelfTestBuildProbe\n{\n\t// new BuildPlayerOptions { extraScriptingDefines = new[] { \"IN_A_COMMENT\" } } is not code.\n\tpublic static void Build(string[] defines)\n\t{\n#if SELFTEST_BRANCH\n\t\tBuildPipeline.BuildPlayer(new BuildPlayerOptions\n\t\t{\n\t\t\textraScriptingDefines = new[] { \"SELFTEST_B\", \"SELFTEST_A\" },\n\t\t\toptions = BuildOptions.Development | BuildOptions.StrictMode,\n\t\t});\n#endif\n\t\tBuildPipeline.BuildPlayer(new UnityEditor.BuildPlayerOptions { extraScriptingDefines = defines });\n\t\tvar options = new BuildPlayerOptions { options = BuildOptions.StrictMode };\n\t\toptions.extraScriptingDefines = new[] { \"SELFTEST_C\" };\n\t\tPlayerSettings.SetScriptingDefineSymbols(default, \"SELFTEST_D\");\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(buildProbe),
+				"Assets/Editor/SelfTestBuildProbe.cs: the player build \"SelfTestBuildProbe DEVELOPMENT_BUILD SELFTEST_A SELFTEST_B\" is new",
+				"Assets/Editor/SelfTestBuildProbe.cs: the player build \"SelfTestBuildProbe\" is new",
+				"Assets/Editor/SelfTestBuildProbe.cs:14: extraScriptingDefines is not an array of string literals",
+				"Assets/Editor/SelfTestBuildProbe.cs:16: extraScriptingDefines is set outside a new BuildPlayerOptions { ... } initializer",
+				"Assets/Editor/SelfTestBuildProbe.cs:17: SetScriptingDefineSymbols changes the scripting defines outside a BuildPlayerOptions");
+			var replayBuild = Path.Combine(fixture, "Assets/Editor/MacReplayBuild.cs");
+			Check(
+				fixture,
+				failures,
+				"change the replay player's define",
+				() => Replace(replayBuild, "\"RS_PLAYER_REPLAY\"", "\"RS_SELFTEST_REPLAY\""),
+				Restorer(replayBuild),
+				"the player build \"MacReplayBuild RS_SELFTEST_REPLAY\" is new",
+				"player-defines.txt: the player build \"MacReplayBuild RS_PLAYER_REPLAY\" is listed but no build script has it");
+
 			var renderingProbe = Path.Combine(fixture, ProbeFolder, "SelfTestRenderingProbe.cs");
 			Check(
 				fixture,
@@ -2058,6 +2082,11 @@ internal static class SelfTest
 				Path.Combine(fixture, "tools/namecheck", name));
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
+		// The build scripts whose player defines are snapshotted.
+		foreach (var path in PlayerBuildDefines.BuildScripts(root))
+		{
+			CopyFile(path, Path.Combine(fixture, Path.GetRelativePath(root, path)));
+		}
 	}
 
 	private static void CopyDirectory(string source, string destination)
