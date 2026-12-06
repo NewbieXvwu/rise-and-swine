@@ -20,9 +20,11 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		public float m_minBlinkAnimationDelay;
+		[SerializeField]
+		private float m_minBlinkAnimationDelay;
 
-		public float m_maxBlinkAnimationDelay;
+		[SerializeField]
+		private float m_maxBlinkAnimationDelay;
 
 		private float m_blinkAnimationTimer;
 

@@ -113,13 +113,17 @@ namespace RiseAndSwine.Parts
 			info.TargetObject.transform.localScale = new Vector3(info.ScaleFactor.x * one.x + (1f - info.ScaleFactor.x), info.ScaleFactor.y * one.y + (1f - info.ScaleFactor.y), 1f);
 		}
 
-		public bool m_followMouse;
+		[SerializeField]
+		private bool m_followMouse;
 
-		public float m_maxMove = 0.2f;
+		[SerializeField]
+		private float m_maxMove = 0.2f;
 
-		public float m_zOffset = -0.5f;
+		[SerializeField]
+		private float m_zOffset = -0.5f;
 
-		public List<TargetInfo> m_targets;
+		[SerializeField]
+		private List<TargetInfo> m_targets;
 
 		private Vector3 m_normalizedDirection;
 
