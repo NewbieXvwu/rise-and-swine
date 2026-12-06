@@ -350,6 +350,98 @@ class WorktreeTests(unittest.TestCase):
         code, out, _ = self.bash(f'rc=0; merge_conflicts_with origin/main {second} || rc=$?; echo "$rc"')
         self.assertEqual((code, out), (0, "0"))
 
+    def passed_trees(self, script):
+        ledger = os.path.join(self.root, "Logs", "passed-trees.txt")
+        os.makedirs(os.path.dirname(ledger), exist_ok=True)
+        return self.bash(f'passed_trees="{ledger}"; {script}')
+
+    def test_the_tree_a_check_tests_is_found_again_from_the_merged_branch(self):
+        # A PR passes on its merge with main; its branch then merges the same
+        # main (catch-up.sh): the new head has exactly the files tested.
+        head = self.branch("pr", {"Assets/B.cs": "b\n"})
+        self.assertEqual(self.merge(head)[0], 0)
+        tested = self.rev("HEAD^{tree}")
+        code, out, _ = self.bash(f"clean_merge_tree origin/main {head}")
+        self.assertEqual((code, out), (0, tested))
+        self.passed_trees(f'record_passed_tree {tested} key1 "#1 alone on 12-07 00:00"')
+        self.git("checkout", "-q", "--detach", head)
+        self.git("merge", "-q", "--no-ff", "--no-edit", self.base)
+        caught_up = self.rev("HEAD")
+        self.git("checkout", "-q", "--detach", self.base)
+        self.assertEqual(self.passed_trees(f"head_passed {caught_up} key1")[:2], (0, "#1 alone on 12-07 00:00"))
+        # The old head as well: its merge with main is the tree tested.
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[:2], (0, "#1 alone on 12-07 00:00"))
+
+    def test_other_check_scripts_or_another_main_need_a_new_check(self):
+        head = self.branch("pr", {"Assets/B.cs": "b\n"})
+        tree = self.bash(f"clean_merge_tree origin/main {head}")[1]
+        self.passed_trees(f'record_passed_tree {tree} key1 "#1 alone"')
+        # Other check scripts.
+        self.assertEqual(self.passed_trees(f"head_passed {head} key2")[0], 1)
+        # Main has moved: the head would now be tested on another tree, even
+        # though its own tree is still the one that passed, and so would a
+        # head that merges the new main.
+        main = self.branch("main2", {"Assets/A.cs": "main\n"})
+        self.git("update-ref", "refs/remotes/origin/main", main)
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[0], 1)
+        self.git("checkout", "-q", "--detach", head)
+        self.git("merge", "-q", "--no-ff", "--no-edit", main)
+        caught_up = self.rev("HEAD")
+        self.git("checkout", "-q", "--detach", self.base)
+        self.assertEqual(self.passed_trees(f"head_passed {caught_up} key1")[0], 1)
+        # A head that conflicts with main has no merged tree.
+        conflicting = self.branch("pr2", {"Assets/A.cs": "pr\n"})
+        self.assertEqual(self.bash(f"clean_merge_tree origin/main {conflicting}")[0], 1)
+        self.assertEqual(self.passed_trees(f"head_passed {conflicting} key1")[0], 1)
+        # A commit that is not there.
+        self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
+
+    def test_the_checks_key_follows_the_scripts_and_the_save_baseline(self):
+        scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
+        self.addCleanup(shutil.rmtree, scripts)
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
+                     "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+            with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
+                f.write(name)
+        save = os.path.join(scripts, "save-baseline")
+
+        def key():
+            code, out, err = self.bash(f'RS_SAVE_BASELINE="{save}" checks_key "{scripts}"')
+            self.assertEqual(code, 0, err)
+            self.assertRegex(out, "^[0-9a-f]{16}$")
+            return out
+
+        absent = key()
+        self.assertEqual(key(), absent)
+        os.makedirs(os.path.join(save, "save"))
+        with open(os.path.join(save, "expected.txt"), "w", encoding="utf-8") as f:
+            f.write("a\n")
+        present = key()
+        self.assertNotEqual(present, absent)
+        with open(os.path.join(save, "save", "Progress.dat"), "w", encoding="utf-8") as f:
+            f.write("x")
+        saved = key()
+        self.assertNotEqual(saved, present)
+        with open(os.path.join(save, "expected.txt"), "w", encoding="utf-8") as f:
+            f.write("b\n")
+        self.assertNotEqual(key(), saved)
+        with open(os.path.join(scripts, "affected.py"), "a", encoding="utf-8") as f:
+            f.write("changed")
+        changed = key()
+        self.assertNotEqual(changed, saved)
+
+    def test_no_record_means_no_pass(self):
+        head = self.branch("pr", {"Assets/B.cs": "b\n"})
+        self.assertEqual(self.passed_trees(f"head_passed {head} key1")[0], 1)
+
+    def test_the_record_keeps_the_newest_entries(self):
+        code, _, err = self.passed_trees(
+            'PASSED_TREES_KEEP=3; for i in 1 2 3 4 5; do record_passed_tree tree$i key "run $i"; done; '
+            'passed_tree tree5 key; passed_tree tree1 key || echo gone')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.passed_trees("wc -l <\"$passed_trees\" | tr -d ' '")[1], "3")
+        self.assertEqual(self.passed_trees("passed_tree tree5 key; passed_tree tree1 key || echo gone")[1], "run 5\ngone")
+
     def test_a_snapshot_lets_the_audio_setting_through_and_nothing_else(self):
         # snapshot_inputs.py create reads the worktree this script leaves
         # with audio disabled.
