@@ -69,7 +69,7 @@ internal static class Program
 			return SelfTest.Run(root);
 		}
 
-		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport);
+		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);
 		var notices = new List<string>();
 		if (writeStyleBaseline && styleBase == null)
 		{
@@ -98,10 +98,11 @@ internal static class Program
 
 	/// <summary>
 	/// Runs every check. With lookups, also collects the member names the
-	/// checks look up (CodeModel.Lookups).
+	/// checks look up (CodeModel.Lookups). With a base ref, the lists that may
+	/// only shrink are also compared with the base's.
 	/// </summary>
 	internal static List<string> CheckAll(string root, bool updateSnapshots = false,
-		List<(string Check, string Type, string Name)>? lookups = null, TextWriter? levelInitReport = null)
+		List<(string Check, string Type, string Name)>? lookups = null, TextWriter? levelInitReport = null, string? baseRef = null)
 	{
 		var problems = new List<string>();
 		var config = Config.Load(root, problems);
@@ -121,6 +122,8 @@ internal static class Program
 		YamlChecks.Run(root, model, config, problems);
 		model.Check = "string names and save keys";
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
+		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
+		ContraptionBlueprints.Run(root, model, problems);
 		model.Check = "SetMethod calls";
 		MethodCallerCodeChecks.Run(root, model, problems);
 		model.Check = "animation clips";

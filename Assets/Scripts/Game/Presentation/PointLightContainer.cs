@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -68,6 +69,7 @@ namespace RiseAndSwine.Presentation
 			{
 				lightSources.Add(item);
 			}
+			SortInCreationOrder(lightSources);
 			for (int k = 0; k < lightSources.Count; k++)
 			{
 				PointLightSource lightSource = lightSources[k];
@@ -256,9 +258,42 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
-		// The objects UpdateMeshes makes, for the level source check
-		// (LevelSceneSnapshot): its light pool and the mesh that combines it.
-		internal IEnumerable<GameObject> MadeObjects => new[] { lightContainer, lightSkinMesh };
+		// Puts the pool in the original game's order: newest light first.
+		//
+		// The pool's order is the order of the combined mesh and of the
+		// PointLightNN and BorderNN objects, and Init gives each light its
+		// trigger in it. Unity 6.7's FindObjectsByType returns objects in an
+		// order that depends on what the process allocated before. The original
+		// game (Unity 2017.4) sorted the result by ascending signed instance ID,
+		// and objects created at run time got decreasing IDs, so it built every
+		// pool newest light first; the retail Android player did so in all 48
+		// sampled pools (docs/research/retail-light-order.md). The query and
+		// what it finds stay as they were; only the result is sorted.
+		//
+		// A light made while the level loaded sorts by its record, descending,
+		// so the loader's lights come by descending record and a light that a
+		// record's own code made (StartPointLight, made in LevelManager's
+		// OnDataLoaded) comes where that record's lights would. Lights made
+		// after the level loaded are the newest. Within a record, and after the
+		// load, the light made last comes first.
+		internal static void SortInCreationOrder(List<PointLightSource> pool)
+		{
+			pool.Sort(s_creationOrder);
+		}
+
+		private static readonly Comparison<PointLightSource> s_creationOrder = CompareCreationOrder;
+
+		internal static int CompareCreationOrder(PointLightSource a, PointLightSource b)
+		{
+			if (a.CreationRecord != b.CreationRecord)
+			{
+				return b.CreationRecord.CompareTo(a.CreationRecord);
+			}
+			return b.CreationSequence.CompareTo(a.CreationSequence);
+		}
+
+		// The lights of the pool, in its order; null until it is first built.
+		internal IReadOnlyList<PointLightSource> LightSources => lightSources;
 
 		public Material lightMaterial;
 

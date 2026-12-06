@@ -61,9 +61,11 @@ namespace RiseAndSwine.Parts
 			yield break;
 		}
 
-		public GameObject[] m_masks;
+		[SerializeField]
+		private GameObject[] m_masks;
 
-		public float m_speedThreshold = 1f;
+		[SerializeField]
+		private float m_speedThreshold = 1f;
 
 		private GameObject m_mask;
 	}

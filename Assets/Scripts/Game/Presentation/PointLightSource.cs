@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Threading;
 using UnityEngine;
 
 namespace RiseAndSwine.Presentation
@@ -7,6 +8,39 @@ namespace RiseAndSwine.Presentation
 	[Serializable]
 	public class PointLightSource : MonoBehaviour
 	{
+		// CreationRecord of a light made after the level loaded: newer than any
+		// light the level made while it loaded.
+		public const int CreatedAfterLoad = int.MaxValue;
+
+		// The level record LevelLoader is making, from the start of the record
+		// until the next one or the end of the level; CreatedAfterLoad
+		// otherwise.
+		internal static int RecordBeingLoaded { get; set; } = CreatedAfterLoad;
+
+		private static long s_created;
+
+		// When this light was made, for the order of the light pool
+		// (PointLightContainer.SortInCreationOrder): the level record being
+		// loaded at the time, or CreatedAfterLoad, and a number that grows with
+		// every light made. The original game's pool was newest light first,
+		// by the instance ID Unity gave the object when it was made, also when
+		// it was made inactive (docs/research/retail-light-order.md). Awake and
+		// OnEnable only run once the object is active, so both are taken when
+		// the component is constructed, which Unity does when it makes the
+		// object. They describe this instance, so they are not serialized and a
+		// copy gets its own.
+		public int CreationRecord { get; private set; } = RecordBeingLoaded;
+
+		public long CreationSequence { get; } = Interlocked.Increment(ref s_created);
+
+		// A light that came with a level record: LevelLoader gives it the
+		// record itself, so its place in the pool does not depend on when a
+		// data source makes the record's objects.
+		internal void SetLoaderRecord(int record)
+		{
+			CreationRecord = record;
+		}
+
 		public bool isEnabled
 		{
 			get
