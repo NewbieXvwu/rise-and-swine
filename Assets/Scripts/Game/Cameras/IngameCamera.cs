@@ -66,7 +66,7 @@ namespace RiseAndSwine.Cameras
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
-				overviewPoint.position = new Vector2(m_cameraLimits.topLeft.x + m_cameraLimits.size.x / 2f, m_cameraLimits.topLeft.y - m_cameraLimits.size.y / 2f);
+				overviewPoint.position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.size.y / 2f);
 				overviewPoint.zoom = m_cameraMaxZoom;
 				m_cameraPreview.ControlPoints.Add(overviewPoint);
 				CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
@@ -360,7 +360,7 @@ namespace RiseAndSwine.Cameras
 
 		private void ClampToCameraLimits(ref Rect box)
 		{
-			Rect limits = new Rect(m_cameraLimits.topLeft.x, m_cameraLimits.topLeft.y - m_cameraLimits.size.y, m_cameraLimits.size.x, m_cameraLimits.size.y);
+			Rect limits = new Rect(m_cameraLimits.TopLeft.x, m_cameraLimits.TopLeft.y - m_cameraLimits.size.y, m_cameraLimits.size.x, m_cameraLimits.size.y);
 			if (box.xMin < limits.xMin)
 			{
 				box = Rect.MinMaxRect(limits.xMin, box.yMin, Mathf.Max(limits.xMin, box.xMax), box.yMax);
@@ -890,10 +890,10 @@ namespace RiseAndSwine.Cameras
 			{
 				ortoSize = maxOrthoSize;
 			}
-			float minX = m_cameraLimits.topLeft.x + ortoSize * aspectRatio;
-			float maxX = m_cameraLimits.topLeft.x + m_cameraLimits.size.x - ortoSize * aspectRatio;
-			float maxY = m_cameraLimits.topLeft.y - m_camera.orthographicSize;
-			float minY = m_cameraLimits.topLeft.y - m_cameraLimits.size.y + ortoSize;
+			float minX = m_cameraLimits.TopLeft.x + ortoSize * aspectRatio;
+			float maxX = m_cameraLimits.TopLeft.x + m_cameraLimits.size.x - ortoSize * aspectRatio;
+			float maxY = m_cameraLimits.TopLeft.y - m_camera.orthographicSize;
+			float minY = m_cameraLimits.TopLeft.y - m_cameraLimits.size.y + ortoSize;
 			newPos.x = Mathf.Clamp(newPos.x, minX, maxX);
 			newPos.y = Mathf.Clamp(newPos.y, minY, maxY);
 			newPos.z = -15f;

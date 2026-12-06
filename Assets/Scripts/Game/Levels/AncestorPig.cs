@@ -5,6 +5,7 @@ using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
@@ -12,14 +13,14 @@ namespace RiseAndSwine.Levels
 	{
 		private void Start()
 		{
-			cachedTransform = transform;
-			disappearEffect = transform.Find("DisappearEffect").GetComponent<ParticleSystem>();
-			childPos = transform.Find("ChildPos").gameObject;
+			m_cachedTransform = transform;
+			m_disappearEffect = transform.Find("DisappearEffect").GetComponent<ParticleSystem>();
+			m_childPos = transform.Find("ChildPos").gameObject;
 			graphics = transform.Find("Graphics").gameObject;
-			eyes = graphics.transform.Find("Eyes").gameObject;
-			pupilMover = graphics.transform.Find("PupilMover").gameObject;
-			eyeAnimation = eyes.GetComponent<SpriteAnimation>();
-			blinkTimer = UnityEngine.Random.Range(3f, 6f);
+			m_eyes = graphics.transform.Find("Eyes").gameObject;
+			m_pupilMover = graphics.transform.Find("PupilMover").gameObject;
+			m_eyeAnimation = m_eyes.GetComponent<SpriteAnimation>();
+			m_blinkTimer = UnityEngine.Random.Range(3f, 6f);
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			if (!GetComponent<Collider>())
 			{
@@ -27,12 +28,12 @@ namespace RiseAndSwine.Levels
 			}
 			float x = GetComponent<Collider>().bounds.extents.x;
 			float y = GetComponent<Collider>().bounds.extents.y;
-			collisionPoints = new List<Vector3>();
-			collisionPoints.Add(transform.position);
-			collisionPoints.Add(transform.TransformPoint(Vector3.right * x));
-			collisionPoints.Add(transform.TransformPoint(Vector3.right * -x));
-			collisionPoints.Add(transform.TransformPoint(Vector3.up * y));
-			collisionPoints.Add(transform.TransformPoint(Vector3.up * -y));
+			m_collisionPoints = new List<Vector3>();
+			m_collisionPoints.Add(transform.position);
+			m_collisionPoints.Add(transform.TransformPoint(Vector3.right * x));
+			m_collisionPoints.Add(transform.TransformPoint(Vector3.right * -x));
+			m_collisionPoints.Add(transform.TransformPoint(Vector3.up * y));
+			m_collisionPoints.Add(transform.TransformPoint(Vector3.up * -y));
 		}
 
 		private void OnDestroy()
@@ -42,50 +43,50 @@ namespace RiseAndSwine.Levels
 
 		private void Update()
 		{
-			if (!isSeen)
+			if (!m_isSeen)
 			{
-				cachedTransform.position += Vector3.zero;
+				m_cachedTransform.position += Vector3.zero;
 				graphics.SetActive(true);
 				GetComponent<Collider>().enabled = true;
-				if (eyeAnimation)
+				if (m_eyeAnimation)
 				{
-					blinkTimer -= Time.deltaTime;
-					if (blinkTimer <= 0f)
+					m_blinkTimer -= Time.deltaTime;
+					if (m_blinkTimer <= 0f)
 					{
-						switch (blinkTimes[currentBlinkTime])
+						switch (m_blinkTimes[m_currentBlinkTime])
 						{
 							case 1:
-								eyeAnimation.Play("FastBlink");
-								blinkTimer = 0.4f;
+								m_eyeAnimation.Play("FastBlink");
+								m_blinkTimer = 0.4f;
 								break;
 							case 2:
-								eyeAnimation.Play("SlowBlink");
-								blinkTimer = 0.9f;
+								m_eyeAnimation.Play("SlowBlink");
+								m_blinkTimer = 0.9f;
 								break;
 							default:
 								// The only random draw: the shared sequence feeds physics too.
-								eyeAnimation.Play("Normal");
-								blinkTimer = UnityEngine.Random.Range(3f, 6f);
+								m_eyeAnimation.Play("Normal");
+								m_blinkTimer = UnityEngine.Random.Range(3f, 6f);
 								break;
 						}
-						currentBlinkTime++;
-						if (currentBlinkTime == blinkTimes.Length)
+						m_currentBlinkTime++;
+						if (m_currentBlinkTime == m_blinkTimes.Length)
 						{
-							currentBlinkTime = 0;
+							m_currentBlinkTime = 0;
 						}
 					}
 					else
 					{
-						eyeAnimation.Play("Normal");
+						m_eyeAnimation.Play("Normal");
 					}
-					if (pig != null)
+					if (m_pig != null)
 					{
-						Vector3 a = pig.transform.position - transform.position;
+						Vector3 a = m_pig.transform.position - transform.position;
 						if (a.sqrMagnitude > 1f)
 						{
 							a.Normalize();
 						}
-						pupilMover.transform.localPosition = 0.035f * a;
+						m_pupilMover.transform.localPosition = 0.035f * a;
 					}
 				}
 			}
@@ -100,7 +101,7 @@ namespace RiseAndSwine.Levels
 			if (newState.state == LevelManager.GameState.Running)
 			{
 				Recreate();
-				pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig).gameObject;
+				m_pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig).gameObject;
 			}
 		}
 
@@ -109,12 +110,12 @@ namespace RiseAndSwine.Levels
 			CreateChild();
 			graphics.SetActive(false);
 			GetComponent<Collider>().enabled = false;
-			if (disappearEffect != null)
+			if (m_disappearEffect != null)
 			{
-				disappearEffect.Stop();
+				m_disappearEffect.Stop();
 			}
-			isSeen = false;
-			blinkTimer = UnityEngine.Random.Range(3f, 6f);
+			m_isSeen = false;
+			m_blinkTimer = UnityEngine.Random.Range(3f, 6f);
 		}
 
 		private void OnTriggerEnter(Collider c)
@@ -151,9 +152,9 @@ namespace RiseAndSwine.Levels
 					{
 						float beamAngle = lightSource.beamAngle;
 						Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
-						if (collisionPoints != null && collisionPoints.Count > 0)
+						if (m_collisionPoints != null && m_collisionPoints.Count > 0)
 						{
-							foreach (Vector3 a in collisionPoints)
+							foreach (Vector3 a in m_collisionPoints)
 							{
 								Vector3 from = a - b;
 								float num = Vector3.Angle(from, lightSource.transform.up);
@@ -182,10 +183,10 @@ namespace RiseAndSwine.Levels
 
 		private void Disappear()
 		{
-			if (childObject && childObject.GetComponent<Rigidbody>())
+			if (m_childObject && m_childObject.GetComponent<Rigidbody>())
 			{
-				childObject.GetComponent<Rigidbody>().isKinematic = false;
-				childObject.GetComponent<Rigidbody>().WakeUp();
+				m_childObject.GetComponent<Rigidbody>().isKinematic = false;
+				m_childObject.GetComponent<Rigidbody>().WakeUp();
 			}
 			if (graphics.activeInHierarchy)
 			{
@@ -193,30 +194,30 @@ namespace RiseAndSwine.Levels
 			}
 			graphics.SetActive(false);
 			GetComponent<Collider>().enabled = false;
-			disappearEffect.Play();
-			isSeen = true;
+			m_disappearEffect.Play();
+			m_isSeen = true;
 		}
 
 		public void DestroyChildren()
 		{
-			if (childObject && childObject.GetComponent<Goal>())
+			if (m_childObject && m_childObject.GetComponent<Goal>())
 			{
 				return;
 			}
-			if (childObject != null)
+			if (m_childObject != null)
 			{
-				childObject.transform.parent = null;
-				Destroy(childObject);
+				m_childObject.transform.parent = null;
+				Destroy(m_childObject);
 			}
-			if (childPos == null)
+			if (m_childPos == null)
 			{
-				childPos = transform.Find("ChildPos").gameObject;
+				m_childPos = transform.Find("ChildPos").gameObject;
 			}
-			if (childPos.transform.childCount > 0)
+			if (m_childPos.transform.childCount > 0)
 			{
-				for (int i = 0; i < childPos.transform.childCount; i++)
+				for (int i = 0; i < m_childPos.transform.childCount; i++)
 				{
-					Transform child = childPos.transform.GetChild(i);
+					Transform child = m_childPos.transform.GetChild(i);
 					child.parent = null;
 					Destroy(child.gameObject);
 				}
@@ -226,7 +227,7 @@ namespace RiseAndSwine.Levels
 		private void CreateChild()
 		{
 			DestroyChildren();
-			if (childPrefab == null)
+			if (m_childPrefab == null)
 			{
 				SphereCollider sphereCollider = (SphereCollider)GetComponent<Collider>();
 				float radius = sphereCollider.radius;
@@ -237,34 +238,34 @@ namespace RiseAndSwine.Levels
 					Challenge componentInParent = raycastHit.collider.GetComponentInParent<Challenge>();
 					if (componentInParent)
 					{
-						childObject = componentInParent.gameObject;
-						if (childObject.GetComponent<Rigidbody>())
+						m_childObject = componentInParent.gameObject;
+						if (m_childObject.GetComponent<Rigidbody>())
 						{
-							childObject.GetComponent<Rigidbody>().isKinematic = true;
+							m_childObject.GetComponent<Rigidbody>().isKinematic = true;
 						}
-						childObject.transform.rotation = Quaternion.identity;
+						m_childObject.transform.rotation = Quaternion.identity;
 					}
 				}
 			}
 			else
 			{
-				if (childPos == null)
+				if (m_childPos == null)
 				{
-					childPos = transform.Find("ChildPos").gameObject;
+					m_childPos = transform.Find("ChildPos").gameObject;
 				}
-				childObject = Instantiate<GameObject>(childPrefab);
-				childObject.name = childPrefab.name;
-				childObject.transform.parent = childPos.transform;
-				childObject.transform.localScale = Vector3.one;
-				childObject.transform.localRotation = Quaternion.identity;
-				if (childObject.GetComponent<Rigidbody>())
+				m_childObject = Instantiate<GameObject>(m_childPrefab);
+				m_childObject.name = m_childPrefab.name;
+				m_childObject.transform.parent = m_childPos.transform;
+				m_childObject.transform.localScale = Vector3.one;
+				m_childObject.transform.localRotation = Quaternion.identity;
+				if (m_childObject.GetComponent<Rigidbody>())
 				{
-					childObject.GetComponent<Rigidbody>().isKinematic = true;
+					m_childObject.GetComponent<Rigidbody>().isKinematic = true;
 				}
 			}
-			if (childObject)
+			if (m_childObject)
 			{
-				childObject.transform.position = transform.position + Vector3.up * -childObject.GetComponent<Collider>().bounds.extents.y;
+				m_childObject.transform.position = transform.position + Vector3.up * -m_childObject.GetComponent<Collider>().bounds.extents.y;
 			}
 		}
 
@@ -272,14 +273,19 @@ namespace RiseAndSwine.Levels
 		{
 		}
 
-		public GameObject childPrefab;
+		[FormerlySerializedAs("childPrefab")]
+		[LevelDataName("childPrefab")]
+		public GameObject m_childPrefab;
 
-		public GameObject childObject;
+		[FormerlySerializedAs("childObject")]
+		[LevelDataName("childObject")]
+		public GameObject m_childObject;
 
+		[FormerlySerializedAs("childPos")]
 		[SerializeField]
-		private GameObject childPos;
+		private GameObject m_childPos;
 
-		private int[] blinkTimes = new int[]
+		private int[] m_blinkTimes = new int[]
 		{
 			2,
 			2,
@@ -324,26 +330,26 @@ namespace RiseAndSwine.Levels
 			3
 		};
 
-		private int currentBlinkTime;
+		private int m_currentBlinkTime;
 
 		private GameObject graphics;
 
-		private GameObject eyes;
+		private GameObject m_eyes;
 
-		private GameObject pupilMover;
+		private GameObject m_pupilMover;
 
-		private GameObject pig;
+		private GameObject m_pig;
 
-		private ParticleSystem disappearEffect;
+		private ParticleSystem m_disappearEffect;
 
-		private bool isSeen;
+		private bool m_isSeen;
 
-		private SpriteAnimation eyeAnimation;
+		private SpriteAnimation m_eyeAnimation;
 
-		private float blinkTimer;
+		private float m_blinkTimer;
 
-		private List<Vector3> collisionPoints;
+		private List<Vector3> m_collisionPoints;
 
-		private Transform cachedTransform;
+		private Transform m_cachedTransform;
 	}
 }
