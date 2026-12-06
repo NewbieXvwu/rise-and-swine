@@ -137,6 +137,7 @@ internal static class Program
 		LegacyAnimationChecks.Run(root, model, problems);
 		LegacyTextChecks.Run(root, model, problems);
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
+		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
 		return problems;
 	}
 

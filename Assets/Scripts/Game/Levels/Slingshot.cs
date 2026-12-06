@@ -10,13 +10,13 @@ namespace RiseAndSwine.Levels
 		{
 			m_pad = transform.Find("Pad").gameObject;
 			m_restPosition = m_pad.transform.localPosition;
-			GameObject gameObject = new GameObject("Line1");
-			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = Vector3.zero;
-			GameObject gameObject2 = new GameObject("Line2");
-			gameObject2.transform.parent = transform;
-			gameObject2.transform.localPosition = Vector3.zero;
-			m_line1 = gameObject.AddComponent<LineRenderer>();
+			GameObject line1Object = new GameObject("Line1");
+			line1Object.transform.parent = transform;
+			line1Object.transform.localPosition = Vector3.zero;
+			GameObject line2Object = new GameObject("Line2");
+			line2Object.transform.parent = transform;
+			line2Object.transform.localPosition = Vector3.zero;
+			m_line1 = line1Object.AddComponent<LineRenderer>();
 			m_line1.useWorldSpace = false;
 			m_line1.startWidth = 0.25f;
 			m_line1.endWidth = 0.25f;
@@ -24,7 +24,7 @@ namespace RiseAndSwine.Levels
 			m_line1.positionCount = 2;
 			m_line1.SetPosition(0, new Vector3(0.47f, 2.23f, -0.012f));
 			m_line1.SetPosition(1, new Vector3(-3f, -1f, -0.012f));
-			m_line2 = gameObject2.AddComponent<LineRenderer>();
+			m_line2 = line2Object.AddComponent<LineRenderer>();
 			m_line2.useWorldSpace = false;
 			m_line2.startWidth = 0.25f;
 			m_line2.endWidth = 0.25f;
@@ -49,23 +49,23 @@ namespace RiseAndSwine.Levels
 		public void SetDrawPosition(Vector3 drawPosition)
 		{
 			m_drawPosition = drawPosition;
-			Vector3 localPosition = drawPosition + m_restPosition;
-			localPosition.z = m_restPosition.z;
-			m_line1.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.012f));
-			m_line2.SetPosition(1, new Vector3(localPosition.x, localPosition.y, -0.38f));
-			m_pad.transform.localPosition = localPosition;
-			Vector3 vector = -drawPosition.normalized;
-			float angle = 57.29578f * Mathf.Atan2(vector.y, vector.x);
-			Quaternion quaternion = Quaternion.AngleAxis(angle, Vector3.forward);
+			Vector3 padLocalPosition = drawPosition + m_restPosition;
+			padLocalPosition.z = m_restPosition.z;
+			m_line1.SetPosition(1, new Vector3(padLocalPosition.x, padLocalPosition.y, -0.012f));
+			m_line2.SetPosition(1, new Vector3(padLocalPosition.x, padLocalPosition.y, -0.38f));
+			m_pad.transform.localPosition = padLocalPosition;
+			Vector3 pullDirection = -drawPosition.normalized;
+			float angleDegrees = 57.29578f * Mathf.Atan2(pullDirection.y, pullDirection.x);
+			Quaternion padRotation = Quaternion.AngleAxis(angleDegrees, Vector3.forward);
 			if (m_state == Slingshot.State.Free)
 			{
-				float num = 2f * drawPosition.sqrMagnitude;
-				if (num < 1f)
+				float pullAmount = 2f * drawPosition.sqrMagnitude;
+				if (pullAmount < 1f)
 				{
-					quaternion = Quaternion.RotateTowards(quaternion, Quaternion.AngleAxis(0f, Vector3.forward), 180f * (1f - num));
+					padRotation = Quaternion.RotateTowards(padRotation, Quaternion.AngleAxis(0f, Vector3.forward), 180f * (1f - pullAmount));
 				}
 			}
-			m_pad.transform.rotation = quaternion;
+			m_pad.transform.rotation = padRotation;
 		}
 
 		public bool IsFree()

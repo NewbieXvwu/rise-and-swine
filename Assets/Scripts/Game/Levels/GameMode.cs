@@ -59,16 +59,16 @@ namespace RiseAndSwine.Levels
 			EventManager.Connect(new EventManager.OnEvent<Pig.PigOutOfBounds>(OnPigOutOfBounds));
 			levelManager = newLevelManager;
 			levelStart = WPFMonoBehaviour.FindSceneObjectOfType<LevelStart>();
-			Vector3 position = (!levelStart) ? Vector3.zero : levelStart.transform.position;
+			Vector3 levelStartPosition = (!levelStart) ? Vector3.zero : levelStart.transform.position;
 			if (gameData.m_contraptionPrefab)
 			{
-				Transform transform = UnityEngine.Object.Instantiate(gameData.m_contraptionPrefab, position, Quaternion.identity);
-				ContraptionProto = transform.GetComponent<Contraption>();
+				Transform contraptionTransform = UnityEngine.Object.Instantiate(gameData.m_contraptionPrefab, levelStartPosition, Quaternion.identity);
+				ContraptionProto = contraptionTransform.GetComponent<Contraption>();
 			}
 			if (gameData.m_hudPrefab)
 			{
-				Transform transform2 = UnityEngine.Object.Instantiate(gameData.m_hudPrefab, position, Quaternion.identity);
-				transform2.parent = levelManager.transform;
+				Transform hudTransform = UnityEngine.Object.Instantiate(gameData.m_hudPrefab, levelStartPosition, Quaternion.identity);
+				hudTransform.parent = levelManager.transform;
 			}
 			if (!ContraptionProto)
 			{
@@ -91,8 +91,8 @@ namespace RiseAndSwine.Levels
 			switch (data.type)
 			{
 				case UIEvent.Type.Building:
-					const float unusedAssetUnloadIntervalSeconds = 600f;
-					if (resourceUnloadTimer > unusedAssetUnloadIntervalSeconds)
+					const float assetUnloadIntervalSeconds = 600f;
+					if (resourceUnloadTimer > assetUnloadIntervalSeconds)
 					{
 						resourceUnloadTimer = 0f;
 						Resources.UnloadUnusedAssets();
@@ -110,12 +110,12 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.Play:
 					if (!levelManager.ConstructionUI.IsDragging())
 					{
-						LevelManager.GameState gameState = (levelManager.gameState != LevelManager.GameState.Building) ? LevelManager.GameState.Continue : LevelManager.GameState.Running;
+						LevelManager.GameState playState = (levelManager.gameState != LevelManager.GameState.Building) ? LevelManager.GameState.Continue : LevelManager.GameState.Running;
 						if (levelManager.gameState == LevelManager.GameState.Building)
 						{
 							Singleton<AudioManager>.Instance.Play2dEffect(gameData.commonAudioCollection.buildContraption);
 						}
-						levelManager.SetGameState(gameState);
+						levelManager.SetGameState(playState);
 					}
 					break;
 				case UIEvent.Type.LevelSelection:
@@ -135,8 +135,8 @@ namespace RiseAndSwine.Levels
 					break;
 				case UIEvent.Type.Preview:
 					{
-						LevelManager.GameState gameState2 = (levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PreviewWhileBuilding : LevelManager.GameState.PreviewWhileRunning;
-						levelManager.SetGameState(gameState2);
+						LevelManager.GameState previewState = (levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PreviewWhileBuilding : LevelManager.GameState.PreviewWhileRunning;
+						levelManager.SetGameState(previewState);
 						break;
 					}
 				case UIEvent.Type.Clear:
@@ -144,8 +144,8 @@ namespace RiseAndSwine.Levels
 					break;
 				case UIEvent.Type.Pause:
 					{
-						LevelManager.GameState gameState3 = (levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PausedWhileBuilding : LevelManager.GameState.PausedWhileRunning;
-						levelManager.SetGameState(gameState3);
+						LevelManager.GameState pauseState = (levelManager.gameState != LevelManager.GameState.Running) ? LevelManager.GameState.PausedWhileBuilding : LevelManager.GameState.PausedWhileRunning;
+						levelManager.SetGameState(pauseState);
 						break;
 					}
 				case UIEvent.Type.ReplayLevel:
@@ -153,12 +153,12 @@ namespace RiseAndSwine.Levels
 					if (levelManager.IsDarkLevel)
 					{
 						LightManager.enabledLightPositions = new List<Vector3>();
-						PointLightSource[] array = UnityEngine.Object.FindObjectsByType<PointLightSource>();
-						for (int i = 0; i < array.Length; i++)
+						PointLightSource[] lightSources = UnityEngine.Object.FindObjectsByType<PointLightSource>();
+						for (int lightIndex = 0; lightIndex < lightSources.Length; lightIndex++)
 						{
-							if (array[i].isEnabled)
+							if (lightSources[lightIndex].isEnabled)
 							{
-								LightManager.enabledLightPositions.Add(array[i].transform.position);
+								LightManager.enabledLightPositions.Add(lightSources[lightIndex].transform.position);
 							}
 						}
 					}
@@ -166,8 +166,8 @@ namespace RiseAndSwine.Levels
 					break;
 				case UIEvent.Type.ActivateRockets:
 					{
-						Rocket[] componentsInChildren = ContraptionRunning.GetComponentsInChildren<Rocket>();
-						foreach (Rocket rocket in componentsInChildren)
+						Rocket[] rockets = ContraptionRunning.GetComponentsInChildren<Rocket>();
+						foreach (Rocket rocket in rockets)
 						{
 							rocket.ProcessTouch();
 						}
@@ -175,10 +175,10 @@ namespace RiseAndSwine.Levels
 					}
 				case UIEvent.Type.ActivateEngines:
 					{
-						Engine[] componentsInChildren2 = ContraptionRunning.GetComponentsInChildren<Engine>();
-						if (componentsInChildren2.Length > 0)
+						Engine[] engines = ContraptionRunning.GetComponentsInChildren<Engine>();
+						if (engines.Length > 0)
 						{
-							componentsInChildren2[0].ProcessTouch();
+							engines[0].ProcessTouch();
 						}
 						else
 						{
@@ -188,14 +188,14 @@ namespace RiseAndSwine.Levels
 					}
 				case UIEvent.Type.BackFromPreview:
 					{
-						LevelManager.GameState gameState4 = (levelManager.gameState != LevelManager.GameState.PreviewWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
-						levelManager.SetGameState(gameState4);
+						LevelManager.GameState previewExitState = (levelManager.gameState != LevelManager.GameState.PreviewWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
+						levelManager.SetGameState(previewExitState);
 						break;
 					}
 				case UIEvent.Type.ContinueFromPause:
 					{
-						LevelManager.GameState gameState5 = (levelManager.gameState != LevelManager.GameState.PausedWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
-						levelManager.SetGameState(gameState5);
+						LevelManager.GameState pauseExitState = (levelManager.gameState != LevelManager.GameState.PausedWhileRunning) ? LevelManager.GameState.Building : LevelManager.GameState.Continue;
+						levelManager.SetGameState(pauseExitState);
 						break;
 					}
 				case UIEvent.Type.ReplayFlight:
@@ -231,11 +231,11 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.ApplySuperGlue:
 					if (levelManager.LevelAllowsSuperGlue)
 					{
-						int num = GameProgress.SuperGlueCount();
-						if (num > 0 || ContraptionProto.HasRegularGlue)
+						int superGlueCount = GameProgress.SuperGlueCount();
+						if (superGlueCount > 0 || ContraptionProto.HasRegularGlue)
 						{
-							num += ((!ContraptionProto.HasRegularGlue) ? -1 : 1);
-							GameProgress.SetSuperGlueCount(num);
+							superGlueCount += ((!ContraptionProto.HasRegularGlue) ? -1 : 1);
+							GameProgress.SetSuperGlueCount(superGlueCount);
 							GameProgress.Save();
 							if (ContraptionProto.HasRegularGlue)
 							{
@@ -249,7 +249,7 @@ namespace RiseAndSwine.Levels
 							{
 								ContraptionProto.ApplySuperGlue(Glue.Type.Regular);
 							}
-							EventManager.Send(new InGameBuildMenu.ApplySuperGlueEvent(num, ContraptionProto.HasRegularGlue));
+							EventManager.Send(new InGameBuildMenu.ApplySuperGlueEvent(superGlueCount, ContraptionProto.HasRegularGlue));
 						}
 						else
 						{
@@ -260,14 +260,14 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.ApplySuperMagnet:
 					if (levelManager.LevelAllowsSuperMagnet)
 					{
-						int num2 = GameProgress.SuperMagnetCount();
-						if (num2 > 0 || ContraptionProto.HasSuperMagnet)
+						int superMagnetCount = GameProgress.SuperMagnetCount();
+						if (superMagnetCount > 0 || ContraptionProto.HasSuperMagnet)
 						{
-							num2 += ((!ContraptionProto.HasSuperMagnet) ? -1 : 1);
-							GameProgress.SetSuperMagnetCount(num2);
+							superMagnetCount += ((!ContraptionProto.HasSuperMagnet) ? -1 : 1);
+							GameProgress.SetSuperMagnetCount(superMagnetCount);
 							GameProgress.Save();
 							ContraptionProto.HasSuperMagnet = !ContraptionProto.HasSuperMagnet;
-							EventManager.Send(new InGameBuildMenu.ApplySuperMagnetEvent(num2, ContraptionProto.HasSuperMagnet));
+							EventManager.Send(new InGameBuildMenu.ApplySuperMagnetEvent(superMagnetCount, ContraptionProto.HasSuperMagnet));
 						}
 						else
 						{
@@ -278,14 +278,14 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.ApplyTurboCharge:
 					if (levelManager.LevelAllowsTurboCharge)
 					{
-						int num3 = GameProgress.TurboChargeCount();
-						if (num3 > 0 || ContraptionProto.HasTurboCharge)
+						int turboChargeCount = GameProgress.TurboChargeCount();
+						if (turboChargeCount > 0 || ContraptionProto.HasTurboCharge)
 						{
-							num3 += ((!ContraptionProto.HasTurboCharge) ? -1 : 1);
-							GameProgress.SetTurboChargeCount(num3);
+							turboChargeCount += ((!ContraptionProto.HasTurboCharge) ? -1 : 1);
+							GameProgress.SetTurboChargeCount(turboChargeCount);
 							GameProgress.Save();
 							ContraptionProto.HasTurboCharge = !ContraptionProto.HasTurboCharge;
-							EventManager.Send(new InGameBuildMenu.ApplyTurboChargeEvent(num3, ContraptionProto.HasTurboCharge));
+							EventManager.Send(new InGameBuildMenu.ApplyTurboChargeEvent(turboChargeCount, ContraptionProto.HasTurboCharge));
 						}
 						else
 						{
@@ -305,22 +305,22 @@ namespace RiseAndSwine.Levels
 				case UIEvent.Type.ApplyNightVision:
 					if (levelManager.IsDarkLevel && levelManager.LightManager != null)
 					{
-						int num4 = GameProgress.NightVisionCount();
-						if (num4 > 0 || ContraptionProto.HasNightVision)
+						int nightVisionCount = GameProgress.NightVisionCount();
+						if (nightVisionCount > 0 || ContraptionProto.HasNightVision)
 						{
-							num4 += ((!ContraptionProto.HasNightVision) ? -1 : 1);
-							GameProgress.SetNightVisionCount(num4);
+							nightVisionCount += ((!ContraptionProto.HasNightVision) ? -1 : 1);
+							GameProgress.SetNightVisionCount(nightVisionCount);
 							GameProgress.Save();
 							ContraptionProto.HasNightVision = !ContraptionProto.HasNightVision;
-							EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(num4, ContraptionProto.HasNightVision));
+							EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(nightVisionCount, ContraptionProto.HasNightVision));
 						}
 						else if (ContraptionProto.HasNightVision)
 						{
 							levelManager.ConstructionUI.ApplyNightVision(false);
-							num4++;
-							GameProgress.SetNightVisionCount(num4);
+							nightVisionCount++;
+							GameProgress.SetNightVisionCount(nightVisionCount);
 							GameProgress.Save();
-							EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(num4, ContraptionProto.HasNightVision));
+							EventManager.Send(new InGameBuildMenu.ApplyNightVisionEvent(nightVisionCount, ContraptionProto.HasNightVision));
 						}
 						else
 						{
@@ -404,9 +404,9 @@ namespace RiseAndSwine.Levels
 					GameProgress.AddSuperMagnet(1);
 					EventManager.Send(new InGameBuildMenu.ApplySuperMagnetEvent(GameProgress.SuperMagnetCount(), false));
 				}
-				foreach (BasePart basePart in ContraptionProto.Parts)
+				foreach (BasePart part in ContraptionProto.Parts)
 				{
-					ContraptionProto.DataSet.AddPart(basePart.m_coordX, basePart.m_coordY, (int)basePart.m_partType, basePart.customPartIndex, basePart.m_gridRotation, basePart.m_flipped);
+					ContraptionProto.DataSet.AddPart(part.m_coordX, part.m_coordY, (int)part.m_partType, part.customPartIndex, part.m_gridRotation, part.m_flipped);
 				}
 				ContraptionProto.SaveContraption(GetCurrentContraptionName());
 				levelManager.ConstructionUI.ClearContraption();
@@ -414,17 +414,17 @@ namespace RiseAndSwine.Levels
 				ContraptionProto = null;
 			}
 			CurrentContraptionIndex = slotIndex;
-			Vector3 position = (!levelStart) ? Vector3.zero : levelStart.transform.position;
+			Vector3 levelStartPosition = (!levelStart) ? Vector3.zero : levelStart.transform.position;
 			if (gameData.m_contraptionPrefab)
 			{
-				Transform transform = UnityEngine.Object.Instantiate(gameData.m_contraptionPrefab, position, Quaternion.identity);
-				ContraptionProto = transform.GetComponent<Contraption>();
+				Transform contraptionTransform = UnityEngine.Object.Instantiate(gameData.m_contraptionPrefab, levelStartPosition, Quaternion.identity);
+				ContraptionProto = contraptionTransform.GetComponent<Contraption>();
 			}
 			levelManager.ConstructionUI.SetCurrentContraption();
 			BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
-			foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
+			foreach (ConstructionUI.PartDesc descriptor in levelManager.ConstructionUI.PartDescriptors)
 			{
-				EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send(new PartCountChanged(descriptor.part.m_partType, descriptor.CurrentCount));
 			}
 			levelManager.ConstructionUI.SetMoveButtonStates();
 			levelManager.SetGameState(LevelManager.GameState.Building);
@@ -438,30 +438,30 @@ namespace RiseAndSwine.Levels
 				Destroy(ContraptionRunning.gameObject);
 				ContraptionRunning = null;
 			}
-			List<GameObject> list = new List<GameObject>(GameObject.FindGameObjectsWithTag("ParticleEmitter"));
-			foreach (GameObject go in list)
+			List<GameObject> particleEmitters = new List<GameObject>(GameObject.FindGameObjectsWithTag("ParticleEmitter"));
+			foreach (GameObject emitter in particleEmitters)
 			{
-				Destroy(go);
+				Destroy(emitter);
 			}
 		}
 
 		public string GetContraptionNameAtSlot(int slotIndex)
 		{
-			string result;
+			string contraptionName;
 			if (levelManager.IsSandbox && CurrentContraptionIndex > 0)
 			{
-				result = string.Format("{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, CurrentContraptionIndex);
+				contraptionName = string.Format("{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, CurrentContraptionIndex);
 			}
 			else if (this is CakeRaceMode)
 			{
 				int currentTrackIndex = (this as CakeRaceMode).CurrentTrackIndex;
-				result = string.Format("cr_{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, currentTrackIndex);
+				contraptionName = string.Format("cr_{0}_{1}", Singleton<GameManager>.Instance.CurrentSceneName, currentTrackIndex);
 			}
 			else
 			{
-				result = Singleton<GameManager>.Instance.CurrentSceneName;
+				contraptionName = Singleton<GameManager>.Instance.CurrentSceneName;
 			}
-			return result;
+			return contraptionName;
 		}
 
 		public string GetCurrentContraptionName()
@@ -475,16 +475,16 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			foreach (ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit in cds.ContraptionDatasetList)
+			foreach (ContraptionDataset.ContraptionDatasetUnit unit in cds.ContraptionDatasetList)
 			{
-				ConstructionUI.PartDesc partDesc = levelManager.ConstructionUI.FindPartDesc((BasePart.PartType)contraptionDatasetUnit.partType);
-				if (partDesc != null)
+				ConstructionUI.PartDesc descriptor = levelManager.ConstructionUI.FindPartDesc((BasePart.PartType)unit.partType);
+				if (descriptor != null)
 				{
-					BasePart customPart = gameData.GetCustomPart(partDesc.part.m_partType, contraptionDatasetUnit.customPartIndex);
+					BasePart customPart = gameData.GetCustomPart(descriptor.part.m_partType, unit.customPartIndex);
 					if (customPart != null)
 					{
-						levelManager.BuildPart(contraptionDatasetUnit, customPart);
-						partDesc.useCount++;
+						levelManager.BuildPart(unit, customPart);
+						descriptor.useCount++;
 					}
 				}
 			}
@@ -492,14 +492,14 @@ namespace RiseAndSwine.Levels
 
 		private void PreBuildContraption(ContraptionDataset cds)
 		{
-			foreach (ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit in cds.ContraptionDatasetList)
+			foreach (ContraptionDataset.ContraptionDatasetUnit unit in cds.ContraptionDatasetList)
 			{
-				GameObject part = gameData.GetPart((BasePart.PartType)contraptionDatasetUnit.partType);
-				if (part)
+				GameObject partObject = gameData.GetPart((BasePart.PartType)unit.partType);
+				if (partObject)
 				{
-					BasePart component = part.GetComponent<BasePart>();
-					BasePart basePart = levelManager.BuildPart(contraptionDatasetUnit, component);
-					basePart.m_static = true;
+					BasePart partComponent = partObject.GetComponent<BasePart>();
+					BasePart builtPart = levelManager.BuildPart(unit, partComponent);
+					builtPart.m_static = true;
 					ContraptionProto.IncreaseStaticPartCount();
 				}
 			}

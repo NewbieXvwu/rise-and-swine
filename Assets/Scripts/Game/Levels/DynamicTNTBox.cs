@@ -9,8 +9,20 @@ using UnityEngine;
 
 namespace RiseAndSwine.Levels
 {
-	public class DynamicTNTBox : WPFMonoBehaviour
+	public class DynamicTNTBox : WPFMonoBehaviour, ICreationOrdered
 	{
+		// Taken at component construction so LightManager can reproduce Unity
+		// 2017.4's newest-first FindObjectsOfType order for DynamicTNTBox owners.
+		[NonSerialized]
+		private CreationKey m_creationKey = CreationKey.Take();
+
+		CreationKey ICreationOrdered.CreationKey => m_creationKey;
+
+		void ICreationOrdered.SetLoaderRecord(int record)
+		{
+			m_creationKey = m_creationKey.WithRecord(record);
+		}
+
 		private void OnCollisionEnter(Collision c)
 		{
 			float magnitude = c.relativeVelocity.magnitude;

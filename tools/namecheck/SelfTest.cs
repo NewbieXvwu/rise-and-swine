@@ -1046,18 +1046,61 @@ internal static class SelfTest
 				() => Replace(contraption, "\t\t[XmlAttribute(\"partType\")]\n", ""),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new",
-				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used");
+				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used",
+				"the XML name \"partType\" comes from a C# name; give it explicitly with [XmlElement(\"partType\")]");
 
 			Check(
 				fixture,
 				failures,
-				"rename the public list XmlSerializer writes",
-				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				"change the XML name of the contraption part list",
+				() => Replace(contraption, "[XmlArray(\"ContraptionDatasetList\")]", "[XmlArray(\"Parts\")]"),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/Parts\" is new",
 				// every element under the list moves with it
 				"wpf-names string \"ContraptionDataset/Parts/",
 				"\"ContraptionDataset/ContraptionDatasetList");
+
+			// The list's XML name is explicit, so the C# property can be renamed.
+			CheckClean(
+				fixture,
+				failures,
+				"rename the public list property XmlSerializer writes",
+				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				Restorer(contraption));
+
+			Check(
+				fixture,
+				failures,
+				"drop the XML name of the contraption part list",
+				() => Replace(contraption, "[XmlArray(\"ContraptionDatasetList\")]", "[XmlArray]"),
+				Restorer(contraption),
+				"the XML name \"ContraptionDatasetList\" comes from a C# name; give it explicitly with [XmlArray(\"ContraptionDatasetList\")]");
+
+			// The item name equals the class name, so dropping it changes no path;
+			// only the explicit-name rule sees it.
+			Check(
+				fixture,
+				failures,
+				"drop the [XmlArrayItem] name of the contraption parts",
+				() => Replace(contraption, "\t\t[XmlArrayItem(\"ContraptionDatasetUnit\")]\n", ""),
+				Restorer(contraption),
+				"the XML name \"ContraptionDatasetUnit\" comes from a C# name; give it explicitly with [XmlArrayItem(\"ContraptionDatasetUnit\")]");
+
+			Check(
+				fixture,
+				failures,
+				"put an XML name on a field XmlSerializer skips",
+				() => Replace(contraption, "\t\tprotected List<ContraptionDatasetUnit> m_contraptionDataSet", "\t\t[XmlArray(\"Parts\")]\n\t\tprotected List<ContraptionDatasetUnit> m_contraptionDataSet"),
+				Restorer(contraption),
+				"XmlSerializer ignores [XmlArray] on a member that is not a public instance member");
+
+			Check(
+				fixture,
+				failures,
+				"drop the XML root name of the contraption",
+				() => Replace(contraption, "[XmlRoot(\"ContraptionDataset\")]", "[XmlRoot]"),
+				Restorer(contraption),
+				"the XML name \"ContraptionDataset\" comes from a C# name; give it explicitly with [XmlRoot(\"ContraptionDataset\")]");
 
 			var customizePart = Script(fixture, "CustomizePartUI.cs");
 			Check(
@@ -1210,6 +1253,7 @@ internal static class SelfTest
 				Restorer(gameData),
 				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
+			CheckModdingApi(fixture, failures);
 
 			Check(
 				fixture,
@@ -1338,25 +1382,35 @@ internal static class SelfTest
 				() => Replace(settingsData, "Name == \"Single\"", "Name == \"Float\""),
 				Restorer(settingsData),
 				"xml-names string \"Float\" is new",
-				"xml-names.txt: \"Single\" is listed but no longer used");
+				"SettingsData writes the element tag \"Single\", which LoadXml does not read",
+				"LoadXml reads the element tag \"Float\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
 				failures,
 				"change the element tag SettingsData writes",
-				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
+				() => Replace(settingsData, "int => \"Int32\"", "int => \"Int\""),
 				Restorer(settingsData),
-				"xml-names string \"{}\" is new",
-				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+				"xml-names string \"Int\" is new",
+				"SettingsData writes the element tag \"Int\", which LoadXml does not read",
+				"LoadXml reads the element tag \"Int32\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
 				failures,
-				"write another object's type name as the SettingsData tag",
-				() => Replace(settingsData, ".Value.GetType().Name)", ".Key.GetType().Name)"),
+				"write a value's CLR type name as a SettingsData tag",
+				() => Replace(settingsData, "int => \"Int32\"", "int => value.GetType().Name"),
 				Restorer(settingsData),
-				"xml-names string \"{KeyValuePair.Key.GetType().Name}\" is new",
-				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+				"SettingsData writes an element tag that is not a string literal (\"value.GetType().Name\")",
+				"LoadXml reads the element tag \"Int32\", which SettingsData.Save never writes");
+
+			Check(
+				fixture,
+				failures,
+				"write the SettingsData tag from the value's type directly",
+				() => Replace(settingsData, "WriteStartElement(ElementTag(keyValuePair.Value))", "WriteStartElement(keyValuePair.Value.GetType().Name)"),
+				Restorer(settingsData),
+				"SettingsData writes an element tag that is not spelled out (\"keyValuePair.Value.GetType().Name\")");
 
 			Check(
 				fixture,
@@ -1370,13 +1424,25 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename the contraption part class XmlSerializer names an element after",
-				() => Replace(contraption, "ContraptionDatasetUnit", "PartUnit"),
+				"change the XML name of the contraption parts",
+				() => Replace(contraption, "[XmlArrayItem(\"ContraptionDatasetUnit\")]", "[XmlArrayItem(\"PartUnit\")]"),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit\" is new",
 				// every attribute under the element moves with it
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit@",
 				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit");
+
+			// The item name is explicit, so the C# class can be renamed.
+			CheckClean(
+				fixture,
+				failures,
+				"rename the contraption part class",
+				() =>
+				{
+					Replace(contraption, "ContraptionDatasetUnit", "PartUnit");
+					Replace(contraption, "[XmlArrayItem(\"PartUnit\")]", "[XmlArrayItem(\"ContraptionDatasetUnit\")]");
+				},
+				Restorer(contraption));
 
 			var starLevelTransition = Script(fixture, "StarLevelTransition.cs");
 			Check(
@@ -1680,6 +1746,223 @@ internal static class SelfTest
 		}
 		CheckStyleMove(Path.Combine(root, "style-move"), failures);
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
+		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
+		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+	}
+
+	private static void Commit(string root, string message)
+	{
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", message);
+	}
+
+	// A base from before the per-file layout keeps the ratchet through the
+	// old single file; a base with no baseline at all is an error, not a
+	// reason to skip the comparison.
+	private static void CheckStyleLegacyBase(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad; }");
+		StyleChecks.Git(root, "init", "-q");
+		Commit(root, "No baseline");
+		// The working tree has a baseline, so only the base is missing one.
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
+		foreach (var write in new[] { false, true })
+		{
+			var problems = new List<string>();
+			StyleChecks.Run(root, write, baseRef: "HEAD", problems, []);
+			s_breakages++;
+			if (!problems.Any(problem => problem.Contains("HEAD: has no style baseline", StringComparison.Ordinal))
+				|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt")))
+			{
+				failures.Add($"style legacy: a base without a baseline should fail (write: {write}); got {string.Join(" | ", problems)}");
+			}
+		}
+		File.Delete(Path.Combine(root, StyleChecks.CategoriesFile));
+		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"),
+			"# path|category|count\n# categories: field-name global-type unity-null\nAssets/A.cs|field-name|1\nAssets/A.cs|global-type|1\n");
+		Commit(root, "Legacy baseline");
+		File.Delete(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var written = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", written, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", written, []);
+		s_cleanChanges++;
+		var file = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/A.cs.txt");
+		if (written.Count > 0 || !File.Exists(file) || File.ReadAllText(file) != "field-name|1\nglobal-type|1\n")
+		{
+			failures.Add($"style legacy: the writer should split a legacy base: {string.Join(" | ", written)}");
+		}
+		File.WriteAllText(Path.Combine(root, "Assets/A.cs"), "internal class A { private int bad, worse; }");
+		File.WriteAllText(file, "field-name|2\nglobal-type|1\n");
+		var grown = new List<string>();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", grown, []);
+		s_breakages++;
+		if (!grown.Any(problem => problem.Contains("baseline grew for Assets/A.cs|field-name (1 → 2)", StringComparison.Ordinal)))
+		{
+			failures.Add($"style legacy: growth over a legacy base should fail; got {string.Join(" | ", grown)}");
+		}
+	}
+
+	// The baseline's rows as "path|category|count" lines, for assertions.
+	private static string StyleRows(string root)
+	{
+		var folder = Path.Combine(root, StyleChecks.BaselineDirectory);
+		return string.Concat(Directory.EnumerateFiles(Path.Combine(folder, "Assets"), "*.txt", SearchOption.AllDirectories)
+			.Order(StringComparer.Ordinal)
+			.SelectMany(file => File.ReadAllLines(file).Select(line =>
+				$"{Path.GetRelativePath(folder, file).Replace('\\', '/')[..^".txt".Length]}|{line}\n")));
+	}
+
+	// The per-file layout: one baseline file per source, each exactly as the
+	// writer writes it, so a stale, empty, misplaced or hand-edited file fails.
+	private static void CheckStyleLayout(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets/Deep/Folder"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"),
+			"internal class Debt { private int bad; private int Value() => 31; }");
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), "namespace Fixture { internal class Clean { } }");
+		File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad; } }");
+		StyleChecks.Git(root, "init", "-q");
+		var problems = new List<string>();
+		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
+		var debt = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep/Folder/Debt.cs.txt");
+		var other = Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Other.cs.txt");
+		if (problems.Count > 0 || !File.Exists(debt) || File.ReadAllText(debt) != "field-name|1\nglobal-type|1\nmagic-number|1\n"
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"))
+			|| File.ReadAllText(other) != "field-name|1\n"
+			|| !File.ReadAllText(Path.Combine(root, StyleChecks.CategoriesFile)).Contains("\nmagic-number\n", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: expected one sorted file per source with debt and the categories file: {string.Join(" | ", problems)}");
+		}
+		Commit(root, "Style layout fixture");
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: the generated baseline should pass against itself: {string.Join(" | ", problems)}");
+		}
+
+		void Expect(string name, string needle, Action change)
+		{
+			change();
+			var found = new List<string>();
+			StyleChecks.Run(root, write: false, baseRef: "HEAD", found, []);
+			s_breakages++;
+			if (!found.Any(problem => problem.Contains(needle, StringComparison.Ordinal)))
+			{
+				failures.Add($"style layout: {name} should report `{needle}`; got {string.Join(" | ", found)}");
+			}
+			StyleChecks.Git(root, "reset", "-q", "--hard");
+			StyleChecks.Git(root, "clean", "-qfd");
+		}
+		var categories = Path.Combine(root, StyleChecks.CategoriesFile);
+		Expect("a lower count", "Debt.bad (1 found, 0 allowed)",
+			() => File.WriteAllText(debt, "global-type|1\nmagic-number|1\n"));
+		Expect("a higher count", "Assets/Deep/Folder/Debt.cs|magic-number: 2 → 1; regenerate",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|2\n"));
+		Expect("growth over the base", "baseline grew for Assets/Other.cs|field-name (1 → 2)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Other.cs"), "namespace Fixture { internal class Other { private int bad, worse; } }");
+			File.WriteAllText(other, "field-name|2\n");
+		});
+		Expect("a deleted source's file", "Assets/Other.cs|field-name: 1 → 0; regenerate",
+			() => File.Delete(Path.Combine(root, "Assets/Other.cs")));
+		// The base's allowance follows the move, so the file left at the old
+		// path is more than the old path may keep.
+		Expect("a moved source's file", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/Deep/Other.cs"));
+		Expect("unsorted rows", "Debt.cs.txt: not in the writer's form",
+			() => File.WriteAllText(debt, "magic-number|1\nglobal-type|1\nfield-name|1\n"));
+		Expect("a comment", "Debt.cs.txt: invalid or duplicate baseline entry: # note",
+			() => File.WriteAllText(debt, "# note\nfield-name|1\nglobal-type|1\nmagic-number|1\n"));
+		Expect("a duplicate row", "Debt.cs.txt: invalid or duplicate baseline entry: field-name|1",
+			() => File.AppendAllText(debt, "field-name|1\n"));
+		Expect("an old three-column row", "invalid or duplicate baseline entry: Assets/Deep/Folder/Debt.cs|field-name|1",
+			() => File.WriteAllText(debt, "Assets/Deep/Folder/Debt.cs|field-name|1\n"));
+		Expect("an empty file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), ""));
+		Expect("a blank file", "Clean.cs.txt: empty baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "\n\n"));
+		Expect("a byte order mark", "Debt.cs.txt: starts with a UTF-8 byte order mark",
+			() => File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true)));
+		// unity-null has no row, but the categories file keeps it sealed.
+		const string unityNull = "namespace Fixture { internal class Clean { private bool Check(UnityEngine.Object target) => target is null; } }";
+		Expect("a sealed category coming back", "baseline grew for Assets/Clean.cs|unity-null (0 → 1)", () =>
+		{
+			File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+			File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt"), "unity-null|1\n");
+		});
+		// Nor can the writer seed it again.
+		File.WriteAllText(Path.Combine(root, "Assets/Clean.cs"), unityNull);
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("Assets/Clean.cs:1: unity-null:", StringComparison.Ordinal)
+				&& problem.EndsWith("(1 found, 0 allowed)", StringComparison.Ordinal))
+			|| File.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Clean.cs.txt")))
+		{
+			failures.Add($"style layout: the writer should refuse a sealed category; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		Expect("a case-only rename before regeneration", "baseline grew for Assets/Other.cs|field-name (0 → 1)",
+			() => StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs"));
+
+		// The writer fixes a case-only rename in Git too: on a
+		// case-insensitive file system rewriting the file would not.
+		StyleChecks.Git(root, "mv", "Assets/Other.cs", "Assets/other.cs");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		var recorded = StyleChecks.Git(root, "ls-files", "--", StyleChecks.BaselineDirectory + "/Assets");
+		if (problems.Count > 0 || !recorded.Contains("Assets/other.cs.txt", StringComparison.Ordinal)
+			|| recorded.Contains("Assets/Other.cs.txt", StringComparison.Ordinal))
+		{
+			failures.Add($"style layout: a case-only rename should be recorded in Git and pass: {recorded} {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard");
+		StyleChecks.Git(root, "clean", "-qfd");
+
+		// A byte order mark in the base is not part of a category name, so
+		// it cannot make the same rows look like growth.
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n", new UTF8Encoding(true));
+		Commit(root, "Byte order mark");
+		File.WriteAllText(debt, "field-name|1\nglobal-type|1\nmagic-number|1\n");
+		problems.Clear();
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a byte order mark in the base should not count as growth: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "reset", "-q", "--hard", "HEAD~1");
+		Expect("a file outside Assets", "style-debt/Notes.txt: not a baseline file",
+			() => File.WriteAllText(Path.Combine(root, StyleChecks.BaselineDirectory, "Notes.txt"), "field-name|1\n"));
+		Expect("a file without the suffix", "Assets/Deep/Folder/Debt.cs: not a baseline file",
+			() => File.Copy(debt, debt[..^".txt".Length]));
+		Expect("a dropped category", "categories.txt: not in the writer's form",
+			() => File.WriteAllText(categories, File.ReadAllText(categories).Replace("unity-null\n", "")));
+		Expect("no categories file", "categories.txt: missing baseline", () => File.Delete(categories));
+
+		// Cleaning a file up removes its baseline file and the folders left empty.
+		File.WriteAllText(Path.Combine(root, "Assets/Deep/Folder/Debt.cs"), "namespace Fixture { internal class Debt { } }");
+		problems.Clear();
+		StyleChecks.Run(root, write: true, baseRef: "HEAD", problems, []);
+		s_cleanChanges++;
+		if (problems.Count > 0 || File.Exists(debt) || Directory.Exists(Path.Combine(root, StyleChecks.BaselineDirectory, "Assets/Deep"))
+			|| !File.Exists(other))
+		{
+			failures.Add($"style layout: the writer should delete a cleaned file's baseline and its empty folders: {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Run(root, write: false, baseRef: "HEAD", problems, []);
+		if (problems.Count > 0)
+		{
+			failures.Add($"style layout: a cleaned file should pass after regeneration: {string.Join(" | ", problems)}");
+		}
 	}
 
 	private static void CheckStyleUntracked(string root, List<string> failures)
@@ -1687,7 +1970,8 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(root, "Assets"));
 		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
-		File.WriteAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"), "");
+		Directory.CreateDirectory(Path.Combine(root, StyleChecks.BaselineDirectory));
+		File.WriteAllText(Path.Combine(root, StyleChecks.CategoriesFile), "");
 		StyleChecks.Git(root, "init", "-q");
 		// Not added to the index: the check must see it anyway.
 		File.WriteAllText(Path.Combine(root, "Assets/UntrackedDebt.cs"), "internal class UntrackedDebt { private int skipped; }\n");
@@ -1707,7 +1991,6 @@ internal static class SelfTest
 		Directory.CreateDirectory(Path.Combine(assets, "Assembly-CSharp-firstpass"));
 		Directory.CreateDirectory(Path.Combine(assets, "Editor"));
 		Directory.CreateDirectory(Path.Combine(assets, "Tests"));
-		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
 		var before = Path.Combine(assets, "Before.cs");
 		var after = Path.Combine(assets, "After.cs");
 		var source = """
@@ -1741,7 +2024,7 @@ internal static class SelfTest
 		File.WriteAllText(Path.Combine(assets, "Ignored.cs"), "internal class Ignored { private int ignored; }");
 		var problems = new List<string>();
 		StyleChecks.Run(root, write: true, baseRef: null, problems, []);
-		var baseline = File.ReadAllText(Path.Combine(root, "tools/namecheck/known-style-debt.txt"));
+		var baseline = StyleRows(root);
 		if (baseline.Contains("Skipped.cs") || baseline.Contains("Generated.cs") || baseline.Contains("Ignored.cs")
 			|| baseline.Contains("Deleted.cs")
 			|| !baseline.Contains("Assets/Untracked.cs|field-name|1")
@@ -2272,6 +2555,323 @@ internal static class SelfTest
 		{
 			throw new InvalidOperationException($"git {string.Join(' ', args)}: {error.Trim()}");
 		}
+	}
+
+	// The modding API snapshot (ModdingApiChecks): the snapshot and version
+	// rules through CheckAll, then the SemVer rules against a Git base in
+	// which the fixture's snapshot is committed with a probe of each kind of
+	// type the rules treat differently.
+	private static void CheckModdingApi(string fixture, List<string> failures)
+	{
+		var versionFile = Script(fixture, "ModdingApi.cs");
+		var modding = Path.GetDirectoryName(versionFile)!;
+		var ns = NamespacePrefix(versionFile);
+		var playback = Script(fixture, "AnimationPlayback.cs");
+		var state = Script(fixture, "PlaybackState.cs");
+		var enums = Script(fixture, "PlaybackEnums.cs");
+		var snapshot = Path.Combine(fixture, ModdingApiChecks.SnapshotPath);
+		var probe = Path.Combine(modding, "SelfTestApiProbe.cs");
+		var current = ModdingApiChecks.ApiVersion.Parse(File.ReadLines(snapshot).First()["version ".Length..])!.Value;
+		var patch = current with { Patch = current.Patch + 1 };
+		var minor = new ModdingApiChecks.ApiVersion(current.Major, current.Minor + 1, 0);
+		void SetVersion(ModdingApiChecks.ApiVersion version) => ReplaceOnce(versionFile, $"\"{current}\"", $"\"{version}\"");
+		void WriteProbe(string code) => File.WriteAllText(probe, InNamespace(ns.TrimEnd('.'), code), new UTF8Encoding(false));
+		var advice = "which the snapshot does not";
+
+		Check(fixture, failures, "add a public method to the modding API without updating the snapshot",
+			() => WriteProbe("public sealed partial class AnimationPlayback\n{\n\tpublic void SelfTestAdded() { }\n}\n"),
+			() => File.Delete(probe),
+			$"\"class {ns}AnimationPlayback | member | public void SelfTestAdded()\", {advice}");
+		Check(fixture, failures, "rename a serialized field of AnimationPlayback without updating the snapshot",
+			() => ReplaceOnce(playback, "private AnimationClip m_Clip;", "private AnimationClip m_SelfTestClip;"),
+			Restorer(playback),
+			$"no longer has \"class {ns}AnimationPlayback | serialized | m_Clip: UnityEngine.AnimationClip\"",
+			$"\"class {ns}AnimationPlayback | serialized | m_SelfTestClip: UnityEngine.AnimationClip\", {advice}",
+			// the prefabs and scenes that store the field lose it too
+			"AnimationPlayback.m_Clip is not a serialized field");
+		Check(fixture, failures, "bump ModdingApi.Version without updating the snapshot",
+			() => SetVersion(patch),
+			Restorer(versionFile),
+			$"records version {current} but ModdingApi.Version is {patch}");
+		Check(fixture, failures, "use a Unity type the stub does not declare in an API signature",
+			() => WriteProbe("public sealed partial class AnimationPlayback\n{\n\tpublic UnityEngine.Rigidbody SelfTestBody => null;\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestApiProbe.cs:5: UnityEngine.Rigidbody in the RiseAndSwine.Modding API does not resolve",
+			$"\"class {ns}AnimationPlayback | member | public UnityEngine.Rigidbody SelfTestBody {{ get; }}\", {advice}");
+		Check(fixture, failures, "declare a public method in an #if branch",
+			() => WriteProbe("public sealed partial class AnimationPlayback\n{\n#if SELFTEST_API\n\tpublic void SelfTestEditorOnly() { }\n#endif\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestApiProbe.cs: the RiseAndSwine.Modding API changes with #if (SELFTEST_API)");
+		var reference = Path.Combine(fixture, "Assets/NameCheckApiReference");
+		Check(fixture, failures, "add a folder to the modding assembly with an assembly reference",
+			() =>
+			{
+				Directory.CreateDirectory(reference);
+				File.WriteAllText(Path.Combine(reference, "SelfTest.asmref"), "{\n    \"reference\": \"RiseAndSwine.Modding\"\n}\n");
+				File.WriteAllText(Path.Combine(reference, "SelfTestReferenced.cs"), "namespace SelfTest\n{\n\tpublic static class SelfTestReferenced\n\t{\n\t}\n}\n");
+			},
+			() => Directory.Delete(reference, recursive: true),
+			$"\"class SelfTest.SelfTestReferenced | type | public static class SelfTest.SelfTestReferenced\", {advice}");
+
+		var moved = Path.Combine(modding, "SelfTestMoved", Path.GetFileName(enums));
+		CheckClean(fixture, failures, "move a modding file into a subfolder",
+			() =>
+			{
+				Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
+				File.Move(enums, moved);
+				File.Move(enums + ".meta", moved + ".meta");
+			},
+			() =>
+			{
+				File.Move(moved, enums);
+				File.Move(moved + ".meta", enums + ".meta");
+				Directory.Delete(Path.GetDirectoryName(moved)!);
+			});
+		CheckClean(fixture, failures, "change only a method body and an internal member in the modding assembly",
+			() =>
+			{
+				ReplaceOnce(state, "m_Completed = true;", "m_Completed = !false;");
+				ReplaceOnce(state, "internal void ClearComplete()", "internal void SelfTestClearComplete()");
+			},
+			Restorer(state));
+		CheckClean(fixture, failures, "add a [NonSerialized] field to a [Serializable] type of AnimationPlayback",
+			() => ReplaceOnce(playback, "public bool Resolved;", "public bool Resolved;\n\n\t\t\t[NonSerialized]\n\t\t\tpublic int SelfTestCache;"),
+			Restorer(playback));
+		var nested = Path.Combine(modding, "SelfTestNested");
+		CheckClean(fixture, failures, "keep a folder with its own assembly definition inside the modding folder",
+			() =>
+			{
+				Directory.CreateDirectory(nested);
+				File.WriteAllText(Path.Combine(nested, "SelfTest.Nested.asmdef"), "{\n    \"name\": \"SelfTest.Nested\"\n}\n");
+				File.WriteAllText(Path.Combine(nested, "SelfTestNested.cs"), "namespace SelfTest\n{\n\tpublic static class SelfTestNested\n\t{\n\t}\n}\n");
+			},
+			() => Directory.Delete(nested, recursive: true));
+
+		// Against a base: the snapshot with the probe's API is committed (the
+		// probe file itself stays untracked), and each case regenerates the
+		// snapshot as its author would, so only the version rules can fail.
+		var restoreOriginalSnapshot = Restorer(snapshot);
+		var restoreOriginalSource = Restorer(versionFile, playback);
+		WriteProbe("""
+			public interface ISelfTestApi
+			{
+				void Run();
+			}
+
+			public abstract class SelfTestApiBase
+			{
+				public abstract void Run();
+
+				public void Remove() { }
+
+				protected void Widen() { }
+
+				protected virtual void WidenVirtual() { }
+
+				public void Generic<T>() where T : class, System.IDisposable { }
+
+				[System.Obsolete("old")]
+				public void Deprecated() { }
+
+				[System.Obsolete("gone", true)]
+				public void Gone() { }
+			}
+
+			public sealed class SelfTestApiSealed
+			{
+			}
+
+			public class SelfTestApiOpen
+			{
+			}
+
+			public enum SelfTestApiMode
+			{
+				First = 1,
+			}
+
+			""".Replace("\r\n", "\n"));
+		var restoreSnapshot = restoreOriginalSnapshot;
+		var restoreSource = Restorer(probe, versionFile, playback);
+		var gitIdentity = new[] { "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid", "-c", "commit.gpgsign=false" };
+		var start = StyleChecks.Git(fixture, "rev-parse", "HEAD").Trim();
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			ModdingApiChecks.Run(fixture, "HEAD", update, problems);
+			return problems;
+		}
+		void Commit(string message, params string[] paths)
+		{
+			if (paths.Length > 0)
+			{
+				RunGit(fixture, ["add", "--", .. paths]);
+			}
+			RunGit(fixture, [.. gitIdentity, "commit", "-qm", message]);
+		}
+		void Case(string name, Action mutate, params string[] expected)
+		{
+			if (expected.Length > 0)
+			{
+				s_breakages++;
+			}
+			else
+			{
+				s_cleanChanges++;
+			}
+			mutate();
+			Run(update: true);
+			var problems = Run();
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"modding API: {name}: expected {(expected.Length == 0 ? "no problem" : "only " + string.Join(" | ", expected))}; got: {string.Join(" | ", problems)}");
+			}
+			restoreSource();
+			restoreSnapshot();
+		}
+		string Needs(string what, ModdingApiChecks.ApiVersion needed, ModdingApiChecks.ApiVersion actual) =>
+			$"has {what} since the merge base ({current}), so ModdingApi.Version must be {needed} or later, not {actual}";
+		const string Breaking = "a breaking change";
+		const string Compatible = "a change that breaks nothing";
+		try
+		{
+			Run(update: true);
+			restoreSnapshot = Restorer(snapshot);
+			RunGit(fixture, "add", ModdingApiChecks.SnapshotPath);
+			RunGit(fixture, [.. gitIdentity, "commit", "-qm", "Modding API"]);
+
+			Case("change nothing", () => { });
+			Case("remove a public method without a bump",
+				() => ReplaceOnce(probe, "public void Remove() { }", ""),
+				Needs(Breaking, minor, current));
+			Case("add a public method without a bump",
+				() => ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"),
+				Needs(Compatible, patch, current));
+			Case("add a type without a bump",
+				() => File.AppendAllText(probe, "namespace " + ns.TrimEnd('.') + "\n{\n\tpublic static class SelfTestApiAdded\n\t{\n\t}\n}\n"),
+				Needs(Compatible, patch, current));
+			Case("remove a deprecation without a bump",
+				() => ReplaceOnce(probe, "[System.Obsolete(\"old\")]\n\tpublic void Deprecated()", "public void Deprecated()"),
+				Needs(Compatible, patch, current));
+			Case("add a member to an interface with a patch bump",
+				() => { ReplaceOnce(probe, "\tvoid Run();", "\tvoid Run();\n\tvoid Stop();"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("add an abstract method to an abstract class with a patch bump",
+				() => { ReplaceOnce(probe, "public abstract void Run();", "public abstract void Run();\n\tpublic abstract void Stop();"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("rename a serialized field of AnimationPlayback with a patch bump",
+				() => { ReplaceOnce(playback, "private AnimationClip m_Clip;", "private AnimationClip m_SelfTestClip;"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("change an enum value with a patch bump",
+				() => { ReplaceOnce(probe, "First = 1,", "First = 2,"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("make a member an Obsolete error with a patch bump",
+				() => { ReplaceOnce(probe, "public void Remove() { }", "[System.Obsolete(\"gone\", true)]\n\tpublic void Remove() { }"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("make an enum member an Obsolete error with a patch bump",
+				() => { ReplaceOnce(probe, "First = 1,", "[System.Obsolete(\"gone\", true)]\n\tFirst = 1,"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("widen a virtual method from protected to public with a patch bump",
+				() => { ReplaceOnce(probe, "protected virtual void WidenVirtual()", "public virtual void WidenVirtual()"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("add a constraint to a generic method with a patch bump",
+				() => { ReplaceOnce(probe, "where T : class, System.IDisposable", "where T : class, System.IDisposable, new()"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			Case("seal a class with a patch bump",
+				() => { ReplaceOnce(probe, "public class SelfTestApiOpen", "public sealed class SelfTestApiOpen"); SetVersion(patch); },
+				Needs(Breaking, minor, patch));
+			var earlier = current.Patch > 0 ? current with { Patch = current.Patch - 1 }
+				: current.Minor > 0 ? current with { Minor = current.Minor - 1 }
+				: current with { Major = current.Major - 1 };
+			Case("move ModdingApi.Version back",
+				() => SetVersion(earlier),
+				$"ModdingApi.Version went back from {current} (the merge base) to {earlier}");
+
+			Case("add a virtual method with a body to an abstract class with a patch bump",
+				() => { ReplaceOnce(probe, "public abstract void Run();", "public abstract void Run();\n\tpublic virtual void Stop() { }"); SetVersion(patch); });
+			Case("deprecate a member with a patch bump",
+				() => { ReplaceOnce(probe, "public void Remove() { }", "[System.Obsolete(\"use Run\")]\n\tpublic void Remove() { }"); SetVersion(patch); });
+			Case("add a type, an interface to a class and an enum member with a patch bump",
+				() =>
+				{
+					ReplaceOnce(probe, "public sealed class SelfTestApiSealed\n{\n}", "public sealed class SelfTestApiSealed : System.IDisposable\n{\n\tpublic void Dispose() { }\n}\n\npublic static class SelfTestApiAdded\n{\n}");
+					ReplaceOnce(probe, "First = 1,", "First = 1,\n\tSecond = 2,");
+					SetVersion(patch);
+				});
+			Case("remove an Obsolete error with a patch bump",
+				() => { ReplaceOnce(probe, "[System.Obsolete(\"gone\", true)]\n\tpublic void Gone()", "public void Gone()"); SetVersion(patch); });
+			Case("widen a method that cannot be overridden from protected to public with a patch bump",
+				() => { ReplaceOnce(probe, "protected void Widen()", "public void Widen()"); SetVersion(patch); });
+			Case("unseal a class with a patch bump",
+				() => { ReplaceOnce(probe, "public sealed class SelfTestApiSealed", "public class SelfTestApiSealed"); SetVersion(patch); });
+			Case("drop a constraint of a generic method with a patch bump",
+				() => { ReplaceOnce(probe, "where T : class, System.IDisposable", "where T : class"); SetVersion(patch); });
+			Case("remove a public method with a minor bump",
+				() => { ReplaceOnce(probe, "public void Remove() { }", ""); SetVersion(minor); });
+
+			// A snapshot Git sees moved is followed; one the base had at a
+			// path Git cannot connect to this one is not silently skipped.
+			const string oldPath = "tools/namecheck/expected/modding-api-old.txt";
+			RunGit(fixture, "mv", ModdingApiChecks.SnapshotPath, oldPath);
+			Commit("Move the snapshot");
+			RunGit(fixture, "mv", oldPath, ModdingApiChecks.SnapshotPath);
+			Case("add a public method without a bump after moving the snapshot",
+				() => ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"),
+				Needs(Compatible, patch, current));
+			RunGit(fixture, "mv", ModdingApiChecks.SnapshotPath, oldPath);
+			const string checkSource = "tools/namecheck/ModdingApiChecks.cs";
+			File.WriteAllText(Path.Combine(fixture, checkSource), "// the check\n");
+			Commit("Run the check", checkSource);
+			File.Copy(Path.Combine(fixture, oldPath), snapshot, overwrite: true);
+			Case("lose the snapshot of a base that runs the check",
+				() => { },
+				"the merge base runs the modding API check but has no snapshot here");
+			RunGit(fixture, "reset", "-q", "--hard", start);
+			Commit("Modding API again", ModdingApiChecks.SnapshotPath);
+
+			// From 1.0, a breaking change needs the next major version and
+			// any other change the next minor one.
+			var one = new ModdingApiChecks.ApiVersion(1, 0, 0);
+			SetVersion(one);
+			Run(update: true);
+			Commit("Modding API 1.0", ModdingApiChecks.SnapshotPath);
+			current = one;
+			restoreSource = Restorer(probe, versionFile, playback);
+			restoreSnapshot = Restorer(snapshot);
+			var onePatch = new ModdingApiChecks.ApiVersion(1, 0, 1);
+			var oneMinor = new ModdingApiChecks.ApiVersion(1, 1, 0);
+			var two = new ModdingApiChecks.ApiVersion(2, 0, 0);
+			Case("add a public method with a patch bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"); SetVersion(onePatch); },
+				Needs(Compatible, oneMinor, onePatch));
+			Case("remove a public method with a minor bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", ""); SetVersion(oneMinor); },
+				Needs(Breaking, two, oneMinor));
+			Case("add a public method with a minor bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", "public void Remove() { }\n\tpublic void Added() { }"); SetVersion(oneMinor); });
+			Case("remove a public method with a major bump from 1.0",
+				() => { ReplaceOnce(probe, "public void Remove() { }", ""); SetVersion(two); });
+			Case("fix behaviour with a patch bump from 1.0",
+				() => SetVersion(onePatch));
+		}
+		finally
+		{
+			File.Delete(probe);
+			RunGit(fixture, "reset", "-q", "--hard", start);
+			restoreOriginalSource();
+			restoreOriginalSnapshot();
+		}
+	}
+
+	private static void ReplaceOnce(string path, string oldText, string newText)
+	{
+		var text = File.ReadAllText(path);
+		var at = text.IndexOf(oldText, StringComparison.Ordinal);
+		if (at < 0 || text.IndexOf(oldText, at + 1, StringComparison.Ordinal) >= 0)
+		{
+			throw new InvalidOperationException($"{Path.GetFileName(path)} does not contain {oldText} exactly once");
+		}
+		File.WriteAllText(path, text[..at] + newText + text[(at + oldText.Length)..]);
 	}
 
 	/// <summary>"Ns." for the namespace a file declares, or "".</summary>

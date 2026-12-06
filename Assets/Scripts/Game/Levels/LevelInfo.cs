@@ -14,27 +14,27 @@ namespace RiseAndSwine.Levels
 		{
 			if (Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
-				GameObject gameObject = LevelsUnlockDialog.Create();
-				gameObject.SetActive(true);
+				GameObject dialog = LevelsUnlockDialog.Create();
+				dialog.SetActive(true);
 			}
 		}
 
 		public static bool IsContentLimited(int episodeIndex, int levelIndex = 0)
 		{
-			bool flag = GameProgress.GetFullVersionUnlocked() || (episodeIndex == 0 && levelIndex < 15) || (episodeIndex == -1 && levelIndex < 4) || (episodeIndex > 0 && levelIndex < 5);
+			bool available = GameProgress.GetFullVersionUnlocked() || (episodeIndex == 0 && levelIndex < 15) || (episodeIndex == -1 && levelIndex < 4) || (episodeIndex > 0 && levelIndex < 5);
 			if (Singleton<BuildCustomizationLoader>.Instance.IsChina && episodeIndex >= 0)
 			{
 				if (!LevelInfo.IsStarLevel(episodeIndex, levelIndex) && levelIndex + 1 - (levelIndex + 1) / 5 + 1 == GameProgress.GetMinimumLockedLevel(episodeIndex) && LevelInfo.GetStars(episodeIndex, levelIndex) == 3)
 				{
 					GameProgress.SetMinimumLockedLevel(episodeIndex, GameProgress.GetMinimumLockedLevel(episodeIndex) + 1);
 				}
-				flag = (episodeIndex >= 0 && levelIndex + 1 - (levelIndex + 1) / 5 < GameProgress.GetMinimumLockedLevel(episodeIndex));
+				available = (episodeIndex >= 0 && levelIndex + 1 - (levelIndex + 1) / 5 < GameProgress.GetMinimumLockedLevel(episodeIndex));
 				if (LevelInfo.IsStarLevel(episodeIndex, levelIndex))
 				{
-					flag = true;
+					available = true;
 				}
 			}
-			return !flag;
+			return !available;
 		}
 
 		public static bool IsNormalEpisode(int episodeIndex)
@@ -57,18 +57,18 @@ namespace RiseAndSwine.Levels
 		{
 			List<string> levelNames = LevelInfo.GetLevelNames(episodeIndex);
 			current = 0;
-			for (int i = 1; i < 5; i++)
+			for (int previousLevelOffset = 1; previousLevelOffset < 5; previousLevelOffset++)
 			{
-				current += GameProgress.GetInt(levelNames[levelIndex - i] + "_stars", 0, GameProgress.Location.Local, null);
+				current += GameProgress.GetInt(levelNames[levelIndex - previousLevelOffset] + "_stars", 0, GameProgress.Location.Local, null);
 			}
 			limit = LevelInfo.GetStarLevelLimit(episodeIndex, levelIndex);
 		}
 
 		public static int GetStarLevelLimit(int episodeIndex, int levelIndex)
 		{
-			int index = levelIndex / 5;
-			Episode episodeData = LevelInfo.GetEpisodeData(episodeIndex);
-			return episodeData.StarLevelLimits[index];
+			int starLevelIndex = levelIndex / 5;
+			Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
+			return episode.StarLevelLimits[starLevelIndex];
 		}
 
 		public static int GetStars(int episodeIndex, int levelIndex)
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Levels
 
 		public static bool IsLevelUnlocked(int episodeIndex, int levelIndex)
 		{
-			bool flag = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
+			bool starLevel = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
 			if (GameProgress.AllLevelsUnlocked() || levelIndex == 0)
 			{
 				return true;
@@ -88,21 +88,21 @@ namespace RiseAndSwine.Levels
 			{
 				return true;
 			}
-			int index = LevelInfo.PreviousNormalLevelIndex(episodeIndex, levelIndex);
+			int previousLevelIndex = LevelInfo.PreviousNormalLevelIndex(episodeIndex, levelIndex);
 			List<string> levelNames = LevelInfo.GetLevelNames(episodeIndex);
-			bool result = GameProgress.IsLevelCompleted(levelNames[index]);
-			if (!flag && !Singleton<BuildCustomizationLoader>.Instance.IsChina)
+			bool previousLevelCompleted = GameProgress.IsLevelCompleted(levelNames[previousLevelIndex]);
+			if (!starLevel && !Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
-				return result;
+				return previousLevelCompleted;
 			}
-			if (!flag && Singleton<BuildCustomizationLoader>.Instance.IsChina)
+			if (!starLevel && Singleton<BuildCustomizationLoader>.Instance.IsChina)
 			{
 				return true;
 			}
-			int num;
-			int num2;
-			LevelInfo.GetStarLevelStars(episodeIndex, levelIndex, out num, out num2);
-			return num >= num2;
+			int earnedStars;
+			int requiredStars;
+			LevelInfo.GetStarLevelStars(episodeIndex, levelIndex, out earnedStars, out requiredStars);
+			return earnedStars >= requiredStars;
 		}
 
 		public static bool IsLevelCompleted(int episodeIndex, int levelIndex)
@@ -113,23 +113,23 @@ namespace RiseAndSwine.Levels
 
 		public static List<string> GetLevelNames(int episodeIndex)
 		{
-			List<string> list = new List<string>();
+			List<string> levelNames = new List<string>();
 			List<EpisodeLevelInfo> levelInfos = LevelInfo.GetEpisodeData(episodeIndex).LevelInfos;
-			for (int i = 0; i < levelInfos.Count; i++)
+			for (int levelIndex = 0; levelIndex < levelInfos.Count; levelIndex++)
 			{
-				list.Add(levelInfos[i].sceneName);
+				levelNames.Add(levelInfos[levelIndex].sceneName);
 			}
-			return list;
+			return levelNames;
 		}
 
 		public static bool AllBasicContentPlayed()
 		{
-			for (int i = 0; i < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; i++)
+			for (int episodeIndex = 0; episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; episodeIndex++)
 			{
-				Episode episodeData = LevelInfo.GetEpisodeData(i);
-				for (int j = 0; j < episodeData.LevelInfos.Count; j++)
+				Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
+				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
 				{
-					if ((!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || !LevelInfo.IsContentLimited(i, j)) && !LevelInfo.IsStarLevel(i, j) && !LevelInfo.IsLevelCompleted(i, j))
+					if ((!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || !LevelInfo.IsContentLimited(episodeIndex, levelIndex)) && !LevelInfo.IsStarLevel(episodeIndex, levelIndex) && !LevelInfo.IsLevelCompleted(episodeIndex, levelIndex))
 					{
 						return false;
 					}
@@ -140,12 +140,12 @@ namespace RiseAndSwine.Levels
 
 		public static bool AllNonIapContentPlayed()
 		{
-			for (int i = 0; i < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; i++)
+			for (int episodeIndex = 0; episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; episodeIndex++)
 			{
-				Episode episodeData = LevelInfo.GetEpisodeData(i);
-				for (int j = 0; j < episodeData.LevelInfos.Count; j++)
+				Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
+				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
 				{
-					if ((!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || !LevelInfo.IsContentLimited(i, j)) && !LevelInfo.IsLevelCompleted(i, j))
+					if ((!Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || !LevelInfo.IsContentLimited(episodeIndex, levelIndex)) && !LevelInfo.IsLevelCompleted(episodeIndex, levelIndex))
 					{
 						return false;
 					}
@@ -163,12 +163,12 @@ namespace RiseAndSwine.Levels
 
 		public static bool AllContentPlayed()
 		{
-			for (int i = 0; i < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; i++)
+			for (int episodeIndex = 0; episodeIndex < Singleton<GameManager>.Instance.gameData.m_episodeLevels.Count; episodeIndex++)
 			{
-				Episode episodeData = LevelInfo.GetEpisodeData(i);
-				for (int j = 0; j < episodeData.LevelInfos.Count; j++)
+				Episode episode = LevelInfo.GetEpisodeData(episodeIndex);
+				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
 				{
-					if (!LevelInfo.IsLevelCompleted(i, j))
+					if (!LevelInfo.IsLevelCompleted(episodeIndex, levelIndex))
 					{
 						return false;
 					}

@@ -7,4 +7,3 @@ String
 data
 key
 value
-{KeyValuePair.Value.GetType().Name}
