@@ -1,0 +1,21 @@
+{
+	"name": "RiseAndSwine.ModLoaderTests",
+	"rootNamespace": "RiseAndSwine.ModLoaderTests",
+	"references": [
+		"RiseAndSwine.ModLoader"
+	],
+	"includePlatforms": [
+		"Editor"
+	],
+	"excludePlatforms": [],
+	"allowUnsafeCode": false,
+	"overrideReferences": false,
+	"precompiledReferences": [],
+	"autoReferenced": false,
+	"defineConstraints": [],
+	"versionDefines": [],
+	"noEngineReferences": false,
+	"optionalUnityReferences": [
+		"TestAssemblies"
+	]
+}
