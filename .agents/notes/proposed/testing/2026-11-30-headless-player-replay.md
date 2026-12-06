@@ -51,6 +51,8 @@ Status: proposed
 
 第一次播放器统计取样（run [47609353507](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47609353507)）全部 200 次尝试都没通关，Editor 里必过的 `episode_3/test10` 也是 0/40。原因：回放播放器只带一个空场景构建，`e2dTerrainFillMesh` 用 `Shader.Find("_Custom/Unlit_Color_Geometry")` 找的着色器只被 `MainMenu` 场景的材质引用，播放器里没有；`e2dTerrain.OnEnable` 抛异常，`LevelLoader.ReadTerrain` 随之抛空引用，关卡加载停在地形处。#246 的严格对照也是这样：run 47464292065 全量 698 行，每个播放器每一行都有这两个异常，Editor 没有。所以那次"Editor 与 IL2CPP 播放器只有 6/607 行相同、11 个通关翻转"量的是残缺关卡，不能当作脚本运行时差异的证据；播放器之间的相等只说明大家残缺得一样。现在回放播放器在空场景后面带上发版的全部启用场景（不加载，只为带进发版有的资源和相同的裁剪），并且一批里游戏记录过任何异常就判这批失败，残缺的关卡不再算作测量。
 
+修好后端到端验证（5 关 × 10 种子，IL2CPP，2 个分片）：run [47611509286](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47611509286) 构建 22 分钟，200 次尝试的回放合计约 120 秒（全量 50 种子约 5 个 CPU 小时，4 片 × 3 进程约半小时），119 次通关。run [47611526638](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47611526638) 重新构建同一配置、在别的 runner 上跑，以前者为基准：20 个蓝图的通关数和每个通关种子的步数逐项相同，判定全部在容差内。与仓库里的 6.7 Mono Editor 报告对照时，`episode_3/test10/one-star` 从 50/50 变成 1/10、`three-star` 从 28/50 变成 10/10，与 7.0 取证里 7.0 Editor 的 1/25、21/25 同向；这五关的其余 16 行在 Editor 报告里标着旧时钟，没有比较。
+
 做这件事时还发现 main 的回放播放器已经编译不过：关卡来源检查的 `LevelSourceComparison` 写在只在 Editor 编译的 `LevelSceneSnapshot.cs` 里，而 `PhysicsReplay` 的会话数据在播放器里也引用它。`RS_PLAYER_REPLAY` 下的代码不进任何发行版，平时没人编它，所以没人发现。现在这个数据类单独成文件，在 Editor 和回放播放器里都编译；场景快照和逐文件比较只在 Editor 编译。`tools/ci/compile-check.py` 也把 `RS_PLAYER_REPLAY` 的播放器配置作为第三种配置默认编译。 [命令与判定规则](../../../../tools/physics-replay/README.md#statistical-layer-in-the-players)
 
 ## Alternatives considered
@@ -68,7 +70,8 @@ Status: proposed
 - [渲染依赖调查](../../../../docs/research/rendering-coupling.md)发现，洞穴光照在帧尾创建物理触发器，鸟的苏醒也会受镜头距离、音源状态和帧间计时影响。
   用同一开发版播放器对照两种模式，记录实际视口、焦点和帧尾协程行为。哈希若有差异，按首个不同的物理步追踪触发器或音源。
 
-- 播放器统计层：同一 IL2CPP 播放器跑两遍结果相同；跑出的 6.7 IL2CPP 全量结果作为之后换引擎或后端的基准。
+- 播放器统计层：同一 IL2CPP 播放器跑两遍结果相同（5 关取样已达成，见上）；跑一次 6.7 IL2CPP 全量，作为之后换引擎或后端的基准。
+- 用修好的播放器重跑严格对照，重新判断 Editor 与播放器之间的差异从何而来。
 
 ## Risks
 
