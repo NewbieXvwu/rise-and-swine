@@ -1043,18 +1043,61 @@ internal static class SelfTest
 				() => Replace(contraption, "\t\t[XmlAttribute(\"partType\")]\n", ""),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit/partType\" is new",
-				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used");
+				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit@partType\" is listed but no longer used",
+				"the XML name \"partType\" comes from a C# name; give it explicitly with [XmlElement(\"partType\")]");
 
 			Check(
 				fixture,
 				failures,
-				"rename the public list XmlSerializer writes",
-				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				"change the XML name of the contraption part list",
+				() => Replace(contraption, "[XmlArray(\"ContraptionDatasetList\")]", "[XmlArray(\"Parts\")]"),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/Parts\" is new",
 				// every element under the list moves with it
 				"wpf-names string \"ContraptionDataset/Parts/",
 				"\"ContraptionDataset/ContraptionDatasetList");
+
+			// The list's XML name is explicit, so the C# property can be renamed.
+			CheckClean(
+				fixture,
+				failures,
+				"rename the public list property XmlSerializer writes",
+				() => Replace(contraption, "public List<ContraptionDatasetUnit> ContraptionDatasetList", "public List<ContraptionDatasetUnit> Parts"),
+				Restorer(contraption));
+
+			Check(
+				fixture,
+				failures,
+				"drop the XML name of the contraption part list",
+				() => Replace(contraption, "[XmlArray(\"ContraptionDatasetList\")]", "[XmlArray]"),
+				Restorer(contraption),
+				"the XML name \"ContraptionDatasetList\" comes from a C# name; give it explicitly with [XmlArray(\"ContraptionDatasetList\")]");
+
+			// The item name equals the class name, so dropping it changes no path;
+			// only the explicit-name rule sees it.
+			Check(
+				fixture,
+				failures,
+				"drop the [XmlArrayItem] name of the contraption parts",
+				() => Replace(contraption, "\t\t[XmlArrayItem(\"ContraptionDatasetUnit\")]\n", ""),
+				Restorer(contraption),
+				"the XML name \"ContraptionDatasetUnit\" comes from a C# name; give it explicitly with [XmlArrayItem(\"ContraptionDatasetUnit\")]");
+
+			Check(
+				fixture,
+				failures,
+				"put an XML name on a field XmlSerializer skips",
+				() => Replace(contraption, "\t\tprotected List<ContraptionDatasetUnit> m_contraptionDataSet", "\t\t[XmlArray(\"Parts\")]\n\t\tprotected List<ContraptionDatasetUnit> m_contraptionDataSet"),
+				Restorer(contraption),
+				"XmlSerializer ignores [XmlArray] on a member that is not a public instance member");
+
+			Check(
+				fixture,
+				failures,
+				"drop the XML root name of the contraption",
+				() => Replace(contraption, "[XmlRoot(\"ContraptionDataset\")]", "[XmlRoot]"),
+				Restorer(contraption),
+				"the XML name \"ContraptionDataset\" comes from a C# name; give it explicitly with [XmlRoot(\"ContraptionDataset\")]");
 
 			var customizePart = Script(fixture, "CustomizePartUI.cs");
 			Check(
@@ -1341,19 +1384,27 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change the element tag SettingsData writes",
-				() => Replace(settingsData, ".Value.GetType().Name)", ".Value.GetType().Name.ToLowerInvariant())"),
+				() => Replace(settingsData, "int => \"Int32\"", "int => \"Int\""),
 				Restorer(settingsData),
-				"xml-names string \"{}\" is new",
-				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+				"xml-names string \"Int\" is new",
+				"SettingsData writes the element tag \"Int\", which LoadXml does not read",
+				"LoadXml reads the element tag \"Int32\", which SettingsData.Save never writes");
 
 			Check(
 				fixture,
 				failures,
-				"write another object's type name as the SettingsData tag",
-				() => Replace(settingsData, ".Value.GetType().Name)", ".Key.GetType().Name)"),
+				"write a value's CLR type name as a SettingsData tag",
+				() => Replace(settingsData, "int => \"Int32\"", "int => value.GetType().Name"),
 				Restorer(settingsData),
-				"xml-names string \"{KeyValuePair.Key.GetType().Name}\" is new",
-				"xml-names.txt: \"{KeyValuePair.Value.GetType().Name}\" is listed but no longer used");
+				"SettingsData writes an element tag that is not a string literal (\"value.GetType().Name\")");
+
+			Check(
+				fixture,
+				failures,
+				"write the SettingsData tag from the value's type directly",
+				() => Replace(settingsData, "WriteStartElement(ElementTag(keyValuePair.Value))", "WriteStartElement(keyValuePair.Value.GetType().Name)"),
+				Restorer(settingsData),
+				"SettingsData writes an element tag that is not spelled out (\"keyValuePair.Value.GetType().Name\")");
 
 			Check(
 				fixture,
@@ -1367,13 +1418,25 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"rename the contraption part class XmlSerializer names an element after",
-				() => Replace(contraption, "ContraptionDatasetUnit", "PartUnit"),
+				"change the XML name of the contraption parts",
+				() => Replace(contraption, "[XmlArrayItem(\"ContraptionDatasetUnit\")]", "[XmlArrayItem(\"PartUnit\")]"),
 				Restorer(contraption),
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit\" is new",
 				// every attribute under the element moves with it
 				"wpf-names string \"ContraptionDataset/ContraptionDatasetList/PartUnit@",
 				"\"ContraptionDataset/ContraptionDatasetList/ContraptionDatasetUnit");
+
+			// The item name is explicit, so the C# class can be renamed.
+			CheckClean(
+				fixture,
+				failures,
+				"rename the contraption part class",
+				() =>
+				{
+					Replace(contraption, "ContraptionDatasetUnit", "PartUnit");
+					Replace(contraption, "[XmlArrayItem(\"PartUnit\")]", "[XmlArrayItem(\"ContraptionDatasetUnit\")]");
+				},
+				Restorer(contraption));
 
 			var starLevelTransition = Script(fixture, "StarLevelTransition.cs");
 			Check(

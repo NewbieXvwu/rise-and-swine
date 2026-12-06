@@ -203,6 +203,38 @@ namespace RiseAndSwine.TestSupport
 			field.SetValue(null, previous);
 		}
 
+		// Writes timer data the way TimeManager.SaveTimers does, through
+		// GameProgress, into an unencrypted file, and reads it back. Returns the
+		// file and the dates read back for the two timers and a missing one, as
+		// "<date>,<date>,<date>". The test passes the timer IDs, so this file
+		// adds no save keys to the namecheck snapshot.
+		public static object[] WriteTimerProgressXml(string path, string firstTimerId, string secondTimerId, string missingTimerId)
+		{
+			FieldInfo field = typeof(GameProgress).GetField("m_data", BindingFlags.Static | BindingFlags.NonPublic);
+			Require(field != null, "GameProgress.m_data was not found");
+			object previous = field.GetValue(null);
+			SettingsData data = new SettingsData(path, false, string.Empty);
+			field.SetValue(null, data);
+			try
+			{
+				GameProgress.SetTimerIds(new string[] { firstTimerId, secondTimerId });
+				GameProgress.SetTimerData(firstTimerId, "date", 1544000000);
+				GameProgress.SetTimerData(secondTimerId, "date", -5);
+				Require(data.Save(), "Could not save timer progress to " + path);
+				SettingsData reloaded = new SettingsData(path, false, string.Empty);
+				reloaded.Load();
+				field.SetValue(null, reloaded);
+				string dates = GameProgress.GetTimerData(firstTimerId, "date").ToString(CultureInfo.InvariantCulture)
+					+ "," + GameProgress.GetTimerData(secondTimerId, "date").ToString(CultureInfo.InvariantCulture)
+					+ "," + GameProgress.GetTimerData(missingTimerId, "date").ToString(CultureInfo.InvariantCulture);
+				return new object[] { File.ReadAllBytes(path), dates };
+			}
+			finally
+			{
+				field.SetValue(null, previous);
+			}
+		}
+
 		public static int ProgressInt(string key, int fallback)
 		{
 			return GameProgress.GetInt(key, fallback, GameProgress.Location.Local, null);
