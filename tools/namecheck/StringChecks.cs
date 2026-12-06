@@ -264,20 +264,26 @@ internal static class StringChecks
 
 			if (fileName == "SettingsData.cs")
 			{
-				// The write side: the tag Save gives an entry.
+				// The write side: the tag Save gives an entry. It must be spelled
+				// out, directly or by a SettingsData method that returns a switch
+				// of literals (ElementTag): a tag taken from a C# type name
+				// would change with it.
+				var written = new List<(string Tag, int Line)>();
 				foreach (var write in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
 				{
 					if (InvokedName(write) == "WriteStartElement" && write.ArgumentList.Arguments.Count > 0 &&
 						write.ArgumentList.Arguments[0].Expression is not LiteralExpressionSyntax)
 					{
-						var tag = write.ArgumentList.Arguments[0].Expression;
-						Add(categories["xml-names"], keys.TypeNameSource(tag), relative,
-							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+						written.AddRange(ElementTags(unit, write.ArgumentList.Arguments[0].Expression, relative, problems));
 					}
 				}
-				// An entry's element tag is its value's CLR type name
-				// (`value.GetType().Name`); LoadXml keeps only the tags it
-				// compares `element.Name` with, so those are the format.
+				foreach (var (tag, line) in written)
+				{
+					Add(categories["xml-names"], tag, relative, line);
+				}
+				// LoadXml keeps only the tags it compares `element.Name` with,
+				// so those are the format too.
+				var read = new List<(string Tag, int Line)>();
 				foreach (var comparison in unit.DescendantNodes().OfType<BinaryExpressionSyntax>())
 				{
 					if (comparison.IsKind(SyntaxKind.EqualsExpression) &&
@@ -285,8 +291,23 @@ internal static class StringChecks
 						(MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Name" }, LiteralExpressionSyntax tag) &&
 						tag.IsKind(SyntaxKind.StringLiteralExpression))
 					{
+						read.Add((tag.Token.ValueText, tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
 						Add(categories["xml-names"], tag.Token.ValueText, relative,
 							tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
+					}
+				}
+				// A value Save writes under a tag LoadXml skips is lost on the
+				// next load; a tag LoadXml reads that Save never writes means a
+				// value type Save throws on.
+				if (written.Count > 0)
+				{
+					foreach (var (tag, line) in written.Where(w => !read.Any(r => r.Tag == w.Tag)))
+					{
+						problems.Add($"{relative}:{line}: SettingsData writes the element tag \"{tag}\", which LoadXml does not read");
+					}
+					foreach (var (tag, line) in read.Where(r => !written.Any(w => w.Tag == r.Tag)))
+					{
+						problems.Add($"{relative}:{line}: LoadXml reads the element tag \"{tag}\", which SettingsData.Save never writes");
 					}
 				}
 			}
@@ -450,6 +471,37 @@ internal static class StringChecks
 		var lines = names.ToList();
 		var body = lines.Count == 0 ? "" : string.Join("\n", lines) + "\n";
 		File.WriteAllText(path, header + body, new System.Text.UTF8Encoding(false));
+	}
+
+	// The tags an element tag expression can give: a call to a method of the
+	// same file whose body is a switch expression with a string literal (or a
+	// throw) in every arm. Anything else is reported, so a tag is always data.
+	private static IEnumerable<(string Tag, int Line)> ElementTags(CompilationUnitSyntax unit, ExpressionSyntax tag, string relative, List<string> problems)
+	{
+		var tagLine = tag.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+		var method = tag is InvocationExpressionSyntax { Expression: IdentifierNameSyntax callee }
+			? unit.DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.ValueText == callee.Identifier.ValueText)
+			: null;
+		var body = method?.ExpressionBody?.Expression
+			?? (method?.Body?.Statements is [ReturnStatementSyntax { Expression: { } returned }] ? returned : null);
+		if (body is not SwitchExpressionSyntax switchExpression)
+		{
+			problems.Add($"{relative}:{tagLine}: SettingsData writes an element tag that is not spelled out (\"{tag}\"); "
+				+ "return a string literal for each value type from a switch in a SettingsData method");
+			yield break;
+		}
+		foreach (var arm in switchExpression.Arms)
+		{
+			var armLine = arm.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+			if (arm.Expression is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
+			{
+				yield return (literal.Token.ValueText, armLine);
+			}
+			else if (arm.Expression is not ThrowExpressionSyntax)
+			{
+				problems.Add($"{relative}:{armLine}: SettingsData writes an element tag that is not a string literal (\"{arm.Expression}\")");
+			}
+		}
 	}
 
 	private static string? InvokedName(InvocationExpressionSyntax invocation)

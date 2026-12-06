@@ -1,0 +1,975 @@
+[
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.SetBirdImage()",
+		"old": "text",
+		"new": "animationName",
+		"line": 47
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.DrawMeter(float)",
+		"old": "num",
+		"new": "pointCount",
+		"line": 89
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.DrawMeter(float)",
+		"old": "i",
+		"new": "pointIndex",
+		"line": 91
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.DrawMeter(float)",
+		"old": "f",
+		"new": "angleRadians",
+		"line": 93
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.DrawMeter(float)",
+		"old": "x",
+		"new": "offsetX",
+		"line": 94
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.DrawMeter(float)",
+		"old": "y",
+		"new": "offsetY",
+		"line": 95
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.UpdateArrow()",
+		"old": "num",
+		"new": "hudCenterX",
+		"line": 115
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.UpdateArrow()",
+		"old": "num2",
+		"new": "hudCenterY",
+		"line": 116
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.UpdateArrow()",
+		"old": "vector",
+		"new": "birdDirection",
+		"line": 123
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.UpdateArrow()",
+		"old": "num3",
+		"new": "arrowScale",
+		"line": 125
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.UpdateArrow()",
+		"old": "child",
+		"new": "arrowTransform",
+		"line": 128
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/BirdCompassIndicator.cs",
+		"member": "RiseAndSwine.Levels.BirdCompassIndicator.CheckBirdOnScreen()",
+		"old": "position",
+		"new": "cameraPosition",
+		"line": 137
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "vector",
+		"new": "bridgeSpan",
+		"line": 34
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "magnitude",
+		"new": "spanLength",
+		"line": 35
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "f",
+		"new": "desiredStepCount",
+		"line": 36
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "i",
+		"new": "childIndex",
+		"line": 38
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "child",
+		"new": "stepChild",
+		"line": 40
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "num",
+		"new": "excessStepCount",
+		"line": 43
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "j",
+		"new": "removeIndex",
+		"line": 46
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "num2",
+		"new": "createdStepCount",
+		"line": 52
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "gameObject",
+		"new": "stepObject",
+		"line": 55
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "hingeJoint",
+		"new": "previousJoint",
+		"line": 61
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "k",
+		"new": "stepIndex",
+		"line": 62
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "component",
+		"new": "stepJoint",
+		"line": 66
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "transform",
+		"new": "stepRopeParent",
+		"line": 74
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "l",
+		"new": "ropeIndex",
+		"line": 90
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "gameObject2",
+		"new": "ropeObject",
+		"line": 92
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "m",
+		"new": "stepChildIndex",
+		"line": 105
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "child2",
+		"new": "stepChild",
+		"line": 107
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "component2",
+		"new": "childJoint",
+		"line": 108
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "transform2",
+		"new": "lastStep",
+		"line": 118
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "component3",
+		"new": "endPointJoint",
+		"line": 119
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "d",
+		"new": "bridgeAngleDegrees",
+		"line": 121
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "transform3",
+		"new": "step",
+		"line": 127
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "component4",
+		"new": "levelRigidbody",
+		"line": 130
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "component5",
+		"new": "endPointRigidbody",
+		"line": 141
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDataLoaded()",
+		"old": "bridgeStep2",
+		"new": "endPointBridgeStep",
+		"line": 146
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.ClearAllSteps()",
+		"old": "i",
+		"new": "childIndex",
+		"line": 158
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.ClearAllSteps()",
+		"old": "child",
+		"new": "stepChild",
+		"line": 160
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.ClearAllSteps()",
+		"old": "component",
+		"new": "stepJoint",
+		"line": 161
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.ClearAllSteps()",
+		"old": "j",
+		"new": "childIndex",
+		"line": 167
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.ClearAllSteps()",
+		"old": "transform",
+		"new": "stepRopeParent",
+		"line": 171
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "i",
+		"new": "ropeIndex",
+		"line": 199
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "vector",
+		"new": "ropeStart",
+		"line": 203
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "a",
+		"new": "ropeEnd",
+		"line": 204
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "b",
+		"new": "stepHalfLength",
+		"line": 205
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "b2",
+		"new": "previousStepHalfLength",
+		"line": 213
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "vector2",
+		"new": "ropeSpan",
+		"line": 225
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.Update()",
+		"old": "d",
+		"new": "ropeAngleDegrees",
+		"line": 226
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "list",
+		"new": "stepStates",
+		"line": 248
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "num",
+		"new": "existingJointCount",
+		"line": 249
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "i",
+		"new": "stepIndex",
+		"line": 250
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "component",
+		"new": "stepJoint",
+		"line": 252
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "component2",
+		"new": "bridgeStep",
+		"line": 257
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "j",
+		"new": "stateIndex",
+		"line": 271
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.LoadStepStates()",
+		"old": "component3",
+		"new": "endPointBridgeStep",
+		"line": 275
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDrawGizmos()",
+		"old": "i",
+		"new": "stepIndex",
+		"line": 289
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDrawGizmos()",
+		"old": "b",
+		"new": "stepHalfLength",
+		"line": 292
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Bridge.cs",
+		"member": "RiseAndSwine.Levels.Bridge.OnDrawGizmos()",
+		"old": "b2",
+		"new": "previousStepHalfLength",
+		"line": 299
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.Initialize(LevelManager)",
+		"old": "position",
+		"new": "levelStartPosition",
+		"line": 62
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.Initialize(LevelManager)",
+		"old": "transform",
+		"new": "contraptionTransform",
+		"line": 65
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.Initialize(LevelManager)",
+		"old": "transform2",
+		"new": "hudTransform",
+		"line": 70
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "unusedAssetUnloadIntervalSeconds",
+		"new": "assetUnloadIntervalSeconds",
+		"line": 94
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "gameState",
+		"new": "playState",
+		"line": 113
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "gameState2",
+		"new": "previewState",
+		"line": 138
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "gameState3",
+		"new": "pauseState",
+		"line": 147
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "array",
+		"new": "lightSources",
+		"line": 156
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "i",
+		"new": "lightIndex",
+		"line": 157
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "componentsInChildren",
+		"new": "rockets",
+		"line": 169
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "componentsInChildren2",
+		"new": "engines",
+		"line": 178
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "gameState4",
+		"new": "previewExitState",
+		"line": 191
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "gameState5",
+		"new": "pauseExitState",
+		"line": 197
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "num",
+		"new": "superGlueCount",
+		"line": 234
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "num2",
+		"new": "superMagnetCount",
+		"line": 263
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "num3",
+		"new": "turboChargeCount",
+		"line": 281
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.ReceiveUIEvent(UIEvent)",
+		"old": "num4",
+		"new": "nightVisionCount",
+		"line": 308
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.LoadContraptionFromSlot(int)",
+		"old": "basePart",
+		"new": "part",
+		"line": 407
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.LoadContraptionFromSlot(int)",
+		"old": "position",
+		"new": "levelStartPosition",
+		"line": 417
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.LoadContraptionFromSlot(int)",
+		"old": "transform",
+		"new": "contraptionTransform",
+		"line": 420
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.LoadContraptionFromSlot(int)",
+		"old": "partDesc",
+		"new": "descriptor",
+		"line": 425
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.StopRunningContraption()",
+		"old": "list",
+		"new": "particleEmitters",
+		"line": 441
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.StopRunningContraption()",
+		"old": "go",
+		"new": "emitter",
+		"line": 442
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.GetContraptionNameAtSlot(int)",
+		"old": "result",
+		"new": "contraptionName",
+		"line": 450
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.BuildContraption(ContraptionDataset)",
+		"old": "contraptionDatasetUnit",
+		"new": "unit",
+		"line": 478
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.BuildContraption(ContraptionDataset)",
+		"old": "partDesc",
+		"new": "descriptor",
+		"line": 480
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.PreBuildContraption(ContraptionDataset)",
+		"old": "contraptionDatasetUnit",
+		"new": "unit",
+		"line": 495
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.PreBuildContraption(ContraptionDataset)",
+		"old": "part",
+		"new": "partObject",
+		"line": 497
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.PreBuildContraption(ContraptionDataset)",
+		"old": "component",
+		"new": "partComponent",
+		"line": 500
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/GameMode.cs",
+		"member": "RiseAndSwine.Levels.GameMode.PreBuildContraption(ContraptionDataset)",
+		"old": "basePart",
+		"new": "builtPart",
+		"line": 501
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.DisplayContentLimitNotification()",
+		"old": "gameObject",
+		"new": "dialog",
+		"line": 17
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.IsContentLimited(int,int)",
+		"old": "flag",
+		"new": "available",
+		"line": 24
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.GetStarLevelStars(int,int,out int,out int)",
+		"old": "i",
+		"new": "previousLevelOffset",
+		"line": 60
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.GetStarLevelLimit(int,int)",
+		"old": "index",
+		"new": "starLevelIndex",
+		"line": 69
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.GetStarLevelLimit(int,int)",
+		"old": "episodeData",
+		"new": "episode",
+		"line": 70
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.IsLevelUnlocked(int,int)",
+		"old": "flag",
+		"new": "starLevel",
+		"line": 82
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.IsLevelUnlocked(int,int)",
+		"old": "index",
+		"new": "previousLevelIndex",
+		"line": 91
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.IsLevelUnlocked(int,int)",
+		"old": "result",
+		"new": "previousLevelCompleted",
+		"line": 93
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.IsLevelUnlocked(int,int)",
+		"old": "num",
+		"new": "earnedStars",
+		"line": 102
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.IsLevelUnlocked(int,int)",
+		"old": "num2",
+		"new": "requiredStars",
+		"line": 103
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.GetLevelNames(int)",
+		"old": "list",
+		"new": "levelNames",
+		"line": 116
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.GetLevelNames(int)",
+		"old": "i",
+		"new": "levelIndex",
+		"line": 118
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllBasicContentPlayed()",
+		"old": "i",
+		"new": "episodeIndex",
+		"line": 127
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllBasicContentPlayed()",
+		"old": "episodeData",
+		"new": "episode",
+		"line": 129
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllBasicContentPlayed()",
+		"old": "j",
+		"new": "levelIndex",
+		"line": 130
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllNonIapContentPlayed()",
+		"old": "i",
+		"new": "episodeIndex",
+		"line": 143
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllNonIapContentPlayed()",
+		"old": "episodeData",
+		"new": "episode",
+		"line": 145
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllNonIapContentPlayed()",
+		"old": "j",
+		"new": "levelIndex",
+		"line": 146
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllContentPlayed()",
+		"old": "i",
+		"new": "episodeIndex",
+		"line": 166
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllContentPlayed()",
+		"old": "episodeData",
+		"new": "episode",
+		"line": 168
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelInfo.cs",
+		"member": "RiseAndSwine.Levels.LevelInfo.AllContentPlayed()",
+		"old": "j",
+		"new": "levelIndex",
+		"line": 169
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.ResetTransform()",
+		"old": "isKinematic",
+		"new": "wasKinematic",
+		"line": 137
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.UpdateIceCollider()",
+		"old": "i",
+		"new": "colliderIndex",
+		"line": 201
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.UpdateIceCollider()",
+		"old": "collider",
+		"new": "iceCollider",
+		"line": 209
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.UpdateIceCollider()",
+		"old": "flag",
+		"new": "collidersDestroyed",
+		"line": 227
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.UpdateIceCollider()",
+		"old": "transform",
+		"new": "iceColliderTransform",
+		"line": 228
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.UpdateIceCollider()",
+		"old": "j",
+		"new": "iceColliderIndex",
+		"line": 236
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.OnCollisionEnter(Collision)",
+		"old": "num",
+		"new": "maxImpactSpeed",
+		"line": 287
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.OnCollisionEnter(Collision)",
+		"old": "i",
+		"new": "contactIndex",
+		"line": 288
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.OnCollisionEnter(Collision)",
+		"old": "num2",
+		"new": "impactSpeed",
+		"line": 291
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.OnTriggerEnter(Collider)",
+		"old": "component",
+		"new": "goldenPig",
+		"line": 309
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.OnTriggerEnter(Collider)",
+		"old": "component2",
+		"new": "bird",
+		"line": 310
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.Break(float)",
+		"old": "array",
+		"new": "nearbyColliders",
+		"line": 334
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.Break(float)",
+		"old": "collider",
+		"new": "nearbyCollider",
+		"line": 335
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.Break(float)",
+		"old": "component",
+		"new": "levelRigidbody",
+		"line": 337
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayBreakSFX()",
+		"old": "array",
+		"new": "breakSounds",
+		"line": 350
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "array",
+		"new": "hitSounds",
+		"line": 363
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "array2",
+		"new": "damageSounds",
+		"line": 364
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "audioMaterial",
+		"new": "audioMaterialType",
+		"line": 365
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "num",
+		"new": "maxImpactSpeed",
+		"line": 386
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "i",
+		"new": "contactIndex",
+		"line": 388
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "num2",
+		"new": "impactSpeed",
+		"line": 391
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/LevelRigidbody.cs",
+		"member": "RiseAndSwine.Levels.LevelRigidbody.PlayCollisionSFX(Collision)",
+		"old": "audioSource",
+		"new": "soundSource",
+		"line": 405
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.Awake()",
+		"old": "gameObject",
+		"new": "line1Object",
+		"line": 13
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.Awake()",
+		"old": "gameObject2",
+		"new": "line2Object",
+		"line": 16
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.SetDrawPosition(Vector3)",
+		"old": "localPosition",
+		"new": "padLocalPosition",
+		"line": 52
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.SetDrawPosition(Vector3)",
+		"old": "vector",
+		"new": "pullDirection",
+		"line": 57
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.SetDrawPosition(Vector3)",
+		"old": "angle",
+		"new": "angleDegrees",
+		"line": 58
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.SetDrawPosition(Vector3)",
+		"old": "quaternion",
+		"new": "padRotation",
+		"line": 59
+	},
+	{
+		"file": "Assets/Scripts/Game/Levels/Slingshot.cs",
+		"member": "RiseAndSwine.Levels.Slingshot.SetDrawPosition(Vector3)",
+		"old": "num",
+		"new": "pullAmount",
+		"line": 62
+	}
+]
