@@ -61,10 +61,10 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 
 原版的顺序：2017.4 的 `FindObjectsOfType` 按组件的有符号实例 ID 升序返回，运行时新建对象的 ID 递减，所以是创建顺序的倒序（[动态对象顺序研究](../../../../docs/research/dynamic-object-order.md)、[原版采样](../../../../docs/research/retail-trace.md)）。loader 按记录顺序复制模板，所以关卡加载时的灯在原版里按记录号降序。
 
-- **A0（先采样，再定规则）**：原版采样今天只记 `DynamicObject`（`retail-trace.md` 的探针）。"loader 按记录顺序复制模板，所以记录号降序"对每条记录只有一盏灯的加载时灯池有依据，但灯池不只在加载时建：回放和玩家进入 `Running` 时，`LightManager` 先给 TNT、`TNTBox`、`DynamicTNTBox` 建灯，最后才给火箭建灯（`LightManager` 里四个无排序查询依次执行），装置上的灯零件在搭建时创建，随后 `UpdateMeshes` 刷新灯池，`Init` 按新的池顺序给新灯建触发器；回放在第一步之前就冲刷这次刷新（`FlushPendingLightUpdates`）。原版按组件实例 ID 排序，火箭灯创建得最晚，应排在 TNT 灯前面；若只按层级逆序排非 loader 的灯，玩家把 TNT 放在火箭之后的层级位置就会得到相反的顺序。所以排序规则以原版采样为准：扩展现有探针，在 `PointLightContainer.UpdateMeshes` 里记每盏灯的组件 ID、路径、所属记录和来源（loader、`LightManager`、零件），在 `Init` 里记触发器的创建顺序；至少一个带 TNT、火箭和灯零件的暗关，各跑首次进入 `Running` 和关内重试（回到搭建再开）两次，冷启动与完整重载各一遍。探针今天只会加载关卡和完整重载，要进 `Running` 还得让它用关卡自带的蓝图搭好装置再发 `UIEvent.Play`。
-- **A1（按采样排序）**：`LevelLoader` 在给 `DynamicObject.LoaderRecord` 赋值的同一时刻，把记录号也写给这条记录对象树里的每个 `PointLightSource`（两条加载路径都经过这里，带覆盖的记录由 `BakedLevelLoader` 在同一位置写）。`PointLightContainer.UpdateMeshes` 收集之后、建灯之前排序，查询本身和候选集合不变，与 `DynamicObject.SortInCloneOrder` 同一做法。loader 的灯按记录号降序（与已有采样同一机制；按脚本 GUID 统计每个模板 prefab 最多一个 `PointLightSource`，未计嵌套 prefab）。运行中加进来的灯怎么排，完全按 A0 的结果：采样能给出由数据决定的次序（例如按 `LightManager` 的建灯批次倒序、批内按所属对象的原版顺序）就照做；给不出，A1 就只排 loader 的灯，运行中的灯保持今天的无排序次序，并写明这是一处已知的不确定。"层级逆序"只是候选规则，不经采样证实不得用来排运行中的灯。
+- **A0（采样，#295 已合并）**：探针扩展到灯池（`tools/retail-light/`），在原版播放器里采了六个目标（`episode_6_level_30/8/32/II/17` 与暗沙盒；没有战役暗关同时给 TNT 和火箭，混合情形放在暗沙盒），每个目标冷启动后加载、首次 `Running`、关内重试、第二次 `Running`，再完整重载重来一遍，共 48 个池（[原版灯池采样](../../../../docs/research/retail-light-order.md)）。结果：每个池都是创建顺序的倒序，`Init` 按池的顺序运行。加载器的灯按记录号降序；`StartPointLight` 在 `LevelManager` 记录的 `OnDataLoaded` 里创建，落在这条记录的位置；进入 `Running` 时 `LightManager` 建的灯最新，批次倒序（火箭、`DynamicTNTBox`、TNT 箱、TNT 零件、金猪、猪），批内按所有者的创建顺序（原版的查询新→旧）；运行副本的灯零件在它们之前，后搭的在前；隐藏的搭建装置不在池里；TNT 箱上的灯留过重试、每次 `Running` 累加；完整重载时存档恢复的装置在 `StartPointLight` 之前、同一记录里，这是冷启动与重载唯一的差别。暗沙盒证实火箭的灯在 TNT 的灯之前，与层级位置无关，层级逆序因此被否。
+- **A1（按采样排序，已实现）**：见[暗关灯池恢复原版的创建逆序](../../implemented/bug-fix/2026-12-06-light-pool-creation-order.md)。`PointLightSource` 构造时取创建键（构造时正在加载的记录号，加载之后为 `int.MaxValue`；加一个全局递增序号），`LevelLoader.MarkTemplate` 另把记录号显式写给记录对象树里的灯（两条加载路径都经过）；`PointLightContainer.UpdateMeshes` 在查询之后按记录降序、序号降序排序，查询、候选集合、`LightManager` 的批次与查询、TNT 箱每次 `Running` 的灯、`Init` 的顺序都不动。加载池六个目标与原版逐项相同，由回放实测；`Running`、重试、重载的池由创建键按构造覆盖，EditMode 测试按原版的创建事件复现了 `episode_6_level_30`、`episode_6_level_32` 的八个池。已知不同：`LightManager` 批内的顺序随 Unity 6.7 无排序的所有者查询变（批内只有一盏灯时与原版相同），补它要改 `LightManager` 的四个查询，留作后续。
 - 排序改的是画面：合成网格的顶点和三角形顺序、`PointLightNN`/`BorderNN` 的编号。`Init` 按池的顺序给每盏灯建 `LightCollider`（触发器，`gameObject.isStatic` 时另加运动学刚体），所以触发器进 PhysX 的先后也跟着变。#278 的几轮里约 15 个暗关的池顺序各不相同，607 条 120 步回放的哈希仍全部等于基线，120 步对这个顺序不敏感；更长的影响用统计层看。
-- 快照里的灯池改回按顺序写（去掉按集合比较），以后顺序再漂移会被 `BytesLevelsMatchBytes` 和 `BakedLevelsMatchBytes` 看见；回放每次加载、每次进入 `Running` 后检查灯池按 A1 实现的键排好，像 `LevelManager.DynamicObjectTemplates` 那样不符就让回放失败。
+- 快照里的灯池已改回按顺序写（去掉按集合比较），以后顺序再漂移会被 `BytesLevelsMatchBytes` 和 `BakedLevelsMatchBytes` 看见；回放每次加载暗关后、每次第 1 步模拟前检查灯池按 A1 的键排好，加载后的池在六个采样目标上还要与原版逐项相同，像 `LevelManager.DynamicObjectTemplates` 那样不符就让回放失败。
 - A1 是画面行为的改动，也改变光照触发器进 PhysX 的先后，按 `CLAUDE.md` 单独一个 PR、带自己的 bug-fix 笔记、另一家模型评审。A0 和 A1 排在 E6 切换之前；E1–E5、竞速没有暗关，不等它们。
 
 ### 六、PR 顺序
@@ -73,8 +73,8 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 
 | 顺序 | 分支 | 内容 | 依赖 |
 |---|---|---|---|
-| 0 | `docs/retail-light-pool-order` | A0：扩展原版探针，采样暗关的灯池与触发器顺序（加载、首次 `Running`、重试），结果写进 `docs/research/retail-trace.md` | 无 |
-| 1 | `fix/light-pool-order` | A1：灯的记录号、按采样结果排序、快照按序写灯池、回放检查；bug-fix 笔记 | 0、#278 |
+| 0 | `docs/retail-light-pool-order` | A0：扩展原版探针，采样暗关的灯池与触发器顺序（加载、首次 `Running`、重试），结果写进 `docs/research/retail-light-order.md`（#295，已合并） | 无 |
+| 1 | `fix/light-pool-order` | A1：灯的创建键、按采样结果排序、快照按序写灯池、回放检查；bug-fix 笔记（已实现） | 0、#278 |
 | 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇 | #278 |
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1 | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码（只动 `tools/screenshots/`） | 无，可与 1–3 并行 |
@@ -114,7 +114,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - `BakedLevelLoader.LoadAsset` 没有 Editor 专用分支；名字守护证明每个 loader 都引用了自己场景的烘焙关卡，`Assets/LevelBaked/` 不属于任何 bundle。
 - 体积：macOS、Linux、Windows、Android、Web 的产物大小相对 `main` 的变化写回本篇，过渡期增量与"体积"一节的估算同一量级（`.app` 约 +32 MB）。
 - 每个切换 PR 满足第四节全部证据，`osxeditor-arm64.strict.json` 与 Linux 各 CPU 基线一字不改。
-- 灯池：A0 的采样写进 `docs/research/retail-trace.md`，A1 的规则逐条对得上采样（加载时、首次 `Running`、重试）；A1 之后，`BytesLevelsMatchBytes` 在按顺序写灯池的快照下没有任何差别；`Strict` 基线不变；15 个暗关加暗沙盒的统计层与基线比较全部在容差内；暗关的二进制对二进制截图噪声比 A1 之前少（剩下的是按真实时钟闪烁的遮罩和灯笼）。
+- 灯池：A0 的采样写进 `docs/research/retail-light-order.md`，A1 的规则逐条对得上采样（加载时、首次 `Running`、重试）；A1 之后，`BytesLevelsMatchBytes` 在按顺序写灯池的快照下没有任何差别；`Strict` 基线不变；15 个暗关加暗沙盒的统计层与基线比较全部在容差内；暗关的二进制对二进制截图噪声比 A1 之前少（剩下的是按真实时钟闪烁的遮罩和灯笼）。
 - 全部单位切换后，`LevelLoader.DataSource` 的默认值仍是 `Bytes`，但没有任何发货 loader 用它；第 (d) 步再删。
 
 ## Risks
@@ -123,7 +123,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - **改 loader 的序列化字段。** 属于名字是数据的第 6 类：一个 loader 没被重写，它的烘焙关卡就是空引用，`LoadBakedLevel` 记错误后回退 `.bytes`。名字守护与全量重烘比对都会拦住；仍按规则由主代理批准、另一家模型评审。
 - **player 证据只有 macOS IL2CPP。** iOS、Android、Web、Windows、Linux player 的两源一致没有直接测；它们与 macOS 走同一份 C# 和同一个序列化引用，差别只可能来自各平台的资源加载，Linux 每日构建的 Play 模式与回放能看到一部分。
 - **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照，只有暗沙盒在 player 里跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。
-- **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。采样若给不出运行中灯的确定次序，这部分在 A1 之后仍随分配历史变。
+- **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。采样给出了运行中灯的确定次序，A1 按创建键覆盖；只有 `LightManager` 批内的顺序（同一批里不止一盏灯时）在 A1 之后仍随 Unity 6.7 的所有者查询变。
 - **烘焙关卡运行时不查值的漂移。** 过期的 player 数据或改了值的模组仍会让关卡带着错值加载（试点笔记"未做与后续"），本方案不改变这一点；仓库里的改动由全量重烘拦住。
 - **终态仍要重做一次放置。** 第七节进 bundle 时，loader 的直接引用会变成 `LevelDefinition` 的引用、模板要离开 Resources；那一步的成本没有因为本方案减少，只是推迟到它不再需要两份模板的时候。
 - **与命名空间迁移（H3f）的先后。** `LevelLoader`、`BakedLevelLoader`、`PointLightContainer` 都在迁移范围里（[文件夹与命名空间](2026-12-04-folders-and-namespaces.md)），本篇说的是类名而非路径；上面改 C# 的 PR 在迁移合并后开分支。

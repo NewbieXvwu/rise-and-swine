@@ -871,6 +871,10 @@ namespace RiseAndSwine.Core
 								.Select(template => template.GetComponent<DynamicObject>().LoaderRecord).ToArray();
 							Require(records.All(record => record >= 0) && records.Zip(records.Skip(1), (a, b) => a >= b).All(ordered => ordered),
 								$"The dynamic object templates of {level} are not in reverse loader order: {string.Join(", ", records)}.");
+							if (manager.m_darkLevel)
+							{
+								RequireLoadLightPool(level, replayScene);
+							}
 							var blueprints = manager.m_threeStarContraption
 								.Where(asset => asset && asset != manager.m_oneStarContraption).ToArray();
 #if UNITY_EDITOR
@@ -1239,6 +1243,48 @@ namespace RiseAndSwine.Core
 
 		private static string LoaderPath(string key) => key.Substring(0, key.LastIndexOf('/')) + LoaderSuffix;
 
+		// The light pools the original game built once these dark levels had
+		// loaded, newest light first (docs/research/retail-light-order.md): rN
+		// is the light of loader record N, Start is LightManager's
+		// StartPointLight.
+		private static readonly Dictionary<string, string> s_retailLoadLightPools = new()
+		{
+			["episode_6/episode_6_level_30"] = "r96 > r93 > Start > r3",
+			["episode_6/episode_6_level_8"] = "r150 > r143 > r142 > r141 > r140 > r139 > r138 > r137 > r136 > r135 > Start > r3",
+			["episode_6/episode_6_level_32"] = "r30 > Start > r3",
+			["episode_6/episode_6_level_ii"] = "r176 > r165 > r126 > r118 > r40 > Start > r3",
+			["episode_6/episode_6_level_17"] = "r30 > r26 > Start > r3",
+			["episode_6_sandbox/episode_6_dark sandbox"] = "r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start",
+		};
+
+		// A dark level's light pool once it has loaded is newest light first
+		// (PointLightContainer.SortInCreationOrder) and, where the original
+		// game was sampled, the pool it built.
+		private static void RequireLoadLightPool(string level, Scene scene)
+		{
+			PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
+				.FirstOrDefault(candidate => candidate.gameObject.scene == scene);
+			Require(container && container.LightSources != null, $"Dark level {level} has no light pool once loaded.");
+			RequireCreationOrder(level, container.LightSources);
+			if (s_retailLoadLightPools.TryGetValue(level, out string retail))
+			{
+				string pool = string.Join(" > ", container.LightSources.Select(light =>
+					light.name == "StartPointLight" ? "Start" :
+					light.CreationRecord != PointLightSource.CreatedAfterLoad ? "r" + light.CreationRecord.ToString(CultureInfo.InvariantCulture) :
+					light.name));
+				Require(pool == retail, $"The light pool of {level} once loaded is {pool}; the original game's was {retail}.");
+			}
+		}
+
+		private static void RequireCreationOrder(string level, IReadOnlyList<PointLightSource> pool)
+		{
+			for (int i = 1; i < pool.Count; i++)
+			{
+				Require(PointLightContainer.CompareCreationOrder(pool[i - 1], pool[i]) < 0,
+					$"The light pool of {level} is not newest light first at {i.ToString(CultureInfo.InvariantCulture)}.");
+			}
+		}
+
 		private static void Require(bool condition, string message)
 		{
 			if (!condition)
@@ -1402,6 +1448,12 @@ namespace RiseAndSwine.Core
 					var pigLight = pig.GetComponentInChildren<PointLightSource>(true);
 					Require(pigLight && pigLight.canCollide && HasInitializedLightCollider(pigLight, lightLayer),
 						$"Dark level {scene.name} reached physics step 1 without an initialized light collider on {pig.name}.");
+				}
+				PointLightContainer container = Object.FindObjectsByType<PointLightContainer>()
+					.FirstOrDefault(candidate => candidate.gameObject.scene == scene);
+				if (container && container.LightSources != null)
+				{
+					RequireCreationOrder(scene.name, container.LightSources);
 				}
 			}
 
