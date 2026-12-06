@@ -217,201 +217,309 @@ namespace RiseAndSwine.ModLoader
 			Action<string> onSaveDirectorySettled = null)
 		{
 			IModLog effectiveLog = log ?? UnityModLog.Default;
+			string trackedProfileName = null;
+			ModProfileCreationMode? trackedCreationMode = null;
+			ModResolutionResult trackedResolution = null;
+			var trackedWarnings = new List<string>();
 
-			if (mode == ModSessionStartMode.ForceVanilla || mode == ModSessionStartMode.Automation)
+			try
 			{
-				ModSessionKind kind = mode == ModSessionStartMode.Automation
-					? ModSessionKind.Automation
-					: ModSessionKind.Vanilla;
-				onSaveDirectorySettled?.Invoke(saveRoot);
-				return new ModSessionInfo(
-					kind,
-					saveRoot,
-					saveRoot,
-					null,
-					null,
-					null,
-					Array.Empty<string>(),
-					null,
-					false,
-					ModSessionBlockReason.None,
-					null,
-					Array.Empty<string>());
-			}
-
-			ModActiveProfileReadResult activeRead = ModProfileStore.ReadActiveProfile(saveRoot, effectiveLog);
-			if (!activeRead.Exists)
-			{
-				onSaveDirectorySettled?.Invoke(saveRoot);
-				return new ModSessionInfo(
-					ModSessionKind.Vanilla,
-					saveRoot,
-					saveRoot,
-					null,
-					null,
-					null,
-					Array.Empty<string>(),
-					null,
-					false,
-					ModSessionBlockReason.None,
-					null,
-					Array.Empty<string>());
-			}
-
-			if (!activeRead.IsSuccess)
-			{
-				effectiveLog.LogError(null, activeRead.ErrorMessage);
-				return CreateBlockedSession(
-					saveRoot,
-					null,
-					null,
-					null,
-					false,
-					activeRead.BlockReason,
-					activeRead.ErrorMessage,
-					activeRead.Warnings,
-					effectiveLog,
-					onSaveDirectorySettled);
-			}
-
-			string profileName = activeRead.Record.ProfileName;
-			ModProfileReadResult profileRead = ModProfileStore.ReadProfile(saveRoot, profileName, effectiveLog);
-			var warnings = new List<string>(activeRead.Warnings);
-			warnings.AddRange(profileRead.Warnings);
-
-			if (!profileRead.IsSuccess)
-			{
-				effectiveLog.LogError(null, profileRead.ErrorMessage);
-				return CreateBlockedSession(
-					saveRoot,
-					profileName,
-					profileRead.Profile != null ? profileRead.Profile.CreationMode : (ModProfileCreationMode?)null,
-					null,
-					profileRead.HasCrashMarker,
-					profileRead.BlockReason,
-					profileRead.ErrorMessage,
-					warnings,
-					effectiveLog,
-					onSaveDirectorySettled);
-			}
-
-			ModProfileConfig profile = profileRead.Profile;
-			ModDiscoveryResult discovery = ModDiscovery.Scan(ModProfileStore.GetModsDirectory(saveRoot), effectiveLog);
-			ModResolveOptions resolveOptions = BuildResolveOptions(
-				profile.EnabledMods,
-				effectiveLog,
-				apiVersion,
-				gameVersion,
-				bundleTarget,
-				codeModsSupported);
-			ModResolutionResult resolution = ModResolver.Resolve(discovery, resolveOptions);
-
-			if (!TryFindFirstEnabledModFailure(profile.EnabledMods, resolution, out string modFailureReason))
-			{
-				return CreateBlockedSession(
-					saveRoot,
-					profileName,
-					profile.CreationMode,
-					resolution,
-					false,
-					ModSessionBlockReason.EnabledModInvalidOrDisabled,
-					modFailureReason,
-					warnings,
-					effectiveLog,
-					onSaveDirectorySettled);
-			}
-
-			var stageContext = new ModSessionStageContext(saveRoot, profile, resolution, effectiveLog);
-			if (stageHandler != null)
-			{
-				for (int index = 0; index < resolution.LoadOrder.Count; index++)
+				if (mode == ModSessionStartMode.ForceVanilla || mode == ModSessionStartMode.Automation)
 				{
-					ResolvedMod mod = resolution.LoadOrder[index];
-					bool stageOnePassed;
-					string stageOneError;
-					try
-					{
-						stageOnePassed = stageHandler.ValidateStageOne(stageContext, mod, out stageOneError);
-					}
-					catch (Exception ex)
-					{
-						stageOnePassed = false;
-						stageOneError = "Stage 1 validation threw " + ex.GetType().Name + ": " + ex.Message;
-					}
-
-					if (!stageOnePassed)
-					{
-						string reason = string.IsNullOrEmpty(stageOneError)
-							? "Mod '" + mod.Id + "' failed stage 1 validation."
-							: stageOneError;
-						effectiveLog.LogError(mod.Id, reason);
-						return CreateBlockedSession(
-							saveRoot,
-							profileName,
-							profile.CreationMode,
-							resolution,
-							false,
-							ModSessionBlockReason.StageOneValidationFailed,
-							reason,
-							warnings,
-							effectiveLog,
-							onSaveDirectorySettled);
-					}
+					ModSessionKind kind = mode == ModSessionStartMode.Automation
+						? ModSessionKind.Automation
+						: ModSessionKind.Vanilla;
+					onSaveDirectorySettled?.Invoke(saveRoot);
+					return new ModSessionInfo(
+						kind,
+						saveRoot,
+						saveRoot,
+						null,
+						null,
+						null,
+						Array.Empty<string>(),
+						null,
+						false,
+						ModSessionBlockReason.None,
+						null,
+						Array.Empty<string>());
 				}
-			}
 
-			if (!ModProfileStore.TryWriteCrashMarker(profile.DirectoryPath, out string markerWriteError))
-			{
-				effectiveLog.LogError(null, markerWriteError);
-				return CreateBlockedSession(
-					saveRoot,
-					profileName,
-					profile.CreationMode,
-					resolution,
-					false,
-					ModSessionBlockReason.InvalidProfile,
-					markerWriteError,
-					warnings,
+				ModActiveProfileReadResult activeRead = ModProfileStore.ReadActiveProfile(saveRoot, effectiveLog);
+				if (!activeRead.Exists)
+				{
+					onSaveDirectorySettled?.Invoke(saveRoot);
+					return new ModSessionInfo(
+						ModSessionKind.Vanilla,
+						saveRoot,
+						saveRoot,
+						null,
+						null,
+						null,
+						Array.Empty<string>(),
+						null,
+						false,
+						ModSessionBlockReason.None,
+						null,
+						Array.Empty<string>());
+				}
+
+				if (!activeRead.IsSuccess)
+				{
+					string reason = WithRecoveryHint(saveRoot, activeRead.ErrorMessage);
+					effectiveLog.LogError(null, reason);
+					return CreateBlockedSession(
+						saveRoot,
+						null,
+						null,
+						null,
+						false,
+						activeRead.BlockReason,
+						reason,
+						activeRead.Warnings,
+						effectiveLog,
+						onSaveDirectorySettled);
+				}
+
+				trackedProfileName = activeRead.Record.ProfileName;
+				ModProfileReadResult profileRead = ModProfileStore.ReadProfile(saveRoot, trackedProfileName, effectiveLog);
+				trackedWarnings.AddRange(activeRead.Warnings);
+				trackedWarnings.AddRange(profileRead.Warnings);
+				if (profileRead.Profile != null)
+				{
+					trackedCreationMode = profileRead.Profile.CreationMode;
+				}
+
+				if (!profileRead.IsSuccess)
+				{
+					string reason = WithRecoveryHint(saveRoot, profileRead.ErrorMessage);
+					effectiveLog.LogError(null, reason);
+					return CreateBlockedSession(
+						saveRoot,
+						trackedProfileName,
+						trackedCreationMode,
+						null,
+						profileRead.HasCrashMarker,
+						profileRead.BlockReason,
+						reason,
+						trackedWarnings,
+						effectiveLog,
+						onSaveDirectorySettled);
+				}
+
+				ModProfileConfig profile = profileRead.Profile;
+				ModDiscoveryResult discovery = ModDiscovery.Scan(ModProfileStore.GetModsDirectory(saveRoot), effectiveLog);
+				ModResolveOptions resolveOptions = BuildResolveOptions(
+					profile.EnabledMods,
 					effectiveLog,
-					onSaveDirectorySettled);
-			}
+					apiVersion,
+					gameVersion,
+					bundleTarget,
+					codeModsSupported);
+				trackedResolution = ModResolver.Resolve(discovery, resolveOptions);
 
-			onSaveDirectorySettled?.Invoke(profile.DirectoryPath);
+				if (!TryFindFirstEnabledModFailure(profile.EnabledMods, trackedResolution, out string modFailureReason))
+				{
+					string reason = WithRecoveryHint(saveRoot, modFailureReason);
+					effectiveLog.LogError(null, reason);
+					return CreateBlockedSession(
+						saveRoot,
+						trackedProfileName,
+						profile.CreationMode,
+						trackedResolution,
+						false,
+						ModSessionBlockReason.EnabledModInvalidOrDisabled,
+						reason,
+						trackedWarnings,
+						effectiveLog,
+						onSaveDirectorySettled);
+				}
 
-			var loadedModIds = new List<string>(resolution.LoadOrder.Count);
-			for (int index = 0; index < resolution.LoadOrder.Count; index++)
-			{
-				ResolvedMod mod = resolution.LoadOrder[index];
+				var stageContext = new ModSessionStageContext(saveRoot, profile, trackedResolution, effectiveLog);
 				if (stageHandler != null)
 				{
-					try
+					for (int index = 0; index < trackedResolution.LoadOrder.Count; index++)
 					{
-						stageHandler.PublishStageTwo(stageContext, mod);
-					}
-					catch (Exception ex)
-					{
-						// Stage 2 runs after the profile save directory is committed:
-						// disable only the throwing mod and keep the profile directory active.
-						effectiveLog.LogError(mod.Id, "Stage 2 publish failed: " + ex.Message);
-						continue;
+						ResolvedMod mod = trackedResolution.LoadOrder[index];
+						bool stageOnePassed;
+						string stageOneError;
+						try
+						{
+							stageOnePassed = stageHandler.ValidateStageOne(stageContext, mod, out stageOneError);
+						}
+						catch (Exception ex)
+						{
+							stageOnePassed = false;
+							stageOneError = "Stage 1 validation threw " + ex.GetType().Name + ": " + ex.Message;
+						}
+
+						if (!stageOnePassed)
+						{
+							string baseReason = string.IsNullOrEmpty(stageOneError)
+								? "Mod '" + mod.Id + "' failed stage 1 validation."
+								: stageOneError;
+							string reason = WithRecoveryHint(saveRoot, baseReason);
+							effectiveLog.LogError(mod.Id, reason);
+							return CreateBlockedSession(
+								saveRoot,
+								trackedProfileName,
+								profile.CreationMode,
+								trackedResolution,
+								false,
+								ModSessionBlockReason.StageOneValidationFailed,
+								reason,
+								trackedWarnings,
+								effectiveLog,
+								onSaveDirectorySettled);
+						}
 					}
 				}
-				loadedModIds.Add(mod.Id);
-			}
 
-			return new ModSessionInfo(
-				ModSessionKind.Profile,
-				saveRoot,
-				profile.DirectoryPath,
-				profileName,
-				profile.CreationMode,
-				profile.InstallId,
-				loadedModIds,
-				resolution,
-				false,
-				ModSessionBlockReason.None,
-				null,
-				warnings);
+				if (!ModProfileStore.TryWriteCrashMarker(profile.DirectoryPath, out string markerWriteError))
+				{
+					string reason = WithRecoveryHint(saveRoot, markerWriteError);
+					effectiveLog.LogError(null, reason);
+					return CreateBlockedSession(
+						saveRoot,
+						trackedProfileName,
+						profile.CreationMode,
+						trackedResolution,
+						false,
+						ModSessionBlockReason.InvalidProfile,
+						reason,
+						trackedWarnings,
+						effectiveLog,
+						onSaveDirectorySettled);
+				}
+
+				onSaveDirectorySettled?.Invoke(profile.DirectoryPath);
+
+				var loadedModIds = new List<string>(trackedResolution.LoadOrder.Count);
+				for (int index = 0; index < trackedResolution.LoadOrder.Count; index++)
+				{
+					ResolvedMod mod = trackedResolution.LoadOrder[index];
+					if (stageHandler != null)
+					{
+						try
+						{
+							stageHandler.PublishStageTwo(stageContext, mod);
+						}
+						catch (Exception ex)
+						{
+							// Stage 2 runs after the profile save directory is committed:
+							// disable only the throwing mod and keep the profile directory active.
+							effectiveLog.LogError(mod.Id, "Stage 2 publish failed: " + ex.Message);
+							continue;
+						}
+					}
+					loadedModIds.Add(mod.Id);
+				}
+
+				return new ModSessionInfo(
+					ModSessionKind.Profile,
+					saveRoot,
+					profile.DirectoryPath,
+					trackedProfileName,
+					profile.CreationMode,
+					profile.InstallId,
+					loadedModIds,
+					trackedResolution,
+					false,
+					ModSessionBlockReason.None,
+					null,
+					trackedWarnings);
+			}
+			catch (Exception ex)
+			{
+				string reason = WithRecoveryHint(
+					saveRoot,
+					"Mod loader startup threw " + ex.GetType().Name + ": " + ex.Message);
+				try
+				{
+					effectiveLog.LogError(null, reason);
+				}
+				catch
+				{
+				}
+				return CreateBlockedSessionSafe(
+					saveRoot,
+					trackedProfileName,
+					trackedCreationMode,
+					trackedResolution,
+					false,
+					ModSessionBlockReason.StartupFailed,
+					reason,
+					trackedWarnings,
+					effectiveLog,
+					onSaveDirectorySettled);
+			}
+		}
+
+		private static string WithRecoveryHint(string saveRoot, string message)
+		{
+			if (string.IsNullOrEmpty(saveRoot))
+			{
+				return message;
+			}
+			string activePath = ModProfileStore.GetActiveProfilePath(saveRoot);
+			string baseMessage = string.IsNullOrEmpty(message) ? "Mod session startup was blocked." : message;
+			if (baseMessage.IndexOf(activePath, StringComparison.Ordinal) >= 0)
+			{
+				return baseMessage;
+			}
+			return baseMessage + " Delete '" + activePath + "' to return to vanilla.";
+		}
+
+		private static ModSessionInfo CreateBlockedSessionSafe(
+			string saveRoot,
+			string profileName,
+			ModProfileCreationMode? creationMode,
+			ModResolutionResult resolution,
+			bool hadCrashMarker,
+			ModSessionBlockReason blockReason,
+			string blockMessage,
+			IReadOnlyList<string> warnings,
+			IModLog log,
+			Action<string> onSaveDirectorySettled)
+		{
+			try
+			{
+				return CreateBlockedSession(
+					saveRoot,
+					profileName,
+					creationMode,
+					resolution,
+					hadCrashMarker,
+					blockReason,
+					blockMessage,
+					warnings,
+					log,
+					onSaveDirectorySettled);
+			}
+			catch
+			{
+				string fallbackBlocked = ModLoaderRuntime.ResolveLastResortBlockedDirectory(saveRoot);
+				try
+				{
+					onSaveDirectorySettled?.Invoke(fallbackBlocked);
+				}
+				catch
+				{
+				}
+				return new ModSessionInfo(
+					ModSessionKind.Blocked,
+					saveRoot,
+					fallbackBlocked,
+					profileName,
+					creationMode,
+					null,
+					Array.Empty<string>(),
+					resolution,
+					hadCrashMarker,
+					blockReason,
+					blockMessage,
+					warnings);
+			}
 		}
 
 		private static ModResolveOptions BuildResolveOptions(

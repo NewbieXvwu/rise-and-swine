@@ -311,6 +311,67 @@ namespace RiseAndSwine.ModLoaderTests
 			}
 		}
 
+		[Test]
+		public void StartupExceptionForcesBlockedSessionWithRecoveryHint()
+		{
+			string vanillaPath = m_temp.WriteFile("Progress.dat", "vanilla");
+			byte[] vanillaBytes = File.ReadAllBytes(vanillaPath);
+			string blockedDir = ModProfileStore.GetBlockedDirectory(m_temp.RootPath);
+
+			using (ModLoaderRuntime.OverrideSessionForTests(null, false))
+			{
+				var log = new RecordingModLog();
+				ModSessionInfo coordinatorBlocked = ModSessionCoordinator.StartSession(
+					m_temp.RootPath,
+					ModSessionStartMode.ForceVanilla,
+					null,
+					log,
+					s_apiVersion,
+					s_gameVersion,
+					"osx",
+					false,
+					directory =>
+					{
+						if (directory == m_temp.RootPath)
+						{
+							throw new IOException("simulated settle failure");
+						}
+					});
+
+				Assert.That(coordinatorBlocked.Kind, Is.EqualTo(ModSessionKind.Blocked));
+				Assert.That(coordinatorBlocked.IsBlocked, Is.True);
+				Assert.That(coordinatorBlocked.IsVanilla, Is.False);
+				Assert.That(coordinatorBlocked.BlockReason, Is.EqualTo(ModSessionBlockReason.StartupFailed));
+				Assert.That(coordinatorBlocked.SaveDirectory, Is.EqualTo(blockedDir));
+				Assert.That(coordinatorBlocked.LoadedModIds, Is.Empty);
+				Assert.That(coordinatorBlocked.BlockMessage, Does.Contain(ModProfileStore.ActiveProfileFileName));
+				Assert.That(log.Errors, Is.Not.Empty);
+
+				var beginStartupLog = new RecordingModLog();
+				ModLoaderRuntime.BeginStartup(
+					m_temp.RootPath,
+					ModSessionStartMode.AutoFromSaveRoot,
+					null,
+					beginStartupLog,
+					() => throw new IOException("simulated startup failure"));
+
+				ModSessionInfo runtimeBlocked = ModLoaderRuntime.Session;
+				Assert.That(ModLoaderRuntime.IsSaveDirectorySettled, Is.True);
+				Assert.That(ModLoaderRuntime.TryGetSettledSaveDirectory(out string settledDir), Is.True);
+				Assert.That(settledDir, Is.EqualTo(blockedDir));
+				Assert.That(runtimeBlocked.Kind, Is.EqualTo(ModSessionKind.Blocked));
+				Assert.That(runtimeBlocked.IsBlocked, Is.True);
+				Assert.That(runtimeBlocked.IsVanilla, Is.False);
+				Assert.That(runtimeBlocked.BlockReason, Is.EqualTo(ModSessionBlockReason.StartupFailed));
+				Assert.That(runtimeBlocked.SaveDirectory, Is.EqualTo(blockedDir));
+				Assert.That(runtimeBlocked.LoadedModIds, Is.Empty);
+				Assert.That(runtimeBlocked.BlockMessage, Does.Contain(ModProfileStore.ActiveProfileFileName));
+				Assert.That(beginStartupLog.Errors, Is.Not.Empty);
+			}
+
+			CollectionAssert.AreEqual(vanillaBytes, File.ReadAllBytes(vanillaPath));
+		}
+
 		private static string ValidManifestJson(string id, string name)
 		{
 			return "{\"format\":1,\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"version\":\"1.0.0\","

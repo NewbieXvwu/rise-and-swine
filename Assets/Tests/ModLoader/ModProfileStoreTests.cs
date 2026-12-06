@@ -230,6 +230,17 @@ namespace RiseAndSwine.ModLoaderTests
 
 			Assert.That(created.IsSuccess, Is.False);
 			Assert.That(Directory.Exists(ModProfileStore.GetProfileDirectory(m_temp.RootPath, "symlinked")), Is.False);
+			string profilesDir = ModProfileStore.GetProfilesDirectory(m_temp.RootPath);
+			Assert.That(Directory.GetDirectories(profilesDir, ".creating-*"), Is.Empty);
+
+			// Once the obstruction is removed, the same profile name can be created cleanly.
+			File.Delete(Path.Combine(m_temp.RootPath, "Settings.xml"));
+			ModProfileOperationResult retried = ModProfileStore.CreateProfile(
+				m_temp.RootPath,
+				"symlinked",
+				ModProfileCreationMode.Blank,
+				null);
+			Assert.That(retried.IsSuccess, Is.True, retried.ErrorMessage);
 		}
 
 		[Test]
@@ -243,6 +254,8 @@ namespace RiseAndSwine.ModLoaderTests
 			Assert.That(crashedRead.IsSuccess, Is.False);
 			Assert.That(crashedRead.HasCrashMarker, Is.True);
 			Assert.That(crashedRead.BlockReason, Is.EqualTo(ModSessionBlockReason.CrashMarkerPresent));
+			Assert.That(crashedRead.ErrorMessage, Does.Contain(ModProfileStore.CrashMarkerFileName));
+			Assert.That(crashedRead.ErrorMessage, Does.Contain(ModProfileStore.ActiveProfileFileName));
 			Assert.That(crashedRead.Profile, Is.Not.Null);
 
 			Assert.That(ModProfileStore.TryClearCrashMarker(profileDir, out string clearError), Is.True, clearError);

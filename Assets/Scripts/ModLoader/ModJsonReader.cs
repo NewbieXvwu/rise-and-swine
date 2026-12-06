@@ -311,6 +311,8 @@ namespace RiseAndSwine.ModLoader
 				using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
 				{
 					stream.Write(bytes, 0, bytes.Length);
+					// Flush to disk before replacing so a sudden power loss cannot leave a zero-length JSON file.
+					stream.Flush(flushToDisk: true);
 				}
 				if (File.Exists(path))
 				{

@@ -482,7 +482,8 @@ namespace RiseAndSwine.ModLoader
 			{
 				return ModProfileReadResult.Failure(
 					ModSessionBlockReason.CrashMarkerPresent,
-					"Profile '" + profileName + "' did not finish reaching the main menu on the previous startup.",
+					"Profile '" + profileName + "' did not finish reaching the main menu on the previous startup. Delete '"
+						+ markerPath + "' to retry, or delete '" + GetActiveProfilePath(saveRoot) + "' to return to vanilla.",
 					true,
 					config,
 					warnings);
@@ -573,15 +574,17 @@ namespace RiseAndSwine.ModLoader
 				? vanillaInstallId
 				: Guid.NewGuid().ToString("N");
 
-			bool createdDirectory = false;
+			string stagingDir = Path.Combine(profilesDir, ".creating-" + Guid.NewGuid().ToString("N"));
+			bool createdStaging = false;
 			try
 			{
-				Directory.CreateDirectory(profileDir);
-				createdDirectory = true;
+				Directory.CreateDirectory(profilesDir);
+				Directory.CreateDirectory(stagingDir);
+				createdStaging = true;
 
-				if (!TryCopyVanillaSaveFiles(saveRoot, profileDir, creationMode, out string copyError))
+				if (!TryCopyVanillaSaveFiles(saveRoot, stagingDir, creationMode, out string copyError))
 				{
-					CleanupDirectoryBestEffort(profileDir);
+					CleanupDirectoryBestEffort(stagingDir);
 					return ModProfileOperationResult.Failure(copyError);
 				}
 
@@ -596,16 +599,23 @@ namespace RiseAndSwine.ModLoader
 					Array.Empty<string>());
 
 				ModJsonReader.WriteAtomicUtf8(
-					Path.Combine(profileDir, ProfileFileName),
+					Path.Combine(stagingDir, ProfileFileName),
 					SerializeProfile(config));
 
+				if (Directory.Exists(profileDir) || File.Exists(profileDir))
+				{
+					CleanupDirectoryBestEffort(stagingDir);
+					return ModProfileOperationResult.Failure("Mod profile '" + profileName + "' already exists.");
+				}
+
+				Directory.Move(stagingDir, profileDir);
 				return ModProfileOperationResult.Success(config);
 			}
 			catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException || ex is ArgumentException || ex is NotSupportedException)
 			{
-				if (createdDirectory)
+				if (createdStaging)
 				{
-					CleanupDirectoryBestEffort(profileDir);
+					CleanupDirectoryBestEffort(stagingDir);
 				}
 				return ModProfileOperationResult.Failure("Failed to create profile '" + profileName + "': " + ex.Message);
 			}

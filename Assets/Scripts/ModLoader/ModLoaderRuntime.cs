@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using UnityEngine;
 
 namespace RiseAndSwine.ModLoader
@@ -31,21 +32,109 @@ namespace RiseAndSwine.ModLoader
 			IModSessionStageHandler stageHandler = null,
 			IModLog log = null)
 		{
+			BeginStartup(saveRoot, mode, stageHandler, log, null);
+		}
+
+		internal static void BeginStartup(
+			string saveRoot,
+			ModSessionStartMode mode,
+			IModSessionStageHandler stageHandler,
+			IModLog log,
+			Action beforeSessionStartForTests)
+		{
 			s_pendingSaveRoot = saveRoot;
 			s_saveDirectorySettled = false;
 			s_settledSaveDirectory = null;
 			s_mainMenuReached = false;
 
-			s_session = ModSessionCoordinator.StartSession(
-				saveRoot,
-				mode,
-				stageHandler,
-				log,
-				onSaveDirectorySettled: directory =>
+			try
+			{
+				beforeSessionStartForTests?.Invoke();
+				s_session = ModSessionCoordinator.StartSession(
+					saveRoot,
+					mode,
+					stageHandler,
+					log,
+					onSaveDirectorySettled: directory =>
+					{
+						s_settledSaveDirectory = directory;
+						s_saveDirectorySettled = true;
+					});
+			}
+			catch (Exception ex)
+			{
+				AbortStartupAsBlocked(saveRoot, ex, log);
+			}
+		}
+
+		internal static void AbortStartupAsBlocked(string saveRoot, Exception exception, IModLog log = null)
+		{
+			string effectiveRoot = !string.IsNullOrEmpty(saveRoot) ? saveRoot : s_pendingSaveRoot;
+			string message = "Mod loader startup failed with "
+				+ (exception != null ? exception.GetType().Name + ": " + exception.Message : "an unexpected error")
+				+ ".";
+			if (!string.IsNullOrEmpty(effectiveRoot))
+			{
+				message += " Delete '" + ModProfileStore.GetActiveProfilePath(effectiveRoot) + "' to return to vanilla.";
+			}
+
+			try
+			{
+				(log ?? UnityModLog.Default).LogError(null, message);
+			}
+			catch
+			{
+			}
+
+			string blockedDirectory = ResolveLastResortBlockedDirectory(effectiveRoot);
+			try
+			{
+				if (!string.IsNullOrEmpty(effectiveRoot) && ModProfileStore.PrepareBlockedDirectory(
+					effectiveRoot,
+					clearExistingContents: false,
+					out string preparedBlocked,
+					out _,
+					out _))
 				{
-					s_settledSaveDirectory = directory;
-					s_saveDirectorySettled = true;
-				});
+					blockedDirectory = preparedBlocked;
+				}
+			}
+			catch
+			{
+			}
+
+			s_pendingSaveRoot = effectiveRoot;
+			s_settledSaveDirectory = blockedDirectory;
+			s_saveDirectorySettled = true;
+			s_mainMenuReached = false;
+			s_session = new ModSessionInfo(
+				ModSessionKind.Blocked,
+				effectiveRoot,
+				blockedDirectory,
+				null,
+				null,
+				null,
+				Array.Empty<string>(),
+				null,
+				false,
+				ModSessionBlockReason.StartupFailed,
+				message,
+				Array.Empty<string>());
+		}
+
+		internal static string ResolveLastResortBlockedDirectory(string saveRoot)
+		{
+			if (!string.IsNullOrEmpty(saveRoot))
+			{
+				try
+				{
+					return ModProfileStore.GetBlockedDirectory(saveRoot);
+				}
+				catch
+				{
+				}
+			}
+			return Path.Combine(Path.GetTempPath(), "rs-modloader-blocked");
 		}
 
 		internal static bool TryGetSettledSaveDirectory(out string saveDirectory)

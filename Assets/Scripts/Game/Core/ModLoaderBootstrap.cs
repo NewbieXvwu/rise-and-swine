@@ -44,24 +44,67 @@ namespace RiseAndSwine.Core
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 		private static void InitializeAtStartup()
 		{
+			RunStartupSequence(null);
+		}
+
+#if UNITY_EDITOR
+		internal static void RunStartupWithFaultForTests(Action faultHook)
+		{
+			RunStartupSequence(faultHook);
+		}
+#endif
+
+		private static void RunStartupSequence(Action faultHookForTests)
+		{
 #if UNITY_EDITOR
 			s_initializing = true;
 			s_initialized = false;
 #endif
 			s_loggedPrematureRead = false;
+			string resolvedRoot = null;
 			try
 			{
 				(ModSessionStartMode startMode, string rootOverride) = ResolveStartupSelection();
 				s_editorRootOverride = rootOverride;
-				ModLoaderRuntime.BeginStartup(WPFPrefs.SaveRoot, startMode);
-#if UNITY_EDITOR
-				s_initialized = true;
-#endif
+				resolvedRoot = WPFPrefs.SaveRoot;
+				if (faultHookForTests != null)
+				{
+					faultHookForTests();
+				}
+				ModLoaderRuntime.BeginStartup(resolvedRoot, startMode);
+			}
+			catch (Exception ex)
+			{
+				string fallbackRoot = resolvedRoot ?? TryResolveFallbackSaveRoot();
+				ModLoaderRuntime.AbortStartupAsBlocked(fallbackRoot, ex);
 			}
 			finally
 			{
 #if UNITY_EDITOR
 				s_initializing = false;
+				s_initialized = true;
+#endif
+			}
+		}
+
+		private static string TryResolveFallbackSaveRoot()
+		{
+			try
+			{
+#if UNITY_EDITOR
+				if (string.IsNullOrEmpty(s_editorRootOverride))
+				{
+					s_editorRootOverride = ReadEditorRootSessionState();
+				}
+#endif
+				return WPFPrefs.SaveRoot;
+			}
+			catch
+			{
+#if UNITY_EDITOR
+				return s_editorRootOverride;
+#else
+				return null;
 #endif
 			}
 		}

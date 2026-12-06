@@ -57,6 +57,33 @@ namespace RiseAndSwine.TestSupport
 			InstallId.ResetEphemeralForTests();
 			InstallId.SetAutomationOverride(null);
 		}
+
+		/// <summary>
+		/// Invokes <see cref="ModLoaderBootstrap" /> with an injected startup exception inside an
+		/// isolated <see cref="ModLoaderRuntime.OverrideSessionForTests" /> scope and returns
+		/// the resulting <see cref="ModSessionInfo" />, resolved <see cref="WPFPrefs.PersistentDataPath" />,
+		/// <see cref="InstallId.CanClearPlayerPrefs" />, and ephemeral ID without touching real <c>PlayerPrefs</c>.
+		/// </summary>
+		public static bool VerifyStartupExceptionForcesBlockedSession(out string resolvedPath, out bool canClearPrefs, out string ephemeralInstallId)
+		{
+			var mockVanillaPrefs = new Dictionary<string, string>(StringComparer.Ordinal);
+			using (ModLoaderRuntime.OverrideSessionForTests(null, false))
+			using (InstallId.OverrideVanillaPrefsForTests(mockVanillaPrefs))
+			{
+				InstallId.ResetEphemeralForTests();
+				ModLoaderBootstrap.RunStartupWithFaultForTests(() => throw new System.IO.IOException("simulated bootstrap fault"));
+				ModSessionInfo session = ModLoaderRuntime.Session;
+				resolvedPath = WPFPrefs.PersistentDataPath;
+				canClearPrefs = InstallId.CanClearPlayerPrefs;
+				ephemeralInstallId = InstallId.GetOrCreate();
+				return session.IsBlocked
+					&& !session.IsVanilla
+					&& session.BlockReason == ModSessionBlockReason.StartupFailed
+					&& mockVanillaPrefs.Count == 0
+					&& !canClearPrefs
+					&& !string.IsNullOrEmpty(ephemeralInstallId);
+			}
+		}
 	}
 }
 #endif

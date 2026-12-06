@@ -18,6 +18,7 @@ namespace RiseAndSwine.ModLoader
 		CrashMarkerPresent = 7,
 		EnabledModInvalidOrDisabled = 8,
 		StageOneValidationFailed = 9,
+		StartupFailed = 10,
 	}
 
 	/// <summary>
