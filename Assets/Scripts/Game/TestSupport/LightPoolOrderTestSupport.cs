@@ -162,7 +162,7 @@ namespace RiseAndSwine.TestSupport
 			try
 			{
 				// episode_6_level_30: three RedRockets cloned by Contraption.Clone.
-				LoadLevel30(made, out _);
+				LoadLevel30(made, restoreSaved: false, out _);
 				ExpectPool(made, problems, "episode_6_level_30 load", "r96 > r93 > Start > r3");
 
 				GameObject built = BuildLevel30Contraption(made);
@@ -183,7 +183,7 @@ namespace RiseAndSwine.TestSupport
 				// no level-owner lights persist across retry, so Running -> retry
 				// returns to the restored load pool.
 				Destroy(made);
-				LoadLevel30(made, out GameObject reloaded30);
+				LoadLevel30(made, restoreSaved: true, out GameObject reloaded30);
 				ExpectPool(made, problems, "episode_6_level_30 reload",
 					"r96 > r93 > Start > PointLight(2,0) > r3");
 				running = RunWithLightManager(made, reloaded30);
@@ -229,7 +229,7 @@ namespace RiseAndSwine.TestSupport
 				// episode_6_dark sandbox (S-D): interleaved Rockets and TNTs in
 				// RetailLightProbe build order.
 				Destroy(made);
-				LoadDarkSandbox(made, out _);
+				LoadDarkSandbox(made, restoreSaved: false, out _);
 				ExpectPool(made, problems, "S-D load",
 					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start");
 
@@ -251,7 +251,7 @@ namespace RiseAndSwine.TestSupport
 				// Start; Running -> retry destroys the running contraption without
 				// leaving level-owner lights behind.
 				Destroy(made);
-				LoadDarkSandbox(made, out GameObject sandboxReloaded);
+				LoadDarkSandbox(made, restoreSaved: true, out GameObject sandboxReloaded);
 				ExpectPool(made, problems, "S-D reload",
 					"r82 > r81 > r80 > r79 > r78 > r77 > r76 > r75 > r74 > Start > PointLight(3,0)");
 				running = RunWithLightManager(made, sandboxReloaded);
@@ -397,7 +397,11 @@ namespace RiseAndSwine.TestSupport
 			return null;
 		}
 
-		private static void LoadLevel30(List<GameObject> made, out GameObject restoredContraption)
+		// The cold load has no saved contraption; the full reload restores the
+		// one saved in the first Running during the LevelManager record, before
+		// Start (docs/research/retail-light-order.md). Restoring it on the cold
+		// load too would leave it beside the contraption the player builds.
+		private static void LoadLevel30(List<GameObject> made, bool restoreSaved, out GameObject restoredContraption)
 		{
 			restoredContraption = null;
 			for (int record = 0; record < Level30Records; record++)
@@ -410,7 +414,10 @@ namespace RiseAndSwine.TestSupport
 				else if (record == Level30LevelManager)
 				{
 					LoadRecord(made, record, light: false);
-					restoredContraption = BuildLevel30Contraption(made);
+					if (restoreSaved)
+					{
+						restoredContraption = BuildLevel30Contraption(made);
+					}
 					Make(made, "Start", null);
 				}
 			}
@@ -458,7 +465,8 @@ namespace RiseAndSwine.TestSupport
 			return built;
 		}
 
-		private static void LoadDarkSandbox(List<GameObject> made, out GameObject restoredContraption)
+		// Restores the saved contraption only on the full reload, as LoadLevel30.
+		private static void LoadDarkSandbox(List<GameObject> made, bool restoreSaved, out GameObject restoredContraption)
 		{
 			restoredContraption = null;
 			for (int record = 0; record <= SandboxLastLight; record++)
@@ -467,7 +475,10 @@ namespace RiseAndSwine.TestSupport
 				if (record == SandboxLevelManager)
 				{
 					LoadRecord(made, record, light: false);
-					restoredContraption = BuildDarkSandboxContraption(made);
+					if (restoreSaved)
+					{
+						restoredContraption = BuildDarkSandboxContraption(made);
+					}
 					Make(made, "Start", null);
 				}
 				else if (record >= SandboxFirstLight && record <= SandboxLastLight)
