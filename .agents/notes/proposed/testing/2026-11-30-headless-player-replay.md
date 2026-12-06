@@ -49,7 +49,9 @@ Status: proposed
 
 候选的关卡必须都在基准里，基准可以多。
 
-做这件事时发现 main 的回放播放器已经编译不过：关卡来源检查的 `LevelSourceComparison` 写在只在 Editor 编译的 `LevelSceneSnapshot.cs` 里，而 `PhysicsReplay` 的会话数据在播放器里也引用它。`RS_PLAYER_REPLAY` 下的代码不进任何发行版，平时没人编它，所以没人发现。现在这个数据类单独成文件，在 Editor 和回放播放器里都编译；场景快照和逐文件比较只在 Editor 编译。`tools/ci/compile-check.py` 也把 `RS_PLAYER_REPLAY` 的播放器配置作为第三种配置默认编译。 [命令与判定规则](../../../../tools/physics-replay/README.md#statistical-layer-in-the-players)
+第一次播放器统计取样（run [47609353507](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47609353507)）全部 200 次尝试都没通关，Editor 里必过的 `episode_3/test10` 也是 0/40。原因：回放播放器只带一个空场景构建，`e2dTerrainFillMesh` 用 `Shader.Find("_Custom/Unlit_Color_Geometry")` 找的着色器只被 `MainMenu` 场景的材质引用，播放器里没有；`e2dTerrain.OnEnable` 抛异常，`LevelLoader.ReadTerrain` 随之抛空引用，关卡加载停在地形处。#246 的严格对照也是这样：run 47464292065 全量 698 行，每个播放器每一行都有这两个异常，Editor 没有。所以那次"Editor 与 IL2CPP 播放器只有 6/607 行相同、11 个通关翻转"量的是残缺关卡，不能当作脚本运行时差异的证据；播放器之间的相等只说明大家残缺得一样。现在回放播放器在空场景后面带上发版的全部启用场景（不加载，只为带进发版有的资源和相同的裁剪），并且一批里游戏记录过任何异常就判这批失败，残缺的关卡不再算作测量。
+
+做这件事时还发现 main 的回放播放器已经编译不过：关卡来源检查的 `LevelSourceComparison` 写在只在 Editor 编译的 `LevelSceneSnapshot.cs` 里，而 `PhysicsReplay` 的会话数据在播放器里也引用它。`RS_PLAYER_REPLAY` 下的代码不进任何发行版，平时没人编它，所以没人发现。现在这个数据类单独成文件，在 Editor 和回放播放器里都编译；场景快照和逐文件比较只在 Editor 编译。`tools/ci/compile-check.py` 也把 `RS_PLAYER_REPLAY` 的播放器配置作为第三种配置默认编译。 [命令与判定规则](../../../../tools/physics-replay/README.md#statistical-layer-in-the-players)
 
 ## Alternatives considered
 

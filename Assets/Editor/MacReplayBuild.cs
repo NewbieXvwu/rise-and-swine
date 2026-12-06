@@ -1,6 +1,7 @@
 #if UNITY_EDITOR_OSX && UNITY_STANDALONE_OSX
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -69,7 +70,12 @@ public static class MacReplayBuild
 					PlayerSettings.SetScriptingBackend(standalone, Enum.Parse<ScriptingImplementation>(name));
 					var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
 					{
-						scenes = new[] { scenePath },
+						// The player starts in the empty scene; the release
+						// scenes after it are never loaded, but bring in what
+						// the release build has and the replay reaches by name
+						// (e2dTerrainFillMesh's Shader.Find of a shader only
+						// MainMenu's materials use) and the release's stripping.
+						scenes = new[] { scenePath }.Concat(ReleaseBuildSteps.EnabledScenes()).ToArray(),
 						target = Target,
 						subtarget = (int)StandaloneBuildSubtarget.Player,
 						locationPathName = Path.Combine(destination, "StrictReplay.app"),

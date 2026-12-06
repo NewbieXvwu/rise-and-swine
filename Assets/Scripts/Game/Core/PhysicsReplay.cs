@@ -81,12 +81,25 @@ namespace RiseAndSwine.Core
 #else
 		private const bool UseStagedEpisodeBundles = true;
 
+		// The first exception the game logged in this replay player. A level whose
+		// loading threw is not the level the game plays (a player built without
+		// the shader e2dTerrain finds by name stopped every level at its terrain),
+		// so the batch fails instead of measuring it.
+		private static string loggedException;
+
 		// A replay player (MacReplayBuild) runs one batch of an exported plan per
 		// process: -rsReplaySession <session JSON> <batch index>. It quits with 0
 		// when the batch has finished and 1 when it failed.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void RunFromCommandLine()
 		{
+			Application.logMessageReceived += (message, stackTrace, type) =>
+			{
+				if (type == LogType.Exception && loggedException == null)
+				{
+					loggedException = $"{message}\n{stackTrace}";
+				}
+			};
 			try
 			{
 				string[] args = Environment.GetCommandLineArgs();
@@ -689,6 +702,10 @@ namespace RiseAndSwine.Core
 				AudioOutput.SilentMode = previousSilentMode;
 				Finished = true;
 #if !UNITY_EDITOR
+				if (Failure == null && loggedException != null)
+				{
+					Failure = $"The game logged an exception during the replay: {loggedException}";
+				}
 				if (Failure != null)
 				{
 					Debug.LogError(Failure);
