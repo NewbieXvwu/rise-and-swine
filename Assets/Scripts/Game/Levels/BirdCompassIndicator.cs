@@ -44,18 +44,18 @@ namespace RiseAndSwine.Levels
 
 		private void SetBirdImage()
 		{
-			string text = m_bird.GetBirdType().ToString();
+			string animationName = m_bird.GetBirdType().ToString();
 			if (m_bird.IsSleeping())
 			{
-				text += "_sleep";
+				animationName += "_sleep";
 				m_compassAnimation.Play("Sleep");
 			}
 			else
 			{
-				text += "_awake";
+				animationName += "_awake";
 				m_compassAnimation.Play("Awake");
 			}
-			m_animation.Play(text);
+			m_animation.Play(animationName);
 		}
 
 		private void Awake()
@@ -86,14 +86,14 @@ namespace RiseAndSwine.Levels
 
 		private void DrawMeter(float ratio)
 		{
-			int num = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
-			m_meter.positionCount = num;
-			for (int i = 0; i < num; i++)
+			int pointCount = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
+			m_meter.positionCount = pointCount;
+			for (int pointIndex = 0; pointIndex < pointCount; pointIndex++)
 			{
-				float f = 1.57079637f - (float)i * 0.08726647f;
-				float x = 0.9f * Mathf.Cos(f);
-				float y = 0.9f * Mathf.Sin(f);
-				m_meter.SetPosition(i, new Vector3(x, y));
+				float angleRadians = 1.57079637f - (float)pointIndex * 0.08726647f;
+				float offsetX = 0.9f * Mathf.Cos(angleRadians);
+				float offsetY = 0.9f * Mathf.Sin(angleRadians);
+				m_meter.SetPosition(pointIndex, new Vector3(offsetX, offsetY));
 			}
 		}
 
@@ -112,30 +112,30 @@ namespace RiseAndSwine.Levels
 			// The window can be resized at any time, so derive the HUD extents from the
 			// current aspect ratio instead of the one seen in Awake().
 			UpdateViewExtents();
-			float num = 0f;
-			float num2 = 0f;
+			float hudCenterX = 0f;
+			float hudCenterY = 0f;
 			m_hudCamera = GameObject.FindWithTag("HUDCamera");
 			if (m_hudCamera)
 			{
-				num = m_hudCamera.transform.position.x;
-				num2 = m_hudCamera.transform.position.y;
+				hudCenterX = m_hudCamera.transform.position.x;
+				hudCenterY = m_hudCamera.transform.position.y;
 			}
-			Vector2 vector = m_bird.transform.position - Camera.main.transform.position;
-			vector.Normalize();
-			float num3 = Mathf.Min(Mathf.Abs(m_viewHalfWidth / vector.x), Mathf.Abs(m_viewHalfHeight / vector.y));
-			vector.Scale(new Vector3(num3 + m_offset, num3 + m_offset, 0f));
-			transform.position = new Vector3(num + vector.x, num2 + vector.y, transform.position.z);
-			Transform child = transform.GetChild(0);
-			if (child != null)
+			Vector2 birdDirection = m_bird.transform.position - Camera.main.transform.position;
+			birdDirection.Normalize();
+			float arrowScale = Mathf.Min(Mathf.Abs(m_viewHalfWidth / birdDirection.x), Mathf.Abs(m_viewHalfHeight / birdDirection.y));
+			birdDirection.Scale(new Vector3(arrowScale + m_offset, arrowScale + m_offset, 0f));
+			transform.position = new Vector3(hudCenterX + birdDirection.x, hudCenterY + birdDirection.y, transform.position.z);
+			Transform arrowTransform = transform.GetChild(0);
+			if (arrowTransform != null)
 			{
-				child.localRotation = Quaternion.LookRotation(child.forward, new Vector3(vector.x, vector.y, 0f));
+				arrowTransform.localRotation = Quaternion.LookRotation(arrowTransform.forward, new Vector3(birdDirection.x, birdDirection.y, 0f));
 			}
 		}
 
 		public bool CheckBirdOnScreen()
 		{
-			Vector3 position = Camera.main.transform.position;
-			return Mathf.Abs(m_bird.transform.position.y - position.y) < Camera.main.orthographicSize && Mathf.Abs(m_bird.transform.position.x - position.x) < Camera.main.orthographicSize * (float)Screen.width / (float)Screen.height;
+			Vector3 cameraPosition = Camera.main.transform.position;
+			return Mathf.Abs(m_bird.transform.position.y - cameraPosition.y) < Camera.main.orthographicSize && Mathf.Abs(m_bird.transform.position.x - cameraPosition.x) < Camera.main.orthographicSize * (float)Screen.width / (float)Screen.height;
 		}
 
 		private Bird m_bird;
