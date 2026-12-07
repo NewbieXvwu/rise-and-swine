@@ -243,10 +243,14 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			private object m_written;
 			private int m_freshCount = -1;
 
+			// A collection is compared by size: a reset may empty it with Clear
+			// rather than replace it.
+			private bool IsCollection => m_freshCount >= 0;
+
 			public void Record()
 			{
 				Fresh = Field.GetValue(null);
-				if (Field.IsInitOnly && Fresh != null)
+				if (Fresh != null && Collection(Fresh.GetType()))
 				{
 					m_freshCount = Count(Fresh);
 				}
@@ -256,7 +260,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			// is none to make without running the type's code.
 			public bool Write()
 			{
-				if (Field.IsInitOnly)
+				if (IsCollection || Field.IsInitOnly)
 				{
 					if (Fresh == null || Adder(Fresh.GetType()) is not MethodInfo add
 						|| !TryArguments(add, out object[] arguments))
@@ -277,8 +281,12 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			public string Stale()
 			{
 				object current = Field.GetValue(null);
-				if (Field.IsInitOnly)
+				if (IsCollection)
 				{
+					if (current == null)
+					{
+						return $"is null, {m_freshCount} items after a domain reload";
+					}
 					int count = Count(current);
 					return count == m_freshCount ? null : $"holds {count} items, {m_freshCount} after a domain reload";
 				}
@@ -357,8 +365,10 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			}
 			if (type.IsValueType)
 			{
-				// Change the first field that can change; the copy is boxed.
-				object copy = value ?? Activator.CreateInstance(type);
+				// Change the first field that can change, in a copy of the box so
+				// the recorded value stays as it was.
+				object copy = value == null ? Activator.CreateInstance(type)
+					: typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(value, null);
 				foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
 				{
 					if (TryOther(field.FieldType, field.GetValue(copy), out object changed) && changed != null)
