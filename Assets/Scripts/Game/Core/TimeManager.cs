@@ -112,7 +112,7 @@ namespace RiseAndSwine.Core
 			{
 				if (!timers.ContainsKey(timerIds[i]))
 				{
-					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i], "date")), null, this));
+					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i])), null, this));
 				}
 			}
 			initialized = true;
@@ -175,12 +175,12 @@ namespace RiseAndSwine.Core
 			for (int i = 0; i < list.Count; i++)
 			{
 				timers.Remove(list[i]);
-				GameProgress.RemoveTimerData(list[i], "date");
+				GameProgress.RemoveTimerData(list[i]);
 			}
 			GameProgress.SetTimerIds(list2.ToArray());
 			for (int j = 0; j < list2.Count; j++)
 			{
-				GameProgress.SetTimerData(list2[j], "date", TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
+				GameProgress.SetTimerData(list2[j], TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
 			}
 		}
 
@@ -195,7 +195,7 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public void Subscribe(string id, OnTimedOut onTimedOut)
+		public void Subscribe([SaveKey] string id, OnTimedOut onTimedOut)
 		{
 			if (timers.ContainsKey(id))
 			{
@@ -203,7 +203,7 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public void Unsubscribe(string id, OnTimedOut onTimedOut)
+		public void Unsubscribe([SaveKey] string id, OnTimedOut onTimedOut)
 		{
 			if (timers.ContainsKey(id))
 			{
@@ -211,12 +211,12 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public bool HasTimer(string id)
+		public bool HasTimer([SaveKey] string id)
 		{
 			return timers.ContainsKey(id);
 		}
 
-		public float TimeLeft(string id)
+		public float TimeLeft([SaveKey] string id)
 		{
 			if (!timers.ContainsKey(id))
 			{
@@ -225,13 +225,13 @@ namespace RiseAndSwine.Core
 			return timers[id].TimeLeft;
 		}
 
-		public void CreateTimer(string id, DateTime time, OnTimedOut onTimedOut)
+		public void CreateTimer([SaveKey] string id, DateTime time, OnTimedOut onTimedOut)
 		{
 			timers.Add(id, new Timer(id, time, onTimedOut, this));
 			SaveTimers();
 		}
 
-		public void RemoveTimer(string id)
+		public void RemoveTimer([SaveKey] string id)
 		{
 			timers[id].SetRemoved();
 			SaveTimers();
@@ -248,12 +248,12 @@ namespace RiseAndSwine.Core
 
 		private int GetTimeOffset()
 		{
-			if (GameProgress.HasKey("TimeOffset", GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.TimeOffset, GameProgress.Location.Local, null))
 			{
-				return GameProgress.GetInt("TimeOffset", 0, GameProgress.Location.Local, null);
+				return GameProgress.GetInt(ProgressKeys.TimeOffset, 0, GameProgress.Location.Local, null);
 			}
 			int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
-			GameProgress.SetInt("TimeOffset", num, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.TimeOffset, num, GameProgress.Location.Local);
 			return num;
 		}
 

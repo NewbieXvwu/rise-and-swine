@@ -26,9 +26,9 @@ namespace RiseAndSwine.TestSupport
 	/// </summary>
 	public static class PartRegistryTestSupport
 	{
-		// The only save key the lookups read: GetCustomPart hides the
-		// pumpkin's skins until the secret pumpkin was found.
-		private const string SecretPumpkinKey = "SecretPumpkin";
+		// The only save key the lookups read is ProgressKeys.SecretPumpkin:
+		// GetCustomPart hides the pumpkin's skins until the secret pumpkin
+		// was found.
 
 		/// <summary>
 		/// The calls CheckMaxLookups makes with BasePart.PartType.MAX, each of
@@ -121,7 +121,7 @@ namespace RiseAndSwine.TestSupport
 				Expect(gameData.GetPart(PartIds.Balloon) != null, "GetPart(Balloon) is null", errors);
 				Expect(constructionUI.FindPartDesc(PartIds.Pig) != null, "FindPartDesc(Pig) is null", errors);
 				Expect((gameData.GetCustomPart(PartIds.Pumpkin) != null) == secretPumpkin,
-					$"GetCustomPart(Pumpkin) is {(secretPumpkin ? "null" : "not null")} {(secretPumpkin ? "with" : "without")} the {SecretPumpkinKey} key", errors);
+					$"GetCustomPart(Pumpkin) is {(secretPumpkin ? "null" : "not null")} {(secretPumpkin ? "with" : "without")} the {ProgressKeys.SecretPumpkin} key", errors);
 				Expect(gameData.GetCustomPart(PartIds.Balloon) != null, "GetCustomPart(Balloon) is null", errors);
 			});
 			return Report(errors);
@@ -305,7 +305,7 @@ namespace RiseAndSwine.TestSupport
 			SettingsData progress = new SettingsData("rs-part-registry-test.xml", false, string.Empty);
 			if (secretPumpkin)
 			{
-				progress.SetBool(SecretPumpkinKey, true);
+				progress.SetBool(ProgressKeys.SecretPumpkin, true);
 			}
 			Registry<PartDefinition> parts = PartRegistry.Build(gameData);
 			(GameData Source, Registry<PartDefinition> Parts) previousParts = PartRegistry.Swap(gameData, parts);
@@ -353,7 +353,7 @@ namespace RiseAndSwine.TestSupport
 		{
 			foreach (CustomPartInfo customPartInfo in gameData.m_customParts)
 			{
-				if (type != BasePart.PartType.Pumpkin || GameProgress.HasKey(SecretPumpkinKey, GameProgress.Location.Local, null))
+				if (type != BasePart.PartType.Pumpkin || GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null))
 				{
 					if (customPartInfo.PartType == type)
 					{
