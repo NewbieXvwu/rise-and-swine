@@ -459,7 +459,7 @@ jobs:
 
       # On a throwaway copy of the commit: assets serialized by 7.0 cannot go
       # back to 6.7, and nothing from this job is committed.
-      - name: Open a copy with Unity 7.0, compile and run the Edit Mode tests
+      - name: Open a copy with Unity 7.0, compile, stage the Linux bundles and run the Edit Mode tests
         if: ${{ !cancelled() && steps.activate.outcome == 'success' }}
         timeout-minutes: 90
         run: bash .github/scripts/unity-linux.sh canary "${{ steps.version.outputs.version }}"
