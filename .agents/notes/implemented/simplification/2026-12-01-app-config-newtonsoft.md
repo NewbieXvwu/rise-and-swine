@@ -13,7 +13,8 @@ Status: implemented
 - `SecureJsonManager.Initialize` 的回调从 `Action<string>` 改成 `Action<object>`，把第二次表直接交给消费者；消费者用 `JsonValue.ToDictionary` 复制成原来的泛型集合。
 - `GameConfigurationManager`、`VirtualCatalogManager`、`LootCrateRewards` 和 `DailyChallengeProgram` 的输入改成对象；`DailyChallengeProgram` 里没有调用方的 `LoadData` 文件读取器和 `SPECIAL_DAYS_JSON`、`DEFAULT_PROGRAM_JSON` 两个常量删除。
 - 这一步之后 MiniJSON 只剩 `CakeRaceReplay`；F4 步骤 3 把它也改到同一个读取器（第一遍挪到 `JsonValue.Read`）并删除了 MiniJSON，见 [cake-race-replay-newtonsoft](2026-12-01-cake-race-replay-newtonsoft.md)。
-- 测试在 `Assets/Tests/AppConfig/`：先比较旧/新管线的五个 section（递归键序列、值、值类型），以及转盘反权重 float 位、箱子阈值序列、目录顺序和按 seed 的 `Slot.GetRewards` 最终 `Random.state`；通过后把旧管线产物保存为 `Fixtures/`，切换实现后继续与这些快照比较。新增 `MonoOrderedTableTests` 在 6.7 Mono 上用固定种子生成键集，与 `new Hashtable()` 逐对比较一遍和两遍后的顺序，覆盖碰撞、空键、非 ASCII、内嵌 `\0`、前导 `\0` 以及扩容阈值上的重复赋值；7.0 CoreCLR 上跳过并说明原因，快照测试在 6.7 和 7.0 都通过。
+- 测试在 `Assets/Tests/AppConfig/`：先比较旧/新管线的五个 section（递归键序列、值、值类型），以及转盘反权重 float 位、箱子阈值序列、目录顺序和按 seed 的 `Slot.GetRewards` 最终 `Random.state`；通过后把旧管线产物保存为 `Fixtures/`，切换实现后继续与这些快照比较。新增 `MonoOrderedTableTests` 在 6.7 Mono 上用固定种子生成键集，与 `new Hashtable()` 逐对比较一遍和两遍后的顺序，覆盖碰撞、空键、非 ASCII、内嵌 `\0`、前导 `\0` 以及扩容阈值上的重复赋值；7.0 CoreCLR 上跳过并说明原因。
+- 按种子的木箱奖励序列（`slot-rewards.txt`）按运行时分两份。废料奖励是 `Mathf.RoundToInt(scrap * (1f + variation / 100f))`：6.7 Editor 的 Mono 用双精度保存 float 中间值，CoreCLR（7.0 Editor）和 IL2CPP 播放器每一步都舍入到单精度（见 [桌面脚本后端](../../proposed/architecture/2026-12-05-desktop-scripting-backend.md) 的浮点探针）。第 7 个槽位里 75 废料、+6 % 在双精度下是 79.5、舍入成 80，在单精度下是 79.49999、舍入成 79；7.0 金丝雀（run 47793300926）抓到的序列只有这一项不同，`Random.state` 各行相同。所以 79 才是发行版 IL2CPP 给的值，Mono 的 80 是 Editor 专有的；测试在 Mono 上比 `slot-rewards.txt`，在其他运行时比 `slot-rewards-single-precision.txt`（用 `Type.GetType("Mono.Runtime")` 判断，与 `MonoOrderedTableTests` 相同）。没有改游戏代码去强制单精度：那会改变 6.7 Editor 的行为，而 Editor 与 IL2CPP 在物理代码里的同类差异本来就按后端分开记基线。其余快照测试在 6.7 和 7.0 上用同一份夹具都通过。
 
 ## Alternatives considered
 

@@ -61,14 +61,22 @@ public sealed class AppConfigTests
 			"The virtual catalog grant order changed.");
 	}
 
+	// Scrap rewards are Mathf.RoundToInt(scrap * (1f + variation / 100f)). Mono,
+	// the Unity 6.7 Editor's runtime, keeps the float intermediates in double
+	// precision; CoreCLR (the Unity 7.0 Editor) rounds every operation to float,
+	// as the IL2CPP players do. For 75 scrap at +6 % that is 79.5 against
+	// 79.49999, so the same draws give 80 on Mono and 79 elsewhere, and each
+	// runtime has its own capture. The Random.state lines are the same in both.
 	[Test]
 	public void SeededSlotRewardsMatchCapturedRandomState()
 	{
 		Assert.That(
 			ReadString("SlotRewards"),
-			Is.EqualTo(Fixture("slot-rewards.txt")),
+			Is.EqualTo(Fixture(IsMono ? "slot-rewards.txt" : "slot-rewards-single-precision.txt")),
 			"The seeded crate-slot reward sequence or Random.state changed.");
 	}
+
+	private static bool IsMono => Type.GetType("Mono.Runtime") != null;
 
 	private static string Fixture(string name)
 	{
