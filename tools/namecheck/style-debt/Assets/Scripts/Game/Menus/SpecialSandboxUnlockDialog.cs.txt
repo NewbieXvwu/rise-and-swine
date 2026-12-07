@@ -1,3 +1,2 @@
-decompiler-local|1
 field-name|10
 missing-summary|2

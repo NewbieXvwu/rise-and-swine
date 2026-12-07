@@ -5,15 +5,18 @@ FAKE_RUN_EXIT, and writes FAKE_RUN_STATUS to the project's status file when
 the request "starts" (the Editor deletes the file when a run starts and
 writes it when the run ends); `unity command test status` prints the
 status file, as the Editor does, or {} when there is none, and counts its
-calls; `test cancel` ends a running status as cancelled, and `editor
-status` reports the Editor ready with Play mode stopped. Requests need the integration Editor's lock (tools/ci/editor_lock.py,
-its files moved into the test's folder): the script under test runs under
-it unless a test says otherwise.
+calls; `test cancel` ends a running status as cancelled (not with
+FAKE_STUCK), and `editor status` reports the Editor ready with Play mode
+stopped. The Editor itself is a process with the project open, which a test
+kills to have it exit. Requests need the integration Editor's lock
+(tools/ci/editor_lock.py, its files moved into the test's folder): the
+script under test runs under it unless a test says otherwise.
 """
 
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -26,6 +29,9 @@ EDITOR_LOCK = os.path.join(HERE, "editor_lock.py")
 
 FAKE_UNITY = r"""#!/usr/bin/env bash
 status="$FAKE_PROJECT/Temp/pipeline_test_status.json"
+# A call that never returns: the same process, so its time limit ends it.
+if [[ "$1 $2" == "command slow" ]]; then exec sleep 63.25; fi
+if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_STALL" ]]; then exec sleep 64.75; fi
 if [[ "$1 $2 $3" == "command test run" ]]; then
     printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
     if [[ "$FAKE_RUN_EXIT" != 0 ]]; then
@@ -39,7 +45,7 @@ if [[ "$1 $2 $3" == "command test run" ]]; then
 fi
 if [[ "$1 $2 $3" == "command test cancel" ]]; then
     printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
-    printf '%s\n' '{"status":"cancelled"}' >"$status"
+    [[ -n "$FAKE_STUCK" ]] || printf '%s\n' '{"status":"cancelled"}' >"$status"
     exit 0
 fi
 if [[ "$1 $2 $3" == "command editor.playmode stop" ]]; then
@@ -94,12 +100,29 @@ class NamedTestTests(unittest.TestCase):
         self.lock = os.path.join(self.root, "rs-local-check.flock")
         # The previous run in the Editor: the full rebake, passed.
         self.write_status(PREVIOUS_REBAKE)
+        # The Editor: a process with the project open (editor_gone).
+        self.editor = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(300)",
+                                        "-batchmode", "-projectPath", self.project])
+        self.addCleanup(self.editor.wait)
+        self.addCleanup(self.editor.kill)
+
+    def editor_exits(self):
+        self.editor.kill()
+        self.editor.wait()
+
+    def polls(self):
+        path = os.path.join(self.project, "polls.txt")
+        if not os.path.exists(path):
+            return 0
+        with open(path, encoding="utf-8") as f:
+            return len(f.read().split())
 
     def env(self, **extra):
         env = dict(os.environ, PATH=self.path, FAKE_PROJECT=self.project, RS_EDITOR_LOCK_FILE=self.lock,
                    RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
                    UNITY_TEST_POLL_SECONDS="0", UNITY_TEST_POLL_LIMIT="3", UNITY_TEST_FAST_POLLS="0",
-                   UNITY_STOP_POLL_SECONDS="0", **extra)
+                   UNITY_STOP_POLL_SECONDS="0", RS_EDITOR_LOG="/logs/int-editor.log", TMPDIR=self.root)
+        env.update(extra)
         env.pop("RS_EDITOR_LOCK_HELD", None)
         return env
 
@@ -123,15 +146,15 @@ class NamedTestTests(unittest.TestCase):
         with open(os.path.join(self.project, "Temp", "pipeline_test_status.json"), "w", encoding="utf-8") as f:
             json.dump(status, f)
 
-    def run_named(self, name, run_exit=0, run_status=None, take_lock=True, poll_limit="3", fast_polls="0"):
+    def run_named(self, name, run_exit=0, run_status=None, take_lock=True, poll_limit="3", fast_polls="0", **extra):
         script = (
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
             'project="$FAKE_PROJECT"\n'
-            f'state="$(run_named_test {name})"\n'
+            f'run_named_test {name}; state="$test_state"\n'
             f'why="$(named_test_passed "$state" {name})" && echo PASSED || echo "FAILED: $why"\n'
         )
-        env = self.env(FAKE_RUN_EXIT=str(run_exit), FAKE_RUN_STATUS=json.dumps(run_status) if run_status is not None else "")
+        env = self.env(FAKE_RUN_EXIT=str(run_exit), FAKE_RUN_STATUS=json.dumps(run_status) if run_status is not None else "", **extra)
         env["UNITY_TEST_POLL_LIMIT"] = poll_limit
         env["UNITY_TEST_FAST_POLLS"] = fast_polls
         env["UNITY_TEST_FAST_POLL_SECONDS"] = "0"
@@ -189,7 +212,7 @@ class NamedTestTests(unittest.TestCase):
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
             'project="$FAKE_PROJECT"\n'
-            f'state="$(run_named_test {PARITY})"\n'
+            f'run_named_test {PARITY}; state="$test_state"\n'
             f'why="$(named_test_passed "$state" {PARITY})" && echo PASSED || echo "FAILED: $why"\n'
         )
         env = self.env(FAKE_RUN_EXIT="0", FAKE_RUN_STATUS="")
@@ -221,6 +244,7 @@ class NamedTestTests(unittest.TestCase):
         script = (
             f'source "{HELPER}"\n'
             'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
             'stop_editor_work; echo "exit $?"\n'
         )
         env = self.env(UNITY_STOP_POLL_LIMIT="2")
@@ -258,6 +282,204 @@ class NamedTestTests(unittest.TestCase):
             request = f.read()
         self.assertIn(f"--filter {PARITY} --include-explicit true", request)
 
+
+    def test_an_editor_that_exits_ends_the_wait_at_once(self):
+        # 12-07: the Editor crashed during a run, its status file still said
+        # "running", and the check polled it for 1 h 50 min.
+        self.editor_exits()
+        start = time.monotonic()
+        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: editor exited"), outcome)
+        self.assertIn("no Editor has", outcome)
+        self.assertEqual(self.polls(), 1)
+        self.assertLess(time.monotonic() - start, 30)
+
+    def test_a_live_editor_that_never_finishes_is_waited_for_until_the_time_limit(self):
+        start = time.monotonic()
+        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="100000",
+                                 UNITY_TEST_POLL_SECONDS="0.1", UNITY_NAMED_TEST_TIMEOUT="2")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: running"), outcome)
+        self.assertGreater(self.polls(), 1)
+        self.assertLess(time.monotonic() - start, 30)
+
+    def test_a_wait_does_not_sleep_past_its_deadline(self):
+        # GPT's review of #352: the poll interval was slept in full before
+        # the deadline was looked at.
+        start = time.monotonic()
+        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720",
+                                 UNITY_TEST_POLL_SECONDS="30", UNITY_NAMED_TEST_TIMEOUT="1")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: running"), outcome)
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_a_signal_to_the_check_alone_ends_the_wait_at_once(self):
+        # The polls run in the check's own shell, and sleep in a way a
+        # signal interrupts: a TERM sent to the check's PID (not its process
+        # group) is handled at once, not after the run's time limit.
+        pid_file = os.path.join(self.root, "check.pid")
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            "trap 'end_descendants TERM' EXIT\n"
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            f'echo $$ >"{pid_file}"\n'
+            f'run_named_test {PARITY}\n'
+            'echo "not reached"\n'
+        )
+        env = self.env(FAKE_RUN_EXIT="0", FAKE_RUN_STATUS=json.dumps({"status": "running"}), UNITY_TEST_POLL_SECONDS="60")
+        check = subprocess.Popen([sys.executable, "-I", EDITOR_LOCK, "--wait", "20", "--", "bash", "-c", script],
+                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 20
+        while not os.path.exists(os.path.join(self.project, "requests.txt")):
+            self.assertLess(time.monotonic(), deadline, "the check never made its request")
+            time.sleep(0.05)
+        time.sleep(0.5)
+        with open(pid_file, encoding="utf-8") as f:
+            os.kill(int(f.read()), signal.SIGTERM)
+        start = time.monotonic()
+        out, err = check.communicate(timeout=30)
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertEqual(check.returncode, 143, err)
+        self.assertNotIn("not reached", out)
+
+    def test_stopping_an_editor_that_has_exited_asks_it_nothing(self):
+        self.write_status({"status": "running"})
+        self.editor_exits()
+        script = (
+            f'source "{HELPER}"\n'
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            'stop_editor_work; echo "exit $?"\n'
+        )
+        result = subprocess.run(["bash", "-c", script], env=self.env(UNITY_STOP_POLL_LIMIT="720"),
+                                capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.stdout.strip(), "exit 0", result.stderr)
+        self.assertIn("The Editor has exited", result.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.project, "requests.txt")))
+
+    def test_stopping_an_editor_that_does_not_stop_gives_up_at_its_time_limit(self):
+        self.write_status({"status": "running"})
+        script = (
+            f'source "{HELPER}"\n'
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            'stop_editor_work; echo "exit $?"\n'
+        )
+        env = self.env(FAKE_STUCK="1", UNITY_STOP_POLL_LIMIT="100000", UNITY_STOP_POLL_SECONDS="0.1", UNITY_STOP_TIMEOUT="2")
+        start = time.monotonic()
+        result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=60)
+        self.assertLess(time.monotonic() - start, 30)
+        self.assertEqual(result.stdout.strip(), "exit 0", result.stderr)
+        self.assertIn("did not say it stopped", result.stderr)
+
+    def test_a_second_signal_ends_the_exit_handler_at_once(self):
+        # The exit handler's waits are bounded, but a second signal must not
+        # wait even for them (12-07: a handler kept polling a dead Editor).
+        marks = os.path.join(self.root, "marks")
+        pid_file = os.path.join(self.root, "check.pid")
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            'on_exit() {\n'
+            '    second_signal_exits\n'
+            '    end_descendants TERM\n'
+            f'    echo handler >>"{marks}"\n'
+            '    start_unity_reads\n'
+            '    run_interruptibly nested\n'
+            f'    echo done >>"{marks}"\n'
+            '}\n'
+            # A cleanup request with a CLI call nested in a $(...): every
+            # level must be gone when the check exits, or it would run on
+            # while the next lock holder uses the Editor (GPT's review).
+            'nested() { local x; x="$(unity_read 120 command slow; echo)"; }\n'
+            'trap on_exit EXIT\n'
+            f'echo $$ >"{pid_file}"\n'
+            'nap 60\n'
+        )
+        check = subprocess.Popen(["bash", "-c", script], env=self.env(), stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 20
+        while not os.path.exists(pid_file):
+            self.assertLess(time.monotonic(), deadline, "the script never started")
+            time.sleep(0.05)
+        time.sleep(0.2)
+        check.send_signal(signal.SIGTERM)
+        while not os.path.exists(marks):
+            self.assertLess(time.monotonic(), deadline, "the exit handler never ran")
+            time.sleep(0.05)
+        time.sleep(0.2)
+        start = time.monotonic()
+        check.send_signal(signal.SIGTERM)
+        _, err = check.communicate(timeout=30)
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertEqual(check.returncode, 143, err)
+        self.assertIn("Second signal", err)
+        with open(marks, encoding="utf-8") as f:
+            self.assertEqual(f.read().split(), ["handler"])
+        self.assert_nothing_left("sleep 63.25")
+        self.assertEqual([name for name in os.listdir(self.root) if name.startswith("rs-unity-read")], [])
+
+    def assert_nothing_left(self, pattern):
+        # SIGKILL is delivered at once, but the process table may lag a moment.
+        deadline = time.monotonic() + 5
+        while subprocess.run(["pgrep", "-f", pattern], capture_output=True).returncode == 0:
+            self.assertLess(time.monotonic(), deadline, "%s still runs after the check exited" % pattern)
+            time.sleep(0.1)
+
+    def test_a_signal_during_a_slow_unity_call_is_handled_at_once(self):
+        # 12-07 review: a TERM to the check's PID waited for a slow foreground
+        # call (a recompile may take 30 minutes). Every unity call runs
+        # interruptibly, and the exit handler ends it.
+        pid_file = os.path.join(self.root, "check.pid")
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            "trap 'end_descendants TERM' EXIT\n"
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            f'echo $$ >"{pid_file}"\n'
+            'unity_within 120 command slow >/dev/null\n'
+            'echo "not reached"\n'
+        )
+        check = subprocess.Popen(["bash", "-c", script], env=self.env(), stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 20
+        while subprocess.run(["pgrep", "-f", "sleep 63.25"], capture_output=True).returncode != 0:
+            self.assertLess(time.monotonic(), deadline, "the slow call never started")
+            time.sleep(0.05)
+        start = time.monotonic()
+        with open(pid_file, encoding="utf-8") as f:
+            os.kill(int(f.read()), signal.SIGTERM)
+        out, err = check.communicate(timeout=30)
+        self.assertLess(time.monotonic() - start, 5)
+        self.assertEqual(check.returncode, 143, err)
+        self.assertNotIn("not reached", out)
+        self.assert_nothing_left("sleep 63.25")
+
+    def test_stopping_an_editor_whose_calls_stall_ends_at_its_time_limit(self):
+        # Each call gets no more than the time left, not its own limit.
+        script = (
+            f'source "{HELPER}"\n'
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'project="$FAKE_PROJECT"\n'
+            'stop_editor_work; echo "exit $?"\n'
+        )
+        env = self.env(FAKE_STALL="1", UNITY_STOP_TIMEOUT="2", UNITY_STOP_CALL_SECONDS="20")
+        start = time.monotonic()
+        result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=60)
+        self.assertLess(time.monotonic() - start, 6)
+        self.assertEqual(result.stdout.strip(), "exit 0", result.stderr)
+        self.assertIn("did not say it stopped", result.stderr)
+
+    def test_the_message_for_an_editor_that_exited_names_the_step_and_the_log(self):
+        script = f'source "{HELPER}"\neditor_exited_message "the recompile"; echo "$EDITOR_EXITED"\n'
+        result = subprocess.run(["bash", "-c", script], env=self.env(), capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.stdout.splitlines(), ["Unity Editor exited during the recompile (see /logs/int-editor.log)", "4"])
 
 if __name__ == "__main__":
     unittest.main()

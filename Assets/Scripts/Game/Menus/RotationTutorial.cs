@@ -39,9 +39,9 @@ namespace RiseAndSwine.Menus
 			{
 				parent.GetComponent<Renderer>().material.renderQueue = queue;
 			}
-			for (int i = 0; i < parent.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < parent.transform.childCount; childIndex++)
 			{
-				SetRenderQueue(parent.transform.GetChild(i).gameObject, queue);
+				SetRenderQueue(parent.transform.GetChild(childIndex).gameObject, queue);
 			}
 		}
 
@@ -52,23 +52,23 @@ namespace RiseAndSwine.Menus
 
 		public static Vector3 PositionOnSpline(List<Vector3> controlPoints, float t)
 		{
-			int count = controlPoints.Count;
-			int num = Mathf.FloorToInt(t * (float)(count - 1));
-			Vector3 a = controlPoints[Mathf.Clamp(num - 1, 0, count - 1)];
-			Vector3 b = controlPoints[Mathf.Clamp(num, 0, count - 1)];
-			Vector3 c = controlPoints[Mathf.Clamp(num + 1, 0, count - 1)];
-			Vector3 d = controlPoints[Mathf.Clamp(num + 2, 0, count - 1)];
-			float i = t * (float)(count - 1) - (float)num;
-			return MathsUtil.CatmullRomInterpolate(a, b, c, d, i);
+			int pointCount = controlPoints.Count;
+			int segmentIndex = Mathf.FloorToInt(t * (float)(pointCount - 1));
+			Vector3 point0 = controlPoints[Mathf.Clamp(segmentIndex - 1, 0, pointCount - 1)];
+			Vector3 point1 = controlPoints[Mathf.Clamp(segmentIndex, 0, pointCount - 1)];
+			Vector3 point2 = controlPoints[Mathf.Clamp(segmentIndex + 1, 0, pointCount - 1)];
+			Vector3 point3 = controlPoints[Mathf.Clamp(segmentIndex + 2, 0, pointCount - 1)];
+			float segmentT = t * (float)(pointCount - 1) - (float)segmentIndex;
+			return MathsUtil.CatmullRomInterpolate(point0, point1, point2, point3, segmentT);
 		}
 
 		private void Update()
 		{
 			if (m_state == RotationTutorial.State.Waiting)
 			{
-				foreach (BasePart.PartType type in m_acceptablePartsList)
+				foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
 				{
-					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(type))
+					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartType))
 					{
 						m_startTimer -= Time.deltaTime;
 						if (m_startTimer <= 0f)
@@ -102,9 +102,9 @@ namespace RiseAndSwine.Menus
 				}
 				else
 				{
-					foreach (BasePart.PartType type2 in m_acceptablePartsList)
+					foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
 					{
-						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(type2))
+						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartType))
 						{
 							m_startTimer -= Time.deltaTime;
 							if (m_startTimer <= 0f)
@@ -124,9 +124,9 @@ namespace RiseAndSwine.Menus
 
 		private void SetupTutorial()
 		{
-			foreach (BasePart.PartType type in m_acceptablePartsList)
+			foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
 			{
-				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(type);
+				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(acceptablePartType);
 				if (m_targetPart != null)
 				{
 					break;
@@ -139,11 +139,11 @@ namespace RiseAndSwine.Menus
 			m_originalTargetPosition = m_targetPart.transform.position;
 			m_state = RotationTutorial.State.Playing;
 			m_timeline = new PointerTimeLine(m_pointer);
-			Vector3 position = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + 0.3f * Vector3.down);
-			Vector3 item = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(position);
-			List<Vector3> list = new List<Vector3>();
-			list.Add(item);
-			m_timeline.AddEvent(new PointerTimeLine.Move(list, 0.5f));
+			Vector3 screenPosition = WPFMonoBehaviour.ingameCamera.GetComponent<Camera>().WorldToScreenPoint(m_targetPart.transform.position + 0.3f * Vector3.down);
+			Vector3 worldPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(screenPosition);
+			List<Vector3> pathPoints = new List<Vector3>();
+			pathPoints.Add(worldPosition);
+			m_timeline.AddEvent(new PointerTimeLine.Move(pathPoints, 0.5f));
 			m_timeline.AddEvent(new PointerTimeLine.Press());
 			m_timeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_timeline.Start();
@@ -344,9 +344,9 @@ namespace RiseAndSwine.Menus
 			{
 				if (m_eventIndex < m_events.Count)
 				{
-					PointerEvent pointerEvent = m_events[m_eventIndex];
-					pointerEvent.Update();
-					if (pointerEvent.Finished())
+					PointerEvent currentEvent = m_events[m_eventIndex];
+					currentEvent.Update();
+					if (currentEvent.Finished())
 					{
 						m_eventIndex++;
 						if (m_eventIndex < m_events.Count)
@@ -429,9 +429,9 @@ namespace RiseAndSwine.Menus
 					{
 						m_finished = true;
 					}
-					float num = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_time);
-					num = 0.5f * num + 0.5f * (m_timer / m_time);
-					m_pointer.SetPosition(Tutorial.PositionOnSpline(m_positions, num));
+					float easedProgress = MathsUtil.EaseInOutQuad(m_timer, 0f, 1f, m_time);
+					easedProgress = 0.5f * easedProgress + 0.5f * (m_timer / m_time);
+					m_pointer.SetPosition(Tutorial.PositionOnSpline(m_positions, easedProgress));
 				}
 
 				private float m_time;

@@ -14,23 +14,23 @@ namespace RiseAndSwine.Menus
 			m_skull = transform.Find("Skull");
 			m_skull.localPosition = -Vector3.up * 17f;
 			m_bgColor = transform.Find("BackgroundBox").GetComponent<Renderer>().material;
-			int num = 0;
+			int secretCount = 0;
 			CollectableType collectableType = type;
 			if (collectableType != CollectableType.Skull)
 			{
 				if (collectableType == CollectableType.Statue)
 				{
-					num = GameProgress.SecretStatueCount();
+					secretCount = GameProgress.SecretStatueCount();
 				}
 			}
 			else
 			{
-				num = GameProgress.SecretSkullCount();
+				secretCount = GameProgress.SecretSkullCount();
 			}
-			transform.Find("Skull/SkullText").GetComponent<TextMeshPro>().text = ((num >= 10) ? (num + "/" + maxCount) : string.Concat(new object[]
+			transform.Find("Skull/SkullText").GetComponent<TextMeshPro>().text = ((secretCount >= 10) ? (secretCount + "/" + maxCount) : string.Concat(new object[]
 			{
 				"0",
-				num,
+				secretCount,
 				"/",
 				maxCount
 			}));

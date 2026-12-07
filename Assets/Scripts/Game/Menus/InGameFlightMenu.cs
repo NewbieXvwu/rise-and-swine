@@ -28,58 +28,58 @@ namespace RiseAndSwine.Menus
 			{
 				SetGadgetButtonOrder(WPFMonoBehaviour.levelManager.ContraptionRunning.PartPlacements);
 			}
-			bool flag = WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
-			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.IsSandbox || flag)
+			bool isCakeRace = WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode;
+			if (!Singleton<BuildCustomizationLoader>.Instance.CheatsEnabled || WPFMonoBehaviour.levelManager.IsSandbox || isCakeRace)
 			{
 				cheatButton1Star.SetActive(false);
 				cheatButton3Stars.SetActive(false);
 			}
 			editorButtons.SetActive(false);
-			leftButtons[0].SetActive(!flag);
-			leftButtons[1].SetActive(flag);
-			leftButtons[2].SetActive(!flag);
+			leftButtons[0].SetActive(!isCakeRace);
+			leftButtons[1].SetActive(isCakeRace);
+			leftButtons[2].SetActive(!isCakeRace);
 			StartCoroutine(WaitEndOfAwake());
 		}
 
 		private IEnumerator WaitEndOfAwake()
 		{
 			yield return new WaitForEndOfFrame();
-			GridLayout grid = leftButtons[0].transform.parent.GetComponent<GridLayout>();
-			if (grid != null)
+			GridLayout buttonGrid = leftButtons[0].transform.parent.GetComponent<GridLayout>();
+			if (buttonGrid != null)
 			{
-				grid.UpdateLayout();
+				buttonGrid.UpdateLayout();
 			}
 			yield break;
 		}
 
 		private void SetGadgetButtonOrder(List<Contraption.PartPlacementInfo> parts)
 		{
-			int num = 0;
-			List<GadgetButton> buttons = buttonList.Buttons;
-			for (int i = 0; i < buttons.Count; i++)
+			int enabledButtonCount = 0;
+			List<GadgetButton> gadgetButtons = buttonList.Buttons;
+			for (int buttonIndex = 0; buttonIndex < gadgetButtons.Count; buttonIndex++)
 			{
-				buttons[i].UpdateState();
-				if (buttons[i].VisibilityCondition != null)
+				gadgetButtons[buttonIndex].UpdateState();
+				if (gadgetButtons[buttonIndex].VisibilityCondition != null)
 				{
-					buttons[i].VisibilityCondition.UpdateState();
+					gadgetButtons[buttonIndex].VisibilityCondition.UpdateState();
 				}
-				bool enabled = false;
-				for (int j = 0; j < parts.Count; j++)
+				bool partAvailable = false;
+				for (int partIndex = 0; partIndex < parts.Count; partIndex++)
 				{
-					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[j].partType) == buttons[i].m_partType && parts[j].direction == buttons[i].m_direction)
+					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partType) == gadgetButtons[buttonIndex].m_partType && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
 					{
-						buttons[i].PlacementOrder = (float)j;
-						if (parts[j].count > 0)
+						gadgetButtons[buttonIndex].PlacementOrder = (float)partIndex;
+						if (parts[partIndex].count > 0)
 						{
-							enabled = true;
-							num++;
+							partAvailable = true;
+							enabledButtonCount++;
 						}
 						break;
 					}
 				}
-				buttons[i].Enabled = enabled;
+				gadgetButtons[buttonIndex].Enabled = partAvailable;
 			}
-			buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)num / 2f + ((num % 2 != 0) ? 0.5f : 0f)));
+			buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)enabledButtonCount / 2f + ((enabledButtonCount % 2 != 0) ? 0.5f : 0f)));
 		}
 
 		public static ResourceId CombinedTypeForGadgetButtonOrdering(ResourceId originalId)
@@ -148,21 +148,21 @@ namespace RiseAndSwine.Menus
 
 			public int Compare(GadgetButton obj1, GadgetButton obj2)
 			{
-				float placementOrder = middle;
-				float placementOrder2 = middle;
+				float firstPlacementOrder = middle;
+				float secondPlacementOrder = middle;
 				if (obj1)
 				{
-					placementOrder = obj1.PlacementOrder;
+					firstPlacementOrder = obj1.PlacementOrder;
 				}
 				if (obj1)
 				{
-					placementOrder2 = obj2.PlacementOrder;
+					secondPlacementOrder = obj2.PlacementOrder;
 				}
-				if (placementOrder < placementOrder2)
+				if (firstPlacementOrder < secondPlacementOrder)
 				{
 					return -1;
 				}
-				if (placementOrder > placementOrder2)
+				if (firstPlacementOrder > secondPlacementOrder)
 				{
 					return 1;
 				}
