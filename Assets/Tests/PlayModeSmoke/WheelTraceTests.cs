@@ -20,6 +20,14 @@ public sealed class WheelTraceTests
 	private static readonly PropertyInfo BeforeInventoryProperty = Support.GetProperty("BeforeInventory", BindingFlags.Public | BindingFlags.Static);
 	private static readonly PropertyInfo AfterInventoryProperty = Support.GetProperty("AfterInventory", BindingFlags.Public | BindingFlags.Static);
 
+	// A timed-out test may never reach its finally; the tear-down still runs.
+	// End only restores once.
+	[TearDown]
+	public void TearDown()
+	{
+		EndMethod?.Invoke(null, null);
+	}
+
 	[UnityTest]
 	[Timeout(120_000)]
 	public IEnumerator RealMainMenuWheelTrace()

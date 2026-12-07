@@ -8,6 +8,14 @@ using UnityEngine.TestTools;
 
 public sealed class WheelTeardownTests
 {
+	// A test that stops before its finally still puts the profile back.
+	// End only restores once.
+	[TearDown]
+	public void TearDown()
+	{
+		Type.GetType("RiseAndSwine.TestSupport.WheelTraceTestSupport, Assembly-CSharp", throwOnError: true).GetMethod("End").Invoke(null, null);
+	}
+
 	[UnityTest]
 	public IEnumerator ClosingTheInitializedWheelDuringTeardown()
 	{
