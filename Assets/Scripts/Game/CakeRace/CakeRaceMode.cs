@@ -51,22 +51,6 @@ namespace RiseAndSwine.CakeRace
 			}
 		}
 
-		private string TutorialPromotionCount
-		{
-			get
-			{
-				return string.Format("{0}_{1}", "Tutorial_Promotion_Count", gameManager.CurrentSceneName);
-			}
-		}
-
-		private string MechanicPromotionCount
-		{
-			get
-			{
-				return string.Format("{0} {1}", "Mechanic_Promotion_Count", gameManager.CurrentSceneName);
-			}
-		}
-
 		public static CakeRaceReplay OpponentReplay { get; set; }
 
 		public static CakeRaceReplay CurrentReplay { get; set; }
@@ -290,17 +274,17 @@ namespace RiseAndSwine.CakeRace
 						if (retries == tutorialOfferRetry && !levelManager.IsSandbox && !tutorialBookOpened)
 						{
 							const int tutorialOfferLimit = 3;
-							int tutorialPromotionCount = GameProgress.GetInt("Tutorial_Promotion_Count", 0, GameProgress.Location.Local, null);
-							if (tutorialPromotionCount < tutorialOfferLimit && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(TutorialPromotionCount, 0, GameProgress.Location.Local, null) == 0)
+							int tutorialPromotionCount = GameProgress.GetInt(ProgressKeys.TutorialPromotionCount, 0, GameProgress.Location.Local, null);
+							if (tutorialPromotionCount < tutorialOfferLimit && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelTutorialPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0)
 							{
 								openTutorial = true;
 								tutorialPromotionCount++;
-								GameProgress.SetInt("Tutorial_Promotion_Count", tutorialPromotionCount, GameProgress.Location.Local);
-								GameProgress.SetInt(TutorialPromotionCount, 1, GameProgress.Location.Local);
+								GameProgress.SetInt(ProgressKeys.TutorialPromotionCount, tutorialPromotionCount, GameProgress.Location.Local);
+								GameProgress.SetInt(ProgressKeys.LevelTutorialPromoted(gameManager.CurrentSceneName), 1, GameProgress.Location.Local);
 							}
 						}
-						bool autoBuildAvailable = GameProgress.GetBool(gameManager.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
-						bool permanentBlueprint = GameProgress.GetBool("PermanentBlueprint", false, GameProgress.Location.Local, null);
+						bool autoBuildAvailable = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(gameManager.CurrentSceneName), false, GameProgress.Location.Local, null);
+						bool permanentBlueprint = GameProgress.GetBool(ProgressKeys.PermanentBlueprint, false, GameProgress.Location.Local, null);
 						// Cake races never showed the branded mechanic gift, so their
 						// retries must not spend one of the two daily gifts either. The
 						// original gate was the missing ad texture, which kept this branch
@@ -308,8 +292,8 @@ namespace RiseAndSwine.CakeRace
 						const int mechanicOfferRetry = 5;
 						if (!levelManager.IsSandbox && retries == mechanicOfferRetry && ((!permanentBlueprint && !levelManager.SuperBlueprintsAllowed) || (!autoBuildAvailable && levelManager.SuperBlueprintsAllowed)))
 						{
-							int mechanicPromotionCount = GameProgress.GetInt("Mechanic_Promotion_Count", 0, GameProgress.Location.Local, null);
-							long lastPromotionTicks = Convert.ToInt64(GameProgress.GetString("Last_Mechanic_Promotion_Time_Binary", "0", GameProgress.Location.Local, null));
+							int mechanicPromotionCount = GameProgress.GetInt(ProgressKeys.MechanicPromotionCount, 0, GameProgress.Location.Local, null);
+							long lastPromotionTicks = Convert.ToInt64(GameProgress.GetString(ProgressKeys.LastMechanicPromotionTime, "0", GameProgress.Location.Local, null));
 							DateTime lastPromotionTime = DateTime.Now;
 							if (lastPromotionTicks != 0L)
 							{
@@ -317,11 +301,11 @@ namespace RiseAndSwine.CakeRace
 							}
 							else
 							{
-								GameProgress.SetString("Last_Mechanic_Promotion_Time_Binary", lastPromotionTime.ToBinary().ToString(), GameProgress.Location.Local);
+								GameProgress.SetString(ProgressKeys.LastMechanicPromotionTime, lastPromotionTime.ToBinary().ToString(), GameProgress.Location.Local);
 							}
 							const double mechanicOfferCooldownMinutes = 1440.0;
 							const int mechanicOffersBeforeCooldown = 3;
-							if ((DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(MechanicPromotionCount, 0, GameProgress.Location.Local, null) == 0)
+							if ((DateTime.Now.Subtract(lastPromotionTime).TotalMinutes > mechanicOfferCooldownMinutes || mechanicPromotionCount < mechanicOffersBeforeCooldown) && !GameProgress.IsLevelCompleted(gameManager.CurrentSceneName) && GameProgress.GetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 0, GameProgress.Location.Local, null) == 0)
 							{
 								if (mechanicPromotionCount < 1)
 								{
@@ -329,9 +313,9 @@ namespace RiseAndSwine.CakeRace
 								}
 								openMechanicInfo = true;
 								mechanicPromotionCount++;
-								GameProgress.SetInt("Mechanic_Promotion_Count", mechanicPromotionCount, GameProgress.Location.Local);
-								GameProgress.SetInt(MechanicPromotionCount, 1, GameProgress.Location.Local);
-								GameProgress.SetString("Last_Mechanic_Promotion_Time_Binary", DateTime.Now.ToBinary().ToString(), GameProgress.Location.Local);
+								GameProgress.SetInt(ProgressKeys.MechanicPromotionCount, mechanicPromotionCount, GameProgress.Location.Local);
+								GameProgress.SetInt(ProgressKeys.LevelMechanicPromoted(gameManager.CurrentSceneName), 1, GameProgress.Location.Local);
+								GameProgress.SetString(ProgressKeys.LastMechanicPromotionTime, DateTime.Now.ToBinary().ToString(), GameProgress.Location.Local);
 							}
 						}
 					}
@@ -346,7 +330,7 @@ namespace RiseAndSwine.CakeRace
 						levelManager.ConstructionUI.SetEnabled(true, true);
 					}
 					ResetCakes();
-					if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
+					if (GameProgress.GetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
 					{
 						PointLightSource[] pointLights = UnityEngine.Object.FindObjectsByType<PointLightSource>();
 						for (int i = 0; i < pointLights.Length; i++)
@@ -356,7 +340,7 @@ namespace RiseAndSwine.CakeRace
 								pointLights[i].isEnabled = true;
 							}
 						}
-						GameProgress.SetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local);
+						GameProgress.SetString(ProgressKeys.ReplayLevel, string.Empty, GameProgress.Location.Local);
 					}
 					break;
 				case LevelManager.GameState.Preview:
@@ -619,7 +603,7 @@ namespace RiseAndSwine.CakeRace
 				}
 				PlayerProgressBar.Instance.DelayUpdate();
 				gainedXP = Singleton<PlayerProgress>.Instance.AddExperience((!LocalPlayerIsWinner) ? PlayerProgress.ExperienceType.LoseCakeRace : PlayerProgress.ExperienceType.WinCakeRace);
-				int totalWins = GameProgress.GetInt("cake_race_total_wins", 0, GameProgress.Location.Local, null);
+				int totalWins = GameProgress.GetInt(ProgressKeys.CakeRaceTotalWins, 0, GameProgress.Location.Local, null);
 				if (!CakeRaceMode.IsPreviewMode && LocalPlayerIsWinner)
 				{
 					RewardCrate(totalWins);
@@ -637,21 +621,21 @@ namespace RiseAndSwine.CakeRace
 					SavePersonalBest(trackIndex, replayString);
 				}
 				CoroutineRunner.Instance.StartCoroutine(EndingSequence(waitToExplode));
-				int totalLosses = GameProgress.GetInt("cake_race_total_losses", 0, GameProgress.Location.Local, null);
+				int totalLosses = GameProgress.GetInt(ProgressKeys.CakeRaceTotalLosses, 0, GameProgress.Location.Local, null);
 				string currentSeasonID = CakeRaceMode.GetCurrentSeasonID();
-				string seasonWinsKey = string.Format("Season_{0}_wins", currentSeasonID);
-				string seasonLossesKey = string.Format("Season_{0}_losses", currentSeasonID);
+				string seasonWinsKey = ProgressKeys.CakeRaceSeasonWins(currentSeasonID);
+				string seasonLossesKey = ProgressKeys.CakeRaceSeasonLosses(currentSeasonID);
 				int seasonWins = GameProgress.GetInt(seasonWinsKey, 0, GameProgress.Location.Local, null);
 				int seasonLosses = GameProgress.GetInt(seasonLossesKey, 0, GameProgress.Location.Local, null);
 				if (LocalPlayerIsWinner)
 				{
-					GameProgress.SetInt("cake_race_total_wins", ++totalWins, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, ++totalWins, GameProgress.Location.Local);
 					GameProgress.SetInt(seasonWinsKey, ++seasonWins, GameProgress.Location.Local);
 					CakeRaceMenu.RecordLocalWin((raceStartWeek > 0) ? raceStartWeek : CakeRaceMenu.LocalCakeRaceWeek());
 				}
 				else
 				{
-					GameProgress.SetInt("cake_race_total_losses", ++totalLosses, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.CakeRaceTotalLosses, ++totalLosses, GameProgress.Location.Local);
 					GameProgress.SetInt(seasonLossesKey, ++seasonLosses, GameProgress.Location.Local);
 				}
 			}
@@ -659,7 +643,7 @@ namespace RiseAndSwine.CakeRace
 
 		private bool IsPersonalBest(int trackIndex, int score)
 		{
-			string key = string.Format("cake_race_track_{0}_pb_replay", trackIndex);
+			string key = ProgressKeys.CakeRacePersonalBestReplay(trackIndex);
 			int bestScore = 0;
 			if (GameProgress.HasKey(key, GameProgress.Location.Local, null))
 			{
@@ -677,7 +661,7 @@ namespace RiseAndSwine.CakeRace
 				return null;
 			}
 			int trackIndex = CakeRaceMenu.GetTrackIndex(CakeRaceMode.cakeRaceInfo.Value.UniqueIdentifier, false);
-			string key = string.Format("cake_race_track_{0}_pb_replay", trackIndex);
+			string key = ProgressKeys.CakeRacePersonalBestReplay(trackIndex);
 			if (GameProgress.HasKey(key, GameProgress.Location.Local, null))
 			{
 				return new CakeRaceReplay(GameProgress.GetString(key, string.Empty, GameProgress.Location.Local, null));
@@ -687,7 +671,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void SavePersonalBest(int trackIndex, string replay)
 		{
-			string key = string.Format("cake_race_track_{0}_pb_replay", trackIndex);
+			string key = ProgressKeys.CakeRacePersonalBestReplay(trackIndex);
 			GameProgress.SetString(key, replay, GameProgress.Location.Local);
 		}
 
@@ -696,7 +680,7 @@ namespace RiseAndSwine.CakeRace
 			const int personalBestTrackSlots = 7;
 			for (int i = 0; i < personalBestTrackSlots; i++)
 			{
-				string key = string.Format("cake_race_track_{0}_pb_replay", i);
+				string key = ProgressKeys.CakeRacePersonalBestReplay(i);
 				GameProgress.DeleteKey(key, GameProgress.Location.Local);
 			}
 		}
@@ -712,7 +696,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				year = OfflineCakeRace.CurrentWeekYear;
 			}
-			return string.Format("{0:0000}_{1:0000}", week, year);
+			return ProgressKeys.CakeRaceSeasonId(week, year);
 		}
 
 		private IEnumerator EndingSequence(bool waitToExplode)
