@@ -137,6 +137,13 @@ namespace RiseAndSwine.Rewards
 			return instance;
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LootCrateGraphicSpawner.s_instance = null;
+		}
+
 		private static LootCrateGraphicSpawner s_instance;
 
 		[FormerlySerializedAs("woodCrate")]

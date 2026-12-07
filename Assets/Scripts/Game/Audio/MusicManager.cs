@@ -341,6 +341,13 @@ namespace RiseAndSwine.Audio
 
 		private float m_fadeOutSpeed;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			MusicManager.m_isNativeMusicPlaying = false;
+		}
+
 		private static bool m_isNativeMusicPlaying;
 
 		public enum MusicStartOption

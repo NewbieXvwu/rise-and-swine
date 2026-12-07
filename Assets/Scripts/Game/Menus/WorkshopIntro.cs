@@ -86,6 +86,13 @@ namespace RiseAndSwine.Menus
 			component.text = string.Format(component.text, reward);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			WorkshopIntro.OnPressedOk = null;
+		}
+
 		public static Action OnPressedOk;
 
 		[SerializeField]

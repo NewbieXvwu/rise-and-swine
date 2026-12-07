@@ -57,6 +57,13 @@ namespace RiseAndSwine.Ui
 			return iconTags;
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SpriteIconData.s_instance = null;
+		}
+
 		private static SpriteIconData s_instance;
 
 		[SerializeField]

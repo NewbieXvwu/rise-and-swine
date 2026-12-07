@@ -922,6 +922,15 @@ namespace RiseAndSwine.Parts
 			return name;
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			BasePart.m_lastCollisionParticleTime = 0f;
+			BasePart.m_groundLayer = -1;
+			BasePart.m_iceGroundLayer = -1;
+		}
+
 		private static float m_lastCollisionParticleTime;
 
 		protected static int m_groundLayer = -1;

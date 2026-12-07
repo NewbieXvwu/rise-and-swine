@@ -296,6 +296,13 @@ namespace RiseAndSwine.Core
 
 		private bool initialized;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			TimeManager.m_realtimeSinceStartup = 0.0;
+		}
+
 		private static double m_realtimeSinceStartup;
 
 		private class Timer

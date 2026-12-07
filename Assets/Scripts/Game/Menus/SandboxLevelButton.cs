@@ -310,6 +310,13 @@ namespace RiseAndSwine.Menus
 
 		private GameObject episodeSelector;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SandboxLevelButton.sandboxUnlockDialog = null;
+		}
+
 		private static SandboxUnlockDialog sandboxUnlockDialog;
 
 		private Button setTooltipButton;

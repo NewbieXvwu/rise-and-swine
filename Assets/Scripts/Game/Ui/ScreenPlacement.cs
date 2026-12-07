@@ -127,6 +127,14 @@ namespace RiseAndSwine.Ui
 
 		private Rect lastSafeArea;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ScreenPlacement.s_safeArea = default;
+			ScreenPlacement.s_safeAreaFrame = -1;
+		}
+
 		private static Rect s_safeArea;
 
 		private static int s_safeAreaFrame = -1;

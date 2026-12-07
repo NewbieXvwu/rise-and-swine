@@ -59,6 +59,24 @@ namespace RiseAndSwine.TestSupport
 		private const string RaceBlueprint = "Assets/TextAsset/Level_Race_01_contraption.bytes";
 		private const int ScreenFrames = 24;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_previousMute = false;
+			s_previousSilentMode = false;
+			s_previousProfile = null;
+			s_previousSkipLogin = false;
+			s_network = null;
+			s_previousLastCheck = 0f;
+			s_previousConnected = false;
+			s_networkCaptured = false;
+			Finished = false;
+			Failure = null;
+			Report = null;
+		}
+
 		private static Runner s_runner;
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;

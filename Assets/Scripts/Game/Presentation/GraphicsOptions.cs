@@ -176,6 +176,26 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set. The
+		// option defaults read the device (Screen.dpi), so the reset must not
+		// run the initializers before the game first uses the options: it is
+		// registered once the type is initialized.
+		static GraphicsOptions()
+		{
+			StaticState.ResetOnPlay(() =>
+			{
+				GraphicsOptions.Changed = null;
+				GraphicsOptions.s_loaded = false;
+				GraphicsOptions.s_suppressEvents = false;
+				GraphicsOptions.s_dirty = false;
+				GraphicsOptions.s_lastChangeTime = 0f;
+				for (int i = 0; i < GraphicsOptions.s_all.Length; i++)
+				{
+					GraphicsOptions.s_all[i].Unload();
+				}
+			});
+		}
+
 		private static bool s_loaded;
 
 		private static bool s_suppressEvents;
@@ -233,6 +253,8 @@ namespace RiseAndSwine.Presentation
 			void Reset();
 
 			void Flush();
+
+			void Unload();
 		}
 
 		private sealed class Option<T> : IOption where T : IEquatable<T>
@@ -287,6 +309,13 @@ namespace RiseAndSwine.Presentation
 			public void Reset()
 			{
 				Value = m_default;
+			}
+
+			// Back to the state the constructor left, without raising Changed.
+			public void Unload()
+			{
+				m_value = m_default;
+				m_dirty = false;
 			}
 
 			public void Flush()

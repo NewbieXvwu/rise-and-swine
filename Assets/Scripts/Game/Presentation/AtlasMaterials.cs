@@ -337,6 +337,13 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			AtlasMaterials.s_instance = null;
+		}
+
 		private static AtlasMaterials s_instance;
 
 		[SerializeField]

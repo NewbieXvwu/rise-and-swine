@@ -116,10 +116,14 @@ namespace RiseAndSwine.Ui
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void RegisterSceneCounter()
 		{
-			UnityEngine.SceneManagement.SceneManager.sceneLoaded += delegate (UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
-			{
-				GuiManager.s_sceneLoadCount++;
-			};
+			// Without a domain reload the last Play session's subscription is still there.
+			UnityEngine.SceneManagement.SceneManager.sceneLoaded -= GuiManager.CountSceneLoad;
+			UnityEngine.SceneManagement.SceneManager.sceneLoaded += GuiManager.CountSceneLoad;
+		}
+
+		private static void CountSceneLoad(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+		{
+			GuiManager.s_sceneLoadCount++;
 		}
 
 		public void GrabPointer(object obj)
@@ -675,6 +679,17 @@ namespace RiseAndSwine.Ui
 		private int m_touchCount;
 
 		private List<object> m_pointerGrabList = new List<object>();
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR
+			GuiManager.RaycastTraced = null;
+#endif
+			GuiManager.pointerGrabCount = 0;
+			GuiManager.s_sceneLoadCount = 0;
+		}
 
 		private static int pointerGrabCount;
 

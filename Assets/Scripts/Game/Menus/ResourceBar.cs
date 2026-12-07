@@ -184,6 +184,13 @@ namespace RiseAndSwine.Menus
 			UpdateLayout();
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ResourceBar.instance = null;
+		}
+
 		private static ResourceBar instance;
 
 		public ResourceBarItem[] items;

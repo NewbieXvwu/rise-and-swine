@@ -43,6 +43,27 @@ namespace RiseAndSwine.TestSupport
 		private static readonly FieldInfo s_progressData = typeof(GameProgress).GetField("m_data", PrivateStatic);
 		private static readonly FieldInfo s_currentPlayer = typeof(GameProgress).GetField("m_currentPlayer", PrivateStatic);
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_active = false;
+			s_previousMute = false;
+			s_previousSilentMode = false;
+			s_previousProfile = null;
+			s_previousSkipLogin = false;
+			s_previousAutoSave = false;
+			s_previousProgress = null;
+			s_previousPlayer = null;
+			s_previousRandom = default;
+			s_seededInstallId = false;
+			s_onSceneLoaded = null;
+			Finished = false;
+			Failure = null;
+			Sample = null;
+		}
+
 		private static Runner s_runner;
 		private static bool s_active;
 		private static bool s_previousMute;

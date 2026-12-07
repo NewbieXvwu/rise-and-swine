@@ -82,13 +82,24 @@ namespace RiseAndSwine.Localization
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void RegisterSceneHook()
 		{
-			SceneManager.sceneLoaded += delegate (Scene scene, LoadSceneMode mode)
+			SceneManager.sceneLoaded -= CjkFontFallback.OnSceneLoaded;
+			SceneManager.sceneLoaded += CjkFontFallback.OnSceneLoaded;
+		}
+
+		private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+		{
+			if (CjkFontFallback.s_locale != null)
 			{
-				if (CjkFontFallback.s_locale != null)
-				{
-					CjkFontFallback.ApplyToLoadedFonts(CjkFontFallback.s_locale);
-				}
-			};
+				CjkFontFallback.ApplyToLoadedFonts(CjkFontFallback.s_locale);
+			}
+		}
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			CjkFontFallback.s_originalNames.Clear();
+			CjkFontFallback.s_locale = null;
 		}
 
 		private static readonly Dictionary<Font, string[]> s_originalNames = new Dictionary<Font, string[]>();

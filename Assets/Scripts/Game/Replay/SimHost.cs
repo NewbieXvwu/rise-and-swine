@@ -70,6 +70,14 @@ namespace RiseAndSwine.Replay
 
 		private static readonly JsonLoadSettings s_strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			StopRequested = false;
+			RestartRequested = false;
+		}
+
 		// Ends Run once no controller is connected, as "shutdown" does.
 		public static bool StopRequested { get; set; }
 

@@ -120,6 +120,26 @@ namespace RiseAndSwine.Core
 			GameTime.m_previousFixedUpdateTime = realtimeSinceStartup;
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			GameTime.CaptureRealtime = false;
+			GameTime.CaptureRealtimeFrozen = false;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+			GameTime.CapturePinRealtime = false;
+#endif
+			GameTime.m_instance = null;
+			GameTime.m_realTimeDelta = 0f;
+			GameTime.m_previousRealTime = 0f;
+			GameTime.m_previousFixedUpdateTime = 0f;
+			GameTime.m_fixedUpdateRealTimeDelta = 0f;
+			GameTime.m_isFixedUpdate = false;
+			GameTime.m_paused = false;
+			GameTime.m_prevPaused = false;
+			GameTime.m_isExternalPaused = false;
+		}
+
 		private static GameTime m_instance;
 
 		private static float m_realTimeDelta;

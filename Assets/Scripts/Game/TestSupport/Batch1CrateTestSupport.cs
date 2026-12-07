@@ -37,6 +37,20 @@ namespace RiseAndSwine.TestSupport
 	{
 		private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_previousMute = false;
+			s_previousSilentMode = false;
+			s_previousProfile = null;
+			s_previousSkipLogin = false;
+			Finished = false;
+			Failure = null;
+			Report = null;
+		}
+
 		private static Runner s_runner;
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;

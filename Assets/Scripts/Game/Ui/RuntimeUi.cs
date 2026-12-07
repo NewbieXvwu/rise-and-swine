@@ -65,6 +65,17 @@ namespace RiseAndSwine.Ui
 			return Mathf.Max(0.5f, num);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			RuntimeUi.ScaleOverride = 0f;
+			RuntimeUi.s_wheelFrame = -1;
+			RuntimeUi.s_textFocus = null;
+			RuntimeUi.s_assets.Clear();
+			RuntimeUi.s_chains.Clear();
+		}
+
 		// Lets tests force a scale (for example 2 or 3 to check a phone layout).
 		public static float ScaleOverride;
 
