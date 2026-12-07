@@ -4,6 +4,7 @@
 Usage:
     unity_test_plan.py <test-list.json> [--parity]
     unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity]
+    unity_test_plan.py --resolve <test-list.json> <explicit.txt>
 
 <test-list.json> is what `unity command test list --mode editor --format json`
 wrote (one JSON object per test, or an array of them). Prints one line per
@@ -39,6 +40,18 @@ check, one JSON object per line, with every test's result (`test status
 and nothing else ran, and 1, saying which tests differ, otherwise. A
 change in how the pipeline lists or filters tests then fails the check
 instead of leaving tests out unnoticed.
+
+--resolve prints the list again, one object per line, with "Explicit" set
+on every test that the pipeline leaves out of a run as [Explicit]. `test
+list` reports a test as [Explicit] only from the test's own run state, but a
+run also leaves out every test of a fixture whose class has [Explicit], and
+a [UnityTest] whose method has it (PipelineTestRunner.IsExplicit). The list
+says nothing about the class, so the Editor is asked for it:
+<explicit.txt> holds, one per line, the full name of every fixture class
+and test method that has [Explicit] (local-unity-check.sh, explicit_names).
+A test is [Explicit] when its full name is one of them, or starts with one
+followed by "." (a test of that fixture) or "(" (a parameterised case).
+Plans and checks made from the resolved list then expect what a run does.
 """
 
 import json
@@ -89,6 +102,19 @@ def read_tests(text):
             return tests
         value, position = decoder.raw_decode(text, position)
         tests.extend(value if isinstance(value, list) else [value])
+
+
+def resolve(tests, names):
+    """The tests, with Explicit set where a fixture or method name in names
+    covers the test's full name."""
+    names = {name for name in names if name}
+    resolved = []
+    for test in tests:
+        full = test.get("FullName") or ""
+        explicit = bool(test.get("Explicit")) or any(
+            full == name or full.startswith(name + ".") or full.startswith(name + "(") for name in names)
+        resolved.append(dict(test, Explicit=explicit))
+    return resolved
 
 
 def plan(tests, parity):
@@ -162,6 +188,21 @@ def main(argv):
     args = argv[1:]
     parity = "--parity" in args
     args = [a for a in args if a != "--parity"]
+    if args and args[0] == "--resolve":
+        if len(args) != 3:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+        try:
+            with open(args[1], encoding="utf-8") as f:
+                tests = read_tests(f.read())
+            with open(args[2], encoding="utf-8") as f:
+                names = [line.strip() for line in f]
+        except (OSError, ValueError) as error:
+            print(f"unity_test_plan: cannot resolve {args[1]}: {error}", file=sys.stderr)
+            return 1
+        for test in resolve(tests, names):
+            print(json.dumps(test))
+        return 0
     checking = bool(args) and args[0] == "--verify"
     if checking:
         args = args[1:]

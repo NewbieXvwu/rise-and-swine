@@ -66,6 +66,11 @@ if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; f
 # The reset's wait for the Editor it started.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep 67.5; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
+# The first ask fails at once (a dialog), later ones succeed.
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_FIRST_FAILS" && ! -f "$FAKE_DIR/asked" ]]; then
+    touch "$FAKE_DIR/asked"
+    exit 6
+fi
 # A live Editor that never gets ready, and a CLI that does not keep to its
 # own --timeout: only the check's watchdog ends the call.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep 69.5; fi
@@ -118,6 +123,8 @@ case "$1 $2 $3" in
                 [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep 70.5
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
+            # The fixtures and methods with [Explicit] (explicit_names).
+            *ExplicitAttribute*) echo "explicit:$FAKE_EXPLICIT" ;;
             *) echo ok ;;
         esac ;;
     "command test list")
@@ -125,6 +132,10 @@ case "$1 $2 $3" in
         [[ -z "$FAKE_LIST_EMPTY" ]] || exit 0
         if [[ "$(mode "$@")" == playmode ]]; then
             echo '{"FullName":"B.PlayTest","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
+            # A test of a fixture whose class has [Explicit]: listed as a
+            # plain test, left out of every run (Pipeline 1.0.1).
+            [[ -z "$FAKE_EXPLICIT_FIXTURE" ]] ||
+                echo '{"FullName":"B.SlowFixture.Leaf","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
             [[ -z "$FAKE_PLAYMODE_LISTS_MORE" ]] ||
                 echo '{"FullName":"B.NeverRuns","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
         else
@@ -361,6 +372,34 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check(FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="2", LOCAL_UNITY_CHECK_FORCE="1")
         # Each eval gets the time left of the 2 s, not 30 s and a minute.
         self.assertLess(time.monotonic() - start, passing + 10, "\n".join(lines))
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
+
+    def test_a_fixture_with_explicit_is_not_expected_to_run(self):
+        # GPT's third review of #352: test list reports a test of an
+        # [Explicit] fixture as a plain test, a run leaves it out, and the
+        # Play Mode verification found it "planned but not run". The check
+        # asks the Editor which fixtures have [Explicit].
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B.SlowFixture;Other.Fixture.Method")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.statuses()[-1][0], "success")
+
+    def test_a_test_the_run_leaves_out_unexplained_still_fails_the_check(self):
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_a_ready_answer_after_the_deadline_is_not_taken(self):
+        # GPT's third review: a first ask that failed at once was followed by
+        # a sleep and a second ask that started at the deadline and passed.
+        code, lines = self.check(FAKE_READY_FIRST_FAILS="1", EDITOR_READY_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 1 s", self.statuses()[-1][1])
+
+    def test_a_smoke_test_poll_does_not_start_after_its_deadline(self):
+        # GPT's third review: the first lookup started after a 1 s window
+        # had closed, and its answer passed the check.
+        code, lines = self.check(SMOKE_WAIT_SECONDS="1")
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
 

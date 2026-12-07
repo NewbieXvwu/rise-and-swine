@@ -252,7 +252,18 @@ def start(project):
     deleted and right before the launch. An Editor started outside the
     lock (the Hub, by hand) between the last look and the launch is not
     seen; only scripts that hold the lock start Editors on the integration
-    worktree, so that window is accepted."""
+    worktree, so that window is accepted.
+
+    An executable that is not there starts nothing and changes nothing, and
+    an Editor that exits while it is waited for ends the wait: both return
+    False at once. The launch below cannot report either itself (the shell
+    that starts the Editor in the background has exited by then), and the
+    wait for the Editor would otherwise last RS_EDITOR_START_TIMEOUT
+    (GPT's review of #352)."""
+    executable = editor_executable(project)
+    if not (os.path.isfile(executable) and os.access(executable, os.X_OK)):
+        note("cannot start an Editor for %s: %s is no executable file" % (project, executable))
+        return False
     if open_elsewhere(project, "deleting the old Editor's lock file"):
         return False
     # The old Editor is gone: its lock file, and the test runner's request
@@ -273,11 +284,38 @@ def start(project):
     # reset waits for the Editor ends the reset and everything below it
     # (local-unity-check.sh, end_descendants), which must not include the
     # Editor (GPT's review of #352).
-    subprocess.run(["/bin/sh", "-c", 'exec "$@" </dev/null >/dev/null 2>&1 &', "sh",
-                    editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
-                   stdin=subprocess.DEVNULL, start_new_session=True, check=True)
-    timeout = env_number("RS_EDITOR_START_TIMEOUT", 900)
-    unity(project, "status", "--until-ready", timeout=timeout)
+    # The shell prints the Editor's PID, so the wait can tell when it exits.
+    launched = subprocess.run(["/bin/sh", "-c", 'exec "$@" </dev/null >/dev/null 2>&1 & echo $!', "sh",
+                               executable, "-batchmode", "-projectPath", project, "-logFile", log],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              start_new_session=True, check=True)
+    pid = int(launched.stdout.strip())
+    # Asked RS_EDITOR_START_SLICE seconds at a time, with a look at the
+    # Editor in between. Whatever the answer at the end, the callers wait for
+    # it to be idle.
+    deadline = time.monotonic() + env_number("RS_EDITOR_START_TIMEOUT", 900)
+    while True:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            return True
+        wait = max(1, int(min(env_number("RS_EDITOR_START_SLICE", 10), left)))
+        code, _, _ = unity(project, "status", "--until-ready", "--timeout", str(wait), timeout=wait + 30)
+        if code == 0:
+            return True
+        if not running(pid):
+            note("the Editor started for %s (process %d) exited before it was ready; see %s" % (project, pid, log))
+            return False
+
+
+def running(pid):
+    """Whether the process still runs. The Editor is launchd's child, not
+    this process's, so it is never left as a zombie here."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
     return True
 
 

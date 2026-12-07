@@ -454,10 +454,15 @@ editor_ready() {
     local deadline=$((SECONDS + EDITOR_READY_SECONDS)) slice
     step="$1"
     while :; do
-        slice="$(seconds_before "$READY_SLICE_SECONDS" "$deadline")"
-        unity_within "$slice" status --until-ready --timeout "$slice" "${target[@]}" >/dev/null 2>&1 && return 0
-        ! editor_gone || editor_exited
+        # No ask starts once the time is up, and a "ready" that comes back
+        # after it is not taken (GPT's review of #352).
         [[ "$SECONDS" -lt "$deadline" ]] || fail "The Editor was not ready after $1 within $EDITOR_READY_SECONDS s"
+        slice="$(seconds_before "$READY_SLICE_SECONDS" "$deadline")"
+        if unity_within "$slice" status --until-ready --timeout "$slice" "${target[@]}" >/dev/null 2>&1 &&
+            [[ "$SECONDS" -le "$deadline" ]]; then
+            return 0
+        fi
+        ! editor_gone || editor_exited
         # An answer that ends the CLI's wait early (a dialog) is asked again
         # a second later, not in a busy loop.
         nap_before 1 "$deadline"
@@ -609,11 +614,53 @@ run_group() {
     echo "Timing: $mode tests ($label) $((SECONDS - started)) s; longest: $(jq -r '[.results[]? | select(.duration != null)] | sort_by(-.duration) | .[:3] | map("\(.fullName) \(.duration | floor) s") | join(", ")' <<<"$state" 2>/dev/null || true)"
 }
 
+# The full names of the test fixture classes and test methods that have
+# [Explicit], one per line, in $results/explicit.txt. `test list` marks a
+# test [Explicit] only from its own run state, but a run leaves out every
+# test of an [Explicit] fixture too (Pipeline's PipelineTestRunner.IsExplicit
+# looks at the test, its method and its class, by the attribute's name); the
+# lists are resolved with these names (unity_test_plan.py --resolve) before
+# anything is planned or checked. Asked once, of the assemblies that
+# reference NUnit. A nested class is written both as NUnit may name it
+# (Outer+Inner) and with a dot.
+explicit_names() {
+    local code
+    step="looking for [Explicit] fixtures"
+    code='var names = new System.Collections.Generic.List<string>();
+System.Func<System.Reflection.MemberInfo, bool> isExplicit = member => {
+    try { foreach (var a in member.GetCustomAttributes(true)) if (a.GetType().Name == "ExplicitAttribute") return true; }
+    catch (System.Exception) { }
+    return false;
+};
+foreach (var assembly in System.AppDomain.CurrentDomain.GetAssemblies()) {
+    var tests = false;
+    try { foreach (var r in assembly.GetReferencedAssemblies()) if (r.Name == "nunit.framework") tests = true; }
+    catch (System.Exception) { }
+    if (!tests) continue;
+    System.Type[] types;
+    try { types = assembly.GetTypes(); }
+    catch (System.Reflection.ReflectionTypeLoadException e) { types = e.Types; }
+    foreach (var type in types) {
+        if (type == null || type.FullName == null) continue;
+        var fixtureNames = new[] { type.FullName, type.FullName.Replace("+", ".") };
+        if (isExplicit(type)) names.AddRange(fixtureNames);
+        foreach (var method in type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static))
+            if (isExplicit(method)) foreach (var fixture in fixtureNames) names.Add(fixture + "." + method.Name);
+    }
+}
+return "explicit:" + string.Join(";", names);'
+    editor_read "$code" || fail "Could not ask the Editor for the [Explicit] fixtures: $(first_lines "$unity_output")"
+    grep -q 'explicit:' <<<"$unity_output" ||
+        fail "The Editor did not say which fixtures are [Explicit]: $(first_lines "$unity_output")"
+    sed -n 's/.*explicit:\([^"]*\).*/\1/p' <<<"$unity_output" | tail -n 1 | tr ';' '\n' >"$results/explicit.txt"
+}
+
 # Lists the tests of mode $1 into $results/$1-list.json, one JSON object
-# per test. Fails the check unless the Editor listed at least one test: a
-# list that failed or came back empty would otherwise skip every test of
-# that mode and still post success (GPT's review of #352). Every tree that
-# can be checked now has both test modes.
+# per test, and resolves which are [Explicit] into $results/$1-tests.json,
+# which everything after uses. Fails the check unless the Editor listed at
+# least one test: a list that failed or came back empty would otherwise skip
+# every test of that mode and still post success (GPT's review of #352).
+# Every tree that can be checked now has both test modes.
 list_tests() {
     local list="$results/$1-list.json"
     step="listing the $1 tests"
@@ -623,11 +670,14 @@ list_tests() {
     fi
     jq -se 'length > 0 and all(type == "object" and (.FullName | type) == "string")' "$list" >/dev/null 2>&1 ||
         fail "The Editor listed no $1 tests: $(first_lines "$(cat "$list")")"
+    python3 -I "$(dirname "$0")/unity_test_plan.py" --resolve "$list" "$results/explicit.txt" >"$results/$1-tests.json" ||
+        fail "Could not tell which $1 tests are [Explicit]"
 }
 
 editor_passed=0
+explicit_names
 list_tests editor
-plan_args=("$results/editor-list.json")
+plan_args=("$results/editor-tests.json")
 [[ "$parity" == no ]] || plan_args+=(--parity)
 editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}")" ||
     fail "Could not plan the Edit Mode tests"
@@ -656,7 +706,7 @@ list_tests playmode
 # start each run and poll its status. [Explicit] tests are left out.
 # Each Play mode test assembly runs in its own request, so its own play
 # session, so no assembly sees another's leftover state.
-assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-list.json")"
+assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-tests.json")"
 [[ -n "$assemblies" ]] || fail "The Editor listed no Play Mode test that is not [Explicit]"
 : >"$results/playmode.json"
 # Read the list on fd 3: the unity commands inside the loop read stdin.
@@ -667,7 +717,7 @@ done 3<<<"$assemblies"
 # What ran is checked against the list, as for the Edit Mode tests: every
 # listed test that is not [Explicit] ran once, and nothing else did. Before
 # this, a Play Mode request that ran fewer tests than listed went unnoticed.
-if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-list.json" "$results/playmode.json")"; then
+if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-tests.json" "$results/playmode.json")"; then
     fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
 fi
 
@@ -730,12 +780,18 @@ unity_within 120 command editor.playmode start "${target[@]}" >/dev/null
 scene=""
 deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
-    nap 2
+    nap_before 2 "$deadline"
+    # No poll starts once the time is up, and an answer that comes back after
+    # it is not taken (GPT's review of #352).
+    [[ "$SECONDS" -lt "$deadline" ]] || break
     editor_read 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "$(seconds_before 30 "$deadline")" 0 || true
+    if [[ "$SECONDS" -gt "$deadline" ]]; then
+        scene="no answer within $SMOKE_WAIT_SECONDS s"
+        break
+    fi
     scene="$(tail -n 1 <<<"$unity_output")"
     [[ "$scene" == MainMenu ]] && break
     ! editor_gone || editor_exited
-    [[ "$SECONDS" -lt "$deadline" ]] || break
 done
 nap "$SETTLE_SECONDS"
 [[ "$scene" == MainMenu ]] || { unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null || true; fail "Play mode did not reach the main menu (stuck in $scene)"; }
@@ -745,12 +801,16 @@ editor_eval 'RiseAndSwine.Core.Singleton<RiseAndSwine.Core.GameManager>.Instance
 level=""
 deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
-    nap 2
+    nap_before 2 "$deadline"
+    [[ "$SECONDS" -lt "$deadline" ]] || break
     editor_read 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "$(seconds_before 30 "$deadline")" 0 || true
+    if [[ "$SECONDS" -gt "$deadline" ]]; then
+        level="no answer within $SMOKE_WAIT_SECONDS s"
+        break
+    fi
     level="$(tail -n 1 <<<"$unity_output")"
     [[ "$level" == Building ]] && break
     ! editor_gone || editor_exited
-    [[ "$SECONDS" -lt "$deadline" ]] || break
 done
 unity_read 120 command console get --since "$cursor" --level error "${target[@]}" --format json || fail "Could not read the console"
 errors="$unity_output"

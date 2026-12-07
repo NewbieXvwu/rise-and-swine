@@ -179,6 +179,49 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn("planned but not run", bad.stdout)
 
+    def test_a_fixture_with_explicit_resolves_its_tests(self):
+        # GPT's review of #352: test list reports [Explicit] from a test's
+        # own run state only; a run also leaves out the tests of a fixture
+        # whose class has it, which verify then found "planned but not run".
+        listing = os.path.join(self.root, "list.json")
+        tests = [test("RiseAndSwine.Tests.Quick.A"), test("RiseAndSwine.Tests.Slow.A"),
+                 test('RiseAndSwine.Tests.Slow.Case("x")'), test("RiseAndSwine.Tests.SlowOther.A"),
+                 test("RiseAndSwine.Tests.Quick.Long"), test("RiseAndSwine.Tests.Quick.LongerName"),
+                 test("RiseAndSwine.Tests.Quick.Marked", explicit=True)]
+        with open(listing, "w", encoding="utf-8") as f:
+            f.write("\n".join(json.dumps(t) for t in tests))
+        names = os.path.join(self.root, "explicit.txt")
+        with open(names, "w", encoding="utf-8") as f:
+            f.write("RiseAndSwine.Tests.Slow\nRiseAndSwine.Tests.Quick.Long\n\n")
+        result = subprocess.run([sys.executable, "-I", PLAN, "--resolve", listing, names],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        explicit = {t["FullName"]: t["Explicit"] for t in test_plan.read_tests(result.stdout)}
+        self.assertEqual(explicit, {
+            "RiseAndSwine.Tests.Quick.A": False,
+            "RiseAndSwine.Tests.Slow.A": True,
+            'RiseAndSwine.Tests.Slow.Case("x")': True,
+            "RiseAndSwine.Tests.SlowOther.A": False,
+            "RiseAndSwine.Tests.Quick.Long": True,
+            "RiseAndSwine.Tests.Quick.LongerName": False,
+            "RiseAndSwine.Tests.Quick.Marked": True,
+        })
+        # What a run of the resolved list leaves out is not expected.
+        resolved = os.path.join(self.root, "resolved.json")
+        with open(resolved, "w", encoding="utf-8") as f:
+            f.write(result.stdout)
+        statuses = os.path.join(self.root, "ran.json")
+        with open(statuses, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"status": "completed", "results": [
+                {"fullName": "RiseAndSwine.Tests.Quick.A", "status": "Passed"},
+                {"fullName": "RiseAndSwine.Tests.SlowOther.A", "status": "Passed"},
+                {"fullName": "RiseAndSwine.Tests.Quick.LongerName", "status": "Passed"}]}))
+        for listed, code in ((resolved, 0), (listing, 1)):
+            with self.subTest(listed=listed):
+                check = subprocess.run([sys.executable, "-I", PLAN, "--verify", listed, statuses],
+                                       capture_output=True, text=True, timeout=30)
+                self.assertEqual(check.returncode, code, check.stdout)
+
     def test_an_unreadable_list_runs_everything(self):
         # Never fewer tests than one unfiltered request runs.
         lines, stderr = self.plan("not json", "--parity")
