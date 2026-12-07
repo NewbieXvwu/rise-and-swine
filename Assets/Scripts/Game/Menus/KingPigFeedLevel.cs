@@ -63,8 +63,8 @@ namespace RiseAndSwine.Menus
 
 		private void HandleKeyReleased(KeyCode obj)
 		{
-			bool flag = false;
-			if (obj == KeyCode.Escape && !flag)
+			bool handled = false;
+			if (obj == KeyCode.Escape && !handled)
 			{
 				GoBack();
 			}
@@ -72,8 +72,8 @@ namespace RiseAndSwine.Menus
 
 		public void ShowTutorialScreen()
 		{
-			GameObject original = Resources.Load("UI/TutorialPage", typeof(GameObject)) as GameObject;
-			Instantiate<GameObject>(original);
+			GameObject tutorialPagePrefab = Resources.Load("UI/TutorialPage", typeof(GameObject)) as GameObject;
+			Instantiate<GameObject>(tutorialPagePrefab);
 		}
 
 		public void OpenShop()

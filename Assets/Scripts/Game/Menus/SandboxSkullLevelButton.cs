@@ -24,34 +24,34 @@ namespace RiseAndSwine.Menus
 			collectSet = transform.Find("Set");
 			m_Limit = 10;
 			bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
-			bool flag = false;
-			string collectable = string.Empty;
-			string arg = string.Empty;
-			CollectableType collectableType = this.collectableType;
-			if (collectableType != CollectableType.Skull)
+			bool unlocked = false;
+			string collectableName = string.Empty;
+			string collectableIconTag = string.Empty;
+			CollectableType currentCollectableType = this.collectableType;
+			if (currentCollectableType != CollectableType.Skull)
 			{
-				if (collectableType == CollectableType.Statue)
+				if (currentCollectableType == CollectableType.Statue)
 				{
-					flag = (GameProgress.SecretStatueCount() >= m_Limit || GameProgress.GetSandboxUnlocked(m_sandboxIdentifier));
-					collectable = "Statues";
-					arg = "[statue]";
+					unlocked = (GameProgress.SecretStatueCount() >= m_Limit || GameProgress.GetSandboxUnlocked(m_sandboxIdentifier));
+					collectableName = "Statues";
+					collectableIconTag = "[statue]";
 				}
 			}
 			else
 			{
-				flag = (GameProgress.SecretSkullCount() >= m_Limit || GameProgress.GetSandboxUnlocked(m_sandboxIdentifier));
-				collectable = "Skulls";
-				arg = "[skull]";
+				unlocked = (GameProgress.SecretSkullCount() >= m_Limit || GameProgress.GetSandboxUnlocked(m_sandboxIdentifier));
+				collectableName = "Skulls";
+				collectableIconTag = "[skull]";
 			}
 			GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + m_sandboxIdentifier);
-			if (flag && buttonUnlockState == GameProgress.ButtonUnlockState.Locked && GetComponent<UnlockSandboxSequence>() == null)
+			if (unlocked && buttonUnlockState == GameProgress.ButtonUnlockState.Locked && GetComponent<UnlockSandboxSequence>() == null)
 			{
 				gameObject.AddComponent<UnlockSandboxSequence>();
 			}
-			if (flag)
+			if (unlocked)
 			{
-				Button component = GetComponent<Button>();
-				component.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+				Button button = GetComponent<Button>();
+				button.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
 				if (collectSet != null)
 				{
 					collectSet.gameObject.SetActive(false);
@@ -60,8 +60,8 @@ namespace RiseAndSwine.Menus
 				{
 					starSet.gameObject.SetActive(true);
 				}
-				string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
-				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 			}
 			else
 			{
@@ -69,41 +69,41 @@ namespace RiseAndSwine.Menus
 				{
 					starSet.gameObject.SetActive(false);
 				}
-				int num = 0;
-				CollectableType collectableType2 = this.collectableType;
-				if (collectableType2 != CollectableType.Skull)
+				int collectedCount = 0;
+				CollectableType displayedCollectableType = this.collectableType;
+				if (displayedCollectableType != CollectableType.Skull)
 				{
-					if (collectableType2 == CollectableType.Statue)
+					if (displayedCollectableType == CollectableType.Statue)
 					{
-						num = GameProgress.SecretStatueCount();
+						collectedCount = GameProgress.SecretStatueCount();
 					}
 				}
 				else
 				{
-					num = GameProgress.SecretSkullCount();
+					collectedCount = GameProgress.SecretSkullCount();
 				}
-				m_Text.text = string.Format("{0} {1}/{2}", arg, num, m_Limit);
+				m_Text.text = string.Format("{0} {1}/{2}", collectableIconTag, collectedCount, m_Limit);
 				TextUpdatedMessage.Send(m_Text);
 				if (isOdyssey)
 				{
-					TooltipInfo component2 = GetComponent<TooltipInfo>();
-					if (component2 != null)
+					TooltipInfo tooltipInfo = GetComponent<TooltipInfo>();
+					if (tooltipInfo != null)
 					{
-						Button component3 = GetComponent<Button>();
-						component3.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
-						component3.Lock(false);
+						Button actionButton = GetComponent<Button>();
+						actionButton.MethodToCall.SetMethod(tooltipInfo, nameof(TooltipInfo.Show));
+						actionButton.Lock(false);
 					}
 				}
 				else
 				{
-					string id = (this.collectableType != CollectableType.Statue) ? "sandbox_unlock_skull_collectable" : "sandbox_unlock_statue_collectable";
-					int num2 = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(id);
-					if (num2 <= 0)
+					string unlockProductId = (this.collectableType != CollectableType.Statue) ? "sandbox_unlock_skull_collectable" : "sandbox_unlock_statue_collectable";
+					int collectablePrice = Singleton<VirtualCatalogManager>.Instance.GetProductPrice(unlockProductId);
+					if (collectablePrice <= 0)
 					{
-						num2 = 50;
+						collectablePrice = 50;
 					}
-					int cost = (m_Limit - num) * num2;
-					AddUnlockPopup(GetComponent<Button>(), m_sandboxIdentifier, collectable, num, m_Limit, cost, () => GameProgress.SnoutCoinCount() >= cost);
+					int unlockCost = (m_Limit - collectedCount) * collectablePrice;
+					AddUnlockPopup(GetComponent<Button>(), m_sandboxIdentifier, collectableName, collectedCount, m_Limit, unlockCost, () => GameProgress.SnoutCoinCount() >= unlockCost);
 				}
 			}
 		}
@@ -113,9 +113,9 @@ namespace RiseAndSwine.Menus
 			GameData gameData = Singleton<GameManager>.Instance.gameData;
 			if (gameData.m_specialSandboxUnlockDialog != null && gameData.m_genericButtonPrefab != null)
 			{
-				GameObject gameObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
-				SpecialSandboxUnlockDialog dialog = gameObject.GetComponent<SpecialSandboxUnlockDialog>();
-				gameObject.transform.position = new Vector3(0f, 0f, -10f);
+				GameObject dialogObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
+				SpecialSandboxUnlockDialog dialog = dialogObject.GetComponent<SpecialSandboxUnlockDialog>();
+				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
 				button.MethodToCall.SetMethod(dialog, nameof(SpecialSandboxUnlockDialog.Open));
 				dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
 				dialog.Collected = collected;
@@ -149,12 +149,12 @@ namespace RiseAndSwine.Menus
 			}
 			if (collectSet != null)
 			{
-				string text = string.Format("[snout] {0}", cost);
-				TextMeshPro[] componentsInChildren = collectSet.GetComponentsInChildren<TextMeshPro>();
-				for (int i = 0; i < componentsInChildren.Length; i++)
+				string priceText = string.Format("[snout] {0}", cost);
+				TextMeshPro[] priceLabels = collectSet.GetComponentsInChildren<TextMeshPro>();
+				for (int priceIndex = 0; priceIndex < priceLabels.Length; priceIndex++)
 				{
-					componentsInChildren[i].text = text;
-					TextMeshSpriteIcons.EnsureSpriteIcon(componentsInChildren[i]);
+					priceLabels[priceIndex].text = priceText;
+					TextMeshSpriteIcons.EnsureSpriteIcon(priceLabels[priceIndex]);
 				}
 			}
 		}

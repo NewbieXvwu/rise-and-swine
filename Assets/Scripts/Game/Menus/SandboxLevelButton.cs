@@ -16,23 +16,23 @@ namespace RiseAndSwine.Menus
 		{
 			if (m_sandboxSelector != null && m_sandboxIdentifier.Equals("S-F") && GameProgress.GetSandboxUnlocked(m_sandboxIdentifier))
 			{
-				UnlockSandboxSequence component = GetComponent<UnlockSandboxSequence>();
+				UnlockSandboxSequence unlockSequence = GetComponent<UnlockSandboxSequence>();
 				GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + m_sandboxIdentifier);
-				if (component == null && buttonUnlockState == GameProgress.ButtonUnlockState.Locked)
+				if (unlockSequence == null && buttonUnlockState == GameProgress.ButtonUnlockState.Locked)
 				{
 					gameObject.AddComponent<UnlockSandboxSequence>();
 				}
-				Button component2 = GetComponent<Button>();
-				component2.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
-				string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
-				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
-				for (int i = 0; i < hideOnContentUnlocked.Length; i++)
+				Button button = GetComponent<Button>();
+				button.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
+				for (int unlockedIndex = 0; unlockedIndex < hideOnContentUnlocked.Length; unlockedIndex++)
 				{
-					hideOnContentUnlocked[i].SetActive(false);
+					hideOnContentUnlocked[unlockedIndex].SetActive(false);
 				}
-				for (int j = 0; j < hideOnContentLocked.Length; j++)
+				for (int lockedIndex = 0; lockedIndex < hideOnContentLocked.Length; lockedIndex++)
 				{
-					hideOnContentLocked[j].SetActive(true);
+					hideOnContentLocked[lockedIndex].SetActive(true);
 				}
 			}
 		}
@@ -41,15 +41,15 @@ namespace RiseAndSwine.Menus
 		{
 			if (m_sandboxIdentifier.Equals("S-M"))
 			{
-				Transform transform = base.transform.Find("Price");
-				if (transform != null)
+				Transform priceRoot = base.transform.Find("Price");
+				if (priceRoot != null)
 				{
-					priceLabels = transform.GetComponentsInChildren<TextMeshPro>();
+					priceLabels = priceRoot.GetComponentsInChildren<TextMeshPro>();
 					if (priceLabels != null && priceLabels.Length > 0)
 					{
-						for (int i = 0; i < priceLabels.Length; i++)
+						for (int priceIndex = 0; priceIndex < priceLabels.Length; priceIndex++)
 						{
-							priceLabels[i].text = string.Empty;
+							priceLabels[priceIndex].text = string.Empty;
 						}
 					}
 				}
@@ -71,68 +71,68 @@ namespace RiseAndSwine.Menus
 			{
 				starSet.parent = transform.parent;
 			}
-			UnlockSandboxSequence component = GetComponent<UnlockSandboxSequence>();
-			bool flag = GameProgress.GetSandboxUnlocked(m_sandboxIdentifier);
+			UnlockSandboxSequence unlockSequence = GetComponent<UnlockSandboxSequence>();
+			bool sandboxUnlocked = GameProgress.GetSandboxUnlocked(m_sandboxIdentifier);
 			bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 			if (isOdyssey && (m_sandboxIdentifier.Equals("S-M") || m_sandboxIdentifier.Equals("S-F")))
 			{
-				flag = true;
+				sandboxUnlocked = true;
 			}
-			if (!flag && m_sandboxIdentifier.Equals("S-M"))
+			if (!sandboxUnlocked && m_sandboxIdentifier.Equals("S-M"))
 			{
 				// A locked sandbox is a normal state: the button below shows its
 				// unlock dialog, so this path must not log an error.
-				int cost = GetUnlockPrice(m_sandboxIdentifier);
-				AddSMSandboxUnlockDialog(GetComponent<Button>(), cost, m_sandboxIdentifier, () => GameProgress.SnoutCoinCount() >= cost);
+				int unlockPrice = GetUnlockPrice(m_sandboxIdentifier);
+				AddSMSandboxUnlockDialog(GetComponent<Button>(), unlockPrice, m_sandboxIdentifier, () => GameProgress.SnoutCoinCount() >= unlockPrice);
 			}
-			else if (!flag && m_sandboxIdentifier.Equals("S-F"))
+			else if (!sandboxUnlocked && m_sandboxIdentifier.Equals("S-F"))
 			{
 				AddBuyFieldOfDreamsButton(GetComponent<Button>());
 			}
-			else if (!flag && !isOdyssey)
+			else if (!sandboxUnlocked && !isOdyssey)
 			{
 				if (SandboxLevelButton.sandboxUnlockDialog == null)
 				{
-					GameObject gameObject = Instantiate<GameObject>(Singleton<GameManager>.Instance.gameData.m_sandboxUnlockDialog);
-					gameObject.transform.position = new Vector3(0f, 0f, -10f);
-					SandboxLevelButton.sandboxUnlockDialog = gameObject.GetComponent<SandboxUnlockDialog>();
+					GameObject dialogObject = Instantiate<GameObject>(Singleton<GameManager>.Instance.gameData.m_sandboxUnlockDialog);
+					dialogObject.transform.position = new Vector3(0f, 0f, -10f);
+					SandboxLevelButton.sandboxUnlockDialog = dialogObject.GetComponent<SandboxUnlockDialog>();
 					SandboxLevelButton.sandboxUnlockDialog.Close();
 				}
-				int cost = GetUnlockPrice(m_sandboxIdentifier);
-				AddSandboxUnlockDialog(GetComponent<Button>(), SandboxLevelButton.sandboxUnlockDialog, m_sandboxIdentifier, cost, () => GameProgress.SnoutCoinCount() >= cost);
+				int unlockPrice = GetUnlockPrice(m_sandboxIdentifier);
+				AddSandboxUnlockDialog(GetComponent<Button>(), SandboxLevelButton.sandboxUnlockDialog, m_sandboxIdentifier, unlockPrice, () => GameProgress.SnoutCoinCount() >= unlockPrice);
 			}
-			else if (!flag && isOdyssey)
+			else if (!sandboxUnlocked && isOdyssey)
 			{
-				TooltipInfo component2 = GetComponent<TooltipInfo>();
-				if (component2 != null)
+				TooltipInfo tooltipInfo = GetComponent<TooltipInfo>();
+				if (tooltipInfo != null)
 				{
 					setTooltipButton = GetComponent<Button>();
-					setTooltipButton.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
+					setTooltipButton.MethodToCall.SetMethod(tooltipInfo, nameof(TooltipInfo.Show));
 				}
 			}
 			GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + m_sandboxIdentifier);
-			if (flag)
+			if (sandboxUnlocked)
 			{
-				if (component == null && buttonUnlockState == GameProgress.ButtonUnlockState.Locked)
+				if (unlockSequence == null && buttonUnlockState == GameProgress.ButtonUnlockState.Locked)
 				{
 					gameObject.AddComponent<UnlockSandboxSequence>();
 				}
-				Button component3 = GetComponent<Button>();
-				component3.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
-				string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
-				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
-				for (int i = 0; i < hideOnContentUnlocked.Length; i++)
+				Button button = GetComponent<Button>();
+				button.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
+				for (int unlockedIndex = 0; unlockedIndex < hideOnContentUnlocked.Length; unlockedIndex++)
 				{
-					hideOnContentUnlocked[i].SetActive(false);
+					hideOnContentUnlocked[unlockedIndex].SetActive(false);
 				}
 			}
-			else if (!flag && m_starsText != null)
+			else if (!sandboxUnlocked && m_starsText != null)
 			{
 				string arg = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = string.Format("{0}/{1}", 0, arg);
-				for (int j = 0; j < hideOnContentLocked.Length; j++)
+				for (int lockedIndex = 0; lockedIndex < hideOnContentLocked.Length; lockedIndex++)
 				{
-					hideOnContentLocked[j].SetActive(false);
+					hideOnContentLocked[lockedIndex].SetActive(false);
 				}
 			}
 		}
@@ -150,9 +150,9 @@ namespace RiseAndSwine.Menus
 			GameData gameData = Singleton<GameManager>.Instance.gameData;
 			if (gameData.m_lpaUnlockDialog != null)
 			{
-				GameObject gameObject = Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
-				TextDialog dialog = gameObject.GetComponent<TextDialog>();
-				gameObject.transform.position = new Vector3(0f, 0f, -10f);
+				GameObject dialogObject = Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
+				TextDialog dialog = dialogObject.GetComponent<TextDialog>();
+				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
 				button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
 				dialog.ConfirmButtonText = string.Format("[snout] {0}", cost);
 				dialog.Close();
@@ -180,11 +180,11 @@ namespace RiseAndSwine.Menus
 			}
 			if (priceLabels != null && priceLabels.Length > 0)
 			{
-				string text = string.Format("[snout] {0}", cost);
-				for (int i = 0; i < priceLabels.Length; i++)
+				string priceText = string.Format("[snout] {0}", cost);
+				for (int priceIndex = 0; priceIndex < priceLabels.Length; priceIndex++)
 				{
-					priceLabels[i].text = text;
-					TextMeshSpriteIcons.EnsureSpriteIcon(priceLabels[i]);
+					priceLabels[priceIndex].text = priceText;
+					TextMeshSpriteIcons.EnsureSpriteIcon(priceLabels[priceIndex]);
 				}
 			}
 		}

@@ -88,38 +88,38 @@ namespace RiseAndSwine.Menus
 			{
 				transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.up * WPFMonoBehaviour.hudCamera.orthographicSize + Vector3.forward * 1f;
 			}
-			float num = 0f;
+			float offset = 0f;
 			if (leftItems != null)
 			{
-				for (int i = 0; i < leftItems.childCount; i++)
+				for (int leftIndex = 0; leftIndex < leftItems.childCount; leftIndex++)
 				{
-					Transform child = leftItems.GetChild(i);
-					if (child.gameObject.activeInHierarchy)
+					Transform leftItemTransform = leftItems.GetChild(leftIndex);
+					if (leftItemTransform.gameObject.activeInHierarchy)
 					{
-						ResourceBarItem component = child.GetComponent<ResourceBarItem>();
-						if (component != null)
+						ResourceBarItem leftItem = leftItemTransform.GetComponent<ResourceBarItem>();
+						if (leftItem != null)
 						{
-							num += component.PaddingLeft;
-							component.SetHorizontalPosition(num);
-							num += component.PaddingRight;
+							offset += leftItem.PaddingLeft;
+							leftItem.SetHorizontalPosition(offset);
+							offset += leftItem.PaddingRight;
 						}
 					}
 				}
 			}
-			num = 0f;
+			offset = 0f;
 			if (rightItems != null)
 			{
-				for (int j = rightItems.childCount - 1; j >= 0; j--)
+				for (int rightIndex = rightItems.childCount - 1; rightIndex >= 0; rightIndex--)
 				{
-					Transform child2 = rightItems.GetChild(j);
-					if (child2.gameObject.activeInHierarchy)
+					Transform rightItemTransform = rightItems.GetChild(rightIndex);
+					if (rightItemTransform.gameObject.activeInHierarchy)
 					{
-						ResourceBarItem component2 = child2.GetComponent<ResourceBarItem>();
-						if (component2 != null)
+						ResourceBarItem rightItem = rightItemTransform.GetComponent<ResourceBarItem>();
+						if (rightItem != null)
 						{
-							num -= component2.PaddingRight;
-							component2.SetHorizontalPosition(num);
-							num -= component2.PaddingLeft;
+							offset -= rightItem.PaddingRight;
+							rightItem.SetHorizontalPosition(offset);
+							offset -= rightItem.PaddingLeft;
 						}
 					}
 				}
