@@ -70,6 +70,7 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "LevelCompleted", levelName => levelName + "_completed");
 			CompareNames("ProgressKeys", "LevelStars", levelName => levelName + "_stars");
 			CompareNames("ProgressKeys", "BestTime", levelName => levelName + "_time");
+			CompareNames("ProgressKeys", "CutscenePlayed", cutscene => cutscene + "_played");
 			CompareNames("ProgressKeys", "EpisodeThreeStarred", episode => episode + "_3starred");
 			CompareNames("ProgressKeys", "SandboxUnlocked", sandboxIdentifier => "sandbox_unlocked_" + sandboxIdentifier);
 			CompareNames("ProgressKeys", "RaceLevelUnlocked", levelIdentifier => "race_level_unlocked_" + levelIdentifier);
