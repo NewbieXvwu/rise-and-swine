@@ -213,14 +213,15 @@ public static class LevelBaker
 			var problems = new List<string>();
 			foreach (string path in Changed(before, first))
 			{
-				problems.Add($"{path} is not what the baker writes now: rebake with LevelBaker.BakeAll().");
+				problems.Add($"{path} is not what the baker writes now: rebake with LevelBaker.BakeAll().\n{Differences(before, first, path)}");
 			}
 			if (twice)
 			{
 				bake();
-				foreach (string path in Changed(first, files()))
+				Dictionary<string, byte[]> second = files();
+				foreach (string path in Changed(first, second))
 				{
-					problems.Add($"{path} changed between two bakes of the same data: the baker is not deterministic.");
+					problems.Add($"{path} changed between two bakes of the same data: the baker is not deterministic.\n{Differences(first, second, path)}");
 				}
 			}
 			return problems.Count == 0 ? null : string.Join("\n", problems);
@@ -320,6 +321,35 @@ public static class LevelBaker
 	private static IEnumerable<string> Changed(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b) =>
 		a.Keys.Union(b.Keys).OrderBy(path => path, StringComparer.Ordinal)
 			.Where(path => !a.TryGetValue(path, out byte[] x) || !b.TryGetValue(path, out byte[] y) || !x.AsSpan().SequenceEqual(y));
+
+	// The lines where a file differs between a and b, so a failure on a
+	// machine whose bake cannot be looked at afterwards (a CI runner; the
+	// check puts the files back) still says what changed. Lines are paired by
+	// number, which shows a changed value; after a line was added or removed
+	// only the first difference means much.
+	private static string Differences(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b, string path)
+	{
+		const int shown = 6;
+		if (!a.TryGetValue(path, out byte[] x) || !b.TryGetValue(path, out byte[] y))
+		{
+			return a.ContainsKey(path) ? "  (the bake no longer writes it)" : "  (a file the bake did not write before)";
+		}
+		string[] before = Encoding.UTF8.GetString(x).Split('\n');
+		string[] after = Encoding.UTF8.GetString(y).Split('\n');
+		var text = new StringBuilder();
+		int differing = 0;
+		for (int line = 0; line < Math.Max(before.Length, after.Length); line++)
+		{
+			string removed = line < before.Length ? before[line].TrimEnd('\r') : "(no line)";
+			string added = line < after.Length ? after[line].TrimEnd('\r') : "(no line)";
+			if (removed != added && differing++ < shown)
+			{
+				text.Append($"  line {line + 1}:\n  - {removed}\n  + {added}\n");
+			}
+		}
+		text.Append($"  {differing} lines differ ({before.Length} lines before, {after.Length} now).");
+		return text.ToString();
+	}
 
 	// Bakes the level of the loader prefab at loaderPath into outputFolder
 	// and, unless told not to, points the loader at the result.
@@ -919,11 +949,6 @@ public static class LevelBaker
 			public bool TemplateWasActive = true;
 			public Vector3 Euler;
 			public Vector3 Scale = Vector3.one;
-			// The object's local place after the reader placed it and set its
-			// engine values.
-			public Vector3 FinalPosition;
-			public Quaternion FinalRotation = Quaternion.identity;
-			public Vector3 FinalScale = Vector3.one;
 			// TerrainFingerprint of what the reader built, for a terrain record.
 			public string TerrainFingerprint;
 			public readonly List<BakedLevel.EngineValue> TemplateValues = new List<BakedLevel.EngineValue>();
@@ -1006,9 +1031,6 @@ public static class LevelBaker
 				Position = position,
 				Euler = euler,
 				Scale = localScale,
-				FinalPosition = obj.transform.localPosition,
-				FinalRotation = obj.transform.localRotation,
-				FinalScale = obj.transform.localScale,
 				TerrainFingerprint = dataType == LevelLoader.DataType.Terrain ? LevelBaker.TerrainFingerprint(obj) : null,
 				Unread = unread,
 			};
@@ -1226,9 +1248,6 @@ public static class LevelBaker
 						Record = record.Index,
 						Object = record.Object,
 						LevelValues = new List<BakedLevel.EngineValue>(record.LevelValues),
-						FinalPosition = record.FinalPosition,
-						FinalRotation = record.FinalRotation,
-						FinalScale = record.FinalScale,
 					});
 				}
 				else if (record.LevelValues.Count > 0)

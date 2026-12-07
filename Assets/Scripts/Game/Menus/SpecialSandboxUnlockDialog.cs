@@ -98,47 +98,47 @@ namespace RiseAndSwine.Menus
 		{
 			if (Singleton<RuntimeSpriteDatabase>.Instance != null)
 			{
-				RuntimeSpriteDatabase instance = Singleton<RuntimeSpriteDatabase>.Instance;
-				UnlockType unlockType = this.unlockType;
-				if (unlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
+				RuntimeSpriteDatabase spriteDatabase = Singleton<RuntimeSpriteDatabase>.Instance;
+				UnlockType currentUnlockType = this.unlockType;
+				if (currentUnlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
 				{
-					if (unlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
+					if (currentUnlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
 					{
-						sandboxLogo.SelectSprite(instance.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(statueEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
+						sandboxLogo.SelectSprite(spriteDatabase.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(statueEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
 					}
 				}
 				else
 				{
-					sandboxLogo.SelectSprite(instance.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(skullEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
+					sandboxLogo.SelectSprite(spriteDatabase.Find(TextDialog.LocalizeSprite.GetLocalizedSprite(skullEpisodeIcon, Singleton<Localizer>.Instance.CurrentLocale)), true);
 				}
 			}
 		}
 
 		public void RebuildTexts()
 		{
-			string arg = string.Empty;
-			string text = string.Format("[snout] {0}", cost);
-			UnlockType unlockType = this.unlockType;
-			if (unlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
+			string iconTag = string.Empty;
+			string costLabel = string.Format("[snout] {0}", cost);
+			UnlockType currentUnlockType = this.unlockType;
+			if (currentUnlockType != SpecialSandboxUnlockDialog.UnlockType.Skull)
 			{
-				if (unlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
+				if (currentUnlockType == SpecialSandboxUnlockDialog.UnlockType.Statue)
 				{
-					arg = "[statue]";
+					iconTag = "[statue]";
 				}
 			}
 			else
 			{
-				arg = "[skull]";
+				iconTag = "[skull]";
 			}
-			string text2 = string.Format("{0} {1}/{2}", arg, collected, required);
-			for (int i = 0; i < collectedTexts.Length; i++)
+			string collectedLabel = string.Format("{0} {1}/{2}", iconTag, collected, required);
+			for (int textIndex = 0; textIndex < collectedTexts.Length; textIndex++)
 			{
-				collectedTexts[i].text = text2;
-				TextMeshSpriteIcons.EnsureSpriteIcon(collectedTexts[i]);
+				collectedTexts[textIndex].text = collectedLabel;
+				TextMeshSpriteIcons.EnsureSpriteIcon(collectedTexts[textIndex]);
 			}
-			costTextDisabled.text = text;
+			costTextDisabled.text = costLabel;
 			TextMeshSpriteIcons.EnsureSpriteIcon(costTextDisabled);
-			costTextEnabled.text = text;
+			costTextEnabled.text = costLabel;
 			TextMeshSpriteIcons.EnsureSpriteIcon(costTextEnabled);
 		}
 

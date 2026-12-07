@@ -118,7 +118,7 @@ namespace RiseAndSwine.Ui
 
 		protected override void OnInput(InputEvent input)
 		{
-			AudioManager instance = Singleton<AudioManager>.Instance;
+			AudioManager audioManager = Singleton<AudioManager>.Instance;
 			if (input.type == InputEvent.EventType.Press)
 			{
 				mouseOver = true;
@@ -127,7 +127,7 @@ namespace RiseAndSwine.Ui
 				{
 					if (animate && soundEffect)
 					{
-						instance.Play2dEffect(soundEffect);
+						audioManager.Play2dEffect(soundEffect);
 					}
 					if (!m_locked)
 					{
@@ -142,7 +142,7 @@ namespace RiseAndSwine.Ui
 				{
 					if (animate && soundEffect)
 					{
-						instance.Play2dEffect(soundEffect);
+						audioManager.Play2dEffect(soundEffect);
 					}
 					if (!m_locked)
 					{
@@ -189,21 +189,21 @@ namespace RiseAndSwine.Ui
 			}
 			if (animate)
 			{
-				bool flag = !down && mouseOver;
+				bool expand = !down && mouseOver;
 				if (Singleton<InputManager>.Instance.UsesTouchInput)
 				{
-					flag = (down || mouseOver);
+					expand = (down || mouseOver);
 				}
-				float num = transform.localScale.x / originalScale.x;
-				if (flag && num < mouseOverScale)
+				float scaleRatio = transform.localScale.x / originalScale.x;
+				if (expand && scaleRatio < mouseOverScale)
 				{
-					num = Mathf.Min(num + GameTime.RealTimeDelta * 7f, mouseOverScale);
-					transform.localScale = num * originalScale;
+					scaleRatio = Mathf.Min(scaleRatio + GameTime.RealTimeDelta * 7f, mouseOverScale);
+					transform.localScale = scaleRatio * originalScale;
 				}
-				else if (!flag && num > 1f)
+				else if (!expand && scaleRatio > 1f)
 				{
-					num = Mathf.Max(num - GameTime.RealTimeDelta * 7f, 1f);
-					transform.localScale = num * originalScale;
+					scaleRatio = Mathf.Max(scaleRatio - GameTime.RealTimeDelta * 7f, 1f);
+					transform.localScale = scaleRatio * originalScale;
 				}
 			}
 			ButtonUpdate();

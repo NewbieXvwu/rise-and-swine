@@ -13,17 +13,17 @@ namespace RiseAndSwine.Menus
 
 		private float FindDepth(Transform obj, float parentDepth)
 		{
-			float num = parentDepth - obj.localPosition.z;
-			float num2 = num;
-			for (int i = 0; i < obj.childCount; i++)
+			float depth = parentDepth - obj.localPosition.z;
+			float maxDepth = depth;
+			for (int childIndex = 0; childIndex < obj.childCount; childIndex++)
 			{
-				float num3 = FindDepth(obj.GetChild(i), num);
-				if (num3 > num2)
+				float childDepth = FindDepth(obj.GetChild(childIndex), depth);
+				if (childDepth > maxDepth)
 				{
-					num2 = num3;
+					maxDepth = childDepth;
 				}
 			}
-			return num2;
+			return maxDepth;
 		}
 
 		private void OnEnable()

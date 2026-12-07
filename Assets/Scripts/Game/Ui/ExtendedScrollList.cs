@@ -134,7 +134,7 @@ namespace RiseAndSwine.Ui
 			}
 			if (targetObject is ConstructionUI.PartDesc)
 			{
-				EventManager.Send(new PartSelectedEvent((targetObject as ConstructionUI.PartDesc).part.m_partType));
+				EventManager.Send(new PartSelectedEvent((targetObject as ConstructionUI.PartDesc).part.Id));
 			}
 		}
 
@@ -326,7 +326,7 @@ namespace RiseAndSwine.Ui
 				{
 					targetProgress = 0.1f;
 				}
-				float easedProgress = Mathf.Pow(4f * (Time.time - m_scrollTargetSetTime) / targetProgress, 1f);
+				float easedProgress = 4f * (Time.time - m_scrollTargetSetTime) / targetProgress;
 				if (easedProgress > 1f)
 				{
 					easedProgress = 1f;
@@ -391,7 +391,7 @@ namespace RiseAndSwine.Ui
 					m_onRightBorder = false;
 				}
 				m_scrollOffset += inertiaDelta;
-				m_scrollVelocity *= Mathf.Pow(0.9f, Time.deltaTime / 0.0166666675f);
+				m_scrollVelocity *= FloatMath.Pow(0.9f, Time.deltaTime / 0.0166666675f);
 				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
 			SetBorderStates();

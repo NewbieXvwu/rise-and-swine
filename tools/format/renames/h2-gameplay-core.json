@@ -1,0 +1,506 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.OnDataLoadedStart()",
+    "old": "int",
+    "new": "lastGiftTime",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.OnDataLoadedStart()",
+    "old": "num",
+    "new": "giftCooldownSeconds",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.InitGameMode()",
+    "old": "num",
+    "new": "gridWidth",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.InitGameMode()",
+    "old": "gameObject",
+    "new": "collectibleStash",
+    "line": 85
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "gameObject",
+    "new": "dessertPlacesRoot",
+    "line": 126
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "array",
+    "new": "dessertPlaces",
+    "line": 135
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "num",
+    "new": "shuffleIndex",
+    "line": 139
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "num2",
+    "new": "swapIndex",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "num3",
+    "new": "dessertCountToPlace",
+    "line": 148
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "num4",
+    "new": "rareDessertIndex",
+    "line": 149
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "transform",
+    "new": "placeTransform",
+    "line": 158
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "gameObject2",
+    "new": "dessertPrefab",
+    "line": 159
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "gameObject3",
+    "new": "dessertInstance",
+    "line": 168
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "num5",
+    "new": "placementIndex",
+    "line": 175
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "array2",
+    "new": "placementEntries",
+    "line": 176
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "x",
+    "new": "placement",
+    "line": 177
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "value",
+    "new": "placementText",
+    "line": 182
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.PlaceDesserts(bool)",
+    "old": "key",
+    "new": "placementKey",
+    "line": 183
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "num",
+    "new": "tutorialPromotionCount",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "bool",
+    "new": "autoBuildAvailable",
+    "line": 246
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "bool2",
+    "new": "hasPermanentBlueprint",
+    "line": 247
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "int",
+    "new": "giftsToday",
+    "line": 251
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "num2",
+    "new": "dailyGiftLimit",
+    "line": 253
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.SetGameState(LevelManager.GameState,LevelManager.GameState)",
+    "old": "array",
+    "new": "lightSources",
+    "line": 281
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.HandleUIEvent(UIEvent)",
+    "old": "flag",
+    "new": "autoBuildAvailable",
+    "line": 502
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.HandleUIEvent(UIEvent)",
+    "old": "num",
+    "new": "blueprintCount",
+    "line": 503
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.HandleUIEvent(UIEvent)",
+    "old": "text",
+    "new": "blueprintLabels",
+    "line": 536
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.HandleUIEvent(UIEvent)",
+    "old": "superBuildSelection2",
+    "new": "rotatedSuperBuildSelection",
+    "line": 542
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.HandleUIEvent(UIEvent)",
+    "old": "transform",
+    "new": "amountTextTransform",
+    "line": 545
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.HandleUIEvent(UIEvent)",
+    "old": "transform2",
+    "new": "amountShadowTransform",
+    "line": 546
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/BaseGameMode.cs",
+    "member": "RiseAndSwine.Levels.BaseGameMode.GetPartCount(BasePart.PartType)",
+    "old": "num",
+    "new": "totalCount",
+    "line": 584
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadObject(GameObject,int,ObjectDeserializer.ObjectReader)",
+    "old": "text",
+    "new": "componentTypeName",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadObject(GameObject,int,ObjectDeserializer.ObjectReader)",
+    "old": "component",
+    "new": "targetComponent",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadObject(GameObject,int,ObjectDeserializer.ObjectReader)",
+    "old": "gameObject",
+    "new": "childObject",
+    "line": 104
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "value",
+    "new": "fieldValue",
+    "line": 185
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj",
+    "new": "colorValue",
+    "line": 195
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj2",
+    "new": "centerValue",
+    "line": 204
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj3",
+    "new": "sizeValue",
+    "line": 213
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj4",
+    "new": "rotationValue",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj5",
+    "new": "positionValue",
+    "line": 231
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj6",
+    "new": "scaleValue",
+    "line": 240
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadBounds(int,ObjectDeserializer.ObjectReader)",
+    "old": "result",
+    "new": "bounds",
+    "line": 514
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.GetDefaultValue(Type)",
+    "old": "result",
+    "new": "defaultValue",
+    "line": 551
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadValueType(int,ObjectDeserializer.ObjectReader)",
+    "old": "obj",
+    "new": "colorValue",
+    "line": 630
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadValueType(int,ObjectDeserializer.ObjectReader)",
+    "old": "obj2",
+    "new": "vector2Value",
+    "line": 636
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadValueType(int,ObjectDeserializer.ObjectReader)",
+    "old": "obj3",
+    "new": "vector3Value",
+    "line": 642
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadValueType(int,ObjectDeserializer.ObjectReader)",
+    "old": "obj4",
+    "new": "quaternionValue",
+    "line": 648
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadValueType(int,ObjectDeserializer.ObjectReader)",
+    "old": "obj5",
+    "new": "rectValue",
+    "line": 654
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadValueType(int,ObjectDeserializer.ObjectReader)",
+    "old": "obj6",
+    "new": "keyframeValue",
+    "line": 660
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj",
+    "new": "curve",
+    "line": 698
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "value",
+    "new": "keys",
+    "line": 709
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "enumerable",
+    "new": "keySequence",
+    "line": 717
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "type2",
+    "new": "keyType",
+    "line": 718
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "array",
+    "new": "keysArray",
+    "line": 719
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "num",
+    "new": "keyIndex",
+    "line": 720
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "enumerator",
+    "new": "keyEnumerator",
+    "line": 721
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj2",
+    "new": "key",
+    "line": 726
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "disposable",
+    "new": "keyEnumeratorDisposable",
+    "line": 742
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadAnimationCurve(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "value2",
+    "new": "arrayElement",
+    "line": 767
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj",
+    "new": "listObject",
+    "line": 790
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "num",
+    "new": "elementCount",
+    "line": 796
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "list",
+    "new": "elements",
+    "line": 802
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "num2",
+    "new": "elementPropertyIndex",
+    "line": 807
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "propertyData2",
+    "new": "elementData",
+    "line": 810
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "num3",
+    "new": "elementIndex",
+    "line": 813
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ReadArray(object,string,int,ObjectDeserializer.ObjectReader)",
+    "old": "obj2",
+    "new": "element",
+    "line": 856
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ObjectReader.ReadProperty()",
+    "old": "text",
+    "new": "line",
+    "line": 1041
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ObjectReader.ReadProperty()",
+    "old": "array",
+    "new": "parts",
+    "line": 1042
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ObjectReader.ReadProperty()",
+    "old": "text2",
+    "new": "name",
+    "line": 1056
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ObjectReader.ReadTypeAndName()",
+    "old": "text",
+    "new": "line",
+    "line": 1076
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ObjectReader.ReadTypeAndName()",
+    "old": "array",
+    "new": "parts",
+    "line": 1077
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ObjectDeserializer.cs",
+    "member": "RiseAndSwine.Levels.ObjectDeserializer.ObjectReader.GetIndentation()",
+    "old": "num",
+    "new": "indentation",
+    "line": 1091
+  }
+]

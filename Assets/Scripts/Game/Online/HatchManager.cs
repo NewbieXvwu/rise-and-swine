@@ -100,15 +100,9 @@ namespace RiseAndSwine.Online
 		{
 			if (HatchManager.CurrentPlayer == null)
 			{
-				string installId = PlayerPrefs.GetString(HatchManager.InstallIdKey, string.Empty);
-				if (string.IsNullOrEmpty(installId))
-				{
-					installId = Guid.NewGuid().ToString("N");
-					PlayerPrefs.SetString(HatchManager.InstallIdKey, installId);
-					PlayerPrefs.Save();
-				}
+				string installId = InstallId.GetOrCreate();
 				HatchManager.CurrentPlayer = new HatchPlayer(installId, installId);
-				HatchManager.CurrentPlayer.AddPlayFabDisplayName(string.Format("guest-{0}", installId.Substring(0, 6)));
+				HatchManager.CurrentPlayer.AddPlayFabDisplayName(InstallId.FormatGuestDisplayName(installId));
 			}
 			if (online)
 			{
@@ -155,11 +149,6 @@ namespace RiseAndSwine.Online
 				OnLoginError();
 			}
 		}
-
-		// Per-install PlayFab CustomId. PlayerPrefs already holds the per-install
-		// offline progress key, so it is the natural place for this value.
-		// Internal for ScreenshotCapture's offline runs.
-		internal const string InstallIdKey = "hatch_install_id";
 
 		private static bool m_initialized;
 

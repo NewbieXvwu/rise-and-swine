@@ -9,6 +9,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
@@ -39,6 +40,7 @@ namespace RiseAndSwine.TestSupport
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;
 		private static string s_previousTestProfile;
+		private static string s_previousVanillaInstallId;
 		private static bool s_previousSkipLogin;
 
 		public static bool Finished { get; private set; }
@@ -46,6 +48,9 @@ namespace RiseAndSwine.TestSupport
 		public static string Failure { get; private set; }
 
 		public static string SavedLevel { get; private set; }
+		public static bool AutomationSessionOk => ModLoaderRuntime.Session.IsAutomation && ModLoaderRuntime.Session.LoadedModIds.Count == 0;
+		public static bool NoLoaderPathsAtMainMenu { get; private set; }
+		public static bool VanillaInstallIdUnchanged => string.Equals(InstallId.TryGetExistingVanillaInstallId(), s_previousVanillaInstallId, StringComparison.Ordinal);
 
 		public static bool SavedCompleted { get; private set; }
 
@@ -56,6 +61,7 @@ namespace RiseAndSwine.TestSupport
 			Finished = false;
 			Failure = null;
 			SavedLevel = null;
+			NoLoaderPathsAtMainMenu = false;
 			SavedCompleted = false;
 			SavedStars = 0;
 			s_previousMute = EditorUtility.audioMasterMute;
@@ -64,6 +70,7 @@ namespace RiseAndSwine.TestSupport
 			AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 			s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 			HatchManager.SkipOnlineLoginForTests = true;
+			s_previousVanillaInstallId = InstallId.TryGetExistingVanillaInstallId();
 			s_previousTestProfile = WPFPrefs.TestProfilePath;
 			TestProfile.Use(profileDirectory);
 			if (s_runner != null)
@@ -149,10 +156,21 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator Drive(bool workshop)
 			{
+				// The previous test may have left MainMenu loaded, and LoadScene only
+				// replaces it on the next frame; wait for a new one.
+				bool menuLoaded = false;
+				UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) => menuLoaded |= scene.name == "MainMenu";
+				SceneManager.sceneLoaded += onLoaded;
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
 				yield return WaitFor(
-					() => SceneManager.GetActiveScene().name == "MainMenu" && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
+					() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
+				SceneManager.sceneLoaded -= onLoaded;
+
+				string saveDirectory = WPFPrefs.PersistentDataPath;
+				NoLoaderPathsAtMainMenu = !Directory.Exists(ModProfileStore.GetModsDirectory(saveDirectory))
+					&& !Directory.Exists(ModProfileStore.GetProfilesDirectory(saveDirectory))
+					&& !File.Exists(Path.Combine(saveDirectory, ModProfileStore.CrashMarkerFileName));
 
 				if (workshop)
 				{
@@ -402,10 +420,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException($"Timed out after {timeout:0}s waiting for {stage}.");
 					}

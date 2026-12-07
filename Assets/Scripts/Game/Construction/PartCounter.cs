@@ -23,7 +23,7 @@ namespace RiseAndSwine.Construction
 
 		private void ReceivePartCountChangedEvent(PartCountChanged data)
 		{
-			if (data.partType == m_partType)
+			if (data.partId == LegacyPartIds.ToId(m_partType))
 			{
 				m_text.text = data.count.ToString();
 				GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;

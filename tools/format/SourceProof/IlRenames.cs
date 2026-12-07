@@ -34,7 +34,7 @@ internal static class IlRenames
 	public sealed record Result(List<string> Base, List<string> Head, List<string> Problems, int Renamed, int Attributes);
 
 	private const string FormerlySerializedAs = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
-	private const string LevelDataName = "LevelDataNameAttribute";
+	private const string LevelDataName = "RiseAndSwine.Core.LevelDataNameAttribute";
 
 	private static readonly string[] PropertyAccessors = { "get_", "set_" };
 	private static readonly string[] EventAccessors = { "add_", "remove_", "raise_" };

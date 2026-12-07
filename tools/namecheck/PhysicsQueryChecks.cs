@@ -56,7 +56,7 @@ internal static class PhysicsQueryChecks
 			foreach (var symbols in SymbolSets(text))
 			{
 				var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
-				parses.Add((relative, CSharpSyntaxTree.ParseText(text, options, path: file).GetCompilationUnitRoot()));
+				parses.Add((relative, Sources.Parse(text, options, file).GetCompilationUnitRoot()));
 			}
 		}
 		var exempt = Exempt.Select(name => (Name: name, Namespace: GameCode.OnlyClass(name, parses.Select(p => (SyntaxNode)p.Unit), problems, "the physics query check"))).ToList();

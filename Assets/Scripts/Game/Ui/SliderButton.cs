@@ -14,30 +14,30 @@ namespace RiseAndSwine.Ui
 
 		public void SetInitialValues()
 		{
-			int num = 0;
-			foreach (string text in m_buttonOrder)
+			int placedCount = 0;
+			foreach (string buttonName in m_buttonOrder)
 			{
-				Transform transform = base.transform.FindChildRecursively(text);
-				if (!(transform == null) && (!(transform.GetComponent<Collider>() != null) || transform.GetComponent<Collider>().enabled))
+				Transform buttonTransform = base.transform.FindChildRecursively(buttonName);
+				if (!(buttonTransform == null) && (!(buttonTransform.GetComponent<Collider>() != null) || buttonTransform.GetComponent<Collider>().enabled))
 				{
-					if (m_originalButtonTransforms.ContainsKey(text))
+					if (m_originalButtonTransforms.ContainsKey(buttonName))
 					{
-						transform.localPosition = m_originalButtonTransforms[text].position;
-						transform.localRotation = m_originalButtonTransforms[text].rotation;
-						transform.localScale = m_originalButtonTransforms[text].scale;
+						buttonTransform.localPosition = m_originalButtonTransforms[buttonName].position;
+						buttonTransform.localRotation = m_originalButtonTransforms[buttonName].rotation;
+						buttonTransform.localScale = m_originalButtonTransforms[buttonName].scale;
 					}
 					else
 					{
-						OriginalTransform value;
-						value.position = transform.localPosition;
-						value.rotation = transform.localRotation;
-						value.scale = transform.localScale;
-						m_originalButtonTransforms.Add(text, value);
+						OriginalTransform originalTransform;
+						originalTransform.position = buttonTransform.localPosition;
+						originalTransform.rotation = buttonTransform.localRotation;
+						originalTransform.scale = buttonTransform.localScale;
+						m_originalButtonTransforms.Add(buttonName, originalTransform);
 					}
-					float num2 = Mathf.Sign(transform.transform.position.x);
-					transform.transform.localRotation *= Quaternion.AngleAxis(num2 * -180f, Vector3.back);
-					transform.transform.localScale = Vector3.one * 0.1f;
-					num++;
+					float xSign = Mathf.Sign(buttonTransform.transform.position.x);
+					buttonTransform.transform.localRotation *= Quaternion.AngleAxis(xSign * -180f, Vector3.back);
+					buttonTransform.transform.localScale = Vector3.one * 0.1f;
+					placedCount++;
 				}
 			}
 		}
