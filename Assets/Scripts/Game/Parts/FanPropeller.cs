@@ -62,7 +62,7 @@ namespace RiseAndSwine.Parts
 			if (m_powerFactor > 1f)
 			{
 				const float surplusPowerExponent = 0.75f;
-				m_powerFactor = Mathf.Pow(m_powerFactor, surplusPowerExponent);
+				m_powerFactor = FloatMath.Pow(m_powerFactor, surplusPowerExponent);
 			}
 			m_maximumSpeed = m_powerFactor * m_defaultSpeed;
 			m_maximumForce = m_force * m_powerFactor;
@@ -150,7 +150,7 @@ namespace RiseAndSwine.Parts
 				{
 					const float proximityBoostAtRest = 2f;
 					const float proximityBoostFalloffExponent = 1.5f;
-					proximityBoost = 1f + (proximityBoostAtRest + speedOffset) * Mathf.Pow(proximityBoostRange - raycastHit.distance, proximityBoostFalloffExponent);
+					proximityBoost = 1f + (proximityBoostAtRest + speedOffset) * FloatMath.Pow(proximityBoostRange - raycastHit.distance, proximityBoostFalloffExponent);
 				}
 			}
 			if (m_partType == BasePart.PartType.Rotor && m_enabled)

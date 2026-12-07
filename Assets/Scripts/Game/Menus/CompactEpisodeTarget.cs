@@ -16,7 +16,7 @@ namespace RiseAndSwine.Menus
 
 		public void SetAsLastTarget()
 		{
-			UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, elementIndex);
+			UserSettings.SetInt(SettingsKeys.CurrentSandboxEpisodeIndex, elementIndex);
 		}
 
 		[SerializeField]

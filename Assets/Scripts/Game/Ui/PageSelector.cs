@@ -40,7 +40,7 @@ namespace RiseAndSwine.Ui
 			{
 				CreatePageDots();
 			}
-			SetPage(UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0));
+			SetPage(UserSettings.GetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), 0));
 		}
 
 		private void SetPage(int page)
@@ -156,9 +156,9 @@ namespace RiseAndSwine.Ui
 				float distance = (targetPosition - m_scrollPivot.transform.position).magnitude;
 				if (distance < 1f)
 				{
-					if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != m_page)
+					if (UserSettings.GetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), -1) != m_page)
 					{
-						UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", m_page);
+						UserSettings.SetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), m_page);
 					}
 					if (!Singleton<InputManager>.Instance.UsesTouchInput)
 					{

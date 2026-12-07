@@ -4758,6 +4758,7 @@ GameObject:
   - component: {fileID: 114661929564537857}
   - component: {fileID: 114500389433763711}
   - component: {fileID: 114874514292468342}
+  - component: {fileID: -5890585110447373471}
   m_Layer: 10
   m_Name: ScrapButton
   m_TagString: Untagged
@@ -4875,10 +4876,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1370636922096719}
-    m_targetComponent: ScrapButton
-    m_methodToInvoke: OpenWorkshop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5890585110447373471}
   messageTargetObject: {fileID: 0}
   targetComponent: Shop
   methodToInvoke: Close
@@ -5018,6 +5020,19 @@ MonoBehaviour:
     showConditions: 
     hideConditions: 00000000i
   item: 1
+--- !u!114 &-5890585110447373471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1370636922096719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3f08ebae02f4269ba51e21f6467502e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.ScrapButtonAction
+  m_target: {fileID: 114661929564537857}
 --- !u!1 &1412748089314330
 GameObject:
   m_ObjectHideFlags: 0
@@ -5627,6 +5642,7 @@ GameObject:
   - component: {fileID: 4173529876425366}
   - component: {fileID: 65587315445906043}
   - component: {fileID: 114792030749235175}
+  - component: {fileID: 2354605098750669249}
   m_Layer: 10
   m_Name: LevelUpButton
   m_TagString: Untagged
@@ -5684,10 +5700,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1824669713757310}
-    m_targetComponent: PlayerProgressBar
-    m_methodToInvoke: LevelUp
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2354605098750669249}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -5702,6 +5719,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &2354605098750669249
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514402320216739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfeec7254667446b9670f6425f7fe8f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.PlayerProgressBarAction
+  m_target: {fileID: 114005441044868877}
 --- !u!1 &1525320005937606
 GameObject:
   m_ObjectHideFlags: 0
@@ -10809,6 +10839,7 @@ GameObject:
   - component: {fileID: 114116335472868759}
   - component: {fileID: 114858547172791547}
   - component: {fileID: 2930772825835443748}
+  - component: {fileID: -1533089121882344}
   m_Layer: 10
   m_Name: PlayerProgress
   m_TagString: Untagged
@@ -11058,10 +11089,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1824669713757310}
-    m_targetComponent: PlayerProgressBar
-    m_methodToInvoke: LevelUp
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -1533089121882344}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -11100,6 +11132,20 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &-1533089121882344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1824669713757310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfeec7254667446b9670f6425f7fe8f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.PlayerProgressBarAction
+  m_target: {fileID: 114005441044868877}
 --- !u!1 &1854671343833744
 GameObject:
   m_ObjectHideFlags: 0

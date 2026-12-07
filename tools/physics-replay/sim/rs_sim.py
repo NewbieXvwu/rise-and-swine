@@ -1668,6 +1668,12 @@ def command_selftest(args):
     connection = Connection(args.host)
     failures = []
     try:
+        hello = connection.request("hello")
+        mod_session = hello.get("modSession")
+        if isinstance(mod_session, dict):
+            progress(f"modSession={mod_session.get('kind')} loadedMods={len(mod_session.get('loadedModIds') or [])}")
+            if mod_session.get("kind") != "Automation" or mod_session.get("loadedModIds"):
+                failures.append(f"unexpected simhost mod session: {mod_session!r}")
         seed = SELFTEST_SEED
         progress(f"selftest 1/8: plain run of {SELFTEST_GUIDE} (a fresh load restarts the player)")
         plain = run_guide(header, seed, connection=connection)

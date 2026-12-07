@@ -1,17 +1,17 @@
 ﻿using RiseAndSwine.Core;
-using RiseAndSwine.Parts;
+using RiseAndSwine.Modding;
 
 namespace RiseAndSwine.Construction
 {
 	public struct PartCountChanged : EventManager.Event
 	{
-		public PartCountChanged(BasePart.PartType partType, int count)
+		public PartCountChanged(ResourceId partId, int count)
 		{
-			this.partType = partType;
+			this.partId = partId;
 			this.count = count;
 		}
 
-		public BasePart.PartType partType;
+		public ResourceId partId;
 
 		public int count;
 	}

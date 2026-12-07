@@ -31,11 +31,11 @@ namespace RiseAndSwine.Menus
 
 		private void UpdateBoxCount()
 		{
-			int num = GameProgress.SandboxStarCount(Singleton<GameManager>.Instance.CurrentSceneName);
-			starsCounterText.text = ((num >= 10) ? (num + "/" + maxStars) : string.Concat(new object[]
+			int collectedStars = GameProgress.SandboxStarCount(Singleton<GameManager>.Instance.CurrentSceneName);
+			starsCounterText.text = ((collectedStars >= 10) ? (collectedStars + "/" + maxStars) : string.Concat(new object[]
 			{
 				"0",
-				num,
+				collectedStars,
 				"/",
 				maxStars
 			}));

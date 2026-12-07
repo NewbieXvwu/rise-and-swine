@@ -20,11 +20,11 @@ namespace RiseAndSwine.Ui
 			if (background != null)
 			{
 				backgroundOriginalPosition = background.localPosition;
-				Transform transform = background.Find("InfoText");
-				if (transform != null)
+				Transform infoTransform = background.Find("InfoText");
+				if (infoTransform != null)
 				{
-					locale = transform.GetComponent<TextMeshLocale>();
-					infoText = transform.GetComponent<TextMeshPro>();
+					locale = infoTransform.GetComponent<TextMeshLocale>();
+					infoText = infoTransform.GetComponent<TextMeshPro>();
 				}
 			}
 			transform.localScale = Vector3.one * 0.001f;
@@ -54,15 +54,15 @@ namespace RiseAndSwine.Ui
 			{
 				if (hudCamera && background && !IsPlaying())
 				{
-					Vector3 vector = Vector3.right * ((float)Screen.width / (float)Screen.height) * hudCamera.orthographicSize;
-					Vector3 vector2 = Vector3.right * (transform.position.x + background.GetComponent<Renderer>().bounds.size.x) + Vector3.up * (transform.position.y + background.GetComponent<Renderer>().bounds.size.y);
-					if (vector.x < vector2.x)
+					Vector3 cameraRight = Vector3.right * ((float)Screen.width / (float)Screen.height) * hudCamera.orthographicSize;
+					Vector3 backgroundEdge = Vector3.right * (transform.position.x + background.GetComponent<Renderer>().bounds.size.x) + Vector3.up * (transform.position.y + background.GetComponent<Renderer>().bounds.size.y);
+					if (cameraRight.x < backgroundEdge.x)
 					{
-						Vector3 vector3 = Vector3.right * (vector.x - vector2.x);
-						background.localPosition = backgroundOriginalPosition + vector3;
-						if (arrow && vector3.x < -7f)
+						Vector3 screenOffset = Vector3.right * (cameraRight.x - backgroundEdge.x);
+						background.localPosition = backgroundOriginalPosition + screenOffset;
+						if (arrow && screenOffset.x < -7f)
 						{
-							arrow.localPosition = arrowOriginalPosition + (vector3 + Vector3.right * 7f);
+							arrow.localPosition = arrowOriginalPosition + (screenOffset + Vector3.right * 7f);
 						}
 					}
 				}

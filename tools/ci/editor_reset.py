@@ -3,6 +3,7 @@
 
 Usage:
     python3 -I tools/ci/editor_reset.py [--fresh-after-reloads N] <project folder>
+    python3 -I tools/ci/editor_reset.py --alive <project folder>
 
 Run under the integration Editor's lock (tools/ci/editor_lock.py), right
 after taking it and before any work on the Editor or its worktree:
@@ -44,6 +45,15 @@ volume is the same). A second Editor on the same project (and its Library)
 is never started: one starts only when no process has the project open. A
 process that may or may not have it open (see opens_project) stops the
 reset, with nothing signalled or started.
+
+With --alive, nothing is reset and no lock is needed: it exits 0 while an
+Editor has the project open, 1 when none has (the Editor crashed or was
+killed), 2 when that cannot be told: the process list could not be read, or
+a process may or may not have the project open (see opens_project). Only
+the Editor itself counts, not its import workers (AssetImportWorker, started
+with -parentPid), which can outlive it. The local check's waits ask it
+between polls (tools/ci/unity-test-run.sh, editor_gone), so a dead Editor
+ends them at once instead of at their time limit.
 
 RS_UNITY_EDITOR (the Editor executable; default: the Hub's Editor for the
 project's ProjectSettings/ProjectVersion.txt), RS_EDITOR_LOG (default
@@ -160,16 +170,33 @@ def opens_project(command, project):
     return found
 
 
-def editor_processes(project):
+class ProbeError(Exception):
+    """The process list could not be read."""
+
+
+# An import worker's options: the Editor starts each one with its own name
+# and its PID.
+IMPORT_WORKER = re.compile(r"(?:^|\s)-(?:name\s+AssetImportWorker|parentPid\s)", re.IGNORECASE)
+
+
+def editor_processes(project, editor_only=False):
     """The processes that have the project open: the Editor and its import
-    workers. A process whose -projectPath is no existing directory that is
-    the project is never counted, so never signalled."""
+    workers, or with editor_only the Editor alone. A process whose
+    -projectPath is no existing directory that is the project is never
+    counted, so never signalled. Raises ProbeError when ps fails."""
     if not os.path.isdir(project):
         return []
-    out = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
+    try:
+        result = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True)
+    except OSError as error:
+        raise ProbeError("ps could not be started: %s" % error)
+    if result.returncode != 0 or not result.stdout.strip():
+        raise ProbeError("ps exited with %d: %s" % (result.returncode, result.stderr.strip()))
     pids = []
-    for line in out.splitlines():
+    for line in result.stdout.splitlines():
         pid, _, command = line.strip().partition(" ")
+        if editor_only and IMPORT_WORKER.search(command):
+            continue
         if pid.isdigit() and int(pid) != os.getpid() and opens_project(command, project):
             pids.append(int(pid))
     return pids
@@ -240,10 +267,15 @@ def start(project):
         os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
     if open_elsewhere(project, "starting a second Editor"):
         return False
-    # Its own session: it outlives this lock holder and is no part of it.
-    subprocess.Popen([editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    # Its own session, and not this process's child: a shell starts it in the
+    # background and exits, so launchd adopts it at once. It outlives this
+    # lock holder and is no part of it; a check that is stopped while this
+    # reset waits for the Editor ends the reset and everything below it
+    # (local-unity-check.sh, end_descendants), which must not include the
+    # Editor (GPT's review of #352).
+    subprocess.run(["/bin/sh", "-c", 'exec "$@" </dev/null >/dev/null 2>&1 &', "sh",
+                    editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
+                   stdin=subprocess.DEVNULL, start_new_session=True, check=True)
     timeout = env_number("RS_EDITOR_START_TIMEOUT", 900)
     unity(project, "status", "--until-ready", timeout=timeout)
     return True
@@ -325,6 +357,16 @@ def reset_to_idle(project):
 
 def main(argv):
     args = argv[1:]
+    if len(args) == 2 and args[0] == "--alive":
+        project = os.path.realpath(args[1])
+        if not os.path.isdir(project):
+            print("editor_reset: %s is no folder" % project, file=sys.stderr)
+            return 2
+        try:
+            return 0 if editor_processes(project, editor_only=True) else 1
+        except (UnclearProcess, ProbeError) as unclear:
+            print("editor_reset: %s" % unclear, file=sys.stderr)
+            return 2
     fresh_after_reloads = None
     if len(args) == 3 and args[0] == "--fresh-after-reloads" and args[1].isdigit():
         fresh_after_reloads = int(args[1])
@@ -345,6 +387,9 @@ def main(argv):
         return 0 if reset(project, fresh_after_reloads) else 1
     except UnclearProcess as unclear:
         note("%s: nothing is signalled or started; stop it, or rename the folders" % unclear)
+        return 1
+    except ProbeError as error:
+        note("%s: nothing is signalled or started" % error)
         return 1
 
 
