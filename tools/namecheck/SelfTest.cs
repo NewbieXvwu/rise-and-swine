@@ -190,6 +190,26 @@ internal static class SelfTest
 					restoreThirdPartyList();
 				},
 				"MentalTools/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+			// An Editor folder inside a third-party assembly is still that
+			// assembly, built into players, so it stays in the physics check.
+			const string vendorEditorFile = "Assets/Scripts/Assembly-CSharp/MentalTools/Editor/SelfTestVendorProbe.cs";
+			var vendorEditor = Path.Combine(fixture, vendorEditorFile);
+			Check(
+				fixture,
+				failures,
+				"query Physics in a listed vendored file in an Editor folder",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(vendorEditor)!);
+					File.WriteAllText(vendorEditor, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					File.AppendAllText(thirdPartyList, "RiseAndSwine.ThirdParty.MentalTools|" + vendorEditorFile + "\n");
+				},
+				() =>
+				{
+					Directory.Delete(Path.GetDirectoryName(vendorEditor)!, recursive: true);
+					restoreThirdPartyList();
+				},
+				"MentalTools/Editor/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
 			// The third-party assemblies compile exactly the listed files, by
 			// whatever name or folder, and depend on no first-party assembly.

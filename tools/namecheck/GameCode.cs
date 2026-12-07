@@ -8,9 +8,9 @@ namespace NameCheck;
 /// Which C# files are the game's own code, decided by what Unity compiles
 /// them into and not by folder names, so a check keeps its scope when files
 /// move (H3 folders and namespaces): a file under Assets/Scripts that
-/// Assembly-CSharp compiles (no .asmdef or .asmref decides otherwise, see
-/// ScriptAssemblies; no Editor folder on its path) and that is first-party
-/// code. First-party code is decided by the rules of
+/// Assembly-CSharp compiles (ScriptAssemblies: no .asmdef or .asmref decides
+/// otherwise, and no Editor folder puts it in Assembly-CSharp-Editor) and
+/// that is first-party code. First-party code is decided by the rules of
 /// tools/format/first_party_files.py, ported here rule for rule (the
 /// self-test runs both on the same cases): Git's tracked
 /// and untracked, not ignored files; not vendored, which is what a section of
@@ -18,7 +18,8 @@ namespace NameCheck;
 /// `&lt;auto-generated` marker in the first 2048 bytes. With includeVendored,
 /// vendored and generated files count too, and so do the third-party
 /// assemblies (ThirdPartyAssemblies), which Assembly-CSharp compiled until
-/// they got their own.
+/// they got their own; an Editor folder inside one of them is still that
+/// assembly, players included, so its files count.
 /// </summary>
 internal static class GameCode
 {
@@ -46,7 +47,6 @@ internal static class GameCode
 		}
 		return files
 			.Where(relative => relative.StartsWith("Assets/Scripts/", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)
-				&& !relative.Split('/').Contains("Editor")
 				&& Compiled(relative)
 				&& (includeVendored || ExclusionReason(root, relative, vendored) == null))
 			.Select(relative => Path.Combine(root, relative))
