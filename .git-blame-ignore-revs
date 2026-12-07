@@ -91,6 +91,8 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 0b0139050a4b72a884bd85f7de1ce0c8c12e19a8
 # Put the first-party scripts in their namespaces
 546b550a21874f0ae275f3c757067c964296b587
+# Rename scroll list, scroller and slider members from the H3 mapping
+40a9bcd9d15faba15e9a620e342d39f019272864
 # Rename the presentation locals from the H2 mapping (H2)
 2dc11c318b268fc3b622fa57c9a14d9025446131
 # Rename bird and pig character members from the H3 mapping
@@ -105,6 +107,8 @@ b31f108315c3afa9d7d0f6a92daa2f9e62f60f41
 a1ef716e9320576478c8cfbc02e506136ec66e03
 # Rename the LevelManager members (H3)
 e770ca8d24ecfeaa3bed8fa396f71910149aa74e
+# Rename the gameplay core locals from the H2 mapping (H2)
+3f84fc1eecb55f487c5f1ceeb2906992a8889616
 # Rename the level runtime locals from the H2 mapping (H2)
 e933c84d2d5527cf443dacdaddc3f7791776513d
 # Move the style baseline to the per-file layout
