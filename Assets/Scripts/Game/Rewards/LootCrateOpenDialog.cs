@@ -259,8 +259,8 @@ namespace RiseAndSwine.Rewards
 				if (queueElement != null && iconIndex > 0)
 				{
 					queueElement.SetRewarded();
-					int collectedCount = GameProgress.GetInt(lootCrateType.ToString() + "_crates_collected", 0, GameProgress.Location.Local, null);
-					GameProgress.SetInt(lootCrateType.ToString() + "_crates_collected", collectedCount + 1, GameProgress.Location.Local);
+					int collectedCount = GameProgress.GetInt(ProgressKeys.CratesCollected(LootCrateSaveNames.Of(lootCrateType)), 0, GameProgress.Location.Local, null);
+					GameProgress.SetInt(ProgressKeys.CratesCollected(LootCrateSaveNames.Of(lootCrateType)), collectedCount + 1, GameProgress.Location.Local);
 				}
 				EventManager.Send(new LootCrateDelivered(lootCrateType));
 				int partsScrappedTotal = GameProgress.GetInt("Total_parts_scrapped", 0, GameProgress.Location.Local, null) + partsScrapped;

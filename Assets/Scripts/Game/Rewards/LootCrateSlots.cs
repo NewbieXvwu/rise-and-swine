@@ -151,7 +151,7 @@ namespace RiseAndSwine.Rewards
 		public static void AddLootCrateToSlot(int index, LootCrateType crateType)
 		{
 			string slotIdentifier = LootCrateSlot.GetSlotIdentifier(index);
-			GameProgress.SetString(slotIdentifier, string.Format("{0},{1},{2}", LootCrateSlot.State.Inactive.ToString(), crateType.ToString(), "new"), GameProgress.Location.Local);
+			GameProgress.SetString(slotIdentifier, LootCrateSlotValues.NewSlot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Inactive), LootCrateSaveNames.Of(crateType)), GameProgress.Location.Local);
 		}
 
 		public static int TryToActivateLootCrateAtSlot(int index, LootCrateType crateType, OnTimedOut onCrateUnlocked)
@@ -161,7 +161,7 @@ namespace RiseAndSwine.Rewards
 				return -1;
 			}
 			string slotIdentifier = LootCrateSlot.GetSlotIdentifier(index);
-			GameProgress.SetString(slotIdentifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), crateType.ToString()), GameProgress.Location.Local);
+			GameProgress.SetString(slotIdentifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Locked), LootCrateSaveNames.Of(crateType)), GameProgress.Location.Local);
 			if (!Singleton<TimeManager>.Instance.HasTimer(slotIdentifier))
 			{
 				DateTime openTime = Singleton<TimeManager>.Instance.CurrentTime.AddSeconds((double)LootCrateSlots.GetOpenTimeForCrate(crateType));

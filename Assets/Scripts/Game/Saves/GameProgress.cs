@@ -1133,12 +1133,12 @@ namespace RiseAndSwine.Saves
 
 		public static int ExperienceGiven(PlayerProgress.ExperienceType expType, string identifier = "")
 		{
-			return GameProgress.m_data.GetInt(string.Format("exp_{0}{1}", expType.ToString(), identifier), 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.ExperienceGiven(ExperienceSaveNames.Of(expType), identifier), 0);
 		}
 
 		public static void ReportExperienceGiven(PlayerProgress.ExperienceType expType, string identifier = "")
 		{
-			string key = string.Format("exp_{0}{1}", expType.ToString(), identifier);
+			string key = ProgressKeys.ExperienceGiven(ExperienceSaveNames.Of(expType), identifier);
 			int givenCount = GameProgress.m_data.GetInt(key, 0);
 			GameProgress.m_data.SetInt(key, givenCount + 1);
 		}
@@ -1155,17 +1155,17 @@ namespace RiseAndSwine.Saves
 
 		public static int GetLootcrateAmount(LootCrateType crateType)
 		{
-			return GameProgress.m_data.GetInt(string.Format("Crate_amount_{0}", crateType.ToString()), 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.CrateAmount(LootCrateSaveNames.Of(crateType)), 0);
 		}
 
 		public static void AddLootcrate(LootCrateType crateType, int amount = 1)
 		{
-			GameProgress.m_data.AddToInt(string.Format("Crate_amount_{0}", crateType.ToString()), amount, int.MinValue, int.MaxValue);
+			GameProgress.m_data.AddToInt(ProgressKeys.CrateAmount(LootCrateSaveNames.Of(crateType)), amount, int.MinValue, int.MaxValue);
 		}
 
 		public static void RemoveLootcrate(LootCrateType crateType)
 		{
-			GameProgress.m_data.AddToInt(string.Format("Crate_amount_{0}", crateType.ToString()), -1, 0, int.MaxValue);
+			GameProgress.m_data.AddToInt(ProgressKeys.CrateAmount(LootCrateSaveNames.Of(crateType)), -1, 0, int.MaxValue);
 		}
 
 		public static Action OnScrapAmountChanged;

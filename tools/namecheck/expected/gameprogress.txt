@@ -16,10 +16,10 @@ CakeRaceStartTutorialShown
 CakeRaceUnlockShown
 ChiefPigExploded
 CollectedFirstLootCrate
-CraftCount{BasePart.PartTier}
+CraftCount{PartTierSaveNames}
 CraftCount{SaveName}
 CrateCrazeSale_shown
-Crate_amount_{LootCrateType}
+Crate_amount_{LootCrateSaveNames}
 Crate_amount_{SaveName}
 DailyChallengeCutscene
 DailyChallengeShown
@@ -47,8 +47,8 @@ LastShopPage
 Last_Mechanic_Promotion_Time_Binary
 LootCrateSlotOpening
 LootCrateSlot_{}
-LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType}
-LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new
+LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames}
+LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},new
 LootCrateSlot_{} split ','
 LootCrateTutorialShown
 Machine_scrap_amount
@@ -153,11 +153,6 @@ cup_advance_cheat
 cup_rank_cheat
 double_reward_cooldown_until
 double_reward_start_time
-enum BasePart.PartTier: Common
-enum BasePart.PartTier: Epic
-enum BasePart.PartTier: Legendary
-enum BasePart.PartTier: Rare
-enum BasePart.PartTier: Regular
 enum BasePart.PartType: Balloon
 enum BasePart.PartType: Balloons2
 enum BasePart.PartType: Balloons3
@@ -208,48 +203,8 @@ enum BasePart.PartType: Umbrella
 enum BasePart.PartType: Unknown
 enum BasePart.PartType: Wings
 enum BasePart.PartType: WoodenFrame
-enum LootCrateSlot.State: Empty
-enum LootCrateSlot.State: Inactive
-enum LootCrateSlot.State: Locked
-enum LootCrateSlot.State: Unlocked
-enum LootCrateType: Bronze
-enum LootCrateType: Cardboard
-enum LootCrateType: Glass
-enum LootCrateType: Gold
-enum LootCrateType: Marble
-enum LootCrateType: Metal
-enum LootCrateType: None
-enum LootCrateType: Wood
-enum PlayerProgress.ExperienceType: AllHiddenSkullsFound
-enum PlayerProgress.ExperienceType: AllHiddenStatuesFound
-enum PlayerProgress.ExperienceType: CommonPartCrafted
-enum PlayerProgress.ExperienceType: DailyLootCrateCollected1st
-enum PlayerProgress.ExperienceType: DailyLootCrateCollected2nd
-enum PlayerProgress.ExperienceType: DailyLootCrateCollected3rd
-enum PlayerProgress.ExperienceType: EpicPartCrafted
-enum PlayerProgress.ExperienceType: EveryplayVideoShared
-enum PlayerProgress.ExperienceType: HiddenSkullFound
-enum PlayerProgress.ExperienceType: HiddenStatueFound
-enum PlayerProgress.ExperienceType: JokerLevelComplete1Star
-enum PlayerProgress.ExperienceType: JokerLevelComplete2Star
-enum PlayerProgress.ExperienceType: JokerLevelComplete3Star
-enum PlayerProgress.ExperienceType: KingBurp
-enum PlayerProgress.ExperienceType: LegendaryPartCrafted
-enum PlayerProgress.ExperienceType: LevelComplete1Star
-enum PlayerProgress.ExperienceType: LevelComplete2Star
-enum PlayerProgress.ExperienceType: LevelComplete3Star
-enum PlayerProgress.ExperienceType: LoseCakeRace
-enum PlayerProgress.ExperienceType: NewCommonPartViewed
-enum PlayerProgress.ExperienceType: NewEpicPartViewed
-enum PlayerProgress.ExperienceType: NewLegendaryPartViewed
-enum PlayerProgress.ExperienceType: NewRarePartViewed
-enum PlayerProgress.ExperienceType: PartBoxCollectedSandbox
-enum PlayerProgress.ExperienceType: RarePartCrafted
-enum PlayerProgress.ExperienceType: StarBoxCollectedSandbox
-enum PlayerProgress.ExperienceType: UnknownSource
-enum PlayerProgress.ExperienceType: WinCakeRace
-exp_{PlayerProgress.ExperienceType}UndefinedSandboxFile
-exp_{PlayerProgress.ExperienceType}{}
+exp_{ExperienceSaveNames}UndefinedSandboxFile
+exp_{ExperienceSaveNames}{}
 exp_{SaveName}{}
 extra_coins_cooldown_until
 fast_notifications
@@ -285,7 +240,7 @@ star_effect_ep_{}_row_{}
 timer LootCrateSlot_{}
 timer daily_challenge_timer
 traveledDistance
-{LootCrateType}_crates_collected
+{LootCrateSaveNames}_crates_collected
 {SaveName}_crates_collected
 {}_3starred
 {}_LastLoadedContraptionSlotIndex
@@ -312,5 +267,5 @@ traveledDistance
 {}_star_{}
 {}_stars
 {}_time
-{}{LootCrateType}
+{}{LootCrateSaveNames}
 {}{SaveName}

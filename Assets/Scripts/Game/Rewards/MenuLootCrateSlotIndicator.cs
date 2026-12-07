@@ -61,7 +61,7 @@ namespace RiseAndSwine.Rewards
 					{
 						','
 					});
-					if (stateParts.Length > 0 && stateParts[0] == "Unlocked")
+					if (stateParts.Length > 0 && LootCrateSlotStateSaveNames.IsExactly(stateParts[0], LootCrateSlot.State.Unlocked))
 					{
 						index = i;
 						return true;
@@ -83,7 +83,7 @@ namespace RiseAndSwine.Rewards
 			{
 				','
 			});
-			return (LootCrateType)Enum.Parse(typeof(LootCrateType), stateParts[1], true);
+			return LootCrateSaveNames.Parse(stateParts[1]);
 		}
 
 		private bool FindNextUnlock(out int index)
