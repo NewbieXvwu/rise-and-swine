@@ -7,6 +7,7 @@ Firing both together, or the sideways pair first, crashes it.
 """
 BLUEPRINT = "three-star-3"
 TARGET = [2]
+OPEN_LOOP = True
 
 
 def play(sim):

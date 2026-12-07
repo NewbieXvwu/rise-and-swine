@@ -1,4 +1,3 @@
-decompiler-local|1
 field-name|12
 magic-number|4
 missing-summary|4

@@ -65,23 +65,23 @@ namespace RiseAndSwine.Ui
 		// A raised pill button.
 		public static VisualElement Pill(UiTheme theme, string text, Color face, Color edge, Color textColor, Action onTap)
 		{
-			VisualElement visualElement = RuntimeUi.Tappable(onTap);
-			visualElement.style.minHeight = theme.controlHeight;
-			visualElement.style.justifyContent = Justify.Center;
-			visualElement.style.alignItems = Align.Center;
-			visualElement.style.flexDirection = FlexDirection.Row;
-			RuntimeUi.Padding(visualElement, 0f, 18f);
-			RuntimeUi.Radius(visualElement, theme.controlHeight * 0.5f);
-			visualElement.style.backgroundColor = face;
-			visualElement.style.borderBottomWidth = theme.lip;
-			visualElement.style.borderBottomColor = edge;
+			VisualElement pill = RuntimeUi.Tappable(onTap);
+			pill.style.minHeight = theme.controlHeight;
+			pill.style.justifyContent = Justify.Center;
+			pill.style.alignItems = Align.Center;
+			pill.style.flexDirection = FlexDirection.Row;
+			RuntimeUi.Padding(pill, 0f, 18f);
+			RuntimeUi.Radius(pill, theme.controlHeight * 0.5f);
+			pill.style.backgroundColor = face;
+			pill.style.borderBottomWidth = theme.lip;
+			pill.style.borderBottomColor = edge;
 			Label label = UiControls.Title(theme, text, theme.controlTextSize, textColor);
 			label.name = "text";
 			label.style.unityTextAlign = TextAnchor.MiddleCenter;
 			label.style.whiteSpace = WhiteSpace.NoWrap;
-			visualElement.Add(label);
-			UiControls.PressFeedback(visualElement);
-			return visualElement;
+			pill.Add(label);
+			UiControls.PressFeedback(pill);
+			return pill;
 		}
 
 		public static void SetPillText(VisualElement pill, string text)
@@ -100,11 +100,11 @@ namespace RiseAndSwine.Ui
 			{
 				element.style.opacity = 0.75f;
 			}, TrickleDown.TrickleDown);
-			EventCallback<PointerUpEvent> up = delegate (PointerUpEvent e)
+			EventCallback<PointerUpEvent> onPointerUp = delegate (PointerUpEvent e)
 			{
 				element.style.opacity = 1f;
 			};
-			element.RegisterCallback<PointerUpEvent>(up, TrickleDown.TrickleDown);
+			element.RegisterCallback<PointerUpEvent>(onPointerUp, TrickleDown.TrickleDown);
 			element.RegisterCallback<PointerLeaveEvent>(delegate (PointerLeaveEvent e)
 			{
 				element.style.opacity = 1f;
@@ -122,23 +122,23 @@ namespace RiseAndSwine.Ui
 			{
 				m_theme = theme;
 				m_onChange = onChange;
-				float num = theme.controlHeight * 0.8f;
-				style.width = num * 1.75f;
-				style.height = num;
+				float switchHeight = theme.controlHeight * 0.8f;
+				style.width = switchHeight * 1.75f;
+				style.height = switchHeight;
 				style.flexShrink = 0f;
-				RuntimeUi.Radius(this, num * 0.5f);
+				RuntimeUi.Radius(this, switchHeight * 0.5f);
 				style.justifyContent = Justify.Center;
 				m_knob = new VisualElement();
 				m_knob.pickingMode = PickingMode.Ignore;
-				float num2 = num - 8f;
-				m_knob.style.width = num2;
-				m_knob.style.height = num2;
-				RuntimeUi.Radius(m_knob, num2 * 0.5f);
+				float knobSize = switchHeight - 8f;
+				m_knob.style.width = knobSize;
+				m_knob.style.height = knobSize;
+				RuntimeUi.Radius(m_knob, knobSize * 0.5f);
 				m_knob.style.backgroundColor = theme.knob;
 				m_knob.style.position = Position.Absolute;
 				m_knob.style.top = 4f - theme.lip * 0.5f;
 				Add(m_knob);
-				m_travel = num * 1.75f - num2 - 8f;
+				m_travel = switchHeight * 1.75f - knobSize - 8f;
 				this.AddManipulator(new Clickable(delegate ()
 				{
 					Set(!m_value);
@@ -195,7 +195,7 @@ namespace RiseAndSwine.Ui
 				for (int i = 0; i < options.Length; i++)
 				{
 					int index = i;
-					VisualElement visualElement = RuntimeUi.Tappable(delegate ()
+					VisualElement item = RuntimeUi.Tappable(delegate ()
 					{
 						if (index == m_selected)
 						{
@@ -207,19 +207,19 @@ namespace RiseAndSwine.Ui
 							m_onChange(index);
 						}
 					});
-					visualElement.style.minHeight = theme.controlHeight - 6f;
-					visualElement.style.minWidth = theme.controlHeight * 1.2f;
-					visualElement.style.flexGrow = 1f;
-					visualElement.style.justifyContent = Justify.Center;
-					visualElement.style.alignItems = Align.Center;
-					RuntimeUi.Padding(visualElement, 0f, 12f);
-					RuntimeUi.Radius(visualElement, (theme.controlHeight - 6f) * 0.5f);
+					item.style.minHeight = theme.controlHeight - 6f;
+					item.style.minWidth = theme.controlHeight * 1.2f;
+					item.style.flexGrow = 1f;
+					item.style.justifyContent = Justify.Center;
+					item.style.alignItems = Align.Center;
+					RuntimeUi.Padding(item, 0f, 12f);
+					RuntimeUi.Radius(item, (theme.controlHeight - 6f) * 0.5f);
 					Label label = UiControls.Title(theme, options[i], theme.controlTextSize, theme.trackText);
 					label.name = "text";
 					label.style.whiteSpace = WhiteSpace.NoWrap;
-					visualElement.Add(label);
-					Add(visualElement);
-					m_items[i] = visualElement;
+					item.Add(label);
+					Add(item);
+					m_items[i] = item;
 				}
 				Set(selected);
 			}
@@ -229,12 +229,12 @@ namespace RiseAndSwine.Ui
 				m_selected = selected;
 				for (int i = 0; i < m_items.Length; i++)
 				{
-					bool flag = i == selected;
-					VisualElement visualElement = m_items[i];
-					visualElement.style.backgroundColor = ((!flag) ? Color.clear : m_theme.accent);
-					visualElement.style.borderBottomWidth = ((!flag) ? 0f : m_theme.lip);
-					visualElement.style.borderBottomColor = m_theme.accentEdge;
-					visualElement.Q<Label>("text").style.color = ((!flag) ? m_theme.trackText : m_theme.accentText);
+					bool isSelected = i == selected;
+					VisualElement item = m_items[i];
+					item.style.backgroundColor = ((!isSelected) ? Color.clear : m_theme.accent);
+					item.style.borderBottomWidth = ((!isSelected) ? 0f : m_theme.lip);
+					item.style.borderBottomColor = m_theme.accentEdge;
+					item.Q<Label>("text").style.color = ((!isSelected) ? m_theme.trackText : m_theme.accentText);
 				}
 			}
 
@@ -264,33 +264,33 @@ namespace RiseAndSwine.Ui
 				m_hit.style.height = theme.controlHeight;
 				m_hit.style.justifyContent = Justify.Center;
 				Add(m_hit);
-				VisualElement visualElement = new VisualElement();
-				visualElement.pickingMode = PickingMode.Ignore;
-				visualElement.style.height = 12f;
-				visualElement.style.backgroundColor = theme.track;
-				RuntimeUi.Radius(visualElement, 6f);
-				visualElement.style.marginLeft = theme.controlHeight * 0.35f;
-				visualElement.style.marginRight = theme.controlHeight * 0.35f;
-				m_hit.Add(visualElement);
+				VisualElement track = new VisualElement();
+				track.pickingMode = PickingMode.Ignore;
+				track.style.height = 12f;
+				track.style.backgroundColor = theme.track;
+				RuntimeUi.Radius(track, 6f);
+				track.style.marginLeft = theme.controlHeight * 0.35f;
+				track.style.marginRight = theme.controlHeight * 0.35f;
+				m_hit.Add(track);
 				m_fill = new VisualElement();
 				m_fill.pickingMode = PickingMode.Ignore;
 				m_fill.style.height = 12f;
 				m_fill.style.backgroundColor = theme.accent;
 				RuntimeUi.Radius(m_fill, 6f);
-				visualElement.Add(m_fill);
+				track.Add(m_fill);
 				m_knob = new VisualElement();
 				m_knob.pickingMode = PickingMode.Ignore;
-				float num = theme.controlHeight * 0.7f;
+				float knobSize = theme.controlHeight * 0.7f;
 				m_knob.style.position = Position.Absolute;
-				m_knob.style.width = num;
-				m_knob.style.height = num;
-				m_knob.style.top = (12f - num) * 0.5f;
-				m_knob.style.marginLeft = -num * 0.5f;
-				RuntimeUi.Radius(m_knob, num * 0.5f);
+				m_knob.style.width = knobSize;
+				m_knob.style.height = knobSize;
+				m_knob.style.top = (12f - knobSize) * 0.5f;
+				m_knob.style.marginLeft = -knobSize * 0.5f;
+				RuntimeUi.Radius(m_knob, knobSize * 0.5f);
 				m_knob.style.backgroundColor = theme.knob;
 				RuntimeUi.Border(m_knob, 3f, theme.accentEdge);
-				visualElement.Add(m_knob);
-				m_track = visualElement;
+				track.Add(m_knob);
+				m_track = track;
 				m_value = UiControls.Slider.Clamp01(value);
 				m_label = UiControls.Title(theme, string.Empty, theme.controlTextSize, theme.text);
 				m_label.style.width = 52f;
@@ -324,10 +324,10 @@ namespace RiseAndSwine.Ui
 
 			private void Refresh()
 			{
-				float num = m_value * 100f;
-				m_fill.style.width = Length.Percent(num);
-				m_knob.style.left = Length.Percent(num);
-				m_label.text = ((m_format == null) ? string.Format("{0:0}%", num) : m_format(m_value));
+				float percent = m_value * 100f;
+				m_fill.style.width = Length.Percent(percent);
+				m_knob.style.left = Length.Percent(percent);
+				m_label.text = ((m_format == null) ? string.Format("{0:0}%", percent) : m_format(m_value));
 			}
 
 			private void OnDown(PointerDownEvent e)
@@ -363,18 +363,18 @@ namespace RiseAndSwine.Ui
 				{
 					return;
 				}
-				float num = Mathf.Clamp01((panelPosition.x - worldBound.xMin) / worldBound.width);
+				float newValue = Mathf.Clamp01((panelPosition.x - worldBound.xMin) / worldBound.width);
 				// Snap to whole percent so the label and the stored value agree.
-				num = Mathf.Round(num * 100f) / 100f;
-				if (Mathf.Abs(num - m_value) < 0.0001f)
+				newValue = Mathf.Round(newValue * 100f) / 100f;
+				if (Mathf.Abs(newValue - m_value) < 0.0001f)
 				{
 					return;
 				}
-				m_value = num;
+				m_value = newValue;
 				Refresh();
 				if (m_onChange != null)
 				{
-					m_onChange(num);
+					m_onChange(newValue);
 				}
 			}
 
@@ -403,42 +403,42 @@ namespace RiseAndSwine.Ui
 		// the right. On narrow screens the control wraps under the text.
 		public static VisualElement Row(UiTheme theme, string title, string description, VisualElement control)
 		{
-			VisualElement visualElement = new VisualElement();
-			visualElement.style.flexDirection = FlexDirection.Row;
-			visualElement.style.flexWrap = Wrap.Wrap;
-			visualElement.style.alignItems = Align.Center;
-			visualElement.style.backgroundColor = theme.card;
-			RuntimeUi.Radius(visualElement, theme.cardRadius);
-			RuntimeUi.Padding(visualElement, 10f, 16f);
-			visualElement.style.marginBottom = 8f;
-			visualElement.style.flexShrink = 0f;
-			visualElement.style.minHeight = theme.controlHeight + 20f;
-			VisualElement visualElement2 = RuntimeUi.Box();
-			visualElement2.style.flexGrow = 1f;
-			visualElement2.style.flexShrink = 1f;
-			visualElement2.style.flexBasis = 200f;
-			visualElement2.style.marginRight = 12f;
-			visualElement2.style.paddingTop = 2f;
-			visualElement2.style.paddingBottom = 2f;
-			Label label = UiControls.Title(theme, title, theme.titleSize, theme.text);
-			label.name = "title";
-			visualElement2.Add(label);
+			VisualElement row = new VisualElement();
+			row.style.flexDirection = FlexDirection.Row;
+			row.style.flexWrap = Wrap.Wrap;
+			row.style.alignItems = Align.Center;
+			row.style.backgroundColor = theme.card;
+			RuntimeUi.Radius(row, theme.cardRadius);
+			RuntimeUi.Padding(row, 10f, 16f);
+			row.style.marginBottom = 8f;
+			row.style.flexShrink = 0f;
+			row.style.minHeight = theme.controlHeight + 20f;
+			VisualElement textColumn = RuntimeUi.Box();
+			textColumn.style.flexGrow = 1f;
+			textColumn.style.flexShrink = 1f;
+			textColumn.style.flexBasis = 200f;
+			textColumn.style.marginRight = 12f;
+			textColumn.style.paddingTop = 2f;
+			textColumn.style.paddingBottom = 2f;
+			Label titleLabel = UiControls.Title(theme, title, theme.titleSize, theme.text);
+			titleLabel.name = "title";
+			textColumn.Add(titleLabel);
 			if (!string.IsNullOrEmpty(description))
 			{
-				Label label2 = RuntimeUi.Text(description, theme.descriptionSize, theme.subtext);
-				label2.name = "description";
-				label2.style.marginTop = 3f;
-				visualElement2.Add(label2);
+				Label descriptionLabel = RuntimeUi.Text(description, theme.descriptionSize, theme.subtext);
+				descriptionLabel.name = "description";
+				descriptionLabel.style.marginTop = 3f;
+				textColumn.Add(descriptionLabel);
 			}
-			visualElement.Add(visualElement2);
+			row.Add(textColumn);
 			if (control != null)
 			{
 				control.style.flexShrink = 0f;
 				control.style.marginTop = 2f;
 				control.style.marginBottom = 2f;
-				visualElement.Add(control);
+				row.Add(control);
 			}
-			return visualElement;
+			return row;
 		}
 	}
 }

@@ -17,8 +17,9 @@ the grader over two private pipes, one JSON object per line:
 
 That is all a guide can do. The grader alone holds the SimHost connection, the
 seed, the perturbation and the score; it answers with frames counted from
-launch and state records without the game clock, the trajectory hash, the
-seed or the action delays, and there is no get, describe, screenshot or
+where the guide takes over (after the start lag) and state records without
+the game clock, the level timer, the trajectory hash, the seed or the action
+delays, and there is no get, describe, screenshot or
 rewind. A rope is cut by touching it. Anything the guide prints goes to its
 log, not to the grader.
 
@@ -95,28 +96,31 @@ class State:
 
 
 # The kinds a guide may observe, and the frame record's fields it sees: no
-# absolute game clock ("time", which a launch offset moves) and no trajectory
-# hash. Everything else in a frame is counted from launch.
+# game clock ("time"), no level timer ("timeElapsed", which counts from the
+# launch and so would give away the start lag) and no trajectory hash.
 GUIDE_KINDS = ("frame", "part", "body", "collectable", "goal", "trigger", "challenge")
-GUIDE_FRAME_FIELDS = ("kind", "id", "frame", "timeElapsed", "gameState", "completed", "completionTime",
+GUIDE_FRAME_FIELDS = ("kind", "id", "frame", "gameState", "completed", "completionTime",
                       "movementStopped", "broken", "partsInGoal", "ended")
 # Events whose data names the seed, the issued frame or an action's delay.
 HARNESS_EVENTS = ("Launch", "Action", "ActionRejected")
 
 
-def guide_records(records):
-    """State records as a guide may see them."""
+def guide_records(records, base=0):
+    """State records as a guide may see them, with frames counted from `base`."""
     seen = []
     for record in records:
         if record.get("kind") == "frame":
             record = {key: value for key, value in record.items() if key in GUIDE_FRAME_FIELDS}
+            if "frame" in record:
+                record["frame"] -= base
         seen.append(record)
     return seen
 
 
-def guide_events(events):
-    """Events as a guide may see them: the harness's own carry no data."""
-    return [{"frame": e["frame"], "type": e["type"]} if e["type"] in HARNESS_EVENTS else e for e in events]
+def guide_events(events, base=0):
+    """Events as a guide may see them, with frames counted from `base`: the harness's own carry no data."""
+    return [{"frame": e["frame"] - base, "type": e["type"]} if e["type"] in HARNESS_EVENTS else dict(e, frame=e["frame"] - base)
+            for e in events]
 
 
 class GuideSim:

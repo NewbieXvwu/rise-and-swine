@@ -39,31 +39,31 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			bool flag = false;
+			bool changed = false;
 			if (not)
 			{
 				enabled = !enabled;
 			}
 			if (m_renderer && m_renderer.enabled != enabled)
 			{
-				flag = true;
+				changed = true;
 				m_renderer.enabled = enabled;
 			}
 			if (m_collider && m_collider.enabled != enabled)
 			{
-				flag = true;
+				changed = true;
 				m_collider.enabled = enabled;
 			}
-			if (flag || !m_renderer)
+			if (changed || !m_renderer)
 			{
 				int childCount = m_transform.childCount;
-				for (int i = 0; i < childCount; i++)
+				for (int childIndex = 0; childIndex < childCount; childIndex++)
 				{
-					Transform child = m_transform.GetChild(i);
-					Renderer component = child.GetComponent<Renderer>();
-					if (component && component.enabled != enabled)
+					Transform child = m_transform.GetChild(childIndex);
+					Renderer childRenderer = child.GetComponent<Renderer>();
+					if (childRenderer && childRenderer.enabled != enabled)
 					{
-						component.enabled = enabled;
+						childRenderer.enabled = enabled;
 					}
 				}
 			}

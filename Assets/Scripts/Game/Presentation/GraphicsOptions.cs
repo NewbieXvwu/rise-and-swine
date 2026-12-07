@@ -184,32 +184,32 @@ namespace RiseAndSwine.Presentation
 
 		private static float s_lastChangeTime;
 
-		private static readonly Option<int> s_msaa = new Option<int>("rs_gfx_msaa", 4);
+		private static readonly Option<int> s_msaa = new Option<int>(SettingsKeys.GfxMsaa, 4);
 
 		// RCAS restores detail lost when the art (drawn for 768 px tall screens)
 		// is magnified. On tablets (~260 ppi, ~2.7x magnification on a 13" iPad)
 		// that blur is visible and sharpening pays off. On ~460 ppi phones the
 		// blur is at the limit of what the eye resolves, so the extra full-screen
 		// pass would only cost battery; it stays available but starts off there.
-		private static readonly Option<bool> s_rcas = new Option<bool>("rs_gfx_rcas", DeviceInfo.IsDesktop || (Screen.dpi > 0f && Screen.dpi < 350f));
+		private static readonly Option<bool> s_rcas = new Option<bool>(SettingsKeys.GfxRcas, DeviceInfo.IsDesktop || (Screen.dpi > 0f && Screen.dpi < 350f));
 
-		private static readonly Option<float> s_rcasStops = new Option<float>("rs_gfx_rcas_stops", DefaultRcasStops);
+		private static readonly Option<float> s_rcasStops = new Option<float>(SettingsKeys.GfxRcasStops, DefaultRcasStops);
 
-		private static readonly Option<bool> s_bicubic = new Option<bool>("rs_gfx_bicubic", true);
+		private static readonly Option<bool> s_bicubic = new Option<bool>(SettingsKeys.GfxBicubic, true);
 
-		private static readonly Option<bool> s_physicsInterpolation = new Option<bool>("rs_gfx_physics_interpolation", true);
+		private static readonly Option<bool> s_physicsInterpolation = new Option<bool>(SettingsKeys.GfxPhysicsInterpolation, true);
 
-		private static readonly Option<bool> s_showFps = new Option<bool>("rs_overlay_fps", false);
+		private static readonly Option<bool> s_showFps = new Option<bool>(SettingsKeys.OverlayFps, false);
 
-		private static readonly Option<bool> s_vsync = new Option<bool>("rs_gfx_vsync", true);
+		private static readonly Option<bool> s_vsync = new Option<bool>(SettingsKeys.GfxVsync, true);
 
-		private static readonly Option<int> s_frameRateCap = new Option<int>("rs_gfx_frame_cap", 0);
+		private static readonly Option<int> s_frameRateCap = new Option<int>(SettingsKeys.GfxFrameCap, 0);
 
-		private static readonly Option<float> s_musicVolume = new Option<float>("rs_audio_music_volume", 1f);
+		private static readonly Option<float> s_musicVolume = new Option<float>(SettingsKeys.AudioMusicVolume, 1f);
 
-		private static readonly Option<float> s_sfxVolume = new Option<float>("rs_audio_sfx_volume", 1f);
+		private static readonly Option<float> s_sfxVolume = new Option<float>(SettingsKeys.AudioSfxVolume, 1f);
 
-		private static readonly Option<bool> s_cartoonCursor = new Option<bool>("rs_cartoon_cursor", false);
+		private static readonly Option<bool> s_cartoonCursor = new Option<bool>(SettingsKeys.CartoonCursor, false);
 
 		private static readonly IOption[] s_all = new IOption[]
 		{
@@ -237,7 +237,7 @@ namespace RiseAndSwine.Presentation
 
 		private sealed class Option<T> : IOption where T : IEquatable<T>
 		{
-			public Option(string key, T defaultValue)
+			public Option([SaveKey] string key, T defaultValue)
 			{
 				m_key = key;
 				m_default = defaultValue;

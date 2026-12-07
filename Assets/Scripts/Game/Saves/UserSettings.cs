@@ -21,56 +21,56 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public static void SetInt(string key, int value)
+		public static void SetInt([SaveKey] string key, int value)
 		{
 			UserSettings.m_data.SetInt(key, value);
 			UserSettings.Save();
 		}
 
-		public static int GetInt(string key, int defaultValue = 0)
+		public static int GetInt([SaveKey] string key, int defaultValue = 0)
 		{
 			return UserSettings.m_data.GetInt(key, defaultValue);
 		}
 
-		public static void SetFloat(string key, float value)
+		public static void SetFloat([SaveKey] string key, float value)
 		{
 			UserSettings.m_data.SetFloat(key, value);
 			UserSettings.Save();
 		}
 
-		public static float GetFloat(string key, float defaultValue = 0f)
+		public static float GetFloat([SaveKey] string key, float defaultValue = 0f)
 		{
 			return UserSettings.m_data.GetFloat(key, defaultValue);
 		}
 
-		public static void SetString(string key, string value)
+		public static void SetString([SaveKey] string key, string value)
 		{
 			UserSettings.m_data.SetString(key, value);
 			UserSettings.Save();
 		}
 
-		public static string GetString(string key, string defaultValue = "")
+		public static string GetString([SaveKey] string key, string defaultValue = "")
 		{
 			return UserSettings.m_data.GetString(key, defaultValue);
 		}
 
-		public static void SetBool(string key, bool value)
+		public static void SetBool([SaveKey] string key, bool value)
 		{
 			UserSettings.m_data.SetBool(key, value);
 			UserSettings.Save();
 		}
 
-		public static bool GetBool(string key, bool defaultValue = false)
+		public static bool GetBool([SaveKey] string key, bool defaultValue = false)
 		{
 			return UserSettings.m_data.GetBool(key, defaultValue);
 		}
 
-		public static bool HasKey(string key)
+		public static bool HasKey([SaveKey] string key)
 		{
 			return UserSettings.m_data.HasKey(key);
 		}
 
-		public static void DeleteKey(string key)
+		public static void DeleteKey([SaveKey] string key)
 		{
 			UserSettings.m_data.DeleteKey(key);
 		}

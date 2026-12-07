@@ -218,7 +218,7 @@ namespace RiseAndSwine.Ui
 
 		protected override void OnInput(InputEvent input)
 		{
-			AudioManager instance = Singleton<AudioManager>.Instance;
+			AudioManager audioManager = Singleton<AudioManager>.Instance;
 			if (input.type == InputEvent.EventType.Press)
 			{
 				down = true;
@@ -242,7 +242,7 @@ namespace RiseAndSwine.Ui
 			{
 				down = false;
 				Activate();
-				instance.Play2dEffect(Singleton<GuiManager>.Instance.DefaultButtonAudio);
+				audioManager.Play2dEffect(Singleton<GuiManager>.Instance.DefaultButtonAudio);
 			}
 			else if (input.type == InputEvent.EventType.MouseEnter)
 			{
@@ -259,9 +259,9 @@ namespace RiseAndSwine.Ui
 			if (dragging)
 			{
 				GuiManager.Pointer pointer = GuiManager.GetPointer();
-				Vector3 vector = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(pointer.position);
-				float z = transform.position.z - 1f;
-				Vector3 position = new Vector3(vector.x, vector.y, z);
+				Vector3 worldPoint = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(pointer.position);
+				float iconZ = transform.position.z - 1f;
+				Vector3 position = new Vector3(worldPoint.x, worldPoint.y, iconZ);
 				if (dragIcon)
 				{
 					dragIcon.transform.position = position;
@@ -282,16 +282,16 @@ namespace RiseAndSwine.Ui
 			}
 			if (animate)
 			{
-				float num = transform.localScale.x;
-				if (down && num < 1.2f)
+				float currentScale = transform.localScale.x;
+				if (down && currentScale < 1.2f)
 				{
-					num = Mathf.Min(num + Time.deltaTime * 7f, 1.2f);
+					currentScale = Mathf.Min(currentScale + Time.deltaTime * 7f, 1.2f);
 				}
-				else if (!down && num > 1f)
+				else if (!down && currentScale > 1f)
 				{
-					num = Mathf.Max(num - Time.deltaTime * 7f, 1f);
+					currentScale = Mathf.Max(currentScale - Time.deltaTime * 7f, 1f);
 				}
-				transform.localScale = new Vector3(num, num, 1f);
+				transform.localScale = new Vector3(currentScale, currentScale, 1f);
 			}
 			ButtonUpdate();
 		}

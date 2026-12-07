@@ -133,7 +133,6 @@ namespace RiseAndSwine.TestSupport
 		private static string s_previousPlayer;
 		private static int? s_previousAttemptSeed;
 		private static UnityEngine.Random.State s_previousRandom;
-		private static bool s_seededInstallId;
 		private static UnityEngine.Events.UnityAction<Scene, LoadSceneMode> s_onSceneLoaded;
 
 		public static bool Finished { get; private set; }
@@ -182,15 +181,11 @@ namespace RiseAndSwine.TestSupport
 				s_previousSilentMode = AudioOutput.SilentMode;
 				s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 				s_previousProfile = WPFPrefs.TestProfilePath;
-				s_seededInstallId = !PlayerPrefs.HasKey(HatchManager.InstallIdKey);
 
 				EditorUtility.audioMasterMute = true;
 				AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 				HatchManager.SkipOnlineLoginForTests = true;
-				if (s_seededInstallId)
-				{
-					PlayerPrefs.SetString(HatchManager.InstallIdKey, TestInstallId);
-				}
+				InstallId.SetAutomationOverride(TestInstallId);
 				TestProfile.Use(profileDirectory);
 				var host = new GameObject("Contraption sample");
 				UnityEngine.Object.DontDestroyOnLoad(host);
@@ -231,12 +226,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			s_previousProgress = null;
 			WPFPrefs.TestProfilePath = s_previousProfile;
-			if (s_seededInstallId)
-			{
-				PlayerPrefs.DeleteKey(HatchManager.InstallIdKey);
-				PlayerPrefs.Save();
-				s_seededInstallId = false;
-			}
+			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;

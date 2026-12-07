@@ -2,6 +2,7 @@
     "name": "RiseAndSwine.PhysicsReplayTests",
     "rootNamespace": "",
     "references": [
+        "RiseAndSwine.ModLoader",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.IO;
 using UnityEngine.SceneManagement;
+using RiseAndSwine.Saves;
 using UnityEngine;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Menus;
@@ -57,7 +58,7 @@ namespace RiseAndSwine.Replay
 			// BeforeSceneLoad); a SimHost's log is the sandbox's only diagnosis,
 			// and the smoke reads the host's start-up lines from it.
 			Debug.unityLogger.filterLogType = LogType.Log;
-			string root = Argument("-rs-sim-root", Path.Combine(Application.persistentDataPath, "rs-simhost"));
+			string root = Argument("-rs-sim-root", Path.Combine(WPFPrefs.PersistentDataPath, "rs-simhost"));
 			string state = Argument("-rs-sim-state", Path.Combine(root, "state.txt"));
 			Directory.CreateDirectory(root);
 			// The splash scene's objects have woken, but none has started: stop the
