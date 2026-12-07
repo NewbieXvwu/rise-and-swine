@@ -50,6 +50,8 @@ PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test:
 CutoverScreenSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 CutoverScreenSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+SaveKeyFamilyTests.Family(string,string,Type[],params object[])	CatalogueType(catalogue).GetMethod(method)	test: key family names of the save key catalogues, string constants at the callers
+SaveKeyFamilyTests.EveryKeyFamilyIsCompared()	CatalogueType(catalogue).GetMethods()	test: lists every key family of the save key catalogues to check each is compared
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
 WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers
@@ -68,5 +70,6 @@ SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public prop
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
 LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up
+LegacyPartIdsTestSupport.CheckPartIds()	typeof(PartIds).GetFields()	test support: compares every PartIds field with the LegacyPartIds row of the same name
 PressActionDispatch.Call.Reached()	type.GetMethods()	test support: lists a class's methods to find the override of the method a PressAction's Invoke calls, matched by metadata token, not by name
 PressActionDispatch.Compare(PressAction,MethodCaller)	component.GetType().GetMethod(expected.MethodToInvoke)	test support: the method names of MethodCaller.SetMethod calls replayed in TestSupport, which take nameof, resolved as MethodCaller.PrepareCall resolves them

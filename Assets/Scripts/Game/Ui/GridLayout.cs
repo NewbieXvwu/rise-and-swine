@@ -33,54 +33,54 @@ namespace RiseAndSwine.Ui
 			{
 				items = 1;
 			}
-			int num = 0;
-			for (int i = 0; i < transform.childCount; i++)
+			int activeCount = 0;
+			for (int childIndex = 0; childIndex < transform.childCount; childIndex++)
 			{
-				if (transform.GetChild(i).gameObject.activeInHierarchy)
+				if (transform.GetChild(childIndex).gameObject.activeInHierarchy)
 				{
-					num++;
+					activeCount++;
 				}
 			}
-			float num2 = 0f;
+			float alignOffset = 0f;
 			GridAlign gridAlign = this.gridAlign;
 			if (gridAlign != GridLayout.GridAlign.Center)
 			{
 				if (gridAlign == GridLayout.GridAlign.Right)
 				{
-					num2 = (float)Mathf.Clamp(num - 1, 0, items - 1) * horizontalGap;
+					alignOffset = (float)Mathf.Clamp(activeCount - 1, 0, items - 1) * horizontalGap;
 				}
 			}
 			else
 			{
-				num2 = (float)Mathf.Clamp(num - 1, 0, items - 1) * horizontalGap * 0.5f;
+				alignOffset = (float)Mathf.Clamp(activeCount - 1, 0, items - 1) * horizontalGap * 0.5f;
 			}
-			int num3 = 0;
-			int num4 = 0;
-			int num5 = 0;
-			for (int j = 0; j < transform.childCount; j++)
+			int row = 0;
+			int column = 0;
+			int visibleIndex = 0;
+			for (int childIndex = 0; childIndex < transform.childCount; childIndex++)
 			{
-				Transform child = transform.GetChild(j);
+				Transform child = transform.GetChild(childIndex);
 				if (child.gameObject.activeInHierarchy)
 				{
-					if (num5 > 0 && num5 % items == 0)
+					if (visibleIndex > 0 && visibleIndex % items == 0)
 					{
-						num3++;
-						num4 = 0;
+						row++;
+						column = 0;
 					}
 					GridType gridType = this.gridType;
 					if (gridType != GridLayout.GridType.Horizontal)
 					{
 						if (gridType == GridLayout.GridType.Vertical)
 						{
-							child.localPosition = -Vector3.up * (verticalGap * (float)num4) + Vector3.right * (horizontalGap * (float)num3);
+							child.localPosition = -Vector3.up * (verticalGap * (float)column) + Vector3.right * (horizontalGap * (float)row);
 						}
 					}
 					else
 					{
-						child.localPosition = Vector3.right * (horizontalGap * (float)num4 - num2) - Vector3.up * (verticalGap * (float)num3);
+						child.localPosition = Vector3.right * (horizontalGap * (float)column - alignOffset) - Vector3.up * (verticalGap * (float)row);
 					}
-					num4++;
-					num5++;
+					column++;
+					visibleIndex++;
 				}
 			}
 			if (onUpdateLayout != null)

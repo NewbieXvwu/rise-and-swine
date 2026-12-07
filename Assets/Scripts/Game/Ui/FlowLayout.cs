@@ -20,38 +20,38 @@ namespace RiseAndSwine.Ui
 
 		public void Layout()
 		{
-			Vector3 b = FlowLayout.GetDirectionVector(m_direction) * m_gap;
-			Vector3 vector = Vector3.zero;
+			Vector3 step = FlowLayout.GetDirectionVector(m_direction) * m_gap;
+			Vector3 position = Vector3.zero;
 			if (m_direction == FlowLayout.Direction.CenterHorizontal)
 			{
-				int num = 0;
-				foreach (GameObject x in m_order)
+				int visibleCount = 0;
+				foreach (GameObject button in m_order)
 				{
-					if (x.activeSelf)
+					if (button.activeSelf)
 					{
-						num++;
+						visibleCount++;
 					}
 				}
-				vector.x = (float)(-(float)(num - 1)) * m_gap / 2f;
+				position.x = (float)(-(float)(visibleCount - 1)) * m_gap / 2f;
 			}
 			else if (m_direction == FlowLayout.Direction.CenterVertical)
 			{
-				int num2 = 0;
-				foreach (GameObject x in m_order)
+				int visibleCount = 0;
+				foreach (GameObject button in m_order)
 				{
-					if (x.activeSelf)
+					if (button.activeSelf)
 					{
-						num2++;
+						visibleCount++;
 					}
 				}
-				vector.y = (float)(num2 - 1) * m_gap / 2f;
+				position.y = (float)(visibleCount - 1) * m_gap / 2f;
 			}
-			foreach (GameObject gameObject in m_order)
+			foreach (GameObject button in m_order)
 			{
-				if (gameObject.activeSelf)
+				if (button.activeSelf)
 				{
-					gameObject.transform.localPosition = vector;
-					vector += b;
+					button.transform.localPosition = position;
+					position += step;
 				}
 			}
 		}

@@ -167,10 +167,10 @@ namespace RiseAndSwine.Desktop
 				HatchManager.SkipOnlineLoginForTests = true;
 				NetworkManager.SkipNetworkChecksForTests = true;
 				// The settings popup shows the install ID as the support ID, new
-				// in every fresh run; offline, a fixed one keeps the text the same.
+				// in every fresh run; offline, a fixed one keeps the text the same
+				// in-memory without writing Editor or user PlayerPrefs.
 				// Never online: every run would log into one shared guest account.
-				PlayerPrefs.SetString(HatchManager.InstallIdKey, "0123456789abcdef0123456789abcdef");
-				PlayerPrefs.Save();
+				InstallId.SetAutomationOverride("0123456789abcdef0123456789abcdef");
 			}
 #endif
 			capture.m_directory = fullDirectory;
@@ -307,6 +307,7 @@ namespace RiseAndSwine.Desktop
 			{
 				HatchManager.SkipOnlineLoginForTests = previous.skipLogin;
 				NetworkManager.SkipNetworkChecksForTests = previous.skipNetworkChecks;
+				InstallId.SetAutomationOverride(null);
 			}
 			if (m_restoresDataSource)
 			{
@@ -1697,8 +1698,8 @@ namespace RiseAndSwine.Desktop
 				// The countdown is a live timer; give it a fixed 1h 30m so two runs show
 				// the same text (the dialog notices the changed minute and refreshes).
 				yield return Settle(30);
-				Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
-				Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
+				Singleton<TimeManager>.Instance.RemoveTimer(ProgressTimerIds.DailyChallenge);
+				Singleton<TimeManager>.Instance.CreateTimer(ProgressTimerIds.DailyChallenge, Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
 				yield return Settle(10);
 				UnityEngine.Random.InitState(Seed);
 				ScreenshotCapture.RestartParticles();

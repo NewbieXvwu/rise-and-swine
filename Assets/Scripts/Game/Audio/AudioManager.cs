@@ -544,7 +544,7 @@ namespace RiseAndSwine.Audio
 
 		private void LoadAudioParams()
 		{
-			m_audioMuted = UserSettings.GetBool("AudioMuted", false);
+			m_audioMuted = UserSettings.GetBool(SettingsKeys.AudioMuted, false);
 			ApplyListenerVolume();
 		}
 
@@ -557,7 +557,7 @@ namespace RiseAndSwine.Audio
 
 		private void SaveAudioParams()
 		{
-			UserSettings.SetBool("AudioMuted", m_audioMuted);
+			UserSettings.SetBool(SettingsKeys.AudioMuted, m_audioMuted);
 			UserSettings.Save();
 		}
 

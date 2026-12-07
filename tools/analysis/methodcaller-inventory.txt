@@ -723,7 +723,7 @@ Assets/Scripts/Game/Menus/LevelComplete.cs:633	LevelComplete.ShowRewards	compone
 Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	component2.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadSandboxLevelSelection		0	nameof
 Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	RiseAndSwine.Menus.LevelComplete	LoadEndingCutscene		0	nameof
 Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	RiseAndSwine.Menus.LevelComplete	LoadMidCutscene		0	nameof
-Assets/Scripts/Game/Store/CustomizePartUI.cs:50	CustomizePartUI.InitButtons	button.MethodToCall	this	RiseAndSwine.Store.CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
+Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	button.MethodToCall	this	RiseAndSwine.Store.CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:62	LevelButtonActionCheck.Compare	expected	selector	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:65	LevelButtonActionCheck.Compare	expected	expected.TargetObject.GetComponent(expected.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:69	LevelButtonActionCheck.Compare	expected	expected.TargetObject.GetComponent(expected.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
@@ -760,7 +760,7 @@ Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	read.Se
 Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/LevelComplete.cs:904	LevelComplete.ShowUnlockedRaceLevelPart	read.SetParameter	).MethodToCall.SetParameter(m_raceLevelNumber
-Assets/Scripts/Game/Store/CustomizePartUI.cs:50	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
+Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
 Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:300	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:72	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:74	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; a level button's action is called only while its MethodCaller is empty"

@@ -6,6 +6,7 @@ using RiseAndSwine.CakeRace;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
@@ -38,6 +39,14 @@ namespace RiseAndSwine.Parts
 				return transform.position;
 			}
 		}
+
+		/// <summary>
+		/// This part's resource ID, read from its part type each time. Balloon
+		/// and Sandbag rewrite the part type of a placed part in Initialize
+		/// (Balloons2 becomes Balloon), so this is the placed part's identity
+		/// at run time, not the ID of the prefab it came from.
+		/// </summary>
+		public ResourceId Id => LegacyPartIds.ToId(m_partType);
 
 		public virtual BasePart.JointConnectionStrength GetJointConnectionStrength()
 		{
@@ -1026,56 +1035,56 @@ namespace RiseAndSwine.Parts
 
 		public enum PartType
 		{
-			Unknown,
-			Balloon,
-			Balloons2,
-			Balloons3,
-			Fan,
-			WoodenFrame,
-			Bellows,
-			CartWheel,
-			Basket,
-			Sandbag,
-			Pig,
-			Sandbag2,
-			Sandbag3,
-			Propeller,
-			Wings,
-			Tailplane,
-			Engine,
-			Rocket,
-			MetalFrame,
-			SmallWheel,
-			MetalWing,
-			MetalTail,
-			Rotor,
-			MotorWheel,
-			TNT,
-			EngineSmall,
-			EngineBig,
-			NormalWheel,
-			Spring,
-			Umbrella,
-			Rope,
-			CokeBottle,
-			KingPig,
-			RedRocket,
-			SodaBottle,
-			PoweredUmbrella,
-			Egg,
-			JetEngine,
-			ObsoleteWheel,
-			SpringBoxingGlove,
-			StickyWheel,
-			GrapplingHook,
-			Pumpkin,
-			Kicker,
-			Gearbox,
-			GoldenPig,
-			PointLight,
-			SpotLight,
-			TimeBomb,
-			MAX
+			Unknown = 0,
+			Balloon = 1,
+			Balloons2 = 2,
+			Balloons3 = 3,
+			Fan = 4,
+			WoodenFrame = 5,
+			Bellows = 6,
+			CartWheel = 7,
+			Basket = 8,
+			Sandbag = 9,
+			Pig = 10,
+			Sandbag2 = 11,
+			Sandbag3 = 12,
+			Propeller = 13,
+			Wings = 14,
+			Tailplane = 15,
+			Engine = 16,
+			Rocket = 17,
+			MetalFrame = 18,
+			SmallWheel = 19,
+			MetalWing = 20,
+			MetalTail = 21,
+			Rotor = 22,
+			MotorWheel = 23,
+			TNT = 24,
+			EngineSmall = 25,
+			EngineBig = 26,
+			NormalWheel = 27,
+			Spring = 28,
+			Umbrella = 29,
+			Rope = 30,
+			CokeBottle = 31,
+			KingPig = 32,
+			RedRocket = 33,
+			SodaBottle = 34,
+			PoweredUmbrella = 35,
+			Egg = 36,
+			JetEngine = 37,
+			ObsoleteWheel = 38,
+			SpringBoxingGlove = 39,
+			StickyWheel = 40,
+			GrapplingHook = 41,
+			Pumpkin = 42,
+			Kicker = 43,
+			Gearbox = 44,
+			GoldenPig = 45,
+			PointLight = 46,
+			SpotLight = 47,
+			TimeBomb = 48,
+			MAX = 49
 		}
 
 		public enum AutoAlignType

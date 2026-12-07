@@ -1,0 +1,105 @@
+// The body of a `unity command script eval` that local-unity-check.sh
+// (explicit_tests) sends to the integration Editor, and that
+// test_explicit_tests_eval.py compiles and runs against Unity's NUnit. It
+// returns the exact full names of the tests a Pipeline test run leaves out as
+// [Explicit], which `test list` may not mark: the list looks at a test's own
+// run state only, a run also at its method and its fixture class
+// (PipelineTestRunner.IsExplicit, by the attribute's name) and leaves out the
+// whole subtree below an [Explicit] node. The test tree is built the way the
+// Unity test framework builds it (NUnit's DefaultTestAssemblyBuilder, one
+// assembly at a time), so the names are NUnit's own: parameterised and
+// generic fixtures, nested classes and TestName included.
+//
+// One assembly or test that cannot be read gives a warning line and is
+// skipped; it never fails the answer. A test it would have named is then
+// expected to run, and the check fails with "planned but not run" naming it,
+// which is safe. Only reflection is used, so the code compiles whatever the
+// eval references. The answer is hex, between markers, so it reads the same
+// however the CLI quotes it: lines "test <TAB> assembly <TAB> name" (the
+// assembly's simple name, which `test list` reports beside each test: the
+// same full name in two assemblies is two tests) and "warning <TAB> text",
+// every field on one line, and a last line "end <TAB> count of test lines",
+// which the reader (unity_test_plan.py --explicit-answer) requires.
+var lines = new System.Collections.Generic.List<string>();
+var count = 0;
+System.Func<object, string, object> get = (target, name) => {
+    if (target == null) return null;
+    var property = target.GetType().GetProperty(name);
+    return property == null ? null : property.GetValue(target, null);
+};
+System.Func<object, bool> marked = member => {
+    var info = member as System.Reflection.MemberInfo;
+    if (info == null) return false;
+    foreach (var attribute in info.GetCustomAttributes(true))
+        if (attribute.GetType().Name == "ExplicitAttribute") return true;
+    return false;
+};
+// A field of an answer line: an exception's message may span lines, which
+// would end the line early (DeepSeek's review of #354).
+System.Func<string, string> oneLine = text =>
+    (text ?? "").Replace("\r\n", " ").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ");
+System.Func<object, string> nameOf = test => {
+    try { return oneLine(System.Convert.ToString(get(test, "FullName"))); }
+    catch (System.Exception) { return "(a test without a name)"; }
+};
+System.Func<System.Exception, string> why = e => oneLine((e.InnerException ?? e).Message);
+var assemblyName = "";
+// A node that cannot be read counts as not [Explicit] (safe: its tests stay
+// expected), and its children are still walked.
+System.Action<object, bool> walk = null;
+walk = (test, under) => {
+    var skipped = under;
+    if (!skipped) {
+        try {
+            skipped = System.Convert.ToString(get(test, "RunState")) == "Explicit"
+                || marked(get(get(test, "Method"), "MethodInfo"))
+                || marked(get(get(test, "TypeInfo"), "Type"));
+        }
+        catch (System.Exception e) {
+            lines.Add("warning\t" + nameOf(test) + ": " + why(e));
+        }
+    }
+    System.Collections.IEnumerable children = null;
+    try { children = get(test, "Tests") as System.Collections.IEnumerable; }
+    catch (System.Exception e) { lines.Add("warning\t" + nameOf(test) + ": " + why(e)); }
+    var any = false;
+    if (children != null)
+        foreach (var child in children) { any = true; walk(child, skipped); }
+    if (!any && skipped) {
+        try {
+            if (!System.Convert.ToBoolean(get(test, "IsSuite"))) {
+                lines.Add("test\t" + assemblyName + "\t" + nameOf(test));
+                count++;
+            }
+        }
+        catch (System.Exception e) { lines.Add("warning\t" + nameOf(test) + ": " + why(e)); }
+    }
+};
+var builderType = System.Type.GetType("NUnit.Framework.Api.DefaultTestAssemblyBuilder, nunit.framework");
+var build = builderType == null ? null : builderType.GetMethod("Build",
+    new[] { typeof(System.Reflection.Assembly), typeof(System.Collections.Generic.IDictionary<string, object>) });
+if (build == null) {
+    lines.Add("warning\tno NUnit test builder (NUnit.Framework.Api.DefaultTestAssemblyBuilder.Build) in this Editor");
+}
+else {
+    foreach (var assembly in System.AppDomain.CurrentDomain.GetAssemblies()) {
+        var name = "(an assembly)";
+        try {
+            name = oneLine(assembly.GetName().Name);
+            assemblyName = name;
+            var tests = false;
+            foreach (var reference in assembly.GetReferencedAssemblies())
+                if (reference.Name == "nunit.framework") tests = true;
+            if (!tests) continue;
+            var suite = build.Invoke(System.Activator.CreateInstance(builderType),
+                new object[] { assembly, new System.Collections.Generic.Dictionary<string, object>() });
+            walk(suite, false);
+        }
+        catch (System.Exception e) {
+            lines.Add("warning\t" + name + ": " + why(e));
+        }
+    }
+}
+lines.Add("end\t" + count);
+var bytes = System.Text.Encoding.UTF8.GetBytes(string.Join("\n", lines));
+return "rs-explicit:" + System.BitConverter.ToString(bytes).Replace("-", "") + ":rs-explicit-end";

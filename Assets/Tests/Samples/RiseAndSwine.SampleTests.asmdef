@@ -1,0 +1,5 @@
+{
+  "name": "RiseAndSwine.SampleTests",
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}

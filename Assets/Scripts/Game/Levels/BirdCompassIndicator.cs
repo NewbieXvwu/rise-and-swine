@@ -91,8 +91,8 @@ namespace RiseAndSwine.Levels
 			for (int pointIndex = 0; pointIndex < pointCount; pointIndex++)
 			{
 				float angleRadians = 1.57079637f - (float)pointIndex * 0.08726647f;
-				float offsetX = 0.9f * Mathf.Cos(angleRadians);
-				float offsetY = 0.9f * Mathf.Sin(angleRadians);
+				float offsetX = 0.9f * FloatMath.Cos(angleRadians);
+				float offsetY = 0.9f * FloatMath.Sin(angleRadians);
 				m_meter.SetPosition(pointIndex, new Vector3(offsetX, offsetY));
 			}
 		}

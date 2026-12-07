@@ -21,10 +21,10 @@ namespace RiseAndSwine.Menus
 
 		public void OpenObjectiveTutorial(string slot)
 		{
-			int num = int.Parse(slot) - 2;
-			if (num >= 0 && num <= 1)
+			int objectiveIndex = int.Parse(slot) - 2;
+			if (objectiveIndex >= 0 && objectiveIndex <= 1)
 			{
-				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[num].m_tutorialBookPage;
+				WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab = m_challenges[objectiveIndex].m_tutorialBookPage;
 				EventManager.Send(new UIEvent(UIEvent.Type.OpenTutorial));
 			}
 			else
@@ -38,32 +38,32 @@ namespace RiseAndSwine.Menus
 		{
 			if (WPFMonoBehaviour.levelManager.IsSandbox || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode)
 			{
-				GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
-				gameObject.SetActive(false);
+				GameObject objectivePanel = transform.Find("ObjectivePanel").gameObject;
+				objectivePanel.SetActive(false);
 				UpdateChallenges();
 			}
 		}
 
 		private void Start()
 		{
-			GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
+			GameObject objectivePanel = transform.Find("ObjectivePanel").gameObject;
 			if (WPFMonoBehaviour.levelManager.IsSandbox)
 			{
-				gameObject.SetActive(false);
+				objectivePanel.SetActive(false);
 				return;
 			}
-			m_objectiveOne = gameObject.transform.Find("ObjectiveSlot1").GetComponent<ObjectiveSlot>();
-			m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
-			m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
+			m_objectiveOne = objectivePanel.transform.Find("ObjectiveSlot1").GetComponent<ObjectiveSlot>();
+			m_objectiveTwo = objectivePanel.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
+			m_objectiveThree = objectivePanel.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
 			if (m_challenges.Count >= 2)
 			{
-				bool flag = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber);
-				bool flag2 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber);
-				if (!flag && flag2)
+				bool firstChallengeCompleted = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber);
+				bool secondChallengeCompleted = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber);
+				if (!firstChallengeCompleted && secondChallengeCompleted)
 				{
-					Challenge value = m_challenges[0];
+					Challenge firstChallenge = m_challenges[0];
 					m_challenges[0] = m_challenges[1];
-					m_challenges[1] = value;
+					m_challenges[1] = firstChallenge;
 				}
 			}
 			if (m_challenges == null || m_challenges.Count == 0)
@@ -71,14 +71,14 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			string currentSceneName = Singleton<GameManager>.Instance.CurrentSceneName;
-			bool flag3 = GameProgress.HasCollectedSnoutCoins(currentSceneName, 0);
-			bool flag4 = GameProgress.HasCollectedSnoutCoins(currentSceneName, m_challenges[0].ChallengeNumber);
-			bool flag5 = GameProgress.HasCollectedSnoutCoins(currentSceneName, m_challenges[1].ChallengeNumber);
-			m_objectiveOne.ShowSnoutReward(!flag3, 1, false);
-			m_objectiveTwo.ShowSnoutReward(!flag4, 1, false);
-			m_objectiveThree.ShowSnoutReward(!flag5, 1, false);
-			bool flag6 = GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName);
-			if (flag6)
+			bool firstSnoutCollected = GameProgress.HasCollectedSnoutCoins(currentSceneName, 0);
+			bool secondSnoutCollected = GameProgress.HasCollectedSnoutCoins(currentSceneName, m_challenges[0].ChallengeNumber);
+			bool thirdSnoutCollected = GameProgress.HasCollectedSnoutCoins(currentSceneName, m_challenges[1].ChallengeNumber);
+			m_objectiveOne.ShowSnoutReward(!firstSnoutCollected, 1, false);
+			m_objectiveTwo.ShowSnoutReward(!secondSnoutCollected, 1, false);
+			m_objectiveThree.ShowSnoutReward(!thirdSnoutCollected, 1, false);
+			bool levelCompleted = GameProgress.IsLevelCompleted(Singleton<GameManager>.Instance.CurrentSceneName);
+			if (levelCompleted)
 			{
 				m_objectiveOne.SetSucceededImmediate();
 			}
@@ -86,8 +86,8 @@ namespace RiseAndSwine.Menus
 			if (m_challenges.Count >= 1)
 			{
 				m_objectiveTwo.SetChallenge(m_challenges[0]);
-				bool flag7 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber);
-				if (flag7)
+				bool firstObjectiveCompleted = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[0].ChallengeNumber);
+				if (firstObjectiveCompleted)
 				{
 					m_objectiveTwo.SetSucceededImmediate();
 				}
@@ -95,8 +95,8 @@ namespace RiseAndSwine.Menus
 			if (m_challenges.Count >= 2)
 			{
 				m_objectiveThree.SetChallenge(m_challenges[1]);
-				bool flag8 = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber);
-				if (flag8)
+				bool secondObjectiveCompleted = GameProgress.IsChallengeCompleted(Singleton<GameManager>.Instance.CurrentSceneName, m_challenges[1].ChallengeNumber);
+				if (secondObjectiveCompleted)
 				{
 					m_objectiveThree.SetSucceededImmediate();
 				}
@@ -109,10 +109,10 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			GameObject gameObject = transform.Find("ObjectivePanel").gameObject;
+			GameObject objectivePanel = transform.Find("ObjectivePanel").gameObject;
 			m_challenges = WPFMonoBehaviour.levelManager.Challenges;
-			m_objectiveTwo = gameObject.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
-			m_objectiveThree = gameObject.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
+			m_objectiveTwo = objectivePanel.transform.Find("ObjectiveSlot2").GetComponent<ObjectiveSlot>();
+			m_objectiveThree = objectivePanel.transform.Find("ObjectiveSlot3").GetComponent<ObjectiveSlot>();
 			if (m_challenges.Count >= 1)
 			{
 				m_objectiveTwo.SetChallenge(m_challenges[0]);

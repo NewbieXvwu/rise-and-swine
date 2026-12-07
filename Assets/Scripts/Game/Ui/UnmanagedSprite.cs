@@ -47,8 +47,8 @@ namespace RiseAndSwine.Ui
 
 		public void RebuildMesh()
 		{
-			MeshFilter mf = GetComponent(typeof(MeshFilter)) as MeshFilter;
-			CreatePlane(mf, m_spriteWidth, m_spriteHeight);
+			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
+			CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
 			MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 			if (m_updateCollider)
 			{
@@ -58,10 +58,10 @@ namespace RiseAndSwine.Ui
 
 		public void ResetSize()
 		{
-			Texture texture = GetComponent<Renderer>().sharedMaterial.mainTexture;
-			float artScale = ArtScale.For(texture);
-			m_textureWidth = m_width * Mathf.RoundToInt(texture.width / artScale) / m_atlasGridSubdivisions;
-			m_textureHeight = m_height * Mathf.RoundToInt(texture.height / artScale) / m_atlasGridSubdivisions;
+			Texture mainTexture = GetComponent<Renderer>().sharedMaterial.mainTexture;
+			float artScale = ArtScale.For(mainTexture);
+			m_textureWidth = m_width * Mathf.RoundToInt(mainTexture.width / artScale) / m_atlasGridSubdivisions;
+			m_textureHeight = m_height * Mathf.RoundToInt(mainTexture.height / artScale) / m_atlasGridSubdivisions;
 			m_spriteWidth = (int)(m_scale * (float)(m_textureWidth - 2 * m_border));
 			m_spriteHeight = (int)(m_scale * (float)(m_textureHeight - 2 * m_border));
 			RebuildMesh();
@@ -77,26 +77,26 @@ namespace RiseAndSwine.Ui
 			m_UVy = UVy;
 			m_width = width;
 			m_height = height;
-			Vector2[] array = CalculateUVs(m_UVx, m_UVy, m_width, m_height);
-			m_uvRect = new Rect(array[0].x, array[0].y, array[2].x - array[0].x, array[2].y - array[0].y);
-			m_spriteMesh.uv = array;
+			Vector2[] uvs = CalculateUVs(m_UVx, m_UVy, m_width, m_height);
+			m_uvRect = new Rect(uvs[0].x, uvs[0].y, uvs[2].x - uvs[0].x, uvs[2].y - uvs[0].y);
+			m_spriteMesh.uv = uvs;
 		}
 
 		public Vector2[] CalculateUVs(int UVx, int UVy, int width, int height)
 		{
-			float num = 1f / (float)m_atlasGridSubdivisions;
-			float num2 = 0.00048828125f;
-			float num3 = (float)m_border / 1024f;
-			float num4 = (float)UVx * num + num2 + num3;
-			float num5 = (float)UVy * num + num2 + num3;
-			float x = num4 + num * (float)width - 2f * num2 - 2f * num3;
-			float y = num5 + num * (float)height - 2f * num2 - 2f * num3;
+			float cellSize = 1f / (float)m_atlasGridSubdivisions;
+			float texelInset = 0.00048828125f;
+			float borderInset = (float)m_border / 1024f;
+			float uMin = (float)UVx * cellSize + texelInset + borderInset;
+			float vMin = (float)UVy * cellSize + texelInset + borderInset;
+			float uMax = uMin + cellSize * (float)width - 2f * texelInset - 2f * borderInset;
+			float vMax = vMin + cellSize * (float)height - 2f * texelInset - 2f * borderInset;
 			return new Vector2[]
 			{
-				new Vector2(num4, num5),
-				new Vector2(num4, y),
-				new Vector2(x, y),
-				new Vector2(x, num5)
+				new Vector2(uMin, vMin),
+				new Vector2(uMin, vMax),
+				new Vector2(uMax, vMax),
+				new Vector2(uMax, vMin)
 			};
 		}
 
@@ -111,8 +111,8 @@ namespace RiseAndSwine.Ui
 
 		public void CreatePlane(MeshFilter mf, int width, int height)
 		{
-			float num = (float)width * 10f / 768f;
-			float num2 = (float)height * 10f / 768f;
+			float halfWidth = (float)width * 10f / 768f;
+			float halfHeight = (float)height * 10f / 768f;
 			mf.sharedMesh = new Mesh
 			{
 				name = string.Concat(new object[]
@@ -124,10 +124,10 @@ namespace RiseAndSwine.Ui
 				}),
 				vertices = new Vector3[]
 				{
-					new Vector3(-num, -num2, 0f),
-					new Vector3(-num, num2, 0f),
-					new Vector3(num, num2, 0f),
-					new Vector3(num, -num2, 0f)
+					new Vector3(-halfWidth, -halfHeight, 0f),
+					new Vector3(-halfWidth, halfHeight, 0f),
+					new Vector3(halfWidth, halfHeight, 0f),
+					new Vector3(halfWidth, -halfHeight, 0f)
 				},
 				triangles = new int[]
 				{
@@ -146,14 +146,14 @@ namespace RiseAndSwine.Ui
 
 		private void UpdateCollider()
 		{
-			BoxCollider component = GetComponent<BoxCollider>();
-			if (component)
+			BoxCollider boxCollider = GetComponent<BoxCollider>();
+			if (boxCollider)
 			{
-				float z = component.size.z;
-				component.center = SpriteMesh.bounds.center;
-				Vector3 size = 2f * SpriteMesh.bounds.extents;
-				size.z = z;
-				component.size = size;
+				float colliderDepth = boxCollider.size.z;
+				boxCollider.center = SpriteMesh.bounds.center;
+				Vector3 colliderSize = 2f * SpriteMesh.bounds.extents;
+				colliderSize.z = colliderDepth;
+				boxCollider.size = colliderSize;
 			}
 		}
 
@@ -161,18 +161,18 @@ namespace RiseAndSwine.Ui
 		{
 			if (!Application.isPlaying)
 			{
-				MeshFilter component = transform.GetComponent<MeshFilter>();
-				if (!component)
+				MeshFilter meshFilter = transform.GetComponent<MeshFilter>();
+				if (!meshFilter)
 				{
 					return;
 				}
 				Material material = GetComponent<Renderer>().sharedMaterial;
 				if (material && material.mainTexture)
 				{
-					Texture texture = material.mainTexture;
-					float artScale = ArtScale.For(texture);
-					m_textureWidth = m_width * Mathf.RoundToInt(texture.width / artScale) / m_atlasGridSubdivisions;
-					m_textureHeight = m_height * Mathf.RoundToInt(texture.height / artScale) / m_atlasGridSubdivisions;
+					Texture mainTexture = material.mainTexture;
+					float artScale = ArtScale.For(mainTexture);
+					m_textureWidth = m_width * Mathf.RoundToInt(mainTexture.width / artScale) / m_atlasGridSubdivisions;
+					m_textureHeight = m_height * Mathf.RoundToInt(mainTexture.height / artScale) / m_atlasGridSubdivisions;
 					if (m_spriteWidth == 0)
 					{
 						m_spriteWidth = (int)(m_scale * (float)m_textureWidth);
@@ -181,9 +181,9 @@ namespace RiseAndSwine.Ui
 					{
 						m_spriteHeight = (int)(m_scale * (float)m_textureHeight);
 					}
-					if (!component.sharedMesh)
+					if (!meshFilter.sharedMesh)
 					{
-						CreatePlane(component, m_spriteWidth, m_spriteHeight);
+						CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
 						MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 					}
 				}

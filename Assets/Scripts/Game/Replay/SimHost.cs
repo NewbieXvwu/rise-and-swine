@@ -10,6 +10,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using RiseAndSwine.Core;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Ui;
@@ -186,6 +187,13 @@ namespace RiseAndSwine.Replay
 				// PlayFabManager live in the SingletonSpawner, and HatchManager's
 				// login (StartGameSession disables it) would go through both.
 				ReplayFixture.Offline = true;
+				ModSessionInfo modSession = ModLoaderRuntime.Session;
+				if (!modSession.IsAutomation || modSession.LoadedModIds.Count != 0)
+				{
+					throw new InvalidOperationException(
+						$"SimHost requires an Automation session with zero loaded mods (got {modSession.Kind}, {modSession.LoadedModIds.Count} mod(s)).");
+				}
+				Debug.Log($"[SimHost] modSession={modSession.Kind} loadedMods={modSession.LoadedModIds.Count}");
 				Debug.Log(OfflineMessage);
 				if (startedSession)
 				{
@@ -459,10 +467,22 @@ namespace RiseAndSwine.Replay
 				{
 					case "hello":
 						Only(request, "cmd");
+						ModSessionInfo sessionInfo = ModLoaderRuntime.Session;
+						var loadedModsArray = new JArray();
+						for (int i = 0; i < sessionInfo.LoadedModIds.Count; i++)
+						{
+							loadedModsArray.Add(sessionInfo.LoadedModIds[i]);
+						}
 						reply["protocol"] = ProtocolVersion;
 						reply["unity"] = Application.unityVersion;
 						reply["platform"] = Application.platform.ToString();
 						reply["timestep"] = m_timestep;
+						reply["modSession"] = new JObject
+						{
+							["kind"] = sessionInfo.Kind.ToString(),
+							["profileName"] = sessionInfo.ProfileName ?? string.Empty,
+							["loadedModIds"] = loadedModsArray,
+						};
 						break;
 					case "inventory":
 					{

@@ -36,7 +36,7 @@ namespace RiseAndSwine.Levels
 
 		public float WakeUpProgress()
 		{
-			return Mathf.Pow(m_disturbance / 2.5f, 0.75f);
+			return FloatMath.Pow(m_disturbance / 2.5f, 0.75f);
 		}
 
 		public bool IsAwake()
@@ -362,12 +362,12 @@ namespace RiseAndSwine.Levels
 		{
 			Vector3 result = Vector3.zero;
 			Vector3 vector = -relativeTargetPosition.normalized;
-			float num = Mathf.Atan2(vector.y, vector.x);
-			Vector3 vector2 = 3.2f * new Vector3(Mathf.Cos(num), Mathf.Sin(num), 0f);
+			float num = FloatMath.Atan2(vector.y, vector.x);
+			Vector3 vector2 = 3.2f * new Vector3(FloatMath.Cos(num), FloatMath.Sin(num), 0f);
 			float f = num + 0.04363323f;
 			float num2 = num - 0.04363323f;
-			Vector3 vector3 = 3.2f * new Vector3(Mathf.Cos(f), Mathf.Sin(f), 0f);
-			Vector3 vector4 = 3.2f * new Vector3(Mathf.Cos(num2), Mathf.Sin(num2), 0f);
+			Vector3 vector3 = 3.2f * new Vector3(FloatMath.Cos(f), FloatMath.Sin(f), 0f);
+			Vector3 vector4 = 3.2f * new Vector3(FloatMath.Cos(num2), FloatMath.Sin(num2), 0f);
 			float num3 = SimulateShot(vector3, relativeTargetPosition, targetVelocity, targetAcceleration);
 			float num4 = SimulateShot(vector4, relativeTargetPosition, targetVelocity, targetAcceleration);
 			float num5;
@@ -390,7 +390,7 @@ namespace RiseAndSwine.Levels
 			{
 				float num8 = num;
 				num += num6 * num7;
-				vector2 = 3.2f * new Vector3(Mathf.Cos(num), Mathf.Sin(num), 0f);
+				vector2 = 3.2f * new Vector3(FloatMath.Cos(num), FloatMath.Sin(num), 0f);
 				float num9 = SimulateShot(vector2, relativeTargetPosition, targetVelocity, targetAcceleration);
 				if (num9 < num5)
 				{
@@ -403,7 +403,7 @@ namespace RiseAndSwine.Levels
 					num7 *= 0.5f;
 					if (i < 5)
 					{
-						vector4 = 3.2f * new Vector3(Mathf.Cos(num + 0.1f * num7 * num6 * 0.0174532924f), Mathf.Sin(num + num6 * num7 * 0.0174532924f), 0f);
+						vector4 = 3.2f * new Vector3(FloatMath.Cos(num + 0.1f * num7 * num6 * 0.0174532924f), FloatMath.Sin(num + num6 * num7 * 0.0174532924f), 0f);
 						float num10 = SimulateShot(vector4, relativeTargetPosition, targetVelocity, targetAcceleration);
 						if (num10 > num5)
 						{
@@ -418,7 +418,7 @@ namespace RiseAndSwine.Levels
 		private void Aim()
 		{
 			m_timer += Time.deltaTime;
-			float num = Mathf.Min(Mathf.Pow(m_timer * 17f, 0.5f), 3.5f);
+			float num = Mathf.Min(Mathf.Sqrt(m_timer * 17f), 3.5f);
 			float num2 = Vector3.Distance(m_target.transform.position, transform.position);
 			Vector3 position = m_target.transform.position;
 			position.z = 0f;

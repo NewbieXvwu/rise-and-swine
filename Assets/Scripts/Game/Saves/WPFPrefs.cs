@@ -18,21 +18,48 @@ namespace RiseAndSwine.Saves
 		internal static string TestProfilePath { get; set; }
 #endif
 
+		// The base save root for the vanilla game and the profiles/ and mods/
+		// directories. Game code reads PersistentDataPath, never SaveRoot
+		// directly (tools/namecheck enforces both).
+		internal static string SaveRoot
+		{
+			get
+			{
+#if UNITY_EDITOR
+				return ModLoaderBootstrap.EditorRootOverride ?? Application.persistentDataPath;
+#elif UNITY_STANDALONE_OSX
+				return WPFPrefs.MacSaveDirectory();
+#else
+				return Application.persistentDataPath;
+#endif
+			}
+		}
+
 		// The folder every save file lives in. Game code uses this, never
-		// Application.persistentDataPath (tools/namecheck enforces it).
+		// Application.persistentDataPath or WPFPrefs.SaveRoot (tools/namecheck enforces it).
 		internal static string PersistentDataPath
 		{
 			get
 			{
 #if UNITY_EDITOR
-				// The SimHost sets only ReplayFixture.ProfilePath; it must never
-				// load or save the everyday profile either.
-				return TestProfilePath ?? PhysicsReplay.ProfilePath ?? ReplayFixture.ProfilePath ?? Application.persistentDataPath;
-#elif UNITY_STANDALONE_OSX
-				return ReplayFixture.ProfilePath ?? WPFPrefs.MacSaveDirectory();
+				// The PlayMode smoke test redirects TestProfilePath, and PhysicsReplay /
+				// SimHost redirect ProfilePath; check those before falling back to the
+				// mod-loader session directory (or SaveRoot in EditMode).
+				string overridePath = TestProfilePath ?? PhysicsReplay.ProfilePath ?? ReplayFixture.ProfilePath;
 #else
-				return ReplayFixture.ProfilePath ?? Application.persistentDataPath;
+				string overridePath = ReplayFixture.ProfilePath;
 #endif
+				if (overridePath != null)
+				{
+					return overridePath;
+				}
+#if UNITY_EDITOR
+				if (!Application.isPlaying)
+				{
+					return SaveRoot;
+				}
+#endif
+				return ModLoaderBootstrap.ResolveSessionSaveDirectory();
 			}
 		}
 

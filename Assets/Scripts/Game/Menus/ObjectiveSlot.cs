@@ -32,21 +32,21 @@ namespace RiseAndSwine.Menus
 		{
 			foreach (Challenge.IconPlacement iconPlacement in challenge.Icons)
 			{
-				GameObject gameObject = Instantiate<GameObject>(iconPlacement.icon);
-				gameObject.transform.parent = transform;
-				gameObject.transform.localPosition = iconPlacement.position;
-				Material sharedMaterial = gameObject.GetComponent<Renderer>().sharedMaterial;
-				gameObject.GetComponent<Renderer>().sharedMaterial = AtlasMaterials.Instance.GetCachedMaterialInstance(sharedMaterial, AtlasMaterials.MaterialType.PartZ);
-				gameObject.transform.localScale = new Vector3(iconPlacement.scale, iconPlacement.scale, 1f);
+				GameObject iconObject = Instantiate<GameObject>(iconPlacement.icon);
+				iconObject.transform.parent = transform;
+				iconObject.transform.localPosition = iconPlacement.position;
+				Material sharedMaterial = iconObject.GetComponent<Renderer>().sharedMaterial;
+				iconObject.GetComponent<Renderer>().sharedMaterial = AtlasMaterials.Instance.GetCachedMaterialInstance(sharedMaterial, AtlasMaterials.MaterialType.PartZ);
+				iconObject.transform.localScale = new Vector3(iconPlacement.scale, iconPlacement.scale, 1f);
 				TimeChallenge timeChallenge = challenge as TimeChallenge;
 				if (timeChallenge)
 				{
 					TimeSpan timeSpan = TimeSpan.FromSeconds((double)timeChallenge.TimeLimit());
-					string text = string.Format("{0:D2}:{1:D2}", timeSpan.Minutes, timeSpan.Seconds);
-					TextMeshPro[] componentsInChildren = GetComponentsInChildren<TextMeshPro>();
-					for (int i = 0; i < componentsInChildren.Length; i++)
+					string formattedTime = string.Format("{0:D2}:{1:D2}", timeSpan.Minutes, timeSpan.Seconds);
+					TextMeshPro[] timeTexts = GetComponentsInChildren<TextMeshPro>();
+					for (int timeTextIndex = 0; timeTextIndex < timeTexts.Length; timeTextIndex++)
 					{
-						componentsInChildren[i].text = text;
+						timeTexts[timeTextIndex].text = formattedTime;
 					}
 				}
 			}
@@ -54,35 +54,35 @@ namespace RiseAndSwine.Menus
 
 		public void SetChallenge(GoalChallenge challenge)
 		{
-			GameObject gameObject = Instantiate<GameObject>(challenge.Icon.icon);
-			gameObject.transform.parent = transform;
-			gameObject.transform.localPosition = challenge.Icon.position;
-			gameObject.transform.localScale = new Vector3(challenge.Icon.scale, challenge.Icon.scale, 1f);
-			Material sharedMaterial = gameObject.GetComponent<Renderer>().sharedMaterial;
-			gameObject.GetComponent<Renderer>().sharedMaterial = AtlasMaterials.Instance.GetCachedMaterialInstance(sharedMaterial, AtlasMaterials.MaterialType.PartZ);
+			GameObject iconObject = Instantiate<GameObject>(challenge.Icon.icon);
+			iconObject.transform.parent = transform;
+			iconObject.transform.localPosition = challenge.Icon.position;
+			iconObject.transform.localScale = new Vector3(challenge.Icon.scale, challenge.Icon.scale, 1f);
+			Material sharedMaterial = iconObject.GetComponent<Renderer>().sharedMaterial;
+			iconObject.GetComponent<Renderer>().sharedMaterial = AtlasMaterials.Instance.GetCachedMaterialInstance(sharedMaterial, AtlasMaterials.MaterialType.PartZ);
 		}
 
 		public void ShowSnoutReward(bool show = true, int count = 0, bool parentToParent = true)
 		{
-			Transform transform = base.transform.Find("SnoutReward");
-			if (transform != null)
+			Transform snoutReward = base.transform.Find("SnoutReward");
+			if (snoutReward != null)
 			{
-				transform.gameObject.SetActive(show);
+				snoutReward.gameObject.SetActive(show);
 				if (show)
 				{
-					for (int i = 0; i < 5; i++)
+					for (int snoutIndex = 0; snoutIndex < 5; snoutIndex++)
 					{
-						Transform transform2 = transform.Find(string.Format("SnoutReward{0:00}", i + 1));
-						if (transform2)
+						Transform snout = snoutReward.Find(string.Format("SnoutReward{0:00}", snoutIndex + 1));
+						if (snout)
 						{
-							transform2.gameObject.SetActive(i < count);
+							snout.gameObject.SetActive(snoutIndex < count);
 						}
 					}
 				}
 			}
 			if (parentToParent)
 			{
-				transform.parent = transform.parent.parent;
+				snoutReward.parent = snoutReward.parent.parent;
 			}
 		}
 

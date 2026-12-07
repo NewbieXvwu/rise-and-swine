@@ -3,11 +3,11 @@
 # A baked level's components see these values earlier than the binary loader's; each is reviewed
 # in .agents/notes/implemented/architecture/2026-12-04-level-baker-pilot.md. Keep sorted.
 read LevelManager.Awake: ?.size (unbound) in Wings.ChangeVisualConnections
-read LevelManager.Awake: LevelManager.m_DessertsCount (other) in LevelManager.LevelDessertsCount.get
 read LevelManager.Awake: LevelManager.m_collectPartBoxesSandbox (other) in LevelManager.CollectPartBoxesSandbox.get
 read LevelManager.Awake: LevelManager.m_collectPartBoxesSandbox (other) in LevelManager.GetPartTypeCount
 read LevelManager.Awake: LevelManager.m_constructionGridRows (other) in LevelManager.ConstructionGridRows.get
 read LevelManager.Awake: LevelManager.m_darkLevel (own) in LevelManager.OnDataLoaded
+read LevelManager.Awake: LevelManager.m_dessertsCount (other) in LevelManager.LevelDessertsCount.get
 read LevelManager.Awake: LevelManager.m_disablePigCollisions (other) in LevelManager.DisablePigCollisions.get
 read LevelManager.Awake: LevelManager.m_extraPartsForSecondStar (other) in LevelManager.GetPartTypeCount
 read LevelManager.Awake: LevelManager.m_oneStarContraption (other) in LevelManager.OneStarContraption.get
