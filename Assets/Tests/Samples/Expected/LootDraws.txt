@@ -1,0 +1,226 @@
+unlocked 81 of 241 skins
+seed 20181205 {"s0":20181205,"s1":-1221394166,"s2":-772553997,"s3":556070112}
+0 loot-crate Regular any -> Part_Pumpkin_01_SET Pumpkin Regular | {"s0":-772553997,"s1":556070112,"s2":-1089528503,"s3":-1877253901}
+0 craftable Regular any -> Part_Pig_01_SET Pig Regular | {"s0":-1089528503,"s1":-1877253901,"s2":-542061479,"s3":-650796869}
+0 random Regular any -> Part_SodaBottle_01_SET SodaBottle Regular | {"s0":-1877253901,"s1":-542061479,"s2":-650796869,"s3":504826753}
+0 loot-crate Regular locked -> none | {"s0":-542061479,"s1":-650796869,"s2":504826753,"s3":1430318152}
+0 craftable Regular locked -> none | {"s0":-650796869,"s1":504826753,"s2":1430318152,"s3":214642877}
+0 random Regular locked -> none | {"s0":-650796869,"s1":504826753,"s2":1430318152,"s3":214642877}
+0 loot-crate Common any -> Part_Pig_04_SET Pig Common | {"s0":1430318152,"s1":214642877,"s2":2022668775,"s3":-563986828}
+0 craftable Common any -> Part_EngineBig_02_SET EngineBig Common | {"s0":2022668775,"s1":-563986828,"s2":-1944933540,"s3":-653710149}
+0 random Common any -> Part_Balloons2_02_SET Balloons2 Common | {"s0":-563986828,"s1":-1944933540,"s2":-653710149,"s3":-632670660}
+0 loot-crate Common locked -> Part_Balloon_03_SET Balloon Common | {"s0":-653710149,"s1":-632670660,"s2":353641119,"s3":205857578}
+0 craftable Common locked -> Part_Engine_07_SET Engine Common | {"s0":353641119,"s1":205857578,"s2":-1665549587,"s3":399082640}
+0 random Common locked -> Part_Balloon_02_SET Balloon Common | {"s0":205857578,"s1":-1665549587,"s2":399082640,"s3":-1552065492}
+0 loot-crate Rare any -> Part_WoodenFrame_04_SET WoodenFrame Rare | {"s0":399082640,"s1":-1552065492,"s2":-2046531814,"s3":-683947035}
+0 craftable Rare any -> Part_Egg_03_SET Egg Rare | {"s0":-2046531814,"s1":-683947035,"s2":-1936901994,"s3":-984053481}
+0 random Rare any -> Part_MetalFrame_09_SET MetalFrame Rare | {"s0":-683947035,"s1":-1936901994,"s2":-984053481,"s3":1623267857}
+0 loot-crate Rare locked -> Part_MotorWheel_04_SET MotorWheel Rare | {"s0":-984053481,"s1":1623267857,"s2":1772917007,"s3":-1946133212}
+0 craftable Rare locked -> Part_EngineSmall_08_SET EngineSmall Rare | {"s0":1772917007,"s1":-1946133212,"s2":-1928237694,"s3":-446103645}
+0 random Rare locked -> Part_Sandbag_03_SET Sandbag Rare | {"s0":-1946133212,"s1":-1928237694,"s2":-446103645,"s3":-398381336}
+0 loot-crate Epic any -> Part_CartWheel_10_SET CartWheel Epic | {"s0":-446103645,"s1":-398381336,"s2":1713809337,"s3":1616751490}
+0 craftable Epic any -> Part_MetalFrame_10_SET MetalFrame Epic | {"s0":1713809337,"s1":1616751490,"s2":-1033185843,"s3":599627014}
+0 random Epic any -> Part_Balloon_05_SET Balloon Epic | {"s0":1616751490,"s1":-1033185843,"s2":599627014,"s3":1895163303}
+0 loot-crate Epic locked -> Part_SpringBoxingGlove_04_SET SpringBoxingGlove Epic | {"s0":599627014,"s1":1895163303,"s2":-42380928,"s3":1764308831}
+0 craftable Epic locked -> Part_Bellows_05_SET Bellows Epic | {"s0":-42380928,"s1":1764308831,"s2":-1493988647,"s3":2046073725}
+0 random Epic locked -> Part_TNT_04_SET TNT Epic | {"s0":1764308831,"s1":-1493988647,"s2":2046073725,"s3":1312174226}
+0 loot-crate Legendary any -> Part_TNT_06_SET TNT Legendary | {"s0":2046073725,"s1":1312174226,"s2":1854236100,"s3":1411026831}
+0 craftable Legendary any -> Part_SmallWheel_08_SET SmallWheel Legendary | {"s0":1854236100,"s1":1411026831,"s2":-1981228798,"s3":1990580749}
+0 random Legendary any -> Part_PlanePropeller_10_SET Propeller Legendary | {"s0":1411026831,"s1":-1981228798,"s2":1990580749,"s3":860568152}
+0 loot-crate Legendary locked -> Part_PlanePropeller_10_SET Propeller Legendary | {"s0":1990580749,"s1":860568152,"s2":-1280463543,"s3":2084721399}
+0 craftable Legendary locked -> Part_Egg_06_SET Egg Legendary | {"s0":-1280463543,"s1":2084721399,"s2":611293888,"s3":1318911471}
+0 random Legendary locked -> Part_CokeBottle_05_SET CokeBottle Legendary | {"s0":2084721399,"s1":611293888,"s2":1318911471,"s3":-1870276976}
+0 predefined Regular -> none | {"s0":611293888,"s1":1318911471,"s2":-1870276976,"s3":-29426787}
+0 predefined Common -> Part_StickyWheel_02_SET StickyWheel Common | {"s0":-1870276976,"s1":-29426787,"s2":-1495283968,"s3":251995569}
+0 predefined Rare -> none | {"s0":-1870276976,"s1":-29426787,"s2":-1495283968,"s3":251995569}
+0 predefined Epic -> none | {"s0":-1870276976,"s1":-29426787,"s2":-1495283968,"s3":251995569}
+0 predefined Legendary -> none | {"s0":-1870276976,"s1":-29426787,"s2":-1495283968,"s3":251995569}
+1 loot-crate Regular any -> Part_EngineBig_01_SET EngineBig Regular | {"s0":-29426787,"s1":-1495283968,"s2":251995569,"s3":-1316338793}
+1 craftable Regular any -> Part_NormalWheel_01_SET NormalWheel Regular | {"s0":-1495283968,"s1":251995569,"s2":-1316338793,"s3":-1201560536}
+1 random Regular any -> Part_PointLight_01_SET PointLight Regular | {"s0":251995569,"s1":-1316338793,"s2":-1201560536,"s3":-522284061}
+1 loot-crate Regular locked -> none | {"s0":251995569,"s1":-1316338793,"s2":-1201560536,"s3":-522284061}
+1 craftable Regular locked -> none | {"s0":251995569,"s1":-1316338793,"s2":-1201560536,"s3":-522284061}
+1 random Regular locked -> none | {"s0":251995569,"s1":-1316338793,"s2":-1201560536,"s3":-522284061}
+1 loot-crate Common any -> Part_TNT_02_SET TNT Common | {"s0":-1316338793,"s1":-1201560536,"s2":-522284061,"s3":-959444252}
+1 craftable Common any -> Part_PlanePropeller_09_SET Propeller Common | {"s0":-1201560536,"s1":-522284061,"s2":-959444252,"s3":631603026}
+1 random Common any -> Part_WoodenFrame_10_SET WoodenFrame Common | {"s0":-522284061,"s1":-959444252,"s2":631603026,"s3":-1873748182}
+1 loot-crate Common locked -> Part_PlanePropeller_05_SET Propeller Common | {"s0":-959444252,"s1":631603026,"s2":-1873748182,"s3":-2080045240}
+1 craftable Common locked -> Part_Rope_02_SET Rope Common | {"s0":631603026,"s1":-1873748182,"s2":-2080045240,"s3":-1027294714}
+1 random Common locked -> Part_SmallWheel_02_SET SmallWheel Common | {"s0":-1873748182,"s1":-2080045240,"s2":-1027294714,"s3":-862645533}
+1 loot-crate Rare any -> Part_Kicker_5 Kicker Rare | {"s0":-2080045240,"s1":-1027294714,"s2":-862645533,"s3":-634769964}
+1 craftable Rare any -> Part_MotorWheel_03_SET MotorWheel Rare | {"s0":-1027294714,"s1":-862645533,"s2":-634769964,"s3":1991855774}
+1 random Rare any -> Part_KingPig_03_SET KingPig Rare | {"s0":-862645533,"s1":-634769964,"s2":1991855774,"s3":-1857364283}
+1 loot-crate Rare locked -> Part_Kicker_3 Kicker Rare | {"s0":-634769964,"s1":1991855774,"s2":-1857364283,"s3":-181615611}
+1 craftable Rare locked -> Part_Sandbag_06_SET Sandbag Rare | {"s0":1991855774,"s1":-1857364283,"s2":-181615611,"s3":2128811001}
+1 random Rare locked -> Part_Rotor_06_SET Rotor Rare | {"s0":-1857364283,"s1":-181615611,"s2":2128811001,"s3":-1030590715}
+1 loot-crate Epic any -> Part_WoodenFrame_05_SET WoodenFrame Epic | {"s0":-181615611,"s1":2128811001,"s2":-1030590715,"s3":99171684}
+1 craftable Epic any -> Part_Pig_15_SET 5 Pig Epic | {"s0":2128811001,"s1":-1030590715,"s2":99171684,"s3":-1770595024}
+1 random Epic any -> Part_Pig_15_SET 5 Pig Epic | {"s0":-1030590715,"s1":99171684,"s2":-1770595024,"s3":-261330724}
+1 loot-crate Epic locked -> Part_Gearbox_05_SET Gearbox Epic | {"s0":99171684,"s1":-1770595024,"s2":-261330724,"s3":-1579689069}
+1 craftable Epic locked -> Part_Kicker_4 Kicker Epic | {"s0":-1770595024,"s1":-261330724,"s2":-1579689069,"s3":-308686640}
+1 random Epic locked -> Part_Rotor_07_SET Rotor Epic | {"s0":-261330724,"s1":-1579689069,"s2":-308686640,"s3":-853143794}
+1 loot-crate Legendary any -> Part_GrapplingHook_06_SET GrapplingHook Legendary | {"s0":-1579689069,"s1":-308686640,"s2":-853143794,"s3":1587524862}
+1 craftable Legendary any -> Part_Pig_18_SET Pig Legendary | {"s0":-308686640,"s1":-853143794,"s2":1587524862,"s3":1099692029}
+1 random Legendary any -> Part_CokeBottle_05_SET CokeBottle Legendary | {"s0":-853143794,"s1":1587524862,"s2":1099692029,"s3":1656205388}
+1 loot-crate Legendary locked -> Part_PlanePropeller_10_SET Propeller Legendary | {"s0":1587524862,"s1":1099692029,"s2":1656205388,"s3":-1626038933}
+1 craftable Legendary locked -> Part_GrapplingHook_06_SET GrapplingHook Legendary | {"s0":1099692029,"s1":1656205388,"s2":-1626038933,"s3":1016066611}
+1 random Legendary locked -> Part_Egg_06_SET Egg Legendary | {"s0":1656205388,"s1":-1626038933,"s2":1016066611,"s3":581295680}
+1 predefined Regular -> none | {"s0":1656205388,"s1":-1626038933,"s2":1016066611,"s3":581295680}
+1 predefined Common -> none | {"s0":1656205388,"s1":-1626038933,"s2":1016066611,"s3":581295680}
+1 predefined Rare -> none | {"s0":1656205388,"s1":-1626038933,"s2":1016066611,"s3":581295680}
+1 predefined Epic -> none | {"s0":1656205388,"s1":-1626038933,"s2":1016066611,"s3":581295680}
+1 predefined Legendary -> none | {"s0":1656205388,"s1":-1626038933,"s2":1016066611,"s3":581295680}
+2 loot-crate Regular any -> Part_Engine_01_SET Engine Regular | {"s0":-1626038933,"s1":1016066611,"s2":581295680,"s3":-45138040}
+2 craftable Regular any -> Part_Rope_01_SET Rope Regular | {"s0":1016066611,"s1":581295680,"s2":-45138040,"s3":-963962225}
+2 random Regular any -> Part_WoodenTail_01_SET Tailplane Regular | {"s0":581295680,"s1":-45138040,"s2":-963962225,"s3":-2049542649}
+2 loot-crate Regular locked -> none | {"s0":581295680,"s1":-45138040,"s2":-963962225,"s3":-2049542649}
+2 craftable Regular locked -> none | {"s0":581295680,"s1":-45138040,"s2":-963962225,"s3":-2049542649}
+2 random Regular locked -> none | {"s0":581295680,"s1":-45138040,"s2":-963962225,"s3":-2049542649}
+2 loot-crate Common any -> Part_Pig_11_SET 1 Pig Common | {"s0":-45138040,"s1":-963962225,"s2":-2049542649,"s3":-1987186909}
+2 craftable Common any -> Part_CartWheel_03_SET CartWheel Common | {"s0":-963962225,"s1":-2049542649,"s2":-1987186909,"s3":230306533}
+2 random Common any -> Part_WoodenWings_02_SET Wings Common | {"s0":-2049542649,"s1":-1987186909,"s2":230306533,"s3":-1820651841}
+2 loot-crate Common locked -> Part_EngineSmall_07_SET EngineSmall Common | {"s0":-1987186909,"s1":230306533,"s2":-1820651841,"s3":-1523895143}
+2 craftable Common locked -> Part_Umbrella_07_SET Umbrella Common | {"s0":230306533,"s1":-1820651841,"s2":-1523895143,"s3":1127818216}
+2 random Common locked -> Part_MetalFrame_06_SET MetalFrame Common | {"s0":-1820651841,"s1":-1523895143,"s2":1127818216,"s3":-1614275472}
+2 loot-crate Rare any -> Part_StickyWheel_03_SET StickyWheel Rare | {"s0":-1523895143,"s1":1127818216,"s2":-1614275472,"s3":-728893504}
+2 craftable Rare any -> Part_Gearbox_06_SET Gearbox Rare | {"s0":1127818216,"s1":-1614275472,"s2":-728893504,"s3":687775284}
+2 random Rare any -> Part_EngineBig_03_SET EngineBig Rare | {"s0":-1614275472,"s1":-728893504,"s2":687775284,"s3":-1571627360}
+2 loot-crate Rare locked -> Part_Gearbox_06_SET Gearbox Rare | {"s0":-728893504,"s1":687775284,"s2":-1571627360,"s3":2108062982}
+2 craftable Rare locked -> Part_Kicker_3 Kicker Rare | {"s0":687775284,"s1":-1571627360,"s2":2108062982,"s3":-970017147}
+2 random Rare locked -> Part_EngineBig_05_SET EngineBig Rare | {"s0":-1571627360,"s1":2108062982,"s2":-970017147,"s3":452829002}
+2 loot-crate Epic any -> Part_MetalFrame_05_SET MetalFrame Epic | {"s0":2108062982,"s1":-970017147,"s2":452829002,"s3":779019627}
+2 craftable Epic any -> Part_Pig_09_SET Pig Epic | {"s0":-970017147,"s1":452829002,"s2":779019627,"s3":1617880045}
+2 random Epic any -> Part_Sandbags3_04_SET Sandbag3 Epic | {"s0":452829002,"s1":779019627,"s2":1617880045,"s3":-750261253}
+2 loot-crate Epic locked -> Part_Fan_04_SET Fan Epic | {"s0":779019627,"s1":1617880045,"s2":-750261253,"s3":632699158}
+2 craftable Epic locked -> Part_EngineBig_04_SET EngineBig Epic | {"s0":1617880045,"s1":-750261253,"s2":632699158,"s3":2091566454}
+2 random Epic locked -> Part_Pig_17_SET Pig Epic | {"s0":-750261253,"s1":632699158,"s2":2091566454,"s3":1808543877}
+2 loot-crate Legendary any -> Part_Egg_06_SET Egg Legendary | {"s0":632699158,"s1":2091566454,"s2":1808543877,"s3":-2026367436}
+2 craftable Legendary any -> Part_TNT_06_SET TNT Legendary | {"s0":2091566454,"s1":1808543877,"s2":-2026367436,"s3":332591436}
+2 random Legendary any -> Part_PointLight_05_SET PointLight Legendary | {"s0":1808543877,"s1":-2026367436,"s2":332591436,"s3":964233013}
+2 loot-crate Legendary locked -> Part_TNT_06_SET TNT Legendary | {"s0":-2026367436,"s1":332591436,"s2":964233013,"s3":859525255}
+2 craftable Legendary locked -> Part_CokeBottle_05_SET CokeBottle Legendary | {"s0":332591436,"s1":964233013,"s2":859525255,"s3":1962240354}
+2 random Legendary locked -> Part_Bellows_07_SET Bellows Legendary | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+2 predefined Regular -> none | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+2 predefined Common -> none | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+2 predefined Rare -> none | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+2 predefined Epic -> none | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+2 predefined Legendary -> none | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 0 -> Part_Kicker_5 Kicker Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 1 -> Part_NormalWheel_03_SET NormalWheel Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 2 -> Part_CartWheel_04_SET CartWheel Common | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 3 -> Part_Balloons3_01_SET Balloons3 Regular | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 4 -> Part_Balloons3_01_SET Balloons3 Regular | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 5 -> Part_SpringBoxingGlove_04_SET SpringBoxingGlove Epic | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 6 -> Part_Balloons2_04_SET Balloons2 Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 7 -> Part_Pig_16_SET Pig Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 8 -> Part_PoweredUmbrella_02_SET PoweredUmbrella Common | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 9 -> Part_StickyWheel_01_SET StickyWheel Regular | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 10 -> Part_Rope_01_SET Rope Regular | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 11 -> Part_EngineBig_06_SET EngineBig Epic | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 12 -> Part_WoodenWings_03_SET Wings Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 13 -> Part_Umbrella_03_SET Umbrella Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 14 -> Part_Rocket_02_SET Rocket Common | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 15 -> Part_Sandbag_02_SET Sandbag Common | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 42 -> Part_RedRocket_04_SET RedRocket Epic | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 1234567 -> Part_Rotor_03_SET Rotor Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 20181205 -> Part_RedRocket_02_SET RedRocket Common | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite 2147483647 -> Part_PoweredUmbrella_01_SET PoweredUmbrella Regular | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite -1 -> Part_SpotLight_01_SET SpotLight Regular | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+kings-favorite -2147483648 -> Part_StickyWheel_03_SET StickyWheel Rare | {"s0":964233013,"s1":859525255,"s2":1962240354,"s3":-265703903}
+== Progress.dat
+<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Boolean key="Part_CartWheel_02_SET" value="True" />
+  <Boolean key="Part_CartWheel_05_SET" value="True" />
+  <Boolean key="Part_CartWheel_08_SET" value="True" />
+  <Boolean key="Part_CartWheel_11_SET" value="True" />
+  <Boolean key="Part_Balloon_04_SET" value="True" />
+  <Boolean key="Part_Balloon_07_SET" value="True" />
+  <Boolean key="Part_Balloons2_03_SET" value="True" />
+  <Boolean key="Part_Balloons2_06_SET" value="True" />
+  <Boolean key="Part_WoodenFrame_02_SET" value="True" />
+  <Boolean key="Part_WoodenFrame_05_SET" value="True" />
+  <Boolean key="Part_WoodenFrame_08_SET" value="True" />
+  <Boolean key="Part_Fan_02_SET" value="True" />
+  <Boolean key="Part_Fan_05_SET" value="True" />
+  <Boolean key="Part_Bellows_03_SET" value="True" />
+  <Boolean key="Part_Bellows_06_SET" value="True" />
+  <Boolean key="Part_Sandbag_02_SET" value="True" />
+  <Boolean key="Part_Sandbag_05_SET" value="True" />
+  <Boolean key="Part_Sandbags2_03_SET" value="True" />
+  <Boolean key="Part_Sandbags3_03_SET" value="True" />
+  <Boolean key="Part_PlanePropeller_03_SET" value="True" />
+  <Boolean key="Part_PlanePropeller_06_SET" value="True" />
+  <Boolean key="Part_PlanePropeller_09_SET" value="True" />
+  <Boolean key="Part_WoodenWings_03_SET" value="True" />
+  <Boolean key="Part_WoodenTail_02_SET" value="True" />
+  <Boolean key="Part_Engine_02_SET" value="True" />
+  <Boolean key="Part_Engine_05_SET" value="True" />
+  <Boolean key="Part_Rocket_02_SET" value="True" />
+  <Boolean key="Part_MetalFrame_02_SET" value="True" />
+  <Boolean key="Part_MetalFrame_05_SET" value="True" />
+  <Boolean key="Part_MetalFrame_08_SET" value="True" />
+  <Boolean key="Part_MetalFrame_11_SET" value="True" />
+  <Boolean key="Part_SmallWheel_03_SET" value="True" />
+  <Boolean key="Part_SmallWheel_06_SET" value="True" />
+  <Boolean key="Part_MetalWings_02_SET" value="True" />
+  <Boolean key="Part_MetalTail_02_SET" value="True" />
+  <Boolean key="Part_Rotor_02_SET" value="True" />
+  <Boolean key="Part_Rotor_05_SET" value="True" />
+  <Boolean key="Part_Rotor_08_SET" value="True" />
+  <Boolean key="Part_MotorWheel_02_SET" value="True" />
+  <Boolean key="Part_MotorWheel_05_SET" value="True" />
+  <Boolean key="Part_TNT_02_SET" value="True" />
+  <Boolean key="Part_TNT_05_SET" value="True" />
+  <Boolean key="Part_EngineSmall_03_SET" value="True" />
+  <Boolean key="Part_EngineSmall_06_SET" value="True" />
+  <Boolean key="Part_EngineSmall_09_SET" value="True" />
+  <Boolean key="Part_EngineBig_03_SET" value="True" />
+  <Boolean key="Part_EngineBig_06_SET" value="True" />
+  <Boolean key="Part_NormalWheel_03_SET" value="True" />
+  <Boolean key="Part_NormalWheel_06_SET" value="True" />
+  <Boolean key="Part_Spring_03_SET" value="True" />
+  <Boolean key="Part_Umbrella_03_SET" value="True" />
+  <Boolean key="Part_Umbrella_06_SET" value="True" />
+  <Boolean key="Part_Rope_03_SET" value="True" />
+  <Boolean key="Part_CokeBottle_03_SET" value="True" />
+  <Boolean key="Part_KingPig_02_SET" value="True" />
+  <Boolean key="Part_KingPig_05_SET" value="True" />
+  <Boolean key="Part_RedRocket_02_SET" value="True" />
+  <Boolean key="Part_SodaBottle_02_SET" value="True" />
+  <Boolean key="Part_SodaBottle_05_SET" value="True" />
+  <Boolean key="Part_PoweredUmbrella_04_SET" value="True" />
+  <Boolean key="Part_Egg_04_SET" value="True" />
+  <Boolean key="Part_SpringBoxingGlove_02_SET" value="True" />
+  <Boolean key="Part_SpringBoxingGlove_05_SET" value="True" />
+  <Boolean key="Part_StickyWheel_04_SET" value="True" />
+  <Boolean key="Part_GrapplingHook_04_SET" value="True" />
+  <Boolean key="Part_Kicker_2" value="True" />
+  <Boolean key="Part_Kicker_5" value="True" />
+  <Boolean key="Part_Gearbox_04_SET" value="True" />
+  <Boolean key="Part_GoldenPig_02_SET" value="True" />
+  <Boolean key="Part_PointLight_02_SET" value="True" />
+  <Boolean key="Part_PointLight_05_SET" value="True" />
+  <Boolean key="Part_SpotLight_04_SET" value="True" />
+  <Boolean key="Part_Balloons3_04_SET" value="True" />
+  <Boolean key="Part_Balloons3_07_SET" value="True" />
+  <Boolean key="Part_Pig_02_SET" value="True" />
+  <Boolean key="Part_Pig_05_SET" value="True" />
+  <Boolean key="Part_Pig_08_SET" value="True" />
+  <Boolean key="Part_Pig_11_SET 1" value="True" />
+  <Boolean key="Part_Pig_12_SET 2" value="True" />
+  <Boolean key="Part_Pig_18_SET" value="True" />
+  <Boolean key="Part_Pig_20_SET" value="True" />
+  <Boolean key="Pre_FirstRewardGiven" value="True" />
+  <Int32 key="Pre_RewardsGiven" value="10" />
+  <Boolean key="Pre_RewardGiven_EngineBig" value="True" />
+  <Boolean key="Pre_RewardGiven_Balloon" value="True" />
+  <Boolean key="Pre_RewardGiven_Engine" value="True" />
+  <Boolean key="Pre_RewardGiven_WoodenFrame" value="True" />
+  <Boolean key="Pre_RewardGiven_Egg" value="True" />
+  <Boolean key="Pre_RewardGiven_MotorWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_EngineSmall" value="True" />
+  <Boolean key="Pre_RewardGiven_CartWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_MetalFrame" value="True" />
+  <Boolean key="Pre_RewardGiven_StickyWheel" value="True" />
+</data>

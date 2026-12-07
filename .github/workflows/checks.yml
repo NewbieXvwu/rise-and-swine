@@ -16,7 +16,9 @@ jobs:
   check:
     name: Repository checks
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The name checker self-test alone takes 21-28 minutes now, so 30 cancelled
+    # most PR runs (12-07: #325, #320, #331 and most pushes to main).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
         with:
