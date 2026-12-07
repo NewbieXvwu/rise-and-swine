@@ -80,7 +80,10 @@ namespace RiseAndSwine.Parts
 		};
 
 		private static readonly ReadOnlyCollection<Row> s_inLegacyOrder = new ReadOnlyCollection<Row>(s_rows);
-		private static readonly Dictionary<int, Row> s_byInteger = new Dictionary<int, Row>();
+		// Indexed by the stored integer, so ToId, which the contraption
+		// migration calls per part, is an array read. A slot without a row
+		// holds ResourceId.None.
+		private static readonly ResourceId[] s_idByInteger = new ResourceId[s_rows[s_rows.Length - 1].Integer + 1];
 		private static readonly Dictionary<string, Row> s_bySaveName = new Dictionary<string, Row>(StringComparer.Ordinal);
 		private static readonly Dictionary<ResourceId, Row> s_byId = new Dictionary<ResourceId, Row>();
 
@@ -90,7 +93,7 @@ namespace RiseAndSwine.Parts
 			// depends on a hash.
 			foreach (Row row in s_rows)
 			{
-				s_byInteger.Add(row.Integer, row);
+				s_idByInteger[row.Integer] = row.Id;
 				s_bySaveName.Add(row.SaveName, row);
 				s_byId.Add(row.Id, row);
 			}
@@ -110,9 +113,10 @@ namespace RiseAndSwine.Parts
 			{
 				return ResourceId.None;
 			}
-			if (s_byInteger.TryGetValue(integer, out Row row))
+			// The unsigned compare also rejects negative integers.
+			if ((uint)integer < (uint)s_idByInteger.Length && s_idByInteger[integer].IsValid)
 			{
-				return row.Id;
+				return s_idByInteger[integer];
 			}
 			Debug.LogError($"{nameof(LegacyPartIds)}: {integer} is not a part integer.");
 			return ResourceId.None;
