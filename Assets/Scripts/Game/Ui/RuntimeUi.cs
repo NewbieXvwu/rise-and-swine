@@ -536,6 +536,40 @@ namespace RiseAndSwine.Ui
 		// their font assets loaded until the Editor quit (PlayModeObjectLeakTests).
 		private const HideFlags Unsaved = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
 
+#if UNITY_EDITOR
+		// Unloading is not enough for the font assets on Unity 7.0: after the code
+		// reload that empties the caches below, something outside them still
+		// holds every font asset a Play mode session made, and they stay loaded
+		// until the Editor quits. Destroying them when the Editor is back in Edit
+		// mode frees them on 6.7 and 7.0 alike; the panels that drew with them are
+		// gone by then, and the next Play session makes new ones.
+		[UnityEditor.InitializeOnLoadMethod]
+		private static void DestroyFontAssetsAfterPlayMode()
+		{
+			UnityEditor.EditorApplication.playModeStateChanged -= RuntimeUi.OnPlayModeStateChanged;
+			UnityEditor.EditorApplication.playModeStateChanged += RuntimeUi.OnPlayModeStateChanged;
+		}
+
+		private static void OnPlayModeStateChanged(UnityEditor.PlayModeStateChange change)
+		{
+			if (change != UnityEditor.PlayModeStateChange.EnteredEditMode)
+			{
+				return;
+			}
+			var made = new HashSet<FontAsset>(RuntimeUi.s_chains.Values);
+			made.UnionWith(RuntimeUi.s_assets.Values);
+			RuntimeUi.s_chains.Clear();
+			RuntimeUi.s_assets.Clear();
+			foreach (FontAsset fontAsset in made)
+			{
+				if (fontAsset != null)
+				{
+					UnityEngine.Object.DestroyImmediate(fontAsset);
+				}
+			}
+		}
+#endif
+
 		private static readonly Dictionary<Font, FontAsset> s_assets = new Dictionary<Font, FontAsset>();
 
 		private static readonly Dictionary<string, FontAsset> s_chains = new Dictionary<string, FontAsset>();
