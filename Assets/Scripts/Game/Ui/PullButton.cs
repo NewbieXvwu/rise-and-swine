@@ -22,12 +22,12 @@ namespace RiseAndSwine.Ui
 				{
 					if (pullType == PullButton.PullType.Rotation)
 					{
-						float num = targetTf.localEulerAngles.z;
-						if (num > 0f)
+						float angle = targetTf.localEulerAngles.z;
+						if (angle > 0f)
 						{
-							num -= 360f;
+							angle -= 360f;
 						}
-						targetTf.localEulerAngles = Vector3.Slerp(Vector3.forward * num, originalPosition, Time.deltaTime * 20f);
+						targetTf.localEulerAngles = Vector3.Slerp(Vector3.forward * angle, originalPosition, Time.deltaTime * 20f);
 					}
 				}
 				else
@@ -81,38 +81,38 @@ namespace RiseAndSwine.Ui
 			}
 			else if (input.type == InputEvent.EventType.Drag && isDragging)
 			{
-				Vector3 vector = hudCamera.ScreenToWorldPoint(input.position);
-				float num = (vector.y - lastPosition.y) * dragScale;
-				lastPosition = vector;
+				Vector3 worldPosition = hudCamera.ScreenToWorldPoint(input.position);
+				float dragDelta = (worldPosition.y - lastPosition.y) * dragScale;
+				lastPosition = worldPosition;
 				PullType pullType = this.pullType;
 				if (pullType != PullButton.PullType.Position)
 				{
 					if (pullType == PullButton.PullType.Rotation)
 					{
-						float num2 = targetTf.localEulerAngles.z;
-						if (num2 > 0f)
+						float angle = targetTf.localEulerAngles.z;
+						if (angle > 0f)
 						{
-							num2 -= 360f;
+							angle -= 360f;
 						}
-						float num3 = num2 + num;
-						if (num3 < activatePosition.z)
+						float newAngle = angle + dragDelta;
+						if (newAngle < activatePosition.z)
 						{
 							targetTf.localEulerAngles = activatePosition;
 							Activate();
 						}
-						else if (num3 > originalPosition.z)
+						else if (newAngle > originalPosition.z)
 						{
 							targetTf.localEulerAngles = originalPosition;
 						}
 						else
 						{
-							targetTf.localEulerAngles = Vector3.forward * num3;
+							targetTf.localEulerAngles = Vector3.forward * newAngle;
 						}
 					}
 				}
 				else
 				{
-					targetTf.Translate(Vector3.up * num);
+					targetTf.Translate(Vector3.up * dragDelta);
 					if (targetTf.localPosition.y < activatePosition.y)
 					{
 						targetTf.localPosition = activatePosition;

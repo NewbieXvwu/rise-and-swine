@@ -24,18 +24,18 @@ namespace RiseAndSwine.Ui
 			}
 			if (input.type == InputEvent.EventType.Drag)
 			{
-				Vector3 vector = input.position - m_dragStart;
-				vector /= (float)Screen.height;
-				float num;
+				Vector3 dragVector = input.position - m_dragStart;
+				dragVector /= (float)Screen.height;
+				float swipeDistance;
 				if (m_directional)
 				{
-					num = Vector3.Dot(m_direction.normalized, vector);
+					swipeDistance = Vector3.Dot(m_direction.normalized, dragVector);
 				}
 				else
 				{
-					num = vector.magnitude;
+					swipeDistance = dragVector.magnitude;
 				}
-				if (num > m_thresholdDistance)
+				if (swipeDistance > m_thresholdDistance)
 				{
 					m_button.Activate();
 				}
