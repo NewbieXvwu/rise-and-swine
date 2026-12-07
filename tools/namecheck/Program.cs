@@ -21,6 +21,8 @@ internal static class Program
 	{
 		var root = FindRoot();
 		var selfTest = false;
+		int? selfTestWorkers = null;
+		(int Index, int Count)? selfTestShard = null;
 		var updateSnapshots = false;
 		var writeStyleBaseline = false;
 		string? styleBase = null;
@@ -40,6 +42,22 @@ internal static class Program
 				case "--self-test":
 					selfTest = true;
 					break;
+				case "--self-test-workers" when i + 1 < args.Length && int.TryParse(args[i + 1], out var workers) && workers > 0:
+					// How many processes run the fixture cases; 1 runs them here.
+					selfTestWorkers = workers;
+					i++;
+					break;
+				case "--self-test-shard" when i + 1 < args.Length:
+					// A worker of --self-test (SelfTestShards): index/count.
+					var shard = args[++i].Split('/');
+					if (shard.Length != 2 || !int.TryParse(shard[0], out var index) || !int.TryParse(shard[1], out var count) || index < 0 || index >= count)
+					{
+						Console.Error.WriteLine($"namecheck: --self-test-shard needs index/count, not {args[i]}");
+						return 2;
+					}
+					selfTest = true;
+					selfTestShard = (index, count);
+					break;
 				case "--update-snapshots":
 					updateSnapshots = true;
 					break;
@@ -56,7 +74,7 @@ internal static class Program
 					break;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>]] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -66,7 +84,7 @@ internal static class Program
 
 		if (selfTest)
 		{
-			return SelfTest.Run(root);
+			return SelfTest.Run(root, selfTestWorkers, selfTestShard);
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);

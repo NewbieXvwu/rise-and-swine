@@ -99,7 +99,7 @@ internal static class PartTypeUses
 			.Where(Directory.Exists)
 			.SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
 			.OrderBy(path => path, StringComparer.Ordinal)
-			.Select(path => CSharpSyntaxTree.ParseText(Sources.Read(path), options, path));
+			.Select(path => Sources.Parse(Sources.Read(path), options, path));
 		var trees = model.SyntaxTrees.Concat(others).ToArray();
 		var compilation = CSharpCompilation.Create("PartTypeUses", trees,
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
@@ -116,7 +116,7 @@ internal static class PartTypeUses
 			var found = new SortedSet<(int Line, int Column)>();
 			foreach (var symbols in PhysicsQueryChecks.SymbolSets(text))
 			{
-				var variant = symbols.Length == 0 ? tree : CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), tree.FilePath);
+				var variant = symbols.Length == 0 ? tree : Sources.Parse(text, options.WithPreprocessorSymbols(symbols), tree.FilePath);
 				var semantics = (variant == tree ? compilation : compilation.ReplaceSyntaxTree(tree, variant)).GetSemanticModel(variant);
 				var unit = variant.GetCompilationUnitRoot();
 				// The names a reference can have: the type's own and every

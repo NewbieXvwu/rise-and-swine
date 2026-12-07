@@ -12,18 +12,36 @@ namespace NameCheck;
 /// </summary>
 internal static class SelfTest
 {
-	public static int Run(string root)
+	/// <summary>
+	/// Runs the self-test. Without a shard, checks the parity and style cases
+	/// here and runs the fixture cases in worker processes (SelfTestShards);
+	/// with one, runs that worker's share of the fixture cases.
+	/// </summary>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null)
 	{
 		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
-			var failures = GameCodeParity(root);
-			var parityFailures = failures.Count;
-			CheckStyle(fixture, failures);
-			if (failures.Count > parityFailures)
+			var failures = new List<string>();
+			if (shard == null)
 			{
-				Console.Error.WriteLine(string.Join('\n', failures));
-				return 1;
+				failures = GameCodeParity(root);
+				var parityFailures = failures.Count;
+				CheckStyle(fixture, failures);
+				if (failures.Count > parityFailures)
+				{
+					Console.Error.WriteLine(string.Join('\n', failures));
+					return 1;
+				}
+				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (count > 1)
+				{
+					return SelfTestShards.Run(root, count, failures, s_breakages, s_cleanChanges);
+				}
+			}
+			else
+			{
+				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
 			WriteLevelInitReads(fixture);
@@ -1502,6 +1520,11 @@ internal static class SelfTest
 				return 1;
 			}
 
+			if (shard != null)
+			{
+				SelfTestShards.Report(s_cases, s_casesRun, s_breakages, s_cleanChanges);
+				return 0;
+			}
 			Console.WriteLine($"Namecheck self-test passed ({s_breakages} deliberate breakages detected, {s_cleanChanges} harmless changes accepted).");
 			return 0;
 		}
@@ -1529,6 +1552,29 @@ internal static class SelfTest
 	private static int s_breakages;
 
 	private static int s_cleanChanges;
+
+	// Every worker runs the setup between the fixture cases, and the cases
+	// numbered (in the order they come) Index, Index + Count, ... themselves.
+	private static (int Index, int Count) s_shard = (0, 1);
+
+	private static int s_cases;
+
+	private static int s_casesRun;
+
+	// The cases a single worker runs together, in order (the ones against a
+	// Git base), are not numbered.
+	private static bool FirstWorker => s_shard.Index == 0;
+
+	/// <summary>Numbers the next fixture case; true when this worker runs it.</summary>
+	private static bool Mine()
+	{
+		if (s_cases++ % s_shard.Count != s_shard.Index)
+		{
+			return false;
+		}
+		s_casesRun++;
+		return true;
+	}
 
 	private static void CheckStyle(string root, List<string> failures)
 	{
@@ -2227,6 +2273,10 @@ internal static class SelfTest
 	// keeps its allowance; a deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
+		if (!FirstWorker)
+		{
+			return;
+		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
 		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
 		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
@@ -2294,6 +2344,10 @@ internal static class SelfTest
 		Action mutate,
 		Action cleanup)
 	{
+		if (!Mine())
+		{
+			return;
+		}
 		s_cleanChanges++;
 		// The reviewed initializer reads name the members they read, so a
 		// change that renames one is checked against the snapshot regenerated
@@ -2316,15 +2370,18 @@ internal static class SelfTest
 		}
 	}
 
-	/// <summary>Restores the files to their current contents.</summary>
+	/// <summary>
+	/// Restores the files to their current bytes, byte order mark included, so
+	/// each case starts from the same fixture whichever cases ran before it.
+	/// </summary>
 	private static Action Restorer(params string[] paths)
 	{
-		var saved = paths.Select(p => (p, File.ReadAllText(p))).ToList();
+		var saved = paths.Select(p => (p, File.ReadAllBytes(p))).ToList();
 		return () =>
 		{
-			foreach (var (path, text) in saved)
+			foreach (var (path, bytes) in saved)
 			{
-				File.WriteAllText(path, text);
+				File.WriteAllBytes(path, bytes);
 			}
 		};
 	}
@@ -2337,6 +2394,10 @@ internal static class SelfTest
 		Action? cleanup,
 		params string[] expected)
 	{
+		if (!Mine())
+		{
+			return;
+		}
 		s_breakages++;
 		// A breakage aimed at another check can also change which members
 		// level initializers read (a renamed field); its author would
@@ -2618,6 +2679,14 @@ internal static class SelfTest
 				File.WriteAllText(Path.Combine(nested, "SelfTestNested.cs"), "namespace SelfTest\n{\n\tpublic static class SelfTestNested\n\t{\n\t}\n}\n");
 			},
 			() => Directory.Delete(nested, recursive: true));
+
+		// The cases against a Git base build on one another and on the commit
+		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
+		// runs them all.
+		if (!FirstWorker)
+		{
+			return;
+		}
 
 		// Against a base: the snapshot with the probe's API is committed (the
 		// probe file itself stays untracked), and each case regenerates the

@@ -754,6 +754,18 @@ the expected problem:
 
 CI runs it on every pull request.
 
+Every fixture case runs all the checks on the whole copy, a few seconds of
+Roslyn binding each, so the cases run in worker processes
+(`SelfTestShards.cs`): one per processor, at most 8;
+`--self-test-workers <n>` sets the number, and 1 runs everything in one
+process. Each worker builds its own copy, asserts that it passes, runs
+the setup between the cases and every n-th case itself; the cases against
+a Git base (part type uses, the modding API's version rules) build on one
+another and all run in the first worker. The workers must all count the
+same cases and together run each once. Every check reuses the syntax tree
+of a file it or another check already parsed from the same text
+(`Sources.Parse`), so a case parses only the files it changed.
+
 ## Limits
 
 - Only `Assets/Scripts/**/*.cs` is modelled. Package scripts have no source
