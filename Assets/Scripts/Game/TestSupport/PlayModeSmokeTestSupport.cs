@@ -385,13 +385,16 @@ namespace RiseAndSwine.TestSupport
 						UnityEngine.Object.FindAnyObjectByType<CompactEpisodeSelector>() != null,
 					"episode selection", SceneLoadTimeout);
 				yield return Frames(SettleFrames);
-				yield return CheckSelectionButtons("the episode selection");
+				// The episodes' buttons keep their data actions unless their
+				// content is limited, which it is not here, so the episode face
+				// may have none to compare; its sandboxes have.
+				int episodeButtons = CheckSelectionButtons();
 				// The sandboxes are the rotated-in set; SetRotation is what the
 				// toggle button's rotation calls. Their buttons start once shown.
 				CompactEpisodeSelector selector = UnityEngine.Object.FindAnyObjectByType<CompactEpisodeSelector>();
 				selector.SetRotation(1f);
 				yield return Frames(SettleFrames);
-				yield return CheckSelectionButtons("the episode selection's sandboxes");
+				RequireSelectionButtons(episodeButtons + CheckSelectionButtons(), "the episode selection");
 				selector.SetRotation(-1f);
 				yield return Frames(2);
 
@@ -400,7 +403,7 @@ namespace RiseAndSwine.TestSupport
 					() => SceneManager.GetActiveScene().name == "RaceLevelSelection" && !Loader.isLoadingLevel,
 					"the race level selection", SceneLoadTimeout);
 				yield return Frames(SettleFrames);
-				yield return CheckSelectionButtons("the race level selection");
+				RequireSelectionButtons(CheckSelectionButtons(), "the race level selection");
 
 				// No menu leads here any more (LoadSandboxLevelSelection opens the
 				// episode selection's sandboxes), but the scene ships and its
@@ -410,16 +413,21 @@ namespace RiseAndSwine.TestSupport
 					() => SceneManager.GetActiveScene().name == "SandboxLevelSelection" && !Loader.isLoadingLevel,
 					"the sandbox level selection", SceneLoadTimeout);
 				yield return Frames(SettleFrames);
-				yield return CheckSelectionButtons("the sandbox level selection");
+				RequireSelectionButtons(CheckSelectionButtons(), "the sandbox level selection");
 			}
 
-			private static IEnumerator CheckSelectionButtons(string scene)
+			// The number of buttons the check compared in the active scene.
+			private static int CheckSelectionButtons()
 			{
 				string error = SelectionButtonActionCheck.Check(out int checkedButtons);
 				Require(error == null, error);
+				return checkedButtons;
+			}
+
+			private static void RequireSelectionButtons(int checkedButtons, string scene)
+			{
 				Require(checkedButtons > 0, "SelectionButtonActionCheck found no button in " + scene + " that code gives an action.");
 				Debug.Log("SelectionButtonActionCheck: " + checkedButtons + " button(s) in " + scene + " match their old SetMethod calls.");
-				yield break;
 			}
 
 			private static IEnumerator Frames(int count)
