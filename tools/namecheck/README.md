@@ -649,9 +649,13 @@ string or a delegate. Every one must either be reset or be listed in
   call, and types whose initializers must not run early).
 - The value is written exactly like the member's initializer (Roslyn's
   syntactic equivalence), or is `default`, `null`, `false` or a zero constant
-  when there is none; `Clear()` only empties a collection that the
-  initializer creates empty and that nothing else assigns. So a reset is a
-  no-op after a domain reload, in the Editor and in the player.
+  when there is none; `Clear()` only empties a base class library collection
+  that the initializer creates empty (no items, and a constructor that takes
+  at most a capacity and comparers) and that nothing else assigns. A reset
+  method holds nothing else but `event -= Handler; event += Handler;` pairs,
+  and a static constructor that registers a reset holds only registrations.
+  So a reset is a no-op after a domain reload, in the Editor and in the
+  player.
 - A `[RuntimeInitializeOnLoadMethod]` reset runs the type initializer when Play
   mode starts instead of when the game first uses the type. Its type, and the
   type of every member it resets, may have no static constructor, and each of

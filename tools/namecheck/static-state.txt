@@ -43,6 +43,9 @@ StaticState.s_resets	domain	The resets registered by initialized generic types a
 [Assets/Scripts/Game/Core/TimeFormatter.cs]
 TimeFormatter.sb	cleared	A scratch builder that both formatting methods empty with Remove(0, Length) before they append to it.
 
+[Assets/Scripts/Game/Localization/CjkFontFallback.cs]
+CjkFontFallback.s_originalNames	domain	The fallback names each font had before this class changed them; a font that stays loaded between Play sessions keeps the changed names, so clearing the record would make the next session take them for the original order.
+
 [Assets/Scripts/Game/Levels/ObjectDeserializer.cs]
 ObjectDeserializer.KnownUnresolved	const	A fixed set of names that is only read with Contains.
 ObjectDeserializer.s_legacyNames	cache	The [LevelDataName] aliases of a type, read by reflection from code, which cannot change while the domain lives.

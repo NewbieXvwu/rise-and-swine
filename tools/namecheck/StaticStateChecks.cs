@@ -153,7 +153,7 @@ internal static class StaticStateChecks
 			}
 		}
 
-		FindResets(compilation, scope, members);
+		var resetMethods = FindResets(compilation, scope, members);
 		var resetStatements = members.Values.SelectMany(member => member.Resets.Select(reset => reset.Reset)).ToHashSet();
 		FindWrites(root, compilation, trees, members, resetStatements);
 
@@ -165,6 +165,7 @@ internal static class StaticStateChecks
 
 		var entries = Load(root, listPaths, found);
 		Validate(members.Values, entries, compilation, found);
+		CheckResetMethods(resetMethods, found);
 		CheckSubscriptions(compilation, scope, found);
 		s_last = (root, vendoredKey, trees, listPaths.ToArray(), listTexts, found);
 		problems.AddRange(found);
@@ -361,8 +362,13 @@ internal static class StaticStateChecks
 	private static bool RunsOnPlay(MethodDeclarationSyntax method) =>
 		method.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => CodeModel.IsAttribute(attribute, ResetAttribute));
 
-	private static void FindResets(Compilation compilation, List<(string Relative, SyntaxTree Tree)> scope, Dictionary<ISymbol, Member> members)
+	// Returns each [RuntimeInitializeOnLoadMethod(SubsystemRegistration)] method
+	// that resets a member and each static constructor that registers a reset,
+	// with the expressions recognized as resets.
+	private static List<(BaseMethodDeclarationSyntax Method, HashSet<ExpressionSyntax> Resets)> FindResets(Compilation compilation,
+		List<(string Relative, SyntaxTree Tree)> scope, Dictionary<ISymbol, Member> members)
 	{
+		var found = new List<(BaseMethodDeclarationSyntax, HashSet<ExpressionSyntax>)>();
 		foreach (var (_, tree) in scope)
 		{
 			SemanticModel? semantic = null;
@@ -374,6 +380,7 @@ internal static class StaticStateChecks
 					ConstructorDeclarationSyntax constructor when Has(constructor.Modifiers, SyntaxKind.StaticKeyword) => Registered(constructor),
 					_ => null,
 				};
+				var recognized = new HashSet<ExpressionSyntax>();
 				foreach (var reset in resets ?? Enumerable.Empty<ExpressionSyntax>())
 				{
 					semantic ??= compilation.GetSemanticModel(tree);
@@ -381,11 +388,78 @@ internal static class StaticStateChecks
 						&& members.TryGetValue(symbol, out var member))
 					{
 						member.Resets.Add((method, reset));
+						recognized.Add(reset);
 					}
+				}
+				if (recognized.Count > 0)
+				{
+					found.Add((method, recognized));
+				}
+			}
+		}
+		return found;
+	}
+
+	/// <summary>
+	/// A reset method runs in every fresh player and every Editor Play session,
+	/// so anything in it besides putting members back would change a startup
+	/// that a domain reload leaves alone. A [RuntimeInitializeOnLoadMethod] reset
+	/// method may hold only resets and `event -= Handler; event += Handler;`
+	/// pairs (a subscription that must exist once per session). A static
+	/// constructor that registers a reset holds only the registrations: it is
+	/// new, so anything else would be new work at type initialization. A
+	/// registered lambda runs only after an earlier Play session in the same
+	/// domain, never in a fresh one, so it may also call methods.
+	/// </summary>
+	private static void CheckResetMethods(List<(BaseMethodDeclarationSyntax Method, HashSet<ExpressionSyntax> Resets)> methods, List<string> problems)
+	{
+		foreach (var (method, resets) in methods)
+		{
+			var file = CodeModel.Relative(Root, method.SyntaxTree.FilePath);
+			var statements = method.Body?.Statements.ToList() ?? new List<StatementSyntax>();
+			for (var i = 0; i < statements.Count; i++)
+			{
+				var statement = statements[i];
+				bool allowed;
+				if (method is ConstructorDeclarationSyntax)
+				{
+					allowed = statement is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax invocation } && IsRegistration(invocation);
+				}
+				else if (statement is ExpressionStatementSyntax expression && resets.Contains(expression.Expression))
+				{
+					allowed = true;
+				}
+				else
+				{
+					allowed = SubscriptionPair(statements, i);
+				}
+				if (!allowed)
+				{
+					problems.Add($"{file}:{Line(statement)}: {MethodName(method)} resets static state, so it may only "
+						+ (method is ConstructorDeclarationSyntax
+							? "register resets with StaticState.ResetOnPlay"
+							: "put members back (member = initializer; member.Clear();) and remove-then-add an event handler")
+						+ $"; {Flat(statement)} would change a startup that a domain reload leaves alone");
 				}
 			}
 		}
 	}
+
+	// `a -= h;` followed by `a += h;`, or the `+=` of such a pair.
+	private static bool SubscriptionPair(List<StatementSyntax> statements, int index)
+	{
+		static AssignmentExpressionSyntax? Assignment(StatementSyntax statement, SyntaxKind kind) =>
+			statement is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax assignment } && assignment.IsKind(kind) ? assignment : null;
+		static bool Pair(StatementSyntax remove, StatementSyntax add) =>
+			Assignment(remove, SyntaxKind.SubtractAssignmentExpression) is { } r && Assignment(add, SyntaxKind.AddAssignmentExpression) is { } a
+			&& SyntaxFactory.AreEquivalent(r.Left, a.Left) && SyntaxFactory.AreEquivalent(r.Right, a.Right);
+		return index + 1 < statements.Count && Pair(statements[index], statements[index + 1])
+			|| index > 0 && Pair(statements[index - 1], statements[index]);
+	}
+
+	private static bool IsRegistration(InvocationExpressionSyntax invocation) =>
+		invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: RegisterMethod, Expression: var owner }
+		&& RightmostName(owner) == RegistryType && invocation.ArgumentList.Arguments.Count == 1;
 
 	// The top-level statements of the lambdas a static constructor passes to
 	// StaticState.ResetOnPlay: a generic type cannot hold a
@@ -395,8 +469,7 @@ internal static class StaticStateChecks
 		(constructor.Body?.Statements ?? default).OfType<ExpressionStatementSyntax>()
 			.Select(statement => statement.Expression)
 			.OfType<InvocationExpressionSyntax>()
-			.Where(invocation => invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: RegisterMethod, Expression: var owner }
-				&& RightmostName(owner) == RegistryType && invocation.ArgumentList.Arguments.Count == 1)
+			.Where(IsRegistration)
 			.Select(invocation => invocation.ArgumentList.Arguments[0].Expression)
 			.SelectMany(argument => argument switch
 			{
@@ -423,9 +496,10 @@ internal static class StaticStateChecks
 			{
 				return "Clear() empties whatever collection the member holds, and other code replaces it; assign the initializer instead";
 			}
-			return member.Initializer is BaseObjectCreationExpressionSyntax { Initializer: null or { Expressions.Count: 0 } }
+			return member.Initializer is BaseObjectCreationExpressionSyntax { Initializer: null or { Expressions.Count: 0 } } creation
+				&& EmptyCollection(creation, member.Semantic)
 				? null
-				: "Clear() restores only a collection the initializer creates empty with new";
+				: "Clear() restores only a base class library collection the initializer creates empty with new (no items, no collection argument)";
 		}
 		var value = ((AssignmentExpressionSyntax)reset).Right;
 		if (member.Initializer != null)
@@ -442,6 +516,24 @@ internal static class StaticStateChecks
 		return constant.HasValue && IsDefault(constant.Value)
 			? null
 			: $"assigns {Flat(value)}, but the member has no initializer; assign its default value";
+	}
+
+	// A base class library collection built by a constructor that cannot fill
+	// it: no parameters, or only a capacity and comparers.
+	private static bool EmptyCollection(BaseObjectCreationExpressionSyntax creation, SemanticModel semantic)
+	{
+		if (semantic.GetSymbolInfo(creation).Symbol is not IMethodSymbol constructor)
+		{
+			return false;
+		}
+		var type = constructor.ContainingType.OriginalDefinition.ToDisplayString();
+		if (!type.StartsWith("System.Collections.", StringComparison.Ordinal)
+			&& type != "System.Runtime.CompilerServices.ConditionalWeakTable<TKey, TValue>")
+		{
+			return false;
+		}
+		return constructor.Parameters.All(parameter => parameter.Type.SpecialType == SpecialType.System_Int32
+			|| parameter.Type.Name is "IEqualityComparer" or "IComparer" && parameter.Type.ContainingNamespace.ToDisplayString().StartsWith("System.Collections", StringComparison.Ordinal));
 	}
 
 	private static bool IsDefault(object? value) => value switch
@@ -641,7 +733,7 @@ internal static class StaticStateChecks
 		}
 	}
 
-	private static string Flat(ExpressionSyntax? expression)
+	private static string Flat(SyntaxNode? expression)
 	{
 		if (expression == null)
 		{

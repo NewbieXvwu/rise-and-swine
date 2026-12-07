@@ -2990,8 +2990,26 @@ internal static class SelfTest
 			() => File.Delete(probe),
 			"the reset of SelfTestStaticProbe.s_count assigns 4, but the initializer is 3",
 			"the reset of SelfTestStaticProbe.s_name assigns \"\", but the member has no initializer",
-			"the reset of SelfTestStaticProbe.s_items Clear() restores only a collection the initializer creates empty",
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
 			"the reset of SelfTestStaticGeneric<T>.s_flag assigns true, but the member has no initializer");
+		Check(
+			fixture,
+			failures,
+			"clear a pre-filled collection and run startup code in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_items.Clear();\n\t\tSystem.Console.WriteLine(\"started\");\n"
+				+ "\t\tif (s_count > 0)\n\t\t{\n\t\t\ts_count = 0;\n\t\t}\n\t\ts_count = 0;\n\t}\n\n"
+				+ "\tprivate static int s_count;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>(new[] { 1 });\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n\t\tSystem.Console.WriteLine(\"initialized\");\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"ResetStatics resets static state, so it may only put members back",
+			"System.Console.WriteLine(\"started\"); would change a startup",
+			"if (s_count > 0)",
+			// the write inside the condition is not a reset either
+			"the subsystem registration method ResetStatics writes SelfTestStaticProbe.s_count",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets");
 		Check(
 			fixture,
 			failures,
