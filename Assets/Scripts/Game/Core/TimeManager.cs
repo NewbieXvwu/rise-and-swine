@@ -195,7 +195,7 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public void Subscribe(string id, OnTimedOut onTimedOut)
+		public void Subscribe([SaveKey] string id, OnTimedOut onTimedOut)
 		{
 			if (timers.ContainsKey(id))
 			{
@@ -203,7 +203,7 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public void Unsubscribe(string id, OnTimedOut onTimedOut)
+		public void Unsubscribe([SaveKey] string id, OnTimedOut onTimedOut)
 		{
 			if (timers.ContainsKey(id))
 			{
@@ -211,12 +211,12 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		public bool HasTimer(string id)
+		public bool HasTimer([SaveKey] string id)
 		{
 			return timers.ContainsKey(id);
 		}
 
-		public float TimeLeft(string id)
+		public float TimeLeft([SaveKey] string id)
 		{
 			if (!timers.ContainsKey(id))
 			{
@@ -225,13 +225,13 @@ namespace RiseAndSwine.Core
 			return timers[id].TimeLeft;
 		}
 
-		public void CreateTimer(string id, DateTime time, OnTimedOut onTimedOut)
+		public void CreateTimer([SaveKey] string id, DateTime time, OnTimedOut onTimedOut)
 		{
 			timers.Add(id, new Timer(id, time, onTimedOut, this));
 			SaveTimers();
 		}
 
-		public void RemoveTimer(string id)
+		public void RemoveTimer([SaveKey] string id)
 		{
 			timers[id].SetRemoved();
 			SaveTimers();

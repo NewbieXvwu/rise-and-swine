@@ -812,6 +812,7 @@ namespace RiseAndSwine.Saves
 			return GameProgress.m_data.GetBool("UnlockAllFreeLevels", false);
 		}
 
+		[SaveKeySource]
 		public static string[] GetTimerIds()
 		{
 			string serializedIds = GameProgress.m_data.GetString("TimerIds", string.Empty);
@@ -825,7 +826,7 @@ namespace RiseAndSwine.Saves
 			});
 		}
 
-		public static void SetTimerIds(string[] ids)
+		public static void SetTimerIds([SaveKey] string[] ids)
 		{
 			StringBuilder stringBuilder = new StringBuilder();
 			for (int i = 0; i < ids.Length; i++)
@@ -841,22 +842,22 @@ namespace RiseAndSwine.Saves
 
 		// Timer data is always a date in seconds. Only the four value types the
 		// save format has tags for can be stored, so this is not generic.
-		public static int GetTimerData(string timerId, string timerValue)
+		public static int GetTimerData([SaveKey] string timerId, [SaveKey] string timerValue)
 		{
 			return GameProgress.m_data.GetInt(string.Format("{0}_{1}", timerId, timerValue), 0);
 		}
 
-		public static void SetTimerData(string timerId, string timerValue, int value)
+		public static void SetTimerData([SaveKey] string timerId, [SaveKey] string timerValue, int value)
 		{
 			GameProgress.m_data.SetInt(string.Format("{0}_{1}", timerId, timerValue), value);
 		}
 
-		public static void RemoveTimerData(string timerId, string timerValue)
+		public static void RemoveTimerData([SaveKey] string timerId, [SaveKey] string timerValue)
 		{
 			GameProgress.m_data.DeleteKey(string.Format("{0}_{1}", timerId, timerValue));
 		}
 
-		public static void SetInt(string key, int value, Location location = GameProgress.Location.Local)
+		public static void SetInt([SaveKey] string key, int value, Location location = GameProgress.Location.Local)
 		{
 			if ((location & GameProgress.Location.Local) == GameProgress.Location.Local)
 			{
@@ -864,7 +865,7 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public static int GetInt(string key, int defaultValue = 0, Location location = GameProgress.Location.Local, Action<int> response = null)
+		public static int GetInt([SaveKey] string key, int defaultValue = 0, Location location = GameProgress.Location.Local, Action<int> response = null)
 		{
 			int storedValue = GameProgress.m_data.GetInt(key, defaultValue);
 			if (response != null)
@@ -874,12 +875,12 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static void SetFloat(string key, float value, Location location = GameProgress.Location.Local)
+		public static void SetFloat([SaveKey] string key, float value, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.SetFloat(key, value);
 		}
 
-		public static float GetFloat(string key, float defaultValue = 0f, Location location = GameProgress.Location.Local, Action<float> response = null)
+		public static float GetFloat([SaveKey] string key, float defaultValue = 0f, Location location = GameProgress.Location.Local, Action<float> response = null)
 		{
 			float storedValue = GameProgress.m_data.GetFloat(key, defaultValue);
 			if (response != null)
@@ -889,12 +890,12 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static void SetString(string key, string value, Location location = GameProgress.Location.Local)
+		public static void SetString([SaveKey] string key, string value, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.SetString(key, value);
 		}
 
-		public static string GetString(string key, string defaultValue = "", Location location = GameProgress.Location.Local, Action<string> response = null)
+		public static string GetString([SaveKey] string key, string defaultValue = "", Location location = GameProgress.Location.Local, Action<string> response = null)
 		{
 			string storedValue = GameProgress.m_data.GetString(key, defaultValue);
 			if (response != null)
@@ -904,12 +905,12 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static void SetBool(string key, bool value, Location location = GameProgress.Location.Local)
+		public static void SetBool([SaveKey] string key, bool value, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.SetBool(key, value);
 		}
 
-		public static bool GetBool(string key, bool defaultValue = false, Location location = GameProgress.Location.Local, Action<bool> response = null)
+		public static bool GetBool([SaveKey] string key, bool defaultValue = false, Location location = GameProgress.Location.Local, Action<bool> response = null)
 		{
 			bool storedValue = GameProgress.m_data.GetBool(key, defaultValue);
 			if (response != null)
@@ -919,7 +920,7 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static bool HasKey(string key, Location location = GameProgress.Location.Local, Action<bool> response = null)
+		public static bool HasKey([SaveKey] string key, Location location = GameProgress.Location.Local, Action<bool> response = null)
 		{
 			bool exists = GameProgress.m_data.HasKey(key);
 			if (response != null)
@@ -929,7 +930,7 @@ namespace RiseAndSwine.Saves
 			return exists;
 		}
 
-		public static void DeleteKey(string key, Location location = GameProgress.Location.Local)
+		public static void DeleteKey([SaveKey] string key, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.DeleteKey(key);
 		}

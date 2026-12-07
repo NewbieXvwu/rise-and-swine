@@ -1359,8 +1359,8 @@ internal static class SelfTest
 				// `: this(...)` and a derived class's `: base(...)` bind the same
 				// way; a new type here would also trip the global-type ratchet.
 				"pass a save key to another constructor",
-				() => Replace(graphicsOptions, "\t\tpublic Option(string key, T defaultValue)\n",
-					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option(string key, T defaultValue)\n"),
+				() => Replace(graphicsOptions, "\t\tpublic Option([SaveKey] string key, T defaultValue)\n",
+					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option([SaveKey] string key, T defaultValue)\n"),
 				Restorer(graphicsOptions),
 				"usersettings string \"rs_review_base_msaa\" is new");
 
@@ -1748,6 +1748,176 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckSaveKeySources(root, failures);
+	}
+
+	// Save keys (SaveKeySources): each untrusted key and key family argument
+	// is one finding, each malformed catalogue member an error, and the
+	// forwarding a real timer store does (restore, create, write back) and
+	// a constructor parameter kept in a field are accepted.
+	private static void CheckSaveKeySources(string root, List<string> failures)
+	{
+		var source = """
+			namespace RiseAndSwine.Saves
+			{
+				[System.AttributeUsage(System.AttributeTargets.Parameter)] public sealed class SaveKeyAttribute : System.Attribute { }
+				[System.AttributeUsage(System.AttributeTargets.Method)] public sealed class SaveKeySourceAttribute : System.Attribute { }
+				public static class ProgressKeys
+				{
+					public const string Scrap = "Scrap";
+					public const string Joined = "Scr" + "ap";
+					public static string Level(string levelName) => levelName + "_completed";
+					public static string Row(int episode, int row) => string.Concat(new object[] { "star_ep_", episode, "_row_", row });
+					public static string Timer(string timerId) => string.Format("{0}_{1}", timerId, "date");
+					public static string Named(string levelName) => levelName + nameof(Level);
+					public static string Typed(System.DayOfWeek day) => "day_" + day;
+					public static string Block(string levelName) { return levelName; }
+				}
+				public static class SettingsKeys { public static string Page(string scene) => scene + "_active_page"; }
+				public static class PrefsKeys { }
+				public static class ProgressTimerIds { public const string Daily = "daily_challenge_timer"; }
+				public static class Store
+				{
+					public static int GetInt([SaveKey] string key, int fallback = 0) => fallback;
+					public static void SetInt([SaveKey] string key, int value) { }
+					public static void Put([SaveKey] string key, int value) { }
+					public static void Put([SaveKey] string key, float value) { }
+					[SaveKeySource] public static string[] GetIds() => new string[0];
+					public static void SetIds([SaveKey] string[] ids) { }
+				}
+				public enum Crate { Wood, Gold }
+				public sealed class Timers
+				{
+					private System.Collections.Generic.Dictionary<string, int> m_timers = new System.Collections.Generic.Dictionary<string, int>();
+					public void Create([SaveKey] string id) { m_timers.Add(id, 1); Save(); }
+					public void Restore()
+					{
+						string[] ids = Store.GetIds();
+						for (int i = 0; i < ids.Length; i++)
+						{
+							m_timers.Add(ids[i], Store.GetInt(ProgressKeys.Timer(ids[i])));
+						}
+					}
+					private void Save()
+					{
+						var list = new System.Collections.Generic.List<string>();
+						foreach (string id in m_timers.Keys)
+						{
+							list.Add(id);
+						}
+						Store.SetIds(list.ToArray());
+						for (int j = 0; j < list.Count; j++)
+						{
+							Store.SetInt(list[j], 0);
+						}
+					}
+				}
+				public sealed class Option
+				{
+					public Option([SaveKey] string key) { m_key = key; }
+					private readonly string m_key;
+					public int Load() => Store.GetInt(m_key);
+				}
+				public sealed class Callers
+				{
+					public void Clean(string sceneName, int index)
+					{
+						Store.GetInt(ProgressKeys.Scrap);
+						Store.GetInt(key: ProgressKeys.Level(sceneName));
+						Store.GetInt(ProgressKeys.Row(index, index));
+						new Option(ProgressKeys.Scrap);
+						new Timers().Create(ProgressTimerIds.Daily);
+						string key = ProgressKeys.Scrap;
+						if (index > 0)
+						{
+							key = ProgressKeys.Level(sceneName);
+						}
+						Store.SetInt(key, 1);
+						Store.SetInt(ProgressKeys.Level(index.ToString()), 1);
+						Store.SetInt(SettingsKeys.Page(index > 1 ? sceneName : ProgressKeys.Scrap), 1);
+					}
+					public void Dirty(string sceneName, Crate crate)
+					{
+						Store.GetInt("Scrap");
+						Store.SetInt(value: 1, key: "Scrap");
+						new Option("rs_gfx_msaa");
+						new Timers().Create("daily_challenge_timer");
+						Store.GetInt(ProgressKeys.Timer("daily_challenge_timer"));
+						Store.GetInt(ProgressKeys.Level(crate.ToString()));
+						Store.GetInt(ProgressKeys.Level(nameof(Dirty)));
+						Store.GetInt(SettingsKeys.Page(sceneName + "_1"));
+						string name = sceneName;
+						if (sceneName == null)
+						{
+							name = crate.ToString();
+						}
+						Store.GetInt(ProgressKeys.Level(name));
+						string key = ProgressKeys.Scrap;
+						key = sceneName;
+						Store.GetInt(key);
+						Store.GetInt(sceneName);
+						Store.Put(ProgressKeys.Scrap, Missing.Value);
+						PlayerPrefs.SetString("hatch_install_id", "");
+						UnityEngine.PlayerPrefs.GetString(PrefsKeys.Missing);
+					}
+				}
+				public sealed class SettingsData
+				{
+					public void SetInt([SaveKey] string key, int value) { }
+					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+			}
+			""";
+		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		var expected = new Dictionary<string, string[]>
+		{
+			[SaveKeySources.SourceRule] =
+			[
+				"save key `\"Scrap\"`", "save key `\"Scrap\"`", "save key `\"rs_gfx_msaa\"`", "save key `\"daily_challenge_timer\"`",
+				"key family argument `\"daily_challenge_timer\"` of ProgressKeys.Timer", "key family argument `crate.ToString()` of ProgressKeys.Level",
+				"key family argument `nameof(Dirty)` of ProgressKeys.Level", "key family argument `sceneName + \"_1\"` of SettingsKeys.Page",
+				"key family argument `name` of ProgressKeys.Level", "save key `key`", "save key `sceneName`",
+				"save key `\"hatch_install_id\"`", "save key `PrefsKeys.Missing`",
+			],
+			[SaveKeySources.CatalogueRule] =
+			[
+				"ProgressKeys.Joined must be a public const string set to one string literal",
+				"ProgressKeys.Named: `nameof(Level)` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"ProgressKeys.Typed: parameter day must be a string, int, object or SaveName",
+				"ProgressKeys.Block must be a public static string method with an expression body",
+			],
+			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`"],
+		};
+		foreach (var (rule, items) in expected)
+		{
+			s_breakages++;
+			var actual = found.Where(hit => hit.Key.Rule == rule).Select(hit => hit.Item).ToList();
+			foreach (var item in items)
+			{
+				var match = actual.FindIndex(text => text.StartsWith(item, StringComparison.Ordinal));
+				if (match < 0)
+				{
+					failures.Add($"style {rule}: expected {item}; got {string.Join(" | ", actual)}");
+				}
+				else
+				{
+					actual.RemoveAt(match);
+				}
+			}
+			if (actual.Count > 0)
+			{
+				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
+			}
+		}
+		// Without one of the catalogues the rule cannot tell a key from text.
+		s_breakages++;
+		var renamed = CSharpSyntaxTree.ParseText(source.Replace("class PrefsKeys", "class PreferenceKeys", StringComparison.Ordinal), path: tree.FilePath);
+		if (!StyleChecks.Scan(root, [renamed], [renamed.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("key catalogue RiseAndSwine.Saves.PrefsKeys not found", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a renamed catalogue should be reported");
+		}
 	}
 
 	private static void Commit(string root, string message)

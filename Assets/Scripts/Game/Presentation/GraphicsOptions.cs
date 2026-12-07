@@ -237,7 +237,7 @@ namespace RiseAndSwine.Presentation
 
 		private sealed class Option<T> : IOption where T : IEquatable<T>
 		{
-			public Option(string key, T defaultValue)
+			public Option([SaveKey] string key, T defaultValue)
 			{
 				m_key = key;
 				m_default = defaultValue;
