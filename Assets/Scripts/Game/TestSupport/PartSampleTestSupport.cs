@@ -21,6 +21,7 @@ using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
 using RiseAndSwine.SpineBake;
 using RiseAndSwine.Store;
+using RiseAndSwine.Ui;
 using UnityEditor;
 using UnityEngine;
 
@@ -72,6 +73,9 @@ namespace RiseAndSwine.TestSupport
 		// The loot crate slot prefab and the slot the slot trace uses.
 		private const string SlotPrefab = "Assets/Prefab/Slot.prefab";
 		private const int TraceSlot = 0;
+
+		// The icon data SpriteIconData.Instance loads.
+		private const string SpriteIconDataResource = "Utility/SpriteIconData";
 
 		// Saved slot values a slot restores: new slots, whose two parts are
 		// written back as read; names in other cases, with spaces and as
@@ -403,10 +407,16 @@ namespace RiseAndSwine.TestSupport
 			MethodInfo hintCrateType = Found(typeof(MenuLootCrateSlotIndicator).GetMethod("GetLootCrateType", Private), "MenuLootCrateSlotIndicator.GetLootCrateType");
 			FieldInfo clockTimers = Found(typeof(TimeManager).GetField("timers", Private), "TimeManager.timers");
 			FieldInfo clockInstance = Found(typeof(Singleton<TimeManager>).GetField("instance", PrivateStatic), "Singleton<TimeManager>.instance");
+			FieldInfo spritesInstance = Found(typeof(Singleton<RuntimeSpriteDatabase>).GetField("instance", PrivateStatic), "Singleton<RuntimeSpriteDatabase>.instance");
+			FieldInfo iconsInstance = Found(typeof(SpriteIconData).GetField("s_instance", PrivateStatic), "SpriteIconData.s_instance");
+			GameObject iconsPrefab = Resources.Load<GameObject>(SpriteIconDataResource);
+			Require(iconsPrefab != null, "Could not load Resources/" + SpriteIconDataResource);
 			string slotKey = ProgressKeys.LootCrateSlot(TraceSlot);
 			var text = new StringBuilder();
 			var host = new GameObject("Loot crate slot trace") { hideFlags = HideFlags.HideAndDontSave };
 			object previousClock = clockInstance.GetValue(null);
+			object previousSprites = spritesInstance.GetValue(null);
+			object previousIcons = iconsInstance.GetValue(null);
 			try
 			{
 				// A clock without Awake and without timers: no slot has a timer,
@@ -414,6 +424,14 @@ namespace RiseAndSwine.TestSupport
 				TimeManager clock = host.AddComponent<TimeManager>();
 				clockTimers.SetValue(clock, Activator.CreateInstance(clockTimers.FieldType));
 				clockInstance.SetValue(null, clock);
+				// An occupied slot writes its price with the snout coin icon tag,
+				// which TextMeshSpriteIcons looks up in the sprite database and the
+				// icon data. Play mode creates both; here they are hidden objects
+				// without Awake, which would keep them across scenes.
+				spritesInstance.SetValue(null, host.AddComponent<RuntimeSpriteDatabase>());
+				GameObject icons = UnityEngine.Object.Instantiate(iconsPrefab, host.transform);
+				Hide(icons);
+				iconsInstance.SetValue(null, icons.GetComponent<SpriteIconData>());
 
 				text.Append("== slot restore\n");
 				foreach (string saved in s_restoredSlotValues)
@@ -424,10 +442,7 @@ namespace RiseAndSwine.TestSupport
 					try
 					{
 						GameObject slotObject = UnityEngine.Object.Instantiate(prefab, slots.transform);
-						foreach (Transform part in slotObject.GetComponentsInChildren<Transform>(true))
-						{
-							part.gameObject.hideFlags = HideFlags.HideAndDontSave;
-						}
+						Hide(slotObject);
 						// What Awake does in Play mode; AppearAnimation needs the state.
 						foreach (SpineCompactPlayback playback in slotObject.GetComponentsInChildren<SpineCompactPlayback>(true))
 						{
@@ -492,9 +507,21 @@ namespace RiseAndSwine.TestSupport
 			finally
 			{
 				clockInstance.SetValue(null, previousClock);
+				spritesInstance.SetValue(null, previousSprites);
+				iconsInstance.SetValue(null, previousIcons);
 				UnityEngine.Object.DestroyImmediate(host);
 			}
 			return text.ToString();
+		}
+
+		// An instance made from a prefab, hidden and never saved, as the
+		// samples' own objects are.
+		private static void Hide(GameObject instance)
+		{
+			foreach (Transform part in instance.GetComponentsInChildren<Transform>(true))
+			{
+				part.gameObject.hideFlags = HideFlags.HideAndDontSave;
+			}
 		}
 
 		private static string SavedSlotValue([SaveKey] string slotKey)
