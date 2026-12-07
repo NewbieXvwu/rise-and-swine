@@ -17,6 +17,27 @@ internal static class Program
 		}
 	}
 
+	/// <summary>
+	/// The save key site listing (`--save-key-sites`, StringChecks.KeySites):
+	/// true with the sites, or false with the problems. The listing is a
+	/// before/after proof, so a root it cannot load fails rather than giving
+	/// an empty listing that compares equal.
+	/// </summary>
+	internal static bool SaveKeySites(string root, out List<string> lines)
+	{
+		var problems = new List<string>();
+		var config = Config.Load(root, problems);
+		// Editor-only code (TestSupport) saves keys too.
+		var model = CodeModel.Load(root, problems, ["UNITY_EDITOR"]);
+		var sites = problems.Count == 0 ? StringChecks.KeySites(root, model, config) : new List<string>();
+		if (problems.Count == 0 && sites.Count == 0)
+		{
+			problems.Add("Assets/Scripts: no save key site found");
+		}
+		lines = problems.Count > 0 ? problems : sites;
+		return problems.Count == 0;
+	}
+
 	private static int Run(string[] args)
 	{
 		var root = FindRoot();
@@ -106,14 +127,12 @@ internal static class Program
 		}
 		if (saveKeySites)
 		{
-			var siteProblems = new List<string>();
-			var config = Config.Load(root, siteProblems);
-			var model = CodeModel.Load(root, siteProblems);
-			foreach (var site in StringChecks.KeySites(root, model, config))
+			var listed = SaveKeySites(root, out var sites);
+			foreach (var line in listed ? sites : sites.Select(problem => $"namecheck: {problem}"))
 			{
-				Console.WriteLine(site);
+				(listed ? Console.Out : Console.Error).WriteLine(line);
 			}
-			return 0;
+			return listed ? 0 : 1;
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);

@@ -179,7 +179,7 @@ internal static class StringChecks
 			.Select(tree => (File: tree.FilePath, Unit: tree.GetCompilationUnitRoot()))
 			.ToList();
 		var constants = ConstantStrings(units.Select(u => u.Unit));
-		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit));
+		var keys = new SaveKeys(constants, new ExpressionTypes(model), model, units.Select(u => u.Unit), identities: keySites != null);
 		// Game methods with a save call in them, for the calls that pass the
 		// key's parts through their parameters (see SaveKeys.PatternsThrough).
 		var wrappers = new Dictionary<MethodDeclarationSyntax, List<(string Category, ExpressionSyntax Key)>>();
@@ -188,7 +188,12 @@ internal static class StringChecks
 			var relative = CodeModel.Relative(root, file);
 			var fileName = Path.GetFileName(file);
 			var siteCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-			void Site(InvocationExpressionSyntax invocation, string method, ExpressionSyntax key)
+			var semantic = model.Semantics(unit.SyntaxTree);
+			// The argument a call passes to a [SaveKey] parameter, bound by name
+			// or position (`SetBool(value: true, key: ...)`), on any receiver.
+			(IMethodSymbol Method, ExpressionSyntax Key)? Bound(SyntaxNode call) =>
+				semantic == null ? null : SaveKeySources.KeyArgument(semantic, call);
+			void Site(SyntaxNode invocation, string method, ExpressionSyntax key)
 			{
 				if (keySites == null)
 				{
@@ -211,7 +216,11 @@ internal static class StringChecks
 				{
 					if (invocation.ArgumentList.Arguments.Count > 0)
 					{
-						Site(invocation, "PlayerPrefs." + method, invocation.ArgumentList.Arguments[0].Expression);
+						// PlayerPrefs is not in the model's compilation: its key is the
+						// argument named `key`, or the first.
+						var prefsKey = invocation.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "key") ??
+									   invocation.ArgumentList.Arguments[0];
+						Site(invocation, "PlayerPrefs." + method, prefsKey.Expression);
 					}
 					// Keys are often const fields (HatchManager.InstallIdKey), so
 					// constants are resolved here, unlike the other categories.
@@ -227,7 +236,7 @@ internal static class StringChecks
 					// the families built from them (see SaveKeys).
 					if (invocation.ArgumentList.Arguments.Count > 0)
 					{
-						var argument = invocation.ArgumentList.Arguments[0].Expression;
+						var argument = Bound(invocation)?.Key ?? invocation.ArgumentList.Arguments[0].Expression;
 						Site(invocation, method, argument);
 						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 						var keyPatterns = keys.Patterns(argument).ToList();
@@ -270,13 +279,20 @@ internal static class StringChecks
 				}
 				if (keys.TimerId(invocation) is { } timerId)
 				{
-					Site(invocation, "TimeManager." + method, timerId);
+					Site(invocation, "TimeManager." + method, Bound(invocation)?.Key ?? timerId);
 					var timerLine = timerId.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 					foreach (var id in keys.Patterns(timerId))
 					{
 						Add(categories["gameprogress"], "timer " + id, relative, timerLine);
 					}
 					continue;
+				}
+				// Any other call into a [SaveKey] parameter: a SettingsData that is
+				// not GameProgress's or UserSettings' m_data, a game method that
+				// takes a key.
+				if (keySites != null && Bound(invocation) is { } other)
+				{
+					Site(invocation, $"{other.Method.ContainingType.Name}.{other.Method.Name}", other.Key);
 				}
 				var first = FirstLiteral(invocation);
 				if (first == null)
@@ -351,6 +367,15 @@ internal static class StringChecks
 					{
 						problems.Add($"{relative}:{line}: LoadXml reads the element tag \"{tag}\", which SettingsData.Save never writes");
 					}
+				}
+			}
+
+			// Constructors that take a key (GraphicsOptions' options).
+			foreach (var creation in unit.DescendantNodes().Where(node => node is BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax))
+			{
+				if (keySites != null && Bound(creation) is { } constructed)
+				{
+					Site(creation, $"new {constructed.Method.ContainingType.Name}", constructed.Key);
 				}
 			}
 
@@ -529,7 +554,7 @@ internal static class StringChecks
 	};
 
 	// `Type.Member` of a save key site (KeySites).
-	private static string SiteScope(InvocationExpressionSyntax invocation)
+	private static string SiteScope(SyntaxNode invocation)
 	{
 		var owner = invocation.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText ?? "";
 		var member = invocation.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() switch
