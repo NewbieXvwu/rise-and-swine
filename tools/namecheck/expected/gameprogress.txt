@@ -17,8 +17,10 @@ CakeRaceUnlockShown
 ChiefPigExploded
 CollectedFirstLootCrate
 CraftCount{BasePart.PartTier}
+CraftCount{SaveName}
 CrateCrazeSale_shown
 Crate_amount_{LootCrateType}
+Crate_amount_{SaveName}
 DailyChallengeCutscene
 DailyChallengeShown
 DailyChallenge_{}_AdRevealed
@@ -248,6 +250,7 @@ enum PlayerProgress.ExperienceType: UnknownSource
 enum PlayerProgress.ExperienceType: WinCakeRace
 exp_{PlayerProgress.ExperienceType}UndefinedSandboxFile
 exp_{PlayerProgress.ExperienceType}{}
+exp_{SaveName}{}
 extra_coins_cooldown_until
 fast_notifications
 free_crate_cooldown_until
@@ -274,11 +277,16 @@ sandbox_unlocked_{}
 scenario_31_stars
 show_content_limit_popup
 show_count_snout_intro
+slot value new
+slot value {SaveName},{SaveName}
+slot value {SaveName},{SaveName},new
+slot value {},{}
 star_effect_ep_{}_row_{}
 timer LootCrateSlot_{}
 timer daily_challenge_timer
 traveledDistance
 {LootCrateType}_crates_collected
+{SaveName}_crates_collected
 {}_3starred
 {}_LastLoadedContraptionSlotIndex
 {}_Rotation_Tutorial_Completed
@@ -305,3 +313,4 @@ traveledDistance
 {}_stars
 {}_time
 {}{LootCrateType}
+{}{SaveName}

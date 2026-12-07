@@ -94,5 +94,20 @@
 		// A loot crate slot's state and crate (LootCrateSlotValues), also the id
 		// of the slot's timer.
 		public static string LootCrateSlot(int index) => string.Format("LootCrateSlot_{0}", index);
+
+		// The enum families take a name table's text (LootCrateSaveNames and the
+		// others), never an enum's ToString().
+		public static string CrateAmount(SaveName crateType) => string.Format("Crate_amount_{0}", crateType);
+
+		public static string CratesCollected(SaveName crateType) => crateType + "_crates_collected";
+
+		// A free crate of the workshop (FreeLootCrate), by the crate's id and type.
+		public static string FreeCrateCollected(string crateId, SaveName crateType) => crateId + crateType;
+
+		public static string CraftCount(SaveName partTier) => "CraftCount" + partTier;
+
+		// Experience given once per source and identifier (a level's name, or
+		// empty).
+		public static string ExperienceGiven(SaveName experienceType, string identifier) => string.Format("exp_{0}{1}", experienceType, identifier);
 	}
 }
