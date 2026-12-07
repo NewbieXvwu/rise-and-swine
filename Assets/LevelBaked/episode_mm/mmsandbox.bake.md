@@ -28,8 +28,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | CameraControlPoint | `m_controlPoints/easing` | field | 1 |
 | CameraControlPoint | `m_controlPoints/position` | field | 1 |
 | CameraControlPoint | `m_controlPoints/zoom` | field | 1 |
-| CameraLimits | `m_cameraLimits/size` | field | 1 |
-| CameraLimits | `m_cameraLimits/topLeft` | field | 1 |
+| CameraLimits | `m_cameraLimits/size` | [LevelDataName] field | 1 |
+| CameraLimits | `m_cameraLimits/topLeft` | [LevelDataName] field | 1 |
 | CameraPreview | `m_EditorClassIdentifier` | skipped | 1 |
 | CameraPreview | `m_EditorHideFlags` | skipped | 1 |
 | CameraPreview | `m_Enabled` | engine | 1 |
@@ -65,7 +65,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Keyframe | `spinupRamp/outSlope` | field | 2 |
 | Keyframe | `spinupRamp/value` | property | 1 |
 | LevelBalloon | `useTargetAltitude` | field | 1 |
-| LevelManager | `m_DessertsCount` | field | 1 |
+| LevelManager | `m_DessertsCount` | [LevelDataName] field | 1 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
 | LevelManager | `m_cameraOffset` | field | 1 |
@@ -87,8 +87,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | PartBox | `count` | field | 40 |
 | PartBox | `partType` | field | 40 |
 | PartBox | `tutoPage` | field | 1 |
-| PartCount | `m_partTypeCounts/count` | field | 1 |
-| PartCount | `m_partTypeCounts/type` | field | 1 |
+| PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
+| PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
 | Quaternion | `m_LocalRotation/w` | field | 189 |
 | Quaternion | `m_LocalRotation/x` | field | 188 |
 | Quaternion | `m_LocalRotation/y` | field | 188 |

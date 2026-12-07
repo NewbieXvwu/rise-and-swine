@@ -31,7 +31,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return (m_DessertsCount < 0) ? WPFMonoBehaviour.gameData.m_LevelDessertsCount : m_DessertsCount;
+				return (m_dessertsCount < 0) ? WPFMonoBehaviour.gameData.m_LevelDessertsCount : m_dessertsCount;
 			}
 		}
 
@@ -431,7 +431,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return m_SuperGlueAllowed || CurrentGameMode is CakeRaceMode;
+				return m_superGlueAllowed || CurrentGameMode is CakeRaceMode;
 			}
 		}
 
@@ -439,7 +439,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return m_SuperMagnetAllowed || CurrentGameMode is CakeRaceMode;
+				return m_superMagnetAllowed || CurrentGameMode is CakeRaceMode;
 			}
 		}
 
@@ -447,7 +447,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return m_TurboChargeAllowed || CurrentGameMode is CakeRaceMode;
+				return m_turboChargeAllowed || CurrentGameMode is CakeRaceMode;
 			}
 		}
 
@@ -525,20 +525,20 @@ namespace RiseAndSwine.Levels
 		// allow every power-up in Cake Race.
 		public bool LevelAllowsSuperGlue
 		{
-			get => m_SuperGlueAllowed;
-			set => m_SuperGlueAllowed = value;
+			get => m_superGlueAllowed;
+			set => m_superGlueAllowed = value;
 		}
 
 		public bool LevelAllowsSuperMagnet
 		{
-			get => m_SuperMagnetAllowed;
-			set => m_SuperMagnetAllowed = value;
+			get => m_superMagnetAllowed;
+			set => m_superMagnetAllowed = value;
 		}
 
 		public bool LevelAllowsTurboCharge
 		{
-			get => m_TurboChargeAllowed;
-			set => m_TurboChargeAllowed = value;
+			get => m_turboChargeAllowed;
+			set => m_turboChargeAllowed = value;
 		}
 
 		public float PreviewSpeed
@@ -1188,9 +1188,9 @@ namespace RiseAndSwine.Levels
 			int count = 0;
 			foreach (PartCount partCountEntry in m_partTypeCounts)
 			{
-				if (partCountEntry.type == type)
+				if (partCountEntry.PartType == type)
 				{
-					count += partCountEntry.count;
+					count += partCountEntry.Count;
 					break;
 				}
 			}
@@ -1198,9 +1198,9 @@ namespace RiseAndSwine.Levels
 			{
 				foreach (PartCount extraPartCount in m_extraPartsForSecondStar)
 				{
-					if (extraPartCount.type == type)
+					if (extraPartCount.PartType == type)
 					{
-						count += extraPartCount.count;
+						count += extraPartCount.Count;
 						break;
 					}
 				}
@@ -1680,14 +1680,20 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private GameObject m_gridCellPrefab;
 
+		[FormerlySerializedAs("m_SuperGlueAllowed")]
+		[LevelDataName("m_SuperGlueAllowed")]
 		[SerializeField]
-		private bool m_SuperGlueAllowed = true;
+		private bool m_superGlueAllowed = true;
 
+		[FormerlySerializedAs("m_SuperMagnetAllowed")]
+		[LevelDataName("m_SuperMagnetAllowed")]
 		[SerializeField]
-		private bool m_SuperMagnetAllowed = true;
+		private bool m_superMagnetAllowed = true;
 
+		[FormerlySerializedAs("m_TurboChargeAllowed")]
+		[LevelDataName("m_TurboChargeAllowed")]
 		[SerializeField]
-		private bool m_TurboChargeAllowed = true;
+		private bool m_turboChargeAllowed = true;
 
 #pragma warning disable CS0414
 		[SerializeField]
@@ -1758,8 +1764,10 @@ namespace RiseAndSwine.Levels
 		[SerializeField]
 		private int m_collectedDessertsCount;
 
+		[FormerlySerializedAs("m_DessertsCount")]
+		[LevelDataName("m_DessertsCount")]
 		[SerializeField]
-		private int m_DessertsCount = -1;
+		private int m_dessertsCount = -1;
 
 		[FormerlySerializedAs("animationTimerOverride")]
 		[SerializeField]
@@ -1869,9 +1877,13 @@ namespace RiseAndSwine.Levels
 		[Serializable]
 		public class CameraLimits
 		{
-			public Vector2 topLeft;
+			[FormerlySerializedAs("topLeft")]
+			[LevelDataName("topLeft")]
+			public Vector2 TopLeft;
 
-			public Vector2 size;
+			[FormerlySerializedAs("size")]
+			[LevelDataName("size")]
+			public Vector2 Size;
 		}
 
 		[Serializable]
@@ -1887,9 +1899,13 @@ namespace RiseAndSwine.Levels
 		[Serializable]
 		public class PartCount
 		{
-			public BasePart.PartType type;
+			[FormerlySerializedAs("type")]
+			[LevelDataName("type")]
+			public BasePart.PartType PartType;
 
-			public int count;
+			[FormerlySerializedAs("count")]
+			[LevelDataName("count")]
+			public int Count;
 		}
 
 		public enum GameState

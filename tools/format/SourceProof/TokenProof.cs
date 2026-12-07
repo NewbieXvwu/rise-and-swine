@@ -224,14 +224,17 @@ internal static class TokenProof
 	// holds nothing but `[FormerlySerializedAs("Old")]` or
 	// `[LevelDataName("Old")]` (the name may be qualified or end in Attribute)
 	// among the attribute lists of the renamed member's declaration, and a line
-	// that holds nothing but `using UnityEngine.Serialization;` when the base
-	// has no such directive. The rest must then compare like any renamed file.
+	// that holds nothing but `using UnityEngine.Serialization;` (for
+	// FormerlySerializedAs) or `using RiseAndSwine.Core;` (for LevelDataName)
+	// when the base has no such directive. The rest must then compare like any
+	// renamed file.
 	public static string? StripInsertions(string before, ref string after, CSharpParseOptions options, IReadOnlyList<MemberRename> inserted, Stats stats)
 	{
 		var root = CSharpSyntaxTree.ParseText(after, options).GetRoot();
 		var text = SourceText.From(after);
 		var lines = new SortedSet<int>();
 		var serialized = false;
+		var level = false;
 		foreach (var rename in inserted.Where(r => r.FormerlySerializedAs || r.LevelDataName))
 		{
 			var declarations = root.DescendantNodes().Where(n => n switch
@@ -246,6 +249,7 @@ internal static class TokenProof
 				return $"{rename.NewMember}: {declarations.Count} declarations of it in the head";
 			stats.Declared.Add(rename.NewMember);
 			serialized |= rename.FormerlySerializedAs;
+			level |= rename.LevelDataName;
 			var member = (MemberDeclarationSyntax)(declarations[0] is VariableDeclaratorSyntax ? declarations[0].Parent!.Parent! : declarations[0]);
 			foreach (var (wanted, name) in new[] { (rename.FormerlySerializedAs, "FormerlySerializedAs"), (rename.LevelDataName, "LevelDataName") })
 			{
@@ -259,10 +263,12 @@ internal static class TokenProof
 				stats.Removed[InsertedAttributes] = stats.Removed.GetValueOrDefault(InsertedAttributes) + 1;
 			}
 		}
-		if (serialized
-			&& !CSharpSyntaxTree.ParseText(before, options).GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>().Any(MemberRenameMapping.IsSerializationUsing))
+		var baseUsings = CSharpSyntaxTree.ParseText(before, options).GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>().ToList();
+		foreach (var (wanted, ns) in new[] { (serialized, MemberRenameMapping.SerializationNamespace), (level, MemberRenameMapping.LevelDataNameNamespace) })
 		{
-			var line = root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(MemberRenameMapping.IsSerializationUsing)
+			if (!wanted || baseUsings.Any(u => MemberRenameMapping.IsUsing(u, ns)))
+				continue;
+			var line = root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(u => MemberRenameMapping.IsUsing(u, ns))
 				.Select(u => WholeLine(text, u)).FirstOrDefault(l => l >= 0, -1);
 			if (line >= 0)
 			{
