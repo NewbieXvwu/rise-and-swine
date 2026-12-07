@@ -43,8 +43,9 @@ namespace RiseAndSwine.TestSupport
 		private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
 		private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-		// The install ID AutoBuildSampleTestSupport uses, so a fresh Editor
-		// does not make one up.
+		// The test runs as an Automation session (PlayModeSmokeAutomationSetup),
+		// whose install ID is in memory only; a fixed one keeps the run the same
+		// as the next, as in AutoBuildSampleTestSupport.
 		private const string TestInstallId = "a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5";
 
 		// Contraption.GameplayRandom offsets each balloon by a draw, and the

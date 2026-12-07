@@ -119,7 +119,12 @@ namespace RiseAndSwine.Core
 				ReadPartReactions();
 			}
 
-			m_partReactions.TryGetValue(id, out PartReaction result);
+			// Every part of m_parts has a line in PartReactions.bytes, so only
+			// None or a part outside the game's own has none.
+			if (!m_partReactions.TryGetValue(id, out PartReaction result))
+			{
+				Debug.LogError($"{nameof(GameData)}: no part reaction for '{id}'.");
+			}
 			return result;
 		}
 
