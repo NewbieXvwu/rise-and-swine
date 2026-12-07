@@ -1,0 +1,263 @@
+== part keys in the input
+Progress.dat part_unlocked_Engine -> Engine
+Progress.dat part_Engine -> Engine
+Progress.dat part_unlocked_CartWheel -> CartWheel
+Progress.dat part_CartWheel -> CartWheel
+Progress.dat part_Balloon -> Balloon
+== sandbox parts
+AddSandboxParts Balloon 3 -> 6
+AddSandboxParts Level_22 Balloon 2 -> 2
+AddSandboxParts WoodenFrame 3 -> 3
+AddSandboxParts Level_22 WoodenFrame 2 -> 2
+AddSandboxParts Pig 3 -> 3
+AddSandboxParts Level_22 Pig 2 -> 2
+AddSandboxParts TimeBomb 3 -> 3
+AddSandboxParts Level_22 TimeBomb 2 -> 2
+AddSandboxParts MAX 3 -> 3
+AddSandboxParts Level_22 MAX 2 -> 2
+== cheat: unlimited sandbox parts
+== skins
+== part tutorials
+IsPartTutorialShown_Balloon before False
+IsPartTutorialShown_Rope before False
+IsPartTutorialShown_TimeBomb before False
+== predefined rewards
+0 predefined Regular -> none | {"s0":-1221394166,"s1":-772553997,"s2":556070112,"s3":-1089528503}
+0 predefined Common -> Part_Pig_02_SET Pig Common | {"s0":556070112,"s1":-1089528503,"s2":-1877253901,"s3":-542061479}
+0 predefined Rare -> Part_Balloon_04_SET Balloon Rare | {"s0":-1877253901,"s1":-542061479,"s2":-650796869,"s3":504826753}
+0 predefined Epic -> Part_CartWheel_06_SET CartWheel Epic | {"s0":-650796869,"s1":504826753,"s2":1430318152,"s3":214642877}
+0 predefined Legendary -> Part_MetalFrame_12_SET MetalFrame Legendary | {"s0":1430318152,"s1":214642877,"s2":2022668775,"s3":-563986828}
+1 predefined Regular -> none | {"s0":214642877,"s1":2022668775,"s2":-563986828,"s3":-1944933540}
+1 predefined Common -> Part_Engine_07_SET Engine Common | {"s0":-563986828,"s1":-1944933540,"s2":-653710149,"s3":-632670660}
+1 predefined Rare -> Part_EngineBig_05_SET EngineBig Rare | {"s0":-653710149,"s1":-632670660,"s2":353641119,"s3":205857578}
+1 predefined Epic -> Part_WoodenFrame_05_SET WoodenFrame Epic | {"s0":353641119,"s1":205857578,"s2":-1665549587,"s3":399082640}
+1 predefined Legendary -> Part_EngineSmall_05_SET EngineSmall Legendary | {"s0":-1665549587,"s1":399082640,"s2":-1552065492,"s3":-2046531814}
+== contraptions read with the part enum
+C2B52558F1B0F71F8D19.contraption: Pig/0 WoodenFrame/0 CartWheel/0 Balloon/0 Engine/0
+== save a contraption
+F9D0E32D172CB51189EF.contraption
+== values read after the operations
+0 Unknown part 0 unlocked 0 level 0 level-unlocked 0 last-used 0
+1 Balloon part 99 unlocked 3 level 2 level-unlocked 0 last-used 1
+2 Balloons2 part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+3 Balloons3 part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+4 Fan part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+5 WoodenFrame part 99 unlocked 3 level 2 level-unlocked 0 last-used 0
+6 Bellows part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+7 CartWheel part 99 unlocked 4 level 0 level-unlocked 0 last-used 0
+8 Basket part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+9 Sandbag part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+10 Pig part 99 unlocked 3 level 2 level-unlocked 0 last-used 3
+11 Sandbag2 part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+12 Sandbag3 part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+13 Propeller part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+14 Wings part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+15 Tailplane part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+16 Engine part 99 unlocked 2 level 0 level-unlocked 0 last-used 2
+17 Rocket part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+18 MetalFrame part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+19 SmallWheel part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+20 MetalWing part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+21 MetalTail part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+22 Rotor part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+23 MotorWheel part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+24 TNT part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+25 EngineSmall part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+26 EngineBig part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+27 NormalWheel part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+28 Spring part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+29 Umbrella part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+30 Rope part 99 unlocked 4 level 0 level-unlocked 5 last-used 0
+31 CokeBottle part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+32 KingPig part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+33 RedRocket part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+34 SodaBottle part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+35 PoweredUmbrella part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+36 Egg part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+37 JetEngine part 0 unlocked 0 level 0 level-unlocked 0 last-used 0
+38 ObsoleteWheel part 0 unlocked 0 level 0 level-unlocked 0 last-used 0
+39 SpringBoxingGlove part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+40 StickyWheel part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+41 GrapplingHook part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+42 Pumpkin part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+43 Kicker part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+44 Gearbox part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+45 GoldenPig part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+46 PointLight part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+47 SpotLight part 99 unlocked 0 level 0 level-unlocked 0 last-used 0
+48 TimeBomb part 99 unlocked 3 level 2 level-unlocked 0 last-used 0
+49 MAX part 99 unlocked 3 level 2 level-unlocked 0 last-used 0
+== Progress.dat 7b16a89be4b981bced0530dfda0d67188c8ffa7376bfda77e9bb405723456e09
+<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Boolean key="race_level_unlocked_R-1" value="True" />
+  <Int32 key="button_unlock_RaceLevelButton_R-1" value="1" />
+  <Boolean key="GameProgress_initialized" value="True" />
+  <String key="InstallVersion" value="2.3.6" />
+  <Int32 key="DataFormatVersion" value="6" />
+  <String key="LastKnownVersion" value="2.3.6" />
+  <Int32 key="player_level" value="1" />
+  <Int32 key="player_experience" value="0" />
+  <Int32 key="player_pending_experience" value="-1" />
+  <String key="Episode_1_Levels_cached_hash" value="6abad7f6472ffeb4550390d7379dd7ca" />
+  <String key="Episode_2_Levels_cached_hash" value="9c3b54c180e6b9a585cab04b2f968d99" />
+  <String key="Episode_3_Levels_cached_hash" value="3d5e5a23395ba538a1e1365134ae3605" />
+  <String key="Episode_4_Levels_cached_hash" value="4906ed1e830cc88bc75394b18aeeae8b" />
+  <String key="Episode_5_Levels_cached_hash" value="eccdab3be4ed0a065c29ca91388a3d49" />
+  <String key="Episode_6_Levels_cached_hash" value="1870b96661ff860752cb97a6895818a0" />
+  <String key="Episode_Race_Levels_cached_hash" value="828b01a465df0c13c3cee57d29bee242" />
+  <String key="Episode_Sandbox_Levels_cached_hash" value="ca22faf751f9368fcd3567c5d39e535c" />
+  <String key="Episode_Sandbox_Levels_2_cached_hash" value="fdf07fe5d44b347d5c968871d2294eb1" />
+  <String key="Audio_Collection_cached_hash" value="ab7b306925837560888ab04d8c4ca4e7" />
+  <String key="Music_Collection_cached_hash" value="d99e00accfecbd98d0da4bf829278584" />
+  <Int32 key="Level_21_completed" value="1" />
+  <Int32 key="Level_21_stars" value="3" />
+  <Single key="Level_21_time" value="12.34" />
+  <Int32 key="Level_21_challenge_0" value="1" />
+  <Int32 key="Level_21_challenge_1" value="2" />
+  <Int32 key="Level_01_completed" value="1" />
+  <Int32 key="Level_01_stars" value="2" />
+  <Single key="Level_01_time" value="45.67" />
+  <Int32 key="Level_01_challenge_0" value="1" />
+  <Int32 key="Level_01_challenge_1" value="1" />
+  <Int32 key="scenario_69_completed" value="1" />
+  <Int32 key="scenario_69_stars" value="1" />
+  <Single key="scenario_69_time" value="78.9" />
+  <Int32 key="scenario_69_challenge_0" value="1" />
+  <Int32 key="scenario_69_challenge_1" value="2" />
+  <Int32 key="episode_6_level_1_completed" value="1" />
+  <Int32 key="episode_6_level_1_stars" value="3" />
+  <Single key="episode_6_level_1_time" value="123.45" />
+  <Int32 key="episode_6_level_1_challenge_0" value="1" />
+  <Int32 key="episode_6_level_1_challenge_1" value="1" />
+  <Boolean key="Episode1LevelSelection_3starred" value="True" />
+  <Int32 key="SnoutCoins" value="1284" />
+  <Int32 key="Scrap" value="592" />
+  <Int32 key="Blueprints_Available" value="4" />
+  <Int32 key="SuperGlue_Available" value="2" />
+  <Int32 key="SuperMagnet_Available" value="4" />
+  <Int32 key="TurboCharge_Available" value="1" />
+  <Int32 key="NightVisions_Available" value="2" />
+  <Int32 key="SkullsCollected" value="2" />
+  <Int32 key="StatuesFound" value="1" />
+  <Boolean key="sandbox_unlocked_S-1" value="True" />
+  <Int32 key="S-1_star_star_1" value="2" />
+  <Int32 key="S-1_stars" value="2" />
+  <Int32 key="S-1_star_star_2" value="1" />
+  <Int32 key="S-1_part_box_1" value="1" />
+  <Int32 key="S-1_parts" value="1" />
+  <Int32 key="part_unlocked_Engine" value="2" />
+  <Int32 key="part_Engine" value="99" />
+  <Int32 key="part_unlocked_CartWheel" value="4" />
+  <Int32 key="part_CartWheel" value="99" />
+  <Int32 key="part_Balloon" value="99" />
+  <Int32 key="race_level_unlocked_stars" value="12" />
+  <Single key="R-1_time" value="88.8" />
+  <Int32 key="Crate_amount_Wood" value="1" />
+  <String key="cake_race_track_0_pb_replay" value="{&quot;uniqueIdentifier&quot;:&quot;probe-track-0&quot;,&quot;playerName&quot;:&quot;RetailProbe&quot;,&quot;playerLevel&quot;:&quot;7&quot;,&quot;kingsFavorite&quot;:&quot;0&quot;,&quot;collectTimes&quot;:{&quot;-1&quot;:&quot;560&quot;,&quot;0&quot;:&quot;120&quot;,&quot;1&quot;:&quot;340&quot;}}" />
+  <Int32 key="part_unlocked_Balloon" value="3" />
+  <Int32 key="Level_22_part_Balloon" value="2" />
+  <Int32 key="part_unlocked_WoodenFrame" value="3" />
+  <Int32 key="part_WoodenFrame" value="99" />
+  <Int32 key="Level_22_part_WoodenFrame" value="2" />
+  <Int32 key="part_unlocked_Pig" value="3" />
+  <Int32 key="part_Pig" value="99" />
+  <Int32 key="Level_22_part_Pig" value="2" />
+  <Int32 key="part_unlocked_TimeBomb" value="3" />
+  <Int32 key="part_TimeBomb" value="99" />
+  <Int32 key="Level_22_part_TimeBomb" value="2" />
+  <Int32 key="part_unlocked_MAX" value="3" />
+  <Int32 key="part_MAX" value="99" />
+  <Int32 key="Level_22_part_MAX" value="2" />
+  <Int32 key="part_unlocked_Rope" value="4" />
+  <Int32 key="Level_22_part_unlocked_Rope" value="5" />
+  <Int32 key="part_Balloons2" value="99" />
+  <Int32 key="part_Balloons3" value="99" />
+  <Int32 key="part_Fan" value="99" />
+  <Int32 key="part_Bellows" value="99" />
+  <Int32 key="part_Basket" value="99" />
+  <Int32 key="part_Sandbag" value="99" />
+  <Int32 key="part_Sandbag2" value="99" />
+  <Int32 key="part_Sandbag3" value="99" />
+  <Int32 key="part_Propeller" value="99" />
+  <Int32 key="part_Wings" value="99" />
+  <Int32 key="part_Tailplane" value="99" />
+  <Int32 key="part_Rocket" value="99" />
+  <Int32 key="part_MetalFrame" value="99" />
+  <Int32 key="part_SmallWheel" value="99" />
+  <Int32 key="part_MetalWing" value="99" />
+  <Int32 key="part_MetalTail" value="99" />
+  <Int32 key="part_Rotor" value="99" />
+  <Int32 key="part_MotorWheel" value="99" />
+  <Int32 key="part_TNT" value="99" />
+  <Int32 key="part_EngineSmall" value="99" />
+  <Int32 key="part_EngineBig" value="99" />
+  <Int32 key="part_NormalWheel" value="99" />
+  <Int32 key="part_Spring" value="99" />
+  <Int32 key="part_Umbrella" value="99" />
+  <Int32 key="part_Rope" value="99" />
+  <Int32 key="part_CokeBottle" value="99" />
+  <Int32 key="part_KingPig" value="99" />
+  <Int32 key="part_RedRocket" value="99" />
+  <Int32 key="part_SodaBottle" value="99" />
+  <Int32 key="part_PoweredUmbrella" value="99" />
+  <Int32 key="part_Egg" value="99" />
+  <Int32 key="part_SpringBoxingGlove" value="99" />
+  <Int32 key="part_StickyWheel" value="99" />
+  <Int32 key="part_GrapplingHook" value="99" />
+  <Int32 key="part_Pumpkin" value="99" />
+  <Int32 key="part_Kicker" value="99" />
+  <Int32 key="part_Gearbox" value="99" />
+  <Int32 key="part_GoldenPig" value="99" />
+  <Int32 key="part_PointLight" value="99" />
+  <Int32 key="part_SpotLight" value="99" />
+  <Boolean key="IsPartTutorialShown_Balloon" value="True" />
+  <Boolean key="IsPartTutorialShown_Rope" value="True" />
+  <Boolean key="IsPartTutorialShown_TimeBomb" value="True" />
+  <Boolean key="Pre_FirstRewardGiven" value="True" />
+  <Int32 key="Pre_RewardsGiven" value="7" />
+  <Boolean key="Pre_RewardGiven_Balloon" value="True" />
+  <Boolean key="Pre_RewardGiven_CartWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_MetalFrame" value="True" />
+  <Boolean key="Pre_RewardGiven_Engine" value="True" />
+  <Boolean key="Pre_RewardGiven_EngineBig" value="True" />
+  <Boolean key="Pre_RewardGiven_WoodenFrame" value="True" />
+  <Boolean key="Pre_RewardGiven_EngineSmall" value="True" />
+</data>
+== Settings.xml 8d204cfaba0793bac33680bbe0fcdb1495ddfd0d8d7efdd3efbab5cc986b89e0
+<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Int32 key="Episode2LevelSelection_active_page" value="0" />
+  <Int32 key="FlurryLastSessionStart" value="127742" />
+  <Boolean key="AudioMuted" value="True" />
+  <Single key="MusicVolume" value="0.25" />
+  <String key="locale" value="de-DE" />
+  <Int32 key="LastUsed_WoodenFrame" value="0" />
+  <Int32 key="LastUsed_Balloon" value="1" />
+  <Int32 key="LastUsed_Engine" value="2" />
+  <Int32 key="LastUsed_Pig" value="3" />
+</data>
+== contraptions/C2B52558F1B0F71F8D19.contraption 33ac877b23bb749a78c86d186fbf1b612b28baf8c7b52da37ddff5aa32342c9c
+<?xml version="1.0" encoding="utf-8"?>
+<ContraptionDataset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="0" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="7" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="1" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="16" customPartIndex="0" rot="1" flipped="true" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+== contraptions/F9D0E32D172CB51189EF.contraption b38fa59c63117b3bce62569a9f20ee92796ae4dfde4f9bfbbcad120858cec9ff
+<?xml version="1.0" encoding="utf-8"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="2" y="1" partType="16" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="23" customPartIndex="1" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="27" customPartIndex="2" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="5" customPartIndex="1" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="5" customPartIndex="2" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
