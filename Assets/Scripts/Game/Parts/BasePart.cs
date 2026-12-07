@@ -6,6 +6,7 @@ using RiseAndSwine.CakeRace;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
@@ -38,6 +39,14 @@ namespace RiseAndSwine.Parts
 				return transform.position;
 			}
 		}
+
+		/// <summary>
+		/// This part's resource ID, read from its part type each time. Balloon
+		/// and Sandbag rewrite the part type of a placed part in Initialize
+		/// (Balloons2 becomes Balloon), so this is the placed part's identity
+		/// at run time, not the ID of the prefab it came from.
+		/// </summary>
+		public ResourceId Id => LegacyPartIds.ToId(m_partType);
 
 		public virtual BasePart.JointConnectionStrength GetJointConnectionStrength()
 		{

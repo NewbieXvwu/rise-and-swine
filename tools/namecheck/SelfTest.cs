@@ -1371,7 +1371,7 @@ internal static class SelfTest
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -2378,7 +2378,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));

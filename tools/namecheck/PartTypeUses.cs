@@ -14,9 +14,9 @@ namespace NameCheck;
 /// migrate again. A reference is a name Roslyn binds to the enum type, however
 /// it is written (`BasePart.PartType`, `PartType` inside `BasePart`, a
 /// `using` alias); a value of the type that never names it (`m_partType`) is
-/// not one. The three files of the table between the enum and resource IDs
-/// (Boundary) are the boundary the migration ends at, so their references are
-/// not counted; each is pinned by its path and must declare exactly its one
+/// not one. The files of the table between the enum and resource IDs and
+/// the test support that checks against the enum (Boundary) are the boundary
+/// the migration ends at, so their references are not counted; each is pinned by its path and must declare exactly its one
 /// type at top level, or it is counted like any other file.
 /// </summary>
 internal static class PartTypeUses
@@ -26,13 +26,16 @@ internal static class PartTypeUses
 	private const string PartTypeName = "BasePart.PartType";
 
 	// The files that may reference the enum without limit, with the one
-	// top-level type each must declare: the table, the IDs taken from it, and
-	// the table's test support, which has to name the enum to check the table.
+	// top-level type each must declare: the table, the IDs taken from it, the
+	// table's test support, which has to name the enum to check the table, and
+	// the part registry's, which keeps copies of the lookups by part type it
+	// replaced to check the new ones against.
 	public static readonly (string Path, string Type)[] Boundary =
 	{
 		("Assets/Scripts/Game/Parts/LegacyPartIds.cs", "RiseAndSwine.Parts.LegacyPartIds"),
 		("Assets/Scripts/Game/Parts/PartIds.cs", "RiseAndSwine.Parts.PartIds"),
 		("Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs", "RiseAndSwine.TestSupport.LegacyPartIdsTestSupport"),
+		("Assets/Scripts/Game/TestSupport/PartRegistryTestSupport.cs", "RiseAndSwine.TestSupport.PartRegistryTestSupport"),
 	};
 
 	public static void Run(string root, CodeModel model, string? baseRef, bool update, List<string> problems)

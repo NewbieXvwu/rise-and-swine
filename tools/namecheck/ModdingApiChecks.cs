@@ -81,6 +81,7 @@ internal static class ModdingApiChecks
 		{
 			public class Object { }
 			public class Component : Object { }
+			public sealed class GameObject : Object { }
 			public class Behaviour : Component { }
 			public class MonoBehaviour : Behaviour { }
 			public class ScriptableObject : Object { }

@@ -464,14 +464,18 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
 
-Three files are not counted, because they are the boundary the migration ends
+Four files are not counted, because they are the boundary the migration ends
 at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
-`Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it) and
+`Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it),
 `Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs` (the table's
-Editor-only test support, which has to name the enum to check the table). Each
-is pinned by its path and must declare, in every `#if` combination, exactly
-one top-level type, `RiseAndSwine.Parts.LegacyPartIds`,
-`RiseAndSwine.Parts.PartIds` and `RiseAndSwine.TestSupport.LegacyPartIdsTestSupport`;
+Editor-only test support, which has to name the enum to check the table) and
+`Assets/Scripts/Game/TestSupport/PartRegistryTestSupport.cs` (the part
+registry's, which keeps copies of the lookups by part type that I2-4 replaced
+and checks the new ones against them). Each is pinned by its path and must
+declare, in every `#if` combination, exactly one top-level type,
+`RiseAndSwine.Parts.LegacyPartIds`, `RiseAndSwine.Parts.PartIds`,
+`RiseAndSwine.TestSupport.LegacyPartIdsTestSupport` and
+`RiseAndSwine.TestSupport.PartRegistryTestSupport`;
 a file that declares anything else at top level is reported and counted like
 any other, and a missing one is reported. A type with one of those names
 elsewhere exempts nothing. I2-6 turns the list into a fixed allowlist of
