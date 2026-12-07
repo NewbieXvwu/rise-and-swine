@@ -16,7 +16,7 @@ namespace RiseAndSwine.Store
 				return;
 			}
 			CustomizationManager.cachedUnlockedPartCount = -1;
-			GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.CustomPartUnlocked(part.name), true, GameProgress.Location.Local);
 			CustomizationManager.SetPartNew(part, true);
 			CustomizationManager.SetPartUsed(part, false);
 			if (CustomizationManager.OnPartUnlocked != null)
@@ -27,49 +27,49 @@ namespace RiseAndSwine.Store
 
 		public static bool IsPartUnlocked(BasePart part)
 		{
-			return GameProgress.GetBool(part.name, false, GameProgress.Location.Local, null);
+			return GameProgress.GetBool(ProgressKeys.CustomPartUnlocked(part.name), false, GameProgress.Location.Local, null);
 		}
 
 		public static bool HasNewParts()
 		{
-			return GameProgress.GetInt("NewParts", 0, GameProgress.Location.Local, null) > 0;
+			return GameProgress.GetInt(ProgressKeys.NewParts, 0, GameProgress.Location.Local, null) > 0;
 		}
 
 		public static int NewPartCount()
 		{
-			return GameProgress.GetInt("NewParts", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.NewParts, 0, GameProgress.Location.Local, null);
 		}
 
 		public static void SetPartNew(BasePart part, bool isNew)
 		{
-			string key = string.Format("{0}_isNew", part.name);
+			string key = ProgressKeys.CustomPartNew(part.name);
 			if (isNew && !GameProgress.HasKey(key, GameProgress.Location.Local, null))
 			{
 				GameProgress.SetBool(key, isNew, GameProgress.Location.Local);
-				GameProgress.SetInt("NewParts", GameProgress.GetInt("NewParts", 0, GameProgress.Location.Local, null) + 1, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.NewParts, GameProgress.GetInt(ProgressKeys.NewParts, 0, GameProgress.Location.Local, null) + 1, GameProgress.Location.Local);
 			}
 			else if (!isNew && GameProgress.HasKey(key, GameProgress.Location.Local, null) && GameProgress.GetBool(key, false, GameProgress.Location.Local, null))
 			{
 				GameProgress.SetBool(key, isNew, GameProgress.Location.Local);
-				GameProgress.SetInt("NewParts", GameProgress.GetInt("NewParts", 0, GameProgress.Location.Local, null) - 1, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.NewParts, GameProgress.GetInt(ProgressKeys.NewParts, 0, GameProgress.Location.Local, null) - 1, GameProgress.Location.Local);
 			}
 		}
 
 		public static bool IsPartNew(BasePart part)
 		{
-			string key = string.Format("{0}_isNew", part.name);
+			string key = ProgressKeys.CustomPartNew(part.name);
 			return GameProgress.GetBool(key, false, GameProgress.Location.Local, null);
 		}
 
 		public static bool IsPartUsed(BasePart part)
 		{
-			string key = string.Format("{0}_isUsed", part.name);
+			string key = ProgressKeys.CustomPartUsed(part.name);
 			return GameProgress.GetBool(key, false, GameProgress.Location.Local, null);
 		}
 
 		public static void SetPartUsed(BasePart part, bool used)
 		{
-			string key = string.Format("{0}_isUsed", part.name);
+			string key = ProgressKeys.CustomPartUsed(part.name);
 			if (!used && !GameProgress.HasKey(key, GameProgress.Location.Local, null))
 			{
 				GameProgress.SetBool(key, used, GameProgress.Location.Local);

@@ -78,6 +78,20 @@
 		public const string CakeRaceFirstDay = "cake_race_first_day";
 		public const string CakeRaceLastPlayed = "cake_race_last_played";
 		public const string CakeRaceDaysPlayed = "cake_race_days_played";
+		// The workshop: the crafting machine's scrap, its tutorial step and
+		// the alien machine's first showing.
+		public const string MachineScrapAmount = "Machine_scrap_amount";
+		public const string WorkshopTutorial = "Workshop_Tutorial";
+		public const string WorkshopVisited = "Workshop_Visited";
+		public const string CollectedFirstLootCrate = "CollectedFirstLootCrate";
+		public const string AnyLootCrateCollected = "AnyLootCrateCollected";
+		public const string AlienCraftingMachineShown = "AlienCraftingMachineShown";
+		public const string PowerupTutorialShown = "PowerupTutorialShown";
+		public const string LastShopPage = "LastShopPage";
+		// The gold crate given once with the special sandbox (ShopManager).
+		public const string SpecialSandboxGoldenCrate = "S-F_GoldenCrate";
+		// How many custom parts (skins) are marked new.
+		public const string NewParts = "NewParts";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
 
@@ -147,6 +161,10 @@
 		// A custom part (skin) is unlocked under its prefab's name
 		// (CustomizationManager.UnlockPart).
 		public static string CustomPartUnlocked(string partName) => partName;
+
+		public static string CustomPartNew(string partName) => string.Format("{0}_isNew", partName);
+
+		public static string CustomPartUsed(string partName) => string.Format("{0}_isUsed", partName);
 
 		public static string TimerDate(string timerId) => string.Format("{0}_{1}", timerId, "date");
 

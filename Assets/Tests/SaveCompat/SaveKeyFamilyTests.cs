@@ -118,6 +118,9 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "CakeRaceLastLoadedContraptionSlot", sceneName => string.Format("cr_{0}_LastLoadedContraptionSlotIndex", sceneName));
 			CompareNames("ProgressKeys", "CakeRaceSeasonWins", seasonId => string.Format("Season_{0}_wins", seasonId));
 			CompareNames("ProgressKeys", "CakeRaceSeasonLosses", seasonId => string.Format("Season_{0}_losses", seasonId));
+			// CustomizationManager's new and used marks, by the skin's prefab name.
+			CompareNames("ProgressKeys", "CustomPartNew", partName => string.Format("{0}_isNew", partName));
+			CompareNames("ProgressKeys", "CustomPartUsed", partName => string.Format("{0}_isUsed", partName));
 		}
 
 		[Test]
