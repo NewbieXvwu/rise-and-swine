@@ -2310,7 +2310,6 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(Episode));
 						Store.GetInt(ProgressKeys.Level(Missing.Name(sceneName)));
 						Prefs.GetString(ProgressKeys.Scrap);
-						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 						Store.GetInt(ProgressKeys.Level(sceneName ?? m_episode));
 						Store.GetInt(ProgressKeys.Level(Same(sceneName)));
 						Store.GetInt(ProgressKeys.Level(MutableLevel));
@@ -2342,6 +2341,7 @@ internal static class SelfTest
 							Store.GetInt(counted);
 						}
 						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
+						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
 					{
@@ -2384,9 +2384,6 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(second switch { null => sceneName, _ => second }));
 						Store.GetInt(ProgressKeys.Level(sceneName?.Trim()));
 						Store.GetInt(ProgressKeys.Level(Missing.Name("Level_01")));
-						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
-						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
-						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 						Store.GetInt(ProgressKeys.Level(InitLevel));
 						Store.GetInt(ProgressKeys.Level(StaticLevel));
 						Store.GetInt(ProgressKeys.Level(PublicLevel));
@@ -2446,6 +2443,9 @@ internal static class SelfTest
 						((nestedKey, inner), other) = (("Scrap", sceneName), sceneName);
 						Store.GetInt(nestedKey);
 						Store.GetInt(ProgressKeys.Level(Hop0("Level_01")));
+						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
+						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
+						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 					}
 				}
 				public sealed class SettingsData
@@ -2492,9 +2492,6 @@ internal static class SelfTest
 				"key family argument `LevelText()` of ProgressKeys.Level",
 				"key family argument `second switch {",
 				"key family argument `sceneName?.Trim()` of ProgressKeys.Level", "key family argument `Missing.Name(\"Level_01\")` of ProgressKeys.Level",
-				// A value of the value catalogue is not a key, and its arguments
-				// are checked like a key family's.
-				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
 				"key family argument `InitLevel` of", "key family argument `StaticLevel` of", "key family argument `PublicLevel` of",
 				"key family argument `\"Level_01\".ToString()` of", "key family argument `InitLevel.ToString()` of",
 				"key family argument `index.ToString(\"D4\")` of", "key family argument `\"Level_01\".Trim()` of",
@@ -2506,6 +2503,9 @@ internal static class SelfTest
 				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
 				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
 				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
+				// A value of the value catalogue is not a key, and its arguments
+				// are checked like a key family's.
+				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
