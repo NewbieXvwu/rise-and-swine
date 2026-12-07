@@ -87,10 +87,11 @@ namespace RiseAndSwine.Tests.NameGuards
 			Assert.IsEmpty(problems, string.Join("\n", problems.Distinct()));
 		}
 
-		// What a baked level refers to outside Assets/LevelBaked is what its
-		// loader's templates (m_prefabs) and the assets its data refers to
-		// (m_references) already bring into the player, so the reference adds
-		// only the level's own baked files.
+		// What a baked level refers to is its own baked files (the prefab and
+		// its terrain sections) and what its loader's templates (m_prefabs) and
+		// the assets its data refers to (m_references) already bring into the
+		// player, so the reference adds only the level's own baked files: never
+		// another level's bake, nor a template or asset of its own.
 		[Test]
 		public void BakedLevelsReferOnlyToWhatTheirLoadersKeep()
 		{
@@ -102,11 +103,26 @@ namespace RiseAndSwine.Tests.NameGuards
 				{
 					continue;
 				}
+				string bakedPath = AssetDatabase.GetAssetPath(baked);
+				Object terrain = new SerializedObject(baked).FindProperty("m_terrain").objectReferenceValue;
+				var own = new HashSet<string>(StringComparer.Ordinal) { bakedPath };
+				if (terrain != null)
+				{
+					own.Add(AssetDatabase.GetAssetPath(terrain));
+				}
 				var kept = new HashSet<string>(AssetDatabase.GetDependencies(
 					BakedLevelReferenceTests.Paths(loader.FindProperty("m_prefabs")).Concat(BakedLevelReferenceTests.Paths(loader.FindProperty("m_references"))).ToArray(), true), StringComparer.Ordinal);
-				foreach (string dependency in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(baked), true))
+				foreach (string dependency in AssetDatabase.GetDependencies(bakedPath, true))
 				{
-					if (!BakedLevelReferenceTests.IsBaked(dependency) && !dependency.EndsWith(".cs", StringComparison.Ordinal) && !kept.Contains(dependency))
+					if (own.Contains(dependency) || dependency.EndsWith(".cs", StringComparison.Ordinal))
+					{
+						continue;
+					}
+					if (BakedLevelReferenceTests.IsBaked(dependency))
+					{
+						problems.Add(path + ": its baked level refers to " + dependency + ", which is not one of its own baked files.");
+					}
+					else if (!kept.Contains(dependency))
 					{
 						problems.Add(path + ": its baked level refers to " + dependency + ", which the loader does not.");
 					}

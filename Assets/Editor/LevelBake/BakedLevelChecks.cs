@@ -207,7 +207,9 @@ public static class BakedLevelChecks
 				}
 				source.intValue = (int)value;
 				serialized.ApplyModifiedPropertiesWithoutUndo();
-				AssetDatabase.SaveAssets();
+				// Only the copy: SaveAssets would also save any other asset the
+				// Editor has unsaved changes to.
+				AssetDatabase.SaveAssetIfDirty(serialized.targetObject);
 				AssetDatabase.ImportAsset(Copy, ImportAssetOptions.ForceUpdate);
 				LevelLoader saved = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
 				if (saved.ActiveDataSource != value)
