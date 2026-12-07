@@ -88,6 +88,7 @@ jobs:
     if: ${{ needs.changes.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.tests || inputs.players != 'none' || inputs.level_parity) }}
     outputs:
       web: ${{ steps.build-web.outcome }}
+      simhost: ${{ steps.build-linux.outcome }}
     runs-on: ubuntu-24.04
     # Below GitHub's 6-hour limit, so a timeout still runs the license return.
     timeout-minutes: 330
@@ -362,7 +363,11 @@ jobs:
   simhost-smoke:
     name: Linux SimHost sandbox smoke
     needs: unity
-    if: ${{ always() && needs.unity.result != 'cancelled' }}
+    # The Linux player build also packages the SimHost player. A manual run
+    # can ask for tests without any player, so gate the smoke on that build
+    # rather than on the job's result: without the artifact the download
+    # fails and marks the run red after the tests passed.
+    if: ${{ always() && needs.unity.result != 'cancelled' && needs.unity.outputs.simhost == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
