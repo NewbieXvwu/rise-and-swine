@@ -115,6 +115,19 @@ internal static class StaticStateChecks
 			.Where(file => File.Exists(file.Path))
 			.ToArray();
 		var trees = sources.Select(file => Sources.Parse(Sources.Read(file.Path), options, file.Path)).ToArray();
+		// The self-test runs every check once per case, and most cases change
+		// no C#: Sources.Parse returns the same trees for the same text, so the
+		// last result stands when the trees and the lists are the same.
+		var listPaths = lists ?? new[] { Path.Combine(root, ListPath) };
+		var listTexts = listPaths.Select(path => File.Exists(path) ? File.ReadAllText(path) : null).ToArray();
+		var vendoredKey = string.Join("\n", vendored.Select(v => v.Glob));
+		if (report == null && s_last is { } last && last.Root == root && last.Vendored == vendoredKey && last.Trees.SequenceEqual(trees)
+			&& last.Lists.SequenceEqual(listPaths) && last.ListTexts.SequenceEqual(listTexts))
+		{
+			problems.AddRange(last.Problems);
+			return;
+		}
+		var found = new List<string>();
 		var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
 		var references = new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Linq.dll", "System.Collections.dll",
 			"System.Collections.Concurrent.dll", "System.Text.RegularExpressions.dll", "System.Xml.XDocument.dll",
@@ -150,10 +163,14 @@ internal static class StaticStateChecks
 			return;
 		}
 
-		var entries = Load(root, lists ?? new[] { Path.Combine(root, ListPath) }, problems);
-		Validate(members.Values, entries, compilation, problems);
-		CheckSubscriptions(compilation, scope, problems);
+		var entries = Load(root, listPaths, found);
+		Validate(members.Values, entries, compilation, found);
+		CheckSubscriptions(compilation, scope, found);
+		s_last = (root, vendoredKey, trees, listPaths.ToArray(), listTexts, found);
+		problems.AddRange(found);
 	}
+
+	private static (string Root, string Vendored, SyntaxTree[] Trees, string[] Lists, string?[] ListTexts, List<string> Problems)? s_last;
 
 	private static bool InScope(string root, string relative, List<(string Glob, System.Text.RegularExpressions.Regex Regex)> vendored) =>
 		relative.StartsWith("Assets/Scripts/", StringComparison.Ordinal)
