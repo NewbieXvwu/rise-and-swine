@@ -134,12 +134,12 @@ case "$1 $2 $3" in
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
             # The tests a run leaves out as [Explicit] (explicit-tests.eval):
-            # FAKE_EXPLICIT's names, hex-encoded with their end line, or an
-            # answer cut short with FAKE_EXPLICIT_CUT.
+            # FAKE_EXPLICIT's "assembly:name" entries, hex-encoded with their
+            # end line, or an answer cut short with FAKE_EXPLICIT_CUT.
             *ExplicitAttribute*)
                 python3 -I -c 'import os
 names = [n for n in os.environ.get("FAKE_EXPLICIT", "").split(";") if n]
-lines = ["test\t" + n for n in names] + ([] if os.environ.get("FAKE_EXPLICIT_CUT") else ["end\t%d" % len(names)])
+lines = ["test\t" + n.replace(":", "\t", 1) for n in names] + ([] if os.environ.get("FAKE_EXPLICIT_CUT") else ["end\t%d" % len(names)])
 print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-end")' ;;
             *) echo ok ;;
         esac ;;
@@ -396,7 +396,7 @@ class EditorExitTests(unittest.TestCase):
         # [Explicit] fixture as a plain test, a run leaves it out, and the
         # Play Mode verification found it "planned but not run". The check
         # asks the Editor which fixtures have [Explicit].
-        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B.SlowFixture.Leaf;Other.Fixture.Method")
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B:B.SlowFixture.Leaf;Other:Other.Fixture.Method")
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertEqual(self.statuses()[-1][0], "success")
 
@@ -405,10 +405,23 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
 
+    def test_a_name_from_another_assembly_marks_nothing(self):
+        # DeepSeek's review of #354: names are keyed by assembly, so the
+        # Edit Mode assembly's test of the same name stays expected.
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="A:B.SlowFixture.Leaf")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_names_that_empty_a_group_fail_the_check(self):
+        # The Play Mode assembly B would be left with nothing to run.
+        code, lines = self.check(FAKE_EXPLICIT="B:B.PlayTest")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("leave no test to run in assembly B", self.statuses()[-1][1])
+
     def test_an_incomplete_explicit_answer_fails_the_check(self):
         # DeepSeek's review of #354: an answer cut short read as a shorter
         # list of names.
-        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B.SlowFixture.Leaf", FAKE_EXPLICIT_CUT="1")
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B:B.SlowFixture.Leaf", FAKE_EXPLICIT_CUT="1")
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("answer about [Explicit] tests is missing or incomplete", self.statuses()[-1][1])
         self.assertIn("has no end line", "\n".join(lines))

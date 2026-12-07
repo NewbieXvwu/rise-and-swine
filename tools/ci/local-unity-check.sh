@@ -650,8 +650,11 @@ list_tests() {
     fi
     jq -se 'length > 0 and all(type == "object" and (.FullName | type) == "string")' "$list" >/dev/null 2>&1 ||
         fail "The Editor listed no $1 tests: $(first_lines "$(cat "$list")")"
-    python3 -I "$(dirname "$0")/unity_test_plan.py" --resolve "$list" "$results/explicit.txt" >"$results/$1-tests.json" ||
-        fail "Could not tell which $1 tests are [Explicit]"
+    python3 -I "$(dirname "$0")/unity_test_plan.py" --resolve "$list" "$results/explicit.txt" \
+        >"$results/$1-tests.json" 2>"$results/$1-tests.err" || {
+        cat "$results/$1-tests.err" >&2
+        fail "Could not tell which $1 tests are [Explicit]: $(first_lines "$(sed 's/^unity_test_plan: //' "$results/$1-tests.err")")"
+    }
 }
 
 editor_passed=0
