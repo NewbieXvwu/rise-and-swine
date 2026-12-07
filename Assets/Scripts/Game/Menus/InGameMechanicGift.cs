@@ -72,8 +72,8 @@ namespace RiseAndSwine.Menus
 
 		private void GiveGift()
 		{
-			int num = m_random.Next(0, 3);
-			switch (num)
+			int giftChoice = m_random.Next(0, 3);
+			switch (giftChoice)
 			{
 				default:
 					if (!WPFMonoBehaviour.levelManager.LevelAllowsSuperGlue)

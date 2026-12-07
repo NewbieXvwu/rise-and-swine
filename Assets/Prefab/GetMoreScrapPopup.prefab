@@ -393,6 +393,7 @@ GameObject:
   - component: {fileID: 114285010284210066}
   - component: {fileID: 65492606734044603}
   - component: {fileID: 114138544597129391}
+  - component: {fileID: -9200263858541717132}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -524,10 +525,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1895585380210406}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -9200263858541717132}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -542,6 +544,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &-9200263858541717132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1095547017429679}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0875ecf298754c1ca80af75b87765487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.TextDialogAction
+  m_target: {fileID: 114102444435036842}
+  m_kind: 1
 --- !u!1 &1131960611220918
 GameObject:
   m_ObjectHideFlags: 0
@@ -2265,6 +2281,7 @@ GameObject:
   - component: {fileID: 65756500034429624}
   - component: {fileID: 114668137915543709}
   - component: {fileID: 114321792425510297}
+  - component: {fileID: 2577925081460803188}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -2321,10 +2338,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1895585380210406}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2577925081460803188}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -2352,6 +2370,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &2577925081460803188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1372048185164227}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0875ecf298754c1ca80af75b87765487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.TextDialogAction
+  m_target: {fileID: 114102444435036842}
+  m_kind: 1
 --- !u!1 &1384360724095693
 GameObject:
   m_ObjectHideFlags: 0
@@ -2366,6 +2398,7 @@ GameObject:
   - component: {fileID: 114351820876438458}
   - component: {fileID: 65138075604068915}
   - component: {fileID: 114643809548840732}
+  - component: {fileID: 8362943346063966779}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -2499,10 +2532,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1895585380210406}
-    m_targetComponent: TextDialog
-    m_methodToInvoke: Confirm
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 8362943346063966779}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -2517,6 +2551,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &8362943346063966779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384360724095693}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0875ecf298754c1ca80af75b87765487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.TextDialogAction
+  m_target: {fileID: 114102444435036842}
+  m_kind: 2
 --- !u!1 &1413500887780232
 GameObject:
   m_ObjectHideFlags: 0
@@ -6622,6 +6670,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 

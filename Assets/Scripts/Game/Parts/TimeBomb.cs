@@ -131,7 +131,7 @@ namespace RiseAndSwine.Parts
 		{
 			Vector3 offset = target.transform.position - transform.position;
 			float distance = Mathf.Max(offset.magnitude, 1f);
-			float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+			float impulse = forceFactor * m_explosionImpulse / FloatMath.Pow(distance, 1.5f);
 			Rigidbody targetBody = target.GetComponent<Rigidbody>();
 			if (targetBody.mass < 0.1f)
 			{
@@ -154,7 +154,7 @@ namespace RiseAndSwine.Parts
 		{
 			Vector3 bombPosition = transform.position;
 			LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
-			if (bombPosition.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || bombPosition.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
+			if (bombPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || bombPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 			{
 				EventManager.Send<TimeBomb.BombOutOfBounds>(new TimeBomb.BombOutOfBounds());
 			}

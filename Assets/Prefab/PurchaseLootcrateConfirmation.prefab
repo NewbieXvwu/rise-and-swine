@@ -536,6 +536,7 @@ GameObject:
   - component: {fileID: 65540432811203350}
   - component: {fileID: 114354188380293893}
   - component: {fileID: 114488538276139215}
+  - component: {fileID: 6012305115135102087}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -592,10 +593,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1084050202262943}
-    m_targetComponent: PurchaseProductConfirmDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6012305115135102087}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -623,6 +625,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Popup
+--- !u!114 &6012305115135102087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147462562714219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89ca6f897d1d4a04991e78f711f6784d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.PurchaseProductConfirmDialogAction
+  m_target: {fileID: 114876841146494946}
+  m_kind: 1
 --- !u!1 &1153808381807848
 GameObject:
   m_ObjectHideFlags: 0
@@ -947,6 +963,7 @@ GameObject:
   - component: {fileID: 114402562881495179}
   - component: {fileID: 114496241101317392}
   - component: {fileID: 8458143931153692388}
+  - component: {fileID: -2507356705962766316}
   m_Layer: 10
   m_Name: OKButton
   m_TagString: Untagged
@@ -1079,10 +1096,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1084050202262943}
-    m_targetComponent: PurchaseProductConfirmDialog
-    m_methodToInvoke: Confirm
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -2507356705962766316}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1136,6 +1154,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &-2507356705962766316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1230307350618838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89ca6f897d1d4a04991e78f711f6784d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.PurchaseProductConfirmDialogAction
+  m_target: {fileID: 114876841146494946}
+  m_kind: 2
 --- !u!1 &1268226055308334
 GameObject:
   m_ObjectHideFlags: 0
@@ -1743,6 +1775,7 @@ GameObject:
   - component: {fileID: 114958316011347440}
   - component: {fileID: 65765916051756269}
   - component: {fileID: 114627757191871486}
+  - component: {fileID: 63877304284895515}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -1874,10 +1907,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1084050202262943}
-    m_targetComponent: PurchaseProductConfirmDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 63877304284895515}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -1892,6 +1926,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &63877304284895515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1510166730404473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89ca6f897d1d4a04991e78f711f6784d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.PurchaseProductConfirmDialogAction
+  m_target: {fileID: 114876841146494946}
+  m_kind: 1
 --- !u!1 &1575208887768690
 GameObject:
   m_ObjectHideFlags: 0

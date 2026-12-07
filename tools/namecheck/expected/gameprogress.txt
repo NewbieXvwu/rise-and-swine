@@ -304,5 +304,4 @@ traveledDistance
 {}_star_{}
 {}_stars
 {}_time
-{}_{}
 {}{LootCrateType}

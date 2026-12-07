@@ -253,6 +253,77 @@ class EditorResetTests(unittest.TestCase):
         self.assertEqual(code, 0, stderr)
         self.assertTrue(self.asked("fresh editor"))
 
+    def test_a_started_editor_is_not_the_resets_child(self):
+        # GPT's review of #352: a check stopped while the reset waited for a
+        # fresh Editor killed the Editor too, as part of the reset's process
+        # tree. launchd adopts it at once instead.
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(editor_reset.start(self.project))
+        editors = editor_reset.editor_processes(self.project)
+        self.assertEqual(len(editors), 1)
+        parent = subprocess.run(["ps", "-o", "ppid=", "-p", str(editors[0])], capture_output=True, text=True).stdout
+        self.assertEqual(int(parent), 1)
+
+    def test_a_missing_editor_executable_starts_nothing_and_says_so(self):
+        # GPT's review of #352: the shell that launches the Editor swallowed
+        # the error, and the reset waited 15 minutes for an Editor that
+        # never started.
+        with open(os.path.join(self.project, "Temp", "UnityLockfile"), "w", encoding="utf-8"):
+            pass
+        missing = os.path.join(self.root, "no-such-editor")
+        env = dict(self.env, RS_UNITY_EDITOR=missing, RS_EDITOR_START_TIMEOUT="900")
+        start = time.monotonic()
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(editor_reset.start(self.project))
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertTrue(os.path.exists(os.path.join(self.project, "Temp", "UnityLockfile")), "it changed the project")
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("%s is no executable file" % missing, f.read())
+
+    def test_a_unity_app_bundle_is_started_by_its_executable(self):
+        # The path the Hub shows is the bundle, a folder.
+        bundle = os.path.join(self.root, "Unity.app")
+        os.makedirs(os.path.join(bundle, "Contents", "MacOS"))
+        shutil.copy(os.path.join(self.root, "bin", "fake-editor"), os.path.join(bundle, "Contents", "MacOS", "Unity"))
+        with mock.patch.dict(os.environ, dict(self.env, RS_UNITY_EDITOR=bundle + "/")):
+            self.assertEqual(editor_reset.editor_executable(self.project), os.path.join(bundle + "/", "Contents", "MacOS", "Unity"))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertTrue(editor_reset.start(self.project))
+        self.assertTrue(self.asked("fresh editor"))
+
+    def test_an_editor_that_exits_by_the_end_of_the_wait_is_not_a_start(self):
+        # Alive after the only slice, gone when the wait ends: the Editor is
+        # looked at once more before the start counts.
+        env = dict(self.env, RS_EDITOR_START_TIMEOUT="0.5", RS_EDITOR_START_SLICE="10")
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(editor_reset, "unity", side_effect=lambda *a, **k: (time.sleep(1), (1, "", ""))[1]), \
+                mock.patch.object(editor_reset, "running", side_effect=[True, False]) as running:
+            self.assertFalse(editor_reset.start(self.project))
+        self.assertEqual(running.call_count, 2)
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("exited before it was ready", f.read())
+
+    def test_an_editor_that_exits_at_once_ends_the_wait(self):
+        crashing = os.path.join(self.root, "bin", "crashing-editor")
+        with open(crashing, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\nexit 3\n")
+        os.chmod(crashing, 0o755)
+        env = dict(self.env, RS_UNITY_EDITOR=crashing, RS_EDITOR_START_TIMEOUT="900", RS_EDITOR_START_SLICE="1")
+        start = time.monotonic()
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(editor_reset.start(self.project))
+        # The stand-in `status --until-ready` gives up after 10 s.
+        self.assertLess(time.monotonic() - start, 30)
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("exited before it was ready", f.read())
+
+    def test_alive_does_not_guess_when_ps_cannot_be_started(self):
+        self.start_editor()
+        empty = os.path.join(self.root, "no-ps")
+        os.makedirs(empty)
+        self.env["PATH"] = empty
+        self.assertEqual(self.alive(), 2)
+
     def test_an_idle_editor_is_left_alone_when_the_reset_is_given_a_symlink(self):
         # The incident of 2026-12-06: given a symlink to the project, the
         # reset did not see the Editor that had the real path open, and
@@ -300,9 +371,9 @@ class EditorResetTests(unittest.TestCase):
             pass
         with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()), \
                 mock.patch.object(editor_reset, "editor_processes", side_effect=[[], [4242]]), \
-                mock.patch.object(editor_reset.subprocess, "Popen") as popen:
+                mock.patch.object(editor_reset.subprocess, "run") as run:
             self.assertFalse(editor_reset.start(self.project))
-        popen.assert_not_called()
+        run.assert_not_called()
 
     def test_a_path_with_an_option_like_part_is_matched_by_the_folder_it_names(self):
         # ps joins the arguments with spaces: "int -backup" reads like a
@@ -337,6 +408,50 @@ class EditorResetTests(unittest.TestCase):
         editor = self.start_editor(spelled)
         self.assertEqual(editor_reset.editor_processes(self.project), [editor.pid])
 
+    def alive(self, project=None):
+        # Not under the lock: the check's waits ask it from anywhere.
+        return subprocess.run([sys.executable, "-I", RESET, "--alive", project or self.project], env=self.env,
+                              capture_output=True, text=True, timeout=60).returncode
+
+    def test_alive_says_whether_a_process_has_the_project_open(self):
+        self.assertEqual(self.alive(), 1)
+        editor = self.start_editor(self.link())
+        self.assertEqual(self.alive(), 0)
+        editor.kill()
+        editor.wait()
+        self.assertEqual(self.alive(), 1)
+        self.assertFalse(self.requests())
+
+    def test_an_import_worker_left_behind_is_not_a_live_editor(self):
+        # GPT's review: a worker that outlives the Editor kept a crashed
+        # check waiting for its time limit. The reset still counts workers.
+        worker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", "-adb2", "-batchMode",
+                                   "-name", "AssetImportWorker0", "-projectPath", self.project, "-parentPid", "1"])
+        self.addCleanup(worker.wait)
+        self.addCleanup(worker.kill)
+        self.assertEqual(self.alive(), 1)
+        self.assertEqual(editor_reset.editor_processes(self.project), [worker.pid])
+        self.start_editor()
+        self.assertEqual(self.alive(), 0)
+
+    def test_alive_does_not_guess_when_the_process_list_cannot_be_read(self):
+        self.start_editor()
+        broken = os.path.join(self.root, "broken-ps")
+        os.makedirs(broken)
+        with open(os.path.join(broken, "ps"), "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\nexit 2\n")
+        os.chmod(os.path.join(broken, "ps"), 0o755)
+        self.env["PATH"] = broken + os.pathsep + self.env["PATH"]
+        self.assertEqual(self.alive(), 2)
+
+    def test_alive_does_not_guess_when_it_cannot_tell(self):
+        # "int" and "int -backup" both exist: the Editor of "int -backup"
+        # may have "int" open, so "int" is neither alive nor gone.
+        backup = self.project + " -backup"
+        os.makedirs(backup)
+        self.start_editor(backup)
+        self.assertEqual(self.alive(), 2)
+
     def test_it_runs_only_under_the_lock(self):
         result = subprocess.run([sys.executable, "-I", RESET, self.project], env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
@@ -353,7 +468,7 @@ class EditorResetTests(unittest.TestCase):
                   f'source "{HELPER}"\n'
                   'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
                   'project="$FAKE_PROJECT"\n'
-                  'state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"\n'
+                  'run_named_test PhysicsReplayTests.BakedLevelsMatchBytes; state="$test_state"\n'
                   'named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes && echo PASSED\n')
         result = subprocess.run([sys.executable, "-I", LOCK, "--", "bash", "-c", script], env=self.env,
                                 capture_output=True, text=True, timeout=60)

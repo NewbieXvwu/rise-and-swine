@@ -14,8 +14,8 @@ namespace RiseAndSwine.Ui
 
 		private void Awake()
 		{
-			MeshFilter mf = GetComponent(typeof(MeshFilter)) as MeshFilter;
-			CreatePlane(mf);
+			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
+			CreatePlane(meshFilter);
 			MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 		}
 
@@ -30,16 +30,16 @@ namespace RiseAndSwine.Ui
 			m_width = width;
 			m_height = height;
 			Vector3[] vertices = m_spriteMesh.vertices;
-			Vector2[] array = new Vector2[vertices.Length];
-			for (int i = 0; i < array.Length; i++)
+			Vector2[] uvs = new Vector2[vertices.Length];
+			for (int vertexIndex = 0; vertexIndex < uvs.Length; vertexIndex++)
 			{
-				float num = 0.5f * (1f / (float)m_atlasGridSubdivisions / (float)(1024 / m_atlasGridSubdivisions)) * vertices[i].x;
-				float num2 = 0.5f * (1f / (float)m_atlasGridSubdivisions / (float)(1024 / m_atlasGridSubdivisions)) * vertices[i].y;
-				float x = Mathf.Clamp(vertices[i].x, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_width + (float)m_UVx * (1f / (float)m_atlasGridSubdivisions) - num;
-				float y = Mathf.Clamp(vertices[i].y, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_height + (float)m_UVy * (1f / (float)m_atlasGridSubdivisions) - num2;
-				array[i] = new Vector2(x, y);
+				float uOffset = 0.5f * (1f / (float)m_atlasGridSubdivisions / (float)(1024 / m_atlasGridSubdivisions)) * vertices[vertexIndex].x;
+				float vOffset = 0.5f * (1f / (float)m_atlasGridSubdivisions / (float)(1024 / m_atlasGridSubdivisions)) * vertices[vertexIndex].y;
+				float u = Mathf.Clamp(vertices[vertexIndex].x, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_width + (float)m_UVx * (1f / (float)m_atlasGridSubdivisions) - uOffset;
+				float v = Mathf.Clamp(vertices[vertexIndex].y, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_height + (float)m_UVy * (1f / (float)m_atlasGridSubdivisions) - vOffset;
+				uvs[vertexIndex] = new Vector2(u, v);
 			}
-			m_spriteMesh.uv = array;
+			m_spriteMesh.uv = uvs;
 		}
 
 		public void SetUVs(Vector2[] newUVs)
@@ -53,7 +53,7 @@ namespace RiseAndSwine.Ui
 			{
 				Mesh mesh = new Mesh();
 				mesh.name = "PreviewMesh_1x1";
-				Vector3[] array = new Vector3[4];
+				Vector3[] vertices = new Vector3[4];
 				int[] triangles = new int[]
 				{
 					0,
@@ -63,11 +63,11 @@ namespace RiseAndSwine.Ui
 					3,
 					0
 				};
-				array[0] = new Vector3(-1f, -1f, 0f);
-				array[1] = new Vector3(-1f, 1f, 0f);
-				array[2] = new Vector3(1f, 1f, 0f);
-				array[3] = new Vector3(1f, -1f, 0f);
-				mesh.vertices = array;
+				vertices[0] = new Vector3(-1f, -1f, 0f);
+				vertices[1] = new Vector3(-1f, 1f, 0f);
+				vertices[2] = new Vector3(1f, 1f, 0f);
+				vertices[3] = new Vector3(1f, -1f, 0f);
+				mesh.vertices = vertices;
 				mesh.triangles = triangles;
 				mf.sharedMesh = mesh;
 				m_spriteMesh = mf.sharedMesh;
@@ -81,12 +81,12 @@ namespace RiseAndSwine.Ui
 		{
 			if (!Application.isPlaying)
 			{
-				MeshFilter component = transform.GetComponent<MeshFilter>();
-				if (!component)
+				MeshFilter meshFilter = transform.GetComponent<MeshFilter>();
+				if (!meshFilter)
 				{
 					return;
 				}
-				CreatePlane(component);
+				CreatePlane(meshFilter);
 				MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
 			}
 		}

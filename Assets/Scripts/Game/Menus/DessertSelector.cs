@@ -118,7 +118,7 @@ namespace RiseAndSwine.Menus
 				kingPig.SetExpression(Pig.Expressions.WaitForFood);
 			}
 			m_defaultExpression = Pig.Expressions.WaitForFood;
-			EventManager.Send(new DragStartedEvent(BasePart.PartType.Balloon));
+			EventManager.Send(new DragStartedEvent(PartIds.Balloon));
 			m_draggingDessert = true;
 			m_waitForFoodTimer = 1.5f;
 		}
@@ -552,9 +552,8 @@ namespace RiseAndSwine.Menus
 			{
 				GuiManager.Pointer pointer = GuiManager.GetPointer();
 				Vector3 pointerPosition = m_mainCam.ScreenToWorldPoint(pointer.position);
-				EventManager.Send(new DraggingPartEvent(BasePart.PartType.Balloon, pointerPosition));
+				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, pointerPosition));
 				KingPig kingPig = m_kingPig.GetComponent<KingPig>();
-				if (kingPig.CurrentExpression == Pig.Expressions.Normal)
 				{
 					kingPig.SetExpression(Pig.Expressions.WaitForFood);
 				}
@@ -571,7 +570,7 @@ namespace RiseAndSwine.Menus
 			else if (m_dessertInScene)
 			{
 				Vector3 dessertPosition = m_dessertInScene.transform.position;
-				EventManager.Send(new DraggingPartEvent(BasePart.PartType.Balloon, dessertPosition));
+				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, dessertPosition));
 			}
 		}
 

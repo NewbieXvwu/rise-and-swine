@@ -1,0 +1,521 @@
+"""Tests of tools/ci/local-unity-check.sh, end to end, when the Editor exits
+under the check.
+
+The check runs on one pull request against a temporary integration
+worktree (a clone of a bare origin that has the PR's head), with stand-ins
+for `gh` (statuses are journalled in statuses.txt) and `unity`, and a
+stand-in Editor: a process with the worktree open, started apart from the
+test so that the system reaps it when it is killed. The stand-in `unity`
+answers every request while that process lives and refuses with exit code
+12 (EDITOR_UNREACHABLE) once it is gone; FAKE_CRASH_AT names the request
+that kills it, and FAKE_READY_LIES makes `status --until-ready` succeed
+regardless; without it, `status --until-ready` waits its whole --timeout
+for a dead Editor, as the CLI does. With no FAKE_* switch the stand-ins
+answer a whole passing check: one Edit Mode and one Play Mode test, listed
+and run, and a smoke test that reaches the main menu and level 1-1. The
+switches each break one step (see the stand-in), the slow ones with a sleep
+of an odd length that a test can look for.
+"""
+
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+CHECK = os.path.join(DIRECTORY, "local-unity-check.sh")
+
+AUDIO = (
+    "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!11 &1\nAudioManager:\n"
+    "  m_ObjectHideFlags: 0\n  m_Volume: 1\n  m_DisableAudio: 0\n  m_VirtualizeEffects: 1\n"
+)
+
+FAKE_GH = r"""#!/usr/bin/env bash
+case "$1 $2" in
+    "repo view") echo owner/repo ;;
+    "pr view") echo "$FAKE_HEAD" ;;
+    "api -X")
+        sha="${4##*/}" state="" description=""
+        shift 4
+        while [[ $# -gt 0 ]]; do
+            case "$2" in
+                state=*) state="${2#state=}" ;;
+                description=*) description="${2#description=}" ;;
+            esac
+            shift 2
+        done
+        printf '%s %s %s\n' "$sha" "$state" "$description" >>"$FAKE_DIR/statuses.txt" ;;
+    *) echo "gh stand-in: $*" >&2; exit 2 ;;
+esac
+"""
+
+FAKE_UNITY = r"""#!/usr/bin/env bash
+# A CLI that does not stop at the watchdog's SIGALRM, for the late answers
+# below: ignored from the first line, before the watchdog can fire.
+[[ -z "$FAKE_SMOKE_LATE" && -z "$FAKE_READY_LATE" ]] || trap '' ALRM
+printf '%s\n' "$*" >>"$FAKE_DIR/requests.txt"
+status_file="$FAKE_INT/Temp/pipeline_test_status.json"
+alive() { ps -p "$(cat "$FAKE_DIR/editor.pid" 2>/dev/null)" -o command= 2>/dev/null | grep -q -- -projectPath; }
+crash() { kill -9 "$(cat "$FAKE_DIR/editor.pid")"; while alive; do sleep 0.05; done; }
+mode() { while [[ $# -gt 0 && "$1" != --mode ]]; do shift; done; echo "${2:-}"; }
+passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"%s","status":"Passed","duration":0.1}]}\n' "$1"; }
+if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
+if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
+if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; fi
+# The reset's wait for the Editor it started.
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep 67.5; fi
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
+# A "ready" that comes after the call's time is up (SIGALRM ignored).
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LATE" ]]; then
+    sleep "$FAKE_READY_LATE"
+    exit 0
+fi
+# The first ask fails at once (a dialog), later ones succeed.
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_FIRST_FAILS" && ! -f "$FAKE_DIR/asked" ]]; then
+    touch "$FAKE_DIR/asked"
+    exit 6
+fi
+# A live Editor that never gets ready, and a CLI that does not keep to its
+# own --timeout: only the check's watchdog ends the call.
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep 69.5; fi
+# Like the real CLI, `status --until-ready` waits its whole --timeout for an
+# Editor that is not there.
+if [[ "$1 $2" == "status --until-ready" ]] && ! alive; then
+    while [[ $# -gt 0 && "$1" != --timeout ]]; do shift; done
+    sleep "${2:-300}"
+    exit 6
+fi
+alive || { echo '{"success":false,"errors":[{"code":"EDITOR_NOT_RUNNING"}]}'; exit 12; }
+case "$1 $2 $3" in
+    "status --until-ready "*) exit 0 ;;
+    "recompile "*) exit 0 ;;
+    "command script recompile_status")
+        if [[ -n "$FAKE_COMPILE_ERROR" ]]; then
+            echo '{"failed":true,"errors":[{"message":"Assets/B.cs(1,1): error CS1002"}]}'
+        else
+            echo '{"failed":false,"errors":[]}'
+        fi ;;
+    "command test run")
+        mkdir -p "$(dirname "$status_file")"
+        if [[ "$(mode "$@")" == playmode && -n "$FAKE_PLAYMODE_ZERO" ]]; then
+            # What Pipeline answers when its filter selects nothing.
+            echo '{"status":"completed","summary":{"total":0,"passed":0,"failed":0,"skipped":0,"inconclusive":0},"results":[]}' >"$status_file"
+        elif [[ "$(mode "$@")" == playmode ]]; then
+            passed B.PlayTest >"$status_file"
+        else
+            passed A.EditTest >"$status_file"
+        fi
+        echo '{"result":"running"}' ;;
+    "command test status")
+        if [[ -f "$status_file" ]]; then
+            cat "$status_file"
+            ! grep -q '"total":0' "$status_file" || exit 1
+        else
+            echo '{"status":"completed"}'
+        fi ;;
+    "command editor status") echo '{"status":"ready","playMode":"stopped"}' ;;
+    "command console status") echo '{"cursor":0}' ;;
+    "command console get") echo '{"entries":[]}' ;;
+    "command script eval")
+        case "$4" in
+            *LocalCheckBundles.Key*) printf '%064d\n' 7 ;;
+            *LocalCheckBundles.Rebuild*)
+                mkdir -p "$FAKE_INT/Assets/StreamingAssets/AssetBundles"
+                echo bundle >"$FAKE_INT/Assets/StreamingAssets/AssetBundles/levels"
+                echo ok ;;
+            *GetActiveScene*)
+                [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep 70.5
+                # An answer that comes after the call's time is up.
+                [[ -z "$FAKE_SMOKE_LATE" ]] || sleep "$FAKE_SMOKE_LATE"
+                echo MainMenu ;;
+            *LevelManager*) echo Building ;;
+            # The tests a run leaves out as [Explicit] (explicit-tests.eval):
+            # FAKE_EXPLICIT's "assembly:name" entries, hex-encoded with their
+            # end line, or an answer cut short with FAKE_EXPLICIT_CUT.
+            *ExplicitAttribute*)
+                python3 -I -c 'import os
+names = [n for n in os.environ.get("FAKE_EXPLICIT", "").split(";") if n]
+lines = ["test\t" + n.replace(":", "\t", 1) for n in names] + ([] if os.environ.get("FAKE_EXPLICIT_CUT") else ["end\t%d" % len(names)])
+print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-end")' ;;
+            *) echo ok ;;
+        esac ;;
+    "command test list")
+        [[ -z "$FAKE_LIST_EXIT" ]] || { echo '{"success":false,"errors":[{"code":"TEST_LIST_FAILED"}]}'; exit "$FAKE_LIST_EXIT"; }
+        [[ -z "$FAKE_LIST_EMPTY" ]] || exit 0
+        if [[ "$(mode "$@")" == playmode ]]; then
+            echo '{"FullName":"B.PlayTest","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
+            # A test of a fixture whose class has [Explicit]: listed as a
+            # plain test, left out of every run (Pipeline 1.0.1).
+            [[ -z "$FAKE_EXPLICIT_FIXTURE" ]] ||
+                echo '{"FullName":"B.SlowFixture.Leaf","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
+            [[ -z "$FAKE_PLAYMODE_LISTS_MORE" ]] ||
+                echo '{"FullName":"B.NeverRuns","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
+        else
+            echo '{"FullName":"A.EditTest","Mode":"EditMode","Assembly":"A","Categories":["Uncategorized"],"Explicit":false}'
+        fi ;;
+    *) exit 0 ;;
+esac
+"""
+
+# git, slow to fetch with FAKE_SLOW_FETCH.
+FAKE_GIT = r"""#!/usr/bin/env bash
+if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep 68.5; fi
+exec "$FAKE_REAL_GIT" "$@"
+"""
+
+# The Editor the reset starts when there is none (RS_UNITY_EDITOR).
+FAKE_EDITOR = r"""#!/usr/bin/env bash
+echo $$ >"$FAKE_DIR/editor.pid"
+exec python3 -c 'import time; time.sleep(300)' "$@"
+"""
+
+
+class EditorExitTests(unittest.TestCase):
+    def setUp(self):
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix="rs-editor-exit-test-"))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        config = os.path.join(self.root, "gitconfig")
+        with open(config, "w", encoding="utf-8") as f:
+            f.write("[user]\n\tname = test\n\temail = test@localhost\n[commit]\n\tgpgsign = false\n")
+        bin_dir = os.path.join(self.root, "bin")
+        os.makedirs(bin_dir)
+        real_git = shutil.which("git")
+        for name, text in (("gh", FAKE_GH), ("unity", FAKE_UNITY), ("git", FAKE_GIT), ("fake-editor", FAKE_EDITOR)):
+            path = os.path.join(bin_dir, name)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chmod(path, 0o755)
+        self.env = dict(os.environ, TMPDIR=self.root, GIT_CONFIG_GLOBAL=config, GIT_CONFIG_NOSYSTEM="1",
+                        PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), FAKE_DIR=self.root,
+                        RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
+                        RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
+                        RS_EDITOR_LOG=os.path.join(self.root, "int-editor.log"),
+                        RS_EDITOR_RESTART_LOG=os.path.join(self.root, "editor-restarts.log"),
+                        RS_SAVE_BASELINE=os.path.join(self.root, "no-save-baseline"),
+                        HOME=self.root, FAKE_REAL_GIT=real_git, SETTLE_SECONDS="0",
+                        UNITY_TEST_FAST_POLL_SECONDS="0.1",
+                        RS_UNITY_EDITOR=os.path.join(bin_dir, "fake-editor"))
+        for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
+                     "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "RS_EDITOR_LOCK_HELD", "LOCAL_UNITY_CHECK_FORCE"):
+            self.env.pop(name, None)
+
+        # origin: main, and pull request 7 changing a file Unity reads.
+        source = os.path.join(self.root, "source")
+        self.git(None, "init", "-q", "-b", "main", source)
+        self.write(source, ".gitignore", "/Library/\n/Logs/\n/Temp/\n")
+        self.write(source, "Assets/A.cs", "a\n")
+        self.write(source, "ProjectSettings/AudioManager.asset", AUDIO)
+        self.git(source, "add", "-A")
+        self.git(source, "commit", "-q", "-m", "base")
+        self.base = self.git(source, "rev-parse", "HEAD")
+        self.git(source, "checkout", "-q", "-b", "pr")
+        self.write(source, "Assets/B.cs", "b\n")
+        self.git(source, "add", "-A")
+        self.git(source, "commit", "-q", "-m", "pr")
+        self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
+        origin = os.path.join(self.root, "origin.git")
+        self.git(None, "clone", "-q", "--bare", source, origin)
+        self.git(origin, "update-ref", "refs/pull/7/head", self.env["FAKE_HEAD"])
+
+        # The integration worktree, and its Editor.
+        self.project = os.path.join(self.root, "int")
+        self.env["FAKE_INT"] = self.project
+        self.git(None, "clone", "-q", origin, self.project)
+        self.git(self.project, "checkout", "-q", "--detach", "origin/main")
+        subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
+                        '>/dev/null 2>&1 & echo $! >"$3"',
+                        "bash", sys.executable, self.project, os.path.join(self.root, "editor.pid")], check=True)
+        self.addCleanup(self.stop_editor)
+
+    def stop_editor(self):
+        with open(os.path.join(self.root, "editor.pid"), encoding="utf-8") as f:
+            try:
+                os.kill(int(f.read()), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+    def git(self, directory, *args):
+        command = ["git", *args] if directory is None else ["git", "-C", directory, *args]
+        return subprocess.run(command, env=self.env, check=True, capture_output=True, text=True).stdout.strip()
+
+    @staticmethod
+    def write(directory, name, text):
+        path = os.path.join(directory, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def check(self, **extra):
+        """Runs the check on PR 7 as run-check.sh does (output and errors in
+        one log); its exit code and output lines."""
+        env = dict(self.env, **extra)
+        result = subprocess.run(["bash", CHECK, "7", self.project], env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, timeout=120)
+        return result.returncode, result.stdout.strip().splitlines()
+
+    def statuses(self):
+        path = os.path.join(self.root, "statuses.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [line.split(" ", 2)[1:] for line in f.read().splitlines()]
+
+    def assert_worktree_back_on_main(self):
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        # Only the audio setting differs, turned off for the next Editor.
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "M ProjectSettings/AudioManager.asset")
+
+    def test_an_editor_that_exits_is_reported_as_such_and_posts_no_failure(self):
+        # The ready wait asks the CLI 2 s at a time and looks for the Editor
+        # in between: it does not wait out its 600 s for a dead one.
+        start = time.monotonic()
+        code, lines = self.check(FAKE_CRASH_AT="recompile", READY_SLICE_SECONDS="2")
+        self.assertLess(time.monotonic() - start, 60)
+        self.assertEqual(code, 4, "\n".join(lines))
+        self.assertEqual(lines[-1], "Unity Editor exited during the recompile (see %s)" % self.env["RS_EDITOR_LOG"])
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
+    def test_a_command_that_fails_outside_fail_on_a_dead_editor_is_reported_the_same_way(self):
+        # The CLI said ready (it reads files the dead Editor left), and the
+        # next request failed under set -e: the exit handler still tells.
+        code, lines = self.check(FAKE_CRASH_AT="recompile", FAKE_READY_LIES="1")
+        self.assertEqual(code, 4, "\n".join(lines))
+        self.assertEqual(lines[-1], "Unity Editor exited during the recompile (see %s)" % self.env["RS_EDITOR_LOG"])
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
+    def requests(self):
+        with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    def test_a_test_list_that_fails_fails_the_check(self):
+        # GPT's review: a failed list skipped every test of its mode, and the
+        # check still posted success.
+        code, lines = self.check(FAKE_LIST_EXIT="102")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("Could not list the editor tests", description)
+        self.assertFalse([line for line in self.requests() if line.startswith("command test run")])
+        self.assert_worktree_back_on_main()
+
+    def test_an_empty_test_list_fails_the_check(self):
+        code, lines = self.check(FAKE_LIST_EMPTY="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("The Editor listed no editor tests", description)
+        self.assertFalse([line for line in self.requests() if line.startswith("command test run")])
+
+    def test_a_test_list_the_editor_died_during_is_not_the_prs_failure(self):
+        code, lines = self.check(FAKE_CRASH_AT="list")
+        self.assertEqual(code, 4, "\n".join(lines))
+        self.assertEqual(lines[-1], "Unity Editor exited during listing the editor tests (see %s)" % self.env["RS_EDITOR_LOG"])
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+
+    def test_a_signal_to_the_check_during_a_slow_recompile_is_handled_at_once(self):
+        # GPT's review: a TERM to the check's own PID (not through
+        # editor_lock.py, which signals the whole group) waited for the
+        # recompile, which may take 30 minutes; and nothing the check started
+        # may run on once it has exited and the lock is the next holder's.
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(self.env, FAKE_SLOW_RECOMPILE="1"),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode != 0:
+            self.assertLess(time.monotonic(), deadline, "the recompile never started")
+            time.sleep(0.1)
+        # The check runs as editor_lock.py's child (it took the lock itself).
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        self.assertEqual(len(inner), 1, inner)
+        start = time.monotonic()
+        os.kill(int(inner[0]), signal.SIGTERM)
+        out, _ = check.communicate(timeout=60)
+        self.assertLess(time.monotonic() - start, 15, out)
+        self.assertEqual(check.returncode, 143, out)
+        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode, 1,
+                         "the recompile still runs after the check exited")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
+    def test_a_check_with_everything_answered_passes(self):
+        # The control for the tests below: the stand-ins can pass a check.
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "success")
+        self.assertIn("1 editor tests passed, 1 playmode tests passed", description)
+        self.assert_worktree_back_on_main()
+
+    def test_a_play_mode_request_that_runs_no_test_fails_the_check(self):
+        # GPT's review of #352: Pipeline completes a request whose filter
+        # selects nothing, with no failure; the check posted success with
+        # "0 playmode tests passed". main has the same hole.
+        code, lines = self.check(FAKE_PLAYMODE_ZERO="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("playmode tests (B) did not run: it ran no test", description)
+
+    def test_play_mode_requests_that_run_fewer_tests_than_listed_fail_the_check(self):
+        code, lines = self.check(FAKE_PLAYMODE_LISTS_MORE="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("The Play Mode requests did not run the listed tests: planned but not run: B.NeverRuns", description)
+
+    def test_a_ready_wait_ends_at_its_deadline_whatever_the_cli_does(self):
+        # The call is cut at the time left, not 30 s past it.
+        start = time.monotonic()
+        code, lines = self.check(FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
+        self.assertLess(time.monotonic() - start, 25, "\n".join(lines))
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 3 s", self.statuses()[-1][1])
+
+    def test_a_smoke_test_wait_ends_at_its_deadline_whatever_the_cli_does(self):
+        start = time.monotonic()
+        code, lines = self.check()
+        passing = time.monotonic() - start
+        self.assertEqual(code, 0, "\n".join(lines))
+        os.remove(os.path.join(self.root, "statuses.txt"))
+        start = time.monotonic()
+        code, lines = self.check(FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="2", LOCAL_UNITY_CHECK_FORCE="1")
+        # Each eval gets the time left of the 2 s, not 30 s and a minute.
+        self.assertLess(time.monotonic() - start, passing + 10, "\n".join(lines))
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
+
+    def test_a_fixture_with_explicit_is_not_expected_to_run(self):
+        # GPT's third review of #352: test list reports a test of an
+        # [Explicit] fixture as a plain test, a run leaves it out, and the
+        # Play Mode verification found it "planned but not run". The check
+        # asks the Editor which fixtures have [Explicit].
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B:B.SlowFixture.Leaf;Other:Other.Fixture.Method")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.statuses()[-1][0], "success")
+
+    def test_a_test_the_run_leaves_out_unexplained_still_fails_the_check(self):
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_a_name_from_another_assembly_marks_nothing(self):
+        # DeepSeek's review of #354: names are keyed by assembly, so the
+        # Edit Mode assembly's test of the same name stays expected.
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="A:B.SlowFixture.Leaf")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_names_that_empty_a_group_fail_the_check(self):
+        # The Play Mode assembly B would be left with nothing to run.
+        code, lines = self.check(FAKE_EXPLICIT="B:B.PlayTest")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("leave no test to run in assembly B", self.statuses()[-1][1])
+
+    def test_an_incomplete_explicit_answer_fails_the_check(self):
+        # DeepSeek's review of #354: an answer cut short read as a shorter
+        # list of names.
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B:B.SlowFixture.Leaf", FAKE_EXPLICIT_CUT="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("answer about [Explicit] tests is missing or incomplete", self.statuses()[-1][1])
+        self.assertIn("has no end line", "\n".join(lines))
+
+    def test_a_missing_editor_executable_says_so(self):
+        # DeepSeek's review of #354: the reset's failure named no reason.
+        self.stop_editor()
+        missing = os.path.join(self.root, "no-such-unity")
+        code, lines = self.check(RS_UNITY_EDITOR=missing)
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("could not be made idle: cannot start an Editor", description)
+        self.assertIn("no-such-unity is no executable file", "\n".join(lines))
+
+    def test_a_ready_answer_that_comes_back_after_the_deadline_is_not_taken(self):
+        # The ask starts in time; its "ready" comes back after the deadline.
+        code, lines = self.check(FAKE_READY_LATE="3", EDITOR_READY_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 1 s", self.statuses()[-1][1])
+
+    def test_a_smoke_answer_that_comes_back_after_the_deadline_is_not_taken(self):
+        # A few seconds of window, so a busy machine still starts the stand-in
+        # before its watchdog fires; its answer comes well after.
+        code, lines = self.check(FAKE_SMOKE_LATE="8", SMOKE_WAIT_SECONDS="5")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu (stuck in no answer within 5 s)", self.statuses()[-1][1])
+
+    def test_a_ready_answer_after_the_deadline_is_not_taken(self):
+        # GPT's third review: a first ask that failed at once was followed by
+        # a sleep and a second ask that started at the deadline and passed.
+        code, lines = self.check(FAKE_READY_FIRST_FAILS="1", EDITOR_READY_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 1 s", self.statuses()[-1][1])
+
+    def test_a_smoke_test_poll_does_not_start_after_its_deadline(self):
+        # GPT's third review: the first lookup started after a 1 s window
+        # had closed, and its answer passed the check.
+        code, lines = self.check(SMOKE_WAIT_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
+
+    def inner_check(self, check):
+        """The check's own shell: editor_lock.py's child (it took the lock)."""
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        self.assertEqual(len(inner), 1, inner)
+        return int(inner[0])
+
+    def start_check_and_wait_for(self, pattern, **extra):
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(self.env, **extra),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while subprocess.run(["pgrep", "-f", pattern], capture_output=True).returncode != 0:
+            self.assertLess(time.monotonic(), deadline, "%s never started" % pattern)
+            self.assertIsNone(check.poll(), "the check ended before %s started" % pattern)
+            time.sleep(0.1)
+        return check
+
+    def test_a_signal_to_the_check_during_a_slow_fetch_is_handled_at_once(self):
+        # GPT's review: a git fetch that stalls held the lock past a TERM.
+        check = self.start_check_and_wait_for("sleep 68.5", FAKE_SLOW_FETCH="1")
+        start = time.monotonic()
+        os.kill(self.inner_check(check), signal.SIGTERM)
+        out, _ = check.communicate(timeout=60)
+        self.assertLess(time.monotonic() - start, 10, out)
+        self.assertEqual(check.returncode, 143, out)
+        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 68.5"], capture_output=True).returncode, 1,
+                         "the fetch still runs after the check exited")
+
+    def test_a_check_stopped_while_the_reset_starts_an_editor_leaves_that_editor_running(self):
+        # GPT's review: the Editor was still the reset's child while the
+        # reset waited for it, and the check's exit killed it with the
+        # reset, so the next holder had to start one again.
+        self.stop_editor()
+        os.remove(os.path.join(self.root, "editor.pid"))
+        check = self.start_check_and_wait_for("sleep 67.5", FAKE_SLOW_START="1")
+        os.kill(self.inner_check(check), signal.SIGTERM)
+        out, _ = check.communicate(timeout=60)
+        self.assertEqual(check.returncode, 143, out)
+        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 67.5"], capture_output=True).returncode, 1,
+                         "the reset still waits after the check exited")
+        alive = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_reset.py"), "--alive", self.project],
+                               env=self.env, capture_output=True, text=True)
+        self.assertEqual(alive.returncode, 0, "the Editor the reset started did not survive the check: %s" % out)
+
+    def test_a_failure_with_the_editor_alive_is_still_the_prs(self):
+        code, lines = self.check(FAKE_COMPILE_ERROR="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertEqual(self.statuses()[-1][0], "failure")
+        self.assertIn("Compile errors", self.statuses()[-1][1])
+        self.assert_worktree_back_on_main()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,7 @@
 {
     "name": "RiseAndSwine.AnimationTests",
     "references": [
+        "RiseAndSwine.ModLoader",
         "RiseAndSwine.Modding"
     ],
     "optionalUnityReferences": [

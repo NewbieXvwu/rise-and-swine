@@ -155,7 +155,7 @@ namespace RiseAndSwine.CakeRace
 				BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
 				foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
 				{
-					EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+					EventManager.Send(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				}
 			}
 			EventManager.Connect(new EventManager.OnEvent<TimeBomb.BombOutOfBounds>(OnBombOutOfBounds));
@@ -180,12 +180,12 @@ namespace RiseAndSwine.CakeRace
 			bool hasFavorite = false;
 			foreach (LevelManager.PartCount partCount in parts)
 			{
-				if (partCount.type == BasePart.PartType.TimeBomb)
+				if (partCount.PartType == BasePart.PartType.TimeBomb)
 				{
 					hasTimeBomb = true;
-					partCount.count = 1;
+					partCount.Count = 1;
 				}
-				if (!hasFavorite && currentFavorite != null && partCount.type == currentFavorite.m_partType)
+				if (!hasFavorite && currentFavorite != null && partCount.PartType == currentFavorite.m_partType)
 				{
 					hasFavorite = true;
 				}
@@ -193,15 +193,15 @@ namespace RiseAndSwine.CakeRace
 			if (!hasTimeBomb)
 			{
 				LevelManager.PartCount timeBombPart = new LevelManager.PartCount();
-				timeBombPart.type = BasePart.PartType.TimeBomb;
-				timeBombPart.count = 1;
+				timeBombPart.PartType = BasePart.PartType.TimeBomb;
+				timeBombPart.Count = 1;
 				parts.Add(timeBombPart);
 			}
 			if (!hasFavorite && currentFavorite != null)
 			{
 				LevelManager.PartCount favoritePart = new LevelManager.PartCount();
-				favoritePart.type = currentFavorite.m_partType;
-				favoritePart.count = 1;
+				favoritePart.PartType = currentFavorite.m_partType;
+				favoritePart.Count = 1;
 				parts.Add(favoritePart);
 			}
 		}
@@ -952,9 +952,9 @@ namespace RiseAndSwine.CakeRace
 			}
 			for (int i = 0; i < parts.Count; i++)
 			{
-				if (parts[i].type == type)
+				if (parts[i].PartType == type)
 				{
-					return parts[i].count;
+					return parts[i].Count;
 				}
 			}
 			return 0;

@@ -6,6 +6,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class WorldTextLocaleTests
 {
 	[UnityTest]

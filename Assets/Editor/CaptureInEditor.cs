@@ -1,4 +1,5 @@
 using System;
+using RiseAndSwine.ModLoader;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
@@ -19,6 +20,7 @@ using UnityEngine;
 public static class CaptureInEditor
 {
 	private const string SavedSettingsKey = "RS.CaptureInEditor.PlayerSettings";
+	private const string PrevAutomationKey = "RS.CaptureInEditor.PrevAutomation";
 
 	static CaptureInEditor()
 	{
@@ -51,6 +53,7 @@ public static class CaptureInEditor
 		Environment.SetEnvironmentVariable("RS_CAPTURE_ARGS", arguments);
 
 		SwitchPlayerSettings();
+		ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 		EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
 		EditorApplication.isPlaying = true;
 		return "started";
@@ -82,6 +85,7 @@ public static class CaptureInEditor
 
 	private static void RestorePlayerSettings()
 	{
+		RestoreAutomationSessionState();
 		string saved = SessionState.GetString(SavedSettingsKey, string.Empty);
 		if (string.IsNullOrEmpty(saved))
 			return;
@@ -91,5 +95,10 @@ public static class CaptureInEditor
 		EditorUtility.SetDirty(playerSettings);
 		AssetDatabase.SaveAssets();
 		SessionState.EraseString(SavedSettingsKey);
+	}
+
+	private static void RestoreAutomationSessionState()
+	{
+		ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
 	}
 }

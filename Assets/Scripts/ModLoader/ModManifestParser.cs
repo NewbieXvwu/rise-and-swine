@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Numerics;
 using System.Text;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace RiseAndSwine.ModLoader
@@ -15,12 +13,6 @@ namespace RiseAndSwine.ModLoader
 	public static class ModManifestParser
 	{
 		private const string DllExtension = ".dll";
-
-		private static readonly byte[] s_utf8Bom = { 0xEF, 0xBB, 0xBF };
-
-		private static readonly Encoding s_strictUtf8 = new UTF8Encoding(
-			encoderShouldEmitUTF8Identifier: false,
-			throwOnInvalidBytes: true);
 
 		private static readonly HashSet<string> s_knownFields = new HashSet<string>(StringComparer.Ordinal)
 		{
@@ -36,12 +28,6 @@ namespace RiseAndSwine.ModLoader
 			"loadAfter",
 			"bundles",
 			"assemblies",
-		};
-
-		private static readonly JsonLoadSettings s_loadSettings = new JsonLoadSettings
-		{
-			CommentHandling = CommentHandling.Ignore,
-			DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error,
 		};
 
 		/// <summary>
@@ -60,101 +46,19 @@ namespace RiseAndSwine.ModLoader
 					"Manifest path must not be empty.");
 			}
 
-			if (!ModPathSafety.TryHasReparsePoint(manifestPath, out bool isSymlink, out ModDisableReasonKind attrKind, out string attrError))
+			if (!ModJsonReader.TryReadBoundedUtf8File(
+				manifestPath,
+				ModManifest.MaxManifestBytes,
+				"Manifest",
+				out string jsonText,
+				out ModJsonReadFailure readFailure,
+				out string readError))
 			{
 				return ModManifestParseResult.Failure(
 					attributionId,
 					null,
-					attrKind,
-					attrError);
-			}
-			if (isSymlink)
-			{
-				return ModManifestParseResult.Failure(
-					attributionId,
-					null,
-					ModDisableReasonKind.SymlinkNotAllowed,
-					"Manifest file '" + manifestPath + "' must not be a symbolic link.");
-			}
-
-			if (!File.Exists(manifestPath))
-			{
-				return ModManifestParseResult.Failure(
-					attributionId,
-					null,
-					ModDisableReasonKind.ManifestReadError,
-					"Manifest file '" + manifestPath + "' does not exist.");
-			}
-
-			string jsonText;
-			try
-			{
-				using (var stream = new FileStream(manifestPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-				{
-					if (stream.CanSeek && stream.Length > ModManifest.MaxManifestBytes)
-					{
-						return ModManifestParseResult.Failure(
-							attributionId,
-							null,
-							ModDisableReasonKind.ManifestTooLarge,
-							"Manifest exceeds maximum size of " + ModManifest.MaxManifestBytes + " bytes.");
-					}
-
-					byte[] buffer = new byte[ModManifest.MaxManifestBytes + 1];
-					int totalRead = 0;
-					while (totalRead < buffer.Length)
-					{
-						int bytesRead = stream.Read(buffer, totalRead, buffer.Length - totalRead);
-						if (bytesRead == 0)
-						{
-							break;
-						}
-						totalRead += bytesRead;
-					}
-
-					if (totalRead > ModManifest.MaxManifestBytes)
-					{
-						return ModManifestParseResult.Failure(
-							attributionId,
-							null,
-							ModDisableReasonKind.ManifestTooLarge,
-							"Manifest exceeds maximum size of " + ModManifest.MaxManifestBytes + " bytes.");
-					}
-
-					jsonText = DecodeStrictUtf8(buffer, totalRead);
-				}
-			}
-			catch (DecoderFallbackException ex)
-			{
-				return ModManifestParseResult.Failure(
-					attributionId,
-					null,
-					ModDisableReasonKind.InvalidJson,
-					"Manifest file '" + manifestPath + "' is not valid UTF-8: " + ex.Message);
-			}
-			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException)
-			{
-				return ModManifestParseResult.Failure(
-					attributionId,
-					null,
-					ModDisableReasonKind.InvalidPath,
-					"Invalid manifest path '" + manifestPath + "': " + ex.Message);
-			}
-			catch (UnauthorizedAccessException ex)
-			{
-				return ModManifestParseResult.Failure(
-					attributionId,
-					null,
-					ModDisableReasonKind.ManifestReadError,
-					"Access denied reading manifest '" + manifestPath + "': " + ex.Message);
-			}
-			catch (IOException ex)
-			{
-				return ModManifestParseResult.Failure(
-					attributionId,
-					null,
-					ModDisableReasonKind.ManifestReadError,
-					"I/O error reading manifest '" + manifestPath + "': " + ex.Message);
+					MapJsonReadFailure(readFailure),
+					readError);
 			}
 
 			return Parse(jsonText, expectedFolderName);
@@ -169,78 +73,26 @@ namespace RiseAndSwine.ModLoader
 		{
 			string folderFallback = string.IsNullOrEmpty(expectedFolderName) ? null : expectedFolderName;
 			string initialAttribution = folderFallback ?? "<unknown>";
-			if (json == null)
+			if (!ModJsonReader.TryParseBoundedObject(
+				json,
+				ModManifest.MaxManifestBytes,
+				ModManifest.MaxJsonDepth,
+				"Manifest",
+				out JObject root,
+				out ModJsonReadFailure parseFailure,
+				out string parseError))
 			{
 				return ModManifestParseResult.Failure(
 					initialAttribution,
 					null,
-					ModDisableReasonKind.InvalidJson,
-					"Manifest JSON must not be null.");
-			}
-
-			if (Encoding.UTF8.GetByteCount(json) > ModManifest.MaxManifestBytes)
-			{
-				return ModManifestParseResult.Failure(
-					initialAttribution,
-					null,
-					ModDisableReasonKind.ManifestTooLarge,
-					"Manifest exceeds maximum size of " + ModManifest.MaxManifestBytes + " bytes.");
-			}
-
-			JObject root;
-			try
-			{
-				using (var stringReader = new StringReader(json))
-				using (var reader = new JsonTextReader(stringReader))
-				{
-					reader.DateParseHandling = DateParseHandling.None;
-					reader.FloatParseHandling = FloatParseHandling.Double;
-					reader.MaxDepth = ModManifest.MaxJsonDepth;
-
-					if (!ReadNextContentToken(reader))
-					{
-						return ModManifestParseResult.Failure(
-							initialAttribution,
-							null,
-							ModDisableReasonKind.InvalidJson,
-							"Manifest JSON is empty.");
-					}
-					if (reader.TokenType != JsonToken.StartObject)
-					{
-						return ModManifestParseResult.Failure(
-							initialAttribution,
-							null,
-							ModDisableReasonKind.InvalidJson,
-							"Manifest JSON root must be an object.");
-					}
-
-					root = JObject.Load(reader, s_loadSettings);
-					if (ReadNextContentToken(reader))
-					{
-						return ModManifestParseResult.Failure(
-							initialAttribution,
-							null,
-							ModDisableReasonKind.InvalidJson,
-							"Manifest JSON has unexpected trailing content.");
-					}
-				}
-			}
-			catch (JsonReaderException ex)
-			{
-				ModDisableReasonKind kind = IsDepthExceeded(ex)
-					? ModDisableReasonKind.JsonTooDeep
-					: ModDisableReasonKind.InvalidJson;
-				return ModManifestParseResult.Failure(initialAttribution, null, kind, ex.Message);
-			}
-			catch (JsonException ex)
-			{
-				return ModManifestParseResult.Failure(initialAttribution, null, ModDisableReasonKind.InvalidJson, ex.Message);
+					MapJsonReadFailure(parseFailure),
+					parseError);
 			}
 
 			string peekedId = PeekOptionalString(root, "id");
 			string failureAttribution = folderFallback ?? peekedId ?? "<unknown>";
 			string peekedName = PeekOptionalString(root, "name");
-			List<string> warnings = CollectUnknownFieldWarnings(root);
+			List<string> warnings = ModJsonReader.CollectUnknownFieldWarnings(root, s_knownFields, "manifest");
 
 			if (!TryParseFormat(root, failureAttribution, peekedId, peekedName, warnings, out int format, out ModManifestParseResult formatFailure))
 			{
@@ -386,46 +238,23 @@ namespace RiseAndSwine.ModLoader
 			return true;
 		}
 
-		private static string DecodeStrictUtf8(byte[] buffer, int length)
+		private static ModDisableReasonKind MapJsonReadFailure(ModJsonReadFailure readFailure)
 		{
-			int offset = 0;
-			if (length >= s_utf8Bom.Length)
+			switch (readFailure)
 			{
-				bool hasBom = true;
-				for (int index = 0; index < s_utf8Bom.Length; index++)
-				{
-					if (buffer[index] != s_utf8Bom[index])
-					{
-						hasBom = false;
-						break;
-					}
-				}
-				if (hasBom)
-				{
-					offset = s_utf8Bom.Length;
-				}
+				case ModJsonReadFailure.SymlinkNotAllowed:
+					return ModDisableReasonKind.SymlinkNotAllowed;
+				case ModJsonReadFailure.TooLarge:
+					return ModDisableReasonKind.ManifestTooLarge;
+				case ModJsonReadFailure.TooDeep:
+					return ModDisableReasonKind.JsonTooDeep;
+				case ModJsonReadFailure.InvalidPath:
+					return ModDisableReasonKind.InvalidPath;
+				case ModJsonReadFailure.InvalidJson:
+					return ModDisableReasonKind.InvalidJson;
+				default:
+					return ModDisableReasonKind.ManifestReadError;
 			}
-			return s_strictUtf8.GetString(buffer, offset, length - offset);
-		}
-
-		private static bool ReadNextContentToken(JsonTextReader reader)
-		{
-			while (reader.Read())
-			{
-				if (reader.TokenType != JsonToken.Comment)
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
-		private static bool IsDepthExceeded(JsonReaderException exception)
-		{
-			// Relies on Newtonsoft.Json 13.x's "MaxDepth of <N> has been exceeded" wording
-			// because JsonReaderException does not expose a separate error code.
-			return exception.Message != null
-				&& exception.Message.IndexOf("MaxDepth", StringComparison.Ordinal) >= 0;
 		}
 
 		private static string PeekOptionalString(JObject root, string propertyName)
@@ -437,29 +266,6 @@ namespace RiseAndSwine.ModLoader
 			return null;
 		}
 
-		private static List<string> CollectUnknownFieldWarnings(JObject root)
-		{
-			var unknownNames = new List<string>();
-			foreach (JProperty property in root.Properties())
-			{
-				if (!s_knownFields.Contains(property.Name))
-				{
-					unknownNames.Add(property.Name);
-				}
-			}
-			if (unknownNames.Count == 0)
-			{
-				return new List<string>();
-			}
-			unknownNames.Sort(StringComparer.Ordinal);
-			var warnings = new List<string>(unknownNames.Count);
-			for (int index = 0; index < unknownNames.Count; index++)
-			{
-				warnings.Add("Unknown manifest field '" + unknownNames[index] + "'.");
-			}
-			return warnings;
-		}
-
 		private static bool TryParseFormat(
 			JObject root,
 			string attributionId,
@@ -469,62 +275,27 @@ namespace RiseAndSwine.ModLoader
 			out int format,
 			out ModManifestParseResult failure)
 		{
-			format = 0;
 			failure = null;
-			if (!root.TryGetValue("format", StringComparison.Ordinal, out JToken token))
-			{
-				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.FormatInvalid, "Missing required integer field 'format'.", warnings);
-				return false;
-			}
-			if (token.Type != JTokenType.Integer)
-			{
-				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.InvalidFieldType, "Field 'format' must be an integer.", warnings);
-				return false;
-			}
-
 			string idDetail = !string.IsNullOrEmpty(peekedId) && !string.Equals(peekedId, attributionId, StringComparison.Ordinal)
 				? " (declared id '" + peekedId + "')"
 				: string.Empty;
 
-			object rawValue = ((JValue)token).Value;
-			if (rawValue is BigInteger bigValue)
+			if (!ModJsonReader.TryReadFormatVersion(
+				root,
+				ModManifest.SupportedFormat,
+				"Manifest",
+				idDetail,
+				out format,
+				out bool isTooNew,
+				out bool isInvalidType,
+				out string error))
 			{
-				if (bigValue <= 0)
-				{
-					failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.FormatInvalid, "Manifest format must be a positive integer.", warnings);
-					return false;
-				}
-				if (bigValue > ModManifest.SupportedFormat)
-				{
-					failure = ModManifestParseResult.Failure(
-						attributionId,
-						peekedName,
-						ModDisableReasonKind.FormatTooNew,
-						"Manifest format " + bigValue + idDetail + " requires updating the game (supported format: " + ModManifest.SupportedFormat + ").",
-						warnings);
-					return false;
-				}
-				format = (int)bigValue;
-				return true;
-			}
-
-			long longValue = Convert.ToInt64(rawValue);
-			if (longValue <= 0)
-			{
-				failure = ModManifestParseResult.Failure(attributionId, peekedName, ModDisableReasonKind.FormatInvalid, "Manifest format must be a positive integer.", warnings);
+				ModDisableReasonKind kind = isTooNew
+					? ModDisableReasonKind.FormatTooNew
+					: (isInvalidType ? ModDisableReasonKind.InvalidFieldType : ModDisableReasonKind.FormatInvalid);
+				failure = ModManifestParseResult.Failure(attributionId, peekedName, kind, error, warnings);
 				return false;
 			}
-			if (longValue > ModManifest.SupportedFormat)
-			{
-				failure = ModManifestParseResult.Failure(
-					attributionId,
-					peekedName,
-					ModDisableReasonKind.FormatTooNew,
-					"Manifest format " + longValue + idDetail + " requires updating the game (supported format: " + ModManifest.SupportedFormat + ").",
-					warnings);
-				return false;
-			}
-			format = (int)longValue;
 			return true;
 		}
 

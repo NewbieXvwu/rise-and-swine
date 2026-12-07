@@ -14,7 +14,10 @@ UrpMigration.Set(SerializedObject,string,bool)	serialized.FindProperty(name)	URP
 DraggableButton.BindTarget()	component.GetType().GetMethod(methodToInvoke)	DraggableButton targetComponent and methodToInvoke in prefabs (namecheck)
 MethodCaller.GetParameters()	component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
 MethodCaller.PrepareCall()	m_component.GetType().GetMethod(m_methodToInvoke)	MethodCaller method names in prefabs and scenes (namecheck) and from SetMethod, which takes nameof (namecheck)
+MethodCallerMigration.CheckActionType(Mapping,Component,MethodInfo)	targetField.FieldType.GetMethod(method.Name)	the method PlanSite found by a MethodCaller method name, looked up again on the action's m_target type; a one-off migration tool, deleted with the last batch
+MethodCallerMigration.CheckActionType(Mapping,Component,MethodInfo)	mapping.ActionType.GetField(mapping.Arguments[i])	action argument field names, string constants in s_mappings that methodcaller_inventory.py --verify checks against the action's Invoke; a one-off migration tool, deleted with the last batch
 MethodCallerMigration.PlanSite(string,GameObject,MonoBehaviour,string,SerializedProperty,List<string>)	found.GetType().GetMethod(method)	MethodCaller method names in prefabs (namecheck), resolved as MethodCaller.PrepareCall resolves them; a one-off migration tool, deleted with the last batch
+MethodCallerMigration.Rewrite(List<Site>)	actionObject.FindProperty(site.Mapping.Arguments[i])	action argument field names, string constants in s_mappings that methodcaller_inventory.py --verify checks against the action's Invoke; a one-off migration tool, deleted with the last batch
 ObjectDeserializer.ReadComponent(object,int,ObjectDeserializer.ObjectReader)	component.GetType().GetField(propertyData.name)	level data field names; namecheck reads every name in the shipped levels
 ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetField(name)	level data field and property names; namecheck reads every name in the shipped levels
 ObjectDeserializer.SetProperty(object,string,object)	obj.GetType().GetProperty(name)	level data field and property names; namecheck reads every name in the shipped levels
@@ -46,6 +49,8 @@ PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test:
 CutoverScreenSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 CutoverScreenSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
+SaveKeyFamilyTests.Family(string,string,Type[],params object[])	CatalogueType(catalogue).GetMethod(method)	test: key family names of the save key catalogues, string constants at the callers
+SaveKeyFamilyTests.EveryKeyFamilyIsCompared()	CatalogueType(catalogue).GetMethods()	test: lists every key family of the save key catalogues to check each is compared
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers
 WorldTextLayoutTests.Field(string)	Parity.GetField(name)	test support: WorldTextParity field names, string constants at the callers
@@ -64,3 +69,4 @@ SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public prop
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
 LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up
+LegacyPartIdsTestSupport.CheckPartIds()	typeof(PartIds).GetFields()	test support: compares every PartIds field with the LegacyPartIds row of the same name

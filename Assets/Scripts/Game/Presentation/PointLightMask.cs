@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using RiseAndSwine.Core;
 
 namespace RiseAndSwine.Presentation
 {
@@ -44,8 +45,8 @@ namespace RiseAndSwine.Presentation
 				for (int j = 0; j < vertexCount; j++)
 				{
 					float f = 6.28318548f / (float)vertexCount * (float)j;
-					float x = newVertices[0].x + radius * Mathf.Cos(f);
-					float y = newVertices[0].y + radius * Mathf.Sin(f);
+					float x = newVertices[0].x + radius * FloatMath.Cos(f);
+					float y = newVertices[0].y + radius * FloatMath.Sin(f);
 					newVertices[j + 1] = new Vector3(x, y);
 				}
 				newUV = new Vector2[newVertices.Length];

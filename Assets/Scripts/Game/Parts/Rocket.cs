@@ -340,7 +340,7 @@ namespace RiseAndSwine.Parts
 			Vector3 offset = target.transform.position - transform.position;
 			float distance = Mathf.Max(offset.magnitude, 1f);
 			const float impulseFalloffExponent = 1.5f;
-			float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, impulseFalloffExponent);
+			float impulse = forceFactor * m_explosionImpulse / FloatMath.Pow(distance, impulseFalloffExponent);
 			Rigidbody targetBody = target.GetComponent<Rigidbody>();
 			const float veryLightBodyMass = 0.1f;
 			const float fullImpulseMass = 0.4f;

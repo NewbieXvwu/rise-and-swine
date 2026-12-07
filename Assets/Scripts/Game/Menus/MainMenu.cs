@@ -72,8 +72,8 @@ namespace RiseAndSwine.Menus
 
 		private void ShowRewardPopup()
 		{
-			GameObject gameObject = Instantiate<GameObject>(m_pigRescueRewardPrefab);
-			gameObject.transform.position = -Vector3.forward * 20f;
+			GameObject rewardPopup = Instantiate<GameObject>(m_pigRescueRewardPrefab);
+			rewardPopup.transform.position = -Vector3.forward * 20f;
 		}
 
 		private void OnEnable()
@@ -96,11 +96,11 @@ namespace RiseAndSwine.Menus
 			{
 				return false;
 			}
-			GameObject gameObject = GameObject.Find("StartButton");
-			Vector3 position = gameObject.transform.position;
-			Vector3 position2 = Singleton<GuiManager>.Instance.FindCamera().transform.position;
+			GameObject startButton = GameObject.Find("StartButton");
+			Vector3 startButtonPosition = startButton.transform.position;
+			Vector3 cameraPosition = Singleton<GuiManager>.Instance.FindCamera().transform.position;
 			RaycastHit raycastHit;
-			return GamePhysics.Raycast(position2, (position - position2) * 1.1f, out raycastHit) && raycastHit.collider.gameObject == gameObject;
+			return GamePhysics.Raycast(cameraPosition, (startButtonPosition - cameraPosition) * 1.1f, out raycastHit) && raycastHit.collider.gameObject == startButton;
 		}
 
 		private void HandleKeyListenerKeyReleased(KeyCode keyCode)
@@ -135,10 +135,10 @@ namespace RiseAndSwine.Menus
 
 		private void InitButtons()
 		{
-			GameObject gameObject = GameObject.Find("HDBadge");
-			if (gameObject != null)
+			GameObject hdBadge = GameObject.Find("HDBadge");
+			if (hdBadge != null)
 			{
-				gameObject.SetActive(Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
+				hdBadge.SetActive(Singleton<BuildCustomizationLoader>.Instance.IsHDVersion);
 			}
 			if (shopButton)
 			{
@@ -156,6 +156,7 @@ namespace RiseAndSwine.Menus
 
 		private void Start()
 		{
+			ModLoaderBootstrap.NotifyMainMenuReached();
 			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 			creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 			creditsMenuInstance.SetActive(false);
@@ -185,10 +186,10 @@ namespace RiseAndSwine.Menus
 						ruffleButton.gameObject.SetActive(false);
 					}
 				}
-				FlowLayout layout = toonsLayout.GetComponent<FlowLayout>();
-				if (layout != null)
+				FlowLayout flowLayout = toonsLayout.GetComponent<FlowLayout>();
+				if (flowLayout != null)
 				{
-					layout.Layout();
+					flowLayout.Layout();
 				}
 			}
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -232,9 +233,9 @@ namespace RiseAndSwine.Menus
 			{
 				if (cakeRaceLockedDialog == null)
 				{
-					GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup);
-					gameObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
-					cakeRaceLockedDialog = gameObject.GetComponent<CakeRaceLockedDialog>();
+					GameObject lockedDialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_cakeRaceLockedPopup);
+					lockedDialogObject.transform.position = WPFMonoBehaviour.hudCamera.transform.position + Vector3.forward * 2f;
+					cakeRaceLockedDialog = lockedDialogObject.GetComponent<CakeRaceLockedDialog>();
 				}
 				cakeRaceLockedDialog.Open();
 				cakeRaceLockedDialog.SetLevelRequirement(cakeRaceRequirement.RequiredLevel);
@@ -267,10 +268,10 @@ namespace RiseAndSwine.Menus
 
 		private void OnCakeRaceUnlockAnimationEvent(SpineCompactEvent e)
 		{
-			string name = e.Name;
-			if (name != null)
+			string animationEventName = e.Name;
+			if (animationEventName != null)
 			{
-				if (name == "LockBreak")
+				if (animationEventName == "LockBreak")
 				{
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(WPFMonoBehaviour.gameData.commonAudioCollection.jokerLevelUnlocked);
 				}
@@ -279,16 +280,16 @@ namespace RiseAndSwine.Menus
 
 		private void CreateCakeRaceButtonTutorial()
 		{
-			GameObject pointer = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointer);
-			GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointerClick);
-			gameObject.SetActive(false);
-			Tutorial.Pointer pointer2 = new Tutorial.Pointer(pointer, gameObject);
-			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer2);
-			List<Vector3> list = new List<Vector3>();
-			list.Add(cakeRaceButton.transform.position + 21f * Vector3.down + Vector3.back);
-			list.Add(cakeRaceButton.transform.position + 5f * Vector3.up + Vector3.back);
+			GameObject tutorialPointer = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointer);
+			GameObject clickPointer = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_tutorialPointerClick);
+			clickPointer.SetActive(false);
+			Tutorial.Pointer pointerPair = new Tutorial.Pointer(tutorialPointer, clickPointer);
+			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointerPair);
+			List<Vector3> pointerPath = new List<Vector3>();
+			pointerPath.Add(cakeRaceButton.transform.position + 21f * Vector3.down + Vector3.back);
+			pointerPath.Add(cakeRaceButton.transform.position + 5f * Vector3.up + Vector3.back);
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, 2.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
@@ -345,29 +346,29 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			GameObject gameObject = GameObject.Find("SocialButton");
-			GameObject gameObject2 = GameObject.Find("BackgroundSocialBtn");
-			if (gameObject.GetComponent<AnimationPlayback>().IsPlaying)
+			GameObject socialButton = GameObject.Find("SocialButton");
+			GameObject socialBackgroundButton = GameObject.Find("BackgroundSocialBtn");
+			if (socialButton.GetComponent<AnimationPlayback>().IsPlaying)
 			{
 				return;
 			}
 			bool reverse = bSocialButtonsOut;
 			InitAnimationStates(reverse, new PlaybackState[]
 			{
-				gameObject.GetComponent<AnimationPlayback>()["SocialButtonSlide"],
-				gameObject2.GetComponent<AnimationPlayback>()["MainMenuArrowAnimation"]
+				socialButton.GetComponent<AnimationPlayback>()["SocialButtonSlide"],
+				socialBackgroundButton.GetComponent<AnimationPlayback>()["MainMenuArrowAnimation"]
 			});
-			gameObject2.GetComponent<AnimationPlayback>().Play();
-			gameObject.GetComponent<AnimationPlayback>().Play();
+			socialBackgroundButton.GetComponent<AnimationPlayback>().Play();
+			socialButton.GetComponent<AnimationPlayback>().Play();
 			bSocialButtonsOut = !bSocialButtonsOut;
 		}
 
 		private void InitAnimationStates(bool reverse, params PlaybackState[] states)
 		{
-			foreach (PlaybackState state in states)
+			foreach (PlaybackState playbackState in states)
 			{
-				state.Speed = (float)((!reverse) ? 1 : -1);
-				state.Time = ((!reverse) ? 0f : state.Length);
+				playbackState.Speed = (float)((!reverse) ? 1 : -1);
+				playbackState.Time = ((!reverse) ? 0f : playbackState.Length);
 			}
 		}
 
@@ -404,8 +405,8 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			GameObject original = Resources.Load("UI/AboutPage", typeof(GameObject)) as GameObject;
-			Instantiate<GameObject>(original);
+			GameObject aboutPagePrefab = Resources.Load("UI/AboutPage", typeof(GameObject)) as GameObject;
+			Instantiate<GameObject>(aboutPagePrefab);
 		}
 
 		public void OpenShop()

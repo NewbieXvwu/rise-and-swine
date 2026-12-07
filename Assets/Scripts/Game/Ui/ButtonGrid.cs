@@ -12,9 +12,9 @@ namespace RiseAndSwine.Ui
 
 		public void Clear()
 		{
-			foreach (GameObject obj in buttons)
+			foreach (GameObject button in buttons)
 			{
-				Destroy(obj);
+				Destroy(button);
 			}
 			buttons.Clear();
 		}
@@ -29,33 +29,33 @@ namespace RiseAndSwine.Ui
 
 		private void PlaceButtons(Action action)
 		{
-			int num = 0;
+			int column = 0;
 			Vector3 position = transform.position;
 			position.x -= 0.5f * ((float)(horizontalCount - 1) * offset.x);
 			position.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
-			Vector3 vector = position;
-			int num2 = count;
+			Vector3 cellPosition = position;
+			int buttonCount = count;
 			if (action == ButtonGrid.Action.Place)
 			{
-				num2 = buttons.Count;
+				buttonCount = buttons.Count;
 			}
-			for (int i = 0; i < num2; i++)
+			for (int buttonIndex = 0; buttonIndex < buttonCount; buttonIndex++)
 			{
 				if (action == ButtonGrid.Action.Place)
 				{
-					buttons[i].transform.position = vector;
+					buttons[buttonIndex].transform.position = cellPosition;
 				}
 				else
 				{
-					Gizmos.DrawWireCube(vector, buttonPrefab.GetComponent<Sprite>().Size);
+					Gizmos.DrawWireCube(cellPosition, buttonPrefab.GetComponent<Sprite>().Size);
 				}
-				vector.x += offset.x;
-				num++;
-				if (num >= horizontalCount)
+				cellPosition.x += offset.x;
+				column++;
+				if (column >= horizontalCount)
 				{
-					num = 0;
-					vector.x = position.x;
-					vector.y -= offset.y;
+					column = 0;
+					cellPosition.x = position.x;
+					cellPosition.y -= offset.y;
 				}
 			}
 		}

@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using RiseAndSwine.Core;
 
 namespace RiseAndSwine.Parts
 {
@@ -46,7 +47,7 @@ namespace RiseAndSwine.Parts
 			m_hasPower = (powerFactor > 0f);
 			if (powerFactor > 1f)
 			{
-				powerFactor = Mathf.Pow(powerFactor, 0.75f);
+				powerFactor = FloatMath.Pow(powerFactor, 0.75f);
 			}
 			if (contraption.HasComponentEngine(ConnectedComponent))
 			{
@@ -84,7 +85,7 @@ namespace RiseAndSwine.Parts
 				openProgress = Mathf.Min(openProgress, 1f);
 				Vector3 visualizationPosition = Vector3.Lerp(m_openPosition, m_closedPosition, openProgress);
 				scale = m_visualization.transform.localScale;
-				openProgress = Mathf.Pow(openProgress, 3f);
+				openProgress = FloatMath.Pow(openProgress, 3f);
 				scale.x = openProgress * 0.4f + (1f - openProgress) * m_maxScale;
 				scale.y = openProgress * 2f + (1f - openProgress) * 1f;
 				visualizationPosition.y -= 0.45f * (scale.y - 1f);
@@ -138,7 +139,7 @@ namespace RiseAndSwine.Parts
 					openProgress = Mathf.Min(openProgress, 1f);
 					Vector3 visualizationPosition = Vector3.Lerp(m_openPosition, m_closedPosition, openProgress);
 					Vector3 visualizationScale = m_visualization.transform.localScale;
-					openProgress = Mathf.Pow(openProgress, 3f);
+					openProgress = FloatMath.Pow(openProgress, 3f);
 					visualizationScale.x = openProgress * 0.4f + (1f - openProgress) * m_maxScale;
 					visualizationScale.y = openProgress * 2f + (1f - openProgress) * 1f;
 					visualizationPosition.y -= 0.45f * (visualizationScale.y - 1f);
@@ -153,7 +154,7 @@ namespace RiseAndSwine.Parts
 					closeProgress = Mathf.Min(closeProgress, 1f);
 					Vector3 closedVisualizationPosition = Vector3.Lerp(m_closedPosition, m_openPosition, closeProgress);
 					Vector3 closedVisualizationScale = m_visualization.transform.localScale;
-					closeProgress = Mathf.Pow(closeProgress, 6f);
+					closeProgress = FloatMath.Pow(closeProgress, 6f);
 					closedVisualizationScale.x = closeProgress * m_maxScale + (1f - closeProgress) * 0.4f;
 					closedVisualizationScale.y = closeProgress * 1f + (1f - closeProgress) * 2f;
 					closedVisualizationPosition.y -= 0.45f * (closedVisualizationScale.y - 1f);

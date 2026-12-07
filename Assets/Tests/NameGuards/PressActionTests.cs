@@ -1,20 +1,29 @@
 ﻿using System;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Tests.NameGuards
 {
 	/// <summary>
-	/// A button's PressAction as Unity binds it in prefabs, and the pilot batch
-	/// of the MethodCaller migration (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
+	/// A button's PressAction as Unity binds it in prefabs, and the migrated
+	/// batches of the MethodCaller migration (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
 	/// The checks live in the predefined Editor assembly, which an asmdef test
 	/// cannot reference, so they are called through reflection, as
 	/// LevelBakeTests does. They read prefabs as assets and run no game code;
 	/// the migration rewrites inactive in-memory copies and saves nothing.
+	///
+	/// The in-memory copy is an Object.Instantiate clone with no prefab link,
+	/// so it cannot exercise the migration's refusal of buttons on nested
+	/// prefab instances: Check (PilotBatchCanBeMigrated) is the run that sees
+	/// those, because it plans the asset itself.
 	/// </summary>
 	public sealed class PressActionTests : NameGuardTest
 	{
 		private const int PilotBatch = 1;
+
+		// The shop and its purchase dialogs: the first batch with arguments.
+		private const int ShopBatch = 2;
 
 		private static readonly Type s_checks = Type.GetType("RiseAndSwine.EditorTools.PressActionAssetChecks, Assembly-CSharp-Editor", true);
 
@@ -33,9 +42,32 @@ namespace RiseAndSwine.Tests.NameGuards
 		}
 
 		[Test]
+		public void ShopBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("Check"), ShopBatch);
+		}
+
+		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
-			AssertPasses(s_migration.GetMethod("CheckMigrateInMemory"), PilotBatch);
+			AssertMigratesInMemory(PilotBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheShopBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(ShopBatch);
+		}
+
+		private static void AssertMigratesInMemory(int batch)
+		{
+			Scene active = SceneManager.GetActiveScene();
+			bool dirty = active.isDirty;
+			AssertPasses(s_migration.GetMethod("CheckMigrateInMemory"), batch);
+			// The copies live in a preview scene, and nothing the check does
+			// may dirty the scene a user has open (ObjectFactory.CreateGameObject
+			// into the preview scene did).
+			Assert.AreEqual(dirty, SceneManager.GetActiveScene().isDirty, "CheckMigrateInMemory changed the active scene's dirty flag.");
 		}
 
 		private static void AssertPasses(MethodInfo check, params object[] arguments)
