@@ -20,8 +20,8 @@ namespace RiseAndSwine.Menus
 			}
 			else
 			{
-				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-				instance.OnHasData += new Action(Initialize);
+				GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
+				configuration.OnHasData += new Action(Initialize);
 			}
 		}
 
@@ -46,8 +46,8 @@ namespace RiseAndSwine.Menus
 		{
 			if (Singleton<GameConfigurationManager>.IsInstantiated())
 			{
-				GameConfigurationManager instance = Singleton<GameConfigurationManager>.Instance;
-				instance.OnHasData -= new Action(Initialize);
+				GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
+				configuration.OnHasData -= new Action(Initialize);
 			}
 		}
 
@@ -60,8 +60,8 @@ namespace RiseAndSwine.Menus
 		private void OnPressOk()
 		{
 			GetComponent<TextDialog>().onClose -= OnPressOk;
-			int num = Mathf.Clamp(reward, 0, 200);
-			ScrapButton.Instance.AddParticles(gameObject, num, 0f, (float)num);
+			int scrapReward = Mathf.Clamp(reward, 0, 200);
+			ScrapButton.Instance.AddParticles(gameObject, scrapReward, 0f, (float)scrapReward);
 			GameProgress.AddScrap(reward);
 			if (WorkshopIntro.OnPressedOk != null)
 			{
@@ -75,15 +75,15 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			TextMeshPro component = okButton.GetComponent<TextMeshPro>();
-			TextMeshLocale component2 = okButton.GetComponent<TextMeshLocale>();
-			if (component == null || component2 == null)
+			TextMeshPro buttonLabel = okButton.GetComponent<TextMeshPro>();
+			TextMeshLocale buttonTextLocale = okButton.GetComponent<TextMeshLocale>();
+			if (buttonLabel == null || buttonTextLocale == null)
 			{
 				return;
 			}
-			component2.RefreshTranslation(component.text);
-			component2.enabled = false;
-			component.text = string.Format(component.text, reward);
+			buttonTextLocale.RefreshTranslation(buttonLabel.text);
+			buttonTextLocale.enabled = false;
+			buttonLabel.text = string.Format(buttonLabel.text, reward);
 		}
 
 		public static Action OnPressedOk;
