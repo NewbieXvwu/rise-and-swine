@@ -1,4 +1,5 @@
-﻿using RiseAndSwine.Core;
+﻿using System;
+using RiseAndSwine.Core;
 using RiseAndSwine.Modding;
 using UnityEngine;
 
@@ -67,9 +68,15 @@ namespace RiseAndSwine.Parts
 		/// in list order. A prefab without a part, with a part type that has no
 		/// ID, or with the ID of an earlier prefab logs an error and is left
 		/// out, so a lookup finds the first prefab of a type, as the scan did.
+		/// Null <paramref name="gameData" /> logs an error and throws.
 		/// </summary>
 		public static Registry<PartDefinition> Build(GameData gameData)
 		{
+			if (gameData == null)
+			{
+				Debug.LogError($"{nameof(PartRegistry)}: there is no {nameof(GameData)} to build the parts from.");
+				throw new ArgumentNullException(nameof(gameData));
+			}
 			Registry<PartDefinition> parts = new Registry<PartDefinition>();
 			foreach (GameObject prefab in gameData.m_parts)
 			{

@@ -148,6 +148,114 @@ namespace RiseAndSwine.TestSupport
 			return Report(errors);
 		}
 
+		/// <summary>
+		/// From an unbuilt registry: Initialize(null) logs and builds nothing,
+		/// so the first lookup logs and builds; Initialize with the same data
+		/// keeps that registry; a lookup in a copy of the data logs and builds
+		/// a registry for the copy, which later lookups in it keep. The test
+		/// expects the three errors.
+		/// </summary>
+		public static string CheckLifecycle(Object asset)
+		{
+			GameData gameData = (GameData)asset;
+			List<string> errors = new List<string>();
+			(GameData Source, Registry<PartDefinition> Parts) previous = PartRegistry.Swap(null, null);
+			GameData copy = Copy(gameData);
+			Registry<PartDefinition> first = null;
+			Registry<PartDefinition> second = null;
+			try
+			{
+				PartRegistry.Initialize(null);
+				first = PartRegistry.For(gameData);
+				Expect(first != null && Prefabs(first).SequenceEqual(gameData.m_parts), "the lookup before Initialize did not build the parts of m_parts", errors);
+				PartRegistry.Initialize(gameData);
+				Expect(PartRegistry.For(gameData) == first, "Initialize with the data the lookup built from built again", errors);
+				Expect(PartRegistry.Parts == first, "Parts is not the registry the lookups use", errors);
+				second = PartRegistry.For(copy);
+				Expect(second != null && second != first, "a lookup in other data did not build a registry for it", errors);
+				Expect(second != null && Prefabs(second).SequenceEqual(copy.m_parts), "the registry of the copy does not follow its m_parts", errors);
+				Expect(PartRegistry.For(copy) == second, "a second lookup in the copy built again", errors);
+			}
+			finally
+			{
+				PartRegistry.Swap(previous.Source, previous.Parts);
+				Object.DestroyImmediate(copy);
+				Destroy(first);
+				Destroy(second);
+			}
+			return Report(errors);
+		}
+
+		/// <summary>
+		/// Build on a copy of the data whose m_parts holds, in order, an empty
+		/// entry, a GameObject without a part, parts of type Unknown and MAX,
+		/// the balloon prefab, another balloon and the pig prefab: only the
+		/// balloon prefab and the pig are registered, the first balloon wins,
+		/// and Build without data throws. The test expects the errors.
+		/// </summary>
+		public static string CheckBuildSkips(Object asset)
+		{
+			GameData gameData = (GameData)asset;
+			List<string> errors = new List<string>();
+			GameObject balloon = ReferenceGetPart(gameData, BasePart.PartType.Balloon);
+			GameObject pig = ReferenceGetPart(gameData, BasePart.PartType.Pig);
+			GameData copy = Copy(gameData);
+			GameObject noPart = EditorUtility.CreateGameObjectWithHideFlags("PartRegistryNoPart", HideFlags.HideAndDontSave);
+			GameObject unknown = MakePart("PartRegistryUnknown", BasePart.PartType.Unknown);
+			GameObject max = MakePart("PartRegistryMax", BasePart.PartType.MAX);
+			GameObject duplicate = MakePart("PartRegistryDuplicate", BasePart.PartType.Balloon);
+			GameObject[] made = { noPart, unknown, max, duplicate };
+			Registry<PartDefinition> parts = null;
+			try
+			{
+				copy.m_parts = new List<GameObject> { null, noPart, unknown, max, balloon, duplicate, pig };
+				parts = PartRegistry.Build(copy);
+				Expect(Prefabs(parts).SequenceEqual(new[] { balloon, pig }), $"registered {string.Join(", ", Prefabs(parts).Select(prefab => prefab.name))}, expected {balloon.name}, {pig.name}", errors);
+				Expect(parts.TryGet(PartIds.Balloon, out PartDefinition found) && found.Prefab == balloon, "'rs:balloon' does not find the first balloon", errors);
+				try
+				{
+					PartRegistry.Build(null);
+					errors.Add("Build(null) did not throw");
+				}
+				catch (ArgumentNullException)
+				{
+					// Expected, after the error the test expects.
+				}
+			}
+			finally
+			{
+				Object.DestroyImmediate(copy);
+				foreach (GameObject gameObject in made)
+				{
+					Object.DestroyImmediate(gameObject);
+				}
+				Destroy(parts);
+			}
+			return Report(errors);
+		}
+
+		// A hidden in-memory copy of the GameData asset; the caller destroys it.
+		private static GameData Copy(GameData gameData)
+		{
+			GameData copy = Object.Instantiate(gameData);
+			copy.hideFlags = HideFlags.HideAndDontSave;
+			return copy;
+		}
+
+		// A hidden GameObject with a part of the given type; no part callback
+		// runs in Edit mode.
+		private static GameObject MakePart(string name, BasePart.PartType type)
+		{
+			GameObject gameObject = EditorUtility.CreateGameObjectWithHideFlags(name, HideFlags.HideAndDontSave, typeof(BasePart));
+			gameObject.GetComponent<BasePart>().m_partType = type;
+			return gameObject;
+		}
+
+		private static IEnumerable<GameObject> Prefabs(Registry<PartDefinition> parts)
+		{
+			return parts.All.Select(definition => definition.Prefab);
+		}
+
 		// Compares every lookup of one part type: the copy of the old scan,
 		// the old overload and the ID version.
 		private static void Compare(GameData gameData, ConstructionUI constructionUI, BasePart.PartType type, ResourceId id, List<string> errors)
@@ -360,6 +468,10 @@ namespace RiseAndSwine.TestSupport
 
 		private static void Destroy(Registry<PartDefinition> parts)
 		{
+			if (parts == null)
+			{
+				return;
+			}
 			foreach (PartDefinition definition in parts.All)
 			{
 				Object.DestroyImmediate(definition);
