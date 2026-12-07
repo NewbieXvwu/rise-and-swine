@@ -84,12 +84,10 @@ GUIDE_LOG_BYTES = 1 << 20
 GUIDE_MEMORY_BYTES = 1 << 30
 GUIDE_REQUESTS_PER_FRAME = 50
 # The acceptance run moves every attempt as two tries of a real player
-# differ: the launch by 0..MAX_LAUNCH_OFFSET frames of game clock, and every
-# action by a reaction delay of 0..MAX_REACTION_DELAY frames (Perturbation).
-# The launch offset reaches the physics only through parts that time
-# themselves on the float clock (Perturbation); delays reach every guide
-# that acts.
-MAX_LAUNCH_OFFSET = 15
+# differ: the guide takes over 0..MAX_START_LAG frames after the launch, and
+# every action applies after a reaction delay of 0..MAX_REACTION_DELAY frames
+# (Perturbation).
+MAX_START_LAG = 15
 MAX_REACTION_DELAY = 3
 # Pumps the bellows at many frames, so the rewind replays several actions.
 SELFTEST_GUIDE = "episode_1/level_05/bellows-dash.py"
@@ -286,31 +284,32 @@ class Perturbation:
     The seed alone changes only Contraption.GameplayRandom, which most
     contraptions never draw from: every held-out seed would replay one
     trajectory, and a guide timed to that trajectory would pass them all.
-    Here the seed also moves the launch on the game clock and delays each
-    action, as a player's reactions vary. Drawn with Python's own generator
-    from the seed, so an attempt still repeats exactly; the game's random
-    sequence is untouched.
+    Here the seed also draws a start lag and a delay for each action, as a
+    player's reactions vary. Drawn with Python's own generator from the
+    seed, so an attempt still repeats exactly; the game's random sequence is
+    untouched.
 
-    The launch offset moves only the absolute clock. The host moves it
-    before it builds the level and then runs the same frames to launch, and
-    the game starts the level's bodies at Play, so nothing in the level
-    shifts against the contraption. What changes is the float32 rounding of
-    `Time.time - start` in parts that time themselves (Bellows, Rocket,
-    SpringBoxingGlove, GrapplingHook, SuperMagnet), which can move a
-    threshold by a frame. A guide that fires none of them gets one
-    trajectory for every offset.
+    The start lag is how long after the launch the guide first sees the
+    level: the attempt runs that many frames without input (Sim.load), and
+    the guide counts its frames from where it takes over (serve_guide). A
+    press at the guide's frame 7 is issued 7 to 22 frames after the launch,
+    so a guide timed from the launch meets a different run each attempt, while
+    a guide that waits for the state it needs acts at the same moment
+    whatever the lag. It replaced an offset of the game clock at launch,
+    which the game makes nearly inert: the level and the contraption both
+    start at Play, so only the float rounding of `Time.time - start` in
+    self-timed parts moved, and 382 of 426 attempt pairs with equal delays
+    ended with equal hashes (PR #297).
     """
 
     def __init__(self, seed):
         self.seed = seed
-        # The clock tick the host launched at (its `load` reply), for the report.
-        self.launch_ticks = None
         self.rewind(0)
 
     def rewind(self, count):
-        """Back to the state after drawing the launch offset and `count` delays."""
+        """Back to the state after drawing the start lag and `count` delays."""
         self.random = random.Random(f"rs-sim-acceptance:{self.seed}")
-        self.launch_offset = self.random.randint(0, MAX_LAUNCH_OFFSET)
+        self.start_lag = self.random.randint(0, MAX_START_LAG)
         self.delays = []
         for _ in range(count):
             self.delay()
@@ -321,7 +320,7 @@ class Perturbation:
         return delay
 
     def record(self):
-        return {"launchOffset": self.launch_offset, "launchTicks": self.launch_ticks, "delays": list(self.delays)}
+        return {"startLag": self.start_lag, "delays": list(self.delays)}
 
 
 class Sim:
@@ -335,7 +334,8 @@ class Sim:
     host's current clock: quicker for exploring, but not repeatable.
 
     perturbation=Perturbation(seed) runs the attempt as acceptance does
-    (`guides`); without it, nothing is moved or delayed.
+    (`guides`): load() also runs the start lag, so `frame` starts there;
+    without it, nothing is delayed.
     """
 
     def __init__(self, level, blueprint, seed, address=None, max_frames=None, interactive=False, connection=None, fresh=True,
@@ -377,24 +377,19 @@ class Sim:
         while True:
             try:
                 reply = self.request("load", level=self.level, blueprint=self.blueprint, seed=self.seed,
-                                     maxFrames=self.max_frames, fresh=self.fresh,
-                                     launchOffset=self.perturbation.launch_offset if self.perturbation else None)
+                                     maxFrames=self.max_frames, fresh=self.fresh)
                 break
             except RestartNeeded:
                 self.connection.reconnect()
-        if self.perturbation:
-            # A host that took the load but launched at another tick would
-            # leave the offset in the report and out of the physics.
-            if reply.get("launchOffset") != self.perturbation.launch_offset:
-                raise SimError(f"the host launched with launchOffset {reply.get('launchOffset')}, "
-                               f"not {self.perturbation.launch_offset}")
-            self.perturbation.launch_ticks = reply.get("launchTicks")
         self.loaded = True
         self.frame = reply["frame"]
         self.ended = None
         self.events = []
         self.queued = []
         self._take(reply["events"])
+        if self.perturbation and self.perturbation.start_lag:
+            # The run goes on without input until the guide takes over.
+            self.step(self.perturbation.start_lag)
         return self
 
     def close(self):
@@ -535,8 +530,9 @@ class Sim:
         trajectory hash and every action outcome up to `frame` matched the
         first run's.
         """
-        if frame < 0 or frame > self.frame:
-            raise SimError(f"rewind to a frame between 0 and {self.frame}")
+        first = self.perturbation.start_lag if self.perturbation else 0
+        if frame < first or frame > self.frame:
+            raise SimError(f"rewind to a frame between {first} (the start lag) and {self.frame}")
         original = [entry for entry in self.result["actions"] if entry["frame"] <= frame]
         issued = [entry for entry in self.queued if entry["issued"] <= frame]
         actions = [entry for entry in issued if entry.get("accepted", True)]
@@ -1088,8 +1084,15 @@ class GuideProcess:
         return status
 
 
-def serve_guide(guide, sim, max_frames):
-    """Answers one guide process until it ends; returns its error or None."""
+def serve_guide(guide, sim, max_frames, stats=None):
+    """Answers one guide process until it ends; returns its error or None.
+
+    The guide counts frames from where it takes over, after the start lag
+    (Perturbation): its frames and events are shifted back by that. Each
+    observe request (`sim.state`, `sim.query`) counts in stats["observations"],
+    each gadget or touch it sends in stats["actions"].
+    """
+    base = sim.frame
     requests, requests_frame = 0, sim.frame
     while True:
         message = guide.receive()
@@ -1105,18 +1108,22 @@ def serve_guide(guide, sim, max_frames):
         requests += 1
         try:
             if requests > GUIDE_REQUESTS_PER_FRAME:
-                raise SimError(f"the guide sent over {GUIDE_REQUESTS_PER_FRAME} requests in frame {sim.frame}")
+                raise SimError(f"the guide sent over {GUIDE_REQUESTS_PER_FRAME} requests in frame {sim.frame - base}")
             if op == "observe":
                 kinds = message.get("kinds") or list(GUIDE_KINDS)
                 if not isinstance(kinds, list) or any(kind not in GUIDE_KINDS for kind in kinds):
                     raise SimError(f"a guide observes only {', '.join(GUIDE_KINDS)}")
                 records = sim.query(kinds=kinds, ids=message.get("ids"), fields=message.get("fields"))
-                answer = {"ok": True, "frame": sim.frame, "records": guide_records(records)}
-            elif op == "act" and message.get("action") == "gadget":
-                sim.gadget(str(message.get("type")), message.get("direction"))
-                answer = {"ok": True}
-            elif op == "act" and message.get("action") == "touch":
-                sim.touch(str(message.get("part")), message.get("point"))
+                if stats is not None:
+                    stats["observations"] += 1
+                answer = {"ok": True, "frame": sim.frame - base, "records": guide_records(records, base)}
+            elif op == "act" and message.get("action") in ("gadget", "touch"):
+                if stats is not None:
+                    stats["actions"] += 1
+                if message["action"] == "gadget":
+                    sim.gadget(str(message.get("type")), message.get("direction"))
+                else:
+                    sim.touch(str(message.get("part")), message.get("point"))
                 answer = {"ok": True}
             elif op == "step":
                 frames, until = message.get("frames", 1), message.get("until") or []
@@ -1126,7 +1133,7 @@ def serve_guide(guide, sim, max_frames):
                 if sim.frame >= max_frames:
                     raise SimError(f"the guide used its MAX_FRAMES ({max_frames})")
                 events = sim.step(min(frames, max_frames - sim.frame), until)
-                answer = {"ok": True, "frame": sim.frame, "ended": sim.ended, "events": guide_events(events)}
+                answer = {"ok": True, "frame": sim.frame - base, "ended": sim.ended, "events": guide_events(events, base)}
             else:
                 raise SimError(f"a guide can observe, act, step and end, not {json.dumps(message)[:80]}")
         except HostLost:
@@ -1151,6 +1158,20 @@ def tail(log, limit=4000):
     return log.read().decode("utf-8", "replace")
 
 
+def observation_error(header, observations):
+    """The error of an attempt in which the guide never observed, unless its header says OPEN_LOOP = True.
+
+    An open-loop guide may be accepted if it holds under the perturbation,
+    but it must say so, so the report and its reviewers can tell it from a
+    guide that watches the game. Counted at run time from the requests the
+    guide actually sent, not read from its source.
+    """
+    if observations == 0 and not header.open_loop:
+        return ("the guide made no observation in this attempt; a guide that never reads sim.state "
+                "must declare OPEN_LOOP = True in its header")
+    return None
+
+
 def grade_guide(header, source, seed, connection, log):
     """One acceptance attempt: the checked guide source runs in its own process, then no input until the end."""
     perturbation = Perturbation(seed)
@@ -1160,13 +1181,14 @@ def grade_guide(header, source, seed, connection, log):
     started = time.monotonic()
     deadline = started + GUIDE_ATTEMPT_SECONDS
     guide = None
+    stats = {"observations": 0, "actions": 0}
     # The deadline covers the host too: a step that never answers ends the
     # attempt (Connection.request).
     connection.deadline = deadline
     try:
         sim.load()
         guide = GuideProcess(header.path, source, log, deadline)
-        error = serve_guide(guide, sim, header.max_frames)
+        error = serve_guide(guide, sim, header.max_frames, stats)
         status = guide.close()
         guide = None
         if error is None:
@@ -1176,6 +1198,7 @@ def grade_guide(header, source, seed, connection, log):
                 raise
             except SimError as failure:
                 error = str(failure)
+        error = error or observation_error(header, stats["observations"])
         try:
             result = sim.result
         except HostLost:
@@ -1188,6 +1211,8 @@ def grade_guide(header, source, seed, connection, log):
             error = error or str(failure)
         result["error"] = error
         result["guideExit"] = status
+        result["observations"] = stats["observations"]
+        result["actionsIssued"] = stats["actions"]
         result["reached"] = error is None and target_reached(result, header.target)
         result["seconds"] = round(time.monotonic() - started, 3)
         result["perturbation"] = perturbation.record()
@@ -1202,6 +1227,19 @@ def grade_guide(header, source, seed, connection, log):
             except (SimError, OSError):
                 pass
             sim.loaded = False
+
+
+def observation_summary(entry):
+    """The guide's observations and actions per attempt for its log line, and whether it declares itself open-loop.
+
+    A guide with no action in any attempt replays the game as it is: its
+    passes say the target needs no play, not that the guide plays it.
+    """
+    def span(name):
+        counts = [count for count in entry[name] if count is not None]
+        return f"{min(counts)}-{max(counts)}" if counts else "-"
+    return (f"observations {span('observations')}, actions {span('actionsIssued')} per attempt"
+            + (" (OPEN_LOOP)" if entry["openLoop"] else ""))
 
 
 def trajectories(attempts):
@@ -1318,8 +1356,8 @@ def command_guides(args):
             needed = -(-header.min_pass[0] * len(seeds) // header.min_pass[1])
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
-                "target": header.target, "minPass": list(header.min_pass),
-                "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
+                "target": header.target, "minPass": list(header.min_pass), "openLoop": header.open_loop,
+                "observations": [], "actionsIssued": [], "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
             command = telemetry.current()
@@ -1344,6 +1382,8 @@ def command_guides(args):
                 entry["deliverable"] = entry["passes"] >= needed + DELIVERY_MARGIN
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 entry["trajectories"] = trajectories(entry["attempts"])
+                entry["observations"] = [attempt.get("observations") for attempt in entry["attempts"]]
+                entry["actionsIssued"] = [attempt.get("actionsIssued") for attempt in entry["attempts"]]
                 if args.report:
                     write_report(args.report, without_seeds(report))
                     append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path,
@@ -1367,7 +1407,8 @@ def command_guides(args):
             print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
                   f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver) on {entry['trajectories']} trajectories; "
                   f"completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
-                  f"ends {sorted({run['ended'] for run in runs})}; {sum(run['seconds'] for run in runs):.1f} s wall")
+                  f"ends {sorted({run['ended'] for run in runs})}; {observation_summary(entry)}; "
+                  f"{sum(run['seconds'] for run in runs):.1f} s wall")
             for run in runs:
                 if run["error"]:
                     print(f"     attempt {run['attempt']}: {run['error']}")
@@ -2098,7 +2139,7 @@ def build_parser():
     session.add_argument("--name", default="default")
     session.add_argument("--timeout", type=float, default=120)
     session.add_argument("--perturb", action="store_true",
-                         help="move the launch and delay actions as acceptance does for this seed")
+                         help="lag the start and delay actions as acceptance does for this seed")
 
     def attach(name, help_text):
         sub = commands.add_parser(name, help=help_text)
