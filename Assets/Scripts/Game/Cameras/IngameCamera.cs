@@ -512,7 +512,7 @@ namespace RiseAndSwine.Cameras
 				else if (!isPanning)
 				{
 					panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
-					m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+					m_panningSpeed *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 				}
 				m_autoZoomEnabled = false;
 				m_autoZoomAmount = 0f;
@@ -649,7 +649,7 @@ namespace RiseAndSwine.Cameras
 			else if (!isPanning && m_panningSpeed > 10f)
 			{
 				panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
-				m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+				m_panningSpeed *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 			}
 			currentPos += panDelta;
 			float zoomDelta = GetZoomDelta();

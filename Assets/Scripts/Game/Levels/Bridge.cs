@@ -118,7 +118,7 @@ namespace RiseAndSwine.Levels
 			Transform lastStep = steps[steps.Count - 1];
 			HingeJoint endPointJoint = endPoint.GetComponent<HingeJoint>();
 			endPointJoint.connectedBody = lastStep.GetComponent<Rigidbody>();
-			float bridgeAngleDegrees = Mathf.Atan2(bridgeSpan.y, bridgeSpan.x) * 57.29578f;
+			float bridgeAngleDegrees = FloatMath.Atan2(bridgeSpan.y, bridgeSpan.x) * 57.29578f;
 			stepParent.localEulerAngles = Vector3.forward * bridgeAngleDegrees;
 			endPoint.position = lastStep.position + lastStep.right * (stepLength * 0.5f + stepGap);
 			base.transform.rotation = Quaternion.identity;
@@ -223,7 +223,7 @@ namespace RiseAndSwine.Levels
 						}
 					}
 					Vector3 ropeSpan = ropeEnd - ropeStart;
-					float ropeAngleDegrees = Mathf.Atan2(ropeSpan.y, ropeSpan.x) * 57.29578f;
+					float ropeAngleDegrees = FloatMath.Atan2(ropeSpan.y, ropeSpan.x) * 57.29578f;
 					stepRopes[ropeIndex].transform.position = ropeStart + Vector3.forward * 0.01f;
 					stepRopes[ropeIndex].transform.eulerAngles = Vector3.forward * ropeAngleDegrees;
 					stepRopes[ropeIndex].transform.localScale = ((ropeSpan.magnitude >= 1f) ? (Vector3.one * 0.01f) : (Vector3.one - Vector3.right * ropeSpan.magnitude));
