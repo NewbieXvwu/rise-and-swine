@@ -316,17 +316,13 @@ namespace RiseAndSwine.EditorTools
 			string[] assets = BatchAssets(1, out _);
 			foreach (string variant in new[] { "objectfactory", "new+move", "dontsave+move", "new-in-active" })
 			{
-				Scene probe;
-				try
+				if (SceneManager.sceneCount != 1 || original.path.Length != 0 || original.rootCount != 0)
 				{
-					probe = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-					SceneManager.SetActiveScene(probe);
-				}
-				catch (Exception e)
-				{
-					trace.AppendLine(variant + ": cannot make a probe scene: " + e.Message);
+					trace.AppendLine(variant + ": the active scene is not one empty untitled scene");
 					continue;
 				}
+				Scene probe = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+				original = probe;
 				int undoGroup = Undo.GetCurrentGroup();
 				List<string> steps = new List<string>();
 				void Step(string label)
@@ -394,8 +390,11 @@ namespace RiseAndSwine.EditorTools
 					steps.Add("threw " + e.GetType().Name + ": " + e.Message);
 				}
 				trace.AppendLine(variant + " (undo group " + undoGroup + " -> " + Undo.GetCurrentGroup() + "): " + string.Join(" ", steps));
-				SceneManager.SetActiveScene(original);
-				EditorSceneManager.CloseScene(probe, true);
+				trace.AppendLine("  roots left in the active scene: " + SceneManager.GetActiveScene().rootCount);
+			}
+			if (SceneManager.sceneCount == 1 && SceneManager.GetActiveScene().path.Length == 0 && SceneManager.GetActiveScene().rootCount == 0)
+			{
+				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			}
 			trace.AppendLine("original active scene dirty after=" + SceneManager.GetActiveScene().isDirty);
 			return trace.ToString();
