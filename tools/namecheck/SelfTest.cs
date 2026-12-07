@@ -1840,6 +1840,22 @@ internal static class SelfTest
 					private string LevelName => "Level_01";
 					private string LevelText() => "Level_01";
 					private string Episode => m_episode;
+					private string InitLevel { get; } = "Level_01";
+					private static string StaticLevel { get; } = "Level_01";
+					public static string PublicLevel { get; set; }
+					private string MutableLevel { get; set; } = "Level_01";
+					private static readonly string[] s_levels = { "Level_01" };
+					private static string Same(string text) => text;
+					private static bool TryLevel(string scene, out string level)
+					{
+						level = scene;
+						return true;
+					}
+					private static bool TryText(out string level)
+					{
+						level = "Level_01";
+						return true;
+					}
 					public void Clean(string sceneName, int index)
 					{
 						Store.GetInt(ProgressKeys.Scrap);
@@ -1859,8 +1875,19 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(Episode));
 						Store.GetInt(ProgressKeys.Level(Missing.Name(sceneName)));
 						Prefs.GetString(ProgressKeys.Scrap);
+						Store.GetInt(ProgressKeys.Level(sceneName ?? m_episode));
+						Store.GetInt(ProgressKeys.Level(Same(sceneName)));
+						Store.GetInt(ProgressKeys.Level(MutableLevel));
+						Store.GetInt(ProgressKeys.Level(sceneName.Trim()));
+						if (TryLevel(sceneName, out var level))
+						{
+							Store.GetInt(ProgressKeys.Level(level));
+						}
+						var names = new System.Collections.Generic.List<string>();
+						names.Add(sceneName);
+						Store.GetInt(ProgressKeys.Level(names[0]));
 					}
-					public void Dirty(string sceneName, Crate crate)
+					public void Dirty(string sceneName, Crate crate, int index)
 					{
 						Store.GetInt("Scrap");
 						Store.SetInt(value: 1, key: "Scrap");
@@ -1901,6 +1928,47 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(second switch { null => sceneName, _ => second }));
 						Store.GetInt(ProgressKeys.Level(sceneName?.Trim()));
 						Store.GetInt(ProgressKeys.Level(Missing.Name("Level_01")));
+						Store.GetInt(ProgressKeys.Level(InitLevel));
+						Store.GetInt(ProgressKeys.Level(StaticLevel));
+						Store.GetInt(ProgressKeys.Level(PublicLevel));
+						Store.GetInt(ProgressKeys.Level("Level_01".ToString()));
+						Store.GetInt(ProgressKeys.Level(InitLevel.ToString()));
+						Store.GetInt(ProgressKeys.Level(index.ToString("D4")));
+						Store.GetInt(ProgressKeys.Level("Level_01".Trim()));
+						Store.GetInt(ProgressKeys.Level(string.Intern("Level_01")));
+						Store.GetInt(ProgressKeys.Level((new[] { "Level_01" })[0]));
+						Store.GetInt(ProgressKeys.Level(s_levels[0]));
+						string[] levels = { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(levels[0]));
+						var levelList = new System.Collections.Generic.List<string>();
+						levelList.Add("Level_01");
+						Store.GetInt(ProgressKeys.Level(levelList[0]));
+						Store.GetInt(ProgressKeys.Level(m_names[sceneName]));
+						Store.GetInt(ProgressKeys.Level(Same("Level_01")));
+						Store.GetInt(ProgressKeys.Level(sceneName ?? "Level_01"));
+						if (TryText(out var text))
+						{
+							Store.GetInt(ProgressKeys.Level(text));
+						}
+						string tupled = ProgressKeys.Scrap;
+						string other = sceneName;
+						(tupled, other) = ("Scrap", sceneName);
+						Store.GetInt(tupled);
+						var byName = new System.Collections.Generic.Dictionary<string, int>();
+						byName.Add(value: 1, key: "Scrap");
+						foreach (string stored in byName.Keys)
+						{
+							Store.GetInt(stored);
+						}
+						var inserted = new System.Collections.Generic.List<string>();
+						inserted.Insert(item: "Scrap", index: 0);
+						Store.GetInt(inserted[0]);
+						var grown = new System.Collections.Generic.List<string>();
+						grown.Add(ProgressKeys.Scrap);
+						grown[0] += "_1";
+						Store.GetInt(grown[0]);
+						string[] sized = new string[1];
+						Store.GetInt(sized[0]);
 					}
 				}
 				public sealed class SettingsData
@@ -1927,6 +1995,14 @@ internal static class SelfTest
 				"key family argument `LevelText()` of ProgressKeys.Level",
 				"key family argument `second switch {",
 				"key family argument `sceneName?.Trim()` of ProgressKeys.Level", "key family argument `Missing.Name(\"Level_01\")` of ProgressKeys.Level",
+				"key family argument `InitLevel` of", "key family argument `StaticLevel` of", "key family argument `PublicLevel` of",
+				"key family argument `\"Level_01\".ToString()` of", "key family argument `InitLevel.ToString()` of",
+				"key family argument `index.ToString(\"D4\")` of", "key family argument `\"Level_01\".Trim()` of",
+				"key family argument `string.Intern(\"Level_01\")` of", "key family argument `(new[] { \"Level_01\" })[0]` of",
+				"key family argument `s_levels[0]` of", "key family argument `levels[0]` of", "key family argument `levelList[0]` of",
+				"key family argument `m_names[sceneName]` of", "key family argument `Same(\"Level_01\")` of",
+				"key family argument `sceneName ?? \"Level_01\"` of", "key family argument `text` of",
+				"save key `tupled`", "save key `stored`", "save key `inserted[0]`", "save key `grown[0]`", "save key `sized[0]`",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
