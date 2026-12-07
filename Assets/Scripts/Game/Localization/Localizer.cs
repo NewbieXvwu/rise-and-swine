@@ -66,7 +66,7 @@ namespace RiseAndSwine.Localization
 		{
 			get
 			{
-				return (!UserSettings.IsReady) ? string.Empty : UserSettings.GetString(Localizer.LocaleOverrideKey, string.Empty);
+				return (!UserSettings.IsReady) ? string.Empty : UserSettings.GetString(SettingsKeys.LocaleOverride, string.Empty);
 			}
 		}
 
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Localization
 		{
 			if (UserSettings.IsReady)
 			{
-				UserSettings.SetString(Localizer.LocaleOverrideKey, localeId ?? string.Empty);
+				UserSettings.SetString(SettingsKeys.LocaleOverride, localeId ?? string.Empty);
 			}
 			ApplyLocaleOverride();
 		}
@@ -364,8 +364,6 @@ namespace RiseAndSwine.Localization
 		}
 
 		public string[] allowedLocales;
-
-		public const string LocaleOverrideKey = "rs_locale_override";
 
 		private Dictionary<string, LocaleParameters> activeTranslations = new Dictionary<string, LocaleParameters>();
 

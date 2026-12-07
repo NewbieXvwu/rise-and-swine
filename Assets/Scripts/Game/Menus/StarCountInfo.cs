@@ -22,12 +22,12 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			int num = 0;
+			int starCount = 0;
 			if (GameProgress.Initialized)
 			{
-				num = GameProgress.GetAllStars();
+				starCount = GameProgress.GetAllStars();
 			}
-			label.text = string.Format("{0}", num);
+			label.text = string.Format("{0}", starCount);
 		}
 
 		private TextMeshPro label;

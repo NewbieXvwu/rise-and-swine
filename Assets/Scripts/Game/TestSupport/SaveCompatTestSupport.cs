@@ -218,15 +218,15 @@ namespace RiseAndSwine.TestSupport
 			try
 			{
 				GameProgress.SetTimerIds(new string[] { firstTimerId, secondTimerId });
-				GameProgress.SetTimerData(firstTimerId, "date", firstDate);
-				GameProgress.SetTimerData(secondTimerId, "date", secondDate);
+				GameProgress.SetTimerData(firstTimerId, firstDate);
+				GameProgress.SetTimerData(secondTimerId, secondDate);
 				Require(data.Save(), "Could not save timer progress to " + path);
 				SettingsData reloaded = new SettingsData(path, false, string.Empty);
 				reloaded.Load();
 				field.SetValue(null, reloaded);
-				string dates = GameProgress.GetTimerData(firstTimerId, "date").ToString(CultureInfo.InvariantCulture)
-					+ "," + GameProgress.GetTimerData(secondTimerId, "date").ToString(CultureInfo.InvariantCulture)
-					+ "," + GameProgress.GetTimerData(missingTimerId, "date").ToString(CultureInfo.InvariantCulture);
+				string dates = GameProgress.GetTimerData(firstTimerId).ToString(CultureInfo.InvariantCulture)
+					+ "," + GameProgress.GetTimerData(secondTimerId).ToString(CultureInfo.InvariantCulture)
+					+ "," + GameProgress.GetTimerData(missingTimerId).ToString(CultureInfo.InvariantCulture);
 				return new object[] { File.ReadAllBytes(path), dates };
 			}
 			finally

@@ -213,7 +213,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					if (index++ % UnlockEvery == 0)
 					{
-						GameProgress.SetBool(part.name, true, GameProgress.Location.Local);
+						GameProgress.SetBool(ProgressKeys.CustomPartUnlocked(part.name), true, GameProgress.Location.Local);
 						unlocked++;
 					}
 				}

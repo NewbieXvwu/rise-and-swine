@@ -261,7 +261,7 @@ namespace RiseAndSwine.Menus
 								if (m_centerEpisode == m_episodesToggled[toggledIndex])
 								{
 									int episodeIndex = Mathf.Clamp(toggledIndex, 0, m_episodesToggled.Count - 1);
-									UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, episodeIndex);
+									UserSettings.SetInt(SettingsKeys.CurrentSandboxEpisodeIndex, episodeIndex);
 								}
 							}
 						}
@@ -336,7 +336,7 @@ namespace RiseAndSwine.Menus
 			if (isSandbox)
 			{
 				index = Mathf.Clamp(index, 0, m_episodesToggled.Count - 1);
-				UserSettings.SetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, index);
+				UserSettings.SetInt(SettingsKeys.CurrentSandboxEpisodeIndex, index);
 				if (index == 0 && m_preButtons != null)
 				{
 					SetCenterEpisode(m_preButtons[0]);
@@ -349,7 +349,7 @@ namespace RiseAndSwine.Menus
 			else
 			{
 				index = Mathf.Clamp(index, 0, m_episodes.Count - 1);
-				UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, m_episodes[index].name);
+				UserSettings.SetString(SettingsKeys.CurrentEpisode, m_episodes[index].name);
 				if (index == 0 && m_preButtons != null)
 				{
 					SetCenterEpisode(m_preButtons[0]);
@@ -481,10 +481,10 @@ namespace RiseAndSwine.Menus
 					m_preButtons[preButtonIndex].transform.localPosition = Vector3.left * m_preButtonsOffsets[preButtonIndex] * (float)(preButtonIndex + 1);
 				}
 			}
-			bool toggled = UserSettings.GetBool(CompactEpisodeSelector.IsEpisodeToggledKey, false);
+			bool toggled = UserSettings.GetBool(SettingsKeys.IsEpisodeRotatorToggled, false);
 			if (toggled)
 			{
-				int sandboxEpisodeIndex = UserSettings.GetInt(CompactEpisodeSelector.CurrentSandboxEpisodeKey, 1);
+				int sandboxEpisodeIndex = UserSettings.GetInt(SettingsKeys.CurrentSandboxEpisodeIndex, 1);
 				if (Mathf.Clamp(sandboxEpisodeIndex, 0, m_episodesToggled.Count - 1) == 0 && m_preButtons != null)
 				{
 					SetCenterEpisode(m_preButtons[0]);
@@ -629,7 +629,7 @@ namespace RiseAndSwine.Menus
 			if (wasRotated != m_isRotated)
 			{
 				OnRotated(m_isRotated);
-				UserSettings.SetBool(CompactEpisodeSelector.IsEpisodeToggledKey, m_isRotated);
+				UserSettings.SetBool(SettingsKeys.IsEpisodeRotatorToggled, m_isRotated);
 			}
 			float blend = (!m_isRotated) ? (m_currentRotation + 1f) : (1f - m_currentRotation);
 			Vector3 hiddenAngles = (!m_isRotated) ? Vector3.zero : (Vector3.up * 90f);
@@ -833,12 +833,6 @@ namespace RiseAndSwine.Menus
 		private GameObject m_centerEpisode;
 
 		private bool m_focusIsReset;
-
-		public static string CurrentEpisodeKey = "CurrentEpisode";
-
-		public static string CurrentSandboxEpisodeKey = "CurrentSandboxEpisodeIndex";
-
-		public static string IsEpisodeToggledKey = "IsEpisodeRotatorToggled";
 
 		private static CompactEpisodeSelector instance;
 

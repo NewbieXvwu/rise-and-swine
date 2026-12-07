@@ -169,7 +169,7 @@ namespace RiseAndSwine.Desktop
 				// The settings popup shows the install ID as the support ID, new
 				// in every fresh run; offline, a fixed one keeps the text the same.
 				// Never online: every run would log into one shared guest account.
-				PlayerPrefs.SetString(HatchManager.InstallIdKey, "0123456789abcdef0123456789abcdef");
+				PlayerPrefs.SetString(PrefsKeys.HatchInstallId, "0123456789abcdef0123456789abcdef");
 				PlayerPrefs.Save();
 			}
 #endif
@@ -1696,8 +1696,8 @@ namespace RiseAndSwine.Desktop
 				// The countdown is a live timer; give it a fixed 1h 30m so two runs show
 				// the same text (the dialog notices the changed minute and refreshes).
 				yield return Settle(30);
-				Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
-				Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
+				Singleton<TimeManager>.Instance.RemoveTimer(ProgressTimerIds.DailyChallenge);
+				Singleton<TimeManager>.Instance.CreateTimer(ProgressTimerIds.DailyChallenge, Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
 				yield return Settle(10);
 				UnityEngine.Random.InitState(Seed);
 				ScreenshotCapture.RestartParticles();
