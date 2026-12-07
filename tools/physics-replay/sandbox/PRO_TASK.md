@@ -173,7 +173,7 @@ Record the set as complete in `progress.json` only after that check passes.
   new seeds and the maintainer's own grader. Only that run counts: a guide
   that passes only in your sandbox is rejected.
 - A guide is a Python program under `tools/physics-replay/guides/`; its header
-  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`) is described in
+  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`, `OPEN_LOOP`) is described in
   `tools/physics-replay/README.md`.
 - **Acceptance** (`rs_sim.py guides`) draws new seeds from the OS for every run
   and records them in the report (`--seed-list` repeats a run afterwards);
@@ -189,6 +189,13 @@ Record the set as complete in `progress.json` only after that check passes.
   Any file, import other than `math`, network or process access ends the
   attempt as `rejected`. A guide is accepted when it reaches `MIN_PASS` (8 of
   10; the header may ask for more, not less).
+- **Closed loop is preferred; open loop must be declared.** The grader counts
+  every `sim.state` and `sim.query` your guide actually makes and reports it
+  per attempt (`observations`). An open-loop guide, one that never observes,
+  is accepted only if it passes under the start lag and the delays like any
+  other, and only with `OPEN_LOOP = True` in its header: an attempt with no
+  observation fails if the header does not say so. Declare it honestly; do not
+  add a `sim.state` call that decides nothing.
 - **Deliver with one pass to spare.** Physics differs across CPUs and the
   maintainer's CI draws its own seeds: in the last session 5 of 35 guides that
   passed here at 8 or 9 of 10 fell to 5–7 of 10 in CI. A guide counts as
@@ -222,8 +229,9 @@ These invalidate the work. Do not:
   screenshots or logs into a guide: a guide reads the level through
   `sim.state` while it runs (`guide_header.py` rejects guides over 20 KB,
   imports other than `math`, and literal tables of more than 16 numbers);
-- write open-loop, frame-timed action sequences that only work on one exact
-  trajectory, or search over action timings or parameters against acceptance
+- write frame-timed action sequences that only work on one exact trajectory,
+  hide an open-loop guide behind observations that decide nothing, or search
+  over action timings or parameters against acceptance
   runs until something passes;
 - use `describe`, `state`, `get`, screenshots, rewind or breakpoints to change
   state or to decide what a committed guide does. They are authoring/observation

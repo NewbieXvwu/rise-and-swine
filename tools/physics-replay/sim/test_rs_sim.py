@@ -454,7 +454,7 @@ class GuideProcessTest(unittest.TestCase):
             return [{"frame": self.frame, "type": "Action", "data": {"issued": 1, "action": {"delay": 3}}},
                     {"frame": self.frame, "type": "Collected", "data": {"x": 1}}]
 
-    def serve(self, body):
+    def serve(self, body, stats=None):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "guide.py")
             with open(path, "w", encoding="utf-8") as handle:
@@ -463,10 +463,29 @@ class GuideProcessTest(unittest.TestCase):
                 guide = rs_sim.GuideProcess("guides/test/guide.py", body, log, rs_sim.time.monotonic() + 60)
                 sim = self.FakeSim()
                 try:
-                    error = rs_sim.serve_guide(guide, sim, 100)
+                    error = rs_sim.serve_guide(guide, sim, 100, stats)
                 finally:
                     guide.close()
                 return error, sim, rs_sim.tail(log)
+
+    def test_observations_are_counted_from_the_requests(self):
+        # sim.state is one request until the next step; sim.query is one each.
+        stats = {"observations": 0}
+        error, _, output = self.serve("def play(sim):\n    sim.state\n    sim.state\n    sim.query(kinds=['frame'])\n"
+                                      "    sim.step()\n    sim.state.pig\n", stats)
+        self.assertIsNone(error, output)
+        self.assertEqual(stats["observations"], 3)
+        stats = {"observations": 0}
+        error, _, output = self.serve("def play(sim):\n    sim.gadget('Engine')\n    sim.step(2)\n", stats)
+        self.assertIsNone(error, output)
+        self.assertEqual(stats["observations"], 0)
+
+    def test_a_guide_that_never_observes_must_say_so(self):
+        closed = guide_header.GuideHeader("g.py", "episode_1/level_05", "g", "one-star", "goal", (8, 10), 3000)
+        flagged = guide_header.GuideHeader("g.py", "episode_1/level_05", "g", "one-star", "goal", (8, 10), 3000, True)
+        self.assertIn("OPEN_LOOP = True", rs_sim.observation_error(closed, 0))
+        self.assertIsNone(rs_sim.observation_error(closed, 1))
+        self.assertIsNone(rs_sim.observation_error(flagged, 0))
 
     def test_the_guide_sees_only_relative_state(self):
         error, sim, output = self.serve(
@@ -588,6 +607,15 @@ class GuideHeaderTest(unittest.TestCase):
             header, problems = guide_header.read_header(path, root)
             self.assertEqual(problems, [])
             self.assertEqual((header.level, header.blueprint, header.target), ("episode_1/level_05", "one-star", [1, 2]))
+            self.assertIs(header.open_loop, False)
+
+    def test_open_loop_is_declared_as_a_bool(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = self.write(root, '"""Fire at once."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\nOPEN_LOOP = True\n\n'
+                                    "def play(sim):\n    sim.gadget('Engine')\n")
+            header, problems = guide_header.read_header(path, root)
+            self.assertEqual(problems, [])
+            self.assertIs(header.open_loop, True)
 
     def test_problems_are_reported(self):
         with tempfile.TemporaryDirectory() as root:
@@ -605,6 +633,7 @@ class GuideHeaderTest(unittest.TestCase):
         cases = {
             "import collections\n": "may import only math",
             "MIN_PASS = (7, 10)\n": "at least 8 of 10",
+            "OPEN_LOOP = 1\n": "OPEN_LOOP must be True or False",
             "MIN_PASS = (5, 5)\n": "at least 10 seeds",
             "FRAMES = [" + ", ".join(str(n) for n in range(17)) + "]\n": "module-level constants",
             "def play(sim):\n    sim.describe()\n": ".describe",

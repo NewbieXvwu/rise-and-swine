@@ -264,7 +264,9 @@ the seed, the start lag, the delays, the game clock, the level timer, `get` or
 ends it on any file, import other than `math`, network or process access.
 The seeds reach the report only after every guide of the run has finished. A guide passes
 only if it reaches `MIN_PASS` (8 of 10; a header may ask for more, not less) under that
-jitter, which an open-loop sequence timed to one trajectory does not. Each
+jitter, which an open-loop sequence timed to one trajectory does not. A guide
+that never observes may pass too, but only with `OPEN_LOOP = True` in its
+header; each attempt reports its `observations`. Each
 report entry also says `deliverable`: one pass more than `MIN_PASS` asks (9 of
 10 by default), which the Pro task requires before it delivers a guide, since
 the maintainer's CI grades on its own CPU and seeds; the log marks a guide

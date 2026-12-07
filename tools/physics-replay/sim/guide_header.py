@@ -7,6 +7,7 @@ A guide is tools/physics-replay/guides/<episode>/<level>/<name>.py:
     TARGET = "goal"              # or challenge numbers, e.g. [1, 2]
     MIN_PASS = (8, 10)           # optional: passes needed of acceptance seeds
     MAX_FRAMES = 3000            # optional: frame budget of one attempt
+    OPEN_LOOP = True             # optional: the guide never observes (rs_sim.py)
 
     def play(sim):
         ...
@@ -45,11 +46,11 @@ MAX_LITERAL_NUMBERS = 16
 MAX_FILE_NUMBERS = 64
 FORBIDDEN_CALLS = {"describe", "screenshot", "rewind", "request", "connection", "trace", "hashes", "load", "close"}
 DEFAULT_MAX_FRAMES = 3000
-NAMES = {"BLUEPRINT", "TARGET", "MIN_PASS", "MAX_FRAMES"}
+NAMES = {"BLUEPRINT", "TARGET", "MIN_PASS", "MAX_FRAMES", "OPEN_LOOP"}
 
 
 class GuideHeader:
-    def __init__(self, path, level, name, blueprint, target, min_pass, max_frames):
+    def __init__(self, path, level, name, blueprint, target, min_pass, max_frames, open_loop=False):
         self.path = path
         self.level = level
         self.name = name
@@ -57,6 +58,7 @@ class GuideHeader:
         self.target = target
         self.min_pass = min_pass
         self.max_frames = max_frames
+        self.open_loop = open_loop
 
     @property
     def key(self):
@@ -232,13 +234,16 @@ def read_header(path, root, source=None):
     max_frames = values.get("MAX_FRAMES", DEFAULT_MAX_FRAMES)
     if not (type(max_frames) is int and 1 <= max_frames <= 60000):
         problems.append(f"{rel}: MAX_FRAMES must be an integer from 1 to 60000")
+    open_loop = values.get("OPEN_LOOP", False)
+    if type(open_loop) is not bool:
+        problems.append(f"{rel}: OPEN_LOOP must be True or False")
     if play is None:
         problems.append(f"{rel}: define play(sim)")
     elif len(play.args.args) != 1 or play.args.vararg or play.args.kwarg or play.args.kwonlyargs:
         problems.append(f"{rel}:{play.lineno}: play takes exactly one argument, the Sim")
     if problems:
         return None, problems
-    return GuideHeader(rel, level, name, blueprint, target, min_pass, max_frames), []
+    return GuideHeader(rel, level, name, blueprint, target, min_pass, max_frames, open_loop), []
 
 
 def check_all(root):

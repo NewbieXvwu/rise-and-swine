@@ -1084,11 +1084,12 @@ class GuideProcess:
         return status
 
 
-def serve_guide(guide, sim, max_frames):
+def serve_guide(guide, sim, max_frames, stats=None):
     """Answers one guide process until it ends; returns its error or None.
 
     The guide counts frames from where it takes over, after the start lag
-    (Perturbation): its frames and events are shifted back by that.
+    (Perturbation): its frames and events are shifted back by that. Each
+    observe request (`sim.state`, `sim.query`) counts in stats["observations"].
     """
     base = sim.frame
     requests, requests_frame = 0, sim.frame
@@ -1112,6 +1113,8 @@ def serve_guide(guide, sim, max_frames):
                 if not isinstance(kinds, list) or any(kind not in GUIDE_KINDS for kind in kinds):
                     raise SimError(f"a guide observes only {', '.join(GUIDE_KINDS)}")
                 records = sim.query(kinds=kinds, ids=message.get("ids"), fields=message.get("fields"))
+                if stats is not None:
+                    stats["observations"] += 1
                 answer = {"ok": True, "frame": sim.frame - base, "records": guide_records(records, base)}
             elif op == "act" and message.get("action") == "gadget":
                 sim.gadget(str(message.get("type")), message.get("direction"))
@@ -1152,6 +1155,20 @@ def tail(log, limit=4000):
     return log.read().decode("utf-8", "replace")
 
 
+def observation_error(header, observations):
+    """The error of an attempt in which the guide never observed, unless its header says OPEN_LOOP = True.
+
+    An open-loop guide may be accepted if it holds under the perturbation,
+    but it must say so, so the report and its reviewers can tell it from a
+    guide that watches the game. Counted at run time from the requests the
+    guide actually sent, not read from its source.
+    """
+    if observations == 0 and not header.open_loop:
+        return ("the guide made no observation in this attempt; a guide that never reads sim.state "
+                "must declare OPEN_LOOP = True in its header")
+    return None
+
+
 def grade_guide(header, source, seed, connection, log):
     """One acceptance attempt: the checked guide source runs in its own process, then no input until the end."""
     perturbation = Perturbation(seed)
@@ -1161,13 +1178,14 @@ def grade_guide(header, source, seed, connection, log):
     started = time.monotonic()
     deadline = started + GUIDE_ATTEMPT_SECONDS
     guide = None
+    stats = {"observations": 0}
     # The deadline covers the host too: a step that never answers ends the
     # attempt (Connection.request).
     connection.deadline = deadline
     try:
         sim.load()
         guide = GuideProcess(header.path, source, log, deadline)
-        error = serve_guide(guide, sim, header.max_frames)
+        error = serve_guide(guide, sim, header.max_frames, stats)
         status = guide.close()
         guide = None
         if error is None:
@@ -1177,6 +1195,7 @@ def grade_guide(header, source, seed, connection, log):
                 raise
             except SimError as failure:
                 error = str(failure)
+        error = error or observation_error(header, stats["observations"])
         try:
             result = sim.result
         except HostLost:
@@ -1189,6 +1208,7 @@ def grade_guide(header, source, seed, connection, log):
             error = error or str(failure)
         result["error"] = error
         result["guideExit"] = status
+        result["observations"] = stats["observations"]
         result["reached"] = error is None and target_reached(result, header.target)
         result["seconds"] = round(time.monotonic() - started, 3)
         result["perturbation"] = perturbation.record()
@@ -1203,6 +1223,13 @@ def grade_guide(header, source, seed, connection, log):
             except (SimError, OSError):
                 pass
             sim.loaded = False
+
+
+def observation_summary(entry):
+    """The guide's observations per attempt for its log line, and whether it declares itself open-loop."""
+    counts = [count for count in entry["observations"] if count is not None]
+    text = f"observations {min(counts)}-{max(counts)} per attempt" if counts else "no observations counted"
+    return text + (" (OPEN_LOOP)" if entry["openLoop"] else "")
 
 
 def trajectories(attempts):
@@ -1319,8 +1346,8 @@ def command_guides(args):
             needed = -(-header.min_pass[0] * len(seeds) // header.min_pass[1])
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
-                "target": header.target, "minPass": list(header.min_pass),
-                "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
+                "target": header.target, "minPass": list(header.min_pass), "openLoop": header.open_loop,
+                "observations": [], "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
             command = telemetry.current()
@@ -1345,6 +1372,7 @@ def command_guides(args):
                 entry["deliverable"] = entry["passes"] >= needed + DELIVERY_MARGIN
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 entry["trajectories"] = trajectories(entry["attempts"])
+                entry["observations"] = [attempt.get("observations") for attempt in entry["attempts"]]
                 if args.report:
                     write_report(args.report, without_seeds(report))
                     append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path,
@@ -1368,7 +1396,8 @@ def command_guides(args):
             print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
                   f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver) on {entry['trajectories']} trajectories; "
                   f"completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
-                  f"ends {sorted({run['ended'] for run in runs})}; {sum(run['seconds'] for run in runs):.1f} s wall")
+                  f"ends {sorted({run['ended'] for run in runs})}; {observation_summary(entry)}; "
+                  f"{sum(run['seconds'] for run in runs):.1f} s wall")
             for run in runs:
                 if run["error"]:
                     print(f"     attempt {run['attempt']}: {run['error']}")
