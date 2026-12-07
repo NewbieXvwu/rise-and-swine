@@ -4,6 +4,13 @@ namespace RiseAndSwine.Core
 {
 	public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 	{
+		// Without a domain reload the last Play session's instance would stay
+		// here (destroyed, so == null, but still a different object).
+		static Singleton()
+		{
+			StaticState.ResetOnPlay(() => Singleton<T>.instance = null);
+		}
+
 		public static T Instance
 		{
 			get

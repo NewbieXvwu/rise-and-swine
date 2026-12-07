@@ -9,6 +9,15 @@ namespace RiseAndSwine.Online
 {
 	public class NetworkManager : Singleton<NetworkManager>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+			NetworkManager.SkipNetworkChecksForTests = false;
+#endif
+		}
+
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 		// Keeps headless test sessions from leaving live UnityWebRequests in flight across domain reloads.
 		internal static bool SkipNetworkChecksForTests;

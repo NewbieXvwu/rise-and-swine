@@ -12,6 +12,13 @@ namespace RiseAndSwine.Store
 
 		private const string MessageKey = "NOT_ENOUGH_SNOUT_COINS";
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			instance = null;
+		}
+
 		private static NotEnoughCoinsPopup instance;
 
 		public static void Show()

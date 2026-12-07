@@ -24,6 +24,14 @@ namespace RiseAndSwine.Parts
 	/// </remarks>
 	public static class PartRegistry
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_source = null;
+			s_parts = null;
+		}
+
 		private static GameData s_source;
 		private static Registry<PartDefinition> s_parts;
 
