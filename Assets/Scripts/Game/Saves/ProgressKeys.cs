@@ -90,5 +90,9 @@
 		public static string CustomPartUnlocked(string partName) => partName;
 
 		public static string TimerDate(string timerId) => string.Format("{0}_{1}", timerId, "date");
+
+		// A loot crate slot's state and crate (LootCrateSlotValues), also the id
+		// of the slot's timer.
+		public static string LootCrateSlot(int index) => string.Format("LootCrateSlot_{0}", index);
 	}
 }

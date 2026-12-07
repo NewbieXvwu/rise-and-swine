@@ -86,6 +86,7 @@ namespace RiseAndSwine.SaveCompatTests
 		public void NumberedFamiliesMatchTheirCallSites()
 		{
 			CompareNumbers("ProgressKeys", "MinimumLockedLevel", episode => "MinimumLockedLevel" + episode);
+			CompareNumbers("ProgressKeys", "LootCrateSlot", index => string.Format("LootCrateSlot_{0}", index));
 			// The data format 1 upgrade passes the sandbox number as i.ToString().
 			foreach (int i in s_numbers)
 			{
