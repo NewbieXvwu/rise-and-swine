@@ -204,9 +204,30 @@ public PressAction Action => m_action;
 
 还剩什么：
 
-1. 批次 2 起：带参数的动作（映射表加参数字段、`--verify` 比对参数值）；`AnimatedButton.m_action`；运行时调用方（`Reset`/`SetParameter(s)`/`GetParameter`）与资产同批改写；测试支持代码和 `ScreenshotCapture` 按动作类型找按钮。
+1. 批次 2 起：带参数的动作（映射表加参数字段、`--verify` 比对参数值；批次 2 已做，见下）；`AnimatedButton.m_action`；运行时调用方（`Reset`/`SetParameter(s)`/`GetParameter`）与资产同批改写；测试支持代码和 `ScreenshotCapture` 按动作类型找按钮。
 2. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例与 variant（脚本已对按钮和目标显式拒绝，届时改用 `LoadPrefabContents`）；批次 7：`PullButton`。
 3. 试点没有覆盖的按钮路径：确认弹窗的“退出游戏”、通知弹窗、资源加载错误提示和 `ContentNotAvailable` 的提示只在 EditMode 绑定检查和 `--verify` 里验证过，没有在 Play mode 里逐个按过。
+
+## 批次 2（Shop 与购买）
+
+7 个 prefab（`Shop` 40、`GetMoreScrapPopup`/`LPASandboxUnlock`/`NoFreeSlotsPopup`/`PurchaseLootcrateConfirmation`/`PurchaseProductConfirmation`/`ResourceBar` 各 3）的 58 个站点，由 `MethodCallerMigration.Apply(2)` 在集成 Editor 里改写（与试点同样的锁、reset、分离检出），结果单独成一个提交，没有手改 YAML。`Shop.prefab` 的 diff 约 4,500 行，大头是 Unity 保存时给空的 `m_Name:`、`m_EditorClassIdentifier:` 等加的尾随空格，与试点相同，没有改回。
+
+新增动作（放在目标类旁边，命名空间跟目标类一致）：`ShopAction`（`Close = 1`、`ChangeShopPage = 2`、`ConfirmPurchase = 3`、`ConfirmLootCratePurchase = 4`，参数字段 `m_pageName`、`m_immediately`、`m_productName`、`m_spriteId`、`m_effectId`、`m_count`）、`TextDialogAction`（`Close`、`Confirm`）、`PurchaseProductConfirmDialogAction`（`Close`、`Confirm`）、`UnlockLootCrateSlotDialogAction`（`TryToUnlock`、`DiscardCrate`），以及单方法的 `DialogAction`、`PurchaseInfoAction`、`FreeLootCrateAction`、`PlayerProgressBarAction`、`ScrapButtonAction`。`Kind` 只列本批用到的方法，以后的批次在末尾追加。
+
+这批验证并修正了什么：
+
+- **参数**：映射表给带参数的方法写上动作的参数字段名（私有字段，只能写字符串；写之前用反射查字段存在、可序列化、类型等于参数类型）。脚本按 `GetParameters` 的规则算有效参数后写进字段，manifest 每个站点多一个 `Arguments`。`--verify` 不信这张表：它从动作 `Invoke` 源码里该方法调用的实参读出字段顺序，用 base 时存储的参数算出期望值，比对 prefab 字段和 manifest。把 `SuperGlue` 页签的 `m_pageName` 临时改成 `TurboCharge` 时它报 `m_pageName is 'TurboCharge'; ChangeShopPage's parameter 0 was 'SuperGlue' at base`。
+- **24 个 `Shop.ConfirmPurchase` 和 1 个 `ConfirmLootCratePurchase`**：存储的参数全是空串和 0，真正的值是 `PurchaseInfo.UpdateParameters` 在 `Start` 和目录加载后写进按钮 MethodCaller 的。它原来按方法参数个数分支（4 个写全部、1 个只写商品名、0 个不写；2、3 个参数的分支没有按钮会走到）。迁移后 MethodCaller 已清空，旧代码会在 `GetParameters` 里对空的 `m_targetObject` 抛异常，所以同批改成：按钮的动作是 `ShopAction` 时调用 `SetPurchase` 写四个字段，否则（`PurchaseInfoAction`）什么都不写。`ConfirmLootCratePurchase` 只传商品名，另外三个字段写了也不会被读。`PurchaseInfo` 只出现在 `Shop.prefab`，30 个全在本批，没有留双路径。
+- **`new` 隐藏**：`PurchaseProductConfirmDialog` 用 `public new void Close()`/`Confirm()` 隐藏 `TextDialog` 的同名方法。MethodCaller 在组件自己的类型上 `GetMethod`，调的是 `new` 的那个；通过 `TextDialog` 类型的 `m_target` 调用会落到基类方法（`Close` 是 virtual，但 `new` 开了新槽，不参与派发），少发 `ClosedPurchaseConfirmation` 事件。所以它有自己的动作，脚本检查“经 `m_target` 声明类型绑定的方法，在虚派发后等于 `PrepareCall` 找到的方法”（`GetBaseDefinition` 比对），`--verify` 在多个动作都能放下组件时取 `m_target` 类型最近的，方法声明在动作 `m_target` 类型之下时拒绝。
+- **`GetComponent(string)` 返回子类**：`GetMoreScrapPopup` 的按钮存的是 `TextDialog`，根上挂的是 `GetMoreScrapDialog : TextDialog`；集成 Editor 里 `GetComponent("TextDialog")` 返回它。试点的“按类名逐个比对组件”在这里找不到组件，所以改成按类型找第一个该类型或子类的组件；`--verify` 也改成按 base 时 YAML 的组件顺序找第一个类名相同或派生自它的脚本，`m_target` 必须正是它，期望动作按它的实际类型推出。
+- **Editor 与 player 解析名字不同**：`Shop/ConfirmationPopupRestore/CloseButton` 存的是 `Dialog.Close`。集成 Editor 里 `GetComponent("Dialog")` 返回 null，因为 Input System 包有一个仅 Editor 的 `UnityEngine.InputSystem.Editor.Dialog`（不是组件），名字先解析到它；`GetComponent<RiseAndSwine.Ui.Dialog>()` 能找到。player 里没有这个类型，按钮应当能用（推断，没有在 player 里测）。也就是说迁移前这个按钮在 Editor 的 Play mode 里会先记 Error 再抛 `NullReferenceException`，迁移后在 Editor 里也能关闭弹窗，这是只影响 Editor 的修正。脚本因此不再直接调 Editor 的 `GetComponent(string)`，而是在所有组件类型（`TypeCache.GetTypesDerivedFrom<Component>()`）里按名字找，必须恰好一个，再 `GetComponent(Type)`。
+- 重跑 inventory：active 站点 282 → 224，空槽 195 → 253，已知陈旧参数 13 → 7（`FreeLootCrate.GiveReward` 1、`PurchaseInfo.Purchase` 4、`ConfirmLootCratePurchase` 1 个被丢掉的存储项随迁移消失），`--strict` 只剩迁移前就有的 6 个 null-target 和 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-2.json --base <迁移前提交>` 通过。
+- 测试：`ShopBatchCanBeMigrated`、`MigratingCopiesOfTheShopBatchLeavesBoundActions` 照试点的两个测试加上；`--verify` 的单元测试加了参数不符、参数字段缺失、manifest 参数不符、最近 `m_target` 类型、方法在 `m_target` 类型之下被隐藏、`GetComponent` 按名字找到子类。
+
+还剩什么（在试点的清单之外）：
+
+1. 枚举参数（`URLManager.LinkType`）：脚本和 `--verify` 目前只支持 `string`/`int`/`bool`，遇到别的类型报错。
+2. 本批按钮没有在 Play mode 里逐个按过；商店购买需要目录和货币，确认路径只由 `--verify`、EditMode 绑定检查和本地 Unity 检查的冒烟测试覆盖。
 
 ## 未决问题
 
