@@ -604,18 +604,20 @@ public static class LevelBaker
 		return sources;
 	}
 
-	// The pilot levels are not in the episode bundles, so the loader refers to
-	// its baked level by project path (BakedLevelLoader.LoadAsset). The level
-	// keeps loading its binary data until its data source is switched.
+	// The loader refers to its baked level directly, so the level reaches a
+	// player with the loader (LevelLoader.BakedLevel). Only m_bakedLevel is
+	// written: the level keeps loading the source its loader selects
+	// (m_dataSource), and a rebake never switches a level back.
 	private static void SetBakedLevelReference(string loaderPath, string prefabPath)
 	{
 		GameObject loaderPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(loaderPath);
 		LevelLoader loader = loaderPrefab.GetComponent<LevelLoader>();
-		if (loader.BakedLevel.AssetBundle == string.Empty && loader.BakedLevel.AssetName == prefabPath)
+		BakedLevel level = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath).GetComponent<BakedLevel>();
+		if (loader.BakedLevel == level)
 		{
 			return;
 		}
-		loader.SetBakedLevel(new BundleDataObject(string.Empty, prefabPath));
+		loader.SetBakedLevel(level);
 		EditorUtility.SetDirty(loader);
 		AssetDatabase.SaveAssetIfDirty(loaderPrefab);
 	}

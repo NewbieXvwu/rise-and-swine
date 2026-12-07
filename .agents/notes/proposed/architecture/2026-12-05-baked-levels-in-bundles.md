@@ -27,6 +27,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 烘焙器 `SetBakedLevelReference` 写对象引用；`LevelBaker.BakeAll()` 重烘时照写，结果就是发货要的引用。[I2 资源 ID](2026-12-05-resource-ids.md) 里"I2-7 的全量重烘要排在把 `m_bakedLevel` 改成 bundle 名之前，否则会被写回项目路径"那条先后约束随之消失。
 - 字段类型和名字变了（loader prefab 的 Unity YAML，名字是数据第 6 类）：不加 `[FormerlySerializedAs]`，旧值是项目路径，player 本来用不了；277 个 loader 由同一次 `BakeAll` 重写，全量重烘比对（`tools/ci/affected.py level-bake`）保证没有漏写。这一步按 `CLAUDE.md` 由主代理批准、另一家模型评审。
 - `.bytes` 路径一个字节不变：`m_data` 仍指向 episode 包里的 `*_data.bytes`，`m_dataSource` 仍默认 `Bytes`。
+- 实现（第 2 步，PR_NUMBER）：字段名仍是 `m_bakedLevel`，类型改为 `BakedLevel`，旧的 `BundleDataObject` 值读不进来就是空引用，由 `BakeAll` 全部重写，277 个 loader 的 diff 只有这一个字段。`LevelLoader.LoadBakedLevel` 直接用它，空引用记错误后回退 `.bytes`（与以前"加载不到"相同）；`BakedLevelLoader.LoadAsset` 整个删掉，回放的 `Require` 也改查引用。名字守护是 `Assets/Tests/NameGuards/BakedLevelReferenceTests.cs`：每个 loader 引用 `Assets/LevelBaked/` 下某个 prefab 根上的 `BakedLevel`，其 `m_sceneName` 等于 loader 的；`Assets/LevelBaked/` 下没有资产设了 `assetBundleName`，任何 bundle 的资产及其传递依赖都不落在 `Assets/LevelBaked/`（构建会把被引用的资产隐式复制进包，所以光查 `assetBundleName` 不够）；另加一条：烘焙关卡在 `Assets/LevelBaked/` 以外的每个依赖（脚本除外）都已是 loader 的 `m_prefabs`/`m_references` 的传递依赖，即这条引用只给 player 带来本关自己的烘焙文件，不带新的模板或资产。
 - 现有的 `BakedLevelChecks.CheckSerializedSwitchSelectsBaked`（`LevelBakeTests.SerializedSwitchSelectsBaked`）复制 `episode_6_level_24_loader.prefab`，并要求副本一开始是 `Bytes`；E6 切换之后这条前提不成立，测试会失败。引用迁移时一并改它：测试自己在临时副本上先写入 `Bytes` 作为起始值，再写 `Baked`、保存、重新导入，核对选源和新的对象引用能加载并通过 `Validate`，不依赖发货 loader 当前的值。
 
 ### 二、体积与内存
@@ -75,7 +76,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 |---|---|---|---|
 | 0 | `docs/retail-light-pool-order` | A0：扩展原版探针，采样暗关的灯池与触发器顺序（加载、首次 `Running`、重试），结果写进 `docs/research/retail-light-order.md`（#295，已合并） | 无 |
 | 1 | `fix/light-pool-order` | A1：灯的创建键、按采样结果排序、快照按序写灯池、回放检查；bug-fix 笔记（已实现） | 0、#278 |
-| 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇 | #278 |
+| 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇（已实现，PR_NUMBER） | #278 |
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1 | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码（只动 `tools/screenshots/`） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据 | 2、3、4 |
@@ -98,6 +99,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 ## Alternatives considered
 
 - **现在就把烘焙 prefab 放进 episode 包、模板放进共享包，配上依赖加载（任务起初的设想，也是第七节的终态）。** 最强的理由：一步到位符合 `modding.md` 的布局，模组的关卡包可以依赖原版的模板包，Web 上关卡仍按 episode 下载，关卡包只比 `.bytes` 多 2.5 MB（LZ4，试点实测）。现在不做：只要还有 loader 读 `.bytes`（切换是逐个 episode 的，切过去的关卡在建对象之前失败也要回退到 `.bytes`），Resources 里的 loader 就靠 `m_prefabs` 和 `m_references` 把这些模板和资产留在 player 里，共享包再装一份就是两份：试点实测的共享包装的是模板、loader 引用的全部资产和它们的传递依赖，共 67.3 MB（LZ4）、243.5 MB（不压缩），运行时烘焙路径用包里的模板、二进制路径用 Resources 里的模板，是两份不同的对象。72 个 prefab 还被关卡以外的内容引用；loader 若一起进包，`Loader.LoadLevelAsync` 就得在加载 loader 之前知道包名。这些都要等 `.bytes` 和 `m_prefabs` 删掉之后才好解，而把加载架构的改动和数据源的切换绑在同一批 PR 里，出了差别也分不清是哪一个造成的。
+- **2026-12-08 复议（第 2 步开工时，编排代理再次提出"烘焙 prefab 进包、写依赖加载"）。** 前提没变：所有 loader 仍在 Resources 里、仍默认读 `.bytes`、仍经 `m_prefabs`/`m_references` 把模板留在 player；共享包会是第二份模板，按"不接受重复、改依赖布局"的要求，正确的布局就是本节第一条：烘焙关卡跟 loader 走 Resources、bundle 一个字节不变。依赖加载仍留给第七节。
 - **烘焙 prefab 进 episode 包，不设共享包。** 改动最小，依赖加载也不用写；但 bundle 构建把模板和它们的纹理复制进每个引用它们的包，试点实测每个包 63–84 MB，合计约 665 MB（LZ4），是今天关卡包的 27 倍。
 - **烘焙 prefab 进 episode 包，记录表按下标指向 loader 的 `m_prefabs`，不直接引用模板。** 包里就没有模板副本，关卡包只多约 2.5 MB，也不用依赖加载。否掉：带覆盖的记录里，关卡数据设置的对象引用（`LevelManager` 的 `m_oneStarContraption` 等指向 `Assets/TextAsset/*_contraption.bytes`，地形纹理）是嵌套实例上的 prefab override，下标表达不了，包照样会复制它们；试点也已经因为可读性和模板列表变动后会错位而否掉了按下标指模板。
 - **把烘焙 prefab 挪进 `Assets/Resources/`，按路径 `Resources.Load`。** 与本方案同样不进包、不复制模板；但又多一个按字符串查的名字（名字是数据），而 loader 本来就在 Resources 里，直接引用不需要任何字符串。

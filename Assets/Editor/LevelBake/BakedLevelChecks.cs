@@ -182,9 +182,10 @@ public static class BakedLevelChecks
 
 	// A loader prefab saved with m_dataSource: 1 selects its baked level: the
 	// value goes through Unity's own serialization (a copy of a pilot loader
-	// is written with it and imported again from disk), with no Editor
-	// override, and its reference loads a baked level that validates. The
-	// committed loaders all keep 0 (Bytes) until the switch.
+	// is written with 0, then with 1, and imported again from disk), with no
+	// Editor override, and its reference is a baked level that validates. The
+	// copy starts from Bytes itself, so the check does not depend on what the
+	// committed loader selects (an episode switch changes that).
 	public static string CheckSerializedSwitchSelectsBaked()
 	{
 		const string Copy = "Assets/Editor/LevelBake/SerializedSwitchCheck_loader.prefab";
@@ -196,27 +197,30 @@ public static class BakedLevelChecks
 			{
 				return "Could not copy " + Loader + ".";
 			}
-			var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>());
-			SerializedProperty source = serialized.FindProperty("m_dataSource");
-			if (source == null || source.intValue != (int)LevelLoader.DataSource.Bytes)
+			foreach (LevelLoader.DataSource value in new[] { LevelLoader.DataSource.Bytes, LevelLoader.DataSource.Baked })
 			{
-				return Loader + " is not serialized with m_dataSource Bytes.";
+				var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>());
+				SerializedProperty source = serialized.FindProperty("m_dataSource");
+				if (source == null)
+				{
+					return Loader + " has no serialized m_dataSource.";
+				}
+				source.intValue = (int)value;
+				serialized.ApplyModifiedPropertiesWithoutUndo();
+				AssetDatabase.SaveAssets();
+				AssetDatabase.ImportAsset(Copy, ImportAssetOptions.ForceUpdate);
+				LevelLoader saved = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
+				if (saved.ActiveDataSource != value)
+				{
+					return "A loader saved with m_dataSource: " + (int)value + " loads from " + saved.ActiveDataSource + ".";
+				}
 			}
-			source.intValue = (int)LevelLoader.DataSource.Baked;
-			serialized.ApplyModifiedPropertiesWithoutUndo();
-			AssetDatabase.SaveAssets();
-			AssetDatabase.ImportAsset(Copy, ImportAssetOptions.ForceUpdate);
 			LevelLoader loader = AssetDatabase.LoadAssetAtPath<GameObject>(Copy).GetComponent<LevelLoader>();
-			if (loader.ActiveDataSource != LevelLoader.DataSource.Baked)
+			if (loader.BakedLevel == null)
 			{
-				return "A loader saved with m_dataSource: 1 loads from " + loader.ActiveDataSource + ".";
+				return "A switched copy of " + Loader + " refers to no baked level.";
 			}
-			BakedLevel level = BakedLevelLoader.LoadAsset(loader.BakedLevel);
-			if (level == null)
-			{
-				return "The baked level " + loader.BakedLevel.AssetName + " of a switched loader does not load.";
-			}
-			return BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(level), loader.SceneName);
+			return BakedLevelLoader.Validate(BakedLevelLoader.Table.Of(loader.BakedLevel), loader.SceneName);
 		}
 		finally
 		{

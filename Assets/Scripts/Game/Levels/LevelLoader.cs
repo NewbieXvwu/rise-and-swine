@@ -18,11 +18,9 @@ namespace RiseAndSwine.Levels
 		// Where a level's objects come from. Bytes reads Rovio's binary level data
 		// (m_data) with ObjectDeserializer, as the game always has. Baked
 		// instantiates the level prefab that the Editor level baker made from the
-		// same data (m_bakedLevel, see BakedLevelLoader); until the baked levels
-		// are in the episode bundles only the Editor can load them, and a player
-		// logs an error and reads the binary data. Both stay selectable per level
-		// until every level matches (docs/architecture/modding.md, I3). Loader
-		// prefabs store the number: never renumber it.
+		// same data (m_bakedLevel, see BakedLevelLoader). Both stay selectable
+		// per level until every level matches (docs/architecture/modding.md, I3).
+		// Loader prefabs store the number: never renumber it.
 		public enum DataSource
 		{
 			Bytes = 0,
@@ -86,11 +84,16 @@ namespace RiseAndSwine.Levels
 
 		public IReadOnlyList<UnityEngine.Object> References => m_references;
 
-		public BundleDataObject BakedLevel => m_bakedLevel;
+		// The level's baked prefab. The loader refers to it directly, so it
+		// reaches a player with the loader, through Resources, whichever source
+		// the loader selects: the templates and assets it refers to are the
+		// loader's own (m_prefabs, m_references), and no asset bundle carries a
+		// second copy of them (see the baked levels in bundles note, I3).
+		public BakedLevel BakedLevel => m_bakedLevel;
 
 		#if UNITY_EDITOR
-		// The level baker records where it saved the level's baked prefab.
-		public void SetBakedLevel(BundleDataObject level)
+		// The level baker refers the loader to the level's baked prefab.
+		public void SetBakedLevel(BakedLevel level)
 		{
 			m_bakedLevel = level;
 		}
@@ -215,10 +218,9 @@ namespace RiseAndSwine.Levels
 			LevelLoader.m_isLoadingLevel = true;
 			try
 			{
-				BakedLevel level = BakedLevelLoader.LoadAsset(m_bakedLevel);
-				problem = level == null
-					? m_bakedLevel.AssetBundle + "/" + m_bakedLevel.AssetName + " is not a baked level"
-					: BakedLevelLoader.TryLoad(level, this, out started);
+				problem = m_bakedLevel == null
+					? "the loader refers to no baked level"
+					: BakedLevelLoader.TryLoad(m_bakedLevel, this, out started);
 			}
 			catch (Exception exception)
 			{
@@ -845,11 +847,11 @@ namespace RiseAndSwine.Levels
 		private BundleDataObject m_data;
 
 		[SerializeField]
-		[Tooltip("Baked loads only in the Editor until the baked levels are in the episode bundles; a player logs an error and reads the binary data.")]
 		private LevelLoader.DataSource m_dataSource;
 
+		// Written by the level baker only (LevelBaker.BakeAll).
 		[SerializeField]
-		private BundleDataObject m_bakedLevel = new BundleDataObject();
+		private BakedLevel m_bakedLevel;
 
 		private static bool m_isLoadingLevel;
 

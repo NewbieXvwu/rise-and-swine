@@ -871,7 +871,7 @@ namespace RiseAndSwine.Core
 						}
 						Require(Bundle.IsBundleLoaded(episodeBundle), $"Failed to load {episodeBundle} for {path}.");
 					}
-					Require(levelSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
+					Require(levelSource != LevelLoader.DataSource.Baked || loader.BakedLevel != null,
 						$"{path} has no baked level to load.");
 					string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
 					// Each attempt begins with freshly instantiated level objects and joints.
