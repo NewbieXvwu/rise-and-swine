@@ -830,7 +830,7 @@ a Git base (part type uses, the modding API's version rules) build on one
 another and all run in the first worker, and each reports that it ran to
 the end. The workers must all count the same cases, together run each
 once, and report each of those groups once. A worker that has not finished
-after `--self-test-timeout` minutes (15 by default) is stopped and the
+after `--self-test-timeout` minutes (35 by default) is stopped and the
 last case it started is reported. `--self-test-shard` only runs as a worker
 started by `--self-test`. Every check reuses the syntax tree
 of a file it or another check already parsed from the same text
