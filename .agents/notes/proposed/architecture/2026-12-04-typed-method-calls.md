@@ -163,7 +163,7 @@ public PressAction Action => m_action;
    - `PilotBatchCanBeMigrated`、`ShopBatchCanBeMigrated`：对批次 1、2 只读运行 `MethodCallerMigration.Check(N)`。迁移之后这批没有站点，检查自然通过；它们守的是迁移前的那次运行和以后改脚本时不把已迁移资产判成错。
    - `MigratingCopiesOfThePilotLeavesBoundActions`、`MigratingCopiesOfTheShopBatchLeavesBoundActions`：对批次 1（2）的每个 prefab，用 `new GameObject` 建一个未激活的 holder 并 `SceneManager.MoveGameObjectToScene` 移进预览场景（`finally` 里 `DestroyImmediate` 后再关闭预览场景），在其下 `Instantiate` 一份内存副本（未激活，所以任何游戏脚本的 Awake/OnEnable 都不运行；副本没有 prefab 连接，所以嵌套实例/variant 的拒绝只能由 `Check(1)` 覆盖），在副本上做与 `Apply` 相同的改写（`Rewrite`），断言改写数等于计划数、改写后不剩站点、`PressActionAssetChecks.CheckRoot` 通过，最后关闭预览场景，并断言当前活动场景的 dirty 标记前后不变。holder 不用 `ObjectFactory.CreateGameObject(preview, ...)`：#316 曾这样改，以为 `new GameObject` 先落在活动场景、再移出会弄脏它；集成 Editor 里逐步测量（每个变体前换一个新的空 untitled 场景，每步后读 `isDirty`）的结果正好相反：`ObjectFactory`（文档说它负责 Undo 注册）这一步就把活动场景标脏，而 `new GameObject` + 移动、`HideAndDontSave` + 移动、holder 留在活动场景里，以及之后的 `Instantiate`、`Plan`、`Rewrite`、`CheckRoot`、`DestroyImmediate`、关闭预览场景，全都不改 dirty 标记。不创建、不保存任何资产，所以不会在 Editor 会话里留下已删除资产占用的 GUID（早先“复制到 Fixtures 再删除”的做法会留下）。
    - 不调用 `Invoke()`，不触发任何 `Awake`/`Update`；测试结束不改变 Editor 状态。
-   - 场景不在 EditMode 打开，场景里的同一组断言由 namecheck 的 YAML 检查完成。`AnimatedButton.m_action` 在批次 3 加入，绑定检查同样覆盖它；PullButton 还没有 `m_action`，在批次 7 加入。
+   - 场景不在 EditMode 打开，场景里的同一组断言由 namecheck 的 YAML 检查完成。`AnimatedButton.m_action` 在批次 3 加入，绑定检查同样覆盖它；PullButton 还没有 `m_action`，在批次 8 加入。
    - 动画事件：`AnimationPlayback`（以及 Unity 自己的 `Animation`/`Animator`）按名字把动画事件调到同一 GameObject 的每个 MonoBehaviour 上（public 和非 public 方法都算），动作组件也会收到。批次 3 起，迁移脚本和 `PrefabActionsAreBound` 都检查：按钮 GameObject 上 `Animation`/`Animator` 的 clip 以及任何组件序列化引用的 clip（`AnimationPlayback` 的），其事件名不能是该动作类的任何方法名（`Invoke`、`Prepare` 等）。
 5. **删除旧基础设施**：最后一批之后删 `MethodCaller`、`PullButton.methodToCall`/`callObject`、`SetMethod` 调用、`known-methodcallers.txt`、`reflection-sites.txt` 里 `PullButton.methodToCall` 行、`DraggableButton` 的两条字符串（如果到那时还在用；当前数据全空，可一并删），以及 `AGENTS.md` 第 2 条和 phase-h H3 里“待迁移”的措辞。namecheck 的旧 2/3/9 项同时删除，避免检查一个不存在的类型。
 
@@ -176,13 +176,14 @@ public PressAction Action => m_action;
 | 1. 基础设施 + 试点 | `Assets/Resources/ui/notificationpopup.prefab`、`confirmationpopup.prefab`、`ContentNotAvailable.prefab`、`Resources/ui/aboutpage.prefab`、`tutorialpage.prefab`、`Resources/prefabs/assetloaderrortext.prefab` | 8 | NotificationPopupAction、ConfirmationPopupAction、TooltipInfoAction、LevelsUnlockDialogAction、ButtonCallbackAction |
 | 2. Shop 与购买 | `Prefab/Shop.prefab`（40）、`PurchaseLootcrateConfirmation`（3）、`PurchaseProductConfirmation`（3）、`GetMoreScrapPopup`（3）、`NoFreeSlotsPopup`（3）、`ResourceBar`（3）、`LPASandboxUnlock`（3） | 58 | ShopAction、PurchaseInfoAction、FreeLootCrateAction、DialogAction、TextDialogAction |
 | 3. 主菜单与选项 | `Scene/Scenes/UI/MainMenu.unity`（32）、`CreditsMenu`（3）、`Resources/optionbuttons/aboutbutton`（1 runtime）、`moregamesbutton`（1 runtime） | 37 | MainMenuAction、AudioButtonAction、SettingsPopupAction、RewardDialogAction |
-| 4. 选关 | 6 个 `LevelSelection/Episode*LevelSelection.unity`（38）、`SandboxLevelSelection`（4）、`RaceLevelSelection`（3）、`EpisodeSelection`（3）、7 个 `EpisodeButton*.prefab`（7） | 55 | LevelSelectorAction、EpisodeButtonAction、SandboxSelectorAction、RaceLevelSelectorAction、PageSelectorAction |
-| 5. 游戏内菜单 | `InGameLevelCompleteMenu`（10）、`InGameBuildMenu`（5）、`InGamePreviewMenu`（4）、`InGamePauseMenu`（3）、`InGameFlightMenu`（3）、`InGameCakeRaceCompleteMenu`（2 runtime）、`EpisodeLootCrate`（2） | 29 | LevelCompleteAction、CustomizePartWidgetAction、ExtendedScrollListAction、ScrollListAction、SchematicButtonAction、ToolboxButtonAction |
-| 6. 奖励、转盘与过场 | `DailyChallengeDialog`（17）、`CrossPromotionOverlay`（7）、`CakeRaceMenu.unity`（5）、`CakeRaceLocked`/`CakeRaceUnlocked`/`CakeRaceTutorialBook`（10）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`LeaderboardDialog`（2）、`SeasonEndDialog`（2）、`KingsFavoritePopup`（3）、`RewardPopup`（1）、16 个 `Cutscenes/*.unity`（20） | 76 | CakeRace*Action、DailyChallenge*Action、LootWheel*Action、ComicPlayerAction、CutsceneAction、CrossPromotionOverlayAction |
-| 7. Workshop 与剩余 | `Workshop.unity`（7，含 2 个 PullButton）、`KingPigFeed.unity`（5）、`PartListing`（3）、`ScrapButton`（1）、`WorkshopIntroduction`（1）、`Slot`（1）、`UnlockRoadHogsPartsDialog`（3）、`RoadHogsUnlockDialog`（3）、`SandboxUnlock`（3）、`SpecialSandboxUnlock`（3） | 30 | WorkshopMenuAction、KingPigFeedLevelAction、PartListingAction、ScrollListAction、SandboxUnlockDialogAction |
-| 8. 收尾 | `SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常）；删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
+| 4. 选关：章节 | 6 个 `LevelSelection/Episode*LevelSelection.unity`（38），以及 `LevelSelector` 运行时给关卡按钮的动作 | 38 | LevelSelectorAction、ShopOpenerAction |
+| 5. 选关：沙盒、竞速与章节选择 | `SandboxLevelSelection`（4）、`RaceLevelSelection`（3）、`EpisodeSelection`（3）、7 个 `EpisodeButton*.prefab`（7），以及它们运行时 `SetMethod` 的调用方（`SandboxLevelButton`、`SandboxLevelSpecialButton`、`SandboxSkullLevelButton`、`RaceLevelButton`、`ContentLock`、`TooltipInfo`） | 17 | EpisodeButtonAction、SandboxSelectorAction、RaceLevelSelectorAction、PageSelectorAction |
+| 6. 游戏内菜单 | `InGameLevelCompleteMenu`（10）、`InGameBuildMenu`（5）、`InGamePreviewMenu`（4）、`InGamePauseMenu`（3）、`InGameFlightMenu`（3）、`InGameCakeRaceCompleteMenu`（2 runtime）、`EpisodeLootCrate`（2） | 29 | LevelCompleteAction、CustomizePartWidgetAction、ExtendedScrollListAction、ScrollListAction、SchematicButtonAction、ToolboxButtonAction |
+| 7. 奖励、转盘与过场 | `DailyChallengeDialog`（17）、`CrossPromotionOverlay`（7）、`CakeRaceMenu.unity`（5）、`CakeRaceLocked`/`CakeRaceUnlocked`/`CakeRaceTutorialBook`（10）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`LeaderboardDialog`（2）、`SeasonEndDialog`（2）、`KingsFavoritePopup`（3）、`RewardPopup`（1）、16 个 `Cutscenes/*.unity`（20） | 76 | CakeRace*Action、DailyChallenge*Action、LootWheel*Action、ComicPlayerAction、CutsceneAction、CrossPromotionOverlayAction |
+| 8. Workshop 与剩余 | `Workshop.unity`（7，含 2 个 PullButton）、`KingPigFeed.unity`（5）、`PartListing`（3）、`ScrapButton`（1）、`WorkshopIntroduction`（1）、`Slot`（1）、`UnlockRoadHogsPartsDialog`（3）、`RoadHogsUnlockDialog`（3）、`SandboxUnlock`（3）、`SpecialSandboxUnlock`（3） | 30 | WorkshopMenuAction、KingPigFeedLevelAction、PartListingAction、ScrollListAction、SandboxUnlockDialogAction |
+| 9. 收尾 | `SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常）；删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
 
-表中用目录或通配写的行，完整资产集合就是 [methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt) 的 Assets 表里该前缀下的全部资产；括号里的数字是该资产的 active + runtime 站点数。批次之间共享动作组件；一个 family 在它第一次出现的批次里新增。第 1 批先验证两类难点：`ConfirmationPopup`/`NotificationPopup` 是 Prefab，`ContentNotAvailable` 的目标是同一物体上的 `TooltipInfo` 组件；第 2 批验证 24 个同方法的 `Shop.ConfirmPurchase` 参数；第 3 批原计划验证运行时改 kind 和 `ScreenshotCapture`，实际两者都不在批次 3 的资产上（见“批次 3”），运行时改 kind 顺延到第 4 批；第 4 批验证 6 个场景和 `LevelSelector` 的参数复用；第 7 批验证 `PullButton`。每批结束重跑 inventory：旧键为 0、动作数等于基线、`--strict` 无新增问题。
+表中用目录或通配写的行，完整资产集合就是 [methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt) 的 Assets 表里该前缀下的全部资产；括号里的数字是该资产的 active + runtime 站点数。批次之间共享动作组件；一个 family 在它第一次出现的批次里新增。第 1 批先验证两类难点：`ConfirmationPopup`/`NotificationPopup` 是 Prefab，`ContentNotAvailable` 的目标是同一物体上的 `TooltipInfo` 组件；第 2 批验证 24 个同方法的 `Shop.ConfirmPurchase` 参数；第 3 批原计划验证运行时改 kind 和 `ScreenshotCapture`，实际两者都不在批次 3 的资产上（见“批次 3”），运行时改 kind 顺延到第 4 批；第 4 批验证 6 个场景和 `LevelSelector` 的参数复用；第 8 批验证 `PullButton`。原来的第 4 批（55 个站点）在实施时拆成第 4、5 两批（见“批次 4”），其后的批次号顺延一位。每批结束重跑 inventory：旧键为 0、动作数等于基线、`--strict` 无新增问题。
 
 ## 试点（批次 1）
 
@@ -206,7 +207,7 @@ public PressAction Action => m_action;
 还剩什么：
 
 1. 批次 2 起：带参数的动作（映射表加参数字段、`--verify` 比对参数值；批次 2 已做，见下）；`AnimatedButton.m_action`；运行时调用方（`Reset`/`SetParameter(s)`/`GetParameter`）与资产同批改写；测试支持代码和 `ScreenshotCapture` 按动作类型找按钮。
-2. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例与 variant（脚本已对按钮和目标显式拒绝，届时改用 `LoadPrefabContents`）；批次 7：`PullButton`。
+2. 批次 3 起：场景（迁移脚本目前拒绝 `.unity`）、嵌套 Prefab 实例与 variant（脚本已对按钮和目标显式拒绝，届时改用 `LoadPrefabContents`）；批次 8：`PullButton`。
 3. 试点没有覆盖的按钮路径：确认弹窗的“退出游戏”、通知弹窗、资源加载错误提示和 `ContentNotAvailable` 的提示只在 EditMode 绑定检查和 `--verify` 里验证过，没有在 Play mode 里逐个按过。
 
 ## 批次 2（Shop 与购买）
@@ -247,7 +248,7 @@ public PressAction Action => m_action;
 - **`ScreenshotCapture`**：它对主菜单直接调用 `MainMenu` 的方法，不按 `MethodToInvoke` 找批次 3 的按钮；按名字找按钮的两处（`LockedButton` 的 `OpenSandboxUnlockDialog`、`Opens<T>` 的 `TextDialog.Open`）是运行时 `SetMethod` 写的，属于第 4、7 批，双路径下仍然有效。本批用它做迁移前后的截图比较（结果见下）。按名字找批次 3 按钮的是测试支持代码：`PlayModeSmokeTestSupport` 找开始按钮（`MainMenu.OpenLevelMenu`），`WheelTraceTestSupport` 找转盘的 Spin 按钮，同批改成按 `MainMenuAction.CurrentKind` 和 `LootWheelAction` 找。
 - **动画事件**：#347 的审查指出 `AnimationPlayback` 会遍历这些 UI 对象（见“未决问题”的更正）。本批有两个按钮的 GameObject 上挂着 `AnimationPlayback`：`StartLayout/StartButton`（`Button_MouseOver.anim`）和 `OptionsGearButton/GearButton`（`GearAnimation.anim`），所以动作组件确实会被它遍历；这两个 clip 都没有事件（仓库里仅有的两条动画事件不在本批资产上），迁移时的冲突检查也通过了；迁移脚本和 `PrefabActionsAreBound` 现在拒绝事件名与动作方法名冲突。
 - **`--verify` 按位置比参数**（#347 的审查）：见“迁移脚本”第 6 步。本批没有带参数的站点，新规则由单元测试覆盖（两个同类型、值相等的参数被调换；字段类型不符；存储项的参数名对不上）。批次 2 的 manifest 没有 `ArgumentFields`，用现在的代码重跑它的 `--verify` 会报缺字段；它在自己的提交上已经验证过。
-- 重跑 inventory：active 站点 224 → 191，空槽 253 → 290，目标为 null 6 → 2，已知陈旧参数 7 → 6（`LootWheelPopup.Close` 的 1 个），不同调用对 124 → 96；`--strict` 只剩迁移前就有的 2 个 null-target（`InGameCakeRaceCompleteMenu`，批次 5）和 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-3.json --base <迁移前提交>` 通过；把开始按钮的 `m_kind` 临时改成 3 时它报 `m_kind is 3; MainMenu.OpenLevelMenu maps to 1`。
+- 重跑 inventory：active 站点 224 → 191，空槽 253 → 290，目标为 null 6 → 2，已知陈旧参数 7 → 6（`LootWheelPopup.Close` 的 1 个），不同调用对 124 → 96；`--strict` 只剩迁移前就有的 2 个 null-target（`InGameCakeRaceCompleteMenu`，批次 6）和 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-3.json --base <迁移前提交>` 通过；把开始按钮的 `m_kind` 临时改成 3 时它报 `m_kind is 3; MainMenu.OpenLevelMenu maps to 1`。
 - 测试：`MainMenuBatchCanBeMigrated`（`CheckPrefabs(3)`，不开场景）、`MigratingCopiesOfTheMainMenuBatchLeavesBoundActions`（只有 prefab）。
 
 截图（离屏 Editor 截图，1920x1080，`--filter '^(ui/main_menu|ui/settings_panel|ui/credits|ui/loot_wheel|text/menus/|text/credits/)'`，28 张）：迁移前的提交和迁移后的提交比较，27 张逐像素相同；`text/menus/SettingsPopup` 只在支持 ID 那一行文字上不同（平均差 0.261），迁移前的两次运行之间同一处也不同（0.273），那是每次运行新生成的玩家客户 ID，不是迁移引起的。
@@ -256,11 +257,34 @@ public PressAction Action => m_action;
 
 1. 本批按钮没有在 Play mode 里逐个按过；开始按钮由 PlayMode 冒烟测试按（本地 Unity 检查），转盘 Spin 由 `WheelTraceTestSupport` 按，其余只由 `--verify`、namecheck 的 YAML 检查和截图覆盖。
 
+## 批次 4（选关：章节）
+
+6 个 `Scene/Scenes/UI/LevelSelection/Episode*LevelSelection.unity` 的 38 个站点（每个场景 `LevelSelector` 的开场/结尾过场、翻页、返回按钮，第 5、6 章还有中段过场，再加一个 `ShopOpener.OpenShop` 商店按钮），由 `MethodCallerMigration.Apply(4)` 在集成 Editor 里改写（同样的锁、reset、分离检出到代码提交），结果单独成一个提交，没有手改 YAML。原分批表的第 4 批有 55 个站点，超出一次审阅的量；沙盒、竞速、章节选择和 7 个章节按钮（17 个站点）各有自己的运行时 `SetMethod` 调用方，拆成第 5 批，其后批次号顺延。
+
+新增动作：`LevelSelectorAction`（`LoadLevel = 1`、`LoadStarLevel = 2`、`LoadOpeningCutscene = 3`、`LoadMidCutscene = 4`、`LoadEndingCutscene = 5`、`NextPage = 6`、`PreviousPage = 7`、`GoToEpisodeSelection = 8`；基线 inventory 里 `LevelSelector` 有 6 个数据方法，加上运行时 `SetMethod` 的 `LoadLevel`、`LoadStarLevel` 共 8 个，一次列全），单方法的 `ShopOpenerAction`。
+
+这批验证并修正了什么：
+
+- **运行时改 kind**：`LevelSelector` 是第一个在运行时改按钮方法的调用方。关卡按钮由 `LevelButton.prefab`/`LevelJokerButton*.prefab` 实例化，它们的 MethodCaller 是空槽，`UnlockLevel` 以前 `SetMethod(selector, LoadLevel 或 LoadStarLevel, index)`，`CreateButtons` 再在开场过场没看过时把第 1 关改成 `LoadOpeningCutscene`、中段过场没看过时把第 16 关改成 `LoadMidCutscene`（只改方法，参数保留）。现在 `UnlockLevel` 在按钮上 `AddComponent<LevelSelectorAction>()`，`Set(selector, kind, index)` 后 `Button.SetAction`；`CreateButtons` 调 `SetKind`，只改 kind。动作在运行时加，而不是预先放在关卡按钮 prefab 上：`m_target` 是场景里的 `LevelSelector`，prefab 里放不下，而一个没有目标、kind 为 `None` 的动作会被绑定检查和 `Prepare` 当成坏数据。锁着的关卡以前没有 `SetMethod`，现在也没有动作，按下仍然什么都不调用。`AddComponent` 不调用 `Random`，动作没有 `Awake`/`Update`；关卡按钮的 clip 没有动画事件。
+- **参数复用**：`SetMethod(component, name)` 保留旧 `m_parameters` 同下标的值，所以第 1 关的开场过场按钮把 `"0"` 传给 `LoadOpeningCutscene`，第 16 关把 `("15", false)` 传给 `LoadMidCutscene`；两个方法都不读这个字符串。`LevelSelectorAction` 因此只有一个字符串字段 `m_levelOrCutscene`，所有带字符串参数的 kind 都传它，`SetKind` 不动它；`m_isStartedFromLevelSelection` 只给 `LoadMidCutscene`，新加的动作是 false，与 `GetParameters` 补的默认值相同。场景里第 5、6 章的中段过场按钮存的是 `true`，迁移后照传。
+- **运行时检查**：`TestSupport/LevelButtonActionCheck` 在 PlayMode 冒烟测试打开第 1 章选关后，对每个关卡按钮按 `CreateButtons`/`UnlockLevel` 的条件在一个自己的 `MethodCaller` 上重放旧的 `SetMethod` 调用，要求按钮的动作调用的方法（kind 名）和 `CreateParameterObjects()` 的实参与旧 MethodCaller 一致，锁着的按钮没有动作，按钮的 MethodCaller 仍为空。新用户存档下第 1 关走 `SetKind(LoadOpeningCutscene)`；`LoadStarLevel` 和中段过场的分支在这个存档下不出现，只由同一份比较的代码覆盖，没有在 Play mode 里跑到。它用旧 `MethodCaller` 做对照，所以会和 `MethodCaller` 一起在最后一批删除。
+- **`GetParameter` 读者**：`LevelSelector.OpeningCutscene`/`MidCutscene`/`EndingCutscene` 和 `CreateButtons` 末尾按过场按钮的第一个参数判断“看过没有”，以前读 MethodCaller 的 `GetParameter<string>(0)`，现在读按钮动作的 `LevelOrCutscene`。按钮没有 `LevelSelectorAction` 时以前抛异常，现在也抛（`InvalidCastException`/`NullReferenceException`）。`PlayModeSmokeTestSupport` 按动作找第 1 关按钮，跳过开场过场时用 `Set(selector, LoadLevel, "0")` 代替原来的 `SetMethod`。
+- 本批的 6 个资产都是场景，`PressActionTests` 的 `CheckPrefabs`/内存副本测试对它们没有可做的事，没有加新测试；场景由迁移前的 `Check(4)` 和 namecheck 的 YAML 检查覆盖。
+- **场景保存**：6 个场景与迁移前逐文档比较（按 fileID，结构化解析，不是文本 diff）：除了 38 个新增动作组件、38 个按钮的 `m_action`/`methodToCall` 和它们 GameObject 组件列表末尾追加的一项之外，只有两类变化：12 个未迁移的空槽按钮写出了默认的 `m_action: {fileID: 0}`，18 个 `AnimationPlayback` 写出了默认的 `m_PlaybackCurves: []`；两者都是代码里已有字段的默认值，Unity 保存时补上，读出来与缺省相同。
+- 重跑 inventory：active 站点 191 → 153，空槽 290 → 328，不同调用对 96 → 90；代码里的 `SetMethod` 调用点 26 → 25（`LevelSelector` 的 3 个和冒烟测试的 1 个删掉，`LevelButtonActionCheck` 的 3 个是对照用的）；`--strict` 只剩迁移前就有的 2 个 null-target 和 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-4.json --base <迁移前提交>` 通过；把第 1 章开场过场按钮的 `m_kind` 临时改成 5 时它报 `m_kind is 5; LevelSelector.LoadOpeningCutscene maps to 3`。
+
+截图（离屏 Editor 截图，1920x1080，`--filter '^ui/level_selection/Episode'`，6 张）：迁移前（批次 3 的提交）和迁移后比较，6 张都在阈值内，但没有一张逐像素相同：平均差第 6 章 0.029、第 5 章 0.005，其余四章 0.000，差异在背景上方几段动画弧线和按钮边缘。迁移前的提交自己跑两次，同样的位置差 0.076（第 6 章）、0.006（第 5 章），所以这是选关背景动画的采样噪声，不是迁移引起的。
+
+还剩什么（在前几批的清单之外）：
+
+1. 本批场景按钮没有在 Play mode 里逐个按过；第 1 关按钮由 PlayMode 冒烟测试按（本地 Unity 检查），其余只由 `--verify`、namecheck 的 YAML 检查、`LevelButtonActionCheck` 和截图覆盖。
+2. `LoadStarLevel` 和中段过场的运行时分支没有在 Play mode 里走到（冒烟测试的新存档到不了）。
+
 ## 未决问题
 
 - `LootWheel_Baked.prefab` 没有被任何场景或 Prefab 引用（只有 bake Editor 常量和注释提到它），但它的两个 active 目标组件缺失。迁移前要么补上组件，要么单独删掉这个试点；不要把它算进正常批次。
 - `PressAction.Prepare` 在 Awake 记 Error 会新增日志。旧 `PrepareCall` 只在组件存在、方法缺失时记；target 为 null 时静默。试点决定记，因为迁移后的 null target 一定是数据错误。
-- 动作组件放在按钮上会改变 Prefab 的组件顺序。新增组件没有 `Awake`/`Update`。批次 2 时这里写过“`GetComponents<MonoBehaviour>()` 的遍历只用于 `AnimationPlayback`，不覆盖这些 UI 对象”，这是错的（#347 的审查指出）：`AnimationPlayback.InvokeReceiver` 对它所在 GameObject 的每个 MonoBehaviour 按事件名 `GetMethod`（public 和非 public）并调用，动作组件在同一 GameObject 上就会被遍历到；Unity 的 `Animation`/`Animator` 事件也是同样的按名字分发。所以一个名为 `Invoke` 或 `Prepare` 的动画事件会直接调用动作；一个原来没有接收者的事件名如果恰好是动作的方法名，也会从“记 Error”变成“调用”。现状：整个仓库只有两条动画事件，`StarLevelMapTransition.anim` 的 `LoadLevel`（`StarLevelTransition.unity`）和 `CrossPromotionOverlayFadeOut.anim` 的 `DismissDialog`（`CrossPromotionOverlay.prefab`，批次 6），都不是任何动作的方法名；批次 1–3 的资产不引用这两个 clip（批次 3 的开始按钮和齿轮按钮挂着 `AnimationPlayback`，但它们的 clip 没有事件）。迁移脚本和 `PrefabActionsAreBound` 从批次 3 起拒绝冲突（见“检查”第 4 项）。运行时用代码给 `AnimationPlayback` 加 clip 的情况不在检查范围内，目前没有这样的代码。
+- 动作组件放在按钮上会改变 Prefab 的组件顺序。新增组件没有 `Awake`/`Update`。批次 2 时这里写过“`GetComponents<MonoBehaviour>()` 的遍历只用于 `AnimationPlayback`，不覆盖这些 UI 对象”，这是错的（#347 的审查指出）：`AnimationPlayback.InvokeReceiver` 对它所在 GameObject 的每个 MonoBehaviour 按事件名 `GetMethod`（public 和非 public）并调用，动作组件在同一 GameObject 上就会被遍历到；Unity 的 `Animation`/`Animator` 事件也是同样的按名字分发。所以一个名为 `Invoke` 或 `Prepare` 的动画事件会直接调用动作；一个原来没有接收者的事件名如果恰好是动作的方法名，也会从“记 Error”变成“调用”。现状：整个仓库只有两条动画事件，`StarLevelMapTransition.anim` 的 `LoadLevel`（`StarLevelTransition.unity`）和 `CrossPromotionOverlayFadeOut.anim` 的 `DismissDialog`（`CrossPromotionOverlay.prefab`，批次 7），都不是任何动作的方法名；批次 1–3 的资产不引用这两个 clip（批次 3 的开始按钮和齿轮按钮挂着 `AnimationPlayback`，但它们的 clip 没有事件）。迁移脚本和 `PrefabActionsAreBound` 从批次 3 起拒绝冲突（见“检查”第 4 项）。运行时用代码给 `AnimationPlayback` 加 clip 的情况不在检查范围内，目前没有这样的代码。
 - 是否把 `IPressAction`/`PressAction` 放到独立 asmdef，等 H4/I1 的 Modding API 决定；当前先放在 `Assembly-CSharp`。
 
 ## Alternatives considered
