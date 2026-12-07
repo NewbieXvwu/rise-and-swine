@@ -179,7 +179,7 @@ internal static class SaveKeySources
 				return bound;
 			}
 			var candidates = info.CandidateSymbols.OfType<IMethodSymbol>().ToList();
-			if (!candidates.Any(candidate => HasSaveKeyParameter(candidate) || IsCatalogue(candidate.ContainingType)))
+			if (!candidates.Any(candidate => HasSaveKeyParameter(candidate) || IsAnyCatalogue(candidate.ContainingType)))
 			{
 				return null;
 			}
@@ -194,7 +194,7 @@ internal static class SaveKeySources
 			{
 				return candidates[0];
 			}
-			m_add(call, BindingRule, $"cannot bind `{Text(call)}` to one method ({info.CandidateReason}); a candidate has a [SaveKey] parameter");
+			m_add(call, BindingRule, $"cannot bind `{Text(call)}` to one method ({info.CandidateReason}); a candidate has a [SaveKey] parameter or belongs to a catalogue");
 			return null;
 		}
 

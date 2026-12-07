@@ -13,10 +13,12 @@ namespace NameCheck;
 /// pattern with a string literal, the literals distinct ignoring case (a
 /// table's Parse ignores case), and a last arm `_ => ((int)value).ToString()`
 /// for an undefined value, which Enum.ToString() writes as its number.
-/// `new SaveName(…)` appears nowhere else, so a save name is always a
-/// table's text. The tables are snapshotted as `Table value = literal`, by
-/// number and not by member name: renaming a member changes nothing, and
-/// editing a literal or renumbering a member is a snapshot change.
+/// `new SaveName(…)` appears nowhere else, and neither does
+/// `default(SaveName)`, whose text is null, so a save name is always a
+/// table's text. The enums are int enums, which the last arm casts. The
+/// tables are snapshotted as `Table value = literal`, by number and not by
+/// member name: renaming a member changes nothing, and editing a literal or
+/// renumbering a member is a snapshot change.
 /// </summary>
 internal static class SaveNameTables
 {
@@ -63,9 +65,13 @@ internal static class SaveNameTables
 					lines.AddRange(CheckTable(type, table, semantic, relative, problems));
 				}
 			}
-			foreach (var creation in unit.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+			// `new SaveName(…)`, and `default(SaveName)` or a `default` that
+			// becomes one, whose text is null.
+			foreach (var creation in unit.DescendantNodes().Where(node => node is BaseObjectCreationExpressionSyntax or DefaultExpressionSyntax ||
+						 node.IsKind(SyntaxKind.DefaultLiteralExpression)))
 			{
-				if (semantic.GetTypeInfo(creation).Type?.ToDisplayString() == SaveNameType && !InTableOf(creation, semantic))
+				var made = semantic.GetTypeInfo(creation);
+				if ((made.ConvertedType ?? made.Type)?.ToDisplayString() == SaveNameType && !InTableOf(creation, semantic))
 				{
 					problems.Add($"{relative}:{Line(creation)}: `{Text(creation)}` makes a SaveName outside a name table's Of; take the text from a table ({nameof(SaveNameTables)})");
 				}
@@ -99,9 +105,10 @@ internal static class SaveNameTables
 		var of = ofs[0];
 		if (semantic.GetDeclaredSymbol(of) is not { } symbol || !symbol.IsStatic || symbol.DeclaredAccessibility != Accessibility.Public ||
 			symbol.ReturnType.ToDisplayString() != SaveNameType || symbol.Parameters.Length != 1 ||
-			symbol.Parameters[0].Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
+			symbol.Parameters[0].Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum, EnumUnderlyingType.SpecialType: SpecialType.System_Int32 } enumType)
 		{
-			problems.Add($"{relative}:{Line(of)}: {name}.{OfMethod} must be `public static SaveName {OfMethod}(<enum> value)`");
+			// An int enum: the fallback arm writes `(int)value`.
+			problems.Add($"{relative}:{Line(of)}: {name}.{OfMethod} must be `public static SaveName {OfMethod}(<int enum> value)`");
 			return lines;
 		}
 		var parameter = symbol.Parameters[0];

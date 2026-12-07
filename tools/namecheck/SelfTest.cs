@@ -1205,6 +1205,23 @@ internal static class SelfTest
 				() => Replace(crateNames, "SaveName.Parse<LootCrateType>(text, Of)", "SaveName.Parse<LootCrateType>(text, value => new SaveName(value.ToString()))"),
 				Restorer(crateNames),
 				"`new SaveName(value.ToString())` makes a SaveName outside a name table's Of");
+			var stateNamesTable = Script(fixture, "LootCrateSlotStateSaveNames.cs");
+			Check(
+				fixture,
+				failures,
+				"make an empty SaveName with default",
+				() => Replace(stateNamesTable, "savedState == Of(state).ToString()", "savedState == default(SaveName).ToString() || savedState == ((SaveName)default).ToString()"),
+				Restorer(stateNamesTable),
+				"`default(SaveName)` makes a SaveName outside a name table's Of",
+				"`default` makes a SaveName outside a name table's Of");
+			Check(
+				fixture,
+				failures,
+				"give a save name table's enum another underlying type",
+				() => Replace(basePart, "public enum PartTier\n", "public enum PartTier : byte\n"),
+				Restorer(basePart),
+				"PartTierSaveNames.Of must be `public static SaveName Of(<int enum> value)`",
+				"save-enum-names.txt: \"PartTierSaveNames ");
 			var tierNames = Script(fixture, "PartTierSaveNames.cs");
 			Check(
 				fixture,
@@ -1866,6 +1883,8 @@ internal static class SelfTest
 					public static string Restored(string state, string crateType) => string.Format("{0},{1}", state, crateType);
 					public static string Marked(string state) => state + NewMarker;
 					public static string Foreign(string state) => state + ProgressKeys.Scrap;
+					public static string Pair(string state, string crateType) => state + crateType;
+					public static string Pair(string state, int crateType) => state + crateType;
 				}
 				public static class Store
 				{
@@ -1983,6 +2002,7 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(Missing.Name("Level_01")));
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
+						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 					}
 				}
 				public sealed class SettingsData
@@ -2023,7 +2043,7 @@ internal static class SelfTest
 				// A family may use its own catalogue's constants only.
 				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
 			],
-			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`"],
+			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
 		foreach (var (rule, items) in expected)
 		{
