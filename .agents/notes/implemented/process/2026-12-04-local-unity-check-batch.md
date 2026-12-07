@@ -28,7 +28,7 @@ Status: implemented
 - **只跑一次**：在最终的合并树上按原顺序执行现有的编译、EditMode、PlayMode 和冒烟步骤。
 - **重烘焙**：合并树的 `affected.py` 支持 `level-bake` 时，用每个已合并成员的改动文件问一次；任何一个回答 `yes`，就在合并树上跑一次 `LevelBakeTests.RebakingEveryLevelChangesNoFile`，不按 PR 重复跑。
 - **成功**：给每个已合并 PR 的 head SHA 发 `local-unity-tests` success，描述是 `passed in batch with #…`（列出同批的其他 PR，不含自己），能塞进 140 字符时追加测试摘要。
-- **失败**：除了上面和 main 冲突的 failure，批量不贴任何状态。退出码 2，最后一行是 `BATCH FAILED, run alone: #…`，列出这次没有拿到状态的 PR（含被冲突排除的），由调用者逐个重跑。全部因冲突被排除时退出码 3，最后一行是 `BATCH EMPTY, run alone: #…`。
+- **失败**：除了上面和 main 冲突的 failure，批量不贴任何状态。退出码 2，最后一行是 `BATCH FAILED, run alone: #…`，列出这次没有拿到状态的 PR（含被冲突排除的），由调用者逐个重跑。全部因冲突被排除时退出码 3，最后一行是 `BATCH EMPTY, run alone: #…`。Editor 在检查中途退出时（单个 PR 和批量都一样）不贴状态、退出码 4，最后一行是 `Unity Editor exited during <步骤> (see <日志>)`，由调用者按原样重跑一次（[集成 Editor 的锁](2026-12-05-integration-editor-flock.md)的"Editor 中途退出"一节）。
 - **不贴 pending**：批量如果失败本来就不贴状态，先贴 pending 会留下永远不更新的状态。
 - **收尾**：`trap` 在退出时执行 `worktree_reset` 和 `worktree_silence`，让下一次运行从已知状态开始；每次运行在合并前也先 `worktree_reset`，清掉被 SIGKILL 杀掉的上一次运行留下的合并和 Editor 写下的文件。单 PR 运行现在也在结束时回到 `origin/main`；改动前它停在 PR head。
 
