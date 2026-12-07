@@ -374,12 +374,12 @@ namespace RiseAndSwine.Construction
 				if (powerRatio > 1f)
 				{
 					const float surplusPowerExponent = 0.585f;
-					return Mathf.Pow(powerRatio, surplusPowerExponent);
+					return FloatMath.Pow(powerRatio, surplusPowerExponent);
 				}
 				else
 				{
 					const float limitedPowerExponent = 0.75f;
-					return Mathf.Pow(powerRatio, limitedPowerExponent);
+					return FloatMath.Pow(powerRatio, limitedPowerExponent);
 				}
 			}
 			return 0f;

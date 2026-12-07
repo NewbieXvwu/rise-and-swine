@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 namespace RiseAndSwine.ModLoader
@@ -11,10 +12,11 @@ namespace RiseAndSwine.ModLoader
 	/// </summary>
 	public sealed class ModResolveOptions
 	{
-		// TODO(A1): Replace DefaultApiVersion (0.1.0) with RiseAndSwine.Modding.ModdingApi.Version
-		// once A1 lands (0.2.0 if I2-2 merges before A1).
-		/// <summary>Default modding API version used until A1 exposes <c>ModdingApi.Version</c>.</summary>
-		public static readonly SemVer DefaultApiVersion = new SemVer(0, 1, 0);
+		/// <summary>
+		/// The running game's modding API version, parsed from <see cref="ModdingApi.Version" />;
+		/// <see cref="ForCurrentRuntime" /> uses it when no version is passed.
+		/// </summary>
+		public static readonly SemVer CurrentApiVersion = SemVer.Parse(ModdingApi.Version);
 
 		/// <summary>
 		/// Creates resolution options with explicit runtime parameters.
@@ -77,7 +79,7 @@ namespace RiseAndSwine.ModLoader
 				? parsedGameVersion
 				: (SemVer?)null;
 			return new ModResolveOptions(
-				apiVersion ?? DefaultApiVersion,
+				apiVersion ?? CurrentApiVersion,
 				gameVersion,
 				ModLoaderCapabilities.CurrentBundleTarget,
 				ModLoaderCapabilities.CodeMods,

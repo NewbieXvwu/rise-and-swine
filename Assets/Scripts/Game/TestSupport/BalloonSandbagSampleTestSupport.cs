@@ -43,8 +43,9 @@ namespace RiseAndSwine.TestSupport
 		private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
 		private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-		// The install ID a fresh Editor would otherwise get in its real
-		// PlayerPrefs, as AutoBuildSampleTestSupport seeds it.
+		// The test runs as an Automation session (PlayModeSmokeAutomationSetup),
+		// whose install ID is in memory only; a fixed one keeps the run the same
+		// as the next, as in AutoBuildSampleTestSupport.
 		private const string TestInstallId = "a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5";
 
 		// Contraption.GameplayRandom offsets each balloon by a draw, and the
@@ -102,7 +103,6 @@ namespace RiseAndSwine.TestSupport
 		private static string s_previousPlayer;
 		private static int? s_previousAttemptSeed;
 		private static UnityEngine.Random.State s_previousRandom;
-		private static bool s_seededInstallId;
 		private static UnityEngine.Events.UnityAction<Scene, LoadSceneMode> s_onSceneLoaded;
 
 		public static bool Finished { get; private set; }
@@ -140,15 +140,11 @@ namespace RiseAndSwine.TestSupport
 				s_previousSilentMode = AudioOutput.SilentMode;
 				s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 				s_previousProfile = WPFPrefs.TestProfilePath;
-				s_seededInstallId = !PlayerPrefs.HasKey(HatchManager.InstallIdKey);
 
 				EditorUtility.audioMasterMute = true;
 				AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 				HatchManager.SkipOnlineLoginForTests = true;
-				if (s_seededInstallId)
-				{
-					PlayerPrefs.SetString(HatchManager.InstallIdKey, TestInstallId);
-				}
+				InstallId.SetAutomationOverride(TestInstallId);
 				TestProfile.Use(profileDirectory);
 				var host = new GameObject("Balloon and sandbag sample");
 				UnityEngine.Object.DontDestroyOnLoad(host);
@@ -189,12 +185,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			s_previousProgress = null;
 			WPFPrefs.TestProfilePath = s_previousProfile;
-			if (s_seededInstallId)
-			{
-				PlayerPrefs.DeleteKey(HatchManager.InstallIdKey);
-				PlayerPrefs.Save();
-				s_seededInstallId = false;
-			}
+			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;

@@ -1,6 +1,7 @@
 ﻿using System;
 using RiseAndSwine.Presentation;
 using UnityEngine;
+using RiseAndSwine.Core;
 
 namespace RiseAndSwine.Parts
 {
@@ -52,7 +53,7 @@ namespace RiseAndSwine.Parts
 			{
 				return;
 			}
-			float num = Mathf.Sin(Time.realtimeSinceStartup * mainSinSpeed) * Mathf.Sin(Time.realtimeSinceStartup * subSinSpeed) * flicker;
+			float num = FloatMath.Sin(Time.realtimeSinceStartup * mainSinSpeed) * FloatMath.Sin(Time.realtimeSinceStartup * subSinSpeed) * flicker;
 			lightTransform.localScale = new Vector3(originalSize + num, originalSize + num, lightTransform.localScale.z);
 			lightCollider.radius = originalSize + num;
 		}

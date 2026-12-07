@@ -271,10 +271,12 @@ not_started() {
 # Waits for the request made just now, for at most $2 seconds; sets
 # test_state to the final status JSON. Stops at "completed", and at once at
 # "error" or "cancelled": those are final. Stops with {"status":"editor
-# exited"} as soon as no Editor has the project open (editor_gone), and with
-# the last poll's status after UNITY_TEST_POLL_LIMIT polls or $2 seconds. The
-# polls run in the caller's shell, interruptibly, so a signal to the check
-# is handled at once.
+# exited"} as soon as no Editor has the project open (editor_gone), with
+# {"status":"timed out"} once $2 seconds have passed, and with the last
+# poll's status after UNITY_TEST_POLL_LIMIT polls. No poll starts once the
+# time is up, and an answer that comes back after it is not taken, a passing
+# one included (GPT's review of #352). The polls run in the caller's shell,
+# interruptibly, so a signal to the check is handled at once.
 wait_for_tests() {
     local detail="$1" poll=0 deadline=$((SECONDS + $2))
     test_state=""
@@ -285,7 +287,15 @@ wait_for_tests() {
         else
             nap_before "$UNITY_TEST_POLL_SECONDS" "$deadline"
         fi
+        if [[ "$SECONDS" -ge "$deadline" ]]; then
+            tests_timed_out "$2"
+            return 0
+        fi
         unity_read "$(seconds_before "$UNITY_POLL_CALL_SECONDS" "$deadline")" command test status --detail "$detail" "${target[@]}" --format json || true
+        if [[ "$SECONDS" -gt "$deadline" ]]; then
+            tests_timed_out "$2"
+            return 0
+        fi
         test_state="$unity_output"
         case "$(jq -r '.status // empty' <<<"$test_state" 2>/dev/null)" in
             completed | error | cancelled) return 0 ;;
@@ -294,9 +304,16 @@ wait_for_tests() {
             test_state="$(jq -cn --arg output "no Editor has $project open any more" '{status: "editor exited", output: $output}')"
             return 0
         fi
-        [[ "$SECONDS" -lt "$deadline" ]] || break
     done
     [[ -n "$test_state" ]] || test_state='{"status":"no status"}'
+}
+
+# Sets test_state to the status of a wait that ran out of its $1 seconds,
+# naming the last status it read.
+tests_timed_out() {
+    local last
+    last="$(jq -r '.status // empty' <<<"$test_state" 2>/dev/null || true)"
+    test_state="$(jq -cn --arg output "no final status within $1 s; the last poll said ${last:-nothing}" '{status: "timed out", output: $output}')"
 }
 
 # Runs one test request and waits for it; sets test_state to the final

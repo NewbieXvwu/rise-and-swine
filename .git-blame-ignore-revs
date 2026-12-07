@@ -99,6 +99,8 @@ d82d96e4cf031033910a4467eaef9ff1bd05cb86
 3e032b47a433e8eddb422a46e213e7f7f09bf966
 # Rename pig and king pig members from the H3 mapping
 4a3021bda75f7a3300c1d4fd0755cf8fb9152f30
+# Rename the UI widgets locals from the H2 mapping (H2)
+793024d0cc915ef33daee7e984d19a3e5e950922
 # Rename the menus locals
 b31f108315c3afa9d7d0f6a92daa2f9e62f60f41
 # Rename loot crate and loot wheel members from the H3 mapping
@@ -114,5 +116,7 @@ e933c84d2d5527cf443dacdaddc3f7791776513d
 # Move the style baseline to the per-file layout
 ffdba3f00e814b43f5e6b6f43e28a5eec8d9a738
 
+# Rename the remaining Ui locals from the H2 mapping (H2)
+be8f2e119d321dc99a1d8e0fa314ef6990add725
 # Rename the rest of the menus locals from the H2 mapping (H2)
 f76ac71e493b980cac658e4393f503299e8b0517

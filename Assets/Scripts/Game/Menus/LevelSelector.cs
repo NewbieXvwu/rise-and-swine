@@ -171,7 +171,7 @@ namespace RiseAndSwine.Menus
 			{
 				GameTime.Pause(false);
 			}
-			m_page = UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", 0);
+			m_page = UserSettings.GetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), 0);
 			if (GameProgress.GetBool("show_content_limit_popup", false, GameProgress.Location.Local, null))
 			{
 				GameProgress.DeleteKey("show_content_limit_popup", GameProgress.Location.Local);
@@ -612,9 +612,9 @@ namespace RiseAndSwine.Menus
 				float settleDistance = (settledPosition - m_buttonGrid.transform.position).magnitude;
 				if (settleDistance < 1f)
 				{
-					if (UserSettings.GetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", -1) != m_page)
+					if (UserSettings.GetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), -1) != m_page)
 					{
-						UserSettings.SetInt(Singleton<GameManager>.Instance.CurrentSceneName + "_active_page", m_page);
+						UserSettings.SetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), m_page);
 					}
 					if (!Singleton<InputManager>.Instance.UsesTouchInput)
 					{

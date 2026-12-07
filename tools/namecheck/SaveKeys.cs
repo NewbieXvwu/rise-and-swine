@@ -33,6 +33,10 @@ internal sealed class SaveKeys
 	// The arguments of the call being followed into a wrapper (PatternsThrough).
 	private Dictionary<IParameterSymbol, ExpressionSyntax?>? _bindings;
 	private int _bindingUses;
+	// The arguments of the key family calls being followed (ProgressKeys and
+	// the other catalogues, see SaveKeySources), so a family call gives the
+	// same patterns its expression gave at the call site.
+	private Dictionary<IParameterSymbol, ExpressionSyntax?> _familyBindings = new(SymbolEqualityComparer.Default);
 	private readonly HashSet<ModelType> _enums = new();
 	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
@@ -160,6 +164,11 @@ internal sealed class SaveKeys
 			case InvocationExpressionSyntax invocation:
 				return BuildInvocation(invocation, depth);
 		}
+		if (expression is IdentifierNameSyntax && _familyBindings.Count > 0 && Bound(expression) is IParameterSymbol familyParameter &&
+			_familyBindings.TryGetValue(familyParameter.OriginalDefinition, out var familyArgument))
+		{
+			return familyArgument == null ? new List<string> { "{}" } : Build(familyArgument, depth);
+		}
 		if (StringChecks.ConstantValue(expression, _constants) is { } constant)
 		{
 			return new List<string> { constant };
@@ -211,6 +220,27 @@ internal sealed class SaveKeys
 				? elements
 				: arguments.Select(a => a.Expression).ToList();
 			return parts.Aggregate(new List<string> { "" }, (result, part) => Concat(result, Build(part, depth + 1)));
+		}
+		// A key family of a catalogue: its expression with the call's arguments.
+		if (Bound(invocation) is IMethodSymbol family && SaveKeySources.IsCatalogue(family.ContainingType) &&
+			Callee(invocation) is { ExpressionBody: { } body })
+		{
+			var outer = _familyBindings;
+			_familyBindings = new Dictionary<IParameterSymbol, ExpressionSyntax?>(outer, SymbolEqualityComparer.Default);
+			foreach (var parameter in family.Parameters)
+			{
+				_familyBindings[parameter.OriginalDefinition] = ArgumentFor(arguments, parameter)?.Expression;
+			}
+			// The family stands for the expression its call sites used to
+			// write, so following it costs no depth.
+			try
+			{
+				return Build(body.Expression, depth);
+			}
+			finally
+			{
+				_familyBindings = outer;
+			}
 		}
 		// A helper that builds the key (LootCrateSlot.GetSlotIdentifier):
 		// the values it returns, with its parameters as `{}` or `{Enum}`.
@@ -628,10 +658,13 @@ internal sealed class SaveKeys
 		return values;
 	}
 
+	private static ArgumentSyntax? ArgumentFor(SeparatedSyntaxList<ArgumentSyntax> arguments, IParameterSymbol parameter) =>
+		arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
+		(parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+
 	private static void AddArgument(SeparatedSyntaxList<ArgumentSyntax> arguments, IParameterSymbol parameter, List<ExpressionSyntax> values)
 	{
-		var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name) ??
-					   (parameter.Ordinal < arguments.Count && arguments[parameter.Ordinal].NameColon == null ? arguments[parameter.Ordinal] : null);
+		var argument = ArgumentFor(arguments, parameter);
 		if (argument != null)
 		{
 			values.Add(argument.Expression);

@@ -102,6 +102,22 @@ internal static class StyleUnityApi
 			public class AssetBundle : Object { public T LoadAsset<T>(string name) where T : Object => default; }
 			public static class Resources { public static T Load<T>(string name) where T : Object => default; }
 			public static class JsonUtility { public static T FromJson<T>(string json) => default; }
+			public static class PlayerPrefs
+			{
+				public static void SetInt(string key, int value) { }
+				public static void SetFloat(string key, float value) { }
+				public static void SetString(string key, string value) { }
+				public static int GetInt(string key, int defaultValue) => default;
+				public static int GetInt(string key) => default;
+				public static float GetFloat(string key, float defaultValue) => default;
+				public static float GetFloat(string key) => default;
+				public static string GetString(string key, string defaultValue) => default;
+				public static string GetString(string key) => default;
+				public static bool HasKey(string key) => default;
+				public static void DeleteKey(string key) { }
+				public static void DeleteAll() { }
+				public static void Save() { }
+			}
 			public class SpriteMask : Renderer { }
 			public class TrailRenderer : Renderer { }
 			public struct Vector2 { public readonly Vector2 normalized { get; } public void Normalize() { } public void Set(float x, float y) { } }

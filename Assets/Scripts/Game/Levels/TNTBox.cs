@@ -93,7 +93,7 @@ namespace RiseAndSwine.Levels
 		{
 			Vector3 vector = target.transform.position - transform.position;
 			float f = Mathf.Max(vector.magnitude, 1f);
-			float num = forceFactor * m_explosionImpulse / Mathf.Pow(f, 1.5f);
+			float num = forceFactor * m_explosionImpulse / FloatMath.Pow(f, 1.5f);
 			Rigidbody component = target.GetComponent<Rigidbody>();
 			if (component.mass < 0.1f)
 			{

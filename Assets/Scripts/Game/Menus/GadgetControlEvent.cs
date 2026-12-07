@@ -1,17 +1,18 @@
 ﻿using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 
 namespace RiseAndSwine.Menus
 {
 	public struct GadgetControlEvent : EventManager.Event
 	{
-		public GadgetControlEvent(BasePart.PartType partType, BasePart.Direction direction)
+		public GadgetControlEvent(ResourceId partId, BasePart.Direction direction)
 		{
-			this.partType = partType;
+			this.partId = partId;
 			this.direction = direction;
 		}
 
-		public BasePart.PartType partType;
+		public ResourceId partId;
 
 		public BasePart.Direction direction;
 	}

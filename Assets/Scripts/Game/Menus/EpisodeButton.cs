@@ -147,7 +147,7 @@ namespace RiseAndSwine.Menus
 			{
 				GameProgress.SetBool(m_episodeBundleName + "_new_content", false, GameProgress.Location.Local);
 			}
-			UserSettings.SetString(CompactEpisodeSelector.CurrentEpisodeKey, gameObject.name);
+			UserSettings.SetString(SettingsKeys.CurrentEpisode, gameObject.name);
 			Singleton<GameManager>.Instance.LoadLevelSelection(levelSelectionPage, false);
 		}
 
