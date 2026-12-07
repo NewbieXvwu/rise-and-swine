@@ -12,14 +12,14 @@ namespace RiseAndSwine.Menus
 	{
 		protected override void ButtonAwake()
 		{
-			bool flag = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
-			bool @bool = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
-			gameObject.SetActive(flag);
-			if (flag && !@bool)
+			bool workshopUnlocked = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
+			bool visitedWorkshop = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
+			gameObject.SetActive(workshopUnlocked);
+			if (workshopUnlocked && !visitedWorkshop)
 			{
 				Wiggle();
 			}
-			else if (!flag && !@bool)
+			else if (!workshopUnlocked && !visitedWorkshop)
 			{
 				FreeLootCrate.OnFreeLootCrateCollected += new Action(ButtonAwake);
 				ShopManager.onPurchaseSucceeded += OnItemPurchase;

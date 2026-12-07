@@ -1,3 +1,2 @@
-decompiler-local|2
 method-name|1
 missing-summary|2

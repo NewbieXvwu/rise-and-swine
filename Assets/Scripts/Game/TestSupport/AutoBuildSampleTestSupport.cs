@@ -34,9 +34,9 @@ namespace RiseAndSwine.TestSupport
 		private const float LoadTimeoutSeconds = 60f;
 		private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
 
-		// The install ID a fresh Editor would otherwise get in its real
-		// PlayerPrefs: HatchManager.InitPlayer writes one when there is none,
-		// also with the online login skipped.
+		// The test runs as an Automation session (PlayModeSmokeAutomationSetup),
+		// whose install ID is in memory only; a fixed one keeps the run the same
+		// as the next.
 		private const string TestInstallId = "a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5";
 
 		private static readonly PropertyInfo s_enableAutoSave = typeof(GameProgress).GetProperty("EnableAutoSave", PrivateStatic);
@@ -53,7 +53,6 @@ namespace RiseAndSwine.TestSupport
 		private static object s_previousProgress;
 		private static string s_previousPlayer;
 		private static UnityEngine.Random.State s_previousRandom;
-		private static bool s_seededInstallId;
 		private static UnityEngine.Events.UnityAction<Scene, LoadSceneMode> s_onSceneLoaded;
 
 		public static bool Finished { get; private set; }
@@ -84,15 +83,11 @@ namespace RiseAndSwine.TestSupport
 				s_previousSilentMode = AudioOutput.SilentMode;
 				s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 				s_previousProfile = WPFPrefs.TestProfilePath;
-				s_seededInstallId = !PlayerPrefs.HasKey(PrefsKeys.HatchInstallId);
 
 				EditorUtility.audioMasterMute = true;
 				AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 				HatchManager.SkipOnlineLoginForTests = true;
-				if (s_seededInstallId)
-				{
-					PlayerPrefs.SetString(PrefsKeys.HatchInstallId, TestInstallId);
-				}
+				InstallId.SetAutomationOverride(TestInstallId);
 				TestProfile.Use(profileDirectory);
 				var host = new GameObject("Auto-build sample");
 				UnityEngine.Object.DontDestroyOnLoad(host);
@@ -137,12 +132,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			s_previousProgress = null;
 			WPFPrefs.TestProfilePath = s_previousProfile;
-			if (s_seededInstallId)
-			{
-				PlayerPrefs.DeleteKey(PrefsKeys.HatchInstallId);
-				PlayerPrefs.Save();
-				s_seededInstallId = false;
-			}
+			InstallId.SetAutomationOverride(null);
 			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
 			AudioOutput.SilentMode = s_previousSilentMode;
 			EditorUtility.audioMasterMute = s_previousMute;
@@ -235,10 +225,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException($"Timed out after {timeout:0}s waiting for {stage}.");
 					}

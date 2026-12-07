@@ -1,6 +1,7 @@
 ﻿using RiseAndSwine.CakeRace;
 using RiseAndSwine.Ui;
 using UnityEngine;
+using RiseAndSwine.Core;
 
 namespace RiseAndSwine.CakeRace
 {
@@ -79,8 +80,8 @@ namespace RiseAndSwine.CakeRace
 			for (int i = 0; i < pointCount; i++)
 			{
 				float angle = 1.57079637f - (float)i * 0.08726647f;
-				float x = 0.9f * Mathf.Cos(angle);
-				float y = 0.9f * Mathf.Sin(angle);
+				float x = 0.9f * FloatMath.Cos(angle);
+				float y = 0.9f * FloatMath.Sin(angle);
 				m_meter.SetPosition(i, new Vector3(x, y));
 			}
 		}

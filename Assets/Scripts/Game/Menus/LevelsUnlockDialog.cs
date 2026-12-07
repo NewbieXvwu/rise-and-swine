@@ -11,25 +11,25 @@ namespace RiseAndSwine.Menus
 	{
 		public static GameObject Create()
 		{
-			Object original = Resources.Load("UI/PageLevelsLocked");
-			GameObject gameObject = Instantiate(original) as GameObject;
-			gameObject.name = "RegistrationDialog";
-			GameObject gameObject2 = GameObject.FindGameObjectWithTag("HUDCamera");
-			gameObject.transform.position = gameObject2.transform.position + Vector3.forward * 5f;
+			Object dialogPrefab = Resources.Load("UI/PageLevelsLocked");
+			GameObject dialogObject = Instantiate(dialogPrefab) as GameObject;
+			dialogObject.name = "RegistrationDialog";
+			GameObject hudCameraObject = GameObject.FindGameObjectWithTag("HUDCamera");
+			dialogObject.transform.position = hudCameraObject.transform.position + Vector3.forward * 5f;
 			if (Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / 5 < GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex) + 10)
 			{
-				gameObject.transform.FindChildRecursively("BuyButton10").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("BuyButtonWholeEpisode").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("DescriptionText10").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("DescriptionTextWhole").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("SmokeParticles10").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("SmokeParticlesWhole").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("BuyButton9").gameObject.SetActive(true);
-				gameObject.transform.FindChildRecursively("DescriptionTextWhole").gameObject.SetActive(false);
-				gameObject.transform.FindChildRecursively("DescriptionText9").gameObject.SetActive(true);
-				gameObject.transform.FindChildRecursively("SmokeParticles9").gameObject.SetActive(true);
+				dialogObject.transform.FindChildRecursively("BuyButton10").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("BuyButtonWholeEpisode").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("DescriptionText10").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("DescriptionTextWhole").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("SmokeParticles10").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("SmokeParticlesWhole").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("BuyButton9").gameObject.SetActive(true);
+				dialogObject.transform.FindChildRecursively("DescriptionTextWhole").gameObject.SetActive(false);
+				dialogObject.transform.FindChildRecursively("DescriptionText9").gameObject.SetActive(true);
+				dialogObject.transform.FindChildRecursively("SmokeParticles9").gameObject.SetActive(true);
 			}
-			return gameObject;
+			return dialogObject;
 		}
 
 		private void OnEnable()
@@ -73,21 +73,21 @@ namespace RiseAndSwine.Menus
 
 		public void TextUpdated(GameObject textObject)
 		{
-			TextMeshPro component = textObject.GetComponent<TextMeshPro>();
-			if (component.text.Contains("%"))
+			TextMeshPro textMesh = textObject.GetComponent<TextMeshPro>();
+			if (textMesh.text.Contains("%"))
 			{
 				if (isButton)
 				{
-					component.text = component.text.Replace("%3", gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMeshPro>().text);
+					textMesh.text = textMesh.text.Replace("%3", gameObject.transform.FindChildRecursively("PriceText").GetComponent<TextMeshPro>().text);
 				}
-				string text = GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex).ToString();
-				component.text = component.text.Replace("%1", text);
-				string text2 = Mathf.Min(Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / 5, int.Parse(text) + 9).ToString();
-				component.text = component.text.Replace("%2", text2);
-				if (text == text2)
+				string minimumLevelText = GameProgress.GetMinimumLockedLevel(Singleton<GameManager>.Instance.CurrentEpisodeIndex).ToString();
+				textMesh.text = textMesh.text.Replace("%1", minimumLevelText);
+				string maxLevelText = Mathf.Min(Singleton<GameManager>.Instance.LevelCount - Singleton<GameManager>.Instance.LevelCount / 5, int.Parse(minimumLevelText) + 9).ToString();
+				textMesh.text = textMesh.text.Replace("%2", maxLevelText);
+				if (minimumLevelText == maxLevelText)
 				{
-					component.text = component.text.Replace("s " + text2 + "-" + text2, " " + text2);
-					component.text = component.text.Replace(text2 + "-" + text2, text2);
+					textMesh.text = textMesh.text.Replace("s " + maxLevelText + "-" + maxLevelText, " " + maxLevelText);
+					textMesh.text = textMesh.text.Replace(maxLevelText + "-" + maxLevelText, maxLevelText);
 				}
 			}
 		}

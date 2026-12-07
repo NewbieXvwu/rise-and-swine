@@ -295,7 +295,7 @@ namespace RiseAndSwine.Parts
 			if (m_checkCameraLimits)
 			{
 				LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
-				if (pigPosition.y < currentCameraLimits.topLeft.y - currentCameraLimits.size.y || pigPosition.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || pigPosition.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
+				if (pigPosition.y < currentCameraLimits.TopLeft.y - currentCameraLimits.Size.y || pigPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || pigPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 				{
 					EventManager.Send<Pig.PigOutOfBounds>(new Pig.PigOutOfBounds());
 				}
@@ -345,8 +345,8 @@ namespace RiseAndSwine.Parts
 				return;
 			}
 			FollowPartDragging();
-			m_funLevel *= Mathf.Pow(0.997f, Time.deltaTime / 0.0166666675f);
-			m_fearLevel *= Mathf.Pow(0.999f, Time.deltaTime / 0.0166666675f);
+			m_funLevel *= FloatMath.Pow(0.997f, Time.deltaTime / 0.0166666675f);
+			m_fearLevel *= FloatMath.Pow(0.999f, Time.deltaTime / 0.0166666675f);
 			if (m_partRemoved)
 			{
 				m_partRemoved = false;
@@ -453,7 +453,7 @@ namespace RiseAndSwine.Parts
 					{
 						randomDirection = UnityEngine.Random.insideUnitCircle;
 					}
-					m_lookTargetDirection = Mathf.Pow(randomDirection.magnitude, 0.2f) * randomDirection.normalized;
+					m_lookTargetDirection = FloatMath.Pow(randomDirection.magnitude, 0.2f) * randomDirection.normalized;
 				}
 				Vector2 lookDelta = m_lookTargetDirection - m_lookDirection;
 				m_lookDirection += 2f * Time.deltaTime * lookDelta;
@@ -491,13 +491,15 @@ namespace RiseAndSwine.Parts
 			m_partPlacementTime = Time.time;
 			m_partPlacementPosition = data.position;
 			m_partPlaced = true;
-			m_placedPartType = data.partType;
+			// The reactions are still looked up by part type until I2-5a of the
+			// resource IDs note; an ID without one (a mod's part) is Unknown.
+			LegacyPartIds.TryToLegacy(data.partId, out m_placedPartType);
 		}
 
 		private void ReceivePartRemovedEvent(PartRemovedEvent data)
 		{
 			m_partRemoved = true;
-			m_removedPartType = data.partType;
+			LegacyPartIds.TryToLegacy(data.partId, out m_removedPartType);
 		}
 
 		private void ReceiveObjectiveAchieved(ObjectiveAchieved data)

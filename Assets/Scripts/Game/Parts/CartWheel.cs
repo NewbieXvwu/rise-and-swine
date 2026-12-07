@@ -96,7 +96,7 @@ namespace RiseAndSwine.Parts
 				const float wobbleCyclesPerRevolution = 2f;
 				const float radiansPerDegree = 0.0174532924f;
 				const float wobbleAmplitudeDegrees = 8f;
-				float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
+				float fakeWheelAngle = -eulerZ + FloatMath.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 				m_fakeWheelPivot.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 			}
 			UpdateSoundEffect();

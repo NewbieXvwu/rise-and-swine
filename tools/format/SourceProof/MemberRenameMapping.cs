@@ -137,7 +137,14 @@ public static class MemberRenameMapping
 			&& literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText == old;
 	}
 
-	public static bool IsSerializationUsing(UsingDirectiveSyntax directive) =>
+	// The namespaces of the two attributes a rename may insert.
+	public const string SerializationNamespace = "UnityEngine.Serialization";
+	public const string LevelDataNameNamespace = "RiseAndSwine.Core";
+
+	public static bool IsSerializationUsing(UsingDirectiveSyntax directive) => IsUsing(directive, SerializationNamespace);
+
+	// A plain `using Namespace;`: no alias, `static` or `global`.
+	public static bool IsUsing(UsingDirectiveSyntax directive, string ns) =>
 		directive.Alias == null && directive.StaticKeyword.RawKind == 0 && directive.GlobalKeyword.RawKind == 0
-		&& directive.Name?.ToString() == "UnityEngine.Serialization";
+		&& directive.Name?.ToString() == ns;
 }

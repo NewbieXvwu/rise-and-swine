@@ -42,6 +42,9 @@
 		public const string RaceLevelUnlockedStars = "race_level_unlocked_stars";
 		public const string UnlockAllLevels = "UnlockAllLevels";
 		public const string UnlockAllFreeLevels = "UnlockAllFreeLevels";
+		// Found the secret pumpkin: the pumpkin's skins show (GameData,
+		// PartListing).
+		public const string SecretPumpkin = "SecretPumpkin";
 		public const string TimeOffset = "TimeOffset";
 		// The ids of TimeManager's timers, comma separated.
 		public const string TimerIds = "TimerIds";
