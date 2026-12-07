@@ -27,7 +27,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 烘焙器 `SetBakedLevelReference` 写对象引用；`LevelBaker.BakeAll()` 重烘时照写，结果就是发货要的引用。[I2 资源 ID](2026-12-05-resource-ids.md) 里"I2-7 的全量重烘要排在把 `m_bakedLevel` 改成 bundle 名之前，否则会被写回项目路径"那条先后约束随之消失。
 - 字段类型和名字变了（loader prefab 的 Unity YAML，名字是数据第 6 类）：不加 `[FormerlySerializedAs]`，旧值是项目路径，player 本来用不了；277 个 loader 由同一次 `BakeAll` 重写，全量重烘比对（`tools/ci/affected.py level-bake`）保证没有漏写。这一步按 `CLAUDE.md` 由主代理批准、另一家模型评审。
 - `.bytes` 路径一个字节不变：`m_data` 仍指向 episode 包里的 `*_data.bytes`，`m_dataSource` 仍默认 `Bytes`。
-- 实现（第 2 步，PR_NUMBER）：字段名仍是 `m_bakedLevel`，类型改为 `BakedLevel`，旧的 `BundleDataObject` 值读不进来就是空引用，由 `BakeAll` 全部重写，277 个 loader 的 diff 只有这一个字段。`LevelLoader.LoadBakedLevel` 直接用它，空引用记错误后回退 `.bytes`（与以前"加载不到"相同）；`BakedLevelLoader.LoadAsset` 整个删掉，回放的 `Require` 也改查引用。名字守护是 `Assets/Tests/NameGuards/BakedLevelReferenceTests.cs`：每个 loader 引用 `Assets/LevelBaked/` 下某个 prefab 根上的 `BakedLevel`，其 `m_sceneName` 等于 loader 的；`Assets/LevelBaked/` 下没有资产设了 `assetBundleName`，任何 bundle 的资产及其传递依赖都不落在 `Assets/LevelBaked/`（构建会把被引用的资产隐式复制进包，所以光查 `assetBundleName` 不够）；另加一条：烘焙关卡在 `Assets/LevelBaked/` 以外的每个依赖（脚本除外）都已是 loader 的 `m_prefabs`/`m_references` 的传递依赖，即这条引用只给 player 带来本关自己的烘焙文件，不带新的模板或资产。
+- 实现（第 2 步，#367）：字段名仍是 `m_bakedLevel`，类型改为 `BakedLevel`，旧的 `BundleDataObject` 值读不进来就是空引用，由 `BakeAll` 全部重写，277 个 loader 的 diff 只有这一个字段。`LevelLoader.LoadBakedLevel` 直接用它，空引用记错误后回退 `.bytes`（与以前"加载不到"相同）；`BakedLevelLoader.LoadAsset` 整个删掉，回放的 `Require` 也改查引用。名字守护是 `Assets/Tests/NameGuards/BakedLevelReferenceTests.cs`：每个 loader 引用 `Assets/LevelBaked/` 下某个 prefab 根上的 `BakedLevel`，其 `m_sceneName` 等于 loader 的；`Assets/LevelBaked/` 下没有资产设了 `assetBundleName`，任何 bundle 的资产及其传递依赖都不落在 `Assets/LevelBaked/`（构建会把被引用的资产隐式复制进包，所以光查 `assetBundleName` 不够）；另加一条：烘焙关卡在 `Assets/LevelBaked/` 以外的每个依赖（脚本除外）都已是 loader 的 `m_prefabs`/`m_references` 的传递依赖，即这条引用只给 player 带来本关自己的烘焙文件，不带新的模板或资产。
 - 现有的 `BakedLevelChecks.CheckSerializedSwitchSelectsBaked`（`LevelBakeTests.SerializedSwitchSelectsBaked`）复制 `episode_6_level_24_loader.prefab`，并要求副本一开始是 `Bytes`；E6 切换之后这条前提不成立，测试会失败。引用迁移时一并改它：测试自己在临时副本上先写入 `Bytes` 作为起始值，再写 `Baked`、保存、重新导入，核对选源和新的对象引用能加载并通过 `Validate`，不依赖发货 loader 当前的值。
 
 ### 二、体积与内存
@@ -76,7 +76,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 |---|---|---|---|
 | 0 | `docs/retail-light-pool-order` | A0：扩展原版探针，采样暗关的灯池与触发器顺序（加载、首次 `Running`、重试），结果写进 `docs/research/retail-light-order.md`（#295，已合并） | 无 |
 | 1 | `fix/light-pool-order` | A1：灯的创建键、按采样结果排序、快照按序写灯池、回放检查；bug-fix 笔记（已实现） | 0、#278 |
-| 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇（已实现，PR_NUMBER） | #278 |
+| 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇（已实现，#367） | #278 |
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1 | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码（只动 `tools/screenshots/`） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据 | 2、3、4 |
