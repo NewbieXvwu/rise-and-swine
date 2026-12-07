@@ -252,10 +252,16 @@ namespace RiseAndSwine.TestSupport
 			private IEnumerator Drive()
 			{
 				Stage("boot");
+				// The previous test may have left MainMenu loaded, and LoadScene only
+				// replaces it on the next frame; wait for a new one.
+				bool menuLoaded = false;
+				UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) => menuLoaded |= scene.name == "MainMenu";
+				SceneManager.sceneLoaded += onLoaded;
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
 				yield return WaitFor(
-					() => SceneManager.GetActiveScene().name == "MainMenu" && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
+					() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
+				SceneManager.sceneLoaded -= onLoaded;
 				yield return Settle(12);
 				CheckNoErrors("the main menu");
 
@@ -952,10 +958,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				double deadline = Time.realtimeSinceStartupAsDouble + timeout;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartupAsDouble >= deadline)
+					if (limit.Expired())
 					{
 						throw new TimeoutException("Timed out after " + timeout.ToString("0") + "s waiting for " + stage + ".");
 					}

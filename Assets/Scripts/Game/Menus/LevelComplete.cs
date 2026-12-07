@@ -667,8 +667,8 @@ namespace RiseAndSwine.Menus
 			{
 				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.PartsToUnlockOnCompletion)
 				{
-					GameProgress.AddSandboxParts(partCount.type, partCount.count, true);
-					m_unlockedPart = partCount.type;
+					GameProgress.AddSandboxParts(partCount.PartType, partCount.Count, true);
+					m_unlockedPart = partCount.PartType;
 				}
 				string sandboxToOpenForCurrentLevel = Singleton<GameManager>.Instance.SandboxToOpenForCurrentLevel;
 				if (sandboxToOpenForCurrentLevel != string.Empty)

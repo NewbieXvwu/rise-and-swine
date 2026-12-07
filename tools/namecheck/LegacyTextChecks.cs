@@ -26,7 +26,7 @@ internal static class LegacyTextChecks
 			.Select(dir => Path.Combine(root, "Assets", dir))
 			.Where(Directory.Exists)
 			.SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
-			.Select(path => CSharpSyntaxTree.ParseText(Sources.Read(path), options, path));
+			.Select(path => Sources.Parse(Sources.Read(path), options, path));
 		var trees = model.SyntaxTrees.Concat(editorTrees).ToArray();
 		var compilation = CSharpCompilation.Create("LegacyTextCheck", trees.Append(stub),
 			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
@@ -50,7 +50,7 @@ internal static class LegacyTextChecks
 		var uses = new SortedSet<(int Line, int Column)>();
 		foreach (var symbols in PhysicsQueryChecks.SymbolSets(text))
 		{
-			var tree = CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), original.FilePath);
+			var tree = Sources.Parse(text, options.WithPreprocessorSymbols(symbols), original.FilePath);
 			var semantic = compilation.ReplaceSyntaxTree(original, tree).GetSemanticModel(tree);
 			foreach (var node in tree.GetRoot().DescendantNodes())
 			{

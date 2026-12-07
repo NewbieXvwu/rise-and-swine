@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RiseAndSwine.ModLoader;
+using RiseAndSwine.Saves;
 using UnityEngine;
 
 namespace RiseAndSwine.Online
@@ -13,7 +14,6 @@ namespace RiseAndSwine.Online
 	/// </summary>
 	internal static class InstallId
 	{
-		internal const string Key = "hatch_install_id";
 		private const int DisplayNamePrefixLength = 6;
 
 		private static string s_automationOverride;
@@ -55,11 +55,11 @@ namespace RiseAndSwine.Online
 		{
 			if (s_vanillaPrefsOverride != null)
 			{
-				return s_vanillaPrefsOverride.TryGetValue(Key, out string mocked) && !string.IsNullOrEmpty(mocked)
+				return s_vanillaPrefsOverride.TryGetValue(PrefsKeys.HatchInstallId, out string mocked) && !string.IsNullOrEmpty(mocked)
 					? mocked
 					: null;
 			}
-			string existing = PlayerPrefs.GetString(Key, string.Empty);
+			string existing = PlayerPrefs.GetString(PrefsKeys.HatchInstallId, string.Empty);
 			return string.IsNullOrEmpty(existing) ? null : existing;
 		}
 
@@ -96,18 +96,18 @@ namespace RiseAndSwine.Online
 		{
 			if (s_vanillaPrefsOverride != null)
 			{
-				if (!s_vanillaPrefsOverride.TryGetValue(Key, out string mocked) || string.IsNullOrEmpty(mocked))
+				if (!s_vanillaPrefsOverride.TryGetValue(PrefsKeys.HatchInstallId, out string mocked) || string.IsNullOrEmpty(mocked))
 				{
 					mocked = Guid.NewGuid().ToString("N");
-					s_vanillaPrefsOverride[Key] = mocked;
+					s_vanillaPrefsOverride[PrefsKeys.HatchInstallId] = mocked;
 				}
 				return mocked;
 			}
-			string installId = PlayerPrefs.GetString(Key, string.Empty);
+			string installId = PlayerPrefs.GetString(PrefsKeys.HatchInstallId, string.Empty);
 			if (string.IsNullOrEmpty(installId))
 			{
 				installId = Guid.NewGuid().ToString("N");
-				PlayerPrefs.SetString(Key, installId);
+				PlayerPrefs.SetString(PrefsKeys.HatchInstallId, installId);
 				PlayerPrefs.Save();
 			}
 			return installId;

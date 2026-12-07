@@ -133,6 +133,9 @@ internal static class SelfTest
 		("a requested attribute missing", Fields, Renamed.Replace("\t[LevelDataName(\"m_limit\")]\n", ""), false),
 		("a requested attribute with another name", Fields, Renamed.Replace("(\"speed\")", "(\"velocity\")"), false),
 		("an attribute nobody asked for", Fields, Renamed.Replace("\tint count;", "\t[System.NonSerialized]\n\tint count;"), false),
+		("the LevelDataName using inserted", Fields, "using RiseAndSwine.Core;\n" + Renamed, true),
+		("the LevelDataName using already there", "using RiseAndSwine.Core;\n" + Fields, "using RiseAndSwine.Core;\n" + Renamed, true),
+		("a using of another RiseAndSwine namespace inserted", Fields, "using RiseAndSwine.Levels;\n" + Renamed, false),
 		("another using inserted", Fields, Renamed.Replace("using UnityEngine.Serialization;\n", "using UnityEngine.Serialization;\nusing System;\n"), false),
 	};
 
@@ -362,8 +365,8 @@ internal static class SelfTest
 				+ "int Use() => {a}(1) + {b}(\"a\"); }";
 			const string iterator = "using System.Collections.Generic; class I { IEnumerable<int> {0}() { yield return 1; } object Use() => {0}(); }";
 			const string generic = "class G<T> { T {0}; T {1}() => {0}; static int Use() => new G<int>().{1}() + new G<int>().{0}; }";
-			const string level = "[System.AttributeUsage(System.AttributeTargets.Field | System.AttributeTargets.Property, AllowMultiple = true)] "
-				+ "public sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string name) { } }\n";
+			const string level = "namespace RiseAndSwine.Core { [System.AttributeUsage(System.AttributeTargets.Field | System.AttributeTargets.Property, AllowMultiple = true)] "
+				+ "public sealed class LevelDataNameAttribute : System.Attribute { public LevelDataNameAttribute(string name) { } } }\n";
 			const string wpf = "public class W { public object {0} { get { return null; } set { } } public int {1}; } "
 				+ "public class D : W { int M() { {0} = this.{0}; return {1} + {2}; } }";
 			static string Wpf(string property, string field, string constant) => wpf.Replace("{0}", property).Replace("{1}", field).Replace("{2}", constant);
@@ -399,7 +402,7 @@ internal static class SelfTest
 				("[FormerlySerializedAs] nobody asked for", Serialized + "int speed; }",
 					Serialized + "[FormerlySerializedAs(\"speed\")] int velocity; }", new[] { M("F:S.speed", "velocity") }, false),
 				("[LevelDataName] inserted as asked", level + "class L { public float m_limit; }",
-					level + "class L { [LevelDataName(\"m_limit\")] public float Limit; }", new[] { M("F:L.m_limit", "Limit", level: true) }, true),
+					level + "class L { [RiseAndSwine.Core.LevelDataName(\"m_limit\")] public float Limit; }", new[] { M("F:L.m_limit", "Limit", level: true) }, true),
 				("a mapped member the base does not have", "class S { int speed; }", "class S { int speed; }", new[] { M("F:S.velocity", "speed") }, false),
 				("a property with accessors renamed as mapped", Wpf("animation", "count", "1"), Wpf("CachedAnimation", "count", "1"), cached, true),
 				("a property renamed as mapped, with another change", Wpf("animation", "count", "1"), Wpf("CachedAnimation", "count", "2"), cached, false),

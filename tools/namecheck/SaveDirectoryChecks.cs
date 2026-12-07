@@ -66,7 +66,7 @@ internal static class SaveDirectoryChecks
 			foreach (string[] symbols in PhysicsQueryChecks.SymbolSets(text))
 			{
 				var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
-				parses.Add((relative, CSharpSyntaxTree.ParseText(text, options, path: file).GetCompilationUnitRoot()));
+				parses.Add((relative, Sources.Parse(text, options, file).GetCompilationUnitRoot()));
 			}
 		}
 
@@ -341,7 +341,7 @@ internal static class SaveDirectoryChecks
 			foreach (string[] symbols in PhysicsQueryChecks.SymbolSets(text))
 			{
 				var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
-				parses.Add((relative, CSharpSyntaxTree.ParseText(text, options, path: fullPath).GetCompilationUnitRoot()));
+				parses.Add((relative, Sources.Parse(text, options, fullPath).GetCompilationUnitRoot()));
 			}
 		}
 

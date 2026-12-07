@@ -71,7 +71,7 @@ namespace RiseAndSwine.TestSupport
 				canClearInCurrentSession = InstallId.CanClearPlayerPrefs;
 				string first = InstallId.GetOrCreate();
 				string second = InstallId.GetOrCreate();
-				return first == second && mockStore.TryGetValue(InstallId.Key, out string stored) && stored == first
+				return first == second && mockStore.TryGetValue(PrefsKeys.HatchInstallId, out string stored) && stored == first
 					? first
 					: null;
 			}
@@ -124,7 +124,7 @@ namespace RiseAndSwine.TestSupport
 			Directory.CreateDirectory(directory);
 			string progressPath = Path.Combine(directory, "Progress.dat");
 			var progress = new SettingsData(progressPath, true, ProgressKey);
-			progress.SetInt("GameProgress_initialized", 1);
+			progress.SetInt(ProgressKeys.GameProgressInitialized, 1);
 			progress.SetInt(StarsKey, olderBackupStars);
 			progress.Save();
 			progress.BackupData();
@@ -171,7 +171,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		/// <summary>Loads an integer key via real <c>SettingsData.Load()</c> in the active save folder.</summary>
-		public static int LoadSessionProgressInt(string key, int fallback)
+		public static int LoadSessionProgressInt([SaveKey] string key, int fallback)
 		{
 			var progress = new SettingsData(Path.Combine(WPFPrefs.PersistentDataPath, "Progress.dat"), true, ProgressKey);
 			progress.Load();

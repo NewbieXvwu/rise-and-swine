@@ -12,18 +12,36 @@ namespace NameCheck;
 /// </summary>
 internal static class SelfTest
 {
-	public static int Run(string root)
+	/// <summary>
+	/// Runs the self-test. Without a shard, checks the parity and style cases
+	/// here and runs the fixture cases in worker processes (SelfTestShards);
+	/// with one, runs that worker's share of the fixture cases.
+	/// </summary>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
 	{
-		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
+		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
-			var failures = GameCodeParity(root);
-			var parityFailures = failures.Count;
-			CheckStyle(fixture, failures);
-			if (failures.Count > parityFailures)
+			var failures = new List<string>();
+			if (shard == null)
 			{
-				Console.Error.WriteLine(string.Join('\n', failures));
-				return 1;
+				failures = GameCodeParity(root);
+				var parityFailures = failures.Count;
+				CheckStyle(fixture, failures);
+				if (failures.Count > parityFailures)
+				{
+					Console.Error.WriteLine(string.Join('\n', failures));
+					return 1;
+				}
+				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (count > 1)
+				{
+					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
+				}
+			}
+			else
+			{
+				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
 			WriteLevelInitReads(fixture);
@@ -1221,14 +1239,134 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"insert a BasePart.PartType member",
-				() => Replace(basePart, "\t\tBalloon,\n\t\tBalloons2,\n", "\t\tBalloon,\n\t\tInserted,\n\t\tBalloons2,\n"),
+				() => Replace(basePart, "\t\tBalloon = 1,\n", "\t\tBalloon = 1,\n\t\tInserted = 50,\n"),
 				Restorer(basePart),
-				"part-types string \"Inserted = 2\" is new",
-				"part-types string \"Balloons2 = 3\" is new",
+				"part-types string \"Inserted = 50\" is new",
 				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
-				// every later member is renumbered
-				"part-types string \"",
-				"tools/namecheck/expected/part-types.txt: \"");
+				// a new part integer needs a row in the frozen table
+				"BasePart.PartType.Inserted has no row in LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartType member",
+				() => Replace(basePart, "\t\tBalloons2 = 2,\n", "\t\tBalloons2 = 50,\n"),
+				Restorer(basePart),
+				"part-types string \"Balloons2 = 50\" is new",
+				"part-types.txt: \"Balloons2 = 2\" is listed but no longer used",
+				"LegacyPartIds row 2 Balloons2: BasePart.PartType.Balloons2 is 50");
+
+			var legacyPartIds = Script(fixture, "LegacyPartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyPartIds row",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row \"2 Balloons2 rs:balloons_two\" is not in tools/namecheck/expected/legacy-part-ids.txt",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyPartIds rows the same ID",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloon\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds has 2 rows with the ID rs:balloon",
+				"LegacyPartIds row \"2 Balloons2 rs:balloon\" is not in",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"delete a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(2, \"Balloons2\", \"rs:balloons_2\"),\n", ""),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.Balloons2 has no row in LegacyPartIds",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"write a LegacyPartIds ID that is not a resource ID",
+				() => Replace(legacyPartIds, "\"rs:fan\"", "\"rs:Fan\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row 4 Fan: \"rs:Fan\" is not a valid ID",
+				"LegacyPartIds row \"4 Fan rs:Fan\" is not in",
+				"legacy-part-ids.txt: \"4 Fan rs:fan\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give BasePart.PartType.MAX a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(49, \"MAX\", \"rs:max\"),\n"),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.MAX is not a part and has no row",
+				"LegacyPartIds row \"49 MAX rs:max\" is not in");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(BasePart.PartType.Fan), \"rs:fan\")"),
+				Restorer(legacyPartIds),
+				"a LegacyPartIds row must be written as literals");
+			Check(
+				fixture,
+				failures,
+				"write the LegacyPartIds table outside its initializer",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_rows[0] = default;\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.s_rows is written here");
+			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row outside the table",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_byInteger.Add(49, new Row(49, \"MAX\", \"rs:max\"));\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+			var partIds = Script(fixture, "PartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row in another file",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tpublic static readonly LegacyPartIds.Row Extra = new LegacyPartIds.Row(49, \"MAX\", \"rs:max\");\n"),
+				Restorer(partIds),
+				"PartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+
+			// The boundary files of known-part-type-uses.txt are pinned by path
+			// and by their one top-level type.
+			var partIdsNamespace = NamespacePrefix(partIds).TrimEnd('.');
+			var boundaryProbe = Path.Combine(fixture, ProbeFolder, "SelfTestBoundaryProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a PartIds class in another namespace and file",
+				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(boundaryProbe),
+				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+			Check(
+				fixture,
+				failures,
+				"add a second top-level type to a boundary file",
+				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+				Restorer(partIds),
+				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"/PartIds.cs:");
+			if (partIdsNamespace.Length > 0)
+			{
+				Check(
+					fixture,
+					failures,
+					"move a boundary type to another namespace",
+					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
+					Restorer(partIds),
+					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"/PartIds.cs:");
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"nest a type that names BasePart.PartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			Check(
@@ -1327,26 +1465,28 @@ internal static class SelfTest
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
+			var progressKeys = Script(fixture, "ProgressKeys.cs");
 			Check(
 				fixture,
 				failures,
 				"change a save key string.Concat builds",
-				() => Replace(gameProgress, "\"star_effect_ep_\",", "\"star_effect_episode_\","),
-				Restorer(gameProgress),
+				() => Replace(progressKeys, "\"star_effect_ep_\",", "\"star_effect_episode_\","),
+				Restorer(progressKeys),
 				"gameprogress string \"star_effect_episode_{}_row_{}\" is new",
 				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
 
 			var compactEpisodeSelector = Script(fixture, "CompactEpisodeSelector.cs");
+			var settingsKeys = Script(fixture, "SettingsKeys.cs");
 			Check(
 				fixture,
 				failures,
-				"change a save key in a static field another class reads",
-				() => Replace(compactEpisodeSelector, "CurrentEpisodeKey = \"CurrentEpisode\"", "CurrentEpisodeKey = \"CurrentEpisodeName\""),
-				Restorer(compactEpisodeSelector),
+				"change a save key another class reads from a catalogue",
+				() => Replace(settingsKeys, "CurrentEpisode = \"CurrentEpisode\"", "CurrentEpisode = \"CurrentEpisodeName\""),
+				Restorer(settingsKeys),
 				"usersettings string \"CurrentEpisodeName\" is new",
 				"usersettings.txt: \"CurrentEpisode\" is listed but no longer used");
 
@@ -1355,8 +1495,16 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change a save key passed to a constructor",
-				() => Replace(graphicsOptions, "new Option<int>(\"rs_gfx_msaa\"", "new Option<int>(\"rs_msaa\""),
+				() => Replace(graphicsOptions, "new Option<int>(SettingsKeys.GfxMsaa", "new Option<int>(\"rs_msaa\""),
 				Restorer(graphicsOptions),
+				"usersettings string \"rs_msaa\" is new");
+
+			Check(
+				fixture,
+				failures,
+				"change the text of a catalogue's key",
+				() => Replace(settingsKeys, "GfxMsaa = \"rs_gfx_msaa\"", "GfxMsaa = \"rs_msaa\""),
+				Restorer(settingsKeys),
 				"usersettings string \"rs_msaa\" is new",
 				"usersettings.txt: \"rs_gfx_msaa\" is listed but no longer used");
 
@@ -1384,18 +1532,13 @@ internal static class SelfTest
 				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlot.State};{LootCrateType};new\" is new",
 				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new\" is listed but no longer used");
 
-			var dailyChallenge = Script(fixture, "DailyChallenge.cs");
-			var screenshotCapture = Script(fixture, "ScreenshotCapture.cs");
+			var timerIds = Script(fixture, "ProgressTimerIds.cs");
 			Check(
 				fixture,
 				failures,
 				"change a timer id TimeManager saves",
-				() =>
-				{
-					Replace(dailyChallenge, "\"daily_challenge_timer\"", "\"daily_timer\"");
-					Replace(screenshotCapture, "\"daily_challenge_timer\"", "\"daily_timer\"");
-				},
-				Restorer(dailyChallenge, screenshotCapture),
+				() => Replace(timerIds, "\"daily_challenge_timer\"", "\"daily_timer\""),
+				Restorer(timerIds),
 				"gameprogress string \"timer daily_timer\" is new",
 				"gameprogress.txt: \"timer daily_challenge_timer\" is listed but no longer used");
 
@@ -1407,13 +1550,12 @@ internal static class SelfTest
 				Restorer(lootCrateSlot),
 				"gameprogress string \"LootCrateSlot_{} split ';'\" is new");
 
-			var timeManager = Script(fixture, "TimeManager.cs");
 			Check(
 				fixture,
 				failures,
-				"change the part a wrapper adds to a save key",
-				() => Replace(timeManager, "\"date\"", "\"expiry\""),
-				Restorer(timeManager),
+				"change the part a key family adds to a timer's key",
+				() => Replace(progressKeys, "timerId, \"date\")", "timerId, \"expiry\")"),
+				Restorer(progressKeys),
 				"gameprogress string \"{}_expiry\" is new",
 				"gameprogress.txt: \"{}_date\" is listed but no longer used");
 
@@ -1421,12 +1563,17 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"assign a static key field from a fully qualified helper",
-				() => Replace(compactEpisodeSelector, "\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n",
-					"\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n\n" +
-					"\tstatic CompactEpisodeSelector()\n\t{\n\t\tCurrentSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
-					"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
-					"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n"),
-				Restorer(compactEpisodeSelector),
+				() =>
+				{
+					Replace(compactEpisodeSelector, "\tprivate bool m_focusIsReset;\n",
+						"\tprivate bool m_focusIsReset;\n\n" +
+						"\tpublic static string SandboxEpisodeKey = SettingsKeys.CurrentSandboxEpisodeIndex;\n\n" +
+						"\tstatic CompactEpisodeSelector()\n\t{\n\t\tSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
+						"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
+						"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n");
+					Replace(Script(fixture, "CompactEpisodeTarget.cs"), "SettingsKeys.CurrentSandboxEpisodeIndex", "CompactEpisodeSelector.SandboxEpisodeKey");
+				},
+				Restorer(compactEpisodeSelector, Script(fixture, "CompactEpisodeTarget.cs")),
 				"usersettings string \"CurrentSandboxSelection\" is new");
 
 			Check(
@@ -1435,8 +1582,8 @@ internal static class SelfTest
 				// `: this(...)` and a derived class's `: base(...)` bind the same
 				// way; a new type here would also trip the global-type ratchet.
 				"pass a save key to another constructor",
-				() => Replace(graphicsOptions, "\t\tpublic Option(string key, T defaultValue)\n",
-					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option(string key, T defaultValue)\n"),
+				() => Replace(graphicsOptions, "\t\tpublic Option([SaveKey] string key, T defaultValue)\n",
+					"\t\tpublic Option(T defaultValue) : this(\"rs_review_base_msaa\", defaultValue)\n\t\t{\n\t\t}\n\n\t\tpublic Option([SaveKey] string key, T defaultValue)\n"),
 				Restorer(graphicsOptions),
 				"usersettings string \"rs_review_base_msaa\" is new");
 
@@ -1444,9 +1591,9 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"format the numbers of a save key",
-				() => Replace(gameProgress, "string.Concat(new object[]\n\t\t{\n\t\t\t\"star_effect_ep_\",\n\t\t\tepisodeIndex,\n\t\t\t\"_row_\",\n\t\t\trow\n\t\t})",
+				() => Replace(progressKeys, "string.Concat(new object[] { \"star_effect_ep_\", episodeIndex, \"_row_\", row })",
 					"$\"star_effect_ep_{episodeIndex:D4}_row_{row:D4}\""),
-				Restorer(gameProgress),
+				Restorer(progressKeys),
 				"gameprogress string \"star_effect_ep_{:D4}_row_{:D4}\" is new",
 				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
 
@@ -1578,6 +1725,16 @@ internal static class SelfTest
 				return 1;
 			}
 
+			if (shard != null)
+			{
+				SelfTestShards.Report(s_cases, s_casesRun, s_breakages, s_cleanChanges, s_groupsRun);
+				return 0;
+			}
+			if (FirstWorkerGroups.Except(s_groupsRun).ToList() is { Count: > 0 } missed)
+			{
+				Console.Error.WriteLine($"namecheck self-test: did not run {string.Join(", ", missed)}");
+				return 1;
+			}
 			Console.WriteLine($"Namecheck self-test passed ({s_breakages} deliberate breakages detected, {s_cleanChanges} harmless changes accepted).");
 			return 0;
 		}
@@ -1605,6 +1762,48 @@ internal static class SelfTest
 	private static int s_breakages;
 
 	private static int s_cleanChanges;
+
+	// Every worker runs the setup between the fixture cases, and the cases
+	// numbered (in the order they come) Index, Index + Count, ... themselves.
+	private static (int Index, int Count) s_shard = (0, 1);
+
+	private static int s_cases;
+
+	private static int s_casesRun;
+
+	// The groups of cases a single worker runs together, in order (the ones
+	// against a Git base), are not numbered. Each reports that it ran to the
+	// end, and the self-test fails unless every group on this list did.
+	private const string PartTypeGroup = "part type uses against a Git base";
+
+	private const string ModdingApiGroup = "modding API versions against a Git base";
+
+	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup };
+
+	private static readonly List<string> s_groupsRun = new();
+
+	/// <summary>True in the worker that runs the group.</summary>
+	private static bool FirstWorker(string group)
+	{
+		if (s_shard.Index != 0)
+		{
+			return false;
+		}
+		SelfTestShards.Started(group);
+		return true;
+	}
+
+	/// <summary>Numbers the next fixture case; true when this worker runs it.</summary>
+	private static bool Mine(string name)
+	{
+		if (s_cases++ % s_shard.Count != s_shard.Index)
+		{
+			return false;
+		}
+		s_casesRun++;
+		SelfTestShards.Started(name);
+		return true;
+	}
 
 	private static void CheckStyle(string root, List<string> failures)
 	{
@@ -1824,6 +2023,366 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckSaveKeySources(root, failures);
+	}
+
+	// Save keys (SaveKeySources): each untrusted key and key family argument
+	// is one finding, each malformed catalogue member an error, and the
+	// forwarding a real timer store does (restore, create, write back) and
+	// a constructor parameter kept in a field are accepted.
+	private static void CheckSaveKeySources(string root, List<string> failures)
+	{
+		var source = """
+			using UnityEngine;
+			using Prefs = UnityEngine.PlayerPrefs;
+			namespace RiseAndSwine.Saves
+			{
+				[System.AttributeUsage(System.AttributeTargets.Parameter)] public sealed class SaveKeyAttribute : System.Attribute { }
+				[System.AttributeUsage(System.AttributeTargets.Method)] public sealed class SaveKeySourceAttribute : System.Attribute { }
+				public static class ProgressKeys
+				{
+					public const string Scrap = "Scrap";
+					public const string Joined = "Scr" + "ap";
+					public static string Level(string levelName) => levelName + "_completed";
+					public static string Row(int episode, int row) => string.Concat(new object[] { "star_ep_", episode, "_row_", row });
+					public static string Timer(string timerId) => string.Format("{0}_{1}", timerId, "date");
+					public static string Named(string levelName) => levelName + nameof(Level);
+					public static string Typed(System.DayOfWeek day) => "day_" + day;
+					public static string Block(string levelName) { return levelName; }
+					public static string Defaulted(string levelName = "Level_01") => levelName;
+				}
+				public static class SettingsKeys { public static string Page(string scene) => scene + "_active_page"; }
+				public static class PrefsKeys { }
+				public static class ProgressTimerIds { public const string Daily = "daily_challenge_timer"; }
+				public static class Store
+				{
+					public static int GetInt([SaveKey] string key, int fallback = 0) => fallback;
+					public static void SetInt([SaveKey] string key, int value) { }
+					public static void Put([SaveKey] string key, int value) { }
+					public static void Put([SaveKey] string key, float value) { }
+					[SaveKeySource] public static string[] GetIds() => new string[0];
+					public static void SetIds([SaveKey] string[] ids) { }
+				}
+				public enum Crate { Wood, Gold }
+				public sealed class Timers
+				{
+					private System.Collections.Generic.Dictionary<string, int> m_timers = new System.Collections.Generic.Dictionary<string, int>();
+					public void Create([SaveKey] string id) { m_timers.Add(id, 1); Save(); }
+					public void Restore()
+					{
+						string[] ids = Store.GetIds();
+						for (int i = 0; i < ids.Length; i++)
+						{
+							m_timers.Add(ids[i], Store.GetInt(ProgressKeys.Timer(ids[i])));
+						}
+					}
+					private void Save()
+					{
+						var list = new System.Collections.Generic.List<string>();
+						foreach (string id in m_timers.Keys)
+						{
+							list.Add(id);
+						}
+						Store.SetIds(list.ToArray());
+						for (int j = 0; j < list.Count; j++)
+						{
+							Store.SetInt(list[j], 0);
+						}
+					}
+				}
+				public sealed class Option
+				{
+					public Option([SaveKey] string key) { m_key = key; }
+					private readonly string m_key;
+					public int Load() => Store.GetInt(m_key);
+				}
+				public sealed class Callers
+				{
+					private static readonly string s_level = "Level_01";
+					private string m_episode = "Episode_01";
+					private string m_unassigned;
+					[SerializeField] private string m_serialized = ProgressKeys.Scrap;
+					private System.Collections.Generic.Dictionary<string, string> m_names = new System.Collections.Generic.Dictionary<string, string>();
+					private string LevelName => "Level_01";
+					private string LevelText() => "Level_01";
+					private string Episode => m_episode;
+					private string InitLevel { get; } = "Level_01";
+					private static string StaticLevel { get; } = "Level_01";
+					public static string PublicLevel { get; set; }
+					private string MutableLevel { get; set; } = "Level_01";
+					private static readonly string[] s_levels = { "Level_01" };
+					private static string Same(string text) => text;
+					private static bool TryLevel(string scene, out string level)
+					{
+						level = scene;
+						return true;
+					}
+					private static bool TryText(out string level)
+					{
+						level = "Level_01";
+						return true;
+					}
+					private static bool TryKey([SaveKey] string scene, out string level)
+					{
+						level = scene;
+						return true;
+					}
+					private static bool TryCatalogue(out string key)
+					{
+						key = ProgressKeys.Scrap;
+						return true;
+					}
+					private string InitOnly { get; init; } = "Level_01";
+					private string PrivateSet { get; private set; } = "Level_01";
+					// HOPS
+					public void Clean(string sceneName, int index)
+					{
+						Store.GetInt(ProgressKeys.Scrap);
+						Store.GetInt(key: ProgressKeys.Level(sceneName));
+						Store.GetInt(ProgressKeys.Row(index, index));
+						new Option(ProgressKeys.Scrap);
+						new Timers().Create(ProgressTimerIds.Daily);
+						string key = ProgressKeys.Scrap;
+						if (index > 0)
+						{
+							key = ProgressKeys.Level(sceneName);
+						}
+						Store.SetInt(key, 1);
+						Store.SetInt(ProgressKeys.Level(index.ToString()), 1);
+						Store.SetInt(SettingsKeys.Page(index > 1 ? sceneName : ProgressKeys.Scrap), 1);
+						Store.GetInt(ProgressKeys.Level(m_episode));
+						Store.GetInt(ProgressKeys.Level(Episode));
+						Store.GetInt(ProgressKeys.Level(Missing.Name(sceneName)));
+						Prefs.GetString(ProgressKeys.Scrap);
+						Store.GetInt(ProgressKeys.Level(sceneName ?? m_episode));
+						Store.GetInt(ProgressKeys.Level(Same(sceneName)));
+						Store.GetInt(ProgressKeys.Level(MutableLevel));
+						Store.GetInt(ProgressKeys.Level(sceneName.Trim()));
+						if (TryLevel(sceneName, out var level))
+						{
+							Store.GetInt(ProgressKeys.Level(level));
+						}
+						var names = new System.Collections.Generic.List<string>();
+						names.Add(sceneName);
+						Store.GetInt(ProgressKeys.Level(names[0]));
+						if (TryKey(ProgressKeys.Scrap, out var keyed))
+						{
+							Store.GetInt(keyed);
+						}
+						TryCatalogue(out var catalogued);
+						Store.GetInt(catalogued);
+						string[] braced = { sceneName };
+						Store.GetInt(ProgressKeys.Level(braced[0]));
+						var sceneList = new System.Collections.Generic.List<string> { sceneName };
+						Store.GetInt(ProgressKeys.Level(sceneList[0]));
+						string[] keyArray = { ProgressKeys.Scrap };
+						Store.GetInt(keyArray[0]);
+						var keyList = new System.Collections.Generic.List<string> { ProgressKeys.Scrap };
+						Store.GetInt(keyList[0]);
+						var keyCounts = new System.Collections.Generic.Dictionary<string, int> { { ProgressKeys.Scrap, 1 } };
+						foreach (string counted in keyCounts.Keys)
+						{
+							Store.GetInt(counted);
+						}
+						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
+					}
+					public void Dirty(string sceneName, Crate crate, int index)
+					{
+						Store.GetInt("Scrap");
+						Store.SetInt(value: 1, key: "Scrap");
+						new Option("rs_gfx_msaa");
+						new Timers().Create("daily_challenge_timer");
+						Store.GetInt(ProgressKeys.Timer("daily_challenge_timer"));
+						Store.GetInt(ProgressKeys.Level(crate.ToString()));
+						Store.GetInt(ProgressKeys.Level(nameof(Dirty)));
+						Store.GetInt(SettingsKeys.Page(sceneName + "_1"));
+						string name = sceneName;
+						if (sceneName == null)
+						{
+							name = crate.ToString();
+						}
+						Store.GetInt(ProgressKeys.Level(name));
+						string key = ProgressKeys.Scrap;
+						key = sceneName;
+						Store.GetInt(key);
+						Store.GetInt(sceneName);
+						Store.Put(ProgressKeys.Scrap, Missing.Value);
+						PlayerPrefs.SetString("hatch_install_id", "");
+						UnityEngine.PlayerPrefs.GetString(PrefsKeys.Missing);
+						Prefs.SetString(value: "", key: "rs_prefs_named");
+						Store.GetInt(m_unassigned);
+						Store.GetInt(m_serialized);
+						if (crate is object boxed && boxed is string pattern)
+						{
+							Store.GetInt(pattern);
+						}
+						var (first, second) = (ProgressKeys.Scrap, sceneName);
+						Store.GetInt(first);
+						m_names.Add(ProgressKeys.Scrap, sceneName);
+						Store.GetInt(m_names[ProgressKeys.Scrap]);
+						Store.GetInt(ProgressKeys.Level(string.Empty));
+						Store.GetInt(ProgressKeys.Level(s_level));
+						Store.GetInt(ProgressKeys.Level(LevelName));
+						Store.GetInt(ProgressKeys.Level(LevelText()));
+						Store.GetInt(ProgressKeys.Level(second switch { null => sceneName, _ => second }));
+						Store.GetInt(ProgressKeys.Level(sceneName?.Trim()));
+						Store.GetInt(ProgressKeys.Level(Missing.Name("Level_01")));
+						Store.GetInt(ProgressKeys.Level(InitLevel));
+						Store.GetInt(ProgressKeys.Level(StaticLevel));
+						Store.GetInt(ProgressKeys.Level(PublicLevel));
+						Store.GetInt(ProgressKeys.Level("Level_01".ToString()));
+						Store.GetInt(ProgressKeys.Level(InitLevel.ToString()));
+						Store.GetInt(ProgressKeys.Level(index.ToString("D4")));
+						Store.GetInt(ProgressKeys.Level("Level_01".Trim()));
+						Store.GetInt(ProgressKeys.Level(string.Intern("Level_01")));
+						Store.GetInt(ProgressKeys.Level((new[] { "Level_01" })[0]));
+						Store.GetInt(ProgressKeys.Level(s_levels[0]));
+						string[] levels = { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(levels[0]));
+						var levelList = new System.Collections.Generic.List<string>();
+						levelList.Add("Level_01");
+						Store.GetInt(ProgressKeys.Level(levelList[0]));
+						Store.GetInt(ProgressKeys.Level(m_names[sceneName]));
+						Store.GetInt(ProgressKeys.Level(Same("Level_01")));
+						Store.GetInt(ProgressKeys.Level(sceneName ?? "Level_01"));
+						if (TryText(out var text))
+						{
+							Store.GetInt(ProgressKeys.Level(text));
+						}
+						string tupled = ProgressKeys.Scrap;
+						string other = sceneName;
+						(tupled, other) = ("Scrap", sceneName);
+						Store.GetInt(tupled);
+						var byName = new System.Collections.Generic.Dictionary<string, int>();
+						byName.Add(value: 1, key: "Scrap");
+						foreach (string stored in byName.Keys)
+						{
+							Store.GetInt(stored);
+						}
+						var inserted = new System.Collections.Generic.List<string>();
+						inserted.Insert(item: "Scrap", index: 0);
+						Store.GetInt(inserted[0]);
+						var grown = new System.Collections.Generic.List<string>();
+						grown.Add(ProgressKeys.Scrap);
+						grown[0] += "_1";
+						Store.GetInt(grown[0]);
+						string[] sized = new string[1];
+						Store.GetInt(sized[0]);
+						if (TryText(out var textKey))
+						{
+							Store.GetInt(textKey);
+						}
+						Store.GetInt(ProgressKeys.Level(Same(Same("Level_01"))));
+						string[] bracedText = { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(bracedText[0]));
+						var textList = new System.Collections.Generic.List<string> { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(textList[0]));
+						var keyText = new System.Collections.Generic.List<string> { "Scrap" };
+						Store.GetInt(keyText[0]);
+						Store.GetInt(ProgressKeys.Level(InitOnly));
+						Store.GetInt(ProgressKeys.Level(PrivateSet));
+						string nestedKey = ProgressKeys.Scrap;
+						string inner = sceneName;
+						((nestedKey, inner), other) = (("Scrap", sceneName), sceneName);
+						Store.GetInt(nestedKey);
+						Store.GetInt(ProgressKeys.Level(Hop0("Level_01")));
+					}
+				}
+				public sealed class SettingsData
+				{
+					public void SetInt([SaveKey] string key, int value) { }
+					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+			}
+			""";
+		// A diamond of game methods, each calling the next twice: followed
+		// once per method and argument result, not once per path (2^20).
+		const int Hops = 20;
+		var hops = new StringBuilder();
+		for (var hop = 0; hop < Hops; hop++)
+		{
+			hops.Append($"\t\tprivate static string Hop{hop}(string s) => s.Length > 0 ? Hop{hop + 1}(s) : Hop{hop + 1}(s);\n");
+		}
+		hops.Append($"\t\tprivate static string Hop{Hops}(string s) => s;\n");
+		if (!source.Contains("\t\t// HOPS\n", StringComparison.Ordinal))
+		{
+			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
+		}
+		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
+		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var timer = System.Diagnostics.Stopwatch.StartNew();
+		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		s_breakages++;
+		if (timer.Elapsed > TimeSpan.FromSeconds(10))
+		{
+			failures.Add($"style save-key-source: the probe took {timer.Elapsed.TotalSeconds:0.0} s; a diamond of calls is followed once per path");
+		}
+		var expected = new Dictionary<string, string[]>
+		{
+			[SaveKeySources.SourceRule] =
+			[
+				"save key `\"Scrap\"`", "save key `\"Scrap\"`", "save key `\"rs_gfx_msaa\"`", "save key `\"daily_challenge_timer\"`",
+				"key family argument `\"daily_challenge_timer\"` of ProgressKeys.Timer", "key family argument `crate.ToString()` of ProgressKeys.Level",
+				"key family argument `nameof(Dirty)` of ProgressKeys.Level", "key family argument `sceneName + \"_1\"` of SettingsKeys.Page",
+				"key family argument `name` of ProgressKeys.Level", "save key `key`", "save key `sceneName`",
+				"save key `\"hatch_install_id\"`", "save key `PrefsKeys.Missing`",
+				"save key `\"rs_prefs_named\"`", "save key `m_unassigned`", "save key `m_serialized`", "save key `pattern`", "save key `first`",
+				"save key `m_names[ProgressKeys.Scrap]`", "key family argument `string.Empty` of ProgressKeys.Level",
+				"key family argument `s_level` of ProgressKeys.Level", "key family argument `LevelName` of ProgressKeys.Level",
+				"key family argument `LevelText()` of ProgressKeys.Level",
+				"key family argument `second switch {",
+				"key family argument `sceneName?.Trim()` of ProgressKeys.Level", "key family argument `Missing.Name(\"Level_01\")` of ProgressKeys.Level",
+				"key family argument `InitLevel` of", "key family argument `StaticLevel` of", "key family argument `PublicLevel` of",
+				"key family argument `\"Level_01\".ToString()` of", "key family argument `InitLevel.ToString()` of",
+				"key family argument `index.ToString(\"D4\")` of", "key family argument `\"Level_01\".Trim()` of",
+				"key family argument `string.Intern(\"Level_01\")` of", "key family argument `(new[] { \"Level_01\" })[0]` of",
+				"key family argument `s_levels[0]` of", "key family argument `levels[0]` of", "key family argument `levelList[0]` of",
+				"key family argument `m_names[sceneName]` of", "key family argument `Same(\"Level_01\")` of",
+				"key family argument `sceneName ?? \"Level_01\"` of", "key family argument `text` of",
+				"save key `tupled`", "save key `stored`", "save key `inserted[0]`", "save key `grown[0]`", "save key `sized[0]`",
+				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
+				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
+				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
+			],
+			[SaveKeySources.CatalogueRule] =
+			[
+				"ProgressKeys.Joined must be a public const string set to one string literal",
+				"ProgressKeys.Named: `nameof(Level)` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"ProgressKeys.Typed: parameter day must be a string, int, object or SaveName",
+				"ProgressKeys.Block must be a public static string method with an expression body",
+				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
+			],
+			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`"],
+		};
+		foreach (var (rule, items) in expected)
+		{
+			s_breakages++;
+			var actual = found.Where(hit => hit.Key.Rule == rule).Select(hit => hit.Item).ToList();
+			foreach (var item in items)
+			{
+				var match = actual.FindIndex(text => text.StartsWith(item, StringComparison.Ordinal));
+				if (match < 0)
+				{
+					failures.Add($"style {rule}: expected {item}; got {string.Join(" | ", actual)}");
+				}
+				else
+				{
+					actual.RemoveAt(match);
+				}
+			}
+			if (actual.Count > 0)
+			{
+				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
+			}
+		}
+		// Without one of the catalogues the rule cannot tell a key from text.
+		s_breakages++;
+		var renamed = CSharpSyntaxTree.ParseText(source.Replace("class PrefsKeys", "class PreferenceKeys", StringComparison.Ordinal), path: tree.FilePath);
+		if (!StyleChecks.Scan(root, [renamed], [renamed.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("key catalogue RiseAndSwine.Saves.PrefsKeys not found", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a renamed catalogue should be reported");
+		}
 	}
 
 	private static void Commit(string root, string message)
@@ -2290,6 +2849,34 @@ internal static class SelfTest
 				"ConfirmationPopupAction calls SendMessage by name",
 				"case Kind.ExitGame must be one call of a method of m_target and break",
 				"send-messages string \"ExitGame\" is new");
+			Check(
+				fixture,
+				failures,
+				"let a press action default log nothing",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", ""),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"dispatch an invalid press action kind through default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tgoto case Kind.ExitGame;\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"read a press action field in its default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(\"no kind \" + m_kind, this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must not use the action's field m_kind");
+			Check(
+				fixture,
+				failures,
+				"call a method in a press action default argument",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(name.ToUpper(), this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default may not call anything in its LogError arguments except nameof");
 		}
 		finally
 		{
@@ -2303,6 +2890,10 @@ internal static class SelfTest
 	// keeps its allowance; a deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
+		if (!FirstWorker(PartTypeGroup))
+		{
+			return;
+		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
 		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
 		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
@@ -2334,7 +2925,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -2359,6 +2950,64 @@ internal static class SelfTest
 			}
 			restoreList();
 		}
+		s_groupsRun.Add(PartTypeGroup);
+	}
+
+	// legacy-part-ids.txt against a Git base: a row of the base that is
+	// changed or deleted fails even when the table and the snapshot agree; a
+	// new row for a new part integer is accepted.
+	private static void CheckLegacyPartIdsAgainstBase(string fixture, List<string> failures, string basePart, string legacyPartIds)
+	{
+		var snapshot = Path.Combine(fixture, LegacyPartIdTable.SnapshotPath);
+		var restore = Restorer(snapshot, basePart, legacyPartIds);
+		RunGit(fixture, "add", LegacyPartIdTable.SnapshotPath);
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Legacy part IDs");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			LegacyPartIdTable.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"legacy part IDs: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\"");
+			Run(update: true);
+			Expect("change a row's ID in the table and the snapshot", Run(),
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"2 Balloons2 rs:balloons_2\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(8, \"Basket\", \"rs:basket\"),\n", "");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			Expect("delete a row from the table and the snapshot", Run(),
+				"BasePart.PartType.Basket has no row in LegacyPartIds",
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"8 Basket rs:basket\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterAdd)
+			{
+				failures.Add($"legacy part IDs: a row for a new part integer should be accepted: {string.Join(" | ", afterAdd)}");
+			}
+		}
+		finally
+		{
+			// The commit stays: it holds the snapshot as the fixture has it.
+			restore();
+		}
 	}
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
@@ -2370,6 +3019,10 @@ internal static class SelfTest
 		Action mutate,
 		Action cleanup)
 	{
+		if (!Mine(name))
+		{
+			return;
+		}
 		s_cleanChanges++;
 		// The reviewed initializer reads name the members they read, so a
 		// change that renames one is checked against the snapshot regenerated
@@ -2392,15 +3045,18 @@ internal static class SelfTest
 		}
 	}
 
-	/// <summary>Restores the files to their current contents.</summary>
+	/// <summary>
+	/// Restores the files to their current bytes, byte order mark included, so
+	/// each case starts from the same fixture whichever cases ran before it.
+	/// </summary>
 	private static Action Restorer(params string[] paths)
 	{
-		var saved = paths.Select(p => (p, File.ReadAllText(p))).ToList();
+		var saved = paths.Select(p => (p, File.ReadAllBytes(p))).ToList();
 		return () =>
 		{
-			foreach (var (path, text) in saved)
+			foreach (var (path, bytes) in saved)
 			{
-				File.WriteAllText(path, text);
+				File.WriteAllBytes(path, bytes);
 			}
 		};
 	}
@@ -2413,6 +3069,10 @@ internal static class SelfTest
 		Action? cleanup,
 		params string[] expected)
 	{
+		if (!Mine(name))
+		{
+			return;
+		}
 		s_breakages++;
 		// A breakage aimed at another check can also change which members
 		// level initializers read (a renamed field); its author would
@@ -2695,6 +3355,14 @@ internal static class SelfTest
 			},
 			() => Directory.Delete(nested, recursive: true));
 
+		// The cases against a Git base build on one another and on the commit
+		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
+		// runs them all.
+		if (!FirstWorker(ModdingApiGroup))
+		{
+			return;
+		}
+
 		// Against a base: the snapshot with the probe's API is committed (the
 		// probe file itself stays untracked), and each case regenerates the
 		// snapshot as its author would, so only the version rules can fail.
@@ -2909,6 +3577,7 @@ internal static class SelfTest
 			restoreOriginalSource();
 			restoreOriginalSnapshot();
 		}
+		s_groupsRun.Add(ModdingApiGroup);
 	}
 
 	private static void ReplaceOnce(string path, string oldText, string newText)
