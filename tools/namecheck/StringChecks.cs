@@ -191,8 +191,17 @@ internal static class StringChecks
 			var semantic = model.Semantics(unit.SyntaxTree);
 			// The argument a call passes to a [SaveKey] parameter, bound by name
 			// or position (`SetBool(value: true, key: ...)`), on any receiver.
-			(IMethodSymbol Method, ExpressionSyntax Key)? Bound(SyntaxNode call) =>
-				semantic == null ? null : SaveKeySources.KeyArgument(semantic, call);
+			List<(IMethodSymbol Method, IParameterSymbol Parameter, ExpressionSyntax Key)> Bound(SyntaxNode call) =>
+				semantic == null ? new() : SaveKeySources.KeyArguments(semantic, call);
+			// One row per key argument; a call with several names each one.
+			void BoundSites(SyntaxNode call, string label)
+			{
+				var bound = Bound(call);
+				foreach (var (_, parameter, key) in bound)
+				{
+					Site(call, bound.Count > 1 ? $"{label}({parameter.Name})" : label, key);
+				}
+			}
 			void Site(SyntaxNode invocation, string method, ExpressionSyntax key)
 			{
 				if (keySites == null)
@@ -236,7 +245,7 @@ internal static class StringChecks
 					// the families built from them (see SaveKeys).
 					if (invocation.ArgumentList.Arguments.Count > 0)
 					{
-						var argument = Bound(invocation)?.Key ?? invocation.ArgumentList.Arguments[0].Expression;
+						var argument = Bound(invocation).Select(bound => bound.Key).FirstOrDefault() ?? invocation.ArgumentList.Arguments[0].Expression;
 						Site(invocation, method, argument);
 						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 						var keyPatterns = keys.Patterns(argument).ToList();
@@ -279,7 +288,7 @@ internal static class StringChecks
 				}
 				if (keys.TimerId(invocation) is { } timerId)
 				{
-					Site(invocation, "TimeManager." + method, Bound(invocation)?.Key ?? timerId);
+					Site(invocation, "TimeManager." + method, Bound(invocation).Select(bound => bound.Key).FirstOrDefault() ?? timerId);
 					var timerLine = timerId.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 					foreach (var id in keys.Patterns(timerId))
 					{
@@ -290,9 +299,9 @@ internal static class StringChecks
 				// Any other call into a [SaveKey] parameter: a SettingsData that is
 				// not GameProgress's or UserSettings' m_data, a game method that
 				// takes a key.
-				if (keySites != null && Bound(invocation) is { } other)
+				if (keySites != null && Bound(invocation) is [var (other, _, _), ..])
 				{
-					Site(invocation, $"{other.Method.ContainingType.Name}.{other.Method.Name}", other.Key);
+					BoundSites(invocation, $"{other.ContainingType.Name}.{other.Name}");
 				}
 				var first = FirstLiteral(invocation);
 				if (first == null)
@@ -373,9 +382,9 @@ internal static class StringChecks
 			// Constructors that take a key (GraphicsOptions' options).
 			foreach (var creation in unit.DescendantNodes().Where(node => node is BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax))
 			{
-				if (keySites != null && Bound(creation) is { } constructed)
+				if (keySites != null && Bound(creation) is [var (constructed, _, _), ..])
 				{
-					Site(creation, $"new {constructed.Method.ContainingType.Name}", constructed.Key);
+					BoundSites(creation, $"new {constructed.ContainingType.Name}");
 				}
 			}
 

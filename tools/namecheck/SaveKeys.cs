@@ -44,6 +44,10 @@ internal sealed class SaveKeys
 	// the other catalogues, see SaveKeySources), so a family call gives the
 	// same patterns its expression gave at the call site.
 	private Dictionary<IParameterSymbol, ExpressionSyntax?> _familyBindings = new(SymbolEqualityComparer.Default);
+	// For the listing only: the arguments of the key helpers being followed
+	// (`GetSlotIdentifier(index + 1)` lists `LootCrateSlot_{index + 1}`). A
+	// helper argument costs depth, so a recursive helper ends.
+	private Dictionary<IParameterSymbol, ExpressionSyntax?> _helperBindings = new(SymbolEqualityComparer.Default);
 	private readonly HashSet<ModelType> _enums = new();
 	private readonly Dictionary<(string Type, string Method), List<MethodDeclarationSyntax>> _methods = new();
 
@@ -185,6 +189,11 @@ internal sealed class SaveKeys
 		{
 			return familyArgument == null ? new List<string> { "{}" } : Build(familyArgument, depth);
 		}
+		if (expression is IdentifierNameSyntax && _helperBindings.Count > 0 && Bound(expression) is IParameterSymbol helperParameter &&
+			_helperBindings.TryGetValue(helperParameter.OriginalDefinition, out var helperArgument))
+		{
+			return helperArgument == null ? new List<string> { "{}" } : Build(helperArgument, depth + 1);
+		}
 		if (StringChecks.ConstantValue(expression, _constants) is { } constant)
 		{
 			return new List<string> { constant };
@@ -270,6 +279,23 @@ internal sealed class SaveKeys
 		// A helper that builds the key (LootCrateSlot.GetSlotIdentifier):
 		// the values it returns, with its parameters as `{}` or `{Enum}`.
 		var returns = Callees(invocation).SelectMany(ReturnValues).ToList();
+		if (returns.Count > 0 && _identities && Bound(invocation) is IMethodSymbol helper)
+		{
+			var outer = _helperBindings;
+			_helperBindings = new Dictionary<IParameterSymbol, ExpressionSyntax?>(outer, SymbolEqualityComparer.Default);
+			foreach (var parameter in helper.Parameters)
+			{
+				_helperBindings[parameter.OriginalDefinition] = ArgumentFor(arguments, parameter)?.Expression;
+			}
+			try
+			{
+				return returns.SelectMany(r => Build(r, depth + 1)).ToList();
+			}
+			finally
+			{
+				_helperBindings = outer;
+			}
+		}
 		if (returns.Count > 0)
 		{
 			return returns.SelectMany(r => Build(r, depth + 1)).ToList();

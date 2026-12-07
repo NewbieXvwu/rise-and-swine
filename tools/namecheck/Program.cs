@@ -21,21 +21,44 @@ internal static class Program
 	/// The save key site listing (`--save-key-sites`, StringChecks.KeySites):
 	/// true with the sites, or false with the problems. The listing is a
 	/// before/after proof, so a root it cannot load fails rather than giving
-	/// an empty listing that compares equal.
+	/// an empty listing that compares equal. The code is read twice, as the
+	/// player build sees it and with `UNITY_EDITOR` defined: a file's player
+	/// rows come first, then, when the Editor's view of it differs (Editor-only
+	/// code such as TestSupport, or an `#if UNITY_EDITOR` branch), its Editor
+	/// rows marked `[UNITY_EDITOR]`.
 	/// </summary>
 	internal static bool SaveKeySites(string root, out List<string> lines)
 	{
 		var problems = new List<string>();
 		var config = Config.Load(root, problems);
-		// Editor-only code (TestSupport) saves keys too.
-		var model = CodeModel.Load(root, problems, ["UNITY_EDITOR"]);
-		var sites = problems.Count == 0 ? StringChecks.KeySites(root, model, config) : new List<string>();
-		if (problems.Count == 0 && sites.Count == 0)
+		var player = CodeModel.Load(root, problems);
+		var editor = CodeModel.Load(root, problems, ["UNITY_EDITOR"]);
+		if (problems.Count > 0)
 		{
-			problems.Add("Assets/Scripts: no save key site found");
+			lines = problems.Distinct().ToList();
+			return false;
 		}
-		lines = problems.Count > 0 ? problems : sites;
-		return problems.Count == 0;
+		static string PathOf(string site) => site[..site.IndexOf('|')];
+		var playerSites = StringChecks.KeySites(root, player, config);
+		var editorSites = StringChecks.KeySites(root, editor, config);
+		var playerByPath = playerSites.ToLookup(PathOf);
+		var editorByPath = editorSites.ToLookup(PathOf);
+		var sites = new List<string>();
+		foreach (var path in playerSites.Concat(editorSites).Select(PathOf).Distinct())
+		{
+			sites.AddRange(playerByPath[path]);
+			if (!playerByPath[path].SequenceEqual(editorByPath[path]))
+			{
+				sites.AddRange(editorByPath[path].Select(site => "[UNITY_EDITOR] " + site));
+			}
+		}
+		if (sites.Count == 0)
+		{
+			lines = ["Assets/Scripts: no save key site found"];
+			return false;
+		}
+		lines = sites;
+		return true;
 	}
 
 	private static int Run(string[] args)

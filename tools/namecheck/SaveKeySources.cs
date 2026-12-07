@@ -12,8 +12,8 @@ namespace NameCheck;
 /// and the `key` of every PlayerPrefs call, must be trusted: a constant of a
 /// key catalogue, a call of a catalogue key family, a `[SaveKey]` parameter
 /// of the calling method, the result of a `[SaveKeySource]` method or an
-/// element of it, a game property or method whose every return is one of
-/// these, or a local or private field whose every write is one of these (a
+/// element of it, a game property or method whose every return is itself a
+/// catalogue constant or key family call, or a local or private field whose every write is one of these (a
 /// symbol with no write the check can see is not trusted). A key
 /// family's `string` and `object` arguments may be run-time data (a
 /// parameter, a mutable instance field, a property or method whose returns
@@ -109,16 +109,18 @@ internal static class SaveKeySources
 	}
 
 	/// <summary>
-	/// The method a call binds to and the argument it passes to a `[SaveKey]`
-	/// parameter (by name or position), for the save key site listing; null
-	/// when the call binds to no one method with such a parameter. Overloads
-	/// that fail on a type the model cannot see are narrowed as check 1 does.
+	/// The method a call binds to and the arguments it passes to its
+	/// `[SaveKey]` parameters (by name or position), for the save key site
+	/// listing; empty when the call binds to no one method with such a
+	/// parameter. Overloads that fail on a type the model cannot see are
+	/// narrowed as check 1 does.
 	/// </summary>
-	public static (IMethodSymbol Method, ExpressionSyntax Key)? KeyArgument(SemanticModel semantic, SyntaxNode call)
+	public static List<(IMethodSymbol Method, IParameterSymbol Parameter, ExpressionSyntax Key)> KeyArguments(SemanticModel semantic, SyntaxNode call)
 	{
+		var keys = new List<(IMethodSymbol, IParameterSymbol, ExpressionSyntax)>();
 		if (Walker.ArgumentsOf(call) is not { } arguments)
 		{
-			return null;
+			return keys;
 		}
 		var info = semantic.GetSymbolInfo(call);
 		var method = info.Symbol as IMethodSymbol;
@@ -130,16 +132,16 @@ internal static class SaveKeySources
 		}
 		if (method == null)
 		{
-			return null;
+			return keys;
 		}
 		for (var index = 0; index < arguments.Arguments.Count; index++)
 		{
 			if (Walker.Parameter(method, arguments.Arguments[index], index) is { } parameter && IsSaveKey(parameter))
 			{
-				return (method, arguments.Arguments[index].Expression);
+				keys.Add((method, parameter, arguments.Arguments[index].Expression));
 			}
 		}
-		return null;
+		return keys;
 	}
 
 	public static bool IsCatalogue(ITypeSymbol? type) =>
@@ -352,7 +354,7 @@ internal static class SaveKeySources
 				IParameterSymbol parameter => IsSaveKey(parameter) || m_bindings.TryGetValue(parameter.OriginalDefinition, out var bound) && bound,
 				ILocalSymbol local => Follow(local, Trusted),
 				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) => Follow(field, Trusted),
-				IPropertySymbol { GetMethod: { } getter } => ReturnsKeys(getter, null),
+				IPropertySymbol { GetMethod: { } getter } => ReturnsKeys(getter),
 				_ => false,
 			};
 		}
@@ -369,7 +371,7 @@ internal static class SaveKeySources
 				return false;
 			}
 			if (IsCatalogue(method.ContainingType) || HasAttribute(method.OriginalDefinition, SaveKeySourceAttribute) ||
-				ReturnsKeys(method, invocation.ArgumentList))
+				ReturnsKeys(method))
 			{
 				return true;
 			}
@@ -378,29 +380,59 @@ internal static class SaveKeySources
 				   invocation.Expression is MemberAccessExpressionSyntax access && Trusted(access.Expression);
 		}
 
-		// A game property getter or method whose every return is a key
-		// (SchematicButton.LastLoadedSlotKey picks one of two key families),
-		// with this call's arguments for its parameters. The check must read
-		// every body a call can reach, so not an abstract, virtual, override
-		// or extern member, an interface's, an auto-property or a partial
-		// method without its body; and the BCL and the engine never give one.
-		private bool ReturnsKeys(IMethodSymbol method, ArgumentListSyntax? arguments)
+		// A game property getter or method that returns a key itself: each of
+		// its returns is a key catalogue constant or key family call, or a
+		// `?:` of them (SchematicButton.LastLoadedSlotKey picks one of two
+		// families). The family's arguments are checked where it is called,
+		// in the body, where a text parameter counts as run-time data; so no
+		// return may read a parameter other than a number (the caller's text
+		// would reach the key unchecked). Nothing else is followed: no local,
+		// field, other method or recursion. It must return `string` (not an
+		// iterator), and the check must read the one body a call runs, so not
+		// an abstract, virtual, override, extern or interface member, an
+		// auto-property or a partial method without its body.
+		private bool ReturnsKeys(IMethodSymbol method)
 		{
 			var definition = method.OriginalDefinition;
-			if (definition.IsAbstract || definition.IsVirtual || definition.IsOverride || definition.IsExtern ||
-				definition.ContainingType.TypeKind == TypeKind.Interface || !HasSource(definition))
+			if (definition.ReturnType.SpecialType != SpecialType.System_String || definition.IsAbstract || definition.IsVirtual ||
+				definition.IsOverride || definition.IsExtern || definition.ContainingType.TypeKind == TypeKind.Interface || !HasSource(definition))
 			{
 				return false;
 			}
 			var bodies = definition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
 				.Where(syntax => m_semantic.Compilation.ContainsSyntaxTree(syntax.SyntaxTree) && syntax.SyntaxTree.FilePath != "<StyleUnityApi>").ToList();
-			return bodies.Count > 0 && bodies.All(syntax => syntax switch
+			if (bodies.Count != 1)
 			{
-				ArrowExpressionClauseSyntax => true,
-				AccessorDeclarationSyntax accessor => accessor.Body != null || accessor.ExpressionBody != null,
-				BaseMethodDeclarationSyntax declaration => declaration.Body != null || declaration.ExpressionBody != null,
-				_ => false,
-			}) && Returns(method, Trusted, arguments);
+				return false;
+			}
+			var returns = bodies[0] switch
+			{
+				ArrowExpressionClauseSyntax arrow => [arrow.Expression],
+				AccessorDeclarationSyntax { ExpressionBody: { } body } => [body.Expression],
+				BaseMethodDeclarationSyntax { ExpressionBody: { } body } => [body.Expression],
+				AccessorDeclarationSyntax { Body: { } block } => ReturnValues(block),
+				BaseMethodDeclarationSyntax { Body: { } block } => ReturnValues(block),
+				_ => new List<ExpressionSyntax>(),
+			};
+			return returns.Count > 0 && returns.All(value => DirectKey(value, definition));
+		}
+
+		private bool DirectKey(ExpressionSyntax value, IMethodSymbol owner)
+		{
+			switch (value)
+			{
+				case ParenthesizedExpressionSyntax parenthesized:
+					return DirectKey(parenthesized.Expression, owner);
+				case ConditionalExpressionSyntax conditional:
+					return DirectKey(conditional.WhenTrue, owner) && DirectKey(conditional.WhenFalse, owner);
+				case InvocationExpressionSyntax invocation:
+					return Callee(invocation) is { } family && IsCatalogue(family.ContainingType) &&
+						   invocation.ArgumentList.Arguments.All(argument => !argument.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(name =>
+							   Model(name).GetSymbolInfo(name).Symbol is IParameterSymbol parameter &&
+							   SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol.OriginalDefinition, owner) &&
+							   parameter.Type.SpecialType != SpecialType.System_Int32));
+			}
+			return Model(value).GetSymbolInfo(value).Symbol is IFieldSymbol { IsConst: true } constant && IsCatalogue(constant.ContainingType);
 		}
 
 		// A key family's string or object argument: run-time data, a

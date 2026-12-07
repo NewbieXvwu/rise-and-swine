@@ -2181,6 +2181,7 @@ internal static class SelfTest
 	private static void CheckSaveKeySources(string root, List<string> failures)
 	{
 		var source = """
+			using System.Linq;
 			using UnityEngine;
 			using Prefs = UnityEngine.PlayerPrefs;
 			namespace RiseAndSwine.Saves
@@ -2306,6 +2307,24 @@ internal static class SelfTest
 						}
 					}
 					private static string KeyOf(string key) => key;
+					private static string SlotOf(int slot) => ProgressKeys.Row(slot, 2);
+					// Only returns that are keys themselves: a wrapper's text
+					// parameter, a rewritten parameter, `params`, a default, a
+					// recursive cycle or an iterator does not make a key.
+					private static string Wrap(string name) => ProgressKeys.Level(name);
+					private static string Rewrite(string key)
+					{
+						key = "Wrong";
+						return key;
+					}
+					private static string First(params string[] keys) => keys[0];
+					private static string Fallback(string key = null) => key;
+					private static string Cycle(bool flag) => flag ? Cycled() : "Wrong";
+					private static string Cycled() => Cycle(false);
+					private static System.Collections.Generic.IEnumerable<string> Yielded()
+					{
+						yield return "Wrong";
+					}
 					public static string LiteralKey => "Scrap";
 					public static string AutoKey { get; } = ProgressKeys.Scrap;
 					// HOPS
@@ -2360,7 +2379,7 @@ internal static class SelfTest
 						}
 						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
 						Store.GetInt(SlotKey);
-						Store.GetInt(KeyOf(SlotKey));
+						Store.GetInt(SlotOf(index));
 						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
@@ -2371,6 +2390,15 @@ internal static class SelfTest
 						Store.GetInt(AutoKey);
 						Store.GetInt(new Keyed().VirtualKey);
 						Store.GetInt(KeyOf("Scrap"));
+						Store.GetInt(KeyOf(SlotKey));
+						Store.GetInt(Wrap("Wrong"));
+						Store.GetInt(Wrap(crate.ToString()));
+						Store.GetInt(Rewrite(ProgressKeys.Scrap));
+						Store.GetInt(First("Wrong", ProgressKeys.Scrap));
+						Store.GetInt(Fallback());
+						Store.GetInt(Cycle(true));
+						Store.GetInt(Cycled());
+						Store.SetIds(Yielded().ToArray());
 						new Option("rs_gfx_msaa");
 						new Timers().Create("daily_challenge_timer");
 						Store.GetInt(ProgressKeys.Timer("daily_challenge_timer"));
@@ -2532,6 +2560,9 @@ internal static class SelfTest
 				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
 				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
 				"save key `LiteralKey`", "save key `AutoKey`", "save key `new Keyed().VirtualKey`", "save key `KeyOf(\"Scrap\")`",
+				"save key `KeyOf(SlotKey)`", "save key `Wrap(\"Wrong\")`", "save key `Wrap(crate.ToString())`", "save key `Rewrite(ProgressKeys.Scrap)`",
+				"save key `First(\"Wrong\", ProgressKeys.Scrap)`", "save key `Fallback()`", "save key `Cycle(true)`", "save key `Cycled()`",
+				"save key `Yielded().ToArray()`",
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
@@ -3858,6 +3889,58 @@ internal static class SelfTest
 			"GameProgress.SetBool(value: true, location: GameProgress.Location.Local, key: ProgressKeys.WorkshopTutorial);", changes: true);
 		Case("spell a catalogue key as its literal", "WorkshopButton.cs",
 			"GameProgress.GetBool(ProgressKeys.WorkshopVisited,", "GameProgress.GetBool(\"Workshop_Visited\",", changes: false);
+		Case("change the argument of a key helper", "LootCrateSlots.cs",
+			"LootCrateSlot.GetSlotIdentifier(index);\n\t\t\tGameProgress.SetString(slotIdentifier, LootCrateSlotValues.NewSlot(",
+			"LootCrateSlot.GetSlotIdentifier(index + 1);\n\t\t\tGameProgress.SetString(slotIdentifier, LootCrateSlotValues.NewSlot(", changes: true);
+		// A probe file listed in two versions: only `version` differs.
+		void ProbeCase(string name, Func<string, string> probe)
+		{
+			if (!Mine(name))
+			{
+				return;
+			}
+			s_breakages++;
+			var path = Path.Combine(fixture, ProbeFolder, "KeySiteProbe.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			try
+			{
+				File.WriteAllText(path, probe("ProgressKeys.Scrap"));
+				var first = Program.SaveKeySites(fixture, out var one);
+				File.WriteAllText(path, probe("ProgressKeys.SnoutCoins"));
+				var second = Program.SaveKeySites(fixture, out var two);
+				if (!first || !second)
+				{
+					failures.Add($"{name}: the listing fails: {string.Join(" | ", first ? two : one)}");
+				}
+				else if (one.SequenceEqual(two))
+				{
+					failures.Add($"{name}: the save key site listing did not change");
+				}
+			}
+			finally
+			{
+				File.Delete(path);
+			}
+		}
+		ProbeCase("change the second key argument of a call", version => $$"""
+			using RiseAndSwine.Saves;
+			public static class KeySiteProbe
+			{
+				public static void Two([SaveKey] string first, [SaveKey] string second) { }
+				public static void Call() { Two(ProgressKeys.Scrap, {{version}}); }
+			}
+			""");
+		ProbeCase("change a key in a player-only branch", version => $$"""
+			using RiseAndSwine.Saves;
+			public static class KeySiteProbe
+			{
+			#if UNITY_EDITOR
+				public static int Read() => GameProgress.GetInt(ProgressKeys.Scrap, 0, GameProgress.Location.Local, null);
+			#else
+				public static int Read() => GameProgress.GetInt({{version}}, 0, GameProgress.Location.Local, null);
+			#endif
+			}
+			""");
 		if (Mine("list the save key sites of a root without scripts"))
 		{
 			s_breakages++;
