@@ -616,6 +616,59 @@ without being in the table. Then:
   a row is never removed or changed and an ID never reused. A new part
   integer gets a new row.
 
+### 21. Static state without a domain reload
+
+From Unity 6.8, entering Play mode does not reload the scripting domain, so
+static members keep what the last Play session left in them
+(`StaticStateChecks.cs`; the decision note is
+`.agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md`).
+The check reads first-party runtime code (`Assets/Scripts` outside `Editor`
+folders, vendored code excluded) parsed with the Editor's symbols, since a
+player always starts with a fresh domain, and binds it with Roslyn against
+the `StyleUnityApi.cs` stub. A mutable static member is a static field that is
+not `const`, a static auto-property, or a static field-like event, except a
+readonly field or getter-only auto-property whose type is a value type, a
+string or a delegate. Every one must either be reset or be listed in
+`static-state.txt` (one `[file]` section per source file, then
+`member<TAB>kind<TAB>reason`, kinds `const`, `cache`, `cleared` and `domain`).
+
+- A reset is a top-level `member = value;` or `member.Clear();` statement in a
+  static parameterless method with
+  `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`
+  in the member's type or a type that contains it, or in a lambda that the
+  static constructor of the member's own type passes to
+  `StaticState.ResetOnPlay` (generic types and structs, which Unity cannot
+  call, and types whose initializers must not run early).
+- The value is written exactly like the member's initializer (Roslyn's
+  syntactic equivalence), or is `default`, `null`, `false` or a zero constant
+  when there is none; `Clear()` only empties a collection that the
+  initializer creates empty and that nothing else assigns. So a reset is a
+  no-op after a domain reload, in the Editor and in the player.
+- A `[RuntimeInitializeOnLoadMethod]` reset runs the type initializer when Play
+  mode starts instead of when the game first uses the type. Its type, and the
+  type of every member it resets, may have no static constructor, and each of
+  their static initializers may only build a value: literals, constants,
+  `new` of arrays, value types and base class library collections, lambdas,
+  method groups, reflection lookups and other static members of the same type.
+- A member is reset once, and nothing writes it from an Editor load hook
+  (`[InitializeOnLoadMethod]`, `[DidReloadScripts]`, the static constructor of
+  an `[InitializeOnLoad]` class) or another subsystem registration method,
+  which run before the resets after a domain reload or in no fixed order.
+- A member listed as `const` is never assigned, incremented or passed by `ref`
+  outside its initializer and its type's static constructor, anywhere under
+  `Assets/`. A listed member that is reset, or that does not exist, fails.
+- A `[RuntimeInitializeOnLoadMethod]` method runs on every Play mode entry, and
+  the engine's static events keep their handlers without a domain reload: it
+  may not subscribe a lambda, and each `event += Handler;` is preceded in the
+  same method by `event -= Handler;`.
+
+`--static-state-report` prints every member with its initializer, resets,
+writes and whether its type initializer may run early; `--static-state
+[<list>...]` runs only this check, with other lists if given. The EditMode
+test `StaticStateResetTests` (`Assets/Tests/PlayModeSmoke/Editor/`) proves at
+run time that the resets run and that a second Play session without a domain
+reload starts with the values a reload gives.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -638,6 +691,8 @@ without being in the table. Then:
   `MethodCaller` back in.
 - `expected/modding-api.txt`: see 19. Regenerated with the snapshots below;
   bump `ModdingApi.Version` as 19 says in the same change.
+- `static-state.txt`: see 21. A new mutable static member needs a reset or a
+  reviewed line with a reason; prefer the reset.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
   dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots

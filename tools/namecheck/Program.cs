@@ -83,9 +83,25 @@ internal static class Program
 					// reads LevelInitReads found, as Markdown.
 					levelInitReport = Console.Out;
 					break;
+				case "--static-state-report":
+					// Prints every mutable static member StaticStateChecks finds,
+					// with its initializer, resets, writes and whether its type
+					// initializer may run early.
+					var reportProblems = new List<string>();
+					StaticStateChecks.Run(root, reportProblems, Console.Out);
+					reportProblems.ForEach(Console.Error.WriteLine);
+					return reportProblems.Count == 0 ? 0 : 1;
+				case "--static-state":
+					// Runs only StaticStateChecks, with the lists that follow
+					// instead of tools/namecheck/static-state.txt if any.
+					var lists = args.Skip(i + 1).ToList();
+					var staticProblems = new List<string>();
+					StaticStateChecks.Run(root, staticProblems, lists: lists.Count > 0 ? lists : null);
+					staticProblems.ForEach(Console.WriteLine);
+					return staticProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--static-state-report] [--static-state [<list>...]] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -168,6 +184,7 @@ internal static class Program
 		LegacyTextChecks.Run(root, model, problems);
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
+		StaticStateChecks.Run(root, problems);
 		return problems;
 	}
 
