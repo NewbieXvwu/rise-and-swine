@@ -12,12 +12,12 @@ namespace RiseAndSwine.Menus
 		private void Awake()
 		{
 			stop = false;
-			GameObject gameObject = Instantiate<GameObject>(pointerPrefab);
-			GameObject gameObject2 = Instantiate<GameObject>(clickPrefab);
-			gameObject2.SetActive(false);
+			GameObject pointerObject = Instantiate<GameObject>(pointerPrefab);
+			GameObject clickObject = Instantiate<GameObject>(clickPrefab);
+			clickObject.SetActive(false);
 			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
 			WorkshopIntro.OnPressedOk += new Action(OnPopupWatched);
-			pointer = new Tutorial.Pointer(gameObject, gameObject2);
+			pointer = new Tutorial.Pointer(pointerObject, clickObject);
 			SetupTutorials();
 		}
 
@@ -88,8 +88,8 @@ namespace RiseAndSwine.Menus
 					pointer.Show(false);
 					if (!GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null))
 					{
-						GameObject gameObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
-						gameObject.transform.position = new Vector3(0f, 0f, -5f);
+						GameObject introductionObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
+						introductionObject.transform.position = new Vector3(0f, 0f, -5f);
 					}
 					else
 					{
@@ -128,12 +128,12 @@ namespace RiseAndSwine.Menus
 		private Tutorial.PointerTimeLine ScrapInsertTutorial()
 		{
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
-			GameObject gameObject = GameObject.Find("AddScrap");
-			List<Vector3> list = new List<Vector3>();
-			list.Add(gameObject.transform.position + 21f * Vector3.down);
-			list.Add(gameObject.transform.position);
+			GameObject addScrapButton = GameObject.Find("AddScrap");
+			List<Vector3> pointerPath = new List<Vector3>();
+			pointerPath.Add(addScrapButton.transform.position + 21f * Vector3.down);
+			pointerPath.Add(addScrapButton.transform.position);
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, 2.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());
@@ -145,12 +145,12 @@ namespace RiseAndSwine.Menus
 		private Tutorial.PointerTimeLine StartMachineTutorial()
 		{
 			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
-			GameObject gameObject = GameObject.Find("CrankLever");
-			List<Vector3> list = new List<Vector3>();
-			list.Add(gameObject.transform.position + 12f * Vector3.down);
-			list.Add(gameObject.transform.position);
+			GameObject crankLever = GameObject.Find("CrankLever");
+			List<Vector3> pointerPath = new List<Vector3>();
+			pointerPath.Add(crankLever.transform.position + 12f * Vector3.down);
+			pointerPath.Add(crankLever.transform.position);
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
-			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(list, 2.5f));
+			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(pointerPath, 2.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Release());

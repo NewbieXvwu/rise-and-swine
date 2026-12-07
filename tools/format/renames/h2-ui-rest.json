@@ -1,0 +1,1045 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Ui/Button.cs",
+    "member": "RiseAndSwine.Ui.Button.OnInput(InputEvent)",
+    "old": "instance",
+    "new": "audioManager",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Button.cs",
+    "member": "RiseAndSwine.Ui.Button.Update()",
+    "old": "flag",
+    "new": "expand",
+    "line": 182
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Button.cs",
+    "member": "RiseAndSwine.Ui.Button.Update()",
+    "old": "num",
+    "new": "scaleRatio",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonGrid.cs",
+    "member": "RiseAndSwine.Ui.ButtonGrid.Clear()",
+    "old": "obj",
+    "new": "button",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonGrid.cs",
+    "member": "RiseAndSwine.Ui.ButtonGrid.PlaceButtons(Action)",
+    "old": "num",
+    "new": "column",
+    "line": 32
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonGrid.cs",
+    "member": "RiseAndSwine.Ui.ButtonGrid.PlaceButtons(Action)",
+    "old": "vector",
+    "new": "cellPosition",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonGrid.cs",
+    "member": "RiseAndSwine.Ui.ButtonGrid.PlaceButtons(Action)",
+    "old": "num2",
+    "new": "buttonCount",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonGrid.cs",
+    "member": "RiseAndSwine.Ui.ButtonGrid.PlaceButtons(Action)",
+    "old": "i",
+    "new": "buttonIndex",
+    "line": 42
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "num",
+    "new": "enabledCount",
+    "line": 47
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "gameObject",
+    "new": "button",
+    "line": 48
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "num2",
+    "new": "stepWidth",
+    "line": 55
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "vector",
+    "new": "buttonPosition",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "num3",
+    "new": "horizontalScale",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "num4",
+    "new": "firstButtonOffset",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "num5",
+    "new": "halfVisibleWidth",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonList.cs",
+    "member": "RiseAndSwine.Ui.ButtonList.PlaceButtons(float,float)",
+    "old": "gameObject2",
+    "new": "button",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonSwipe.cs",
+    "member": "RiseAndSwine.Ui.ButtonSwipe.OnButtonInput(InputEvent)",
+    "old": "vector",
+    "new": "dragVector",
+    "line": 27
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ButtonSwipe.cs",
+    "member": "RiseAndSwine.Ui.ButtonSwipe.OnButtonInput(InputEvent)",
+    "old": "num",
+    "new": "swipeDistance",
+    "line": 29
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Awake()",
+    "old": "i",
+    "new": "index",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.OnReceivedUIEvent(UIEvent)",
+    "old": "type",
+    "new": "eventType",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Evaluate()",
+    "old": "action",
+    "new": "notification",
+    "line": 217
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Evaluate()",
+    "old": "keyValuePair",
+    "new": "listenerState",
+    "line": 218
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Evaluate()",
+    "old": "flag",
+    "new": "shouldShow",
+    "line": 220
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Evaluate()",
+    "old": "flag2",
+    "new": "shouldHide",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Evaluate()",
+    "old": "flag3",
+    "new": "visible",
+    "line": 222
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/ComplexVisibilityManager.cs",
+    "member": "RiseAndSwine.Ui.ComplexVisibilityManager.Evaluate(List<Condition>)",
+    "old": "i",
+    "new": "index",
+    "line": 242
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/DraggableButton.cs",
+    "member": "RiseAndSwine.Ui.DraggableButton.OnInput(InputEvent)",
+    "old": "instance",
+    "new": "audioManager",
+    "line": 221
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/DraggableButton.cs",
+    "member": "RiseAndSwine.Ui.DraggableButton.Update()",
+    "old": "vector",
+    "new": "worldPoint",
+    "line": 262
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/DraggableButton.cs",
+    "member": "RiseAndSwine.Ui.DraggableButton.Update()",
+    "old": "z",
+    "new": "iconZ",
+    "line": 263
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/DraggableButton.cs",
+    "member": "RiseAndSwine.Ui.DraggableButton.Update()",
+    "old": "num",
+    "new": "currentScale",
+    "line": 285
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "b",
+    "new": "step",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "vector",
+    "new": "position",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "num",
+    "new": "visibleCount",
+    "line": 27
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "x",
+    "new": "button",
+    "line": 28
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "num2",
+    "new": "visibleCount",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "x",
+    "new": "button",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/FlowLayout.cs",
+    "member": "RiseAndSwine.Ui.FlowLayout.Layout()",
+    "old": "gameObject",
+    "new": "button",
+    "line": 49
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "num",
+    "new": "activeCount",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "i",
+    "new": "childIndex",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "num2",
+    "new": "alignOffset",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "num3",
+    "new": "row",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "num4",
+    "new": "column",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "num5",
+    "new": "visibleIndex",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GridLayout.cs",
+    "member": "RiseAndSwine.Ui.GridLayout.UpdateLayout()",
+    "old": "j",
+    "new": "childIndex",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.HoveredWidget.get",
+    "old": "instance",
+    "new": "guiManager",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.FindCamera()",
+    "old": "gameObject",
+    "new": "cameraObject",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.MainOrHudCamera()",
+    "old": "main",
+    "new": "mainCamera",
+    "line": 108
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.Awake()",
+    "old": "i",
+    "new": "pointerIndex",
+    "line": 160
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.RayCast(Vector2)",
+    "old": "tracedHit",
+    "new": "didHit",
+    "line": 210
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.MouseInput()",
+    "old": "primary",
+    "new": "primaryButton",
+    "line": 237
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.MouseInput()",
+    "old": "secondary",
+    "new": "secondaryButton",
+    "line": 238
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.TouchInput()",
+    "old": "i",
+    "new": "pointerIndex",
+    "line": 258
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.TouchInput()",
+    "old": "num",
+    "new": "touchIndex",
+    "line": 260
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.TouchInput()",
+    "old": "flag",
+    "new": "ended",
+    "line": 265
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.GetFocusData(int)",
+    "old": "i",
+    "new": "focusIndex",
+    "line": 284
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.GetFocusData(int)",
+    "old": "j",
+    "new": "freeSlotIndex",
+    "line": 291
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.FindTouch(int)",
+    "old": "result",
+    "new": "matchIndex",
+    "line": 304
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.FindTouch(int)",
+    "old": "i",
+    "new": "activeTouchIndex",
+    "line": 305
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.FindTouch(int)",
+    "old": "flag",
+    "new": "claimed",
+    "line": 310
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.FindTouch(int)",
+    "old": "j",
+    "new": "earlierPointerIndex",
+    "line": 311
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.OverlayCapturesPointer(bool)",
+    "old": "i",
+    "new": "touchIndex",
+    "line": 379
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.ClearPointers()",
+    "old": "i",
+    "new": "pointerIndex",
+    "line": 393
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.HandleDoubleClick()",
+    "old": "num",
+    "new": "doubleClickDistance",
+    "line": 469
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.OnEnable()",
+    "old": "array",
+    "new": "layers",
+    "line": 574
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.GetTopLayerZ()",
+    "old": "hudlayer",
+    "new": "topLayer",
+    "line": 607
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.HandleKeyListenerkeyPressed(KeyCode)",
+    "old": "flag",
+    "new": "altEnter",
+    "line": 629
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/GuiManager.cs",
+    "member": "RiseAndSwine.Ui.GuiManager.SetFullscreen()",
+    "old": "flag",
+    "new": "enterFullscreen",
+    "line": 638
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.ActiveChildCount.get",
+    "old": "num",
+    "new": "activeCount",
+    "line": 35
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.ActiveChildCount.get",
+    "old": "i",
+    "new": "childIndex",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.ActiveChildCount.get",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.ActiveChildCount.get",
+    "old": "j",
+    "new": "rendererIndex",
+    "line": 41
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.IsActive(Transform)",
+    "old": "componentsInChildren",
+    "new": "renderers",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.IsActive(Transform)",
+    "old": "i",
+    "new": "rendererIndex",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.OrganizeChildren()",
+    "old": "num",
+    "new": "placedIndex",
+    "line": 90
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.OrganizeChildren()",
+    "old": "i",
+    "new": "childIndex",
+    "line": 91
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.OrganizeChildren()",
+    "old": "v",
+    "new": "position",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/NeatLayout.cs",
+    "member": "RiseAndSwine.Ui.NeatLayout.OrganizeChildren()",
+    "old": "num2",
+    "new": "row",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/PullButton.cs",
+    "member": "RiseAndSwine.Ui.PullButton.Update()",
+    "old": "num",
+    "new": "angle",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/PullButton.cs",
+    "member": "RiseAndSwine.Ui.PullButton.OnInput(InputEvent)",
+    "old": "vector",
+    "new": "worldPosition",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/PullButton.cs",
+    "member": "RiseAndSwine.Ui.PullButton.OnInput(InputEvent)",
+    "old": "num",
+    "new": "dragDelta",
+    "line": 85
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/PullButton.cs",
+    "member": "RiseAndSwine.Ui.PullButton.OnInput(InputEvent)",
+    "old": "num2",
+    "new": "angle",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/PullButton.cs",
+    "member": "RiseAndSwine.Ui.PullButton.OnInput(InputEvent)",
+    "old": "num3",
+    "new": "newAngle",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Find(string)",
+    "old": "result",
+    "new": "sprite",
+    "line": 41
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load()",
+    "old": "data",
+    "new": "sprites",
+    "line": 48
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "text",
+    "new": "spriteText",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "separator",
+    "new": "lineSeparator",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "array",
+    "new": "spriteLines",
+    "line": 66
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "text2",
+    "new": "line",
+    "line": 67
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "separator2",
+    "new": "tabSeparator",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "array3",
+    "new": "fields",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "name",
+    "new": "spriteName",
+    "line": 76
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "materialId",
+    "new": "spriteMaterialId",
+    "line": 77
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "item",
+    "new": "sprite",
+    "line": 78
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "name2",
+    "new": "spriteName",
+    "line": 83
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "materialId2",
+    "new": "spriteMaterialId",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "item2",
+    "new": "sprite",
+    "line": 85
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "memoryStream2",
+    "new": "mappingStream",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "streamReader2",
+    "new": "mappingReader",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "text3",
+    "new": "mappingText",
+    "line": 96
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "separator3",
+    "new": "lineSeparator",
+    "line": 97
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "separator4",
+    "new": "tabSeparator",
+    "line": 101
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "text4",
+    "new": "mappingLine",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "array5",
+    "new": "mappingFields",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "b",
+    "new": "spriteId",
+    "line": 110
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "x",
+    "new": "u",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "y",
+    "new": "v",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "width",
+    "new": "uvWidth",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "height",
+    "new": "uvHeight",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/RuntimeSpriteDatabase.cs",
+    "member": "RiseAndSwine.Ui.RuntimeSpriteDatabase.Load(List<SpriteData>)",
+    "old": "k",
+    "new": "spriteIndex",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderButton.cs",
+    "member": "RiseAndSwine.Ui.SliderButton.SetInitialValues()",
+    "old": "num",
+    "new": "placedCount",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderButton.cs",
+    "member": "RiseAndSwine.Ui.SliderButton.SetInitialValues()",
+    "old": "text",
+    "new": "buttonName",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderButton.cs",
+    "member": "RiseAndSwine.Ui.SliderButton.SetInitialValues()",
+    "old": "transform",
+    "new": "buttonTransform",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderButton.cs",
+    "member": "RiseAndSwine.Ui.SliderButton.SetInitialValues()",
+    "old": "value",
+    "new": "originalTransform",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderButton.cs",
+    "member": "RiseAndSwine.Ui.SliderButton.SetInitialValues()",
+    "old": "num2",
+    "new": "xSign",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderToggle.cs",
+    "member": "RiseAndSwine.Ui.SliderToggle.OnInput(InputEvent)",
+    "old": "type",
+    "new": "eventType",
+    "line": 82
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderToggle.cs",
+    "member": "RiseAndSwine.Ui.SliderToggle.OnPress(bool,Vector3,bool)",
+    "old": "vector",
+    "new": "screenPosition",
+    "line": 119
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SliderToggle.cs",
+    "member": "RiseAndSwine.Ui.SliderToggle.OnPress(bool,Vector3,bool)",
+    "old": "flag",
+    "new": "toggleReleased",
+    "line": 120
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteAnimation.cs",
+    "member": "RiseAndSwine.Ui.SpriteAnimation.GetAnimation(string)",
+    "old": "i",
+    "new": "index",
+    "line": 26
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteAnimation.cs",
+    "member": "RiseAndSwine.Ui.SpriteAnimation.Play(string)",
+    "old": "i",
+    "new": "index",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteAnimation.cs",
+    "member": "RiseAndSwine.Ui.SpriteAnimation.PlayImmediately(Animation)",
+    "old": "i",
+    "new": "index",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteAnimation.cs",
+    "member": "RiseAndSwine.Ui.SpriteAnimation.InitializeAnimations(RuntimeSpriteDatabase)",
+    "old": "num",
+    "new": "frameEndTime",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteAnimation.cs",
+    "member": "RiseAndSwine.Ui.SpriteAnimation.InitializeAnimations(RuntimeSpriteDatabase)",
+    "old": "data",
+    "new": "spriteData",
+    "line": 121
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteIconData.cs",
+    "member": "RiseAndSwine.Ui.SpriteIconData.Instance.get",
+    "old": "gameObject",
+    "new": "prefab",
+    "line": 15
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteIconData.cs",
+    "member": "RiseAndSwine.Ui.SpriteIconData.Instance.get",
+    "old": "gameObject2",
+    "new": "instanceObject",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.Awake()",
+    "old": "mf",
+    "new": "meshFilter",
+    "line": 17
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.MapUVToTexture(int,int,int,int)",
+    "old": "array",
+    "new": "uvs",
+    "line": 33
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.MapUVToTexture(int,int,int,int)",
+    "old": "i",
+    "new": "vertexIndex",
+    "line": 34
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.MapUVToTexture(int,int,int,int)",
+    "old": "num",
+    "new": "uOffset",
+    "line": 36
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.MapUVToTexture(int,int,int,int)",
+    "old": "num2",
+    "new": "vOffset",
+    "line": 37
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.MapUVToTexture(int,int,int,int)",
+    "old": "x",
+    "new": "u",
+    "line": 38
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.MapUVToTexture(int,int,int,int)",
+    "old": "y",
+    "new": "v",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.CreatePlane(MeshFilter)",
+    "old": "array",
+    "new": "vertices",
+    "line": 56
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/SpriteManager.cs",
+    "member": "RiseAndSwine.Ui.SpriteManager.OnDrawGizmos()",
+    "old": "component",
+    "new": "meshFilter",
+    "line": 84
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Tooltip.cs",
+    "member": "RiseAndSwine.Ui.Tooltip.Awake()",
+    "old": "transform",
+    "new": "infoTransform",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Tooltip.cs",
+    "member": "RiseAndSwine.Ui.Tooltip.Update()",
+    "old": "vector",
+    "new": "cameraRight",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Tooltip.cs",
+    "member": "RiseAndSwine.Ui.Tooltip.Update()",
+    "old": "vector2",
+    "new": "backgroundEdge",
+    "line": 58
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/Tooltip.cs",
+    "member": "RiseAndSwine.Ui.Tooltip.Update()",
+    "old": "vector3",
+    "new": "screenOffset",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityCondition.SetEnabled(Condition,bool)",
+    "old": "flag",
+    "new": "changed",
+    "line": 42
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityCondition.SetEnabled(Condition,bool)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityCondition.SetEnabled(Condition,bool)",
+    "old": "component",
+    "new": "childRenderer",
+    "line": 63
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.Awake()",
+    "old": "i",
+    "new": "conditionIndex",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.OnDestroy()",
+    "old": "i",
+    "new": "conditionIndex",
+    "line": 31
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.UpdateState(bool)",
+    "old": "flag",
+    "new": "allVisible",
+    "line": 39
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.UpdateState(bool)",
+    "old": "i",
+    "new": "stateIndex",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.OnConditionChange(VisibilityCondition.Condition,bool)",
+    "old": "num",
+    "new": "index",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.GetConditionIndex(VisibilityCondition.Condition,out int)",
+    "old": "i",
+    "new": "conditionIndex",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.SetEnabled(bool)",
+    "old": "flag",
+    "new": "changed",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.SetEnabled(bool)",
+    "old": "i",
+    "new": "childIndex",
+    "line": 95
+  },
+  {
+    "file": "Assets/Scripts/Game/Ui/VisibilityMultiCondition.cs",
+    "member": "RiseAndSwine.Ui.VisibilityMultiCondition.SetEnabled(bool)",
+    "old": "component",
+    "new": "childRenderer",
+    "line": 98
+  }
+]

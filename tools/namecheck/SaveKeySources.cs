@@ -131,6 +131,21 @@ internal static class SaveKeySources
 		// (`key = key`) does not recurse; it adds nothing untrusted.
 		private readonly HashSet<ISymbol> m_following = new(SymbolEqualityComparer.Default);
 		private readonly Dictionary<SyntaxTree, SemanticModel> m_models = new();
+		// While a game method is followed by its returns (or by what it
+		// writes to an `out` parameter), whether the caller's argument for
+		// each of its text parameters passes the test, so `Id(string s) => s`
+		// stands for what the caller passed. The arguments are judged in the
+		// caller, so a parameter never stands for an expression of another
+		// call of the same method.
+		private Dictionary<IParameterSymbol, bool> m_bindings = new(SymbolEqualityComparer.Default);
+		// Results of following a method with given argument results, and the
+		// ones being followed: a call graph is walked once per method and
+		// argument result, and a recursive call assumes success.
+		private readonly Dictionary<string, bool> m_methodResults = new(StringComparer.Ordinal);
+		private readonly HashSet<string> m_methodsFollowed = new(StringComparer.Ordinal);
+		// Calls that write a followed local through an `out` argument, with
+		// the argument: the local's value is what the callee writes there.
+		private readonly Dictionary<ExpressionSyntax, ArgumentSyntax> m_outWrites = new();
 
 		public void CheckInvocation(InvocationExpressionSyntax invocation) => CheckCall(invocation, invocation.ArgumentList);
 
@@ -271,15 +286,21 @@ internal static class SaveKeySources
 				case ElementAccessExpressionSyntax element:
 					return Model(element.Expression).GetTypeInfo(element.Expression).Type is { } indexed && !IsDictionary(indexed) &&
 						   Trusted(element.Expression);
+				case InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax when m_outWrites.TryGetValue(expression, out var output):
+					return OutValue(expression, output, Trusted);
 				case InvocationExpressionSyntax invocation:
 					return TrustedCall(invocation);
-				// A new collection that starts empty or with trusted elements.
+				// A new collection that starts empty or with trusted elements,
+				// a dictionary's elements by their keys.
 				case BaseObjectCreationExpressionSyntax creation:
-					return creation.Initializer == null &&
+					return Elements(creation.Initializer, Trusted, keysOnly: true) &&
 						   (creation.ArgumentList == null || creation.ArgumentList.Arguments.All(argument => Trusted(argument.Expression) ||
 							   Model(argument.Expression).GetTypeInfo(argument.Expression).Type?.SpecialType == SpecialType.System_Int32));
+				// `string[] ids = { ... }`.
+				case InitializerExpressionSyntax initializer when initializer.IsKind(SyntaxKind.ArrayInitializerExpression):
+					return initializer.Expressions.All(Trusted);
 				case ArrayCreationExpressionSyntax array:
-					return array.Initializer == null || array.Initializer.Expressions.All(Trusted);
+					return array.Initializer == null ? Empty(array) : array.Initializer.Expressions.All(Trusted);
 				case ImplicitArrayCreationExpressionSyntax implicitArray:
 					return implicitArray.Initializer.Expressions.All(Trusted);
 				case CollectionExpressionSyntax collection:
@@ -293,7 +314,7 @@ internal static class SaveKeySources
 			return Model(expression).GetSymbolInfo(expression).Symbol switch
 			{
 				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType),
-				IParameterSymbol parameter => IsSaveKey(parameter),
+				IParameterSymbol parameter => IsSaveKey(parameter) || m_bindings.TryGetValue(parameter.OriginalDefinition, out var bound) && bound,
 				ILocalSymbol local => Follow(local, Trusted),
 				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) => Follow(field, Trusted),
 				_ => false,
@@ -336,51 +357,120 @@ internal static class SaveKeySources
 					return FamilyArgument(cast.Expression);
 				case ConditionalExpressionSyntax conditional:
 					return FamilyArgument(conditional.WhenTrue) && FamilyArgument(conditional.WhenFalse);
+				case BinaryExpressionSyntax coalesce when coalesce.IsKind(SyntaxKind.CoalesceExpression):
+					return FamilyArgument(coalesce.Left) && FamilyArgument(coalesce.Right);
 				case LiteralExpressionSyntax literal:
 					return literal.IsKind(SyntaxKind.NumericLiteralExpression);
 				case InterpolatedStringExpressionSyntax or BinaryExpressionSyntax:
 					return false;
+				case InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax when m_outWrites.TryGetValue(expression, out var output):
+					return OutValue(expression, output, FamilyArgument);
 				case InvocationExpressionSyntax invocation:
 					return FamilyCall(invocation);
-				case IdentifierNameSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax:
+				// The collections a local or field holds, followed through their
+				// writes: their elements are the values an indexer reads.
+				case ArrayCreationExpressionSyntax array:
+					return array.Initializer == null ? Empty(array) : array.Initializer.Expressions.All(FamilyArgument);
+				case ImplicitArrayCreationExpressionSyntax implicitArray:
+					return implicitArray.Initializer.Expressions.All(FamilyArgument);
+				case CollectionExpressionSyntax collection:
+					return collection.Elements.All(element => element is ExpressionElementSyntax { Expression: var value } && FamilyArgument(value));
+				case BaseObjectCreationExpressionSyntax creation:
+					return Elements(creation.Initializer, FamilyArgument, keysOnly: false) && (creation.ArgumentList == null || creation.ArgumentList.Arguments.All(argument =>
+						Model(argument.Expression).GetTypeInfo(argument.Expression).Type?.SpecialType == SpecialType.System_Int32 || FamilyArgument(argument.Expression)));
+				case InitializerExpressionSyntax initializer when initializer.IsKind(SyntaxKind.ArrayInitializerExpression):
+					return initializer.Expressions.All(FamilyArgument);
+				// A dictionary's values are not followed, only its keys.
+				case ElementAccessExpressionSyntax element:
+					return Model(element.Expression).GetTypeInfo(element.Expression).Type is { } indexed && !IsDictionary(indexed) &&
+						   FamilyArgument(element.Expression);
+				case IdentifierNameSyntax or MemberAccessExpressionSyntax:
 					break;
 				// A switch expression, `?.`, `default` and anything else the
 				// check does not know.
 				default:
 					return false;
 			}
-			if (expression is ElementAccessExpressionSyntax indexed)
-			{
-				return indexed.Expression is not (ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax or CollectionExpressionSyntax);
-			}
 			return Model(expression).GetSymbolInfo(expression).Symbol switch
 			{
 				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType) || constant.Type.SpecialType != SpecialType.System_String,
-				// A static string field (`string.Empty`, `public static string Key
-				// = "..."`) is text in disguise.
-				IFieldSymbol { IsStatic: true } field => field.Type.SpecialType != SpecialType.System_String,
+				// A parameter of a game method being followed stands for the
+				// caller's argument.
+				IParameterSymbol parameter when m_bindings.TryGetValue(parameter.OriginalDefinition, out var bound) => bound,
+				// A static field of text (`string.Empty`, `s_names = { "..." }`)
+				// is text in disguise unless every write the check can see is
+				// run-time data.
+				IFieldSymbol { IsStatic: true } field => !IsText(field.Type) ||
+					field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) && Follow(field, FamilyArgument),
 				IFieldSymbol { IsReadOnly: true } field => field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) && Follow(field, FamilyArgument),
 				ILocalSymbol local => Follow(local, FamilyArgument),
-				IPropertySymbol { GetMethod: { } getter } => Returns(getter, FamilyArgument),
+				IPropertySymbol property => PropertyValue(property),
 				// Parameters, mutable instance fields (`m_currentEpisode`) and
 				// names of types the check cannot see are run-time data.
 				_ => true,
 			};
 		}
 
-		// The values a game method or property getter returns all pass the
-		// test; one without source (the BCL, Unity) or with no body (an
-		// auto-property) gives run-time data.
-		private bool Returns(IMethodSymbol method, Func<ExpressionSyntax, bool> test)
+		// A property's value as a key family argument: an auto-property is a
+		// field (a static or get-only one is followed through its initializer
+		// and assignments), any other getter through its returns.
+		private bool PropertyValue(IPropertySymbol property)
 		{
-			var definition = method.OriginalDefinition;
-			if (!m_following.Add(definition))
+			var declarations = property.OriginalDefinition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+				.OfType<PropertyDeclarationSyntax>().Where(declaration => m_semantic.Compilation.ContainsSyntaxTree(declaration.SyntaxTree) &&
+					declaration.SyntaxTree.FilePath != "<StyleUnityApi>").ToList();
+			if (declarations.Count == 0)
 			{
 				return true;
 			}
-			try
+			var automatic = declarations.All(declaration => declaration.ExpressionBody == null && declaration.AccessorList != null &&
+				declaration.AccessorList.Accessors.All(accessor => accessor.Body == null && accessor.ExpressionBody == null));
+			if (!automatic)
 			{
-				foreach (var syntax in definition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()))
+				return property.GetMethod == null || Returns(property.GetMethod, FamilyArgument, null);
+			}
+			if (property.IsStatic)
+			{
+				return !IsText(property.Type) ||
+					   property.DeclaredAccessibility == Accessibility.Private && Follow(property, FamilyArgument);
+			}
+			// A setter only the type itself or an object initializer can call
+			// (`private set`, `init`) leaves the value the type gives it; a plain
+			// setter is run-time data like a mutable field.
+			var restricted = declarations.Any(declaration => declaration.AccessorList!.Accessors.Any(accessor =>
+				accessor.Keyword.IsKind(SyntaxKind.InitKeyword) || accessor.Keyword.IsKind(SyntaxKind.SetKeyword) && accessor.Modifiers.Count > 0));
+			return property.SetMethod != null && !restricted || Follow(property, FamilyArgument);
+		}
+
+		// A collection initializer's elements pass the test: `{ "a", b }`, or a
+		// dictionary's `{ key, value }` pairs by their key when only keys are
+		// followed (otherwise by both). An object initializer sets members the
+		// check does not follow.
+		private static bool Elements(InitializerExpressionSyntax? initializer, Func<ExpressionSyntax, bool> test, bool keysOnly) =>
+			initializer == null || initializer.IsKind(SyntaxKind.CollectionInitializerExpression) && initializer.Expressions.All(element =>
+				element is InitializerExpressionSyntax { RawKind: (int)SyntaxKind.ComplexElementInitializerExpression } pair
+					? pair.Expressions.Count > 0 && (keysOnly ? test(pair.Expressions[0]) : pair.Expressions.All(test))
+					: test(element));
+
+		// Text, or a collection of text.
+		private static bool IsText(ITypeSymbol type) => type.SpecialType == SpecialType.System_String ||
+			type is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_String } ||
+			type is INamedTypeSymbol named && named.AllInterfaces.Append(named).Any(contract =>
+				contract.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T &&
+				contract.TypeArguments[0].SpecialType == SpecialType.System_String);
+
+		// `new string[0]`: a sized array without an initializer holds nulls.
+		private bool Empty(ArrayCreationExpressionSyntax array) =>
+			array.Type.RankSpecifiers.SelectMany(rank => rank.Sizes).All(size =>
+				size is OmittedArraySizeExpressionSyntax || Model(size).GetConstantValue(size) is { HasValue: true, Value: 0 });
+
+		// The values a game method or property getter returns all pass the
+		// test; one without source (the BCL, Unity) or with no body (an
+		// auto-property) gives run-time data.
+		private bool Returns(IMethodSymbol method, Func<ExpressionSyntax, bool> test, ArgumentListSyntax? arguments) =>
+			FollowMethod(method, test, arguments, null, "returns", () =>
+			{
+				foreach (var syntax in method.OriginalDefinition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()))
 				{
 					if (!m_semantic.Compilation.ContainsSyntaxTree(syntax.SyntaxTree) || syntax.SyntaxTree.FilePath == "<StyleUnityApi>")
 					{
@@ -401,10 +491,54 @@ internal static class SaveKeySources
 					}
 				}
 				return true;
+			});
+
+		// Follows a game method with its parameters bound to whether the
+		// caller's arguments pass the test (judged here, in the caller), once
+		// per method, part followed and argument result.
+		private bool FollowMethod(IMethodSymbol method, Func<ExpressionSyntax, bool> test, ArgumentListSyntax? arguments, ArgumentSyntax? skip,
+			string part, Func<bool> follow)
+		{
+			var bindings = new Dictionary<IParameterSymbol, bool>(SymbolEqualityComparer.Default);
+			if (arguments != null)
+			{
+				foreach (var parameter in method.Parameters)
+				{
+					// A parameter left to its default value: text is text.
+					bindings[parameter.OriginalDefinition] = !(parameter.HasExplicitDefaultValue && parameter.ExplicitDefaultValue is string);
+				}
+				for (var index = 0; index < arguments.Arguments.Count; index++)
+				{
+					var argument = arguments.Arguments[index];
+					if (argument != skip && Parameter(method, argument, index) is { } parameter)
+					{
+						bindings[parameter.OriginalDefinition] = !IsText(parameter.Type) && parameter.Type.SpecialType != SpecialType.System_Object ||
+																 test(argument.Expression);
+					}
+				}
+			}
+			var key = $"{method.OriginalDefinition.ToDisplayString()}|{method.OriginalDefinition.Locations.FirstOrDefault()}|{part}|{test.Method.Name}|" +
+					  string.Concat(method.Parameters.Select(parameter => bindings.TryGetValue(parameter.OriginalDefinition, out var bound) ? (bound ? '1' : '0') : '-'));
+			if (m_methodResults.TryGetValue(key, out var known))
+			{
+				return known;
+			}
+			if (!m_methodsFollowed.Add(key))
+			{
+				return true;
+			}
+			var outer = m_bindings;
+			m_bindings = bindings;
+			try
+			{
+				var result = follow();
+				m_methodResults[key] = result;
+				return result;
 			}
 			finally
 			{
-				m_following.Remove(definition);
+				m_bindings = outer;
+				m_methodsFollowed.Remove(key);
 			}
 		}
 
@@ -421,10 +555,10 @@ internal static class SaveKeySources
 			}
 			// `value.ToString()` names an enum value, or a value of a type the
 			// check cannot see (a Unity type may be an enum too).
-			if (invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ToString" } access)
+			if (invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ToString" } access &&
+				Model(access.Expression).GetTypeInfo(access.Expression).Type is not { TypeKind: not (TypeKind.Enum or TypeKind.Error), SpecialType: not SpecialType.System_Enum })
 			{
-				return Model(access.Expression).GetTypeInfo(access.Expression).Type is { } receiver &&
-					   receiver.TypeKind is not (TypeKind.Enum or TypeKind.Error) && receiver.SpecialType != SpecialType.System_Enum;
+				return false;
 			}
 			// A call the check cannot bind passes only without text of its own.
 			if (method == null)
@@ -441,9 +575,69 @@ internal static class SaveKeySources
 			{
 				return false;
 			}
-			// A game method's returns are checked like a property getter's.
-			return Returns(method, FamilyArgument);
+			if (HasSource(method))
+			{
+				// A game method's returns are checked like a property getter's,
+				// with this call's arguments for its parameters.
+				return Returns(method, FamilyArgument, invocation.ArgumentList);
+			}
+			// The BCL and the engine: the receiver and every text argument must
+			// be run-time data (`sceneName.Trim()`, `i.ToString()`), not text
+			// (`"Level".Trim()`, `string.Intern("Level")`, `i.ToString("D4")`).
+			if (!method.IsStatic && invocation.Expression is MemberAccessExpressionSyntax { Expression: var receiver } &&
+				(Model(receiver).GetTypeInfo(receiver).Type is { } receiverType && IsDictionary(receiverType) || !FamilyArgument(receiver)))
+			{
+				return false;
+			}
+			return BclArguments(invocation.ArgumentList);
 		}
+
+		// The text arguments of a BCL or engine call are run-time data; `out`
+		// and `ref` arguments are what the call writes, not what it reads.
+		private bool BclArguments(ArgumentListSyntax? arguments) =>
+			arguments == null || arguments.Arguments.All(argument => !argument.RefKindKeyword.IsKind(SyntaxKind.None) ||
+				Model(argument.Expression).GetTypeInfo(argument.Expression).Type?.SpecialType is not (SpecialType.System_String or SpecialType.System_Object or SpecialType.System_Char) &&
+				Model(argument.Expression).GetTypeInfo(argument.Expression).Type is not IArrayTypeSymbol ||
+				FamilyArgument(argument.Expression));
+
+		// What a call writes to an `out` argument as a key family argument: a
+		// BCL or engine call gives run-time data when its receiver and text
+		// arguments are (not a dictionary, whose values are not followed); a
+		// game method gives every value it assigns to that parameter, with
+		// the call's arguments for its other parameters.
+		private bool OutValue(ExpressionSyntax call, ArgumentSyntax output, Func<ExpressionSyntax, bool> test)
+		{
+			var info = Model(call).GetSymbolInfo(call);
+			var arguments = (call as InvocationExpressionSyntax)?.ArgumentList ?? (call as BaseObjectCreationExpressionSyntax)?.ArgumentList;
+			if ((info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null)) is not IMethodSymbol method || arguments == null ||
+				Parameter(method, output, arguments.Arguments.IndexOf(output)) is not { } parameter)
+			{
+				return false;
+			}
+			if (!HasSource(method))
+			{
+				// The BCL and the engine never write a save key.
+				if (test != FamilyArgument)
+				{
+					return false;
+				}
+				return (method.IsStatic || call is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: var receiver } } ||
+						Model(receiver).GetTypeInfo(receiver).Type is not { } receiverType || !IsDictionary(receiverType) && FamilyArgument(receiver)) &&
+					   BclArguments(arguments);
+			}
+			var assigned = method.OriginalDefinition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+				.SelectMany(body => body.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+				.Where(assignment => Same(Model(assignment).GetSymbolInfo(assignment.Left).Symbol, parameter))
+				.ToList();
+			if (assigned.Count == 0 || assigned.Any(assignment => !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)))
+			{
+				return false;
+			}
+			return FollowMethod(method, test, arguments, output, "out " + parameter.Ordinal, () => assigned.All(assignment => test(assignment.Right)));
+		}
+
+		private bool HasSource(ISymbol symbol) => symbol.OriginalDefinition.DeclaringSyntaxReferences.Any(reference =>
+			m_semantic.Compilation.ContainsSyntaxTree(reference.SyntaxTree) && reference.SyntaxTree.FilePath != "<StyleUnityApi>");
 
 		// Every value a local or private field can hold passes the test: its
 		// initializer, its assignments, the collection a foreach variable
@@ -472,10 +666,10 @@ internal static class SaveKeySources
 		// semantic model cannot see.
 		private List<ExpressionSyntax>? Writes(ISymbol symbol)
 		{
-			// A local declared by a pattern, a deconstruction, `out var` or a
-			// catch clause gets a value no assignment shows.
+			// A local declared by a pattern, a deconstruction or a catch clause
+			// gets a value no assignment shows; `out var` is the call's write.
 			if (symbol is ILocalSymbol declared && declared.DeclaringSyntaxReferences.Any(reference =>
-					reference.GetSyntax() is not (VariableDeclaratorSyntax or ForEachStatementSyntax)))
+					reference.GetSyntax() is not (VariableDeclaratorSyntax or ForEachStatementSyntax) && OutCall(reference.GetSyntax()) == null))
 			{
 				return null;
 			}
@@ -483,7 +677,7 @@ internal static class SaveKeySources
 			{
 				ILocalSymbol local => local.DeclaringSyntaxReferences
 					.Select(reference => (SyntaxNode?)reference.GetSyntax().FirstAncestorOrSelf<MemberDeclarationSyntax>()),
-				IFieldSymbol field => field.ContainingType.DeclaringSyntaxReferences.Select(reference => (SyntaxNode?)reference.GetSyntax()),
+				IFieldSymbol or IPropertySymbol => symbol.ContainingType.DeclaringSyntaxReferences.Select(reference => (SyntaxNode?)reference.GetSyntax()),
 				_ => Enumerable.Empty<SyntaxNode?>(),
 			};
 			var writes = new List<ExpressionSyntax>();
@@ -491,6 +685,7 @@ internal static class SaveKeySources
 			{
 				ILocalSymbol local => IsDictionary(local.Type),
 				IFieldSymbol field => IsDictionary(field.Type),
+				IPropertySymbol property => IsDictionary(property.Type),
 				_ => false,
 			};
 			foreach (var scope in scopes)
@@ -513,6 +708,18 @@ internal static class SaveKeySources
 						case ForEachStatementSyntax loop when Same(semantic.GetDeclaredSymbol(loop), symbol):
 							writes.Add(loop.Expression);
 							break;
+						// An auto-property's initializer.
+						case PropertyDeclarationSyntax { Initializer: { } initializer } property when Same(semantic.GetDeclaredSymbol(property), symbol):
+							writes.Add(initializer.Value);
+							break;
+						// `(key, other) = (a, b)` writes `a`; a deconstruction of
+						// anything but a tuple literal cannot be followed.
+						case AssignmentExpressionSyntax { Left: TupleExpressionSyntax tuple } deconstruction:
+							if (!Deconstructed(semantic, tuple, deconstruction.Right, symbol, writes))
+							{
+								return null;
+							}
+							break;
 						case AssignmentExpressionSyntax assignment:
 							if (Same(semantic.GetSymbolInfo(assignment.Left).Symbol, symbol))
 							{
@@ -526,33 +733,119 @@ internal static class SaveKeySources
 							else if (assignment.Left is ElementAccessExpressionSyntax element &&
 									 Same(semantic.GetSymbolInfo(element.Expression).Symbol, symbol))
 							{
+								// `list[0] += text` builds an element the check cannot follow.
+								if (!assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && !assignment.IsKind(SyntaxKind.CoalesceAssignmentExpression))
+								{
+									return null;
+								}
 								writes.Add(dictionary ? element.ArgumentList.Arguments[0].Expression : assignment.Right);
 							}
 							break;
+						// `out key` and `out var key` take what the call writes; a
+						// `ref` argument can be changed in ways the check cannot see.
 						case ArgumentSyntax { RefKindKeyword.RawKind: not (int)SyntaxKind.None } byReference
-							when Same(semantic.GetSymbolInfo(byReference.Expression).Symbol, symbol):
-							return null;
+							when Same(byReference.Expression is DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax designation }
+								? semantic.GetDeclaredSymbol(designation) : semantic.GetSymbolInfo(byReference.Expression).Symbol, symbol):
+							if (byReference.RefKindKeyword.IsKind(SyntaxKind.InKeyword))
+							{
+								break;
+							}
+							if (!byReference.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) || OutCall(byReference) is not { } call)
+							{
+								return null;
+							}
+							m_outWrites[call] = byReference;
+							writes.Add(call);
+							break;
 						case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name } access } invocation
 							when Same(semantic.GetSymbolInfo(access.Expression).Symbol, symbol):
-							var arguments = invocation.ArgumentList.Arguments;
-							switch (name)
+							// The stored element by parameter, so named arguments count:
+							// the first parameter (`item`, `key`, `collection`), or the
+							// second of Insert (`index`, `item`).
+							var ordinal = name switch
 							{
-								case "Add" or "TryAdd" or "Enqueue" or "Push" when arguments.Count > 0:
-									writes.Add(arguments[0].Expression);
-									break;
-								case "Insert" when arguments.Count > 1:
-									writes.Add(arguments[1].Expression);
-									break;
-								case "AddRange" when arguments.Count > 0:
-									writes.Add(arguments[0].Expression);
-									break;
+								"Add" or "TryAdd" or "Enqueue" or "Push" or "AddRange" => 0,
+								"Insert" => 1,
+								_ => -1,
+							};
+							if (ordinal < 0)
+							{
+								break;
 							}
+							if (StoredArgument(semantic, invocation, ordinal) is not { } stored)
+							{
+								return null;
+							}
+							writes.Add(stored);
 							break;
 					}
 				}
 			}
 			return writes;
 		}
+
+		// The values a deconstruction writes to a symbol, nested tuples
+		// included: `((key, a), b) = ((x, y), z)` writes `x`. False when the
+		// symbol is written from something other than a tuple literal.
+		private static bool Deconstructed(SemanticModel semantic, TupleExpressionSyntax left, ExpressionSyntax? right, ISymbol symbol, List<ExpressionSyntax> writes)
+		{
+			while (right is ParenthesizedExpressionSyntax parenthesized)
+			{
+				right = parenthesized.Expression;
+			}
+			var values = right is TupleExpressionSyntax tuple && tuple.Arguments.Count == left.Arguments.Count ? tuple : null;
+			for (var index = 0; index < left.Arguments.Count; index++)
+			{
+				var target = left.Arguments[index].Expression;
+				var value = values?.Arguments[index].Expression;
+				if (target is TupleExpressionSyntax nested)
+				{
+					if (!Deconstructed(semantic, nested, value, symbol, writes))
+					{
+						return false;
+					}
+				}
+				else if (Same(semantic.GetSymbolInfo(target).Symbol, symbol))
+				{
+					if (value == null)
+					{
+						return false;
+					}
+					writes.Add(value);
+				}
+			}
+			return true;
+		}
+
+		// The argument a collection method stores, by its parameter's
+		// position; null when the call does not bind or has no such argument.
+		private static ExpressionSyntax? StoredArgument(SemanticModel semantic, InvocationExpressionSyntax invocation, int ordinal)
+		{
+			var info = semantic.GetSymbolInfo(invocation);
+			var method = info.Symbol as IMethodSymbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] as IMethodSymbol : null);
+			if (method == null)
+			{
+				return null;
+			}
+			var arguments = invocation.ArgumentList.Arguments;
+			for (var index = 0; index < arguments.Count; index++)
+			{
+				if (Parameter(method, arguments[index], index) is { } parameter && parameter.Ordinal == ordinal)
+				{
+					return arguments[index].Expression;
+				}
+			}
+			return null;
+		}
+
+		// The call an `out` argument (or the `out var` designation in it)
+		// belongs to.
+		private static ExpressionSyntax? OutCall(SyntaxNode node) =>
+			node.FirstAncestorOrSelf<ArgumentSyntax>() is { RefKindKeyword.RawKind: (int)SyntaxKind.OutKeyword } argument &&
+			(node == argument || node.Parent is DeclarationExpressionSyntax { Parent: ArgumentSyntax }) &&
+			argument.Parent?.Parent is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax
+				? (ExpressionSyntax)argument.Parent.Parent
+				: null;
 
 		// Expressions followed into other methods and partial declarations
 		// can be in another file.

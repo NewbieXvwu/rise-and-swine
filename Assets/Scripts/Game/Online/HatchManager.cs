@@ -1,6 +1,5 @@
 ﻿using System;
 using RiseAndSwine.Core;
-using RiseAndSwine.Saves;
 using UnityEngine;
 
 namespace RiseAndSwine.Online
@@ -101,15 +100,9 @@ namespace RiseAndSwine.Online
 		{
 			if (HatchManager.CurrentPlayer == null)
 			{
-				string installId = PlayerPrefs.GetString(PrefsKeys.HatchInstallId, string.Empty);
-				if (string.IsNullOrEmpty(installId))
-				{
-					installId = Guid.NewGuid().ToString("N");
-					PlayerPrefs.SetString(PrefsKeys.HatchInstallId, installId);
-					PlayerPrefs.Save();
-				}
+				string installId = InstallId.GetOrCreate();
 				HatchManager.CurrentPlayer = new HatchPlayer(installId, installId);
-				HatchManager.CurrentPlayer.AddPlayFabDisplayName(string.Format("guest-{0}", installId.Substring(0, 6)));
+				HatchManager.CurrentPlayer.AddPlayFabDisplayName(InstallId.FormatGuestDisplayName(installId));
 			}
 			if (online)
 			{

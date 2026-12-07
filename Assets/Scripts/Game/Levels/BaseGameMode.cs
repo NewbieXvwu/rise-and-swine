@@ -80,7 +80,7 @@ namespace RiseAndSwine.Levels
 			}
 			foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
 			{
-				EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 			}
 			GameObject collectibleStash = new GameObject("CollectibleStash");
 			collectibleStash.transform.parent = levelManager.transform;
@@ -584,9 +584,9 @@ namespace RiseAndSwine.Levels
 			int totalCount = 0;
 			foreach (LevelManager.PartCount partCount in partTypeCounts)
 			{
-				if (partCount.type == type)
+				if (partCount.PartType == type)
 				{
-					totalCount += partCount.count;
+					totalCount += partCount.Count;
 					break;
 				}
 			}

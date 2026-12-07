@@ -12,18 +12,36 @@ namespace NameCheck;
 /// </summary>
 internal static class SelfTest
 {
-	public static int Run(string root)
+	/// <summary>
+	/// Runs the self-test. Without a shard, checks the parity and style cases
+	/// here and runs the fixture cases in worker processes (SelfTestShards);
+	/// with one, runs that worker's share of the fixture cases.
+	/// </summary>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
 	{
-		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
+		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
-			var failures = GameCodeParity(root);
-			var parityFailures = failures.Count;
-			CheckStyle(fixture, failures);
-			if (failures.Count > parityFailures)
+			var failures = new List<string>();
+			if (shard == null)
 			{
-				Console.Error.WriteLine(string.Join('\n', failures));
-				return 1;
+				failures = GameCodeParity(root);
+				var parityFailures = failures.Count;
+				CheckStyle(fixture, failures);
+				if (failures.Count > parityFailures)
+				{
+					Console.Error.WriteLine(string.Join('\n', failures));
+					return 1;
+				}
+				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (count > 1)
+				{
+					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
+				}
+			}
+			else
+			{
+				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
 			WriteLevelInitReads(fixture);
@@ -78,6 +96,62 @@ internal static class SelfTest
 				"mention Physics queries only in comments, strings and Physics2D",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
+
+			var mathProbe = Path.Combine(fixture, ProbeFolder, "SelfTestMathProbe.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"use the exact Mathf functions, System.Math, FloatMath and nameof, and mention Mathf.Sin only in comments and strings",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing RiseAndSwine.Core;\nusing static RiseAndSwine.Core.FloatMath;\npublic class SelfTestMathProbe\n{\n\t// Mathf.Sin(angle) in a comment is not code.\n\tprivate string m_text = \"Mathf.Pow(x, 2f)\";\n\tprivate string m_name = nameof(Mathf.Sin) + nameof(System.MathF.Exp);\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float exponent = 1.5f;\n\t\treturn Mathf.Sqrt(x) + Mathf.Abs(x) + (float)System.Math.Sin(x) + FloatMath.Pow(x, exponent) + FloatMath.Pow(x, 3f) + Pow(x, 0.75f) + FloatMath.Pow(0.5f, x) + Mathf.Log(x, 2f);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe));
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions directly, as a method group and through using static",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing static System.MathF;\npublic class SelfTestMathProbe\n{\n\tprivate float Probe(float x)\n\t{\n\t\tfloat a = Mathf.Sin(x) + UnityEngine.Mathf.Pow(x, 3f);\n\t\tfloat b = System.MathF.Exp(x);\n\t\tSystem.Func<float, float> c = Mathf.Atan;\n\t\treturn a + b + c(x) + Cos(x);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:2: using static MathF makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Pow rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:8: MathF.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:9: Mathf.Atan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:10: MathF.Cos rounds differently");
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions through namespace and type aliases",
+				() => File.WriteAllText(mathProbe, "using UE = UnityEngine;\nusing Sys = System;\nusing M = UnityEngine.Mathf;\nnamespace SelfTest.Aliases\n{\n\tusing static UE.Mathf;\n\n\tpublic class SelfTestMathProbe\n\t{\n\t\tprivate float Probe(float x)\n\t\t{\n\t\t\treturn UE.Mathf.Sin(x) + Sys.MathF.Tan(x) + Exp(x) + M.Acos(x) + global::UnityEngine.Mathf.Log10(x);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:3: the alias M names Mathf",
+				"NameCheckProbes/SelfTestMathProbe.cs:6: using static Mathf makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: MathF.Tan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Acos rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Log10 rounds differently");
+			// The lines report each exponent once, so the per-line sets cover
+			// const locals and fields, constant expressions, unary plus, a cast,
+			// a qualified constant, named arguments and FloatMath aliases.
+			Check(
+				fixture,
+				failures,
+				"call FloatMath.Pow with exponents IL2CPP simplified, however they are written",
+				() => File.WriteAllText(mathProbe, "using RiseAndSwine.Core;\nusing FM = RiseAndSwine.Core.FloatMath;\nusing static RiseAndSwine.Core.FloatMath;\npublic static class SelfTestHalf\n{\n\tpublic const float Half = 0.5f;\n}\npublic class SelfTestMathProbe\n{\n\tprivate const float Square = 2f;\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float half = 1f / 2f;\n\t\tfloat a = FloatMath.Pow(x, 0.5f) + FloatMath.Pow(x, half) + FloatMath.Pow(x, Square);\n\t\tfloat b = FM.Pow(x, 2f) + Pow(x, +1f) + FloatMath.Pow(p: 2f, f: x);\n\t\tfloat c = FloatMath.Pow(x, 1f / 2f) + FloatMath.Pow(x, SelfTestHalf.Half) + FloatMath.Pow(x, (int)2.5f);\n\t\treturn a + b + c;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 1",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 2");
+			var floatMath = Script(fixture, "FloatMath.cs");
+			Check(
+				fixture,
+				failures,
+				"call Mathf.Sin from a second type in FloatMath.cs",
+				() => File.AppendAllText(floatMath, "\npublic class SelfTestSecondMath\n{\n\tprivate float Probe(float x) => UnityEngine.Mathf.Sin(x);\n}\n"),
+				Restorer(floatMath),
+				"FloatMath.cs:", "Mathf.Sin rounds differently");
 
 			var audioProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAudioProbe.cs");
 			Check(
@@ -740,12 +814,14 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
+				// A method only unmigrated buttons call (InGameFlightMenu is batch
+				// 5): a PressAction's call of a renamed method is another problem.
 				() => Replace(
-					Script(fixture, "Shop.cs"),
-					"public void ChangeShopPage(",
-					"public void ChangeShopPageRenamed("),
-				Restorer(Script(fixture, "Shop.cs")),
-				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
+					Script(fixture, "InGameFlightMenu.cs"),
+					"public void CompleteLevelWithOneStar(",
+					"public void CompleteLevelWithOneStarRenamed("),
+				Restorer(Script(fixture, "InGameFlightMenu.cs")),
+				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -855,6 +931,7 @@ internal static class SelfTest
 				"add a PlayerPrefs key through a const",
 				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate const string Key = \"selftest_key\";\n\n\tprivate void Probe()\n\t{\n\t\tPlayerPrefs.SetString(Key, \"x\");\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:8: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs",
 				"playerprefs string \"selftest_key\" is new");
 
 			var saveProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSaveProbe.cs");
@@ -864,7 +941,82 @@ internal static class SelfTest
 				"read Application.persistentDataPath directly",
 				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 8)");
+
+			Check(
+				fixture,
+				failures,
+				"read Application.persistentDataPath inside an #if branch",
+				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\tprivate string Probe()\n\t{\n#if SELFTEST_STANDALONE\n\t\treturn Application.persistentDataPath;\n#else\n\t\treturn string.Empty;\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"spoof WPFPrefs in another namespace to bypass persistentDataPath check",
+				() => File.WriteAllText(saveProbe, "namespace Fake.Saves { public class WPFPrefs { private string Probe() => UnityEngine.Application.persistentDataPath; } }\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"exempts the class WPFPrefs, which 2 namespaces declare",
+				// so no WPFPrefs is exempt
+				"WPFPrefs.cs: Application.persistentDataPath is used directly",
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly");
+
+			var wpfPrefsFile = Script(fixture, "WPFPrefs.cs");
+			Check(
+				fixture,
+				failures,
+				"reject Application.persistentDataPath outside SaveRoot inside WPFPrefs",
+				() => Replace(wpfPrefsFile, "return SaveRoot;", "return Application.persistentDataPath;"),
+				Restorer(wpfPrefsFile),
+				"WPFPrefs.cs: Application.persistentDataPath is used directly in WPFPrefs outside SaveRoot; use WPFPrefs.SaveRoot or WPFPrefs.PersistentDataPath");
+
+			Check(
+				fixture,
+				failures,
+				"read WPFPrefs.SaveRoot directly outside WPFPrefs/ModLoaderBootstrap",
+				() => File.WriteAllText(saveProbe, "using RiseAndSwine.Saves;\nusing W = RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe()\n\t{\n\t\treturn WPFPrefs.SaveRoot + W.SaveRoot;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"bring WPFPrefs.SaveRoot into scope with using static",
+				() => File.WriteAllText(saveProbe, "using static RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe() => SaveRoot;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: using static RiseAndSwine.Saves.WPFPrefs brings SaveRoot into scope; use WPFPrefs.PersistentDataPath instead (line 1)",
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 4)");
+
+			Check(
+				fixture,
+				failures,
+				"call UnityEngine.PlayerPrefs through an alias inside an #if branch",
+				() => File.WriteAllText(prefsProbe, "using P = UnityEngine.PlayerPrefs;\npublic class SelfTestPrefsProbe\n{\n\tprivate void Probe()\n\t{\n#if SELFTEST_PLAYERPREFS\n\t\tP.DeleteAll();\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:7: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs");
+
+			var cheatsFile = Script(fixture, "CheatsUtility.cs");
+			Check(
+				fixture,
+				failures,
+				"remove InstallId.CanClearPlayerPrefs guard in CheatsUtility",
+				() => Replace(cheatsFile, "if (!InstallId.CanClearPlayerPrefs)", "if (false)"),
+				Restorer(cheatsFile),
+				"PlayerPrefs in CheatsUtility must be guarded by InstallId.CanClearPlayerPrefs");
+
+			var testAutomationProbe = Path.Combine(fixture, "Assets/Tests/SelfTestAutomationKeyProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"duplicate ModLoader SessionState key literal inside test #if branch",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(testAutomationProbe)!);
+					File.WriteAllText(testAutomationProbe, "#if UNITY_EDITOR\npublic static class SelfTestAutomationKeyProbe\n{\n\tprivate const string Key = \"RiseAndSwine.ModLoader.\\u0041utomation\";\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => File.Delete(testAutomationProbe),
+				"Assets/Tests/SelfTestAutomationKeyProbe.cs: SessionState key literal \"RiseAndSwine.ModLoader.Automation\" is duplicated; use ModEditorAutomationSession constants/helpers instead (line 4)");
 
 			// Player build defines: every #if branch is read, comments are not
 			// code, and defines the snapshot cannot hold are problems.
@@ -1146,14 +1298,134 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"insert a BasePart.PartType member",
-				() => Replace(basePart, "\t\tBalloon,\n\t\tBalloons2,\n", "\t\tBalloon,\n\t\tInserted,\n\t\tBalloons2,\n"),
+				() => Replace(basePart, "\t\tBalloon = 1,\n", "\t\tBalloon = 1,\n\t\tInserted = 50,\n"),
 				Restorer(basePart),
-				"part-types string \"Inserted = 2\" is new",
-				"part-types string \"Balloons2 = 3\" is new",
+				"part-types string \"Inserted = 50\" is new",
 				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
-				// every later member is renumbered
-				"part-types string \"",
-				"tools/namecheck/expected/part-types.txt: \"");
+				// a new part integer needs a row in the frozen table
+				"BasePart.PartType.Inserted has no row in LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartType member",
+				() => Replace(basePart, "\t\tBalloons2 = 2,\n", "\t\tBalloons2 = 50,\n"),
+				Restorer(basePart),
+				"part-types string \"Balloons2 = 50\" is new",
+				"part-types.txt: \"Balloons2 = 2\" is listed but no longer used",
+				"LegacyPartIds row 2 Balloons2: BasePart.PartType.Balloons2 is 50");
+
+			var legacyPartIds = Script(fixture, "LegacyPartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyPartIds row",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row \"2 Balloons2 rs:balloons_two\" is not in tools/namecheck/expected/legacy-part-ids.txt",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyPartIds rows the same ID",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloon\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds has 2 rows with the ID rs:balloon",
+				"LegacyPartIds row \"2 Balloons2 rs:balloon\" is not in",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"delete a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(2, \"Balloons2\", \"rs:balloons_2\"),\n", ""),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.Balloons2 has no row in LegacyPartIds",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"write a LegacyPartIds ID that is not a resource ID",
+				() => Replace(legacyPartIds, "\"rs:fan\"", "\"rs:Fan\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row 4 Fan: \"rs:Fan\" is not a valid ID",
+				"LegacyPartIds row \"4 Fan rs:Fan\" is not in",
+				"legacy-part-ids.txt: \"4 Fan rs:fan\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give BasePart.PartType.MAX a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(49, \"MAX\", \"rs:max\"),\n"),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.MAX is not a part and has no row",
+				"LegacyPartIds row \"49 MAX rs:max\" is not in");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(BasePart.PartType.Fan), \"rs:fan\")"),
+				Restorer(legacyPartIds),
+				"a LegacyPartIds row must be written as literals");
+			Check(
+				fixture,
+				failures,
+				"write the LegacyPartIds table outside its initializer",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_rows[0] = default;\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.s_rows is written here");
+			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row outside the table",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_byInteger.Add(49, new Row(49, \"MAX\", \"rs:max\"));\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+			var partIds = Script(fixture, "PartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row in another file",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tpublic static readonly LegacyPartIds.Row Extra = new LegacyPartIds.Row(49, \"MAX\", \"rs:max\");\n"),
+				Restorer(partIds),
+				"PartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+
+			// The boundary files of known-part-type-uses.txt are pinned by path
+			// and by their one top-level type.
+			var partIdsNamespace = NamespacePrefix(partIds).TrimEnd('.');
+			var boundaryProbe = Path.Combine(fixture, ProbeFolder, "SelfTestBoundaryProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a PartIds class in another namespace and file",
+				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(boundaryProbe),
+				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+			Check(
+				fixture,
+				failures,
+				"add a second top-level type to a boundary file",
+				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+				Restorer(partIds),
+				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"/PartIds.cs:");
+			if (partIdsNamespace.Length > 0)
+			{
+				Check(
+					fixture,
+					failures,
+					"move a boundary type to another namespace",
+					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
+					Restorer(partIds),
+					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"/PartIds.cs:");
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"nest a type that names BasePart.PartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			var crateNames = Script(fixture, "LootCrateSaveNames.cs");
@@ -1326,7 +1598,7 @@ internal static class SelfTest
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -1600,6 +1872,16 @@ internal static class SelfTest
 				return 1;
 			}
 
+			if (shard != null)
+			{
+				SelfTestShards.Report(s_cases, s_casesRun, s_breakages, s_cleanChanges, s_groupsRun);
+				return 0;
+			}
+			if (FirstWorkerGroups.Except(s_groupsRun).ToList() is { Count: > 0 } missed)
+			{
+				Console.Error.WriteLine($"namecheck self-test: did not run {string.Join(", ", missed)}");
+				return 1;
+			}
 			Console.WriteLine($"Namecheck self-test passed ({s_breakages} deliberate breakages detected, {s_cleanChanges} harmless changes accepted).");
 			return 0;
 		}
@@ -1627,6 +1909,48 @@ internal static class SelfTest
 	private static int s_breakages;
 
 	private static int s_cleanChanges;
+
+	// Every worker runs the setup between the fixture cases, and the cases
+	// numbered (in the order they come) Index, Index + Count, ... themselves.
+	private static (int Index, int Count) s_shard = (0, 1);
+
+	private static int s_cases;
+
+	private static int s_casesRun;
+
+	// The groups of cases a single worker runs together, in order (the ones
+	// against a Git base), are not numbered. Each reports that it ran to the
+	// end, and the self-test fails unless every group on this list did.
+	private const string PartTypeGroup = "part type uses against a Git base";
+
+	private const string ModdingApiGroup = "modding API versions against a Git base";
+
+	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup };
+
+	private static readonly List<string> s_groupsRun = new();
+
+	/// <summary>True in the worker that runs the group.</summary>
+	private static bool FirstWorker(string group)
+	{
+		if (s_shard.Index != 0)
+		{
+			return false;
+		}
+		SelfTestShards.Started(group);
+		return true;
+	}
+
+	/// <summary>Numbers the next fixture case; true when this worker runs it.</summary>
+	private static bool Mine(string name)
+	{
+		if (s_cases++ % s_shard.Count != s_shard.Index)
+		{
+			return false;
+		}
+		s_casesRun++;
+		SelfTestShards.Started(name);
+		return true;
+	}
 
 	private static void CheckStyle(string root, List<string> failures)
 	{
@@ -1938,6 +2262,35 @@ internal static class SelfTest
 					private string LevelName => "Level_01";
 					private string LevelText() => "Level_01";
 					private string Episode => m_episode;
+					private string InitLevel { get; } = "Level_01";
+					private static string StaticLevel { get; } = "Level_01";
+					public static string PublicLevel { get; set; }
+					private string MutableLevel { get; set; } = "Level_01";
+					private static readonly string[] s_levels = { "Level_01" };
+					private static string Same(string text) => text;
+					private static bool TryLevel(string scene, out string level)
+					{
+						level = scene;
+						return true;
+					}
+					private static bool TryText(out string level)
+					{
+						level = "Level_01";
+						return true;
+					}
+					private static bool TryKey([SaveKey] string scene, out string level)
+					{
+						level = scene;
+						return true;
+					}
+					private static bool TryCatalogue(out string key)
+					{
+						key = ProgressKeys.Scrap;
+						return true;
+					}
+					private string InitOnly { get; init; } = "Level_01";
+					private string PrivateSet { get; private set; } = "Level_01";
+					// HOPS
 					public void Clean(string sceneName, int index)
 					{
 						Store.GetInt(ProgressKeys.Scrap);
@@ -1958,8 +2311,39 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(Missing.Name(sceneName)));
 						Prefs.GetString(ProgressKeys.Scrap);
 						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
+						Store.GetInt(ProgressKeys.Level(sceneName ?? m_episode));
+						Store.GetInt(ProgressKeys.Level(Same(sceneName)));
+						Store.GetInt(ProgressKeys.Level(MutableLevel));
+						Store.GetInt(ProgressKeys.Level(sceneName.Trim()));
+						if (TryLevel(sceneName, out var level))
+						{
+							Store.GetInt(ProgressKeys.Level(level));
+						}
+						var names = new System.Collections.Generic.List<string>();
+						names.Add(sceneName);
+						Store.GetInt(ProgressKeys.Level(names[0]));
+						if (TryKey(ProgressKeys.Scrap, out var keyed))
+						{
+							Store.GetInt(keyed);
+						}
+						TryCatalogue(out var catalogued);
+						Store.GetInt(catalogued);
+						string[] braced = { sceneName };
+						Store.GetInt(ProgressKeys.Level(braced[0]));
+						var sceneList = new System.Collections.Generic.List<string> { sceneName };
+						Store.GetInt(ProgressKeys.Level(sceneList[0]));
+						string[] keyArray = { ProgressKeys.Scrap };
+						Store.GetInt(keyArray[0]);
+						var keyList = new System.Collections.Generic.List<string> { ProgressKeys.Scrap };
+						Store.GetInt(keyList[0]);
+						var keyCounts = new System.Collections.Generic.Dictionary<string, int> { { ProgressKeys.Scrap, 1 } };
+						foreach (string counted in keyCounts.Keys)
+						{
+							Store.GetInt(counted);
+						}
+						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
 					}
-					public void Dirty(string sceneName, Crate crate)
+					public void Dirty(string sceneName, Crate crate, int index)
 					{
 						Store.GetInt("Scrap");
 						Store.SetInt(value: 1, key: "Scrap");
@@ -2003,6 +2387,65 @@ internal static class SelfTest
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
+						Store.GetInt(ProgressKeys.Level(InitLevel));
+						Store.GetInt(ProgressKeys.Level(StaticLevel));
+						Store.GetInt(ProgressKeys.Level(PublicLevel));
+						Store.GetInt(ProgressKeys.Level("Level_01".ToString()));
+						Store.GetInt(ProgressKeys.Level(InitLevel.ToString()));
+						Store.GetInt(ProgressKeys.Level(index.ToString("D4")));
+						Store.GetInt(ProgressKeys.Level("Level_01".Trim()));
+						Store.GetInt(ProgressKeys.Level(string.Intern("Level_01")));
+						Store.GetInt(ProgressKeys.Level((new[] { "Level_01" })[0]));
+						Store.GetInt(ProgressKeys.Level(s_levels[0]));
+						string[] levels = { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(levels[0]));
+						var levelList = new System.Collections.Generic.List<string>();
+						levelList.Add("Level_01");
+						Store.GetInt(ProgressKeys.Level(levelList[0]));
+						Store.GetInt(ProgressKeys.Level(m_names[sceneName]));
+						Store.GetInt(ProgressKeys.Level(Same("Level_01")));
+						Store.GetInt(ProgressKeys.Level(sceneName ?? "Level_01"));
+						if (TryText(out var text))
+						{
+							Store.GetInt(ProgressKeys.Level(text));
+						}
+						string tupled = ProgressKeys.Scrap;
+						string other = sceneName;
+						(tupled, other) = ("Scrap", sceneName);
+						Store.GetInt(tupled);
+						var byName = new System.Collections.Generic.Dictionary<string, int>();
+						byName.Add(value: 1, key: "Scrap");
+						foreach (string stored in byName.Keys)
+						{
+							Store.GetInt(stored);
+						}
+						var inserted = new System.Collections.Generic.List<string>();
+						inserted.Insert(item: "Scrap", index: 0);
+						Store.GetInt(inserted[0]);
+						var grown = new System.Collections.Generic.List<string>();
+						grown.Add(ProgressKeys.Scrap);
+						grown[0] += "_1";
+						Store.GetInt(grown[0]);
+						string[] sized = new string[1];
+						Store.GetInt(sized[0]);
+						if (TryText(out var textKey))
+						{
+							Store.GetInt(textKey);
+						}
+						Store.GetInt(ProgressKeys.Level(Same(Same("Level_01"))));
+						string[] bracedText = { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(bracedText[0]));
+						var textList = new System.Collections.Generic.List<string> { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(textList[0]));
+						var keyText = new System.Collections.Generic.List<string> { "Scrap" };
+						Store.GetInt(keyText[0]);
+						Store.GetInt(ProgressKeys.Level(InitOnly));
+						Store.GetInt(ProgressKeys.Level(PrivateSet));
+						string nestedKey = ProgressKeys.Scrap;
+						string inner = sceneName;
+						((nestedKey, inner), other) = (("Scrap", sceneName), sceneName);
+						Store.GetInt(nestedKey);
+						Store.GetInt(ProgressKeys.Level(Hop0("Level_01")));
 					}
 				}
 				public sealed class SettingsData
@@ -2012,8 +2455,28 @@ internal static class SelfTest
 				}
 			}
 			""";
+		// A diamond of game methods, each calling the next twice: followed
+		// once per method and argument result, not once per path (2^20).
+		const int Hops = 20;
+		var hops = new StringBuilder();
+		for (var hop = 0; hop < Hops; hop++)
+		{
+			hops.Append($"\t\tprivate static string Hop{hop}(string s) => s.Length > 0 ? Hop{hop + 1}(s) : Hop{hop + 1}(s);\n");
+		}
+		hops.Append($"\t\tprivate static string Hop{Hops}(string s) => s;\n");
+		if (!source.Contains("\t\t// HOPS\n", StringComparison.Ordinal))
+		{
+			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
+		}
+		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var timer = System.Diagnostics.Stopwatch.StartNew();
 		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		s_breakages++;
+		if (timer.Elapsed > TimeSpan.FromSeconds(10))
+		{
+			failures.Add($"style save-key-source: the probe took {timer.Elapsed.TotalSeconds:0.0} s; a diamond of calls is followed once per path");
+		}
 		var expected = new Dictionary<string, string[]>
 		{
 			[SaveKeySources.SourceRule] =
@@ -2032,6 +2495,17 @@ internal static class SelfTest
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
+				"key family argument `InitLevel` of", "key family argument `StaticLevel` of", "key family argument `PublicLevel` of",
+				"key family argument `\"Level_01\".ToString()` of", "key family argument `InitLevel.ToString()` of",
+				"key family argument `index.ToString(\"D4\")` of", "key family argument `\"Level_01\".Trim()` of",
+				"key family argument `string.Intern(\"Level_01\")` of", "key family argument `(new[] { \"Level_01\" })[0]` of",
+				"key family argument `s_levels[0]` of", "key family argument `levels[0]` of", "key family argument `levelList[0]` of",
+				"key family argument `m_names[sceneName]` of", "key family argument `Same(\"Level_01\")` of",
+				"key family argument `sceneName ?? \"Level_01\"` of", "key family argument `text` of",
+				"save key `tupled`", "save key `stored`", "save key `inserted[0]`", "save key `grown[0]`", "save key `sized[0]`",
+				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
+				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
+				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -2540,6 +3014,34 @@ internal static class SelfTest
 				"ConfirmationPopupAction calls SendMessage by name",
 				"case Kind.ExitGame must be one call of a method of m_target and break",
 				"send-messages string \"ExitGame\" is new");
+			Check(
+				fixture,
+				failures,
+				"let a press action default log nothing",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", ""),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"dispatch an invalid press action kind through default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tgoto case Kind.ExitGame;\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"read a press action field in its default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(\"no kind \" + m_kind, this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must not use the action's field m_kind");
+			Check(
+				fixture,
+				failures,
+				"call a method in a press action default argument",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(name.ToUpper(), this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default may not call anything in its LogError arguments except nameof");
 		}
 		finally
 		{
@@ -2553,6 +3055,10 @@ internal static class SelfTest
 	// keeps its allowance; a deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
+		if (!FirstWorker(PartTypeGroup))
+		{
+			return;
+		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
 		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
 		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
@@ -2584,7 +3090,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -2609,6 +3115,64 @@ internal static class SelfTest
 			}
 			restoreList();
 		}
+		s_groupsRun.Add(PartTypeGroup);
+	}
+
+	// legacy-part-ids.txt against a Git base: a row of the base that is
+	// changed or deleted fails even when the table and the snapshot agree; a
+	// new row for a new part integer is accepted.
+	private static void CheckLegacyPartIdsAgainstBase(string fixture, List<string> failures, string basePart, string legacyPartIds)
+	{
+		var snapshot = Path.Combine(fixture, LegacyPartIdTable.SnapshotPath);
+		var restore = Restorer(snapshot, basePart, legacyPartIds);
+		RunGit(fixture, "add", LegacyPartIdTable.SnapshotPath);
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Legacy part IDs");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			LegacyPartIdTable.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"legacy part IDs: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\"");
+			Run(update: true);
+			Expect("change a row's ID in the table and the snapshot", Run(),
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"2 Balloons2 rs:balloons_2\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(8, \"Basket\", \"rs:basket\"),\n", "");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			Expect("delete a row from the table and the snapshot", Run(),
+				"BasePart.PartType.Basket has no row in LegacyPartIds",
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"8 Basket rs:basket\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterAdd)
+			{
+				failures.Add($"legacy part IDs: a row for a new part integer should be accepted: {string.Join(" | ", afterAdd)}");
+			}
+		}
+		finally
+		{
+			// The commit stays: it holds the snapshot as the fixture has it.
+			restore();
+		}
 	}
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
@@ -2620,6 +3184,10 @@ internal static class SelfTest
 		Action mutate,
 		Action cleanup)
 	{
+		if (!Mine(name))
+		{
+			return;
+		}
 		s_cleanChanges++;
 		// The reviewed initializer reads name the members they read, so a
 		// change that renames one is checked against the snapshot regenerated
@@ -2642,15 +3210,18 @@ internal static class SelfTest
 		}
 	}
 
-	/// <summary>Restores the files to their current contents.</summary>
+	/// <summary>
+	/// Restores the files to their current bytes, byte order mark included, so
+	/// each case starts from the same fixture whichever cases ran before it.
+	/// </summary>
 	private static Action Restorer(params string[] paths)
 	{
-		var saved = paths.Select(p => (p, File.ReadAllText(p))).ToList();
+		var saved = paths.Select(p => (p, File.ReadAllBytes(p))).ToList();
 		return () =>
 		{
-			foreach (var (path, text) in saved)
+			foreach (var (path, bytes) in saved)
 			{
-				File.WriteAllText(path, text);
+				File.WriteAllBytes(path, bytes);
 			}
 		};
 	}
@@ -2663,6 +3234,10 @@ internal static class SelfTest
 		Action? cleanup,
 		params string[] expected)
 	{
+		if (!Mine(name))
+		{
+			return;
+		}
 		s_breakages++;
 		// A breakage aimed at another check can also change which members
 		// level initializers read (a renamed field); its author would
@@ -2945,6 +3520,14 @@ internal static class SelfTest
 			},
 			() => Directory.Delete(nested, recursive: true));
 
+		// The cases against a Git base build on one another and on the commit
+		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
+		// runs them all.
+		if (!FirstWorker(ModdingApiGroup))
+		{
+			return;
+		}
+
 		// Against a base: the snapshot with the probe's API is committed (the
 		// probe file itself stays untracked), and each case regenerates the
 		// snapshot as its author would, so only the version rules can fail.
@@ -3159,6 +3742,7 @@ internal static class SelfTest
 			restoreOriginalSource();
 			restoreOriginalSnapshot();
 		}
+		s_groupsRun.Add(ModdingApiGroup);
 	}
 
 	private static void ReplaceOnce(string path, string oldText, string newText)

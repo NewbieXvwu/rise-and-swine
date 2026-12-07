@@ -124,7 +124,7 @@ namespace RiseAndSwine.Construction
 			}
 			foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 			{
-				if (partDesc.part.m_partType == data.customizedPart)
+				if (partDesc.part.Id == data.customizedPart)
 				{
 					partDesc.part = WPFMonoBehaviour.gameData.GetCustomPart(partDesc.part.m_partType, data.customPartIndex);
 					GameObject gameObject = partDesc.part.m_constructionIconSprite.gameObject;
@@ -304,7 +304,7 @@ namespace RiseAndSwine.Construction
 					int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(partDesc2.part.m_partType);
 					if (lastUsedPartIndex > 0)
 					{
-						OnPartCustomized(new CustomizePartUI.PartCustomizationEvent(partDesc2.part.m_partType, lastUsedPartIndex));
+						OnPartCustomized(new CustomizePartUI.PartCustomizationEvent(partDesc2.part.Id, lastUsedPartIndex));
 					}
 				}
 			}

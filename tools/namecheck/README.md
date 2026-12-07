@@ -260,6 +260,14 @@ save call in it: each call to it records the key with its arguments
 only when it holds an enum value, because the game reads it back with
 `Enum.Parse`.
 
+### 5b. `PlayerPrefs` usage
+
+`PlayerPrefsChecks` restricts `UnityEngine.PlayerPrefs` in `Assets/Scripts`
+across all `#if` branches to `InstallId` (which manages `"hatch_install_id"`),
+`ScreenshotCapture`, and `CheatsUtility` (where `PlayerPrefs.DeleteAll()` must
+be structurally guarded by `InstallId.CanClearPlayerPrefs`). `using static
+UnityEngine.PlayerPrefs` and alias bypasses are rejected.
+
 ### 6. Unity YAML serialized fields
 
 For every `MonoBehaviour` in `.prefab`, `.unity` and `.asset` files, `m_Script`
@@ -275,10 +283,15 @@ Unity's own header keys (`m_ObjectHideFlags`, `m_CorrespondingSourceObject`,
 `serializedVersion`) are exempt. Unity engine fields (Vector3 x/y/z and so on)
 are not modelled; recursion stops at them.
 
-### 7. Save folder
+### 7. Save folder and automation SessionState keys
 
 Game code must reach the save folder through `WPFPrefs.PersistentDataPath`; a
-direct `Application.persistentDataPath` anywhere else in `Assets/Scripts` fails.
+direct `Application.persistentDataPath` anywhere in `Assets/Scripts` outside
+`WPFPrefs.SaveRoot`, or a direct `WPFPrefs.SaveRoot` read outside `WPFPrefs` and
+`ModLoaderBootstrap`, fails across every `#if` branch. Additionally, the
+`"RiseAndSwine.ModLoader.Automation"` and `"RiseAndSwine.ModLoader.Root"`
+`SessionState` key literals may appear only in `ModEditorAutomationSession` across
+all first-party files under `Assets/` (including Editor scripts and tests).
 A macOS player's `persistentDataPath` switches to
 `~/Library/Application Support/<company>/<product>` when that folder exists,
 which only the Editor creates, so the property pins the bundle identifier
@@ -472,8 +485,23 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
 
-I2-6 turns the list into a fixed allowlist of the boundary (the frozen table,
-contraption reading and writing, serialized fields, the cheat menu).
+Four files are not counted, because they are the boundary the migration ends
+at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
+`Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it),
+`Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs` (the table's
+Editor-only test support, which has to name the enum to check the table) and
+`Assets/Scripts/Game/TestSupport/PartRegistryTestSupport.cs` (the part
+registry's, which keeps copies of the lookups by part type that I2-4 replaced
+and checks the new ones against them). Each is pinned by its path and must
+declare, in every `#if` combination, exactly one top-level type,
+`RiseAndSwine.Parts.LegacyPartIds`, `RiseAndSwine.Parts.PartIds`,
+`RiseAndSwine.TestSupport.LegacyPartIdsTestSupport` and
+`RiseAndSwine.TestSupport.PartRegistryTestSupport`;
+a file that declares anything else at top level is reported and counted like
+any other, and a missing one is reported. A type with one of those names
+elsewhere exempts nothing. I2-6 turns the list into a fixed allowlist of
+the whole boundary (the frozen table, contraption reading and writing,
+serialized fields, the cheat menu).
 
 ### 17. Contraption blueprints
 
@@ -587,6 +615,28 @@ version bumped by hand. After an intended API change, run
 `--update-snapshots`, review the diff and set `ModdingApi.Version`, then run
 `--update-snapshots` again so the first line follows.
 
+### 20. The frozen part table
+
+`LegacyPartIds` (`Assets/Scripts/Game/Parts`) maps the part integers and
+names that contraption XML, level data, assets and save keys store to the
+parts' resource IDs (resource IDs note, I2-3). Its rows are read from the
+source: `s_rows` must be `private static readonly`, written nowhere else in the
+class, and initialized with rows of three literals,
+`new Row(1, "Balloon", "rs:balloon")`, in ascending order of the integer. No
+`LegacyPartIds.Row` may be constructed anywhere else in `Assets/Scripts`
+(bound with Roslyn, so `new(...)` counts), so no row reaches the lookups
+without being in the table. Then:
+
+- every member of `BasePart.PartType` except `Unknown` and `MAX` has exactly
+  one row, with the member's own integer and name, and no row names another
+  member or none;
+- every ID is a valid `rs:` resource ID, and no integer, name or ID repeats;
+- the rows are `expected/legacy-part-ids.txt` (`integer name id`, in table
+  order), which `--update-snapshots` rewrites from the table;
+- with a base, every row of the base's snapshot is still there unchanged, so
+  a row is never removed or changed and an ID never reused. A new part
+  integer gets a new row.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -634,13 +684,15 @@ The writer compares with the merge base of `origin/main` (or `HEAD` without it);
 
 ### Save key sources
 
-`save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty, or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` and indexer store (the key for a dictionary, the value for a list). `+=`, passing it by `ref`/`out`, or a declaration that gets its value without an assignment (a pattern, deconstruction, `out var` or `catch` variable) makes it untrusted. An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field, `i.ToString()` of a number, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static string field (`string.Empty`), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`); a local and a readonly field are followed through their writes, a property getter and a game method through their returns. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
+`save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty or with trusted elements (`{ ... }` array and collection initializers, a dictionary's by their keys), what a game method writes to an `out` argument when each value it assigns there is trusted (`[SaveKey]` parameters and catalogue keys; the BCL and the engine never write a key), or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, an element of a tuple literal it is deconstructed from (nested tuples included), what a call writes to it as an `out` argument, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` (the stored argument found by parameter, so named arguments count) and indexer store (the key for a dictionary, the value for a list). `+=` (on the variable or an element), a deconstruction of anything but a tuple literal, passing it by `ref`, or a declaration that gets its value without an assignment (a pattern, deconstruction or `catch` variable) makes it untrusted, and so does a sized array without an initializer (`new string[1]` holds nulls). An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field or auto-property, `i.ToString()` of a number, `a ?? b` of two such values, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static field or static auto-property of text unless it is private and every write to it is run-time data (`string.Empty` is not), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`). A local, a readonly field and an auto-property that only the type can set (get-only, `init` or a restricted setter such as `private set`) are followed through their writes (an auto-property's initializer included); a property getter and a game method through their returns, and an `out` value through what the callee assigns to that parameter, with each parameter standing for whether the caller's argument passed (judged in the caller, so `Id(Id("text"))` of `Id(string s) => s` is text). A method is followed once per part and argument result and a recursive call assumes success, so a diamond of calls costs one pass per method, not one per path. A BCL or engine call passes when its receiver and every text argument do (`sceneName.Trim()`, not `"text".Trim()`, `string.Intern("text")` or `index.ToString("D4")`). An indexer reads an element of an array or list, which is followed through the collection's writes; a dictionary's values are not followed, so `dict[k]` is rejected. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
 
 `save-key-catalogue` (check 2) is an error, not debt: a catalogue is a static class of `public const string` fields set to one string literal and `public static string` key families with an expression body built from string literals, the family's own parameters, `+`, `string.Format` and `string.Concat` (also over `new object[] { ... }`), with `string`, `int`, `object` or `SaveName` parameters and no default values. A catalogue that no longer exists while `SaveKeyAttribute` does is an error too, as is a call that could reach a `[SaveKey]` parameter or a key family but does not bind to one method (`save-key-binding`).
 
 `--save-key-sites` prints every save key call site the snapshots read (`GameProgress`, `UserSettings` and `SettingsData` key calls, PlayerPrefs, `TimeManager` timer ids) as `path|Type.Member#n|Method|patterns`, where `n` counts the member's save calls from 0 and the patterns are the snapshot's, `{}` included, and then each call into a game method that saves a key built from its parameters (`via Method`) with the keys that call gives. A migration to the catalogues must leave the listing unchanged, because a key family gives the patterns of the expression it replaced with the call site's arguments: run it before and after and compare. Moving save calls into a helper with a `[SaveKey]` parameter shows as the helper's calls with `{}` plus one `via` row per call to it.
 
-The style self-test's save key probe reports a literal key (positional and named), a literal passed to a `[SaveKey]` constructor and timer id, a literal, enum `ToString()`, `nameof` and concatenation passed to a key family, a local with one write from an enum, a local reassigned from a parameter, a plain parameter, a PlayerPrefs literal and an unknown constant, a catalogue constant built by concatenation, a family using `nameof`, an enum parameter, a block body and a default value, an ambiguous call, a renamed catalogue, a named PlayerPrefs key through an alias, an unassigned field, a serialized field, a pattern and a deconstruction variable, a dictionary value, and `string.Empty`, a static readonly field, a literal-returning property and method, a `switch` expression, `?.` and an unbound call with a literal passed to a key family; it accepts a timer store's restore, create and write-back, a constructor key kept in a private field, a local whose writes are all catalogue keys, a mutable instance field and a property returning it, an unbound call without text, a PlayerPrefs call through an alias, and `SettingsData.LoadXml`.
+The style self-test's save key probe reports a literal key (positional and named), a literal passed to a `[SaveKey]` constructor and timer id, a literal, enum `ToString()`, `nameof` and concatenation passed to a key family, a local with one write from an enum, a local reassigned from a parameter, a plain parameter, a PlayerPrefs literal and an unknown constant, a catalogue constant built by concatenation, a family using `nameof`, an enum parameter, a block body and a default value, an ambiguous call, a renamed catalogue, a named PlayerPrefs key through an alias, an unassigned field, a serialized field, a pattern and a deconstruction variable, a dictionary value, and `string.Empty`, a static readonly field, a literal-returning property and method, a `switch` expression, `?.` and an unbound call with a literal passed to a key family; an initialized get-only, static and public static auto-property, `ToString()` of a literal and of such a property, a `ToString` format, `"text".Trim()`, `string.Intern`, an element of an array literal, of a static array, of a local array and of a list holding text, a dictionary value, an identity method given text, `?? "text"` and an `out` value a game method sets to text passed to a key family; `Id(Id(text))`, a brace array and a list initializer holding text, an `init` and a `private set` auto-property and a game method diamond given text passed to a key family; an `out` key a game method sets to text, a list initializer holding text as a key, and a key from a nested tuple literal; and a key from a tuple literal deconstructed into an existing local, a dictionary key added and a list item inserted by named arguments, a list element changed with `+=` and an element of an uninitialized sized array; it accepts a timer store's restore, create and write-back, a constructor key kept in a private field, a local whose writes are all catalogue keys, a mutable instance field and auto-property and a property returning one, an unbound call without text, a PlayerPrefs call through an alias, `a ?? b` of two parameters, an identity method given a parameter, `sceneName.Trim()`, an `out var` a game method sets from a parameter, a list element added from a parameter, `out` keys a game method sets from a `[SaveKey]` parameter and from a catalogue key, brace array, list and dictionary initializers of keys and of run-time data, a 20-level diamond of game methods given a parameter (the probe fails if it takes over 10 s), and `SettingsData.LoadXml`.
+
+Not yet covered (pre-existing, left for a later change): a static field of type `object` holding text passes as run-time data; `ToString()` of a nullable enum (`Crate?`) is not recognised as an enum name; and `null ?? x` passes when `x` does, although the key is then only `x`'s.
 
 ### Magic numbers
 
@@ -694,7 +746,12 @@ the expected problem:
    public method with one string parameter);
 10. adds `SendMessage("X")`, which is not in the snapshot and has no receiver;
 11. adds a `PlayerPrefs` key through a `const`, which is not in the snapshot;
-12. reads `Application.persistentDataPath` directly (split across two lines);
+12. reads `Application.persistentDataPath` directly (split across two lines or
+    under `#if`), reads it outside `WPFPrefs.SaveRoot`, reads `WPFPrefs.SaveRoot`
+    directly or through `using static`, duplicates the `"RiseAndSwine.ModLoader.Automation"`
+    literal in a test `#if` branch, calls `UnityEngine.PlayerPrefs` via an
+    alias under `#if`, or removes the `InstallId.CanClearPlayerPrefs` guard in
+    `CheatsUtility`;
 13. changes a `GamePhysics.OverlapSphere` call in `TNT.cs` back to `Physics`;
 14. queries through `using static UnityEngine.Physics`;
 15. queries through an alias of `UnityEngine.Physics`;
@@ -769,8 +826,35 @@ the expected problem:
     with a patch bump and a removal with a minor bump fail (passing: an
     addition with a minor bump, a removal with a major bump, a behaviour
     fix with a patch bump).
+    `git mv` of `GameData.cs` with the list regenerated);
+30. inserts and renumbers a `BasePart.PartType` member, changes a
+    `LegacyPartIds` row's ID, gives two rows the same ID, deletes a row,
+    writes an ID that is not a resource ID, gives `MAX` a row, computes a row
+    with `nameof` and writes `s_rows` in the static constructor; against a Git
+    base, changes a row's ID and deletes a row in both the table and the
+    snapshot (passing: a new member with a new row); makes a `Row` in the
+    static constructor and in `PartIds`; declares a `PartIds` class that uses
+    the enum in another namespace and file, adds a second top-level type to
+    `PartIds.cs` and moves `PartIds` to another namespace (passing: a nested
+    type in `PartIds` that names the enum).
 
 CI runs it on every pull request.
+
+Every fixture case runs all the checks on the whole copy, a few seconds of
+Roslyn binding each, so the cases run in worker processes
+(`SelfTestShards.cs`): one per processor, at most 8;
+`--self-test-workers <n>` sets the number, and 1 runs everything in one
+process. Each worker builds its own copy, asserts that it passes, runs
+the setup between the cases and every n-th case itself; the cases against
+a Git base (part type uses, the modding API's version rules) build on one
+another and all run in the first worker, and each reports that it ran to
+the end. The workers must all count the same cases, together run each
+once, and report each of those groups once. A worker that has not finished
+after `--self-test-timeout` minutes (35 by default) is stopped and the
+last case it started is reported. `--self-test-shard` only runs as a worker
+started by `--self-test`. Every check reuses the syntax tree
+of a file it or another check already parsed from the same text
+(`Sources.Parse`), so a case parses only the files it changed.
 
 ## Limits
 

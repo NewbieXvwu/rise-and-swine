@@ -15,9 +15,9 @@ namespace RiseAndSwine.Ui
 			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(OnLoadlevel));
 			EventManager.Connect(new EventManager.OnEvent<UIEvent>(OnReceivedUIEvent));
 			states = new Dictionary<Condition, bool>();
-			for (int i = 0; i < Enum.GetNames(typeof(Condition)).Length; i++)
+			for (int index = 0; index < Enum.GetNames(typeof(Condition)).Length; index++)
 			{
-				states.Add((Condition)i, false);
+				states.Add((Condition)index, false);
 			}
 			states[ComplexVisibilityManager.Condition.Always] = true;
 			states[ComplexVisibilityManager.Condition.IsOdyssey] = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
@@ -34,8 +34,8 @@ namespace RiseAndSwine.Ui
 
 		private void OnReceivedUIEvent(UIEvent data)
 		{
-			UIEvent.Type type = data.type;
-			switch (type)
+			UIEvent.Type eventType = data.type;
+			switch (eventType)
 			{
 				case UIEvent.Type.OpenedLootWheel:
 					SwitchCondition(ComplexVisibilityManager.Condition.LootWheelOpen, true);
@@ -56,9 +56,9 @@ namespace RiseAndSwine.Ui
 					SwitchCondition(ComplexVisibilityManager.Condition.LootCrateDialogOpen, false);
 					break;
 				default:
-					if (type != UIEvent.Type.OpenIapMenu)
+					if (eventType != UIEvent.Type.OpenIapMenu)
 					{
-						if (type == UIEvent.Type.CloseIapMenu)
+						if (eventType == UIEvent.Type.CloseIapMenu)
 						{
 							SwitchCondition(ComplexVisibilityManager.Condition.ShopOpen, false);
 						}
@@ -214,34 +214,34 @@ namespace RiseAndSwine.Ui
 
 		private void Evaluate()
 		{
-			Action action = null;
-			foreach (KeyValuePair<IComplexVisibilityObject, bool> keyValuePair in listeners)
+			Action notification = null;
+			foreach (KeyValuePair<IComplexVisibilityObject, bool> listenerState in listeners)
 			{
-				bool flag = Evaluate(keyValuePair.Key.ShowConditions);
-				bool flag2 = Evaluate(keyValuePair.Key.HideConditions);
-				bool flag3 = flag && !flag2;
-				if (keyValuePair.Value != flag3)
+				bool shouldShow = Evaluate(listenerState.Key.ShowConditions);
+				bool shouldHide = Evaluate(listenerState.Key.HideConditions);
+				bool visible = shouldShow && !shouldHide;
+				if (listenerState.Value != visible)
 				{
-					IComplexVisibilityObject target = keyValuePair.Key;
-					bool newState = flag3;
-					action += new Action(delegate ()
+					IComplexVisibilityObject target = listenerState.Key;
+					bool newState = visible;
+					notification += new Action(delegate ()
 					{
 						listeners[target] = newState;
 						target.OnStateChanged(newState);
 					});
 				}
 			}
-			if (action != null)
+			if (notification != null)
 			{
-				action();
+				notification();
 			}
 		}
 
 		private bool Evaluate(List<Condition> conditions)
 		{
-			for (int i = 0; i < conditions.Count; i++)
+			for (int index = 0; index < conditions.Count; index++)
 			{
-				if (states[conditions[i]])
+				if (states[conditions[index]])
 				{
 					return true;
 				}

@@ -5,6 +5,7 @@ using RiseAndSwine.Audio;
 using RiseAndSwine.CakeRace;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
@@ -17,23 +18,36 @@ namespace RiseAndSwine.Core
 	{
 		public GameObject GetPart(BasePart.PartType type)
 		{
-			foreach (GameObject gameObject in m_parts)
-			{
-				if (gameObject.GetComponent<BasePart>().m_partType == type)
-				{
-					return gameObject;
-				}
-			}
-			return null;
+			return GetPart(LegacyPartIds.ToId(type));
+		}
+
+		/// <summary>
+		/// The prefab of the part <paramref name="id" />, or null when no
+		/// prefab has it (Basket and JetEngine have none). The parts are
+		/// registered in <see cref="m_parts" /> order, and a lookup finds the
+		/// first prefab of an ID, as the scan of the list did.
+		/// </summary>
+		public GameObject GetPart(ResourceId id)
+		{
+			return PartRegistry.For(this).TryGet(id, out PartDefinition part) ? part.Prefab : null;
 		}
 
 		public CustomPartInfo GetCustomPart(BasePart.PartType type)
 		{
+			return GetCustomPart(LegacyPartIds.ToId(type));
+		}
+
+		/// <summary>
+		/// The skins of the part <paramref name="id" />, or null. The pumpkin's
+		/// skins only exist once the secret pumpkin was found.
+		/// </summary>
+		public CustomPartInfo GetCustomPart(ResourceId id)
+		{
 			foreach (CustomPartInfo customPartInfo in m_customParts)
 			{
-				if (type != BasePart.PartType.Pumpkin || GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null))
+				if (id != PartIds.Pumpkin || GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null))
 				{
-					if (customPartInfo.PartType == type)
+					if (customPartInfo.Id == id)
 					{
 						return customPartInfo;
 					}
@@ -44,12 +58,22 @@ namespace RiseAndSwine.Core
 
 		public int GetCustomPartIndex(BasePart.PartType type, string partName)
 		{
-			GameObject part = GetPart(type);
+			return GetCustomPartIndex(LegacyPartIds.ToId(type), partName);
+		}
+
+		/// <summary>
+		/// The skin index of the prefab named <paramref name="partName" />:
+		/// 0 for the part's own prefab, its position in the skin list counted
+		/// from 1, or -1.
+		/// </summary>
+		public int GetCustomPartIndex(ResourceId id, string partName)
+		{
+			GameObject part = GetPart(id);
 			if (part != null && part.name.Equals(partName))
 			{
 				return 0;
 			}
-			CustomPartInfo customPart = GetCustomPart(type);
+			CustomPartInfo customPart = GetCustomPart(id);
 			for (int i = 0; i < customPart.PartList.Count; i++)
 			{
 				if (customPart.PartList[i].name.Equals(partName))
@@ -62,12 +86,22 @@ namespace RiseAndSwine.Core
 
 		public BasePart GetCustomPart(BasePart.PartType type, int customIndex)
 		{
+			return GetCustomPart(LegacyPartIds.ToId(type), customIndex);
+		}
+
+		/// <summary>
+		/// The prefab of skin <paramref name="customIndex" /> of the part
+		/// <paramref name="id" />: the part's own prefab for 0 or less, a skin
+		/// counted from 1, or null.
+		/// </summary>
+		public BasePart GetCustomPart(ResourceId id, int customIndex)
+		{
 			if (customIndex <= 0)
 			{
-				GameObject part = GetPart(type);
+				GameObject part = GetPart(id);
 				return (!(part == null)) ? part.GetComponent<BasePart>() : null;
 			}
-			CustomPartInfo customPart = GetCustomPart(type);
+			CustomPartInfo customPart = GetCustomPart(id);
 			if (customIndex > 0 && customIndex - 1 < customPart.PartList.Count)
 			{
 				return customPart.PartList[customIndex - 1];

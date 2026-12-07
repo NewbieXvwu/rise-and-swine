@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Ui;
 using UnityEngine;
@@ -80,7 +81,7 @@ namespace RiseAndSwine.Store
 				CustomizationManager.SetPartNew(customPart, false);
 			}
 			CustomizationManager.SetLastUsedPartIndex((BasePart.PartType)partTypeIndex, partIndex);
-			EventManager.Send(new PartCustomizationEvent((BasePart.PartType)partTypeIndex, partIndex));
+			EventManager.Send(new PartCustomizationEvent(LegacyPartIds.ToId(partTypeIndex), partIndex));
 			if (onButtonPressed != null)
 			{
 				onButtonPressed((BasePart.PartType)partTypeIndex);
@@ -101,13 +102,13 @@ namespace RiseAndSwine.Store
 
 		public struct PartCustomizationEvent : EventManager.Event
 		{
-			public PartCustomizationEvent(BasePart.PartType customizedPart, int customPartIndex)
+			public PartCustomizationEvent(ResourceId customizedPart, int customPartIndex)
 			{
 				this.customizedPart = customizedPart;
 				this.customPartIndex = customPartIndex;
 			}
 
-			public BasePart.PartType customizedPart;
+			public ResourceId customizedPart;
 
 			public int customPartIndex;
 		}

@@ -1,0 +1,20 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.m_SuperGlueAllowed", "new": "m_superGlueAllowed", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.m_SuperMagnetAllowed", "new": "m_superMagnetAllowed", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.m_TurboChargeAllowed", "new": "m_turboChargeAllowed", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.CameraLimits.topLeft", "new": "TopLeft", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.childPrefab", "new": "m_childPrefab", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.childObject", "new": "m_childObject", "formerlySerializedAs": true, "levelDataName": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.childPos", "new": "m_childPos", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.blinkTimes", "new": "m_blinkTimes" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.currentBlinkTime", "new": "m_currentBlinkTime" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.eyes", "new": "m_eyes" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.pupilMover", "new": "m_pupilMover" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.pig", "new": "m_pig" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.disappearEffect", "new": "m_disappearEffect" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.isSeen", "new": "m_isSeen" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.eyeAnimation", "new": "m_eyeAnimation" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.blinkTimer", "new": "m_blinkTimer" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.collisionPoints", "new": "m_collisionPoints" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.AncestorPig.cachedTransform", "new": "m_cachedTransform" }
+]

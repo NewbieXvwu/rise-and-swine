@@ -1,7 +1,10 @@
 {
     "name": "RiseAndSwine.PlayModeSmokeTests",
     "rootNamespace": "",
-    "references": ["Unity.TextMeshPro"],
+    "references": [
+        "RiseAndSwine.ModLoader",
+        "Unity.TextMeshPro"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

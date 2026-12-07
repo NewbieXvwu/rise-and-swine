@@ -23,11 +23,11 @@ namespace RiseAndSwine.Ui
 
 		public Animation GetAnimation(string name)
 		{
-			for (int i = 0; i < m_animations.Count; i++)
+			for (int index = 0; index < m_animations.Count; index++)
 			{
-				if (m_animations[i].name == name)
+				if (m_animations[index].name == name)
 				{
-					return m_animations[i];
+					return m_animations[index];
 				}
 			}
 			return null;
@@ -47,11 +47,11 @@ namespace RiseAndSwine.Ui
 				InitializeAnimations(Singleton<RuntimeSpriteDatabase>.Instance);
 			}
 			m_nextAnimation = null;
-			for (int i = 0; i < m_animations.Count; i++)
+			for (int index = 0; index < m_animations.Count; index++)
 			{
-				if (m_animations[i].name == name)
+				if (m_animations[index].name == name)
 				{
-					m_nextAnimation = m_animations[i];
+					m_nextAnimation = m_animations[index];
 					break;
 				}
 			}
@@ -76,9 +76,9 @@ namespace RiseAndSwine.Ui
 			m_timer = 0f;
 			m_frame = 0;
 			m_meshFilter.sharedMesh = m_currentAnimation.frames[m_frame].mesh;
-			for (int i = 0; i < m_childAnimations.Count; i++)
+			for (int index = 0; index < m_childAnimations.Count; index++)
 			{
-				m_childAnimations[i].PlayImmediately(animation.name);
+				m_childAnimations[index].PlayImmediately(animation.name);
 			}
 			if (onPlay != null)
 			{
@@ -113,13 +113,13 @@ namespace RiseAndSwine.Ui
 			string id = m_sprite.Id;
 			foreach (Animation animation in m_animations)
 			{
-				float num = 0f;
+				float frameEndTime = 0f;
 				foreach (FrameTiming frameTiming in animation.frames)
 				{
-					num += frameTiming.time;
-					frameTiming.endTime = num;
-					SpriteData data = db.Find(frameTiming.id);
-					m_sprite.SelectSprite(data, true);
+					frameEndTime += frameTiming.time;
+					frameTiming.endTime = frameEndTime;
+					SpriteData spriteData = db.Find(frameTiming.id);
+					m_sprite.SelectSprite(spriteData, true);
 					frameTiming.mesh = m_sprite.GetComponent<MeshFilter>().sharedMesh;
 				}
 			}
