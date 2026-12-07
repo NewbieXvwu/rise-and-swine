@@ -38,22 +38,15 @@ namespace RiseAndSwine.Tests.NameGuards
 			AssertPasses(s_migration.GetMethod("Check"), PilotBatch);
 		}
 
-		// TEMPORARY diagnostic for PR #316; always fails to show its trace.
-		[Test]
-		public void AaaDiagnoseDirty()
-		{
-			Assert.Fail((string)s_migration.GetMethod("DiagnoseDirty").Invoke(null, null));
-		}
-
 		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
 			Scene active = SceneManager.GetActiveScene();
 			bool dirty = active.isDirty;
 			AssertPasses(s_migration.GetMethod("CheckMigrateInMemory"), PilotBatch);
-			// The copies live in a preview scene. Creating their holder in the
-			// active scene and moving it out would mark a saved interactive
-			// scene dirty.
+			// The copies live in a preview scene, and nothing the check does
+			// may dirty the scene a user has open (ObjectFactory.CreateGameObject
+			// into the preview scene did).
 			Assert.AreEqual(dirty, SceneManager.GetActiveScene().isDirty, "CheckMigrateInMemory changed the active scene's dirty flag.");
 		}
 

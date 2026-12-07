@@ -238,10 +238,10 @@ namespace RiseAndSwine.EditorTools
 		/// <summary>
 		/// Migrates in-memory copies of a batch (the EditMode test): proves the
 		/// rewrite leaves bound actions and no site behind, without writing an
-		/// asset. Each copy is instantiated below an inactive GameObject created
-		/// directly in a preview scene, so no Awake or OnEnable of a game script
-		/// runs and a saved active scene is not marked dirty; the holder is
-		/// destroyed and the preview scene closed afterwards. Null when it did.
+		/// asset. Each copy is instantiated below an inactive GameObject moved
+		/// to a preview scene, so no Awake or OnEnable of a game script runs and
+		/// the active scene is not marked dirty; the holder is destroyed and the
+		/// preview scene closed afterwards. Null when it did.
 		/// </summary>
 		public static string CheckMigrateInMemory(int batch)
 		{
@@ -263,14 +263,17 @@ namespace RiseAndSwine.EditorTools
 				GameObject holder = null;
 				try
 				{
-					// The holder is created directly in the preview scene: a
-					// GameObject made with new GameObject starts in the active
-					// scene even when it is moved out at once, which can mark a
-					// saved interactive scene dirty. The copy is instantiated
-					// below the inactive holder, so no Awake, OnEnable or Update
-					// of a game script runs on it.
-					holder = ObjectFactory.CreateGameObject(preview, HideFlags.None, "MethodCallerMigration check");
+					// Made with new GameObject and moved to the preview scene,
+					// not with ObjectFactory.CreateGameObject(preview, ...):
+					// that call, which handles Undo registration, marks the
+					// active scene dirty; creating, moving and destroying a plain
+					// GameObject, and every other step here, leave it clean
+					// (measured step by step in the integration Editor). The copy
+					// is instantiated below the inactive holder, so no Awake,
+					// OnEnable or Update of a game script runs on it.
+					holder = new GameObject("MethodCallerMigration check");
 					holder.SetActive(false);
+					SceneManager.MoveGameObjectToScene(holder, preview);
 					GameObject copy = Object.Instantiate(source, holder.transform);
 					copy.name = source.name;
 					List<string> planErrors = new List<string>();
@@ -304,100 +307,6 @@ namespace RiseAndSwine.EditorTools
 				}
 			}
 			return Report(errors);
-		}
-
-		// TEMPORARY diagnostic for PR #316: which step marks the active scene
-		// dirty. Each variant runs with a fresh additive untitled scene active.
-		public static string DiagnoseDirty()
-		{
-			StringBuilder trace = new StringBuilder();
-			Scene original = SceneManager.GetActiveScene();
-			trace.AppendLine("original active scene '" + original.path + "' dirty=" + original.isDirty + " sceneCount=" + SceneManager.sceneCount);
-			string[] assets = BatchAssets(1, out _);
-			foreach (string variant in new[] { "objectfactory", "new+move", "dontsave+move", "new-in-active" })
-			{
-				if (SceneManager.sceneCount != 1 || original.path.Length != 0 || original.rootCount != 0)
-				{
-					trace.AppendLine(variant + ": the active scene is not one empty untitled scene");
-					continue;
-				}
-				Scene probe = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-				original = probe;
-				int undoGroup = Undo.GetCurrentGroup();
-				List<string> steps = new List<string>();
-				void Step(string label)
-				{
-					steps.Add(label + "=" + (probe.isDirty ? "D" : "c"));
-				}
-				Step("start");
-				try
-				{
-					foreach (string asset in assets)
-					{
-						GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
-						Scene preview = variant == "new-in-active" ? default : EditorSceneManager.NewPreviewScene();
-						Step("newpreview");
-						GameObject holder;
-						switch (variant)
-						{
-							case "objectfactory":
-								holder = ObjectFactory.CreateGameObject(preview, HideFlags.None, "diag");
-								Step("objectfactory");
-								holder.SetActive(false);
-								break;
-							case "dontsave+move":
-								holder = EditorUtility.CreateGameObjectWithHideFlags("diag", HideFlags.HideAndDontSave);
-								Step("createdontsave");
-								holder.SetActive(false);
-								Step("setactive");
-								SceneManager.MoveGameObjectToScene(holder, preview);
-								break;
-							default:
-								holder = new GameObject("diag");
-								Step("newgameobject");
-								holder.SetActive(false);
-								Step("setactive");
-								if (variant == "new+move")
-								{
-									SceneManager.MoveGameObjectToScene(holder, preview);
-								}
-								break;
-						}
-						Step("holderready");
-						GameObject copy = Object.Instantiate(source, holder.transform);
-						Step("instantiate");
-						copy.name = source.name;
-						List<string> errors = new List<string>();
-						List<Site> sites = Plan(asset, copy, errors);
-						Step("plan");
-						Rewrite(sites);
-						Step("rewrite");
-						Plan(asset, copy, errors);
-						PressActionAssetChecks.CheckRoot(asset, copy, errors);
-						Step("checks");
-						Object.DestroyImmediate(holder);
-						Step("destroy");
-						if (preview.IsValid())
-						{
-							EditorSceneManager.ClosePreviewScene(preview);
-							Step("closepreview");
-						}
-						steps.Add("|");
-					}
-				}
-				catch (Exception e)
-				{
-					steps.Add("threw " + e.GetType().Name + ": " + e.Message);
-				}
-				trace.AppendLine(variant + " (undo group " + undoGroup + " -> " + Undo.GetCurrentGroup() + "): " + string.Join(" ", steps));
-				trace.AppendLine("  roots left in the active scene: " + SceneManager.GetActiveScene().rootCount);
-			}
-			if (SceneManager.sceneCount == 1 && SceneManager.GetActiveScene().path.Length == 0 && SceneManager.GetActiveScene().rootCount == 0)
-			{
-				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-			}
-			trace.AppendLine("original active scene dirty after=" + SceneManager.GetActiveScene().isDirty);
-			return trace.ToString();
 		}
 
 		private static string[] BatchAssets(int batch, out string error)
