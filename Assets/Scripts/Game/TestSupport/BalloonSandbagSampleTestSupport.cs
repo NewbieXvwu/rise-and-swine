@@ -30,9 +30,11 @@ namespace RiseAndSwine.TestSupport
 	/// and the contraption then matches the rewritten identity: only Balloon
 	/// parts get the balance joint configured, and ActivateOnePartOfType picks
 	/// the farthest Balloon, or the farthest attached Sandbag. The sample
-	/// records each running part's ID, every balance joint, and the parts that
-	/// ActivateOnePartOfType selects one after another, before any physics
-	/// step. The test assembly cannot reference Assembly-CSharp, so it starts
+	/// records each running part's ID, every balance joint, the parts that
+	/// ActivateOnePartOfType selects one after another, and the one-shot
+	/// counts the gadget buttons read (after the start, after the last balloon
+	/// popped and after the last sandbag dropped), before any physics step.
+	/// The test assembly cannot reference Assembly-CSharp, so it starts
 	/// this runner through reflection and polls Finished/Failure.
 	/// </summary>
 	public static class BalloonSandbagSampleTestSupport
@@ -60,6 +62,13 @@ namespace RiseAndSwine.TestSupport
 		// The part argument is the enum before I2-5b and a ResourceId after it;
 		// PartArgument passes either.
 		private static readonly MethodInfo s_activateOnePartOfType = typeof(Contraption).GetMethod("ActivateOnePartOfType", PrivateInstance);
+
+		// What the gadget buttons read: the one-shot counts by direction that
+		// balloons and sandbags add in Initialize and remove when they pop or
+		// drop, keyed like the part argument above.
+		private static readonly MethodInfo s_hasOneShotParts = typeof(Contraption).GetMethod("HasOneShotParts", BindingFlags.Instance | BindingFlags.Public);
+		private static readonly MethodInfo s_hasActiveParts = typeof(Contraption).GetMethod("HasActiveParts", BindingFlags.Instance | BindingFlags.Public);
+		private static readonly FieldInfo s_oneShotPartAmount = typeof(Contraption).GetField("m_oneShotPartAmount", PrivateInstance);
 		private static readonly FieldInfo s_balancerJoint = typeof(BalloonBalancer).GetField("m_joint", PrivateInstance);
 		private static readonly FieldInfo s_balancerCount = typeof(BalloonBalancer).GetField("m_balloonCount", PrivateInstance);
 
@@ -113,6 +122,8 @@ namespace RiseAndSwine.TestSupport
 				"Contraption.ActivateOnePartOfType(part) was not found; update its lookup in BalloonSandbagSampleTestSupport");
 			Require(s_balancerJoint != null && s_balancerCount != null,
 				"BalloonBalancer.m_joint or m_balloonCount was not found; the sample reads them");
+			Require(s_hasOneShotParts != null && s_hasActiveParts != null && s_oneShotPartAmount != null,
+				"Contraption.HasOneShotParts, HasActiveParts or m_oneShotPartAmount was not found; update their lookups in BalloonSandbagSampleTestSupport");
 			End();
 			Finished = false;
 			Failure = null;
@@ -206,13 +217,45 @@ namespace RiseAndSwine.TestSupport
 
 		private static object PartArgument(ResourceId id)
 		{
-			Type parameter = s_activateOnePartOfType.GetParameters()[0].ParameterType;
+			return PartArgument(s_activateOnePartOfType.GetParameters()[0].ParameterType, id);
+		}
+
+		private static object PartArgument(Type parameter, ResourceId id)
+		{
 			if (parameter == typeof(ResourceId))
 			{
 				return id;
 			}
-			Require(parameter.IsEnum, "Contraption.ActivateOnePartOfType takes a " + parameter.Name + "; update PartArgument in BalloonSandbagSampleTestSupport");
+			Require(parameter.IsEnum, "A part argument of Contraption is a " + parameter.Name + "; update PartArgument in BalloonSandbagSampleTestSupport");
 			return Enum.ToObject(parameter, LegacyInteger(id));
+		}
+
+		// One line per part: its one-shot count for each direction, then the
+		// directions HasOneShotParts and HasActiveParts answer true for.
+		private static void AppendOneShotParts(StringBuilder sample, Contraption running, string stage)
+		{
+			sample.Append("# one-shot parts ").Append(stage).Append(": part, count by direction, HasOneShotParts, HasActiveParts\n");
+			var amounts = (IDictionary)s_oneShotPartAmount.GetValue(running);
+			Type keyType = s_oneShotPartAmount.FieldType.GetGenericArguments()[0];
+			Type partParameter = s_hasOneShotParts.GetParameters()[0].ParameterType;
+			var directions = (BasePart.Direction[])Enum.GetValues(typeof(BasePart.Direction));
+			foreach (ResourceId part in new[] { PartIds.Balloon, PartIds.Sandbag })
+			{
+				object key = PartArgument(keyType, part);
+				var counts = amounts.Contains(key) ? (int[])amounts[key] : null;
+				object argument = PartArgument(partParameter, part);
+				sample.Append(part)
+					.Append(' ').Append(counts == null ? "none" : string.Join(",", counts.Select(count => count.ToString(CultureInfo.InvariantCulture))))
+					.Append(' ').Append(Directions(directions.Where(direction => (bool)s_hasOneShotParts.Invoke(running, new[] { argument, direction }))))
+					.Append(' ').Append(Directions(directions.Where(direction => (bool)s_hasActiveParts.Invoke(running, new[] { argument, direction }))))
+					.Append('\n');
+			}
+		}
+
+		private static string Directions(IEnumerable<BasePart.Direction> directions)
+		{
+			string list = string.Join(",", directions);
+			return list.Length == 0 ? "none" : list;
 		}
 
 		private static void Require(bool condition, string message)
@@ -330,6 +373,7 @@ namespace RiseAndSwine.TestSupport
 						.Append('\n');
 				}
 
+				AppendOneShotParts(sample, running, "after the start");
 				sample.Append("# ActivateOnePartOfType(balloon), repeated: the popped part's index\n");
 				for (int activation = 0; activation < MaxActivations; activation++)
 				{
@@ -345,6 +389,7 @@ namespace RiseAndSwine.TestSupport
 					sample.Append(started.IndexOf(popped[0]).ToString(CultureInfo.InvariantCulture)).Append('\n');
 				}
 
+				AppendOneShotParts(sample, running, "after the last balloon popped");
 				sample.Append("# ActivateOnePartOfType(sandbag), repeated: the dropped part's index\n");
 				for (int activation = 0; activation < MaxActivations; activation++)
 				{
@@ -359,6 +404,7 @@ namespace RiseAndSwine.TestSupport
 					}
 					sample.Append(started.IndexOf(dropped[0]).ToString(CultureInfo.InvariantCulture)).Append('\n');
 				}
+				AppendOneShotParts(sample, running, "after the last sandbag dropped");
 				Sample = sample.ToString();
 			}
 
