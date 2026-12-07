@@ -46,7 +46,7 @@ internal static class PlayerBuildDefines
 			foreach (var symbols in PhysicsQueryChecks.SymbolSets(text))
 			{
 				var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols);
-				var unit = CSharpSyntaxTree.ParseText(text, options, path: file).GetCompilationUnitRoot();
+				var unit = Sources.Parse(text, options, file).GetCompilationUnitRoot();
 				foreach (var node in unit.DescendantNodes())
 				{
 					switch (node)

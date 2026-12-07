@@ -98,7 +98,7 @@ internal static class AudioOutputChecks
 		{
 			var text = File.ReadAllText(file);
 			return (File: file, Trees: PhysicsQueryChecks.SymbolSets(text)
-				.Select(symbols => CSharpSyntaxTree.ParseText(text, options.WithPreprocessorSymbols(symbols), path: file))
+				.Select(symbols => Sources.Parse(text, options.WithPreprocessorSymbols(symbols), file))
 				.ToList());
 		}).ToList();
 		var exempt = Implementations.Select(name => (Name: name,
@@ -130,11 +130,17 @@ internal static class AudioOutputChecks
 	{
 		foreach (var member in tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>())
 		{
+			var name = member.Name.Identifier.ValueText;
+			// Every finding below needs one of these names; binding the other
+			// member accesses of all the game code cost most of the check.
+			if (!SourceMembers.Contains(name) && !ListenerMembers.Contains(name))
+			{
+				continue;
+			}
 			if (exempt(member))
 			{
 				continue;
 			}
-			var name = member.Name.Identifier.ValueText;
 			var symbol = model.GetSymbolInfo(member).Symbol;
 			var owner = symbol?.ContainingType?.ToDisplayString();
 			var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
