@@ -18,13 +18,13 @@ namespace RiseAndSwine.Menus
 			{
 				colliders = GetComponentsInChildren<Collider>();
 				renderers = GetComponentsInChildren<Renderer>();
-				for (int i = 0; i < colliders.Length; i++)
+				for (int colliderIndex = 0; colliderIndex < colliders.Length; colliderIndex++)
 				{
-					colliders[i].enabled = value;
+					colliders[colliderIndex].enabled = value;
 				}
-				for (int j = 0; j < renderers.Length; j++)
+				for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 				{
-					renderers[j].enabled = value;
+					renderers[rendererIndex].enabled = value;
 				}
 				m_enabled = value;
 			}
@@ -95,9 +95,9 @@ namespace RiseAndSwine.Menus
 				m_enabledTimer += Time.deltaTime;
 				if (m_partType == BasePart.PartType.Bellows)
 				{
-					Vector3 localScale = m_gadgetSprite.transform.localScale;
-					localScale.y = Bellows.CompressionScale(m_enabledTimer);
-					m_gadgetSprite.transform.localScale = localScale;
+					Vector3 gadgetScale = m_gadgetSprite.transform.localScale;
+					gadgetScale.y = Bellows.CompressionScale(m_enabledTimer);
+					m_gadgetSprite.transform.localScale = gadgetScale;
 					if (m_enabledTimer > 0.8f + ((!Bellows.HasAlienBellows) ? 0.3f : 0.15f))
 					{
 						m_enabledTimer = 0f;
@@ -118,8 +118,8 @@ namespace RiseAndSwine.Menus
 			}
 			else if (levelManager && levelManager.ContraptionRunning)
 			{
-				bool flag = levelManager.ContraptionRunning.AllPoweredPartsEnabled();
-				if (flag)
+				bool allPartsEnabled = levelManager.ContraptionRunning.AllPoweredPartsEnabled();
+				if (allPartsEnabled)
 				{
 					m_spriteAnimation.Play("On");
 				}
@@ -127,7 +127,7 @@ namespace RiseAndSwine.Menus
 				{
 					m_spriteAnimation.Play("Off");
 				}
-				m_partsEnabled = flag;
+				m_partsEnabled = allPartsEnabled;
 			}
 		}
 
@@ -137,16 +137,16 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			bool flag = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_direction);
-			if (!flag && m_partsEnabled)
+			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_direction);
+			if (!partsEnabled && m_partsEnabled)
 			{
 				m_gadgetSprite.transform.localPosition = new Vector3(0f, 0f, -0.1f);
 				m_gadgetSprite.transform.localScale = Vector3.one;
 				m_enabledTimer = 0f;
 			}
-			if (flag != m_partsEnabled)
+			if (partsEnabled != m_partsEnabled)
 			{
-				if (flag)
+				if (partsEnabled)
 				{
 					m_spriteAnimation.Play("On");
 				}
@@ -155,7 +155,7 @@ namespace RiseAndSwine.Menus
 					m_spriteAnimation.Play("Off");
 				}
 			}
-			m_partsEnabled = flag;
+			m_partsEnabled = partsEnabled;
 			if (m_partType != BasePart.PartType.Engine)
 			{
 				if (!levelManager.ShowOnlyEngineButton)

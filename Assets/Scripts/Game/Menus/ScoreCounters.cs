@@ -58,11 +58,11 @@ namespace RiseAndSwine.Menus
 		private void UpdateTime(float timeLeft)
 		{
 			timeLeft = Mathf.Clamp(timeLeft, -99.999f, 99.999f);
-			string str = " ";
+			string timeSign = " ";
 			if (timeLeft < 0f)
 			{
 				timeLeft = -timeLeft;
-				str = "+";
+				timeSign = "+";
 				if (!isTimerRed)
 				{
 					WorldText.SetMaterialColor(timeText, new Color(1f, 0.4f, 0.4f));
@@ -74,11 +74,11 @@ namespace RiseAndSwine.Menus
 				WorldText.SetMaterialColor(timeText, new Color(1f, 1f, 1f));
 				isTimerRed = false;
 			}
-			int num = (int)timeLeft;
-			int num2 = (int)((timeLeft - (float)num) * 1000f) / 10;
-			string text = str + num.ToString("D2") + "." + num2.ToString("D2");
-			timeText.text = text;
-			timeTextShadow.text = text;
+			int seconds = (int)timeLeft;
+			int hundredths = (int)((timeLeft - (float)seconds) * 1000f) / 10;
+			string formattedTime = timeSign + seconds.ToString("D2") + "." + hundredths.ToString("D2");
+			timeText.text = formattedTime;
+			timeTextShadow.text = formattedTime;
 		}
 
 		private void Update()
