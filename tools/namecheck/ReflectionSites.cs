@@ -214,7 +214,7 @@ internal static class ReflectionSites
 			var relative = CodeModel.Relative(root, file);
 			foreach (var symbols in PhysicsQueryChecks.SymbolSets(texts[file]))
 			{
-				var unit = CSharpSyntaxTree.ParseText(texts[file], new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols), path: file)
+				var unit = Sources.Parse(texts[file], new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols), file)
 					.GetCompilationUnitRoot();
 				foreach (var call in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
 				{

@@ -1,18 +1,18 @@
 ﻿using RiseAndSwine.Core;
-using RiseAndSwine.Parts;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 namespace RiseAndSwine.Construction
 {
 	public struct DraggingPartEvent : EventManager.Event
 	{
-		public DraggingPartEvent(BasePart.PartType partType, Vector3 position)
+		public DraggingPartEvent(ResourceId partId, Vector3 position)
 		{
-			this.partType = partType;
+			this.partId = partId;
 			this.position = position;
 		}
 
-		public BasePart.PartType partType;
+		public ResourceId partId;
 
 		public Vector3 position;
 	}

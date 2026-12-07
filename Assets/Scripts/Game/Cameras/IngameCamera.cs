@@ -42,7 +42,7 @@ namespace RiseAndSwine.Cameras
 			m_camera = GetComponent<Camera>();
 			m_camera.orthographic = true;
 			m_cameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
-			m_cameraMaxZoom = Mathf.Min(Mathf.Min(m_cameraLimits.size.x, m_cameraLimits.size.y) / 2f, 20f);
+			m_cameraMaxZoom = Mathf.Min(Mathf.Min(m_cameraLimits.Size.x, m_cameraLimits.Size.y) / 2f, 20f);
 			m_cameraMinZoom = 7f;
 			if (Singleton<BuildCustomizationLoader>.Instance.IsHDVersion)
 			{
@@ -66,7 +66,7 @@ namespace RiseAndSwine.Cameras
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
-				overviewPoint.position = new Vector2(m_cameraLimits.topLeft.x + m_cameraLimits.size.x / 2f, m_cameraLimits.topLeft.y - m_cameraLimits.size.y / 2f);
+				overviewPoint.position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y / 2f);
 				overviewPoint.zoom = m_cameraMaxZoom;
 				m_cameraPreview.ControlPoints.Add(overviewPoint);
 				CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
@@ -360,7 +360,7 @@ namespace RiseAndSwine.Cameras
 
 		private void ClampToCameraLimits(ref Rect box)
 		{
-			Rect limits = new Rect(m_cameraLimits.topLeft.x, m_cameraLimits.topLeft.y - m_cameraLimits.size.y, m_cameraLimits.size.x, m_cameraLimits.size.y);
+			Rect limits = new Rect(m_cameraLimits.TopLeft.x, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y, m_cameraLimits.Size.x, m_cameraLimits.Size.y);
 			if (box.xMin < limits.xMin)
 			{
 				box = Rect.MinMaxRect(limits.xMin, box.yMin, Mathf.Max(limits.xMin, box.xMax), box.yMax);
@@ -512,7 +512,7 @@ namespace RiseAndSwine.Cameras
 				else if (!isPanning)
 				{
 					panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
-					m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+					m_panningSpeed *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 				}
 				m_autoZoomEnabled = false;
 				m_autoZoomAmount = 0f;
@@ -649,7 +649,7 @@ namespace RiseAndSwine.Cameras
 			else if (!isPanning && m_panningSpeed > 10f)
 			{
 				panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
-				m_panningSpeed *= Mathf.Pow(0.925f, Time.deltaTime / 0.0166666675f);
+				m_panningSpeed *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
 			}
 			currentPos += panDelta;
 			float zoomDelta = GetZoomDelta();
@@ -883,17 +883,17 @@ namespace RiseAndSwine.Cameras
 		private void EnforceCameraLimits(ref Vector3 newPos, ref float ortoSize)
 		{
 			float aspectRatio = (float)Screen.width / (float)Screen.height;
-			float horizontalLimit = m_cameraLimits.size.x / 2f / aspectRatio;
-			float verticalLimit = m_cameraLimits.size.y / 2f;
+			float horizontalLimit = m_cameraLimits.Size.x / 2f / aspectRatio;
+			float verticalLimit = m_cameraLimits.Size.y / 2f;
 			float maxOrthoSize = Mathf.Min(horizontalLimit, verticalLimit);
 			if (ortoSize > maxOrthoSize)
 			{
 				ortoSize = maxOrthoSize;
 			}
-			float minX = m_cameraLimits.topLeft.x + ortoSize * aspectRatio;
-			float maxX = m_cameraLimits.topLeft.x + m_cameraLimits.size.x - ortoSize * aspectRatio;
-			float maxY = m_cameraLimits.topLeft.y - m_camera.orthographicSize;
-			float minY = m_cameraLimits.topLeft.y - m_cameraLimits.size.y + ortoSize;
+			float minX = m_cameraLimits.TopLeft.x + ortoSize * aspectRatio;
+			float maxX = m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x - ortoSize * aspectRatio;
+			float maxY = m_cameraLimits.TopLeft.y - m_camera.orthographicSize;
+			float minY = m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y + ortoSize;
 			newPos.x = Mathf.Clamp(newPos.x, minX, maxX);
 			newPos.y = Mathf.Clamp(newPos.y, minY, maxY);
 			newPos.z = -15f;

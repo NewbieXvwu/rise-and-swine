@@ -21,6 +21,9 @@ namespace RiseAndSwine.ModLoaderTests
 		private const int DepthOverLimit = 9;
 		private const int ManifestBytesOverLimit = ModManifest.MaxManifestBytes + 1;
 		private const int ExpectedPermutationCount = 24;
+		// A fixture version, not ModdingApi.Version: every case passes it explicitly
+		// and its manifests ask for "^0.1.0", so the resolver rules are tested apart
+		// from the API bumps. ModSessionCoordinatorTests resolves against the real one.
 		private static readonly SemVer s_currentApi = new SemVer(0, 1, 0);
 		private static readonly SemVer s_currentGame = new SemVer(2, 3, 6);
 		private static readonly byte[] s_utf8Bom = { 0xEF, 0xBB, 0xBF };

@@ -198,7 +198,7 @@ internal sealed class CodeModel
 				continue;
 			}
 
-			trees.Add(CSharpSyntaxTree.ParseText(text, options, path: file));
+			trees.Add(Sources.Parse(text, options, file));
 		}
 
 		// Only used to bind [LevelDataName]: the game does not compile without

@@ -353,6 +353,40 @@ internal static class StringChecks
 			}
 		}
 
+		// The key catalogues (SaveKeySources) are the keys' own list: each
+		// constant, and each key family with its parameters as `{}`, is in the
+		// snapshot even before a call site uses it, so editing a catalogue's
+		// text is a snapshot change.
+		foreach (var (file, unit) in units)
+		{
+			var semantics = model.Semantics(unit.SyntaxTree);
+			foreach (var type in unit.DescendantNodes().OfType<ClassDeclarationSyntax>())
+			{
+				if (semantics?.GetDeclaredSymbol(type) is not { } catalogue || !SaveKeySources.IsCatalogue(catalogue))
+				{
+					continue;
+				}
+				var (category, prefix) = CatalogueSnapshots[catalogue.Name];
+				var relative = CodeModel.Relative(root, file);
+				foreach (var member in type.Members)
+				{
+					var line = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+					var patterns = member switch
+					{
+						FieldDeclarationSyntax field => field.Declaration.Variables
+							.Select(v => v.Initializer?.Value is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression) ? literal.Token.ValueText : null)
+							.OfType<string>(),
+						MethodDeclarationSyntax { ExpressionBody: { } body } => keys.Patterns(body.Expression),
+						_ => Enumerable.Empty<string>(),
+					};
+					foreach (var pattern in patterns)
+					{
+						Add(categories[category], prefix + pattern, relative, line);
+					}
+				}
+			}
+		}
+
 		// The XML that XmlSerializer reads and writes for contraptions and ghosts,
 		// as element/attribute paths (see XmlSchemaNames).
 		foreach (var (path, file, line) in XmlSchemaNames.Collect(root, units.Select(u => u.Unit), problems))
@@ -413,6 +447,16 @@ internal static class StringChecks
 	}
 
 	private const string PartTypeName = "BasePart.PartType";
+
+	// The snapshot each key catalogue's text belongs to; a timer id is listed
+	// like the timer ids TimeManager calls pass (`timer <id>`).
+	private static readonly Dictionary<string, (string Category, string Prefix)> CatalogueSnapshots = new(StringComparer.Ordinal)
+	{
+		["ProgressKeys"] = ("gameprogress", ""),
+		["SettingsKeys"] = ("usersettings", ""),
+		["PrefsKeys"] = ("playerprefs", ""),
+		["ProgressTimerIds"] = ("gameprogress", "timer "),
+	};
 
 	private static readonly (string Label, string TypeName)[] BakedLevelEnums =
 	{

@@ -55,6 +55,8 @@ Mono 的 6 个游戏表达式差异：
 
 探针用的是合成输入，只能证明 Mono 的算术会在力的输入上产生最后一位的差异，不能给出轨迹差异的大小；轨迹要靠播放器回放测。
 
+探针只覆盖加减乘。三角、幂、指数、对数函数在 IL2CPP 与 CoreCLR 之间并不一致（IL2CPP 把 `Mathf` 的这些函数编成 C 的单精度函数），这正是 CoreCLR 播放器 3 个蓝图超容差的原因，修法见 [CoreCLR 的单精度数学函数](../../implemented/bug-fix/2026-12-07-coreclr-float-math.md)。
+
 ### 同机严格回放（#246，run [47245662683](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47245662683)）
 
 试点集是 6 关（`episode_1/level_05、15、22、30`，`episode_2/scenario_69`，`episode_3/level_09`）、14 个蓝图行、每行 120 步。

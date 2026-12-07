@@ -18,14 +18,14 @@ namespace RiseAndSwine.Menus
 		public Contraption CreateContraption(TextAsset contraptionData)
 		{
 			m_contraptionData = contraptionData;
-			Vector2 v = base.transform.position;
-			v.x = -5f + -15f * (float)Screen.width / (float)Screen.height;
-			base.transform.position = v;
-			Transform transform = Instantiate<Transform>(m_gameData.m_contraptionPrefab, base.transform.position, Quaternion.identity);
-			transform.parent = base.transform;
-			m_contraption = transform.GetComponent<Contraption>();
-			ContraptionDataset cds = WPFPrefs.LoadContraptionDataset(m_contraptionData);
-			BuildContraption(cds);
+			Vector2 contraptionPosition = base.transform.position;
+			contraptionPosition.x = -5f + -15f * (float)Screen.width / (float)Screen.height;
+			base.transform.position = contraptionPosition;
+			Transform contraptionTransform = Instantiate<Transform>(m_gameData.m_contraptionPrefab, base.transform.position, Quaternion.identity);
+			contraptionTransform.parent = base.transform;
+			m_contraption = contraptionTransform.GetComponent<Contraption>();
+			ContraptionDataset dataset = WPFPrefs.LoadContraptionDataset(m_contraptionData);
+			BuildContraption(dataset);
 			m_contraption.StartContraption();
 			m_contraption.ActivateAllPoweredParts();
 			return m_contraption;
@@ -72,65 +72,65 @@ namespace RiseAndSwine.Menus
 
 		private void BuildContraption(ContraptionDataset cds)
 		{
-			Dictionary<BasePart.PartType, int> dictionary = new Dictionary<BasePart.PartType, int>();
-			foreach (ContraptionDataset.ContraptionDatasetUnit contraptionDatasetUnit in cds.ContraptionDatasetList)
+			Dictionary<BasePart.PartType, int> partIndices = new Dictionary<BasePart.PartType, int>();
+			foreach (ContraptionDataset.ContraptionDatasetUnit datasetUnit in cds.ContraptionDatasetList)
 			{
-				BasePart.PartType partType = (BasePart.PartType)contraptionDatasetUnit.partType;
-				List<BasePart> list = new List<BasePart>(m_gameData.GetCustomPart(partType).PartList);
-				for (int i = 0; i < list.Count; i++)
+				BasePart.PartType partType = (BasePart.PartType)datasetUnit.partType;
+				List<BasePart> partCandidates = new List<BasePart>(m_gameData.GetCustomPart(partType).PartList);
+				for (int partIndex = 0; partIndex < partCandidates.Count; partIndex++)
 				{
-					if (!list[i].craftable && !list[i].lootCrateReward)
+					if (!partCandidates[partIndex].craftable && !partCandidates[partIndex].lootCrateReward)
 					{
-						list.RemoveAt(i--);
+						partCandidates.RemoveAt(partIndex--);
 					}
 				}
-				BasePart basePart;
-				if (dictionary.ContainsKey(partType))
+				BasePart selectedPart;
+				if (partIndices.ContainsKey(partType))
 				{
-					basePart = ((dictionary[partType] != -1) ? list[dictionary[partType]] : m_gameData.GetPart(partType).GetComponent<BasePart>());
+					selectedPart = ((partIndices[partType] != -1) ? partCandidates[partIndices[partType]] : m_gameData.GetPart(partType).GetComponent<BasePart>());
 				}
-				else if (UnityEngine.Random.Range(0, 100) > 50 && list.Count > 0)
+				else if (UnityEngine.Random.Range(0, 100) > 50 && partCandidates.Count > 0)
 				{
-					int num = UnityEngine.Random.Range(0, list.Count);
-					basePart = list[num];
-					dictionary.Add(partType, num);
+					int randomIndex = UnityEngine.Random.Range(0, partCandidates.Count);
+					selectedPart = partCandidates[randomIndex];
+					partIndices.Add(partType, randomIndex);
 				}
 				else
 				{
-					basePart = m_gameData.GetPart(partType).GetComponent<BasePart>();
-					dictionary.Add(partType, -1);
+					selectedPart = m_gameData.GetPart(partType).GetComponent<BasePart>();
+					partIndices.Add(partType, -1);
 				}
-				if (contraptionDatasetUnit == null)
+				if (datasetUnit == null)
 				{
 				}
-				if (basePart == null)
+				if (selectedPart == null)
 				{
 				}
-				BuildPart(contraptionDatasetUnit, basePart);
+				BuildPart(datasetUnit, selectedPart);
 			}
 		}
 
 		private BasePart BuildPart(ContraptionDataset.ContraptionDatasetUnit cdu, BasePart partPrefab)
 		{
-			BasePart basePart = InstantiatePart(cdu.x, cdu.y, partPrefab);
+			BasePart part = InstantiatePart(cdu.x, cdu.y, partPrefab);
 			if (cdu.flipped)
 			{
-				basePart.SetFlipped(true);
+				part.SetFlipped(true);
 			}
 			else
 			{
-				basePart.SetRotation((BasePart.GridRotation)cdu.rot);
+				part.SetRotation((BasePart.GridRotation)cdu.rot);
 			}
-			return basePart;
+			return part;
 		}
 
 		private BasePart InstantiatePart(int coordX, int coordY, BasePart partPrefab)
 		{
-			GameObject gameObject = Instantiate<GameObject>(partPrefab.gameObject);
-			BasePart component = gameObject.GetComponent<BasePart>();
-			component.PrePlaced();
-			m_contraption.SetPartAt(coordX, coordY, component);
-			return component;
+			GameObject partObject = Instantiate<GameObject>(partPrefab.gameObject);
+			BasePart partComponent = partObject.GetComponent<BasePart>();
+			partComponent.PrePlaced();
+			m_contraption.SetPartAt(coordX, coordY, partComponent);
+			return partComponent;
 		}
 
 		public GameData m_gameData;

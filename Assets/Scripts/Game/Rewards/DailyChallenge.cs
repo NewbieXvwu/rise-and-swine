@@ -18,7 +18,7 @@ namespace RiseAndSwine.Rewards
 			{
 				if (initialized)
 				{
-					return new TimeSpan(0, 0, 0, Mathf.RoundToInt(Singleton<TimeManager>.Instance.TimeLeft("daily_challenge_timer")));
+					return new TimeSpan(0, 0, 0, Mathf.RoundToInt(Singleton<TimeManager>.Instance.TimeLeft(ProgressTimerIds.DailyChallenge)));
 				}
 				return default(TimeSpan);
 			}
@@ -164,9 +164,9 @@ namespace RiseAndSwine.Rewards
 			{
 				challengeConfigs = new ChallengeConfigs(configValues);
 			}
-			if (Singleton<TimeManager>.Instance.HasTimer("daily_challenge_timer"))
+			if (Singleton<TimeManager>.Instance.HasTimer(ProgressTimerIds.DailyChallenge))
 			{
-				Singleton<TimeManager>.Instance.Subscribe("daily_challenge_timer", new OnTimedOut(OnDailyRewardEnded));
+				Singleton<TimeManager>.Instance.Subscribe(ProgressTimerIds.DailyChallenge, new OnTimedOut(OnDailyRewardEnded));
 				dailyChallenges = LoadDailyChallenges();
 			}
 			else
@@ -342,11 +342,11 @@ namespace RiseAndSwine.Rewards
 			DateTime now = Singleton<TimeManager>.Instance.CurrentTime;
 			DateTime tomorrow = new DateTime(now.Year, now.Month, now.Day);
 			tomorrow = tomorrow.AddDays(1.0);
-			if (Singleton<TimeManager>.Instance.HasTimer("daily_challenge_timer"))
+			if (Singleton<TimeManager>.Instance.HasTimer(ProgressTimerIds.DailyChallenge))
 			{
-				Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
+				Singleton<TimeManager>.Instance.RemoveTimer(ProgressTimerIds.DailyChallenge);
 			}
-			Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", tomorrow, new OnTimedOut(OnDailyRewardEnded));
+			Singleton<TimeManager>.Instance.CreateTimer(ProgressTimerIds.DailyChallenge, tomorrow, new OnTimedOut(OnDailyRewardEnded));
 		}
 
 		private void GetPossibleLevels(LootCrateType type, out List<ChallengeInfo> unlockedLevels, out List<ChallengeInfo> lockedLevels1, out List<ChallengeInfo> lockedLevels2, out List<ChallengeInfo> unlockedJokerLevels, out List<ChallengeInfo> lockedJokerLevels)

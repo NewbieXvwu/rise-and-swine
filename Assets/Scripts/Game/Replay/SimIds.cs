@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
 using RiseAndSwine.Construction;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -241,6 +242,8 @@ namespace RiseAndSwine.Replay
 					return new JValue(character.ToString());
 				case Enum named:
 					return new JValue(named.ToString());
+				case ResourceId id:
+					return new JValue(id.ToString());
 				case Vector2 v:
 					return new JArray(v.x, v.y);
 				case Vector3 v:

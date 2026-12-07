@@ -32,55 +32,55 @@ namespace RiseAndSwine.Menus
 		public static string FormatTime(float time)
 		{
 			time = ((time <= 3599.999f) ? time : 3599.999f);
-			int num = (int)time;
-			int num2 = (int)((time - (float)num) * 1000f) / 10;
-			int num3 = num / 60;
-			num -= num3 * 60;
+			int totalSeconds = (int)time;
+			int hundredths = (int)((time - (float)totalSeconds) * 1000f) / 10;
+			int minutes = totalSeconds / 60;
+			totalSeconds -= minutes * 60;
 			return string.Concat(new string[]
 			{
-				num3.ToString("D2"),
+				minutes.ToString("D2"),
 				":",
-				num.ToString("D2"),
+				totalSeconds.ToString("D2"),
 				":",
-				num2.ToString("D2")
+				hundredths.ToString("D2")
 			});
 		}
 
 		private void UpdateTargetTime()
 		{
-			float num = -1f;
-			int num2 = 2;
+			float targetSeconds = -1f;
+			int colorIndex = 2;
 			if (WPFMonoBehaviour.levelManager.TimeElapsed <= m_timeLimits[0])
 			{
-				num = m_timeLimits[0];
-				num2 = 0;
+				targetSeconds = m_timeLimits[0];
+				colorIndex = 0;
 			}
 			else if (WPFMonoBehaviour.levelManager.TimeElapsed <= m_timeLimits[1])
 			{
-				num = m_timeLimits[1];
-				num2 = 1;
+				targetSeconds = m_timeLimits[1];
+				colorIndex = 1;
 			}
-			if (num != m_currentTargetTime)
+			if (targetSeconds != m_currentTargetTime)
 			{
-				m_currentTargetTime = num;
-				num = Mathf.Min(num, 3599.99f);
-				WorldText.SetMaterialColor(targetTimeText, m_colors[num2]);
-				TimeSpan timeSpan = TimeSpan.FromSeconds((double)num);
-				string text;
-				if (num >= 0f)
+				m_currentTargetTime = targetSeconds;
+				targetSeconds = Mathf.Min(targetSeconds, 3599.99f);
+				WorldText.SetMaterialColor(targetTimeText, m_colors[colorIndex]);
+				TimeSpan targetTimeSpan = TimeSpan.FromSeconds((double)targetSeconds);
+				string targetLabel;
+				if (targetSeconds >= 0f)
 				{
-					text = string.Format("{0:D2}:{1:D2}:{2:D2}", timeSpan.Minutes, timeSpan.Seconds, timeSpan.Milliseconds / 10);
+					targetLabel = string.Format("{0:D2}:{1:D2}:{2:D2}", targetTimeSpan.Minutes, targetTimeSpan.Seconds, targetTimeSpan.Milliseconds / 10);
 				}
 				else
 				{
-					text = string.Empty;
+					targetLabel = string.Empty;
 					if (m_timeSeparator.activeInHierarchy)
 					{
 						m_timeSeparator.SetActive(false);
 					}
 				}
-				targetTimeText.text = text;
-				targetTimeTextShadow.text = text;
+				targetTimeText.text = targetLabel;
+				targetTimeTextShadow.text = targetLabel;
 			}
 		}
 
@@ -111,10 +111,10 @@ namespace RiseAndSwine.Menus
 
 		private void UpdateTime()
 		{
-			float timeElapsed = WPFMonoBehaviour.levelManager.TimeElapsed;
-			string text = RaceTimeCounter.FormatTime(timeElapsed);
-			timeText.text = text;
-			timeTextShadow.text = text;
+			float elapsed = WPFMonoBehaviour.levelManager.TimeElapsed;
+			string formattedTime = RaceTimeCounter.FormatTime(elapsed);
+			timeText.text = formattedTime;
+			timeTextShadow.text = formattedTime;
 		}
 
 		private void Update()

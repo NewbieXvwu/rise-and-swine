@@ -5,6 +5,7 @@ first landing, so the perfect-flight star is out of reach for this cart.
 """
 BLUEPRINT = "three-star"
 TARGET = [1]
+OPEN_LOOP = True
 
 
 def play(sim):

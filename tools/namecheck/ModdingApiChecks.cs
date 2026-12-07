@@ -81,6 +81,7 @@ internal static class ModdingApiChecks
 		{
 			public class Object { }
 			public class Component : Object { }
+			public sealed class GameObject : Object { }
 			public class Behaviour : Component { }
 			public class MonoBehaviour : Behaviour { }
 			public class ScriptableObject : Object { }
@@ -135,7 +136,7 @@ internal static class ModdingApiChecks
 		}
 		var options = new CSharpParseOptions(LanguageVersion.Latest);
 		var texts = files.Select(file => (Path: file, Text: Sources.Read(file))).ToList();
-		var trees = texts.Select(t => CSharpSyntaxTree.ParseText(t.Text, options, t.Path)).ToList();
+		var trees = texts.Select(t => Sources.Parse(t.Text, options, t.Path)).ToList();
 		var compilation = CSharpCompilation.Create("ModdingApiChecks",
 			trees.Append(CSharpSyntaxTree.ParseText(Stub, options, path: "<ModdingApiStub>")),
 			BclReferences(),
@@ -148,7 +149,7 @@ internal static class ModdingApiChecks
 		{
 			foreach (var symbols in PhysicsQueryChecks.SymbolSets(texts[i].Text).Where(s => s.Length > 0))
 			{
-				var variant = CSharpSyntaxTree.ParseText(texts[i].Text, options.WithPreprocessorSymbols(symbols), texts[i].Path);
+				var variant = Sources.Parse(texts[i].Text, options.WithPreprocessorSymbols(symbols), texts[i].Path);
 				var variantTrees = trees.Select(t => t == trees[i] ? variant : t).ToHashSet();
 				var other = Surface(root, compilation.ReplaceSyntaxTree(trees[i], variant), variantTrees, new List<string>());
 				if (!other.SetEquals(surface))

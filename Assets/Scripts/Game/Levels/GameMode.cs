@@ -424,7 +424,7 @@ namespace RiseAndSwine.Levels
 			BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
 			foreach (ConstructionUI.PartDesc descriptor in levelManager.ConstructionUI.PartDescriptors)
 			{
-				EventManager.Send(new PartCountChanged(descriptor.part.m_partType, descriptor.CurrentCount));
+				EventManager.Send(new PartCountChanged(descriptor.part.Id, descriptor.CurrentCount));
 			}
 			levelManager.ConstructionUI.SetMoveButtonStates();
 			levelManager.SetGameState(LevelManager.GameState.Building);
