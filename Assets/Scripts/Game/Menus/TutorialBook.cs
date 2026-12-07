@@ -11,18 +11,18 @@ namespace RiseAndSwine.Menus
 	{
 		public GameObject GetPage(int pageNumber)
 		{
-			int num = pageNumber - 1;
-			if (num >= 0 && num < m_pages.Count)
+			int pageIndex = pageNumber - 1;
+			if (pageIndex >= 0 && pageIndex < m_pages.Count)
 			{
-				return m_pages[num];
+				return m_pages[pageIndex];
 			}
 			return null;
 		}
 
 		protected virtual void Awake()
 		{
-			bool flag = WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ShowPowerupTutorial;
-			if (!flag && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab != null)
+			bool showPowerupTutorial = WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.ShowPowerupTutorial;
+			if (!showPowerupTutorial && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab != null)
 			{
 				m_currentPage = m_pages.IndexOf(WPFMonoBehaviour.levelManager.LevelCompleteTutorialBookPagePrefab);
 				if (m_currentPage == -1)
@@ -39,7 +39,7 @@ namespace RiseAndSwine.Menus
 					m_currentPage--;
 				}
 			}
-			else if (!flag && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.TutorialBookPage != null)
+			else if (!showPowerupTutorial && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.TutorialBookPage != null)
 			{
 				m_currentPage = m_pages.IndexOf(WPFMonoBehaviour.levelManager.TutorialBookPage);
 				if (m_currentPage == -1)
@@ -55,7 +55,7 @@ namespace RiseAndSwine.Menus
 					m_currentPage--;
 				}
 			}
-			else if (flag)
+			else if (showPowerupTutorial)
 			{
 				m_currentPage = 119;
 			}
@@ -71,7 +71,7 @@ namespace RiseAndSwine.Menus
 				m_firstOpenedPage = m_currentPage;
 				GameProgress.SetTutorialBookFirstOpenedPage(m_firstOpenedPage);
 			}
-			if (flag)
+			if (showPowerupTutorial)
 			{
 				m_currentPage = 110;
 			}
@@ -116,11 +116,11 @@ namespace RiseAndSwine.Menus
 					m_flippingPage.transform.parent = m_hinge.transform;
 					m_flippingPage.transform.localPosition = m_leftPages.transform.localPosition + new Vector3(0.43f, -0.045f, 0f);
 					m_flippingPage.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
-					GameObject gameObject = m_flippingPage.transform.Find("Content").gameObject;
-					Vector3 localScale = gameObject.transform.localScale;
-					localScale.x *= -1f;
-					gameObject.transform.localScale = localScale;
-					gameObject.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
+					GameObject content = m_flippingPage.transform.Find("Content").gameObject;
+					Vector3 contentScale = content.transform.localScale;
+					contentScale.x *= -1f;
+					content.transform.localScale = contentScale;
+					content.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
 					SetPageRenderOrder(m_flippingPage, 100);
 					m_cover.GetComponent<Renderer>().sortingOrder -= 100;
 					m_pageState = 1;
@@ -151,11 +151,11 @@ namespace RiseAndSwine.Menus
 					m_flippingPage.transform.parent = m_pagePivot.transform;
 					m_flippingPage.transform.localPosition = m_flippingPagePosition;
 					m_flippingPage.transform.localRotation = Quaternion.identity;
-					GameObject gameObject2 = m_flippingPage.transform.Find("Content").gameObject;
-					Vector3 localScale2 = gameObject2.transform.localScale;
-					localScale2.x *= -1f;
-					gameObject2.transform.localScale = localScale2;
-					gameObject2.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
+					GameObject content = m_flippingPage.transform.Find("Content").gameObject;
+					Vector3 contentScale = content.transform.localScale;
+					contentScale.x *= -1f;
+					content.transform.localScale = contentScale;
+					content.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
 					m_pageState = 1;
 				}
 				if (m_pageState == 1 && m_pagePivot.transform.rotation.eulerAngles.y >= 180f)
@@ -213,11 +213,11 @@ namespace RiseAndSwine.Menus
 				m_flippingPage.transform.parent = m_pagePivot.transform;
 				m_flippingPage.transform.localPosition = m_flippingPagePosition;
 				m_flippingPage.transform.localRotation = Quaternion.identity;
-				GameObject gameObject = m_flippingPage.transform.Find("Content").gameObject;
-				Vector3 localScale = gameObject.transform.localScale;
-				localScale.x *= -1f;
-				gameObject.transform.localScale = localScale;
-				gameObject.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
+				GameObject content = m_flippingPage.transform.Find("Content").gameObject;
+				Vector3 contentScale = content.transform.localScale;
+				contentScale.x *= -1f;
+				content.transform.localScale = contentScale;
+				content.transform.localPosition += new Vector3(-0.53f, 0f, 0f);
 				if (!Play(m_pagePivot, "PageTurnLeft"))
 				{
 					return;
@@ -297,9 +297,9 @@ namespace RiseAndSwine.Menus
 			{
 				obj.GetComponent<Renderer>().sortingOrder += sortingOrder;
 			}
-			for (int i = 0; i < obj.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < obj.transform.childCount; childIndex++)
 			{
-				SetRenderQueueRecursively(obj.transform.GetChild(i).gameObject, sortingOrder + 1);
+				SetRenderQueueRecursively(obj.transform.GetChild(childIndex).gameObject, sortingOrder + 1);
 			}
 		}
 
@@ -309,9 +309,9 @@ namespace RiseAndSwine.Menus
 			{
 				obj.GetComponent<Renderer>().sortingOrder += sortingOrder;
 			}
-			for (int i = 0; i < obj.transform.childCount; i++)
+			for (int childIndex = 0; childIndex < obj.transform.childCount; childIndex++)
 			{
-				SetRenderQueueRecursively(obj.transform.GetChild(i).gameObject, sortingOrder + 1);
+				SetRenderQueueRecursively(obj.transform.GetChild(childIndex).gameObject, sortingOrder + 1);
 			}
 		}
 
