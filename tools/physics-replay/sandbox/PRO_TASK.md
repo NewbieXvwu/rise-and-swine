@@ -196,6 +196,11 @@ Record the set as complete in `progress.json` only after that check passes.
   other, and only with `OPEN_LOOP = True` in its header: an attempt with no
   observation fails if the header does not say so. Declare it honestly; do not
   add a `sim.state` call that decides nothing.
+- **Do not submit a guide that never acts.** The report counts the gadget
+  presses and touches of every attempt (`actionsIssued`). A guide that only
+  watches replays the level as it is: one trajectory, whatever the seed, and
+  no evidence of play. Leave such a target `unsolved` (open), or `infeasible`
+  when coverage's structural rules say so.
 - **Deliver with one pass to spare.** Physics differs across CPUs and the
   maintainer's CI draws its own seeds: in the last session 5 of 35 guides that
   passed here at 8 or 9 of 10 fell to 5–7 of 10 in CI. A guide counts as

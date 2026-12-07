@@ -20,6 +20,7 @@ Status: implemented
 - **验收衡量的是扰动下的稳健性，不是指南有没有观察**：开环指南（不读状态、只按自己的帧计时）只要在隐藏滞后和反应延迟下达到门槛，就对它的目标确实稳健，照样接受；以前要防的是扰动不起作用时靠绝对帧过关的脆弱脚本，这一点已由滞后解决。闭环指南仍是首选。开环必须明说：
   - 评分器在运行时数指南真正发出的 `observe` 请求（`sim.state` 在两次 `step` 之间算一次，`sim.query` 每次算一次，`serve_guide` 的 `stats["observations"]`），记进每次尝试的 `observations`；报告里每个指南有 `openLoop` 和逐次尝试的 `observations` 列表，日志行写出每次尝试的观察次数范围。只靠 `step` 回复里的事件不算观察。
   - 一次尝试一次也没观察、而头部没有写 `OPEN_LOOP = True`，这次尝试判失败（`observation_error`）。`guide_header.py` 只检查 `OPEN_LOOP` 是布尔值；是否开环以运行时计数为准，不看源码。
+  - 评分器同样数指南发出的 gadget 和 touch（`stats["actions"]`），记为每次尝试的 `actionsIssued` 和每个指南的列表，日志行一并写出。从不动作的指南只是重放关卡本身（一条轨迹），说明目标不需要操作，不说明指南会玩：已接受的这类指南（main 上 5 个，#297 里 `course_04`、`scenario_87`、`track_14`、`track_25`、`track_29`）照旧留着，报告里可见；`PRO_TASK.md` 要求以后不再提交，目标记为 `unsolved`，或由 coverage 的结构规则判 `infeasible`。
   - 现有的零观察指南都标上了 `OPEN_LOOP = True`：`level_14` 的 `up-then-right`、`coke-hop`、`coke-lift` 和 `level_18/roll`（后者也不发动作）。
 
 ## 已知并接受的泄漏

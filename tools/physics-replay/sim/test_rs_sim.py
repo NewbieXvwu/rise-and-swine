@@ -470,15 +470,21 @@ class GuideProcessTest(unittest.TestCase):
 
     def test_observations_are_counted_from_the_requests(self):
         # sim.state is one request until the next step; sim.query is one each.
-        stats = {"observations": 0}
+        stats = {"observations": 0, "actions": 0}
         error, _, output = self.serve("def play(sim):\n    sim.state\n    sim.state\n    sim.query(kinds=['frame'])\n"
                                       "    sim.step()\n    sim.state.pig\n", stats)
         self.assertIsNone(error, output)
-        self.assertEqual(stats["observations"], 3)
-        stats = {"observations": 0}
-        error, _, output = self.serve("def play(sim):\n    sim.gadget('Engine')\n    sim.step(2)\n", stats)
+        self.assertEqual(stats, {"observations": 3, "actions": 0})
+        stats = {"observations": 0, "actions": 0}
+        error, _, output = self.serve("def play(sim):\n    sim.gadget('Engine')\n    sim.touch('part:0,0:Pig')\n    sim.step(2)\n", stats)
         self.assertIsNone(error, output)
-        self.assertEqual(stats["observations"], 0)
+        self.assertEqual(stats, {"observations": 0, "actions": 2})
+
+    def test_the_log_line_shows_observations_and_actions(self):
+        entry = {"observations": [3, 5, None], "actionsIssued": [0, 0, None], "openLoop": False}
+        self.assertEqual(rs_sim.observation_summary(entry), "observations 3-5, actions 0-0 per attempt")
+        entry = {"observations": [0], "actionsIssued": [2], "openLoop": True}
+        self.assertEqual(rs_sim.observation_summary(entry), "observations 0-0, actions 2-2 per attempt (OPEN_LOOP)")
 
     def test_a_guide_that_never_observes_must_say_so(self):
         closed = guide_header.GuideHeader("g.py", "episode_1/level_05", "g", "one-star", "goal", (8, 10), 3000)

@@ -1089,7 +1089,8 @@ def serve_guide(guide, sim, max_frames, stats=None):
 
     The guide counts frames from where it takes over, after the start lag
     (Perturbation): its frames and events are shifted back by that. Each
-    observe request (`sim.state`, `sim.query`) counts in stats["observations"].
+    observe request (`sim.state`, `sim.query`) counts in stats["observations"],
+    each gadget or touch it sends in stats["actions"].
     """
     base = sim.frame
     requests, requests_frame = 0, sim.frame
@@ -1116,11 +1117,13 @@ def serve_guide(guide, sim, max_frames, stats=None):
                 if stats is not None:
                     stats["observations"] += 1
                 answer = {"ok": True, "frame": sim.frame - base, "records": guide_records(records, base)}
-            elif op == "act" and message.get("action") == "gadget":
-                sim.gadget(str(message.get("type")), message.get("direction"))
-                answer = {"ok": True}
-            elif op == "act" and message.get("action") == "touch":
-                sim.touch(str(message.get("part")), message.get("point"))
+            elif op == "act" and message.get("action") in ("gadget", "touch"):
+                if stats is not None:
+                    stats["actions"] += 1
+                if message["action"] == "gadget":
+                    sim.gadget(str(message.get("type")), message.get("direction"))
+                else:
+                    sim.touch(str(message.get("part")), message.get("point"))
                 answer = {"ok": True}
             elif op == "step":
                 frames, until = message.get("frames", 1), message.get("until") or []
@@ -1178,7 +1181,7 @@ def grade_guide(header, source, seed, connection, log):
     started = time.monotonic()
     deadline = started + GUIDE_ATTEMPT_SECONDS
     guide = None
-    stats = {"observations": 0}
+    stats = {"observations": 0, "actions": 0}
     # The deadline covers the host too: a step that never answers ends the
     # attempt (Connection.request).
     connection.deadline = deadline
@@ -1209,6 +1212,7 @@ def grade_guide(header, source, seed, connection, log):
         result["error"] = error
         result["guideExit"] = status
         result["observations"] = stats["observations"]
+        result["actionsIssued"] = stats["actions"]
         result["reached"] = error is None and target_reached(result, header.target)
         result["seconds"] = round(time.monotonic() - started, 3)
         result["perturbation"] = perturbation.record()
@@ -1226,10 +1230,16 @@ def grade_guide(header, source, seed, connection, log):
 
 
 def observation_summary(entry):
-    """The guide's observations per attempt for its log line, and whether it declares itself open-loop."""
-    counts = [count for count in entry["observations"] if count is not None]
-    text = f"observations {min(counts)}-{max(counts)} per attempt" if counts else "no observations counted"
-    return text + (" (OPEN_LOOP)" if entry["openLoop"] else "")
+    """The guide's observations and actions per attempt for its log line, and whether it declares itself open-loop.
+
+    A guide with no action in any attempt replays the game as it is: its
+    passes say the target needs no play, not that the guide plays it.
+    """
+    def span(name):
+        counts = [count for count in entry[name] if count is not None]
+        return f"{min(counts)}-{max(counts)}" if counts else "-"
+    return (f"observations {span('observations')}, actions {span('actionsIssued')} per attempt"
+            + (" (OPEN_LOOP)" if entry["openLoop"] else ""))
 
 
 def trajectories(attempts):
@@ -1347,7 +1357,7 @@ def command_guides(args):
             entry = {
                 "guide": header.path, "level": header.level, "blueprint": header.blueprint,
                 "target": header.target, "minPass": list(header.min_pass), "openLoop": header.open_loop,
-                "observations": [], "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
+                "observations": [], "actionsIssued": [], "passes": 0, "runs": len(seeds), "passRate": 0.0, "trajectories": 0, "deliverable": False, "accepted": False, "attempts": [],
             }
             report["guides"].append(entry)
             command = telemetry.current()
@@ -1373,6 +1383,7 @@ def command_guides(args):
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 entry["trajectories"] = trajectories(entry["attempts"])
                 entry["observations"] = [attempt.get("observations") for attempt in entry["attempts"]]
+                entry["actionsIssued"] = [attempt.get("actionsIssued") for attempt in entry["attempts"]]
                 if args.report:
                     write_report(args.report, without_seeds(report))
                     append_event(args.report + ".jsonl", {"event": "attempt", "guide": header.path,
