@@ -60,7 +60,13 @@ else
     batch=true
 fi
 
-project="${project:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
+# Default: the git worktree named rise-and-swine-int, found the way
+# compile-check.py finds it, so the script also works from an agent's own
+# worktree, whose sibling folder is not the integration one.
+if [[ -z "${project:-}" ]]; then
+    project="$(git -C "$(dirname "$0")" worktree list --porcelain | awk '$1 == "worktree" && $2 ~ /\/rise-and-swine-int$/ { print $2; exit }')"
+    [[ -n "$project" ]] || { echo "no git worktree named rise-and-swine-int; pass the integration worktree as the last argument" >&2; exit 2; }
+fi
 # Its real path, symlinks resolved (the merge queue reaches the worktree
 # through /private/tmp/rise-and-swine-int), the one editor_reset.py resolves
 # and starts the Editor on: every unity CLI call names the path the Editor
