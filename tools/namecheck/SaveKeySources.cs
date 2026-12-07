@@ -134,6 +134,10 @@ internal static class SaveKeySources
 		{
 			return keys;
 		}
+		if (ReducedReceiverKey(method, call) is { } receiver)
+		{
+			keys.Add((method, method.ReducedFrom!.Parameters[0], receiver));
+		}
 		for (var index = 0; index < arguments.Arguments.Count; index++)
 		{
 			if (Walker.Parameter(method, arguments.Arguments[index], index) is { } parameter && IsSaveKey(parameter))
@@ -143,6 +147,12 @@ internal static class SaveKeySources
 		}
 		return keys;
 	}
+
+	// The receiver of a reduced extension call whose `this` parameter is a
+	// [SaveKey] parameter.
+	private static ExpressionSyntax? ReducedReceiverKey(IMethodSymbol method, SyntaxNode call) =>
+		method.ReducedFrom is { Parameters: [var self, ..] } && IsSaveKey(self) &&
+		call is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } ? access.Expression : null;
 
 	public static bool IsCatalogue(ITypeSymbol? type) =>
 		type != null && Catalogues.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);
@@ -191,6 +201,12 @@ internal static class SaveKeySources
 			if (Bind(call) is not { } method || Exempt(call))
 			{
 				return;
+			}
+			// `key.Save()` of an extension `Save([SaveKey] this string key)`
+			// passes the key as the receiver, not as an argument.
+			if (ReducedReceiverKey(method, call) is { } receiver)
+			{
+				CheckKey(receiver);
 			}
 			var family = IsAnyCatalogue(method.ContainingType);
 			for (var index = 0; index < arguments.Arguments.Count; index++)
@@ -385,16 +401,19 @@ internal static class SaveKeySources
 		// `?:` of them (SchematicButton.LastLoadedSlotKey picks one of two
 		// families). The family's arguments are checked where it is called,
 		// in the body, where a text parameter counts as run-time data; so no
-		// return may read a parameter other than a number (the caller's text
-		// would reach the key unchecked). Nothing else is followed: no local,
+		// member may take a parameter other than an `int` (the caller's text
+		// would reach the key unchecked, through a local, a field or a reduced
+		// extension's receiver). Nothing else is followed: no local,
 		// field, other method or recursion. It must return `string` (not an
 		// iterator), and the check must read the one body a call runs, so not
 		// an abstract, virtual, override, extern or interface member, an
 		// auto-property or a partial method without its body.
 		private bool ReturnsKeys(IMethodSymbol method)
 		{
-			var definition = method.OriginalDefinition;
-			if (definition.ReturnType.SpecialType != SpecialType.System_String || definition.IsAbstract || definition.IsVirtual ||
+			var definition = (method.ReducedFrom ?? method).OriginalDefinition;
+			if (definition.Parameters.Any(parameter => parameter.Type.SpecialType != SpecialType.System_Int32 || parameter.RefKind != RefKind.None ||
+					parameter.IsParams) ||
+				definition.ReturnType.SpecialType != SpecialType.System_String || definition.IsAbstract || definition.IsVirtual ||
 				definition.IsOverride || definition.IsExtern || definition.ContainingType.TypeKind == TypeKind.Interface || !HasSource(definition))
 			{
 				return false;
@@ -414,23 +433,21 @@ internal static class SaveKeySources
 				BaseMethodDeclarationSyntax { Body: { } block } => ReturnValues(block),
 				_ => new List<ExpressionSyntax>(),
 			};
-			return returns.Count > 0 && returns.All(value => DirectKey(value, definition));
+			return returns.Count > 0 && returns.All(DirectKey);
 		}
 
-		private bool DirectKey(ExpressionSyntax value, IMethodSymbol owner)
+		private bool DirectKey(ExpressionSyntax value)
 		{
 			switch (value)
 			{
 				case ParenthesizedExpressionSyntax parenthesized:
-					return DirectKey(parenthesized.Expression, owner);
+					return DirectKey(parenthesized.Expression);
 				case ConditionalExpressionSyntax conditional:
-					return DirectKey(conditional.WhenTrue, owner) && DirectKey(conditional.WhenFalse, owner);
+					return DirectKey(conditional.WhenTrue) && DirectKey(conditional.WhenFalse);
+				// Its arguments are checked where it is called, like any family
+				// call's; the member has no text parameter to pass in.
 				case InvocationExpressionSyntax invocation:
-					return Callee(invocation) is { } family && IsCatalogue(family.ContainingType) &&
-						   invocation.ArgumentList.Arguments.All(argument => !argument.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(name =>
-							   Model(name).GetSymbolInfo(name).Symbol is IParameterSymbol parameter &&
-							   SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol.OriginalDefinition, owner) &&
-							   parameter.Type.SpecialType != SpecialType.System_Int32));
+					return Callee(invocation) is { } family && IsCatalogue(family.ContainingType);
 			}
 			return Model(value).GetSymbolInfo(value).Symbol is IFieldSymbol { IsConst: true } constant && IsCatalogue(constant.ContainingType);
 		}

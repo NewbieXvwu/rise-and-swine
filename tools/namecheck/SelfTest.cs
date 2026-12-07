@@ -2312,6 +2312,13 @@ internal static class SelfTest
 					// parameter, a rewritten parameter, `params`, a default, a
 					// recursive cycle or an iterator does not make a key.
 					private static string Wrap(string name) => ProgressKeys.Level(name);
+					private static string WrapAlias(string name)
+					{
+						var alias = name;
+						return ProgressKeys.Level(alias);
+					}
+					private string m_wrapped;
+					private string WrapField(string name) => (m_wrapped = name) != null ? ProgressKeys.Level(m_wrapped) : ProgressKeys.Scrap;
 					private static string Rewrite(string key)
 					{
 						key = "Wrong";
@@ -2380,6 +2387,7 @@ internal static class SelfTest
 						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
 						Store.GetInt(SlotKey);
 						Store.GetInt(SlotOf(index));
+						ProgressKeys.Scrap.SaveEntry();
 						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
@@ -2393,6 +2401,10 @@ internal static class SelfTest
 						Store.GetInt(KeyOf(SlotKey));
 						Store.GetInt(Wrap("Wrong"));
 						Store.GetInt(Wrap(crate.ToString()));
+						Store.GetInt(WrapAlias(crate.ToString()));
+						Store.GetInt(WrapField("Wrong"));
+						Store.GetInt("Wrong".WrapExt());
+						"Wrong".SaveEntry();
 						Store.GetInt(Rewrite(ProgressKeys.Scrap));
 						Store.GetInt(First("Wrong", ProgressKeys.Scrap));
 						Store.GetInt(Fallback());
@@ -2500,6 +2512,11 @@ internal static class SelfTest
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 					}
 				}
+				public static class KeyExtensions
+				{
+					public static string WrapExt(this string name) => ProgressKeys.Level(name);
+					public static void SaveEntry([SaveKey] this string key) { }
+				}
 				public class Keyed
 				{
 					public virtual string VirtualKey => ProgressKeys.Scrap;
@@ -2563,6 +2580,7 @@ internal static class SelfTest
 				"save key `KeyOf(SlotKey)`", "save key `Wrap(\"Wrong\")`", "save key `Wrap(crate.ToString())`", "save key `Rewrite(ProgressKeys.Scrap)`",
 				"save key `First(\"Wrong\", ProgressKeys.Scrap)`", "save key `Fallback()`", "save key `Cycle(true)`", "save key `Cycled()`",
 				"save key `Yielded().ToArray()`",
+				"save key `WrapAlias(crate.ToString())`", "save key `WrapField(\"Wrong\")`", "save key `\"Wrong\".WrapExt()`", "save key `\"Wrong\"`",
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
