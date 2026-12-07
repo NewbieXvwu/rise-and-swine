@@ -758,12 +758,14 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
+				// A method only unmigrated buttons call (InGameFlightMenu is batch
+				// 5): a PressAction's call of a renamed method is another problem.
 				() => Replace(
-					Script(fixture, "Shop.cs"),
-					"public void ChangeShopPage(",
-					"public void ChangeShopPageRenamed("),
-				Restorer(Script(fixture, "Shop.cs")),
-				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
+					Script(fixture, "InGameFlightMenu.cs"),
+					"public void CompleteLevelWithOneStar(",
+					"public void CompleteLevelWithOneStarRenamed("),
+				Restorer(Script(fixture, "InGameFlightMenu.cs")),
+				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");

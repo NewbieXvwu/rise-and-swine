@@ -6,6 +6,8 @@ using System.Reflection;
 using System.Text;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Rewards;
+using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -57,10 +59,28 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Resources/ui/notificationpopup.prefab",
 				"Assets/Resources/ui/tutorialpage.prefab",
 			},
+			// The shop and its purchase dialogs: the first actions with
+			// arguments (Shop.ChangeShopPage's page, and Shop.ConfirmPurchase,
+			// whose four arguments PurchaseInfo writes at run time), and
+			// dialogs that hide TextDialog's Close and Confirm with new methods.
+			new[]
+			{
+				"Assets/Prefab/GetMoreScrapPopup.prefab",
+				"Assets/Prefab/LPASandboxUnlock.prefab",
+				"Assets/Prefab/NoFreeSlotsPopup.prefab",
+				"Assets/Prefab/PurchaseLootcrateConfirmation.prefab",
+				"Assets/Prefab/PurchaseProductConfirmation.prefab",
+				"Assets/Prefab/ResourceBar.prefab",
+				"Assets/Prefab/Shop.prefab",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
 		// code (typeof, nameof), so a rename either compiles here too or fails to.
+		// A method with parameters names the action's serialized fields that
+		// Invoke passes, in parameter order; they are private, so they are
+		// strings here, checked against the action type before anything is
+		// written, and --verify reads the order from Invoke's source.
 		private static readonly Mapping[] s_mappings =
 		{
 			Mapping.Of<NotificationPopup, NotificationPopupAction>(nameof(NotificationPopup.Close)),
@@ -69,6 +89,21 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<TooltipInfo, TooltipInfoAction>(nameof(TooltipInfo.Show)),
 			Mapping.Of<LevelsUnlockDialog, LevelsUnlockDialogAction>(nameof(LevelsUnlockDialog.DismissDialog)),
 			Mapping.Of<ButtonCallback, ButtonCallbackAction>(nameof(ButtonCallback.OkButtonPressed)),
+			Mapping.Of<Shop, ShopAction>(nameof(Shop.Close), ShopAction.Kind.Close),
+			Mapping.Of<Shop, ShopAction>(nameof(Shop.ChangeShopPage), ShopAction.Kind.ChangeShopPage, "m_pageName", "m_immediately"),
+			Mapping.Of<Shop, ShopAction>(nameof(Shop.ConfirmPurchase), ShopAction.Kind.ConfirmPurchase, "m_productName", "m_spriteId", "m_effectId", "m_count"),
+			Mapping.Of<Shop, ShopAction>(nameof(Shop.ConfirmLootCratePurchase), ShopAction.Kind.ConfirmLootCratePurchase, "m_productName"),
+			Mapping.Of<PurchaseInfo, PurchaseInfoAction>(nameof(PurchaseInfo.Purchase)),
+			Mapping.Of<FreeLootCrate, FreeLootCrateAction>(nameof(FreeLootCrate.GiveReward)),
+			Mapping.Of<Dialog, DialogAction>(nameof(Dialog.Close)),
+			Mapping.Of<TextDialog, TextDialogAction>(nameof(TextDialog.Close), TextDialogAction.Kind.Close),
+			Mapping.Of<TextDialog, TextDialogAction>(nameof(TextDialog.Confirm), TextDialogAction.Kind.Confirm),
+			Mapping.Of<PurchaseProductConfirmDialog, PurchaseProductConfirmDialogAction>(nameof(PurchaseProductConfirmDialog.Close), PurchaseProductConfirmDialogAction.Kind.Close),
+			Mapping.Of<PurchaseProductConfirmDialog, PurchaseProductConfirmDialogAction>(nameof(PurchaseProductConfirmDialog.Confirm), PurchaseProductConfirmDialogAction.Kind.Confirm),
+			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.TryToUnlock), UnlockLootCrateSlotDialogAction.Kind.TryToUnlock),
+			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.DiscardCrate), UnlockLootCrateSlotDialogAction.Kind.DiscardCrate),
+			Mapping.Of<PlayerProgressBar, PlayerProgressBarAction>(nameof(PlayerProgressBar.LevelUp)),
+			Mapping.Of<ScrapButton, ScrapButtonAction>(nameof(ScrapButton.OpenWorkshop)),
 		};
 
 		private sealed class Mapping
@@ -79,17 +114,20 @@ namespace RiseAndSwine.EditorTools
 			// The Kind member's value, or null for an action that calls one method.
 			public int? Kind;
 			public string KindName;
+			// The action's fields that Invoke passes, one per parameter.
+			public string[] Arguments = Array.Empty<string>();
 
 			public static Mapping Of<TTarget, TAction>(string method) where TTarget : Component where TAction : PressAction
 			{
 				return new Mapping { TargetType = typeof(TTarget), ActionType = typeof(TAction), Method = method };
 			}
 
-			public static Mapping Of<TTarget, TAction>(string method, Enum kind) where TTarget : Component where TAction : PressAction
+			public static Mapping Of<TTarget, TAction>(string method, Enum kind, params string[] arguments) where TTarget : Component where TAction : PressAction
 			{
 				Mapping mapping = Of<TTarget, TAction>(method);
 				mapping.Kind = Convert.ToInt32(kind);
 				mapping.KindName = kind.ToString();
+				mapping.Arguments = arguments;
 				return mapping;
 			}
 		}
@@ -107,6 +145,9 @@ namespace RiseAndSwine.EditorTools
 			// before it calls anything, so it is emptied and gets no action.
 			public Mapping Mapping;
 			public Component Target;
+			// What PrepareCall would pass: one string, int or bool per
+			// parameter of the method, for the fields Mapping.Arguments names.
+			public object[] Arguments = Array.Empty<object>();
 		}
 
 		[Serializable]
@@ -134,6 +175,9 @@ namespace RiseAndSwine.EditorTools
 			public long TargetFileId;
 			// The Kind value, or -1 for an action without a Kind.
 			public int Kind;
+			// The effective arguments written to the action's fields, as text
+			// (bools as true/false), in parameter order.
+			public List<string> Arguments = new List<string>();
 		}
 
 		public static void RunFromCommandLine()
@@ -440,9 +484,24 @@ namespace RiseAndSwine.EditorTools
 				return null;
 			}
 			Mapping mapping = mappings[0];
-			// GetComponent(string) as PrepareCall calls it: the first component
-			// with that class name.
-			Component found = target.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == component);
+			// The component PrepareCall finds. GetComponent(string) resolves
+			// the name to a type and returns the first component of that type
+			// or a subclass (GetMoreScrapPopup's TextDialog is a
+			// GetMoreScrapDialog), so the class name alone does not say which
+			// component it is. The Editor cannot be asked directly: there
+			// "Dialog" resolves to the Input System's editor-only
+			// UnityEngine.InputSystem.Editor.Dialog, which is no component, and
+			// finds nothing on Shop's restore popup, where a player, which has
+			// no such type, finds the game's Dialog. So the name is resolved
+			// among the component types, and must name exactly one.
+			Type[] named = TypeCache.GetTypesDerivedFrom<Component>().Where(type => type.Name == component).ToArray();
+			if (named.Length != 1)
+			{
+				errors.Add(owner + ": " + pair + ": " + named.Length + " component types are called " + component
+					+ (named.Length == 0 ? "" : " (" + string.Join(", ", named.Select(type => type.FullName)) + ")"));
+				return null;
+			}
+			Component found = target.GetComponent(named[0]);
 			if (found == null)
 			{
 				errors.Add(owner + ": " + pair + ": " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform) + " has no " + component);
@@ -474,24 +533,63 @@ namespace RiseAndSwine.EditorTools
 				errors.Add(owner + ": " + pair + " is not a public method; PrepareCall finds none");
 				return null;
 			}
-			// PrepareCall passes one value per parameter of the method and drops
-			// the stored entries beyond them. The pilot's actions take none.
-			int effective = info.GetParameters().Length;
-			if (effective > 0)
-			{
-				errors.Add(owner + ": " + pair + " takes " + effective + " parameter(s); actions with parameters come with batch 2");
-				return null;
-			}
-			string actionError = CheckActionType(mapping, found);
+			string actionError = CheckActionType(mapping, found, info);
 			if (actionError != null)
 			{
 				errors.Add(owner + ": " + pair + ": " + actionError);
 				return null;
 			}
+			object[] arguments = EffectiveArguments(info, parameters, out string argumentError);
+			if (arguments == null)
+			{
+				errors.Add(owner + ": " + pair + ": " + argumentError);
+				return null;
+			}
 			site.Mapping = mapping;
 			site.Target = found;
-			site.EffectiveParameters = effective;
+			site.EffectiveParameters = arguments.Length;
+			site.Arguments = arguments;
 			return site;
+		}
+
+		// The values MethodCaller.PrepareCall passes: GetParameters keeps the
+		// stored entry at each index of the method's parameters, gives it the
+		// parameter's type and reads the value field of that type; a missing
+		// entry is a new Parameter (empty string, 0, false), and the entries
+		// beyond the parameters are dropped. A stored entry of another type
+		// would pass whatever its other value field holds; no site does that,
+		// so it is refused rather than reproduced. Enum parameters come with
+		// the batch that first has one (URLManager.LinkType).
+		private static object[] EffectiveArguments(MethodInfo method, SerializedProperty stored, out string error)
+		{
+			ParameterInfo[] parameters = method.GetParameters();
+			object[] values = new object[parameters.Length];
+			for (int i = 0; i < parameters.Length; i++)
+			{
+				Type type = parameters[i].ParameterType;
+				if (type != typeof(string) && type != typeof(int) && type != typeof(bool))
+				{
+					error = "parameter " + i + " is a " + type.FullName + "; only string, int and bool parameters are migrated so far";
+					return null;
+				}
+				if (i >= stored.arraySize)
+				{
+					values[i] = type == typeof(string) ? string.Empty : type == typeof(int) ? (object)0 : false;
+					continue;
+				}
+				SerializedProperty entry = stored.GetArrayElementAtIndex(i);
+				string typeName = entry.FindPropertyRelative("typeName").stringValue;
+				if (typeName != type.FullName)
+				{
+					error = "stored parameter " + i + " is a " + typeName + ", the method takes a " + type.FullName;
+					return null;
+				}
+				values[i] = type == typeof(string) ? entry.FindPropertyRelative("stringValue").stringValue
+					: type == typeof(int) ? (object)entry.FindPropertyRelative("intValue").intValue
+					: entry.FindPropertyRelative("boolValue").boolValue;
+			}
+			error = null;
+			return values;
 		}
 
 		// True when the component belongs to a prefab instance nested in the
@@ -512,15 +610,41 @@ namespace RiseAndSwine.EditorTools
 				|| PrefabUtility.IsPartOfVariantPrefab(component);
 		}
 
-		// The action's declared m_target accepts the component, and its Kind
-		// agrees with the mapping: the member named after the method it calls.
-		private static string CheckActionType(Mapping mapping, Component target)
+		// The action's declared m_target accepts the component, a call through
+		// it reaches the method PrepareCall found, its Kind agrees with the
+		// mapping (the member named after the method it calls), and the
+		// argument fields are serialized fields of the parameters' types.
+		private static string CheckActionType(Mapping mapping, Component target, MethodInfo method)
 		{
 			const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 			FieldInfo targetField = mapping.ActionType.GetField("m_target", Instance);
 			if (targetField == null || !targetField.FieldType.IsInstanceOfType(target))
 			{
 				return mapping.ActionType.Name + ".m_target cannot hold a " + target.GetType().Name;
+			}
+			// PrepareCall's GetMethod runs on the component's own type, so it
+			// finds a method that hides the base one with new; the action's
+			// call binds on m_target's declared type. Both have to end in the
+			// same method, after virtual dispatch.
+			ParameterInfo[] parameters = method.GetParameters();
+			MethodInfo bound = targetField.FieldType.GetMethod(method.Name, parameters.Select(p => p.ParameterType).ToArray());
+			if (bound == null || !SameMethod(bound.GetBaseDefinition(), method.GetBaseDefinition()))
+			{
+				return "a call through " + mapping.ActionType.Name + ".m_target (" + targetField.FieldType.Name + ") does not reach "
+					+ method.DeclaringType.Name + "." + method.Name + ", which the MethodCaller calls";
+			}
+			if (mapping.Arguments.Length != parameters.Length)
+			{
+				return "the mapping names " + mapping.Arguments.Length + " argument field(s) for " + parameters.Length + " parameter(s)";
+			}
+			for (int i = 0; i < parameters.Length; i++)
+			{
+				FieldInfo field = mapping.ActionType.GetField(mapping.Arguments[i], Instance);
+				if (field == null || field.IsStatic || field.FieldType != parameters[i].ParameterType
+					|| !(field.IsPublic || field.IsDefined(typeof(SerializeField), false)))
+				{
+					return mapping.ActionType.Name + "." + mapping.Arguments[i] + " is not a serialized " + parameters[i].ParameterType.Name + " field for parameter " + i;
+				}
 			}
 			FieldInfo kindField = mapping.ActionType.GetField("m_kind", Instance);
 			if ((kindField == null) != (mapping.Kind == null))
@@ -539,6 +663,11 @@ namespace RiseAndSwine.EditorTools
 				}
 			}
 			return null;
+		}
+
+		private static bool SameMethod(MethodInfo a, MethodInfo b)
+		{
+			return a.Module == b.Module && a.MetadataToken == b.MetadataToken;
 		}
 
 		// Migrates one prefab and adds its entries to the manifest; a prefab
@@ -595,6 +724,24 @@ namespace RiseAndSwine.EditorTools
 					{
 						Required(actionObject.FindProperty("m_kind"), actionObject, site).intValue = site.Mapping.Kind.Value;
 					}
+					for (int i = 0; i < site.Arguments.Length; i++)
+					{
+						SerializedProperty argument = Required(actionObject.FindProperty(site.Mapping.Arguments[i]), actionObject, site);
+						switch (site.Arguments[i])
+						{
+							case string text:
+								argument.stringValue = text;
+								break;
+							case int number:
+								argument.intValue = number;
+								break;
+							case bool on:
+								argument.boolValue = on;
+								break;
+							default:
+								throw new InvalidOperationException(site.Asset + " " + site.OwnerPath + ": cannot write argument " + i);
+						}
+					}
 					actionObject.ApplyModifiedPropertiesWithoutUndo();
 				}
 				SerializedObject ownerObject = new SerializedObject(site.Owner);
@@ -631,6 +778,7 @@ namespace RiseAndSwine.EditorTools
 				entry.ActionFileId = LocalFileId(action);
 				entry.TargetFileId = LocalFileId(site.Target);
 				entry.Kind = site.Mapping.Kind ?? -1;
+				entry.Arguments = site.Arguments.Select(value => value is bool on ? (on ? "true" : "false") : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
 			}
 			return entry;
 		}
