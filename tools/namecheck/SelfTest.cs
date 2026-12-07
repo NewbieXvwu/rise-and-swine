@@ -153,33 +153,76 @@ internal static class SelfTest
 				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
 
 			// Vendored code (the .editorconfig's generated_code sections) is out
-			// of the audio check but inside the physics check, as before.
-			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestVendorProbe.cs");
+			// of the audio check but inside the physics check, as before. The
+			// probe is a new file of a third-party assembly, so the third-party
+			// file list names it too.
+			const string vendorProbeFile = "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestVendorProbe.cs";
+			var vendorProbe = Path.Combine(fixture, vendorProbeFile);
+			var thirdPartyList = Path.Combine(fixture, ThirdPartyAssemblies.ListPath);
+			var restoreThirdPartyList = Restorer(thirdPartyList);
+			void ListVendorProbe() => File.AppendAllText(thirdPartyList, "RiseAndSwine.ThirdParty.MentalTools|" + vendorProbeFile + "\n");
 			CheckClean(
 				fixture,
 				failures,
 				"play an AudioSource in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
-				() => File.Delete(vendorProbe));
+				() =>
+				{
+					File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					ListVendorProbe();
+				},
+				() =>
+				{
+					File.Delete(vendorProbe);
+					restoreThirdPartyList();
+				});
 			Check(
 				fixture,
 				failures,
 				"query Physics in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
-				() => File.Delete(vendorProbe),
+				() =>
+				{
+					File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					ListVendorProbe();
+				},
+				() =>
+				{
+					File.Delete(vendorProbe);
+					restoreThirdPartyList();
+				},
 				"MentalTools/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
-			// The third-party assemblies hold vendored code only and depend on no
-			// first-party assembly.
+			// The third-party assemblies compile exactly the listed files, by
+			// whatever name or folder, and depend on no first-party assembly.
 			var e2dFolder = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp");
-			var gameInVendor = Path.Combine(e2dFolder, "SelfTestGameInVendor.cs");
-			Check(
-				fixture,
-				failures,
-				"put game code in the e2d terrain's assembly",
-				() => File.WriteAllText(gameInVendor, "public class SelfTestGameInVendor\n{\n}\n", new UTF8Encoding(false)),
-				() => File.Delete(gameInVendor),
-				"Assets/Scripts/Assembly-CSharp/SelfTestGameInVendor.cs: RiseAndSwine.ThirdParty.E2d compiles it, but it is not vendored code");
+			foreach (var (where, file) in new[]
+					 {
+						 ("a game file", "SelfTestGameInVendor.cs"),
+						 ("a game file named like the terrain", "e2dSelfTestGame.cs"),
+						 ("a game file in a MentalTools subfolder", "MentalTools/Game/SelfTestGame.cs"),
+						 ("an Editor folder", "Editor/e2dSelfTestTool.cs"),
+					 })
+			{
+				var path = Path.Combine(e2dFolder, file);
+				var assembly = file.StartsWith("MentalTools/", StringComparison.Ordinal) ? "RiseAndSwine.ThirdParty.MentalTools" : "RiseAndSwine.ThirdParty.E2d";
+				Check(
+					fixture,
+					failures,
+					$"put {where} in a third-party assembly",
+					() =>
+					{
+						Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+						File.WriteAllText(path, "public class SelfTestGameInVendor\n{\n}\n", new UTF8Encoding(false));
+					},
+					() =>
+					{
+						File.Delete(path);
+						if (file.Contains("/Game/", StringComparison.Ordinal) || file.StartsWith("Editor/", StringComparison.Ordinal))
+						{
+							Directory.Delete(Path.GetDirectoryName(path)!);
+						}
+					},
+					$"Assets/Scripts/Assembly-CSharp/{file}: {assembly} compiles it, but {ThirdPartyAssemblies.ListPath} does not list it");
+			}
 			var mentalDefinition = Path.Combine(e2dFolder, "MentalTools/RiseAndSwine.ThirdParty.MentalTools.asmdef");
 			var messagesGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Messages/RiseAndSwine.Messages.asmdef.meta"))
 				.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
@@ -193,19 +236,29 @@ internal static class SelfTest
 					Restorer(mentalDefinition),
 					"RiseAndSwine.ThirdParty.MentalTools.asmdef: references RiseAndSwine.Messages; third-party code must not depend on first-party code");
 			}
-			var referenceFolder = Path.Combine(fixture, ProbeFolder, "IntoVendor");
-			Check(
+			// A package's assembly, by name or by a GUID of no .asmdef under Assets.
+			CheckClean(
 				fixture,
 				failures,
-				"compile game code into the e2d terrain's assembly with an assembly reference",
-				() =>
-				{
-					Directory.CreateDirectory(referenceFolder);
-					File.WriteAllText(Path.Combine(referenceFolder, "Into.asmref"), "{\n    \"reference\": \"RiseAndSwine.ThirdParty.E2d\"\n}\n", new UTF8Encoding(false));
-					File.WriteAllText(Path.Combine(referenceFolder, "SelfTestInto.cs"), "public class SelfTestInto\n{\n}\n", new UTF8Encoding(false));
-				},
-				() => Directory.Delete(referenceFolder, recursive: true),
-				"NameCheckProbes/IntoVendor/SelfTestInto.cs: RiseAndSwine.ThirdParty.E2d compiles it, but it is not vendored code");
+				"make MentalTools reference package assemblies",
+				() => Replace(mentalDefinition, "\"references\": []", "\"references\": [\"Unity.TextMeshPro\", \"GUID:6055be8ebefd69e48b49212b09b47b2f\"]"),
+				Restorer(mentalDefinition));
+			foreach (var (where, folder) in new[] { ("a game folder", ProbeFolder + "/IntoVendor"), ("a MentalTools subfolder", "Assets/Scripts/Assembly-CSharp/MentalTools/Game") })
+			{
+				var referenceFolder = Path.Combine(fixture, folder);
+				Check(
+					fixture,
+					failures,
+					$"compile game code in {where} into MentalTools with an assembly reference",
+					() =>
+					{
+						Directory.CreateDirectory(referenceFolder);
+						File.WriteAllText(Path.Combine(referenceFolder, "Into.asmref"), "{\n    \"reference\": \"RiseAndSwine.ThirdParty.MentalTools\"\n}\n", new UTF8Encoding(false));
+						File.WriteAllText(Path.Combine(referenceFolder, "SelfTestInto.cs"), "public class SelfTestInto\n{\n}\n", new UTF8Encoding(false));
+					},
+					() => Directory.Delete(referenceFolder, recursive: true),
+					$"{folder}/SelfTestInto.cs: RiseAndSwine.ThirdParty.MentalTools compiles it, but {ThirdPartyAssemblies.ListPath} does not list it");
+			}
 			var e2dDefinition = Path.Combine(e2dFolder, "RiseAndSwine.ThirdParty.E2d.asmdef");
 			var e2dText = File.ReadAllText(e2dDefinition);
 			Check(
@@ -214,7 +267,8 @@ internal static class SelfTest
 				"remove the e2d terrain's assembly definition",
 				() => File.Delete(e2dDefinition),
 				() => File.WriteAllText(e2dDefinition, e2dText, new UTF8Encoding(false)),
-				"0 assembly definitions are named RiseAndSwine.ThirdParty.E2d");
+				"0 assembly definitions are named RiseAndSwine.ThirdParty.E2d",
+				"for RiseAndSwine.ThirdParty.E2d, which does not compile it");
 
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
@@ -1439,6 +1493,7 @@ internal static class SelfTest
 				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
+			CheckThirdPartyFilesAgainstBase(fixture, failures);
 
 			Check(
 				fixture,
@@ -1740,7 +1795,9 @@ internal static class SelfTest
 
 	private const string ModdingApiGroup = "modding API versions against a Git base";
 
-	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup };
+	private const string ThirdPartyGroup = "third-party files against a Git base";
+
+	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup, ThirdPartyGroup };
 
 	private static readonly List<string> s_groupsRun = new();
 
@@ -2553,6 +2610,70 @@ internal static class SelfTest
 			restoreList();
 		}
 		s_groupsRun.Add(PartTypeGroup);
+	}
+
+	// third-party-files.txt against a Git base: a line the base does not have
+	// fails even when the assembly compiles the file; a moved file keeps its
+	// line under the new path.
+	private static void CheckThirdPartyFilesAgainstBase(string fixture, List<string> failures)
+	{
+		if (!FirstWorker(ThirdPartyGroup))
+		{
+			return;
+		}
+		var list = Path.Combine(fixture, ThirdPartyAssemblies.ListPath);
+		const string utils = "Assets/Scripts/Assembly-CSharp/e2dUtils.cs";
+		const string moved = "Assets/Scripts/Assembly-CSharp/SelfTestMoved/e2dUtils.cs";
+		const string probe = "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestListed.cs";
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", ThirdPartyAssemblies.ListPath, utils, utils + ".meta");
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Third-party files");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			ThirdPartyAssemblies.Run(fixture, "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"third-party files: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			File.WriteAllText(Path.Combine(fixture, probe), "namespace MentalTools\n{\n\tpublic class SelfTestListed\n\t{\n\t}\n}\n", new UTF8Encoding(false));
+			Run(update: true);
+			Expect("list a new file of a third-party assembly", Run(),
+				$"{ThirdPartyAssemblies.ListPath}: RiseAndSwine.ThirdParty.MentalTools|{probe} is not in HEAD's list; it may only shrink");
+			File.Delete(Path.Combine(fixture, probe));
+			restoreList();
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", utils, moved);
+			RunGit(fixture, "mv", utils + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
+			{
+				failures.Add($"third-party files: a moved file should keep its line: {string.Join(" | ", afterMove)}");
+			}
+		}
+		finally
+		{
+			File.Delete(Path.Combine(fixture, probe));
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
+			restoreList();
+		}
+		s_groupsRun.Add(ThirdPartyGroup);
 	}
 
 	// legacy-part-ids.txt against a Git base: a row of the base that is

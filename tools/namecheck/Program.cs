@@ -162,7 +162,7 @@ internal static class Program
 		ReflectionSites.Run(root, problems);
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
-		ThirdPartyAssemblies.Run(root, problems);
+		ThirdPartyAssemblies.Run(root, baseRef, updateSnapshots, problems);
 		PhysicsQueryChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
 		LegacyAnimationChecks.Run(root, model, problems);
