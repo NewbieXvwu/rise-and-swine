@@ -7,15 +7,15 @@ Regenerate: python3 tools/analysis/methodcaller_inventory.py --text tools/analys
 Assets scanned:          3424 (.prefab, .unity, .asset under Assets; Tests/Fixtures skipped)
 Assets with sites:       105
 Sites:                   483 (481 MethodCaller, 2 PullButton)
-  active                 282
-  empty                  195
+  active                 224
+  empty                  253
   runtime (null target)  6
   partial                0
-Distinct (component, method) pairs: 133 serialized (132 carry a call, 1 empty slot shape)
-  MethodCaller pairs:    131
+Distinct (component, method) pairs: 124 serialized (123 carry a call, 1 empty slot shape)
+  MethodCaller pairs:    122
   PullButton pairs:      2
-Active sites with parameters: 76, without: 206
-Known stale parameter entries: 13
+Active sites with parameters: 44, without: 180
+Known stale parameter entries: 7
 Code MethodCaller.SetMethod call sites: 26 (27 method names)
 PullButton.methodToCall code reads: 2
 Warnings:                0
@@ -32,14 +32,11 @@ Notable cases
 2 active targets do not have the named component attached; a press logs an error and then throws NullReferenceException today:
   Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:3191  LootWheelPopup.Close  (target /LootWheel_Baked)
   Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:11936  LootWheel.Spin  (target /LootWheel_Baked/SkeletonUtility-Root/root/BN_Shake/LootWheel)
-13 sites have known stale parameters (MethodCaller.PrepareCall drops the extras):
+7 sites have known stale parameters (MethodCaller.PrepareCall drops the extras):
   DailyChallengeButton.OnPress: 2 site(s), stored string, effective (+1 stored ignored)
   DailyChallengeDialog.ChangeDays: 1 site(s), stored int, effective (+1 stored ignored)
-  FreeLootCrate.GiveReward: 1 site(s), stored enum:LootCrateType, effective (+1 stored ignored)
   LeaderboardDialog.OpenCupView: 1 site(s), stored string,string, effective (+2 stored ignored)
   LootWheelPopup.Close: 2 site(s), stored bool, effective (+1 stored ignored)
-  PurchaseInfo.Purchase: 4 site(s), stored bool, effective (+1 stored ignored)
-  Shop.ConfirmLootCratePurchase: 1 site(s), stored string,string,string,int, effective ""|(+3 stored ignored)
   UnlockRoadHogsParts.Confirm: 1 site(s), stored string, effective (+1 stored ignored)
 
 Assets
@@ -71,7 +68,7 @@ Assets/Prefab/EpisodeButtonSkullSandbox.prefab	methodcaller=1 pullbutton=0 activ
 Assets/Prefab/EpisodeButtonStatueSandbox.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/EpisodeLootCrate.prefab	methodcaller=2 pullbutton=0 active=2 empty=0 runtime=0 partial=0
 Assets/Prefab/GenericButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/GetMoreScrapPopup.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
+Assets/Prefab/GetMoreScrapPopup.prefab	methodcaller=4 pullbutton=0 active=0 empty=4 runtime=0 partial=0
 Assets/Prefab/InGameBuildMenu.prefab	methodcaller=27 pullbutton=0 active=5 empty=22 runtime=0 partial=0
 Assets/Prefab/InGameCakeRaceCompleteMenu.prefab	methodcaller=3 pullbutton=0 active=0 empty=1 runtime=2 partial=0
 Assets/Prefab/InGameFlightMenu.prefab	methodcaller=77 pullbutton=0 active=3 empty=74 runtime=0 partial=0
@@ -82,7 +79,7 @@ Assets/Prefab/InGamePreviewMenu.prefab	methodcaller=5 pullbutton=0 active=4 empt
 Assets/Prefab/InGameTutorialMenu.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/KingPigFeedButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/KingsFavoritePopup.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
-Assets/Prefab/LPASandboxUnlock.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
+Assets/Prefab/LPASandboxUnlock.prefab	methodcaller=4 pullbutton=0 active=0 empty=4 runtime=0 partial=0
 Assets/Prefab/LeaderboardDialog.prefab	methodcaller=2 pullbutton=0 active=2 empty=0 runtime=0 partial=0
 Assets/Prefab/LegendaryPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LevelButton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -90,20 +87,20 @@ Assets/Prefab/LevelJokerButton.prefab	methodcaller=1 pullbutton=0 active=0 empty
 Assets/Prefab/LevelJokerButtonHalloween.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LevelJokerButtonMM.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/LootCratePopup.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Prefab/NoFreeSlotsPopup.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
+Assets/Prefab/NoFreeSlotsPopup.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/PartListing.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
-Assets/Prefab/PurchaseLootcrateConfirmation.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
-Assets/Prefab/PurchaseProductConfirmation.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
+Assets/Prefab/PurchaseLootcrateConfirmation.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
+Assets/Prefab/PurchaseProductConfirmation.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/RarePart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/RegularPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/ResourceBar.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
+Assets/Prefab/ResourceBar.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/RewardPopup.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Prefab/RoadHogsUnlockDialog.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
 Assets/Prefab/SandboxUnlock.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
 Assets/Prefab/ScrapButton.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Prefab/ScrollbarItem.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/SeasonEndDialog.prefab	methodcaller=2 pullbutton=0 active=2 empty=0 runtime=0 partial=0
-Assets/Prefab/Shop.prefab	methodcaller=40 pullbutton=0 active=40 empty=0 runtime=0 partial=0
+Assets/Prefab/Shop.prefab	methodcaller=40 pullbutton=0 active=0 empty=40 runtime=0 partial=0
 Assets/Prefab/Slot.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Prefab/SpecialSandboxUnlock.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
 Assets/Prefab/TutorialBook.prefab	methodcaller=5 pullbutton=0 active=4 empty=1 runtime=0 partial=0
@@ -153,13 +150,11 @@ Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab	methodcaller=3 pullbutton=
 Pairs
 -----
 kind	component	method	sites	assets	argument kinds	resolutions
-methodcaller			195	54	none	=195
-methodcaller	Shop	ConfirmPurchase	24	1	string,string,string,int	ok=24
+methodcaller			253	59	none	=253
 methodcaller	ComicPlayer	Continue	15	15	none	ok=15
-methodcaller	TextDialog	Close	11	6	none	ok=11
 methodcaller	ShopOpener	OpenShop	9	9	none	ok=9
 methodcaller	EpisodeButton	GoToLevelSelection	7	7	string	ok=7
-methodcaller	Shop	ChangeShopPage	7	1	string,bool	ok=7
+methodcaller	TextDialog	Close	7	4	none	ok=7
 methodcaller	CrossPromotionOverlay	OpenUrl	6	1	enum:LinkType	ok=6
 methodcaller	DailyChallengeDialog	OpenChallengeLevel	6	1	int	ok=6
 methodcaller	DailyChallengeRevealAd	WatchAd	6	1	none	ok=6
@@ -168,23 +163,19 @@ methodcaller	LevelSelector	LoadEndingCutscene	6	6	string	ok=6
 methodcaller	LevelSelector	LoadOpeningCutscene	6	6	string	ok=6
 methodcaller	LevelSelector	NextPage	6	6	none	ok=6
 methodcaller	LevelSelector	PreviousPage	6	6	none	ok=6
-methodcaller	PurchaseInfo	Purchase	5	1	bool,none	ok=1, param-count (known)=4
 methodcaller	AudioButton	ToggleAudio	4	2	none	ok=4
-methodcaller	PurchaseProductConfirmDialog	Close	4	2	none	ok=4
-methodcaller	Dialog	Close	3	3	none	ok=3
 methodcaller	LevelComplete	OpenObjectiveTutorial	3	1	string	ok=3
 methodcaller	PreviewMenu	OpenObjectiveTutorial	3	1	string	ok=3
 methodcaller	RewardVideoButton	AddRewardOnRetryLevel	3	2	none	ok=3
 methodcaller	RewardVideoButton	StartRewardVideo	3	3	none	ok=3
-methodcaller	TextDialog	Confirm	3	3	none	ok=3
 methodcaller	CakeRaceTutorialBook	TurnPageLeft	2	1	none	ok=2
 methodcaller	CakeRaceTutorialBook	TurnPageRight	2	1	none	ok=2
 methodcaller	CakeRaceUnlockedDialog	Close	2	1	none	ok=2
 methodcaller	ComicPlayer	ShowConfirmationPopup	2	1	none	ok=2
 methodcaller	DailyChallengeButton	OnPress	2	2	string	param-count (known)=2
+methodcaller	Dialog	Close	2	2	none	ok=2
 methodcaller	DoubleRewardButton	ClaimDoubleReward	2	2	none	ok=2
 methodcaller	FreeCrateAdReward	ClaimFreeCrate	2	2	none	ok=2
-methodcaller	FreeLootCrate	GiveReward	2	2	enum:LootCrateType,none	ok=1, param-count (known)=1
 methodcaller	KingsFavoriteDialog	Close	2	1	none	ok=2
 methodcaller	LeaderboardSeasonEndDialog	Close	2	1	none	ok=2
 methodcaller	LevelSelector	LoadMidCutscene	2	2	string,bool	ok=2
@@ -192,17 +183,12 @@ methodcaller	LootWheel	Spin	2	2	none	ok=2
 methodcaller	LootWheelPopup	Close	2	2	bool	param-count (known)=2
 methodcaller	LootWheelRewardingRoutine	OnPressed	2	2	none	ok=2
 methodcaller	NotificationButton	ToggleNotifications	2	1	none	ok=2
-methodcaller	PlayerProgressBar	LevelUp	2	1	none	ok=2
-methodcaller	PurchaseProductConfirmDialog	Confirm	2	2	none	ok=2
 methodcaller	SandboxUnlockDialog	Close	2	1	none	ok=2
-methodcaller	ScrapButton	OpenWorkshop	2	2	none	ok=2
 methodcaller	SettingsPopup	Close	2	1	none	ok=2
 methodcaller	SpecialSandboxUnlockDialog	Close	2	1	none	ok=2
 methodcaller	TutorialBook	TurnPageLeft	2	1	none	ok=2
 methodcaller	TutorialBook	TurnPageRight	2	1	none	ok=2
 methodcaller	UnlockLootCrateSlotDialog	Close	2	1	none	ok=2
-methodcaller	UnlockLootCrateSlotDialog	DiscardCrate	2	1	none	ok=2
-methodcaller	UnlockLootCrateSlotDialog	TryToUnlock	2	2	none	ok=2
 methodcaller	UnlockRoadHogsParts	Close	2	1	none	ok=2
 methodcaller	CakeRaceMenu	GoToMainMenu	1	1	none	ok=1
 methodcaller	CakeRaceMenu	OpenLeaderboardDialog	1	1	none	ok=1
@@ -229,6 +215,7 @@ methodcaller	ExtendedScrollList	ScrollLeft	1	1	none	ok=1
 methodcaller	ExtendedScrollList	ScrollRight	1	1	none	ok=1
 methodcaller	ExtraCoinsRewardButton	OnPress	1	1	none	ok=1
 methodcaller	FacebookLoginButton	ButtonPressed	1	1	none	ok=1
+methodcaller	FreeLootCrate	GiveReward	1	1	none	ok=1
 methodcaller	InGameFlightMenu	CompleteLevelWithOneStar	1	1	none	ok=1
 methodcaller	InGameFlightMenu	CompleteLevelWithThreeStars	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	GoBack	1	1	none	ok=1
@@ -270,14 +257,15 @@ methodcaller	RewardPigRescuePopup	ClaimReward	1	1	none	ok=1
 methodcaller	SandboxSelector	GoToEpisodeSelection	1	1	none	ok=1
 methodcaller	SandboxUnlockDialog	Confirm	1	1	none	ok=1
 methodcaller	SchematicButton	OnPressed	1	1	none	ok=1
+methodcaller	ScrapButton	OpenWorkshop	1	1	none	ok=1
 methodcaller	ScrollList	ScrollLeft	1	1	none	ok=1
 methodcaller	ScrollList	ScrollRight	1	1	none	ok=1
 methodcaller	SettingsPopup	Open	1	1	none	ok=1
-methodcaller	Shop	Close	1	1	none	ok=1
-methodcaller	Shop	ConfirmLootCratePurchase	1	1	string,string,string,int	param-count (known)=1
 methodcaller	SpecialSandboxUnlockDialog	Confirm	1	1	none	ok=1
+methodcaller	TextDialog	Confirm	1	1	none	ok=1
 methodcaller	ToolboxButton	OnPressed	1	1	none	ok=1
 methodcaller	UnlockLootCrateSlotDialog	StartUnlockingNow	1	1	none	ok=1
+methodcaller	UnlockLootCrateSlotDialog	TryToUnlock	1	1	none	ok=1
 methodcaller	UnlockRoadHogsParts	Confirm	1	1	string	param-count (known)=1
 methodcaller	WorkshopMenu	CollectReward	1	1	bool	ok=1
 methodcaller	WorkshopMenu	GoBack	1	1	none	ok=1
@@ -355,10 +343,10 @@ empty	Assets/Prefab/EpisodeButtonStatueSandbox.prefab:634	Button	/EpisodeButtonS
 active	Assets/Prefab/EpisodeLootCrate.prefab:2240	Button	/EpisodeLootCrate/CheatButton	methodToCall	/EpisodeLootCrate	DailyChallengeButton	yes	CreateNewChallenge	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/EpisodeLootCrate.prefab:3709	Button	/EpisodeLootCrate	methodToCall	/EpisodeLootCrate	DailyChallengeButton	yes	OnPress	string	Episode1LevelSelection	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/GenericButton.prefab:72	Button	/GenericButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/GetMoreScrapPopup.prefab:529	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/GetMoreScrapPopup	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/GetMoreScrapPopup.prefab:2326	Button	/GetMoreScrapPopup/BackgroundBox	methodToCall	/GetMoreScrapPopup	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/GetMoreScrapPopup.prefab:2504	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/GetMoreScrapPopup	TextDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/GetMoreScrapPopup.prefab:6623	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/GetMoreScrapPopup.prefab:530	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/GetMoreScrapPopup.prefab:2343	Button	/GetMoreScrapPopup/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/GetMoreScrapPopup.prefab:2537	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/GetMoreScrapPopup.prefab:6671	Button	/GetMoreScrapPopup/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/InGameBuildMenu.prefab:254	Button	/InGameBuildMenu/MoveButtons/MoveDownButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
 empty	Assets/Prefab/InGameBuildMenu.prefab:753	Button	/InGameBuildMenu/PartSelector/ToolBox/ToolBoxButton/SuperGlueButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
 empty	Assets/Prefab/InGameBuildMenu.prefab:1229	Button	/InGameBuildMenu/Schematics/SchematicsButton/Slot02	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	1
@@ -501,10 +489,10 @@ empty	Assets/Prefab/KingPigFeedButton.prefab:181	KingPigFeedButton	/KingPigFeedB
 active	Assets/Prefab/KingsFavoritePopup.prefab:378	Button	/KingsFavoritePopup/BackgroundBox	methodToCall	/KingsFavoritePopup	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/KingsFavoritePopup.prefab:719	Button	/KingsFavoritePopup/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/KingsFavoritePopup	KingsFavoriteDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/KingsFavoritePopup.prefab:1839	Button	/KingsFavoritePopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/KingsFavoritePopup	KingsFavoriteDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/LPASandboxUnlock.prefab:1739	Button	/LPASandboxUnlock/BackgroundBox	methodToCall	/LPASandboxUnlock	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/LPASandboxUnlock.prefab:1947	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/LPASandboxUnlock	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Prefab/LPASandboxUnlock.prefab:2114	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/LPASandboxUnlock.prefab:2387	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/LPASandboxUnlock	TextDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LPASandboxUnlock.prefab:1740	Button	/LPASandboxUnlock/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LPASandboxUnlock.prefab:1964	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LPASandboxUnlock.prefab:2146	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/LPASandboxUnlock.prefab:2421	Button	/LPASandboxUnlock/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/LeaderboardDialog.prefab:13371	Button	/LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/LeaderboardDialog	LeaderboardDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/LeaderboardDialog.prefab:29388	Button	/LeaderboardDialog/SkeletonUtility-Root/root/BN_Shake/OpenCakeRaceCups	methodToCall	/LeaderboardDialog	LeaderboardDialog	yes	OpenCupView	string,string	""|""	(+2 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LegendaryPart.prefab:292	Button	/LegendaryPart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -513,23 +501,23 @@ empty	Assets/Prefab/LevelJokerButton.prefab:1468	Button	/LevelJokerButton	method
 empty	Assets/Prefab/LevelJokerButtonHalloween.prefab:1467	Button	/LevelJokerButtonHalloween	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/LevelJokerButtonMM.prefab:1137	Button	/LevelJokerButtonMM	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/LootCratePopup.prefab:884	Button	/LootCratePopup/CloseButton	methodToCall	/LootCratePopup	LootCrateOpenDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/NoFreeSlotsPopup.prefab:3681	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/BuyButton	methodToCall	/NoFreeSlotsPopup	UnlockLootCrateSlotDialog	yes	TryToUnlock	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/NoFreeSlotsPopup.prefab:4884	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/DiscardButton	methodToCall	/NoFreeSlotsPopup	UnlockLootCrateSlotDialog	yes	DiscardCrate	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/NoFreeSlotsPopup.prefab:5407	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/NoFreeSlotsPopup	UnlockLootCrateSlotDialog	yes	DiscardCrate	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/NoFreeSlotsPopup.prefab:3682	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/BuyButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/NoFreeSlotsPopup.prefab:4901	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/DiscardButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/NoFreeSlotsPopup.prefab:5440	Button	/NoFreeSlotsPopup/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/PartListing.prefab:1467	Button	/PartListing/Close	methodToCall	/PartListing	PartListing	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	1
 active	Assets/Prefab/PartListing.prefab:3619	Button	/PartListing/ToggleScope	methodToCall	/PartListing	PartListing	yes	ToggleScope	none	-	-	ok	Button.OnActivate (code-or-parent)	1
 active	Assets/Prefab/PartListing.prefab:4697	Button	/PartListing/FoDBanner/Button	methodToCall	/PartListing	PartListing	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/PurchaseLootcrateConfirmation.prefab:597	Button	/PurchaseLootcrateConfirmation/BackgroundBox	methodToCall	/PurchaseLootcrateConfirmation	PurchaseProductConfirmDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/PurchaseLootcrateConfirmation.prefab:1084	Button	/PurchaseLootcrateConfirmation/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/PurchaseLootcrateConfirmation	PurchaseProductConfirmDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/PurchaseLootcrateConfirmation.prefab:1879	Button	/PurchaseLootcrateConfirmation/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/PurchaseLootcrateConfirmation	PurchaseProductConfirmDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/PurchaseProductConfirmation.prefab:353	Button	/PurchaseProductConfirmation/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/PurchaseProductConfirmation	PurchaseProductConfirmDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/PurchaseProductConfirmation.prefab:735	Button	/PurchaseProductConfirmation/BackgroundBox	methodToCall	/PurchaseProductConfirmation	PurchaseProductConfirmDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/PurchaseProductConfirmation.prefab:5752	Button	/PurchaseProductConfirmation/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/PurchaseProductConfirmation	PurchaseProductConfirmDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/PurchaseLootcrateConfirmation.prefab:598	Button	/PurchaseLootcrateConfirmation/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/PurchaseLootcrateConfirmation.prefab:1101	Button	/PurchaseLootcrateConfirmation/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/PurchaseLootcrateConfirmation.prefab:1912	Button	/PurchaseLootcrateConfirmation/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/PurchaseProductConfirmation.prefab:354	Button	/PurchaseProductConfirmation/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/PurchaseProductConfirmation.prefab:752	Button	/PurchaseProductConfirmation/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/PurchaseProductConfirmation.prefab:5785	Button	/PurchaseProductConfirmation/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/RarePart.prefab:292	Button	/RarePart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/RegularPart.prefab:151	Button	/RegularPart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/ResourceBar.prefab:4880	Button	/ResourceBar/Right/ScrapButton	methodToCall	/ResourceBar/Right/ScrapButton	ScrapButton	yes	OpenWorkshop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/ResourceBar.prefab:5689	Button	/ResourceBar/Left/PlayerProgress/LevelUpButton	methodToCall	/ResourceBar/Left/PlayerProgress	PlayerProgressBar	yes	LevelUp	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/ResourceBar.prefab:11063	Button	/ResourceBar/Left/PlayerProgress	methodToCall	/ResourceBar/Left/PlayerProgress	PlayerProgressBar	yes	LevelUp	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/ResourceBar.prefab:4881	Button	/ResourceBar/Right/ScrapButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/ResourceBar.prefab:5705	Button	/ResourceBar/Left/PlayerProgress/LevelUpButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/ResourceBar.prefab:11094	Button	/ResourceBar/Left/PlayerProgress	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/RewardPopup.prefab:1105	Button	/RewardPopup/ClaimButton	methodToCall	/RewardPopup	RewardPigRescuePopup	yes	ClaimReward	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/RoadHogsUnlockDialog.prefab:183	Button	/RoadHogsUnlockDialog/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/RoadHogsUnlockDialog	TextDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/RoadHogsUnlockDialog.prefab:346	Button	/RoadHogsUnlockDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/RoadHogsUnlockDialog	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
@@ -542,46 +530,46 @@ active	Assets/Prefab/ScrapButton.prefab:2680	Button	/ScrapButton	methodToCall	/S
 empty	Assets/Prefab/ScrollbarItem.prefab:150	Button	/ScrollbarItem	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/SeasonEndDialog.prefab:1574	Button	/SeasonEndDialog/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/SeasonEndDialog	LeaderboardSeasonEndDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/SeasonEndDialog.prefab:2158	Button	/SeasonEndDialog/SkeletonUtility-Root/root/BN_Shake/RewardContainer/OKButton	methodToCall	/SeasonEndDialog	LeaderboardSeasonEndDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:546	Button	/Shop/ShopItems/Pages/Bundles/Starter	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:5717	Button	/Shop/ShopItems/Pages/BluePrints/Item0/Buy	methodToCall	/Shop/ShopItems/Pages/BluePrints/Item0/Buy	PurchaseInfo	yes	Purchase	bool	false	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:6833	Button	/Shop/ShopItems/Pages/LootCrates/Offset/FreeWooden	methodToCall	/Shop/ShopItems/Pages/LootCrates/Offset/FreeWooden	FreeLootCrate	yes	GiveReward	enum:LootCrateType	0	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:7753	Button	/Shop/ShopItems/Pages/NightVisions/Item1	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:10603	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyWooden	methodToCall	/Shop	Shop	yes	ConfirmLootCratePurchase	string,string,string,int	""|""|""|0	""|(+3 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:13643	Button	/Shop/ShopItems/Pages/Bundles/Medium	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:14102	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item3	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:16350	Button	/Shop/ShopToolBar/Pages/LootCrates	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	LootCrates|false	LootCrates|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:17001	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyGoldenOffer	methodToCall	/Shop/ShopItems/Pages/LootCrates/Offset/BuyGoldenOffer	PurchaseInfo	yes	Purchase	bool	false	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:26150	Button	/Shop/ShopToolBar/Pages/FieldOfDreams	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	FieldOfDreams|false	FieldOfDreams|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:27071	Button	/Shop/ShopToolBar/Pages/SuperGlue	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	SuperGlue|false	SuperGlue|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:30180	Button	/Shop/ShopToolBar/Pages/TurboCharge	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	TurboCharge|false	TurboCharge|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:31572	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item4	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:37751	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyMetal	methodToCall	/Shop/ShopItems/Pages/LootCrates/Offset/BuyMetal	PurchaseInfo	yes	Purchase	bool	false	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:38947	Button	/Shop/ShopItems/Pages/SuperGlue/Item3	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:42193	Button	/Shop/ShopToolBar/Pages/SuperMagnet	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	SuperMagnet|false	SuperMagnet|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:43817	Button	/Shop/ShopItems/Pages/TurboCharge/Item1	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:44871	Button	/Shop/ConfirmationPopupRestore/CloseButton	methodToCall	/Shop/ConfirmationPopupRestore	Dialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:45516	Button	/Shop/ShopItems/Pages/TurboCharge/Item3	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:49042	Button	/Shop/ShopItems/Pages/SuperGlue/Item1	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:51510	Button	/Shop/ShopToolBar/Pages/NightVisions	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	NightVisions|false	NightVisions|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:51795	Button	/Shop/ShopItems/Pages/FieldOfDreams/Item0/Buy	methodToCall	/Shop/ShopItems/Pages/FieldOfDreams/Item0/Buy	PurchaseInfo	yes	Purchase	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:52965	Button	/Shop/ShopItems/Pages/NightVisions/Item2	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:60321	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyGolden	methodToCall	/Shop/ShopItems/Pages/LootCrates/Offset/BuyGolden	PurchaseInfo	yes	Purchase	bool	false	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:60540	Button	/Shop/ShopItems/Pages/NightVisions/Item3	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:64807	Button	/Shop/BackButton	methodToCall	/Shop	Shop	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:65799	Button	/Shop/ShopItems/Pages/TurboCharge/Item4	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:70005	Button	/Shop/ShopItems/Pages/Bundles/Huge	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:70217	Button	/Shop/ShopItems/Pages/NightVisions/Item4	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:77468	Button	/Shop/ShopToolBar/Pages/SuperBluePrints	methodToCall	/Shop	Shop	yes	ChangeShopPage	string,bool	SuperBluePrints|false	SuperBluePrints|false	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:79189	Button	/Shop/ShopItems/Pages/SuperMagnet/Item4	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:79398	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item1	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:84912	Button	/Shop/ShopItems/Pages/SuperMagnet/Item2	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:90874	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item2	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:91300	Button	/Shop/ShopItems/Pages/SuperMagnet/Item1	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:92569	Button	/Shop/ShopItems/Pages/TurboCharge/Item2	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:92777	Button	/Shop/ShopItems/Pages/SuperMagnet/Item3	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:93184	Button	/Shop/ShopItems/Pages/SuperGlue/Item4	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:93754	Button	/Shop/ShopItems/Pages/Bundles/Big	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/Shop.prefab:94029	Button	/Shop/ShopItems/Pages/SuperGlue/Item2	methodToCall	/Shop	Shop	yes	ConfirmPurchase	string,string,string,int	""|""|""|0	""|""|""|0	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:548	Button	/Shop/ShopItems/Pages/Bundles/Starter	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:5721	Button	/Shop/ShopItems/Pages/BluePrints/Item0/Buy	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:6847	Button	/Shop/ShopItems/Pages/LootCrates/Offset/FreeWooden	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:7777	Button	/Shop/ShopItems/Pages/NightVisions/Item1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:10629	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyWooden	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:13671	Button	/Shop/ShopItems/Pages/Bundles/Medium	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:14132	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:16382	Button	/Shop/ShopToolBar/Pages/LootCrates	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:17045	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyGoldenOffer	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:26205	Button	/Shop/ShopToolBar/Pages/FieldOfDreams	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:27138	Button	/Shop/ShopToolBar/Pages/SuperGlue	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:30259	Button	/Shop/ShopToolBar/Pages/TurboCharge	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:31663	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item4	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:37844	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyMetal	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:39050	Button	/Shop/ShopItems/Pages/SuperGlue/Item3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:42298	Button	/Shop/ShopToolBar/Pages/SuperMagnet	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:43935	Button	/Shop/ShopItems/Pages/TurboCharge/Item1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:44991	Button	/Shop/ConfirmationPopupRestore/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:45652	Button	/Shop/ShopItems/Pages/TurboCharge/Item3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:49180	Button	/Shop/ShopItems/Pages/SuperGlue/Item1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:51650	Button	/Shop/ShopToolBar/Pages/NightVisions	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:51947	Button	/Shop/ShopItems/Pages/FieldOfDreams/Item0/Buy	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:53132	Button	/Shop/ShopItems/Pages/NightVisions/Item2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:60491	Button	/Shop/ShopItems/Pages/LootCrates/Offset/BuyGolden	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:60720	Button	/Shop/ShopItems/Pages/NightVisions/Item3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:64989	Button	/Shop/BackButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:66003	Button	/Shop/ShopItems/Pages/TurboCharge/Item4	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:70211	Button	/Shop/ShopItems/Pages/Bundles/Huge	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:70425	Button	/Shop/ShopItems/Pages/NightVisions/Item4	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:77678	Button	/Shop/ShopToolBar/Pages/SuperBluePrints	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:79412	Button	/Shop/ShopItems/Pages/SuperMagnet/Item4	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:79623	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:85139	Button	/Shop/ShopItems/Pages/SuperMagnet/Item2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:91103	Button	/Shop/ShopItems/Pages/SuperBluePrints/Item2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:91531	Button	/Shop/ShopItems/Pages/SuperMagnet/Item1	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:92802	Button	/Shop/ShopItems/Pages/TurboCharge/Item2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:93012	Button	/Shop/ShopItems/Pages/SuperMagnet/Item3	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:93421	Button	/Shop/ShopItems/Pages/SuperGlue/Item4	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:93993	Button	/Shop/ShopItems/Pages/Bundles/Big	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/Shop.prefab:94270	Button	/Shop/ShopItems/Pages/SuperGlue/Item2	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/Slot.prefab:4852	Button	/Slot	methodToCall	/Slot	LootCrateSlot	yes	OnSlotPressed	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/SpecialSandboxUnlock.prefab:685	Button	/SpecialSandboxUnlock/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/SpecialSandboxUnlock	SpecialSandboxUnlockDialog	yes	Confirm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/SpecialSandboxUnlock.prefab:1047	Button	/SpecialSandboxUnlock/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/SpecialSandboxUnlock	SpecialSandboxUnlockDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
@@ -786,9 +774,9 @@ Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons
 Assets/Scripts/Game/Menus/LevelSelector.cs:412	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
 Assets/Scripts/Game/Menus/LevelSelector.cs:416	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
 Assets/Scripts/Game/Menus/LevelSelector.cs:774	LevelSelector.UnlockLevel	button.MethodToCall	gameObject.GetComponent<LevelSelector>()	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
-Assets/Scripts/Game/Menus/RaceLevelButton.cs:73	RaceLevelButton.Start	component.MethodToCall	m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	m_raceLevelIdentifier	1	nameof
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:73	RaceLevelButton.Start	button.MethodToCall	m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	m_raceLevelIdentifier	1	nameof
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:142	RaceLevelButton.AddRoadHogsUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Game/Menus/RaceLevelButton.cs:143	RaceLevelButton.AddRoadHogsUnlockDialog	gameObject3.GetComponent<Button>().MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:143	RaceLevelButton.AddRoadHogsUnlockDialog	confirmButton.GetComponent<Button>().MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:26	SandboxLevelButton.OnEnable	component2.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:110	SandboxLevelButton.Start	setTooltipButton.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:121	SandboxLevelButton.Start	component3.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
@@ -838,7 +826,7 @@ Assets/Scripts/Game/Menus/LevelSelector.cs:483	LevelSelector.CreateButtons	read.
 Assets/Scripts/Game/Menus/LevelSelector.cs:484	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
 Assets/Scripts/Game/Menus/LevelSelector.cs:485	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
 Assets/Scripts/Game/Menus/LevelSelector.cs:774	LevelSelector.UnlockLevel	read.SetMethod	button.MethodToCall.SetMethod(gameObject
-Assets/Scripts/Game/Menus/RaceLevelButton.cs:73	RaceLevelButton.Start	read.SetMethod	component.MethodToCall.SetMethod(m_raceLevelSelector
+Assets/Scripts/Game/Menus/RaceLevelButton.cs:73	RaceLevelButton.Start	read.SetMethod	button.MethodToCall.SetMethod(m_raceLevelSelector
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:142	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:143	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	).MethodToCall.SetMethod(dialog
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:26	SandboxLevelButton.OnEnable	read.SetMethod	component2.MethodToCall.SetMethod(m_sandboxSelector
@@ -853,11 +841,6 @@ Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:54	SandboxSkullLevelButton.
 Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:93	SandboxSkullLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(component2
 Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:119	SandboxSkullLevelButton.AddUnlockPopup	read.SetMethod	button.MethodToCall.SetMethod(dialog
 Assets/Scripts/Game/Store/CustomizePartUI.cs:50	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Game/Store/PurchaseInfo.cs:64	PurchaseInfo.UpdateParameters	read.GetParametersForInspector	component.MethodToCall.GetParametersForInspector()
-Assets/Scripts/Game/Store/PurchaseInfo.cs:68	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
-Assets/Scripts/Game/Store/PurchaseInfo.cs:78	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
-Assets/Scripts/Game/Store/PurchaseInfo.cs:87	PurchaseInfo.UpdateParameters	read.SetParameters	component.MethodToCall.SetParameters(new
-Assets/Scripts/Game/Store/PurchaseInfo.cs:95	PurchaseInfo.UpdateParameters	read.SetParameter	component.MethodToCall.SetParameter(text
 Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:300	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
 Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:164	Runner.Drive	read.TargetComponent	button.MethodToCall.TargetComponent == "MainMenu"
 Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:165	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
@@ -867,7 +850,7 @@ Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:328	Runner.FindLevel
 Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:329	Runner.FindLevelButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
 Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs:249	Runner.FindSpinButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
 Assets/Scripts/Game/Ui/TooltipInfo.cs:22	TooltipInfo.Awake	read.SetMethod	component.MethodToCall.SetMethod(this
-tools/format/RenameMembers/reflection-sites.txt:29	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
+tools/format/RenameMembers/reflection-sites.txt:32	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 
 Warnings
 --------
