@@ -26,7 +26,7 @@ Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity �
 private static void ResetStatics()
 ```
 
-方法体只有顶层的 `member = value;`、`member.Clear();`，以及先 `-=` 再 `+=` 的一对事件订阅（每个会话恰好订阅一次）；别的语句（调用、条件、日志）都会让新域里的启动多做一件事，检查拒绝。按类型分组是因为私有字段只有本类型能写，而且下面的"初始化器只造值"规则也按类型判断。目前 275 个成员有重置，分布在 85 个文件里。
+方法体只有顶层的 `member = value;`、`member.Clear();`，以及先 `-=` 再 `+=` 的一对事件订阅（每个会话恰好订阅一次；处理器必须是方法名，调用或 lambda 会多跑代码，每次还得到新委托，`-=` 去不掉）；别的语句（调用、条件、日志）都会让新域里的启动多做一件事，检查拒绝。按类型分组是因为私有字段只有本类型能写，而且下面的"初始化器只造值"规则也按类型判断。目前 275 个成员有重置，分布在 85 个文件里。
 
 重置在 Play 模式开始时运行，早于任何场景加载。有域重载时，这一刻静态字段刚由类型初始化器设好，重置写入的是同一组值，所以没有效果。为此：
 
@@ -59,7 +59,7 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 - 重置的写法、位置和类型初始化器按上面的规则检查；`Clear()` 只认基础类库集合，且构造函数只带容量或比较器（带集合参数的构造函数会预先填入元素，清空就改了新域的初始状态）。
 - 列为 `const` 的成员在 `Assets/` 任何地方被赋值、自增或按 `ref` 传出都报错。
 - Editor 加载钩子（`[InitializeOnLoadMethod]`、`[DidReloadScripts]`、`[InitializeOnLoad]` 类的静态构造函数）和其他 `SubsystemRegistration` 方法不能写被重置的成员：有域重载时它们先于重置运行，重置会把它们写的值抹掉。
-- `[RuntimeInitializeOnLoadMethod]` 方法不能订阅 lambda，每个 `event += Handler;` 之前要有同一方法里的 `event -= Handler;`。
+- `[RuntimeInitializeOnLoadMethod]` 方法只能订阅方法（不能是 lambda、调用或存委托的字段、属性），每个 `event += Handler;` 之前要有同一方法里的 `event -= Handler;`。登记重置的静态构造函数只能写 `StaticState.ResetOnPlay(() => ...)`：参数在类型初始化时求值，只有就地写的 lambda 什么都不运行。
 - `--static-state-report` 列出每个成员的初始化器、重置、写入位置和类型初始化器能否提前。
 
 检查只看 Editor 的编译符号（`UNITY_EDITOR`、`UNITY_EDITOR_OSX`、`UNITY_STANDALONE_OSX`、`UNITY_STANDALONE`）：播放器永远从新域启动，只在播放器里编译的静态状态不受影响。

@@ -70,3 +70,4 @@ LegacyPartIdsTestSupport.CheckPartIds()	typeof(PartIds).GetFields()	test support
 StaticStateResetTests.Slots(HashSet<string>)	type.GetFields()	test: lists every static field of the game's own types to check that Play mode without a domain reload starts fresh; looks none up by name
 StaticStateResetTests.Adder(Type)	type.GetMethods()	test: lists a collection type's Add, Push or Enqueue methods (base class library types)
 StaticStateResetTests.TryOther(Type,object,out object)	type.GetFields()	test: lists a struct's fields to write a different value into one; looks none up by name
+StaticStateResetTests.Slot.Undo()	Fresh.GetType().GetMethods()	test: lists a collection type's Remove methods (base class library types) to take out the item the test added

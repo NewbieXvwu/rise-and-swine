@@ -3009,7 +3009,23 @@ internal static class SelfTest
 			"if (s_count > 0)",
 			// the write inside the condition is not a reset either
 			"the subsystem registration method ResetStatics writes SelfTestStaticProbe.s_count",
-			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets");
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"subscribe and register through factory calls in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n"
+				+ "\t\tApplication.quitting -= CreateHandler();\n\t\tApplication.quitting += CreateHandler();\n\t}\n\n"
+				+ "\tpublic static System.Action CreateHandler()\n\t{\n\t\treturn () => { };\n\t}\n\n\tpublic static int s_count;\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(SelfTestStaticProbe.CreateHandler());\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"ResetStatics resets static state, so it may only put members back",
+			"Application.quitting -= CreateHandler(); would change a startup",
+			"Application.quitting += CreateHandler(); would change a startup",
+			"ResetStatics subscribes CreateHandler(), which is not a method, to Application.quitting",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
 		Check(
 			fixture,
 			failures,

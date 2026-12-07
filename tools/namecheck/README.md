@@ -652,8 +652,10 @@ string or a delegate. Every one must either be reset or be listed in
   when there is none; `Clear()` only empties a base class library collection
   that the initializer creates empty (no items, and a constructor that takes
   at most a capacity and comparers) and that nothing else assigns. A reset
-  method holds nothing else but `event -= Handler; event += Handler;` pairs,
-  and a static constructor that registers a reset holds only registrations.
+  method holds nothing else but `event -= Handler; event += Handler;` pairs
+  where `Handler` names a method (no call, lambda or delegate-valued member),
+  and a static constructor that registers a reset holds only registrations
+  whose argument is a parameterless lambda written in place.
   So a reset is a no-op after a domain reload, in the Editor and in the
   player.
 - A `[RuntimeInitializeOnLoadMethod]` reset runs the type initializer when Play
@@ -671,8 +673,9 @@ string or a delegate. Every one must either be reset or be listed in
   `Assets/`. A listed member that is reset, or that does not exist, fails.
 - A `[RuntimeInitializeOnLoadMethod]` method runs on every Play mode entry, and
   the engine's static events keep their handlers without a domain reload: it
-  may not subscribe a lambda, and each `event += Handler;` is preceded in the
-  same method by `event -= Handler;`.
+  may only subscribe a method (no lambda, call or delegate-valued member), and
+  each `event += Handler;` is preceded in the same method by
+  `event -= Handler;`.
 
 `--static-state-report` prints every member with its initializer, resets,
 writes and whether its type initializer may run early; `--static-state

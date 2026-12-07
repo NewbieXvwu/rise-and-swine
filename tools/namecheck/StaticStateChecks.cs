@@ -165,7 +165,7 @@ internal static class StaticStateChecks
 
 		var entries = Load(root, listPaths, found);
 		Validate(members.Values, entries, compilation, found);
-		CheckResetMethods(resetMethods, found);
+		CheckResetMethods(resetMethods, compilation, found);
 		CheckSubscriptions(compilation, scope, found);
 		s_last = (root, vendoredKey, trees, listPaths.ToArray(), listTexts, found);
 		problems.AddRange(found);
@@ -411,10 +411,12 @@ internal static class StaticStateChecks
 	/// registered lambda runs only after an earlier Play session in the same
 	/// domain, never in a fresh one, so it may also call methods.
 	/// </summary>
-	private static void CheckResetMethods(List<(BaseMethodDeclarationSyntax Method, HashSet<ExpressionSyntax> Resets)> methods, List<string> problems)
+	private static void CheckResetMethods(List<(BaseMethodDeclarationSyntax Method, HashSet<ExpressionSyntax> Resets)> methods,
+		Compilation compilation, List<string> problems)
 	{
 		foreach (var (method, resets) in methods)
 		{
+			var semantic = compilation.GetSemanticModel(method.SyntaxTree);
 			var file = CodeModel.Relative(Root, method.SyntaxTree.FilePath);
 			var statements = method.Body?.Statements.ToList() ?? new List<StatementSyntax>();
 			for (var i = 0; i < statements.Count; i++)
@@ -423,7 +425,11 @@ internal static class StaticStateChecks
 				bool allowed;
 				if (method is ConstructorDeclarationSyntax)
 				{
-					allowed = statement is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax invocation } && IsRegistration(invocation);
+					// The argument is evaluated when the type initializes: only a
+					// lambda written in place, which runs nothing until a later
+					// Play session calls it.
+					allowed = statement is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax invocation } && IsRegistration(invocation)
+						&& invocation.ArgumentList.Arguments[0].Expression is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 };
 				}
 				else if (statement is ExpressionStatementSyntax expression && resets.Contains(expression.Expression))
 				{
@@ -431,30 +437,52 @@ internal static class StaticStateChecks
 				}
 				else
 				{
-					allowed = SubscriptionPair(statements, i);
+					allowed = SubscriptionPair(statements, i, semantic);
 				}
 				if (!allowed)
 				{
 					problems.Add($"{file}:{Line(statement)}: {MethodName(method)} resets static state, so it may only "
 						+ (method is ConstructorDeclarationSyntax
-							? "register resets with StaticState.ResetOnPlay"
-							: "put members back (member = initializer; member.Clear();) and remove-then-add an event handler")
+							? "register resets with StaticState.ResetOnPlay(() => ...)"
+							: "put members back (member = initializer; member.Clear();) and remove-then-add a method as an event handler")
 						+ $"; {Flat(statement)} would change a startup that a domain reload leaves alone");
 				}
 			}
 		}
 	}
 
-	// `a -= h;` followed by `a += h;`, or the `+=` of such a pair.
-	private static bool SubscriptionPair(List<StatementSyntax> statements, int index)
+	// `a -= M;` followed by `a += M;`, or the `+=` of such a pair, where M names
+	// a method: a call or a lambda there would run code, or make a new
+	// delegate each time that the `-=` cannot remove.
+	private static bool SubscriptionPair(List<StatementSyntax> statements, int index, SemanticModel semantic)
 	{
 		static AssignmentExpressionSyntax? Assignment(StatementSyntax statement, SyntaxKind kind) =>
 			statement is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax assignment } && assignment.IsKind(kind) ? assignment : null;
-		static bool Pair(StatementSyntax remove, StatementSyntax add) =>
+		bool Pair(StatementSyntax remove, StatementSyntax add) =>
 			Assignment(remove, SyntaxKind.SubtractAssignmentExpression) is { } r && Assignment(add, SyntaxKind.AddAssignmentExpression) is { } a
-			&& SyntaxFactory.AreEquivalent(r.Left, a.Left) && SyntaxFactory.AreEquivalent(r.Right, a.Right);
+			&& SyntaxFactory.AreEquivalent(r.Left, a.Left) && SyntaxFactory.AreEquivalent(r.Right, a.Right) && IsMethodGroup(a.Right, semantic);
 		return index + 1 < statements.Count && Pair(statements[index], statements[index + 1])
 			|| index > 0 && Pair(statements[index - 1], statements[index]);
+	}
+
+	// A name that binds to a method (a method group), not a call, a lambda, or
+	// a field or property that holds a delegate.
+	private static bool IsMethodGroup(ExpressionSyntax expression, SemanticModel semantic)
+	{
+		// A simple name, or a member of a type or of this: evaluating it runs
+		// no code (a property getter on the way could).
+		if (expression is MemberAccessExpressionSyntax access && access.Expression is not ThisExpressionSyntax
+			&& semantic.GetSymbolInfo(access.Expression).Symbol is not (INamedTypeSymbol or INamespaceSymbol))
+		{
+			return false;
+		}
+		if (expression is not (SimpleNameSyntax or MemberAccessExpressionSyntax))
+		{
+			return false;
+		}
+		var info = semantic.GetSymbolInfo(expression);
+		return info.Symbol is IMethodSymbol
+			|| info.Symbol == null && info.CandidateSymbols.Length > 0 && info.CandidateSymbols.All(symbol => symbol is IMethodSymbol);
 	}
 
 	private static bool IsRegistration(InvocationExpressionSyntax invocation) =>
@@ -909,10 +937,11 @@ internal static class StaticStateChecks
 					{
 						continue;
 					}
-					if (add.Right is AnonymousFunctionExpressionSyntax)
+					if (add.Right is AnonymousFunctionExpressionSyntax || !IsMethodGroup(add.Right, semantic))
 					{
-						problems.Add($"{relative}:{Line(add)}: {method.Identifier.ValueText} subscribes a lambda to {add.Left}, which every Play mode entry adds again "
-							+ "when the domain is not reloaded; subscribe a method and remove it first");
+						problems.Add($"{relative}:{Line(add)}: {method.Identifier.ValueText} subscribes "
+							+ (add.Right is AnonymousFunctionExpressionSyntax ? "a lambda" : $"{add.Right}, which is not a method,")
+							+ $" to {add.Left}, which every Play mode entry adds again when the domain is not reloaded; subscribe a method and remove it first");
 						continue;
 					}
 					var removed = add.Parent is ExpressionStatementSyntax statement && statements.IndexOf(statement) is var index && index > 0
