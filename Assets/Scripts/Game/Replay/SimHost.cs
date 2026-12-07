@@ -10,6 +10,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using RiseAndSwine.Core;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Ui;
@@ -53,8 +54,6 @@ namespace RiseAndSwine.Replay
 		private const int MaxLineLength = 1024 * 1024;
 		public const int DefaultPort = 47610;
 		public const int ProtocolVersion = 1;
-		// The latest a fresh launch may be moved ("launchOffset", in frames).
-		public const int MaxLaunchOffset = 60;
 		// The frame rate cap while hosting: high enough never to wait (a frame
 		// takes milliseconds), but not int.MaxValue, whose interval rounds to
 		// zero in a macOS player's run-loop timer and stops it with SIGTRAP.
@@ -194,6 +193,13 @@ namespace RiseAndSwine.Replay
 				// PlayFabManager live in the SingletonSpawner, and HatchManager's
 				// login (StartGameSession disables it) would go through both.
 				ReplayFixture.Offline = true;
+				ModSessionInfo modSession = ModLoaderRuntime.Session;
+				if (!modSession.IsAutomation || modSession.LoadedModIds.Count != 0)
+				{
+					throw new InvalidOperationException(
+						$"SimHost requires an Automation session with zero loaded mods (got {modSession.Kind}, {modSession.LoadedModIds.Count} mod(s)).");
+				}
+				Debug.Log($"[SimHost] modSession={modSession.Kind} loadedMods={modSession.LoadedModIds.Count}");
 				Debug.Log(OfflineMessage);
 				if (startedSession)
 				{
@@ -467,10 +473,22 @@ namespace RiseAndSwine.Replay
 				{
 					case "hello":
 						Only(request, "cmd");
+						ModSessionInfo sessionInfo = ModLoaderRuntime.Session;
+						var loadedModsArray = new JArray();
+						for (int i = 0; i < sessionInfo.LoadedModIds.Count; i++)
+						{
+							loadedModsArray.Add(sessionInfo.LoadedModIds[i]);
+						}
 						reply["protocol"] = ProtocolVersion;
 						reply["unity"] = Application.unityVersion;
 						reply["platform"] = Application.platform.ToString();
 						reply["timestep"] = m_timestep;
+						reply["modSession"] = new JObject
+						{
+							["kind"] = sessionInfo.Kind.ToString(),
+							["profileName"] = sessionInfo.ProfileName ?? string.Empty,
+							["loadedModIds"] = loadedModsArray,
+						};
 						break;
 					case "inventory":
 					{
@@ -483,11 +501,8 @@ namespace RiseAndSwine.Replay
 					}
 					case "load":
 					{
-						Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh", "launchOffset");
+						Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh");
 						bool fresh = request["fresh"] == null || (bool)request["fresh"];
-						int launchOffset = request["launchOffset"] == null ? 0 : Int(request, "launchOffset");
-						Require(launchOffset >= 0 && launchOffset <= MaxLaunchOffset, $"launchOffset is a number of frames from 0 to {MaxLaunchOffset}.");
-						Require(fresh || launchOffset == 0, "launchOffset moves a fresh launch; a load at the current clock has none.");
 						yield return EndAttempt();
 						if (fresh && m_clockUsed)
 						{
@@ -497,11 +512,12 @@ namespace RiseAndSwine.Replay
 						}
 						if (!m_clockUsed)
 						{
-							// Every fresh attempt launches from this tick (the strict replay's
-							// start), or launchOffset frames later: the acceptance run
-							// (rs_sim.py guides) moves each attempt's clock, as two tries
-							// of a real player never start at the same time.
-							yield return AdvanceClock(Interval.Count * (64 + launchOffset));
+							// Every fresh attempt launches from this tick, the strict
+							// replay's start, so it repeats bit for bit. The acceptance run
+							// varies attempts after the launch instead (rs_sim.py
+							// Perturbation): the game starts the level and the contraption
+							// at Play, so a later launch tick moved only float rounding.
+							yield return AdvanceClock(Interval.Count * 64);
 						}
 						m_clockUsed = true;
 						string level = Text(request, "level");
@@ -513,7 +529,6 @@ namespace RiseAndSwine.Replay
 						reply["frame"] = m_attempt.Frame;
 						reply["fresh"] = fresh;
 						reply["launchTicks"] = Time.timeAsRational.Count;
-						reply["launchOffset"] = launchOffset;
 						reply["structure"] = m_attempt.Structure();
 						reply["events"] = NewEvents();
 						break;

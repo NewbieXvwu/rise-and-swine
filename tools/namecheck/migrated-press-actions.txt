@@ -10,3 +10,10 @@ Assets/Resources/ui/aboutpage.prefab
 Assets/Resources/ui/confirmationpopup.prefab
 Assets/Resources/ui/notificationpopup.prefab
 Assets/Resources/ui/tutorialpage.prefab
+Assets/Prefab/GetMoreScrapPopup.prefab
+Assets/Prefab/LPASandboxUnlock.prefab
+Assets/Prefab/NoFreeSlotsPopup.prefab
+Assets/Prefab/PurchaseLootcrateConfirmation.prefab
+Assets/Prefab/PurchaseProductConfirmation.prefab
+Assets/Prefab/ResourceBar.prefab
+Assets/Prefab/Shop.prefab

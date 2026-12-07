@@ -1482,18 +1482,12 @@ MonoBehaviour:
     - Target: {fileID: 6616506350793887622}
       Member: 6
       Value: {x: 1, y: 0, z: 0, w: 0}
-    FinalPosition: {x: 0, y: -2.0766048, z: -15}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   - Record: 119
     Object: {fileID: 9123207939306920754}
     LevelValues:
     - Target: {fileID: 9155757968509583394}
       Member: 6
       Value: {x: 1, y: 0, z: 0, w: 0}
-    FinalPosition: {x: -1.4030762, y: -3.6937866, z: 0}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   m_terrain: {fileID: 4900000, guid: 1b31cf60f437c4ce7a59155397a27dac, type: 3}
   m_terrainSections:
   - Record: 120

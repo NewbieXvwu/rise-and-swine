@@ -12,11 +12,11 @@ namespace RiseAndSwine.Ui
 			{
 				if (SpriteIconData.s_instance == null)
 				{
-					GameObject gameObject = Resources.Load<GameObject>("Utility/SpriteIconData");
-					if (gameObject != null)
+					GameObject prefab = Resources.Load<GameObject>("Utility/SpriteIconData");
+					if (prefab != null)
 					{
-						GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-						SpriteIconData.s_instance = gameObject2.GetComponent<SpriteIconData>();
+						GameObject instanceObject = Instantiate<GameObject>(prefab);
+						SpriteIconData.s_instance = instanceObject.GetComponent<SpriteIconData>();
 					}
 				}
 				return SpriteIconData.s_instance;

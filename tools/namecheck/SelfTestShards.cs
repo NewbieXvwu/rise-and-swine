@@ -29,8 +29,13 @@ internal static class SelfTestShards
 	// A worker holds a few hundred MB of syntax trees and compilations.
 	public static int DefaultWorkers => Math.Clamp(Environment.ProcessorCount, 1, 8);
 
-	// A worker takes about five minutes on a CI runner with four workers.
-	public static TimeSpan DefaultTimeout => TimeSpan.FromMinutes(15);
+	// The limit only catches a worker that hangs, so it must not be the first
+	// thing a slow but healthy run reaches. A worker took about five minutes
+	// on a CI runner with four workers when this was added, and 9-14 by
+	// 12-07, when 15 stopped healthy runs; 35 leaves the rest of the
+	// Repository checks job (60 minutes, .github/workflows/checks.yml) room
+	// to report.
+	public static TimeSpan DefaultTimeout => TimeSpan.FromMinutes(35);
 
 	public static bool IsWorker => Environment.GetEnvironmentVariable(WorkerVariable) == "1";
 

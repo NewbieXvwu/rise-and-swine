@@ -15,9 +15,9 @@ namespace RiseAndSwine.Ui
 			m_renderer = gameObject.GetComponent<Renderer>();
 			m_collider = gameObject.GetComponent<Collider>();
 			m_transform = gameObject.transform;
-			for (int i = 0; i < conditions.Length; i++)
+			for (int conditionIndex = 0; conditionIndex < conditions.Length; conditionIndex++)
 			{
-				Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[i].condition);
+				Singleton<VisibilityConditionManager>.Instance.SubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[conditionIndex].condition);
 			}
 			UpdateState(true);
 		}
@@ -28,36 +28,36 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			for (int i = 0; i < conditions.Length; i++)
+			for (int conditionIndex = 0; conditionIndex < conditions.Length; conditionIndex++)
 			{
-				Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[i].condition);
+				Singleton<VisibilityConditionManager>.Instance.UnsubscribeToConditionChange(new VisibilityConditionManager.ConditionChange(OnConditionChange), conditions[conditionIndex].condition);
 			}
 		}
 
 		private void UpdateState(bool force = false)
 		{
-			bool flag = true;
-			for (int i = 0; i < lastStates.Length; i++)
+			bool allVisible = true;
+			for (int stateIndex = 0; stateIndex < lastStates.Length; stateIndex++)
 			{
-				if (!lastStates[i])
+				if (!lastStates[stateIndex])
 				{
-					flag = false;
+					allVisible = false;
 					break;
 				}
 			}
-			if (flag != lastState || force)
+			if (allVisible != lastState || force)
 			{
-				lastState = flag;
-				SetEnabled(flag);
+				lastState = allVisible;
+				SetEnabled(allVisible);
 			}
 		}
 
 		private void OnConditionChange(VisibilityCondition.Condition condition, bool state)
 		{
-			int num;
-			if (GetConditionIndex(condition, out num))
+			int index;
+			if (GetConditionIndex(condition, out index))
 			{
-				lastStates[num] = ((!conditions[num].not) ? state : (!state));
+				lastStates[index] = ((!conditions[index].not) ? state : (!state));
 				UpdateState(false);
 			}
 		}
@@ -65,11 +65,11 @@ namespace RiseAndSwine.Ui
 		private bool GetConditionIndex(VisibilityCondition.Condition condition, out int index)
 		{
 			index = 0;
-			for (int i = 0; i < conditions.Length; i++)
+			for (int conditionIndex = 0; conditionIndex < conditions.Length; conditionIndex++)
 			{
-				if (conditions[i].condition == condition)
+				if (conditions[conditionIndex].condition == condition)
 				{
-					index = i;
+					index = conditionIndex;
 					return true;
 				}
 			}
@@ -78,27 +78,27 @@ namespace RiseAndSwine.Ui
 
 		private void SetEnabled(bool enabled)
 		{
-			bool flag = false;
+			bool changed = false;
 			if (m_renderer && m_renderer.enabled != enabled)
 			{
-				flag = true;
+				changed = true;
 				m_renderer.enabled = enabled;
 			}
 			if (m_collider && m_collider.enabled != enabled)
 			{
-				flag = true;
+				changed = true;
 				m_collider.enabled = enabled;
 			}
-			if (flag || !m_renderer)
+			if (changed || !m_renderer)
 			{
 				int childCount = m_transform.childCount;
-				for (int i = 0; i < childCount; i++)
+				for (int childIndex = 0; childIndex < childCount; childIndex++)
 				{
-					Transform child = m_transform.GetChild(i);
-					Renderer component = child.GetComponent<Renderer>();
-					if (component && component.enabled != enabled)
+					Transform child = m_transform.GetChild(childIndex);
+					Renderer childRenderer = child.GetComponent<Renderer>();
+					if (childRenderer && childRenderer.enabled != enabled)
 					{
-						component.enabled = enabled;
+						childRenderer.enabled = enabled;
 					}
 				}
 			}

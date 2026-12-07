@@ -252,7 +252,7 @@ namespace RiseAndSwine.Presentation
 			if (active)
 			{
 				// FsrRcasCon(): sharpness in stops -> linear (exp2(-stops)).
-				RcasRendererFeature.Con = Mathf.Pow(2f, -GraphicsOptions.RcasStops);
+				RcasRendererFeature.Con = FloatMath.Pow(2f, -GraphicsOptions.RcasStops);
 			}
 			SetActive(active);
 		}

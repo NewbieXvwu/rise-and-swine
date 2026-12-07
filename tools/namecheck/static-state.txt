@@ -43,12 +43,12 @@ StaticState.s_resets	domain	The resets registered by initialized generic types a
 [Assets/Scripts/Game/Core/TimeFormatter.cs]
 TimeFormatter.sb	cleared	A scratch builder that both formatting methods empty with Remove(0, Length) before they append to it.
 
-[Assets/Scripts/Game/Localization/CjkFontFallback.cs]
-CjkFontFallback.s_originalNames	domain	The fallback names each font had before this class changed them; a font that stays loaded between Play sessions keeps the changed names, so clearing the record would make the next session take them for the original order.
-
 [Assets/Scripts/Game/Levels/ObjectDeserializer.cs]
 ObjectDeserializer.KnownUnresolved	const	A fixed set of names that is only read with Contains.
 ObjectDeserializer.s_legacyNames	cache	The [LevelDataName] aliases of a type, read by reflection from code, which cannot change while the domain lives.
+
+[Assets/Scripts/Game/Localization/CjkFontFallback.cs]
+CjkFontFallback.s_originalNames	domain	The fallback names each font had before this class changed them; a font that stays loaded between Play sessions keeps the changed names, so clearing the record would make the next session take them for the original order.
 
 [Assets/Scripts/Game/Menus/DesktopSettingsPanel.cs]
 DesktopSettingsPanel.Shortcuts	const	A fixed table of shortcut labels that is only enumerated.
@@ -150,6 +150,18 @@ AutoBuildSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GamePro
 AutoBuildSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
 AutoBuildSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
 
+[Assets/Scripts/Game/TestSupport/BalloonSandbagSampleTestSupport.cs]
+BalloonSandbagSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_activateOnePartOfType	const	A reflection lookup of Contraption.ActivateOnePartOfType, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_hasOneShotParts	const	A reflection lookup of Contraption.HasOneShotParts, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_hasActiveParts	const	A reflection lookup of Contraption.HasActiveParts, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_oneShotPartAmount	const	A reflection lookup of Contraption.m_oneShotPartAmount, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_balancerJoint	const	A reflection lookup of BalloonBalancer.m_joint, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_balancerCount	const	A reflection lookup of BalloonBalancer.m_balloonCount, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_blueprint	const	The fixed blueprint of the sample contraption, only enumerated.
+
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_favoriteSeeds	const	A fixed list of seeds that is only enumerated.
 PartSampleTestSupport.s_partTypeField	const	A reflection lookup of BasePart.m_partType, which does not change while the domain lives.
@@ -181,11 +193,25 @@ MessageDispatch+ListPool<T>.s_free	cache	A pool of empty lists: Return clears a 
 [Assets/Scripts/ModLoader/ModDiscovery.cs]
 UnityModLog.Default	const	A stateless logger that forwards to Debug; nothing assigns it.
 
+[Assets/Scripts/ModLoader/ModJsonReader.cs]
+ModJsonReader.s_utf8Bom	const	The fixed UTF-8 byte order mark bytes, only compared against.
+ModJsonReader.s_strictUtf8	const	An immutable strict UTF-8 decoder.
+ModJsonReader.s_loadSettings	const	JSON load settings built once and only passed to the parser.
+
+[Assets/Scripts/ModLoader/ModLoaderRuntime.cs]
+ModLoaderRuntime.s_session	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_saveDirectorySettled	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_settledSaveDirectory	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_pendingSaveRoot	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_mainMenuReached	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+
 [Assets/Scripts/ModLoader/ModManifestParser.cs]
-ModManifestParser.s_utf8Bom	const	The fixed UTF-8 byte order mark bytes, only compared against.
-ModManifestParser.s_strictUtf8	const	An immutable strict UTF-8 decoder.
 ModManifestParser.s_knownFields	const	The fixed set of manifest field names, only looked up.
-ModManifestParser.s_loadSettings	const	JSON load settings built once and only passed to the parser.
 
 [Assets/Scripts/ModLoader/ModPathSafety.cs]
 ModPathSafety.s_reservedWindowsNames	const	The fixed set of reserved Windows file names, only looked up.
+
+[Assets/Scripts/ModLoader/ModProfileStore.cs]
+ModProfileStore.s_backupSuffixes	const	The fixed backup file suffixes, only enumerated.
+ModProfileStore.s_knownActiveFields	const	The fixed set of active-profile field names, only looked up.
+ModProfileStore.s_knownProfileFields	const	The fixed set of profile field names, only looked up.

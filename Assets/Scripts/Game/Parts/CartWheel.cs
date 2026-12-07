@@ -1,6 +1,7 @@
 ﻿using System;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 namespace RiseAndSwine.Parts
@@ -32,14 +33,14 @@ namespace RiseAndSwine.Parts
 
 		private void SpawnSound()
 		{
-			BasePart.PartType wheelType = m_partType;
-			if (wheelType != BasePart.PartType.CartWheel)
+			ResourceId wheelId = Id;
+			if (wheelId != PartIds.CartWheel)
 			{
-				if (wheelType != BasePart.PartType.SmallWheel)
+				if (wheelId != PartIds.SmallWheel)
 				{
-					if (wheelType != BasePart.PartType.NormalWheel)
+					if (wheelId != PartIds.NormalWheel)
 					{
-						if (wheelType == BasePart.PartType.ObsoleteWheel)
+						if (wheelId == PartIds.ObsoleteWheel)
 						{
 							m_loopingWheelSound = Singleton<AudioManager>.Instance.SpawnCombinedLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.woodenWheelLoop, transform).GetComponent<AudioSource>();
 						}
@@ -96,7 +97,7 @@ namespace RiseAndSwine.Parts
 				const float wobbleCyclesPerRevolution = 2f;
 				const float radiansPerDegree = 0.0174532924f;
 				const float wobbleAmplitudeDegrees = 8f;
-				float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
+				float fakeWheelAngle = -eulerZ + FloatMath.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 				m_fakeWheelPivot.localRotation = Quaternion.AngleAxis(fakeWheelAngle, Vector3.forward);
 			}
 			UpdateSoundEffect();

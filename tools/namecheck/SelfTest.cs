@@ -99,6 +99,62 @@ internal static class SelfTest
 
 			CheckStaticState(fixture, failures);
 
+			var mathProbe = Path.Combine(fixture, ProbeFolder, "SelfTestMathProbe.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"use the exact Mathf functions, System.Math, FloatMath and nameof, and mention Mathf.Sin only in comments and strings",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing RiseAndSwine.Core;\nusing static RiseAndSwine.Core.FloatMath;\npublic class SelfTestMathProbe\n{\n\t// Mathf.Sin(angle) in a comment is not code.\n\tprivate string m_text = \"Mathf.Pow(x, 2f)\";\n\tprivate string m_name = nameof(Mathf.Sin) + nameof(System.MathF.Exp);\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float exponent = 1.5f;\n\t\treturn Mathf.Sqrt(x) + Mathf.Abs(x) + (float)System.Math.Sin(x) + FloatMath.Pow(x, exponent) + FloatMath.Pow(x, 3f) + Pow(x, 0.75f) + FloatMath.Pow(0.5f, x) + Mathf.Log(x, 2f);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe));
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions directly, as a method group and through using static",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing static System.MathF;\npublic class SelfTestMathProbe\n{\n\tprivate float Probe(float x)\n\t{\n\t\tfloat a = Mathf.Sin(x) + UnityEngine.Mathf.Pow(x, 3f);\n\t\tfloat b = System.MathF.Exp(x);\n\t\tSystem.Func<float, float> c = Mathf.Atan;\n\t\treturn a + b + c(x) + Cos(x);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:2: using static MathF makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Pow rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:8: MathF.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:9: Mathf.Atan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:10: MathF.Cos rounds differently");
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions through namespace and type aliases",
+				() => File.WriteAllText(mathProbe, "using UE = UnityEngine;\nusing Sys = System;\nusing M = UnityEngine.Mathf;\nnamespace SelfTest.Aliases\n{\n\tusing static UE.Mathf;\n\n\tpublic class SelfTestMathProbe\n\t{\n\t\tprivate float Probe(float x)\n\t\t{\n\t\t\treturn UE.Mathf.Sin(x) + Sys.MathF.Tan(x) + Exp(x) + M.Acos(x) + global::UnityEngine.Mathf.Log10(x);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:3: the alias M names Mathf",
+				"NameCheckProbes/SelfTestMathProbe.cs:6: using static Mathf makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: MathF.Tan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Acos rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Log10 rounds differently");
+			// The lines report each exponent once, so the per-line sets cover
+			// const locals and fields, constant expressions, unary plus, a cast,
+			// a qualified constant, named arguments and FloatMath aliases.
+			Check(
+				fixture,
+				failures,
+				"call FloatMath.Pow with exponents IL2CPP simplified, however they are written",
+				() => File.WriteAllText(mathProbe, "using RiseAndSwine.Core;\nusing FM = RiseAndSwine.Core.FloatMath;\nusing static RiseAndSwine.Core.FloatMath;\npublic static class SelfTestHalf\n{\n\tpublic const float Half = 0.5f;\n}\npublic class SelfTestMathProbe\n{\n\tprivate const float Square = 2f;\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float half = 1f / 2f;\n\t\tfloat a = FloatMath.Pow(x, 0.5f) + FloatMath.Pow(x, half) + FloatMath.Pow(x, Square);\n\t\tfloat b = FM.Pow(x, 2f) + Pow(x, +1f) + FloatMath.Pow(p: 2f, f: x);\n\t\tfloat c = FloatMath.Pow(x, 1f / 2f) + FloatMath.Pow(x, SelfTestHalf.Half) + FloatMath.Pow(x, (int)2.5f);\n\t\treturn a + b + c;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 1",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 2");
+			var floatMath = Script(fixture, "FloatMath.cs");
+			Check(
+				fixture,
+				failures,
+				"call Mathf.Sin from a second type in FloatMath.cs",
+				() => File.AppendAllText(floatMath, "\npublic class SelfTestSecondMath\n{\n\tprivate float Probe(float x) => UnityEngine.Mathf.Sin(x);\n}\n"),
+				Restorer(floatMath),
+				"FloatMath.cs:", "Mathf.Sin rounds differently");
+
 			var audioProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAudioProbe.cs");
 			Check(
 				fixture,
@@ -762,12 +818,14 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
+				// A method only unmigrated buttons call (InGameFlightMenu is batch
+				// 5): a PressAction's call of a renamed method is another problem.
 				() => Replace(
-					Script(fixture, "Shop.cs"),
-					"public void ChangeShopPage(",
-					"public void ChangeShopPageRenamed("),
-				Restorer(Script(fixture, "Shop.cs")),
-				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
+					Script(fixture, "InGameFlightMenu.cs"),
+					"public void CompleteLevelWithOneStar(",
+					"public void CompleteLevelWithOneStarRenamed("),
+				Restorer(Script(fixture, "InGameFlightMenu.cs")),
+				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -877,6 +935,7 @@ internal static class SelfTest
 				"add a PlayerPrefs key through a const",
 				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate const string Key = \"selftest_key\";\n\n\tprivate void Probe()\n\t{\n\t\tPlayerPrefs.SetString(Key, \"x\");\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:8: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs",
 				"playerprefs string \"selftest_key\" is new");
 
 			var saveProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSaveProbe.cs");
@@ -886,7 +945,82 @@ internal static class SelfTest
 				"read Application.persistentDataPath directly",
 				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 8)");
+
+			Check(
+				fixture,
+				failures,
+				"read Application.persistentDataPath inside an #if branch",
+				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\tprivate string Probe()\n\t{\n#if SELFTEST_STANDALONE\n\t\treturn Application.persistentDataPath;\n#else\n\t\treturn string.Empty;\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"spoof WPFPrefs in another namespace to bypass persistentDataPath check",
+				() => File.WriteAllText(saveProbe, "namespace Fake.Saves { public class WPFPrefs { private string Probe() => UnityEngine.Application.persistentDataPath; } }\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"exempts the class WPFPrefs, which 2 namespaces declare",
+				// so no WPFPrefs is exempt
+				"WPFPrefs.cs: Application.persistentDataPath is used directly",
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly");
+
+			var wpfPrefsFile = Script(fixture, "WPFPrefs.cs");
+			Check(
+				fixture,
+				failures,
+				"reject Application.persistentDataPath outside SaveRoot inside WPFPrefs",
+				() => Replace(wpfPrefsFile, "return SaveRoot;", "return Application.persistentDataPath;"),
+				Restorer(wpfPrefsFile),
+				"WPFPrefs.cs: Application.persistentDataPath is used directly in WPFPrefs outside SaveRoot; use WPFPrefs.SaveRoot or WPFPrefs.PersistentDataPath");
+
+			Check(
+				fixture,
+				failures,
+				"read WPFPrefs.SaveRoot directly outside WPFPrefs/ModLoaderBootstrap",
+				() => File.WriteAllText(saveProbe, "using RiseAndSwine.Saves;\nusing W = RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe()\n\t{\n\t\treturn WPFPrefs.SaveRoot + W.SaveRoot;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"bring WPFPrefs.SaveRoot into scope with using static",
+				() => File.WriteAllText(saveProbe, "using static RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe() => SaveRoot;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: using static RiseAndSwine.Saves.WPFPrefs brings SaveRoot into scope; use WPFPrefs.PersistentDataPath instead (line 1)",
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 4)");
+
+			Check(
+				fixture,
+				failures,
+				"call UnityEngine.PlayerPrefs through an alias inside an #if branch",
+				() => File.WriteAllText(prefsProbe, "using P = UnityEngine.PlayerPrefs;\npublic class SelfTestPrefsProbe\n{\n\tprivate void Probe()\n\t{\n#if SELFTEST_PLAYERPREFS\n\t\tP.DeleteAll();\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:7: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs");
+
+			var cheatsFile = Script(fixture, "CheatsUtility.cs");
+			Check(
+				fixture,
+				failures,
+				"remove InstallId.CanClearPlayerPrefs guard in CheatsUtility",
+				() => Replace(cheatsFile, "if (!InstallId.CanClearPlayerPrefs)", "if (false)"),
+				Restorer(cheatsFile),
+				"PlayerPrefs in CheatsUtility must be guarded by InstallId.CanClearPlayerPrefs");
+
+			var testAutomationProbe = Path.Combine(fixture, "Assets/Tests/SelfTestAutomationKeyProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"duplicate ModLoader SessionState key literal inside test #if branch",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(testAutomationProbe)!);
+					File.WriteAllText(testAutomationProbe, "#if UNITY_EDITOR\npublic static class SelfTestAutomationKeyProbe\n{\n\tprivate const string Key = \"RiseAndSwine.ModLoader.\\u0041utomation\";\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => File.Delete(testAutomationProbe),
+				"Assets/Tests/SelfTestAutomationKeyProbe.cs: SessionState key literal \"RiseAndSwine.ModLoader.Automation\" is duplicated; use ModEditorAutomationSession constants/helpers instead (line 4)");
 
 			// Player build defines: every #if branch is read, comments are not
 			// code, and defines the snapshot cannot hold are problems.
@@ -1387,13 +1521,14 @@ internal static class SelfTest
 				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
 			var gameData = Script(fixture, "GameData.cs");
+			int gameDataUses = ListedPartTypeUses(fixture, gameData);
 			Check(
 				fixture,
 				failures,
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -2857,7 +2992,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -3681,6 +3816,22 @@ internal static class SelfTest
 	private const string ProbeFolder = "Assets/Scripts/NameCheckProbes";
 
 	/// <summary>The one game script with this file name, wherever its folder is.</summary>
+	// The allowance known-part-type-uses.txt gives a file, so the cases that
+	// shrink a file's uses follow the list as each I2 step shortens it.
+	private static int ListedPartTypeUses(string fixture, string file)
+	{
+		var relative = Path.GetRelativePath(fixture, Path.Combine(fixture, file)).Replace('\\', '/');
+		foreach (var line in File.ReadLines(Path.Combine(fixture, PartTypeUses.ListPath)))
+		{
+			var separator = line.LastIndexOf('|');
+			if (!line.StartsWith('#') && separator > 0 && line[..separator] == relative)
+			{
+				return int.Parse(line[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+			}
+		}
+		throw new InvalidOperationException($"self-test fixture: {PartTypeUses.ListPath} has no row for {relative}");
+	}
+
 	private static string Script(string fixture, string fileName)
 	{
 		var found = Directory.EnumerateFiles(Path.Combine(fixture, "Assets/Scripts"), fileName, SearchOption.AllDirectories).ToList();

@@ -135,7 +135,7 @@ namespace RiseAndSwine.Presentation
 					gameObject.transform.parent = levelManager.ContraptionRunning.FindPig().transform;
 					gameObject.transform.localPosition = Vector3.zero;
 				}
-				BasePart basePart = levelManager.ContraptionRunning.FindPart(BasePart.PartType.GoldenPig);
+				BasePart basePart = levelManager.ContraptionRunning.FindPart(PartIds.GoldenPig);
 				if (basePart)
 				{
 					Transform transform = basePart.transform;
