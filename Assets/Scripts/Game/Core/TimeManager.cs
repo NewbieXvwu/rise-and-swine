@@ -248,12 +248,12 @@ namespace RiseAndSwine.Core
 
 		private int GetTimeOffset()
 		{
-			if (GameProgress.HasKey("TimeOffset", GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.TimeOffset, GameProgress.Location.Local, null))
 			{
-				return GameProgress.GetInt("TimeOffset", 0, GameProgress.Location.Local, null);
+				return GameProgress.GetInt(ProgressKeys.TimeOffset, 0, GameProgress.Location.Local, null);
 			}
 			int num = (int)DateTime.Now.Subtract(ServerTime).TotalSeconds;
-			GameProgress.SetInt("TimeOffset", num, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.TimeOffset, num, GameProgress.Location.Local);
 			return num;
 		}
 

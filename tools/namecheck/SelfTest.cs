@@ -1279,8 +1279,17 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change a save key passed to a constructor",
-				() => Replace(graphicsOptions, "new Option<int>(\"rs_gfx_msaa\"", "new Option<int>(\"rs_msaa\""),
+				() => Replace(graphicsOptions, "new Option<int>(SettingsKeys.GfxMsaa", "new Option<int>(\"rs_msaa\""),
 				Restorer(graphicsOptions),
+				"usersettings string \"rs_msaa\" is new");
+
+			var settingsKeys = Script(fixture, "SettingsKeys.cs");
+			Check(
+				fixture,
+				failures,
+				"change the text of a catalogue's key",
+				() => Replace(settingsKeys, "GfxMsaa = \"rs_gfx_msaa\"", "GfxMsaa = \"rs_msaa\""),
+				Restorer(settingsKeys),
 				"usersettings string \"rs_msaa\" is new",
 				"usersettings.txt: \"rs_gfx_msaa\" is listed but no longer used");
 
@@ -1308,18 +1317,13 @@ internal static class SelfTest
 				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlot.State};{LootCrateType};new\" is new",
 				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new\" is listed but no longer used");
 
-			var dailyChallenge = Script(fixture, "DailyChallenge.cs");
-			var screenshotCapture = Script(fixture, "ScreenshotCapture.cs");
+			var timerIds = Script(fixture, "ProgressTimerIds.cs");
 			Check(
 				fixture,
 				failures,
 				"change a timer id TimeManager saves",
-				() =>
-				{
-					Replace(dailyChallenge, "\"daily_challenge_timer\"", "\"daily_timer\"");
-					Replace(screenshotCapture, "\"daily_challenge_timer\"", "\"daily_timer\"");
-				},
-				Restorer(dailyChallenge, screenshotCapture),
+				() => Replace(timerIds, "\"daily_challenge_timer\"", "\"daily_timer\""),
+				Restorer(timerIds),
 				"gameprogress string \"timer daily_timer\" is new",
 				"gameprogress.txt: \"timer daily_challenge_timer\" is listed but no longer used");
 

@@ -1696,8 +1696,8 @@ namespace RiseAndSwine.Desktop
 				// The countdown is a live timer; give it a fixed 1h 30m so two runs show
 				// the same text (the dialog notices the changed minute and refreshes).
 				yield return Settle(30);
-				Singleton<TimeManager>.Instance.RemoveTimer("daily_challenge_timer");
-				Singleton<TimeManager>.Instance.CreateTimer("daily_challenge_timer", Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
+				Singleton<TimeManager>.Instance.RemoveTimer(ProgressTimerIds.DailyChallenge);
+				Singleton<TimeManager>.Instance.CreateTimer(ProgressTimerIds.DailyChallenge, Singleton<TimeManager>.Instance.CurrentTime.AddSeconds(5430), null);
 				yield return Settle(10);
 				UnityEngine.Random.InitState(Seed);
 				ScreenshotCapture.RestartParticles();

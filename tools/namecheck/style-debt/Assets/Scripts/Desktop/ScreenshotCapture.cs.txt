@@ -1,4 +1,4 @@
 field-name|3
 magic-number|97
 missing-summary|1
-save-key-source|10
+save-key-source|8
