@@ -67,9 +67,51 @@ namespace RiseAndSwine.TestSupport
 			Begin(profileDirectory, workshop ? Flow.Workshop : Flow.Level);
 		}
 
+		// The selections run reports the errors and exceptions logged while it
+		// runs itself (its test turns LogAssert's off), so that it can let
+		// through the two the legacy sandbox level selection has always
+		// thrown (see LegacySandboxSceneError) and fail on any other.
 		public static void BeginSelections(string profileDirectory)
 		{
+			s_unexpectedLogs.Clear();
+			s_legacySandboxErrors = 0;
+			s_inLegacySandboxScene = false;
+			Application.logMessageReceived -= RecordLog;
+			Application.logMessageReceived += RecordLog;
 			Begin(profileDirectory, Flow.Selections);
+		}
+
+		private static readonly List<string> s_unexpectedLogs = new List<string>();
+
+		private static int s_legacySandboxErrors;
+
+		private static bool s_inLegacySandboxScene;
+
+		private static void RecordLog(string message, string stackTrace, LogType type)
+		{
+			if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert)
+			{
+				return;
+			}
+			if (s_inLegacySandboxScene && LegacySandboxSceneError(stackTrace))
+			{
+				s_legacySandboxErrors++;
+				return;
+			}
+			s_unexpectedLogs.Add(type + ": " + message + "\n" + stackTrace);
+		}
+
+		// SandboxLevelSelection.unity, which no menu opens any more, throws
+		// two exceptions of its own in Play mode, whichever buttons it has:
+		// its UnlockSandboxSequence starts its unlock on the episode
+		// selection's CompactEpisodeSelector, which that scene does not have,
+		// and its skull and statue buttons have no m_Text for
+		// SandboxSkullLevelButton.Start to write.
+		private static bool LegacySandboxSceneError(string stackTrace)
+		{
+			string firstFrame = stackTrace.Split('\n')[0];
+			return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal) ||
+				firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal);
 		}
 
 		private static void Begin(string profileDirectory, Flow flow)
@@ -101,6 +143,7 @@ namespace RiseAndSwine.TestSupport
 
 		public static void End()
 		{
+			Application.logMessageReceived -= RecordLog;
 			if (s_runner != null)
 			{
 				UnityEngine.Object.Destroy(s_runner.gameObject);
@@ -408,12 +451,17 @@ namespace RiseAndSwine.TestSupport
 				// No menu leads here any more (LoadSandboxLevelSelection opens the
 				// episode selection's sandboxes), but the scene ships and its
 				// buttons were migrated, so load it as the screenshot capture does.
+				Require(s_unexpectedLogs.Count == 0, "Errors were logged before the sandbox level selection:\n" + string.Join("\n", s_unexpectedLogs));
+				s_inLegacySandboxScene = true;
 				Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true);
 				yield return WaitFor(
 					() => SceneManager.GetActiveScene().name == "SandboxLevelSelection" && !Loader.isLoadingLevel,
 					"the sandbox level selection", SceneLoadTimeout);
 				yield return Frames(SettleFrames);
 				RequireSelectionButtons(CheckSelectionButtons(), "the sandbox level selection");
+				s_inLegacySandboxScene = false;
+				Require(s_unexpectedLogs.Count == 0, "Errors were logged in the sandbox level selection:\n" + string.Join("\n", s_unexpectedLogs));
+				Debug.Log("PlayModeSmoke: the sandbox level selection threw its " + s_legacySandboxErrors + " known exception(s) of its own.");
 			}
 
 			// The number of buttons the check compared in the active scene.

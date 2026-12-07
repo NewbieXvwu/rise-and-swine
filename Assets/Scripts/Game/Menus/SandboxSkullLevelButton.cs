@@ -193,5 +193,7 @@ namespace RiseAndSwine.Menus
 		internal CollectableType Collectable => collectableType;
 
 		internal int Limit => m_Limit;
+
+		internal TextMeshPro CountText => m_Text;
 	}
 }

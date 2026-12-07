@@ -147,6 +147,11 @@ namespace RiseAndSwine.TestSupport
 				{
 					start.Add(expected => expected.SetMethod(skull.Selector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), identifier));
 				}
+				else if (skull.CountText == null)
+				{
+					// Start throws writing the count before it sets anything (the
+					// legacy sandbox level selection's skull and statue buttons).
+				}
 				else if (isOdyssey)
 				{
 					TooltipInfo tooltip = skull.GetComponent<TooltipInfo>();
