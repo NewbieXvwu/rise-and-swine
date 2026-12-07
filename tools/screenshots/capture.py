@@ -105,6 +105,10 @@ def capture_editor(project, out, size, pattern, extra, timeout):
             last = count
         if done and state == "stopped":
             return
+        # A crashed Editor answers nothing, which would read as "still
+        # capturing" until the timeout (4 hours by default), with the lock held.
+        if not done and editor_gone(project):
+            sys.exit("Unity Editor exited during the capture (see %s)" % editor_log())
         if time.time() - start > timeout:
             stop_editor_capture(project)
             sys.exit("Capture timed out after %d s (%d images)" % (timeout, count))
@@ -170,9 +174,11 @@ def stop_editor_capture(project):
     before it uses it (tools/ci/editor_reset.py)."""
     polls = int(os.environ.get("RS_CAPTURE_STOP_POLLS", "30"))
     seconds = float(os.environ.get("RS_CAPTURE_STOP_SECONDS", "2"))
+    if editor_gone(project):
+        return True
     unity(project, "command", "editor.playmode", "stop")
     for _ in range(polls):
-        if play_mode(project) == "stopped":
+        if play_mode(project) == "stopped" or editor_gone(project):
             return True
         time.sleep(seconds)
     print("The Editor did not say it left Play mode; the next lock holder resets it", file=sys.stderr, flush=True)
@@ -180,6 +186,16 @@ def stop_editor_capture(project):
 
 
 EDITOR_RESET = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "ci", "editor_reset.py")
+
+
+def editor_gone(project):
+    """No process has the project open any more: the Editor crashed or was
+    killed (editor_reset.py --alive; "cannot tell" is not gone)."""
+    return subprocess.run([sys.executable, "-I", EDITOR_RESET, "--alive", project], capture_output=True).returncode == 1
+
+
+def editor_log():
+    return os.path.expanduser(os.environ.get("RS_EDITOR_LOG", "~/rs-logs/int-editor.log"))
 
 
 def under_editor_lock():

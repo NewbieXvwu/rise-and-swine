@@ -22,7 +22,10 @@
 # plays from the splash screen to the main menu and into level 1-1, and
 # posts success with a short summary. A failed batch posts nothing beyond
 # those conflicts and exits 2 (3 when nothing merged), with the PRs to run
-# alone on its last line.
+# alone on its last line. When the Editor exits under the check (a crash),
+# that is no PR's result: nothing more is posted, the last line says
+# "Unity Editor exited during <step> (see <log>)" and the script exits 4, for
+# the caller to run the same check again.
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh,
@@ -100,12 +103,12 @@ still_locked() {
 # A timeout (run-check.sh's alarm, passed on by editor_lock.py) or a kill
 # ends the script through its exit handler, which first tries to stop the
 # Editor's test run and Play mode, then puts the worktree back, all under
-# the lock.
+# the lock. A second signal ends the handler at once (second_signal_exits).
 # Bash runs a trap only once the command it waits for returns: a signal that
-# arrives during a `unity` call or a `$(...)` (a test poll is at most a
-# 10-second sleep and one status request) is handled right after it. That
-# can delay the exit by one such call, not lose it, and the outer alarm
-# still ends the run.
+# arrives during a `unity` call is handled right after it, and every unity
+# call is bounded (unity_within). The waits sleep with `nap`, which a signal
+# interrupts, and the test polls run in this shell, not in a $(...) that
+# would keep polling while the signal waits for it.
 trap 'exit 142' ALRM
 trap 'exit 143' TERM
 trap 'exit 130' INT
@@ -139,8 +142,24 @@ status() {
         -f description="$description" >/dev/null
 }
 
+# What the check is doing, for the message when the Editor exits under it.
+step="the check"
+
+# Ends the check when the Editor exited under it: nothing is posted, the
+# exit handler prints the message last, and the exit code says so.
+editor_exited() {
+    exit_message="$(editor_exited_message "$step")"
+    exit "$EDITOR_EXITED"
+}
+
 retry=""
 fail() {
+    # Whatever failed, an Editor that has exited explains it: the PR's
+    # result is not known (a dead Editor answers every request with an error,
+    # or with the last run's status).
+    if declare -p target >/dev/null 2>&1 && editor_gone; then
+        editor_exited
+    fi
     if [[ "$batch" == true ]]; then
         # Nothing is posted for a failed batch: the merged tree belongs to no
         # single PR, and a failure there does not say which head is bad.
@@ -221,24 +240,51 @@ cleanup() {
     # wait for the Editor, right before the worktree is written.
     still_locked || return
     # Only once the script has used the Editor (target is set then); best
-    # effort, the next check resets the Editor before it uses it.
+    # effort and bounded, the next check resets the Editor before it uses
+    # it. Run in the background, so a second signal ends it at once.
     if declare -p target >/dev/null 2>&1; then
-        stop_editor_work || true
-        clear_save_baseline || true
+        run_interruptibly stop_editor_work || true
+        run_interruptibly clear_save_baseline 20 || true
     fi
     still_locked || return
     worktree_reset || true
     worktree_silence || true
 }
-trap cleanup EXIT
+
+# The message the check ends with, printed after everything the exit
+# handler says, so it is the last line (run-check.sh reports the last line).
+exit_message=""
+on_exit() {
+    local status=$?
+    second_signal_exits
+    stop_nap
+    # A command that failed outside fail() (set -e) because the Editor had
+    # exited: the same infrastructure failure. A signal stays a signal.
+    case "$status" in
+        0 | 1 | 2 | 3 | "$EDITOR_EXITED" | 129 | 130 | 142 | 143) ;;
+        *)
+            if declare -p target >/dev/null 2>&1 && editor_gone; then
+                exit_message="$(editor_exited_message "$step")"
+                status="$EDITOR_EXITED"
+            fi
+            ;;
+    esac
+    cleanup || true
+    [[ -z "$exit_message" ]] || printf '%s\n' "$exit_message"
+    exit "$status"
+}
+trap on_exit EXIT
 
 # Unsets RS_SAVE_DIR in the resident Editor and deletes the scratch copy of
 # the maintainer's save (see the test runs below). The eval is short: on the
 # way out the Editor may be busy, and the next check clears it again first.
+# $1: how long the eval may take (default 60 s).
 clear_save_baseline() {
-    local status=0
-    unity command script eval 'System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null); return "ok";' \
-        "${target[@]}" --timeout 60 >/dev/null 2>&1 || status=1
+    local status=0 seconds="${1:-60}"
+    if ! editor_gone; then
+        unity_within $((seconds + 30)) command script eval 'System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null); return "ok";' \
+            "${target[@]}" --timeout "$seconds" >/dev/null 2>&1 || status=1
+    fi
     rm -rf "$results/rs-save-baseline"
     return "$status"
 }
@@ -363,11 +409,25 @@ fi
 target=(--project-path "$project" --no-banner)
 # The CLI gives an eval 30 s, which an Editor still importing a large checkout
 # (a level rebake, a reserialization) can exceed before it runs the first line.
+# $2 shortens it for the polls below.
 editor_eval() {
-    unity command script eval "$1" "${target[@]}" --timeout 300
+    local seconds="${2:-300}"
+    unity_within $((seconds + 60)) command script eval "$1" "${target[@]}" --timeout "$seconds"
 }
-unity status --until-ready "${target[@]}" >/dev/null || fail "No Editor is running for the integration worktree"
-unity command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
+# Waits for the Editor to be ready after step $1 (an import, a recompile, a
+# domain reload). The CLI's default 300 s has been enough on every check so
+# far; twice that before a live Editor that is still not ready fails the
+# check. A dead one never gets ready: fail() reports that instead.
+EDITOR_READY_SECONDS="${EDITOR_READY_SECONDS:-600}"
+editor_ready() {
+    step="$1"
+    unity_within $((EDITOR_READY_SECONDS + 60)) status --until-ready --timeout "$EDITOR_READY_SECONDS" "${target[@]}" >/dev/null ||
+        fail "The Editor was not ready after $1 within $EDITOR_READY_SECONDS s"
+}
+step="the start of the check"
+unity_within $((EDITOR_READY_SECONDS + 60)) status --until-ready --timeout "$EDITOR_READY_SECONDS" "${target[@]}" >/dev/null ||
+    fail "No Editor is running for the integration worktree"
+unity_within 120 command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # Keep the maintainer's speakers silent without changing AudioSource state.
 # The master mute is belt-and-braces; AudioOutput.SilentMode is enabled after
 # the recompile below, once the checked-out PR has supplied that type. The
@@ -379,14 +439,17 @@ editor_eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' >/d
 
 # A batch-mode Editor does not notice Packages/manifest.json changes by
 # itself, so resolve packages before compiling.
+step="the package resolve"
 editor_eval 'UnityEditor.PackageManager.Client.Resolve(); return "ok";' >/dev/null || true
-sleep 5
-unity status --until-ready "${target[@]}" >/dev/null
+nap 5
+editor_ready "the package resolve"
 
-# Recompile and wait for the domain reload to finish.
-unity recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
-unity status --until-ready "${target[@]}" >/dev/null
-compile="$(unity command script recompile_status "${target[@]}" --format json)"
+# Recompile and wait for the domain reload to finish. The CLI polls the
+# compile itself; a recompile of the whole project takes minutes at most.
+step="the recompile"
+unity_within 1800 recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
+editor_ready "the recompile"
+compile="$(unity_within 120 command script recompile_status "${target[@]}" --format json)"
 if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
     # The details go to the caller's log: the files under $results are
     # overwritten by the next run.
@@ -408,6 +471,7 @@ fi
 # Nothing is restored on exit: a killed run skips the trap, and the next run
 # checks the key anyway.
 bundles_tool="$(dirname "$0")/staged_bundles.py"
+step="staging the asset bundles"
 if ! output="$(editor_eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Key();')"; then
     printf '%s\n' "$output" >&2
     fail "Could not compute the asset bundle key in the Editor"
@@ -424,14 +488,14 @@ case "$bundles" in
     build)
         echo "Staged asset bundles: building for key ${bundle_key:0:12}"
         # A full build of every bundle took 17 s on a Linux CI runner.
-        unity command script eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Rebuild();' "${target[@]}" --timeout 1800 >&2 ||
+        unity_within 1900 command script eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Rebuild();' "${target[@]}" --timeout 1800 >&2 ||
             fail "Could not build the asset bundles"
         python3 -I "$bundles_tool" record "$project" "$bundle_key" ||
             fail "Could not record the staged asset bundles"
         ;;
     *) fail "Unexpected answer from staged_bundles.py: $bundles" ;;
 esac
-unity status --until-ready "${target[@]}" >/dev/null
+editor_ready "staging the asset bundles"
 
 summary="compiled"
 
@@ -444,6 +508,7 @@ summary="compiled"
 # Logs/, which worktree_reset keeps, so both are cleared before anything is
 # set (a run killed with SIGKILL skips its trap) and again on every exit
 # (clear_save_baseline, called by cleanup).
+step="setting up the maintainer's save"
 save_baseline="$HOME/rs-save-baseline"
 save_copy="$results/rs-save-baseline"
 save_dir_set=false
@@ -489,7 +554,9 @@ done
 run_group() {
     local mode="$1" label="$2" state failed started=$SECONDS
     shift 2
-    state="$(run_tests --mode "$mode" "$@")"
+    step="the $mode tests ($label)"
+    run_tests --mode "$mode" "$@"
+    state="$test_state"
     printf '%s\n' "$state" >>"$results/$mode.json"
     [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
     failed="$(jq '.summary.failed' <<<"$state")"
@@ -505,7 +572,8 @@ editor_listed=no
 editor_passed=0
 editor_plan=""
 editor_skipped=0
-if unity command test list --mode editor "${target[@]}" --format json >"$results/editor-list.json" 2>/dev/null &&
+step="listing the editor tests"
+if unity_within 300 command test list --mode editor "${target[@]}" --format json >"$results/editor-list.json" 2>/dev/null &&
     grep -q '[A-Za-z]' "$results/editor-list.json"; then
     editor_listed=yes
     plan_args=("$results/editor-list.json")
@@ -534,7 +602,8 @@ run_editor_phase first
 
 playmode_listed=no
 playmode_passed=0
-if unity command test list --mode playmode "${target[@]}" --format json >"$results/playmode-list.json" 2>/dev/null &&
+step="listing the playmode tests"
+if unity_within 300 command test list --mode playmode "${target[@]}" --format json >"$results/playmode-list.json" 2>/dev/null &&
     grep -q '[A-Za-z]' "$results/playmode-list.json"; then
     playmode_listed=yes
     # Play mode reloads the domain, which drops a synchronous request, so
@@ -552,7 +621,9 @@ fi
 
 if [[ "$bake" == yes ]]; then
     started=$SECONDS
-    state="$(run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile)"
+    step="the full level rebake"
+    run_named_test LevelBakeTests.RebakingEveryLevelChangesNoFile
+    state="$test_state"
     printf '%s\n' "$state" >"$results/level-bake.json"
     if ! why="$(named_test_passed "$state" LevelBakeTests.RebakingEveryLevelChangesNoFile)"; then
         jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
@@ -570,7 +641,9 @@ fi
 
 if [[ "$parity" == yes ]]; then
     started=$SECONDS
-    state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"
+    step="the baked level parity check"
+    run_named_test PhysicsReplayTests.BakedLevelsMatchBytes
+    state="$test_state"
     printf '%s\n' "$state" >"$results/level-parity.json"
     if ! why="$(named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes)"; then
         jq '[.results[]? | select(.status == "Failed")]' <<<"$state" >&2
@@ -579,6 +652,7 @@ if [[ "$parity" == yes ]]; then
     echo "Timing: full baked level parity check $((SECONDS - started)) s"
 fi
 if [[ "$save_dir_set" == true ]]; then
+    step="clearing the maintainer's save"
     clear_save_baseline || fail "Could not clear RS_SAVE_DIR in the Editor"
 fi
 
@@ -594,29 +668,40 @@ fi
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
 [[ "$save_dir_set" == false ]] || summary="$summary (with the maintainer's save)"
 
-# Smoke test: splash screen to main menu without console errors.
+# Smoke test: splash screen to main menu without console errors. Each wait
+# polls 30 times, 2 s apart (a minute; the menu takes seconds), and gives up
+# after SMOKE_WAIT_SECONDS however long the polls take, or at once when the
+# Editor has exited.
+SMOKE_WAIT_SECONDS="${SMOKE_WAIT_SECONDS:-300}"
+step="the Play mode smoke test"
 editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' >/dev/null
-cursor="$(unity command console status "${target[@]}" --format json | jq -r '.cursor')"
-unity command editor.playmode start "${target[@]}" >/dev/null
+cursor="$(unity_within 120 command console status "${target[@]}" --format json | jq -r '.cursor')"
+unity_within 120 command editor.playmode start "${target[@]}" >/dev/null
 scene=""
+deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
-    sleep 2
-    scene="$(editor_eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' | tail -n 1)"
+    nap 2
+    scene="$(editor_eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' 30 | tail -n 1)"
     [[ "$scene" == MainMenu ]] && break
+    ! editor_gone || editor_exited
+    [[ "$SECONDS" -lt "$deadline" ]] || break
 done
-sleep 5
-[[ "$scene" == MainMenu ]] || { unity command editor.playmode stop "${target[@]}" >/dev/null; fail "Play mode did not reach the main menu (stuck in $scene)"; }
+nap 5
+[[ "$scene" == MainMenu ]] || { unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null || true; fail "Play mode did not reach the main menu (stuck in $scene)"; }
 
 # Open level 1-1 from the main menu and wait for the construction screen.
 editor_eval 'RiseAndSwine.Core.Singleton<RiseAndSwine.Core.GameManager>.Instance.LoadLevelSelectionAndLevel("Episode1LevelSelection", 0); return "ok";' >/dev/null
 level=""
+deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
-    sleep 2
-    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' | tail -n 1)"
+    nap 2
+    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' 30 | tail -n 1)"
     [[ "$level" == Building ]] && break
+    ! editor_gone || editor_exited
+    [[ "$SECONDS" -lt "$deadline" ]] || break
 done
-errors="$(unity command console get --since "$cursor" --level error "${target[@]}" --format json)"
-unity command editor.playmode stop "${target[@]}" >/dev/null
+errors="$(unity_within 120 command console get --since "$cursor" --level error "${target[@]}" --format json)"
+unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null
 count="$(jq '.entries | length' <<<"$errors")"
 [[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
 if [[ "$count" -gt 0 ]]; then

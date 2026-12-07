@@ -337,6 +337,28 @@ class EditorResetTests(unittest.TestCase):
         editor = self.start_editor(spelled)
         self.assertEqual(editor_reset.editor_processes(self.project), [editor.pid])
 
+    def alive(self, project=None):
+        # Not under the lock: the check's waits ask it from anywhere.
+        return subprocess.run([sys.executable, "-I", RESET, "--alive", project or self.project], env=self.env,
+                              capture_output=True, text=True, timeout=60).returncode
+
+    def test_alive_says_whether_a_process_has_the_project_open(self):
+        self.assertEqual(self.alive(), 1)
+        editor = self.start_editor(self.link())
+        self.assertEqual(self.alive(), 0)
+        editor.kill()
+        editor.wait()
+        self.assertEqual(self.alive(), 1)
+        self.assertFalse(self.requests())
+
+    def test_alive_does_not_guess_when_it_cannot_tell(self):
+        # "int" and "int -backup" both exist: the Editor of "int -backup"
+        # may have "int" open, so "int" is neither alive nor gone.
+        backup = self.project + " -backup"
+        os.makedirs(backup)
+        self.start_editor(backup)
+        self.assertEqual(self.alive(), 2)
+
     def test_it_runs_only_under_the_lock(self):
         result = subprocess.run([sys.executable, "-I", RESET, self.project], env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
@@ -353,7 +375,7 @@ class EditorResetTests(unittest.TestCase):
                   f'source "{HELPER}"\n'
                   'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
                   'project="$FAKE_PROJECT"\n'
-                  'state="$(run_named_test PhysicsReplayTests.BakedLevelsMatchBytes)"\n'
+                  'run_named_test PhysicsReplayTests.BakedLevelsMatchBytes; state="$test_state"\n'
                   'named_test_passed "$state" PhysicsReplayTests.BakedLevelsMatchBytes && echo PASSED\n')
         result = subprocess.run([sys.executable, "-I", LOCK, "--", "bash", "-c", script], env=self.env,
                                 capture_output=True, text=True, timeout=60)

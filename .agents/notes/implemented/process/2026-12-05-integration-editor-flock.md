@@ -32,13 +32,28 @@ Status: implemented
 - `local-unity-check.sh` 先判断"这些 PR 都不改 Unity 读的文件"（直接报成功），之后才重置 Editor、碰工作区：只改文档的检查不会因为 Editor 的问题失败。判断之前写日志目录和 `git fetch` 都不碰工作区里的文件，无害；`run-check.sh` 在只改文档的检查之前也会重置 Editor，这也可以接受：坏掉的 Editor 反正会让下一个改 Unity 文件的 PR 失败。
 - 已知的限制：旧检查只有在它的外层包装被信号杀掉、而它自己还在跑时，才会活过它的锁（锁跟着包装进程走，新的持锁者会开始工作）。在我们的用法里没有人给持锁进程发信号，合并队列的超时用 `perl alarm` 执行检查本身，信号落在检查上，不落在包装上。不再为它加机制，只做两件事：AGENTS.md 写明"要停就停命令，不要单独杀 `editor_lock.py`"；`local-unity-check.sh` 的每一次贴状态（跳过、进行中、失败、成功）和每一次写工作区（重置 Editor 之前的静音、`worktree_reset` 与合并、退出处理在等完 Editor 之后的 `worktree_reset` 和 `worktree_silence`）之前都先用 `editor_lock.py --check` 确认自己还持着锁（`still_locked`），不持有就不贴、不写。
 - 放锁的一方只尽力：`local-unity-check.sh` 把 ALRM、TERM、INT、HUP 都转成退出，退出处理取消正在跑的测试、停 Play 模式、短暂等一下，然后把工作区放回 `origin/main` 并关掉音频（#283 的 `worktree_reset`、`worktree_silence`）；重置 Editor 之前也先关一次音频，因为它可能在被 SIGKILL 的上一次检查留下的、还没静音的工作区上启动新 Editor；`capture.py --editor` 在超时和收到信号时停 Play 模式、短暂等一下再退出。`unity` CLI 调用超时按"没有回答"处理，不再让截图跳过收尾。
-- bash 只在它正等的命令返回后才执行 trap：信号落在一次 `unity` 调用或 `$(...)` 里时，退出会晚这一次调用，不会丢，外层超时照样结束运行。
+- bash 只在它正等的前台命令返回后才执行 trap。12-07 之前这里写的是"退出最多晚一次调用"，并不成立：测试轮询整个跑在 `state="$(run_tests …)"` 的子 shell 里，只发给检查进程本身的信号要等子 shell 轮询完（最长 2 小时）才处理。现在见下一节。
+
+### Editor 中途退出与每个等待的上限（2026-12-07）
+
+事故：12-07 一次由 agent 直接运行的 `local-unity-check.sh 346` 持锁约 1 小时 50 分钟，集成 Editor 早已不在。`~/rs-logs/int-editor.log` 停在 14:00:15，统一日志里同一秒有 `UnityMacCrashHandler` 启动，但 `~/Library/Logs/DiagnosticReports/` 里没有这次的 `.ips`（当天唯一的 `Unity-2026-12-07-004405.ips` 是 00:44 另一个 Editor 的 Analytics 栈溢出）。Editor 死后，CLI 的 `test status` 仍从上次运行留下的 `Temp/pipeline_test_status.json` 回答 `running`（没有 Editor 时则以退出码 12 回答 `EDITOR_NOT_RUNNING`），`wait_for_tests` 就一直轮询到 720 次上限；SIGTERM 之后退出处理的 `stop_editor_work` 又对死 Editor 轮询；合并队列和另外两个 agent 一直等到人工 `kill -9`。
+
+- **判断 Editor 死了**：看进程，不看 CLI。`editor_reset.py --alive <工作区>` 用重置时同一套按文件身份的匹配（`editor_processes`）：有进程打开这个工作区退出 0，没有退出 1，说不清（`int` 与 `int -backup` 的情形）退出 2，不需要锁。`unity-test-run.sh` 的 `editor_gone` 只在它退出 1 时算"死了"，说不清按活着处理，只有确定的回答才提前结束等待。CLI 拒绝连接不单独算死：每次域重载时 Pipeline 服务器都会短暂不接受连接，CLI 自己会在进程还在时重试（`unity-cli` 技能 integration-advanced.md），进程还在而一直不回答的 Editor 交给下面的时间上限。
+- **每个等待**：`wait_for_tests` 每次没拿到最终状态的轮询之后问一次 `editor_gone`，死了就以 `{"status":"editor exited"}` 结束；另有墙钟上限 `UNITY_TEST_TIMEOUT`（默认 2400 秒，12-07 日志里最慢的请求是平行检查 759 秒、其余 Edit Mode 测试 276 秒的约三倍），到时按原来的办法以最后一次状态失败。冒烟测试的两段轮询同样每次问 `editor_gone`，各自另有 `SMOKE_WAIT_SECONDS`（默认 300 秒）。`unity status --until-ready` 改为显式 `--timeout`（`EDITOR_READY_SECONDS`，默认 600，CLI 默认 300 秒至今够用），没就绪就走 `fail`。每一次 `unity` 调用都套 `unity_within`（`perl alarm`，与 `run-check.sh` 同法），CLI 自己挂住也不会挂住检查。
+- **不算 PR 的失败**：`fail()` 一开始先问 `editor_gone`，Editor 已退出就不贴状态，以退出码 4 结束，最后一行是 `Unity Editor exited during <步骤> (see <Editor 日志>)`，步骤由 `step` 变量记录（重编译、某组测试、冒烟测试等）。`set -e` 让某条命令在 `fail` 之外失败时，退出处理 `on_exit` 看退出码不是已知的几种（0–4、信号）且 Editor 已退出，同样改报退出码 4。和其它基础设施失败的现有约定一致：批量失败不贴状态，Editor 没了时 PR 的结果未知；单个 PR 开头贴的 `pending` 留着，由重跑覆盖。合并队列（`~/rs-logs/queue.sh`，不在仓库里）对退出码 4 把这一轮的 PR 按原样放回队首一次，同一个 head 第二次遇到就记入 `attention.md`，不再重跑：真是 PR 让 Editor 崩溃时，第二次会照样崩。
+- **信号**：测试轮询改在检查自己的 shell 里跑（`run_tests`、`run_named_test` 把结果放进 `test_state`，不再打印给 `$(...)`）；等待都用 `nap`（后台 `sleep` 加 `wait`，被捕获的信号会让 `wait` 立刻返回），所以只发给检查 PID 的信号也立即处理。`editor_lock.py` 一直把信号转给整个进程组，经由它的信号本来就能到达子 shell，这次补的是直接发给检查的那种。
+- **退出处理有界，第二个信号立即退出**：`on_exit` 先用 `second_signal_exits` 重设 TERM/INT/HUP/ALRM，之后再来一个信号就结束留在后台的 `sleep`、杀掉正在等的收尾命令并立即以该信号的退出码退出，不再放回工作区（下一个持锁者反正先重置 Editor 和工作区）。收尾里对 Editor 的两步（`stop_editor_work`、清 `RS_SAVE_DIR`）用 `run_interruptibly` 在后台跑、前台 `wait`；`stop_editor_work` 遇到已退出的 Editor 立即返回，否则最多 `UNITY_STOP_TIMEOUT`（默认 60 秒），每次 CLI 调用最多 `UNITY_STOP_CALL_SECONDS`（默认 20 秒）；清 `RS_SAVE_DIR` 的 eval 在收尾时只给 20 秒，Editor 已退出就不发。`nap` 留下的 `sleep` 在退出时被结束：它会占着检查的输出，`editor_lock.py` 也要等整个进程组退出才放锁。
+- `capture.py --editor` 的轮询（默认上限 4 小时）同样每次问 `editor_reset.py --alive`，Editor 退出时立即以 `Unity Editor exited during the capture (see …)` 失败；它的 `stop_editor_capture` 对已退出的 Editor 不再发请求。
+- 顺带修掉一处合并错误：d999a3011（把 origin/main 合进保存基线的分支）把旧的 `for mode in editor playmode` 测试循环带了回来，之后每次检查把 Edit Mode 和 Play Mode 测试各跑两遍（队列日志里 #321 的总结同时有"317 editor tests passed"和"314 editor tests passed"），也让总耗时翻倍。现在只跑按计划分组的那一遍；`RS_SAVE_DIR` 在第一组测试之前设好，在平行检查之后清掉，让 `PartSampleTests` 落在这一遍里。
 
 ## Alternatives considered
 
 - **按运行 ID 认领测试结果。** 最直接；但 `com.unity.pipeline` 的状态文件不带运行 ID，只能靠同一时间只有一个检查驱动 Editor。
 - **继续修目录锁加 PID。** 不用新工具，shell 里就能写；前几轮已经补过"两个等待者同时接管""`mkdir` 与写 PID 之间被覆盖""PID 复用后一直等"，每一处都要再加一层判断，而内核锁根本没有这些状态。
 - **把锁的描述符传给命令，让锁活到命令和它所有子孙都结束。** 持锁进程被杀时锁也不丢；但检查里启动的 Editor 会继承描述符，锁就永远不放。改为持锁进程独占描述符、命令跑在自己的进程组里。
+- **用 CLI 的退出码 12（`EDITOR_UNREACHABLE`）判断 Editor 死了。** 不用多起一个进程；但域重载时 Editor 也会短暂拒绝连接，而崩溃后 CLI 对 `test status` 仍可能读文件回答 `running`，两边都会认错。改为看有没有进程打开工作区。
+- **Editor 退出时贴 `error` 状态。** GitHub 的 `error` 正是"基础设施出错"的意思，PR 上也不会留一个没人跑的 `pending`；但现有约定里基础设施失败（批量失败、`set -e` 退出）都不贴，队列也只认 `success`。保持不贴，由队列重跑。
+- **退出码用 75（`EX_TEMPFAIL`）。** 语义上合适；但 `editor_lock.py --wait` 到时已经用 75 表示"没拿到锁、什么都没跑"，两者要区别对待。改用 4，接在 2、3 之后。
 - **放锁时保证 Editor 空闲（先前几轮的做法）。** 下一个持锁者不必检查；但 Editor 是独立的长期进程：外层脚本可能先死、Editor 不在命令的进程组里、CLI 调用可能挂住，放锁一方总有一条路径漏掉。宽限期后杀进程组的机制也因此去掉。改为拿锁一方检查并在必要时换掉 Editor。
 - **按 `realpath` 后的字符串比较进程的 `-projectPath`。** 上一轮的做法；但 `realpath` 保留目录项的大小写，大小写不敏感卷上 `-projectpath …/INTEGRATION` 的 Editor 看不见，还会删掉它的锁文件、再启动一个；把参数截到第一个 `" -"` 也会把 `int -backup` 的 Editor 当成 `int` 的而发信号。改为按文件身份比较每个可能的结尾。
 - **在 macOS 上读进程真正的参数向量（`sysctl KERN_PROCARGS2`）。** 能精确知道参数在哪里结束；但要用 ctypes 解析内核结构，macOS 和 Linux 各写一份，而候选结尾加文件身份已经不会认错，说不清时停下。
@@ -49,11 +64,13 @@ Status: implemented
 ## Consequences
 
 - **收益**：两个检查不会再同时驱动集成 Editor，测试结果不会贴错提交；锁不需要任何"过期判断"；不管上一个持锁者怎么结束，下一个开始干活时 Editor 都是空闲的。
-- **代价**：上一个持锁者留下停不掉的活时，下一个检查要多等一次 Editor 启动。放锁时只是尽力：提前结束的检查在极端情况下可能在测试还没完全停下时就把工作区放回 `origin/main`，那次检查本身已经失败，下一个持锁者会先重置 Editor。持锁进程被 SIGKILL 仍会提前放锁（威胁模型之外，文档里写明）。`run-check.sh` 改用新锁之前，新旧两种锁并存，由持 `flock` 的进程维护旧目录。
+- **代价**：每次轮询多起一次 `python3 -I editor_reset.py --alive`（列一次进程，几十毫秒）。Editor 一直活着却不回答时，测试请求要等满 `UNITY_TEST_TIMEOUT` 才失败，并按 PR 失败处理，和以前一样。Editor 退出后单个 PR 上的 `pending` 留到重跑为止。上一个持锁者留下停不掉的活时，下一个检查要多等一次 Editor 启动。放锁时只是尽力：提前结束的检查在极端情况下可能在测试还没完全停下时就把工作区放回 `origin/main`，那次检查本身已经失败，下一个持锁者会先重置 Editor。持锁进程被 SIGKILL 仍会提前放锁（威胁模型之外，文档里写明）。`run-check.sh` 改用新锁之前，新旧两种锁并存，由持 `flock` 的进程维护旧目录。
 
 ## Verification
 
 - `tools/ci/test_editor_lock.py`（真进程）：两个持锁者不重叠；`--wait` 到时退出 75 且什么都不跑；持锁进程被 SIGKILL 后两个等待者依次拿到锁；死掉的旧式主人与两个等待者；活着的旧式主人被等待；祖先的旧式锁不被碰；嵌套调用不死锁；被 SIGTERM/SIGALRM 的持锁者在命令清理完之前不放锁；收到 SIGTERM 立刻死掉的外层脚本不会让锁在它的检查清理完之前放掉；变量里的 PID 不是锁文件记的就不算；按 PR 描述改过的 `run-check.sh` 经 `perl alarm` 启动的嵌套检查直接沿用它的锁。
 - `tools/ci/test_editor_reset.py`（替身 `unity` 命令和替身 Editor）：空闲的 Editor（结束的运行、`error`、没有运行时 CLI 报 `no_tests` 并退出 1）不被动；只留下 Play 模式时停掉它、留着原 Editor；上一个持锁者被杀在测试中途时，取消之后的 `cancelled` 不算空闲，Editor 被换掉，旧 Editor 的 `Temp/` 测试文件一并删掉；上一个持锁者留下的 `cancelled` 状态同样不算空闲；停不下来、不回答、或者没有 Editor 时换一个新的；经符号链接传入工作区时，以真实路径打开它的空闲 Editor 不被动、CLI 调用用的是真实路径；经符号链接（且用 Hub 的小写 `-projectpath`）打开的 Editor 先被结束，新 Editor 以真实路径启动；按真实路径找到的进程不包括前缀相同的另一个工作区；有进程打开工作区时 `start` 不启动 Editor；删锁文件之后才出现的 Editor 也挡在启动之前；路径里带 `" -backup"` 的工作区按它指的目录找到；`int` 与 `int -backup` 都存在时 `int -backup` 的 Editor 不收到信号、重置失败；大小写不同的拼法是同一个工作区（大小写敏感卷上跳过）；不在锁下拒绝运行；下一个持锁者先重置 Editor，再发自己的请求。替身 `unity` 的 `status --until-ready` 等替身 Editor 记完日志、重置完状态才返回（真的 CLI 也等 Editor 能回答）：替身 Editor 与重置并行运行，之前重置可能在它半启动时轮询完，或者在它写日志之前就返回，2026-12-05 GitHub 上 `test_a_cancelled_run_is_not_idle_and_the_editor_is_replaced` 的一次失败就是这样（同一份测试在前一个提交上通过，本地和 Linux 容器里反复跑都通过；让旧的替身 Editor 启动时先睡 0.3 秒，六个换 Editor 的测试全部失败，新的替身照样通过）。
-- `tools/ci/test_unity_test_run.py`：不在锁下（包括抄了别人的变量）不发请求、也不碰对方的状态文件；在锁下的第二个检查等第一个结束；提前结束的检查会请求取消测试。
+- `tools/ci/test_unity_test_run.py`：不在锁下（包括抄了别人的变量）不发请求、也不碰对方的状态文件；在锁下的第二个检查等第一个结束；提前结束的检查会请求取消测试。12-07 起（替身 Editor 是一个打开工作区的进程，测试杀掉它表示崩溃）：Editor 退出后，状态文件一直写着 `running` 的等待在第一次轮询就以 `editor exited` 结束；活着但一直不结束的运行在 `UNITY_TEST_TIMEOUT` 到时结束；只发给检查 PID（不经进程组）的 SIGTERM 在 10 秒内结束等待；`stop_editor_work` 对已退出的 Editor 不发任何请求，对停不下来的 Editor 在 `UNITY_STOP_TIMEOUT` 到时放弃；退出处理里第二个 SIGTERM 立即以 143 结束，后台的收尾命令被杀掉；消息格式与退出码 4。
+- `tools/ci/test_local_unity_check_editor_exit.py`（端到端：裸仓库当 origin、集成工作区是它的克隆，替身 `gh` 记录贴出的状态，替身 `unity` 在替身 Editor 进程死后以 12 拒绝）：重编译时 Editor 崩溃，检查以 4 退出、最后一行是 `Unity Editor exited during the recompile (see …)`、只贴过 `pending`、工作区回到 `origin/main`；`status --until-ready` 谎报就绪、下一条命令在 `fail` 之外失败时同样如此；Editor 活着时的编译错误仍贴 `failure`、以 1 退出。同一份测试对 origin/main 的脚本运行：两个崩溃场景都以 12 退出、没有消息，每个还在收尾里对死 Editor 轮询约一分钟。
+- `tools/ci/test_editor_reset.py`：`--alive` 对有进程打开（经符号链接也算）、没有进程、说不清三种情况分别退出 0、1、2，不发任何 CLI 请求。`tools/screenshots/test_capture_lock.py`：截图中 Editor 退出时 10 秒内以 `Unity Editor exited during the capture` 失败。
 - `tools/screenshots/test_capture_lock.py`：对截图的持锁进程发 SIGTERM、或截图超时，Play 模式先停，等着的下一个用户才拿到锁；上一个持锁者留下的 Play 模式在截图开始前被停掉。

@@ -3,6 +3,7 @@
 
 Usage:
     python3 -I tools/ci/editor_reset.py [--fresh-after-reloads N] <project folder>
+    python3 -I tools/ci/editor_reset.py --alive <project folder>
 
 Run under the integration Editor's lock (tools/ci/editor_lock.py), right
 after taking it and before any work on the Editor or its worktree:
@@ -44,6 +45,12 @@ volume is the same). A second Editor on the same project (and its Library)
 is never started: one starts only when no process has the project open. A
 process that may or may not have it open (see opens_project) stops the
 reset, with nothing signalled or started.
+
+With --alive, nothing is reset and no lock is needed: it exits 0 while a
+process has the project open, 1 when none has (the Editor crashed or was
+killed), 2 when that cannot be told (see opens_project). The local check's
+waits ask it between polls (tools/ci/unity-test-run.sh, editor_gone), so a
+dead Editor ends them at once instead of at their time limit.
 
 RS_UNITY_EDITOR (the Editor executable; default: the Hub's Editor for the
 project's ProjectSettings/ProjectVersion.txt), RS_EDITOR_LOG (default
@@ -325,6 +332,12 @@ def reset_to_idle(project):
 
 def main(argv):
     args = argv[1:]
+    if len(args) == 2 and args[0] == "--alive":
+        try:
+            return 0 if editor_processes(os.path.realpath(args[1])) else 1
+        except UnclearProcess as unclear:
+            print("editor_reset: %s" % unclear, file=sys.stderr)
+            return 2
     fresh_after_reloads = None
     if len(args) == 3 and args[0] == "--fresh-after-reloads" and args[1].isdigit():
         fresh_after_reloads = int(args[1])
