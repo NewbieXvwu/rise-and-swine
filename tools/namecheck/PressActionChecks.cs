@@ -15,8 +15,10 @@ namespace NameCheck;
 /// calls a method of m_target directly: one call, or, when the class has a
 /// nested Kind enum, a switch on the serialized m_kind with exactly one
 /// `case Kind.X:` per member but None (= 0), whose call is m_target.X, and a
-/// default. Arguments are serialized fields of the action whose types match
-/// the method's parameters. Nothing in an action finds a member by name.
+/// default that logs with Debug.LogError and breaks without touching a
+/// serialized field or making a call in its arguments except nameof.
+/// Arguments are serialized fields of the action whose types match the
+/// method's parameters. Nothing in an action finds a member by name.
 ///
 /// Data: a serialized field whose type is a PressAction (Button.m_action)
 /// references a component of the same file, on the same GameObject, whose
@@ -224,6 +226,40 @@ internal sealed class PressActionChecks
 	private static InvocationExpressionSyntax? Call(StatementSyntax statement) =>
 		statement is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax call } ? call : null;
 
+	// Debug.LogError(...) or UnityEngine.Debug.LogError(...): a call whose
+	// receiver is another type only happens to share the method's name.
+	private static bool IsDebugLogError(InvocationExpressionSyntax call)
+	{
+		if (call.Expression is not MemberAccessExpressionSyntax access || access.Name.Identifier.ValueText != "LogError")
+		{
+			return false;
+		}
+		return access.Expression is IdentifierNameSyntax { Identifier.ValueText: "Debug" }
+			|| access.Expression is MemberAccessExpressionSyntax
+			{
+				Expression: IdentifierNameSyntax { Identifier.ValueText: "UnityEngine" },
+				Name: IdentifierNameSyntax { Identifier.ValueText: "Debug" },
+			};
+	}
+
+	// The reporting arguments may name things but may not call anything except
+	// nameof: a call such as Helper() can dispatch the very action the default
+	// exists to refuse.
+	private static bool ArgumentsCallOnlyNameof(InvocationExpressionSyntax call)
+	{
+		foreach (var argument in call.ArgumentList.Arguments)
+		{
+			foreach (var invocation in argument.Expression.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+			{
+				if (ReflectionSites.CalledName(invocation) != "nameof")
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	private void CheckSwitch(
 		ModelType type,
 		ModelType target,
@@ -241,6 +277,14 @@ internal sealed class PressActionChecks
 		}
 		var cases = new Dictionary<string, int>(StringComparer.Ordinal);
 		var hasDefault = false;
+		// The default only reports an unknown kind, so it may touch none of the
+		// action's serialized fields: a field is its target, its kind or an
+		// argument, and using one could dispatch or change what Invoke does.
+		var fields = _model.BaseChain(type).Prepend(type)
+			.SelectMany(t => t.Fields)
+			.Where(f => f.IsSerializedField)
+			.Select(f => f.Name)
+			.ToHashSet(StringComparer.Ordinal);
 		foreach (var section in switchStatement.Sections)
 		{
 			var line = LineOf(section);
@@ -251,9 +295,18 @@ internal sealed class PressActionChecks
 				{
 					problems.Add($"{file}: {name}.Invoke: default shares its section with a case (line {line})");
 				}
-				if (section.DescendantNodes().OfType<IdentifierNameSyntax>().Any(i => i.Identifier.ValueText == TargetField))
+				if (section.DescendantNodes().OfType<IdentifierNameSyntax>().FirstOrDefault(i => fields.Contains(i.Identifier.ValueText)) is { } field)
 				{
-					problems.Add($"{file}: {name}.Invoke: default must not call {TargetField}; an unknown kind is an error (line {line})");
+					problems.Add($"{file}: {name}.Invoke: default must not use the action's field {field.Identifier.ValueText}; an unknown kind only logs an error (line {line})");
+				}
+				if (section.Statements.Count != 2 || Call(section.Statements[0]) is not { } log ||
+					!IsDebugLogError(log) || section.Statements[1] is not BreakStatementSyntax)
+				{
+					problems.Add($"{file}: {name}.Invoke: default must log the unknown kind with Debug.LogError and break (line {line})");
+				}
+				else if (!ArgumentsCallOnlyNameof(log))
+				{
+					problems.Add($"{file}: {name}.Invoke: default may not call anything in its LogError arguments except nameof (line {line})");
 				}
 				continue;
 			}
