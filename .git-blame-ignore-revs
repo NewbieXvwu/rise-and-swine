@@ -113,3 +113,6 @@ e770ca8d24ecfeaa3bed8fa396f71910149aa74e
 e933c84d2d5527cf443dacdaddc3f7791776513d
 # Move the style baseline to the per-file layout
 ffdba3f00e814b43f5e6b6f43e28a5eec8d9a738
+
+# Rename the remaining Ui locals from the H2 mapping (H2)
+be8f2e119d321dc99a1d8e0fa314ef6990add725
