@@ -1,0 +1,695 @@
+[
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.GetTargetPosition(int)",
+		"old": "result",
+		"new": "targetPosition",
+		"line": 82
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.Update()",
+		"old": "vector",
+		"new": "previousWorldPosition",
+		"line": 95
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.Update()",
+		"old": "vector2",
+		"new": "currentWorldPosition",
+		"line": 96
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.Update()",
+		"old": "num",
+		"new": "dragDelta",
+		"line": 98
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.Update()",
+		"old": "vector3",
+		"new": "dragStartWorldPosition",
+		"line": 100
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.Update()",
+		"old": "num2",
+		"new": "swipeDistance",
+		"line": 108
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.Update()",
+		"old": "page",
+		"new": "previousPage",
+		"line": 111
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.HandleTrackpad()",
+		"old": "flag",
+		"new": "swiped",
+		"line": 139
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.HandleTrackpad()",
+		"old": "num",
+		"new": "swipeDelta",
+		"line": 140
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.HandleTrackpad()",
+		"old": "num2",
+		"new": "worldDelta",
+		"line": 143
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/PageScroller.cs",
+		"member": "RiseAndSwine.Ui.PageScroller.HandleTrackpad()",
+		"old": "num3",
+		"new": "pageStep",
+		"line": 146
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.Awake()",
+		"old": "component",
+		"new": "spriteDatabase",
+		"line": 33
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.OnDestroy()",
+		"old": "component",
+		"new": "meshFilter",
+		"line": 40
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.Rebuild(SpriteData)",
+		"old": "num",
+		"new": "tileWidth",
+		"line": 58
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.Rebuild(SpriteData)",
+		"old": "num2",
+		"new": "tileHeight",
+		"line": 59
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.Rebuild(SpriteData)",
+		"old": "num3",
+		"new": "meshWidth",
+		"line": 60
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.Rebuild(SpriteData)",
+		"old": "num4",
+		"new": "meshHeight",
+		"line": 61
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "array",
+		"new": "vertices",
+		"line": 73
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "array2",
+		"new": "triangles",
+		"line": 74
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "array3",
+		"new": "uvCoordinates",
+		"line": 75
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num",
+		"new": "vertexIndex",
+		"line": 88
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num2",
+		"new": "tileWorldWidth",
+		"line": 93
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num3",
+		"new": "tileWorldHeight",
+		"line": 94
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num4",
+		"new": "pivotOffsetX",
+		"line": 95
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num5",
+		"new": "pivotOffsetY",
+		"line": 96
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num6",
+		"new": "tileX",
+		"line": 97
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "num7",
+		"new": "tileY",
+		"line": 98
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.CreateMesh(MeshFilter,int,int,SpriteData,int,int)",
+		"old": "uvs",
+		"new": "uvRect",
+		"line": 109
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/Panel.cs",
+		"member": "RiseAndSwine.Ui.Panel.GetUvs(int,int,SpriteData)",
+		"old": "result",
+		"new": "uvRect",
+		"line": 131
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.CreateDocument(GameObject,int)",
+		"old": "uidocument",
+		"new": "uiDocument",
+		"line": 31
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.PointScale(float,float)",
+		"old": "num",
+		"new": "scale",
+		"line": 42
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.PointScale(float,float)",
+		"old": "num2",
+		"new": "referenceDpi",
+		"line": 54
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Definition(Font,string)",
+		"old": "ex",
+		"new": "exception",
+		"line": 117
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Definition(Font,string)",
+		"old": "list",
+		"new": "fallbacks",
+		"line": 127
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Definition(Font,string)",
+		"old": "font2",
+		"new": "fallbackFont",
+		"line": 130
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Definition(Font,string)",
+		"old": "fontAsset2",
+		"new": "fallbackFontAsset",
+		"line": 131
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Asset(Font)",
+		"old": "ex",
+		"new": "exception",
+		"line": 156
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.CjkFontPaths(string)",
+		"old": "sc",
+		"new": "simplifiedChinese",
+		"line": 173
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.CjkFontPaths(string)",
+		"old": "tc",
+		"new": "traditionalChinese",
+		"line": 174
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.CjkFontPaths(string)",
+		"old": "ja",
+		"new": "japanese",
+		"line": 175
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Box()",
+		"old": "visualElement",
+		"new": "box",
+		"line": 209
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Tappable(Action)",
+		"old": "visualElement",
+		"new": "element",
+		"line": 270
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Scroller()",
+		"old": "visualElement",
+		"new": "viewportParent",
+		"line": 302
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Scroller()",
+		"old": "visualElement2",
+		"new": "child",
+		"line": 317
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.ScrollTo(ScrollView,float)",
+		"old": "num",
+		"new": "offset",
+		"line": 343
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.ApplyWheel(ScrollView)",
+		"old": "num",
+		"new": "delta",
+		"line": 373
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.IsShown(VisualElement)",
+		"old": "visualElement",
+		"new": "ancestor",
+		"line": 381
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "height",
+		"new": "trackHeight",
+		"line": 427
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "num",
+		"new": "contentHeight",
+		"line": 428
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "height2",
+		"new": "viewportHeight",
+		"line": 429
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "num2",
+		"new": "maxScroll",
+		"line": 430
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "flag",
+		"new": "barVisible",
+		"line": 431
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "num",
+		"new": "thumbTravel",
+		"line": 447
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.AddScrollBar(ScrollView,Color,Color)",
+		"old": "y",
+		"new": "pointerY",
+		"line": 456
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/RuntimeUi.cs",
+		"member": "RiseAndSwine.Ui.RuntimeUi.Captures(UIDocument,Vector3)",
+		"old": "visualElement",
+		"new": "picked",
+		"line": 529
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.Update()",
+		"old": "flag",
+		"new": "screenChanged",
+		"line": 19
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "flag",
+		"new": "screenSizeValid",
+		"line": 44
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "num",
+		"new": "cameraX",
+		"line": 62
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "gameObject",
+		"new": "hudCameraObject",
+		"line": 63
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "num2",
+		"new": "cameraWidth",
+		"line": 70
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "num3",
+		"new": "pixelScale",
+		"line": 71
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "edge",
+		"new": "leftEdge",
+		"line": 72
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "position",
+		"new": "newPosition",
+		"line": 73
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "num4",
+		"new": "cameraWidth",
+		"line": 79
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "num5",
+		"new": "pixelScale",
+		"line": 80
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "edge2",
+		"new": "rightEdge",
+		"line": 81
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/ScreenPlacement.cs",
+		"member": "RiseAndSwine.Ui.ScreenPlacement.PlaceHorizontal()",
+		"old": "position2",
+		"new": "newPosition",
+		"line": 82
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Pill(UiTheme,string,Color,Color,Color,Action)",
+		"old": "visualElement",
+		"new": "pill",
+		"line": 68
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.PressFeedback(VisualElement)",
+		"old": "up",
+		"new": "onPointerUp",
+		"line": 103
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Switch..ctor(UiTheme,bool,Action<bool>)",
+		"old": "num",
+		"new": "switchHeight",
+		"line": 125
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Switch..ctor(UiTheme,bool,Action<bool>)",
+		"old": "num2",
+		"new": "knobSize",
+		"line": 133
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Segmented..ctor(UiTheme,string[],int,Action<int>)",
+		"old": "visualElement",
+		"new": "item",
+		"line": 198
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Segmented.Set(int)",
+		"old": "flag",
+		"new": "isSelected",
+		"line": 232
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Segmented.Set(int)",
+		"old": "visualElement",
+		"new": "item",
+		"line": 233
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Slider..ctor(UiTheme,float,Func<float,string>,Action<float>)",
+		"old": "visualElement",
+		"new": "track",
+		"line": 267
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Slider..ctor(UiTheme,float,Func<float,string>,Action<float>)",
+		"old": "num",
+		"new": "knobSize",
+		"line": 283
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Slider.Refresh()",
+		"old": "num",
+		"new": "percent",
+		"line": 327
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Slider.Drag(Vector2)",
+		"old": "num",
+		"new": "newValue",
+		"line": 366
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Row(UiTheme,string,string,VisualElement)",
+		"old": "visualElement",
+		"new": "row",
+		"line": 406
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Row(UiTheme,string,string,VisualElement)",
+		"old": "visualElement2",
+		"new": "textColumn",
+		"line": 416
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Row(UiTheme,string,string,VisualElement)",
+		"old": "label",
+		"new": "titleLabel",
+		"line": 423
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UiControls.cs",
+		"member": "RiseAndSwine.Ui.UiControls.Row(UiTheme,string,string,VisualElement)",
+		"old": "label2",
+		"new": "descriptionLabel",
+		"line": 428
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.RebuildMesh()",
+		"old": "mf",
+		"new": "meshFilter",
+		"line": 50
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.ResetSize()",
+		"old": "texture",
+		"new": "mainTexture",
+		"line": 61
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.MapUVToTexture(int,int,int,int)",
+		"old": "array",
+		"new": "uvs",
+		"line": 80
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "num",
+		"new": "cellSize",
+		"line": 87
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "num2",
+		"new": "texelInset",
+		"line": 88
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "num3",
+		"new": "borderInset",
+		"line": 89
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "num4",
+		"new": "uMin",
+		"line": 90
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "num5",
+		"new": "vMin",
+		"line": 91
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "x",
+		"new": "uMax",
+		"line": 92
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CalculateUVs(int,int,int,int)",
+		"old": "y",
+		"new": "vMax",
+		"line": 93
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CreatePlane(MeshFilter,int,int)",
+		"old": "num",
+		"new": "halfWidth",
+		"line": 114
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.CreatePlane(MeshFilter,int,int)",
+		"old": "num2",
+		"new": "halfHeight",
+		"line": 115
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.UpdateCollider()",
+		"old": "component",
+		"new": "boxCollider",
+		"line": 149
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.UpdateCollider()",
+		"old": "z",
+		"new": "colliderDepth",
+		"line": 152
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.UpdateCollider()",
+		"old": "size",
+		"new": "colliderSize",
+		"line": 154
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.OnDrawGizmos()",
+		"old": "component",
+		"new": "meshFilter",
+		"line": 164
+	},
+	{
+		"file": "Assets/Scripts/Game/Ui/UnmanagedSprite.cs",
+		"member": "RiseAndSwine.Ui.UnmanagedSprite.OnDrawGizmos()",
+		"old": "texture",
+		"new": "mainTexture",
+		"line": 172
+	}
+]
