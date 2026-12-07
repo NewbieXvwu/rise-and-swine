@@ -1856,6 +1856,19 @@ internal static class SelfTest
 						level = "Level_01";
 						return true;
 					}
+					private static bool TryKey([SaveKey] string scene, out string level)
+					{
+						level = scene;
+						return true;
+					}
+					private static bool TryCatalogue(out string key)
+					{
+						key = ProgressKeys.Scrap;
+						return true;
+					}
+					private string InitOnly { get; init; } = "Level_01";
+					private string PrivateSet { get; private set; } = "Level_01";
+					// HOPS
 					public void Clean(string sceneName, int index)
 					{
 						Store.GetInt(ProgressKeys.Scrap);
@@ -1886,6 +1899,26 @@ internal static class SelfTest
 						var names = new System.Collections.Generic.List<string>();
 						names.Add(sceneName);
 						Store.GetInt(ProgressKeys.Level(names[0]));
+						if (TryKey(ProgressKeys.Scrap, out var keyed))
+						{
+							Store.GetInt(keyed);
+						}
+						TryCatalogue(out var catalogued);
+						Store.GetInt(catalogued);
+						string[] braced = { sceneName };
+						Store.GetInt(ProgressKeys.Level(braced[0]));
+						var sceneList = new System.Collections.Generic.List<string> { sceneName };
+						Store.GetInt(ProgressKeys.Level(sceneList[0]));
+						string[] keyArray = { ProgressKeys.Scrap };
+						Store.GetInt(keyArray[0]);
+						var keyList = new System.Collections.Generic.List<string> { ProgressKeys.Scrap };
+						Store.GetInt(keyList[0]);
+						var keyCounts = new System.Collections.Generic.Dictionary<string, int> { { ProgressKeys.Scrap, 1 } };
+						foreach (string counted in keyCounts.Keys)
+						{
+							Store.GetInt(counted);
+						}
+						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
 					{
@@ -1969,6 +2002,24 @@ internal static class SelfTest
 						Store.GetInt(grown[0]);
 						string[] sized = new string[1];
 						Store.GetInt(sized[0]);
+						if (TryText(out var textKey))
+						{
+							Store.GetInt(textKey);
+						}
+						Store.GetInt(ProgressKeys.Level(Same(Same("Level_01"))));
+						string[] bracedText = { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(bracedText[0]));
+						var textList = new System.Collections.Generic.List<string> { "Level_01" };
+						Store.GetInt(ProgressKeys.Level(textList[0]));
+						var keyText = new System.Collections.Generic.List<string> { "Scrap" };
+						Store.GetInt(keyText[0]);
+						Store.GetInt(ProgressKeys.Level(InitOnly));
+						Store.GetInt(ProgressKeys.Level(PrivateSet));
+						string nestedKey = ProgressKeys.Scrap;
+						string inner = sceneName;
+						((nestedKey, inner), other) = (("Scrap", sceneName), sceneName);
+						Store.GetInt(nestedKey);
+						Store.GetInt(ProgressKeys.Level(Hop0("Level_01")));
 					}
 				}
 				public sealed class SettingsData
@@ -1978,8 +2029,28 @@ internal static class SelfTest
 				}
 			}
 			""";
+		// A diamond of game methods, each calling the next twice: followed
+		// once per method and argument result, not once per path (2^20).
+		const int Hops = 20;
+		var hops = new StringBuilder();
+		for (var hop = 0; hop < Hops; hop++)
+		{
+			hops.Append($"\t\tprivate static string Hop{hop}(string s) => s.Length > 0 ? Hop{hop + 1}(s) : Hop{hop + 1}(s);\n");
+		}
+		hops.Append($"\t\tprivate static string Hop{Hops}(string s) => s;\n");
+		if (!source.Contains("\t\t// HOPS\n", StringComparison.Ordinal))
+		{
+			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
+		}
+		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var timer = System.Diagnostics.Stopwatch.StartNew();
 		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		s_breakages++;
+		if (timer.Elapsed > TimeSpan.FromSeconds(10))
+		{
+			failures.Add($"style save-key-source: the probe took {timer.Elapsed.TotalSeconds:0.0} s; a diamond of calls is followed once per path");
+		}
 		var expected = new Dictionary<string, string[]>
 		{
 			[SaveKeySources.SourceRule] =
@@ -2003,6 +2074,9 @@ internal static class SelfTest
 				"key family argument `m_names[sceneName]` of", "key family argument `Same(\"Level_01\")` of",
 				"key family argument `sceneName ?? \"Level_01\"` of", "key family argument `text` of",
 				"save key `tupled`", "save key `stored`", "save key `inserted[0]`", "save key `grown[0]`", "save key `sized[0]`",
+				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
+				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
+				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
