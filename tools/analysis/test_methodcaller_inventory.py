@@ -465,6 +465,36 @@ namespace RiseAndSwine.Ui
 """
 
 
+SCRIPT_E = "55555555555555555555555555555555"
+
+
+# A GameObject with a button (SCRIPT_A), a TestSubTarget (SCRIPT_E) and a
+# TestTarget (SCRIPT_B), in that order.
+GET_COMPONENT_PREFAB = """
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1
+GameObject:
+  m_Component:
+  - component: {fileID: 2}
+  - component: {fileID: 3}
+  - component: {fileID: 4}
+  m_Name: Root
+--- !u!114 &2
+MonoBehaviour:
+  m_GameObject: {fileID: 1}
+  m_Script: {fileID: 11500000, guid: SCRIPT_A, type: 3}
+--- !u!114 &3
+MonoBehaviour:
+  m_GameObject: {fileID: 1}
+  m_Script: {fileID: 11500000, guid: SCRIPT_E, type: 3}
+--- !u!114 &4
+MonoBehaviour:
+  m_GameObject: {fileID: 1}
+  m_Script: {fileID: 11500000, guid: SCRIPT_B, type: 3}
+"""
+
+
 DERIVED_ACTION = """
 using UnityEngine;
 
@@ -596,6 +626,18 @@ class VerifyTests(unittest.TestCase):
         action, _, reason = methodcaller_inventory.expected_action(code, methodcaller_inventory.press_actions(code), "TestHidingTarget", "Close")
         self.assertIsNone(action)
         self.assertIn("declared below TestTargetAction.m_target's type", reason)
+
+    def test_get_component_by_name_finds_the_first_subclass(self):
+        scripts = os.path.join(self.fixture.root, "Assets", "Scripts")
+        write(os.path.join(scripts, "TestSubTarget.cs"), "public class TestSubTarget : TestTarget\n{\n}\n")
+        meta(os.path.join(scripts, "TestSubTarget.cs"), SCRIPT_E)
+        documents = unity_yaml.parse_text(GET_COMPONENT_PREFAB.replace("SCRIPT_A", SCRIPT_A).replace("SCRIPT_B", SCRIPT_B).replace("SCRIPT_E", SCRIPT_E))
+        by_id = unity_yaml.document_by_id(documents)
+        guid_to_path, _ = unity_yaml.build_guid_index(self.fixture.root)
+        code = csharp_index.CodeIndex(self.fixture.root, ["Assets/Scripts/" + name for name in ("TestTarget.cs", "TestSubTarget.cs", "TestButton.cs")])
+        found, declaration = methodcaller_inventory._component_by_name(by_id, 1, "TestTarget", guid_to_path, code)
+        self.assertEqual((3, "TestSubTarget"), (found, declaration.simple))
+        self.assertEqual((0, None), methodcaller_inventory._component_by_name(by_id, 1, "Missing", guid_to_path, code))
 
     def test_a_migrated_prefab_missing_from_the_manifest_fails(self):
         with open(self.second, "w", encoding="utf-8", newline="\n") as handle:

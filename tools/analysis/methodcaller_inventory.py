@@ -1233,6 +1233,30 @@ def _scalar(canonical: str, value: str) -> Optional[str]:
     return None
 
 
+def _component_by_name(
+    by_id: Dict[int, unity_yaml.Document],
+    gameobject_id: int,
+    name: str,
+    guid_to_path: Dict[str, str],
+    code: csharp_index.CodeIndex,
+) -> Tuple[int, Optional[csharp_index.TypeDeclaration]]:
+    """The component GameObject.GetComponent(name) returns, and its class.
+
+    The first component, in the GameObject's order, whose script class is
+    called ``name`` or derives from a class called that: GetMoreScrapPopup's
+    TextDialog is a GetMoreScrapDialog.
+    """
+    gameobject = by_id.get(gameobject_id)
+    items = gameobject.child("m_Component") if gameobject is not None else None
+    for item in items.items if items is not None else []:
+        component = by_id.get(unity_yaml.file_id((item.child("component") or item).value))
+        guid = script_guid(component) if component is not None else None
+        declaration = code.primary_type(guid_to_path[guid]) if guid in guid_to_path else None
+        if declaration is not None and code.is_a(declaration, name):
+            return component.file_id, declaration
+    return 0, None
+
+
 def _argument_problems(
     code: csharp_index.CodeIndex,
     action_info: PressActionInfo,
@@ -1398,9 +1422,13 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
             if entry["State"] != "migrated":
                 problems.append(f"{where}: unknown state {entry['State']}")
                 continue
-            expected, expected_kind, reason = expected_action(code, actions, old_component, old_method)
+            found_id, found_type = _component_by_name(old_by_id, old_target, old_component, guid_to_path, code)
+            if found_type is None:
+                problems.append(f"{where}: at {base}, the GameObject {old_target} has no {old_component}, nor a subclass of it")
+                continue
+            expected, expected_kind, reason = expected_action(code, actions, found_type.simple, old_method)
             if expected is None:
-                problems.append(f"{where}: {old_component}.{old_method} at {base} maps to no action: {reason}")
+                problems.append(f"{where}: {old_component}.{old_method} at {base} (a {found_type.simple}) maps to no action: {reason}")
                 continue
             action = context.document(action_id)
             if action_id != entry["ActionFileId"] or action is None:
@@ -1416,11 +1444,11 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
             target = context.document(target_id)
             if target_id != entry["TargetFileId"] or target is None:
                 problems.append(f"{where}: m_target is {target_id}, the manifest says {entry['TargetFileId']}")
-            else:
-                if _stem(guid_to_path, script_guid(target)) != entry["Component"]:
-                    problems.append(f"{where}: m_target is a {_stem(guid_to_path, script_guid(target)) or '?'}, the MethodCaller named {entry['Component']}")
-                if unity_yaml.file_id(target.child_value("m_GameObject")) != old_target:
-                    problems.append(f"{where}: m_target is not on the GameObject the MethodCaller targeted")
+            elif target_id != found_id:
+                problems.append(
+                    f"{where}: m_target is {target_id}, a {_stem(guid_to_path, script_guid(target)) or '?'}; GetComponent(\"{old_component}\") "
+                    f"on the GameObject the MethodCaller targeted finds {found_id}, a {found_type.simple}"
+                )
             kind = action.child("m_kind")
             stored_kind = kind.value.strip() if kind is not None else None
             if entry["Kind"] != expected_kind:
@@ -1431,7 +1459,7 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
                 problems.append(f"{where}: the action has an m_kind, but {expected.declaration.simple} has no Kind")
             problems.extend(
                 f"{where}: {problem}"
-                for problem in _argument_problems(code, expected, old_component, old_method, old_caller, action, entry.get("Arguments", []))
+                for problem in _argument_problems(code, expected, found_type.simple, old_method, old_caller, action, entry.get("Arguments", []))
             )
         for document in context.documents:
             for _, node in find_methodcaller_mappings(document):

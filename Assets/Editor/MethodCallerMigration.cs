@@ -484,9 +484,11 @@ namespace RiseAndSwine.EditorTools
 				return null;
 			}
 			Mapping mapping = mappings[0];
-			// GetComponent(string) as PrepareCall calls it: the first component
-			// with that class name.
-			Component found = target.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == component);
+			// The component PrepareCall finds, with the same call. It also
+			// returns a subclass of the named class (GetMoreScrapPopup's
+			// TextDialog is a GetMoreScrapDialog), so the class name alone
+			// does not say which component that is.
+			Component found = target.GetComponent(component);
 			if (found == null)
 			{
 				errors.Add(owner + ": " + pair + ": " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform) + " has no " + component);
