@@ -22,12 +22,14 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// StaticState; tools/namecheck checks that every mutable static member is
 	/// reset or listed in tools/namecheck/static-state.txt with a reason).
 	///
-	/// The first session starts with a domain reload and records every static
-	/// field of the game's own code that the list does not name. Back in Edit
-	/// mode the test writes a different value into each, then starts a second
-	/// session without a domain reload. Each field must hold what it held after
-	/// the reload: the same value, a new object instead of the one written, or
-	/// a collection of the same size.
+	/// Both sessions start without a domain reload, the first right after a
+	/// script reload, so it starts from a fresh domain on 6.7 and on 6.8 alike.
+	/// It records every static field of the game's own code that the list does
+	/// not name. Back in Edit mode the test writes a different value into each,
+	/// then starts the second session. Each field must hold what it held in the
+	/// fresh one: the same value; for a reference, the same nullness and not the
+	/// object written; a collection of the same size; a keyed table without the
+	/// key written.
 	/// </summary>
 	public sealed class StaticStateResetTests
 	{
@@ -55,11 +57,16 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				SessionState.SetInt(OptionsKey, (int)EditorSettings.enterPlayModeOptions);
 				SessionState.SetInt(PhaseKey, 1);
 				EditorSettings.enterPlayModeOptionsEnabled = true;
-				EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.None;
-				EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-				// The domain reload loses this iterator's locals; it resumes below.
-				yield return new EnterPlayMode();
+				EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
+				// A fresh domain for the first session. From Unity 6.8 entering
+				// Play mode cannot reload it, but a script reload still does.
+				// The reload loses this iterator's locals; it resumes below.
+				EditorUtility.RequestScriptReload();
+				yield return new WaitForDomainReload();
 			}
+
+			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+			yield return new EnterPlayMode(expectDomainReload: false);
 
 			List<Slot> slots = Slots(Listed());
 			foreach (Slot slot in slots)
@@ -89,7 +96,6 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				m_written.Add((slot.Field, slot.Fresh));
 			}
 
-			EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			yield return new EnterPlayMode(expectDomainReload: false);
 
@@ -172,7 +178,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 						string member = MemberName(field);
 						if (member == null || field.IsLiteral || field.IsDefined(typeof(ThreadStaticAttribute), false)
 							|| field.FieldType.IsPointer || field.FieldType.IsByRefLike || listed.Contains(typeKey + "." + member)
-							|| field.IsInitOnly && !Collection(field.FieldType))
+							|| field.IsInitOnly && !Collection(field.FieldType) && !KeyedTable(field.FieldType))
 						{
 							continue;
 						}
@@ -220,6 +226,10 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			return field.IsDefined(typeof(CompilerGeneratedAttribute), false) ? null : field.Name;
 		}
 
+		// A table with no Count, such as ConditionalWeakTable: probed with a key.
+		private static bool KeyedTable(Type type) => !Collection(type) && Adder(type) is MethodInfo add && add.GetParameters().Length == 2
+			&& type.GetMethod("TryGetValue") != null;
+
 		private static bool Collection(Type type) => !type.IsArray && Adder(type) != null && type.GetProperty("Count") != null;
 
 		private static MethodInfo Adder(Type type) => type.GetMethods(BindingFlags.Instance | BindingFlags.Public)
@@ -242,6 +252,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 			private object m_written;
 			private int m_freshCount = -1;
+			private object m_key;
 
 			// A collection is compared by size: a reset may empty it with Clear
 			// rather than replace it.
@@ -268,6 +279,10 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 						return false;
 					}
 					add.Invoke(Fresh, arguments);
+					if (KeyedTable(Fresh.GetType()))
+					{
+						m_key = arguments[0];
+					}
 					return true;
 				}
 				if (!TryOther(Field.FieldType, Fresh, out m_written))
@@ -281,6 +296,12 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			public string Stale()
 			{
 				object current = Field.GetValue(null);
+				if (m_key != null)
+				{
+					var arguments = new[] { m_key, null };
+					return current != null && (bool)current.GetType().GetMethod("TryGetValue").Invoke(current, arguments)
+						? "still holds the entry the last session added" : null;
+				}
 				if (IsCollection)
 				{
 					if (current == null)
@@ -298,7 +319,12 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				{
 					return Equals(current, Fresh) ? null : $"is {Describe(current)}, {Describe(Fresh)} after a domain reload";
 				}
-				return ReferenceEquals(current, m_written) ? "still holds the object the last session left" : null;
+				if (ReferenceEquals(current, m_written))
+				{
+					return "still holds the object the last session left";
+				}
+				return (current == null) == (Fresh == null) ? null
+					: $"is {(current == null ? "null" : "set")}, {(Fresh == null ? "null" : "set")} after a domain reload";
 			}
 
 			private static int Count(object collection) => (int)collection.GetType().GetProperty("Count").GetValue(collection);

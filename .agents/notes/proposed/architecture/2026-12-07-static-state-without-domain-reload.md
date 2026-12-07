@@ -6,7 +6,7 @@ Status: proposed
 
 Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity 的 CoreCLR 升级指南；`spike/unity7-evidence` 分支上的 Unity 7.0 主线笔记 `2026-12-05-unity7-mainline.md` 记了这一点）。静态字段从此不会在两次 Play 之间自动清空。游戏靠域重载清静态状态：[Unity 6.7 下进入 Play 模式必须重载脚本域](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)记录过，不重载时 `SingletonSpawner.spawnDone` 留着上一轮的 `true`，单例不再生成，第二次进 Play 模式卡在开屏。
 
-实测范围（Roslyn，按 Editor 的编译符号解析 `Assets/Scripts` 下 `Editor` 文件夹以外的第一方代码，不含 vendored）：114 个文件里有 374 个可变静态成员。可变静态成员指非 `const` 的静态字段、静态自动属性和静态字段式事件；值类型、字符串、委托的 readonly 字段（及只读自动属性）初始化后改不了，不算。Project Auditor 报的 233 个只数字段，不数自动属性、事件和 `TestSupport`。
+实测范围（Roslyn，按 Editor 的编译符号解析 `Assets/Scripts` 下 `Editor` 文件夹以外的第一方代码，不含 vendored）：114 个文件里有 371 个可变静态成员。可变静态成员指非 `const` 的静态字段、静态自动属性和静态字段式事件；值类型、字符串、委托的 readonly 字段（及只读自动属性）初始化后改不了，不算。Project Auditor 报的 233 个只数字段，不数自动属性、事件和 `TestSupport`。
 
 另一类同源问题：`[RuntimeInitializeOnLoadMethod]` 方法每次进 Play 模式都会运行，而引擎的静态事件（`SceneManager.sceneLoaded`、`EditorApplication.playModeStateChanged`）不随域重载以外的任何时机清空。`GuiManager.RegisterSceneCounter` 和 `CjkFontFallback.RegisterSceneHook` 订阅的是匿名委托，`WorldTextFontFallbacks.Install` 没有先退订，不重载时每进一次 Play 模式就多订一份。
 
@@ -26,7 +26,7 @@ Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity �
 private static void ResetStatics()
 ```
 
-方法体只有顶层的 `member = value;` 和 `member.Clear();`。按类型分组是因为私有字段只有本类型能写，而且下面的"初始化器只造值"规则也按类型判断。目前 276 个成员有重置，分布在 85 个文件里。
+方法体只有顶层的 `member = value;`、`member.Clear();`，以及先 `-=` 再 `+=` 的一对事件订阅（每个会话恰好订阅一次）；别的语句（调用、条件、日志）都会让新域里的启动多做一件事，检查拒绝。按类型分组是因为私有字段只有本类型能写，而且下面的"初始化器只造值"规则也按类型判断。目前 275 个成员有重置，分布在 85 个文件里。
 
 重置在 Play 模式开始时运行，早于任何场景加载。有域重载时，这一刻静态字段刚由类型初始化器设好，重置写入的是同一组值，所以没有效果。为此：
 
@@ -42,12 +42,12 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 
 ### 不重置的成员要列出来并写理由
 
-`tools/namecheck/static-state.txt` 按源文件分节，每行 `member<TAB>kind<TAB>reason`，98 条：
+`tools/namecheck/static-state.txt` 按源文件分节，每行 `member<TAB>kind<TAB>reason`，96 条：
 
-- `const`（69）：初始化后从不赋值（检查保证），内容也不改，例如查表、反射查找、设置键名。
+- `const`（66）：初始化后从不赋值（检查保证），内容也不改，例如查表、反射查找、设置键名。
 - `cache`（10）：只由代码和资源算出，两次 Play 之间不变，旧值等于新算的值，例如 `ObjectDeserializer.s_legacyNames`、静态构造函数从 `Resources` 读出的 `LootCrateRewards` 表。
 - `cleared`（16）：游戏代码在每次读取之前自己放回，检查看不出来，理由里写明在哪，例如 `GraphicsOptions` 的 11 个选项对象由它登记的重置调用 `Unload`。
-- `domain`（3）：必须活过 Play 模式，例如 `StaticState.s_resets`（静态构造函数不会再跑，登记丢了就再也清不到）、镜像 `SessionState` 的 `AudioOutput.s_silentMode`、跟随渲染器特性资源 `Create`/`Dispose` 的 `RcasRendererFeature.Available`。
+- `domain`（4）：必须活过 Play 模式，例如 `CjkFontFallback.s_originalNames`（两次 Play 之间仍加载着的字体保留着改过的 `fontNames`，清掉记录，下一次会把改过的顺序当成原始顺序再追加新语言的字体）、 `StaticState.s_resets`（静态构造函数不会再跑，登记丢了就再也清不到）、镜像 `SessionState` 的 `AudioOutput.s_silentMode`、跟随渲染器特性资源 `Create`/`Dispose` 的 `RcasRendererFeature.Available`。
 
 拿不准的一律重置：清掉一个缓存只是重新算一次，留下一份旧状态却可能让第二次 Play 出错。
 
@@ -56,7 +56,7 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 `tools/namecheck/StaticStateChecks.cs` 用 Roslyn 绑定（`StyleUnityApi.cs` 桩），每次 `tools/check.py` 都跑：
 
 - 每个可变静态成员要么有重置，要么在列表里；列了又重置、列了不存在的成员、重置了两次都报错。
-- 重置的写法、位置和类型初始化器按上面的规则检查。
+- 重置的写法、位置和类型初始化器按上面的规则检查；`Clear()` 只认基础类库集合，且构造函数只带容量或比较器（带集合参数的构造函数会预先填入元素，清空就改了新域的初始状态）。
 - 列为 `const` 的成员在 `Assets/` 任何地方被赋值、自增或按 `ref` 传出都报错。
 - Editor 加载钩子（`[InitializeOnLoadMethod]`、`[DidReloadScripts]`、`[InitializeOnLoad]` 类的静态构造函数）和其他 `SubsystemRegistration` 方法不能写被重置的成员：有域重载时它们先于重置运行，重置会把它们写的值抹掉。
 - `[RuntimeInitializeOnLoadMethod]` 方法不能订阅 lambda，每个 `event += Handler;` 之前要有同一方法里的 `event -= Handler;`。
@@ -66,7 +66,7 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 
 ### 运行时测试
 
-`StaticStateResetTests.SecondPlaySessionWithoutDomainReloadStartsFresh`（`Assets/Tests/PlayModeSmoke/Editor/`）在空场景里先带域重载进一次 Play 模式，记下第一方命名空间里每个没列出的静态字段（含自动属性的后备字段、事件的委托字段、有 `Clear` 重置的只读集合）。回到 Edit 模式后给每个字段写一个新会话不可能有的值：布尔取反、数和枚举加 3、字符串加后缀、引用换成一个不跑构造函数造出的对象、委托换成编译出的空委托、集合多加一项。再加一个封闭的 `Singleton<T>` 和一个事件类型的处理器。然后关掉域重载（`EditorSettings.enterPlayModeOptions = DisableDomainReload`）第二次进 Play 模式，要求每个字段回到第一次的值、引用不再是写进去的对象、委托里没有写进去的处理器、集合大小和第一次相同。`TearDown` 还原 Play 模式选项，并把没清掉的字段放回第一次的值。
+`StaticStateResetTests.SecondPlaySessionWithoutDomainReloadStartsFresh`（`Assets/Tests/PlayModeSmoke/Editor/`）先请求一次脚本重载（`EditorUtility.RequestScriptReload` + `WaitForDomainReload`），得到新域，再不重载进入第一次 Play 模式：6.8 起进 Play 模式不能重载，脚本重载仍然可以，所以测试在 6.7 和 6.8 上都能跑。在空场景里记下第一方命名空间里每个没列出的静态字段（含自动属性的后备字段、事件的委托字段、有 `Clear` 重置的只读集合）。回到 Edit 模式后给每个字段写一个新会话不可能有的值：布尔取反、数和枚举加 3、字符串加后缀、引用换成一个不跑构造函数造出的对象、委托换成编译出的空委托、集合多加一项。再加一个封闭的 `Singleton<T>` 和一个事件类型的处理器。两次都设 `EditorSettings.enterPlayModeOptions = DisableDomainReload`。第二次进 Play 模式后，要求每个字段回到第一次的值：引用的有无与第一次相同且不再是写进去的对象，委托里没有写进去的处理器，集合大小和第一次相同，没有 `Count` 的键表（`AudioOutput.s_playback` 的 `ConditionalWeakTable`）查不到写进去的键。`TearDown` 还原 Play 模式选项，并把没清掉的字段放回第一次的值。
 
 写值放在两次 Play 之间的 Edit 模式里，而不是第一次 Play 的结尾：那时没有游戏对象在跑 `Update`/`OnDestroy`，`Application.quitting` 之类的退出回调也已经跑完，不会读到写进去的值。
 
@@ -94,6 +94,7 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 
 - 检查只认直接写入。Editor 钩子调用的方法里再写静态字段，或者游戏代码在实例方法里订阅引擎静态事件却不退订，都看不出来；后者不重载时同样会累积。
 - `cache`、`cleared`、`domain` 的理由靠人审；运行时测试跳过这些成员，只证明没列出的都清掉了。
+- `cache` 假设资源在两次 Play 之间不变。只改资源（例如改 `rawAppConfig.bytes` 再导入）不重载脚本域，`LootCrateRewards` 和 `AlienCustomizationManager` 在静态构造函数里从它建的表就仍是旧的；在 6.7 的每次重载下这类改动下次 Play 就生效。要么让这两张表每个会话首次使用时重建（会改动经济系统的初始化时机），要么改了配置后重载脚本；关掉域重载之前要定下来。
 - 运行时测试假设两次 Play 在空场景里启动的路径相同。若以后启动钩子在空场景里写入随时间变化的值（`Time.realtimeSinceStartup`），测试会把它报成没清掉；那时要把比较改成"不是写进去的值"，不能把字段加进列表了事。
 - 登记方式的六个类型加了静态构造函数（`Singleton<T>` 的每个封闭类型都有一个），IL2CPP 对它们的静态访问多一次初始化检查；严格回放的逐位相同是这一点的验收。
 - 只在 Editor 编译符号下解析：在 Editor 里切到 iOS 之类的构建目标时，`#if UNITY_IOS` 里的静态状态检查不到。
