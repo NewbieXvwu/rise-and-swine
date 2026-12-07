@@ -151,6 +151,53 @@ internal static class SelfTest
 				() => File.Delete(vendorProbe),
 				"MentalTools/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
 
+			// The third-party assemblies hold vendored code only and depend on no
+			// first-party assembly.
+			var e2dFolder = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp");
+			var gameInVendor = Path.Combine(e2dFolder, "SelfTestGameInVendor.cs");
+			Check(
+				fixture,
+				failures,
+				"put game code in the e2d terrain's assembly",
+				() => File.WriteAllText(gameInVendor, "public class SelfTestGameInVendor\n{\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(gameInVendor),
+				"Assets/Scripts/Assembly-CSharp/SelfTestGameInVendor.cs: RiseAndSwine.ThirdParty.E2d compiles it, but it is not vendored code");
+			var mentalDefinition = Path.Combine(e2dFolder, "MentalTools/RiseAndSwine.ThirdParty.MentalTools.asmdef");
+			var messagesGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Messages/RiseAndSwine.Messages.asmdef.meta"))
+				.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
+			foreach (var reference in new[] { "RiseAndSwine.Messages", "GUID:" + messagesGuid })
+			{
+				Check(
+					fixture,
+					failures,
+					$"make MentalTools reference {reference}",
+					() => Replace(mentalDefinition, "\"references\": []", $"\"references\": [\"{reference}\"]"),
+					Restorer(mentalDefinition),
+					"RiseAndSwine.ThirdParty.MentalTools.asmdef: references RiseAndSwine.Messages; third-party code must not depend on first-party code");
+			}
+			var referenceFolder = Path.Combine(fixture, ProbeFolder, "IntoVendor");
+			Check(
+				fixture,
+				failures,
+				"compile game code into the e2d terrain's assembly with an assembly reference",
+				() =>
+				{
+					Directory.CreateDirectory(referenceFolder);
+					File.WriteAllText(Path.Combine(referenceFolder, "Into.asmref"), "{\n    \"reference\": \"RiseAndSwine.ThirdParty.E2d\"\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(Path.Combine(referenceFolder, "SelfTestInto.cs"), "public class SelfTestInto\n{\n}\n", new UTF8Encoding(false));
+				},
+				() => Directory.Delete(referenceFolder, recursive: true),
+				"NameCheckProbes/IntoVendor/SelfTestInto.cs: RiseAndSwine.ThirdParty.E2d compiles it, but it is not vendored code");
+			var e2dDefinition = Path.Combine(e2dFolder, "RiseAndSwine.ThirdParty.E2d.asmdef");
+			var e2dText = File.ReadAllText(e2dDefinition);
+			Check(
+				fixture,
+				failures,
+				"remove the e2d terrain's assembly definition",
+				() => File.Delete(e2dDefinition),
+				() => File.WriteAllText(e2dDefinition, e2dText, new UTF8Encoding(false)),
+				"0 assembly definitions are named RiseAndSwine.ThirdParty.E2d");
+
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
 				fixture,
@@ -305,7 +352,7 @@ internal static class SelfTest
 				() => RemoveLevel(fixture),
 				$"level-init-reads: template {SelfTestTemplateGuid} is no prefab under Assets");
 
-			var unseenBase = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestUnseenBase.cs");
+			var unseenBase = Path.Combine(fixture, ProbeFolder, "SelfTestUnseenBase.cs");
 			Check(
 				fixture,
 				failures,

@@ -72,6 +72,9 @@ RULES = {
 # code write the files. The other project settings (EditorSettings among
 # them) are not listed: the pilot's double bake (RebakingThePilotChangesNoFile)
 # runs in every Unity check and sees a setting that changes what a bake writes.
+# An assembly definition under Assets/Scripts decides which assembly the
+# scripts the bakes are made of compile into, and Unity writes that assembly
+# into each component's m_EditorClassIdentifier.
 LEVEL_BAKE_PREFIXES = ("Assets/Editor/LevelBake/", "Assets/LevelBaked/", "Assets/Resources/levels/", "Assets/Tests/LevelBake/")
 LEVEL_BAKE_FILES = {
     "Assets/Scripts/Game/Levels/BakedLevel.cs",
@@ -123,6 +126,8 @@ def level_bake_inputs(path=None):
 def level_bake_affected(path, inputs):
     asset = path[: -len(".meta")] if path.endswith(".meta") else path
     if asset.startswith(LEVEL_BAKE_PREFIXES) or asset in LEVEL_BAKE_FILES:
+        return True
+    if asset.startswith("Assets/Scripts/") and asset.endswith((".asmdef", ".asmref")):
         return True
     if inputs is None:
         # No list: any prefab, script or level data could be an input.
