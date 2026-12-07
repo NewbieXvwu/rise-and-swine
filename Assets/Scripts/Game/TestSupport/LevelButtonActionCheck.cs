@@ -60,11 +60,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				bool isStarLevel = LevelInfo.IsStarLevel(selector.EpisodeIndex, index);
 				expected.SetMethod(selector, (!isStarLevel) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
-				if (index == 0 && GameProgress.GetInt(selector.OpeningCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+				if (index == 0 && GameProgress.GetInt(ProgressKeys.CutscenePlayed(selector.OpeningCutscene), 0, GameProgress.Location.Local, null) == 0)
 				{
 					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
 				}
-				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && GameProgress.GetInt(selector.MidCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(selector.MidCutscene), 0, GameProgress.Location.Local, null) == 0)
 				{
 					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
 				}

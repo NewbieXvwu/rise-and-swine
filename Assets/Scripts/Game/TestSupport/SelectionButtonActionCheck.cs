@@ -222,7 +222,7 @@ namespace RiseAndSwine.TestSupport
 			if (levelIndex > 0)
 			{
 				RaceLevels.LevelData previous = selector.m_raceLevels.Levels[levelIndex - 1];
-				if (GameProgress.GetRaceLevelUnlocked(previous.m_identifier) && GameProgress.GetInt(previous.SceneName + "_stars", 0, GameProgress.Location.Local, null) > 0)
+				if (GameProgress.GetRaceLevelUnlocked(previous.m_identifier) && GameProgress.GetInt(ProgressKeys.LevelStars(previous.SceneName), 0, GameProgress.Location.Local, null) > 0)
 				{
 					previousLevelCleared = true;
 				}

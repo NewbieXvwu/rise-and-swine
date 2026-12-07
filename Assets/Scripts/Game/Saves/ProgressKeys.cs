@@ -56,6 +56,9 @@
 
 		public static string BestTime(string levelName) => levelName + "_time";
 
+		// Whether a cutscene has been watched, by the cutscene's scene name.
+		public static string CutscenePlayed(string cutscene) => cutscene + "_played";
+
 		public static string Challenge(string levelName, int challengeNumber) => levelName + "_challenge_" + challengeNumber;
 
 		public static string RowUnlockStarEffect(int episodeIndex, int row) => string.Concat(new object[] { "star_effect_ep_", episodeIndex, "_row_", row });
