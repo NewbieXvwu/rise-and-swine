@@ -18,6 +18,8 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 	/// moves that frame after it). The
 	/// output of each run is written to Library/Samples/AutoBuildLevel.txt.
 	/// </summary>
+	[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+	[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 	public sealed class AutoBuildSampleTests
 	{
 		private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;

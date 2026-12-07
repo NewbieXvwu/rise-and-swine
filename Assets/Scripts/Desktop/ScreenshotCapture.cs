@@ -167,10 +167,10 @@ namespace RiseAndSwine.Desktop
 				HatchManager.SkipOnlineLoginForTests = true;
 				NetworkManager.SkipNetworkChecksForTests = true;
 				// The settings popup shows the install ID as the support ID, new
-				// in every fresh run; offline, a fixed one keeps the text the same.
+				// in every fresh run; offline, a fixed one keeps the text the same
+				// in-memory without writing Editor or user PlayerPrefs.
 				// Never online: every run would log into one shared guest account.
-				PlayerPrefs.SetString(PrefsKeys.HatchInstallId, "0123456789abcdef0123456789abcdef");
-				PlayerPrefs.Save();
+				InstallId.SetAutomationOverride("0123456789abcdef0123456789abcdef");
 			}
 #endif
 			capture.m_directory = fullDirectory;
@@ -307,6 +307,7 @@ namespace RiseAndSwine.Desktop
 			{
 				HatchManager.SkipOnlineLoginForTests = previous.skipLogin;
 				NetworkManager.SkipNetworkChecksForTests = previous.skipNetworkChecks;
+				InstallId.SetAutomationOverride(null);
 			}
 			if (m_restoresDataSource)
 			{

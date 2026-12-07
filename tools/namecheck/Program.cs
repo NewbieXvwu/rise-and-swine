@@ -161,6 +161,7 @@ internal static class Program
 		model.Check = "";
 		ReflectionSites.Run(root, problems);
 		SaveDirectoryChecks.Run(root, problems);
+		PlayerPrefsChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
 		FloatMathChecks.Run(root, problems);

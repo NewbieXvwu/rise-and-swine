@@ -2,15 +2,26 @@ using System;
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
+using RiseAndSwine.ModLoader;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 public sealed class WheelTeardownTests
 {
+	private const string PrevAutomationKey = "RiseAndSwine.WheelTeardownTests.PrevAutomation";
+
+	[TearDown]
+	public void CleanupSessionState()
+	{
+		ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
+	}
+
 	[UnityTest]
 	public IEnumerator ClosingTheInitializedWheelDuringTeardown()
 	{
+		ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 		yield return new EnterPlayMode();
 
