@@ -73,7 +73,7 @@ namespace RiseAndSwine.Menus
 		protected override void OnActivate()
 		{
 			base.OnActivate();
-			EventManager.Send(new GadgetControlEvent(m_partType, m_direction));
+			EventManager.Send(new GadgetControlEvent(LegacyPartIds.ToId(m_partType), m_direction));
 		}
 
 		private void OnEnable()

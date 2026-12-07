@@ -871,7 +871,10 @@ namespace RiseAndSwine.Levels
 
 		public void ReceiveGadgetControlEvent(GadgetControlEvent data)
 		{
-			ContraptionRunning.ActivatePartType(data.partType, data.direction);
+			// Contraption still activates parts by type until I2-5b of the
+			// resource IDs note; an ID without one (a mod's part) is Unknown.
+			LegacyPartIds.TryToLegacy(data.partId, out BasePart.PartType partType);
+			ContraptionRunning.ActivatePartType(partType, data.direction);
 		}
 
 		public void PlaceBuildArea()
@@ -1437,11 +1440,11 @@ namespace RiseAndSwine.Levels
 						if (m_autoBuildIndex < m_autoBuildData.ContraptionDatasetList.Count)
 						{
 							ContraptionDataset.ContraptionDatasetUnit datasetUnit = m_autoBuildData.ContraptionDatasetList[m_autoBuildIndex];
-							ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc((BasePart.PartType)datasetUnit.partType);
+							ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc(LegacyPartIds.ToId(datasetUnit.partType));
 							if (partDesc != null)
 							{
 								partDesc.useCount++;
-								EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+								EventManager.Send(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 							}
 							m_autoBuildPart = partDesc;
 							m_dragIcon = Instantiate<GameObject>(partDesc.part.m_constructionIconSprite.gameObject, new Vector3(1000f, 0f, 0f), Quaternion.identity);

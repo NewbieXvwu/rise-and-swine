@@ -491,13 +491,15 @@ namespace RiseAndSwine.Parts
 			m_partPlacementTime = Time.time;
 			m_partPlacementPosition = data.position;
 			m_partPlaced = true;
-			m_placedPartType = data.partType;
+			// The reactions are still looked up by part type until I2-5a of the
+			// resource IDs note; an ID without one (a mod's part) is Unknown.
+			LegacyPartIds.TryToLegacy(data.partId, out m_placedPartType);
 		}
 
 		private void ReceivePartRemovedEvent(PartRemovedEvent data)
 		{
 			m_partRemoved = true;
-			m_removedPartType = data.partType;
+			LegacyPartIds.TryToLegacy(data.partId, out m_removedPartType);
 		}
 
 		private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
