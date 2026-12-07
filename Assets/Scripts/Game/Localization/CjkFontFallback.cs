@@ -98,10 +98,12 @@ namespace RiseAndSwine.Localization
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			CjkFontFallback.s_originalNames.Clear();
 			CjkFontFallback.s_locale = null;
 		}
 
+		// The names each font had before this class first added fallbacks. Not
+		// reset: a font that stays loaded between Play sessions keeps the
+		// names it was given, so only this record knows its original order.
 		private static readonly Dictionary<Font, string[]> s_originalNames = new Dictionary<Font, string[]>();
 
 		private static string s_locale;
