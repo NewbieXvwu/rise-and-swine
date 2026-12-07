@@ -135,20 +135,17 @@ namespace UnityEngine
 	/// bodies, a declared name (`class Animation`, a property named Animation)
 	/// refers to nothing; any other `Animation` there is bound, and when one
 	/// refers to the type or does not bind, every file is bound, as before.
+	/// That covers aliases: a using alias's target is outside any body, so an
+	/// alias of the type, global or not, in any file, binds every file.
 	/// </summary>
 	private static Func<SyntaxTree, bool> FilesToBind(Compilation compilation, IEnumerable<SyntaxTree> trees)
 	{
 		var spelled = new HashSet<SyntaxTree>();
 		foreach (SyntaxTree tree in trees)
 		{
-			// An identifier spells Animation as itself or with escapes
-			// (`\u0041nimation`); a file with neither has no such token.
-			string text = tree.GetText().ToString();
-			if (!text.Contains("Animation", StringComparison.Ordinal) && !text.Contains(@"\u", StringComparison.Ordinal))
-			{
-				continue;
-			}
 			SemanticModel? semantic = null;
+			// The token's value, not the file's text: `\U00000041nimation` and
+			// `@Animation` spell it too.
 			foreach (SyntaxToken token in tree.GetRoot().DescendantTokens())
 			{
 				if (!token.IsKind(SyntaxKind.IdentifierToken) || token.ValueText != "Animation")

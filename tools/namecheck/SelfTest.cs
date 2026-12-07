@@ -235,6 +235,35 @@ internal static class SelfTest
 				// the alias's target
 				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
 				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			// A name spelled with an escape is still the name: neither file's
+			// text (names included) contains "Animation" or "\u".
+			var legacyClipProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipProbe.cs");
+			var legacyClipUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipUser.cs");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias spelled with a \\U escape in another file",
+				() =>
+				{
+					File.WriteAllText(legacyClipProbe, "global using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyClipUser, "public class SelfTestLegacyClipUser\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyClipProbe);
+					File.Delete(legacyClipUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyClipUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a file's own alias spelled with a \\U escape",
+				() => File.WriteAllText(legacyClipProbe, "using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\npublic class SelfTestLegacyClipProbe\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyClipProbe),
+				// the alias's target and the field
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:4: uses UnityEngine.Animation 2 time(s)");
 
 			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
 			Check(
