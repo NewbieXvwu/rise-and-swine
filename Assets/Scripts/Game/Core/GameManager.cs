@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
@@ -851,6 +852,8 @@ namespace RiseAndSwine.Core
 		private void Awake()
 		{
 			SetAsPersistant();
+			// Before anything can look a part up by ID (resource IDs note, I2-4).
+			PartRegistry.Initialize(m_gameData);
 			if (Bundle.initialized)
 			{
 				gameData.commonAudioCollection.Initialize();

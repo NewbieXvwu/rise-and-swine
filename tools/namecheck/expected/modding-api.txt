@@ -1,4 +1,4 @@
-version 0.2.0
+version 0.2.1
 class RiseAndSwine.Modding.AnimationPlayback | base | UnityEngine.MonoBehaviour
 class RiseAndSwine.Modding.AnimationPlayback | member | public AnimationPlayback()
 class RiseAndSwine.Modding.AnimationPlayback | member | public RiseAndSwine.Modding.PlaybackClock Clock { get; set; }
@@ -56,6 +56,12 @@ class RiseAndSwine.Modding.ContentDefinition | serialized | m_id: RiseAndSwine.M
 class RiseAndSwine.Modding.ContentDefinition | type | public abstract class RiseAndSwine.Modding.ContentDefinition
 class RiseAndSwine.Modding.ModdingApi | member | public static string Version { get; }
 class RiseAndSwine.Modding.ModdingApi | type | public static class RiseAndSwine.Modding.ModdingApi
+class RiseAndSwine.Modding.PartDefinition | base | RiseAndSwine.Modding.ContentDefinition
+class RiseAndSwine.Modding.PartDefinition | member | public PartDefinition()
+class RiseAndSwine.Modding.PartDefinition | member | public UnityEngine.GameObject Prefab { get; }
+class RiseAndSwine.Modding.PartDefinition | member | public static RiseAndSwine.Modding.PartDefinition Create(RiseAndSwine.Modding.ResourceId id, UnityEngine.GameObject prefab)
+class RiseAndSwine.Modding.PartDefinition | serialized | m_prefab: UnityEngine.GameObject
+class RiseAndSwine.Modding.PartDefinition | type | public sealed class RiseAndSwine.Modding.PartDefinition
 class RiseAndSwine.Modding.PlaybackEvent | member | public UnityEngine.Object ObjectParameter { get; }
 class RiseAndSwine.Modding.PlaybackEvent | member | public float FloatParameter { get; }
 class RiseAndSwine.Modding.PlaybackEvent | member | public float Time { get; }

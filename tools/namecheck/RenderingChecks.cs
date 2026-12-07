@@ -62,7 +62,7 @@ internal static class RenderingChecks
 		foreach (var file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories)
 					 .OrderBy(p => p, StringComparer.Ordinal))
 		{
-			var tree = CSharpSyntaxTree.ParseText(Sources.Read(file), options, path: file);
+			var tree = Sources.Parse(Sources.Read(file), options, file);
 			var relative = CodeModel.Relative(root, file);
 			foreach (var node in tree.GetCompilationUnitRoot().DescendantNodes())
 			{

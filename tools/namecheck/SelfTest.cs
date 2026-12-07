@@ -12,18 +12,36 @@ namespace NameCheck;
 /// </summary>
 internal static class SelfTest
 {
-	public static int Run(string root)
+	/// <summary>
+	/// Runs the self-test. Without a shard, checks the parity and style cases
+	/// here and runs the fixture cases in worker processes (SelfTestShards);
+	/// with one, runs that worker's share of the fixture cases.
+	/// </summary>
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
 	{
-		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
+		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
-			var failures = GameCodeParity(root);
-			var parityFailures = failures.Count;
-			CheckStyle(fixture, failures);
-			if (failures.Count > parityFailures)
+			var failures = new List<string>();
+			if (shard == null)
 			{
-				Console.Error.WriteLine(string.Join('\n', failures));
-				return 1;
+				failures = GameCodeParity(root);
+				var parityFailures = failures.Count;
+				CheckStyle(fixture, failures);
+				if (failures.Count > parityFailures)
+				{
+					Console.Error.WriteLine(string.Join('\n', failures));
+					return 1;
+				}
+				var count = workers ?? SelfTestShards.DefaultWorkers;
+				if (count > 1)
+				{
+					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
+				}
+			}
+			else
+			{
+				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
 			WriteLevelInitReads(fixture);
@@ -1145,14 +1163,134 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"insert a BasePart.PartType member",
-				() => Replace(basePart, "\t\tBalloon,\n\t\tBalloons2,\n", "\t\tBalloon,\n\t\tInserted,\n\t\tBalloons2,\n"),
+				() => Replace(basePart, "\t\tBalloon = 1,\n", "\t\tBalloon = 1,\n\t\tInserted = 50,\n"),
 				Restorer(basePart),
-				"part-types string \"Inserted = 2\" is new",
-				"part-types string \"Balloons2 = 3\" is new",
+				"part-types string \"Inserted = 50\" is new",
 				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
-				// every later member is renumbered
-				"part-types string \"",
-				"tools/namecheck/expected/part-types.txt: \"");
+				// a new part integer needs a row in the frozen table
+				"BasePart.PartType.Inserted has no row in LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartType member",
+				() => Replace(basePart, "\t\tBalloons2 = 2,\n", "\t\tBalloons2 = 50,\n"),
+				Restorer(basePart),
+				"part-types string \"Balloons2 = 50\" is new",
+				"part-types.txt: \"Balloons2 = 2\" is listed but no longer used",
+				"LegacyPartIds row 2 Balloons2: BasePart.PartType.Balloons2 is 50");
+
+			var legacyPartIds = Script(fixture, "LegacyPartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyPartIds row",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row \"2 Balloons2 rs:balloons_two\" is not in tools/namecheck/expected/legacy-part-ids.txt",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyPartIds rows the same ID",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloon\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds has 2 rows with the ID rs:balloon",
+				"LegacyPartIds row \"2 Balloons2 rs:balloon\" is not in",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"delete a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(2, \"Balloons2\", \"rs:balloons_2\"),\n", ""),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.Balloons2 has no row in LegacyPartIds",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"write a LegacyPartIds ID that is not a resource ID",
+				() => Replace(legacyPartIds, "\"rs:fan\"", "\"rs:Fan\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row 4 Fan: \"rs:Fan\" is not a valid ID",
+				"LegacyPartIds row \"4 Fan rs:Fan\" is not in",
+				"legacy-part-ids.txt: \"4 Fan rs:fan\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give BasePart.PartType.MAX a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(49, \"MAX\", \"rs:max\"),\n"),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.MAX is not a part and has no row",
+				"LegacyPartIds row \"49 MAX rs:max\" is not in");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(BasePart.PartType.Fan), \"rs:fan\")"),
+				Restorer(legacyPartIds),
+				"a LegacyPartIds row must be written as literals");
+			Check(
+				fixture,
+				failures,
+				"write the LegacyPartIds table outside its initializer",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_rows[0] = default;\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.s_rows is written here");
+			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row outside the table",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_byInteger.Add(49, new Row(49, \"MAX\", \"rs:max\"));\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+			var partIds = Script(fixture, "PartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row in another file",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tpublic static readonly LegacyPartIds.Row Extra = new LegacyPartIds.Row(49, \"MAX\", \"rs:max\");\n"),
+				Restorer(partIds),
+				"PartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+
+			// The boundary files of known-part-type-uses.txt are pinned by path
+			// and by their one top-level type.
+			var partIdsNamespace = NamespacePrefix(partIds).TrimEnd('.');
+			var boundaryProbe = Path.Combine(fixture, ProbeFolder, "SelfTestBoundaryProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a PartIds class in another namespace and file",
+				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(boundaryProbe),
+				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+			Check(
+				fixture,
+				failures,
+				"add a second top-level type to a boundary file",
+				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+				Restorer(partIds),
+				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"/PartIds.cs:");
+			if (partIdsNamespace.Length > 0)
+			{
+				Check(
+					fixture,
+					failures,
+					"move a boundary type to another namespace",
+					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
+					Restorer(partIds),
+					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"/PartIds.cs:");
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"nest a type that names BasePart.PartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			Check(
@@ -1251,7 +1389,7 @@ internal static class SelfTest
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -1511,6 +1649,16 @@ internal static class SelfTest
 				return 1;
 			}
 
+			if (shard != null)
+			{
+				SelfTestShards.Report(s_cases, s_casesRun, s_breakages, s_cleanChanges, s_groupsRun);
+				return 0;
+			}
+			if (FirstWorkerGroups.Except(s_groupsRun).ToList() is { Count: > 0 } missed)
+			{
+				Console.Error.WriteLine($"namecheck self-test: did not run {string.Join(", ", missed)}");
+				return 1;
+			}
 			Console.WriteLine($"Namecheck self-test passed ({s_breakages} deliberate breakages detected, {s_cleanChanges} harmless changes accepted).");
 			return 0;
 		}
@@ -1538,6 +1686,48 @@ internal static class SelfTest
 	private static int s_breakages;
 
 	private static int s_cleanChanges;
+
+	// Every worker runs the setup between the fixture cases, and the cases
+	// numbered (in the order they come) Index, Index + Count, ... themselves.
+	private static (int Index, int Count) s_shard = (0, 1);
+
+	private static int s_cases;
+
+	private static int s_casesRun;
+
+	// The groups of cases a single worker runs together, in order (the ones
+	// against a Git base), are not numbered. Each reports that it ran to the
+	// end, and the self-test fails unless every group on this list did.
+	private const string PartTypeGroup = "part type uses against a Git base";
+
+	private const string ModdingApiGroup = "modding API versions against a Git base";
+
+	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup };
+
+	private static readonly List<string> s_groupsRun = new();
+
+	/// <summary>True in the worker that runs the group.</summary>
+	private static bool FirstWorker(string group)
+	{
+		if (s_shard.Index != 0)
+		{
+			return false;
+		}
+		SelfTestShards.Started(group);
+		return true;
+	}
+
+	/// <summary>Numbers the next fixture case; true when this worker runs it.</summary>
+	private static bool Mine(string name)
+	{
+		if (s_cases++ % s_shard.Count != s_shard.Index)
+		{
+			return false;
+		}
+		s_casesRun++;
+		SelfTestShards.Started(name);
+		return true;
+	}
 
 	private static void CheckStyle(string root, List<string> failures)
 	{
@@ -2433,6 +2623,34 @@ internal static class SelfTest
 				"ConfirmationPopupAction calls SendMessage by name",
 				"case Kind.ExitGame must be one call of a method of m_target and break",
 				"send-messages string \"ExitGame\" is new");
+			Check(
+				fixture,
+				failures,
+				"let a press action default log nothing",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", ""),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"dispatch an invalid press action kind through default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tgoto case Kind.ExitGame;\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"read a press action field in its default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(\"no kind \" + m_kind, this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must not use the action's field m_kind");
+			Check(
+				fixture,
+				failures,
+				"call a method in a press action default argument",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(name.ToUpper(), this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default may not call anything in its LogError arguments except nameof");
 		}
 		finally
 		{
@@ -2446,6 +2664,10 @@ internal static class SelfTest
 	// keeps its allowance; a deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
+		if (!FirstWorker(PartTypeGroup))
+		{
+			return;
+		}
 		var list = Path.Combine(fixture, PartTypeUses.ListPath);
 		var gameData = Path.GetRelativePath(fixture, Script(fixture, "GameData.cs")).Replace('\\', '/');
 		const string moved = "Assets/Scripts/NameCheckMoved/GameData.cs";
@@ -2477,7 +2699,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -2502,6 +2724,64 @@ internal static class SelfTest
 			}
 			restoreList();
 		}
+		s_groupsRun.Add(PartTypeGroup);
+	}
+
+	// legacy-part-ids.txt against a Git base: a row of the base that is
+	// changed or deleted fails even when the table and the snapshot agree; a
+	// new row for a new part integer is accepted.
+	private static void CheckLegacyPartIdsAgainstBase(string fixture, List<string> failures, string basePart, string legacyPartIds)
+	{
+		var snapshot = Path.Combine(fixture, LegacyPartIdTable.SnapshotPath);
+		var restore = Restorer(snapshot, basePart, legacyPartIds);
+		RunGit(fixture, "add", LegacyPartIdTable.SnapshotPath);
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Legacy part IDs");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			LegacyPartIdTable.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"legacy part IDs: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\"");
+			Run(update: true);
+			Expect("change a row's ID in the table and the snapshot", Run(),
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"2 Balloons2 rs:balloons_2\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(8, \"Basket\", \"rs:basket\"),\n", "");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			Expect("delete a row from the table and the snapshot", Run(),
+				"BasePart.PartType.Basket has no row in LegacyPartIds",
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"8 Basket rs:basket\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterAdd)
+			{
+				failures.Add($"legacy part IDs: a row for a new part integer should be accepted: {string.Join(" | ", afterAdd)}");
+			}
+		}
+		finally
+		{
+			// The commit stays: it holds the snapshot as the fixture has it.
+			restore();
+		}
 	}
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
@@ -2513,6 +2793,10 @@ internal static class SelfTest
 		Action mutate,
 		Action cleanup)
 	{
+		if (!Mine(name))
+		{
+			return;
+		}
 		s_cleanChanges++;
 		// The reviewed initializer reads name the members they read, so a
 		// change that renames one is checked against the snapshot regenerated
@@ -2535,15 +2819,18 @@ internal static class SelfTest
 		}
 	}
 
-	/// <summary>Restores the files to their current contents.</summary>
+	/// <summary>
+	/// Restores the files to their current bytes, byte order mark included, so
+	/// each case starts from the same fixture whichever cases ran before it.
+	/// </summary>
 	private static Action Restorer(params string[] paths)
 	{
-		var saved = paths.Select(p => (p, File.ReadAllText(p))).ToList();
+		var saved = paths.Select(p => (p, File.ReadAllBytes(p))).ToList();
 		return () =>
 		{
-			foreach (var (path, text) in saved)
+			foreach (var (path, bytes) in saved)
 			{
-				File.WriteAllText(path, text);
+				File.WriteAllBytes(path, bytes);
 			}
 		};
 	}
@@ -2556,6 +2843,10 @@ internal static class SelfTest
 		Action? cleanup,
 		params string[] expected)
 	{
+		if (!Mine(name))
+		{
+			return;
+		}
 		s_breakages++;
 		// A breakage aimed at another check can also change which members
 		// level initializers read (a renamed field); its author would
@@ -2838,6 +3129,14 @@ internal static class SelfTest
 			},
 			() => Directory.Delete(nested, recursive: true));
 
+		// The cases against a Git base build on one another and on the commit
+		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
+		// runs them all.
+		if (!FirstWorker(ModdingApiGroup))
+		{
+			return;
+		}
+
 		// Against a base: the snapshot with the probe's API is committed (the
 		// probe file itself stays untracked), and each case regenerates the
 		// snapshot as its author would, so only the version rules can fail.
@@ -3052,6 +3351,7 @@ internal static class SelfTest
 			restoreOriginalSource();
 			restoreOriginalSnapshot();
 		}
+		s_groupsRun.Add(ModdingApiGroup);
 	}
 
 	private static void ReplaceOnce(string path, string oldText, string newText)

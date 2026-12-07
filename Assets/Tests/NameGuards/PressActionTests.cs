@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine.SceneManagement;
 
 namespace RiseAndSwine.Tests.NameGuards
 {
@@ -11,6 +12,11 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// cannot reference, so they are called through reflection, as
 	/// LevelBakeTests does. They read prefabs as assets and run no game code;
 	/// the migration rewrites inactive in-memory copies and saves nothing.
+	///
+	/// The in-memory copy is an Object.Instantiate clone with no prefab link,
+	/// so it cannot exercise the migration's refusal of buttons on nested
+	/// prefab instances: Check (PilotBatchCanBeMigrated) is the run that sees
+	/// those, because it plans the asset itself.
 	/// </summary>
 	public sealed class PressActionTests : NameGuardTest
 	{
@@ -35,7 +41,13 @@ namespace RiseAndSwine.Tests.NameGuards
 		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
+			Scene active = SceneManager.GetActiveScene();
+			bool dirty = active.isDirty;
 			AssertPasses(s_migration.GetMethod("CheckMigrateInMemory"), PilotBatch);
+			// The copies live in a preview scene, and nothing the check does
+			// may dirty the scene a user has open (ObjectFactory.CreateGameObject
+			// into the preview scene did).
+			Assert.AreEqual(dirty, SceneManager.GetActiveScene().isDirty, "CheckMigrateInMemory changed the active scene's dirty flag.");
 		}
 
 		private static void AssertPasses(MethodInfo check, params object[] arguments)

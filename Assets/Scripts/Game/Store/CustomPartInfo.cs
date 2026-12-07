@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 
@@ -13,6 +14,15 @@ namespace RiseAndSwine.Store
 			get
 			{
 				return partType;
+			}
+		}
+
+		/// <summary>The resource ID of <see cref="PartType" />.</summary>
+		public ResourceId Id
+		{
+			get
+			{
+				return LegacyPartIds.ToId(partType);
 			}
 		}
 
