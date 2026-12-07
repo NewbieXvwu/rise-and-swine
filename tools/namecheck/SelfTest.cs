@@ -1255,12 +1255,13 @@ internal static class SelfTest
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
+			var progressKeys = Script(fixture, "ProgressKeys.cs");
 			Check(
 				fixture,
 				failures,
 				"change a save key string.Concat builds",
-				() => Replace(gameProgress, "\"star_effect_ep_\",", "\"star_effect_episode_\","),
-				Restorer(gameProgress),
+				() => Replace(progressKeys, "\"star_effect_ep_\",", "\"star_effect_episode_\","),
+				Restorer(progressKeys),
 				"gameprogress string \"star_effect_episode_{}_row_{}\" is new",
 				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
 
@@ -1335,13 +1336,12 @@ internal static class SelfTest
 				Restorer(lootCrateSlot),
 				"gameprogress string \"LootCrateSlot_{} split ';'\" is new");
 
-			var timeManager = Script(fixture, "TimeManager.cs");
 			Check(
 				fixture,
 				failures,
-				"change the part a wrapper adds to a save key",
-				() => Replace(timeManager, "\"date\"", "\"expiry\""),
-				Restorer(timeManager),
+				"change the part a key family adds to a timer's key",
+				() => Replace(progressKeys, "timerId, \"date\")", "timerId, \"expiry\")"),
+				Restorer(progressKeys),
 				"gameprogress string \"{}_expiry\" is new",
 				"gameprogress.txt: \"{}_date\" is listed but no longer used");
 
@@ -1372,9 +1372,9 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"format the numbers of a save key",
-				() => Replace(gameProgress, "string.Concat(new object[]\n\t\t{\n\t\t\t\"star_effect_ep_\",\n\t\t\tepisodeIndex,\n\t\t\t\"_row_\",\n\t\t\trow\n\t\t})",
+				() => Replace(progressKeys, "string.Concat(new object[] { \"star_effect_ep_\", episodeIndex, \"_row_\", row })",
 					"$\"star_effect_ep_{episodeIndex:D4}_row_{row:D4}\""),
-				Restorer(gameProgress),
+				Restorer(progressKeys),
 				"gameprogress string \"star_effect_ep_{:D4}_row_{:D4}\" is new",
 				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
 

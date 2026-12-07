@@ -112,7 +112,7 @@ namespace RiseAndSwine.Core
 			{
 				if (!timers.ContainsKey(timerIds[i]))
 				{
-					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i], "date")), null, this));
+					timers.Add(timerIds[i], new Timer(timerIds[i], TimeManager.ConvertSeconds2DateTime(GameProgress.GetTimerData(timerIds[i])), null, this));
 				}
 			}
 			initialized = true;
@@ -175,12 +175,12 @@ namespace RiseAndSwine.Core
 			for (int i = 0; i < list.Count; i++)
 			{
 				timers.Remove(list[i]);
-				GameProgress.RemoveTimerData(list[i], "date");
+				GameProgress.RemoveTimerData(list[i]);
 			}
 			GameProgress.SetTimerIds(list2.ToArray());
 			for (int j = 0; j < list2.Count; j++)
 			{
-				GameProgress.SetTimerData(list2[j], "date", TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
+				GameProgress.SetTimerData(list2[j], TimeManager.ConvertDateTime2Seconds(timers[list2[j]].Date));
 			}
 		}
 
