@@ -173,7 +173,9 @@ run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/4757
 
 - `UserBuildSettings.architecture` 在 7.0 是编译错误（只剩 Apple 芯片）：`MacReleaseBuild`、`CaptureBuild`、`MacReplayBuild` 都要去掉或加 `#if !UNITY_7000_0_OR_NEWER`。Linux canary 编译不到这些 macOS 专用代码，发现不了。
 - `DEVELOPMENT_BUILD` 宏被移除：`ScreenshotCapture.cs`、`GameTime.cs` 的守卫要换成构建脚本传入的宏。
-- Editor 从 Mono 换成 CoreCLR：`osxeditor-arm64` 严格基线 551/607 行要重录；`AppConfigTests.SeededSlotRewardsMatchCapturedRandomState` 的一个废料奖励因单精度舍入从 80 变成 79，`SpineBakeParityTests` 差 1 ULP（Linux canary run 47179056581），这两个夹具要按新运行时重录或放宽。
+- Editor 从 Mono 换成 CoreCLR：`osxeditor-arm64` 严格基线 551/607 行要重录；`AppConfigTests.SeededSlotRewardsMatchCapturedRandomState` 的一个废料奖励因单精度舍入从 80 变成 79，`SpineBakeParityTests` 差 1 ULP（Linux canary run 47179056581），这两个夹具要按新运行时重录或放宽。木箱奖励已按运行时分两份夹具（#358）：79 是 IL2CPP 发行版给的值，Mono 的 80 来自双精度中间值。
+- 7000.0.0a23 金丝雀（定时运行 47716278739）的其余失败及处理：SaveCompat 蓝图测试是连锁失败（副本没打包资源包 → `WheelTeardownTests` 失败 → `WPFPrefs.TestProfilePath` 没还原），不是 `XmlSerializer` 差异，#357 让金丝雀打包资源包、SaveCompat 自己设 `TestProfilePath`；`RuntimeUi` 的 TextCore 字体资源在 7.0 代码重载后仍被引用、卸不掉，#356 回到 Edit 模式时显式销毁；`LevelBakeTests` 的 3 关是平台浮点差异，由 `fix/linux-editmode-level-bake` 处理。#356、#357 合在一起的金丝雀 run 47793300926 里只剩木箱奖励和 `LevelBakeTests` 两个失败（318 个测试，312 个通过）。
+- 进 Play 模式重载代码：a23 仍按工程设置（`m_EnterPlayModeOptions: 0`）在每次进 Play 模式时重载（日志里每次都有 `Reloading assemblies for play mode`），但 Unity 的 CoreCLR 升级指南说 6.8 起"快速进入 Play 模式"是唯一选项、静态字段不再自动重置。游戏靠重载清静态状态（[Unity 6.7 下进入 Play 模式必须重载脚本域](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)），到那时要逐个处理（`[AutoStaticsCleanup]` 或 `RuntimeInitializeOnLoadMethod(SubsystemRegistration)`），否则第二次进 Play 模式会卡在开屏。
 - 统计层在 7.0 Editor 慢 3 倍，要么挪到播放器，要么分片（本 spike 的 `ci.sh statistical` 已经分片并逐组落盘）。
 
 ## 与原版的关系
