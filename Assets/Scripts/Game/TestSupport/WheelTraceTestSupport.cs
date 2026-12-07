@@ -201,10 +201,16 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator Drive(Runner runner)
 			{
+				// The previous test may have left MainMenu loaded, and LoadScene only
+				// replaces it on the next frame; wait for a new one.
+				bool menuLoaded = false;
+				UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = (scene, mode) => menuLoaded |= scene.name == "MainMenu";
+				SceneManager.sceneLoaded += onLoaded;
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
 				yield return WaitFor(
-					() => SceneManager.GetActiveScene().name == "MainMenu" && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
+					() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
+				SceneManager.sceneLoaded -= onLoaded;
 
 				LootWheelPopup popup = UnityEngine.Object.FindAnyObjectByType<LootWheelPopup>(FindObjectsInactive.Include);
 				Require(popup != null, "MainMenu has no LootWheelPopup.");
