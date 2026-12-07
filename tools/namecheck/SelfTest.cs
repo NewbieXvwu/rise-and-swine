@@ -79,6 +79,36 @@ internal static class SelfTest
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
 
+			var mathProbe = Path.Combine(fixture, ProbeFolder, "SelfTestMathProbe.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"use the exact Mathf functions, System.Math and FloatMath, and mention Mathf.Sin only in comments and strings",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\npublic class SelfTestMathProbe\n{\n\t// Mathf.Sin(angle) in a comment is not code.\n\tprivate string m_text = \"Mathf.Pow(x, 2f)\";\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float exponent = 1.5f;\n\t\treturn Mathf.Sqrt(x) + Mathf.Abs(x) + (float)System.Math.Sin(x) + RiseAndSwine.Core.FloatMath.Pow(x, exponent) + RiseAndSwine.Core.FloatMath.Pow(x, 3f);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe));
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions directly and FloatMath.Pow with exponents IL2CPP simplified",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing static System.MathF;\npublic class SelfTestMathProbe\n{\n\tprivate const float Square = 2f;\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float half = 0.5f;\n\t\tfloat a = Mathf.Sin(x) + UnityEngine.Mathf.Pow(x, 3f);\n\t\tfloat b = System.MathF.Exp(x);\n\t\tSystem.Func<float, float> c = Mathf.Atan;\n\t\treturn a + b + c(x) + FloatMath.Pow(x, half) + FloatMath.Pow(x, Square) + FloatMath.Pow(x, 1);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:2: using static MathF makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:10: Mathf.Pow rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:10: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:11: MathF.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Atan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:13: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:13: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:13: FloatMath.Pow with the constant exponent 1");
+			var floatMath = Script(fixture, "FloatMath.cs");
+			Check(
+				fixture,
+				failures,
+				"call Mathf.Sin from a second type in FloatMath.cs",
+				() => File.AppendAllText(floatMath, "\npublic class SelfTestSecondMath\n{\n\tprivate float Probe(float x) => UnityEngine.Mathf.Sin(x);\n}\n"),
+				Restorer(floatMath),
+				"FloatMath.cs:", "Mathf.Sin rounds differently");
+
 			var audioProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAudioProbe.cs");
 			Check(
 				fixture,
