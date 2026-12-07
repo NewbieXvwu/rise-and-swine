@@ -1095,6 +1095,8 @@ class PressActionInfo:
     kinds: Optional[Dict[str, int]]
     # The methods Invoke calls on m_target.
     calls: List[str]
+    # The fields each called method is passed, in parameter order.
+    arguments: Dict[str, List[str]] = field(default_factory=dict)
 
 
 def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
@@ -1113,12 +1115,22 @@ def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
         body = range(declaration.body_start + 1, declaration.body_end)
         target = None
         calls: List[str] = []
+        arguments: Dict[str, List[str]] = {}
         for index in body:
             text = tokens[index].text
             if text == "m_target" and tokens[index + 1].text == ";" and tokens[index - 1].kind == "id":
                 target = code.resolve_type(tokens[index - 1].text, declaration)
             if text == "m_target" and tokens[index + 1].text == "." and tokens[index + 3].text == "(":
                 calls.append(tokens[index + 2].text)
+                # namecheck allows only the action's own fields as arguments,
+                # so the identifiers up to the closing parenthesis are them.
+                passed: List[str] = []
+                cursor = index + 4
+                while cursor < declaration.body_end and tokens[cursor].text != ")":
+                    if tokens[cursor].kind == "id":
+                        passed.append(tokens[cursor].text)
+                    cursor += 1
+                arguments[tokens[index + 2].text] = passed
         kinds: Optional[Dict[str, int]] = None
         for nested in code.types:
             if nested.kind == "enum" and nested.simple == "Kind" and nested.parent == declaration.full:
@@ -1135,7 +1147,7 @@ def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
                         while index < nested.body_end and tokens[index].text != ",":
                             index += 1
                     index += 1
-        result.append(PressActionInfo(declaration, target, kinds, calls))
+        result.append(PressActionInfo(declaration, target, kinds, calls, arguments))
     return result
 
 
@@ -1146,24 +1158,36 @@ def expected_action(
 
     The action is the one whose m_target can hold the component and that
     calls the method: by a Kind member named after it, or as its only call.
-    Returns (None, -1, reason) when no single action does.
+    When several can, the one whose m_target type is nearest the component's
+    own: MethodCaller found the method on the component's type, so it found a
+    method that hides a base one with ``new``, and only a call through the
+    nearest type reaches it (PurchaseProductConfirmDialog.Close is not
+    TextDialog.Close). Returns (None, -1, reason) when no single action does.
     """
     declarations = code.by_simple.get(component, [])
     if len(declarations) != 1:
         return None, -1, f"{len(declarations)} classes are called {component}"
-    chain = {item.full for item in code.base_chain(declarations[0])}
+    chain = [item.full for item in code.base_chain(declarations[0])]
     found = []
     for action in actions:
         if action.target is None or action.target.full not in chain:
             continue
+        distance = chain.index(action.target.full)
         if action.kinds is not None:
             if method in action.kinds and method in action.calls:
-                found.append((action, action.kinds[method]))
+                found.append((distance, action, action.kinds[method]))
         elif action.calls == [method]:
-            found.append((action, -1))
-    if len(found) != 1:
-        return None, -1, f"{len(found)} actions call {component}.{method}"
-    return found[0][0], found[0][1], ""
+            found.append((distance, action, -1))
+    nearest = [item for item in found if item[0] == min((item[0] for item in found), default=0)]
+    if len(nearest) != 1:
+        return None, -1, f"{len(nearest)} actions call {component}.{method} through the nearest m_target type"
+    # A method declared below the action's m_target type is out of reach of
+    # its call when it hides rather than overrides; no action needs to reach
+    # an override that way, so either is refused.
+    declared = [item.owner for item in code.find_methods(declarations[0], method)]
+    if any(owner in chain[: nearest[0][0]] for owner in declared):
+        return None, -1, f"{component}.{method} is declared below {nearest[0][1].declaration.simple}.m_target's type"
+    return nearest[0][1], nearest[0][2], ""
 
 
 def _stem(guid_to_path: Dict[str, str], guid: Optional[str]) -> str:
@@ -1196,6 +1220,68 @@ def _site_count(documents: List[unity_yaml.Document]) -> int:
         or node.child_value("m_methodToInvoke").strip()
         or unity_yaml.file_id(node.child_value("m_targetObject"))
     )
+
+
+def _scalar(canonical: str, value: str) -> Optional[str]:
+    """A string, int or bool value as the manifest writes it; None for another type."""
+    if canonical == "System.String":
+        return value
+    if canonical == "System.Int32":
+        return str(int(value.strip() or "0"))
+    if canonical == "System.Boolean":
+        return "true" if value.strip() in ("1", "True", "true") else "false"
+    return None
+
+
+def _argument_problems(
+    code: csharp_index.CodeIndex,
+    action_info: PressActionInfo,
+    component: str,
+    method: str,
+    old_caller: unity_yaml.Node,
+    action: unity_yaml.Document,
+    manifest_arguments: List[str],
+) -> List[str]:
+    """The action's argument fields against what PrepareCall passed at base.
+
+    The fields are the ones Invoke passes to the method, read from the
+    action's source; the values are the stored entries at base as
+    MethodCaller.GetParameters reads them (the value field of the parameter's
+    type, a default for a missing entry, extra entries dropped). A stored
+    entry of another type is a problem, as MethodCallerMigration refuses it.
+    """
+    declarations = code.by_simple.get(component, [])
+    methods = code.find_methods(declarations[0], method) if len(declarations) == 1 else []
+    if len(methods) != 1:
+        return [f"{component}.{method} resolves to {len(methods)} methods"]
+    parameters = methods[0].parameters
+    fields = action_info.arguments.get(method, [])
+    if len(fields) != len(parameters):
+        return [f"{action_info.declaration.simple} passes {len(fields)} field(s) to {method}, which takes {len(parameters)}"]
+    stored = argument_list(old_caller.child("m_parameters"))
+    problems: List[str] = []
+    expected: List[str] = []
+    for index, (name, parameter) in enumerate(zip(fields, parameters)):
+        if index < len(stored):
+            if not same_type(stored[index].type_name, parameter, code, declarations[0]):
+                problems.append(f"stored parameter {index} is a {stored[index].type_name}, {method} takes a {parameter.canonical}")
+                continue
+            raw = {"System.Int32": stored[index].int_value, "System.Boolean": stored[index].bool_value}.get(parameter.canonical, stored[index].string_value)
+        else:
+            raw = ""
+        value = _scalar(parameter.canonical, raw)
+        if value is None:
+            problems.append(f"parameter {index} of {method} is a {parameter.canonical}; only string, int and bool are checked")
+            continue
+        expected.append(value)
+        node = action.child(name)
+        if node is None:
+            problems.append(f"the action has no {name}; {method}'s parameter {index} is {value!r}")
+        elif _scalar(parameter.canonical, node.value) != value:
+            problems.append(f"{name} is {node.value!r}; {method}'s parameter {index} was {value!r} at base")
+    if not problems and manifest_arguments != expected:
+        problems.append(f"the manifest says arguments {manifest_arguments}; {method} was passed {expected}")
+    return problems
 
 
 def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[str]:
@@ -1343,6 +1429,10 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
                 problems.append(f"{where}: m_kind is {stored_kind or 'missing'}; {old_component}.{old_method} maps to {expected_kind}")
             if expected_kind < 0 and kind is not None:
                 problems.append(f"{where}: the action has an m_kind, but {expected.declaration.simple} has no Kind")
+            problems.extend(
+                f"{where}: {problem}"
+                for problem in _argument_problems(code, expected, old_component, old_method, old_caller, action, entry.get("Arguments", []))
+            )
         for document in context.documents:
             for _, node in find_methodcaller_mappings(document):
                 if node.child_value("m_targetComponent").strip() or node.child_value("m_methodToInvoke").strip():

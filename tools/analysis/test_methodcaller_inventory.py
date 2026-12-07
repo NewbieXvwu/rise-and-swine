@@ -406,6 +406,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   m_target: {fileID: 12}
   m_kind: 2
+  m_page: Shop
+  m_immediately: 1
 """.replace("SCRIPT_D", SCRIPT_D)
 
 
@@ -443,6 +445,9 @@ namespace RiseAndSwine.Ui
         [SerializeField]
         private string m_page;
 
+        [SerializeField]
+        private bool m_immediately;
+
         public override void Invoke()
         {
             switch (m_kind)
@@ -451,10 +456,38 @@ namespace RiseAndSwine.Ui
                     m_target.Close();
                     break;
                 case Kind.ChangePage:
-                    m_target.ChangePage(m_page, false);
+                    m_target.ChangePage(m_page, m_immediately);
                     break;
             }
         }
+    }
+}
+"""
+
+
+DERIVED_ACTION = """
+using UnityEngine;
+
+public sealed class TestDerivedTargetAction : PressAction
+{
+    [SerializeField]
+    private TestDerivedTarget m_target;
+
+    public override void Invoke()
+    {
+        m_target.Close();
+    }
+}
+"""
+
+
+# Hides TestTarget.Close with new: a call through a TestTarget reference,
+# as TestTargetAction makes, would not reach it.
+HIDING_TARGET = """
+public class TestHidingTarget : TestTarget
+{
+    public new void Close()
+    {
     }
 }
 """
@@ -486,7 +519,7 @@ class VerifyTests(unittest.TestCase):
             "Asset": "Assets/Test.prefab", "Owner": "Root", "OwnerFileId": 3, "Component": "TestTarget",
             "Method": "ChangePage", "StoredParameters": 2, "EffectiveParameters": 0, "State": "migrated",
             "ActionType": "RiseAndSwine.Ui.TestTargetAction", "ActionScriptGuid": SCRIPT_D, "ActionFileId": 4,
-            "TargetFileId": 12, "Kind": 2,
+            "TargetFileId": 12, "Kind": 2, "Arguments": ["Shop", "true"],
         }
         with open(self.manifest, "w", encoding="utf-8") as handle:
             json.dump({"Batch": 1, "Sites": [entry]}, handle)
@@ -524,6 +557,45 @@ class VerifyTests(unittest.TestCase):
         problems = self.verify()
         self.assertTrue(any("m_kind is 1; TestTarget.ChangePage maps to 2" in problem for problem in problems), problems)
         self.assertTrue(any("the manifest says kind 1; TestTarget.ChangePage maps to 2" in problem for problem in problems), problems)
+
+    def test_a_wrong_argument_fails(self):
+        self.write(self.after.replace("  m_page: Shop", "  m_page: Other"))
+        problems = self.verify()
+        self.assertTrue(any("m_page is 'Other'; ChangePage's parameter 0 was 'Shop' at base" in problem for problem in problems), problems)
+
+    def test_a_missing_argument_field_fails(self):
+        self.write(self.after.replace("  m_immediately: 1\n", ""))
+        problems = self.verify()
+        self.assertTrue(any("the action has no m_immediately" in problem for problem in problems), problems)
+
+    def test_manifest_arguments_that_disagree_fail(self):
+        with open(self.manifest, encoding="utf-8") as handle:
+            manifest = json.load(handle)
+        manifest["Sites"][0]["Arguments"] = ["Shop", "false"]
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle)
+        problems = self.verify()
+        self.assertTrue(any("the manifest says arguments ['Shop', 'false']" in problem for problem in problems), problems)
+
+    def test_the_action_of_the_nearest_target_type_is_expected(self):
+        scripts = os.path.join(self.fixture.root, "Assets", "Scripts")
+        write(os.path.join(scripts, "TestDerivedTargetAction.cs"), DERIVED_ACTION)
+        code = csharp_index.CodeIndex(self.fixture.root, ["Assets/Scripts/" + name for name in
+                                                          ("PressAction.cs", "TestTarget.cs", "TestTargetAction.cs", "TestDerivedTargetAction.cs")])
+        actions = methodcaller_inventory.press_actions(code)
+        action, kind, _ = methodcaller_inventory.expected_action(code, actions, "TestDerivedTarget", "Close")
+        self.assertEqual(("TestDerivedTargetAction", -1), (action.declaration.simple, kind))
+        action, kind, _ = methodcaller_inventory.expected_action(code, actions, "TestTarget", "Close")
+        self.assertEqual(("TestTargetAction", 1), (action.declaration.simple, kind))
+
+    def test_a_method_hidden_below_the_action_target_is_refused(self):
+        scripts = os.path.join(self.fixture.root, "Assets", "Scripts")
+        write(os.path.join(scripts, "TestHidingTarget.cs"), HIDING_TARGET)
+        code = csharp_index.CodeIndex(self.fixture.root, ["Assets/Scripts/" + name for name in
+                                                          ("PressAction.cs", "TestTarget.cs", "TestTargetAction.cs", "TestHidingTarget.cs")])
+        action, _, reason = methodcaller_inventory.expected_action(code, methodcaller_inventory.press_actions(code), "TestHidingTarget", "Close")
+        self.assertIsNone(action)
+        self.assertIn("declared below TestTargetAction.m_target's type", reason)
 
     def test_a_migrated_prefab_missing_from_the_manifest_fails(self):
         with open(self.second, "w", encoding="utf-8", newline="\n") as handle:
