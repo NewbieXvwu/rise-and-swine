@@ -5,6 +5,7 @@ using RiseAndSwine.Audio;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
@@ -350,7 +351,7 @@ namespace RiseAndSwine.Parts
 			if (m_partRemoved)
 			{
 				m_partRemoved = false;
-				GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_removedPartType);
+				GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_removedPartId);
 				if (partReaction != null)
 				{
 					m_funLevel -= partReaction.fun;
@@ -365,7 +366,7 @@ namespace RiseAndSwine.Parts
 				if (m_partPlaced)
 				{
 					m_partPlaced = false;
-					GameData.PartReaction placedPartReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_placedPartType);
+					GameData.PartReaction placedPartReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_placedPartId);
 					if (placedPartReaction != null)
 					{
 						m_funLevel += placedPartReaction.fun;
@@ -491,13 +492,13 @@ namespace RiseAndSwine.Parts
 			m_partPlacementTime = Time.time;
 			m_partPlacementPosition = data.position;
 			m_partPlaced = true;
-			m_placedPartType = data.partType;
+			m_placedPartId = LegacyPartIds.ToId(data.partType);
 		}
 
 		private void ReceivePartRemovedEvent(PartRemovedEvent data)
 		{
 			m_partRemoved = true;
-			m_removedPartType = data.partType;
+			m_removedPartId = LegacyPartIds.ToId(data.partType);
 		}
 
 		private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
@@ -738,11 +739,11 @@ namespace RiseAndSwine.Parts
 
 		private bool m_partPlaced;
 
-		private BasePart.PartType m_placedPartType;
+		private ResourceId m_placedPartId;
 
 		private bool m_partRemoved;
 
-		private BasePart.PartType m_removedPartType;
+		private ResourceId m_removedPartId;
 
 		private float m_funLevel;
 

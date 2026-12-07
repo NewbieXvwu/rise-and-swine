@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using RiseAndSwine.CakeRace;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Ui;
 using UnityEngine;
@@ -81,17 +82,35 @@ namespace RiseAndSwine.Menus
 			buttonList.Sort(new InGameFlightMenu.PartButtonOrder((float)num / 2f + ((num % 2 != 0) ? 0.5f : 0f)));
 		}
 
+		public static ResourceId CombinedTypeForGadgetButtonOrdering(ResourceId originalId)
+		{
+			ResourceId partId = BasePart.BaseType(originalId);
+			if (partId == PartIds.EngineBig)
+			{
+				partId = PartIds.Engine;
+			}
+			else if (partId == PartIds.EngineSmall)
+			{
+				partId = PartIds.Engine;
+			}
+			return partId;
+		}
+
+		/// <summary>
+		/// <see cref="CombinedTypeForGadgetButtonOrdering(ResourceId)" /> for the
+		/// callers that still compare part types until their I2-5 step of the
+		/// resource IDs note (the gadget buttons, Contraption's placements).
+		/// </summary>
 		public static BasePart.PartType CombinedTypeForGadgetButtonOrdering(BasePart.PartType originalType)
 		{
-			BasePart.PartType partType = BasePart.BaseType(originalType);
-			if (partType == BasePart.PartType.EngineBig)
+			ResourceId originalId = LegacyPartIds.ToId(originalType);
+			// Unknown, and MAX after the error ToId logs, have no ID; neither is
+			// combined with another type, as before.
+			if (originalId == ResourceId.None)
 			{
-				partType = BasePart.PartType.Engine;
+				return originalType;
 			}
-			else if (partType == BasePart.PartType.EngineSmall)
-			{
-				partType = BasePart.PartType.Engine;
-			}
+			LegacyPartIds.TryToLegacy(CombinedTypeForGadgetButtonOrdering(originalId), out BasePart.PartType partType);
 			return partType;
 		}
 

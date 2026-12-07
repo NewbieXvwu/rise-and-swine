@@ -38,7 +38,7 @@ namespace RiseAndSwine.Levels
 			{
 				return;
 			}
-			if (component.m_partType == BasePart.PartType.Pig)
+			if (component.Id == PartIds.Pig)
 			{
 				pig = (Pig)component;
 			}
@@ -50,7 +50,7 @@ namespace RiseAndSwine.Levels
 				if (basePart && basePart.ConnectedComponent == component.ConnectedComponent)
 				{
 					visitedContraptionPartList.Add(basePart);
-					if (basePart.m_partType == BasePart.PartType.Pig)
+					if (basePart.Id == PartIds.Pig)
 					{
 						pig = (Pig)basePart;
 					}
