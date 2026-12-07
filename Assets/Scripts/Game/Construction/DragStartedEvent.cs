@@ -1,15 +1,15 @@
 ﻿using RiseAndSwine.Core;
-using RiseAndSwine.Parts;
+using RiseAndSwine.Modding;
 
 namespace RiseAndSwine.Construction
 {
 	public struct DragStartedEvent : EventManager.Event
 	{
-		public DragStartedEvent(BasePart.PartType partType)
+		public DragStartedEvent(ResourceId partId)
 		{
-			this.partType = partType;
+			this.partId = partId;
 		}
 
-		public BasePart.PartType partType;
+		public ResourceId partId;
 	}
 }

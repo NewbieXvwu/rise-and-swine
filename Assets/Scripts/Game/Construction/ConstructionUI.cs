@@ -114,7 +114,7 @@ namespace RiseAndSwine.Construction
 				if (partDesc.part.m_partType == partType)
 				{
 					partDesc.maxCount += count;
-					EventManager.Send<PartCountChanged>(new PartCountChanged(partType, partDesc.CurrentCount));
+					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				}
 			}
 		}
@@ -666,7 +666,7 @@ namespace RiseAndSwine.Construction
 						if (m_partDescriptors[partIndex].useCount < m_partDescriptors[partIndex].maxCount)
 						{
 							m_partDescriptors[partIndex].useCount++;
-							EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, m_partDescriptors[partIndex].CurrentCount));
+							EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, m_partDescriptors[partIndex].CurrentCount));
 							draggedPartIndex = partIndex;
 						}
 						break;
@@ -694,10 +694,10 @@ namespace RiseAndSwine.Construction
 				{
 					ConstructionUI.PartDesc partDesc = m_partDescriptors[m_draggedPartIndex];
 					partDesc.useCount++;
-					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 					BasePart placedPart = SetPartAt(m_draggedPartOriginX, m_draggedPartOriginY, partDesc.part, true);
 					RefreshMoveButtonsAfterPartChange(m_draggedPartOriginX, m_draggedPartOriginY);
-					EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, placedPart.transform.position));
+					EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.Id, partDesc.part.m_partTier, placedPart.transform.position));
 				}
 				SetDraggedPart(-1);
 			}
@@ -729,7 +729,7 @@ namespace RiseAndSwine.Construction
 			{
 				ConstructionUI.PartDesc partDesc = m_partDescriptors[m_draggedPartIndex];
 				partDesc.useCount--;
-				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 			}
 			m_draggedPartIndex = element;
 			if (element == -1)
@@ -764,7 +764,7 @@ namespace RiseAndSwine.Construction
 				float iconScale = Vector3.Distance(GridPositionToGuiPosition(0, 0), GridPositionToGuiPosition(1, 0));
 				ConstructionUI.SetSortingOrder(m_dragIcon, 0, "Popup");
 				m_dragIcon.transform.localScale = new Vector3(iconScale, iconScale, iconScale);
-				EventManager.Send<DragStartedEvent>(new DragStartedEvent(m_partDescriptors[element].part.m_partType));
+				EventManager.Send<DragStartedEvent>(new DragStartedEvent(m_partDescriptors[element].part.Id));
 			}
 		}
 
@@ -806,7 +806,7 @@ namespace RiseAndSwine.Construction
 			ConstructionUI.PartDesc partDesc = FindPartDesc(data.customizedPart);
 			if (partDesc != null)
 			{
-				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 			}
 		}
 
@@ -892,7 +892,7 @@ namespace RiseAndSwine.Construction
 				if (removedPart)
 				{
 					m_draggedPartCustomizationIndex = removedPart.customPartIndex;
-					EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.m_partType, removedPart.transform.position));
+					EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.Id, removedPart.transform.position));
 					m_draggedPartRotation = removedPart.m_gridRotation;
 					m_draggedPartFlipped = removedPart.m_flipped;
 					for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
@@ -917,7 +917,7 @@ namespace RiseAndSwine.Construction
 				Vector3 iconWorldPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().ScreenToWorldPoint(pointer.position) + m_dragOffset;
 				Vector3 iconScreenPosition = WPFMonoBehaviour.hudCamera.GetComponent<Camera>().WorldToScreenPoint(iconWorldPosition);
 				Vector3 dragWorldPosition = Camera.main.ScreenToWorldPoint(iconScreenPosition);
-				EventManager.Send<DraggingPartEvent>(new DraggingPartEvent(partDesc.part.m_partType, dragWorldPosition));
+				EventManager.Send<DraggingPartEvent>(new DraggingPartEvent(partDesc.part.Id, dragWorldPosition));
 				Vector3 gridOffset = dragWorldPosition - transform.position;
 				int gridX = Mathf.RoundToInt(gridOffset.x);
 				int gridY = Mathf.RoundToInt(gridOffset.y);
@@ -946,7 +946,7 @@ namespace RiseAndSwine.Construction
 					if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(gridX, gridY) && m_contraption.CanPlaceSpecificPartAt(gridX, gridY, partDesc.part))
 					{
 						partDesc.useCount++;
-						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 						BasePart partToPlace = partDesc.part;
 						if (m_draggingFromContraption)
 						{
@@ -955,7 +955,7 @@ namespace RiseAndSwine.Construction
 						BasePart placedPart = SetPartAt(gridX, gridY, partToPlace, true);
 						RefreshMoveButtonsAfterPartChange(gridX, gridY);
 						PlayPartPlacedSound();
-						EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, placedPart.transform.position));
+						EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.Id, partDesc.part.m_partTier, placedPart.transform.position));
 					}
 					else
 					{
@@ -1009,14 +1009,14 @@ namespace RiseAndSwine.Construction
 					BasePart removedPart = m_contraption.RemovePartAt(gridX, gridY);
 					if (removedPart)
 					{
-						EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.m_partType, removedPart.transform.position));
+						EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(removedPart.Id, removedPart.transform.position));
 						for (int partIndex = 0; partIndex < m_partDescriptors.Count; partIndex++)
 						{
 							if (m_partDescriptors[partIndex].part.m_partType == removedPart.m_partType)
 							{
 								ConstructionUI.PartDesc removedPartDesc = m_partDescriptors[partIndex];
 								removedPartDesc.useCount--;
-								EventManager.Send<PartCountChanged>(new PartCountChanged(removedPartDesc.part.m_partType, removedPartDesc.CurrentCount));
+								EventManager.Send<PartCountChanged>(new PartCountChanged(removedPartDesc.part.Id, removedPartDesc.CurrentCount));
 								AddMove();
 								break;
 							}
@@ -1080,10 +1080,10 @@ namespace RiseAndSwine.Construction
 			{
 				ConstructionUI.PartDesc partDesc = FindPartDesc(partType);
 				partDesc.useCount++;
-				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				BasePart placedPart = SetPartAt(m_dragStartedX, m_dragStartedY, partDesc.part, true);
 				RefreshMoveButtonsAfterPartChange(m_dragStartedX, m_dragStartedY);
-				EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.m_partType, partDesc.part.m_partTier, placedPart.transform.position));
+				EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(partDesc.part.Id, partDesc.part.m_partTier, placedPart.transform.position));
 			}
 			m_dragStartedFromContraption = false;
 		}
@@ -1122,11 +1122,11 @@ namespace RiseAndSwine.Construction
 			if (WPFMonoBehaviour.levelManager.CanPlacePartAtGridCell(coordX, coordY) && m_contraption.CanPlaceSpecificPartAt(coordX, coordY, partDesc.part))
 			{
 				partDesc.useCount++;
-				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				BasePart placedPart = SetPartAt(coordX, coordY, partDesc.part, true);
 				RefreshMoveButtonsAfterPartChange(coordX, coordY);
 				PlayPartPlacedSound();
-				EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(placedPart.m_partType, placedPart.m_partTier, placedPart.transform.position));
+				EventManager.Send<PartPlacedEvent>(new PartPlacedEvent(placedPart.Id, placedPart.m_partTier, placedPart.transform.position));
 				return true;
 			}
 			return false;
@@ -1144,7 +1144,7 @@ namespace RiseAndSwine.Construction
 					{
 						ConstructionUI.PartDesc partDesc = m_partDescriptors[partIndex];
 						partDesc.useCount--;
-						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+						EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 						break;
 					}
 				}
@@ -1227,7 +1227,7 @@ namespace RiseAndSwine.Construction
 			}
 			if (previousPart)
 			{
-				EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(previousPart.m_partType, previousPart.transform.position));
+				EventManager.Send<PartRemovedEvent>(new PartRemovedEvent(previousPart.Id, previousPart.transform.position));
 				CollectPart(previousPart);
 			}
 			return partComponent;
@@ -1244,7 +1244,7 @@ namespace RiseAndSwine.Construction
 				if (partDesc != null && partDesc.part != null && partDesc.part.m_partType == part.m_partType)
 				{
 					partDesc.useCount--;
-					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+					EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				}
 			}
 			if (part.enclosedPart)
@@ -1275,7 +1275,7 @@ namespace RiseAndSwine.Construction
 			foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 			{
 				partDesc.useCount = 0;
-				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+				EventManager.Send<PartCountChanged>(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 			}
 			SetMoveButtonStates();
 			m_moveCounter = 0;

@@ -134,7 +134,7 @@ namespace RiseAndSwine.Ui
 			}
 			if (targetObject is ConstructionUI.PartDesc)
 			{
-				EventManager.Send(new PartSelectedEvent((targetObject as ConstructionUI.PartDesc).part.m_partType));
+				EventManager.Send(new PartSelectedEvent((targetObject as ConstructionUI.PartDesc).part.Id));
 			}
 		}
 
