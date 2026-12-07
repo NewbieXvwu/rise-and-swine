@@ -4,6 +4,8 @@
 Usage:
     unity_test_plan.py <test-list.json> [--parity]
     unity_test_plan.py --verify <test-list.json> <statuses.json> [--parity]
+    unity_test_plan.py --resolve <test-list.json> <explicit.txt>
+    unity_test_plan.py --explicit-answer < <eval output>
 
 <test-list.json> is what `unity command test list --mode editor --format json`
 wrote (one JSON object per test, or an array of them). Prints one line per
@@ -39,9 +41,31 @@ check, one JSON object per line, with every test's result (`test status
 and nothing else ran, and 1, saying which tests differ, otherwise. A
 change in how the pipeline lists or filters tests then fails the check
 instead of leaving tests out unnoticed.
+
+--resolve prints the list again, one object per line, with "Explicit" set
+on every test that the pipeline leaves out of a run as [Explicit]. `test
+list` reports a test as [Explicit] only from the test's own run state, but a
+run also leaves out every test whose method or fixture class has it
+(PipelineTestRunner.IsExplicit). The list says nothing about the class, so
+the Editor is asked (tools/ci/explicit-tests.eval): <explicit.txt> holds,
+one per line, "<assembly> TAB <full name>" of every test a run leaves out
+as [Explicit], read from NUnit's own test tree, and a listed test is
+[Explicit] when its assembly and full name are one of them. Plans and checks
+made from the resolved list then expect what a run does. A test the Editor
+could not name stays expected, so the check fails naming it rather than
+leaving it out. It fails, too, when the names would leave an assembly or a
+category that had tests to run with none: that group would be left out
+whole, which no later step could notice.
+
+--explicit-answer reads the Editor's answer to that eval (the CLI's output,
+however it quotes the string) and prints those lines. It fails unless the
+answer is complete: its last line counts the names before it. Warnings in
+the answer (an assembly or test the eval could not read) go to stderr; a
+line that is no kind of answer line continues the warning before it.
 """
 
 import json
+import re
 import sys
 
 UNCATEGORIZED = "Uncategorized"
@@ -89,6 +113,82 @@ def read_tests(text):
             return tests
         value, position = decoder.raw_decode(text, position)
         tests.extend(value if isinstance(value, list) else [value])
+
+
+def resolve(tests, names):
+    """The tests, with Explicit set on those whose (assembly, full name) is
+    in names. The full name alone is not enough: two assemblies, or the two
+    test modes, can each have a test of that name (DeepSeek's review of
+    #354)."""
+    names = set(names)
+    return [dict(test, Explicit=bool(test.get("Explicit")) or (test.get("Assembly"), test.get("FullName")) in names)
+            for test in tests]
+
+
+def emptied_groups(tests, resolved):
+    """The assemblies and categories that had tests to run and have none once
+    resolved: a run would leave them out whole, which a check must not take
+    for a pass."""
+    def runnable(group_tests):
+        return [t for t in group_tests if not t.get("Explicit")]
+
+    groups = {}
+    for before, after in zip(tests, resolved):
+        keys = [("assembly", before.get("Assembly"))]
+        keys += [("category", c) for c in before.get("Categories") or [UNCATEGORIZED]]
+        for key in keys:
+            groups.setdefault(key, ([], []))
+            groups[key][0].append(before)
+            groups[key][1].append(after)
+    return sorted(f"{kind} {name}" for (kind, name), (before, after) in groups.items()
+                  if runnable(before) and not runnable(after))
+
+
+ANSWER = re.compile(r"rs-explicit:([0-9A-Fa-f]*):rs-explicit-end")
+
+
+class AnswerError(Exception):
+    pass
+
+
+def explicit_answer(output):
+    """(names, warnings) from the eval's output; raises AnswerError when the
+    answer is missing or incomplete."""
+    found = ANSWER.findall(output)
+    if not found:
+        raise AnswerError("no answer in the eval's output")
+    try:
+        text = bytes.fromhex(found[-1]).decode("utf-8")
+    except ValueError as error:
+        raise AnswerError(f"the answer is not hex-encoded UTF-8: {error}")
+    names, warnings, end, last = [], [], None, None
+    for line in text.split("\n"):
+        kind, _, value = line.partition("\t")
+        if kind not in ("test", "warning", "end") and last == "warning":
+            # The rest of a warning whose text spans lines: the eval writes
+            # each on one line, but a warning is only words for the log, and
+            # failing every check on its layout would be out of proportion.
+            warnings[-1] += " " + line
+            continue
+        last = kind
+        if end is not None:
+            raise AnswerError("the answer goes on after its end line")
+        if kind == "test":
+            assembly, tab, name = value.partition("\t")
+            if not tab or not assembly or not name:
+                raise AnswerError(f"a test line without an assembly and a name: {line!r}")
+            names.append((assembly, name))
+        elif kind == "warning":
+            warnings.append(value)
+        elif kind == "end":
+            end = value
+        else:
+            raise AnswerError(f"unknown answer line: {line!r}")
+    if end is None:
+        raise AnswerError("the answer has no end line: it is incomplete")
+    if end != str(len(names)):
+        raise AnswerError(f"the answer names {len(names)} tests but its end line says {end}")
+    return names, warnings
 
 
 def plan(tests, parity):
@@ -162,6 +262,38 @@ def main(argv):
     args = argv[1:]
     parity = "--parity" in args
     args = [a for a in args if a != "--parity"]
+    if args == ["--explicit-answer"]:
+        try:
+            names, warnings = explicit_answer(sys.stdin.read())
+        except AnswerError as error:
+            print(f"unity_test_plan: {error}", file=sys.stderr)
+            return 1
+        for warning in warnings:
+            print(f"unity_test_plan: the Editor could not read {warning}", file=sys.stderr)
+        for assembly, name in names:
+            print(f"{assembly}\t{name}")
+        return 0
+    if args and args[0] == "--resolve":
+        if len(args) != 3:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+        try:
+            with open(args[1], encoding="utf-8") as f:
+                tests = read_tests(f.read())
+            with open(args[2], encoding="utf-8") as f:
+                names = [tuple(line.rstrip("\n").split("\t", 1)) for line in f if line.strip()]
+        except (OSError, ValueError) as error:
+            print(f"unity_test_plan: cannot resolve {args[1]}: {error}", file=sys.stderr)
+            return 1
+        resolved = resolve(tests, names)
+        emptied = emptied_groups(tests, resolved)
+        if emptied:
+            print(f"unity_test_plan: the [Explicit] tests the Editor named leave no test to run in "
+                  f"{', '.join(emptied)}: a group that runs nothing is not taken for a pass", file=sys.stderr)
+            return 1
+        for test in resolved:
+            print(json.dumps(test))
+        return 0
     checking = bool(args) and args[0] == "--verify"
     if checking:
         args = args[1:]

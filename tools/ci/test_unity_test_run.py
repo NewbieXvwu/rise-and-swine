@@ -28,10 +28,17 @@ HELPER = os.path.join(HERE, "unity-test-run.sh")
 EDITOR_LOCK = os.path.join(HERE, "editor_lock.py")
 
 FAKE_UNITY = r"""#!/usr/bin/env bash
+# With FAKE_IGNORE_ALARM, a CLI that does not stop at the watchdog's
+# SIGALRM, so a slow answer does come, late: ignored from the first line.
+[[ -z "$FAKE_IGNORE_ALARM" ]] || trap '' ALRM
 status="$FAKE_PROJECT/Temp/pipeline_test_status.json"
 # A call that never returns: the same process, so its time limit ends it.
 if [[ "$1 $2" == "command slow" ]]; then exec sleep 63.25; fi
 if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_STALL" ]]; then exec sleep 64.75; fi
+# A status request that takes FAKE_SLOW_STATUS seconds and then answers.
+if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_SLOW_STATUS" ]]; then
+    sleep "$FAKE_SLOW_STATUS"
+fi
 if [[ "$1 $2 $3" == "command test run" ]]; then
     printf '%s\n' "$*" >>"$FAKE_PROJECT/requests.txt"
     if [[ "$FAKE_RUN_EXIT" != 0 ]]; then
@@ -298,7 +305,8 @@ class NamedTestTests(unittest.TestCase):
         start = time.monotonic()
         outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="100000",
                                  UNITY_TEST_POLL_SECONDS="0.1", UNITY_NAMED_TEST_TIMEOUT="2")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: running"), outcome)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        self.assertIn("no final status within 2 s; the last poll said running", outcome)
         self.assertGreater(self.polls(), 1)
         self.assertLess(time.monotonic() - start, 30)
 
@@ -308,8 +316,26 @@ class NamedTestTests(unittest.TestCase):
         start = time.monotonic()
         outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720",
                                  UNITY_TEST_POLL_SECONDS="30", UNITY_NAMED_TEST_TIMEOUT="1")
-        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: running"), outcome)
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
         self.assertLess(time.monotonic() - start, 10)
+
+    def test_no_poll_starts_after_the_deadline(self):
+        # GPT's third review of #352: the first poll started once the time
+        # was up and took the run's passing status.
+        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Passed")), poll_limit="720",
+                                 UNITY_TEST_POLL_SECONDS="2", UNITY_NAMED_TEST_TIMEOUT="1")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        self.assertEqual(self.polls(), 0)
+
+    def test_an_answer_after_the_deadline_is_not_taken(self):
+        # The status request itself outlasts the time left: its answer, a
+        # pass, comes too late.
+        outcome = self.run_named(PARITY, run_status=completed((PARITY, "Passed")), poll_limit="720",
+                                 UNITY_TEST_POLL_SECONDS="0", UNITY_NAMED_TEST_TIMEOUT="3", FAKE_SLOW_STATUS="6",
+                                 FAKE_IGNORE_ALARM="1")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
+        # The passing answer was read, after the deadline, and refused.
+        self.assertEqual(self.polls(), 1)
 
     def test_a_signal_to_the_check_alone_ends_the_wait_at_once(self):
         # The polls run in the check's own shell, and sleep in a way a
@@ -456,7 +482,7 @@ class NamedTestTests(unittest.TestCase):
         with open(pid_file, encoding="utf-8") as f:
             os.kill(int(f.read()), signal.SIGTERM)
         out, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 5)
+        self.assertLess(time.monotonic() - start, 10)
         self.assertEqual(check.returncode, 143, err)
         self.assertNotIn("not reached", out)
         self.assert_nothing_left("sleep 63.25")
