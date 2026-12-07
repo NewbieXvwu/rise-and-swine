@@ -2,7 +2,12 @@
 
 namespace RiseAndSwine.Ui
 {
-	/// <summary>Shows the tooltip of a TooltipInfo.</summary>
+	/// <summary>
+	/// Shows the tooltip of a TooltipInfo. A TooltipInfo that uses its
+	/// button, and the sandbox level buttons of an Odyssey build, give the
+	/// button one at run time (Set), where they called
+	/// MethodCaller.SetMethod before.
+	/// </summary>
 	public sealed class TooltipInfoAction : PressAction
 	{
 		[SerializeField]
@@ -13,6 +18,12 @@ namespace RiseAndSwine.Ui
 		public override void Invoke()
 		{
 			m_target.Show();
+		}
+
+		/// <summary>What MethodCaller.SetMethod(target, method) did.</summary>
+		public void Set(TooltipInfo target)
+		{
+			m_target = target;
 		}
 	}
 }

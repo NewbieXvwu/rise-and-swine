@@ -506,7 +506,7 @@ namespace RiseAndSwine.Desktop
 			// The unlock dialogs of locked sandbox (in the episode selection's
 			// sandbox page) and race level buttons, opened by tapping the button.
 			Action sandbox = () => Singleton<GameManager>.Instance.LoadSandboxLevelSelection();
-			list.Add(new Target("text/levels/SandboxUnlock", () => LockedButton("text/levels/SandboxUnlock", "EpisodeSelection", sandbox, button => button.MethodToCall.MethodToInvoke == nameof(SandboxLevelButton.OpenSandboxUnlockDialog))));
+			list.Add(new Target("text/levels/SandboxUnlock", () => LockedButton("text/levels/SandboxUnlock", "EpisodeSelection", sandbox, button => button.Action is SandboxLevelButtonAction action && action.CurrentKind == SandboxLevelButtonAction.Kind.OpenSandboxUnlockDialog)));
 			list.Add(new Target("text/levels/SkullUnlock", () => LockedButton("text/levels/SkullUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<SpecialSandboxUnlockDialog>(button, dialog => dialog.Type == SpecialSandboxUnlockDialog.UnlockType.Skull))));
 			list.Add(new Target("text/levels/StatueUnlock", () => LockedButton("text/levels/StatueUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<SpecialSandboxUnlockDialog>(button, dialog => dialog.Type == SpecialSandboxUnlockDialog.UnlockType.Statue))));
 			list.Add(new Target("text/levels/LPAUnlock", () => LockedButton("text/levels/LPAUnlock", "EpisodeSelection", sandbox, button => ScreenshotCapture.Opens<TextDialog>(button, dialog => dialog.name == "LPASandboxUnlock(Clone)"))));
@@ -1551,9 +1551,10 @@ namespace RiseAndSwine.Desktop
 		// Whether a button opens a dialog of the type that the filter takes.
 		private static bool Opens<T>(Button button, Func<T, bool> filter) where T : TextDialog
 		{
-			GameObject target = button.MethodToCall.TargetObject;
-			T dialog = (target != null) ? target.GetComponent<T>() : null;
-			return dialog != null && button.MethodToCall.MethodToInvoke == nameof(TextDialog.Open) && filter(dialog);
+			bool opens = (button.Action is TextDialogAction textAction && textAction.CurrentKind == TextDialogAction.Kind.Open) ||
+				(button.Action is SpecialSandboxUnlockDialogAction specialAction && specialAction.CurrentKind == SpecialSandboxUnlockDialogAction.Kind.Open);
+			T dialog = opens ? button.Action.Target as T : null;
+			return dialog != null && filter(dialog);
 		}
 
 		// The workshop's offer to buy missing scrap, set up as WorkshopMenu sets

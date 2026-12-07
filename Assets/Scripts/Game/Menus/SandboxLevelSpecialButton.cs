@@ -48,13 +48,13 @@ namespace RiseAndSwine.Menus
 		private void ShowLocked()
 		{
 			Button component = GetComponent<Button>();
-			component.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.OpenIAPPopup));
+			component.UseAction<SandboxSelectorAction>().Set(m_sandboxSelector, SandboxSelectorAction.Kind.OpenIapPopup);
 		}
 
 		private void ShowUnlocked()
 		{
 			Button component = GetComponent<Button>();
-			component.MethodToCall.SetMethod(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+			component.UseAction<SandboxSelectorAction>().Set(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier);
 			transform.Find("Finger").gameObject.SetActive(false);
 			string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 			m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
@@ -81,5 +81,11 @@ namespace RiseAndSwine.Menus
 		private TextMeshPro m_starsText;
 
 		private Transform starSet;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod calls this class made.
+		internal SandboxSelector Selector => m_sandboxSelector;
+
+		internal string SandboxIdentifier => m_sandboxIdentifier;
 	}
 }

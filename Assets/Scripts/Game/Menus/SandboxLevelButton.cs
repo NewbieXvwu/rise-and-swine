@@ -23,7 +23,7 @@ namespace RiseAndSwine.Menus
 					gameObject.AddComponent<UnlockSandboxSequence>();
 				}
 				Button component2 = GetComponent<Button>();
-				component2.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+				component2.UseAction<SandboxSelectorAction>().Set(m_sandboxSelector, SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier);
 				string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
 				for (int i = 0; i < hideOnContentUnlocked.Length; i++)
@@ -107,7 +107,7 @@ namespace RiseAndSwine.Menus
 				if (component2 != null)
 				{
 					setTooltipButton = GetComponent<Button>();
-					setTooltipButton.MethodToCall.SetMethod(component2, nameof(TooltipInfo.Show));
+					setTooltipButton.UseAction<TooltipInfoAction>().Set(component2);
 				}
 			}
 			GameProgress.ButtonUnlockState buttonUnlockState = GameProgress.GetButtonUnlockState("SandboxLevelButton_" + m_sandboxIdentifier);
@@ -118,7 +118,7 @@ namespace RiseAndSwine.Menus
 					gameObject.AddComponent<UnlockSandboxSequence>();
 				}
 				Button component3 = GetComponent<Button>();
-				component3.MethodToCall.SetMethod(m_sandboxSelector, nameof(SandboxSelector.LoadSandboxLevel), m_sandboxIdentifier);
+				component3.UseAction<SandboxSelectorAction>().Set(m_sandboxSelector, SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier);
 				string str = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + str;
 				for (int i = 0; i < hideOnContentUnlocked.Length; i++)
@@ -153,7 +153,7 @@ namespace RiseAndSwine.Menus
 				GameObject gameObject = Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
 				TextDialog dialog = gameObject.GetComponent<TextDialog>();
 				gameObject.transform.position = new Vector3(0f, 0f, -10f);
-				button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
+				button.UseAction<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open);
 				dialog.ConfirmButtonText = string.Format("[snout] {0}", cost);
 				dialog.Close();
 				dialog.ShowConfirmEnabled = (() => true);
@@ -191,7 +191,7 @@ namespace RiseAndSwine.Menus
 
 		private void AddSandboxUnlockDialog(Button button, SandboxUnlockDialog dialog, string levelIdentifier, int price, Func<bool> requirements)
 		{
-			button.MethodToCall.SetMethod(this, nameof(OpenSandboxUnlockDialog));
+			button.UseAction<SandboxLevelButtonAction>().Set(this, SandboxLevelButtonAction.Kind.OpenSandboxUnlockDialog);
 			onOpenUnlockDialog = delegate ()
 			{
 				dialog.SandboxIdentifier = levelIdentifier;
@@ -233,7 +233,7 @@ namespace RiseAndSwine.Menus
 		private void AddBuyFieldOfDreamsButton(Button button)
 		{
 			episodeSelector = GameObject.Find("EpisodeSelector");
-			button.MethodToCall.SetMethod(this, nameof(OpenFieldOfDreamsShopPage));
+			button.UseAction<SandboxLevelButtonAction>().Set(this, SandboxLevelButtonAction.Kind.OpenFieldOfDreamsShopPage);
 			button.Lock(false);
 		}
 
@@ -315,5 +315,9 @@ namespace RiseAndSwine.Menus
 		private Button setTooltipButton;
 
 		private TextMeshPro[] priceLabels;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod calls this class made.
+		internal SandboxSelector Selector => m_sandboxSelector;
 	}
 }

@@ -18,22 +18,32 @@ public sealed class PlayModeSmokeTests
 	[Timeout(120_000)]
 	public IEnumerator MainMenuToLevelCompleteAndSave()
 	{
-		yield return Run(false);
+		yield return Run(profile => Invoke("Begin", profile, false), true);
 	}
 
 	[UnityTest]
 	[Timeout(120_000)]
 	public IEnumerator WorkshopConvertsToAlien()
 	{
-		yield return Run(true);
+		yield return Run(profile => Invoke("Begin", profile, true), false);
 	}
 
-	private static IEnumerator Run(bool workshop)
+	// The buttons that code gives their actions in the episode, race and
+	// sandbox selections call what the MethodCaller.SetMethod calls they
+	// replaced would have called.
+	[UnityTest]
+	[Timeout(120_000)]
+	public IEnumerator SelectionButtonsMatchTheirOldSetMethodCalls()
+	{
+		yield return Run(profile => Invoke("BeginSelections", profile), false);
+	}
+
+	private static IEnumerator Run(Action<string> begin, bool checkSave)
 	{
 		string profile = Path.GetFullPath(Path.Combine(
 			Application.dataPath, "..", "Library", "PlayModeSmoke", Guid.NewGuid().ToString("N")));
 		Directory.CreateDirectory(profile);
-		Invoke("Begin", profile, workshop);
+		begin(profile);
 		try
 		{
 			while (!(bool)Property("Finished"))
@@ -43,7 +53,7 @@ public sealed class PlayModeSmokeTests
 
 			string failure = (string)Property("Failure");
 			Assert.That(failure, Is.Null.Or.Empty, "The PlayMode smoke run failed: " + failure);
-			if (workshop) yield break;
+			if (!checkSave) yield break;
 			Assert.That(Property("SavedLevel"), Is.EqualTo("Level_21"), "The smoke run completed a different level.");
 			Assert.That(Property("SavedCompleted"), Is.True,
 				"Progress.dat did not record Level_21 as completed after the results screen.");

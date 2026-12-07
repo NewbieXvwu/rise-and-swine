@@ -29,6 +29,12 @@ namespace RiseAndSwine.TestSupport
 	// main menu's level button, the first episode button, the first level button,
 	// the build screen's play button and the results screen's continue button. It
 	// never calls GameManager.LoadLevelSelectionAndLevel, which would skip the UI.
+	//
+	// The selections run (BeginSelections) loads the episode selection, with
+	// its episodes and then its sandboxes shown, and the race and sandbox
+	// level selections, and checks the actions code gave their buttons
+	// against the MethodCaller.SetMethod calls it made before
+	// (SelectionButtonActionCheck).
 	public static class PlayModeSmokeTestSupport
 	{
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
@@ -53,6 +59,16 @@ namespace RiseAndSwine.TestSupport
 
 		public static void Begin(string profileDirectory, bool workshop)
 		{
+			Begin(profileDirectory, workshop ? Flow.Workshop : Flow.Level);
+		}
+
+		public static void BeginSelections(string profileDirectory)
+		{
+			Begin(profileDirectory, Flow.Selections);
+		}
+
+		private static void Begin(string profileDirectory, Flow flow)
+		{
 			Finished = false;
 			Failure = null;
 			SavedLevel = null;
@@ -73,7 +89,7 @@ namespace RiseAndSwine.TestSupport
 			var host = new GameObject("PlayMode smoke");
 			UnityEngine.Object.DontDestroyOnLoad(host);
 			s_runner = host.AddComponent<Runner>();
-			s_runner.Workshop = workshop;
+			s_runner.Flow = flow;
 		}
 
 		public static void End()
@@ -97,21 +113,28 @@ namespace RiseAndSwine.TestSupport
 			EditorUtility.audioMasterMute = s_previousMute;
 		}
 
+		private enum Flow
+		{
+			Level,
+			Workshop,
+			Selections,
+		}
+
 		private sealed class Runner : MonoBehaviour
 		{
-			public bool Workshop;
+			public Flow Flow;
 
 			private void Start()
 			{
-				StartCoroutine(Run(Workshop));
+				StartCoroutine(Run(Flow));
 			}
 
-			private static IEnumerator Run(bool workshop)
+			private static IEnumerator Run(Flow flow)
 			{
 				// Step nested iterators here, as PhysicsReplay does, so an exception
 				// can be reported without yielding inside a try/catch.
 				var stack = new Stack<IEnumerator>();
-				stack.Push(Drive(workshop));
+				stack.Push(Drive(flow));
 				while (stack.Count > 0)
 				{
 					object current;
@@ -147,16 +170,21 @@ namespace RiseAndSwine.TestSupport
 				Finished = true;
 			}
 
-			private static IEnumerator Drive(bool workshop)
+			private static IEnumerator Drive(Flow flow)
 			{
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
 				yield return WaitFor(
 					() => SceneManager.GetActiveScene().name == "MainMenu" && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
 
-				if (workshop)
+				if (flow == Flow.Workshop)
 				{
 					yield return DriveWorkshop();
+					yield break;
+				}
+				if (flow == Flow.Selections)
+				{
+					yield return DriveSelections();
 					yield break;
 				}
 
@@ -322,6 +350,66 @@ namespace RiseAndSwine.TestSupport
 					}
 				}
 				return null;
+			}
+
+			// How long a scene may take to load, and the frames a loaded
+			// scene gets for its buttons' Start before the check.
+			private const float SceneLoadTimeout = 30f;
+
+			private const int SettleFrames = 8;
+
+			private static IEnumerator DriveSelections()
+			{
+				GameManager manager = Singleton<GameManager>.Instance;
+				manager.LoadEpisodeSelection(false);
+				yield return WaitFor(
+					() => SceneManager.GetActiveScene().name == "EpisodeSelection" && !Loader.isLoadingLevel &&
+						UnityEngine.Object.FindAnyObjectByType<CompactEpisodeSelector>() != null,
+					"episode selection", SceneLoadTimeout);
+				yield return Frames(SettleFrames);
+				yield return CheckSelectionButtons("the episode selection");
+				// The sandboxes are the rotated-in set; SetRotation is what the
+				// toggle button's rotation calls. Their buttons start once shown.
+				CompactEpisodeSelector selector = UnityEngine.Object.FindAnyObjectByType<CompactEpisodeSelector>();
+				selector.SetRotation(1f);
+				yield return Frames(SettleFrames);
+				yield return CheckSelectionButtons("the episode selection's sandboxes");
+				selector.SetRotation(-1f);
+				yield return Frames(2);
+
+				manager.LoadRaceLevelSelection();
+				yield return WaitFor(
+					() => SceneManager.GetActiveScene().name == "RaceLevelSelection" && !Loader.isLoadingLevel,
+					"the race level selection", SceneLoadTimeout);
+				yield return Frames(SettleFrames);
+				yield return CheckSelectionButtons("the race level selection");
+
+				// No menu leads here any more (LoadSandboxLevelSelection opens the
+				// episode selection's sandboxes), but the scene ships and its
+				// buttons were migrated, so load it as the screenshot capture does.
+				Singleton<Loader>.Instance.LoadLevel("SandboxLevelSelection", GameManager.GameState.SandboxLevelSelection, false, true);
+				yield return WaitFor(
+					() => SceneManager.GetActiveScene().name == "SandboxLevelSelection" && !Loader.isLoadingLevel,
+					"the sandbox level selection", SceneLoadTimeout);
+				yield return Frames(SettleFrames);
+				yield return CheckSelectionButtons("the sandbox level selection");
+			}
+
+			private static IEnumerator CheckSelectionButtons(string scene)
+			{
+				string error = SelectionButtonActionCheck.Check(out int checkedButtons);
+				Require(error == null, error);
+				Require(checkedButtons > 0, "SelectionButtonActionCheck found no button in " + scene + " that code gives an action.");
+				Debug.Log("SelectionButtonActionCheck: " + checkedButtons + " button(s) in " + scene + " match their old SetMethod calls.");
+				yield break;
+			}
+
+			private static IEnumerator Frames(int count)
+			{
+				for (int i = 0; i < count; i++)
+				{
+					yield return null;
+				}
 			}
 
 			private static IEnumerator DriveWorkshop()

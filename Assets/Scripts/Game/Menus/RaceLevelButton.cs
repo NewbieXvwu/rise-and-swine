@@ -70,7 +70,7 @@ namespace RiseAndSwine.Menus
 			if ((levelUnlocked && !contentLimited) || !transform.Find("Lock"))
 			{
 				Button button = GetComponent<Button>();
-				button.MethodToCall.SetMethod(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), m_raceLevelIdentifier);
+				button.UseAction<RaceLevelSelectorAction>().Set(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), RaceLevelSelectorAction.Kind.LoadRaceLevel, m_raceLevelIdentifier);
 				string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(m_raceLevelIdentifier).SceneName;
 				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
@@ -139,8 +139,8 @@ namespace RiseAndSwine.Menus
 				confirmButton.transform.localRotation = Quaternion.identity;
 				confirmButton.GetComponent<BoxCollider>().size = base.gameObject.GetComponent<BoxCollider>().size;
 				TextDialog dialog = dialogObject.GetComponent<TextDialog>();
-				button.MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
-				confirmButton.GetComponent<Button>().MethodToCall.SetMethod(dialog, nameof(TextDialog.Open));
+				button.UseAction<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open);
+				confirmButton.GetComponent<Button>().UseAction<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open);
 				dialog.ConfirmButtonText = string.Format("[snout] {0}", price);
 				dialog.ShowConfirmEnabled = (() => true);
 				dialog.Close();
@@ -192,5 +192,9 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private AnimationClip shake;
+
+		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
+		// replays the MethodCaller.SetMethod calls this class made.
+		internal RaceLevelSelector Selector => m_raceLevelSelector;
 	}
 }

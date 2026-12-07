@@ -37,6 +37,26 @@ namespace RiseAndSwine.Ui
 			m_action = action;
 		}
 
+		/// <summary>
+		/// Gives the button an action of type T, where code called
+		/// MethodCaller.SetMethod on it before, and returns it for the caller
+		/// to set its target and kind. SetMethod changed the button's one
+		/// MethodCaller, however often it was called (from OnEnable, say), so
+		/// the T already on the button's GameObject is reused and keeps the
+		/// arguments the caller does not set; only a GameObject without one
+		/// gets a new one.
+		/// </summary>
+		public T UseAction<T>() where T : PressAction
+		{
+			T action = GetComponent<T>();
+			if (action == null)
+			{
+				action = gameObject.AddComponent<T>();
+			}
+			m_action = action;
+			return action;
+		}
+
 		public void Lock(bool lockState)
 		{
 			m_locked = lockState;
