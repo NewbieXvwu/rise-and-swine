@@ -58,6 +58,10 @@ namespace RiseAndSwine.TestSupport
 				{
 					errors.Add($"{where}: TryToLegacy gives {type}");
 				}
+				if (LegacyPartIds.ToInteger(row.Id) != row.Integer)
+				{
+					errors.Add($"{where}: ToInteger gives {LegacyPartIds.ToInteger(row.Id)}");
+				}
 				if (LegacyPartIds.SaveName(row.Id) != row.SaveName)
 				{
 					errors.Add($"{where}: SaveName gives {LegacyPartIds.SaveName(row.Id)}");
@@ -89,6 +93,10 @@ namespace RiseAndSwine.TestSupport
 			{
 				errors.Add($"TryToLegacy(None) gives {type}");
 			}
+			if (LegacyPartIds.ToInteger(ResourceId.None) != (int)BasePart.PartType.Unknown)
+			{
+				errors.Add($"ToInteger(None) gives {LegacyPartIds.ToInteger(ResourceId.None)}");
+			}
 			if (LegacyPartIds.SaveName(ResourceId.None) != BasePart.PartType.Unknown.ToString())
 			{
 				errors.Add($"SaveName(None) gives {LegacyPartIds.SaveName(ResourceId.None)}");
@@ -103,7 +111,8 @@ namespace RiseAndSwine.TestSupport
 		/// <summary>
 		/// Integers and names without a row give None and an empty name; each
 		/// lookup logs one error, which the test expects. An ID without a row
-		/// is not legacy, without an error.
+		/// has no save name and stores 0, each with an error, and is not
+		/// legacy, without one.
 		/// </summary>
 		public static string CheckUndefined()
 		{
@@ -127,6 +136,10 @@ namespace RiseAndSwine.TestSupport
 			if (LegacyPartIds.SaveName(modPart) != string.Empty)
 			{
 				errors.Add($"SaveName(mod:part) gives {LegacyPartIds.SaveName(modPart)}");
+			}
+			if (LegacyPartIds.ToInteger(modPart) != (int)BasePart.PartType.Unknown)
+			{
+				errors.Add($"ToInteger(mod:part) gives {LegacyPartIds.ToInteger(modPart)}");
 			}
 			if (LegacyPartIds.TryToLegacy(modPart, out BasePart.PartType type) || type != BasePart.PartType.Unknown)
 			{

@@ -871,10 +871,7 @@ namespace RiseAndSwine.Levels
 
 		public void ReceiveGadgetControlEvent(GadgetControlEvent data)
 		{
-			// Contraption still activates parts by type until I2-5b of the
-			// resource IDs note; an ID without one (a mod's part) is Unknown.
-			LegacyPartIds.TryToLegacy(data.partId, out BasePart.PartType partType);
-			ContraptionRunning.ActivatePartType(partType, data.direction);
+			ContraptionRunning.ActivatePartType(data.partId, data.direction);
 		}
 
 		public void PlaceBuildArea()
@@ -1109,7 +1106,7 @@ namespace RiseAndSwine.Levels
 		public bool IsPartTransported(BasePart.PartType partType)
 		{
 			const float transportedPartProximityDistance = 2.5f;
-			BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(partType);
+			BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(LegacyPartIds.ToId(partType));
 			if (transportedPart == null)
 			{
 				return false;

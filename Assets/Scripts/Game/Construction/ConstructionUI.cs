@@ -406,7 +406,7 @@ namespace RiseAndSwine.Construction
 								partDesc.tex = mainTexture;
 								partDesc.coordX = columnIndex;
 								partDesc.coordY = rowIndex;
-								partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.m_partType);
+								partDesc.useCount = WPFMonoBehaviour.levelManager.ContraptionProto.GetPartCount(basePart.Id);
 								partDesc.maxCount = partTypeCount;
 								partDesc.customPartIndex = 0;
 								if (WPFMonoBehaviour.levelManager.IsSandbox)

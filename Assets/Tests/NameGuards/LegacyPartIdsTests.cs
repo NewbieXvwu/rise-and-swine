@@ -39,7 +39,8 @@ namespace RiseAndSwine.Tests.NameGuards
 		}
 
 		// Every lookup without a row logs an error and returns no ID: three
-		// integers, four names and one ID that is not the game's own.
+		// integers, four names, and the save name and the integer of an ID
+		// that is not the game's own.
 		[Test]
 		public void UndefinedValuesLogAnError()
 		{
@@ -51,7 +52,8 @@ namespace RiseAndSwine.Tests.NameGuards
 			{
 				LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: .* is not a part name\\.$"));
 			}
-			LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: 'mod:part' is not one of the game's own parts"));
+			LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: 'mod:part' is not one of the game's own parts and has no save name\\.$"));
+			LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: 'mod:part' is not one of the game's own parts and has no part integer\\.$"));
 			string error = (string)Support.GetMethod("CheckUndefined").Invoke(null, null);
 			Assert.IsNull(error, error);
 		}

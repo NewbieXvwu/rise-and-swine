@@ -66,7 +66,7 @@ namespace RiseAndSwine.Menus
 				bool partAvailable = false;
 				for (int partIndex = 0; partIndex < parts.Count; partIndex++)
 				{
-					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partType) == gadgetButtons[buttonIndex].m_partType && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
+					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == LegacyPartIds.ToId(gadgetButtons[buttonIndex].m_partType) && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
 					{
 						gadgetButtons[buttonIndex].PlacementOrder = (float)partIndex;
 						if (parts[partIndex].count > 0)
@@ -97,9 +97,10 @@ namespace RiseAndSwine.Menus
 		}
 
 		/// <summary>
-		/// <see cref="CombinedTypeForGadgetButtonOrdering(ResourceId)" /> for the
-		/// callers that still compare part types until their I2-5 step of the
-		/// resource IDs note (the gadget buttons, Contraption's placements).
+		/// <see cref="CombinedTypeForGadgetButtonOrdering(ResourceId)" /> by part
+		/// type. No game code calls it since I2-5b of the resource IDs note; the
+		/// I2-1b per-value sample (PartSampleTestSupport) still does, so the
+		/// enum-based answers it recorded keep being compared.
 		/// </summary>
 		public static BasePart.PartType CombinedTypeForGadgetButtonOrdering(BasePart.PartType originalType)
 		{

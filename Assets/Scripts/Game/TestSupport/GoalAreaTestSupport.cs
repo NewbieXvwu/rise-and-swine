@@ -190,7 +190,7 @@ namespace RiseAndSwine.TestSupport
 				GoalBox goal = UnityEngine.Object.FindAnyObjectByType<GoalBox>();
 				Require(goal != null, "Level 1-1 has no GoalBox.");
 				Require(goal.name.Contains("GoalArea_01"), "Level 1-1 goal is not GoalArea_01: " + goal.name);
-				BasePart pig = manager.ContraptionRunning.FindPart(BasePart.PartType.Pig);
+				BasePart pig = manager.ContraptionRunning.FindPart(PartIds.Pig);
 				Require(pig != null, "The running contraption has no pig.");
 
 				GameObject flag = (GameObject)typeof(GoalBox).GetField("m_flagObject", PrivateInstance).GetValue(goal);

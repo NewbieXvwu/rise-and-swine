@@ -137,7 +137,7 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(m_partType, m_direction);
+			bool partsEnabled = (m_partTier != BasePart.PartTier.Regular) ? levelManager.ContraptionRunning.AnyPartsEnabled(LegacyPartIds.ToId(m_partType), m_partTier, m_direction) : levelManager.ContraptionRunning.AnyPartsEnabled(LegacyPartIds.ToId(m_partType), m_direction);
 			if (!partsEnabled && m_partsEnabled)
 			{
 				m_gadgetSprite.transform.localPosition = new Vector3(0f, 0f, -0.1f);
@@ -160,7 +160,7 @@ namespace RiseAndSwine.Menus
 			{
 				if (!levelManager.ShowOnlyEngineButton)
 				{
-					Enabled = levelManager.ContraptionRunning.HasActiveParts(m_partType, m_direction);
+					Enabled = levelManager.ContraptionRunning.HasActiveParts(LegacyPartIds.ToId(m_partType), m_direction);
 				}
 				else
 				{

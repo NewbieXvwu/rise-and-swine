@@ -68,7 +68,7 @@ namespace RiseAndSwine.Menus
 			{
 				foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
 				{
-					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartType))
+					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(LegacyPartIds.ToId(acceptablePartType)))
 					{
 						m_startTimer -= Time.deltaTime;
 						if (m_startTimer <= 0f)
@@ -104,7 +104,7 @@ namespace RiseAndSwine.Menus
 				{
 					foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
 					{
-						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartType))
+						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(LegacyPartIds.ToId(acceptablePartType)))
 						{
 							m_startTimer -= Time.deltaTime;
 							if (m_startTimer <= 0f)
@@ -126,7 +126,7 @@ namespace RiseAndSwine.Menus
 		{
 			foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
 			{
-				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(acceptablePartType);
+				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(LegacyPartIds.ToId(acceptablePartType));
 				if (m_targetPart != null)
 				{
 					break;

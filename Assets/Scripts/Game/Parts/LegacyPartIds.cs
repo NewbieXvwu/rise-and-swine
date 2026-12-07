@@ -142,6 +142,24 @@ namespace RiseAndSwine.Parts
 		}
 
 		/// <summary>
+		/// The integer contraption XML stores for <paramref name="id" />.
+		/// <see cref="ResourceId.None" /> is <c>0</c> (Unknown). An ID without
+		/// a row, such as a mod's part, logs an error and returns <c>0</c>.
+		/// </summary>
+		public static int ToInteger(ResourceId id)
+		{
+			if (s_byId.TryGetValue(id, out Row row))
+			{
+				return row.Integer;
+			}
+			if (id != ResourceId.None)
+			{
+				Debug.LogError($"{nameof(LegacyPartIds)}: '{id}' is not one of the game's own parts and has no part integer.");
+			}
+			return (int)BasePart.PartType.Unknown;
+		}
+
+		/// <summary>
 		/// The enum member name of <paramref name="id" />, which save keys are
 		/// built from (<c>part_Balloon</c>). <see cref="ResourceId.None" /> is
 		/// <c>Unknown</c>, as <c>BasePart.PartType.Unknown.ToString()</c> was.

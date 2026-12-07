@@ -748,7 +748,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void ShowTimeBombParticles()
 		{
-			BasePart timeBombPart = ContraptionRunning.FindPart(BasePart.PartType.TimeBomb);
+			BasePart timeBombPart = ContraptionRunning.FindPart(PartIds.TimeBomb);
 			bool cameraLeftOfBomb = WPFMonoBehaviour.mainCamera.transform.position.x < timeBombPart.transform.position.x;
 			const float bombParticleHudSideOffset = 19f;
 			const float bombParticleHudDepth = 5f;
