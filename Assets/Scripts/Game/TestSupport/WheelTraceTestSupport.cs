@@ -246,7 +246,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				foreach (Button button in root.GetComponentsInChildren<Button>(true))
 				{
-					if (button.MethodToCall != null && button.MethodToCall.MethodToInvoke == nameof(LootWheel.Spin))
+					if (button.Action is LootWheelAction)
 					{
 						return button;
 					}

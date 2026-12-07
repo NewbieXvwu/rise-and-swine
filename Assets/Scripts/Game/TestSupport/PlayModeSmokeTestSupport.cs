@@ -161,8 +161,7 @@ namespace RiseAndSwine.TestSupport
 				}
 
 				Button playButton = FindButton(button =>
-					button.MethodToCall.TargetComponent == "MainMenu" &&
-					button.MethodToCall.MethodToInvoke == nameof(MainMenu.OpenLevelMenu));
+					button.Action is MainMenuAction action && action.CurrentKind == MainMenuAction.Kind.OpenLevelMenu);
 				Require(playButton != null, "Could not find the main menu button that opens the episode selection.");
 				playButton.Activate();
 
