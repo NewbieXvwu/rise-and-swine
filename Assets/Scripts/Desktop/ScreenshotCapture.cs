@@ -169,7 +169,7 @@ namespace RiseAndSwine.Desktop
 				// The settings popup shows the install ID as the support ID, new
 				// in every fresh run; offline, a fixed one keeps the text the same.
 				// Never online: every run would log into one shared guest account.
-				PlayerPrefs.SetString(HatchManager.InstallIdKey, "0123456789abcdef0123456789abcdef");
+				PlayerPrefs.SetString(PrefsKeys.HatchInstallId, "0123456789abcdef0123456789abcdef");
 				PlayerPrefs.Save();
 			}
 #endif

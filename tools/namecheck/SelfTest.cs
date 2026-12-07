@@ -1266,12 +1266,13 @@ internal static class SelfTest
 				"gameprogress.txt: \"star_effect_ep_{}_row_{}\" is listed but no longer used");
 
 			var compactEpisodeSelector = Script(fixture, "CompactEpisodeSelector.cs");
+			var settingsKeys = Script(fixture, "SettingsKeys.cs");
 			Check(
 				fixture,
 				failures,
-				"change a save key in a static field another class reads",
-				() => Replace(compactEpisodeSelector, "CurrentEpisodeKey = \"CurrentEpisode\"", "CurrentEpisodeKey = \"CurrentEpisodeName\""),
-				Restorer(compactEpisodeSelector),
+				"change a save key another class reads from a catalogue",
+				() => Replace(settingsKeys, "CurrentEpisode = \"CurrentEpisode\"", "CurrentEpisode = \"CurrentEpisodeName\""),
+				Restorer(settingsKeys),
 				"usersettings string \"CurrentEpisodeName\" is new",
 				"usersettings.txt: \"CurrentEpisode\" is listed but no longer used");
 
@@ -1284,7 +1285,6 @@ internal static class SelfTest
 				Restorer(graphicsOptions),
 				"usersettings string \"rs_msaa\" is new");
 
-			var settingsKeys = Script(fixture, "SettingsKeys.cs");
 			Check(
 				fixture,
 				failures,
@@ -1349,12 +1349,17 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"assign a static key field from a fully qualified helper",
-				() => Replace(compactEpisodeSelector, "\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n",
-					"\tpublic static string IsEpisodeToggledKey = \"IsEpisodeRotatorToggled\";\n\n" +
-					"\tstatic CompactEpisodeSelector()\n\t{\n\t\tCurrentSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
-					"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
-					"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n"),
-				Restorer(compactEpisodeSelector),
+				() =>
+				{
+					Replace(compactEpisodeSelector, "\tprivate bool m_focusIsReset;\n",
+						"\tprivate bool m_focusIsReset;\n\n" +
+						"\tpublic static string SandboxEpisodeKey = SettingsKeys.CurrentSandboxEpisodeIndex;\n\n" +
+						"\tstatic CompactEpisodeSelector()\n\t{\n\t\tSandboxEpisodeKey = global::" + NamespacePrefix(compactEpisodeSelector) +
+						"CompactEpisodeSelector.GetSandboxEpisodeKey();\n\t}\n\n" +
+						"\tprivate static string GetSandboxEpisodeKey()\n\t{\n\t\treturn \"CurrentSandboxSelection\";\n\t}\n");
+					Replace(Script(fixture, "CompactEpisodeTarget.cs"), "SettingsKeys.CurrentSandboxEpisodeIndex", "CompactEpisodeSelector.SandboxEpisodeKey");
+				},
+				Restorer(compactEpisodeSelector, Script(fixture, "CompactEpisodeTarget.cs")),
 				"usersettings string \"CurrentSandboxSelection\" is new");
 
 			Check(

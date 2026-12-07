@@ -461,7 +461,7 @@ namespace RiseAndSwine.Core
 				{
 					pageIndex++;
 				}
-				UserSettings.SetInt(m_currentEpisode + "_active_page", pageIndex);
+				UserSettings.SetInt(SettingsKeys.ActivePage(m_currentEpisode), pageIndex);
 			}
 		}
 
@@ -616,7 +616,7 @@ namespace RiseAndSwine.Core
 		public void LoadSandboxLevelSelection()
 		{
 			GameTime.Pause(false);
-			UserSettings.SetBool(CompactEpisodeSelector.IsEpisodeToggledKey, true);
+			UserSettings.SetBool(SettingsKeys.IsEpisodeRotatorToggled, true);
 			Singleton<Loader>.Instance.LoadLevel("EpisodeSelection", GameManager.GameState.EpisodeSelection, true, true);
 		}
 
