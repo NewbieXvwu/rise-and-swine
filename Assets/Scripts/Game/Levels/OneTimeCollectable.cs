@@ -83,7 +83,7 @@ namespace RiseAndSwine.Levels
 				{
 					Collect();
 				}
-				else if (basePart.m_partType == BasePart.PartType.GoldenPig)
+				else if (basePart.Id == PartIds.GoldenPig)
 				{
 					Collect();
 				}

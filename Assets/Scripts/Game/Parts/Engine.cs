@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using UnityEngine;
 
 namespace RiseAndSwine.Parts
@@ -58,12 +59,12 @@ namespace RiseAndSwine.Parts
 		private void Start()
 		{
 			m_audioManager = Singleton<AudioManager>.Instance;
-			BasePart.PartType partType = m_partType;
-			if (partType != BasePart.PartType.EngineSmall)
+			ResourceId partId = Id;
+			if (partId != PartIds.EngineSmall)
 			{
-				if (partType != BasePart.PartType.Engine)
+				if (partId != PartIds.Engine)
 				{
-					if (partType == BasePart.PartType.EngineBig)
+					if (partId == PartIds.EngineBig)
 					{
 						m_engineSound = WPFMonoBehaviour.gameData.commonAudioCollection.V8Engine;
 					}

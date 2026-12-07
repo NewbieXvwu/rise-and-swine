@@ -136,7 +136,7 @@ namespace RiseAndSwine.Parts
 			int xOffset = (direction != BasePart.Direction.Left) ? ((direction != BasePart.Direction.Right) ? 0 : 1) : -1;
 			int yOffset = (direction != BasePart.Direction.Down) ? ((direction != BasePart.Direction.Up) ? 0 : 1) : -1;
 			BasePart neighbour = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartAt(m_coordX + xOffset, m_coordY + yOffset);
-			m_canFire = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !m_fixedJointsToBreak[0] || neighbour.m_partType == BasePart.PartType.TNT);
+			m_canFire = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || !m_fixedJointsToBreak[0] || neighbour.Id == PartIds.Tnt);
 		}
 
 		private void InitializeGrapplingHook()

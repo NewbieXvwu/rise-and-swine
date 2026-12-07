@@ -1517,13 +1517,14 @@ internal static class SelfTest
 				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
 			var gameData = Script(fixture, "GameData.cs");
+			int gameDataUses = ListedPartTypeUses(fixture, gameData);
 			Check(
 				fixture,
 				failures,
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -2983,7 +2984,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -3674,6 +3675,22 @@ internal static class SelfTest
 	private const string ProbeFolder = "Assets/Scripts/NameCheckProbes";
 
 	/// <summary>The one game script with this file name, wherever its folder is.</summary>
+	// The allowance known-part-type-uses.txt gives a file, so the cases that
+	// shrink a file's uses follow the list as each I2 step shortens it.
+	private static int ListedPartTypeUses(string fixture, string file)
+	{
+		var relative = Path.GetRelativePath(fixture, Path.Combine(fixture, file)).Replace('\\', '/');
+		foreach (var line in File.ReadLines(Path.Combine(fixture, PartTypeUses.ListPath)))
+		{
+			var separator = line.LastIndexOf('|');
+			if (!line.StartsWith('#') && separator > 0 && line[..separator] == relative)
+			{
+				return int.Parse(line[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+			}
+		}
+		throw new InvalidOperationException($"self-test fixture: {PartTypeUses.ListPath} has no row for {relative}");
+	}
+
 	private static string Script(string fixture, string fileName)
 	{
 		var found = Directory.EnumerateFiles(Path.Combine(fixture, "Assets/Scripts"), fileName, SearchOption.AllDirectories).ToList();
