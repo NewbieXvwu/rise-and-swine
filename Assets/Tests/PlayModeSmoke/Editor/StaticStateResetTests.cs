@@ -44,9 +44,9 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 
 		private static readonly string[] s_assemblies = { "Assembly-CSharp", "RiseAndSwine.Messages", "RiseAndSwine.Modding", "RiseAndSwine.ModLoader" };
 
-		// The fields still holding what the test wrote, with what they held after
-		// the reload; TearDown puts that back so a failure leaves nothing behind.
-		private readonly List<(FieldInfo Field, object Fresh)> m_written = new List<(FieldInfo, object)>();
+		// The fields that may still hold what the test wrote; TearDown undoes the
+		// writes so a failure leaves nothing behind.
+		private readonly List<Slot> m_written = new List<Slot>();
 
 		[UnityTest]
 		public IEnumerator SecondPlaySessionWithoutDomainReloadStartsFresh()
@@ -82,7 +82,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				if (slot.Write())
 				{
 					written.Add(slot);
-					m_written.Add((slot.Field, slot.Fresh));
+					m_written.Add(slot);
 				}
 				else
 				{
@@ -93,7 +93,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			foreach (Slot slot in generics)
 			{
 				Assert.That(slot.Write(), Is.True, $"Cannot write {slot.Name}.");
-				m_written.Add((slot.Field, slot.Fresh));
+				m_written.Add(slot);
 			}
 
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -108,7 +108,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				}
 				else
 				{
-					m_written.RemoveAll(entry => entry.Field == slot.Field);
+					m_written.Remove(slot);
 				}
 			}
 			yield return new ExitPlayMode();
@@ -122,11 +122,8 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 		[TearDown]
 		public void Restore()
 		{
-			foreach ((FieldInfo field, object fresh) in m_written)
-			{
-				field.SetValue(null, fresh);
-			}
-			m_written.Clear();
+			// The Play mode options first: they must come back even if undoing a
+			// write fails.
 			if (SessionState.GetInt(PhaseKey, 0) != 0)
 			{
 				EditorSettings.enterPlayModeOptionsEnabled = SessionState.GetBool(OptionsEnabledKey, false);
@@ -135,6 +132,18 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			SessionState.EraseInt(PhaseKey);
 			SessionState.EraseBool(OptionsEnabledKey);
 			SessionState.EraseInt(OptionsKey);
+			foreach (Slot slot in m_written)
+			{
+				try
+				{
+					slot.Undo();
+				}
+				catch (Exception exception)
+				{
+					Debug.LogWarning($"StaticStateResetTests could not undo its write to {slot.Name}: {exception.Message}");
+				}
+			}
+			m_written.Clear();
 		}
 
 		// The members tools/namecheck/static-state.txt lists ("Type+Nested.member"):
@@ -253,6 +262,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			private object m_written;
 			private int m_freshCount = -1;
 			private object m_key;
+			private object m_added;
 
 			// A collection is compared by size: a reset may empty it with Clear
 			// rather than replace it.
@@ -279,6 +289,7 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 						return false;
 					}
 					add.Invoke(Fresh, arguments);
+					m_added = arguments[0];
 					if (KeyedTable(Fresh.GetType()))
 					{
 						m_key = arguments[0];
@@ -311,9 +322,9 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 					int count = Count(current);
 					return count == m_freshCount ? null : $"holds {count} items, {m_freshCount} after a domain reload";
 				}
-				if (m_written is Delegate written)
+				if (m_written is Delegate written && current is Delegate handlers && handlers.GetInvocationList().Contains(written))
 				{
-					return current is Delegate handlers && handlers.GetInvocationList().Contains(written) ? "still calls the handler the last session added" : null;
+					return "still calls the handler the last session added";
 				}
 				if (Field.FieldType.IsValueType || Field.FieldType == typeof(string))
 				{
@@ -325,6 +336,25 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 				}
 				return (current == null) == (Fresh == null) ? null
 					: $"is {(current == null ? "null" : "set")}, {(Fresh == null ? "null" : "set")} after a domain reload";
+			}
+
+			// Takes out the item the test added to a collection the reset kept
+			// (a readonly field cannot be assigned), or puts the fresh value back.
+			public void Undo()
+			{
+				if (m_added != null)
+				{
+					MethodInfo remove = Fresh.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
+						.FirstOrDefault(method => method.Name == "Remove" && method.GetParameters().Length == 1
+							&& method.GetParameters()[0].ParameterType.IsInstanceOfType(m_added));
+					if (remove == null)
+					{
+						throw new InvalidOperationException("the collection has no Remove for the added item");
+					}
+					remove.Invoke(Fresh, new[] { m_added });
+					return;
+				}
+				Field.SetValue(null, Fresh);
 			}
 
 			private static int Count(object collection) => (int)collection.GetType().GetProperty("Count").GetValue(collection);
