@@ -2214,6 +2214,34 @@ internal static class SelfTest
 				"ConfirmationPopupAction calls SendMessage by name",
 				"case Kind.ExitGame must be one call of a method of m_target and break",
 				"send-messages string \"ExitGame\" is new");
+			Check(
+				fixture,
+				failures,
+				"let a press action default log nothing",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", ""),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"dispatch an invalid press action kind through default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tgoto case Kind.ExitGame;\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must log the unknown kind with Debug.LogError and break");
+			Check(
+				fixture,
+				failures,
+				"read a press action field in its default",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(\"no kind \" + m_kind, this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default must not use the action's field m_kind");
+			Check(
+				fixture,
+				failures,
+				"call a method in a press action default argument",
+				() => Replace(action, "\t\t\t\t\tDebug.LogError(nameof(ConfirmationPopupAction) + \" on \" + name + \" has no kind\", this);\n", "\t\t\t\t\tDebug.LogError(name.ToUpper(), this);\n"),
+				Restorer(action),
+				"ConfirmationPopupAction.Invoke: default may not call anything in its LogError arguments except nameof");
 		}
 		finally
 		{
