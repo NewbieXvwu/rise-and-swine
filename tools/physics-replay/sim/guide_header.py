@@ -38,7 +38,7 @@ import level_index
 ALLOWED_IMPORTS = {"math"}
 BLUEPRINT_PATTERN = re.compile(r"one-star|three-star(-[2-9][0-9]*)?")
 DEFAULT_MIN_PASS = (8, 10)
-MIN_PASS_FLOOR = (6, 10)
+MIN_PASS_FLOOR = (8, 10)
 MAX_BYTES = 20 * 1024
 MAX_MODULE_NUMBERS = 16
 MAX_LITERAL_NUMBERS = 16

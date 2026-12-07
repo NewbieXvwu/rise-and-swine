@@ -178,14 +178,17 @@ Record the set as complete in `progress.json` only after that check passes.
 - **Acceptance** (`rs_sim.py guides`) draws new seeds from the OS for every run
   and records them in the report (`--seed-list` repeats a run afterwards);
   nobody knows them in advance. Each seed is another try of a player: the
-  launch moves 0–15 frames on the game clock and each action applies after a
-  reaction delay of 0–3 frames. The guide runs in its own Python process
-  (`guide_api.py`) that can only observe state, act (gadget, touch; a rope is
-  cut by touching it) and step: it sees frames counted from launch, never the
-  seed, the delays, the game clock, `get` or `describe`. Any file, import other
-  than `math`, network or process access ends the attempt as `rejected`. A guide is accepted
-  when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
-  less than 6 of 10).
+  guide takes over 0–15 frames after the launch (the run goes on without
+  input until then) and each action applies after a reaction delay of 0–3
+  frames. The guide runs in its own Python process (`guide_api.py`) that can
+  only observe state, act (gadget, touch; a rope is cut by touching it) and
+  step: it sees frames counted from when it takes over, never the seed, the
+  start lag, the delays, the game clock, the level timer (`timeElapsed`),
+  `get` or `describe`. So a sequence timed in frames ("engine at frame 7")
+  meets a different run on every seed; wait for the state you need instead.
+  Any file, import other than `math`, network or process access ends the
+  attempt as `rejected`. A guide is accepted when it reaches `MIN_PASS` (8 of
+  10; the header may ask for more, not less).
 - **Deliver with one pass to spare.** Physics differs across CPUs and the
   maintainer's CI draws its own seeds: in the last session 5 of 35 guides that
   passed here at 8 or 9 of 10 fell to 5–7 of 10 in CI. A guide counts as

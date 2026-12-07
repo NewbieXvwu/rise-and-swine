@@ -261,8 +261,9 @@ class PerturbationTest(unittest.TestCase):
         self.assertEqual(len(set(seeds)), 10)
         self.assertTrue(all(rs_sim.MIN_ACCEPTANCE_SEED <= seed < 1 << 31 for seed in seeds))
         self.assertNotEqual(seeds, rs_sim.acceptance_seeds(10))
-        offsets = {rs_sim.Perturbation(seed).launch_offset for seed in range(100, 120)}
-        self.assertGreater(len(offsets), 1)
+        lags = {rs_sim.Perturbation(seed).start_lag for seed in range(100, 120)}
+        self.assertGreater(len(lags), 1)
+        self.assertTrue(all(0 <= lag <= rs_sim.MAX_START_LAG for lag in lags))
         perturbation = rs_sim.Perturbation(seeds[0])
         delays = [perturbation.delay() for _ in range(50)]
         self.assertTrue(all(0 <= delay <= rs_sim.MAX_REACTION_DELAY for delay in delays))
@@ -284,8 +285,7 @@ class FakeHost:
     def request(self, command, **fields):
         if command == "load":
             self.frame, self.pending, self.log, self.hashes, self.trajectory = 0, [], [], [], 0
-            offset = fields.get("launchOffset") or 0
-            return {"frame": 0, "events": [], "launchOffset": offset, "launchTicks": (64 + offset) * 100}
+            return {"frame": 0, "events": []}
         if command == "act" and fields.get("type") == "Bogus":
             raise rs_sim.SimError("act: no run-bar button Bogus")
         if command == "act":
@@ -328,14 +328,16 @@ class RewindTest(unittest.TestCase):
         host = FakeHost()
         sim = rs_sim.Sim("level", "one-star", seed, connection=host, perturbation=rs_sim.Perturbation(seed))
         sim.load()
+        # The guide's frames start after the start lag.
+        start = sim.frame
         sim.step(5)
         sim.gadget("Bellows")
         # Refused by the host, after it drew its delay: a rewind must draw it again.
         with self.assertRaises(rs_sim.SimError):
             sim.gadget("Bogus")
         sim.step(7)
-        rewound = sim.rewind(rewind_to) if rewind_to is not None else None
-        while sim.frame < 12:
+        rewound = sim.rewind(start + rewind_to) if rewind_to is not None else None
+        while sim.frame < start + 12:
             sim.step()
         sim.gadget("Engine")
         sim.step(8)
@@ -351,63 +353,74 @@ class RewindTest(unittest.TestCase):
         self.assertEqual(replayed, original)
 
 
-class LaunchOffsetTest(unittest.TestCase):
-    """The launch offset must reach the host's fresh load, before any action.
+class StartLagTest(unittest.TestCase):
+    """The start lag runs after the launch and before the guide takes over.
 
-    A guide that sends no action got one trajectory for every offset in the
-    acceptance runs, as it should (Perturbation); these tests make sure that
-    is the game's doing, not a value lost on the way to the host.
+    It replaced an offset of the game clock that reached the physics only
+    through float rounding (Perturbation); here the run itself goes on for
+    the lag, so the guide's first action meets a later point of it.
     """
 
     class Recorder(FakeHost):
-        def __init__(self, echo=True):
+        def __init__(self):
             super().__init__()
-            self.echo = echo
             self.requests = []
 
         def request(self, command, **fields):
             self.requests.append((command, fields))
-            reply = super().request(command, **fields)
-            if command == "load" and not self.echo:
-                reply["launchOffset"] = 0
-            return reply
+            return super().request(command, **fields)
 
-    def seed_with_an_offset(self):
-        return next(seed for seed in range(1, 1000) if rs_sim.Perturbation(seed).launch_offset > 0)
+    def seed_with_a_lag(self):
+        return next(seed for seed in range(1, 1000) if rs_sim.Perturbation(seed).start_lag > 0)
 
-    def test_the_offset_goes_with_the_fresh_load(self):
-        seed = self.seed_with_an_offset()
+    def test_the_lag_runs_before_any_action(self):
+        seed = self.seed_with_a_lag()
         host = self.Recorder()
         perturbation = rs_sim.Perturbation(seed)
         sim = rs_sim.Sim("level", "one-star", seed, connection=host, perturbation=perturbation)
         sim.load()
+        self.assertEqual(sim.frame, perturbation.start_lag)
         sim.gadget("Bellows")
         sim.step(4)
-        self.assertEqual([command for command, _ in host.requests[:2]], ["load", "act"])
-        load = host.requests[0][1]
-        self.assertEqual(load["launchOffset"], perturbation.launch_offset)
-        self.assertIs(load["fresh"], True)
-        record = perturbation.record()
-        self.assertEqual(record["launchOffset"], load["launchOffset"])
-        self.assertEqual(record["launchTicks"], (64 + load["launchOffset"]) * 100)
-        # A rewind launches again at the same offset.
-        sim.rewind(2)
-        loads = [fields for command, fields in host.requests if command == "load"]
-        self.assertEqual([fields["launchOffset"] for fields in loads], [perturbation.launch_offset] * 2)
+        self.assertEqual([command for command, _ in host.requests[:3]], ["load", "step", "act"])
+        self.assertEqual(host.requests[1][1]["frames"], perturbation.start_lag)
+        self.assertNotIn("launchOffset", host.requests[0][1])
+        self.assertEqual(perturbation.record()["startLag"], perturbation.start_lag)
+        self.assertEqual(host.log[0]["issued"], perturbation.start_lag + 1)
+        # A rewind runs the lag again, and cannot go back into it.
+        sim.rewind(perturbation.start_lag + 2)
+        self.assertEqual([fields.get("frames") for command, fields in host.requests if command == "step"][:3],
+                         [perturbation.start_lag, 4, perturbation.start_lag])
+        with self.assertRaises(rs_sim.SimError):
+            sim.rewind(perturbation.start_lag - 1)
 
-    def test_a_host_that_drops_the_offset_is_refused(self):
-        seed = self.seed_with_an_offset()
-        sim = rs_sim.Sim("level", "one-star", seed, connection=self.Recorder(echo=False),
-                         perturbation=rs_sim.Perturbation(seed))
-        with self.assertRaises(rs_sim.SimError) as raised:
-            sim.load()
-        self.assertIn("launchOffset", str(raised.exception))
-
-    def test_an_unperturbed_load_sends_no_offset(self):
+    def test_an_unperturbed_load_runs_no_lag(self):
         host = self.Recorder()
-        rs_sim.Sim("level", "one-star", 1, connection=host).load()
-        # Connection.request leaves None fields out of the message.
-        self.assertIsNone(host.requests[0][1].get("launchOffset"))
+        sim = rs_sim.Sim("level", "one-star", 1, connection=host).load()
+        self.assertEqual(sim.frame, 0)
+        self.assertEqual([command for command, _ in host.requests], ["load"])
+
+    def test_the_same_frames_meet_another_run_after_another_lag(self):
+        # An open-loop guide (press at its frame 7) on two seeds with equal
+        # delays and different lags: the host applies the press at different
+        # frames of the run, so the trajectories differ.
+        def run(seed):
+            host = FakeHost()
+            sim = rs_sim.Sim("level", "one-star", seed, connection=host, perturbation=rs_sim.Perturbation(seed))
+            sim.load()
+            sim.step(7)
+            sim.gadget("Engine")
+            sim.step(30 - sim.frame)
+            return host.log[0]["frame"] - host.log[0]["action"]["delay"], host.hashes[-1]
+        by_lag = {}
+        for seed in range(1, 200):
+            perturbation = rs_sim.Perturbation(seed)
+            if perturbation.delay() == 0:
+                by_lag.setdefault(perturbation.start_lag, seed)
+        lags = sorted(by_lag)[:2]
+        (first_frame, first_hash), (second_frame, second_hash) = run(by_lag[lags[0]]), run(by_lag[lags[1]])
+        self.assertEqual(second_frame - first_frame, lags[1] - lags[0])
+        self.assertNotEqual(first_hash, second_hash)
 
     def test_trajectories_count_distinct_final_hashes(self):
         attempts = [{"hash": "a"}, {"hash": "a"}, {"hash": "b"}, {"hash": None}, {}]
@@ -416,13 +429,15 @@ class LaunchOffsetTest(unittest.TestCase):
 
 class GuideProcessTest(unittest.TestCase):
     class FakeSim:
+        # Taken over after a start lag of 9 frames.
         def __init__(self):
-            self.frame = 0
+            self.frame = 9
             self.ended = None
             self.acted = []
 
         def query(self, kinds=None, ids=None, fields=None):
-            return [{"kind": "frame", "id": "frame", "frame": self.frame, "time": 12.5, "hash": "ab", "gameState": "Running"},
+            return [{"kind": "frame", "id": "frame", "frame": self.frame, "time": 12.5, "timeElapsed": self.frame * 0.02,
+                     "hash": "ab", "gameState": "Running"},
                     {"kind": "part", "id": "part:0,0:Pig", "type": "Pig", "position": [1.0, 2.0, 0.0],
                      "linearVelocity": [0.0, 0.0, 0.0]}]
 
@@ -434,7 +449,7 @@ class GuideProcessTest(unittest.TestCase):
 
         def step(self, frames=1, until=()):
             self.frame += frames
-            if self.frame >= 3:
+            if self.frame >= 12:
                 self.ended = "goal"
             return [{"frame": self.frame, "type": "Action", "data": {"issued": 1, "action": {"delay": 3}}},
                     {"frame": self.frame, "type": "Collected", "data": {"x": 1}}]
@@ -457,17 +472,18 @@ class GuideProcessTest(unittest.TestCase):
         error, sim, output = self.serve(
             "def play(sim):\n"
             "    frame = sim.state.frame_record\n"
-            "    print(sorted(frame), sim.state.pig.y)\n"
+            "    print(sorted(frame), frame['frame'], sim.state.pig.y)\n"
             "    sim.gadget('Bellows')\n"
             "    events = sim.step()\n"
-            "    print([dict(e) for e in events])\n"
+            "    print(sim.frame, [dict(e) for e in events])\n"
             "    while not sim.ended:\n"
             "        sim.step()\n")
         self.assertIsNone(error, output)
         self.assertEqual(sim.acted, ["Bellows"])
-        self.assertIn("['frame', 'gameState', 'id', 'kind'] 2.0", output)
+        # No clock or level timer, and frames counted from where it took over.
+        self.assertIn("['frame', 'gameState', 'id', 'kind'] 0 2.0", output)
         self.assertNotIn("issued", output)
-        self.assertIn("'Collected'", output)
+        self.assertIn("1 [{'frame': 1, 'type': 'Action'}, {'frame': 1, 'type': 'Collected', 'data': {'x': 1}}]", output)
 
     def test_output_reaches_the_log_before_each_request(self):
         # The grader kills the guide as soon as it ends, and Python writes a
@@ -588,7 +604,7 @@ class GuideHeaderTest(unittest.TestCase):
         body = '"""Drive right."""\nBLUEPRINT = "one-star"\nTARGET = "goal"\n'
         cases = {
             "import collections\n": "may import only math",
-            "MIN_PASS = (2, 10)\n": "at least 6 of 10",
+            "MIN_PASS = (7, 10)\n": "at least 8 of 10",
             "MIN_PASS = (5, 5)\n": "at least 10 seeds",
             "FRAMES = [" + ", ".join(str(n) for n in range(17)) + "]\n": "module-level constants",
             "def play(sim):\n    sim.describe()\n": ".describe",
