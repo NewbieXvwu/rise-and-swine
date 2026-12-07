@@ -115,18 +115,26 @@ trap 'exit 142' ALRM
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
+# Until the full exit handler is set (on_exit, below): a git or gh call, or
+# the Editor reset, that a signal cut short must not run on once the check
+# has exited and the lock is the next holder's.
+trap 'end_descendants KILL; end_unity_reads' EXIT
 
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+# gh and git fetch run interruptibly too (read_output): they can stall on
+# the network, and a signal must not wait for them (GPT's review of #352).
+read_output gh repo view --json nameWithOwner --jq .nameWithOwner
+repo="$command_output"
 
 heads=()
 changes=()
 for pr in "${prs[@]}"; do
-    head="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)"
+    read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
+    head="$command_output"
     heads+=("$head")
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
+    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
         ! changed="$(git -C "$project" diff --name-only "origin/main...$head")"; then
         changed=""
     fi
@@ -140,7 +148,7 @@ status() {
     if [[ ${#description} -gt 140 ]]; then
         description="${description:0:137}..."
     fi
-    gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
+    interruptibly gh api -X POST "repos/$repo/statuses/$1" -f state="$2" -f context=local-unity-tests \
         -f description="$description" >/dev/null
 }
 
@@ -230,9 +238,8 @@ fi
 still_locked || exit 1
 worktree_silence || true
 # The reset runs interruptibly: a signal must not wait for it (it may start
-# an Editor and wait up to 15 minutes), and the reset must not run on once
-# the check has exited and the lock is the next holder's.
-trap 'end_descendants KILL' EXIT
+# an Editor and wait up to 15 minutes), and the exit trap set above ends it
+# with the check. An Editor it starts is not below it (editor_reset.py).
 interruptibly python3 -I "$(dirname "$0")/editor_reset.py" --fresh-after-reloads "${LOCAL_UNITY_CHECK_FRESH_AFTER_RELOADS:-100}" "$project" ||
     fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
 
@@ -293,7 +300,7 @@ trap on_exit EXIT
 clear_save_baseline() {
     local status=0 seconds="${1:-60}"
     if ! editor_gone; then
-        unity_within $((seconds + 30)) command script eval 'System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null); return "ok";' \
+        unity_within "$seconds" command script eval 'System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null); return "ok";' \
             "${target[@]}" --timeout "$seconds" >/dev/null 2>&1 || status=1
     fi
     rm -rf "$results/rs-save-baseline"
@@ -316,7 +323,7 @@ if [[ "$batch" == false ]]; then
     # Test what merging would put on main, not the head alone: a PR that is
     # green on its own can still break main together with what merged since
     # it branched (two PRs that each pass and fail together).
-    git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
+    interruptibly git -C "$project" fetch --quiet origin main "$head" || fail "could not fetch #${check_prs[0]} or origin/main"
     worktree_reset || fail "could not reset the integration worktree to origin/main"
     merged=0
     merge_head "$head" || merged=$?
@@ -331,9 +338,9 @@ else
     # A temporary merge commit per PR, in the given order, on a detached
     # origin/main. A throwaway identity keeps the maintainer's config out of
     # it. Nothing is pushed and no branch is created.
-    git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
+    interruptibly git -C "$project" fetch --quiet origin main || fail "could not fetch origin/main"
     for i in "${!batch_prs[@]}"; do
-        if ! git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
+        if ! interruptibly git -C "$project" fetch --quiet origin "${batch_heads[$i]}"; then
             fail "could not fetch #${batch_prs[$i]}"
         fi
     done
@@ -425,11 +432,16 @@ editor_eval() {
     local seconds="${2:-300}"
     unity_within $((seconds + 60)) command script eval "$1" "${target[@]}" --timeout "$seconds"
 }
-# editor_eval with its answer in unity_output (unity_read).
+# editor_eval with its answer in unity_output (unity_read). $3 replaces the
+# minute of slack the call gets beyond the eval's own timeout: a poll with a
+# deadline passes 0, so it never runs past it.
 editor_read() {
-    local seconds="${2:-300}"
-    unity_read $((seconds + 60)) command script eval "$1" "${target[@]}" --timeout "$seconds"
+    local seconds="${2:-300}" slack="${3:-60}"
+    unity_read $((seconds + slack)) command script eval "$1" "${target[@]}" --timeout "$seconds"
 }
+# How long the Editor is left to settle after the package resolve and after
+# reaching the main menu (its tests shorten it).
+SETTLE_SECONDS="${SETTLE_SECONDS:-5}"
 # Waits for the Editor to be ready after step $1 (an import, a recompile, a
 # domain reload). The CLI's default 300 s has been enough on every check so
 # far; twice that before a live Editor that is still not ready fails the
@@ -443,12 +455,12 @@ editor_ready() {
     step="$1"
     while :; do
         slice="$(seconds_before "$READY_SLICE_SECONDS" "$deadline")"
-        unity_within $((slice + 30)) status --until-ready --timeout "$slice" "${target[@]}" >/dev/null 2>&1 && return 0
+        unity_within "$slice" status --until-ready --timeout "$slice" "${target[@]}" >/dev/null 2>&1 && return 0
         ! editor_gone || editor_exited
         [[ "$SECONDS" -lt "$deadline" ]] || fail "The Editor was not ready after $1 within $EDITOR_READY_SECONDS s"
         # An answer that ends the CLI's wait early (a dialog) is asked again
         # a second later, not in a busy loop.
-        nap 1
+        nap_before 1 "$deadline"
     done
 }
 editor_ready "the start of the check"
@@ -466,7 +478,7 @@ editor_eval 'UnityEditor.EditorUtility.audioMasterMute = true; return "ok";' >/d
 # itself, so resolve packages before compiling.
 step="the package resolve"
 editor_eval 'UnityEditor.PackageManager.Client.Resolve(); return "ok";' >/dev/null || true
-nap 5
+nap "$SETTLE_SECONDS"
 editor_ready "the package resolve"
 
 # Recompile and wait for the domain reload to finish. The CLI polls the
@@ -585,6 +597,9 @@ run_group() {
     state="$test_state"
     printf '%s\n' "$state" >>"$results/$mode.json"
     [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($label) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
+    if why="$(group_ran_nothing "$state")"; then
+        fail "$mode tests ($label) did not run: $why"
+    fi
     failed="$(jq '.summary.failed' <<<"$state")"
     if [[ "$failed" != 0 ]]; then
         jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
@@ -649,6 +664,12 @@ while IFS= read -r assembly <&3; do
     run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
     playmode_passed=$((playmode_passed + group_passed))
 done 3<<<"$assemblies"
+# What ran is checked against the list, as for the Edit Mode tests: every
+# listed test that is not [Explicit] ran once, and nothing else did. Before
+# this, a Play Mode request that ran fewer tests than listed went unnoticed.
+if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "$results/playmode-list.json" "$results/playmode.json")"; then
+    fail "The Play Mode requests did not run the listed tests: ${why:-see the log}"
+fi
 
 if [[ "$bake" == yes ]]; then
     started=$SECONDS
@@ -710,13 +731,13 @@ scene=""
 deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
     nap 2
-    editor_read 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "$(seconds_before 30 "$deadline")" || true
+    editor_read 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "$(seconds_before 30 "$deadline")" 0 || true
     scene="$(tail -n 1 <<<"$unity_output")"
     [[ "$scene" == MainMenu ]] && break
     ! editor_gone || editor_exited
     [[ "$SECONDS" -lt "$deadline" ]] || break
 done
-nap 5
+nap "$SETTLE_SECONDS"
 [[ "$scene" == MainMenu ]] || { unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null || true; fail "Play mode did not reach the main menu (stuck in $scene)"; }
 
 # Open level 1-1 from the main menu and wait for the construction screen.
@@ -725,7 +746,7 @@ level=""
 deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
     nap 2
-    editor_read 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "$(seconds_before 30 "$deadline")" || true
+    editor_read 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "$(seconds_before 30 "$deadline")" 0 || true
     level="$(tail -n 1 <<<"$unity_output")"
     [[ "$level" == Building ]] && break
     ! editor_gone || editor_exited

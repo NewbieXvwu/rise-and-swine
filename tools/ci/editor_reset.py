@@ -186,7 +186,10 @@ def editor_processes(project, editor_only=False):
     counted, so never signalled. Raises ProbeError when ps fails."""
     if not os.path.isdir(project):
         return []
-    result = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True)
+    try:
+        result = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True)
+    except OSError as error:
+        raise ProbeError("ps could not be started: %s" % error)
     if result.returncode != 0 or not result.stdout.strip():
         raise ProbeError("ps exited with %d: %s" % (result.returncode, result.stderr.strip()))
     pids = []
@@ -264,10 +267,15 @@ def start(project):
         os.replace(log, log[:-len(".log")] + ".prev.log" if log.endswith(".log") else log + ".prev")
     if open_elsewhere(project, "starting a second Editor"):
         return False
-    # Its own session: it outlives this lock holder and is no part of it.
-    subprocess.Popen([editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    # Its own session, and not this process's child: a shell starts it in the
+    # background and exits, so launchd adopts it at once. It outlives this
+    # lock holder and is no part of it; a check that is stopped while this
+    # reset waits for the Editor ends the reset and everything below it
+    # (local-unity-check.sh, end_descendants), which must not include the
+    # Editor (GPT's review of #352).
+    subprocess.run(["/bin/sh", "-c", 'exec "$@" </dev/null >/dev/null 2>&1 &', "sh",
+                    editor_executable(project), "-batchmode", "-projectPath", project, "-logFile", log],
+                   stdin=subprocess.DEVNULL, start_new_session=True, check=True)
     timeout = env_number("RS_EDITOR_START_TIMEOUT", 900)
     unity(project, "status", "--until-ready", timeout=timeout)
     return True

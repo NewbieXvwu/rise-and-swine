@@ -83,16 +83,33 @@ unity_within() {
 unity_output=""
 unity_read_dir=""
 unity_read() {
+    local status=0
+    if [[ "$1" == --errors ]]; then
+        shift
+        read_output --errors unity_within "$@" || status=$?
+    else
+        read_output unity_within "$@" || status=$?
+    fi
+    unity_output="$command_output"
+    return "$status"
+}
+
+# Runs "$@" interruptibly with what it prints in command_output, through a
+# file as unity_read does: for git and gh, whose calls can stall on the
+# network as well (GPT's review of #352). With --errors first, stderr goes
+# into command_output too; otherwise it stays on the caller's stderr.
+command_output=""
+read_output() {
     local status=0 file
     start_unity_reads
     file="$(mktemp "$unity_read_dir/output.XXXXXX")"
     if [[ "$1" == --errors ]]; then
         shift
-        unity_within "$@" >"$file" 2>&1 || status=$?
+        interruptibly "$@" >"$file" 2>&1 || status=$?
     else
-        unity_within "$@" >"$file" 2>/dev/null || status=$?
+        interruptibly "$@" >"$file" || status=$?
     fi
-    unity_output="$(<"$file")"
+    command_output="$(<"$file")"
     rm -f "$file"
     return "$status"
 }
@@ -114,6 +131,18 @@ seconds_before() {
     [[ "$left" -ge 1 ]] || left=1
     [[ "$left" -lt "$1" ]] || left="$1"
     echo "$left"
+}
+
+# Sleeps $1 seconds, or until the deadline $2 when that comes first: a wait
+# does not sleep past its own time limit. Sleeps not at all once it is past.
+nap_before() {
+    local left=$(($2 - SECONDS))
+    [[ "$left" -gt 0 ]] || return 0
+    if [[ "$1" =~ ^[0-9]+$ && "$1" -gt "$left" ]]; then
+        nap "$left"
+    else
+        nap "$1"
+    fi
 }
 
 # The PIDs of every process below $1, parents before their children.
@@ -252,9 +281,9 @@ wait_for_tests() {
     for _ in $(seq 1 $((UNITY_TEST_FAST_POLLS + UNITY_TEST_POLL_LIMIT))); do
         poll=$((poll + 1))
         if [[ "$poll" -le "$UNITY_TEST_FAST_POLLS" ]]; then
-            nap "$UNITY_TEST_FAST_POLL_SECONDS"
+            nap_before "$UNITY_TEST_FAST_POLL_SECONDS" "$deadline"
         else
-            nap "$UNITY_TEST_POLL_SECONDS"
+            nap_before "$UNITY_TEST_POLL_SECONDS" "$deadline"
         fi
         unity_read "$(seconds_before "$UNITY_POLL_CALL_SECONDS" "$deadline")" command test status --detail "$detail" "${target[@]}" --format json || true
         test_state="$unity_output"
@@ -301,6 +330,20 @@ run_named_test() {
         return
     fi
     wait_for_tests full "$UNITY_NAMED_TEST_TIMEOUT"
+}
+
+# Succeeds, and says so, when the final status of a test group ($1) shows
+# that it ran no test; fails silently when it ran some. A run that matched no
+# test completes with no failure, which read as a pass (GPT's review of #352:
+# "0 playmode tests passed" and a success status). Pipeline answers that
+# when its filter selects nothing, and listing and running tell [Explicit]
+# tests apart differently, so a group that runs nothing is refused here and
+# what ran is checked against the list afterwards (unity_test_plan.py
+# --verify).
+group_ran_nothing() {
+    jq -e '(.summary.total // 0) > 0 and ((.results // []) | length) > 0' <<<"$1" >/dev/null 2>&1 && return 1
+    jq -r '"it ran no test: \(.summary // {} | tostring)"' <<<"$1" 2>/dev/null || echo "it ran no test"
+    return 0
 }
 
 # Succeeds only when a run_named_test status is a finished run of exactly

@@ -253,6 +253,24 @@ class EditorResetTests(unittest.TestCase):
         self.assertEqual(code, 0, stderr)
         self.assertTrue(self.asked("fresh editor"))
 
+    def test_a_started_editor_is_not_the_resets_child(self):
+        # GPT's review of #352: a check stopped while the reset waited for a
+        # fresh Editor killed the Editor too, as part of the reset's process
+        # tree. launchd adopts it at once instead.
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(editor_reset.start(self.project))
+        editors = editor_reset.editor_processes(self.project)
+        self.assertEqual(len(editors), 1)
+        parent = subprocess.run(["ps", "-o", "ppid=", "-p", str(editors[0])], capture_output=True, text=True).stdout
+        self.assertEqual(int(parent), 1)
+
+    def test_alive_does_not_guess_when_ps_cannot_be_started(self):
+        self.start_editor()
+        empty = os.path.join(self.root, "no-ps")
+        os.makedirs(empty)
+        self.env["PATH"] = empty
+        self.assertEqual(self.alive(), 2)
+
     def test_an_idle_editor_is_left_alone_when_the_reset_is_given_a_symlink(self):
         # The incident of 2026-12-06: given a symlink to the project, the
         # reset did not see the Editor that had the real path open, and
@@ -300,9 +318,9 @@ class EditorResetTests(unittest.TestCase):
             pass
         with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()), \
                 mock.patch.object(editor_reset, "editor_processes", side_effect=[[], [4242]]), \
-                mock.patch.object(editor_reset.subprocess, "Popen") as popen:
+                mock.patch.object(editor_reset.subprocess, "run") as run:
             self.assertFalse(editor_reset.start(self.project))
-        popen.assert_not_called()
+        run.assert_not_called()
 
     def test_a_path_with_an_option_like_part_is_matched_by_the_folder_it_names(self):
         # ps joins the arguments with spaces: "int -backup" reads like a

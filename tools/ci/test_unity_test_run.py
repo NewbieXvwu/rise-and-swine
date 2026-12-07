@@ -302,6 +302,15 @@ class NamedTestTests(unittest.TestCase):
         self.assertGreater(self.polls(), 1)
         self.assertLess(time.monotonic() - start, 30)
 
+    def test_a_wait_does_not_sleep_past_its_deadline(self):
+        # GPT's review of #352: the poll interval was slept in full before
+        # the deadline was looked at.
+        start = time.monotonic()
+        outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720",
+                                 UNITY_TEST_POLL_SECONDS="30", UNITY_NAMED_TEST_TIMEOUT="1")
+        self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: running"), outcome)
+        self.assertLess(time.monotonic() - start, 10)
+
     def test_a_signal_to_the_check_alone_ends_the_wait_at_once(self):
         # The polls run in the check's own shell, and sleep in a way a
         # signal interrupts: a TERM sent to the check's PID (not its process
