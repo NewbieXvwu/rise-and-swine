@@ -611,7 +611,10 @@ namespace RiseAndSwine.TestSupport
 
 			// ActivatePartType for every part and direction in turn; after each
 			// call, the started parts whose state changed: in the contraption or
-			// not, enabled or not, a sandbag attached or not.
+			// not, enabled or not, a sandbag attached or not. Some parts throw
+			// when touched before their Start has run (a rope has no line
+			// renderer yet), which the game never does; the exception is part of
+			// the sample, and the parts after the thrower stay untouched.
 			private static void AppendActivations(StringBuilder sample, Contraption running, List<BasePart> started)
 			{
 				var directions = (BasePart.Direction[])Enum.GetValues(typeof(BasePart.Direction));
@@ -621,13 +624,26 @@ namespace RiseAndSwine.TestSupport
 				{
 					foreach (BasePart.Direction direction in directions)
 					{
-						CallPart(running, s_activatePartType, part, direction);
+						string thrown = null;
+						try
+						{
+							CallPart(running, s_activatePartType, part, direction);
+						}
+						catch (TargetInvocationException exception) when (exception.InnerException != null)
+						{
+							thrown = exception.InnerException.GetType().Name;
+						}
 						string[] next = States(running, started);
 						var changes = Enumerable.Range(0, started.Count).Where(index => next[index] != state[index])
 							.Select(index => index.ToString(CultureInfo.InvariantCulture) + " " + state[index] + ">" + next[index]).ToArray();
-						if (changes.Length > 0)
+						if (changes.Length > 0 || thrown != null)
 						{
-							sample.Append(Name(part)).Append(' ').Append(direction).Append(": ").Append(string.Join(", ", changes)).Append('\n');
+							sample.Append(Name(part)).Append(' ').Append(direction).Append(": ").Append(List(changes));
+							if (thrown != null)
+							{
+								sample.Append(" threw ").Append(thrown);
+							}
+							sample.Append('\n');
 						}
 						state = next;
 					}
