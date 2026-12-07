@@ -34,6 +34,7 @@ namespace RiseAndSwine.TestSupport
 		private static bool s_savedAudioMute;
 		private static bool s_savedSilentMode;
 		private static bool s_savedSkipLogin;
+		private static bool s_savedSkipNetworkChecks;
 		private static IDisposable s_vanillaPrefsScope;
 		private static Dictionary<string, string> s_mockVanillaPrefs;
 
@@ -177,7 +178,7 @@ namespace RiseAndSwine.TestSupport
 			return progress.GetInt(key, fallback);
 		}
 
-		/// <summary>Mutes audio, skips online login, and overrides vanilla <c>PlayerPrefs</c> before loading MainMenu.</summary>
+		/// <summary>Mutes audio, keeps the session offline, and overrides vanilla <c>PlayerPrefs</c> before loading MainMenu.</summary>
 		public static void BeginVanillaMainMenuCheck()
 		{
 			s_savedAudioMute = EditorUtility.audioMasterMute;
@@ -186,6 +187,12 @@ namespace RiseAndSwine.TestSupport
 			AudioOutput.SilentMode = true;
 			s_savedSkipLogin = HatchManager.SkipOnlineLoginForTests;
 			HatchManager.SkipOnlineLoginForTests = true;
+			// MainMenu (the daily challenge button among others) asks NetworkManager for
+			// access, which sends a HEAD request. One still in flight when the test
+			// exits Play mode completes in the next test's domain, and Unity's
+			// "Release of invalid GC handle" error then fails that test's reload.
+			s_savedSkipNetworkChecks = NetworkManager.SkipNetworkChecksForTests;
+			NetworkManager.SkipNetworkChecksForTests = true;
 			s_mockVanillaPrefs = new Dictionary<string, string>(StringComparer.Ordinal);
 			s_vanillaPrefsScope = InstallId.OverrideVanillaPrefsForTests(s_mockVanillaPrefs);
 		}
@@ -202,6 +209,7 @@ namespace RiseAndSwine.TestSupport
 			}
 			s_vanillaPrefsScope?.Dispose();
 			s_vanillaPrefsScope = null;
+			NetworkManager.SkipNetworkChecksForTests = s_savedSkipNetworkChecks;
 			HatchManager.SkipOnlineLoginForTests = s_savedSkipLogin;
 			AudioOutput.SilentMode = s_savedSilentMode;
 			EditorUtility.audioMasterMute = s_savedAudioMute;
