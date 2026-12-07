@@ -29,7 +29,8 @@
 #
 # The merge queue (~/rs-logs/run-check.sh) runs main's copy of this script,
 # not the PR's. A PR that changes this script, unity-test-run.sh,
-# unity_test_plan.py or affected.py must be checked once with its own copy: from a worktree of the
+# unity_test_plan.py, explicit-tests.eval or affected.py must be checked once
+# with its own copy: from a worktree of the
 # PR's branch, holding the queue's lock as run-check.sh does, run
 #   tools/ci/local-unity-check.sh <pr> <integration-worktree>
 # and record the result on the PR.
@@ -240,8 +241,11 @@ worktree_silence || true
 # The reset runs interruptibly: a signal must not wait for it (it may start
 # an Editor and wait up to 15 minutes), and the exit trap set above ends it
 # with the check. An Editor it starts is not below it (editor_reset.py).
+# Its last line in the restart log says why it failed (DeepSeek's review of
+# #354: a missing Editor executable read like any other failure).
+restart_log="${RS_EDITOR_RESTART_LOG:-$HOME/rs-logs/editor-restarts.log}"
 interruptibly python3 -I "$(dirname "$0")/editor_reset.py" --fresh-after-reloads "${LOCAL_UNITY_CHECK_FRESH_AFTER_RELOADS:-100}" "$project" ||
-    fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
+    fail "The integration Editor could not be made idle: $( (tail -n 1 "$restart_log" 2>/dev/null || true) | cut -d ' ' -f 3- | cut -c1-90)"
 
 # The worktree is shared and must be handed back ready for the next run,
 # with Unity's audio off for the resident Editor. Unity writes files during a
@@ -614,45 +618,21 @@ run_group() {
     echo "Timing: $mode tests ($label) $((SECONDS - started)) s; longest: $(jq -r '[.results[]? | select(.duration != null)] | sort_by(-.duration) | .[:3] | map("\(.fullName) \(.duration | floor) s") | join(", ")' <<<"$state" 2>/dev/null || true)"
 }
 
-# The full names of the test fixture classes and test methods that have
-# [Explicit], one per line, in $results/explicit.txt. `test list` marks a
-# test [Explicit] only from its own run state, but a run leaves out every
-# test of an [Explicit] fixture too (Pipeline's PipelineTestRunner.IsExplicit
-# looks at the test, its method and its class, by the attribute's name); the
-# lists are resolved with these names (unity_test_plan.py --resolve) before
-# anything is planned or checked. Asked once, of the assemblies that
-# reference NUnit. A nested class is written both as NUnit may name it
-# (Outer+Inner) and with a dot.
-explicit_names() {
-    local code
-    step="looking for [Explicit] fixtures"
-    code='var names = new System.Collections.Generic.List<string>();
-System.Func<System.Reflection.MemberInfo, bool> isExplicit = member => {
-    try { foreach (var a in member.GetCustomAttributes(true)) if (a.GetType().Name == "ExplicitAttribute") return true; }
-    catch (System.Exception) { }
-    return false;
-};
-foreach (var assembly in System.AppDomain.CurrentDomain.GetAssemblies()) {
-    var tests = false;
-    try { foreach (var r in assembly.GetReferencedAssemblies()) if (r.Name == "nunit.framework") tests = true; }
-    catch (System.Exception) { }
-    if (!tests) continue;
-    System.Type[] types;
-    try { types = assembly.GetTypes(); }
-    catch (System.Reflection.ReflectionTypeLoadException e) { types = e.Types; }
-    foreach (var type in types) {
-        if (type == null || type.FullName == null) continue;
-        var fixtureNames = new[] { type.FullName, type.FullName.Replace("+", ".") };
-        if (isExplicit(type)) names.AddRange(fixtureNames);
-        foreach (var method in type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static))
-            if (isExplicit(method)) foreach (var fixture in fixtureNames) names.Add(fixture + "." + method.Name);
-    }
-}
-return "explicit:" + string.Join(";", names);'
-    editor_read "$code" || fail "Could not ask the Editor for the [Explicit] fixtures: $(first_lines "$unity_output")"
-    grep -q 'explicit:' <<<"$unity_output" ||
-        fail "The Editor did not say which fixtures are [Explicit]: $(first_lines "$unity_output")"
-    sed -n 's/.*explicit:\([^"]*\).*/\1/p' <<<"$unity_output" | tail -n 1 | tr ';' '\n' >"$results/explicit.txt"
+# The exact full names of the tests a test run leaves out as [Explicit], one
+# per line, in $results/explicit.txt. `test list` marks a test [Explicit]
+# only from its own run state, but a run also leaves out the tests whose
+# method or fixture class has it (Pipeline's PipelineTestRunner.IsExplicit);
+# the lists are resolved with these names (unity_test_plan.py --resolve)
+# before anything is planned or checked. The Editor builds NUnit's test tree
+# and names them (tools/ci/explicit-tests.eval, which says how); an answer
+# that is missing or incomplete fails the check, and the tests it could not
+# read are warnings in the log, still expected to run.
+explicit_tests() {
+    step="looking for [Explicit] tests"
+    editor_read "$(<"$(dirname "$0")/explicit-tests.eval")" ||
+        fail "Could not ask the Editor for the [Explicit] tests: $(first_lines "$unity_output")"
+    python3 -I "$(dirname "$0")/unity_test_plan.py" --explicit-answer <<<"$unity_output" >"$results/explicit.txt" ||
+        fail "The Editor's answer about [Explicit] tests is missing or incomplete: $(first_lines "$unity_output")"
 }
 
 # Lists the tests of mode $1 into $results/$1-list.json, one JSON object
@@ -675,7 +655,7 @@ list_tests() {
 }
 
 editor_passed=0
-explicit_names
+explicit_tests
 list_tests editor
 plan_args=("$results/editor-tests.json")
 [[ "$parity" == no ]] || plan_args+=(--parity)

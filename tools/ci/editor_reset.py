@@ -219,8 +219,13 @@ def terminate(project):
 
 
 def editor_executable(project):
+    """The Editor to start: RS_UNITY_EDITOR, an executable or a Unity.app
+    bundle (the path the Hub shows), or the Hub's Editor for the project's
+    version."""
     configured = os.environ.get("RS_UNITY_EDITOR")
     if configured:
+        if configured.rstrip("/").endswith(".app") and os.path.isdir(configured):
+            return os.path.join(configured, "Contents", "MacOS", "Unity")
         return configured
     with open(os.path.join(project, "ProjectSettings", "ProjectVersion.txt"), encoding="utf-8") as f:
         version = re.search(r"^m_EditorVersion:\s*(\S+)", f.read(), re.MULTILINE).group(1)
@@ -297,6 +302,11 @@ def start(project):
     while True:
         left = deadline - time.monotonic()
         if left <= 0:
+            # The callers wait for it to be idle; one that has exited will
+            # not be, so say so now (DeepSeek's review of #354).
+            if not running(pid):
+                note("the Editor started for %s (process %d) exited before it was ready; see %s" % (project, pid, log))
+                return False
             return True
         wait = max(1, int(min(env_number("RS_EDITOR_START_SLICE", 10), left)))
         code, _, _ = unity(project, "status", "--until-ready", "--timeout", str(wait), timeout=wait + 30)

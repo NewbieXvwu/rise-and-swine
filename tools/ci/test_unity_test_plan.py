@@ -191,8 +191,10 @@ class CommandTests(unittest.TestCase):
         with open(listing, "w", encoding="utf-8") as f:
             f.write("\n".join(json.dumps(t) for t in tests))
         names = os.path.join(self.root, "explicit.txt")
+        # The exact names the Editor gives (explicit-tests.eval): every test
+        # of the Slow fixture, and one method. A name only matches itself.
         with open(names, "w", encoding="utf-8") as f:
-            f.write("RiseAndSwine.Tests.Slow\nRiseAndSwine.Tests.Quick.Long\n\n")
+            f.write('RiseAndSwine.Tests.Slow.A\nRiseAndSwine.Tests.Slow.Case("x")\nRiseAndSwine.Tests.Quick.Long\n\n')
         result = subprocess.run([sys.executable, "-I", PLAN, "--resolve", listing, names],
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -221,6 +223,42 @@ class CommandTests(unittest.TestCase):
                 check = subprocess.run([sys.executable, "-I", PLAN, "--verify", listed, statuses],
                                        capture_output=True, text=True, timeout=30)
                 self.assertEqual(check.returncode, code, check.stdout)
+
+    @staticmethod
+    def answer(text):
+        return "rs-explicit:" + text.encode("utf-8").hex().upper() + ":rs-explicit-end"
+
+    def read_answer(self, output):
+        return subprocess.run([sys.executable, "-I", PLAN, "--explicit-answer"], input=output,
+                              capture_output=True, text=True, timeout=30)
+
+    def test_a_complete_answer_gives_its_names_however_it_is_quoted(self):
+        text = 'test\tA.B\ntest\tA.C(1, "x")\nwarning\tBroken.Tests: could not load\nend\t2'
+        for output in (self.answer(text) + "\n",
+                       json.dumps({"success": True, "data": {"result": self.answer(text)}}),
+                       "Compiling...\n\"" + self.answer(text) + "\"\n"):
+            with self.subTest(output=output[:30]):
+                result = self.read_answer(output)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), ["A.B", 'A.C(1, "x")'])
+                self.assertIn("could not read Broken.Tests: could not load", result.stderr)
+
+    def test_an_answer_with_no_tests_is_complete(self):
+        result = self.read_answer(self.answer("end\t0"))
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+
+    def test_an_incomplete_answer_fails(self):
+        # DeepSeek's review of #354: a cut-off answer read as a shorter list.
+        for text, why in (("test\tA.B\ntest\tA.C", "no end line"),
+                          ("test\tA.B\nend\t2", "names 1 tests but its end line says 2"),
+                          ("test\tA.B\nend\t1\ntest\tA.C", "goes on after its end line")):
+            with self.subTest(why=why):
+                result = self.read_answer(self.answer(text))
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(why, result.stderr)
+        result = self.read_answer("explicit:A.B;A.C")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no answer", result.stderr)
 
     def test_an_unreadable_list_runs_everything(self):
         # Never fewer tests than one unfiltered request runs.

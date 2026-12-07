@@ -54,6 +54,9 @@ esac
 """
 
 FAKE_UNITY = r"""#!/usr/bin/env bash
+# A CLI that does not stop at the watchdog's SIGALRM, for the late answers
+# below: ignored from the first line, before the watchdog can fire.
+[[ -z "$FAKE_SMOKE_LATE" && -z "$FAKE_READY_LATE" ]] || trap '' ALRM
 printf '%s\n' "$*" >>"$FAKE_DIR/requests.txt"
 status_file="$FAKE_INT/Temp/pipeline_test_status.json"
 alive() { ps -p "$(cat "$FAKE_DIR/editor.pid" 2>/dev/null)" -o command= 2>/dev/null | grep -q -- -projectPath; }
@@ -66,6 +69,11 @@ if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; f
 # The reset's wait for the Editor it started.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep 67.5; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
+# A "ready" that comes after the call's time is up (SIGALRM ignored).
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LATE" ]]; then
+    sleep "$FAKE_READY_LATE"
+    exit 0
+fi
 # The first ask fails at once (a dialog), later ones succeed.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_FIRST_FAILS" && ! -f "$FAKE_DIR/asked" ]]; then
     touch "$FAKE_DIR/asked"
@@ -121,10 +129,18 @@ case "$1 $2 $3" in
                 echo ok ;;
             *GetActiveScene*)
                 [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep 70.5
+                # An answer that comes after the call's time is up.
+                [[ -z "$FAKE_SMOKE_LATE" ]] || sleep "$FAKE_SMOKE_LATE"
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
-            # The fixtures and methods with [Explicit] (explicit_names).
-            *ExplicitAttribute*) echo "explicit:$FAKE_EXPLICIT" ;;
+            # The tests a run leaves out as [Explicit] (explicit-tests.eval):
+            # FAKE_EXPLICIT's names, hex-encoded with their end line, or an
+            # answer cut short with FAKE_EXPLICIT_CUT.
+            *ExplicitAttribute*)
+                python3 -I -c 'import os
+names = [n for n in os.environ.get("FAKE_EXPLICIT", "").split(";") if n]
+lines = ["test\t" + n for n in names] + ([] if os.environ.get("FAKE_EXPLICIT_CUT") else ["end\t%d" % len(names)])
+print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-end")' ;;
             *) echo ok ;;
         esac ;;
     "command test list")
@@ -380,7 +396,7 @@ class EditorExitTests(unittest.TestCase):
         # [Explicit] fixture as a plain test, a run leaves it out, and the
         # Play Mode verification found it "planned but not run". The check
         # asks the Editor which fixtures have [Explicit].
-        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B.SlowFixture;Other.Fixture.Method")
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B.SlowFixture.Leaf;Other.Fixture.Method")
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertEqual(self.statuses()[-1][0], "success")
 
@@ -388,6 +404,38 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1")
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_an_incomplete_explicit_answer_fails_the_check(self):
+        # DeepSeek's review of #354: an answer cut short read as a shorter
+        # list of names.
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B.SlowFixture.Leaf", FAKE_EXPLICIT_CUT="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("answer about [Explicit] tests is missing or incomplete", self.statuses()[-1][1])
+        self.assertIn("has no end line", "\n".join(lines))
+
+    def test_a_missing_editor_executable_says_so(self):
+        # DeepSeek's review of #354: the reset's failure named no reason.
+        self.stop_editor()
+        missing = os.path.join(self.root, "no-such-unity")
+        code, lines = self.check(RS_UNITY_EDITOR=missing)
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("could not be made idle: cannot start an Editor", description)
+        self.assertIn("no-such-unity is no executable file", "\n".join(lines))
+
+    def test_a_ready_answer_that_comes_back_after_the_deadline_is_not_taken(self):
+        # The ask starts in time; its "ready" comes back after the deadline.
+        code, lines = self.check(FAKE_READY_LATE="3", EDITOR_READY_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 1 s", self.statuses()[-1][1])
+
+    def test_a_smoke_answer_that_comes_back_after_the_deadline_is_not_taken(self):
+        # A few seconds of window, so a busy machine still starts the stand-in
+        # before its watchdog fires; its answer comes well after.
+        code, lines = self.check(FAKE_SMOKE_LATE="8", SMOKE_WAIT_SECONDS="5")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu (stuck in no answer within 5 s)", self.statuses()[-1][1])
 
     def test_a_ready_answer_after_the_deadline_is_not_taken(self):
         # GPT's third review: a first ask that failed at once was followed by
