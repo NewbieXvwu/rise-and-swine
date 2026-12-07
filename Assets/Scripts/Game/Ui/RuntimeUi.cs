@@ -28,41 +28,41 @@ namespace RiseAndSwine.Ui
 			panelSettings.scale = RuntimeUi.PointScale(0f, 0f);
 			panelSettings.sortingOrder = sortingOrder;
 			panelSettings.clearColor = false;
-			UIDocument uidocument = host.AddComponent<UIDocument>();
-			uidocument.panelSettings = panelSettings;
-			RuntimeUi.Fill(uidocument.rootVisualElement);
-			uidocument.rootVisualElement.pickingMode = PickingMode.Ignore;
-			return uidocument;
+			UIDocument uiDocument = host.AddComponent<UIDocument>();
+			uiDocument.panelSettings = panelSettings;
+			RuntimeUi.Fill(uiDocument.rootVisualElement);
+			uiDocument.rootVisualElement.pickingMode = PickingMode.Ignore;
+			return uiDocument;
 		}
 
 		// Pixels per UI unit: the screen's points, shrunk if needed so that a
 		// minWidth x minHeight layout still fits the window.
 		public static float PointScale(float minWidth, float minHeight)
 		{
-			float num;
+			float scale;
 			if (RuntimeUi.ScaleOverride > 0f)
 			{
-				num = RuntimeUi.ScaleOverride;
+				scale = RuntimeUi.ScaleOverride;
 			}
 			else if (DeviceInfo.IsDesktop)
 			{
-				num = DisplayMetrics.PixelsPerPoint;
+				scale = DisplayMetrics.PixelsPerPoint;
 			}
 			else
 			{
 				float dpi = Screen.dpi;
-				float num2 = (Application.platform != RuntimePlatform.IPhonePlayer) ? 160f : 163f;
-				num = ((dpi <= 0f) ? 2f : Mathf.Round(dpi / num2 * 2f) * 0.5f);
+				float referenceDpi = (Application.platform != RuntimePlatform.IPhonePlayer) ? 160f : 163f;
+				scale = ((dpi <= 0f) ? 2f : Mathf.Round(dpi / referenceDpi * 2f) * 0.5f);
 			}
 			if (minWidth > 0f)
 			{
-				num = Mathf.Min(num, (float)Screen.width / minWidth);
+				scale = Mathf.Min(scale, (float)Screen.width / minWidth);
 			}
 			if (minHeight > 0f)
 			{
-				num = Mathf.Min(num, (float)Screen.height / minHeight);
+				scale = Mathf.Min(scale, (float)Screen.height / minHeight);
 			}
-			return Mathf.Max(0.5f, num);
+			return Mathf.Max(0.5f, scale);
 		}
 
 		// Without a domain reload, put back what the type initializer set.
@@ -125,9 +125,9 @@ namespace RiseAndSwine.Ui
 				{
 					fontAsset = FontAsset.CreateFontAsset(font);
 				}
-				catch (Exception ex)
+				catch (Exception exception)
 				{
-					Debug.LogWarning("RuntimeUi: no font asset for " + font.name + ": " + ex.Message);
+					Debug.LogWarning("RuntimeUi: no font asset for " + font.name + ": " + exception.Message);
 					return FontDefinition.FromFont(font);
 				}
 				if (fontAsset == null)
@@ -135,17 +135,17 @@ namespace RiseAndSwine.Ui
 					return FontDefinition.FromFont(font);
 				}
 				fontAsset.hideFlags = RuntimeUi.Unsaved;
-				List<FontAsset> list = new List<FontAsset>();
+				List<FontAsset> fallbacks = new List<FontAsset>();
 				foreach (string path in paths)
 				{
-					Font font2 = Resources.Load<Font>(path);
-					FontAsset fontAsset2 = (!(font2 == font)) ? RuntimeUi.Asset(font2) : null;
-					if (fontAsset2 != null)
+					Font fallbackFont = Resources.Load<Font>(path);
+					FontAsset fallbackFontAsset = (!(fallbackFont == font)) ? RuntimeUi.Asset(fallbackFont) : null;
+					if (fallbackFontAsset != null)
 					{
-						list.Add(fontAsset2);
+						fallbacks.Add(fallbackFontAsset);
 					}
 				}
-				fontAsset.fallbackFontAssetTable = list;
+				fontAsset.fallbackFontAssetTable = fallbacks;
 				RuntimeUi.s_chains[key] = fontAsset;
 			}
 			return FontDefinition.FromSDFFont(fontAsset);
@@ -164,9 +164,9 @@ namespace RiseAndSwine.Ui
 				{
 					fontAsset = FontAsset.CreateFontAsset(font);
 				}
-				catch (Exception ex)
+				catch (Exception exception)
 				{
-					Debug.LogWarning("RuntimeUi: no font asset for " + font.name + ": " + ex.Message);
+					Debug.LogWarning("RuntimeUi: no font asset for " + font.name + ": " + exception.Message);
 					fontAsset = null;
 				}
 				if (fontAsset != null)
@@ -181,18 +181,18 @@ namespace RiseAndSwine.Ui
 		// The locale's own CJK font first, so shared Han characters take its forms.
 		private static string[] CjkFontPaths(string locale)
 		{
-			const string sc = "Localization/Fonts/zcoolkuaile-regular";
-			const string tc = "Localization/Fonts/lxgwmarkergothic-regular";
-			const string ja = "Localization/Fonts/mochiypoppone-regular";
+			const string simplifiedChinese = "Localization/Fonts/zcoolkuaile-regular";
+			const string traditionalChinese = "Localization/Fonts/lxgwmarkergothic-regular";
+			const string japanese = "Localization/Fonts/mochiypoppone-regular";
 			if (locale == "zh-TW")
 			{
-				return new string[] { tc, sc, ja };
+				return new string[] { traditionalChinese, simplifiedChinese, japanese };
 			}
 			if (locale == "ja-JP")
 			{
-				return new string[] { ja, sc, tc };
+				return new string[] { japanese, simplifiedChinese, traditionalChinese };
 			}
-			return new string[] { sc, tc, ja };
+			return new string[] { simplifiedChinese, traditionalChinese, japanese };
 		}
 
 		public static string CurrentLocale
@@ -217,9 +217,9 @@ namespace RiseAndSwine.Ui
 
 		public static VisualElement Box()
 		{
-			VisualElement visualElement = new VisualElement();
-			visualElement.pickingMode = PickingMode.Ignore;
-			return visualElement;
+			VisualElement box = new VisualElement();
+			box.pickingMode = PickingMode.Ignore;
+			return box;
 		}
 
 		public static Label Text(string text, float size, Color color)
@@ -278,10 +278,10 @@ namespace RiseAndSwine.Ui
 		// and every screen here styles its controls itself anyway.
 		public static VisualElement Tappable(Action onTap)
 		{
-			VisualElement visualElement = new VisualElement();
-			visualElement.focusable = false;
-			visualElement.AddManipulator(new Clickable(onTap));
-			return visualElement;
+			VisualElement element = new VisualElement();
+			element.focusable = false;
+			element.AddManipulator(new Clickable(onTap));
+			return element;
 		}
 
 		// A list that scrolls with a finger, the mouse wheel or a trackpad.
@@ -310,12 +310,12 @@ namespace RiseAndSwine.Ui
 			scrollView.style.minHeight = 0f;
 			scrollView.style.overflow = Overflow.Hidden;
 			// What the default theme would set on the parts of a ScrollView.
-			VisualElement visualElement = scrollView.contentViewport.parent;
-			if (visualElement != null && visualElement != scrollView)
+			VisualElement viewportParent = scrollView.contentViewport.parent;
+			if (viewportParent != null && viewportParent != scrollView)
 			{
-				visualElement.style.flexDirection = FlexDirection.Row;
-				visualElement.style.flexGrow = 1f;
-				visualElement.style.flexShrink = 1f;
+				viewportParent.style.flexDirection = FlexDirection.Row;
+				viewportParent.style.flexGrow = 1f;
+				viewportParent.style.flexShrink = 1f;
 			}
 			scrollView.contentViewport.style.flexGrow = 1f;
 			scrollView.contentViewport.style.flexShrink = 1f;
@@ -325,9 +325,9 @@ namespace RiseAndSwine.Ui
 			// Items keep their height instead of being squeezed to fit.
 			scrollView.contentContainer.RegisterCallback<GeometryChangedEvent>(delegate (GeometryChangedEvent e)
 			{
-				foreach (VisualElement visualElement2 in scrollView.contentContainer.Children())
+				foreach (VisualElement child in scrollView.contentContainer.Children())
 				{
-					visualElement2.style.flexShrink = 0f;
+					child.style.flexShrink = 0f;
 				}
 				RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y);
 			});
@@ -351,10 +351,10 @@ namespace RiseAndSwine.Ui
 		// Sets the vertical scroll position, kept inside the content.
 		public static void ScrollTo(ScrollView scrollView, float y)
 		{
-			float num = Mathf.Clamp(float.IsNaN(y) ? 0f : y, 0f, RuntimeUi.MaxScroll(scrollView));
-			if (Mathf.Abs(scrollView.scrollOffset.y - num) > 0.01f)
+			float offset = Mathf.Clamp(float.IsNaN(y) ? 0f : y, 0f, RuntimeUi.MaxScroll(scrollView));
+			if (Mathf.Abs(scrollView.scrollOffset.y - offset) > 0.01f)
 			{
-				scrollView.scrollOffset = new Vector2(0f, num);
+				scrollView.scrollOffset = new Vector2(0f, offset);
 			}
 		}
 
@@ -381,17 +381,17 @@ namespace RiseAndSwine.Ui
 			}
 			// One list per frame: nested or overlapping lists must not both move.
 			RuntimeUi.s_wheelFrame = Time.frameCount;
-			float num = (!TrackpadInput.IsPreciseScroll) ? (rawScrollDelta.y * RuntimeUi.WheelNotch) : (rawScrollDelta.y * 10f);
+			float delta = (!TrackpadInput.IsPreciseScroll) ? (rawScrollDelta.y * RuntimeUi.WheelNotch) : (rawScrollDelta.y * 10f);
 			// +y means "reveal the content above", i.e. a smaller offset.
-			RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y - num);
+			RuntimeUi.ScrollTo(scrollView, scrollView.scrollOffset.y - delta);
 			TrackpadInput.ClaimScroll();
 		}
 
 		private static bool IsShown(VisualElement element)
 		{
-			for (VisualElement visualElement = element; visualElement != null; visualElement = visualElement.parent)
+			for (VisualElement ancestor = element; ancestor != null; ancestor = ancestor.parent)
 			{
-				if (visualElement.resolvedStyle.display == DisplayStyle.None)
+				if (ancestor.resolvedStyle.display == DisplayStyle.None)
 				{
 					return false;
 				}
@@ -435,18 +435,18 @@ namespace RiseAndSwine.Ui
 			Action layout = delegate ()
 			{
 				// From the list, not the bar: a hidden bar has no height of its own.
-				float height = scrollView.layout.height - 8f;
-				float num = scrollView.contentContainer.layout.height;
-				float height2 = scrollView.contentViewport.layout.height;
-				float num2 = RuntimeUi.MaxScroll(scrollView);
-				bool flag = num2 > 1f && height > 0f && num > 0f;
-				bar.style.display = ((!flag) ? DisplayStyle.None : DisplayStyle.Flex);
-				if (!flag)
+				float trackHeight = scrollView.layout.height - 8f;
+				float contentHeight = scrollView.contentContainer.layout.height;
+				float viewportHeight = scrollView.contentViewport.layout.height;
+				float maxScroll = RuntimeUi.MaxScroll(scrollView);
+				bool barVisible = maxScroll > 1f && trackHeight > 0f && contentHeight > 0f;
+				bar.style.display = ((!barVisible) ? DisplayStyle.None : DisplayStyle.Flex);
+				if (!barVisible)
 				{
 					return;
 				}
-				knobHeight = Mathf.Max(32f, height * height2 / num);
-				knobTop = (height - knobHeight) * Mathf.Clamp01(scrollView.scrollOffset.y / num2);
+				knobHeight = Mathf.Max(32f, trackHeight * viewportHeight / contentHeight);
+				knobTop = (trackHeight - knobHeight) * Mathf.Clamp01(scrollView.scrollOffset.y / maxScroll);
 				knob.style.height = knobHeight;
 				knob.style.top = knobTop;
 			};
@@ -455,22 +455,22 @@ namespace RiseAndSwine.Ui
 			float grabOffset = 0f;
 			Action<float> dragTo = delegate (float y)
 			{
-				float num = scrollView.layout.height - 8f - knobHeight;
-				if (num > 0f)
+				float thumbTravel = scrollView.layout.height - 8f - knobHeight;
+				if (thumbTravel > 0f)
 				{
-					RuntimeUi.ScrollTo(scrollView, (y - grabOffset) / num * RuntimeUi.MaxScroll(scrollView));
+					RuntimeUi.ScrollTo(scrollView, (y - grabOffset) / thumbTravel * RuntimeUi.MaxScroll(scrollView));
 					layout();
 				}
 			};
 			bar.RegisterCallback<PointerDownEvent>(delegate (PointerDownEvent e)
 			{
-				float y = e.localPosition.y;
+				float pointerY = e.localPosition.y;
 				// On the thumb: keep the grab point. On the track: centre the thumb
 				// under the pointer, then drag from there.
-				grabOffset = ((y < knobTop || y > knobTop + knobHeight) ? (knobHeight * 0.5f) : (y - knobTop));
+				grabOffset = ((pointerY < knobTop || pointerY > knobTop + knobHeight) ? (knobHeight * 0.5f) : (pointerY - knobTop));
 				dragging = e.pointerId;
 				bar.CapturePointer(e.pointerId);
-				dragTo(y);
+				dragTo(pointerY);
 				e.StopPropagation();
 			});
 			bar.RegisterCallback<PointerMoveEvent>(delegate (PointerMoveEvent e)
@@ -537,8 +537,8 @@ namespace RiseAndSwine.Ui
 			}
 			IPanel panel = document.rootVisualElement.panel;
 			Vector2 point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, (float)Screen.height - screenPosition.y));
-			VisualElement visualElement = panel.Pick(point);
-			return visualElement != null && visualElement != document.rootVisualElement;
+			VisualElement picked = panel.Pick(point);
+			return picked != null && picked != document.rootVisualElement;
 		}
 
 		// Made in code, so never saved, but free to unload. HideFlags.DontSave also

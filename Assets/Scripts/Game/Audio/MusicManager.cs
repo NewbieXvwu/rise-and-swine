@@ -16,7 +16,7 @@ namespace RiseAndSwine.Audio
 			DontDestroyOnLoad(this);
 			EventManager.Connect(new EventManager.OnEvent<LoadLevelEvent>(ReceiveLoadingLevelEvent));
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChanged));
-			m_globalMusicVolume = UserSettings.GetFloat("MusicVolume", 1f);
+			m_globalMusicVolume = UserSettings.GetFloat(SettingsKeys.MusicVolume, 1f);
 			GraphicsOptions.Changed += HandleOptionsChanged;
 		}
 

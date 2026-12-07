@@ -61,7 +61,8 @@ namespace RiseAndSwine.Menus
 		private void Awake()
 		{
 			DesktopSettingsPanel.s_instance = this;
-			m_document = RuntimeUi.CreateDocument(gameObject, 900);
+			const int panelSortingOrder = 900;
+			m_document = RuntimeUi.CreateDocument(gameObject, panelSortingOrder);
 		}
 
 		private void OnDestroy()
@@ -124,7 +125,9 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			float pointScale = RuntimeUi.PointScale(360f, 300f);
+			const float minimumPanelWidth = 360f;
+			const float minimumPanelHeight = 300f;
+			float pointScale = RuntimeUi.PointScale(minimumPanelWidth, minimumPanelHeight);
 			if (m_document.panelSettings.scale != pointScale)
 			{
 				m_document.panelSettings.scale = pointScale;
@@ -160,26 +163,48 @@ namespace RiseAndSwine.Menus
 
 		private UiTheme Theme(string locale)
 		{
+			const byte subtextRed = 206;
+			const byte subtextGreen = 233;
+			const float outlineWidth = 0.18f;
+			const byte cardRed = 8;
+			const byte cardGreen = 70;
+			const byte cardBlue = 140;
+			const byte cardAlpha = 110;
+			const float themeCardRadius = 18f;
+			const byte accentRed = 123;
+			const byte accentGreen = 209;
+			const byte accentBlue = 63;
+			const byte accentEdgeRed = 70;
+			const byte accentEdgeGreen = 150;
+			const byte accentEdgeBlue = 30;
+			const byte trackRed = 9;
+			const byte trackGreen = 74;
+			const byte trackBlue = 138;
+			const float themeControlHeight = 44f;
+			const float themeTitleSize = 20f;
+			const float themeDescriptionSize = 14f;
+			const float themeControlTextSize = 16f;
+			const float themeLip = 4f;
 			return new UiTheme
 			{
 				font = RuntimeUi.GameFont(locale),
 				text = Color.white,
-				subtext = new Color32(206, 233, byte.MaxValue, byte.MaxValue),
+				subtext = new Color32(subtextRed, subtextGreen, byte.MaxValue, byte.MaxValue),
 				textOutline = DesktopSettingsPanel.Ink,
-				textOutlineWidth = 0.18f,
-				card = new Color32(8, 70, 140, 110),
-				cardRadius = 18f,
-				accent = new Color32(123, 209, 63, byte.MaxValue),
-				accentEdge = new Color32(70, 150, 30, byte.MaxValue),
+				textOutlineWidth = outlineWidth,
+				card = new Color32(cardRed, cardGreen, cardBlue, cardAlpha),
+				cardRadius = themeCardRadius,
+				accent = new Color32(accentRed, accentGreen, accentBlue, byte.MaxValue),
+				accentEdge = new Color32(accentEdgeRed, accentEdgeGreen, accentEdgeBlue, byte.MaxValue),
 				accentText = Color.white,
-				track = new Color32(9, 74, 138, byte.MaxValue),
-				trackText = new Color32(206, 233, byte.MaxValue, byte.MaxValue),
+				track = new Color32(trackRed, trackGreen, trackBlue, byte.MaxValue),
+				trackText = new Color32(subtextRed, subtextGreen, byte.MaxValue, byte.MaxValue),
 				knob = Color.white,
-				controlHeight = 44f,
-				titleSize = 20f,
-				descriptionSize = 14f,
-				controlTextSize = 16f,
-				lip = 4f
+				controlHeight = themeControlHeight,
+				titleSize = themeTitleSize,
+				descriptionSize = themeDescriptionSize,
+				controlTextSize = themeControlTextSize,
+				lip = themeLip
 			};
 		}
 
@@ -204,11 +229,15 @@ namespace RiseAndSwine.Menus
 			rootVisualElement.Add(m_root);
 			m_backdrop = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
 			m_backdrop.style.position = Position.Absolute;
-			m_backdrop.style.left = -200f;
-			m_backdrop.style.top = -200f;
-			m_backdrop.style.right = -200f;
-			m_backdrop.style.bottom = -200f;
-			m_backdrop.style.backgroundColor = new Color(0f, 0.04f, 0.1f, 0.6f);
+			const float backdropOverhang = 200f;
+			m_backdrop.style.left = -backdropOverhang;
+			m_backdrop.style.top = -backdropOverhang;
+			m_backdrop.style.right = -backdropOverhang;
+			m_backdrop.style.bottom = -backdropOverhang;
+			const float backdropRed = 0.04f;
+			const float backdropGreen = 0.1f;
+			const float backdropAlpha = 0.6f;
+			m_backdrop.style.backgroundColor = new Color(0f, backdropRed, backdropGreen, backdropAlpha);
 			m_root.Add(m_backdrop);
 			m_frame = BuildPanel(theme);
 			m_root.Add(m_frame);
@@ -219,40 +248,57 @@ namespace RiseAndSwine.Menus
 		private VisualElement BuildPanel(UiTheme theme)
 		{
 			// Dark outer rim, light inner rim, blue face: the game's popup frame.
+			const float fullWidthPercent = 100f;
+			const float panelMaxWidth = 680f;
+			const float panelMaxHeight = 640f;
+			const float panelMargin = 10f;
+			const float panelCornerRadius = 30f;
+			const float rimPadding = 3f;
+			const float faceCornerRadius = 27f;
+			const float faceBorderWidth = 5f;
+			const float faceVerticalPadding = 12f;
+			const float faceHorizontalPadding = 14f;
+			const float headerBottomMargin = 10f;
+			const float headerLeftPadding = 6f;
+			const float titleTextSize = 26f;
+			const float titleOutlineWidth = 0.22f;
+			const float scrollBottomPadding = 4f;
+			const float resetTopMargin = 16f;
+			const float resetBottomMargin = 8f;
 			VisualElement panel = new VisualElement();
-			panel.style.width = Length.Percent(100f);
-			panel.style.maxWidth = 680f;
+			panel.style.width = Length.Percent(fullWidthPercent);
+			panel.style.maxWidth = panelMaxWidth;
 			panel.style.flexGrow = 1f;
-			panel.style.maxHeight = 640f;
-			panel.style.marginLeft = 10f;
-			panel.style.marginRight = 10f;
-			panel.style.marginTop = 10f;
-			panel.style.marginBottom = 10f;
+			panel.style.maxHeight = panelMaxHeight;
+			panel.style.marginLeft = panelMargin;
+			panel.style.marginRight = panelMargin;
+			panel.style.marginTop = panelMargin;
+			panel.style.marginBottom = panelMargin;
 			panel.style.backgroundColor = DesktopSettingsPanel.BlueDark;
-			RuntimeUi.Radius(panel, 30f);
-			RuntimeUi.Padding(panel, 3f, 3f);
+			RuntimeUi.Radius(panel, panelCornerRadius);
+			RuntimeUi.Padding(panel, rimPadding, rimPadding);
 			VisualElement face = new VisualElement();
 			face.style.flexGrow = 1f;
 			face.style.backgroundColor = DesktopSettingsPanel.Blue;
-			RuntimeUi.Radius(face, 27f);
-			RuntimeUi.Border(face, 5f, DesktopSettingsPanel.BlueLight);
-			RuntimeUi.Padding(face, 12f, 14f);
+			RuntimeUi.Radius(face, faceCornerRadius);
+			RuntimeUi.Border(face, faceBorderWidth, DesktopSettingsPanel.BlueLight);
+			RuntimeUi.Padding(face, faceVerticalPadding, faceHorizontalPadding);
 			face.style.overflow = Overflow.Hidden;
 			panel.Add(face);
 			VisualElement header = RuntimeUi.Box();
 			header.style.flexDirection = FlexDirection.Row;
 			header.style.alignItems = Align.Center;
-			header.style.marginBottom = 10f;
-			header.style.paddingLeft = 6f;
-			Label titleLabel = UiControls.Title(theme, T("title"), 26f, Color.white);
+			header.style.marginBottom = headerBottomMargin;
+			header.style.paddingLeft = headerLeftPadding;
+			Label titleLabel = UiControls.Title(theme, T("title"), titleTextSize, Color.white);
 			titleLabel.style.flexGrow = 1f;
 			titleLabel.style.flexShrink = 1f;
-			RuntimeUi.Outline(titleLabel, 0.22f, DesktopSettingsPanel.Ink);
+			RuntimeUi.Outline(titleLabel, titleOutlineWidth, DesktopSettingsPanel.Ink);
 			header.Add(titleLabel);
 			header.Add(DesktopSettingsPanel.CloseButton());
 			face.Add(header);
 			ScrollView scrollView = RuntimeUi.Scroller();
-			scrollView.contentContainer.style.paddingBottom = 4f;
+			scrollView.contentContainer.style.paddingBottom = scrollBottomPadding;
 			AddGraphics(scrollView, theme);
 			AddSmoothness(scrollView, theme);
 			AddAudio(scrollView, theme);
@@ -272,8 +318,8 @@ namespace RiseAndSwine.Menus
 			});
 			resetButton.Q<Label>("text").style.unityTextOutlineWidth = 0f;
 			resetButton.style.alignSelf = Align.Center;
-			resetButton.style.marginTop = 16f;
-			resetButton.style.marginBottom = 8f;
+			resetButton.style.marginTop = resetTopMargin;
+			resetButton.style.marginBottom = resetBottomMargin;
 			scrollView.Add(resetButton);
 			face.Add(scrollView);
 			return panel;
@@ -282,13 +328,23 @@ namespace RiseAndSwine.Menus
 		// Red round button with a white cross, as on the game's popups.
 		private static VisualElement CloseButton()
 		{
+			const float buttonSize = 44f;
+			const float buttonCornerRadius = 22f;
+			const byte closeButtonRed = 232;
+			const byte closeButtonGreen = 52;
+			const byte closeButtonBlue = 58;
+			const float borderWidth = 3f;
+			const float crossBarWidth = 22f;
+			const float crossBarHeight = 5f;
+			const float crossBarCornerRadius = 2.5f;
+			const float crossBarAngle = 45f;
 			VisualElement button = RuntimeUi.Tappable(new Action(DesktopSettingsPanel.Close));
-			button.style.width = 44f;
-			button.style.height = 44f;
+			button.style.width = buttonSize;
+			button.style.height = buttonSize;
 			button.style.flexShrink = 0f;
-			RuntimeUi.Radius(button, 22f);
-			button.style.backgroundColor = (Color)new Color32(232, 52, 58, byte.MaxValue);
-			RuntimeUi.Border(button, 3f, Color.white);
+			RuntimeUi.Radius(button, buttonCornerRadius);
+			button.style.backgroundColor = (Color)new Color32(closeButtonRed, closeButtonGreen, closeButtonBlue, byte.MaxValue);
+			RuntimeUi.Border(button, borderWidth, Color.white);
 			button.style.alignItems = Align.Center;
 			button.style.justifyContent = Justify.Center;
 			for (int i = 0; i < 2; i++)
@@ -296,11 +352,11 @@ namespace RiseAndSwine.Menus
 				VisualElement crossBar = new VisualElement();
 				crossBar.pickingMode = PickingMode.Ignore;
 				crossBar.style.position = Position.Absolute;
-				crossBar.style.width = 22f;
-				crossBar.style.height = 5f;
-				RuntimeUi.Radius(crossBar, 2.5f);
+				crossBar.style.width = crossBarWidth;
+				crossBar.style.height = crossBarHeight;
+				RuntimeUi.Radius(crossBar, crossBarCornerRadius);
 				crossBar.style.backgroundColor = Color.white;
-				crossBar.style.rotate = new Rotate((i != 0) ? -45f : 45f);
+				crossBar.style.rotate = new Rotate((i != 0) ? -crossBarAngle : crossBarAngle);
 				button.Add(crossBar);
 			}
 			UiControls.PressFeedback(button);
@@ -309,24 +365,31 @@ namespace RiseAndSwine.Menus
 
 		private VisualElement BuildEntry(UiTheme theme)
 		{
+			const float entryBottomOffset = 12f;
+			const float entryBorderWidth = 3f;
 			VisualElement entryButton = UiControls.Pill(theme, T("title"), theme.accent, theme.accentEdge, Color.white, new Action(DesktopSettingsPanel.Open));
 			entryButton.style.position = Position.Absolute;
-			entryButton.style.bottom = 12f;
+			entryButton.style.bottom = entryBottomOffset;
 			entryButton.style.alignSelf = Align.Center;
-			RuntimeUi.Border(entryButton, 3f, Color.white);
-			entryButton.style.borderBottomWidth = 3f + theme.lip;
+			RuntimeUi.Border(entryButton, entryBorderWidth, Color.white);
+			entryButton.style.borderBottomWidth = entryBorderWidth + theme.lip;
 			entryButton.style.borderBottomColor = theme.accentEdge;
 			return entryButton;
 		}
 
 		private void Section(VisualElement parent, UiTheme theme, string key)
 		{
-			Label label = UiControls.Title(theme, T(key), 21f, DesktopSettingsPanel.Yellow);
-			RuntimeUi.Outline(label, 0.22f, DesktopSettingsPanel.Ink);
-			label.style.marginTop = 12f;
-			label.style.marginBottom = 6f;
+			const float titleSize = 21f;
+			const float outlineWidth = 0.22f;
+			const float topMargin = 12f;
+			const float bottomMargin = 6f;
+			const float leftMargin = 6f;
+			Label label = UiControls.Title(theme, T(key), titleSize, DesktopSettingsPanel.Yellow);
+			RuntimeUi.Outline(label, outlineWidth, DesktopSettingsPanel.Ink);
+			label.style.marginTop = topMargin;
+			label.style.marginBottom = bottomMargin;
 			label.style.flexShrink = 0f;
-			label.style.marginLeft = 6f;
+			label.style.marginLeft = leftMargin;
 			parent.Add(label);
 		}
 
@@ -349,6 +412,7 @@ namespace RiseAndSwine.Menus
 
 		private void AddGraphics(VisualElement parent, UiTheme theme)
 		{
+			const float strengthIndent = 24f;
 			Section(parent, theme, "graphics");
 			parent.Add(Row(theme, "msaa", new UiControls.Segmented(theme, new string[] { T("off"), "2x", "4x", "8x" }, DesktopSettingsPanel.Index(GraphicsOptions.MsaaChoices, GraphicsOptions.Msaa), delegate (int i)
 			{
@@ -364,7 +428,7 @@ namespace RiseAndSwine.Menus
 				GraphicsOptions.Rcas = on;
 				RuntimeUi.SetVisible(strength, on);
 			})));
-			strength.style.marginLeft = 24f;
+			strength.style.marginLeft = strengthIndent;
 			RuntimeUi.SetVisible(strength, GraphicsOptions.Rcas);
 			parent.Add(strength);
 			parent.Add(Row(theme, "bicubic", new UiControls.Switch(theme, GraphicsOptions.Bicubic, delegate (bool on)
@@ -415,6 +479,9 @@ namespace RiseAndSwine.Menus
 
 		private void AddGeneral(VisualElement parent, UiTheme theme)
 		{
+			const float languageSegmentWidthPercent = 30f;
+			const float languageRowWidthPercent = 100f;
+			const float languageRowTopMargin = 8f;
 			Section(parent, theme, "general");
 			if (Singleton<Localizer>.IsInstantiated())
 			{
@@ -438,7 +505,7 @@ namespace RiseAndSwine.Menus
 				});
 				foreach (VisualElement segmentOption in segmented.Children())
 				{
-					segmentOption.style.flexBasis = Length.Percent(30f);
+					segmentOption.style.flexBasis = Length.Percent(languageSegmentWidthPercent);
 				}
 				// Each Chinese and Japanese entry is written in that language's own
 				// font, whatever the current language is.
@@ -450,9 +517,9 @@ namespace RiseAndSwine.Menus
 					}
 				}
 				VisualElement languageRow = Row(theme, "language", segmented);
-				segmented.style.flexBasis = Length.Percent(100f);
+				segmented.style.flexBasis = Length.Percent(languageRowWidthPercent);
 				segmented.style.flexShrink = 1f;
-				segmented.style.marginTop = 8f;
+				segmented.style.marginTop = languageRowTopMargin;
 				languageRow.Add(segmented);
 				parent.Add(languageRow);
 			}
@@ -468,6 +535,16 @@ namespace RiseAndSwine.Menus
 		// Keyboard and trackpad shortcuts; touch devices have none to show.
 		private void AddControls(VisualElement parent, UiTheme theme)
 		{
+			const float shortcutsVerticalPadding = 8f;
+			const float shortcutsHorizontalPadding = 16f;
+			const int macKeysColumn = 8;
+			const int otherKeysColumn = 9;
+			const float shortcutVerticalPadding = 5f;
+			const float shortcutTextSize = 15f;
+			const float keysColumnWidth = 210f;
+			const float keysColumnRightMargin = 12f;
+			const int actionColumnOffset = 4;
+			const float actionColumnWidth = 160f;
 			if (!DeviceInfo.IsDesktop)
 			{
 				return;
@@ -479,29 +556,29 @@ namespace RiseAndSwine.Menus
 			VisualElement shortcutsBox = RuntimeUi.Box();
 			shortcutsBox.style.backgroundColor = theme.card;
 			RuntimeUi.Radius(shortcutsBox, theme.cardRadius);
-			RuntimeUi.Padding(shortcutsBox, 8f, 16f);
+			RuntimeUi.Padding(shortcutsBox, shortcutsVerticalPadding, shortcutsHorizontalPadding);
 			foreach (string[] shortcut in DesktopSettingsPanel.Shortcuts)
 			{
 				string actionText = Pick(shortcut, 0).Replace("{mod}", modifierName).Replace("{alt}", altName);
-				if (shortcut.Length > 8)
+				if (shortcut.Length > macKeysColumn)
 				{
-					actionText = ((!isMacOS) ? shortcut[9] : shortcut[8]);
+					actionText = ((!isMacOS) ? shortcut[otherKeysColumn] : shortcut[macKeysColumn]);
 				}
 				VisualElement shortcutRow = RuntimeUi.Box();
 				shortcutRow.style.flexDirection = FlexDirection.Row;
 				shortcutRow.style.flexWrap = Wrap.Wrap;
-				shortcutRow.style.paddingTop = 5f;
-				shortcutRow.style.paddingBottom = 5f;
+				shortcutRow.style.paddingTop = shortcutVerticalPadding;
+				shortcutRow.style.paddingBottom = shortcutVerticalPadding;
 				shortcutRow.style.flexShrink = 0f;
-				Label keysLabel = UiControls.Title(theme, actionText, 15f, DesktopSettingsPanel.Yellow);
-				keysLabel.style.flexBasis = 210f;
+				Label keysLabel = UiControls.Title(theme, actionText, shortcutTextSize, DesktopSettingsPanel.Yellow);
+				keysLabel.style.flexBasis = keysColumnWidth;
 				keysLabel.style.flexGrow = 0f;
 				keysLabel.style.flexShrink = 0f;
-				keysLabel.style.marginRight = 12f;
+				keysLabel.style.marginRight = keysColumnRightMargin;
 				shortcutRow.Add(keysLabel);
-				Label actionLabel = RuntimeUi.Text(Pick(shortcut, 4), 15f, Color.white);
+				Label actionLabel = RuntimeUi.Text(Pick(shortcut, actionColumnOffset), shortcutTextSize, Color.white);
 				actionLabel.style.flexGrow = 1f;
-				actionLabel.style.flexBasis = 160f;
+				actionLabel.style.flexBasis = actionColumnWidth;
 				shortcutRow.Add(actionLabel);
 				shortcutsBox.Add(shortcutRow);
 			}
@@ -516,7 +593,8 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			Section(parent, theme, "developer");
-			parent.Add(Row(theme, "debug", UiControls.Pill(theme, T("open"), theme.track, new Color(0f, 0f, 0f, 0.25f), Color.white, delegate ()
+			const float debugButtonEdgeAlpha = 0.25f;
+			parent.Add(Row(theme, "debug", UiControls.Pill(theme, T("open"), theme.track, new Color(0f, 0f, 0f, debugButtonEdgeAlpha), Color.white, delegate ()
 			{
 				DesktopSettingsPanel.Close();
 				Singleton<GameManager>.Instance.LoadCheatsPanel();
@@ -541,7 +619,8 @@ namespace RiseAndSwine.Menus
 
 		private string Pick(string[] row, int offset)
 		{
-			int languageOffset = (m_lang >= 1 && m_lang <= 3) ? m_lang : 0;
+			const int translatedShortcutColumnCount = 3;
+			int languageOffset = (m_lang >= 1 && m_lang <= translatedShortcutColumnCount) ? m_lang : 0;
 			return row[offset + languageOffset];
 		}
 
@@ -550,22 +629,29 @@ namespace RiseAndSwine.Menus
 		// en, zh-CN, zh-TW, ja-JP, fr-FR, de-DE, it-IT, es-ES
 		private static int LanguageIndex(string locale)
 		{
+			const int chineseSimplifiedLanguageIndex = 1;
+			const int chineseTraditionalLanguageIndex = 2;
+			const int japaneseLanguageIndex = 3;
+			const int frenchLanguageIndex = 4;
+			const int germanLanguageIndex = 5;
+			const int italianLanguageIndex = 6;
+			const int spanishLanguageIndex = 7;
 			switch (locale)
 			{
 				case "zh-CN":
-					return 1;
+					return chineseSimplifiedLanguageIndex;
 				case "zh-TW":
-					return 2;
+					return chineseTraditionalLanguageIndex;
 				case "ja-JP":
-					return 3;
+					return japaneseLanguageIndex;
 				case "fr-FR":
-					return 4;
+					return frenchLanguageIndex;
 				case "de-DE":
-					return 5;
+					return germanLanguageIndex;
 				case "it-IT":
-					return 6;
+					return italianLanguageIndex;
 				case "es-ES":
-					return 7;
+					return spanishLanguageIndex;
 			}
 			return 0;
 		}

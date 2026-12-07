@@ -24,7 +24,7 @@ internal static class StyleChecks
 	private static readonly string[] s_debtCategories =
 	[
 		"decompiler-local", "event-name", "field-name", "global-type", "magic-number", "method-name",
-		"missing-summary", "numeric-readonly", "property-name", "public-unity-field",
+		"missing-summary", "numeric-readonly", "property-name", "public-unity-field", SaveKeySources.SourceRule,
 		"struct-property-mutation", "type-name", "unity-null",
 	];
 	// A magic number is a run-time numeric value with no name. Zero and one
@@ -68,7 +68,7 @@ internal static class StyleChecks
 		var hits = Scan(root, trees, firstParty).ToLookup(hit => hit.Key.Rule switch
 		{
 			"formerly-serialized-as" or "level-data-name" => "alias",
-			"unresolved-unity-type" => "error",
+			"unresolved-unity-type" or SaveKeySources.BindingRule or SaveKeySources.CatalogueRule => "error",
 			_ => "debt",
 		});
 		problems.AddRange(hits["error"].Select(Diagnostic));
@@ -462,6 +462,10 @@ internal static class StyleChecks
 		var firstParty = trees.Where(tree => firstPartyPaths.Contains(tree.FilePath));
 		var hits = new Dictionary<(string File, string Rule, int Offset), Hit>();
 		var style = new StyleSemantics(compilation, firstPartyPaths);
+		foreach (var missing in SaveKeySources.MissingCatalogues(compilation))
+		{
+			hits.TryAdd(("Assets/Scripts", SaveKeySources.CatalogueRule, 0), new Hit(new Key("Assets/Scripts", SaveKeySources.CatalogueRule), 0, 0, missing));
+		}
 		foreach (var tree in firstParty)
 		{
 			Collect(root, compilation.GetSemanticModel(tree), style, hits);
@@ -648,6 +652,8 @@ internal static class StyleChecks
 				}
 			}
 		}
+
+		SaveKeySources.Collect(semantic, Add);
 
 		void Add(SyntaxNode node, string rule, string item) => hits.TryAdd((file, rule, node.SpanStart),
 			new Hit(new Key(file, rule), node.SpanStart, node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, item));

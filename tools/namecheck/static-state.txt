@@ -47,11 +47,6 @@ TimeFormatter.sb	cleared	A scratch builder that both formatting methods empty wi
 ObjectDeserializer.KnownUnresolved	const	A fixed set of names that is only read with Contains.
 ObjectDeserializer.s_legacyNames	cache	The [LevelDataName] aliases of a type, read by reflection from code, which cannot change while the domain lives.
 
-[Assets/Scripts/Game/Menus/CompactEpisodeSelector.cs]
-CompactEpisodeSelector.CurrentEpisodeKey	const	A settings key that nothing assigns.
-CompactEpisodeSelector.CurrentSandboxEpisodeKey	const	A settings key that nothing assigns.
-CompactEpisodeSelector.IsEpisodeToggledKey	const	A settings key that nothing assigns.
-
 [Assets/Scripts/Game/Menus/DesktopSettingsPanel.cs]
 DesktopSettingsPanel.Shortcuts	const	A fixed table of shortcut labels that is only enumerated.
 DesktopSettingsPanel.Strings	const	A fixed table of translations that is only read with TryGetValue.

@@ -82,7 +82,7 @@ namespace RiseAndSwine.Saves
 			string key = "56SA%FG42Dv5#4aG67f2";
 			GameProgress.m_data = new SettingsData(Path.Combine(WPFPrefs.PersistentDataPath, path), true, key);
 			GameProgress.m_data.Load();
-			bool isNewGameProgress = !GameProgress.m_data.GetBool("GameProgress_initialized", false);
+			bool isNewGameProgress = !GameProgress.m_data.GetBool(ProgressKeys.GameProgressInitialized, false);
 			if (isNewGameProgress)
 			{
 				GameProgress.InitializeGameProgressData();
@@ -110,7 +110,7 @@ namespace RiseAndSwine.Saves
 			GameProgress.m_data = new SettingsData(Path.Combine(WPFPrefs.PersistentDataPath, path), true, key);
 			GameProgress.m_data.Load();
 			bool isNewGameProgress = false;
-			if (!GameProgress.m_data.GetBool("GameProgress_initialized", false))
+			if (!GameProgress.m_data.GetBool(ProgressKeys.GameProgressInitialized, false))
 			{
 				isNewGameProgress = true;
 				GameProgress.InitializeGameProgressData();
@@ -131,8 +131,8 @@ namespace RiseAndSwine.Saves
 				GameProgress.SetRaceLevelUnlocked("R-1", true);
 				GameProgress.SetButtonUnlockState("RaceLevelButton_R-1", GameProgress.ButtonUnlockState.Unlocked);
 			}
-			GameProgress.m_data.SetBool("GameProgress_initialized", true);
-			GameProgress.m_data.SetString("InstallVersion", Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion);
+			GameProgress.m_data.SetBool(ProgressKeys.GameProgressInitialized, true);
+			GameProgress.m_data.SetString(ProgressKeys.InstallVersion, Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion);
 		}
 
 		private void OnApplicationPause(bool paused)
@@ -155,17 +155,17 @@ namespace RiseAndSwine.Saves
 
 		public static string GetInstallVersionString()
 		{
-			return GameProgress.GetString("InstallVersion", "1.8.0", GameProgress.Location.Local, null);
+			return GameProgress.GetString(ProgressKeys.InstallVersion, "1.8.0", GameProgress.Location.Local, null);
 		}
 
 		public static void SetFullVersionUnlocked(bool unlock)
 		{
-			GameProgress.m_data.SetBool("FullVersionUnlocked", unlock);
+			GameProgress.m_data.SetBool(ProgressKeys.FullVersionUnlocked, unlock);
 		}
 
 		public static bool HasStarterPack()
 		{
-			return GameProgress.m_data.GetBool("StarterPack", false);
+			return GameProgress.m_data.GetBool(ProgressKeys.StarterPack, false);
 		}
 
 		public static void SetStarterPack(bool unlock)
@@ -179,54 +179,42 @@ namespace RiseAndSwine.Saves
 				GameProgress.SetSandboxUnlocked("S-F", unlock);
 				GameProgress.UnlockButton("EpisodeButtonSandbox");
 			}
-			GameProgress.m_data.SetBool("StarterPack", unlock);
+			GameProgress.m_data.SetBool(ProgressKeys.StarterPack, unlock);
 		}
 
 		public static bool GetFullVersionUnlocked()
 		{
-			return !Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || GameProgress.m_data.GetBool("FullVersionUnlocked", false);
+			return !Singleton<BuildCustomizationLoader>.Instance.IsContentLimited || GameProgress.m_data.GetBool(ProgressKeys.FullVersionUnlocked, false);
 		}
 
 		public static void SetLevelCompleted(string levelName)
 		{
-			GameProgress.m_data.SetInt(levelName + "_completed", 1);
+			GameProgress.m_data.SetInt(ProgressKeys.LevelCompleted(levelName), 1);
 		}
 
 		public static bool IsLevelCompleted(string levelName)
 		{
-			return GameProgress.m_data.GetInt(levelName + "_completed", 0) == 1;
+			return GameProgress.m_data.GetInt(ProgressKeys.LevelCompleted(levelName), 0) == 1;
 		}
 
 		public static void SetShowRowUnlockStarEffect(int episodeIndex, int row, bool show)
 		{
-			GameProgress.m_data.SetBool(string.Concat(new object[]
-			{
-				"star_effect_ep_",
-				episodeIndex,
-				"_row_",
-				row
-			}), show);
+			GameProgress.m_data.SetBool(ProgressKeys.RowUnlockStarEffect(episodeIndex, row), show);
 		}
 
 		public static bool GetShowRowUnlockStarEffect(int episodeIndex, int row)
 		{
-			return GameProgress.m_data.GetBool(string.Concat(new object[]
-			{
-				"star_effect_ep_",
-				episodeIndex,
-				"_row_",
-				row
-			}), false);
+			return GameProgress.m_data.GetBool(ProgressKeys.RowUnlockStarEffect(episodeIndex, row), false);
 		}
 
 		public static bool IsChallengeCompleted(string levelName, int challengeNumber)
 		{
-			return GameProgress.m_data.GetInt(levelName + "_challenge_" + challengeNumber, 0) > 0;
+			return GameProgress.m_data.GetInt(ProgressKeys.Challenge(levelName, challengeNumber), 0) > 0;
 		}
 
 		public static void SetChallengeCompletedWithoutCoins(string levelName, int challengeNumber)
 		{
-			GameProgress.m_data.SetInt(levelName + "_challenge_" + challengeNumber, 1);
+			GameProgress.m_data.SetInt(ProgressKeys.Challenge(levelName, challengeNumber), 1);
 		}
 
 		public static void SetChallengeCompleted(string levelName, int challengeNumber, bool completed, bool snoutCoinsCollected = true)
@@ -234,57 +222,57 @@ namespace RiseAndSwine.Saves
 			bool isOdyssey = Singleton<BuildCustomizationLoader>.Instance.IsOdyssey;
 			if (completed && !isOdyssey)
 			{
-				GameProgress.m_data.SetInt(levelName + "_challenge_" + challengeNumber, (!snoutCoinsCollected) ? 1 : 2);
+				GameProgress.m_data.SetInt(ProgressKeys.Challenge(levelName, challengeNumber), (!snoutCoinsCollected) ? 1 : 2);
 			}
 			else if (completed && isOdyssey)
 			{
-				GameProgress.m_data.SetInt(levelName + "_challenge_" + challengeNumber, 1);
+				GameProgress.m_data.SetInt(ProgressKeys.Challenge(levelName, challengeNumber), 1);
 			}
 			else
 			{
-				GameProgress.m_data.SetInt(levelName + "_challenge_" + challengeNumber, 0);
+				GameProgress.m_data.SetInt(ProgressKeys.Challenge(levelName, challengeNumber), 0);
 			}
 		}
 
 		public static void SetDoubleRewardStartTime(int serverTime)
 		{
-			GameProgress.m_data.SetInt("double_reward_start_time", serverTime);
+			GameProgress.m_data.SetInt(ProgressKeys.DoubleRewardStartTime, serverTime);
 		}
 
 		public static int GetDoubleRewardStartTime()
 		{
-			return GameProgress.m_data.GetInt("double_reward_start_time", -1);
+			return GameProgress.m_data.GetInt(ProgressKeys.DoubleRewardStartTime, -1);
 		}
 
 		// Cooldowns use the epoch clock so they survive restarting the game.
 		public static bool IsDoubleRewardCooldownActive()
 		{
-			return GameProgress.GetInt("double_reward_cooldown_until", 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
+			return GameProgress.GetInt(ProgressKeys.DoubleRewardCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
 		}
 
 		public static void StartDoubleRewardCooldown(int seconds)
 		{
-			GameProgress.SetInt("double_reward_cooldown_until", GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DoubleRewardCooldownUntil, GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
 		}
 
 		public static bool IsExtraCoinsCooldownActive()
 		{
-			return GameProgress.GetInt("extra_coins_cooldown_until", 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
+			return GameProgress.GetInt(ProgressKeys.ExtraCoinsCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
 		}
 
 		public static void StartExtraCoinsCooldown(int seconds)
 		{
-			GameProgress.SetInt("extra_coins_cooldown_until", GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.ExtraCoinsCooldownUntil, GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
 		}
 
 		public static bool IsFreeCrateCooldownActive()
 		{
-			return GameProgress.GetInt("free_crate_cooldown_until", 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
+			return GameProgress.GetInt(ProgressKeys.FreeCrateCooldownUntil, 0, GameProgress.Location.Local, null) > GameProgress.EpochNow();
 		}
 
 		public static void StartFreeCrateCooldown(int seconds)
 		{
-			GameProgress.SetInt("free_crate_cooldown_until", GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.FreeCrateCooldownUntil, GameProgress.EpochNow() + seconds, GameProgress.Location.Local);
 		}
 
 		private static int EpochNow()
@@ -294,37 +282,37 @@ namespace RiseAndSwine.Saves
 
 		public static bool HasCollectedSnoutCoins(string levelName, int challengeNumber)
 		{
-			return GameProgress.m_data.GetInt(levelName + "_challenge_" + challengeNumber, 0) >= 2;
+			return GameProgress.m_data.GetInt(ProgressKeys.Challenge(levelName, challengeNumber), 0) >= 2;
 		}
 
 		public static bool IsEpisodeThreeStarred(string episode)
 		{
-			return GameProgress.m_data.GetBool(episode + "_3starred", false);
+			return GameProgress.m_data.GetBool(ProgressKeys.EpisodeThreeStarred(episode), false);
 		}
 
 		public static void SetEpisodeThreeStarred(string episode, bool completed)
 		{
-			GameProgress.m_data.SetBool(episode + "_3starred", completed);
+			GameProgress.m_data.SetBool(ProgressKeys.EpisodeThreeStarred(episode), completed);
 		}
 
 		public static void SetSandboxUnlocked(string sandboxIdentifier, bool unlocked)
 		{
-			GameProgress.m_data.SetBool("sandbox_unlocked_" + sandboxIdentifier, unlocked);
+			GameProgress.m_data.SetBool(ProgressKeys.SandboxUnlocked(sandboxIdentifier), unlocked);
 		}
 
 		public static bool GetSandboxUnlocked(string sandboxIdentifier)
 		{
-			return GameProgress.m_data.GetBool("sandbox_unlocked_" + sandboxIdentifier, false);
+			return GameProgress.m_data.GetBool(ProgressKeys.SandboxUnlocked(sandboxIdentifier), false);
 		}
 
 		public static void SetRaceLevelUnlocked(string levelIdentifier, bool unlocked)
 		{
-			GameProgress.m_data.SetBool("race_level_unlocked_" + levelIdentifier, unlocked);
+			GameProgress.m_data.SetBool(ProgressKeys.RaceLevelUnlocked(levelIdentifier), unlocked);
 		}
 
 		public static bool GetRaceLevelUnlocked(string levelIdentifier)
 		{
-			return GameProgress.m_data.GetBool("race_level_unlocked_" + levelIdentifier, false);
+			return GameProgress.m_data.GetBool(ProgressKeys.RaceLevelUnlocked(levelIdentifier), false);
 		}
 
 		public static void SetRaceLevelPartUnlocked(string levelIdentifier, string partName, bool unlocked)
@@ -347,54 +335,54 @@ namespace RiseAndSwine.Saves
 
 		public static void SetButtonUnlockState(string buttonId, ButtonUnlockState state)
 		{
-			GameProgress.m_data.SetInt("button_unlock_" + buttonId, (int)state);
+			GameProgress.m_data.SetInt(ProgressKeys.ButtonUnlockState(buttonId), (int)state);
 		}
 
 		public static ButtonUnlockState GetButtonUnlockState(string buttonId)
 		{
-			return (ButtonUnlockState)GameProgress.m_data.GetInt("button_unlock_" + buttonId, 0);
+			return (ButtonUnlockState)GameProgress.m_data.GetInt(ProgressKeys.ButtonUnlockState(buttonId), 0);
 		}
 
 		public static int GetTutorialBookOpenCount()
 		{
-			return GameProgress.m_data.GetInt("TutorialBookOpenCount", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.TutorialBookOpenCount, 0);
 		}
 
 		public static void IncreaseTutorialBookOpenCount()
 		{
 			int openCount = GameProgress.GetTutorialBookOpenCount();
 			openCount++;
-			GameProgress.m_data.SetInt("TutorialBookOpenCount", openCount);
+			GameProgress.m_data.SetInt(ProgressKeys.TutorialBookOpenCount, openCount);
 		}
 
 		public static int GetTutorialBookLastOpenedPage()
 		{
-			return GameProgress.m_data.GetInt("TutorialBookLastOpenedPage", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.TutorialBookLastOpenedPage, 0);
 		}
 
 		public static void SetTutorialBookLastOpenedPage(int page)
 		{
-			GameProgress.m_data.SetInt("TutorialBookLastOpenedPage", page);
+			GameProgress.m_data.SetInt(ProgressKeys.TutorialBookLastOpenedPage, page);
 		}
 
 		public static int GetTutorialBookFirstOpenedPage()
 		{
-			return GameProgress.m_data.GetInt("TutorialBookFirstOpenedPage", 1000000);
+			return GameProgress.m_data.GetInt(ProgressKeys.TutorialBookFirstOpenedPage, 1000000);
 		}
 
 		public static void SetTutorialBookFirstOpenedPage(int page)
 		{
-			GameProgress.m_data.SetInt("TutorialBookFirstOpenedPage", page);
+			GameProgress.m_data.SetInt(ProgressKeys.TutorialBookFirstOpenedPage, page);
 		}
 
 		public static void AddSandboxStar(string levelName, string starName, bool snoutCoinsCollected = false)
 		{
-			string key = levelName + "_star_" + starName;
+			string key = ProgressKeys.SandboxStar(levelName, starName);
 			int starState = GameProgress.m_data.GetInt(key, 0);
 			if (starState == 0)
 			{
 				GameProgress.m_data.SetInt(key, (!snoutCoinsCollected) ? 1 : 2);
-				string starsKey = levelName + "_stars";
+				string starsKey = ProgressKeys.LevelStars(levelName);
 				int starCount = GameProgress.m_data.GetInt(starsKey, 0);
 				starCount++;
 				GameProgress.m_data.SetInt(starsKey, starCount);
@@ -407,17 +395,17 @@ namespace RiseAndSwine.Saves
 
 		public static int GetSandboxStarCollectCount(string levelName, string starName)
 		{
-			string key = levelName + "_star_" + starName;
+			string key = ProgressKeys.SandboxStar(levelName, starName);
 			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static void AddPartBox(string levelName, string partBoxName)
 		{
-			string key = levelName + "_part_" + partBoxName;
+			string key = ProgressKeys.PartBoxCollected(levelName, partBoxName);
 			if (GameProgress.m_data.GetInt(key, 0) == 0)
 			{
 				GameProgress.m_data.SetInt(key, 1);
-				string partsKey = levelName + "_parts";
+				string partsKey = ProgressKeys.PartBoxesCollected(levelName);
 				int partBoxCount = GameProgress.m_data.GetInt(partsKey, 0);
 				GameProgress.m_data.SetInt(partsKey, partBoxCount + 1);
 			}
@@ -425,40 +413,40 @@ namespace RiseAndSwine.Saves
 
 		public static bool HasSandboxStar(string levelName, string starName)
 		{
-			string key = levelName + "_star_" + starName;
+			string key = ProgressKeys.SandboxStar(levelName, starName);
 			return GameProgress.m_data.GetInt(key, 0) > 0;
 		}
 
 		public static bool HasPartBox(string levelName, string partBoxName)
 		{
-			string key = levelName + "_part_" + partBoxName;
+			string key = ProgressKeys.PartBoxCollected(levelName, partBoxName);
 			return GameProgress.m_data.GetInt(key, 0) > 0;
 		}
 
 		public static int SandboxStarCount(string levelName)
 		{
-			string key = levelName + "_stars";
+			string key = ProgressKeys.LevelStars(levelName);
 			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static bool HasBestTime(string levelName)
 		{
-			return GameProgress.m_data.HasKey(levelName + "_time");
+			return GameProgress.m_data.HasKey(ProgressKeys.BestTime(levelName));
 		}
 
 		public static void SetBestTime(string levelName, float time)
 		{
-			GameProgress.m_data.SetFloat(levelName + "_time", time);
+			GameProgress.m_data.SetFloat(ProgressKeys.BestTime(levelName), time);
 		}
 
 		public static float GetBestTime(string levelName)
 		{
-			return GameProgress.m_data.GetFloat(levelName + "_time", 10000f);
+			return GameProgress.m_data.GetFloat(ProgressKeys.BestTime(levelName), 10000f);
 		}
 
 		public static void AddSecretSkull()
 		{
-			string key = "SkullsCollected";
+			string key = ProgressKeys.SkullsCollected;
 			int skullCount = GameProgress.m_data.GetInt(key, 0);
 			skullCount++;
 			GameProgress.m_data.SetInt(key, skullCount);
@@ -471,13 +459,13 @@ namespace RiseAndSwine.Saves
 
 		public static int SecretSkullCount()
 		{
-			string key = "SkullsCollected";
+			string key = ProgressKeys.SkullsCollected;
 			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static void AddSecretStatue()
 		{
-			string key = "StatuesFound";
+			string key = ProgressKeys.StatuesFound;
 			int statueCount = GameProgress.m_data.GetInt(key, 0);
 			statueCount++;
 			GameProgress.m_data.SetInt(key, statueCount);
@@ -491,113 +479,113 @@ namespace RiseAndSwine.Saves
 
 		public static int SecretStatueCount()
 		{
-			string key = "StatuesFound";
+			string key = ProgressKeys.StatuesFound;
 			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static int BluePrintCount()
 		{
-			return GameProgress.m_data.GetInt("Blueprints_Available", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.BlueprintsAvailable, 0);
 		}
 
 		public static void SetBluePrintCount(int count)
 		{
-			GameProgress.m_data.SetInt("Blueprints_Available", count);
+			GameProgress.m_data.SetInt(ProgressKeys.BlueprintsAvailable, count);
 		}
 
 		public static void AddBluePrints(int count)
 		{
-			int blueprintCount = GameProgress.m_data.GetInt("Blueprints_Available", 0);
+			int blueprintCount = GameProgress.m_data.GetInt(ProgressKeys.BlueprintsAvailable, 0);
 			blueprintCount += count;
-			GameProgress.m_data.SetInt("Blueprints_Available", blueprintCount);
+			GameProgress.m_data.SetInt(ProgressKeys.BlueprintsAvailable, blueprintCount);
 		}
 
 		public static int NightVisionCount()
 		{
-			return GameProgress.m_data.GetInt("NightVisions_Available", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.NightVisionsAvailable, 0);
 		}
 
 		public static void SetNightVisionCount(int count)
 		{
-			GameProgress.m_data.SetInt("NightVisions_Available", count);
+			GameProgress.m_data.SetInt(ProgressKeys.NightVisionsAvailable, count);
 		}
 
 		public static void AddNightVision(int count)
 		{
-			int nightVisionCount = GameProgress.m_data.GetInt("NightVisions_Available", 0);
+			int nightVisionCount = GameProgress.m_data.GetInt(ProgressKeys.NightVisionsAvailable, 0);
 			nightVisionCount += count;
-			GameProgress.m_data.SetInt("NightVisions_Available", nightVisionCount);
+			GameProgress.m_data.SetInt(ProgressKeys.NightVisionsAvailable, nightVisionCount);
 		}
 
 		public static void SetPermanentBlueprint(bool unlock)
 		{
-			GameProgress.m_data.SetBool("PermanentBlueprint", unlock);
+			GameProgress.m_data.SetBool(ProgressKeys.PermanentBlueprint, unlock);
 		}
 
 		public static bool GetPermanentBlueprint()
 		{
-			return GameProgress.m_data.GetBool("PermanentBlueprint", false);
+			return GameProgress.m_data.GetBool(ProgressKeys.PermanentBlueprint, false);
 		}
 
 		public static int SuperGlueCount()
 		{
-			return GameProgress.m_data.GetInt("SuperGlue_Available", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.SuperGlueAvailable, 0);
 		}
 
 		public static void SetSuperGlueCount(int count)
 		{
-			GameProgress.m_data.SetInt("SuperGlue_Available", count);
+			GameProgress.m_data.SetInt(ProgressKeys.SuperGlueAvailable, count);
 		}
 
 		public static void AddSuperGlue(int count)
 		{
-			int superGlueCount = GameProgress.m_data.GetInt("SuperGlue_Available", 0);
+			int superGlueCount = GameProgress.m_data.GetInt(ProgressKeys.SuperGlueAvailable, 0);
 			superGlueCount += count;
-			GameProgress.m_data.SetInt("SuperGlue_Available", superGlueCount);
+			GameProgress.m_data.SetInt(ProgressKeys.SuperGlueAvailable, superGlueCount);
 		}
 
 		public static int SuperMagnetCount()
 		{
-			return GameProgress.m_data.GetInt("SuperMagnet_Available", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.SuperMagnetAvailable, 0);
 		}
 
 		public static void SetSuperMagnetCount(int count)
 		{
-			GameProgress.m_data.SetInt("SuperMagnet_Available", count);
+			GameProgress.m_data.SetInt(ProgressKeys.SuperMagnetAvailable, count);
 		}
 
 		public static void AddSuperMagnet(int count)
 		{
-			int superMagnetCount = GameProgress.m_data.GetInt("SuperMagnet_Available", 0);
+			int superMagnetCount = GameProgress.m_data.GetInt(ProgressKeys.SuperMagnetAvailable, 0);
 			superMagnetCount += count;
-			GameProgress.m_data.SetInt("SuperMagnet_Available", superMagnetCount);
+			GameProgress.m_data.SetInt(ProgressKeys.SuperMagnetAvailable, superMagnetCount);
 		}
 
 		public static int TurboChargeCount()
 		{
-			return GameProgress.m_data.GetInt("TurboCharge_Available", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.TurboChargeAvailable, 0);
 		}
 
 		public static void SetTurboChargeCount(int count)
 		{
-			GameProgress.m_data.SetInt("TurboCharge_Available", count);
+			GameProgress.m_data.SetInt(ProgressKeys.TurboChargeAvailable, count);
 		}
 
 		public static void AddTurboCharge(int count)
 		{
-			int turboChargeCount = GameProgress.m_data.GetInt("TurboCharge_Available", 0);
+			int turboChargeCount = GameProgress.m_data.GetInt(ProgressKeys.TurboChargeAvailable, 0);
 			turboChargeCount += count;
-			GameProgress.m_data.SetInt("TurboCharge_Available", turboChargeCount);
+			GameProgress.m_data.SetInt(ProgressKeys.TurboChargeAvailable, turboChargeCount);
 		}
 
 		public static int SnoutCoinCount()
 		{
-			return GameProgress.m_data.GetInt("SnoutCoins", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.SnoutCoins, 0);
 		}
 
 		public static void SetSnoutCoinCount(int count)
 		{
-			GameProgress.m_data.SetInt("SnoutCoins", count);
+			GameProgress.m_data.SetInt(ProgressKeys.SnoutCoins, count);
 		}
 
 		public static void AddSnoutCoins(int count)
@@ -606,18 +594,18 @@ namespace RiseAndSwine.Saves
 			{
 				return;
 			}
-			int coinCount = GameProgress.m_data.GetInt("SnoutCoins", 0);
+			int coinCount = GameProgress.m_data.GetInt(ProgressKeys.SnoutCoins, 0);
 			coinCount += count;
-			GameProgress.m_data.SetInt("SnoutCoins", coinCount);
+			GameProgress.m_data.SetInt(ProgressKeys.SnoutCoins, coinCount);
 		}
 
 		public static bool UseSnoutCoins(int amount)
 		{
-			int coinCount = GameProgress.m_data.GetInt("SnoutCoins", 0);
+			int coinCount = GameProgress.m_data.GetInt(ProgressKeys.SnoutCoins, 0);
 			if (coinCount >= amount)
 			{
 				coinCount -= amount;
-				GameProgress.m_data.SetInt("SnoutCoins", coinCount);
+				GameProgress.m_data.SetInt(ProgressKeys.SnoutCoins, coinCount);
 				return true;
 			}
 			return false;
@@ -625,12 +613,12 @@ namespace RiseAndSwine.Saves
 
 		public static int ScrapCount()
 		{
-			return GameProgress.m_data.GetInt("Scrap", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.Scrap, 0);
 		}
 
 		public static void SetScrapCount(int count)
 		{
-			GameProgress.m_data.SetInt("Scrap", count);
+			GameProgress.m_data.SetInt(ProgressKeys.Scrap, count);
 			if (GameProgress.OnScrapAmountChanged != null)
 			{
 				GameProgress.OnScrapAmountChanged();
@@ -639,9 +627,9 @@ namespace RiseAndSwine.Saves
 
 		public static void AddScrap(int count)
 		{
-			int scrapAmount = GameProgress.m_data.GetInt("Scrap", 0);
+			int scrapAmount = GameProgress.m_data.GetInt(ProgressKeys.Scrap, 0);
 			scrapAmount += count;
-			GameProgress.m_data.SetInt("Scrap", scrapAmount);
+			GameProgress.m_data.SetInt(ProgressKeys.Scrap, scrapAmount);
 			if (GameProgress.OnScrapAmountChanged != null)
 			{
 				GameProgress.OnScrapAmountChanged();
@@ -650,11 +638,11 @@ namespace RiseAndSwine.Saves
 
 		public static bool UseScrap(int amount)
 		{
-			int scrapAmount = GameProgress.m_data.GetInt("Scrap", 0);
+			int scrapAmount = GameProgress.m_data.GetInt(ProgressKeys.Scrap, 0);
 			if (scrapAmount >= amount)
 			{
 				scrapAmount -= amount;
-				GameProgress.m_data.SetInt("Scrap", scrapAmount);
+				GameProgress.m_data.SetInt(ProgressKeys.Scrap, scrapAmount);
 				if (GameProgress.OnScrapAmountChanged != null)
 				{
 					GameProgress.OnScrapAmountChanged();
@@ -666,24 +654,24 @@ namespace RiseAndSwine.Saves
 
 		public static int AncientPiggiesRevealed()
 		{
-			return GameProgress.m_data.GetInt("Ancient_Pigs_Revealed", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.AncientPigsRevealed, 0);
 		}
 
 		public static void AddAncientPiggiesRevealed(int count)
 		{
-			int revealedCount = GameProgress.m_data.GetInt("Ancient_Pigs_Revealed", 0);
+			int revealedCount = GameProgress.m_data.GetInt(ProgressKeys.AncientPigsRevealed, 0);
 			revealedCount += count;
-			GameProgress.m_data.SetInt("Ancient_Pigs_Revealed", revealedCount);
+			GameProgress.m_data.SetInt(ProgressKeys.AncientPigsRevealed, revealedCount);
 		}
 
 		public static int DessertCount(string dessertName)
 		{
-			return GameProgress.m_data.GetInt(dessertName, 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.Dessert(dessertName), 0);
 		}
 
 		public static void SetDessertCount(string dessertName, int count)
 		{
-			GameProgress.m_data.SetInt(dessertName, count);
+			GameProgress.m_data.SetInt(ProgressKeys.Dessert(dessertName), count);
 		}
 
 		public static void EatDesserts(string dessertName, int count)
@@ -709,38 +697,38 @@ namespace RiseAndSwine.Saves
 		{
 			if (count > 0)
 			{
-				if (!GameProgress.m_data.GetBool("ChiefPigExploded", false))
+				if (!GameProgress.m_data.GetBool(ProgressKeys.ChiefPigExploded, false))
 				{
-					GameProgress.m_data.SetBool("ChiefPigExploded", true);
+					GameProgress.m_data.SetBool(ProgressKeys.ChiefPigExploded, true);
 				}
 				int availableDesserts = GameProgress.DessertCount(dessertName);
 				GameProgress.SetDessertCount(dessertName, availableDesserts + count);
-				GameProgress.m_data.SetInt("TotalDessertCount", GameProgress.m_data.GetInt("TotalDessertCount", 0) + count);
+				GameProgress.m_data.SetInt(ProgressKeys.TotalDessertCount, GameProgress.m_data.GetInt(ProgressKeys.TotalDessertCount, 0) + count);
 			}
 		}
 
 		public static int EatenDessertsCount()
 		{
-			return GameProgress.m_data.GetInt("EatenDessertsCount", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.EatenDessertsCount, 0);
 		}
 
 		private static void SetEatenDessertsCount(int count)
 		{
-			GameProgress.m_data.SetInt("EatenDessertsCount", count);
+			GameProgress.m_data.SetInt(ProgressKeys.EatenDessertsCount, count);
 		}
 
 		private static void AddEatenDesserts(int count)
 		{
 			int eatenDessertCount = GameProgress.EatenDessertsCount();
 			GameProgress.SetEatenDessertsCount(eatenDessertCount + count);
-			eatenDessertCount = GameProgress.m_data.GetInt("TotalDessertCount", 0);
+			eatenDessertCount = GameProgress.m_data.GetInt(ProgressKeys.TotalDessertCount, 0);
 			eatenDessertCount -= count;
-			GameProgress.m_data.SetInt("TotalDessertCount", (eatenDessertCount >= 0) ? eatenDessertCount : 0);
+			GameProgress.m_data.SetInt(ProgressKeys.TotalDessertCount, (eatenDessertCount >= 0) ? eatenDessertCount : 0);
 		}
 
 		public static int TotalDessertCount()
 		{
-			return GameProgress.m_data.GetInt("TotalDessertCount", 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.TotalDessertCount, 0);
 		}
 
 		public static int AddSandboxParts(BasePart.PartType part, int count, bool showUnlockAnimations = true)
@@ -796,36 +784,37 @@ namespace RiseAndSwine.Saves
 
 		public static int GetRaceLevelUnlockedStars()
 		{
-			string key = "race_level_unlocked_stars";
+			string key = ProgressKeys.RaceLevelUnlockedStars;
 			return GameProgress.m_data.GetInt(key, 0);
 		}
 
 		public static void SetRaceLevelUnlockedStars(int value)
 		{
-			string key = "race_level_unlocked_stars";
+			string key = ProgressKeys.RaceLevelUnlockedStars;
 			GameProgress.m_data.SetInt(key, value);
 		}
 
 		public static void AddRaceLevelUnlockedStars(int value)
 		{
-			string key = "race_level_unlocked_stars";
+			string key = ProgressKeys.RaceLevelUnlockedStars;
 			int currentStars = GameProgress.m_data.GetInt(key, 0);
 			GameProgress.m_data.SetInt(key, currentStars + value);
 		}
 
 		public static bool AllLevelsUnlocked()
 		{
-			return GameProgress.m_data.GetBool("UnlockAllLevels", false);
+			return GameProgress.m_data.GetBool(ProgressKeys.UnlockAllLevels, false);
 		}
 
 		public static bool AllFreeLevelsUnlocked()
 		{
-			return GameProgress.m_data.GetBool("UnlockAllFreeLevels", false);
+			return GameProgress.m_data.GetBool(ProgressKeys.UnlockAllFreeLevels, false);
 		}
 
+		[SaveKeySource]
 		public static string[] GetTimerIds()
 		{
-			string serializedIds = GameProgress.m_data.GetString("TimerIds", string.Empty);
+			string serializedIds = GameProgress.m_data.GetString(ProgressKeys.TimerIds, string.Empty);
 			if (string.IsNullOrEmpty(serializedIds))
 			{
 				return new string[0];
@@ -836,7 +825,7 @@ namespace RiseAndSwine.Saves
 			});
 		}
 
-		public static void SetTimerIds(string[] ids)
+		public static void SetTimerIds([SaveKey] string[] ids)
 		{
 			StringBuilder stringBuilder = new StringBuilder();
 			for (int i = 0; i < ids.Length; i++)
@@ -847,27 +836,29 @@ namespace RiseAndSwine.Saves
 					stringBuilder.Append(',');
 				}
 			}
-			GameProgress.m_data.SetString("TimerIds", stringBuilder.ToString());
+			GameProgress.m_data.SetString(ProgressKeys.TimerIds, stringBuilder.ToString());
 		}
 
 		// Timer data is always a date in seconds. Only the four value types the
-		// save format has tags for can be stored, so this is not generic.
-		public static int GetTimerData(string timerId, string timerValue)
+		// save format has tags for can be stored, so this is not generic. The
+		// date was the only value TimeManager ever stored per timer, so the
+		// value name is part of the key (ProgressKeys.TimerDate).
+		public static int GetTimerData([SaveKey] string timerId)
 		{
-			return GameProgress.m_data.GetInt(string.Format("{0}_{1}", timerId, timerValue), 0);
+			return GameProgress.m_data.GetInt(ProgressKeys.TimerDate(timerId), 0);
 		}
 
-		public static void SetTimerData(string timerId, string timerValue, int value)
+		public static void SetTimerData([SaveKey] string timerId, int value)
 		{
-			GameProgress.m_data.SetInt(string.Format("{0}_{1}", timerId, timerValue), value);
+			GameProgress.m_data.SetInt(ProgressKeys.TimerDate(timerId), value);
 		}
 
-		public static void RemoveTimerData(string timerId, string timerValue)
+		public static void RemoveTimerData([SaveKey] string timerId)
 		{
-			GameProgress.m_data.DeleteKey(string.Format("{0}_{1}", timerId, timerValue));
+			GameProgress.m_data.DeleteKey(ProgressKeys.TimerDate(timerId));
 		}
 
-		public static void SetInt(string key, int value, Location location = GameProgress.Location.Local)
+		public static void SetInt([SaveKey] string key, int value, Location location = GameProgress.Location.Local)
 		{
 			if ((location & GameProgress.Location.Local) == GameProgress.Location.Local)
 			{
@@ -875,7 +866,7 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public static int GetInt(string key, int defaultValue = 0, Location location = GameProgress.Location.Local, Action<int> response = null)
+		public static int GetInt([SaveKey] string key, int defaultValue = 0, Location location = GameProgress.Location.Local, Action<int> response = null)
 		{
 			int storedValue = GameProgress.m_data.GetInt(key, defaultValue);
 			if (response != null)
@@ -885,12 +876,12 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static void SetFloat(string key, float value, Location location = GameProgress.Location.Local)
+		public static void SetFloat([SaveKey] string key, float value, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.SetFloat(key, value);
 		}
 
-		public static float GetFloat(string key, float defaultValue = 0f, Location location = GameProgress.Location.Local, Action<float> response = null)
+		public static float GetFloat([SaveKey] string key, float defaultValue = 0f, Location location = GameProgress.Location.Local, Action<float> response = null)
 		{
 			float storedValue = GameProgress.m_data.GetFloat(key, defaultValue);
 			if (response != null)
@@ -900,12 +891,12 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static void SetString(string key, string value, Location location = GameProgress.Location.Local)
+		public static void SetString([SaveKey] string key, string value, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.SetString(key, value);
 		}
 
-		public static string GetString(string key, string defaultValue = "", Location location = GameProgress.Location.Local, Action<string> response = null)
+		public static string GetString([SaveKey] string key, string defaultValue = "", Location location = GameProgress.Location.Local, Action<string> response = null)
 		{
 			string storedValue = GameProgress.m_data.GetString(key, defaultValue);
 			if (response != null)
@@ -915,12 +906,12 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static void SetBool(string key, bool value, Location location = GameProgress.Location.Local)
+		public static void SetBool([SaveKey] string key, bool value, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.SetBool(key, value);
 		}
 
-		public static bool GetBool(string key, bool defaultValue = false, Location location = GameProgress.Location.Local, Action<bool> response = null)
+		public static bool GetBool([SaveKey] string key, bool defaultValue = false, Location location = GameProgress.Location.Local, Action<bool> response = null)
 		{
 			bool storedValue = GameProgress.m_data.GetBool(key, defaultValue);
 			if (response != null)
@@ -930,7 +921,7 @@ namespace RiseAndSwine.Saves
 			return storedValue;
 		}
 
-		public static bool HasKey(string key, Location location = GameProgress.Location.Local, Action<bool> response = null)
+		public static bool HasKey([SaveKey] string key, Location location = GameProgress.Location.Local, Action<bool> response = null)
 		{
 			bool exists = GameProgress.m_data.HasKey(key);
 			if (response != null)
@@ -940,7 +931,7 @@ namespace RiseAndSwine.Saves
 			return exists;
 		}
 
-		public static void DeleteKey(string key, Location location = GameProgress.Location.Local)
+		public static void DeleteKey([SaveKey] string key, Location location = GameProgress.Location.Local)
 		{
 			GameProgress.m_data.DeleteKey(key);
 		}
@@ -962,35 +953,35 @@ namespace RiseAndSwine.Saves
 
 		private void UpgradeDataFormatVersion(bool isNewGameProgress = false)
 		{
-			int formatVersion = GameProgress.GetInt("DataFormatVersion", 1, GameProgress.Location.Local, null);
+			int formatVersion = GameProgress.GetInt(ProgressKeys.DataFormatVersion, 1, GameProgress.Location.Local, null);
 			if (formatVersion == 1)
 			{
 				for (int i = 1; i <= 4; i++)
 				{
-					if (GameProgress.m_data.GetBool("sandbox_unlocked_" + i.ToString(), false))
+					if (GameProgress.m_data.GetBool(ProgressKeys.SandboxUnlocked(i.ToString()), false))
 					{
-						GameProgress.m_data.SetBool("sandbox_unlocked_S-" + i.ToString(), true);
-						GameProgress.m_data.DeleteKey("sandbox_unlocked_" + i.ToString());
+						GameProgress.m_data.SetBool(ProgressKeys.NumberedSandboxUnlocked(i.ToString()), true);
+						GameProgress.m_data.DeleteKey(ProgressKeys.SandboxUnlocked(i.ToString()));
 					}
 					if (GameProgress.GetButtonUnlockState("SandboxLevelButton_" + i.ToString()) == GameProgress.ButtonUnlockState.Unlocked)
 					{
 						GameProgress.SetButtonUnlockState("SandboxLevelButton_S-" + i.ToString(), GameProgress.ButtonUnlockState.Unlocked);
-						GameProgress.m_data.DeleteKey("button_unlock_SandboxLevelButton_" + i.ToString());
+						GameProgress.m_data.DeleteKey(ProgressKeys.LegacySandboxButtonUnlockState(i.ToString()));
 					}
 				}
 				formatVersion = 2;
-				GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.DataFormatVersion, formatVersion, GameProgress.Location.Local);
 			}
 			if (formatVersion == 2)
 			{
-				UserSettings.SetInt("Episode2LevelSelection_active_page", 0);
+				UserSettings.SetInt(SettingsKeys.Episode2LevelSelectionActivePage, 0);
 				formatVersion = 3;
-				GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.DataFormatVersion, formatVersion, GameProgress.Location.Local);
 			}
 			if (formatVersion == 3)
 			{
 				formatVersion = 4;
-				GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.DataFormatVersion, formatVersion, GameProgress.Location.Local);
 			}
 			if (formatVersion == 4)
 			{
@@ -1001,30 +992,30 @@ namespace RiseAndSwine.Saves
 						List<string> levelNames = LevelInfo.GetLevelNames(upgradeEpisodeIndex);
 						for (int upgradeLevelIndex = 0; upgradeLevelIndex < levelNames.Count; upgradeLevelIndex++)
 						{
-							if (GameProgress.m_data.GetBool(levelNames[upgradeLevelIndex] + "_challenge_" + 1, false))
+							if (GameProgress.m_data.GetBool(ProgressKeys.Challenge(levelNames[upgradeLevelIndex], 1), false))
 							{
-								GameProgress.m_data.DeleteKey(levelNames[upgradeLevelIndex] + "_challenge_" + 1);
-								GameProgress.m_data.SetInt(levelNames[upgradeLevelIndex] + "_challenge_" + 1, 1);
+								GameProgress.m_data.DeleteKey(ProgressKeys.Challenge(levelNames[upgradeLevelIndex], 1));
+								GameProgress.m_data.SetInt(ProgressKeys.Challenge(levelNames[upgradeLevelIndex], 1), 1);
 							}
-							if (GameProgress.m_data.GetBool(levelNames[upgradeLevelIndex] + "_challenge_" + 2, false))
+							if (GameProgress.m_data.GetBool(ProgressKeys.Challenge(levelNames[upgradeLevelIndex], 2), false))
 							{
-								GameProgress.m_data.DeleteKey(levelNames[upgradeLevelIndex] + "_challenge_" + 2);
-								GameProgress.m_data.SetInt(levelNames[upgradeLevelIndex] + "_challenge_" + 2, 1);
+								GameProgress.m_data.DeleteKey(ProgressKeys.Challenge(levelNames[upgradeLevelIndex], 2));
+								GameProgress.m_data.SetInt(ProgressKeys.Challenge(levelNames[upgradeLevelIndex], 2), 1);
 							}
 						}
 					}
 					foreach (RaceLevels.LevelData level in Singleton<GameManager>.Instance.gameData.m_raceLevels.Levels)
 					{
 						string sceneName = level.SceneName;
-						if (GameProgress.m_data.GetBool(sceneName + "_challenge_" + 1, false))
+						if (GameProgress.m_data.GetBool(ProgressKeys.Challenge(sceneName, 1), false))
 						{
-							GameProgress.m_data.DeleteKey(sceneName + "_challenge_" + 1);
-							GameProgress.m_data.SetInt(sceneName + "_challenge_" + 1, 1);
+							GameProgress.m_data.DeleteKey(ProgressKeys.Challenge(sceneName, 1));
+							GameProgress.m_data.SetInt(ProgressKeys.Challenge(sceneName, 1), 1);
 						}
-						if (GameProgress.m_data.GetBool(sceneName + "_challenge_" + 2, false))
+						if (GameProgress.m_data.GetBool(ProgressKeys.Challenge(sceneName, 2), false))
 						{
-							GameProgress.m_data.DeleteKey(sceneName + "_challenge_" + 2);
-							GameProgress.m_data.SetInt(sceneName + "_challenge_" + 2, 1);
+							GameProgress.m_data.DeleteKey(ProgressKeys.Challenge(sceneName, 2));
+							GameProgress.m_data.SetInt(ProgressKeys.Challenge(sceneName, 2), 1);
 						}
 					}
 				}
@@ -1032,7 +1023,7 @@ namespace RiseAndSwine.Saves
 				{
 				}
 				formatVersion = 5;
-				GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.DataFormatVersion, formatVersion, GameProgress.Location.Local);
 			}
 			if (formatVersion == 5)
 			{
@@ -1047,7 +1038,7 @@ namespace RiseAndSwine.Saves
 					int levelIndex = 0;
 					foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
 					{
-						int levelStarCount = GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
+						int levelStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0, GameProgress.Location.Local, null);
 						bool isJokerLevel = LevelInfo.IsStarLevel(episodeIndex, levelIndex);
 						for (int starIndex = 0; starIndex < Mathf.Clamp(levelStarCount, 0, 3); starIndex++)
 						{
@@ -1066,11 +1057,11 @@ namespace RiseAndSwine.Saves
 				}
 				foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
 				{
-					sandboxStarCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+					sandboxStarCount += GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
 				}
 				foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
 				{
-					int raceStarCount = GameProgress.GetInt(raceLevel.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+					int raceStarCount = GameProgress.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName), 0, GameProgress.Location.Local, null);
 					for (int raceStarIndex = 0; raceStarIndex < Mathf.Clamp(raceStarCount, 0, 3); raceStarIndex++)
 					{
 						normalLevelStarCounts[raceStarIndex]++;
@@ -1112,14 +1103,14 @@ namespace RiseAndSwine.Saves
 				}
 				PlayerProgress.AddPendingExperience(experienceByType);
 				formatVersion = 6;
-				GameProgress.SetInt("DataFormatVersion", formatVersion, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.DataFormatVersion, formatVersion, GameProgress.Location.Local);
 			}
-			GameProgress.SetString("LastKnownVersion", Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion, GameProgress.Location.Local);
+			GameProgress.SetString(ProgressKeys.LastKnownVersion, Singleton<BuildCustomizationLoader>.Instance.ApplicationVersion, GameProgress.Location.Local);
 		}
 
 		public static string GetLastKnownVersionString()
 		{
-			return GameProgress.GetString("LastKnownVersion", "1.8.0", GameProgress.Location.Local, null);
+			return GameProgress.GetString(ProgressKeys.LastKnownVersion, "1.8.0", GameProgress.Location.Local, null);
 		}
 
 		public static int GetAllStars()
@@ -1129,16 +1120,16 @@ namespace RiseAndSwine.Saves
 			{
 				foreach (EpisodeLevelInfo episodeLevelInfo in episode.LevelInfos)
 				{
-					totalStars += GameProgress.m_data.GetInt(episodeLevelInfo.sceneName + "_stars", 0);
+					totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(episodeLevelInfo.sceneName), 0);
 				}
 			}
 			foreach (SandboxLevels.LevelData levelData in GameProgress.instance.m_gameData.m_sandboxLevels.Levels)
 			{
-				totalStars += GameProgress.m_data.GetInt(levelData.SceneName + "_stars", 0);
+				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0);
 			}
 			foreach (RaceLevels.LevelData raceLevel in GameProgress.instance.m_gameData.m_raceLevels.Levels)
 			{
-				totalStars += GameProgress.m_data.GetInt(raceLevel.SceneName + "_stars", 0);
+				totalStars += GameProgress.m_data.GetInt(ProgressKeys.LevelStars(raceLevel.SceneName), 0);
 			}
 			return totalStars;
 		}
@@ -1165,12 +1156,12 @@ namespace RiseAndSwine.Saves
 
 		public static void SetMinimumLockedLevel(int episode, int level)
 		{
-			GameProgress.m_data.SetInt("MinimumLockedLevel" + episode, level);
+			GameProgress.m_data.SetInt(ProgressKeys.MinimumLockedLevel(episode), level);
 		}
 
 		public static int GetMinimumLockedLevel(int episode)
 		{
-			return GameProgress.m_data.GetInt("MinimumLockedLevel" + episode, 6);
+			return GameProgress.m_data.GetInt(ProgressKeys.MinimumLockedLevel(episode), 6);
 		}
 
 		public static int GetLootcrateAmount(LootCrateType crateType)

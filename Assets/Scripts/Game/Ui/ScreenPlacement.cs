@@ -16,8 +16,8 @@ namespace RiseAndSwine.Ui
 
 		private void Update()
 		{
-			bool flag = Screen.width != lastScreenWidth || Screen.height != lastScreenHeight || ScreenPlacement.SafeArea != lastSafeArea;
-			if (flag)
+			bool screenChanged = Screen.width != lastScreenWidth || Screen.height != lastScreenHeight || ScreenPlacement.SafeArea != lastSafeArea;
+			if (screenChanged)
 			{
 				PlaceHorizontal();
 			}
@@ -41,8 +41,8 @@ namespace RiseAndSwine.Ui
 
 		private void PlaceHorizontal()
 		{
-			bool flag = Screen.width > 0 && Screen.height > 0;
-			if (flag)
+			bool screenSizeValid = Screen.width > 0 && Screen.height > 0;
+			if (screenSizeValid)
 			{
 				lastScreenWidth = Screen.width;
 				lastScreenHeight = Screen.height;
@@ -59,29 +59,29 @@ namespace RiseAndSwine.Ui
 				leftInset = Mathf.Clamp(lastSafeArea.xMin, 0f, maxInset);
 				rightInset = Mathf.Clamp((float)lastScreenWidth - lastSafeArea.xMax, 0f, maxInset);
 			}
-			float num = 0f;
-			GameObject gameObject = GameObject.FindWithTag("HUDCamera");
-			if (gameObject)
+			float cameraX = 0f;
+			GameObject hudCameraObject = GameObject.FindWithTag("HUDCamera");
+			if (hudCameraObject)
 			{
-				num = gameObject.transform.position.x;
+				cameraX = hudCameraObject.transform.position.x;
 			}
 			if (m_anchor == ScreenPlacement.Anchor.Left)
 			{
-				float num2 = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
-				float num3 = (float)lastScreenHeight / 768f;
-				float edge = -0.5f * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
-				Vector3 position = transform.position;
-				position.x = (edge + num3 * relativePosition) / (0.5f * (float)lastScreenWidth) * num2 + num;
-				transform.position = position;
+				float cameraWidth = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
+				float pixelScale = (float)lastScreenHeight / 768f;
+				float leftEdge = -0.5f * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
+				Vector3 newPosition = transform.position;
+				newPosition.x = (leftEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
+				transform.position = newPosition;
 			}
 			else if (m_anchor == ScreenPlacement.Anchor.Right)
 			{
-				float num4 = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
-				float num5 = (float)lastScreenHeight / 768f;
-				float edge2 = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
-				Vector3 position2 = transform.position;
-				position2.x = (edge2 + num5 * relativePosition) / (0.5f * (float)lastScreenWidth) * num4 + num;
-				transform.position = position2;
+				float cameraWidth = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
+				float pixelScale = (float)lastScreenHeight / 768f;
+				float rightEdge = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
+				Vector3 newPosition = transform.position;
+				newPosition.x = (rightEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
+				transform.position = newPosition;
 			}
 		}
 

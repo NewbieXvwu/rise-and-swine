@@ -389,10 +389,10 @@ namespace RiseAndSwine.TestSupport
 
 			private static IEnumerator WaitFor(Func<bool> condition, string stage, float timeout)
 			{
-				float start = Time.realtimeSinceStartup;
+				var limit = new TestTimeout(timeout);
 				while (!condition())
 				{
-					if (Time.realtimeSinceStartup - start > timeout)
+					if (limit.Expired())
 					{
 						throw new TimeoutException("Timed out waiting for " + stage + ".");
 					}

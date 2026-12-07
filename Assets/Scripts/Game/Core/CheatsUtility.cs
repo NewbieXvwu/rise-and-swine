@@ -470,15 +470,15 @@ namespace RiseAndSwine.Core
 			{
 				CheatsUtility.T("Normal", "普通"),
 				CheatsUtility.T("Cake Race preview", "蛋糕赛预览")
-			}, () => Mathf.Clamp(UserSettings.GetInt("game_mode", 0), 0, 1), delegate (int i)
+			}, () => Mathf.Clamp(UserSettings.GetInt(SettingsKeys.GameMode, 0), 0, 1), delegate (int i)
 			{
 				if (i == 0)
 				{
-					UserSettings.DeleteKey("game_mode");
+					UserSettings.DeleteKey(SettingsKeys.GameMode);
 				}
 				else
 				{
-					UserSettings.SetInt("game_mode", i);
+					UserSettings.SetInt(SettingsKeys.GameMode, i);
 				}
 			});
 			CheatsUtility.Button(Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate ()
