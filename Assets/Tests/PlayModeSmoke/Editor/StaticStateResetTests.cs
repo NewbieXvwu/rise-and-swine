@@ -329,12 +329,22 @@ namespace RiseAndSwine.Tests.PlayModeSmoke
 			}
 			if (type.IsEnum)
 			{
-				other = Enum.ToObject(type, Convert.ToInt64(value ?? 0) + Offset);
+				long current = Convert.ToInt64(value ?? 0);
+				other = Enum.ToObject(type, current > long.MaxValue - Offset ? current - Offset : current + Offset);
 				return true;
 			}
 			if (type.IsPrimitive && type != typeof(IntPtr) && type != typeof(UIntPtr))
 			{
-				other = type == typeof(char) ? (object)(char)((char)(value ?? '\0') + Offset) : Convert.ChangeType(Convert.ToDouble(value ?? 0) + Offset, type);
+				double number = type == typeof(char) ? (char)(value ?? '\0') : Convert.ToDouble(value ?? 0);
+				try
+				{
+					other = Convert.ChangeType(type == typeof(char) ? (object)(char)(number + Offset) : number + Offset, type);
+				}
+				catch (OverflowException)
+				{
+					// The field holds the type's largest value (int.MaxValue).
+					other = Convert.ChangeType(type == typeof(char) ? (object)(char)(number - Offset) : number - Offset, type);
+				}
 				return true;
 			}
 			if (Nullable.GetUnderlyingType(type) is Type underlying)
