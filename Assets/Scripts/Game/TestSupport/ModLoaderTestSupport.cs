@@ -23,8 +23,6 @@ namespace RiseAndSwine.TestSupport
 	public static class ModLoaderTestSupport
 	{
 		private const string ProgressKey = "56SA%FG42Dv5#4aG67f2";
-		private const string StarsKey = "totalStars";
-		private const string VolumeKey = "volume";
 		private const float SeedBackupVolume = 0.25f;
 		private const float SeedPrimaryVolume = 0.75f;
 		private const float UpdatedProfileVolume = 0.4f;
@@ -114,9 +112,12 @@ namespace RiseAndSwine.TestSupport
 		/// <summary>
 		/// Seeds <paramref name="directory" /> with real <c>SettingsData</c> saves (<c>Progress.dat</c>,
 		/// <c>Settings.xml</c>, and both <c>.bak</c>/<c>.bak2</c> backups) plus a real contraption file.
+		/// The test names the fixture keys: they are not game keys, so they have no catalogue entry.
 		/// </summary>
 		public static void SeedVanillaSavesWithBackups(
 			string directory,
+			[SaveKey] string starsKey,
+			[SaveKey] string volumeKey,
 			int olderBackupStars,
 			int primaryStars,
 			string contraptionLevelName)
@@ -125,18 +126,18 @@ namespace RiseAndSwine.TestSupport
 			string progressPath = Path.Combine(directory, "Progress.dat");
 			var progress = new SettingsData(progressPath, true, ProgressKey);
 			progress.SetInt(ProgressKeys.GameProgressInitialized, 1);
-			progress.SetInt(StarsKey, olderBackupStars);
+			progress.SetInt(starsKey, olderBackupStars);
 			progress.Save();
 			progress.BackupData();
-			progress.SetInt(StarsKey, primaryStars);
+			progress.SetInt(starsKey, primaryStars);
 			progress.Save();
 
 			string settingsPath = Path.Combine(directory, "Settings.xml");
 			var settings = new SettingsData(settingsPath, false, string.Empty);
-			settings.SetFloat(VolumeKey, SeedBackupVolume);
+			settings.SetFloat(volumeKey, SeedBackupVolume);
 			settings.Save();
 			settings.BackupData();
-			settings.SetFloat(VolumeKey, SeedPrimaryVolume);
+			settings.SetFloat(volumeKey, SeedPrimaryVolume);
 			settings.Save();
 
 			SaveContraptionIntoDirectory(directory, contraptionLevelName, partCount: 2);
@@ -152,19 +153,23 @@ namespace RiseAndSwine.TestSupport
 		/// Writes progress, settings backups, and a contraption inside the active PlayMode
 		/// <see cref="WPFPrefs.PersistentDataPath" />.
 		/// </summary>
-		public static void WriteActiveSessionSavesAndContraption(int updatedStars, string contraptionLevelName)
+		public static void WriteActiveSessionSavesAndContraption(
+			[SaveKey] string starsKey,
+			[SaveKey] string volumeKey,
+			int updatedStars,
+			string contraptionLevelName)
 		{
 			string activeDir = WPFPrefs.PersistentDataPath;
 			var progress = new SettingsData(Path.Combine(activeDir, "Progress.dat"), true, ProgressKey);
 			progress.Load();
 			progress.BackupData();
-			progress.SetInt(StarsKey, updatedStars);
+			progress.SetInt(starsKey, updatedStars);
 			progress.Save();
 
 			var settings = new SettingsData(Path.Combine(activeDir, "Settings.xml"), false, string.Empty);
 			settings.Load();
 			settings.BackupData();
-			settings.SetFloat(VolumeKey, UpdatedProfileVolume);
+			settings.SetFloat(volumeKey, UpdatedProfileVolume);
 			settings.Save();
 
 			SaveContraptionIntoDirectory(activeDir, contraptionLevelName, ProfileContraptionPartCount);

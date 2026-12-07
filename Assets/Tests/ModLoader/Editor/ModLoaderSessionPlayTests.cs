@@ -26,6 +26,9 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		private const string PrevVanillaInstallIdKey = "RiseAndSwine.ModLoaderTests.PrevInstallId";
 		private const string SupportTypeName = "RiseAndSwine.TestSupport.ModLoaderTestSupport, Assembly-CSharp";
 		private const float MainMenuLoadTimeoutSeconds = 60f;
+		// Fixture keys, not game keys: the save code only has to round-trip them.
+		private const string StarsKey = "totalStars";
+		private const string VolumeKey = "volume";
 		private const int SeededOlderBackupStars = 11;
 		private const int SeededPrimaryStars = 22;
 		private const int UpdatedProfileStars = 99;
@@ -237,7 +240,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		{
 			string tempRoot = CreateTempRoot();
 			Type preSupport = GetSupportType();
-			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, SeededOlderBackupStars, SeededPrimaryStars, "1-1" });
+			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, StarsKey, VolumeKey, SeededOlderBackupStars, SeededPrimaryStars, "1-1" });
 			string beforeInstallId = (string)preSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
 			SessionState.SetString(PrevVanillaInstallIdKey, beforeInstallId);
 			WriteBaselineSnapshot(tempRoot);
@@ -252,7 +255,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Type support = GetSupportType();
 			string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile));
-			support.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { UpdatedProfileStars, "1-3" });
+			support.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { StarsKey, VolumeKey, UpdatedProfileStars, "1-3" });
 			support.GetMethod("NotifyMainMenuReached").Invoke(null, null);
 			AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
 
@@ -271,7 +274,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 				activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 				Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Blocked));
 				Assert.That(ModLoaderRuntime.Session.BlockReason, Is.EqualTo(ModSessionBlockReason.ActiveProfileFormatTooNew));
-				blockedSupport.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { BlockedSessionStars, "1-4" });
+				blockedSupport.GetMethod("WriteActiveSessionSavesAndContraption").Invoke(null, new object[] { StarsKey, VolumeKey, BlockedSessionStars, "1-4" });
 				string afterInstallId = (string)blockedSupport.GetMethod("GetExistingVanillaInstallId").Invoke(null, null) ?? string.Empty;
 				Assert.That(afterInstallId, Is.EqualTo(SessionState.GetString(PrevVanillaInstallIdKey, string.Empty)));
 				AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
@@ -289,7 +292,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		{
 			string tempRoot = CreateTempRoot();
 			Type preSupport = GetSupportType();
-			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, RecoveryBackupStars, CorruptPrimaryStars, "1-1" });
+			preSupport.GetMethod("SeedVanillaSavesWithBackups").Invoke(null, new object[] { tempRoot, StarsKey, VolumeKey, RecoveryBackupStars, CorruptPrimaryStars, "1-1" });
 			preSupport.GetMethod("CorruptPrimaryProgressFile").Invoke(null, new object[] { tempRoot });
 			WriteBaselineSnapshot(tempRoot);
 
@@ -303,7 +306,7 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Type support = GetSupportType();
 			string activeTempRoot = SessionState.GetString(TempRootStateKey, string.Empty);
 			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Profile));
-			int recoveredStars = (int)support.GetMethod("LoadSessionProgressInt").Invoke(null, new object[] { "totalStars", -1 });
+			int recoveredStars = (int)support.GetMethod("LoadSessionProgressInt").Invoke(null, new object[] { StarsKey, -1 });
 			Assert.That(recoveredStars, Is.EqualTo(RecoveryBackupStars));
 			AssertVanillaSaveSnapshotUnchanged(activeTempRoot);
 
