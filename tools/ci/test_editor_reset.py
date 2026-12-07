@@ -351,6 +351,28 @@ class EditorResetTests(unittest.TestCase):
         self.assertEqual(self.alive(), 1)
         self.assertFalse(self.requests())
 
+    def test_an_import_worker_left_behind_is_not_a_live_editor(self):
+        # GPT's review: a worker that outlives the Editor kept a crashed
+        # check waiting for its time limit. The reset still counts workers.
+        worker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", "-adb2", "-batchMode",
+                                   "-name", "AssetImportWorker0", "-projectPath", self.project, "-parentPid", "1"])
+        self.addCleanup(worker.wait)
+        self.addCleanup(worker.kill)
+        self.assertEqual(self.alive(), 1)
+        self.assertEqual(editor_reset.editor_processes(self.project), [worker.pid])
+        self.start_editor()
+        self.assertEqual(self.alive(), 0)
+
+    def test_alive_does_not_guess_when_the_process_list_cannot_be_read(self):
+        self.start_editor()
+        broken = os.path.join(self.root, "broken-ps")
+        os.makedirs(broken)
+        with open(os.path.join(broken, "ps"), "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\nexit 2\n")
+        os.chmod(os.path.join(broken, "ps"), 0o755)
+        self.env["PATH"] = broken + os.pathsep + self.env["PATH"]
+        self.assertEqual(self.alive(), 2)
+
     def test_alive_does_not_guess_when_it_cannot_tell(self):
         # "int" and "int -backup" both exist: the Editor of "int -backup"
         # may have "int" open, so "int" is neither alive nor gone.

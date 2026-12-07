@@ -9,7 +9,10 @@ test so that the system reaps it when it is killed. The stand-in `unity`
 answers every request while that process lives and refuses with exit code
 12 (EDITOR_UNREACHABLE) once it is gone; FAKE_CRASH_AT names the request
 that kills it, and FAKE_READY_LIES makes `status --until-ready` succeed
-regardless. No Unity, GitHub or network.
+regardless; without it, `status --until-ready` waits its whole --timeout
+for a dead Editor, as the CLI does. `test list` answers one test, or fails with FAKE_LIST_EXIT, or
+answers nothing with FAKE_LIST_EMPTY; FAKE_SLOW_RECOMPILE makes the
+recompile take a minute. No Unity, GitHub or network.
 """
 
 import os
@@ -18,6 +21,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
@@ -52,7 +56,16 @@ printf '%s\n' "$*" >>"$FAKE_DIR/requests.txt"
 alive() { ps -p "$(cat "$FAKE_DIR/editor.pid")" -o command= 2>/dev/null | grep -q -- -projectPath; }
 crash() { kill -9 "$(cat "$FAKE_DIR/editor.pid")"; while alive; do sleep 0.05; done; }
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
+if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
+if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
+# Like the real CLI, `status --until-ready` waits its whole --timeout for an
+# Editor that is not there.
+if [[ "$1 $2" == "status --until-ready" ]] && ! alive; then
+    while [[ $# -gt 0 && "$1" != --timeout ]]; do shift; done
+    sleep "${2:-300}"
+    exit 6
+fi
 alive || { echo '{"success":false,"errors":[{"code":"EDITOR_NOT_RUNNING"}]}'; exit 12; }
 case "$1 $2 $3" in
     "status --until-ready "*) exit 0 ;;
@@ -65,7 +78,18 @@ case "$1 $2 $3" in
         fi ;;
     "command test status") echo '{"status":"completed"}' ;;
     "command editor status") echo '{"status":"ready","playMode":"stopped"}' ;;
-    "command script eval") echo ok ;;
+    "command script eval")
+        case "$4" in
+            *LocalCheckBundles.Key*) printf '%064d\n' 7 ;;
+            *LocalCheckBundles.Rebuild*)
+                mkdir -p "$FAKE_INT/Assets/StreamingAssets/AssetBundles"
+                echo bundle >"$FAKE_INT/Assets/StreamingAssets/AssetBundles/levels"
+                echo ok ;;
+            *) echo ok ;;
+        esac ;;
+    "command test list")
+        [[ -z "$FAKE_LIST_EXIT" ]] || { echo '{"success":false,"errors":[{"code":"TEST_LIST_FAILED"}]}'; exit "$FAKE_LIST_EXIT"; }
+        [[ -n "$FAKE_LIST_EMPTY" ]] || echo '{"FullName":"A.B","Mode":"EditMode","Assembly":"A","Categories":["Uncategorized"],"Explicit":false}' ;;
     *) exit 0 ;;
 esac
 """
@@ -85,7 +109,7 @@ class EditorExitTests(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
             os.chmod(path, 0o755)
-        self.env = dict(os.environ, GIT_CONFIG_GLOBAL=config, GIT_CONFIG_NOSYSTEM="1",
+        self.env = dict(os.environ, TMPDIR=self.root, GIT_CONFIG_GLOBAL=config, GIT_CONFIG_NOSYSTEM="1",
                         PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), FAKE_DIR=self.root,
                         RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
                         RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"),
@@ -117,6 +141,7 @@ class EditorExitTests(unittest.TestCase):
 
         # The integration worktree, and its Editor.
         self.project = os.path.join(self.root, "int")
+        self.env["FAKE_INT"] = self.project
         self.git(None, "clone", "-q", origin, self.project)
         self.git(self.project, "checkout", "-q", "--detach", "origin/main")
         subprocess.run(["bash", "-c", '"$1" -c "import time; time.sleep(300)" -batchmode -projectPath "$2" '
@@ -163,7 +188,11 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.git(self.project, "status", "--porcelain"), "M ProjectSettings/AudioManager.asset")
 
     def test_an_editor_that_exits_is_reported_as_such_and_posts_no_failure(self):
-        code, lines = self.check(FAKE_CRASH_AT="recompile")
+        # The ready wait asks the CLI 2 s at a time and looks for the Editor
+        # in between: it does not wait out its 600 s for a dead one.
+        start = time.monotonic()
+        code, lines = self.check(FAKE_CRASH_AT="recompile", READY_SLICE_SECONDS="2")
+        self.assertLess(time.monotonic() - start, 60)
         self.assertEqual(code, 4, "\n".join(lines))
         self.assertEqual(lines[-1], "Unity Editor exited during the recompile (see %s)" % self.env["RS_EDITOR_LOG"])
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
@@ -175,6 +204,61 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check(FAKE_CRASH_AT="recompile", FAKE_READY_LIES="1")
         self.assertEqual(code, 4, "\n".join(lines))
         self.assertEqual(lines[-1], "Unity Editor exited during the recompile (see %s)" % self.env["RS_EDITOR_LOG"])
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
+    def requests(self):
+        with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    def test_a_test_list_that_fails_fails_the_check(self):
+        # GPT's review: a failed list skipped every test of its mode, and the
+        # check still posted success.
+        code, lines = self.check(FAKE_LIST_EXIT="102")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("Could not list the editor tests", description)
+        self.assertFalse([line for line in self.requests() if line.startswith("command test run")])
+        self.assert_worktree_back_on_main()
+
+    def test_an_empty_test_list_fails_the_check(self):
+        code, lines = self.check(FAKE_LIST_EMPTY="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("The Editor listed no editor tests", description)
+        self.assertFalse([line for line in self.requests() if line.startswith("command test run")])
+
+    def test_a_test_list_the_editor_died_during_is_not_the_prs_failure(self):
+        code, lines = self.check(FAKE_CRASH_AT="list")
+        self.assertEqual(code, 4, "\n".join(lines))
+        self.assertEqual(lines[-1], "Unity Editor exited during listing the editor tests (see %s)" % self.env["RS_EDITOR_LOG"])
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+
+    def test_a_signal_to_the_check_during_a_slow_recompile_is_handled_at_once(self):
+        # GPT's review: a TERM to the check's own PID (not through
+        # editor_lock.py, which signals the whole group) waited for the
+        # recompile, which may take 30 minutes; and nothing the check started
+        # may run on once it has exited and the lock is the next holder's.
+        check = subprocess.Popen(["bash", CHECK, "7", self.project], env=dict(self.env, FAKE_SLOW_RECOMPILE="1"),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(check.wait)
+        self.addCleanup(check.kill)
+        deadline = time.monotonic() + 60
+        while subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode != 0:
+            self.assertLess(time.monotonic(), deadline, "the recompile never started")
+            time.sleep(0.1)
+        # The check runs as editor_lock.py's child (it took the lock itself).
+        inner = subprocess.run(["pgrep", "-P", str(check.pid)], capture_output=True, text=True).stdout.split()
+        self.assertEqual(len(inner), 1, inner)
+        start = time.monotonic()
+        os.kill(int(inner[0]), signal.SIGTERM)
+        out, _ = check.communicate(timeout=60)
+        self.assertLess(time.monotonic() - start, 15, out)
+        self.assertEqual(check.returncode, 143, out)
+        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode, 1,
+                         "the recompile still runs after the check exited")
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
         self.assert_worktree_back_on_main()
 

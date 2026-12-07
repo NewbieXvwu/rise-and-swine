@@ -106,8 +106,9 @@ def capture_editor(project, out, size, pattern, extra, timeout):
         if done and state == "stopped":
             return
         # A crashed Editor answers nothing, which would read as "still
-        # capturing" until the timeout (4 hours by default), with the lock held.
-        if not done and editor_gone(project):
+        # capturing", or as never leaving Play mode once capture.json is
+        # written, until the timeout (4 hours by default), with the lock held.
+        if editor_gone(project):
             sys.exit("Unity Editor exited during the capture (see %s)" % editor_log())
         if time.time() - start > timeout:
             stop_editor_capture(project)

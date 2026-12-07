@@ -104,11 +104,13 @@ still_locked() {
 # ends the script through its exit handler, which first tries to stop the
 # Editor's test run and Play mode, then puts the worktree back, all under
 # the lock. A second signal ends the handler at once (second_signal_exits).
-# Bash runs a trap only once the command it waits for returns: a signal that
-# arrives during a `unity` call is handled right after it, and every unity
-# call is bounded (unity_within). The waits sleep with `nap`, which a signal
-# interrupts, and the test polls run in this shell, not in a $(...) that
-# would keep polling while the signal waits for it.
+# Bash runs a trap only once the foreground command it waits for returns, so
+# every command that can take long (each unity call, the Editor reset, the
+# sleeps between polls) runs in the background while this shell `wait`s
+# (interruptibly, unity_within, unity_read, nap), which a signal ends at once;
+# none of them runs in a $(...), which would keep the signal waiting. The
+# exit handler ends what such a command leaves running, and nothing the
+# check started outlives it (end_descendants).
 trap 'exit 142' ALRM
 trap 'exit 143' TERM
 trap 'exit 130' INT
@@ -227,7 +229,11 @@ fi
 # (editor_reset.py).
 still_locked || exit 1
 worktree_silence || true
-python3 -I "$(dirname "$0")/editor_reset.py" --fresh-after-reloads "${LOCAL_UNITY_CHECK_FRESH_AFTER_RELOADS:-100}" "$project" ||
+# The reset runs interruptibly: a signal must not wait for it (it may start
+# an Editor and wait up to 15 minutes), and the reset must not run on once
+# the check has exited and the lock is the next holder's.
+trap 'end_descendants KILL' EXIT
+interruptibly python3 -I "$(dirname "$0")/editor_reset.py" --fresh-after-reloads "${LOCAL_UNITY_CHECK_FRESH_AFTER_RELOADS:-100}" "$project" ||
     fail "The integration Editor could not be made idle (see ~/rs-logs/editor-restarts.log)"
 
 # The worktree is shared and must be handed back ready for the next run,
@@ -243,6 +249,7 @@ cleanup() {
     # effort and bounded, the next check resets the Editor before it uses
     # it. Run in the background, so a second signal ends it at once.
     if declare -p target >/dev/null 2>&1; then
+        start_unity_reads
         run_interruptibly stop_editor_work || true
         run_interruptibly clear_save_baseline 20 || true
     fi
@@ -257,7 +264,8 @@ exit_message=""
 on_exit() {
     local status=$?
     second_signal_exits
-    stop_nap
+    # A unity call or a sleep the signal cut short.
+    end_descendants TERM
     # A command that failed outside fail() (set -e) because the Editor had
     # exited: the same infrastructure failure. A signal stays a signal.
     case "$status" in
@@ -270,6 +278,9 @@ on_exit() {
             ;;
     esac
     cleanup || true
+    # Nothing of the check may run once the lock is given back.
+    end_descendants KILL
+    end_unity_reads
     [[ -z "$exit_message" ]] || printf '%s\n' "$exit_message"
     exit "$status"
 }
@@ -414,19 +425,33 @@ editor_eval() {
     local seconds="${2:-300}"
     unity_within $((seconds + 60)) command script eval "$1" "${target[@]}" --timeout "$seconds"
 }
+# editor_eval with its answer in unity_output (unity_read).
+editor_read() {
+    local seconds="${2:-300}"
+    unity_read $((seconds + 60)) command script eval "$1" "${target[@]}" --timeout "$seconds"
+}
 # Waits for the Editor to be ready after step $1 (an import, a recompile, a
 # domain reload). The CLI's default 300 s has been enough on every check so
 # far; twice that before a live Editor that is still not ready fails the
-# check. A dead one never gets ready: fail() reports that instead.
+# check. The CLI waits for an Editor to appear, also once it has exited, so
+# it is asked for READY_SLICE_SECONDS at a time and the Editor is looked for
+# in between: a dead one ends the wait at once, through fail().
 EDITOR_READY_SECONDS="${EDITOR_READY_SECONDS:-600}"
+READY_SLICE_SECONDS="${READY_SLICE_SECONDS:-30}"
 editor_ready() {
+    local deadline=$((SECONDS + EDITOR_READY_SECONDS)) slice
     step="$1"
-    unity_within $((EDITOR_READY_SECONDS + 60)) status --until-ready --timeout "$EDITOR_READY_SECONDS" "${target[@]}" >/dev/null ||
-        fail "The Editor was not ready after $1 within $EDITOR_READY_SECONDS s"
+    while :; do
+        slice="$(seconds_before "$READY_SLICE_SECONDS" "$deadline")"
+        unity_within $((slice + 30)) status --until-ready --timeout "$slice" "${target[@]}" >/dev/null 2>&1 && return 0
+        ! editor_gone || editor_exited
+        [[ "$SECONDS" -lt "$deadline" ]] || fail "The Editor was not ready after $1 within $EDITOR_READY_SECONDS s"
+        # An answer that ends the CLI's wait early (a dialog) is asked again
+        # a second later, not in a busy loop.
+        nap 1
+    done
 }
-step="the start of the check"
-unity_within $((EDITOR_READY_SECONDS + 60)) status --until-ready --timeout "$EDITOR_READY_SECONDS" "${target[@]}" >/dev/null ||
-    fail "No Editor is running for the integration worktree"
+editor_ready "the start of the check"
 unity_within 120 command editor set_auto_tick --enabled true "${target[@]}" >/dev/null
 # Keep the maintainer's speakers silent without changing AudioSource state.
 # The master mute is belt-and-braces; AudioOutput.SilentMode is enabled after
@@ -449,7 +474,8 @@ editor_ready "the package resolve"
 step="the recompile"
 unity_within 1800 recompile "$project" --no-banner >"$results/compile.txt" 2>&1 || true
 editor_ready "the recompile"
-compile="$(unity_within 120 command script recompile_status "${target[@]}" --format json)"
+unity_read 120 command script recompile_status "${target[@]}" --format json || fail "Could not read the compile result"
+compile="$unity_output"
 if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
     # The details go to the caller's log: the files under $results are
     # overwritten by the next run.
@@ -458,7 +484,7 @@ if [[ "$(jq -r '.failed' <<<"$compile")" == true ]]; then
 fi
 
 # Older commits predate AudioOutput; do not fail on them.
-if editor_eval 'return System.Type.GetType("RiseAndSwine.Audio.AudioOutput, Assembly-CSharp") != null;' 2>/dev/null | grep -q True; then
+if editor_read 'return System.Type.GetType("RiseAndSwine.Audio.AudioOutput, Assembly-CSharp") != null;' && grep -q True <<<"$unity_output"; then
     editor_eval 'RiseAndSwine.Audio.AudioOutput.SilentMode = true; return "ok";' >/dev/null
 fi
 
@@ -472,11 +498,11 @@ fi
 # checks the key anyway.
 bundles_tool="$(dirname "$0")/staged_bundles.py"
 step="staging the asset bundles"
-if ! output="$(editor_eval 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Key();')"; then
-    printf '%s\n' "$output" >&2
+if ! editor_read 'return RiseAndSwine.LocalCheck.LocalCheckBundles.Key();'; then
+    printf '%s\n' "$unity_output" >&2
     fail "Could not compute the asset bundle key in the Editor"
 fi
-bundle_key="$(tail -n 1 <<<"$output")"
+bundle_key="$(tail -n 1 <<<"$unity_output")"
 bundles="$(python3 -I "$bundles_tool" prepare "$project" "$bundle_key")" ||
     fail "Could not prepare the staged asset bundles"
 case "$bundles" in
@@ -568,21 +594,30 @@ run_group() {
     echo "Timing: $mode tests ($label) $((SECONDS - started)) s; longest: $(jq -r '[.results[]? | select(.duration != null)] | sort_by(-.duration) | .[:3] | map("\(.fullName) \(.duration | floor) s") | join(", ")' <<<"$state" 2>/dev/null || true)"
 }
 
-editor_listed=no
+# Lists the tests of mode $1 into $results/$1-list.json, one JSON object
+# per test. Fails the check unless the Editor listed at least one test: a
+# list that failed or came back empty would otherwise skip every test of
+# that mode and still post success (GPT's review of #352). Every tree that
+# can be checked now has both test modes.
+list_tests() {
+    local list="$results/$1-list.json"
+    step="listing the $1 tests"
+    if ! unity_within 300 command test list --mode "$1" "${target[@]}" --format json >"$list" 2>"$list.err"; then
+        cat "$list.err" >&2
+        fail "Could not list the $1 tests: $(first_lines "$(cat "$list" "$list.err")")"
+    fi
+    jq -se 'length > 0 and all(type == "object" and (.FullName | type) == "string")' "$list" >/dev/null 2>&1 ||
+        fail "The Editor listed no $1 tests: $(first_lines "$(cat "$list")")"
+}
+
 editor_passed=0
-editor_plan=""
-editor_skipped=0
-step="listing the editor tests"
-if unity_within 300 command test list --mode editor "${target[@]}" --format json >"$results/editor-list.json" 2>/dev/null &&
-    grep -q '[A-Za-z]' "$results/editor-list.json"; then
-    editor_listed=yes
-    plan_args=("$results/editor-list.json")
-    [[ "$parity" == no ]] || plan_args+=(--parity)
-    editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}")" ||
-        fail "Could not plan the Edit Mode tests"
-    editor_skipped="$(grep -c '^skip' <<<"$editor_plan" || true)"
-    : >"$results/editor.json"
-fi
+list_tests editor
+plan_args=("$results/editor-list.json")
+[[ "$parity" == no ]] || plan_args+=(--parity)
+editor_plan="$(python3 -I "$(dirname "$0")/unity_test_plan.py" "${plan_args[@]}")" ||
+    fail "Could not plan the Edit Mode tests"
+editor_skipped="$(grep -c '^skip' <<<"$editor_plan" || true)"
+: >"$results/editor.json"
 
 # Runs the Edit Mode requests of one phase of the plan ("first" or "last").
 run_editor_phase() {
@@ -600,24 +635,20 @@ run_editor_phase() {
 
 run_editor_phase first
 
-playmode_listed=no
 playmode_passed=0
-step="listing the playmode tests"
-if unity_within 300 command test list --mode playmode "${target[@]}" --format json >"$results/playmode-list.json" 2>/dev/null &&
-    grep -q '[A-Za-z]' "$results/playmode-list.json"; then
-    playmode_listed=yes
-    # Play mode reloads the domain, which drops a synchronous request, so
-    # start each run and poll its status. [Explicit] tests are left out.
-    # Each Play mode test assembly runs in its own request, so its own play
-    # session, so no assembly sees another's leftover state.
-    assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-list.json")"
-    : >"$results/playmode.json"
-    # Read the list on fd 3: the unity commands inside the loop read stdin.
-    while IFS= read -r assembly <&3; do
-        run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
-        playmode_passed=$((playmode_passed + group_passed))
-    done 3<<<"$assemblies"
-fi
+list_tests playmode
+# Play mode reloads the domain, which drops a synchronous request, so
+# start each run and poll its status. [Explicit] tests are left out.
+# Each Play mode test assembly runs in its own request, so its own play
+# session, so no assembly sees another's leftover state.
+assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/playmode-list.json")"
+[[ -n "$assemblies" ]] || fail "The Editor listed no Play Mode test that is not [Explicit]"
+: >"$results/playmode.json"
+# Read the list on fd 3: the unity commands inside the loop read stdin.
+while IFS= read -r assembly <&3; do
+    run_group playmode "$assembly" --filter-type Assembly --filter "$assembly"
+    playmode_passed=$((playmode_passed + group_passed))
+done 3<<<"$assemblies"
 
 if [[ "$bake" == yes ]]; then
     started=$SECONDS
@@ -634,8 +665,7 @@ fi
 
 run_editor_phase last
 # What ran is checked against the plan, not inferred from the filters.
-if [[ "$editor_listed" == yes ]] &&
-    ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
+if ! why="$(python3 -I "$(dirname "$0")/unity_test_plan.py" --verify "${plan_args[@]}" "$results/editor.json")"; then
     fail "The Edit Mode requests did not run the planned tests: ${why:-see the log}"
 fi
 
@@ -656,14 +686,12 @@ if [[ "$save_dir_set" == true ]]; then
     clear_save_baseline || fail "Could not clear RS_SAVE_DIR in the Editor"
 fi
 
-if [[ "$editor_listed" == yes ]]; then
-    if [[ "$editor_skipped" -gt 0 ]]; then
-        summary="$summary, $editor_passed editor tests passed ($editor_skipped left to the parity check)"
-    else
-        summary="$summary, $editor_passed editor tests passed"
-    fi
+if [[ "$editor_skipped" -gt 0 ]]; then
+    summary="$summary, $editor_passed editor tests passed ($editor_skipped left to the parity check)"
+else
+    summary="$summary, $editor_passed editor tests passed"
 fi
-[[ "$playmode_listed" == no ]] || summary="$summary, $playmode_passed playmode tests passed"
+summary="$summary, $playmode_passed playmode tests passed"
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
 [[ "$save_dir_set" == false ]] || summary="$summary (with the maintainer's save)"
@@ -675,13 +703,15 @@ fi
 SMOKE_WAIT_SECONDS="${SMOKE_WAIT_SECONDS:-300}"
 step="the Play mode smoke test"
 editor_eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scene/Scenes/UI/SplashScreen.unity"); return "ok";' >/dev/null
-cursor="$(unity_within 120 command console status "${target[@]}" --format json | jq -r '.cursor')"
+unity_read 120 command console status "${target[@]}" --format json || fail "Could not read the console cursor"
+cursor="$(jq -r '.cursor' <<<"$unity_output")"
 unity_within 120 command editor.playmode start "${target[@]}" >/dev/null
 scene=""
 deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
     nap 2
-    scene="$(editor_eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' 30 | tail -n 1)"
+    editor_read 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;' "$(seconds_before 30 "$deadline")" || true
+    scene="$(tail -n 1 <<<"$unity_output")"
     [[ "$scene" == MainMenu ]] && break
     ! editor_gone || editor_exited
     [[ "$SECONDS" -lt "$deadline" ]] || break
@@ -695,12 +725,14 @@ level=""
 deadline=$((SECONDS + SMOKE_WAIT_SECONDS))
 for _ in $(seq 1 30); do
     nap 2
-    level="$(editor_eval 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' 30 | tail -n 1)"
+    editor_read 'var lm = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>(); return lm != null ? lm.gameState.ToString() : "none";' "$(seconds_before 30 "$deadline")" || true
+    level="$(tail -n 1 <<<"$unity_output")"
     [[ "$level" == Building ]] && break
     ! editor_gone || editor_exited
     [[ "$SECONDS" -lt "$deadline" ]] || break
 done
-errors="$(unity_within 120 command console get --since "$cursor" --level error "${target[@]}" --format json)"
+unity_read 120 command console get --since "$cursor" --level error "${target[@]}" --format json || fail "Could not read the console"
+errors="$unity_output"
 unity_within 120 command editor.playmode stop "${target[@]}" >/dev/null
 count="$(jq '.entries | length' <<<"$errors")"
 [[ "$level" == Building ]] || fail "Level 1-1 did not reach the construction screen (LevelManager: $level)"
