@@ -24,16 +24,27 @@ namespace RiseAndSwine.SaveCompatTests
 
 		private static readonly int[] s_numbers = { 0, 1, 2, 3, 7, 15, 123456, -4, int.MaxValue, int.MinValue };
 
+		private static readonly Type[] s_oneName = { typeof(string) };
+		private static readonly Type[] s_twoNames = { typeof(string), typeof(string) };
+		private static readonly Type[] s_oneNumber = { typeof(int) };
+		private static readonly Type[] s_twoNumbers = { typeof(int), typeof(int) };
+		private static readonly Type[] s_nameAndNumber = { typeof(string), typeof(int) };
+
+		// Compared families by signature, so an overload is a family of its own.
 		private static readonly HashSet<string> s_compared = new HashSet<string>();
 
 		private static Type CatalogueType(string catalogue) =>
 			Type.GetType("RiseAndSwine.Saves." + catalogue + ", Assembly-CSharp", throwOnError: true);
 
-		private static string Family(string catalogue, string method, params object[] arguments)
+		private static string Signature(string catalogue, string method, IEnumerable<Type> parameters) =>
+			catalogue + "." + method + "(" + string.Join(",", parameters.Select(parameter => parameter.Name)) + ")";
+
+		private static string Family(string catalogue, string method, Type[] signature, params object[] arguments)
 		{
-			s_compared.Add(catalogue + "." + method);
-			MethodInfo family = CatalogueType(catalogue).GetMethod(method, BindingFlags.Public | BindingFlags.Static);
-			Assert.That(family, Is.Not.Null, catalogue + "." + method + " is missing");
+			string name = Signature(catalogue, method, signature);
+			s_compared.Add(name);
+			MethodInfo family = CatalogueType(catalogue).GetMethod(method, BindingFlags.Public | BindingFlags.Static, null, signature, null);
+			Assert.That(family, Is.Not.Null, name + " is missing");
 			return (string)family.Invoke(null, arguments);
 		}
 
@@ -41,7 +52,7 @@ namespace RiseAndSwine.SaveCompatTests
 		{
 			foreach (string name in s_names)
 			{
-				Assert.That(Family(catalogue, method, name), Is.EqualTo(original(name)), catalogue + "." + method + "(\"" + name + "\")");
+				Assert.That(Family(catalogue, method, s_oneName, name), Is.EqualTo(original(name)), catalogue + "." + method + "(\"" + name + "\")");
 			}
 		}
 
@@ -49,7 +60,7 @@ namespace RiseAndSwine.SaveCompatTests
 		{
 			foreach (int number in s_numbers)
 			{
-				Assert.That(Family(catalogue, method, number), Is.EqualTo(original(number)), catalogue + "." + method + "(" + number + ")");
+				Assert.That(Family(catalogue, method, s_oneNumber, number), Is.EqualTo(original(number)), catalogue + "." + method + "(" + number + ")");
 			}
 		}
 
@@ -65,6 +76,7 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "ButtonUnlockState", buttonId => "button_unlock_" + buttonId);
 			CompareNames("ProgressKeys", "PartBoxesCollected", levelName => levelName + "_parts");
 			CompareNames("ProgressKeys", "Dessert", dessertName => dessertName);
+			CompareNames("ProgressKeys", "CustomPartUnlocked", partName => partName);
 			// TimeManager passed "date" as GameProgress's timerValue.
 			CompareNames("ProgressKeys", "TimerDate", timerId => string.Format("{0}_{1}", timerId, "date"));
 			CompareNames("SettingsKeys", "ActivePage", sceneName => sceneName + "_active_page");
@@ -77,9 +89,9 @@ namespace RiseAndSwine.SaveCompatTests
 			// The data format 1 upgrade passes the sandbox number as i.ToString().
 			foreach (int i in s_numbers)
 			{
-				Assert.That(Family("ProgressKeys", "SandboxUnlocked", i.ToString()), Is.EqualTo("sandbox_unlocked_" + i.ToString()));
-				Assert.That(Family("ProgressKeys", "NumberedSandboxUnlocked", i.ToString()), Is.EqualTo("sandbox_unlocked_S-" + i.ToString()));
-				Assert.That(Family("ProgressKeys", "LegacySandboxButtonUnlockState", i.ToString()), Is.EqualTo("button_unlock_SandboxLevelButton_" + i.ToString()));
+				Assert.That(Family("ProgressKeys", "SandboxUnlocked", s_oneName, i.ToString()), Is.EqualTo("sandbox_unlocked_" + i.ToString()));
+				Assert.That(Family("ProgressKeys", "NumberedSandboxUnlocked", s_oneName, i.ToString()), Is.EqualTo("sandbox_unlocked_S-" + i.ToString()));
+				Assert.That(Family("ProgressKeys", "LegacySandboxButtonUnlockState", s_oneName, i.ToString()), Is.EqualTo("button_unlock_SandboxLevelButton_" + i.ToString()));
 			}
 		}
 
@@ -90,22 +102,22 @@ namespace RiseAndSwine.SaveCompatTests
 			{
 				foreach (string second in s_names)
 				{
-					Assert.That(Family("ProgressKeys", "SandboxStar", levelName, second), Is.EqualTo(levelName + "_star_" + second));
-					Assert.That(Family("ProgressKeys", "PartBoxCollected", levelName, second), Is.EqualTo(levelName + "_part_" + second));
+					Assert.That(Family("ProgressKeys", "SandboxStar", s_twoNames, levelName, second), Is.EqualTo(levelName + "_star_" + second));
+					Assert.That(Family("ProgressKeys", "PartBoxCollected", s_twoNames, levelName, second), Is.EqualTo(levelName + "_part_" + second));
 				}
 				foreach (int challengeNumber in s_numbers)
 				{
-					Assert.That(Family("ProgressKeys", "Challenge", levelName, challengeNumber), Is.EqualTo(levelName + "_challenge_" + challengeNumber));
+					Assert.That(Family("ProgressKeys", "Challenge", s_nameAndNumber, levelName, challengeNumber), Is.EqualTo(levelName + "_challenge_" + challengeNumber));
 				}
 				// The data format 4 upgrade wrote the challenge numbers as constants.
-				Assert.That(Family("ProgressKeys", "Challenge", levelName, 1), Is.EqualTo(levelName + "_challenge_" + 1));
-				Assert.That(Family("ProgressKeys", "Challenge", levelName, 2), Is.EqualTo(levelName + "_challenge_" + 2));
+				Assert.That(Family("ProgressKeys", "Challenge", s_nameAndNumber, levelName, 1), Is.EqualTo(levelName + "_challenge_" + 1));
+				Assert.That(Family("ProgressKeys", "Challenge", s_nameAndNumber, levelName, 2), Is.EqualTo(levelName + "_challenge_" + 2));
 			}
 			foreach (int episodeIndex in s_numbers)
 			{
 				foreach (int row in s_numbers)
 				{
-					Assert.That(Family("ProgressKeys", "RowUnlockStarEffect", episodeIndex, row), Is.EqualTo(string.Concat(new object[]
+					Assert.That(Family("ProgressKeys", "RowUnlockStarEffect", s_twoNumbers, episodeIndex, row), Is.EqualTo(string.Concat(new object[]
 					{
 						"star_effect_ep_",
 						episodeIndex,
@@ -124,7 +136,7 @@ namespace RiseAndSwine.SaveCompatTests
 			TwoPartFamiliesMatchTheirCallSites();
 			List<string> families = s_catalogues
 				.SelectMany(catalogue => CatalogueType(catalogue).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-					.Select(method => catalogue + "." + method.Name))
+					.Select(method => Signature(catalogue, method.Name, method.GetParameters().Select(parameter => parameter.ParameterType))))
 				.ToList();
 			Assert.That(families.Where(family => !s_compared.Contains(family)), Is.Empty, "a key family without a comparison");
 		}

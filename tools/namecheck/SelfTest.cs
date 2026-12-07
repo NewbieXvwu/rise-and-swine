@@ -1767,6 +1767,8 @@ internal static class SelfTest
 	private static void CheckSaveKeySources(string root, List<string> failures)
 	{
 		var source = """
+			using UnityEngine;
+			using Prefs = UnityEngine.PlayerPrefs;
 			namespace RiseAndSwine.Saves
 			{
 				[System.AttributeUsage(System.AttributeTargets.Parameter)] public sealed class SaveKeyAttribute : System.Attribute { }
@@ -1781,6 +1783,7 @@ internal static class SelfTest
 					public static string Named(string levelName) => levelName + nameof(Level);
 					public static string Typed(System.DayOfWeek day) => "day_" + day;
 					public static string Block(string levelName) { return levelName; }
+					public static string Defaulted(string levelName = "Level_01") => levelName;
 				}
 				public static class SettingsKeys { public static string Page(string scene) => scene + "_active_page"; }
 				public static class PrefsKeys { }
@@ -1829,6 +1832,14 @@ internal static class SelfTest
 				}
 				public sealed class Callers
 				{
+					private static readonly string s_level = "Level_01";
+					private string m_episode = "Episode_01";
+					private string m_unassigned;
+					[SerializeField] private string m_serialized = ProgressKeys.Scrap;
+					private System.Collections.Generic.Dictionary<string, string> m_names = new System.Collections.Generic.Dictionary<string, string>();
+					private string LevelName => "Level_01";
+					private string LevelText() => "Level_01";
+					private string Episode => m_episode;
 					public void Clean(string sceneName, int index)
 					{
 						Store.GetInt(ProgressKeys.Scrap);
@@ -1844,6 +1855,10 @@ internal static class SelfTest
 						Store.SetInt(key, 1);
 						Store.SetInt(ProgressKeys.Level(index.ToString()), 1);
 						Store.SetInt(SettingsKeys.Page(index > 1 ? sceneName : ProgressKeys.Scrap), 1);
+						Store.GetInt(ProgressKeys.Level(m_episode));
+						Store.GetInt(ProgressKeys.Level(Episode));
+						Store.GetInt(ProgressKeys.Level(Missing.Name(sceneName)));
+						Prefs.GetString(ProgressKeys.Scrap);
 					}
 					public void Dirty(string sceneName, Crate crate)
 					{
@@ -1868,6 +1883,24 @@ internal static class SelfTest
 						Store.Put(ProgressKeys.Scrap, Missing.Value);
 						PlayerPrefs.SetString("hatch_install_id", "");
 						UnityEngine.PlayerPrefs.GetString(PrefsKeys.Missing);
+						Prefs.SetString(value: "", key: "rs_prefs_named");
+						Store.GetInt(m_unassigned);
+						Store.GetInt(m_serialized);
+						if (crate is object boxed && boxed is string pattern)
+						{
+							Store.GetInt(pattern);
+						}
+						var (first, second) = (ProgressKeys.Scrap, sceneName);
+						Store.GetInt(first);
+						m_names.Add(ProgressKeys.Scrap, sceneName);
+						Store.GetInt(m_names[ProgressKeys.Scrap]);
+						Store.GetInt(ProgressKeys.Level(string.Empty));
+						Store.GetInt(ProgressKeys.Level(s_level));
+						Store.GetInt(ProgressKeys.Level(LevelName));
+						Store.GetInt(ProgressKeys.Level(LevelText()));
+						Store.GetInt(ProgressKeys.Level(second switch { null => sceneName, _ => second }));
+						Store.GetInt(ProgressKeys.Level(sceneName?.Trim()));
+						Store.GetInt(ProgressKeys.Level(Missing.Name("Level_01")));
 					}
 				}
 				public sealed class SettingsData
@@ -1888,6 +1921,12 @@ internal static class SelfTest
 				"key family argument `nameof(Dirty)` of ProgressKeys.Level", "key family argument `sceneName + \"_1\"` of SettingsKeys.Page",
 				"key family argument `name` of ProgressKeys.Level", "save key `key`", "save key `sceneName`",
 				"save key `\"hatch_install_id\"`", "save key `PrefsKeys.Missing`",
+				"save key `\"rs_prefs_named\"`", "save key `m_unassigned`", "save key `m_serialized`", "save key `pattern`", "save key `first`",
+				"save key `m_names[ProgressKeys.Scrap]`", "key family argument `string.Empty` of ProgressKeys.Level",
+				"key family argument `s_level` of ProgressKeys.Level", "key family argument `LevelName` of ProgressKeys.Level",
+				"key family argument `LevelText()` of ProgressKeys.Level",
+				"key family argument `second switch {",
+				"key family argument `sceneName?.Trim()` of ProgressKeys.Level", "key family argument `Missing.Name(\"Level_01\")` of ProgressKeys.Level",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -1895,6 +1934,7 @@ internal static class SelfTest
 				"ProgressKeys.Named: `nameof(Level)` is not a literal, a parameter, `+`, string.Format or string.Concat",
 				"ProgressKeys.Typed: parameter day must be a string, int, object or SaveName",
 				"ProgressKeys.Block must be a public static string method with an expression body",
+				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`"],
 		};

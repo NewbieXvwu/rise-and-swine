@@ -84,14 +84,14 @@ namespace RiseAndSwine.TestSupport
 				s_previousSilentMode = AudioOutput.SilentMode;
 				s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 				s_previousProfile = WPFPrefs.TestProfilePath;
-				s_seededInstallId = !PlayerPrefs.HasKey(HatchManager.InstallIdKey);
+				s_seededInstallId = !PlayerPrefs.HasKey(PrefsKeys.HatchInstallId);
 
 				EditorUtility.audioMasterMute = true;
 				AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 				HatchManager.SkipOnlineLoginForTests = true;
 				if (s_seededInstallId)
 				{
-					PlayerPrefs.SetString(HatchManager.InstallIdKey, TestInstallId);
+					PlayerPrefs.SetString(PrefsKeys.HatchInstallId, TestInstallId);
 				}
 				TestProfile.Use(profileDirectory);
 				var host = new GameObject("Auto-build sample");
@@ -139,7 +139,7 @@ namespace RiseAndSwine.TestSupport
 			WPFPrefs.TestProfilePath = s_previousProfile;
 			if (s_seededInstallId)
 			{
-				PlayerPrefs.DeleteKey(HatchManager.InstallIdKey);
+				PlayerPrefs.DeleteKey(PrefsKeys.HatchInstallId);
 				PlayerPrefs.Save();
 				s_seededInstallId = false;
 			}

@@ -8,15 +8,18 @@ namespace NameCheck;
 /// Where save keys come from (save DTOs note, H3e, checks 1 and 2).
 ///
 /// Check 1, `save-key-source`: every argument passed to a `[SaveKey]`
-/// parameter (bound with Roslyn, constructors and named arguments included)
-/// and the key of every PlayerPrefs call must be trusted: a constant of a
+/// parameter (bound with Roslyn, constructors and named arguments included),
+/// and the `key` of every PlayerPrefs call, must be trusted: a constant of a
 /// key catalogue, a call of a catalogue key family, a `[SaveKey]` parameter
 /// of the calling method, the result of a `[SaveKeySource]` method or an
 /// element of it, or a local or private field whose every write is one of
-/// these. A key family's `string` and `object` arguments may be any run-time
-/// data (a scene name, a parameter) but no literal, concatenation, `nameof`,
-/// enum value or enum `ToString()`: the text belongs in the catalogue, and an
-/// enum name changes with a rename. Anything the check cannot follow is a
+/// these (a symbol with no write the check can see is not trusted). A key
+/// family's `string` and `object` arguments may be run-time data (a
+/// parameter, a mutable instance field, a property or method whose returns
+/// are run-time data) but no literal, concatenation, `nameof`, enum value,
+/// enum `ToString()`, static string field or other expression the check does
+/// not know: the text belongs in the catalogue, and an enum name changes with
+/// a rename. Anything the check cannot follow is a
 /// finding, counted per file in the style baseline until the migration ends.
 /// SettingsData.LoadXml is the one exemption: it stores the keys it reads
 /// from the file.
@@ -48,12 +51,9 @@ internal static class SaveKeySources
 		SavesNamespace + ".ProgressTimerIds",
 	];
 
-	// PlayerPrefs is not in the style compilation's Unity stub, so its calls
-	// are found by name; the first argument is the key.
-	private static readonly HashSet<string> s_playerPrefsKeyMethods = new(StringComparer.Ordinal)
-	{
-		"SetInt", "SetFloat", "SetString", "GetInt", "GetFloat", "GetString", "HasKey", "DeleteKey",
-	};
+	// Unity's PlayerPrefs (in the style compilation's Unity stub) takes its
+	// key in a parameter named `key`, which counts as [SaveKey].
+	private const string PlayerPrefsType = "UnityEngine.PlayerPrefs";
 
 	/// <summary>
 	/// The catalogue problems that need the whole compilation: a catalogue
@@ -103,7 +103,9 @@ internal static class SaveKeySources
 	private static bool HasAttribute(ISymbol symbol, string name) =>
 		symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == name);
 
-	private static bool IsSaveKey(IParameterSymbol parameter) => HasAttribute(parameter.OriginalDefinition, SaveKeyAttribute);
+	private static bool IsSaveKey(IParameterSymbol parameter) =>
+		HasAttribute(parameter.OriginalDefinition, SaveKeyAttribute) ||
+		parameter is { Name: "key", ContainingSymbol: IMethodSymbol { ContainingType: var owner } } && owner.ToDisplayString() == PlayerPrefsType;
 
 	private static bool HasSaveKeyParameter(IMethodSymbol method) => method.Parameters.Any(IsSaveKey);
 
@@ -116,19 +118,7 @@ internal static class SaveKeySources
 		private readonly HashSet<ISymbol> m_following = new(SymbolEqualityComparer.Default);
 		private readonly Dictionary<SyntaxTree, SemanticModel> m_models = new();
 
-		public void CheckInvocation(InvocationExpressionSyntax invocation)
-		{
-			if (invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name } access &&
-				s_playerPrefsKeyMethods.Contains(name) && IsPlayerPrefs(access.Expression))
-			{
-				if (invocation.ArgumentList.Arguments.FirstOrDefault() is { } key && !Exempt(invocation))
-				{
-					CheckKey(key.Expression);
-				}
-				return;
-			}
-			CheckCall(invocation, invocation.ArgumentList);
-		}
+		public void CheckInvocation(InvocationExpressionSyntax invocation) => CheckCall(invocation, invocation.ArgumentList);
 
 		public void CheckCall(SyntaxNode call, ArgumentListSyntax arguments)
 		{
@@ -169,7 +159,7 @@ internal static class SaveKeySources
 		// but that does not bind to exactly one, is reported, not skipped.
 		private IMethodSymbol? Bind(SyntaxNode call)
 		{
-			var info = m_semantic.GetSymbolInfo(call);
+			var info = Model(call).GetSymbolInfo(call);
 			if (info.Symbol is IMethodSymbol bound)
 			{
 				return bound;
@@ -179,12 +169,55 @@ internal static class SaveKeySources
 			{
 				return null;
 			}
+			// An argument of a type the check cannot see fails overload
+			// resolution; the overloads that take this many arguments by these
+			// names may still leave one.
+			if (candidates.Count > 1 && ArgumentsOf(call) is { } arguments)
+			{
+				candidates = candidates.Where(candidate => Accepts(candidate, arguments)).ToList();
+			}
 			if (candidates.Count == 1)
 			{
 				return candidates[0];
 			}
 			m_add(call, BindingRule, $"cannot bind `{Text(call)}` to one method ({info.CandidateReason}); a candidate has a [SaveKey] parameter");
 			return null;
+		}
+
+		private static ArgumentListSyntax? ArgumentsOf(SyntaxNode call) => call switch
+		{
+			InvocationExpressionSyntax invocation => invocation.ArgumentList,
+			BaseObjectCreationExpressionSyntax creation => creation.ArgumentList,
+			ConstructorInitializerSyntax initializer => initializer.ArgumentList,
+			_ => null,
+		};
+
+		private static bool Accepts(IMethodSymbol method, ArgumentListSyntax arguments)
+		{
+			var bound = new HashSet<IParameterSymbol>(SymbolEqualityComparer.Default);
+			for (var index = 0; index < arguments.Arguments.Count; index++)
+			{
+				if (Parameter(method, arguments.Arguments[index], index) is not { } parameter)
+				{
+					return false;
+				}
+				bound.Add(parameter);
+			}
+			return method.Parameters.All(parameter => bound.Contains(parameter) || parameter.IsOptional || parameter.IsParams);
+		}
+
+		// The method a call binds to, or the one candidate left when an
+		// argument the check cannot see fails overload resolution; null when
+		// none or several are left.
+		private IMethodSymbol? Callee(InvocationExpressionSyntax invocation)
+		{
+			var info = Model(invocation).GetSymbolInfo(invocation);
+			if (info.Symbol is IMethodSymbol bound)
+			{
+				return bound;
+			}
+			var candidates = info.CandidateSymbols.OfType<IMethodSymbol>().Where(candidate => Accepts(candidate, invocation.ArgumentList)).ToList();
+			return candidates.Count == 1 ? candidates[0] : null;
 		}
 
 		private static IParameterSymbol? Parameter(IMethodSymbol method, ArgumentSyntax argument, int index)
@@ -206,13 +239,6 @@ internal static class SaveKeySources
 			m_semantic.GetDeclaredSymbol(method) is { Name: "LoadXml" } symbol &&
 			symbol.ContainingType.ToDisplayString() == SavesNamespace + ".SettingsData";
 
-		private bool IsPlayerPrefs(ExpressionSyntax receiver) => receiver switch
-		{
-			IdentifierNameSyntax { Identifier.ValueText: "PlayerPrefs" } => true,
-			MemberAccessExpressionSyntax { Name.Identifier.ValueText: "PlayerPrefs" } access => access.Expression.ToString() is "UnityEngine" or "global::UnityEngine",
-			_ => false,
-		};
-
 		// A value that is a save key, or a collection whose every element is one.
 		private bool Trusted(ExpressionSyntax expression)
 		{
@@ -226,16 +252,18 @@ internal static class SaveKeySources
 					return Trusted(conditional.WhenTrue) && Trusted(conditional.WhenFalse);
 				case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.CoalesceExpression):
 					return Trusted(binary.Left) && Trusted(binary.Right);
-				// An element of a trusted collection: `ids[i]`.
+				// An element of a trusted array or list: `ids[i]`. A dictionary's
+				// indexer reads a value, and only its keys are tracked.
 				case ElementAccessExpressionSyntax element:
-					return Trusted(element.Expression);
+					return Model(element.Expression).GetTypeInfo(element.Expression).Type is { } indexed && !IsDictionary(indexed) &&
+						   Trusted(element.Expression);
 				case InvocationExpressionSyntax invocation:
 					return TrustedCall(invocation);
 				// A new collection that starts empty or with trusted elements.
 				case BaseObjectCreationExpressionSyntax creation:
 					return creation.Initializer == null &&
 						   (creation.ArgumentList == null || creation.ArgumentList.Arguments.All(argument => Trusted(argument.Expression) ||
-							   m_semantic.GetTypeInfo(argument.Expression).Type?.SpecialType == SpecialType.System_Int32));
+							   Model(argument.Expression).GetTypeInfo(argument.Expression).Type?.SpecialType == SpecialType.System_Int32));
 				case ArrayCreationExpressionSyntax array:
 					return array.Initializer == null || array.Initializer.Expressions.All(Trusted);
 				case ImplicitArrayCreationExpressionSyntax implicitArray:
@@ -244,23 +272,28 @@ internal static class SaveKeySources
 					return collection.Elements.All(element => element is ExpressionElementSyntax { Expression: var value } && Trusted(value));
 			}
 			if (expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Keys" } keys &&
-				m_semantic.GetSymbolInfo(keys).Symbol is IPropertySymbol { ContainingType: var owner } && IsDictionary(owner))
+				Model(keys).GetSymbolInfo(keys).Symbol is IPropertySymbol { ContainingType: var owner } && IsDictionary(owner))
 			{
 				return Trusted(keys.Expression);
 			}
-			return m_semantic.GetSymbolInfo(expression).Symbol switch
+			return Model(expression).GetSymbolInfo(expression).Symbol switch
 			{
 				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType),
 				IParameterSymbol parameter => IsSaveKey(parameter),
 				ILocalSymbol local => Follow(local, Trusted),
-				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private => Follow(field, Trusted),
+				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) => Follow(field, Trusted),
 				_ => false,
 			};
 		}
 
+		// Unity writes a serialized field from the asset, which no write in
+		// the code shows.
+		private static bool Serialized(IFieldSymbol field) =>
+			field.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "SerializeField" or "SerializeFieldAttribute" or "SerializeReference" or "SerializeReferenceAttribute");
+
 		private bool TrustedCall(InvocationExpressionSyntax invocation)
 		{
-			if (m_semantic.GetSymbolInfo(invocation).Symbol is not IMethodSymbol method)
+			if (Callee(invocation) is not { } method)
 			{
 				return false;
 			}
@@ -277,7 +310,7 @@ internal static class SaveKeySources
 		// catalogue key, or a number, but no text or enum name of its own.
 		private bool FamilyArgument(ExpressionSyntax expression)
 		{
-			if (m_semantic.GetTypeInfo(expression).Type is { TypeKind: TypeKind.Enum })
+			if (Model(expression).GetTypeInfo(expression).Type is { TypeKind: TypeKind.Enum })
 			{
 				return false;
 			}
@@ -295,18 +328,79 @@ internal static class SaveKeySources
 					return false;
 				case InvocationExpressionSyntax invocation:
 					return FamilyCall(invocation);
+				case IdentifierNameSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax:
+					break;
+				// A switch expression, `?.`, `default` and anything else the
+				// check does not know.
+				default:
+					return false;
 			}
-			return m_semantic.GetSymbolInfo(expression).Symbol switch
+			if (expression is ElementAccessExpressionSyntax indexed)
+			{
+				return indexed.Expression is not (ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax or CollectionExpressionSyntax);
+			}
+			return Model(expression).GetSymbolInfo(expression).Symbol switch
 			{
 				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType) || constant.Type.SpecialType != SpecialType.System_String,
+				// A static string field (`string.Empty`, `public static string Key
+				// = "..."`) is text in disguise.
+				IFieldSymbol { IsStatic: true } field => field.Type.SpecialType != SpecialType.System_String,
+				IFieldSymbol { IsReadOnly: true } field => field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) && Follow(field, FamilyArgument),
 				ILocalSymbol local => Follow(local, FamilyArgument),
+				IPropertySymbol { GetMethod: { } getter } => Returns(getter, FamilyArgument),
+				// Parameters, mutable instance fields (`m_currentEpisode`) and
+				// names of types the check cannot see are run-time data.
 				_ => true,
 			};
 		}
 
+		// The values a game method or property getter returns all pass the
+		// test; one without source (the BCL, Unity) or with no body (an
+		// auto-property) gives run-time data.
+		private bool Returns(IMethodSymbol method, Func<ExpressionSyntax, bool> test)
+		{
+			var definition = method.OriginalDefinition;
+			if (!m_following.Add(definition))
+			{
+				return true;
+			}
+			try
+			{
+				foreach (var syntax in definition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()))
+				{
+					if (!m_semantic.Compilation.ContainsSyntaxTree(syntax.SyntaxTree) || syntax.SyntaxTree.FilePath == "<StyleUnityApi>")
+					{
+						continue;
+					}
+					var returns = syntax switch
+					{
+						ArrowExpressionClauseSyntax arrow => [arrow.Expression],
+						AccessorDeclarationSyntax { ExpressionBody: { } body } => [body.Expression],
+						BaseMethodDeclarationSyntax { ExpressionBody: { } body } => [body.Expression],
+						AccessorDeclarationSyntax { Body: { } block } => ReturnValues(block),
+						BaseMethodDeclarationSyntax { Body: { } block } => ReturnValues(block),
+						_ => new List<ExpressionSyntax>(),
+					};
+					if (!returns.All(test))
+					{
+						return false;
+					}
+				}
+				return true;
+			}
+			finally
+			{
+				m_following.Remove(definition);
+			}
+		}
+
+		private static List<ExpressionSyntax> ReturnValues(BlockSyntax block) =>
+			block.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+				.OfType<ReturnStatementSyntax>().Where(statement => statement.Expression != null).Select(statement => statement.Expression!).ToList();
+
 		private bool FamilyCall(InvocationExpressionSyntax invocation)
 		{
-			var method = m_semantic.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
+			var method = Callee(invocation);
 			if (invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && method == null)
 			{
 				return false;
@@ -315,15 +409,26 @@ internal static class SaveKeySources
 			// check cannot see (a Unity type may be an enum too).
 			if (invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ToString" } access)
 			{
-				return m_semantic.GetTypeInfo(access.Expression).Type is { } receiver &&
+				return Model(access.Expression).GetTypeInfo(access.Expression).Type is { } receiver &&
 					   receiver.TypeKind is not (TypeKind.Enum or TypeKind.Error) && receiver.SpecialType != SpecialType.System_Enum;
 			}
-			if (method == null || IsCatalogue(method.ContainingType))
+			// A call the check cannot bind passes only without text of its own.
+			if (method == null)
+			{
+				return !invocation.DescendantNodesAndSelf().Any(node => node is InterpolatedStringExpressionSyntax ||
+					node is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression));
+			}
+			if (IsCatalogue(method.ContainingType))
 			{
 				return true;
 			}
-			return !(method.ContainingType.SpecialType is SpecialType.System_String && method.Name is "Format" or "Concat" or "Join" ||
-					 method.ContainingType.SpecialType is SpecialType.System_Enum);
+			if (method.ContainingType.SpecialType is SpecialType.System_String && method.Name is "Format" or "Concat" or "Join" ||
+				method.ContainingType.SpecialType is SpecialType.System_Enum)
+			{
+				return false;
+			}
+			// A game method's returns are checked like a property getter's.
+			return Returns(method, FamilyArgument);
 		}
 
 		// Every value a local or private field can hold passes the test: its
@@ -337,8 +442,10 @@ internal static class SaveKeySources
 			}
 			try
 			{
+				// No write the check can see (an unassigned field, a pattern or
+				// deconstruction variable) is not a known value.
 				var writes = Writes(symbol);
-				return writes != null && writes.All(test);
+				return writes is { Count: > 0 } && writes.All(test);
 			}
 			finally
 			{
@@ -351,6 +458,13 @@ internal static class SaveKeySources
 		// semantic model cannot see.
 		private List<ExpressionSyntax>? Writes(ISymbol symbol)
 		{
+			// A local declared by a pattern, a deconstruction, `out var` or a
+			// catch clause gets a value no assignment shows.
+			if (symbol is ILocalSymbol declared && declared.DeclaringSyntaxReferences.Any(reference =>
+					reference.GetSyntax() is not (VariableDeclaratorSyntax or ForEachStatementSyntax)))
+			{
+				return null;
+			}
 			var scopes = symbol switch
 			{
 				ILocalSymbol local => local.DeclaringSyntaxReferences
@@ -426,6 +540,10 @@ internal static class SaveKeySources
 			return writes;
 		}
 
+		// Expressions followed into other methods and partial declarations
+		// can be in another file.
+		private SemanticModel Model(SyntaxNode node) => Semantics(node.SyntaxTree);
+
 		private SemanticModel Semantics(SyntaxTree tree)
 		{
 			if (tree == m_semantic.SyntaxTree)
@@ -495,6 +613,11 @@ internal static class SaveKeySources
 				{
 					m_add(method, CatalogueRule, $"{name}: parameter {parameter.Name} must be a string, int, object or SaveName");
 				}
+				// A default value is key text the call site does not show.
+				if (parameter.HasExplicitDefaultValue)
+				{
+					m_add(method, CatalogueRule, $"{name}: parameter {parameter.Name} must not have a default value");
+				}
 			}
 			foreach (var part in Disallowed(method.ExpressionBody.Expression, symbol))
 			{
@@ -514,10 +637,10 @@ internal static class SaveKeySources
 					return Disallowed(parenthesized.Expression, family);
 				case BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression):
 					return Disallowed(binary.Left, family).Concat(Disallowed(binary.Right, family));
-				case IdentifierNameSyntax when m_semantic.GetSymbolInfo(expression).Symbol is IParameterSymbol parameter &&
+				case IdentifierNameSyntax when Model(expression).GetSymbolInfo(expression).Symbol is IParameterSymbol parameter &&
 											   SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol, family):
 					return [];
-				case InvocationExpressionSyntax invocation when m_semantic.GetSymbolInfo(invocation).Symbol is IMethodSymbol
+				case InvocationExpressionSyntax invocation when Model(invocation).GetSymbolInfo(invocation).Symbol is IMethodSymbol
 				{
 					ContainingType.SpecialType: SpecialType.System_String, Name: "Format" or "Concat",
 				}:

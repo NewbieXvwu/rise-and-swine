@@ -46,7 +46,7 @@ PlayModeSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test:
 CutoverScreenSmokeTests.Property(string)	SupportType.GetProperty(name)	test: TestSupport property names are string constants at the callers
 CutoverScreenSmokeTests.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
 SaveCompatFixture.Invoke(string,params object[])	SupportType.GetMethods()	test: TestSupport method names are string constants at the callers
-SaveKeyFamilyTests.Family(string,string,params object[])	CatalogueType(catalogue).GetMethod(method)	test: key family names of the save key catalogues, string constants at the callers
+SaveKeyFamilyTests.Family(string,string,Type[],params object[])	CatalogueType(catalogue).GetMethod(method)	test: key family names of the save key catalogues, string constants at the callers
 SaveKeyFamilyTests.EveryKeyFamilyIsCompared()	CatalogueType(catalogue).GetMethods()	test: lists every key family of the save key catalogues to check each is compared
 WorldTextConverter.HolderProperty(GameObject[],Reference,out SerializedObject)	serialized.FindProperty(reference.property)	serialized property paths that CaptureReferences recorded from SerializedProperty.propertyPath of references to the converted texts
 WorldTextLayoutTests.Call(string)	Parity.GetMethod(name)	test support: WorldTextParity method names, string constants at the callers

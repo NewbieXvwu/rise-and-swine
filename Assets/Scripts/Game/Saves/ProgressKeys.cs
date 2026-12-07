@@ -85,6 +85,10 @@
 		// A dessert's count is stored under the dessert's own name.
 		public static string Dessert(string dessertName) => dessertName;
 
+		// A custom part (skin) is unlocked under its prefab's name
+		// (CustomizationManager.UnlockPart).
+		public static string CustomPartUnlocked(string partName) => partName;
+
 		public static string TimerDate(string timerId) => string.Format("{0}_{1}", timerId, "date");
 	}
 }
