@@ -484,11 +484,24 @@ namespace RiseAndSwine.EditorTools
 				return null;
 			}
 			Mapping mapping = mappings[0];
-			// The component PrepareCall finds, with the same call. It also
-			// returns a subclass of the named class (GetMoreScrapPopup's
-			// TextDialog is a GetMoreScrapDialog), so the class name alone
-			// does not say which component that is.
-			Component found = target.GetComponent(component);
+			// The component PrepareCall finds. GetComponent(string) resolves
+			// the name to a type and returns the first component of that type
+			// or a subclass (GetMoreScrapPopup's TextDialog is a
+			// GetMoreScrapDialog), so the class name alone does not say which
+			// component it is. The Editor cannot be asked directly: there
+			// "Dialog" resolves to the Input System's editor-only
+			// UnityEngine.InputSystem.Editor.Dialog, which is no component, and
+			// finds nothing on Shop's restore popup, where a player, which has
+			// no such type, finds the game's Dialog. So the name is resolved
+			// among the component types, and must name exactly one.
+			Type[] named = TypeCache.GetTypesDerivedFrom<Component>().Where(type => type.Name == component).ToArray();
+			if (named.Length != 1)
+			{
+				errors.Add(owner + ": " + pair + ": " + named.Length + " component types are called " + component
+					+ (named.Length == 0 ? "" : " (" + string.Join(", ", named.Select(type => type.FullName)) + ")"));
+				return null;
+			}
+			Component found = target.GetComponent(named[0]);
 			if (found == null)
 			{
 				errors.Add(owner + ": " + pair + ": " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform) + " has no " + component);
