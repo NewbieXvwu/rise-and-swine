@@ -56,19 +56,19 @@ namespace RiseAndSwine.Levels
 				ObjectDeserializer.PropertyData propertyData = reader.ReadTypeAndName();
 				if (propertyData.type == "Component")
 				{
-					string text;
+					string componentTypeName;
 					if (propertyData.name.Contains("."))
 					{
-						text = propertyData.name.Substring(propertyData.name.LastIndexOf(".") + 1);
+						componentTypeName = propertyData.name.Substring(propertyData.name.LastIndexOf(".") + 1);
 					}
 					else
 					{
-						text = propertyData.name;
+						componentTypeName = propertyData.name;
 					}
-					Component component = obj.GetComponent(text);
-					if (component == null)
+					Component targetComponent = obj.GetComponent(componentTypeName);
+					if (targetComponent == null)
 					{
-						Type componentTypeByName = ComponentHelper.GetComponentTypeByName(text);
+						Type componentTypeByName = ComponentHelper.GetComponentTypeByName(componentTypeName);
 						if (componentTypeByName == null)
 						{
 							// The level data names the component class; a renamed class
@@ -77,34 +77,34 @@ namespace RiseAndSwine.Levels
 							Debug.LogError("ObjectDeserializer: level data for " + obj.name + " names component " + propertyData.name + ", which is not a component type");
 							ObjectDeserializer.Observer?.Skipped(obj, propertyData.name);
 						}
-						component = (componentTypeByName == null) ? null : obj.AddComponent(componentTypeByName);
-						if (component is Joint)
+						targetComponent = (componentTypeByName == null) ? null : obj.AddComponent(componentTypeByName);
+						if (targetComponent is Joint)
 						{
-							JointDefaults.ResetAnchor((Joint)component);
+							JointDefaults.ResetAnchor((Joint)targetComponent);
 						}
-						if (component != null)
+						if (targetComponent != null)
 						{
-							ObjectDeserializer.Observer?.ComponentAdded(component);
+							ObjectDeserializer.Observer?.ComponentAdded(targetComponent);
 						}
 					}
-					if (component != null)
+					if (targetComponent != null)
 					{
-						if (component is ParticleSystem)
+						if (targetComponent is ParticleSystem)
 						{
-							ObjectDeserializer.ReadParticleSystem((ParticleSystem)component, depth + 1, reader);
+							ObjectDeserializer.ReadParticleSystem((ParticleSystem)targetComponent, depth + 1, reader);
 						}
 						else
 						{
-							ObjectDeserializer.ReadComponent(component, depth + 1, reader);
+							ObjectDeserializer.ReadComponent(targetComponent, depth + 1, reader);
 						}
 					}
 				}
 				else if (propertyData.type == "GameObject")
 				{
-					GameObject gameObject = obj.transform.Find(propertyData.name).gameObject;
-					if (gameObject)
+					GameObject childObject = obj.transform.Find(propertyData.name).gameObject;
+					if (childObject)
 					{
-						ObjectDeserializer.ReadObject(gameObject, depth + 1, reader);
+						ObjectDeserializer.ReadObject(childObject, depth + 1, reader);
 					}
 				}
 				else
@@ -182,65 +182,65 @@ namespace RiseAndSwine.Levels
 					if (field != null)
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, field);
-						object value = field.GetValue(component);
-						ObjectDeserializer.ReadGeneric(value, depth + 1, reader);
+						object fieldValue = field.GetValue(component);
+						ObjectDeserializer.ReadGeneric(fieldValue, depth + 1, reader);
 						if (field.FieldType.IsValueType)
 						{
-							field.SetValue(component, value);
+							field.SetValue(component, fieldValue);
 						}
 					}
 					else if (component is Camera && propertyData.name == "m_BackGroundColor")
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
-						object obj = default(Color);
-						ObjectDeserializer.ReadGeneric(obj, depth + 1, reader);
-						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj);
-						((Camera)component).backgroundColor = (Color)obj;
+						object colorValue = default(Color);
+						ObjectDeserializer.ReadGeneric(colorValue, depth + 1, reader);
+						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, colorValue);
+						((Camera)component).backgroundColor = (Color)colorValue;
 					}
 					else if (component is BoxCollider && propertyData.name == "m_Center")
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 						Vector3 center = ((BoxCollider)component).center;
-						object obj2 = new Vector3(center.x, center.y, center.z);
-						ObjectDeserializer.ReadGeneric(obj2, depth + 1, reader);
-						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj2);
-						((BoxCollider)component).center = (Vector3)obj2;
+						object centerValue = new Vector3(center.x, center.y, center.z);
+						ObjectDeserializer.ReadGeneric(centerValue, depth + 1, reader);
+						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, centerValue);
+						((BoxCollider)component).center = (Vector3)centerValue;
 					}
 					else if (component is BoxCollider && propertyData.name == "m_Size")
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 						Vector3 size = ((BoxCollider)component).size;
-						object obj3 = new Vector3(size.x, size.y, size.z);
-						ObjectDeserializer.ReadGeneric(obj3, depth + 1, reader);
-						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj3);
-						((BoxCollider)component).size = (Vector3)obj3;
+						object sizeValue = new Vector3(size.x, size.y, size.z);
+						ObjectDeserializer.ReadGeneric(sizeValue, depth + 1, reader);
+						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, sizeValue);
+						((BoxCollider)component).size = (Vector3)sizeValue;
 					}
 					else if (component is Transform && propertyData.name == "m_LocalRotation")
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 						Quaternion localRotation = ((Transform)component).localRotation;
-						object obj4 = new Quaternion(localRotation.x, localRotation.y, localRotation.z, localRotation.w);
-						ObjectDeserializer.ReadGeneric(obj4, depth + 1, reader);
-						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj4);
-						((Transform)component).localRotation = (Quaternion)obj4;
+						object rotationValue = new Quaternion(localRotation.x, localRotation.y, localRotation.z, localRotation.w);
+						ObjectDeserializer.ReadGeneric(rotationValue, depth + 1, reader);
+						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, rotationValue);
+						((Transform)component).localRotation = (Quaternion)rotationValue;
 					}
 					else if (component is Transform && propertyData.name == "m_LocalPosition")
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 						Vector3 localPosition = ((Transform)component).localPosition;
-						object obj5 = new Vector3(localPosition.x, localPosition.y, localPosition.z);
-						ObjectDeserializer.ReadGeneric(obj5, depth + 1, reader);
-						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj5);
-						((Transform)component).localPosition = (Vector3)obj5;
+						object positionValue = new Vector3(localPosition.x, localPosition.y, localPosition.z);
+						ObjectDeserializer.ReadGeneric(positionValue, depth + 1, reader);
+						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, positionValue);
+						((Transform)component).localPosition = (Vector3)positionValue;
 					}
 					else if (component is Transform && propertyData.name == "m_LocalScale")
 					{
 						ObjectDeserializer.Observer?.Applied(component, propertyData.name, null);
 						Vector3 localScale = ((Transform)component).localScale;
-						object obj6 = new Vector3(localScale.x, localScale.y, localScale.z);
-						ObjectDeserializer.ReadGeneric(obj6, depth + 1, reader);
-						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, obj6);
-						((Transform)component).localScale = (Vector3)obj6;
+						object scaleValue = new Vector3(localScale.x, localScale.y, localScale.z);
+						ObjectDeserializer.ReadGeneric(scaleValue, depth + 1, reader);
+						ObjectDeserializer.Observer?.EngineSet((Component)component, propertyData.name, scaleValue);
+						((Transform)component).localScale = (Vector3)scaleValue;
 					}
 					else if (component is HingeJoint)
 					{
@@ -511,14 +511,14 @@ namespace RiseAndSwine.Levels
 
 		private static Bounds ReadBounds(int depth, ObjectDeserializer.ObjectReader reader)
 		{
-			Bounds result = default(Bounds);
+			Bounds bounds = default(Bounds);
 			reader.GetIndentation();
 			reader.ReadProperty();
-			result.center = ObjectDeserializer.ReadVector3(depth + 1, reader);
+			bounds.center = ObjectDeserializer.ReadVector3(depth + 1, reader);
 			reader.GetIndentation();
 			reader.ReadProperty();
-			result.extents = ObjectDeserializer.ReadVector3(depth + 1, reader);
-			return result;
+			bounds.extents = ObjectDeserializer.ReadVector3(depth + 1, reader);
+			return bounds;
 		}
 
 		private static Vector3 ReadVector3(int depth, ObjectDeserializer.ObjectReader reader)
@@ -548,52 +548,52 @@ namespace RiseAndSwine.Levels
 
 		private static object GetDefaultValue(Type type)
 		{
-			object result = null;
+			object defaultValue = null;
 			if (type == typeof(int))
 			{
-				result = 0;
+				defaultValue = 0;
 			}
 			else if (type == typeof(float))
 			{
-				result = 0f;
+				defaultValue = 0f;
 			}
 			else if (type == typeof(string))
 			{
-				result = string.Empty;
+				defaultValue = string.Empty;
 			}
 			else if (type == typeof(bool))
 			{
-				result = false;
+				defaultValue = false;
 			}
 			else if (type == typeof(Bounds))
 			{
-				result = default(Bounds);
+				defaultValue = default(Bounds);
 			}
 			else if (type == typeof(Color))
 			{
-				result = default(Color);
+				defaultValue = default(Color);
 			}
 			else if (type == typeof(Vector2))
 			{
-				result = default(Vector2);
+				defaultValue = default(Vector2);
 			}
 			else if (type == typeof(Vector3))
 			{
-				result = default(Vector3);
+				defaultValue = default(Vector3);
 			}
 			else if (type == typeof(Quaternion))
 			{
-				result = default(Quaternion);
+				defaultValue = default(Quaternion);
 			}
 			else if (type == typeof(Rect))
 			{
-				result = default(Rect);
+				defaultValue = default(Rect);
 			}
 			else if (type == typeof(Keyframe))
 			{
-				result = default(Keyframe);
+				defaultValue = default(Keyframe);
 			}
-			return result;
+			return defaultValue;
 		}
 
 		private static object ReadValueType(int depth, ObjectDeserializer.ObjectReader reader)
@@ -627,39 +627,39 @@ namespace RiseAndSwine.Levels
 				}
 				if (propertyData.type == "Color")
 				{
-					object obj = default(Color);
-					ObjectDeserializer.ReadGeneric(obj, depth, reader);
-					return obj;
+					object colorValue = default(Color);
+					ObjectDeserializer.ReadGeneric(colorValue, depth, reader);
+					return colorValue;
 				}
 				if (propertyData.type == "Vector2")
 				{
-					object obj2 = default(Vector2);
-					ObjectDeserializer.ReadGeneric(obj2, depth, reader);
-					return obj2;
+					object vector2Value = default(Vector2);
+					ObjectDeserializer.ReadGeneric(vector2Value, depth, reader);
+					return vector2Value;
 				}
 				if (propertyData.type == "Vector3")
 				{
-					object obj3 = default(Vector3);
-					ObjectDeserializer.ReadGeneric(obj3, depth, reader);
-					return obj3;
+					object vector3Value = default(Vector3);
+					ObjectDeserializer.ReadGeneric(vector3Value, depth, reader);
+					return vector3Value;
 				}
 				if (propertyData.type == "Quaternion")
 				{
-					object obj4 = default(Quaternion);
-					ObjectDeserializer.ReadGeneric(obj4, depth, reader);
-					return obj4;
+					object quaternionValue = default(Quaternion);
+					ObjectDeserializer.ReadGeneric(quaternionValue, depth, reader);
+					return quaternionValue;
 				}
 				if (propertyData.type == "Rect")
 				{
-					object obj5 = default(Rect);
-					ObjectDeserializer.ReadGeneric(obj5, depth, reader);
-					return obj5;
+					object rectValue = default(Rect);
+					ObjectDeserializer.ReadGeneric(rectValue, depth, reader);
+					return rectValue;
 				}
 				if (propertyData.type == "Keyframe")
 				{
-					object obj6 = default(Keyframe);
-					ObjectDeserializer.ReadGeneric(obj6, depth, reader);
-					return obj6;
+					object keyframeValue = default(Keyframe);
+					ObjectDeserializer.ReadGeneric(keyframeValue, depth, reader);
+					return keyframeValue;
 				}
 			}
 			return null;
@@ -695,18 +695,18 @@ namespace RiseAndSwine.Levels
 				return;
 			}
 			ObjectDeserializer.Observer?.Applied(component, fieldName, field);
-			object obj = field.GetValue(component);
-			if (obj == null)
+			object curve = field.GetValue(component);
+			if (curve == null)
 			{
-				obj = Activator.CreateInstance(field.FieldType);
-				field.SetValue(component, obj);
+				curve = Activator.CreateInstance(field.FieldType);
+				field.SetValue(component, curve);
 			}
 			while (reader.GetIndentation() == depth)
 			{
 				ObjectDeserializer.PropertyData propertyData = reader.ReadProperty();
-				Type type = obj.GetType();
+				Type type = curve.GetType();
 				PropertyInfo property = type.GetProperty("keys", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-				object value = property.GetValue(obj, null);
+				object keys = property.GetValue(curve, null);
 				int length = 0;
 				depth++;
 				if (reader.GetIndentation() == depth)
@@ -714,66 +714,66 @@ namespace RiseAndSwine.Levels
 					propertyData = reader.ReadProperty();
 					length = propertyData.IntegerValue;
 				}
-				IEnumerable enumerable = (IEnumerable)value;
-				Type type2 = null;
-				Array array = null;
-				int num = 0;
-				IEnumerator enumerator = enumerable.GetEnumerator();
+				IEnumerable keySequence = (IEnumerable)keys;
+				Type keyType = null;
+				Array keysArray = null;
+				int keyIndex = 0;
+				IEnumerator keyEnumerator = keySequence.GetEnumerator();
 				try
 				{
-					while (enumerator.MoveNext())
+					while (keyEnumerator.MoveNext())
 					{
-						object obj2 = enumerator.Current;
-						if (array == null)
+						object key = keyEnumerator.Current;
+						if (keysArray == null)
 						{
-							type2 = obj2.GetType();
-							array = Array.CreateInstance(type2, length);
+							keyType = key.GetType();
+							keysArray = Array.CreateInstance(keyType, length);
 						}
-						if (array.GetLength(0) <= num)
+						if (keysArray.GetLength(0) <= keyIndex)
 						{
 							break;
 						}
-						array.SetValue(obj2, num);
-						num++;
+						keysArray.SetValue(key, keyIndex);
+						keyIndex++;
 					}
 				}
 				finally
 				{
-					IDisposable disposable;
-					if ((disposable = (enumerator as IDisposable)) != null)
+					IDisposable keyEnumeratorDisposable;
+					if ((keyEnumeratorDisposable = (keyEnumerator as IDisposable)) != null)
 					{
-						disposable.Dispose();
+						keyEnumeratorDisposable.Dispose();
 					}
 				}
-				while (array.GetLength(0) > num)
+				while (keysArray.GetLength(0) > keyIndex)
 				{
-					if (array.GetValue(num) == null)
+					if (keysArray.GetValue(keyIndex) == null)
 					{
-						array.SetValue(Activator.CreateInstance(type2), num);
+						keysArray.SetValue(Activator.CreateInstance(keyType), keyIndex);
 					}
-					num++;
+					keyIndex++;
 				}
 				while (reader.GetIndentation() == depth)
 				{
 					propertyData = reader.ReadProperty();
 					if (propertyData.type == "Element")
 					{
-						num = int.Parse(propertyData.name);
+						keyIndex = int.Parse(propertyData.name);
 						while (reader.GetIndentation() == depth + 1)
 						{
 							propertyData = reader.ReadProperty();
 							if (propertyData.type == "Generic" || propertyData.type == "Keyframe")
 							{
-								object value2 = array.GetValue(num);
-								ObjectDeserializer.ReadGeneric(value2, depth + 1, reader);
-								array.SetValue(value2, num);
+								object arrayElement = keysArray.GetValue(keyIndex);
+								ObjectDeserializer.ReadGeneric(arrayElement, depth + 1, reader);
+								keysArray.SetValue(arrayElement, keyIndex);
 							}
 						}
 					}
 				}
 				depth--;
-				property.SetValue(obj, array, null);
-				field.SetValue(component, obj);
+				property.SetValue(curve, keysArray, null);
+				field.SetValue(component, curve);
 			}
 		}
 
@@ -787,77 +787,77 @@ namespace RiseAndSwine.Levels
 				return;
 			}
 			ObjectDeserializer.Observer?.Applied(component, fieldName, field);
-			object obj = field.GetValue(component);
-			if (obj == null)
+			object listObject = field.GetValue(component);
+			if (listObject == null)
 			{
-				obj = Activator.CreateInstance(field.FieldType);
-				field.SetValue(component, obj);
+				listObject = Activator.CreateInstance(field.FieldType);
+				field.SetValue(component, listObject);
 			}
-			int num = 0;
+			int elementCount = 0;
 			if (reader.GetIndentation() == depth)
 			{
 				ObjectDeserializer.PropertyData propertyData = reader.ReadProperty();
-				num = propertyData.IntegerValue;
+				elementCount = propertyData.IntegerValue;
 			}
-			IList list = (IList)obj;
-			while (list.Count > num)
+			IList elements = (IList)listObject;
+			while (elements.Count > elementCount)
 			{
-				list.RemoveAt(list.Count - 1);
+				elements.RemoveAt(elements.Count - 1);
 			}
-			int num2 = 0;
+			int elementPropertyIndex = 0;
 			while (reader.GetIndentation() == depth)
 			{
-				ObjectDeserializer.PropertyData propertyData2 = reader.ReadProperty();
-				if (propertyData2.type == "Element")
+				ObjectDeserializer.PropertyData elementData = reader.ReadProperty();
+				if (elementData.type == "Element")
 				{
-					int num3 = int.Parse(propertyData2.name);
-					Type type = list.GetType().GetGenericArguments()[0];
+					int elementIndex = int.Parse(elementData.name);
+					Type type = elements.GetType().GetGenericArguments()[0];
 					if (type.IsValueType)
 					{
-						if (num3 > list.Count)
+						if (elementIndex > elements.Count)
 						{
-							list.Add(ObjectDeserializer.GetDefaultValue(type));
-							num3 -= num3 - list.Count;
+							elements.Add(ObjectDeserializer.GetDefaultValue(type));
+							elementIndex -= elementIndex - elements.Count;
 						}
-						if (num3 < list.Count)
+						if (elementIndex < elements.Count)
 						{
-							list[num3] = ObjectDeserializer.ReadValueType(depth + 1, reader);
+							elements[elementIndex] = ObjectDeserializer.ReadValueType(depth + 1, reader);
 						}
 						else
 						{
-							list.Insert(num3, ObjectDeserializer.ReadValueType(depth + 1, reader));
+							elements.Insert(elementIndex, ObjectDeserializer.ReadValueType(depth + 1, reader));
 						}
 					}
 					else if (type.IsSubclassOf(typeof(UnityEngine.Object)))
 					{
 						reader.GetIndentation();
-						propertyData2 = reader.ReadProperty();
-						UnityEngine.Object referencedObject = reader.GetReferencedObject(propertyData2.IntegerValue);
+						elementData = reader.ReadProperty();
+						UnityEngine.Object referencedObject = reader.GetReferencedObject(elementData.IntegerValue);
 						if (referencedObject != null)
 						{
-							if (list.Count <= num3)
+							if (elements.Count <= elementIndex)
 							{
-								list.Insert(num3, referencedObject);
+								elements.Insert(elementIndex, referencedObject);
 							}
 							else
 							{
-								list[num3] = referencedObject;
+								elements[elementIndex] = referencedObject;
 							}
 						}
 					}
 					else
 					{
 						reader.GetIndentation();
-						propertyData2 = reader.ReadProperty();
-						if (list.Count <= num3)
+						elementData = reader.ReadProperty();
+						if (elements.Count <= elementIndex)
 						{
-							list.Insert(num3, Activator.CreateInstance(type));
+							elements.Insert(elementIndex, Activator.CreateInstance(type));
 						}
-						object obj2 = list[num3];
-						ObjectDeserializer.ReadGeneric(obj2, depth + 1, reader);
+						object element = elements[elementIndex];
+						ObjectDeserializer.ReadGeneric(element, depth + 1, reader);
 					}
 				}
-				num2++;
+				elementPropertyIndex++;
 			}
 		}
 
@@ -1038,46 +1038,46 @@ namespace RiseAndSwine.Levels
 
 			public ObjectDeserializer.PropertyData ReadProperty()
 			{
-				string text = ReadLine();
-				string[] array = text.Split(new char[]
+				string line = ReadLine();
+				string[] parts = line.Split(new char[]
 				{
 					' '
 				});
-				if (array.Length == 2)
+				if (parts.Length == 2)
 				{
-					return new ObjectDeserializer.PropertyData(array[0], array[1]);
+					return new ObjectDeserializer.PropertyData(parts[0], parts[1]);
 				}
-				if (array.Length == 4 && array[2] == "=")
+				if (parts.Length == 4 && parts[2] == "=")
 				{
-					return new ObjectDeserializer.PropertyData(array[0], array[1], array[3]);
+					return new ObjectDeserializer.PropertyData(parts[0], parts[1], parts[3]);
 				}
-				if (array.Length > 4)
+				if (parts.Length > 4)
 				{
-					string text2 = string.Empty;
-					for (int i = 1; i < array.Length; i++)
+					string name = string.Empty;
+					for (int i = 1; i < parts.Length; i++)
 					{
-						if (!(array[i] != "="))
+						if (!(parts[i] != "="))
 						{
 							break;
 						}
 						if (i > 1)
 						{
-							text2 += " ";
+							name += " ";
 						}
-						text2 += array[i];
+						name += parts[i];
 					}
-					return new ObjectDeserializer.PropertyData(array[0], text2, array[array.Length - 1]);
+					return new ObjectDeserializer.PropertyData(parts[0], name, parts[parts.Length - 1]);
 				}
 				return null;
 			}
 
 			public ObjectDeserializer.PropertyData ReadTypeAndName()
 			{
-				string text = ReadLine();
-				string[] array = text.Split(Delimiters, 2);
-				if (array.Length == 2)
+				string line = ReadLine();
+				string[] parts = line.Split(Delimiters, 2);
+				if (parts.Length == 2)
 				{
-					return new ObjectDeserializer.PropertyData(array[0], array[1]);
+					return new ObjectDeserializer.PropertyData(parts[0], parts[1]);
 				}
 				return null;
 			}
@@ -1088,15 +1088,15 @@ namespace RiseAndSwine.Levels
 				{
 					return m_indentation;
 				}
-				int num = 0;
+				int indentation = 0;
 				while (m_reader.Peek() == 9)
 				{
-					num++;
+					indentation++;
 					m_reader.Read();
 				}
-				m_indentation = num;
+				m_indentation = indentation;
 				m_indentationRead = true;
-				return num;
+				return indentation;
 			}
 
 			private StreamReader m_reader;

@@ -2,6 +2,7 @@
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -11,63 +12,67 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return usedRows;
+				return m_usedRows;
 			}
 		}
 
+		public GameObject LeftButton => m_leftButton;
+
+		public GameObject RightButton => m_rightButton;
+
 		public void SetButtonScale(float buttonScale)
 		{
-			this.buttonScale = buttonScale;
-			offset *= buttonScale;
+			m_buttonScale = buttonScale;
+			m_offset *= buttonScale;
 		}
 
 		public void SetMaxRows(int rows)
 		{
-			maxRows = rows;
+			m_maxRows = rows;
 		}
 
 		public void ScrollLeft()
 		{
-			scrollTargetOffset = scrollOffset - 0.5f * scrollAreaWidth;
-			updatePlacement = true;
-			onRightBorder = false;
-			float contentLeftEdge = -0.5f * (float)horizontalCount * offset.x;
+			m_scrollTargetOffset = m_scrollOffset - 0.5f * m_scrollAreaWidth;
+			m_updatePlacement = true;
+			m_onRightBorder = false;
+			float contentLeftEdge = -0.5f * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
-			float targetLeftEdge = contentLeftEdge - scrollTargetOffset;
-			float leftScrollLimit = -halfViewportWidth + scrollButtonWidth;
+			float targetLeftEdge = contentLeftEdge - m_scrollTargetOffset;
+			float leftScrollLimit = -halfViewportWidth + m_scrollButtonWidth;
 			if (Mathf.Abs(targetLeftEdge - leftScrollLimit) < 3f)
 			{
-				scrollTargetOffset -= 3f;
+				m_scrollTargetOffset -= 3f;
 			}
 			if (targetLeftEdge > leftScrollLimit)
 			{
-				scrollTargetOffset = contentLeftEdge - leftScrollLimit - 0.01f;
+				m_scrollTargetOffset = contentLeftEdge - leftScrollLimit - 0.01f;
 			}
-			scrollTargetSet = true;
-			scrollTargetStart = scrollOffset;
-			scrollTargetSetTime = Time.time;
+			m_scrollTargetSet = true;
+			m_scrollTargetStart = m_scrollOffset;
+			m_scrollTargetSetTime = Time.time;
 		}
 
 		public void ScrollRight()
 		{
-			scrollTargetOffset = scrollOffset + 0.5f * scrollAreaWidth;
-			updatePlacement = true;
-			onLeftBorder = false;
-			float contentRightEdge = 0.5f * (float)horizontalCount * offset.x;
+			m_scrollTargetOffset = m_scrollOffset + 0.5f * m_scrollAreaWidth;
+			m_updatePlacement = true;
+			m_onLeftBorder = false;
+			float contentRightEdge = 0.5f * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
-			float targetRightEdge = contentRightEdge - scrollTargetOffset;
-			float rightScrollLimit = halfViewportWidth - scrollButtonWidth;
+			float targetRightEdge = contentRightEdge - m_scrollTargetOffset;
+			float rightScrollLimit = halfViewportWidth - m_scrollButtonWidth;
 			if (Mathf.Abs(targetRightEdge - rightScrollLimit) < 3f)
 			{
-				scrollTargetOffset += 3f;
+				m_scrollTargetOffset += 3f;
 			}
 			if (targetRightEdge < rightScrollLimit)
 			{
-				scrollTargetOffset = contentRightEdge - rightScrollLimit + 0.01f;
+				m_scrollTargetOffset = contentRightEdge - rightScrollLimit + 0.01f;
 			}
-			scrollTargetSet = true;
-			scrollTargetStart = scrollOffset;
-			scrollTargetSetTime = Time.time;
+			m_scrollTargetSet = true;
+			m_scrollTargetStart = m_scrollOffset;
+			m_scrollTargetSetTime = Time.time;
 		}
 
 		public override void SetListener(WidgetListener listener)
@@ -77,19 +82,19 @@ namespace RiseAndSwine.Ui
 
 		protected override void OnInput(InputEvent input)
 		{
-			if (input.type == InputEvent.EventType.Press && canScroll)
+			if (input.type == InputEvent.EventType.Press && m_canScroll)
 			{
-				dragging = true;
-				dragStart = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(GuiManager.GetPointer().position);
-				scrollOffsetAtDragStart = scrollOffset;
-				dragDirectionDetected = false;
-				dragLocked = false;
+				m_dragging = true;
+				m_dragStart = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(GuiManager.GetPointer().position);
+				m_scrollOffsetAtDragStart = m_scrollOffset;
+				m_dragDirectionDetected = false;
+				m_dragLocked = false;
 			}
 		}
 
 		public GameObject FindButton(object dragObject)
 		{
-			foreach (GameObject buttonObject in buttons)
+			foreach (GameObject buttonObject in m_buttons)
 			{
 				DraggableButton draggableButton = buttonObject.GetComponent<DraggableButton>();
 				if (draggableButton && draggableButton.DragObject == dragObject)
@@ -102,7 +107,7 @@ namespace RiseAndSwine.Ui
 
 		public void SetSelection(object targetObject)
 		{
-			foreach (GameObject buttonObject in buttons)
+			foreach (GameObject buttonObject in m_buttons)
 			{
 				DraggableButton draggableButton = buttonObject.GetComponent<DraggableButton>();
 				if (draggableButton && draggableButton.DragObject == targetObject)
@@ -115,7 +120,7 @@ namespace RiseAndSwine.Ui
 
 		public void Select(Widget widget, object targetObject)
 		{
-			foreach (GameObject buttonObject in buttons)
+			foreach (GameObject buttonObject in m_buttons)
 			{
 				Widget buttonWidget = buttonObject.GetComponent<Widget>();
 				if (buttonWidget && buttonWidget != widget)
@@ -135,7 +140,7 @@ namespace RiseAndSwine.Ui
 
 		public void ResetSelection()
 		{
-			foreach (GameObject buttonObject in buttons)
+			foreach (GameObject buttonObject in m_buttons)
 			{
 				Widget buttonWidget = buttonObject.GetComponent<Widget>();
 				if (buttonWidget)
@@ -171,63 +176,63 @@ namespace RiseAndSwine.Ui
 
 		public void AddButton(Widget button)
 		{
-			button.transform.localScale *= buttonScale;
+			button.transform.localScale *= m_buttonScale;
 			button.SetListener(this);
-			buttons.Add(button.gameObject);
+			m_buttons.Add(button.gameObject);
 			PlaceButtons(ExtendedScrollList.Action.Place);
 		}
 
 		public void RemoveButton(Widget button)
 		{
 			button.SetListener(null);
-			buttons.Remove(button.gameObject);
+			m_buttons.Remove(button.gameObject);
 			Destroy(button.gameObject);
 			PlaceButtons(ExtendedScrollList.Action.Place);
 		}
 
 		private float ScreenWidth()
 		{
-			if (fillScreenWidth)
+			if (m_fillScreenWidth)
 			{
-				return 20f * (float)Screen.width / (float)Screen.height - leftMargin - rightMargin;
+				return 20f * (float)Screen.width / (float)Screen.height - m_leftMargin - m_rightMargin;
 			}
-			if (screenWidth <= 0f)
+			if (m_screenWidth <= 0f)
 			{
-				float leftButtonMinX = leftButton.transform.Find("Button").GetComponent<Collider>().bounds.min.x;
-				float rightButtonMaxX = rightButton.transform.Find("Button").GetComponent<Collider>().bounds.max.x;
-				screenWidth = Mathf.Abs(leftButtonMinX - rightButtonMaxX);
+				float leftButtonMinX = m_leftButton.transform.Find("Button").GetComponent<Collider>().bounds.min.x;
+				float rightButtonMaxX = m_rightButton.transform.Find("Button").GetComponent<Collider>().bounds.max.x;
+				m_screenWidth = Mathf.Abs(leftButtonMinX - rightButtonMaxX);
 			}
-			return screenWidth;
+			return m_screenWidth;
 		}
 
 		private void Start()
 		{
-			Vector3 leftButtonSize = leftButton.transform.Find("Button").GetComponent<Sprite>().Size;
-			scrollButtonWidth = Mathf.Abs((leftButton.transform.Find("Button").transform.rotation * leftButtonSize).x);
-			if (fillScreenWidth)
+			Vector3 leftButtonSize = m_leftButton.transform.Find("Button").GetComponent<Sprite>().Size;
+			m_scrollButtonWidth = Mathf.Abs((m_leftButton.transform.Find("Button").transform.rotation * leftButtonSize).x);
+			if (m_fillScreenWidth)
 			{
-				float halfContentWidth = (float)horizontalCount * offset.x * 0.5f;
-				if (halfContentWidth > 10f * (float)Screen.width / (float)Screen.height - leftMargin - rightMargin)
+				float halfContentWidth = (float)m_horizontalCount * m_offset.x * 0.5f;
+				if (halfContentWidth > 10f * (float)Screen.width / (float)Screen.height - m_leftMargin - m_rightMargin)
 				{
-					marginShiftApplied = true;
+					m_marginShiftApplied = true;
 					Vector3 layoutPosition = transform.localPosition;
-					layoutPosition.x += 0.5f * leftMargin;
-					layoutPosition.x -= 0.5f * rightMargin;
+					layoutPosition.x += 0.5f * m_leftMargin;
+					layoutPosition.x -= 0.5f * m_rightMargin;
 					transform.localPosition = layoutPosition;
-					layoutPosition = scrollButtonOffset.transform.localPosition;
-					layoutPosition.x += 0.5f * leftMargin;
-					layoutPosition.x -= 0.5f * rightMargin;
-					scrollButtonOffset.transform.localPosition = layoutPosition;
+					layoutPosition = m_scrollButtonOffset.transform.localPosition;
+					layoutPosition.x += 0.5f * m_leftMargin;
+					layoutPosition.x -= 0.5f * m_rightMargin;
+					m_scrollButtonOffset.transform.localPosition = layoutPosition;
 				}
 			}
-			scrollAreaWidth = ScreenWidth() - 2.5f * scrollButtonWidth;
-			float contentLeftEdge = -0.5f * (float)horizontalCount * offset.x;
+			m_scrollAreaWidth = ScreenWidth() - 2.5f * m_scrollButtonWidth;
+			float contentLeftEdge = -0.5f * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
-			float leftScrollLimit = -halfViewportWidth + scrollButtonWidth;
-			scrollOffset = contentLeftEdge - leftScrollLimit - 0.01f;
+			float leftScrollLimit = -halfViewportWidth + m_scrollButtonWidth;
+			m_scrollOffset = contentLeftEdge - leftScrollLimit - 0.01f;
 			SetBorderStates();
-			lastScreenWidth = Screen.width;
-			lastScreenHeight = Screen.height;
+			m_lastScreenWidth = Screen.width;
+			m_lastScreenHeight = Screen.height;
 			started = true;
 		}
 
@@ -236,27 +241,27 @@ namespace RiseAndSwine.Ui
 		// stale margins, scroll limits and button positions.
 		private void OnScreenResized()
 		{
-			if (fillScreenWidth)
+			if (m_fillScreenWidth)
 			{
-				float halfContentWidth = (float)horizontalCount * offset.x * 0.5f;
-				bool needsMarginShift = halfContentWidth > 10f * (float)Screen.width / (float)Screen.height - leftMargin - rightMargin;
-				if (needsMarginShift != marginShiftApplied)
+				float halfContentWidth = (float)m_horizontalCount * m_offset.x * 0.5f;
+				bool needsMarginShift = halfContentWidth > 10f * (float)Screen.width / (float)Screen.height - m_leftMargin - m_rightMargin;
+				if (needsMarginShift != m_marginShiftApplied)
 				{
-					float marginShift = (!needsMarginShift) ? (-(0.5f * leftMargin - 0.5f * rightMargin)) : (0.5f * leftMargin - 0.5f * rightMargin);
+					float marginShift = (!needsMarginShift) ? (-(0.5f * m_leftMargin - 0.5f * m_rightMargin)) : (0.5f * m_leftMargin - 0.5f * m_rightMargin);
 					Vector3 layoutPosition = transform.localPosition;
 					layoutPosition.x += marginShift;
 					transform.localPosition = layoutPosition;
-					layoutPosition = scrollButtonOffset.transform.localPosition;
+					layoutPosition = m_scrollButtonOffset.transform.localPosition;
 					layoutPosition.x += marginShift;
-					scrollButtonOffset.transform.localPosition = layoutPosition;
-					marginShiftApplied = needsMarginShift;
+					m_scrollButtonOffset.transform.localPosition = layoutPosition;
+					m_marginShiftApplied = needsMarginShift;
 				}
 			}
-			scrollAreaWidth = ScreenWidth() - 2.5f * scrollButtonWidth;
-			scrollTargetSet = false;
-			scrollVelocity = 0f;
-			onLeftBorder = false;
-			onRightBorder = false;
+			m_scrollAreaWidth = ScreenWidth() - 2.5f * m_scrollButtonWidth;
+			m_scrollTargetSet = false;
+			m_scrollVelocity = 0f;
+			m_onLeftBorder = false;
+			m_onRightBorder = false;
 			PlaceButtons(ExtendedScrollList.Action.Place);
 			SetBorderStates();
 		}
@@ -265,7 +270,7 @@ namespace RiseAndSwine.Ui
 		// while the pointer is over it.
 		private void HandleScrollInput()
 		{
-			if (!canScroll || dragging || Singleton<InputManager>.Instance.UsesTouchInput)
+			if (!m_canScroll || m_dragging || Singleton<InputManager>.Instance.UsesTouchInput)
 			{
 				return;
 			}
@@ -280,12 +285,12 @@ namespace RiseAndSwine.Ui
 				return;
 			}
 			float dominantDelta = (Mathf.Abs(scrollInput.x) <= Mathf.Abs(scrollInput.y)) ? scrollInput.y : scrollInput.x;
-			float worldScrollDelta = (!TrackpadInput.IsPreciseScroll) ? (dominantDelta * offset.x) : (TrackpadInput.LinesToPixels(dominantDelta) * 2f * guiCamera.orthographicSize / (float)Screen.height);
-			scrollOffset -= worldScrollDelta;
-			scrollVelocity = 0f;
-			scrollTargetSet = false;
-			onLeftBorder = false;
-			onRightBorder = false;
+			float worldScrollDelta = (!TrackpadInput.IsPreciseScroll) ? (dominantDelta * m_offset.x) : (TrackpadInput.LinesToPixels(dominantDelta) * 2f * guiCamera.orthographicSize / (float)Screen.height);
+			m_scrollOffset -= worldScrollDelta;
+			m_scrollVelocity = 0f;
+			m_scrollTargetSet = false;
+			m_onLeftBorder = false;
+			m_onRightBorder = false;
 			PlaceButtons(ExtendedScrollList.Action.Place);
 			TrackpadInput.ClaimScroll();
 		}
@@ -298,129 +303,129 @@ namespace RiseAndSwine.Ui
 				return hovered.transform.IsChildOf(transform);
 			}
 			Vector3 pointerWorld = camera.ScreenToWorldPoint(InputManager.MousePosition);
-			float buttonHeight = buttonPrefab.GetComponent<Sprite>().Size.y;
-			float rowSpacing = Mathf.Max(offset.y, buttonHeight);
-			float contentCenterY = transform.position.y - 0.5f * buttonHeight + 0.5f * (float)(usedRows - 1) * offset.y;
-			float contentHalfHeight = 0.5f * (float)usedRows * rowSpacing;
+			float buttonHeight = m_buttonPrefab.GetComponent<Sprite>().Size.y;
+			float rowSpacing = Mathf.Max(m_offset.y, buttonHeight);
+			float contentCenterY = transform.position.y - 0.5f * buttonHeight + 0.5f * (float)(m_usedRows - 1) * m_offset.y;
+			float contentHalfHeight = 0.5f * (float)m_usedRows * rowSpacing;
 			return Mathf.Abs(pointerWorld.y - contentCenterY) <= contentHalfHeight && Mathf.Abs(pointerWorld.x - transform.position.x) <= 0.5f * ScreenWidth();
 		}
 
 		private void Update()
 		{
-			if (started && (lastScreenWidth != Screen.width || lastScreenHeight != Screen.height))
+			if (started && (m_lastScreenWidth != Screen.width || m_lastScreenHeight != Screen.height))
 			{
-				lastScreenWidth = Screen.width;
-				lastScreenHeight = Screen.height;
+				m_lastScreenWidth = Screen.width;
+				m_lastScreenHeight = Screen.height;
 				OnScreenResized();
 			}
 			HandleScrollInput();
-			if (scrollTargetSet)
+			if (m_scrollTargetSet)
 			{
-				float targetProgress = Mathf.Abs(scrollTargetStart - scrollTargetOffset) / (0.5f * scrollAreaWidth);
+				float targetProgress = Mathf.Abs(m_scrollTargetStart - m_scrollTargetOffset) / (0.5f * m_scrollAreaWidth);
 				if (targetProgress < 0.1f)
 				{
 					targetProgress = 0.1f;
 				}
-				float easedProgress = Mathf.Pow(4f * (Time.time - scrollTargetSetTime) / targetProgress, 1f);
+				float easedProgress = Mathf.Pow(4f * (Time.time - m_scrollTargetSetTime) / targetProgress, 1f);
 				if (easedProgress > 1f)
 				{
 					easedProgress = 1f;
-					scrollTargetSet = false;
+					m_scrollTargetSet = false;
 				}
-				scrollOffset = Mathf.Lerp(scrollTargetStart, scrollTargetOffset, easedProgress);
+				m_scrollOffset = Mathf.Lerp(m_scrollTargetStart, m_scrollTargetOffset, easedProgress);
 				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
-			if (dragging)
+			if (m_dragging)
 			{
 				Vector3 pointerWorldPosition = Singleton<GuiManager>.Instance.FindCamera().ScreenToWorldPoint(GuiManager.GetPointer().position);
-				if (dragDirectionDetected && dragLocked)
+				if (m_dragDirectionDetected && m_dragLocked)
 				{
-					float dragDeltaX = dragStart.x - pointerWorldPosition.x;
+					float dragDeltaX = m_dragStart.x - pointerWorldPosition.x;
 					if (dragDeltaX != 0f)
 					{
-						onLeftBorder = false;
-						onRightBorder = false;
+						m_onLeftBorder = false;
+						m_onRightBorder = false;
 					}
-					scrollOffset = scrollOffsetAtDragStart + dragDeltaX;
-					while (scrollHistory.Count > 0)
+					m_scrollOffset = m_scrollOffsetAtDragStart + dragDeltaX;
+					while (m_scrollHistory.Count > 0)
 					{
-						ScrollInfo historyEntry = scrollHistory.Peek();
+						ScrollInfo historyEntry = m_scrollHistory.Peek();
 						if (historyEntry.time >= Time.time - 0.1f)
 						{
 							float historyAge = Time.time - historyEntry.time;
 							if (historyAge > 0f)
 							{
-								scrollVelocity = (scrollOffset - historyEntry.offset) / historyAge;
+								m_scrollVelocity = (m_scrollOffset - historyEntry.offset) / historyAge;
 							}
 							break;
 						}
-						scrollHistory.Dequeue();
+						m_scrollHistory.Dequeue();
 					}
-					scrollHistory.Enqueue(new ScrollInfo(Time.time, scrollOffset));
+					m_scrollHistory.Enqueue(new ScrollInfo(Time.time, m_scrollOffset));
 					PlaceButtons(ExtendedScrollList.Action.Place);
 				}
-				if (!dragDirectionDetected && Vector3.Distance(dragStart, pointerWorldPosition) > 0.5f)
+				if (!m_dragDirectionDetected && Vector3.Distance(m_dragStart, pointerWorldPosition) > 0.5f)
 				{
-					dragDirectionDetected = true;
-					bool isVerticalDrag = Mathf.Abs(dragStart.x - pointerWorldPosition.x) < 2.5f * (pointerWorldPosition.y - dragStart.y);
+					m_dragDirectionDetected = true;
+					bool isVerticalDrag = Mathf.Abs(m_dragStart.x - pointerWorldPosition.x) < 2.5f * (pointerWorldPosition.y - m_dragStart.y);
 					if (isVerticalDrag)
 					{
-						dragging = false;
+						m_dragging = false;
 					}
 					else
 					{
-						dragLocked = true;
+						m_dragLocked = true;
 					}
 				}
-				if (GuiManager.GetPointer().up || (dragDirectionDetected && !dragLocked))
+				if (GuiManager.GetPointer().up || (m_dragDirectionDetected && !m_dragLocked))
 				{
-					dragging = false;
+					m_dragging = false;
 				}
 			}
-			else if (Mathf.Abs(scrollVelocity) > 0.01f)
+			else if (Mathf.Abs(m_scrollVelocity) > 0.01f)
 			{
-				float inertiaDelta = Time.deltaTime * scrollVelocity;
+				float inertiaDelta = Time.deltaTime * m_scrollVelocity;
 				if (inertiaDelta != 0f)
 				{
-					onLeftBorder = false;
-					onRightBorder = false;
+					m_onLeftBorder = false;
+					m_onRightBorder = false;
 				}
-				scrollOffset += inertiaDelta;
-				scrollVelocity *= Mathf.Pow(0.9f, Time.deltaTime / 0.0166666675f);
+				m_scrollOffset += inertiaDelta;
+				m_scrollVelocity *= Mathf.Pow(0.9f, Time.deltaTime / 0.0166666675f);
 				PlaceButtons(ExtendedScrollList.Action.Place);
 			}
 			SetBorderStates();
-			if (updatePlacement)
+			if (m_updatePlacement)
 			{
 				PlaceButtons(ExtendedScrollList.Action.Place);
-				updatePlacement = false;
+				m_updatePlacement = false;
 			}
 		}
 
 		public void Clear()
 		{
-			foreach (GameObject buttonObject in buttons)
+			foreach (GameObject buttonObject in m_buttons)
 			{
 				Destroy(buttonObject);
 			}
-			buttons.Clear();
+			m_buttons.Clear();
 		}
 
 		private void OnDrawGizmos()
 		{
-			if (buttonPrefab)
+			if (m_buttonPrefab)
 			{
 				PlaceButtons(ExtendedScrollList.Action.DrawGizmos);
 			}
-			if (!Application.isPlaying && fillScreenWidth)
+			if (!Application.isPlaying && m_fillScreenWidth)
 			{
 				float boundsHeight = 1f;
-				if (leftButton)
+				if (m_leftButton)
 				{
-					boundsHeight = leftButton.transform.Find("Button").GetComponent<Collider>().bounds.size.y;
+					boundsHeight = m_leftButton.transform.Find("Button").GetComponent<Collider>().bounds.size.y;
 				}
-				float screenLeftEdge = -13.333333f + leftMargin;
-				float screenRightEdge = 13.333333f + rightMargin;
+				float screenLeftEdge = -13.333333f + m_leftMargin;
+				float screenRightEdge = 13.333333f + m_rightMargin;
 				Vector3 boundsCenter = transform.position;
 				boundsCenter.x = 0.5f * (screenLeftEdge + screenRightEdge);
 				Gizmos.DrawWireCube(boundsCenter, new Vector3(screenRightEdge - screenLeftEdge, boundsHeight, 0f));
@@ -429,84 +434,84 @@ namespace RiseAndSwine.Ui
 
 		private void SetBorderStates()
 		{
-			float contentLeftEdge = -0.5f * (float)horizontalCount * offset.x;
+			float contentLeftEdge = -0.5f * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
 			if (contentLeftEdge > -halfViewportWidth)
 			{
-				if (leftButton.activeInHierarchy || rightButton.activeInHierarchy)
+				if (m_leftButton.activeInHierarchy || m_rightButton.activeInHierarchy)
 				{
-					if (scrollOffset != 0f || scrollVelocity != 0f)
+					if (m_scrollOffset != 0f || m_scrollVelocity != 0f)
 					{
-						scrollOffset = 0f;
-						scrollVelocity = 0f;
+						m_scrollOffset = 0f;
+						m_scrollVelocity = 0f;
 						PlaceButtons(ExtendedScrollList.Action.Place);
 					}
-					leftButton.SetActive(false);
-					rightButton.SetActive(false);
-					canScroll = false;
+					m_leftButton.SetActive(false);
+					m_rightButton.SetActive(false);
+					m_canScroll = false;
 				}
 			}
-			else if (!leftButton.activeInHierarchy || !rightButton.activeInHierarchy)
+			else if (!m_leftButton.activeInHierarchy || !m_rightButton.activeInHierarchy)
 			{
-				leftButton.SetActive(true);
+				m_leftButton.SetActive(true);
 				EnableScrollButtonLeft(true);
-				rightButton.SetActive(true);
+				m_rightButton.SetActive(true);
 				EnableScrollButtonRight(true);
-				canScroll = true;
+				m_canScroll = true;
 			}
-			if (canScroll)
+			if (m_canScroll)
 			{
-				float currentLeftEdge = contentLeftEdge - scrollOffset;
-				float leftScrollLimit = -halfViewportWidth + scrollButtonWidth;
+				float currentLeftEdge = contentLeftEdge - m_scrollOffset;
+				float leftScrollLimit = -halfViewportWidth + m_scrollButtonWidth;
 				if (currentLeftEdge - leftScrollLimit > 0.001f)
 				{
-					scrollOffset = contentLeftEdge - leftScrollLimit;
-					scrollVelocity = 0f;
+					m_scrollOffset = contentLeftEdge - leftScrollLimit;
+					m_scrollVelocity = 0f;
 					EnableScrollButtonLeft(false);
-					onLeftBorder = true;
+					m_onLeftBorder = true;
 					PlaceButtons(ExtendedScrollList.Action.Place);
 				}
-				else if (!onLeftBorder)
+				else if (!m_onLeftBorder)
 				{
 					EnableScrollButtonLeft(true);
 				}
 				float contentRightEdge = -contentLeftEdge;
-				float currentRightEdge = contentRightEdge - scrollOffset;
-				float rightScrollLimit = halfViewportWidth - scrollButtonWidth;
+				float currentRightEdge = contentRightEdge - m_scrollOffset;
+				float rightScrollLimit = halfViewportWidth - m_scrollButtonWidth;
 				if (currentRightEdge - rightScrollLimit < -0.001f)
 				{
-					scrollOffset = contentRightEdge - rightScrollLimit;
-					scrollVelocity = 0f;
+					m_scrollOffset = contentRightEdge - rightScrollLimit;
+					m_scrollVelocity = 0f;
 					EnableScrollButtonRight(false);
-					onRightBorder = true;
+					m_onRightBorder = true;
 					PlaceButtons(ExtendedScrollList.Action.Place);
 				}
-				else if (!onRightBorder)
+				else if (!m_onRightBorder)
 				{
 					EnableScrollButtonRight(true);
 				}
 			}
 			else
 			{
-				scrollOffset = 0f;
+				m_scrollOffset = 0f;
 			}
 		}
 
 		private void EnableScrollButtonLeft(bool enable)
 		{
-			if (isLeftEnabled != enable)
+			if (m_isLeftEnabled != enable)
 			{
-				isLeftEnabled = enable;
-				EnableRendererRecursively(leftButton, enable);
+				m_isLeftEnabled = enable;
+				EnableRendererRecursively(m_leftButton, enable);
 			}
 		}
 
 		private void EnableScrollButtonRight(bool enable)
 		{
-			if (isRightEnabled != enable)
+			if (m_isRightEnabled != enable)
 			{
-				isRightEnabled = enable;
-				EnableRendererRecursively(rightButton, enable);
+				m_isRightEnabled = enable;
+				EnableRendererRecursively(m_rightButton, enable);
 			}
 		}
 
@@ -530,74 +535,74 @@ namespace RiseAndSwine.Ui
 
 		private void PlaceScrollButtons()
 		{
-			Vector3 scrollButtonPosition = scrollButtonOffset.transform.localPosition;
-			if (usedRows > 1)
+			Vector3 scrollButtonPosition = m_scrollButtonOffset.transform.localPosition;
+			if (m_usedRows > 1)
 			{
-				scrollButtonPosition.y = 0.5f * (float)(usedRows - 1) * offset.y;
+				scrollButtonPosition.y = 0.5f * (float)(m_usedRows - 1) * m_offset.y;
 			}
 			else
 			{
 				scrollButtonPosition.y = 0f;
 			}
 			float halfViewportWidth = ScreenWidth() * 0.5f;
-			Vector3 buttonPosition = leftButton.transform.localPosition;
-			buttonPosition.x = -halfViewportWidth + scrollButtonWidth * 0.5f;
-			leftButton.transform.localPosition = buttonPosition;
-			buttonPosition = rightButton.transform.localPosition;
-			buttonPosition.x = halfViewportWidth - scrollButtonWidth * 0.5f;
-			rightButton.transform.localPosition = buttonPosition;
-			scrollButtonOffset.transform.localPosition = scrollButtonPosition;
+			Vector3 buttonPosition = m_leftButton.transform.localPosition;
+			buttonPosition.x = -halfViewportWidth + m_scrollButtonWidth * 0.5f;
+			m_leftButton.transform.localPosition = buttonPosition;
+			buttonPosition = m_rightButton.transform.localPosition;
+			buttonPosition.x = halfViewportWidth - m_scrollButtonWidth * 0.5f;
+			m_rightButton.transform.localPosition = buttonPosition;
+			m_scrollButtonOffset.transform.localPosition = scrollButtonPosition;
 		}
 
 		private void PlaceButtons(Action action)
 		{
 			if (action == ExtendedScrollList.Action.Place)
 			{
-				horizontalCount = buttons.Count;
-				scrollAreaWidth = ScreenWidth() - 2.5f * scrollButtonWidth;
-				int visibleColumns = (int)scrollAreaWidth / (int)offset.x - 3;
-				if (horizontalCount > visibleColumns)
+				m_horizontalCount = m_buttons.Count;
+				m_scrollAreaWidth = ScreenWidth() - 2.5f * m_scrollButtonWidth;
+				int visibleColumns = (int)m_scrollAreaWidth / (int)m_offset.x - 3;
+				if (m_horizontalCount > visibleColumns)
 				{
-					usedRows = maxRows;
-					horizontalCount = horizontalCount / usedRows + ((horizontalCount % usedRows != 0) ? 1 : 0);
+					m_usedRows = m_maxRows;
+					m_horizontalCount = m_horizontalCount / m_usedRows + ((m_horizontalCount % m_usedRows != 0) ? 1 : 0);
 				}
 				else
 				{
-					usedRows = 1;
+					m_usedRows = 1;
 				}
 				PlaceScrollButtons();
 			}
 			int columnIndex = 0;
 			int rowIndex = 0;
 			Vector3 firstButtonPosition = transform.position;
-			firstButtonPosition.x -= 0.5f * ((float)(horizontalCount - 1) * offset.x) + scrollOffset;
-			firstButtonPosition.y -= 0.5f * buttonPrefab.GetComponent<Sprite>().Size.y;
-			firstButtonPosition.y += (float)(usedRows - 1) * offset.y;
+			firstButtonPosition.x -= 0.5f * ((float)(m_horizontalCount - 1) * m_offset.x) + m_scrollOffset;
+			firstButtonPosition.y -= 0.5f * m_buttonPrefab.GetComponent<Sprite>().Size.y;
+			firstButtonPosition.y += (float)(m_usedRows - 1) * m_offset.y;
 			Vector3 buttonPosition = firstButtonPosition;
 			int buttonCount = count;
 			if (action == ExtendedScrollList.Action.Place)
 			{
-				buttonCount = buttons.Count;
+				buttonCount = m_buttons.Count;
 			}
 			for (int buttonIndex = 0; buttonIndex < buttonCount; buttonIndex++)
 			{
 				if (action == ExtendedScrollList.Action.Place)
 				{
-					buttons[buttonIndex].transform.position = buttonPosition;
+					m_buttons[buttonIndex].transform.position = buttonPosition;
 				}
 				else
 				{
-					Gizmos.DrawWireCube(buttonPosition, buttonPrefab.GetComponent<Sprite>().Size);
+					Gizmos.DrawWireCube(buttonPosition, m_buttonPrefab.GetComponent<Sprite>().Size);
 				}
-				buttonPosition.x += offset.x;
+				buttonPosition.x += m_offset.x;
 				columnIndex++;
-				if (columnIndex >= horizontalCount)
+				if (columnIndex >= m_horizontalCount)
 				{
 					columnIndex = 0;
 					buttonPosition.x = firstButtonPosition.x;
-					buttonPosition.y -= offset.y;
+					buttonPosition.y -= m_offset.y;
 					rowIndex++;
-					if (rowIndex >= usedRows)
+					if (rowIndex >= m_usedRows)
 					{
 						buttonPosition = new Vector3(100000f, 0f, 0f);
 					}
@@ -608,91 +613,112 @@ namespace RiseAndSwine.Ui
 		private void OnEnable()
 		{
 			ScreenWidth();
-			isLeftEnabled = (isRightEnabled = true);
+			m_isLeftEnabled = (m_isRightEnabled = true);
 			EnableScrollButtonLeft(false);
 			EnableScrollButtonRight(false);
 			SetBorderStates();
 		}
 
-		public GameObject leftButton;
+		[FormerlySerializedAs("leftButton")]
+		[SerializeField]
+		private GameObject m_leftButton;
 
-		public GameObject rightButton;
+		[FormerlySerializedAs("rightButton")]
+		[SerializeField]
+		private GameObject m_rightButton;
 
-		public GameObject scrollButtonOffset;
+		[FormerlySerializedAs("scrollButtonOffset")]
+		[SerializeField]
+		private GameObject m_scrollButtonOffset;
 
-		public GameObject buttonPrefab;
+		[FormerlySerializedAs("buttonPrefab")]
+		[SerializeField]
+		private GameObject m_buttonPrefab;
 
-		public int horizontalCount = 10;
+		[FormerlySerializedAs("horizontalCount")]
+		[SerializeField]
+		private int m_horizontalCount = 10;
 
-		public Vector2 offset = new Vector2(10f, 10f);
+		[FormerlySerializedAs("offset")]
+		[SerializeField]
+		private Vector2 m_offset = new Vector2(10f, 10f);
 
-		public int count = 20;
+		[SerializeField]
+		private int count = 20;
 
-		public int maxRows = 1;
+		[FormerlySerializedAs("maxRows")]
+		[SerializeField]
+		private int m_maxRows = 1;
 
-		public bool fillScreenWidth = true;
+		[FormerlySerializedAs("fillScreenWidth")]
+		[SerializeField]
+		private bool m_fillScreenWidth = true;
 
-		public float leftMargin;
+		[FormerlySerializedAs("leftMargin")]
+		[SerializeField]
+		private float m_leftMargin;
 
-		public float rightMargin;
+		[FormerlySerializedAs("rightMargin")]
+		[SerializeField]
+		private float m_rightMargin;
 
-		public WidgetListener m_listener;
+		private WidgetListener m_listener;
 
-		private List<GameObject> buttons = new List<GameObject>();
+		private List<GameObject> m_buttons = new List<GameObject>();
 
-		private bool dragging;
+		private bool m_dragging;
 
-		private bool dragDirectionDetected;
+		private bool m_dragDirectionDetected;
 
-		private bool dragLocked;
+		private bool m_dragLocked;
 
-		private Vector3 dragStart;
+		private Vector3 m_dragStart;
 
-		private float scrollOffsetAtDragStart;
+		private float m_scrollOffsetAtDragStart;
 
-		private float scrollOffset;
+		private float m_scrollOffset;
 
-		private float scrollTargetOffset;
+		private float m_scrollTargetOffset;
 
-		private float scrollTargetStart;
+		private float m_scrollTargetStart;
 
-		private bool scrollTargetSet;
+		private bool m_scrollTargetSet;
 
-		private float scrollTargetSetTime;
+		private float m_scrollTargetSetTime;
 
-		private float scrollVelocity;
+		private float m_scrollVelocity;
 
-		private Queue<ScrollInfo> scrollHistory = new Queue<ScrollInfo>();
+		private Queue<ScrollInfo> m_scrollHistory = new Queue<ScrollInfo>();
 
-		private bool canScroll = true;
+		private bool m_canScroll = true;
 
-		private float scrollButtonWidth;
+		private float m_scrollButtonWidth;
 
-		private float scrollAreaWidth;
+		private float m_scrollAreaWidth;
 
-		private bool onLeftBorder;
+		private bool m_onLeftBorder;
 
-		private bool onRightBorder;
+		private bool m_onRightBorder;
 
-		private bool updatePlacement;
+		private bool m_updatePlacement;
 
-		private int usedRows = 1;
+		private int m_usedRows = 1;
 
-		private float buttonScale = 1f;
+		private float m_buttonScale = 1f;
 
-		private float screenWidth = -1f;
+		private float m_screenWidth = -1f;
 
-		private bool isLeftEnabled;
+		private bool m_isLeftEnabled;
 
-		private bool isRightEnabled;
+		private bool m_isRightEnabled;
 
 		private bool started;
 
-		private bool marginShiftApplied;
+		private bool m_marginShiftApplied;
 
-		private int lastScreenWidth;
+		private int m_lastScreenWidth;
 
-		private int lastScreenHeight;
+		private int m_lastScreenHeight;
 
 		private enum Action
 		{
