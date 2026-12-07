@@ -163,6 +163,7 @@ internal static class Program
 		SaveDirectoryChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
+		FloatMathChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
 		LegacyAnimationChecks.Run(root, model, problems);
 		LegacyTextChecks.Run(root, model, problems);

@@ -1234,7 +1234,7 @@ namespace RiseAndSwine.Levels
 				Vector3 constructionCenter = levelStart.transform.position + constructionOffset;
 				float aspect = 1.33333337f;
 				Camera sceneCamera = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-				float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * radiansPerDegree);
+				float fovTangent = FloatMath.Tan(sceneCamera.fieldOfView * radiansPerDegree);
 				float constructionHeight = fovTangent * Mathf.Abs(m_constructionOffset.z);
 				Vector3 constructionSize = new Vector3(constructionHeight, constructionHeight / aspect, 0f);
 				Gizmos.DrawWireCube(constructionCenter, constructionSize);
@@ -1247,7 +1247,7 @@ namespace RiseAndSwine.Levels
 				Vector3 previewCenter = goalPosition.transform.position + previewOffset;
 				float aspect = 1.33333337f;
 				Camera sceneCamera = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
-				float fovTangent = Mathf.Tan(sceneCamera.fieldOfView * radiansPerDegree);
+				float fovTangent = FloatMath.Tan(sceneCamera.fieldOfView * radiansPerDegree);
 				float previewHeight = fovTangent * Mathf.Abs(m_previewOffset.z);
 				Vector3 previewSize = new Vector3(previewHeight, previewHeight / aspect, 0f);
 				Gizmos.DrawWireCube(previewCenter, previewSize);

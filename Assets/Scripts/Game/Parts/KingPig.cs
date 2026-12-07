@@ -114,12 +114,12 @@ namespace RiseAndSwine.Parts
 				}
 				else
 				{
-					float wanderPulse = Mathf.Pow(Mathf.Clamp(Mathf.PerlinNoise(0.6f * Time.time, -1.5234f), 0f, 1f), 1.5f);
+					float wanderPulse = FloatMath.Pow(Mathf.Clamp(Mathf.PerlinNoise(0.6f * Time.time, -1.5234f), 0f, 1f), 1.5f);
 					m_wanderPhase += wanderPulse * Time.deltaTime;
 					float noiseX = Mathf.PerlinNoise(m_wanderPhase, 0.123f);
 					float noiseY = Mathf.PerlinNoise(m_wanderPhase, 5.9123f);
 					targetDirection = new Vector3(2f * noiseX - 1f, 2f * noiseY - 1f, 0f);
-					targetDirection = Mathf.Pow(targetDirection.magnitude, 1.2f) * targetDirection.normalized;
+					targetDirection = FloatMath.Pow(targetDirection.magnitude, 1.2f) * targetDirection.normalized;
 				}
 				m_faceRotation.SetTargetDirection(targetDirection);
 			}
