@@ -27,6 +27,16 @@ namespace RiseAndSwine.Ui
 
 		public PressAction Action => m_action;
 
+		/// <summary>
+		/// Gives a button made at run time its action, as code called
+		/// MethodCaller.SetMethod on it before (LevelSelector's level buttons).
+		/// The action is on the button's GameObject and has its target set.
+		/// </summary>
+		public void SetAction(PressAction action)
+		{
+			m_action = action;
+		}
+
 		public void Lock(bool lockState)
 		{
 			m_locked = lockState;

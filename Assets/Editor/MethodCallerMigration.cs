@@ -89,6 +89,20 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Resources/optionbuttons/moregamesbutton.prefab",
 				"Assets/Scene/Scenes/UI/MainMenu.unity",
 			},
+			// The six episodes' level selection: LevelSelector's cutscene,
+			// page and back buttons, one with two arguments (LoadMidCutscene),
+			// and each scene's shop button. LevelSelector itself gives the
+			// level buttons their actions at run time, where it called
+			// MethodCaller.SetMethod before.
+			new[]
+			{
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -148,6 +162,13 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<FreeCrateAdReward, FreeCrateAdRewardAction>(nameof(FreeCrateAdReward.ClaimFreeCrate)),
 			Mapping.Of<CreditsMenu, CreditsMenuAction>(nameof(CreditsMenu.CloseCredits)),
 			Mapping.Of<CreditsScroller, CreditsScrollerAction>(nameof(CreditsScroller.LaunchPrivacyPolicy)),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.LoadOpeningCutscene), LevelSelectorAction.Kind.LoadOpeningCutscene, "m_levelOrCutscene"),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.LoadMidCutscene), LevelSelectorAction.Kind.LoadMidCutscene, "m_levelOrCutscene", "m_isStartedFromLevelSelection"),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.LoadEndingCutscene), LevelSelectorAction.Kind.LoadEndingCutscene, "m_levelOrCutscene"),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.NextPage), LevelSelectorAction.Kind.NextPage),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.PreviousPage), LevelSelectorAction.Kind.PreviousPage),
+			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.GoToEpisodeSelection), LevelSelectorAction.Kind.GoToEpisodeSelection),
+			Mapping.Of<ShopOpener, ShopOpenerAction>(nameof(ShopOpener.OpenShop)),
 		};
 
 		private sealed class Mapping
