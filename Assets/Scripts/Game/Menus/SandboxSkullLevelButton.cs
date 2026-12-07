@@ -51,7 +51,7 @@ namespace RiseAndSwine.Menus
 			if (unlocked)
 			{
 				Button button = GetComponent<Button>();
-				button.UseAction<SandboxSelectorAction>().Set(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier);
+				button.SetAction(button.ActionOf<SandboxSelectorAction>().Set(m_sandboxSelector.gameObject.GetComponent<SandboxSelector>(), SandboxSelectorAction.Kind.LoadSandboxLevel, m_sandboxIdentifier));
 				if (collectSet != null)
 				{
 					collectSet.gameObject.SetActive(false);
@@ -90,7 +90,7 @@ namespace RiseAndSwine.Menus
 					if (tooltipInfo != null)
 					{
 						Button actionButton = GetComponent<Button>();
-						actionButton.UseAction<TooltipInfoAction>().Set(tooltipInfo);
+						actionButton.SetAction(actionButton.ActionOf<TooltipInfoAction>().Set(tooltipInfo));
 						actionButton.Lock(false);
 					}
 				}
@@ -116,7 +116,7 @@ namespace RiseAndSwine.Menus
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_specialSandboxUnlockDialog);
 				SpecialSandboxUnlockDialog dialog = dialogObject.GetComponent<SpecialSandboxUnlockDialog>();
 				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
-				button.UseAction<SpecialSandboxUnlockDialogAction>().Set(dialog, SpecialSandboxUnlockDialogAction.Kind.Open);
+				button.SetAction(button.ActionOf<SpecialSandboxUnlockDialogAction>().Set(dialog, SpecialSandboxUnlockDialogAction.Kind.Open));
 				dialog.Type = ((!collectable.Equals("Skulls")) ? SpecialSandboxUnlockDialog.UnlockType.Statue : SpecialSandboxUnlockDialog.UnlockType.Skull);
 				dialog.Collected = collected;
 				dialog.Required = required;

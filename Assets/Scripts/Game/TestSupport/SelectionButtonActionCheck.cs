@@ -196,7 +196,17 @@ namespace RiseAndSwine.TestSupport
 						MethodCaller expected = new MethodCaller();
 						foreach (Action<MethodCaller> call in calls)
 						{
-							call(expected);
+							// SetMethod on a missing target, or the old code's own
+							// dereference of one, threw: the rest of that Start did
+							// not run, and the MethodCaller kept what it had.
+							try
+							{
+								call(expected);
+							}
+							catch (NullReferenceException)
+							{
+								break;
+							}
 						}
 						problem = PressActionDispatch.Compare(button.Action, expected);
 						if (problem == null)

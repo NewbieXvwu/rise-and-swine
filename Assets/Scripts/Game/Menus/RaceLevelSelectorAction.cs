@@ -56,11 +56,13 @@ namespace RiseAndSwine.Menus
 		/// What MethodCaller.SetMethod(target, method, identifier) did: sets
 		/// the target, the method and the argument.
 		/// </summary>
-		public void Set(RaceLevelSelector target, Kind kind, string identifier)
+		public RaceLevelSelectorAction Set(RaceLevelSelector target, Kind kind, string identifier)
 		{
+			RequireTarget(target);
 			m_target = target;
 			m_kind = kind;
 			m_identifier = identifier;
+			return this;
 		}
 	}
 }

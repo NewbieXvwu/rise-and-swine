@@ -56,20 +56,23 @@ namespace RiseAndSwine.Menus
 		/// What MethodCaller.SetMethod(target, method) did: sets the target
 		/// and the method and keeps the argument.
 		/// </summary>
-		public void Set(SandboxSelector target, Kind kind)
+		public SandboxSelectorAction Set(SandboxSelector target, Kind kind)
 		{
+			RequireTarget(target);
 			m_target = target;
 			m_kind = kind;
+			return this;
 		}
 
 		/// <summary>
 		/// What MethodCaller.SetMethod(target, method, identifier) did: sets
 		/// the target, the method and the argument.
 		/// </summary>
-		public void Set(SandboxSelector target, Kind kind, string identifier)
+		public SandboxSelectorAction Set(SandboxSelector target, Kind kind, string identifier)
 		{
 			Set(target, kind);
 			m_identifier = identifier;
+			return this;
 		}
 	}
 }

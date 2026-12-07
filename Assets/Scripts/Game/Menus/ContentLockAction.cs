@@ -20,10 +20,12 @@ namespace RiseAndSwine.Menus
 			m_target.ShowContentLimitNotification();
 		}
 
-		/// <summary>What MethodCaller.SetMethod(target, method) did.</summary>
-		public void Set(ContentLock target)
+		/// <summary>What MethodCaller.SetMethod(target, method) did; for Button.SetAction.</summary>
+		public ContentLockAction Set(ContentLock target)
 		{
+			RequireTarget(target);
 			m_target = target;
+			return this;
 		}
 	}
 }

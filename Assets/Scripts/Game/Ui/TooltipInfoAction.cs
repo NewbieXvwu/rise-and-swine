@@ -20,10 +20,12 @@ namespace RiseAndSwine.Ui
 			m_target.Show();
 		}
 
-		/// <summary>What MethodCaller.SetMethod(target, method) did.</summary>
-		public void Set(TooltipInfo target)
+		/// <summary>What MethodCaller.SetMethod(target, method) did; for Button.SetAction.</summary>
+		public TooltipInfoAction Set(TooltipInfo target)
 		{
+			RequireTarget(target);
 			m_target = target;
+			return this;
 		}
 	}
 }

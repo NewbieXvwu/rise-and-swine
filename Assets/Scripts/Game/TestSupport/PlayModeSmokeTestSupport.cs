@@ -102,16 +102,20 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		// SandboxLevelSelection.unity, which no menu opens any more, throws
-		// two exceptions of its own in Play mode, whichever buttons it has:
-		// its UnlockSandboxSequence starts its unlock on the episode
-		// selection's CompactEpisodeSelector, which that scene does not have,
-		// and its skull and statue buttons have no m_Text for
-		// SandboxSkullLevelButton.Start to write.
+		// exceptions of its own in Play mode, whichever buttons it has: its
+		// UnlockSandboxSequence starts its unlock on the episode selection's
+		// CompactEpisodeSelector, which that scene does not have; its skull
+		// and statue buttons have no m_Text for SandboxSkullLevelButton.Start
+		// to write; and SandboxLevelSpecialButton.Start finds no
+		// SandboxSelector above its button, so the action's Set throws on the
+		// missing target, as MethodCaller.SetMethod did.
 		private static bool LegacySandboxSceneError(string stackTrace)
 		{
 			string firstFrame = stackTrace.Split('\n')[0];
 			return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal) ||
-				firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal);
+				firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal) ||
+				firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&
+				stackTrace.Contains("RiseAndSwine.Menus.SandboxLevelSpecialButton.Start ");
 		}
 
 		private static void Begin(string profileDirectory, Flow flow)

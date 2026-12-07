@@ -19,7 +19,7 @@ namespace RiseAndSwine.Ui
 			if (component != null)
 			{
 				component.enabled = true;
-				component.UseAction<TooltipInfoAction>().Set(this);
+				component.SetAction(component.ActionOf<TooltipInfoAction>().Set(this));
 			}
 		}
 

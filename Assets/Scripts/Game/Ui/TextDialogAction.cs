@@ -48,11 +48,13 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		/// <summary>What MethodCaller.SetMethod(target, method) did.</summary>
-		public void Set(TextDialog target, Kind kind)
+		/// <summary>What MethodCaller.SetMethod(target, method) did; for Button.SetAction.</summary>
+		public TextDialogAction Set(TextDialog target, Kind kind)
 		{
+			RequireTarget(target);
 			m_target = target;
 			m_kind = kind;
+			return this;
 		}
 	}
 }

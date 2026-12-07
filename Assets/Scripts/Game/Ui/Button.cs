@@ -38,22 +38,22 @@ namespace RiseAndSwine.Ui
 		}
 
 		/// <summary>
-		/// Gives the button an action of type T, where code called
-		/// MethodCaller.SetMethod on it before, and returns it for the caller
-		/// to set its target and kind. SetMethod changed the button's one
-		/// MethodCaller, however often it was called (from OnEnable, say), so
-		/// the T already on the button's GameObject is reused and keeps the
-		/// arguments the caller does not set; only a GameObject without one
-		/// gets a new one.
+		/// The action of type T for code to set and pass to SetAction, where it
+		/// called MethodCaller.SetMethod on the button before. SetMethod
+		/// changed the button's one MethodCaller, however often it was called
+		/// (from OnEnable, say), so the T already on the button's GameObject is
+		/// reused and keeps the arguments the caller does not set; only a
+		/// GameObject without one gets a new one. The action's Set throws on a
+		/// missing target before it changes anything, as SetMethod did, so
+		/// SetAction(ActionOf&lt;T&gt;().Set(...)) leaves the button as it was.
 		/// </summary>
-		public T UseAction<T>() where T : PressAction
+		public T ActionOf<T>() where T : PressAction
 		{
 			T action = GetComponent<T>();
 			if (action == null)
 			{
 				action = gameObject.AddComponent<T>();
 			}
-			m_action = action;
 			return action;
 		}
 

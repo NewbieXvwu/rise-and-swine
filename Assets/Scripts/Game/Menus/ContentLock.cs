@@ -25,7 +25,7 @@ namespace RiseAndSwine.Menus
 			Button component = transform.parent.GetComponent<Button>();
 			if (component != null)
 			{
-				component.UseAction<ContentLockAction>().Set(gameObject.GetComponent<ContentLock>());
+				component.SetAction(component.ActionOf<ContentLockAction>().Set(gameObject.GetComponent<ContentLock>()));
 			}
 		}
 
