@@ -1163,14 +1163,134 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"insert a BasePart.PartType member",
-				() => Replace(basePart, "\t\tBalloon,\n\t\tBalloons2,\n", "\t\tBalloon,\n\t\tInserted,\n\t\tBalloons2,\n"),
+				() => Replace(basePart, "\t\tBalloon = 1,\n", "\t\tBalloon = 1,\n\t\tInserted = 50,\n"),
 				Restorer(basePart),
-				"part-types string \"Inserted = 2\" is new",
-				"part-types string \"Balloons2 = 3\" is new",
+				"part-types string \"Inserted = 50\" is new",
 				"gameprogress string \"enum BasePart.PartType: Inserted\" is new",
-				// every later member is renumbered
-				"part-types string \"",
-				"tools/namecheck/expected/part-types.txt: \"");
+				// a new part integer needs a row in the frozen table
+				"BasePart.PartType.Inserted has no row in LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"renumber a BasePart.PartType member",
+				() => Replace(basePart, "\t\tBalloons2 = 2,\n", "\t\tBalloons2 = 50,\n"),
+				Restorer(basePart),
+				"part-types string \"Balloons2 = 50\" is new",
+				"part-types.txt: \"Balloons2 = 2\" is listed but no longer used",
+				"LegacyPartIds row 2 Balloons2: BasePart.PartType.Balloons2 is 50");
+
+			var legacyPartIds = Script(fixture, "LegacyPartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"change the ID of a LegacyPartIds row",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row \"2 Balloons2 rs:balloons_two\" is not in tools/namecheck/expected/legacy-part-ids.txt",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give two LegacyPartIds rows the same ID",
+				() => Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloon\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds has 2 rows with the ID rs:balloon",
+				"LegacyPartIds row \"2 Balloons2 rs:balloon\" is not in",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"delete a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(2, \"Balloons2\", \"rs:balloons_2\"),\n", ""),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.Balloons2 has no row in LegacyPartIds",
+				"legacy-part-ids.txt: \"2 Balloons2 rs:balloons_2\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"write a LegacyPartIds ID that is not a resource ID",
+				() => Replace(legacyPartIds, "\"rs:fan\"", "\"rs:Fan\""),
+				Restorer(legacyPartIds),
+				"LegacyPartIds row 4 Fan: \"rs:Fan\" is not a valid ID",
+				"LegacyPartIds row \"4 Fan rs:Fan\" is not in",
+				"legacy-part-ids.txt: \"4 Fan rs:fan\" is not a row of LegacyPartIds");
+			Check(
+				fixture,
+				failures,
+				"give BasePart.PartType.MAX a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(49, \"MAX\", \"rs:max\"),\n"),
+				Restorer(legacyPartIds),
+				"BasePart.PartType.MAX is not a part and has no row",
+				"LegacyPartIds row \"49 MAX rs:max\" is not in");
+			Check(
+				fixture,
+				failures,
+				"compute a LegacyPartIds row",
+				() => Replace(legacyPartIds, "new Row(4, \"Fan\", \"rs:fan\")", "new Row(4, nameof(BasePart.PartType.Fan), \"rs:fan\")"),
+				Restorer(legacyPartIds),
+				"a LegacyPartIds row must be written as literals");
+			Check(
+				fixture,
+				failures,
+				"write the LegacyPartIds table outside its initializer",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_rows[0] = default;\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.s_rows is written here");
+			CheckLegacyPartIdsAgainstBase(fixture, failures, basePart, legacyPartIds);
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row outside the table",
+				() => Replace(legacyPartIds, "\t\tstatic LegacyPartIds()\n\t\t{\n", "\t\tstatic LegacyPartIds()\n\t\t{\n\t\t\ts_byInteger.Add(49, new Row(49, \"MAX\", \"rs:max\"));\n"),
+				Restorer(legacyPartIds),
+				"LegacyPartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+			var partIds = Script(fixture, "PartIds.cs");
+			Check(
+				fixture,
+				failures,
+				"make a LegacyPartIds row in another file",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tpublic static readonly LegacyPartIds.Row Extra = new LegacyPartIds.Row(49, \"MAX\", \"rs:max\");\n"),
+				Restorer(partIds),
+				"PartIds.cs:", "a LegacyPartIds.Row is made outside LegacyPartIds.s_rows");
+
+			// The boundary files of known-part-type-uses.txt are pinned by path
+			// and by their one top-level type.
+			var partIdsNamespace = NamespacePrefix(partIds).TrimEnd('.');
+			var boundaryProbe = Path.Combine(fixture, ProbeFolder, "SelfTestBoundaryProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"declare a PartIds class in another namespace and file",
+				() => File.WriteAllText(boundaryProbe, (partIdsNamespace.Length == 0 ? "" : $"using {partIdsNamespace};\n") +
+					"namespace Elsewhere\n{\n\tinternal static class PartIds\n\t{\n\t}\n\tinternal static class Laundered\n\t{\n\t\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(boundaryProbe),
+				"SelfTestBoundaryProbe.cs:", "references BasePart.PartType (2 in the file, 0 allowed");
+			Check(
+				fixture,
+				failures,
+				"add a second top-level type to a boundary file",
+				() => File.AppendAllText(partIds, InNamespace(partIdsNamespace,
+					"internal static class Laundered\n{\n\tprivate static bool IsBalloon(BasePart.PartType type) => type == BasePart.PartType.Balloon;\n}\n")),
+				Restorer(partIds),
+				"a BasePart.PartType boundary file must declare " + (partIdsNamespace.Length == 0 ? "" : partIdsNamespace + ".") + "PartIds and no other top-level type",
+				"/PartIds.cs:");
+			if (partIdsNamespace.Length > 0)
+			{
+				Check(
+					fixture,
+					failures,
+					"move a boundary type to another namespace",
+					() => Replace(partIds, "namespace " + partIdsNamespace + "\n", "namespace SelfTest.Elsewhere\n"),
+					Restorer(partIds),
+					"a BasePart.PartType boundary file must declare " + partIdsNamespace + ".PartIds and no other top-level type, but declares SelfTest.Elsewhere.PartIds",
+					"/PartIds.cs:");
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"nest a type that names BasePart.PartType in a boundary type",
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
 			Check(
@@ -1269,7 +1389,7 @@ internal static class SelfTest
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 14 → 13; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -2360,7 +2480,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 14 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -2386,6 +2506,63 @@ internal static class SelfTest
 			restoreList();
 		}
 		s_groupsRun.Add(PartTypeGroup);
+	}
+
+	// legacy-part-ids.txt against a Git base: a row of the base that is
+	// changed or deleted fails even when the table and the snapshot agree; a
+	// new row for a new part integer is accepted.
+	private static void CheckLegacyPartIdsAgainstBase(string fixture, List<string> failures, string basePart, string legacyPartIds)
+	{
+		var snapshot = Path.Combine(fixture, LegacyPartIdTable.SnapshotPath);
+		var restore = Restorer(snapshot, basePart, legacyPartIds);
+		RunGit(fixture, "add", LegacyPartIdTable.SnapshotPath);
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Legacy part IDs");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			LegacyPartIdTable.Run(fixture, CodeModel.Load(fixture, problems), "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"legacy part IDs: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			Replace(legacyPartIds, "\"rs:balloons_2\"", "\"rs:balloons_two\"");
+			Run(update: true);
+			Expect("change a row's ID in the table and the snapshot", Run(),
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"2 Balloons2 rs:balloons_2\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(8, \"Basket\", \"rs:basket\"),\n", "");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			Expect("delete a row from the table and the snapshot", Run(),
+				"BasePart.PartType.Basket has no row in LegacyPartIds",
+				$"{LegacyPartIdTable.SnapshotPath}: the row \"8 Basket rs:basket\" of HEAD was removed or changed");
+			restore();
+
+			Replace(basePart, "\t\tSandbag = 9,\n", "\t\tSandbag = 9,\n\t\tExtra = 50,\n");
+			Replace(legacyPartIds, "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\n", "new Row(48, \"TimeBomb\", \"rs:time_bomb\"),\nnew Row(50, \"Extra\", \"rs:extra\"),\n");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterAdd)
+			{
+				failures.Add($"legacy part IDs: a row for a new part integer should be accepted: {string.Join(" | ", afterAdd)}");
+			}
+		}
+		finally
+		{
+			// The commit stays: it holds the snapshot as the fixture has it.
+			restore();
+		}
 	}
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";

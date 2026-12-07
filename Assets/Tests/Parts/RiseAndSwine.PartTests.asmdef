@@ -1,0 +1,6 @@
+{
+  "name": "RiseAndSwine.PartTests",
+  "references": ["RiseAndSwine.Modding"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}

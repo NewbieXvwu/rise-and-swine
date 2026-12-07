@@ -152,6 +152,7 @@ internal static class Program
 		model.Check = "string names and save keys";
 		StringChecks.Run(root, model, config, problems, updateSnapshots);
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
+		LegacyPartIdTable.Run(root, model, baseRef, updateSnapshots, problems);
 		ContraptionBlueprints.Run(root, model, problems);
 		model.Check = "SetMethod calls";
 		MethodCallerCodeChecks.Run(root, model, problems);
