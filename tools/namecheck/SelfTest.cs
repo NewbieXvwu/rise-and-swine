@@ -17,9 +17,9 @@ internal static class SelfTest
 	/// here and runs the fixture cases in worker processes (SelfTestShards);
 	/// with one, runs that worker's share of the fixture cases.
 	/// </summary>
-	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null)
+	public static int Run(string root, int? workers = null, (int Index, int Count)? shard = null, TimeSpan? workerTimeout = null)
 	{
-		var fixture = Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
+		var fixture = SelfTestShards.WorkerFixture ?? Path.Combine(Path.GetTempPath(), "namecheck-selftest-" + Guid.NewGuid().ToString("N"));
 		try
 		{
 			var failures = new List<string>();
@@ -36,7 +36,7 @@ internal static class SelfTest
 				var count = workers ?? SelfTestShards.DefaultWorkers;
 				if (count > 1)
 				{
-					return SelfTestShards.Run(root, count, failures, s_breakages, s_cleanChanges);
+					return SelfTestShards.Run(root, count, workerTimeout ?? SelfTestShards.DefaultTimeout, failures, s_breakages, s_cleanChanges);
 				}
 			}
 			else
@@ -1522,8 +1522,13 @@ internal static class SelfTest
 
 			if (shard != null)
 			{
-				SelfTestShards.Report(s_cases, s_casesRun, s_breakages, s_cleanChanges);
+				SelfTestShards.Report(s_cases, s_casesRun, s_breakages, s_cleanChanges, s_groupsRun);
 				return 0;
+			}
+			if (FirstWorkerGroups.Except(s_groupsRun).ToList() is { Count: > 0 } missed)
+			{
+				Console.Error.WriteLine($"namecheck self-test: did not run {string.Join(", ", missed)}");
+				return 1;
 			}
 			Console.WriteLine($"Namecheck self-test passed ({s_breakages} deliberate breakages detected, {s_cleanChanges} harmless changes accepted).");
 			return 0;
@@ -1561,18 +1566,37 @@ internal static class SelfTest
 
 	private static int s_casesRun;
 
-	// The cases a single worker runs together, in order (the ones against a
-	// Git base), are not numbered.
-	private static bool FirstWorker => s_shard.Index == 0;
+	// The groups of cases a single worker runs together, in order (the ones
+	// against a Git base), are not numbered. Each reports that it ran to the
+	// end, and the self-test fails unless every group on this list did.
+	private const string PartTypeGroup = "part type uses against a Git base";
+
+	private const string ModdingApiGroup = "modding API versions against a Git base";
+
+	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup };
+
+	private static readonly List<string> s_groupsRun = new();
+
+	/// <summary>True in the worker that runs the group.</summary>
+	private static bool FirstWorker(string group)
+	{
+		if (s_shard.Index != 0)
+		{
+			return false;
+		}
+		SelfTestShards.Started(group);
+		return true;
+	}
 
 	/// <summary>Numbers the next fixture case; true when this worker runs it.</summary>
-	private static bool Mine()
+	private static bool Mine(string name)
 	{
 		if (s_cases++ % s_shard.Count != s_shard.Index)
 		{
 			return false;
 		}
 		s_casesRun++;
+		SelfTestShards.Started(name);
 		return true;
 	}
 
@@ -2273,7 +2297,7 @@ internal static class SelfTest
 	// keeps its allowance; a deleted file's row is stale.
 	private static void CheckPartTypeUsesAgainstBase(string fixture, List<string> failures, string partTypeProbe, string partTypeNamespace)
 	{
-		if (!FirstWorker)
+		if (!FirstWorker(PartTypeGroup))
 		{
 			return;
 		}
@@ -2333,6 +2357,7 @@ internal static class SelfTest
 			}
 			restoreList();
 		}
+		s_groupsRun.Add(PartTypeGroup);
 	}
 
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
@@ -2344,7 +2369,7 @@ internal static class SelfTest
 		Action mutate,
 		Action cleanup)
 	{
-		if (!Mine())
+		if (!Mine(name))
 		{
 			return;
 		}
@@ -2394,7 +2419,7 @@ internal static class SelfTest
 		Action? cleanup,
 		params string[] expected)
 	{
-		if (!Mine())
+		if (!Mine(name))
 		{
 			return;
 		}
@@ -2683,7 +2708,7 @@ internal static class SelfTest
 		// The cases against a Git base build on one another and on the commit
 		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
 		// runs them all.
-		if (!FirstWorker)
+		if (!FirstWorker(ModdingApiGroup))
 		{
 			return;
 		}
@@ -2902,6 +2927,7 @@ internal static class SelfTest
 			restoreOriginalSource();
 			restoreOriginalSnapshot();
 		}
+		s_groupsRun.Add(ModdingApiGroup);
 	}
 
 	private static void ReplaceOnce(string path, string oldText, string newText)

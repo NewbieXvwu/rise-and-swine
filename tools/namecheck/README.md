@@ -761,8 +761,12 @@ Roslyn binding each, so the cases run in worker processes
 process. Each worker builds its own copy, asserts that it passes, runs
 the setup between the cases and every n-th case itself; the cases against
 a Git base (part type uses, the modding API's version rules) build on one
-another and all run in the first worker. The workers must all count the
-same cases and together run each once. Every check reuses the syntax tree
+another and all run in the first worker, and each reports that it ran to
+the end. The workers must all count the same cases, together run each
+once, and report each of those groups once. A worker that has not finished
+after `--self-test-timeout` minutes (15 by default) is stopped and the
+last case it started is reported. `--self-test-shard` only runs as a worker
+started by `--self-test`. Every check reuses the syntax tree
 of a file it or another check already parsed from the same text
 (`Sources.Parse`), so a case parses only the files it changed.
 
