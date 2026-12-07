@@ -213,14 +213,15 @@ public static class LevelBaker
 			var problems = new List<string>();
 			foreach (string path in Changed(before, first))
 			{
-				problems.Add($"{path} is not what the baker writes now: rebake with LevelBaker.BakeAll().");
+				problems.Add($"{path} is not what the baker writes now: rebake with LevelBaker.BakeAll().\n{FirstDifference(before, first, path)}");
 			}
 			if (twice)
 			{
 				bake();
-				foreach (string path in Changed(first, files()))
+				Dictionary<string, byte[]> second = files();
+				foreach (string path in Changed(first, second))
 				{
-					problems.Add($"{path} changed between two bakes of the same data: the baker is not deterministic.");
+					problems.Add($"{path} changed between two bakes of the same data: the baker is not deterministic.\n{FirstDifference(first, second, path)}");
 				}
 			}
 			return problems.Count == 0 ? null : string.Join("\n", problems);
@@ -320,6 +321,35 @@ public static class LevelBaker
 	private static IEnumerable<string> Changed(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b) =>
 		a.Keys.Union(b.Keys).OrderBy(path => path, StringComparer.Ordinal)
 			.Where(path => !a.TryGetValue(path, out byte[] x) || !b.TryGetValue(path, out byte[] y) || !x.AsSpan().SequenceEqual(y));
+
+	// The first lines where a file differs between a and b, so a failure on a
+	// machine whose bake cannot be looked at afterwards (a CI runner; the
+	// check puts the files back) still says what changed.
+	private static string FirstDifference(Dictionary<string, byte[]> a, Dictionary<string, byte[]> b, string path)
+	{
+		const int shown = 4;
+		if (!a.TryGetValue(path, out byte[] x) || !b.TryGetValue(path, out byte[] y))
+		{
+			return a.ContainsKey(path) ? "  (the bake no longer writes it)" : "  (a file the bake did not write before)";
+		}
+		string[] before = Encoding.UTF8.GetString(x).Split('\n');
+		string[] after = Encoding.UTF8.GetString(y).Split('\n');
+		int line = 0;
+		while (line < before.Length && line < after.Length && before[line] == after[line])
+		{
+			line++;
+		}
+		var text = new StringBuilder($"  first difference at line {line + 1} ({before.Length} lines before, {after.Length} now):\n");
+		foreach (string removed in before.Skip(line).Take(shown))
+		{
+			text.Append("  - ").Append(removed.TrimEnd('\r')).Append('\n');
+		}
+		foreach (string added in after.Skip(line).Take(shown))
+		{
+			text.Append("  + ").Append(added.TrimEnd('\r')).Append('\n');
+		}
+		return text.ToString().TrimEnd('\n');
+	}
 
 	// Bakes the level of the loader prefab at loaderPath into outputFolder
 	// and, unless told not to, points the loader at the result.
