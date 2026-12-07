@@ -25,6 +25,7 @@ internal static class Program
 		var writeStyleBaseline = false;
 		string? styleBase = null;
 		TextWriter? levelInitReport = null;
+		var saveKeySites = false;
 		for (var i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
@@ -54,9 +55,15 @@ internal static class Program
 					// reads LevelInitReads found, as Markdown.
 					levelInitReport = Console.Out;
 					break;
+				case "--save-key-sites":
+					// Prints every save key call site with its key's patterns
+					// (StringChecks.KeySites), to compare before and after a
+					// migration to the key catalogues.
+					saveKeySites = true;
+					break;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test] [--update-snapshots] [--level-init-report] [--save-key-sites] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -67,6 +74,17 @@ internal static class Program
 		if (selfTest)
 		{
 			return SelfTest.Run(root);
+		}
+		if (saveKeySites)
+		{
+			var siteProblems = new List<string>();
+			var config = Config.Load(root, siteProblems);
+			var model = CodeModel.Load(root, siteProblems);
+			foreach (var site in StringChecks.KeySites(root, model, config))
+			{
+				Console.WriteLine(site);
+			}
+			return 0;
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);
