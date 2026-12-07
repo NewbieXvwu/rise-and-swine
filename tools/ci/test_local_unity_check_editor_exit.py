@@ -54,6 +54,9 @@ esac
 """
 
 FAKE_UNITY = r"""#!/usr/bin/env bash
+# A CLI that does not stop at the watchdog's SIGALRM, for the late answers
+# below: ignored from the first line, before the watchdog can fire.
+[[ -z "$FAKE_SMOKE_LATE" && -z "$FAKE_READY_LATE" ]] || trap '' ALRM
 printf '%s\n' "$*" >>"$FAKE_DIR/requests.txt"
 status_file="$FAKE_INT/Temp/pipeline_test_status.json"
 alive() { ps -p "$(cat "$FAKE_DIR/editor.pid" 2>/dev/null)" -o command= 2>/dev/null | grep -q -- -projectPath; }
@@ -66,6 +69,16 @@ if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; f
 # The reset's wait for the Editor it started.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep 67.5; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
+# A "ready" that comes after the call's time is up (SIGALRM ignored).
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LATE" ]]; then
+    sleep "$FAKE_READY_LATE"
+    exit 0
+fi
+# The first ask fails at once (a dialog), later ones succeed.
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_FIRST_FAILS" && ! -f "$FAKE_DIR/asked" ]]; then
+    touch "$FAKE_DIR/asked"
+    exit 6
+fi
 # A live Editor that never gets ready, and a CLI that does not keep to its
 # own --timeout: only the check's watchdog ends the call.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep 69.5; fi
@@ -116,8 +129,18 @@ case "$1 $2 $3" in
                 echo ok ;;
             *GetActiveScene*)
                 [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep 70.5
+                # An answer that comes after the call's time is up.
+                [[ -z "$FAKE_SMOKE_LATE" ]] || sleep "$FAKE_SMOKE_LATE"
                 echo MainMenu ;;
             *LevelManager*) echo Building ;;
+            # The tests a run leaves out as [Explicit] (explicit-tests.eval):
+            # FAKE_EXPLICIT's "assembly:name" entries, hex-encoded with their
+            # end line, or an answer cut short with FAKE_EXPLICIT_CUT.
+            *ExplicitAttribute*)
+                python3 -I -c 'import os
+names = [n for n in os.environ.get("FAKE_EXPLICIT", "").split(";") if n]
+lines = ["test\t" + n.replace(":", "\t", 1) for n in names] + ([] if os.environ.get("FAKE_EXPLICIT_CUT") else ["end\t%d" % len(names)])
+print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-end")' ;;
             *) echo ok ;;
         esac ;;
     "command test list")
@@ -125,6 +148,10 @@ case "$1 $2 $3" in
         [[ -z "$FAKE_LIST_EMPTY" ]] || exit 0
         if [[ "$(mode "$@")" == playmode ]]; then
             echo '{"FullName":"B.PlayTest","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
+            # A test of a fixture whose class has [Explicit]: listed as a
+            # plain test, left out of every run (Pipeline 1.0.1).
+            [[ -z "$FAKE_EXPLICIT_FIXTURE" ]] ||
+                echo '{"FullName":"B.SlowFixture.Leaf","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
             [[ -z "$FAKE_PLAYMODE_LISTS_MORE" ]] ||
                 echo '{"FullName":"B.NeverRuns","Mode":"PlayMode","Assembly":"B","Categories":["Uncategorized"],"Explicit":false}'
         else
@@ -361,6 +388,79 @@ class EditorExitTests(unittest.TestCase):
         code, lines = self.check(FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="2", LOCAL_UNITY_CHECK_FORCE="1")
         # Each eval gets the time left of the 2 s, not 30 s and a minute.
         self.assertLess(time.monotonic() - start, passing + 10, "\n".join(lines))
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
+
+    def test_a_fixture_with_explicit_is_not_expected_to_run(self):
+        # GPT's third review of #352: test list reports a test of an
+        # [Explicit] fixture as a plain test, a run leaves it out, and the
+        # Play Mode verification found it "planned but not run". The check
+        # asks the Editor which fixtures have [Explicit].
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B:B.SlowFixture.Leaf;Other:Other.Fixture.Method")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(self.statuses()[-1][0], "success")
+
+    def test_a_test_the_run_leaves_out_unexplained_still_fails_the_check(self):
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_a_name_from_another_assembly_marks_nothing(self):
+        # DeepSeek's review of #354: names are keyed by assembly, so the
+        # Edit Mode assembly's test of the same name stays expected.
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="A:B.SlowFixture.Leaf")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("planned but not run: B.SlowFixture.Leaf", self.statuses()[-1][1])
+
+    def test_names_that_empty_a_group_fail_the_check(self):
+        # The Play Mode assembly B would be left with nothing to run.
+        code, lines = self.check(FAKE_EXPLICIT="B:B.PlayTest")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("leave no test to run in assembly B", self.statuses()[-1][1])
+
+    def test_an_incomplete_explicit_answer_fails_the_check(self):
+        # DeepSeek's review of #354: an answer cut short read as a shorter
+        # list of names.
+        code, lines = self.check(FAKE_EXPLICIT_FIXTURE="1", FAKE_EXPLICIT="B:B.SlowFixture.Leaf", FAKE_EXPLICIT_CUT="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("answer about [Explicit] tests is missing or incomplete", self.statuses()[-1][1])
+        self.assertIn("has no end line", "\n".join(lines))
+
+    def test_a_missing_editor_executable_says_so(self):
+        # DeepSeek's review of #354: the reset's failure named no reason.
+        self.stop_editor()
+        missing = os.path.join(self.root, "no-such-unity")
+        code, lines = self.check(RS_UNITY_EDITOR=missing)
+        self.assertEqual(code, 1, "\n".join(lines))
+        state, description = self.statuses()[-1]
+        self.assertEqual(state, "failure")
+        self.assertIn("could not be made idle: cannot start an Editor", description)
+        self.assertIn("no-such-unity is no executable file", "\n".join(lines))
+
+    def test_a_ready_answer_that_comes_back_after_the_deadline_is_not_taken(self):
+        # The ask starts in time; its "ready" comes back after the deadline.
+        code, lines = self.check(FAKE_READY_LATE="3", EDITOR_READY_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 1 s", self.statuses()[-1][1])
+
+    def test_a_smoke_answer_that_comes_back_after_the_deadline_is_not_taken(self):
+        # A few seconds of window, so a busy machine still starts the stand-in
+        # before its watchdog fires; its answer comes well after.
+        code, lines = self.check(FAKE_SMOKE_LATE="8", SMOKE_WAIT_SECONDS="5")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("Play mode did not reach the main menu (stuck in no answer within 5 s)", self.statuses()[-1][1])
+
+    def test_a_ready_answer_after_the_deadline_is_not_taken(self):
+        # GPT's third review: a first ask that failed at once was followed by
+        # a sleep and a second ask that started at the deadline and passed.
+        code, lines = self.check(FAKE_READY_FIRST_FAILS="1", EDITOR_READY_SECONDS="1")
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("The Editor was not ready after the start of the check within 1 s", self.statuses()[-1][1])
+
+    def test_a_smoke_test_poll_does_not_start_after_its_deadline(self):
+        # GPT's third review: the first lookup started after a 1 s window
+        # had closed, and its answer passed the check.
+        code, lines = self.check(SMOKE_WAIT_SECONDS="1")
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
 

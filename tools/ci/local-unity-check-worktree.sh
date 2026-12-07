@@ -174,7 +174,7 @@ checks_key() {
     local scripts="$1" save="${RS_SAVE_BASELINE:-$HOME/rs-save-baseline}" file
     {
         (cd "$scripts" && cat local-unity-check.sh local-unity-check-worktree.sh unity-test-run.sh \
-            unity_test_plan.py staged_bundles.py affected.py editor_reset.py unity_audio.py)
+            unity_test_plan.py explicit-tests.eval staged_bundles.py affected.py editor_reset.py unity_audio.py)
         echo "macOS $(sw_vers -productVersion 2>/dev/null || true)"
         echo "Editor $( (ps -A -ww -o command= | grep -F -- "-projectPath $project " | grep -o '/Editor/[^/]*/Unity.app' | head -n 1) || true)"
         if [[ -d "$save" ]]; then
