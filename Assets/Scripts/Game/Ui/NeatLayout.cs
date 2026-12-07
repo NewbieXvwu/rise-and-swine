@@ -32,23 +32,23 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				int num = 0;
-				for (int i = 0; i < transform.childCount; i++)
+				int activeCount = 0;
+				for (int childIndex = 0; childIndex < transform.childCount; childIndex++)
 				{
-					if (transform.GetChild(i).gameObject.activeSelf)
+					if (transform.GetChild(childIndex).gameObject.activeSelf)
 					{
-						MeshRenderer[] componentsInChildren = transform.GetChild(i).GetComponentsInChildren<MeshRenderer>();
-						for (int j = 0; j < componentsInChildren.Length; j++)
+						MeshRenderer[] renderers = transform.GetChild(childIndex).GetComponentsInChildren<MeshRenderer>();
+						for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 						{
-							if (componentsInChildren[j].enabled)
+							if (renderers[rendererIndex].enabled)
 							{
-								num++;
+								activeCount++;
 								break;
 							}
 						}
 					}
 				}
-				return num;
+				return activeCount;
 			}
 		}
 
@@ -64,10 +64,10 @@ namespace RiseAndSwine.Ui
 
 		private bool IsActive(Transform child)
 		{
-			MeshRenderer[] componentsInChildren = child.GetComponentsInChildren<MeshRenderer>();
-			for (int i = 0; i < componentsInChildren.Length; i++)
+			MeshRenderer[] renderers = child.GetComponentsInChildren<MeshRenderer>();
+			for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
 			{
-				if (componentsInChildren[i].enabled)
+				if (renderers[rendererIndex].enabled)
 				{
 					return true;
 				}
@@ -87,14 +87,14 @@ namespace RiseAndSwine.Ui
 
 		private void OrganizeChildren()
 		{
-			int num = 0;
-			for (int i = 0; i < transform.childCount; i++)
+			int placedIndex = 0;
+			for (int childIndex = 0; childIndex < transform.childCount; childIndex++)
 			{
-				Transform child = transform.GetChild(i);
+				Transform child = transform.GetChild(childIndex);
 				if (IsActive(child) && child.gameObject.activeInHierarchy)
 				{
-					Vector2 v = new Vector2(horizontalGap, verticalGap);
-					int num2 = num / RowMax;
+					Vector2 position = new Vector2(horizontalGap, verticalGap);
+					int row = placedIndex / RowMax;
 					Align align = this.align;
 					if (align != NeatLayout.Align.Middle)
 					{
@@ -102,25 +102,25 @@ namespace RiseAndSwine.Ui
 						{
 							if (align == NeatLayout.Align.Left)
 							{
-								v.y = verticalGap * (float)num2;
-								v.x = horizontalGap * (float)num;
+								position.y = verticalGap * (float)row;
+								position.x = horizontalGap * (float)placedIndex;
 							}
 						}
 						else
 						{
-							v.y = verticalGap * (float)num2;
-							v.x = -horizontalGap * (float)num;
+							position.y = verticalGap * (float)row;
+							position.x = -horizontalGap * (float)placedIndex;
 						}
 					}
 					else
 					{
-						v.y *= -((float)num2 - (float)TotalRows / 2f);
-						v.x *= (float)RowIndex(num) - (float)ObjectsInRow(num2) / 2f;
-						v.y -= verticalGap / 2f;
-						v.x += horizontalGap / 2f;
+						position.y *= -((float)row - (float)TotalRows / 2f);
+						position.x *= (float)RowIndex(placedIndex) - (float)ObjectsInRow(row) / 2f;
+						position.y -= verticalGap / 2f;
+						position.x += horizontalGap / 2f;
 					}
-					child.localPosition = v;
-					num++;
+					child.localPosition = position;
+					placedIndex++;
 				}
 			}
 		}

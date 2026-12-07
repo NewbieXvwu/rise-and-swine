@@ -107,7 +107,7 @@ namespace RiseAndSwine.Parts
 				const float wobbleCyclesPerRevolution = 2f;
 				const float radiansPerDegree = 0.0174532924f;
 				const float wobbleAmplitudeDegrees = 8f;
-				float fakeWheelAngle = -eulerZ + Mathf.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
+				float fakeWheelAngle = -eulerZ + FloatMath.Sin(wobbleCyclesPerRevolution * m_angle * radiansPerDegree) * wobbleAmplitudeDegrees;
 				if (m_onIceSurface)
 				{
 					const float iceFakeWheelAngleMultiplier = 2f;
@@ -220,7 +220,7 @@ namespace RiseAndSwine.Parts
 				m_thrustTimer += Time.deltaTime * 1f;
 				m_thrustTimer = Mathf.Min(m_thrustTimer, 1f);
 				const float thrustRampExponent = 0.4f;
-				m_thrust = Mathf.Pow(m_thrustTimer, thrustRampExponent);
+				m_thrust = FloatMath.Pow(m_thrustTimer, thrustRampExponent);
 				if (contraption.ConnectedToGearbox(this))
 				{
 					bool gearboxEnabled = contraption.GetGearbox(this).IsEnabled();
@@ -256,8 +256,9 @@ namespace RiseAndSwine.Parts
 				if (m_enabled && m_maximumSpeed > 0f && wheelSpeed < m_maximumSpeed && wheelSpeed > -m_maximumSpeed)
 				{
 					float forceFactor = 1f - Mathf.Abs(wheelSpeed) / m_maximumSpeed;
-					const float forceFalloffExponent = 0.5f;
-					forceFactor = Mathf.Pow(forceFactor, forceFalloffExponent);
+					// IL2CPP compiled Mathf.Pow(x, 0.5f) as a square root (clang turns
+					// powf(x, 0.5f) into sqrtf), which every backend gets from Mathf.Sqrt.
+					forceFactor = Mathf.Sqrt(forceFactor);
 					float force = m_thrust * m_maximumForce * forceFactor;
 					if (m_onIceSurface = raycastHit.transform.CompareTag("IceSurface"))
 					{

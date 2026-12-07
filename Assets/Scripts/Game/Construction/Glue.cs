@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 
@@ -24,7 +25,7 @@ namespace RiseAndSwine.Construction
 		{
 			foreach (BasePart basePart in parts)
 			{
-				if (Glue.IsPartTypeRequireGlue(basePart.m_partType))
+				if (Glue.IsPartTypeRequireGlue(basePart.Id))
 				{
 					BasePart anotherPart = contraption.FindPartAt(basePart.m_coordX - 1, basePart.m_coordY);
 					BasePart anotherPart2 = contraption.FindPartAt(basePart.m_coordX + 1, basePart.m_coordY);
@@ -52,7 +53,7 @@ namespace RiseAndSwine.Construction
 		{
 			foreach (BasePart basePart in parts)
 			{
-				if (Glue.IsPartTypeRequireGlue(basePart.m_partType))
+				if (Glue.IsPartTypeRequireGlue(basePart.Id))
 				{
 					Glue component = basePart.GetComponent<Glue>();
 					if (component != null)
@@ -83,9 +84,9 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		private static bool IsPartTypeRequireGlue(BasePart.PartType type)
+		private static bool IsPartTypeRequireGlue(ResourceId id)
 		{
-			return type == BasePart.PartType.WoodenFrame || type == BasePart.PartType.MetalFrame;
+			return id == PartIds.WoodenFrame || id == PartIds.MetalFrame;
 		}
 
 		private static void AddSuperGlueSprite(Glue glue, Direction dir, Type type)
@@ -120,7 +121,7 @@ namespace RiseAndSwine.Construction
 							Glue.AddSuperGlueSprite(component, dir, type);
 						}
 					}
-					else if (Glue.IsPartTypeRequireGlue(anotherPart.m_partType) || flag4)
+					else if (Glue.IsPartTypeRequireGlue(anotherPart.Id) || flag4)
 					{
 						Glue.AddSuperGlueSprite(component, dir, type);
 					}
@@ -129,7 +130,7 @@ namespace RiseAndSwine.Construction
 						Glue.RemoveSuperGlueSprite(component, dir);
 					}
 				}
-				else if (!Glue.IsPartTypeRequireGlue(anotherPart.m_partType) && !flag4)
+				else if (!Glue.IsPartTypeRequireGlue(anotherPart.Id) && !flag4)
 				{
 					Glue.RemoveSuperGlueSprite(component, dir);
 				}

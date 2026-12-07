@@ -11,6 +11,8 @@ using UnityEngine.TestTools;
 // popup closed with its button and with Esc, and an in-level crate opened with
 // time stopped. The test assembly cannot reference Assembly-CSharp, so the
 // driver is started and polled through reflection.
+[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class Batch1CrateTests
 {
 	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.Batch1CrateTestSupport, Assembly-CSharp", true);

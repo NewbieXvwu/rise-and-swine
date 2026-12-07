@@ -1,6 +1,7 @@
 ﻿using System;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace RiseAndSwine.Parts
 	{
 		public override BasePart.JointConnectionStrength GetJointConnectionStrength()
 		{
-			if (m_partType == BasePart.PartType.Fan && m_gridRotation == BasePart.GridRotation.Deg_270)
+			if (Id == PartIds.Fan && m_gridRotation == BasePart.GridRotation.Deg_270)
 			{
 				return BasePart.JointConnectionStrength.High;
 			}
@@ -62,7 +63,7 @@ namespace RiseAndSwine.Parts
 			if (m_powerFactor > 1f)
 			{
 				const float surplusPowerExponent = 0.75f;
-				m_powerFactor = Mathf.Pow(m_powerFactor, surplusPowerExponent);
+				m_powerFactor = FloatMath.Pow(m_powerFactor, surplusPowerExponent);
 			}
 			m_maximumSpeed = m_powerFactor * m_defaultSpeed;
 			m_maximumForce = m_force * m_powerFactor;
@@ -150,10 +151,10 @@ namespace RiseAndSwine.Parts
 				{
 					const float proximityBoostAtRest = 2f;
 					const float proximityBoostFalloffExponent = 1.5f;
-					proximityBoost = 1f + (proximityBoostAtRest + speedOffset) * Mathf.Pow(proximityBoostRange - raycastHit.distance, proximityBoostFalloffExponent);
+					proximityBoost = 1f + (proximityBoostAtRest + speedOffset) * FloatMath.Pow(proximityBoostRange - raycastHit.distance, proximityBoostFalloffExponent);
 				}
 			}
-			if (m_partType == BasePart.PartType.Rotor && m_enabled)
+			if (Id == PartIds.Rotor && m_enabled)
 			{
 				Vector3 velocity = CachedRigidbody.linearVelocity;
 				if (velocity.magnitude > m_maximumSpeed && Vector3.Dot(forceVector, velocity) > 0f)
@@ -227,10 +228,10 @@ namespace RiseAndSwine.Parts
 		public void PlayPropellerSound()
 		{
 			AudioManager audioManager = Singleton<AudioManager>.Instance;
-			BasePart.PartType fanType = m_partType;
-			if (fanType != BasePart.PartType.Fan)
+			ResourceId fanId = Id;
+			if (fanId != PartIds.Fan)
 			{
-				if (fanType != BasePart.PartType.Rotor)
+				if (fanId != PartIds.Rotor)
 				{
 					m_loopingSoundPrefab = ((m_partTier != BasePart.PartTier.Legendary) ? WPFMonoBehaviour.gameData.commonAudioCollection.propeller : WPFMonoBehaviour.gameData.commonAudioCollection.alienFan);
 				}

@@ -2,23 +2,29 @@ using System;
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
+using RiseAndSwine.ModLoader;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 public sealed class WheelTeardownTests
 {
+	private const string PrevAutomationKey = "RiseAndSwine.WheelTeardownTests.PrevAutomation";
+
 	// A test that stops before its finally still puts the profile back.
 	// End only restores once.
 	[TearDown]
 	public void TearDown()
 	{
 		Type.GetType("RiseAndSwine.TestSupport.WheelTraceTestSupport, Assembly-CSharp", throwOnError: true).GetMethod("End").Invoke(null, null);
+		ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
 	}
 
 	[UnityTest]
 	public IEnumerator ClosingTheInitializedWheelDuringTeardown()
 	{
+		ModEditorAutomationSession.BeginAutomation(PrevAutomationKey);
 		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 		yield return new EnterPlayMode();
 

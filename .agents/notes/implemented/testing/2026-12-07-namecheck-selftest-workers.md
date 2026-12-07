@@ -16,7 +16,7 @@ GitHub `Checks` 工作流里的 `dotnet run --project tools/namecheck/NameCheck.
 
 工作进程在开始每个用例前写一行 `namecheck self-test shard started: <用例名>`；通过时为跑完的每个整组写一行 `namecheck self-test shard group: <组名>`，最后写 `namecheck self-test shard: <编号总数> <本进程跑的数> <破坏数> <无害改动数>`；其余输出原样转给父进程。父进程边跑边读两个管道（`BeginOutputReadLine` / `BeginErrorReadLine`），管道不会写满。它要求每个进程都退出码 0、各进程数到的编号总数相同、各进程跑的数加起来正好等于这个总数、`SelfTest.FirstWorkerGroups` 列出的每一组正好报告过一次（单进程运行也检查这些组），否则失败；通过时打印的那一行和以前完全一样（195 个破坏、50 个无害改动，数是各进程相加）。整组是在组的末尾才登记的，组被删掉、提前返回或没轮到时都会被发现。编号总数本身只说明各进程分到的用例加起来是全部，删掉一个 `Check` 调用它发现不了；这一点和改动前一样，要靠评审看差异。
 
-所有工作进程共用一个期限，默认 15 分钟，`--self-test-timeout <分钟>` 可以改。到期还没结束的进程被连同子进程一起杀掉，父进程报出它的分片和它最后开始的用例，并删掉它的 fixture（父进程给每个工作进程指定 fixture 目录，`NAMECHECK_SELFTEST_FIXTURE`）。`--self-test-shard` 只在父进程设置的环境变量 `NAMECHECK_SELFTEST_WORKER=1` 下才运行，手动单跑一个分片会以退出码 2 拒绝：只跑一部分用例就报通过的情况不会出现。
+所有工作进程共用一个期限，默认 35 分钟（原为 15 分钟；12-07 CI 上一个工作进程涨到 9–14 分钟，#361 两次被 15 分钟的期限停下却没有失败的用例，期限只用来抓挂住的进程，不能比正常但变慢的运行先到；35 分钟仍在 job 的 60 分钟之内），`--self-test-timeout <分钟>` 可以改。到期还没结束的进程被连同子进程一起杀掉，父进程报出它的分片和它最后开始的用例，并删掉它的 fixture（父进程给每个工作进程指定 fixture 目录，`NAMECHECK_SELFTEST_FIXTURE`）。`--self-test-shard` 只在父进程设置的环境变量 `NAMECHECK_SELFTEST_WORKER=1` 下才运行，手动单跑一个分片会以退出码 2 拒绝：只跑一部分用例就报通过的情况不会出现。
 
 这样分的前提是每个用例都把 fixture 还原成用例之前的样子：一个进程跳过的用例不会影响它后面的用例。逐个用例对比 fixture 内容确认过这一点（每个用例在改动时只有它自己的文件和它自己重写的 `level-init-reads.txt` 与基线不同）。`Restorer` 原来用 `ReadAllText` / `WriteAllText`，还原后会丢掉 UTF-8 BOM；现在按字节保存和写回，每个用例看到的都是与基线逐字节相同的 fixture，不再取决于前面跑过哪些用例。
 

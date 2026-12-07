@@ -44,42 +44,42 @@ namespace RiseAndSwine.Ui
 
 		private void PlaceButtons(float screenWidth, float screenHeight)
 		{
-			int num = 0;
-			foreach (GameObject gameObject in m_buttons)
+			int enabledCount = 0;
+			foreach (GameObject button in m_buttons)
 			{
-				if (gameObject.GetComponent<Renderer>().enabled)
+				if (button.GetComponent<Renderer>().enabled)
 				{
-					num++;
+					enabledCount++;
 				}
 			}
-			float num2 = m_spriteSize.x + m_spacing;
-			Vector3 vector = transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right;
-			float num3 = 1f;
-			float num4 = vector.x - transform.position.x;
-			float num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
-			if (num4 < -num5)
+			float stepWidth = m_spriteSize.x + m_spacing;
+			Vector3 buttonPosition = transform.position - 0.5f * ((float)(enabledCount - 1) * stepWidth) * Vector3.right;
+			float horizontalScale = 1f;
+			float firstButtonOffset = buttonPosition.x - transform.position.x;
+			float halfVisibleWidth = 10f * screenWidth / screenHeight - 0.5f * stepWidth;
+			if (firstButtonOffset < -halfVisibleWidth)
 			{
-				num2 = m_spriteSize.x + 0.25f * m_spacing;
-				num4 = (transform.position - 0.5f * ((float)(num - 1) * num2) * Vector3.right).x - transform.position.x;
-				num5 = 10f * screenWidth / screenHeight - 0.5f * num2;
+				stepWidth = m_spriteSize.x + 0.25f * m_spacing;
+				firstButtonOffset = (transform.position - 0.5f * ((float)(enabledCount - 1) * stepWidth) * Vector3.right).x - transform.position.x;
+				halfVisibleWidth = 10f * screenWidth / screenHeight - 0.5f * stepWidth;
 			}
-			if (num4 < -num5)
+			if (firstButtonOffset < -halfVisibleWidth)
 			{
-				num3 = -num5 / num4;
-				transform.localScale = new Vector3(num3, 1f, 1f);
+				horizontalScale = -halfVisibleWidth / firstButtonOffset;
+				transform.localScale = new Vector3(horizontalScale, 1f, 1f);
 			}
 			else
 			{
 				transform.localScale = Vector3.one;
 			}
-			vector = transform.position - num3 * (0.5f * ((float)(num - 1) * num2) * Vector3.right);
-			num2 *= num3;
-			foreach (GameObject gameObject2 in m_buttons)
+			buttonPosition = transform.position - horizontalScale * (0.5f * ((float)(enabledCount - 1) * stepWidth) * Vector3.right);
+			stepWidth *= horizontalScale;
+			foreach (GameObject button in m_buttons)
 			{
-				if (gameObject2.GetComponent<Renderer>().enabled)
+				if (button.GetComponent<Renderer>().enabled)
 				{
-					gameObject2.transform.position = vector;
-					vector += num2 * Vector3.right;
+					button.transform.position = buttonPosition;
+					buttonPosition += stepWidth * Vector3.right;
 				}
 			}
 		}

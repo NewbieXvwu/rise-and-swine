@@ -5,6 +5,7 @@ box on its top and down onto the goal ledge, without any TNT.
 """
 BLUEPRINT = "three-star"
 TARGET = [1, 2]
+OPEN_LOOP = True
 
 
 def play(sim):
