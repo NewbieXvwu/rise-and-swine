@@ -834,7 +834,14 @@ after `--self-test-timeout` minutes (15 by default) is stopped and the
 last case it started is reported. `--self-test-shard` only runs as a worker
 started by `--self-test`. Every check reuses the syntax tree
 of a file it or another check already parsed from the same text
-(`Sources.Parse`), so a case parses only the files it changed.
+(`Sources.Parse`), and the `#if` symbol sets of the same text
+(`PhysicsQueryChecks.SymbolSets`), so a case parses only the files it
+changed. A case runs the checks once: `CheckAll`'s
+`regenerateLevelInitReads` rewrites the fixture's own initializer reads
+snapshot in the same pass instead of comparing it. The legacy Animation
+code check binds only the files that spell `Animation` while no `Animation`
+outside a method body refers to `UnityEngine.Animation`, and every file
+otherwise (`LegacyAnimationChecks.FilesToBind` gives the reasoning).
 
 ## Limits
 

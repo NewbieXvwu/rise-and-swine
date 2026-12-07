@@ -51,6 +51,7 @@ namespace UnityEngine
 			GameCode.DeclaredTypes(tree.GetRoot()).Select(t => t.Type.Identifier.ValueText).Distinct().OrderBy(n => n, StringComparer.Ordinal));
 		var keys = model.SyntaxTrees.Where(t => game.Contains(CodeModel.Relative(root, t.FilePath))).GroupBy(Key)
 			.Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+		var bound = FilesToBind(compilation, model.SyntaxTrees);
 		foreach (SyntaxTree tree in model.SyntaxTrees)
 		{
 			string relative = CodeModel.Relative(root, tree.FilePath);
@@ -62,7 +63,7 @@ namespace UnityEngine
 			SemanticModel semantic = compilation.GetSemanticModel(tree);
 			int uses = 0;
 			int lastTypeLine = 0;
-			foreach (TypeSyntax syntax in tree.GetCompilationUnitRoot().DescendantNodes().OfType<TypeSyntax>())
+			foreach (TypeSyntax syntax in bound(tree) ? tree.GetCompilationUnitRoot().DescendantNodes().OfType<TypeSyntax>() : [])
 			{
 				if (syntax.Parent is QualifiedNameSyntax || syntax.Parent is AliasQualifiedNameSyntax)
 				{
@@ -118,6 +119,59 @@ namespace UnityEngine
 		{
 			problems.Add($"{stale}: allowlist entry is stale; remove it from {CodeAllowlist}");
 		}
+	}
+
+	/// <summary>
+	/// The files whose names can bind to UnityEngine.Animation. Binding every
+	/// name of every file is most of this check's time, and few files spell
+	/// the type. A name has the type only through a type reference that
+	/// spells `Animation` (an alias's target spells it too) or through
+	/// symbols whose declared types involve it, and declared types are always
+	/// written out: no field, property, parameter or return type is inferred.
+	/// So when no `Animation` outside a body (a block, an expression body or
+	/// an initializer) refers to UnityEngine.Animation, no symbol that another
+	/// file can name involves the type, and a file without the token has no
+	/// name of that type: only the files with the token are bound. Outside
+	/// bodies, a declared name (`class Animation`, a property named Animation)
+	/// refers to nothing; any other `Animation` there is bound, and when one
+	/// refers to the type or does not bind, every file is bound, as before.
+	/// </summary>
+	private static Func<SyntaxTree, bool> FilesToBind(Compilation compilation, IEnumerable<SyntaxTree> trees)
+	{
+		var spelled = new HashSet<SyntaxTree>();
+		foreach (SyntaxTree tree in trees)
+		{
+			// An identifier spells Animation as itself or with escapes
+			// (`\u0041nimation`); a file with neither has no such token.
+			string text = tree.GetText().ToString();
+			if (!text.Contains("Animation", StringComparison.Ordinal) && !text.Contains(@"\u", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			SemanticModel? semantic = null;
+			foreach (SyntaxToken token in tree.GetRoot().DescendantTokens())
+			{
+				if (!token.IsKind(SyntaxKind.IdentifierToken) || token.ValueText != "Animation")
+				{
+					continue;
+				}
+				spelled.Add(tree);
+				// An identifier that is no name declares one.
+				if (token.Parent is not SimpleNameSyntax name
+					|| name.AncestorsAndSelf().Any(node => node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax))
+				{
+					continue;
+				}
+				semantic ??= compilation.GetSemanticModel(tree);
+				SymbolInfo info = semantic.GetSymbolInfo(name);
+				if ((info.Symbol == null && info.CandidateSymbols.IsEmpty)
+					|| info.CandidateSymbols.Append(info.Symbol).Any(symbol => symbol is ITypeSymbol type && type.ToDisplayString() == "UnityEngine.Animation"))
+				{
+					return _ => true;
+				}
+			}
+		}
+		return spelled.Contains;
 	}
 
 	private static void CheckAssets(string root, Dictionary<string, SortedSet<long>> allowed, List<string> problems)

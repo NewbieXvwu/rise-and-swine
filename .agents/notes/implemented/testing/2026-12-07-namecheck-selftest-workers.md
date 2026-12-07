@@ -1,4 +1,4 @@
-# Agent Note: 名称检查自测分进程运行，并复用语法树
+# Agent Note: 名称检查自测分进程运行，复用语法树，并只绑定可能出结果的代码
 
 Status: implemented
 
@@ -22,24 +22,39 @@ GitHub `Checks` 工作流里的 `dotnet run --project tools/namecheck/NameCheck.
 
 **解析过的语法树复用。** `Sources.Parse(text, options, path)` 按（路径，解析选项）记住最后一次的文本和树，文本相同就返回同一棵树。语法树不可变、不属于任何编译，同一棵树可以进多个编译；`ReplaceSyntaxTree(t, t)` 返回原编译，`CSharpParseOptions.Equals` 比较预处理符号，这两点在 Roslyn 4.12 上实测过。除 `StyleChecks`（单独运行，不在 `CheckAll` 里）和不带路径的存根之外，各项检查都改用它，所以一次 `CheckAll` 里同一个文件只解析一次，自测的每个用例只重新解析它改过的文件。
 
+**一个用例只跑一遍检查。** 用例改动之后，原来先由 `WriteLevelInitReads` 单独建一次 `CodeModel`、跑 `ObjectDataCheck` 和 `LevelInitReads` 重写 fixture 的 `level-init-reads.txt`，再由 `CheckAll` 把这三步原样重做一遍、和刚写的快照比较。同一份代码算两遍、比较的又是刚由它写出的快照，这个比较不可能报出问题。现在 `CheckAll(..., regenerateLevelInitReads: true)` 只对这一个快照按 `--update-snapshots` 的方式写出、不比较，其余检查照常；基线、`CheckClean` 和不针对初始化读取的 `Check` 都这样调用，针对它的 `Check`（期望消息里有 `level-init-reads:`）仍然比较已提交的快照，和以前一样。快照只有 `LevelInitReads` 读，它在 `CheckAll` 里排在 `CodeModel`、`ObjectDataCheck` 之后，所以写的时机提前到同一遍里不影响别的检查。
+
+**`LegacyAnimationChecks` 只绑定拼出 `Animation` 的文件。** 这项检查对每个文件的每个 `TypeSyntax`（包括表达式里的每个标识符）调用 `GetTypeInfo`，要绑定全部方法体，一次约 1.3 秒，是单个用例里最贵的一项；而全部 670 个游戏文件里只有十来个出现 `Animation` 这个标识符。一个名字的类型是 `UnityEngine.Animation`，只有两条来路：本文件里拼出 `Animation` 的类型引用（别名的目标也要拼出它），或者声明类型涉及它的符号。C# 里字段、属性、参数、返回值、基类的类型都写在声明里，没有推断，所以只要方法体（块、表达式体、初始化器）以外的每个 `Animation` 都不指向 `UnityEngine.Animation`，别的文件能叫出名字的符号就都不涉及这个类型，不拼出 `Animation` 的文件里也就没有这个类型的名字。`FilesToBind` 在这个前提下只绑定拼出它的文件（`\u` 转义写法也算拼出，按 token 的 `ValueText` 判断）；方法体以外的 `Animation`，声明出来的名字（`SpriteAnimation` 里的嵌套类 `Animation`、名为 `Animation` 的属性）跳过，其余的单独绑定那一个名字（只绑签名，不绑方法体），指向 `UnityEngine.Animation` 或者绑定不出来时，退回到绑定全部文件，和原来一样。`GetComponent("Animation")` 的字符串计数是纯语法遍历，仍然每个文件都做。
+
+**`SymbolSets` 按文本缓存。** `PhysicsQueryChecks.SymbolSets(text)` 为了找出 `#if` 用到的符号，每次都把文件不带缓存地重新解析一遍；物理、音频、玩家构建宏、反射、modding API、PartType 各项检查都对同一批文件调用它，一次 `CheckAll` 里同一个文件被这样解析好几次。现在按文件文本记住结果，同一文本只解析一次，自测的每个用例只重新算它改过的文件。
+
+**工作进程不用后台 GC。** `NameCheck.csproj` 设 `ConcurrentGarbageCollection=false`。Roslyn 分配很多，4 个工作进程各占一个核时，后台 GC 线程要和别的工作进程抢核；关掉后同一份检查跑 6 遍，CPU 少约一成（本机反复测，墙钟噪声大，CPU 时间稳定）。对输出没有影响。
+
 **`AudioOutputChecks` 只绑定可能出结果的成员访问。** `Collect` 的三个分支都要求成员名在 `SourceMembers` 或 `ListenerMembers` 里，所以名字不在其中的成员访问先跳过，不再调用 `GetSymbolInfo`。名字检查也挪到了 `exempt` 判断之前（两者都只决定是否跳过，没有副作用）。结果不变，自测里这一项检查从约 1.4 秒降到约 0.5 秒。
 
 ## Alternatives considered
 
 - **按检查的输入文件缓存每项检查的结果** — 用例只改资产时，C# 检查一项都不用重跑。但 163 个用例里只有 24 个不改 `.cs`，而每项检查读哪些文件要逐项证明，漏一个就成了静默跳过的断言。
 - **同一进程里用多线程并行跑用例** — 省掉每个工作进程的 JIT 和基线检查（约 10 秒）。但每个用例要有自己的 fixture，十几项检查里的静态状态（`Sources.Overlay`、计数器、缓存）都要审一遍线程安全；进程之间什么都不共享，正确性只靠"用例还原 fixture"这一条，而这一条已经验证过。
+- **用 `Compilation.ReplaceSyntaxTree` 在用例之间复用基线编译** — 只换掉改动的树，省掉重建编译。但语法树已经由 `Sources.Parse` 跨用例复用，重建一个编译本身很便宜；贵的是绑定方法体，而绑定结果挂在语义模型上，换了树就是新编译，每个方法体都要重新绑定。基准里同一份 fixture 反复跑、树全部命中缓存，`LegacyAnimationChecks` 每遍仍要约 1.3 秒，说明省不下来。
+- **按实测成本给工作进程分用例** — 用例按编号轮流分，12-07 逐用例计时，4 个工作进程的用例总时间相差不到 2%（改动前 207–211 秒，改动后 131–134 秒），没有可省的。
+- **在 `LegacyAnimationChecks` 里按语法跳过不可能是 `Animation` 的节点**（比如被调用的方法名） — 每个节点的 `GetTypeInfo` 也有开销。但在只有几个 Unity 存根类型的编译里，错误恢复时一个被"调用"的名字可能绑定到同名字段，它的类型是什么要看 Roslyn 的实现，证明不了不变；按文件跳过的论证只用到 C# 的声明规则。
+- **再调别的运行时参数**（`GCgen0size`、关分层编译、关 PGO） — 本机测不出稳定差别，只保留关后台 GC。
 - **在各项检查内部按文件并行绑定** — 也能让真正的 `tools/check.py` 变快。但 CI 只有 4 个 vCPU，用例已经按进程并行，再在检查内部并行没有额外收益，还要改每项检查的结果收集顺序。
 - **让 `CheckAll` 复用 `WriteLevelInitReads` 刚建好的 `CodeModel`** — 每个用例省约 0.3–0.5 秒。但 `CodeModel` 上有 `Check`、`Lookups` 和语义模型缓存，`ObjectDataCheck` / `LevelInitReads` 跑过之后它是否还和新建的一样，需要逐项论证；省下的不到一成，没有做。
 
 ## Consequences
 
-- **收益**：本机（15 核 Apple Silicon，同时有别的代理负载，load average 6–12）同一份用例：改动前单进程 1370 秒（22.8 分钟，用户态 CPU 1269 秒）；改动后 `--self-test-workers 1` 838 秒（CPU 762 秒），4 个工作进程 256–276 秒（约 4.5 分钟，CPU 933–1022 秒），默认 8 个 171 秒（2.8 分钟）。GitHub 的公开仓库 `ubuntu-latest` 有 4 个 vCPU，默认就是 4 个工作进程；改动前 CI 上 21–28 分钟，与本机单进程相当，按 4 进程的比例估计 CI 上约 4–6 分钟。语法树复用和音频检查的过滤也让真正的名称检查从 CPU 33.6 秒降到 27.7 秒，输出逐字节不变。
+- **收益**：本机（15 核 Apple Silicon，同时有别的代理负载，load average 6–12）同一份用例：改动前单进程 1370 秒（22.8 分钟，用户态 CPU 1269 秒）；改动后 `--self-test-workers 1` 838 秒（CPU 762 秒），4 个工作进程 256–276 秒（约 4.5 分钟，CPU 933–1022 秒），默认 8 个 171 秒（2.8 分钟）。GitHub 的公开仓库 `ubuntu-latest` 有 4 个 vCPU，默认就是 4 个工作进程；改动前 CI 上 21–28 分钟，与本机单进程相当，按 4 进程的比例估计 CI 上约 4–6 分钟，实际是 7.7–14.4 分钟（同一份代码在不同 runner 上差近一倍，没有随提交变慢的趋势），12-07 的 #361 因此两次撞上当时 15 分钟的期限。语法树复用和音频检查的过滤也让真正的名称检查从 CPU 33.6 秒降到 27.7 秒，输出逐字节不变。
 - **代价与已知上限**：每个工作进程要几百 MB 内存，并各自付一次 JIT 和基线 `CheckAll`（约 10 秒墙钟）。工作进程失败时，父进程先打印各进程的错误再打印 `worker k of N (--self-test-shard i/N) failed`，失败消息按进程分组，不再是用例的原顺序。新加的用例如果不还原 fixture，在单进程里可能依旧通过、分进程后才失败，或者反过来；加用例时要在 cleanup 里还原它改过的一切。新加一组只能整体运行、依赖 Git 历史的用例时，像现有两组一样放进 `FirstWorker(group)` 判断，在组末尾登记，并加进 `FirstWorkerGroups`。
-- 剩下的大头是 `LegacyAnimationChecks`（绑定全部游戏代码的每个类型位置，`var` 和别名使文本预筛选不安全）和 `StringChecks`。单个用例还要更快时从这两项入手。
+- **12-07 的第二轮收益**：一遍 `CheckAll` 加原来的快照重写从约 4.6 秒降到约 1.8–2.9 秒。本机 4 个工作进程跑完整自测，改动前 223 秒（CPU 877 秒），改动后 114 秒（CPU 434 秒）；按 CI 改动前 8–14 分钟的比例，CI 上约 4–7 分钟。真正的名称检查（`tools/check.py` 里那一遍）在仓库上从 21.4 秒降到 17.0 秒，输出逐字节不变。
+- `LegacyAnimationChecks` 的快路径依赖"方法体以外没有指向 `UnityEngine.Animation` 的 `Animation`"。哪天游戏代码又在字段、签名、基类或别名里用到它，这项检查就退回到绑定全部文件，每个用例多约 1 秒，结果不变。它的论证依赖 C# 声明类型都写出来这一条；如果以后的 C# 版本允许推断字段或返回类型，要重新审视。新加的三个用例守住它：只在方法体里用到的仍被数到；另一个文件的字段和全局别名把类型带进一个不拼出 `Animation` 的文件，那个文件仍被数到（去掉退回逻辑时后两个用例失败，让快路径什么都不绑定时第一个失败）。
+- 剩下的大头是 `StringChecks`（约 0.4 秒，主要在存档键的绑定：主循环和包装方法的调用）、`CodeModel.Load`、`LevelInitReads`、`YamlChecks`，各 0.2 秒左右。单个用例还要更快时从 `StringChecks` 入手。
 
 ## Verification
 
 - `dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test` 输出 `Namecheck self-test passed (195 deliberate breakages detected, 50 harmless changes accepted).`；`--self-test-workers 1` 和 `--self-test-workers 4` 结果相同。
 - 临时删掉 `AudioOutputChecks.SourceMembers` 里的 `Play`、`PhysicsQueryChecks` 里的 `CheckSphere`，让 `PartTypeUses` 不报"may only shrink"，改掉 `ModdingApiChecks` 的版本消息：4 个工作进程的自测在对应的用例上全部失败（包括只在第一个工作进程里跑的两组）。
 - 删掉 modding API 组末尾的登记后，4 个工作进程的自测失败：`modding API versions against a Git base ran 0 time(s), not once`。`--self-test-timeout 0.75` 时 4 个工作进程都被停下，各自报出分片和最后开始的用例，没有留下进程和 fixture。不经父进程直接运行 `--self-test-shard 0/4` 以退出码 2 拒绝。
+- 第二轮：改动前后各跑一次完整自测（4 个工作进程），临时让每个用例把 `CheckAll` 返回的问题列表写到文件里：原有 182 个用例的问题列表逐行相同（只有 fixture 临时目录名不同），4 个基线都为空；新加的 3 个用例各自只报出期望的消息。改动后的自测输出 `Namecheck self-test passed (229 deliberate breakages detected, 55 harmless changes accepted).`（多出的 3 个是新用例）。
 - 改动前后的名称检查在仓库上（`tools/check.py` 的完整输出）和在加了一个触发音频、物理、旧动画、TextMesh、SendMessage、PlayerPrefs、存档目录各项问题的探针文件后，输出都逐字节相同。
