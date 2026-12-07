@@ -14,16 +14,16 @@ namespace RiseAndSwine.Menus
 			{
 				buttonLock = GetComponentInChildren<ButtonLock>();
 			}
-			SandboxLevelButton component = GetComponent<SandboxLevelButton>();
-			if (component != null)
+			SandboxLevelButton sandboxButton = GetComponent<SandboxLevelButton>();
+			if (sandboxButton != null)
 			{
-				if (!GameProgress.GetSandboxUnlocked(component.m_sandboxIdentifier))
+				if (!GameProgress.GetSandboxUnlocked(sandboxButton.m_sandboxIdentifier))
 				{
-					GameProgress.SetSandboxUnlocked(component.m_sandboxIdentifier, true);
+					GameProgress.SetSandboxUnlocked(sandboxButton.m_sandboxIdentifier, true);
 				}
-				buttonUnlockKey = string.Format("SandboxLevelButton_{0}", component.m_sandboxIdentifier);
-				bool flag = GameProgress.GetFullVersionUnlocked() || GameProgress.GetSandboxUnlocked(component.m_sandboxIdentifier) || (component.m_sandboxIdentifier.Equals("S-F") && GameProgress.GetSandboxUnlocked("S-F"));
-				if (flag)
+				buttonUnlockKey = string.Format("SandboxLevelButton_{0}", sandboxButton.m_sandboxIdentifier);
+				bool sandboxUnlocked = GameProgress.GetFullVersionUnlocked() || GameProgress.GetSandboxUnlocked(sandboxButton.m_sandboxIdentifier) || (sandboxButton.m_sandboxIdentifier.Equals("S-F") && GameProgress.GetSandboxUnlocked("S-F"));
+				if (sandboxUnlocked)
 				{
 					if (GameProgress.GetButtonUnlockState(buttonUnlockKey) == GameProgress.ButtonUnlockState.Locked)
 					{
@@ -33,24 +33,24 @@ namespace RiseAndSwine.Menus
 				else
 				{
 					GameProgress.SetButtonUnlockState(buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
-					Transform transform = base.transform.Find("StarSet");
-					if (transform != null)
+					Transform starSet = base.transform.Find("StarSet");
+					if (starSet != null)
 					{
-						transform.gameObject.SetActive(false);
+						starSet.gameObject.SetActive(false);
 					}
 				}
 				return;
 			}
-			SandboxSkullLevelButton component2 = GetComponent<SandboxSkullLevelButton>();
-			if (component2 != null)
+			SandboxSkullLevelButton skullButton = GetComponent<SandboxSkullLevelButton>();
+			if (skullButton != null)
 			{
-				if (!GameProgress.GetSandboxUnlocked(component2.m_sandboxIdentifier))
+				if (!GameProgress.GetSandboxUnlocked(skullButton.m_sandboxIdentifier))
 				{
-					GameProgress.SetSandboxUnlocked(component2.m_sandboxIdentifier, true);
+					GameProgress.SetSandboxUnlocked(skullButton.m_sandboxIdentifier, true);
 				}
-				buttonUnlockKey = string.Format("SandboxLevelButton_{0}", component2.m_sandboxIdentifier);
-				bool flag2 = GameProgress.GetFullVersionUnlocked() || GameProgress.GetSandboxUnlocked(component2.m_sandboxIdentifier);
-				if (flag2)
+				buttonUnlockKey = string.Format("SandboxLevelButton_{0}", skullButton.m_sandboxIdentifier);
+				bool skullUnlocked = GameProgress.GetFullVersionUnlocked() || GameProgress.GetSandboxUnlocked(skullButton.m_sandboxIdentifier);
+				if (skullUnlocked)
 				{
 					if (GameProgress.GetButtonUnlockState(buttonUnlockKey) == GameProgress.ButtonUnlockState.Locked)
 					{
@@ -59,10 +59,10 @@ namespace RiseAndSwine.Menus
 					else
 					{
 						GameProgress.SetButtonUnlockState(buttonUnlockKey, GameProgress.ButtonUnlockState.Locked);
-						Transform transform2 = transform.Find("StarSet");
-						if (transform2 != null)
+						Transform skullStarSet = transform.Find("StarSet");
+						if (skullStarSet != null)
 						{
-							transform2.gameObject.SetActive(false);
+							skullStarSet.gameObject.SetActive(false);
 						}
 					}
 				}

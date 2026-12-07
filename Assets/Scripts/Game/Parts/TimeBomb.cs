@@ -131,7 +131,7 @@ namespace RiseAndSwine.Parts
 		{
 			Vector3 offset = target.transform.position - transform.position;
 			float distance = Mathf.Max(offset.magnitude, 1f);
-			float impulse = forceFactor * m_explosionImpulse / Mathf.Pow(distance, 1.5f);
+			float impulse = forceFactor * m_explosionImpulse / FloatMath.Pow(distance, 1.5f);
 			Rigidbody targetBody = target.GetComponent<Rigidbody>();
 			if (targetBody.mass < 0.1f)
 			{

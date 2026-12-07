@@ -46,7 +46,9 @@ namespace RiseAndSwine.Store
 
 		private void OnPartSelected(PartSelectedEvent evnt)
 		{
-			centerPart = evnt.type;
+			// The part listing still centres on a part type until I2-5c of the
+			// resource IDs note; an ID without one (a mod's part) is Unknown.
+			LegacyPartIds.TryToLegacy(evnt.partId, out centerPart);
 		}
 
 		private void OnLootCrateDelivered(LootCrateOpenDialog.LootCrateDelivered data)

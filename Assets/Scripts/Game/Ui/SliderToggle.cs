@@ -79,12 +79,12 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			InputEvent.EventType type = input.type;
-			if (type != InputEvent.EventType.Press)
+			InputEvent.EventType eventType = input.type;
+			if (eventType != InputEvent.EventType.Press)
 			{
-				if (type != InputEvent.EventType.Release)
+				if (eventType != InputEvent.EventType.Release)
 				{
-					if (type == InputEvent.EventType.Drag)
+					if (eventType == InputEvent.EventType.Drag)
 					{
 						OnDrag(input.position);
 					}
@@ -116,19 +116,19 @@ namespace RiseAndSwine.Ui
 			else if (m_isDragging)
 			{
 				m_isDragging = false;
-				Vector3 vector = m_hudCamera.WorldToScreenPoint(transform.position);
-				bool flag = m_toggleStateAtPress == IsToggled && Time.realtimeSinceStartup - m_pressStartTime < m_clickThreshold && ((!m_toggleStateAtPress && m_lastDragPosition.x > vector.x) || (m_toggleStateAtPress && m_lastDragPosition.x < vector.x));
-				if (m_toggleSound && flag)
+				Vector3 screenPosition = m_hudCamera.WorldToScreenPoint(transform.position);
+				bool toggleReleased = m_toggleStateAtPress == IsToggled && Time.realtimeSinceStartup - m_pressStartTime < m_clickThreshold && ((!m_toggleStateAtPress && m_lastDragPosition.x > screenPosition.x) || (m_toggleStateAtPress && m_lastDragPosition.x < screenPosition.x));
+				if (m_toggleSound && toggleReleased)
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(m_toggleSound);
 				}
-				if (flag || forceToggle)
+				if (toggleReleased || forceToggle)
 				{
 					m_freezeFrames = 4;
 				}
 				if (m_episodeSelector != null)
 				{
-					m_episodeSelector.ReleaseRotation(flag || forceToggle);
+					m_episodeSelector.ReleaseRotation(toggleReleased || forceToggle);
 				}
 			}
 		}

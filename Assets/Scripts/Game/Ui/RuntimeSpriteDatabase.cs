@@ -38,16 +38,16 @@ namespace RiseAndSwine.Ui
 			{
 				Load();
 			}
-			SpriteData result;
-			m_data.TryGetValue(id, out result);
-			return result;
+			SpriteData sprite;
+			m_data.TryGetValue(id, out sprite);
+			return sprite;
 		}
 
 		private void Load()
 		{
-			List<SpriteData> data = new List<SpriteData>();
-			Load(data);
-			SetData(data);
+			List<SpriteData> sprites = new List<SpriteData>();
+			Load(sprites);
+			SetData(sprites);
 		}
 
 		public void Load(List<SpriteData> data)
@@ -58,66 +58,66 @@ namespace RiseAndSwine.Ui
 			{
 				using (StreamReader streamReader = new StreamReader(memoryStream, Encoding.UTF8))
 				{
-					string text = streamReader.ReadToEnd();
-					char[] separator = new char[]
+					string spriteText = streamReader.ReadToEnd();
+					char[] lineSeparator = new char[]
 					{
 						'\n'
 					};
-					string[] array = text.Split(separator);
-					foreach (string text2 in array)
+					string[] spriteLines = spriteText.Split(lineSeparator);
+					foreach (string line in spriteLines)
 					{
-						char[] separator2 = new char[]
+						char[] tabSeparator = new char[]
 						{
 							'\t'
 						};
-						string[] array3 = text2.Split(separator2, StringSplitOptions.RemoveEmptyEntries);
-						if (array3.Length == 14)
+						string[] fields = line.Split(tabSeparator, StringSplitOptions.RemoveEmptyEntries);
+						if (fields.Length == 14)
 						{
-							string name = array3[1].Substring(1, array3[1].Length - 2);
-							string materialId = array3[2];
-							SpriteData item = new SpriteData(array3[0], name, materialId, null, int.Parse(array3[3]), int.Parse(array3[4]), int.Parse(array3[5]), int.Parse(array3[6]), int.Parse(array3[7]), int.Parse(array3[8]), int.Parse(array3[9]), int.Parse(array3[10]), int.Parse(array3[11]), int.Parse(array3[12]), int.Parse(array3[13]), 0, string.Empty, default(Rect));
-							data.Add(item);
+							string spriteName = fields[1].Substring(1, fields[1].Length - 2);
+							string spriteMaterialId = fields[2];
+							SpriteData sprite = new SpriteData(fields[0], spriteName, spriteMaterialId, null, int.Parse(fields[3]), int.Parse(fields[4]), int.Parse(fields[5]), int.Parse(fields[6]), int.Parse(fields[7]), int.Parse(fields[8]), int.Parse(fields[9]), int.Parse(fields[10]), int.Parse(fields[11]), int.Parse(fields[12]), int.Parse(fields[13]), 0, string.Empty, default(Rect));
+							data.Add(sprite);
 						}
-						else if (array3.Length == 15)
+						else if (fields.Length == 15)
 						{
-							string name2 = array3[1].Substring(1, array3[1].Length - 2);
-							string materialId2 = array3[2];
-							SpriteData item2 = new SpriteData(array3[0], name2, materialId2, null, int.Parse(array3[3]), int.Parse(array3[4]), int.Parse(array3[5]), int.Parse(array3[6]), int.Parse(array3[7]), int.Parse(array3[8]), int.Parse(array3[9]), int.Parse(array3[10]), int.Parse(array3[11]), int.Parse(array3[12]), int.Parse(array3[13]), int.Parse(array3[14]), string.Empty, default(Rect));
-							data.Add(item2);
+							string spriteName = fields[1].Substring(1, fields[1].Length - 2);
+							string spriteMaterialId = fields[2];
+							SpriteData sprite = new SpriteData(fields[0], spriteName, spriteMaterialId, null, int.Parse(fields[3]), int.Parse(fields[4]), int.Parse(fields[5]), int.Parse(fields[6]), int.Parse(fields[7]), int.Parse(fields[8]), int.Parse(fields[9]), int.Parse(fields[10]), int.Parse(fields[11]), int.Parse(fields[12]), int.Parse(fields[13]), int.Parse(fields[14]), string.Empty, default(Rect));
+							data.Add(sprite);
 						}
 					}
 				}
 			}
 			textAsset = (TextAsset)Resources.Load("GUISystem/SpriteMapping", typeof(TextAsset));
-			using (MemoryStream memoryStream2 = new MemoryStream(textAsset.bytes, false))
+			using (MemoryStream mappingStream = new MemoryStream(textAsset.bytes, false))
 			{
-				using (StreamReader streamReader2 = new StreamReader(memoryStream2, Encoding.UTF8))
+				using (StreamReader mappingReader = new StreamReader(mappingStream, Encoding.UTF8))
 				{
-					string text3 = streamReader2.ReadToEnd();
-					char[] separator3 = new char[]
+					string mappingText = mappingReader.ReadToEnd();
+					char[] lineSeparator = new char[]
 					{
 						'\n'
 					};
-					char[] separator4 = new char[]
+					char[] tabSeparator = new char[]
 					{
 						'\t'
 					};
-					foreach (string text4 in text3.Split(separator3, StringSplitOptions.RemoveEmptyEntries))
+					foreach (string mappingLine in mappingText.Split(lineSeparator, StringSplitOptions.RemoveEmptyEntries))
 					{
-						string[] array5 = text4.Split(separator4, StringSplitOptions.RemoveEmptyEntries);
-						if (array5.Length == 5)
+						string[] mappingFields = mappingLine.Split(tabSeparator, StringSplitOptions.RemoveEmptyEntries);
+						if (mappingFields.Length == 5)
 						{
-							string b = array5[0];
-							float x = float.Parse(array5[1], CultureInfo.InvariantCulture);
-							float y = float.Parse(array5[2], CultureInfo.InvariantCulture);
-							float width = float.Parse(array5[3], CultureInfo.InvariantCulture);
-							float height = float.Parse(array5[4], CultureInfo.InvariantCulture);
-							Rect uv = new Rect(x, y, width, height);
-							for (int k = 0; k < data.Count; k++)
+							string spriteId = mappingFields[0];
+							float u = float.Parse(mappingFields[1], CultureInfo.InvariantCulture);
+							float v = float.Parse(mappingFields[2], CultureInfo.InvariantCulture);
+							float uvWidth = float.Parse(mappingFields[3], CultureInfo.InvariantCulture);
+							float uvHeight = float.Parse(mappingFields[4], CultureInfo.InvariantCulture);
+							Rect uv = new Rect(u, v, uvWidth, uvHeight);
+							for (int spriteIndex = 0; spriteIndex < data.Count; spriteIndex++)
 							{
-								if (data[k].id == b)
+								if (data[spriteIndex].id == spriteId)
 								{
-									data[k].uv = uv;
+									data[spriteIndex].uv = uv;
 									break;
 								}
 							}

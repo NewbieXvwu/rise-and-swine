@@ -9,6 +9,8 @@ using UnityEngine.TestTools;
 // The test assembly cannot reference the predefined Assembly-CSharp, so the
 // real-flow driver lives in the editor-only PlayModeSmokeTestSupport class and
 // this test starts it and polls its result.
+[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class PlayModeSmokeTests
 {
 	private const string SupportTypeName = "RiseAndSwine.TestSupport.PlayModeSmokeTestSupport, Assembly-CSharp";
@@ -43,6 +45,12 @@ public sealed class PlayModeSmokeTests
 
 			string failure = (string)Property("Failure");
 			Assert.That(failure, Is.Null.Or.Empty, "The PlayMode smoke run failed: " + failure);
+			Assert.That(Property("AutomationSessionOk"), Is.True,
+				"PlayModeSmoke must run in an Automation mod session with zero loaded mods.");
+			Assert.That(Property("VanillaInstallIdUnchanged"), Is.True,
+				"PlayModeSmoke must not write Editor PlayerPrefs hatch_install_id.");
+			Assert.That(Property("NoLoaderPathsAtMainMenu"), Is.True,
+				"Reaching MainMenu without active.json must not create mod loader folders or crash markers.");
 			if (workshop) yield break;
 			Assert.That(Property("SavedLevel"), Is.EqualTo("Level_21"), "The smoke run completed a different level.");
 			Assert.That(Property("SavedCompleted"), Is.True,

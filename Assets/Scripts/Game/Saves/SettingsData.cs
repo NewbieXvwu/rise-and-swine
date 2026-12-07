@@ -38,7 +38,7 @@ namespace RiseAndSwine.Saves
 			}
 		}
 
-		public T Get<T>(string key, T defaultValue)
+		public T Get<T>([SaveKey] string key, T defaultValue)
 		{
 			object storedValue;
 			if (m_data.TryGetValue(key, out storedValue))
@@ -48,17 +48,17 @@ namespace RiseAndSwine.Saves
 			return defaultValue;
 		}
 
-		public void SetInt(string key, int value)
+		public void SetInt([SaveKey] string key, int value)
 		{
 			SetValue(key, value);
 		}
 
-		public int GetInt(string key, int defaultValue)
+		public int GetInt([SaveKey] string key, int defaultValue)
 		{
 			return Get(key, defaultValue);
 		}
 
-		public int AddToInt(string key, int delta, int minValue = -2147483648, int maxValue = 2147483647)
+		public int AddToInt([SaveKey] string key, int delta, int minValue = -2147483648, int maxValue = 2147483647)
 		{
 			object storedValue;
 			if (m_data.TryGetValue(key, out storedValue))
@@ -72,42 +72,42 @@ namespace RiseAndSwine.Saves
 			return clampedDelta;
 		}
 
-		public void SetFloat(string key, float value)
+		public void SetFloat([SaveKey] string key, float value)
 		{
 			SetValue(key, value);
 		}
 
-		public float GetFloat(string key, float defaultValue)
+		public float GetFloat([SaveKey] string key, float defaultValue)
 		{
 			return Get(key, defaultValue);
 		}
 
-		public void SetString(string key, string value)
+		public void SetString([SaveKey] string key, string value)
 		{
 			SetValue(key, value);
 		}
 
-		public string GetString(string key, string defaultValue)
+		public string GetString([SaveKey] string key, string defaultValue)
 		{
 			return Get(key, defaultValue);
 		}
 
-		public void SetBool(string key, bool value)
+		public void SetBool([SaveKey] string key, bool value)
 		{
 			SetValue(key, value);
 		}
 
-		public bool GetBool(string key, bool defaultValue)
+		public bool GetBool([SaveKey] string key, bool defaultValue)
 		{
 			return Get(key, defaultValue);
 		}
 
-		public bool HasKey(string key)
+		public bool HasKey([SaveKey] string key)
 		{
 			return m_data.ContainsKey(key);
 		}
 
-		public void DeleteKey(string key)
+		public void DeleteKey([SaveKey] string key)
 		{
 			Change(delegate
 			{
@@ -306,7 +306,7 @@ namespace RiseAndSwine.Saves
 			};
 		}
 
-		private void SetValue(string key, object value)
+		private void SetValue([SaveKey] string key, object value)
 		{
 			Change(delegate
 			{

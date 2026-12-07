@@ -9,6 +9,8 @@ using UnityEngine.TestTools;
 // (SpineBakeParity, which compares it with the Spine runtime callback for
 // callback) cannot see: Awake and Update driven by Unity, the scaled and
 // real-time clocks, and which slots a player and a nested player draw.
+[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class SpineCompactPlaybackBatchTests
 {
 	private static readonly Type ClipType = Type.GetType("RiseAndSwine.SpineBake.SpineCompactClipData, Assembly-CSharp", true);

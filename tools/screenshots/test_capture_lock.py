@@ -55,7 +55,7 @@ class CaptureLockTests(unittest.TestCase):
                         RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
                         RS_EDITOR_LEGACY_LOCK=os.path.join(self.root, "rs-local-check.lock"))
         self.env.pop("RS_EDITOR_LOCK_HELD", None)
-        self.start_fake_editor()
+        self.editor = self.start_fake_editor()
 
     def journal_lines(self):
         if not os.path.exists(self.journal):
@@ -115,6 +115,36 @@ class CaptureLockTests(unittest.TestCase):
         self.assertEqual(waiter.wait(timeout=30), 0)
         events = {line[0]: float(line[1]) for line in self.journal_lines()}
         self.assertLess(events["stop"], events["next"], "the lock was given back before Play mode stopped")
+
+    def test_an_editor_that_exits_ends_the_capture_at_once(self):
+        # A crashed Editor answers nothing: the capture must not wait for
+        # its timeout with the lock held.
+        self.env["RS_CAPTURE_POLL_SECONDS"] = "0.2"
+        capture = self.start_capture()
+        self.editor.kill()
+        self.editor.wait()
+        start = time.monotonic()
+        _, stderr = capture.communicate(timeout=30)
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertNotEqual(capture.returncode, 0)
+        self.assertIn("Unity Editor exited during the capture (see %s)" % self.env["RS_EDITOR_LOG"], stderr)
+
+    def test_an_editor_that_exits_after_writing_the_result_ends_the_capture_at_once(self):
+        # GPT's review: once capture.json is written, the capture waits for
+        # Play mode to stop, which a dead Editor never reports.
+        self.env["RS_CAPTURE_POLL_SECONDS"] = "0.2"
+        capture = self.start_capture()
+        out = os.path.join(self.root, "out", "10x10")
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "capture.json"), "w", encoding="utf-8") as f:
+            f.write('{"captures": []}')
+        self.editor.kill()
+        self.editor.wait()
+        start = time.monotonic()
+        _, stderr = capture.communicate(timeout=30)
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertNotEqual(capture.returncode, 0)
+        self.assertIn("Unity Editor exited during the capture", stderr)
 
     def test_play_mode_an_earlier_holder_left_is_stopped_before_the_capture(self):
         # An earlier holder left the Editor in Play mode: the capture's reset

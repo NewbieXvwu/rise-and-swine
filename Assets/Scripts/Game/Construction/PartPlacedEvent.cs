@@ -1,4 +1,5 @@
 ﻿using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 
@@ -6,14 +7,14 @@ namespace RiseAndSwine.Construction
 {
 	public struct PartPlacedEvent : EventManager.Event
 	{
-		public PartPlacedEvent(BasePart.PartType partType, BasePart.PartTier partTier, Vector3 position)
+		public PartPlacedEvent(ResourceId partId, BasePart.PartTier partTier, Vector3 position)
 		{
-			this.partType = partType;
+			this.partId = partId;
 			this.partTier = partTier;
 			this.position = position;
 		}
 
-		public BasePart.PartType partType;
+		public ResourceId partId;
 
 		public BasePart.PartTier partTier;
 
