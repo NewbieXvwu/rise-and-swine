@@ -44,8 +44,11 @@ internal static class SelfTest
 				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
-			WriteLevelInitReads(fixture);
-			var baseline = Program.CheckAll(fixture);
+			// The initializer reads depend on every level and loader prefab,
+			// which the fixture does not copy, so it keeps a snapshot of its
+			// own, written from its code; the real one is checked against the
+			// whole repository.
+			var baseline = Program.CheckAll(fixture, regenerateLevelInitReads: true);
 			if (baseline.Count > 0)
 			{
 				Console.Error.WriteLine("namecheck self-test: the unmodified fixture already fails:");
@@ -240,6 +243,83 @@ internal static class SelfTest
 				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
+
+			// While no declaration outside a body refers to the type, only the
+			// files that spell Animation are bound (LegacyAnimationChecks.
+			// FilesToBind): a use in a body is still found, and a field or a
+			// global alias of the type makes every file bound again, so a file
+			// that reaches the type only through them is found too.
+			var legacyAnimationUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationUser.cs");
+			Check(
+				fixture,
+				failures,
+				"use UnityEngine.Animation only in a method body",
+				() => File.WriteAllText(legacyAnimationProbe, "using UnityEngine;\npublic class SelfTestLegacyAnimationProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tAnimation animation = null;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyAnimationProbe),
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:6: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"reach a UnityEngine.Animation field from a file that does not spell Animation",
+				() =>
+				{
+					File.WriteAllText(legacyAnimationProbe, "public class SelfTestLegacyAnimationProbe\n{\n\tpublic static UnityEngine.Animation Shared;\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate void Probe()\n\t{\n\t\tvar shared = SelfTestLegacyAnimationProbe.Shared;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyAnimationProbe);
+					File.Delete(legacyAnimationUser);
+				},
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:3: uses UnityEngine.Animation 1 time(s)",
+				// `var` and Shared
+				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:5: uses UnityEngine.Animation 2 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias declared in another file",
+				() =>
+				{
+					File.WriteAllText(legacyAnimationProbe, "global using SelfTestAnimationAlias = UnityEngine.Animation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate SelfTestAnimationAlias m_animation;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyAnimationProbe);
+					File.Delete(legacyAnimationUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			// A name spelled with an escape is still the name: neither file's
+			// text (names included) contains "Animation" or "\u".
+			var legacyClipProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipProbe.cs");
+			var legacyClipUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipUser.cs");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias spelled with a \\U escape in another file",
+				() =>
+				{
+					File.WriteAllText(legacyClipProbe, "global using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyClipUser, "public class SelfTestLegacyClipUser\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyClipProbe);
+					File.Delete(legacyClipUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyClipUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a file's own alias spelled with a \\U escape",
+				() => File.WriteAllText(legacyClipProbe, "using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\npublic class SelfTestLegacyClipProbe\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyClipProbe),
+				// the alias's target and the field
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:4: uses UnityEngine.Animation 2 time(s)");
 
 			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
 			Check(
@@ -3091,8 +3171,7 @@ internal static class SelfTest
 		mutate();
 		try
 		{
-			WriteLevelInitReads(fixture);
-			foreach (var problem in Program.CheckAll(fixture))
+			foreach (var problem in Program.CheckAll(fixture, regenerateLevelInitReads: true))
 			{
 				failures.Add($"{name}: unexpected problem: {problem}");
 			}
@@ -3143,11 +3222,7 @@ internal static class SelfTest
 		mutate();
 		try
 		{
-			if (!aboutInitReads)
-			{
-				WriteLevelInitReads(fixture);
-			}
-			var problems = Program.CheckAll(fixture);
+			var problems = Program.CheckAll(fixture, regenerateLevelInitReads: !aboutInitReads);
 			foreach (var expectedText in expected)
 			{
 				if (!problems.Any(p => p.Contains(expectedText, StringComparison.Ordinal)))
@@ -3733,19 +3808,6 @@ internal static class SelfTest
 		"--- !u!4 &400\nTransform:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Children: []\n  m_Father: {fileID: 0}\n" +
 		"--- !u!114 &11400\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n" +
 		$"  m_Script: {{fileID: 11500000, guid: {scriptGuid}, type: 3}}\n  m_Name: \n  m_EditorClassIdentifier: \n" + fields;
-
-	// The initializer reads depend on every level and loader prefab, which
-	// the fixture does not copy, so it keeps a snapshot of its own; the real
-	// one is checked against the whole repository.
-	private static void WriteLevelInitReads(string fixture)
-	{
-		var problems = new List<string>();
-		var config = Config.Load(fixture, problems);
-		var model = CodeModel.Load(fixture, problems);
-		var data = new ObjectDataCheck(fixture, model, config, problems);
-		data.Run();
-		LevelInitReads.Run(fixture, model, config, data, problems, updateSnapshots: true, report: null);
-	}
 
 	private static void BuildFixture(string root, string fixture)
 	{
