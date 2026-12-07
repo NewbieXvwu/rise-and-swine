@@ -60,7 +60,13 @@ else
     batch=true
 fi
 
-project="${project:-$(cd "$(dirname "$0")/../.." && pwd)/../rise-and-swine-int}"
+# Default: the git worktree named rise-and-swine-int, found the way
+# compile-check.py finds it, so the script also works from an agent's own
+# worktree, whose sibling folder is not the integration one.
+if [[ -z "${project:-}" ]]; then
+    project="$(git -C "$(dirname "$0")" worktree list --porcelain | awk '$1 == "worktree" && $2 ~ /\/rise-and-swine-int$/ { print $2; exit }')"
+    [[ -n "$project" ]] || { echo "no git worktree named rise-and-swine-int; pass the integration worktree as the last argument" >&2; exit 2; }
+fi
 # Its real path, symlinks resolved (the merge queue reaches the worktree
 # through /private/tmp/rise-and-swine-int), the one editor_reset.py resolves
 # and starts the Editor on: every unity CLI call names the path the Editor
@@ -218,12 +224,24 @@ cleanup() {
     # effort, the next check resets the Editor before it uses it.
     if declare -p target >/dev/null 2>&1; then
         stop_editor_work || true
+        clear_save_baseline || true
     fi
     still_locked || return
     worktree_reset || true
     worktree_silence || true
 }
 trap cleanup EXIT
+
+# Unsets RS_SAVE_DIR in the resident Editor and deletes the scratch copy of
+# the maintainer's save (see the test runs below). The eval is short: on the
+# way out the Editor may be busy, and the next check clears it again first.
+clear_save_baseline() {
+    local status=0
+    unity command script eval 'System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null); return "ok";' \
+        "${target[@]}" --timeout 60 >/dev/null 2>&1 || status=1
+    rm -rf "$results/rs-save-baseline"
+    return "$status"
+}
 
 # What this run reports: one head, or the merge members' heads.
 check_prs=()
@@ -416,6 +434,69 @@ esac
 unity status --until-ready "${target[@]}" >/dev/null
 
 summary="compiled"
+
+# Tests (the test assemblies may not exist yet on older branches), through
+# unity-test-run.sh, sourced above: a request that never started must not
+# read as the previous run's result.
+
+# The save operation trace on the maintainer's own save (PartSampleTests;
+# the resource IDs and save DTOs notes): ~/rs-save-baseline holds a frozen
+# copy of the save in save/ and the old code's trace in expected.txt, and is
+# never committed. The test reads a scratch copy, named by RS_SAVE_DIR in the
+# Editor's environment for the test runs only; without the folder it skips.
+# The variable lives in the resident Editor's process and the copy under
+# Logs/, which worktree_reset keeps, so both are cleared before anything is
+# set (a run killed with SIGKILL skips its trap) and again on every exit
+# (clear_save_baseline, called by cleanup).
+save_baseline="$HOME/rs-save-baseline"
+save_copy="$results/rs-save-baseline"
+save_dir_set=false
+clear_save_baseline || fail "Could not clear RS_SAVE_DIR in the Editor"
+if [[ -d "$save_baseline" ]]; then
+    save_dir_set=true
+    cp -R "$save_baseline" "$save_copy"
+    editor_eval "System.Environment.SetEnvironmentVariable(\"RS_SAVE_DIR\", \"$save_copy\"); return \"ok\";" >/dev/null ||
+        fail "Could not point RS_SAVE_DIR at the copy of $save_baseline"
+fi
+
+for mode in editor playmode; do
+    if unity command test list --mode "$mode" "${target[@]}" --format json >"$results/$mode-list.json" 2>/dev/null &&
+        grep -q '[A-Za-z]' "$results/$mode-list.json"; then
+        # Play mode reloads the domain, which drops a synchronous request, so
+        # start each run and poll its status. [Explicit] tests are left out.
+        # The physics replays are Edit Mode tests that enter Play mode themselves.
+        # Each Play mode test assembly still runs in its own request, so its own
+        # play session, so no assembly sees another's leftover state.
+        if [[ "$mode" == playmode ]]; then
+            assemblies="$(jq -rs 'map(select(.Explicit | not) | .Assembly) | unique | sort_by(if test("PhysicsReplay") then 0 else 1 end) | .[]' "$results/$mode-list.json")"
+        else
+            assemblies="*"
+        fi
+        passed=0
+        : >"$results/$mode.json"
+        # Read the list on fd 3: the unity commands inside the loop read stdin.
+        while IFS= read -r assembly <&3; do
+            if [[ "$assembly" == "*" ]]; then
+                state="$(run_tests --mode "$mode")"
+            else
+                state="$(run_tests --mode "$mode" --filter-type Assembly --filter "$assembly")"
+            fi
+            printf '%s\n' "$state" >>"$results/$mode.json"
+            [[ "$(jq -r '.status // empty' <<<"$state")" == completed ]] || fail "$mode tests ($assembly) did not finish: $(jq -r '.status // "no status"' <<<"$state")"
+            failed="$(jq '.summary.failed' <<<"$state")"
+            if [[ "$failed" != 0 ]]; then
+                jq '[.results[] | select(.status == "Failed")]' <<<"$state" >&2
+                fail "$failed $mode test(s) failed: $(jq -r '[.results[] | select(.status == "Failed")][0].fullName' <<<"$state")"
+            fi
+            passed=$((passed + $(jq '.summary.passed' <<<"$state")))
+        done 3<<<"$assemblies"
+        summary="$summary, $passed $mode tests passed"
+    fi
+done
+if [[ "$save_dir_set" == true ]]; then
+    clear_save_baseline || fail "Could not clear RS_SAVE_DIR in the Editor"
+    summary="$summary (with the maintainer's save)"
+fi
 
 # The full level rebake is [Explicit]: it takes minutes, and only a change to
 # what the level baker reads can fail it. Run it once for the whole tree when

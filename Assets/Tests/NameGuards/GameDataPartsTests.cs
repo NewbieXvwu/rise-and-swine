@@ -53,12 +53,27 @@ namespace RiseAndSwine.Tests.NameGuards
 			Assert.IsEmpty(duplicates, "GameData.m_parts has more than one prefab of a part type; lookups silently take the first:\n" + string.Join("\n", duplicates));
 		}
 
+		// Every prefab of m_parts and every skin list of m_customParts stores a
+		// part integer the frozen table (LegacyPartIds) maps to an ID; an
+		// integer without a row would also log an error.
+		[Test]
+		public void EveryPartAndSkinListMapsToAnId()
+		{
+			List<string> unmapped = GameDataPartsTests.PartLists()
+				.Where(entry => string.IsNullOrEmpty((string)LegacyPartIdsTests.Support.GetMethod("IdOf").Invoke(null, new object[] { entry.Integer })))
+				.Select(entry => entry.Line + " (" + entry.Integer + ")")
+				.Distinct()
+				.ToList();
+			Assert.IsEmpty(unmapped, "GameData.asset has parts without a resource ID in LegacyPartIds:\n" + string.Join("\n", unmapped));
+		}
+
 		// One line of GameDataParts.txt: a prefab of m_parts, or a skin of
 		// m_customParts at its customPartIndex.
 		private struct Entry
 		{
 			public bool Custom;
 			public string PartType;
+			public int Integer;
 			public string Line;
 		}
 
@@ -76,30 +91,36 @@ namespace RiseAndSwine.Tests.NameGuards
 				{
 					GameObject prefab = parts.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
 					Assert.IsNotNull(prefab, "GameData.m_parts[" + i + "] is not a prefab");
-					string partType = GameDataPartsTests.PartTypeOf(prefab);
-					lines.Add(new Entry { Custom = false, PartType = partType, Line = "m_parts " + prefab.name + " " + partType });
+					SerializedProperty partType = GameDataPartsTests.PartTypeOf(prefab, out SerializedObject owner);
+					using (owner)
+					{
+						string name = GameDataPartsTests.EnumName(partType);
+						lines.Add(new Entry { Custom = false, PartType = name, Integer = partType.intValue, Line = "m_parts " + prefab.name + " " + name });
+					}
 				}
 				SerializedProperty customParts = serialized.FindProperty("m_customParts");
 				Assert.IsNotNull(customParts, "GameData has no m_customParts");
 				for (int i = 0; i < customParts.arraySize; i++)
 				{
 					SerializedProperty entry = customParts.GetArrayElementAtIndex(i);
-					string type = GameDataPartsTests.EnumName(entry.FindPropertyRelative("partType"));
+					SerializedProperty partType = entry.FindPropertyRelative("partType");
+					string type = GameDataPartsTests.EnumName(partType);
 					SerializedProperty list = entry.FindPropertyRelative("customParts");
 					for (int j = 0; j < list.arraySize; j++)
 					{
 						Object part = list.GetArrayElementAtIndex(j).objectReferenceValue;
 						Assert.IsNotNull(part, "GameData.m_customParts[" + i + "].customParts[" + j + "] is missing");
 						// customPartIndex counts from 1; 0 is the part's own prefab.
-						lines.Add(new Entry { Custom = true, PartType = type, Line = "custom " + type + " " + (j + 1) + " " + part.name });
+						lines.Add(new Entry { Custom = true, PartType = type, Integer = partType.intValue, Line = "custom " + type + " " + (j + 1) + " " + part.name });
 					}
 				}
 			}
 			return lines;
 		}
 
-		// The part type the prefab's part component (BasePart) stores.
-		private static string PartTypeOf(GameObject prefab)
+		// The part type the prefab's part component (BasePart) stores; the
+		// caller disposes owner.
+		private static SerializedProperty PartTypeOf(GameObject prefab, out SerializedObject owner)
 		{
 			foreach (MonoBehaviour component in prefab.GetComponents<MonoBehaviour>())
 			{
@@ -107,16 +128,17 @@ namespace RiseAndSwine.Tests.NameGuards
 				{
 					continue;
 				}
-				using (SerializedObject serialized = new SerializedObject(component))
+				SerializedObject serialized = new SerializedObject(component);
+				SerializedProperty partType = serialized.FindProperty("m_partType");
+				if (partType != null)
 				{
-					SerializedProperty partType = serialized.FindProperty("m_partType");
-					if (partType != null)
-					{
-						return GameDataPartsTests.EnumName(partType);
-					}
+					owner = serialized;
+					return partType;
 				}
+				serialized.Dispose();
 			}
 			Assert.Fail(prefab.name + " has no component with m_partType");
+			owner = null;
 			return null;
 		}
 

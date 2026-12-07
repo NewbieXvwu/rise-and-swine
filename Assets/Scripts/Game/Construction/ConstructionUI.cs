@@ -4,6 +4,7 @@ using RiseAndSwine.Audio;
 using RiseAndSwine.CakeRace;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
@@ -75,9 +76,15 @@ namespace RiseAndSwine.Construction
 
 		public ConstructionUI.PartDesc FindPartDesc(BasePart.PartType partType)
 		{
+			return FindPartDesc(LegacyPartIds.ToId(partType));
+		}
+
+		/// <summary>The first part of the build menu whose part is <paramref name="id" />, or null.</summary>
+		public ConstructionUI.PartDesc FindPartDesc(ResourceId id)
+		{
 			foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 			{
-				if (partDesc.part.m_partType == partType)
+				if (partDesc.part.Id == id)
 				{
 					return partDesc;
 				}

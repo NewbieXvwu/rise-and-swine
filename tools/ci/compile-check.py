@@ -44,13 +44,15 @@ with paths relative to this checkout; --warnings adds warnings.
 Exit status: 0 no errors, 1 compile errors, 2 the check could not run (no
 integration worktree, no response files, no compiler).
 
-What it cannot see: it reuses the integration worktree's assembly definitions,
-packages, ProjectSettings defines and csc.rsp, so a change to an .asmdef's
-references or constraints, to Packages/ or to ProjectSettings is compiled with
-the old ones; a new assembly is reported as not checked until Unity has
-compiled it once; iOS-only code (UNITY_IOS) and IL post-processing are not
-covered, and a player built with Mono or for Linux is compiled as the macOS
-IL2CPP one (no first-party code tests UNITY_STANDALONE_LINUX).
+What it cannot see: it reuses the integration worktree's packages,
+ProjectSettings defines and csc.rsp, and an .asmdef's references to package or
+precompiled assemblies and its constraints, so a change to those, to Packages/
+or to ProjectSettings is compiled with the old ones (references between
+first-party assemblies are read from this checkout's .asmdef files); a new
+assembly is reported as not checked until Unity has compiled it once; iOS-only
+code (UNITY_IOS) and IL post-processing are not covered, and a player built
+with Mono or for Linux is compiled as the macOS IL2CPP one (no first-party code
+tests UNITY_STANDALONE_LINUX).
 """
 
 import argparse
@@ -205,13 +207,31 @@ def read_json(path):
 		fail(f"cannot read {path}: {error}")
 
 
+def asmdef_references(data, guids):
+	"""The assemblies an .asmdef references, GUID: ones resolved through their .meta.
+
+	An unresolved GUID names an assembly outside this checkout, such as a
+	package one; the integration worktree's response file already covers it.
+	"""
+	names = []
+	for reference in data.get("references") or []:
+		if reference.startswith("GUID:"):
+			name = guids.get(reference[len("GUID:"):])
+			if name is not None:
+				names.append(name)
+		else:
+			names.append(reference)
+	return names
+
+
 def assign_sources(root):
 	"""Which assembly each .cs file under Assets/ belongs to, by Unity's rules.
 
 	The nearest folder with an .asmdef or .asmref decides; otherwise the
 	predefined assemblies: Plugins, Standard Assets and Pro Standard Assets at
 	the top of Assets/ make firstpass, any folder named Editor makes -Editor.
-	Returns the sources per assembly name and the asmdef JSON per name.
+	Returns the sources per assembly name, the asmdef JSON per name, and the
+	first-party assemblies each asmdef references.
 	"""
 	assets = root / "Assets"
 	owner = {}
@@ -259,7 +279,8 @@ def assign_sources(root):
 			editor = any(part.lower() == "editor" for part in parts)
 			assembly = "Assembly-CSharp" + ("-Editor" if editor else "") + ("-firstpass" if firstpass else "")
 		sources.setdefault(assembly, []).append(relative.as_posix())
-	return sources, asmdefs
+	references = {name: asmdef_references(data, guids) for name, data in asmdefs.items()}
+	return sources, asmdefs, references
 
 
 def constraint_holds(constraint, defines):
@@ -307,21 +328,38 @@ def absolute(project, path):
 	return str(project / path)
 
 
-def plan_editor(project, rsps, sources, scratch):
+def add_first_party_references(name, references, compiled, present, deps, refs, out_dir):
+	"""Add a first-party reference this checkout's asmdef declares but the old command line may not.
+
+	The integration Editor wrote the response file before the asmdef gained the
+	reference, so compile against this run's output of the referenced assembly
+	instead of reporting the types it holds as missing.
+	"""
+	for dep in references.get(name, []):
+		if dep in compiled and dep not in present:
+			present.add(dep)
+			deps.append(dep)
+			refs.append(str(out_dir / f"{dep}.ref.dll"))
+
+
+def plan_editor(project, rsps, sources, references, scratch):
 	built = {name for name, rsp in rsps.items() if rsp.first_party() and sources.get(name)}
 	jobs = []
 	for name in sorted(built):
 		rsp = rsps[name]
 		refs, deps = [], []
+		present = set()
 		for ref in rsp.refs:
 			match = BEE_OUTPUT.match(ref)
 			if match and match.group("name") in rsps and rsps[match.group("name")].first_party():
 				dep = match.group("name")
+				present.add(dep)
 				if dep in built:
 					deps.append(dep)
 					refs.append(str(scratch / "editor" / f"{dep}.ref.dll"))
 				continue
 			refs.append(absolute(project, ref))
+		add_first_party_references(name, references, built, present, deps, refs, scratch / "editor")
 		jobs.append(Job("editor", name, render(rsp, scratch / "editor", rsp.defines, rsp.analyzers, refs, sources[name], project), deps))
 	return jobs
 
@@ -353,7 +391,7 @@ def player_config(defines):
 	return "+".join(("player", *defines))
 
 
-def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=()):
+def plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, extra_defines=()):
 	"""Player response files derived from the Editor ones, see the module docstring."""
 	config = player_config(extra_defines)
 	editor_template = editor_rsps["Assembly-CSharp"]
@@ -393,11 +431,13 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, ext
 	for name, (rsp, defines) in candidates.items():
 		analyzers = [a for a in rsp.analyzers if a not in editor_analyzers - player_analyzers] + sorted(player_analyzers - editor_analyzers)
 		refs, deps = [], []
+		present = set()
 		for ref in rsp.refs + player_only:
 			kind, key = ref_key(ref)
 			if (kind, key) in editor_only_keys:
 				continue
 			if kind == "bee" and key in first_party:
+				present.add(key)
 				if key in candidates:
 					deps.append(key)
 					refs.append(str(scratch / config / f"{key}.ref.dll"))
@@ -409,6 +449,7 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, ext
 					refs.append(str(player_file))
 				continue
 			refs.append(player_ref(absolute(project, ref)))
+		add_first_party_references(name, references, candidates, present, deps, refs, scratch / config)
 		jobs.append(Job(config, name, render(rsp, scratch / config, defines, analyzers, refs, sources[name], project), deps))
 	return jobs
 
@@ -533,7 +574,7 @@ def main():
 		fail(f"no Editor response files under {project}/Library/Bee/artifacts; let Unity compile the project once")
 	editor_rsps = load_rsps(editor_dag)
 	dotnet, csc = find_compiler(editor_rsps["Assembly-CSharp"])
-	sources, asmdefs = assign_sources(ROOT)
+	sources, asmdefs, references = assign_sources(ROOT)
 
 	known = {name for name, rsp in editor_rsps.items() if rsp.first_party()}
 	for name in sorted(set(sources) - known):
@@ -542,7 +583,7 @@ def main():
 	scratch = Path(f"/private/tmp/rs-compile-check-{os.getpid()}")
 	try:
 		(scratch / "editor").mkdir(parents=True)
-		jobs = plan_editor(project, editor_rsps, sources, scratch)
+		jobs = plan_editor(project, editor_rsps, sources, references, scratch)
 		if args.no_player:
 			pass
 		elif player_dag is None:
@@ -553,7 +594,7 @@ def main():
 				define_sets.append(tuple(sorted(set(args.define))))
 			for defines in define_sets:
 				(scratch / player_config(defines)).mkdir()
-				jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, defines)
+				jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, defines)
 		outputs = run_jobs(jobs, dotnet, csc, scratch, args.verbose)
 	finally:
 		shutil.rmtree(scratch, ignore_errors=True)

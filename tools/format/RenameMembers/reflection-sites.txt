@@ -64,3 +64,4 @@ SimWorld.EngineProperties(Component,Type)	type.GetProperties()	every public prop
 SimWorld.Member(object,string)	engine.GetProperty(name)	get(id, path) reads a public property of an engine type by the path segment; game-code properties are refused
 LevelBaker.Session.CopyFromTemplate(Component,params string[])	template.FindProperty(path)	Unity serialized property paths of the engine values level data sets (Transform, BoxCollider, Rigidbody, Behaviour, Camera, ParticleSystem), string constants at the callers in LevelBaker
 LevelBakeReport.DeepEqual(object,object,Transform,Transform,int)	a.GetType().GetFields()	the level baker compares two copies of a value field by field; looks no name up
+LegacyPartIdsTestSupport.CheckPartIds()	typeof(PartIds).GetFields()	test support: compares every PartIds field with the LegacyPartIds row of the same name

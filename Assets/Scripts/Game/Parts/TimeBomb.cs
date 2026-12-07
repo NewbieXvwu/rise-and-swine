@@ -154,7 +154,7 @@ namespace RiseAndSwine.Parts
 		{
 			Vector3 bombPosition = transform.position;
 			LevelManager.CameraLimits currentCameraLimits = WPFMonoBehaviour.levelManager.CurrentCameraLimits;
-			if (bombPosition.x > currentCameraLimits.topLeft.x + currentCameraLimits.size.x * 1.1f || bombPosition.x < currentCameraLimits.topLeft.x - currentCameraLimits.size.x * 0.1f)
+			if (bombPosition.x > currentCameraLimits.TopLeft.x + currentCameraLimits.Size.x * 1.1f || bombPosition.x < currentCameraLimits.TopLeft.x - currentCameraLimits.Size.x * 0.1f)
 			{
 				EventManager.Send<TimeBomb.BombOutOfBounds>(new TimeBomb.BombOutOfBounds());
 			}
