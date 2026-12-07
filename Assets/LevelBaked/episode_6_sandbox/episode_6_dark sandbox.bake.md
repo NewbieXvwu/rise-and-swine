@@ -5,7 +5,7 @@ Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do 
 - Loader: `Assets/Resources/levels/episode_6_sandbox/episode_6_dark sandbox_loader.prefab`
 - Level data: `Assets/BundledAssets/episode_sandbox_levels_2.unity3d/Episode_6_Dark Sandbox_data.bytes`
 - Prefab: `Assets/LevelBaked/episode_6_sandbox/episode_6_dark sandbox.prefab`
-- Assets/LevelBaked/episode_6_sandbox/episode_6_dark sandbox.prefab: 451 records (9 groups, 62 terrain, 23 with prefab overrides), 1297 values set, 30 skipped as in the game, 558994 bytes of terrain data, 26975 serialized properties and 96 members compared after saving, 0 failures
+- Assets/LevelBaked/episode_6_sandbox/episode_6_dark sandbox.prefab: 451 records (9 groups, 62 terrain, 23 with prefab overrides), 1297 values set, 30 skipped as in the game, 558994 bytes of terrain data, 26676 serialized properties and 96 members compared after saving, 0 failures
 
 ## Result
 

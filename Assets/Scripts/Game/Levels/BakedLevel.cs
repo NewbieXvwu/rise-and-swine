@@ -128,14 +128,11 @@ namespace RiseAndSwine.Levels
 			// the same point, not before the copy wakes.
 			public List<EngineValue> LevelValues = new List<EngineValue>();
 
-			// The record's local place once the binary loader had placed it and
-			// set its engine values, as the bake saw it. BakedLevelLoader requires
-			// its copy to end there, bit for bit.
-			public Vector3 FinalPosition;
-
-			public Quaternion FinalRotation = Quaternion.identity;
-
-			public Vector3 FinalScale = Vector3.one;
+			// No final place is kept: placing a record goes through native
+			// rotation math whose last bit differs between machines (Apple
+			// Silicon and x64 Linux), so a place baked on one is not where
+			// another's loader puts it. The parity tests load each level both
+			// ways on the same machine instead (PhysicsReplayTests).
 		}
 
 		// A terrain record's section of Terrain: from Start up to End, and the

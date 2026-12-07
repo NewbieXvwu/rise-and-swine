@@ -5,7 +5,7 @@ Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do 
 - Loader: `Assets/Resources/levels/episode_race/level_race_04_loader.prefab`
 - Level data: `Assets/BundledAssets/episode_race_levels.unity3d/Level_Race_04_data.bytes`
 - Prefab: `Assets/LevelBaked/episode_race/level_race_04.prefab`
-- Assets/LevelBaked/episode_race/level_race_04.prefab: 109 records (3 groups, 5 terrain, 4 with prefab overrides), 146 values set, 8 skipped as in the game, 61927 bytes of terrain data, 3067 serialized properties and 28 members compared after saving, 0 failures
+- Assets/LevelBaked/episode_race/level_race_04.prefab: 109 records (3 groups, 5 terrain, 4 with prefab overrides), 146 values set, 8 skipped as in the game, 61927 bytes of terrain data, 3015 serialized properties and 28 members compared after saving, 0 failures
 
 ## Result
 
