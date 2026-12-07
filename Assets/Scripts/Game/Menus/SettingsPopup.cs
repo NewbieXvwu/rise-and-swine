@@ -10,6 +10,14 @@ namespace RiseAndSwine.Menus
 {
 	public class SettingsPopup : TextDialog
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SettingsPopup.AnyOpen = false;
+			SettingsPopup.s_optionsBubbleShowed = false;
+		}
+
 		// Lets the desktop settings panel show its entry button while this popup is up.
 		public static bool AnyOpen { get; private set; }
 

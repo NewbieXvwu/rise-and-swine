@@ -12,6 +12,15 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateSlots : MonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LootCrateSlots.SlotsAvailable = 0;
+			LootCrateSlots.s_overflowCrateType = LootCrateType.None;
+			LootCrateSlots.s_instance = null;
+		}
+
 		public static int SlotsAvailable { get; private set; }
 
 		private void Awake()

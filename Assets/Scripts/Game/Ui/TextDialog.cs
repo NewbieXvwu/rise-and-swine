@@ -318,6 +318,13 @@ namespace RiseAndSwine.Ui
 
 		protected bool isOpened;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			TextDialog.s_dialogOpen = false;
+		}
+
 		protected static bool s_dialogOpen;
 
 		public delegate void OnClose();

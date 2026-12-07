@@ -100,6 +100,8 @@ internal static class SelfTest
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
 
+			CheckStaticState(fixture, failures);
+
 			var mathProbe = Path.Combine(fixture, ProbeFolder, "SelfTestMathProbe.cs");
 			CheckClean(
 				fixture,
@@ -587,7 +589,9 @@ internal static class SelfTest
 				"alias a static field",
 				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic static float Value;\n"),
 				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has [LevelDataName] but is static");
+				"SelfTestAliasBase.Value has [LevelDataName] but is static",
+				// and, being mutable, has no reset (StaticStateChecks)
+				"SelfTestAliasBase.Value is mutable static state");
 
 			Check(
 				fixture,
@@ -1503,7 +1507,7 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"nest a type that names BasePart.PartType in a boundary type",
-				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly BasePart.PartType s_type;\n\t}\n"),
 				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
@@ -1713,7 +1717,11 @@ internal static class SelfTest
 					Replace(Script(fixture, "CompactEpisodeTarget.cs"), "SettingsKeys.CurrentSandboxEpisodeIndex", "CompactEpisodeSelector.SandboxEpisodeKey");
 				},
 				Restorer(compactEpisodeSelector, Script(fixture, "CompactEpisodeTarget.cs")),
-				"usersettings string \"CurrentSandboxSelection\" is new");
+				"usersettings string \"CurrentSandboxSelection\" is new",
+				// a mutable static with no reset, and a static constructor in a type
+				// whose statics are reset (StaticStateChecks)
+				"CompactEpisodeSelector.SandboxEpisodeKey is mutable static state",
+				"CompactEpisodeSelector has a reset");
 
 			Check(
 				fixture,
@@ -3149,6 +3157,139 @@ internal static class SelfTest
 		}
 	}
 
+	// Static state must be reset when Play mode starts, or listed with a
+	// reason (StaticStateChecks); a reset must put back exactly what the type
+	// initializer set, and must not run any other initializer early.
+	private static void CheckStaticState(string fixture, List<string> failures)
+	{
+		var probe = Path.Combine(fixture, ProbeFolder, "SelfTestStaticProbe.cs");
+		var list = Path.Combine(fixture, StaticStateChecks.ListPath);
+		var restoreList = Restorer(list);
+		void Write(string code) => File.WriteAllText(probe, "using UnityEngine;\n" + code, new UTF8Encoding(false));
+		const string Reset = "\t[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]\n\tprivate static void ResetStatics()\n\t{\n";
+
+		Check(
+			fixture,
+			failures,
+			"declare mutable static state without a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n\tprivate static int s_count;\n\tpublic static event System.Action Changed;\n\tpublic static bool Ready { get; set; }\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestStaticProbe.s_count is mutable static state that survives Play mode",
+			"SelfTestStaticProbe.Changed is mutable static state that survives Play mode",
+			"SelfTestStaticProbe.Ready is mutable static state that survives Play mode");
+		CheckClean(
+			fixture,
+			failures,
+			"reset static state to what the type initializer set",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset
+				+ "\t\tSelfTestStaticProbe.s_count = 3;\n\t\ts_name = null;\n\t\ts_items.Clear();\n\t\ts_offset = default;\n\t\tChanged = null;\n\t\tReady = false;\n"
+				+ "\t\tUnityEngine.Application.quitting -= OnQuit;\n\t\tUnityEngine.Application.quitting += OnQuit;\n\t}\n\n"
+				+ "\tprivate static void OnQuit()\n\t{\n\t}\n\n"
+				+ "\tprivate static int s_count = 3;\n\tprivate static string s_name;\n\tprivate static Vector3 s_offset;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>();\n"
+				+ "\tprivate static readonly System.Func<int> s_factory = () => 4;\n"
+				+ "\tprivate static readonly Color s_color = new Color(1f, 0f, 0f, 1f);\n"
+				+ "\tpublic static event System.Action Changed;\n\tpublic static bool Ready { get; set; }\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => SelfTestStaticGeneric<T>.s_value = default);\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe));
+		Check(
+			fixture,
+			failures,
+			"reset static state to something the type initializer did not set",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 4;\n\t\ts_name = \"\";\n\t\ts_items.Clear();\n\t}\n\n"
+				+ "\tprivate static int s_count = 3;\n\tprivate static string s_name;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int> { 1 };\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => { s_flag = true; });\n\t}\n\n\tprivate static bool s_flag;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_count assigns 4, but the initializer is 3",
+			"the reset of SelfTestStaticProbe.s_name assigns \"\", but the member has no initializer",
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"the reset of SelfTestStaticGeneric<T>.s_flag assigns true, but the member has no initializer");
+		Check(
+			fixture,
+			failures,
+			"clear a pre-filled collection and run startup code in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_items.Clear();\n\t\tSystem.Console.WriteLine(\"started\");\n"
+				+ "\t\tif (s_count > 0)\n\t\t{\n\t\t\ts_count = 0;\n\t\t}\n\t\ts_count = 0;\n\t}\n\n"
+				+ "\tprivate static int s_count;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>(new[] { 1 });\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n\t\tSystem.Console.WriteLine(\"initialized\");\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"ResetStatics resets static state, so it may only put members back",
+			"System.Console.WriteLine(\"started\"); would change a startup",
+			"if (s_count > 0)",
+			// the write inside the condition is not a reset either
+			"the subsystem registration method ResetStatics writes SelfTestStaticProbe.s_count",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"subscribe and register through factory calls in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n"
+				+ "\t\tApplication.quitting -= CreateHandler();\n\t\tApplication.quitting += CreateHandler();\n\t}\n\n"
+				+ "\tpublic static System.Action CreateHandler()\n\t{\n\t\treturn () => { };\n\t}\n\n\tpublic static int s_count;\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(SelfTestStaticProbe.CreateHandler());\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"ResetStatics resets static state, so it may only put members back",
+			"Application.quitting -= CreateHandler(); would change a startup",
+			"Application.quitting += CreateHandler(); would change a startup",
+			"ResetStatics subscribes CreateHandler(), which is not a method, to Application.quitting",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"reset a type whose static initializer calls code",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n\t}\n\n\tprivate static int s_count;\n"
+				+ "\tprivate static readonly string s_path = System.IO.Path.GetTempPath();\n}\n\n"
+				+ "public class SelfTestStaticOuter\n{\n\tpublic class Inner\n\t{\n\t\tstatic Inner()\n\t\t{\n\t\t}\n\n\t\tpublic static int Count;\n\t}\n\n"
+				+ Reset + "\t\tInner.Count = 0;\n\t}\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestStaticProbe has a reset",
+			"does more than build a value",
+			"SelfTestStaticOuter+Inner has SelfTestStaticOuter+Inner.Count reset",
+			"but it has a static constructor");
+		Check(
+			fixture,
+			failures,
+			"subscribe to an engine event on every Play mode entry",
+			() => Write("public class SelfTestStaticProbe\n{\n\t[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\n\tprivate static void Hook()\n\t{\n"
+				+ "\t\tApplication.quitting += () => { };\n\t\tApplication.quitting += OnQuit;\n\t\tApplication.quitting -= OnQuit;\n\t}\n\n"
+				+ "\tprivate static void OnQuit()\n\t{\n\t}\n}\n"),
+			() => File.Delete(probe),
+			"Hook subscribes a lambda to Application.quitting",
+			"Hook adds OnQuit to Application.quitting on every Play mode entry; remove it first");
+		Check(
+			fixture,
+			failures,
+			"write a reset member before the resets run",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n\t}\n\n"
+				+ "\t[UnityEditor.InitializeOnLoadMethod]\n\tprivate static void Load()\n\t{\n\t\ts_count = 2;\n\t}\n\n\tprivate static int s_count;\n}\n"),
+			() => File.Delete(probe),
+			"the Editor load hook Load writes SelfTestStaticProbe.s_count, which is reset when Play mode starts");
+		Check(
+			fixture,
+			failures,
+			"write a member the static state list calls const, and list a member that does not exist",
+			() =>
+			{
+				Write("public class SelfTestStaticProbe\n{\n\tpublic static void Set()\n\t{\n\t\ts_table = null;\n\t}\n\n\tprivate static int[] s_table = { 1 };\n}\n");
+				File.AppendAllText(list, "\n[" + ProbeFolder + "/SelfTestStaticProbe.cs]\nSelfTestStaticProbe.s_table\tconst\tA table.\nSelfTestStaticProbe.s_gone\tcache\tGone.\n");
+			},
+			() =>
+			{
+				File.Delete(probe);
+				restoreList();
+			},
+			"writes SelfTestStaticProbe.s_table, which " + StaticStateChecks.ListPath,
+			"declares no mutable static member SelfTestStaticProbe.s_gone");
+	}
+
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
 	private static void CheckClean(
@@ -3891,6 +4032,7 @@ internal static class SelfTest
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

@@ -92,6 +92,31 @@ namespace RiseAndSwine.TestSupport
 			(PartIds.Sandbag, 7, -3),
 		};
 
+		// Without a domain reload, put back what the type initializer set. The
+		// blueprint above reads PartIds, so the reset is registered once this
+		// type is initialized instead of initializing it when Play mode starts.
+		static BalloonSandbagSampleTestSupport()
+		{
+			StaticState.ResetOnPlay(() =>
+			{
+				s_runner = null;
+				s_active = false;
+				s_previousMute = false;
+				s_previousSilentMode = false;
+				s_previousProfile = null;
+				s_previousSkipLogin = false;
+				s_previousAutoSave = false;
+				s_previousProgress = null;
+				s_previousPlayer = null;
+				s_previousAttemptSeed = null;
+				s_previousRandom = default;
+				s_onSceneLoaded = null;
+				Finished = false;
+				Failure = null;
+				Sample = null;
+			});
+		}
+
 		private static Runner s_runner;
 		private static bool s_active;
 		private static bool s_previousMute;
