@@ -562,7 +562,7 @@ One serial mechanical pass puts every first-party file under `Assets/Scripts`
 in its final folder and namespace, so the later asmdef split only adds
 `.asmdef` files. The decision, the namespace map, the names-are-data audit and
 the prerequisites are in
-`.agents/notes/proposed/architecture/2026-12-04-folders-and-namespaces.md`.
+`.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md`.
 Third-party code stays where it is and is never edited.
 
 ### 1. The layout
@@ -645,7 +645,7 @@ record its hash in `.git-blame-ignore-revs`. Reviewers rerunning `apply`
 compare everything but the new folders' GUIDs.
 
 The rewrite commit also regenerates the shrink-only style baseline
-(`tools/namecheck/known-style-debt.txt`, keyed by path and category) with
+(`tools/namecheck/style-debt/`, one file per source path) with
 `NameCheck --write-style-baseline`: a moved file's debt otherwise shows up as
 growth under its new path.
 

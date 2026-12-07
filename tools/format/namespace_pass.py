@@ -7,7 +7,7 @@ Usage:
 
 Run it alone, on a branch made from a fresh origin/main with nothing else
 in flight (the runbook is in
-.agents/notes/proposed/architecture/2026-12-04-folders-and-namespaces.md).
+.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md).
 It needs a clean checkout and a compile-input snapshot: HEAD's own, or one
 from HEAD's first-parent history when HEAD has the same packages, settings,
 assembly definitions and C# file list (only C# contents differ). When there
@@ -56,7 +56,7 @@ from run_format import find_dotnet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 LAYOUT = "tools/format/namespaces/layout.json"
-BASELINE = "tools/namecheck/known-style-debt.txt"
+BASELINE = "tools/namecheck/style-debt"
 BLAME_IGNORE = ".git-blame-ignore-revs"
 PLAYER_DAG = "200000P"
 MOVES_MESSAGE = "Move the first-party scripts to their namespace folders"
@@ -68,9 +68,8 @@ BLAME_MESSAGE = "Ignore the namespace pass in git blame"
 # inputs of landed passes, and their self-tests and comments use real paths
 # as examples of a layout; the baseline is regenerated. The C# that Unity compiles is
 # NamespacePass's (its audit lists the path literals there).
-TEXT_EXCLUDED_PREFIXES = ("docs/", ".agents/", "tools/format/")
+TEXT_EXCLUDED_PREFIXES = ("docs/", ".agents/", "tools/format/", BASELINE + "/")
 TEXT_EXCLUDED_SUFFIXES = (".md", ".meta")
-TEXT_EXCLUDED_FILES = {BASELINE}
 # Written sorted by LevelBaker.WriteInputs (ordinal, after a two-line header);
 # a moved path is put where BakeAll would write it.
 SORTED_LISTS = {"tools/ci/level-bake-inputs.txt"}
@@ -176,19 +175,48 @@ def build(dotnet, project):
     return os.path.join(ROOT, os.path.dirname(project), "bin", "Release", "net8.0", name + ".dll")
 
 
-def read_baseline(text):
+def read_baseline(files):
+    """The style baseline's rows by (source path, category), from its files
+    by repository path: tools/namecheck/style-debt/<source path>.txt holds
+    one source file's `category|count` rows (StyleChecks.cs)."""
     rows = {}
-    for line in text.splitlines():
-        if line and not line.startswith("#"):
-            path, category, count = line.split("|")
+    prefix = BASELINE + "/Assets/"
+    for name, text in files.items():
+        if not name.startswith(prefix):
+            continue
+        path = name[len(BASELINE) + 1:-len(".txt")]
+        for line in text.splitlines():
+            category, count = line.split("|")
             rows[(path, category)] = int(count)
     return rows
+
+
+def baseline_files(ref=None):
+    """The baseline's files at a commit, or in the working tree without one."""
+    if ref is None:
+        files = {}
+        for directory, _, names in os.walk(os.path.join(ROOT, BASELINE)):
+            for name in names:
+                path = os.path.join(directory, name)
+                with open(path, encoding="utf-8") as f:
+                    files[os.path.relpath(path, ROOT).replace(os.sep, "/")] = f.read()
+        return files
+    names = [n for n in git("ls-tree", "-r", "-z", "--name-only", ref, "--", BASELINE).split("\0") if n]
+    batch = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True, check=True,
+                           input="".join(f"{ref}:{n}\n" for n in names).encode()).stdout
+    files, offset = {}, 0
+    for name in names:
+        end = batch.index(b"\n", offset)
+        size = int(batch[offset:end].split()[2])
+        files[name] = batch[end + 1:end + 1 + size].decode("utf-8")
+        offset = end + 1 + size + 1
+    return files
 
 
 def tracked_text_files():
     for path in git("ls-files", "-z").split("\0"):
         if (not path or path.startswith(TEXT_EXCLUDED_PREFIXES) or path.endswith(TEXT_EXCLUDED_SUFFIXES)
-                or path in TEXT_EXCLUDED_FILES or path.startswith("Assets/") and path.endswith(".cs")):
+                or path.startswith("Assets/") and path.endswith(".cs")):
             continue
         full = os.path.join(ROOT, path)
         if not os.path.isfile(full) or os.path.islink(full):
@@ -447,9 +475,13 @@ def self_test():
         body = lines[nodes[key].line - 1].lstrip(" ")
         if (body[2:] if body.startswith("- ") else body) != f"{key}: {value}":
             failures.append(f"the parser's line for {key} is not `{key}: {value}`")
+    baseline = {f"{BASELINE}/categories.txt": "# header\nfield-name\n",
+                f"{BASELINE}/Assets/Scripts/A.cs.txt": "field-name|2\nmagic-number|1\n"}
+    if read_baseline(baseline) != {("Assets/Scripts/A.cs", "field-name"): 2, ("Assets/Scripts/A.cs", "magic-number"): 1}:
+        failures.append(f"the baseline's rows are not read from its per-file layout: {read_baseline(baseline)}")
     for failure in failures:
         print("FAIL " + failure)
-    print("namespace_pass self-test " + ("failed." if failures else f"passed ({len(cases) + 2} cases)."))
+    print("namespace_pass self-test " + ("failed." if failures else f"passed ({len(cases) + 3} cases)."))
     return 1 if failures else 0
 
 
@@ -468,7 +500,7 @@ def main():
     inputs = snapshot()
     dotnet = find_dotnet()
     dlls = {name: build(dotnet, project) for name, project in TOOLS.items()}
-    base_rows = read_baseline(git("show", f"{base}:{BASELINE}"))
+    base_rows = read_baseline(baseline_files(base))
     inventory_before = inventory_report()
 
     map_path = os.path.join(args.work, "namespace-map.json")
@@ -498,8 +530,7 @@ def main():
     print("\n".join(assets), flush=True)
     if run([dotnet, dlls["NameCheck"], "--root", ROOT, "--write-style-baseline", "--style-base", base]) != 0:
         fail("NameCheck --write-style-baseline failed: a style count grew")
-    with open(os.path.join(ROOT, BASELINE), encoding="utf-8") as f:
-        rows = read_baseline(f.read())
+    rows = read_baseline(baseline_files())
 
     before, after = totals(base_rows), totals(rows)
     summary = ["Style baseline totals (category: before -> after):"]

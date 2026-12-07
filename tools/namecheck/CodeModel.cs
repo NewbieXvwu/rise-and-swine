@@ -33,9 +33,11 @@ internal sealed class ModelField
 	public ModelType? DeclaringType { get; init; }
 	public TypeSyntax? TypeSyntax { get; init; }
 
-	public bool IsSerializedField =>
-		!IsStatic && !IsConst && !IsReadOnly && !HasNonSerialized &&
-		(Access == "public" || HasSerializeField);
+	public bool IsSerializedField => IsSerialized(IsStatic, IsConst, IsReadOnly, HasNonSerialized, Access == "public", HasSerializeField);
+
+	/// <summary>Unity's rule for a field it serializes; the modding API snapshot uses it too.</summary>
+	public static bool IsSerialized(bool isStatic, bool isConst, bool isReadOnly, bool nonSerialized, bool isPublic, bool serializeField) =>
+		!isStatic && !isConst && !isReadOnly && !nonSerialized && (isPublic || serializeField);
 }
 
 internal sealed class ModelProperty
@@ -196,7 +198,7 @@ internal sealed class CodeModel
 				continue;
 			}
 
-			trees.Add(CSharpSyntaxTree.ParseText(text, options, path: file));
+			trees.Add(Sources.Parse(text, options, file));
 		}
 
 		// Only used to bind [LevelDataName]: the game does not compile without

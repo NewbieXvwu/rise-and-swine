@@ -25,7 +25,7 @@ public sealed class DisableAfterAnimationTests
 			rewardPlayback.AddClip(shared, "LevelCompleteUnlockPartAnimation");
 			var target = new GameObject("Target");
 			target.transform.SetParent(reward.transform);
-			System.Type type = System.Type.GetType("DisableAfterAnimation, Assembly-CSharp", throwOnError: true);
+			System.Type type = System.Type.GetType("RiseAndSwine.Presentation.DisableAfterAnimation, Assembly-CSharp", throwOnError: true);
 			Component disable = reward.AddComponent(type);
 			using (var serialized = new SerializedObject(disable))
 			{
@@ -58,7 +58,7 @@ public sealed class DisableAfterAnimationTests
 		clip.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 1f));
 		try
 		{
-			System.Type type = System.Type.GetType("ButtonLock, Assembly-CSharp", throwOnError: true);
+			System.Type type = System.Type.GetType("RiseAndSwine.Ui.ButtonLock, Assembly-CSharp", throwOnError: true);
 			Component buttonLock = root.AddComponent(type);
 			AnimationPlayback playback = root.AddComponent<AnimationPlayback>();
 			playback.AddClip(clip, "Lock");

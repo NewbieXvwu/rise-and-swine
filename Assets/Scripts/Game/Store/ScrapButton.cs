@@ -1,0 +1,122 @@
+﻿using System;
+using RiseAndSwine.Core;
+using RiseAndSwine.Menus;
+using RiseAndSwine.Rewards;
+using RiseAndSwine.Saves;
+using UnityEngine;
+
+namespace RiseAndSwine.Store
+{
+	public class ScrapButton : SoftCurrencyButton
+	{
+		public static ScrapButton Instance
+		{
+			get
+			{
+				return ScrapButton.instance;
+			}
+		}
+
+		protected override void ButtonAwake()
+		{
+			ScrapButton.instance = this;
+			if (!Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+			{
+				if (Singleton<DoubleRewardManager>.Instance.HasDoubleReward)
+				{
+					OnGainedDoubleReward();
+				}
+				else
+				{
+					OnDoubleRewardEnded();
+				}
+			}
+		}
+
+		private void OnDestroy()
+		{
+			if (Singleton<DoubleRewardManager>.IsInstantiated())
+			{
+				DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
+				doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
+			}
+		}
+
+		protected override void ButtonEnabled()
+		{
+			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+			UpdateCount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			UpdateAmount(true);
+		}
+
+		protected override void ButtonDisabled()
+		{
+			EventManager.Disconnect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
+		}
+
+		protected override int GetCurrencyCount()
+		{
+			return GameProgress.ScrapCount() - scrapCountInsideMachine;
+		}
+
+		public override AudioSource[] GetHitSounds()
+		{
+			return WPFMonoBehaviour.gameData.commonAudioCollection.nutHit;
+		}
+
+		public override AudioSource[] GetFlySounds()
+		{
+			return WPFMonoBehaviour.gameData.commonAudioCollection.nutFly;
+		}
+
+		protected override AudioSource GetLoopSound()
+		{
+			return null;
+		}
+
+		protected override void OnUpdate()
+		{
+		}
+
+		private void OnCraftingMachineEvent(WorkshopMenu.CraftingMachineEvent data)
+		{
+			WorkshopMenu.CraftingMachineAction action = data.action;
+			if (action == WorkshopMenu.CraftingMachineAction.RemoveScrap || action == WorkshopMenu.CraftingMachineAction.AddScrap || action == WorkshopMenu.CraftingMachineAction.ResetScrap)
+			{
+				UpdateCount(data.scrapAmountInMachine);
+			}
+		}
+
+		private void UpdateCount(int insideMachineAmount)
+		{
+			scrapCountInsideMachine = insideMachineAmount;
+			UpdateAmount(false);
+		}
+
+		public void OpenWorkshop()
+		{
+		}
+
+		private void OnDoubleRewardEnded()
+		{
+			DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
+			doubleRewardManager.OnRewardClaimed += new Action(OnGainedDoubleReward);
+		}
+
+		private void OnGainedDoubleReward()
+		{
+			DoubleRewardManager doubleRewardManager = Singleton<DoubleRewardManager>.Instance;
+			doubleRewardManager.OnRewardClaimed -= new Action(OnGainedDoubleReward);
+		}
+
+		[SerializeField]
+		private float doubleRewardedPosition;
+
+		[SerializeField]
+		private float regularPosition;
+
+		protected static ScrapButton instance;
+
+		private int scrapCountInsideMachine;
+	}
+}

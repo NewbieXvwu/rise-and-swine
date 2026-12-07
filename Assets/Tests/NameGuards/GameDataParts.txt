@@ -1,0 +1,294 @@
+# GameData.asset's part lists, in order. Read by GameDataPartsTests.
+# m_parts <prefab> <part type>: lookups take the first prefab of a type, and
+#   the order is the order of every random part draw (resource IDs note, I2).
+# custom <part type> <customPartIndex> <prefab>: a skin's position in its
+#   PartList is saved (customPartIndex in contraption XML, LastUsed_ in
+#   Settings.xml), so reordering a list changes every saved skin.
+# Change this file only together with a deliberate change of GameData.asset.
+m_parts Part_CartWheel_01_SET CartWheel
+m_parts Part_Bellows_01_SET Bellows
+m_parts Part_NormalWheel_01_SET NormalWheel
+m_parts Part_Fan_01_SET Fan
+m_parts Part_WoodenFrame_01_SET WoodenFrame
+m_parts Part_Balloon_01_SET Balloon
+m_parts Part_Balloons2_01_SET Balloons2
+m_parts Part_Balloons3_01_SET Balloons3
+m_parts Part_Sandbag_01_SET Sandbag
+m_parts Part_Sandbags2_01_SET Sandbag2
+m_parts Part_Sandbags3_01_SET Sandbag3
+m_parts Part_Pig_01_SET Pig
+m_parts Part_PlanePropeller_01_SET Propeller
+m_parts Part_WoodenTail_01_SET Tailplane
+m_parts Part_WoodenWings_01_SET Wings
+m_parts Part_TNT_01_SET TNT
+m_parts Part_Rocket_01_SET Rocket
+m_parts Part_MetalFrame_01_SET MetalFrame
+m_parts Part_SmallWheel_01_SET SmallWheel
+m_parts Part_MetalWings_01_SET MetalWing
+m_parts Part_MetalTail_01_SET MetalTail
+m_parts Part_Rotor_01_SET Rotor
+m_parts Part_MotorWheel_01_SET MotorWheel
+m_parts Part_EngineSmall_01_SET EngineSmall
+m_parts Part_Engine_01_SET Engine
+m_parts Part_EngineBig_01_SET EngineBig
+m_parts Part_Spring_01_SET Spring
+m_parts Part_Umbrella_01_SET Umbrella
+m_parts Part_CokeBottle_01_SET CokeBottle
+m_parts Part_SodaBottle_01_SET SodaBottle
+m_parts Part_RedRocket_01_SET RedRocket
+m_parts Part_KingPig_01_SET KingPig
+m_parts Part_PoweredUmbrella_01_SET PoweredUmbrella
+m_parts Part_Rope_01_SET Rope
+m_parts Part_Egg_01_SET Egg
+m_parts Part_Obsolete_01_SET ObsoleteWheel
+m_parts Part_SpringBoxingGlove_01_SET SpringBoxingGlove
+m_parts Part_StickyWheel_01_SET StickyWheel
+m_parts Part_GrapplingHook_01_SET GrapplingHook
+m_parts Part_Pumpkin_01_SET Pumpkin
+m_parts Part_Kicker Kicker
+m_parts Part_Gearbox_01_SET Gearbox
+m_parts Part_GoldenPig_01_SET GoldenPig
+m_parts Part_PointLight_01_SET PointLight
+m_parts Part_SpotLight_01_SET SpotLight
+m_parts Part_TimeBomb_01_SET TimeBomb
+custom CartWheel 1 Part_CartWheel_02_SET
+custom CartWheel 2 Part_CartWheel_03_SET
+custom CartWheel 3 Part_CartWheel_04_SET
+custom CartWheel 4 Part_CartWheel_05_SET
+custom CartWheel 5 Part_CartWheel_06_SET
+custom CartWheel 6 Part_CartWheel_07_SET
+custom CartWheel 7 Part_CartWheel_08_SET
+custom CartWheel 8 Part_CartWheel_09_SET
+custom CartWheel 9 Part_CartWheel_10_SET
+custom CartWheel 10 Part_CartWheel_11_SET
+custom Balloon 1 Part_Balloon_02_SET
+custom Balloon 2 Part_Balloon_03_SET
+custom Balloon 3 Part_Balloon_04_SET
+custom Balloon 4 Part_Balloon_05_SET
+custom Balloon 5 Part_Balloon_06_SET
+custom Balloon 6 Part_Balloon_07_SET
+custom Balloon 7 Part_Balloon_08_SET
+custom Balloons2 1 Part_Balloons2_02_SET
+custom Balloons2 2 Part_Balloons2_03_SET
+custom Balloons2 3 Part_Balloons2_04_SET
+custom Balloons2 4 Part_Balloons2_05_SET
+custom Balloons2 5 Part_Balloons2_06_SET
+custom Balloons2 6 Part_Balloons2_07_SET
+custom Balloons2 7 Part_Balloons2_08_SET
+custom WoodenFrame 1 Part_WoodenFrame_02_SET
+custom WoodenFrame 2 Part_WoodenFrame_03_SET
+custom WoodenFrame 3 Part_WoodenFrame_04_SET
+custom WoodenFrame 4 Part_WoodenFrame_05_SET
+custom WoodenFrame 5 Part_WoodenFrame_06_SET
+custom WoodenFrame 6 Part_WoodenFrame_07_SET
+custom WoodenFrame 7 Part_WoodenFrame_08_SET
+custom WoodenFrame 8 Part_WoodenFrame_09_SET
+custom WoodenFrame 9 Part_WoodenFrame_10_SET
+custom Fan 1 Part_Fan_02_SET
+custom Fan 2 Part_Fan_03_SET
+custom Fan 3 Part_Fan_04_SET
+custom Fan 4 Part_Fan_05_SET
+custom Fan 5 Part_Fan_06_SET
+custom Bellows 1 Part_Bellows_02_SET
+custom Bellows 2 Part_Bellows_03_SET
+custom Bellows 3 Part_Bellows_04_SET
+custom Bellows 4 Part_Bellows_05_SET
+custom Bellows 5 Part_Bellows_06_SET
+custom Bellows 6 Part_Bellows_07_SET
+custom Bellows 7 Part_Bellows_08_SET
+custom Sandbag 1 Part_Sandbag_02_SET
+custom Sandbag 2 Part_Sandbag_03_SET
+custom Sandbag 3 Part_Sandbag_04_SET
+custom Sandbag 4 Part_Sandbag_05_SET
+custom Sandbag 5 Part_Sandbag_06_SET
+custom Sandbag2 1 Part_Sandbags2_02_SET
+custom Sandbag2 2 Part_Sandbags2_03_SET
+custom Sandbag2 3 Part_Sandbags2_04_SET
+custom Sandbag3 1 Part_Sandbags3_02_SET
+custom Sandbag3 2 Part_Sandbags3_03_SET
+custom Sandbag3 3 Part_Sandbags3_04_SET
+custom Propeller 1 Part_PlanePropeller_02_SET
+custom Propeller 2 Part_PlanePropeller_03_SET
+custom Propeller 3 Part_PlanePropeller_04_SET
+custom Propeller 4 Part_PlanePropeller_05_SET
+custom Propeller 5 Part_PlanePropeller_06_SET
+custom Propeller 6 Part_PlanePropeller_07_SET
+custom Propeller 7 Part_PlanePropeller_08_SET
+custom Propeller 8 Part_PlanePropeller_09_SET
+custom Propeller 9 Part_PlanePropeller_10_SET
+custom Wings 1 Part_WoodenWings_02_SET
+custom Wings 2 Part_WoodenWings_03_SET
+custom Wings 3 Part_WoodenWings_04_SET
+custom Wings 4 Part_WoodenWings_05_SET
+custom Tailplane 1 Part_WoodenTail_02_SET
+custom Tailplane 2 Part_WoodenTail_03_SET
+custom Tailplane 3 Part_WoodenTail_04_SET
+custom Engine 1 Part_Engine_02_SET
+custom Engine 2 Part_Engine_03_SET
+custom Engine 3 Part_Engine_04_SET
+custom Engine 4 Part_Engine_05_SET
+custom Engine 5 Part_Engine_06_SET
+custom Engine 6 Part_Engine_07_SET
+custom Rocket 1 Part_Rocket_02_SET
+custom Rocket 2 Part_Rocket_03_SET
+custom Rocket 3 Part_Rocket_04_SET
+custom MetalFrame 1 Part_MetalFrame_02_SET
+custom MetalFrame 2 Part_MetalFrame_03_SET
+custom MetalFrame 3 Part_MetalFrame_04_SET
+custom MetalFrame 4 Part_MetalFrame_05_SET
+custom MetalFrame 5 Part_MetalFrame_06_SET
+custom MetalFrame 6 Part_MetalFrame_07_SET
+custom MetalFrame 7 Part_MetalFrame_08_SET
+custom MetalFrame 8 Part_MetalFrame_09_SET
+custom MetalFrame 9 Part_MetalFrame_10_SET
+custom MetalFrame 10 Part_MetalFrame_11_SET
+custom MetalFrame 11 Part_MetalFrame_12_SET
+custom SmallWheel 1 Part_SmallWheel_02_SET
+custom SmallWheel 2 Part_SmallWheel_03_SET
+custom SmallWheel 3 Part_SmallWheel_04_SET
+custom SmallWheel 4 Part_SmallWheel_05_SET
+custom SmallWheel 5 Part_SmallWheel_06_SET
+custom SmallWheel 6 Part_SmallWheel_07_SET
+custom SmallWheel 7 Part_SmallWheel_08_SET
+custom MetalWing 1 Part_MetalWings_02_SET
+custom MetalWing 2 Part_MetalWings_03_SET
+custom MetalWing 3 Part_MetalWings_04_SET
+custom MetalTail 1 Part_MetalTail_02_SET
+custom MetalTail 2 Part_MetalTail_03_SET
+custom MetalTail 3 Part_MetalTail_04_SET
+custom Rotor 1 Part_Rotor_02_SET
+custom Rotor 2 Part_Rotor_03_SET
+custom Rotor 3 Part_Rotor_04_SET
+custom Rotor 4 Part_Rotor_05_SET
+custom Rotor 5 Part_Rotor_06_SET
+custom Rotor 6 Part_Rotor_07_SET
+custom Rotor 7 Part_Rotor_08_SET
+custom Rotor 8 Part_Rotor_09_SET
+custom Rotor 9 Part_Rotor_10_SET
+custom MotorWheel 1 Part_MotorWheel_02_SET
+custom MotorWheel 2 Part_MotorWheel_03_SET
+custom MotorWheel 3 Part_MotorWheel_04_SET
+custom MotorWheel 4 Part_MotorWheel_05_SET
+custom MotorWheel 5 Part_MotorWheel_06_SET
+custom MotorWheel 6 Part_MotorWheel_07_SET
+custom TNT 1 Part_TNT_02_SET
+custom TNT 2 Part_TNT_03_SET
+custom TNT 3 Part_TNT_04_SET
+custom TNT 4 Part_TNT_05_SET
+custom TNT 5 Part_TNT_06_SET
+custom EngineSmall 1 Part_EngineSmall_02_SET
+custom EngineSmall 2 Part_EngineSmall_03_SET
+custom EngineSmall 3 Part_EngineSmall_04_SET
+custom EngineSmall 4 Part_EngineSmall_05_SET
+custom EngineSmall 5 Part_EngineSmall_06_SET
+custom EngineSmall 6 Part_EngineSmall_07_SET
+custom EngineSmall 7 Part_EngineSmall_08_SET
+custom EngineSmall 8 Part_EngineSmall_09_SET
+custom EngineSmall 9 Part_EngineSmall_10_SET
+custom EngineBig 1 Part_EngineBig_02_SET
+custom EngineBig 2 Part_EngineBig_03_SET
+custom EngineBig 3 Part_EngineBig_04_SET
+custom EngineBig 4 Part_EngineBig_05_SET
+custom EngineBig 5 Part_EngineBig_06_SET
+custom EngineBig 6 Part_EngineBig_07_SET
+custom NormalWheel 1 Part_NormalWheel_02_SET
+custom NormalWheel 2 Part_NormalWheel_03_SET
+custom NormalWheel 3 Part_NormalWheel_04_SET
+custom NormalWheel 4 Part_NormalWheel_05_SET
+custom NormalWheel 5 Part_NormalWheel_06_SET
+custom NormalWheel 6 Part_NormalWheel_07_SET
+custom Spring 1 Part_Spring_02_SET
+custom Spring 2 Part_Spring_03_SET
+custom Spring 3 Part_Spring_04_SET
+custom Umbrella 1 Part_Umbrella_02_SET
+custom Umbrella 2 Part_Umbrella_03_SET
+custom Umbrella 3 Part_Umbrella_04_SET
+custom Umbrella 4 Part_Umbrella_05_SET
+custom Umbrella 5 Part_Umbrella_06_SET
+custom Umbrella 6 Part_Umbrella_07_SET
+custom Rope 1 Part_Rope_02_SET
+custom Rope 2 Part_Rope_03_SET
+custom Rope 3 Part_Rope_04_SET
+custom CokeBottle 1 Part_CokeBottle_02_SET
+custom CokeBottle 2 Part_CokeBottle_03_SET
+custom CokeBottle 3 Part_CokeBottle_04_SET
+custom CokeBottle 4 Part_CokeBottle_05_SET
+custom KingPig 1 Part_KingPig_02_SET
+custom KingPig 2 Part_KingPig_03_SET
+custom KingPig 3 Part_KingPig_04_SET
+custom KingPig 4 Part_KingPig_05_SET
+custom KingPig 5 Part_KingPig_06_SET
+custom KingPig 6 Part_KingPig_07_SET
+custom RedRocket 1 Part_RedRocket_02_SET
+custom RedRocket 2 Part_RedRocket_03_SET
+custom RedRocket 3 Part_RedRocket_04_SET
+custom SodaBottle 1 Part_SodaBottle_02_SET
+custom SodaBottle 2 Part_SodaBottle_03_SET
+custom SodaBottle 3 Part_SodaBottle_04_SET
+custom SodaBottle 4 Part_SodaBottle_05_SET
+custom PoweredUmbrella 1 Part_PoweredUmbrella_02_SET
+custom PoweredUmbrella 2 Part_PoweredUmbrella_03_SET
+custom PoweredUmbrella 3 Part_PoweredUmbrella_04_SET
+custom Egg 1 Part_Egg_02_SET
+custom Egg 2 Part_Egg_03_SET
+custom Egg 3 Part_Egg_04_SET
+custom Egg 4 Part_Egg_05_SET
+custom Egg 5 Part_Egg_06_SET
+custom SpringBoxingGlove 1 Part_SpringBoxingGlove_02_SET
+custom SpringBoxingGlove 2 Part_SpringBoxingGlove_03_SET
+custom SpringBoxingGlove 3 Part_SpringBoxingGlove_04_SET
+custom SpringBoxingGlove 4 Part_SpringBoxingGlove_05_SET
+custom StickyWheel 1 Part_StickyWheel_02_SET
+custom StickyWheel 2 Part_StickyWheel_03_SET
+custom StickyWheel 3 Part_StickyWheel_04_SET
+custom GrapplingHook 1 Part_GrapplingHook_02_SET
+custom GrapplingHook 2 Part_GrapplingHook_03_SET
+custom GrapplingHook 3 Part_GrapplingHook_04_SET
+custom GrapplingHook 4 Part_GrapplingHook_05_SET
+custom GrapplingHook 5 Part_GrapplingHook_06_SET
+custom Kicker 1 Part_Kicker_2
+custom Kicker 2 Part_Kicker_3
+custom Kicker 3 Part_Kicker_4
+custom Kicker 4 Part_Kicker_5
+custom Gearbox 1 Part_Gearbox_02_SET
+custom Gearbox 2 Part_Gearbox_03_SET
+custom Gearbox 3 Part_Gearbox_04_SET
+custom Gearbox 4 Part_Gearbox_05_SET
+custom Gearbox 5 Part_Gearbox_06_SET
+custom GoldenPig 1 Part_GoldenPig_02_SET
+custom GoldenPig 2 Part_GoldenPig_03_SET
+custom GoldenPig 3 Part_GoldenPig_04_SET
+custom PointLight 1 Part_PointLight_02_SET
+custom PointLight 2 Part_PointLight_03_SET
+custom PointLight 3 Part_PointLight_04_SET
+custom PointLight 4 Part_PointLight_05_SET
+custom SpotLight 1 Part_SpotLight_02_SET
+custom SpotLight 2 Part_SpotLight_03_SET
+custom SpotLight 3 Part_SpotLight_04_SET
+custom Balloons3 1 Part_Balloons3_02_SET
+custom Balloons3 2 Part_Balloons3_03_SET
+custom Balloons3 3 Part_Balloons3_04_SET
+custom Balloons3 4 Part_Balloons3_05_SET
+custom Balloons3 5 Part_Balloons3_06_SET
+custom Balloons3 6 Part_Balloons3_07_SET
+custom Balloons3 7 Part_Balloons3_08_SET
+custom Pumpkin 1 Part_Pumpkin_02_SET
+custom Pig 1 Part_Pig_02_SET
+custom Pig 2 Part_Pig_03_SET
+custom Pig 3 Part_Pig_04_SET
+custom Pig 4 Part_Pig_05_SET
+custom Pig 5 Part_Pig_06_SET
+custom Pig 6 Part_Pig_07_SET
+custom Pig 7 Part_Pig_08_SET
+custom Pig 8 Part_Pig_09_SET
+custom Pig 9 Part_Pig_10_SET
+custom Pig 10 Part_Pig_11_SET 1
+custom Pig 11 Part_Pig_13_SET 3
+custom Pig 12 Part_Pig_15_SET 5
+custom Pig 13 Part_Pig_12_SET 2
+custom Pig 14 Part_Pig_16_SET
+custom Pig 15 Part_Pig_17_SET
+custom Pig 16 Part_Pig_18_SET
+custom Pig 17 Part_Pig_19_SET
+custom Pig 18 Part_Pig_14_SET 4
+custom Pig 19 Part_Pig_20_SET

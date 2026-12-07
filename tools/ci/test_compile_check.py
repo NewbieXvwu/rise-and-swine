@@ -1,0 +1,141 @@
+"""Tests for compile-check.py's player configurations and asmdef references, read without Unity.
+
+The compile itself needs the integration worktree's Library; these cover how
+the script turns the name checker's player-defines snapshot into the player
+configurations it compiles, and how it reads the first-party references of
+this checkout's asmdefs when the integration Editor's command lines are older.
+"""
+
+import importlib.util
+import json
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+SPEC = importlib.util.spec_from_file_location("compile_check", os.path.join(DIRECTORY, "compile-check.py"))
+compile_check = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(compile_check)
+
+
+class PlayerDefineSetTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp(prefix="rs-compile-check-test-"))
+        self.addCleanup(shutil.rmtree, self.directory)
+
+    def sets(self, text):
+        path = self.directory / "player-defines.txt"
+        path.write_text(text, encoding="utf-8")
+        return compile_check.player_define_sets(path)
+
+    def test_distinct_sets_plain_player_first(self):
+        sets = self.sets(
+            "# Generated header.\n"
+            "CaptureBuild DEVELOPMENT_BUILD\n"
+            "MacReleaseBuild\n"
+            "MacReplayBuild RS_PLAYER_REPLAY\n"
+            "OtherReplayBuild RS_PLAYER_REPLAY\n"
+            "ProbeBuild RS_B RS_A\n"
+        )
+        self.assertEqual(sets, [(), ("DEVELOPMENT_BUILD",), ("RS_PLAYER_REPLAY",), ("RS_A", "RS_B")])
+
+    def test_plain_player_without_a_plain_build(self):
+        self.assertEqual(self.sets("MacReplayBuild RS_PLAYER_REPLAY\n"), [(), ("RS_PLAYER_REPLAY",)])
+
+    def test_missing_snapshot_cannot_run(self):
+        with self.assertRaises(SystemExit) as raised:
+            compile_check.player_define_sets(self.directory / "missing.txt")
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_config_names(self):
+        self.assertEqual(compile_check.player_config(()), "player")
+        self.assertEqual(compile_check.player_config(("RS_A", "RS_B")), "player+RS_A+RS_B")
+
+    def test_snapshot_in_repository_has_the_replay_player(self):
+        # The build that broke unseen (#278) stays covered.
+        self.assertIn(("RS_PLAYER_REPLAY",), compile_check.player_define_sets())
+
+
+class AsmdefReferenceTests(unittest.TestCase):
+    """The references come from this checkout's asmdefs, not the old rsp files."""
+
+    RUNTIME_GUID = "0123456789abcdef0123456789abcdef"
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rs-compile-check-test-"))
+        self.addCleanup(shutil.rmtree, self.root)
+
+    def write(self, relative, text):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def checkout(self, references):
+        """Runtime (by GUID), Other (references Runtime), Tests and the predefined assembly."""
+        self.write("Assets/Runtime/Runtime.asmdef", '{"name": "Runtime"}')
+        self.write("Assets/Runtime/Runtime.asmdef.meta", f"fileFormatVersion: 2\nguid: {self.RUNTIME_GUID}\n")
+        self.write("Assets/Runtime/Runtime.cs", "class Runtime {}\n")
+        self.write("Assets/Other/Other.asmdef", '{"name": "Other", "references": ["Runtime"]}')
+        self.write("Assets/Other/Other.cs", "class Other {}\n")
+        self.write("Assets/Game/Game.cs", "class Game {}\n")
+        self.write("Assets/Tests/Tests.asmdef", json.dumps({"name": "Tests", "references": references}))
+        self.write("Assets/Tests/Tests.cs", "class Tests {}\n")
+        return compile_check.assign_sources(self.root)
+
+    def write_rsp(self, relative, name, source, refs=(), defines=("UNITY_6000", "UNITY_EDITOR"), dag="200b0aE"):
+        text = f'-target:library\n-out:"Library/Bee/artifacts/{dag}.dag/{name}.dll"\n'
+        text += "".join(f"-define:{define}\n" for define in defines)
+        text += "".join(f'-r:"{ref}"\n' for ref in refs)
+        text += f'"{source}"\n'
+        return compile_check.Rsp(self.write(relative, text))
+
+    def rsp(self, name, source, refs=(), defines=("UNITY_6000", "UNITY_EDITOR"), dag="200b0aE"):
+        return self.write_rsp(f"old/{name}.rsp", name, source, refs, defines, dag)
+
+    def test_references_by_name_and_by_guid(self):
+        _, _, references = self.checkout(["Other", f"GUID:{self.RUNTIME_GUID}"])
+        self.assertEqual(references["Tests"], ["Other", "Runtime"])
+        self.assertEqual(references["Other"], ["Runtime"])
+
+    def test_guid_outside_the_checkout_is_not_first_party(self):
+        _, _, references = self.checkout(["GUID:ffffffffffffffffffffffffffffffff"])
+        self.assertEqual(references["Tests"], [])
+
+    def editor_rsps(self):
+        return {
+            "Assembly-CSharp": self.rsp("Assembly-CSharp", "Assets/Game/Game.cs"),
+            "Runtime": self.rsp("Runtime", "Assets/Runtime/Runtime.cs"),
+            "Other": self.rsp("Other", "Assets/Other/Other.cs"),
+            # The integration Editor last compiled Tests before its asmdef
+            # gained Other: only Runtime is on the old command line.
+            "Tests": self.rsp("Tests", "Assets/Tests/Tests.cs", refs=("Library/Bee/artifacts/200b0aE.dag/Runtime.dll",)),
+        }
+
+    def test_editor_plan_adds_a_reference_the_old_command_line_lacks(self):
+        sources, _, references = self.checkout(["Other", f"GUID:{self.RUNTIME_GUID}"])
+        scratch = self.root / "scratch"
+        jobs = {job.name: job for job in compile_check.plan_editor(self.root, self.editor_rsps(), sources, references, scratch)}
+        lines = jobs["Tests"].lines
+        self.assertIn(f'-r:"{scratch / "editor" / "Other.ref.dll"}"', lines)
+        self.assertEqual(jobs["Tests"].deps, ["Runtime", "Other"])
+        # The reference the old command line already had is not added twice.
+        runtime = f'-r:"{scratch / "editor" / "Runtime.ref.dll"}"'
+        self.assertEqual([line for line in lines if line == runtime], [runtime])
+
+    def test_player_plan_adds_a_reference_the_old_command_line_lacks(self):
+        sources, asmdefs, references = self.checkout(["Other", f"GUID:{self.RUNTIME_GUID}"])
+        editor = self.editor_rsps()
+        player_dag = self.root / "player"
+        self.write_rsp("player/Assembly-CSharp.rsp", "Assembly-CSharp", "Assets/Game/Game.cs", defines=("UNITY_6000",), dag="player-dag")
+        scratch = self.root / "scratch"
+        jobs = {job.name: job for job in compile_check.plan_player(self.root, editor, player_dag, sources, asmdefs, references, scratch)}
+        lines = jobs["Tests"].lines
+        self.assertIn(f'-r:"{scratch / "player" / "Other.ref.dll"}"', lines)
+        self.assertEqual(jobs["Tests"].deps, ["Runtime", "Other"])
+
+
+if __name__ == "__main__":
+    unittest.main()

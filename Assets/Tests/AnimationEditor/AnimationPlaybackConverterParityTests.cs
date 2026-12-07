@@ -38,7 +38,7 @@ public sealed class AnimationPlaybackConverterParityTests
 			Scene fixture = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, restorePrevious ? NewSceneMode.Additive : NewSceneMode.Single);
 			SceneManager.SetActiveScene(fixture);
 			var menu = new GameObject("Menu");
-			Type menuType = Type.GetType("MainMenu, Assembly-CSharp", true);
+			Type menuType = Type.GetType("RiseAndSwine.Menus.MainMenu, Assembly-CSharp", true);
 			menu.AddComponent(menuType);
 			Animation decoy = menu.AddComponent<Animation>();
 			decoy.AddClip(clip, clip.name);
@@ -265,14 +265,14 @@ public sealed class AnimationPlaybackConverterParityTests
 		var source = new GameObject("source");
 		source.AddComponent<Animation>();
 		var probe = new GameObject("probe");
-		probe.AddComponent(Type.GetType("LegacyAnimationReferenceProbe, Assembly-CSharp", throwOnError: true));
+		probe.AddComponent(Type.GetType("RiseAndSwine.TestSupport.LegacyAnimationReferenceProbe, Assembly-CSharp", throwOnError: true));
 		try
 		{
 			GameObject sourcePrefab = PrefabUtility.SaveAsPrefabAsset(source, ReferenceSource);
 			GameObject probePrefab = PrefabUtility.SaveAsPrefabAsset(probe, ReferenceProbe);
 			Assert.IsNotNull(sourcePrefab, "source fixture");
 			Assert.IsNotNull(probePrefab, "probe fixture");
-			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("LegacyAnimationReferenceProbe, Assembly-CSharp", throwOnError: true))))
+			using (var serialized = new SerializedObject(probePrefab.GetComponent(Type.GetType("RiseAndSwine.TestSupport.LegacyAnimationReferenceProbe, Assembly-CSharp", throwOnError: true))))
 			{
 				serialized.FindProperty("reference").objectReferenceValue = sourcePrefab.GetComponent<Animation>();
 				serialized.ApplyModifiedPropertiesWithoutUndo();

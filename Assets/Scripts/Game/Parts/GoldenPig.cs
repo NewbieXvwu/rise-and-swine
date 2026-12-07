@@ -1,0 +1,46 @@
+﻿using System;
+using RiseAndSwine.Audio;
+using RiseAndSwine.Core;
+using UnityEngine;
+
+namespace RiseAndSwine.Parts
+{
+	public class GoldenPig : BasePart
+	{
+		public override bool CanBeEnclosed()
+		{
+			return true;
+		}
+
+		public override void Initialize()
+		{
+			CachedRigidbody.linearDamping = 0.5f;
+			CachedRigidbody.angularDamping = 1f;
+			if (!m_loopingRollingSound)
+			{
+				m_loopingRollingSound = Singleton<AudioManager>.Instance.SpawnLoopingEffect(WPFMonoBehaviour.gameData.commonAudioCollection.goldenPigRoll, transform).GetComponent<AudioSource>();
+			}
+			m_loopingRollingSound.volume = 0f;
+			AudioOutput.Play(m_loopingRollingSound);
+		}
+
+		private void Update()
+		{
+			UpdateSoundEffect();
+		}
+
+		protected override void UpdateSoundEffect()
+		{
+			if (!m_loopingRollingSound)
+			{
+				return;
+			}
+			m_targetVolume = ((!m_isOnGround) ? 0f : (Mathf.Clamp01(CachedRigidbody.linearVelocity.magnitude) / 1f));
+			m_loopingRollingSound.volume = Mathf.Lerp(m_loopingRollingSound.volume, m_targetVolume, Time.deltaTime * 5f);
+		}
+
+		private AudioSource m_loopingRollingSound;
+
+		private float m_targetVolume;
+	}
+}

@@ -27,8 +27,15 @@ class UnityTests(unittest.TestCase):
     def test_files_unity_reads_outside_assets_run(self):
         self.assertTrue(needed("unity", "tools/physics-replay/baselines/mac.strict.json"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check.sh"))
+        self.assertTrue(needed("unity", "tools/ci/unity-test-run.sh"))
+        self.assertTrue(needed("unity", "tools/ci/editor_lock.py"))
+        self.assertTrue(needed("unity", "tools/ci/editor_reset.py"))
         self.assertTrue(needed("unity", "tools/ci/local-unity-check-worktree.sh"))
         self.assertTrue(needed("unity", "tools/ci/unity_audio.py"))
+        self.assertTrue(needed("unity", "tools/ci/staged_bundles.py"))
+        # The plan of the Edit Mode test requests; its own tests are not.
+        self.assertTrue(needed("unity", "tools/ci/unity_test_plan.py"))
+        self.assertFalse(needed("unity", "tools/ci/test_unity_test_plan.py"))
         self.assertTrue(needed("unity", "tools/analysis/unity_yaml.py"))
         self.assertFalse(needed("unity", "tools/ci/test_local_unity_check.py"))
         self.assertTrue(needed("unity", ".gitattributes"))
@@ -59,7 +66,7 @@ class LevelBakeTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, directory)
         self.inputs = os.path.join(directory, "level-bake-inputs.txt")
         with open(self.inputs, "w", encoding="utf-8") as f:
-            f.write("# header\nAssets/Prefab/Fan.prefab\nAssets/Scripts/Assembly-CSharp/Fan.cs\n")
+            f.write("# header\nAssets/Prefab/Fan.prefab\nAssets/Scripts/Game/Parts/Fan.cs\n")
 
     def bake(self, *paths, inputs=None):
         return affected("level-bake", list(paths), inputs or self.inputs)[0]
@@ -67,12 +74,12 @@ class LevelBakeTests(unittest.TestCase):
     def test_inputs_the_baker_lists_run(self):
         self.assertTrue(self.bake("Assets/Prefab/Fan.prefab"))
         self.assertTrue(self.bake("Assets/Prefab/Fan.prefab.meta"))
-        self.assertTrue(self.bake("Assets/Scripts/Assembly-CSharp/Fan.cs"))
+        self.assertTrue(self.bake("Assets/Scripts/Game/Parts/Fan.cs"))
 
     def test_baker_loaders_and_outputs_run(self):
         for path in ("Assets/Editor/LevelBake/LevelBaker.cs", "Assets/LevelBaked/episode_1/level_01.prefab",
-                     "Assets/Resources/levels/episode_1/level_01_loader.prefab", "Assets/Scripts/Assembly-CSharp/BakedLevelLoader.cs",
-                     "Assets/Scripts/Assembly-CSharp/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
+                     "Assets/Resources/levels/episode_1/level_01_loader.prefab", "Assets/Scripts/Game/Levels/BakedLevelLoader.cs",
+                     "Assets/Scripts/Game/Levels/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
             self.assertTrue(self.bake(path), path)
 
     def test_unity_version_and_packages_run(self):
@@ -80,7 +87,7 @@ class LevelBakeTests(unittest.TestCase):
             self.assertTrue(self.bake(path), path)
 
     def test_other_files_skip(self):
-        self.assertFalse(self.bake("Assets/Prefab/UI/Button.prefab", "Assets/Scripts/Assembly-CSharp/MainMenu.cs", "docs/x.md"))
+        self.assertFalse(self.bake("Assets/Prefab/UI/Button.prefab", "Assets/Scripts/Game/Menus/MainMenu.cs", "docs/x.md"))
         # The pilot's double bake covers the other settings.
         self.assertFalse(self.bake("ProjectSettings/EditorSettings.asset", "ProjectSettings/ProjectSettings.asset"))
 
@@ -92,6 +99,34 @@ class LevelBakeTests(unittest.TestCase):
 
     def test_the_list_counts_for_unity(self):
         self.assertTrue(needed("unity", "tools/ci/level-bake-inputs.txt"))
+
+
+class LevelParityTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory)
+        self.inputs = os.path.join(directory, "level-bake-inputs.txt")
+        with open(self.inputs, "w", encoding="utf-8") as f:
+            f.write("Assets/Prefab/Fan.prefab\n")
+
+    def parity(self, *paths):
+        return affected("level-parity", list(paths), self.inputs)[0]
+
+    def test_whatever_can_change_the_bakes_runs(self):
+        self.assertTrue(self.parity("Assets/Prefab/Fan.prefab"))
+        self.assertTrue(self.parity("Assets/Scripts/Game/Levels/LevelLoader.cs"))
+
+    def test_the_check_itself_runs(self):
+        for path in ("Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs", "Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs.meta",
+                     "Assets/Scripts/Game/Core/PhysicsReplay.cs", "Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs",
+                     "Assets/Scripts/Game/Presentation/PointLightContainer.cs", "Assets/Scripts/Game/Audio/AudioOutput.cs",
+                     "tools/ci/local-unity-check.sh", "tools/ci/unity-test-run.sh", "tools/ci/unity_test_plan.py"):
+            self.assertTrue(self.parity(path), path)
+        # The check's own files do not change what the baker writes.
+        self.assertFalse(affected("level-bake", ["Assets/Scripts/Game/Replay/LevelSceneSnapshot.cs"], self.inputs)[0])
+
+    def test_other_files_skip(self):
+        self.assertFalse(self.parity("Assets/Scripts/Game/Menus/MainMenu.cs", "docs/x.md"))
 
 
 class AnyTests(unittest.TestCase):
@@ -106,7 +141,7 @@ class AnyTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def test_empty_list_runs_everything(self):
-        for check in ("unity", "level-bake", "namecheck-selftest", "format-selftests", "actionlint"):
+        for check in ("unity", "level-bake", "level-parity", "namecheck-selftest", "format-selftests", "actionlint"):
             self.assertTrue(needed(check), check)
             self.assertTrue(needed(check, "", "  "), check)
 

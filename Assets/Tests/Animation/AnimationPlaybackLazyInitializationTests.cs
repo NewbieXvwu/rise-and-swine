@@ -58,7 +58,7 @@ public sealed class AnimationPlaybackLazyInitializationTests
 		child.transform.SetParent(root.transform);
 		AnimationPlayback playback = child.AddComponent<AnimationPlayback>();
 		SetSerializedClips(playback, clip, "Shake");
-		System.Type restoreType = System.Type.GetType("AnimationStateRestore, Assembly-CSharp", throwOnError: true);
+		System.Type restoreType = System.Type.GetType("RiseAndSwine.Presentation.AnimationStateRestore, Assembly-CSharp", throwOnError: true);
 		Component restore = child.AddComponent(restoreType);
 		restoreType.GetField("m_time", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(restore, 0.4f);
 		EarlyAwakePlaybackProbe probe = root.AddComponent<EarlyAwakePlaybackProbe>();

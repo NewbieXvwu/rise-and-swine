@@ -14,7 +14,7 @@ public sealed class WheelTeardownTests
 		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 		yield return new EnterPlayMode();
 
-		Type support = Type.GetType("WheelTraceTestSupport, Assembly-CSharp", throwOnError: true);
+		Type support = Type.GetType("RiseAndSwine.TestSupport.WheelTraceTestSupport, Assembly-CSharp", throwOnError: true);
 		string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "WheelTrace", "Teardown"));
 		support.GetMethod("Begin").Invoke(null, new object[] { Path.Combine(directory, "Profile"), Path.Combine(directory, "trace.txt"), 1 });
 		try

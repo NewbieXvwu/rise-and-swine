@@ -64,6 +64,7 @@ GameObject:
   - component: {fileID: 114385540868270295}
   - component: {fileID: 65629299320855643}
   - component: {fileID: 114609271800596338}
+  - component: {fileID: 6753792203273216404}
   m_Layer: 10
   m_Name: ButtonOk
   m_TagString: Untagged
@@ -195,10 +196,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1650280281737572}
-    m_targetComponent: ButtonCallback
-    m_methodToInvoke: OkButtonPressed
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 6753792203273216404}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -207,7 +209,7 @@ MonoBehaviour:
     m_event:
       m_eventType: 0
     m_parameters:
-    - typeName: UIEvent+Type
+    - typeName: RiseAndSwine.Core.UIEvent+Type
       name: type
       stringValue: 0
       intValue: 0
@@ -218,6 +220,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &6753792203273216404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1671391599326842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 555235e0226e41a2a11e6ad842e68157, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.ButtonCallbackAction
+  m_target: {fileID: 114740723137673678}
 --- !u!1 &1759353731039738
 GameObject:
   m_ObjectHideFlags: 0
@@ -365,7 +380,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.WorldTextLayout
   anchor: 4
   alignment: 1
   offsetZ: 0
@@ -845,7 +860,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.WorldTextLayout
   anchor: 4
   alignment: 1
   offsetZ: 0

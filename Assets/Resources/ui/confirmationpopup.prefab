@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.WorldTextLayout
   anchor: 4
   alignment: 1
   offsetZ: 0
@@ -293,6 +293,7 @@ GameObject:
   - component: {fileID: 65682294521414278}
   - component: {fileID: 114407391595773842}
   - component: {fileID: 114812527075260207}
+  - component: {fileID: -5005061940367694919}
   m_Layer: 10
   m_Name: OkButton
   m_TagString: Untagged
@@ -407,10 +408,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1427083684978771}
-    m_targetComponent: ConfirmationPopup
-    m_methodToInvoke: ExitGame
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -5005061940367694919}
   messageTargetObject: {fileID: 1427083684978771}
   targetComponent: ConfirmationPopup
   methodToInvoke: ExitGame
@@ -443,6 +445,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-5005061940367694919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395085523915412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1b9fee9d514dee94c6fb5909490789, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.ConfirmationPopupAction
+  m_target: {fileID: 114945433710424368}
+  m_kind: 2
 --- !u!1 &1403545457290318
 GameObject:
   m_ObjectHideFlags: 0
@@ -457,6 +473,7 @@ GameObject:
   - component: {fileID: 65031231663223015}
   - component: {fileID: 114044090453997094}
   - component: {fileID: 114641983320228545}
+  - component: {fileID: -4390125184018531093}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -570,10 +587,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 1427083684978771}
-    m_targetComponent: ConfirmationPopup
-    m_methodToInvoke: DismissDialog
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: -4390125184018531093}
   messageTargetObject: {fileID: 1427083684978771}
   targetComponent: ConfirmationPopup
   methodToInvoke: DismissDialog
@@ -606,6 +624,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &-4390125184018531093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1403545457290318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1b9fee9d514dee94c6fb5909490789, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.ConfirmationPopupAction
+  m_target: {fileID: 114945433710424368}
+  m_kind: 1
 --- !u!1 &1427083684978771
 GameObject:
   m_ObjectHideFlags: 0
@@ -802,7 +834,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1be5d110291145d9897c4cf196493b9f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldTextLayout
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.WorldTextLayout
   anchor: 4
   alignment: 1
   offsetZ: 0

@@ -43,7 +43,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 1
   SlotName: flag_stick
   AttachmentName: flag_stick
@@ -131,7 +131,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 0
   InheritScale: 0
   ShearX: 0
@@ -211,7 +211,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 9
   SlotName: Ear_L
   AttachmentName: Ear_L
@@ -325,7 +325,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf68fc75f9bdc4bcfbfc23530f77852a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactPlayback
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactPlayback
   m_Clip: {fileID: 4900000, guid: 6624f7e9cb8b94b27ac8a4e0674d1eb3, type: 3}
   m_AnimationName: 
   m_Loop: 0
@@ -376,7 +376,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 2
   SlotName: pig_body
   AttachmentName: pig_body
@@ -430,7 +430,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 10
   SlotName: Ear_R
   AttachmentName: Ear_L
@@ -484,7 +484,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 19
   SlotName: Hat_Crown
   AttachmentName: hat_1
@@ -539,7 +539,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 1
   InheritScale: 0
   ShearX: 0
@@ -654,7 +654,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 20
   SlotName: Hat_Peak
   AttachmentName: hat_2
@@ -708,7 +708,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 4
   SlotName: Eye_R
   AttachmentName: eye_3
@@ -762,7 +762,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 16
   SlotName: Moustache_cover
   AttachmentName: Moustache_2_cover
@@ -816,7 +816,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 12
   SlotName: EyeBrow_R
   AttachmentName: eyebrown
@@ -1005,7 +1005,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 17
   SlotName: Snout
   AttachmentName: nose
@@ -1091,7 +1091,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 0
   SlotName: flag
   AttachmentName: flag
@@ -1217,7 +1217,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 7
   SlotName: EyeClosed_L
   AttachmentName: eye_2
@@ -1271,7 +1271,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 6
   SlotName: Pupil_R
   AttachmentName: eyeball
@@ -1325,7 +1325,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 15
   SlotName: whistle
   AttachmentName: whistle
@@ -1379,7 +1379,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 18
   SlotName: cheek_L
   AttachmentName: cheek_1
@@ -1433,7 +1433,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 16
   SlotName: Moustache_cover
   AttachmentName: Moustache_1_cover
@@ -1487,7 +1487,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 8
   SlotName: EyeClosed_R
   AttachmentName: eye_2
@@ -1542,7 +1542,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 1
   InheritScale: 0
   ShearX: 0
@@ -1591,7 +1591,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 0
   InheritScale: 0
   ShearX: 0
@@ -1671,7 +1671,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 8
   SlotName: EyeClosed_R
   AttachmentName: eye_1
@@ -1725,7 +1725,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 5
   SlotName: Pupil_L
   AttachmentName: eyeball
@@ -1879,7 +1879,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 14
   SlotName: Moustache
   AttachmentName: Moustache_1
@@ -1935,7 +1935,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d2d7e22d24264891aba4b3efbb53aa73, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineCompactSpecialBone
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineCompactSpecialBone
   InheritRotation: 1
   InheritScale: 0
   ShearX: 0
@@ -2015,7 +2015,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 11
   SlotName: EyeBrow_L
   AttachmentName: eyebrown
@@ -2069,7 +2069,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 7
   SlotName: EyeClosed_L
   AttachmentName: eye_1
@@ -2123,7 +2123,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 14
   SlotName: Moustache
   AttachmentName: Moustache_2
@@ -2177,7 +2177,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 3
   SlotName: Eye_L
   AttachmentName: eye_3
@@ -2231,7 +2231,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1ecbf35e920d45bba2fd646e67850cd0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpineBakedRenderer
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.SpineBake.SpineBakedRenderer
   SlotIndex: 13
   SlotName: cheek_R
   AttachmentName: cheek_2

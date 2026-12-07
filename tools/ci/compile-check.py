@@ -23,9 +23,17 @@ Two configurations are compiled:
           difference between Assembly-CSharp's Editor and player response files
           (defines, engine references, analyzers) is applied to every runtime
           assembly, then Mono is swapped for IL2CPP. Skipped, with a note, when
-          the Library holds no player response file. --define adds scripting
-          defines that a build script passes (extraScriptingDefines), such as
-          RS_PLAYER_REPLAY for MacReplayBuild.
+          the Library holds no player response file.
+
+The player is compiled once more for every other set of scripting defines a
+build script adds (BuildPlayerOptions.extraScriptingDefines, and
+DEVELOPMENT_BUILD for BuildOptions.Development), as
+player+RS_PLAYER_REPLAY and so on: code that only such a build compiles, such
+as the replay player's (MacReplayBuild), is checked with the rest. The sets
+are read from tools/namecheck/expected/player-defines.txt, which the name
+checker (tools/check.py) keeps equal to what the build scripts under Assets
+pass. --define SYMBOL compiles one more player configuration with those
+defines.
 
 The integration worktree is only read: outputs go to a scratch directory under
 /private/tmp that is deleted at the end.
@@ -36,12 +44,15 @@ with paths relative to this checkout; --warnings adds warnings.
 Exit status: 0 no errors, 1 compile errors, 2 the check could not run (no
 integration worktree, no response files, no compiler).
 
-What it cannot see: it reuses the integration worktree's assembly definitions,
-packages, ProjectSettings defines and csc.rsp, so a change to an .asmdef's
-references or constraints, to Packages/ or to ProjectSettings is compiled with
-the old ones; a new assembly is reported as not checked until Unity has
-compiled it once; iOS-only code (UNITY_IOS) and IL post-processing are not
-covered.
+What it cannot see: it reuses the integration worktree's packages,
+ProjectSettings defines and csc.rsp, and an .asmdef's references to package or
+precompiled assemblies and its constraints, so a change to those, to Packages/
+or to ProjectSettings is compiled with the old ones (references between
+first-party assemblies are read from this checkout's .asmdef files); a new
+assembly is reported as not checked until Unity has compiled it once; iOS-only
+code (UNITY_IOS) and IL post-processing are not covered, and a player built
+with Mono or for Linux is compiled as the macOS IL2CPP one (no first-party code
+tests UNITY_STANDALONE_LINUX).
 """
 
 import argparse
@@ -64,6 +75,10 @@ FIRSTPASS_FOLDERS = ("Plugins", "Standard Assets", "Pro Standard Assets")
 # The player platform whose asmdef include/exclude lists decide which
 # assemblies a release build compiles.
 PLAYER_PLATFORM = "macOSStandalone"
+
+# The scripting defines of each player build script, kept by the name checker
+# (tools/namecheck/PlayerBuildDefines.cs).
+PLAYER_DEFINES = ROOT / "tools" / "namecheck" / "expected" / "player-defines.txt"
 
 BEE_OUTPUT = re.compile(r"^Library/Bee/artifacts/[^/]+\.dag/(?P<name>.+?)(?:\.ref)?\.dll$")
 DIAGNOSTIC = re.compile(r"^(?P<file>.+?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\): (?P<sev>error|warning) (?P<code>\w+): (?P<msg>.*)$")
@@ -192,13 +207,31 @@ def read_json(path):
 		fail(f"cannot read {path}: {error}")
 
 
+def asmdef_references(data, guids):
+	"""The assemblies an .asmdef references, GUID: ones resolved through their .meta.
+
+	An unresolved GUID names an assembly outside this checkout, such as a
+	package one; the integration worktree's response file already covers it.
+	"""
+	names = []
+	for reference in data.get("references") or []:
+		if reference.startswith("GUID:"):
+			name = guids.get(reference[len("GUID:"):])
+			if name is not None:
+				names.append(name)
+		else:
+			names.append(reference)
+	return names
+
+
 def assign_sources(root):
 	"""Which assembly each .cs file under Assets/ belongs to, by Unity's rules.
 
 	The nearest folder with an .asmdef or .asmref decides; otherwise the
 	predefined assemblies: Plugins, Standard Assets and Pro Standard Assets at
 	the top of Assets/ make firstpass, any folder named Editor makes -Editor.
-	Returns the sources per assembly name and the asmdef JSON per name.
+	Returns the sources per assembly name, the asmdef JSON per name, and the
+	first-party assemblies each asmdef references.
 	"""
 	assets = root / "Assets"
 	owner = {}
@@ -246,7 +279,8 @@ def assign_sources(root):
 			editor = any(part.lower() == "editor" for part in parts)
 			assembly = "Assembly-CSharp" + ("-Editor" if editor else "") + ("-firstpass" if firstpass else "")
 		sources.setdefault(assembly, []).append(relative.as_posix())
-	return sources, asmdefs
+	references = {name: asmdef_references(data, guids) for name, data in asmdefs.items()}
+	return sources, asmdefs, references
 
 
 def constraint_holds(constraint, defines):
@@ -294,21 +328,38 @@ def absolute(project, path):
 	return str(project / path)
 
 
-def plan_editor(project, rsps, sources, scratch):
+def add_first_party_references(name, references, compiled, present, deps, refs, out_dir):
+	"""Add a first-party reference this checkout's asmdef declares but the old command line may not.
+
+	The integration Editor wrote the response file before the asmdef gained the
+	reference, so compile against this run's output of the referenced assembly
+	instead of reporting the types it holds as missing.
+	"""
+	for dep in references.get(name, []):
+		if dep in compiled and dep not in present:
+			present.add(dep)
+			deps.append(dep)
+			refs.append(str(out_dir / f"{dep}.ref.dll"))
+
+
+def plan_editor(project, rsps, sources, references, scratch):
 	built = {name for name, rsp in rsps.items() if rsp.first_party() and sources.get(name)}
 	jobs = []
 	for name in sorted(built):
 		rsp = rsps[name]
 		refs, deps = [], []
+		present = set()
 		for ref in rsp.refs:
 			match = BEE_OUTPUT.match(ref)
 			if match and match.group("name") in rsps and rsps[match.group("name")].first_party():
 				dep = match.group("name")
+				present.add(dep)
 				if dep in built:
 					deps.append(dep)
 					refs.append(str(scratch / "editor" / f"{dep}.ref.dll"))
 				continue
 			refs.append(absolute(project, ref))
+		add_first_party_references(name, references, built, present, deps, refs, scratch / "editor")
 		jobs.append(Job("editor", name, render(rsp, scratch / "editor", rsp.defines, rsp.analyzers, refs, sources[name], project), deps))
 	return jobs
 
@@ -319,8 +370,30 @@ def ref_key(path):
 	return ("bee", match.group("name")) if match else ("file", path)
 
 
-def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, extra_defines=()):
+def player_define_sets(path=PLAYER_DEFINES):
+	"""The distinct sets of extra defines the player build scripts pass, the empty one first.
+
+	Each line of the snapshot is a build script's type and then its defines.
+	"""
+	try:
+		text = path.read_text(encoding="utf-8-sig")
+	except OSError as error:
+		fail(f"cannot read {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {error.strerror}")
+	sets = {()}
+	for line in text.splitlines():
+		words = line.split()
+		if words and not words[0].startswith("#"):
+			sets.add(tuple(sorted(set(words[1:]))))
+	return sorted(sets, key=lambda defines: (len(defines), defines))
+
+
+def player_config(defines):
+	return "+".join(("player", *defines))
+
+
+def plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, extra_defines=()):
 	"""Player response files derived from the Editor ones, see the module docstring."""
+	config = player_config(extra_defines)
 	editor_template = editor_rsps["Assembly-CSharp"]
 	player_template = Rsp(player_dag / "Assembly-CSharp.rsp")
 
@@ -358,14 +431,16 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, ext
 	for name, (rsp, defines) in candidates.items():
 		analyzers = [a for a in rsp.analyzers if a not in editor_analyzers - player_analyzers] + sorted(player_analyzers - editor_analyzers)
 		refs, deps = [], []
+		present = set()
 		for ref in rsp.refs + player_only:
 			kind, key = ref_key(ref)
 			if (kind, key) in editor_only_keys:
 				continue
 			if kind == "bee" and key in first_party:
+				present.add(key)
 				if key in candidates:
 					deps.append(key)
-					refs.append(str(scratch / "player" / f"{key}.ref.dll"))
+					refs.append(str(scratch / config / f"{key}.ref.dll"))
 				continue
 			if kind == "bee":
 				# A package assembly: the player-compiled one, if the player has it.
@@ -374,7 +449,8 @@ def plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, ext
 					refs.append(str(player_file))
 				continue
 			refs.append(player_ref(absolute(project, ref)))
-		jobs.append(Job("player", name, render(rsp, scratch / "player", defines, analyzers, refs, sources[name], project), deps))
+		add_first_party_references(name, references, candidates, present, deps, refs, scratch / config)
+		jobs.append(Job(config, name, render(rsp, scratch / config, defines, analyzers, refs, sources[name], project), deps))
 	return jobs
 
 
@@ -488,7 +564,7 @@ def main():
 	parser.add_argument("--warnings", action="store_true", help="print warnings too")
 	parser.add_argument("--no-player", action="store_true", help="compile the Editor configuration only")
 	parser.add_argument("--verbose", action="store_true", help="print each assembly's result and time")
-	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="an extra scripting define for the player configuration")
+	parser.add_argument("--define", action="append", default=[], metavar="SYMBOL", help="compile one more player configuration with this scripting define (repeatable; the build scripts' own sets are always compiled)")
 	args = parser.parse_args()
 
 	started = time.monotonic()
@@ -498,7 +574,7 @@ def main():
 		fail(f"no Editor response files under {project}/Library/Bee/artifacts; let Unity compile the project once")
 	editor_rsps = load_rsps(editor_dag)
 	dotnet, csc = find_compiler(editor_rsps["Assembly-CSharp"])
-	sources, asmdefs = assign_sources(ROOT)
+	sources, asmdefs, references = assign_sources(ROOT)
 
 	known = {name for name, rsp in editor_rsps.items() if rsp.first_party()}
 	for name in sorted(set(sources) - known):
@@ -507,21 +583,25 @@ def main():
 	scratch = Path(f"/private/tmp/rs-compile-check-{os.getpid()}")
 	try:
 		(scratch / "editor").mkdir(parents=True)
-		jobs = plan_editor(project, editor_rsps, sources, scratch)
+		jobs = plan_editor(project, editor_rsps, sources, references, scratch)
 		if args.no_player:
 			pass
 		elif player_dag is None:
 			note("no player response files in the integration Library, so the player configuration is not checked")
 		else:
-			(scratch / "player").mkdir()
-			jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, scratch, args.define)
+			define_sets = player_define_sets()
+			if args.define and tuple(sorted(set(args.define))) not in define_sets:
+				define_sets.append(tuple(sorted(set(args.define))))
+			for defines in define_sets:
+				(scratch / player_config(defines)).mkdir()
+				jobs += plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, defines)
 		outputs = run_jobs(jobs, dotnet, csc, scratch, args.verbose)
 	finally:
 		shutil.rmtree(scratch, ignore_errors=True)
 
 	errors = report(outputs, args.warnings)
 	sys.stdout.flush()
-	configs = sorted({job.config for job in jobs})
+	configs = list(dict.fromkeys(job.config for job in jobs))
 	summary = f"{len(outputs)} of {len(jobs)} assembly compiles ({', '.join(configs)}) in {time.monotonic() - started:.0f}s"
 	if errors:
 		note(f"{errors} error(s); {summary}")

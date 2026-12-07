@@ -678,8 +678,10 @@
       "namespace": "RiseAndSwine.Replay",
       "folder": "Assets/Scripts/Game/Replay",
       "files": [
+        "Assets/Scripts/Assembly-CSharp/LevelSceneSnapshot.cs",
         "Assets/Scripts/Assembly-CSharp/Replay/ReplayAttempt.cs",
         "Assets/Scripts/Assembly-CSharp/Replay/ReplayFixture.cs",
+        "Assets/Scripts/Assembly-CSharp/Replay/ReplayJobWorkers.cs",
         "Assets/Scripts/Assembly-CSharp/Replay/SimAttempt.cs",
         "Assets/Scripts/Assembly-CSharp/Replay/SimHost.cs",
         "Assets/Scripts/Assembly-CSharp/Replay/SimHostBootstrap.cs",

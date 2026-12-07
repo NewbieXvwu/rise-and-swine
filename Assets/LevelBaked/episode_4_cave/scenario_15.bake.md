@@ -5,7 +5,7 @@ Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do 
 - Loader: `Assets/Resources/levels/episode_4_cave/scenario_15_loader.prefab`
 - Level data: `Assets/BundledAssets/episode_4_levels.unity3d/scenario_15_data.bytes`
 - Prefab: `Assets/LevelBaked/episode_4_cave/scenario_15.prefab`
-- Assets/LevelBaked/episode_4_cave/scenario_15.prefab: 58 records (3 groups, 5 terrain, 6 with prefab overrides), 242 values set, 14 skipped as in the game, 69125 bytes of terrain data, 28537 serialized properties and 65 members compared after saving, 0 failures
+- Assets/LevelBaked/episode_4_cave/scenario_15.prefab: 58 records (3 groups, 5 terrain, 6 with prefab overrides), 242 values set, 14 skipped as in the game, 69125 bytes of terrain data, 24092 serialized properties and 65 members compared after saving, 0 failures
 
 ## Result
 
@@ -23,8 +23,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | CameraControlPoint | `m_controlPoints/easing` | field | 1 |
 | CameraControlPoint | `m_controlPoints/position` | field | 1 |
 | CameraControlPoint | `m_controlPoints/zoom` | field | 1 |
-| CameraLimits | `m_cameraLimits/size` | field | 1 |
-| CameraLimits | `m_cameraLimits/topLeft` | field | 1 |
+| CameraLimits | `m_cameraLimits/size` | [LevelDataName] field | 1 |
+| CameraLimits | `m_cameraLimits/topLeft` | [LevelDataName] field | 1 |
 | CameraPreview | `m_EditorClassIdentifier` | skipped | 1 |
 | CameraPreview | `m_EditorHideFlags` | skipped | 1 |
 | CameraPreview | `m_Enabled` | engine | 1 |
@@ -40,7 +40,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Color | `m_BackGroundColor/b` | field | 1 |
 | Color | `m_BackGroundColor/g` | field | 1 |
 | Color | `m_BackGroundColor/r` | field | 1 |
-| LevelManager | `m_DessertsCount` | field | 1 |
+| LevelManager | `m_DessertsCount` | [LevelDataName] field | 1 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
 | LevelManager | `m_cameraOffset` | field | 1 |
@@ -56,10 +56,10 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_previewZoomOut` | field | 1 |
 | LevelManager | `m_threeStarContraption` | field | 1 |
 | LevelManager | `m_tutorialBookPagePrefab` | field | 1 |
-| PartCount | `m_partTypeCounts/count` | field | 1 |
-| PartCount | `m_partTypeCounts/type` | field | 1 |
-| PartCount | `m_partsToUnlockOnCompletion/count` | field | 1 |
-| PartCount | `m_partsToUnlockOnCompletion/type` | field | 1 |
+| PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
+| PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
+| PartCount | `m_partsToUnlockOnCompletion/count` | [LevelDataName] field | 1 |
+| PartCount | `m_partsToUnlockOnCompletion/type` | [LevelDataName] field | 1 |
 | ParticleSystem | `EmissionModule.rate` | skipped | 1 |
 | ParticleSystem | `InitialModule.startLifetime` | engine | 1 |
 | ParticleSystem | `InitialModule.startSpeed` | engine | 1 |

@@ -176,6 +176,10 @@ internal sealed class SaveKeys
 		{
 			return symbolValues.SelectMany(v => Build(v, depth + 1)).ToList();
 		}
+		if (GetterValues(expression) is { Count: > 0 } getterValues)
+		{
+			return getterValues.SelectMany(v => Build(v, depth + 1)).ToList();
+		}
 		return new List<string> { Placeholder(expression) };
 	}
 
@@ -494,35 +498,6 @@ internal sealed class SaveKeys
 		return string.Join(" ", separators.Where(t => t.Length > 0));
 	}
 
-	/// <summary>
-	/// `x.GetType().Name` as `{Owner.Member.GetType().Name}`, with the member
-	/// x binds to (`KeyValuePair.Value`), so writing another object's type
-	/// name is a change; `{}` for any other expression.
-	/// </summary>
-	public string TypeNameSource(ExpressionSyntax expression)
-	{
-		if (expression is not MemberAccessExpressionSyntax
-			{
-				Name.Identifier.ValueText: "Name",
-				Expression: InvocationExpressionSyntax
-				{
-					Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetType" } getType,
-					ArgumentList.Arguments.Count: 0,
-				},
-			})
-		{
-			return "{}";
-		}
-		var symbol = Bound(getType.Expression);
-		var owner = symbol switch
-		{
-			IPropertySymbol or IFieldSymbol or IMethodSymbol => symbol.ContainingType.Name + "." + symbol.Name,
-			ILocalSymbol or IParameterSymbol => symbol.Name,
-			_ => "?",
-		};
-		return "{" + owner + ".GetType().Name}";
-	}
-
 	// The symbol an expression binds to, or the only candidate when binding
 	// fails on a Unity type in an argument.
 	private ISymbol? Bound(SyntaxNode expression)
@@ -570,6 +545,39 @@ internal sealed class SaveKeys
 			_symbolValues[symbol] = values = symbol is IFieldSymbol staticField
 				? FieldValues(staticField)
 				: ArgumentValues((IParameterSymbol)symbol);
+		}
+		return values;
+	}
+
+	// A game property with a getter body: the values it returns
+	// (`PartBox.TutorialShownKey` is `IsPartTutorialShown_{BasePart.PartType}`).
+	// An auto-property has no body and stays `{}`.
+	private List<ExpressionSyntax>? GetterValues(ExpressionSyntax expression)
+	{
+		if (expression is not (IdentifierNameSyntax or MemberAccessExpressionSyntax) ||
+			Bound(expression) is not IPropertySymbol { GetMethod: { } getter })
+		{
+			return null;
+		}
+		var values = new List<ExpressionSyntax>();
+		foreach (var syntax in getter.OriginalDefinition.DeclaringSyntaxReferences.Select(r => r.GetSyntax()))
+		{
+			switch (syntax)
+			{
+				// `string Key => ...;`
+				case ArrowExpressionClauseSyntax arrow:
+					values.Add(arrow.Expression);
+					break;
+				case AccessorDeclarationSyntax { ExpressionBody: { } body }:
+					values.Add(body.Expression);
+					break;
+				case AccessorDeclarationSyntax { Body: { } block }:
+					values.AddRange(block.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+						.OfType<ReturnStatementSyntax>()
+						.Where(r => r.Expression != null)
+						.Select(r => r.Expression!));
+					break;
+			}
 		}
 		return values;
 	}

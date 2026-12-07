@@ -10,10 +10,10 @@ public sealed class SpineCompactReferencesTests : NameGuardTest
 {
 	private static readonly Dictionary<string, Type> s_referenceTypes = new()
 	{
-		["PPtr<$SpineCompactPlayback>"] = Type.GetType("SpineCompactPlayback, Assembly-CSharp", true),
-		["PPtr<$SpineBakedRenderer>"] = Type.GetType("SpineBakedRenderer, Assembly-CSharp", true),
-		["PPtr<$SpineCompactBoneOverride>"] = Type.GetType("SpineCompactBoneOverride, Assembly-CSharp", true),
-		["PPtr<$SpineCompactSpecialBone>"] = Type.GetType("SpineCompactSpecialBone, Assembly-CSharp", true),
+		["PPtr<$SpineCompactPlayback>"] = Type.GetType("RiseAndSwine.SpineBake.SpineCompactPlayback, Assembly-CSharp", true),
+		["PPtr<$SpineBakedRenderer>"] = Type.GetType("RiseAndSwine.SpineBake.SpineBakedRenderer, Assembly-CSharp", true),
+		["PPtr<$SpineCompactBoneOverride>"] = Type.GetType("RiseAndSwine.SpineBake.SpineCompactBoneOverride, Assembly-CSharp", true),
+		["PPtr<$SpineCompactSpecialBone>"] = Type.GetType("RiseAndSwine.SpineBake.SpineCompactSpecialBone, Assembly-CSharp", true),
 	};
 	private static readonly FieldInfo s_runtimeData = s_referenceTypes["PPtr<$SpineCompactPlayback>"]
 		.GetField("m_Data", BindingFlags.Instance | BindingFlags.NonPublic);

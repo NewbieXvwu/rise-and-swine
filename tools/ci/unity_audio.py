@@ -37,6 +37,19 @@ def disable_audio(project):
     with open(path, "rb") as f:
         data = f.read()
     text = data.decode("utf-8")
+    changed = disabled_text(text, path)
+    if changed == text:
+        return False
+
+    temporary = path + ".rs-local-check"
+    with open(temporary, "wb") as f:
+        f.write(changed.encode("utf-8"))
+    os.replace(temporary, path)
+    return True
+
+
+def disabled_text(text, path=SETTINGS):
+    """The settings text with the key set to 1, the rest unchanged."""
     try:
         documents = unity_yaml.parse_text(text, path)
     except unity_yaml.YamlError as error:
@@ -51,7 +64,7 @@ def disable_audio(project):
     if node.children or node.items:
         raise AudioSettingsError(f"{path}:{node.line}: {KEY} is not a scalar")
     if node.value == "1":
-        return False
+        return text
 
     # keepends keeps each line's own ending, so the rest of the file is
     # written back unchanged.
@@ -64,12 +77,7 @@ def disable_audio(project):
     if not body.lstrip(" ").startswith(KEY + ":"):
         raise AudioSettingsError(f"{path}:{node.line}: expected {KEY}, found {body!r}")
     lines[index] = f"{indent}{KEY}: 1{ending}"
-
-    temporary = path + ".rs-local-check"
-    with open(temporary, "wb") as f:
-        f.write("".join(lines).encode("utf-8"))
-    os.replace(temporary, path)
-    return True
+    return "".join(lines)
 
 
 def main(argv):

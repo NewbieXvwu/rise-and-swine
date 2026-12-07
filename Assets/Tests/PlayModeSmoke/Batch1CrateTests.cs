@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 // driver is started and polled through reflection.
 public sealed class Batch1CrateTests
 {
-	private static readonly Type Support = Type.GetType("Batch1CrateTestSupport, Assembly-CSharp", true);
+	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.Batch1CrateTestSupport, Assembly-CSharp", true);
 
 	[UnityTest]
 	[Timeout(180_000)]

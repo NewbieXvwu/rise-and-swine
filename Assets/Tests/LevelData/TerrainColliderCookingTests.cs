@@ -35,7 +35,7 @@ public sealed class TerrainColliderCookingTests
 		GameObject instance = UnityEngine.Object.Instantiate(prefab);
 		m_cleanup.Add(instance);
 
-		Type cookingType = Type.GetType("TerrainColliderCooking, Assembly-CSharp", throwOnError: true);
+		Type cookingType = Type.GetType("RiseAndSwine.Levels.TerrainColliderCooking, Assembly-CSharp", throwOnError: true);
 		cookingType.GetMethod("Apply", new[] { typeof(GameObject) }).Invoke(null, new object[] { instance });
 
 		MeshCollider[] colliders = instance.GetComponentsInChildren<MeshCollider>(true);
@@ -69,7 +69,7 @@ public sealed class TerrainColliderCookingTests
 
 		instance.transform.SetParent(null, false);
 
-		Type cookingType = Type.GetType("TerrainColliderCooking, Assembly-CSharp", throwOnError: true);
+		Type cookingType = Type.GetType("RiseAndSwine.Levels.TerrainColliderCooking, Assembly-CSharp", throwOnError: true);
 		cookingType.GetMethod("Apply", new[] { typeof(GameObject) }).Invoke(null, new object[] { instance });
 
 		if (collider.sharedMesh != null && collider.sharedMesh.vertexCount > 0)

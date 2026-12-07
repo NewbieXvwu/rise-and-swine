@@ -1,0 +1,289 @@
+﻿using RiseAndSwine.Core;
+using UnityEngine;
+
+namespace RiseAndSwine.Ui
+{
+	[RequireComponent(typeof(MeshRenderer))]
+	[RequireComponent(typeof(MeshFilter))]
+	[ExecuteInEditMode]
+	public class Sprite : MonoBehaviour, SpriteMeshGenerator
+	{
+		public Renderer renderer
+		{
+			get
+			{
+				if (cachedRenderer == null)
+				{
+					cachedRenderer = GetComponent<Renderer>();
+				}
+				return cachedRenderer;
+			}
+		}
+
+		public string Id
+		{
+			get
+			{
+				return m_id;
+			}
+		}
+
+		public Vector2 Size
+		{
+			get
+			{
+				return new Vector2(transform.localScale.x * (float)m_spriteWidth / 768f * 20f, transform.localScale.y * (float)m_spriteHeight / 768f * 20f);
+			}
+		}
+
+		public Mesh SpriteMesh
+		{
+			get
+			{
+				return GetComponent<MeshFilter>().sharedMesh;
+			}
+		}
+
+		public void GetPreviewImage(out float aspectRatio, out Rect uvRect)
+		{
+			if (GetComponent<MeshFilter>().sharedMesh != null)
+			{
+				aspectRatio = (float)m_spriteWidth / (float)m_spriteHeight;
+				uvRect = m_uvRect;
+			}
+			else
+			{
+				RuntimeSpriteDatabase database = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
+				SpriteData spriteData = database.Find(m_id);
+				if (spriteData != null)
+				{
+					if ((float)spriteData.height > 0f)
+					{
+						aspectRatio = (float)spriteData.width / (float)spriteData.height;
+					}
+					else
+					{
+						aspectRatio = 1f;
+					}
+					uvRect = spriteData.uv;
+				}
+				else
+				{
+					aspectRatio = 1f;
+					uvRect = new Rect(0f, 0f, 1f, 1f);
+				}
+			}
+		}
+
+		protected virtual bool RenderingEnabled()
+		{
+			return true;
+		}
+
+		private void Awake()
+		{
+			if (!Application.isPlaying)
+			{
+				return;
+			}
+			RuntimeSpriteDatabase database = Singleton<RuntimeSpriteDatabase>.Instance;
+			SpriteData spriteData = database.Find(m_id);
+			SelectSprite(spriteData, false);
+		}
+
+		private void OnDestroy()
+		{
+		}
+
+		public void RebuildMesh()
+		{
+			MeshFilter meshFilter = GetComponent<MeshFilter>();
+			if (meshFilter.sharedMesh != null)
+			{
+				DestroyImmediate(meshFilter.sharedMesh);
+			}
+			meshFilter.sharedMesh = null;
+			RuntimeSpriteDatabase database = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
+			SpriteData spriteData = database.Find(m_id);
+			SelectSprite(spriteData, false);
+		}
+
+		public void SelectSprite(SpriteData data, bool forceResetMesh = false)
+		{
+			m_id = data.id;
+			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
+			int spriteWidth = (int)(m_scaleX * (float)data.width);
+			int spriteHeight = (int)(m_scaleY * (float)data.height);
+			int selectionCenterX = data.selectionX + data.selectionWidth / 2;
+			int selectionCenterY = data.selectionY + data.selectionHeight / 2;
+			int uvCenterX = data.UVx + data.width / 2;
+			int uvCenterY = data.UVy + data.height / 2;
+			int centerOffsetX = selectionCenterX - uvCenterX;
+			int centerOffsetY = selectionCenterY - uvCenterY;
+			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.pivotX + m_pivotX));
+			int pivotY = (int)(m_scaleY * (float)(centerOffsetY + data.pivotY + m_pivotY));
+			if (meshFilter.sharedMesh == null || forceResetMesh || spriteWidth != m_spriteWidth || spriteHeight != m_spriteHeight || pivotX != m_spritePivotX || pivotY != m_spritePivotY)
+			{
+				m_spritePivotX = pivotX;
+				m_spritePivotY = pivotY;
+				m_spriteWidth = spriteWidth;
+				m_spriteHeight = spriteHeight;
+				CreateMesh(meshFilter, m_spriteWidth, m_spriteHeight, m_spritePivotX, m_spritePivotY);
+				ResetUVs(data, meshFilter.sharedMesh);
+				if (m_updateCollider)
+				{
+					UpdateCollider();
+				}
+			}
+			else if (m_uvRect != data.uv)
+			{
+				ResetUVs(data, meshFilter.sharedMesh);
+			}
+		}
+
+		private void ResetUVs(SpriteData data, Mesh mesh)
+		{
+			m_uvRect = data.uv;
+			float borderInsetX = 0f;
+			float borderInsetY = 0f;
+			if (data.opaqueBorderPixels > 0)
+			{
+				borderInsetX = (float)data.opaqueBorderPixels * data.uv.width / (float)data.width;
+				borderInsetY = (float)data.opaqueBorderPixels * data.uv.height / (float)data.height;
+			}
+			Vector2[] uvs = new Vector2[4];
+			uvs[0].x = data.uv.x + borderInsetX;
+			uvs[0].y = data.uv.y + borderInsetY;
+			uvs[1].x = data.uv.x + borderInsetX;
+			uvs[1].y = data.uv.y + data.uv.height - 1f * borderInsetY;
+			uvs[2].x = data.uv.x + data.uv.width - 1f * borderInsetX;
+			uvs[2].y = data.uv.y + data.uv.height - 1f * borderInsetY;
+			uvs[3].x = data.uv.x + data.uv.width - 1f * borderInsetX;
+			uvs[3].y = data.uv.y + borderInsetY;
+			m_uvRect = data.uv;
+			if (RenderingEnabled())
+			{
+				mesh.uv = uvs;
+			}
+		}
+
+		public void CreateMesh(MeshFilter mf, int width, int height, int pivotX, int pivotY)
+		{
+			if (!RenderingEnabled())
+			{
+				return;
+			}
+			float halfWidth = (float)width * 10f / 768f;
+			float halfHeight = (float)height * 10f / 768f;
+			float centerX = -2f * (float)pivotX * 10f / 768f;
+			float centerY = -2f * (float)pivotY * 10f / 768f;
+			Mesh mesh = new Mesh();
+			mesh.name = string.Concat(new object[]
+			{
+				"GeneratedMesh_",
+				width,
+				"x",
+				height
+			});
+			if (!Application.isPlaying)
+			{
+				mesh.hideFlags = HideFlags.DontSave;
+			}
+			mesh.vertices = new Vector3[]
+			{
+				new Vector3(centerX - halfWidth, centerY - halfHeight, 0f),
+				new Vector3(centerX - halfWidth, centerY + halfHeight, 0f),
+				new Vector3(centerX + halfWidth, centerY + halfHeight, 0f),
+				new Vector3(centerX + halfWidth, centerY - halfHeight, 0f)
+			};
+			mesh.triangles = new int[]
+			{
+				0,
+				1,
+				2,
+				2,
+				3,
+				0
+			};
+			mf.sharedMesh = mesh;
+			mf.sharedMesh.RecalculateNormals();
+			mf.sharedMesh.RecalculateBounds();
+		}
+
+		private void UpdateCollider()
+		{
+			BoxCollider boxCollider = GetComponent<BoxCollider>();
+			if (boxCollider)
+			{
+				float originalDepth = boxCollider.size.z;
+				boxCollider.center = SpriteMesh.bounds.center;
+				Vector3 colliderSize = 2f * SpriteMesh.bounds.extents;
+				colliderSize.z = originalDepth;
+				boxCollider.size = colliderSize;
+			}
+		}
+
+		private void OnDrawGizmos()
+		{
+			RefreshEditorView();
+		}
+
+		public void RefreshEditorView()
+		{
+			if (!Application.isPlaying)
+			{
+				MeshFilter meshFilter = transform.GetComponent<MeshFilter>();
+				if (!meshFilter)
+				{
+					return;
+				}
+				if (GetComponent<Renderer>().sharedMaterial && GetComponent<Renderer>().sharedMaterial.mainTexture)
+				{
+					if (m_spriteDatabase == null)
+					{
+						m_spriteDatabase = Resources.Load<GameObject>("GUISystem/SpriteDatabase").GetComponent<RuntimeSpriteDatabase>();
+					}
+					SpriteData spriteData = m_spriteDatabase.Find(m_id);
+					if (spriteData != null)
+					{
+						SelectSprite(spriteData, false);
+					}
+				}
+			}
+		}
+
+		private Renderer cachedRenderer;
+
+		public string m_id = string.Empty;
+
+		public float m_scaleX = 1f;
+
+		public float m_scaleY = 1f;
+
+		public int m_pivotX;
+
+		public int m_pivotY;
+
+		public bool m_updateCollider = true;
+
+		public const float DefaultCameraSize = 10f;
+
+		public const float DefaultCameraHeight = 20f;
+
+		public const float DefaultScreenHeight = 768f;
+
+		public const float DefaultAtlasSize = 1024f;
+
+		private int m_spriteWidth;
+
+		private int m_spriteHeight;
+
+		private int m_spritePivotX;
+
+		private int m_spritePivotY;
+
+		private Rect m_uvRect;
+
+		private RuntimeSpriteDatabase m_spriteDatabase;
+	}
+}

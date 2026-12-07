@@ -12,7 +12,7 @@ using NUnit.Framework;
 // is skipped there; the snapshot tests cover the readers on both runtimes.
 public sealed class MonoOrderedTableTests
 {
-	private static readonly Type SupportType = Type.GetType("AppConfigTestSupport, Assembly-CSharp", throwOnError: true);
+	private static readonly Type SupportType = Type.GetType("RiseAndSwine.TestSupport.AppConfigTestSupport, Assembly-CSharp", throwOnError: true);
 
 	[Test]
 	public void ModelMatchesTheRuntimeHashtableOnMono()

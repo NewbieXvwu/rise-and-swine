@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Build the Debian 13 sandbox image and run the packaged SimHost smoke test
 # with no network. Called by linux-unity.yml and linux-simhost-smoke.yml so
-# both use the same container steps.
+# both use the same container steps. Mode `bench` runs sandbox/bench.py (the
+# player timing and the strict comparison of graphics profiles) instead.
 set -euo pipefail
 
 artifacts=${1:?artifact directory with rise-and-swine-linux-simhost.tar.zst}
 output=${2:?output directory}
 overlay=${3:-false}
+mode=${4:-smoke}
+[[ "$mode" == smoke || "$mode" == bench ]] || { echo "mode is smoke or bench, not $mode" >&2; exit 2; }
 
 mkdir -p "$output"
 # An archive from before the package had its own Xvfb gets one from this
@@ -20,6 +23,7 @@ fi
 docker build -t rs-simhost-smoke -f .github/simhost-smoke/Dockerfile .github/simhost-smoke
 docker run --rm --network none --cap-add=NET_ADMIN --shm-size=1g --cpus=4 --memory=4g \
   -e USE_CHECKOUT_SCRIPTS="$overlay" \
+  -e MODE="$mode" \
   -v "$artifacts:/artifacts:ro" \
   -v "${GITHUB_WORKSPACE:-$PWD}:/checkout:ro" \
   -v "$output:/out" \
@@ -45,6 +49,14 @@ docker run --rm --network none --cap-add=NET_ADMIN --shm-size=1g --cpus=4 --memo
       # Older archives shipped IL2CPP'"'"'s backup folder; the package step now leaves it out.
       find . -depth \( -name "*DontShip*" -o -name "*DoNotShip*" \) -exec rm -rf {} +
     fi
-    python3 -I -B tools/physics-replay/sandbox/smoke.py \
-      --binary player/RiseAndSwine.x86_64 --out /out
+    status=0
+    python3 -I -B "tools/physics-replay/sandbox/$MODE.py" \
+      --binary player/RiseAndSwine.x86_64 --out /out || status=$?
+    # The session telemetry every command wrote, and its summary.
+    if [[ -f /mnt/data/rs-sim-telemetry.jsonl ]]; then
+      cp /mnt/data/rs-sim-telemetry.jsonl /out/
+      python3 -I -B tools/physics-replay/sim/rs_sim.py stats --telemetry /mnt/data/rs-sim-telemetry.jsonl \
+        > /out/telemetry-stats.txt 2>&1 || true
+    fi
+    exit $status
   '

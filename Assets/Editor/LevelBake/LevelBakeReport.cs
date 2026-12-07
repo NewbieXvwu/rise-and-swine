@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using RiseAndSwine.Levels;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -222,8 +223,12 @@ public sealed class LevelBakeReport
 				return;
 			}
 			// A reference is compared as what it points at, not by its file
-			// and path IDs, which differ between the scene and the prefab.
+			// and path IDs, which differ between the scene and the prefab. A
+			// string is compared whole: its characters are child properties,
+			// which would make the count in the report follow the length of
+			// every string, m_EditorClassIdentifier's namespace included.
 			enterA = enterB = !s_prefabBookkeeping.Contains(pa.name) &&
+				pa.propertyType != SerializedPropertyType.String &&
 				pa.propertyType != SerializedPropertyType.ObjectReference &&
 				pa.propertyType != SerializedPropertyType.ExposedReference &&
 				pa.propertyType != SerializedPropertyType.ManagedReference;

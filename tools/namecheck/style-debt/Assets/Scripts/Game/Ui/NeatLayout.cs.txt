@@ -1,0 +1,4 @@
+decompiler-local|3
+field-name|5
+magic-number|1
+missing-summary|2

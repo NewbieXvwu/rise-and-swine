@@ -5,7 +5,7 @@ Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do 
 - Loader: `Assets/Resources/levels/episode_6/episode_6_level_19_loader.prefab`
 - Level data: `Assets/BundledAssets/episode_6_levels.unity3d/episode_6_level_19_data.bytes`
 - Prefab: `Assets/LevelBaked/episode_6/episode_6_level_19.prefab`
-- Assets/LevelBaked/episode_6/episode_6_level_19.prefab: 91 records (4 groups, 6 terrain, 18 with prefab overrides), 429 values set, 15 skipped as in the game, 49534 bytes of terrain data, 32080 serialized properties and 65 members compared after saving, 0 failures
+- Assets/LevelBaked/episode_6/episode_6_level_19.prefab: 91 records (4 groups, 6 terrain, 18 with prefab overrides), 429 values set, 15 skipped as in the game, 49534 bytes of terrain data, 25406 serialized properties and 65 members compared after saving, 0 failures
 
 ## Result
 
@@ -21,8 +21,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | ActivatedHingeDoor | `m_inverted` | field | 1 |
 | ActivatedHingeDoor | `m_pressureID` | field | 1 |
 | ActivatedHingeDoor | `m_torque` | field | 1 |
-| AncestorPig | `childObject` | field | 1 |
-| AncestorPig | `childPrefab` | field | 3 |
+| AncestorPig | `childObject` | [LevelDataName] field | 1 |
+| AncestorPig | `childPrefab` | [LevelDataName] field | 3 |
 | Bezier | `bezierCurve/nodes` | field | 1 |
 | BezierCurve | `bezierCurve` | field | 1 |
 | BezierCurve | `bezierPointCount` | field | 1 |
@@ -41,8 +41,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | CameraControlPoint | `m_controlPoints/easing` | field | 1 |
 | CameraControlPoint | `m_controlPoints/position` | field | 1 |
 | CameraControlPoint | `m_controlPoints/zoom` | field | 1 |
-| CameraLimits | `m_cameraLimits/size` | field | 1 |
-| CameraLimits | `m_cameraLimits/topLeft` | field | 1 |
+| CameraLimits | `m_cameraLimits/size` | [LevelDataName] field | 1 |
+| CameraLimits | `m_cameraLimits/topLeft` | [LevelDataName] field | 1 |
 | CameraPreview | `m_EditorClassIdentifier` | skipped | 1 |
 | CameraPreview | `m_EditorHideFlags` | skipped | 1 |
 | CameraPreview | `m_Enabled` | engine | 1 |
@@ -59,7 +59,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | Color | `m_BackGroundColor/g` | field | 1 |
 | Color | `m_BackGroundColor/r` | field | 1 |
 | DontUsePartChallenge | `m_partType` | field | 1 |
-| LevelManager | `m_DessertsCount` | field | 1 |
+| LevelManager | `m_DessertsCount` | [LevelDataName] field | 1 |
 | LevelManager | `m_Enabled` | engine | 1 |
 | LevelManager | `m_cameraLimits` | field | 1 |
 | LevelManager | `m_cameraOffset` | field | 1 |
@@ -78,8 +78,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_sandbox` | field | 1 |
 | LevelManager | `m_threeStarContraption` | field | 1 |
 | LevelManager | `m_tutorialBookPagePrefab` | field | 1 |
-| PartCount | `m_partTypeCounts/count` | field | 1 |
-| PartCount | `m_partTypeCounts/type` | field | 1 |
+| PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
+| PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
 | PointLightSource | `size` | field | 2 |
 | PositionSerializer | `childLocalPositions` | field | 1 |
 | PositionSerializer | `prefab` | field | 1 |

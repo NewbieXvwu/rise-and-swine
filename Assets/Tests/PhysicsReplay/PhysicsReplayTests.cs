@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using NUnit.Framework;
+using Unity.Jobs.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,11 +28,21 @@ public sealed class PhysicsReplayTests
 	private const string BatchIndexKey = "RiseAndSwine.PhysicsReplay.BatchIndex";
 	private const string BatchCountKey = "RiseAndSwine.PhysicsReplay.BatchCount";
 
+	// The local Unity check (tools/ci/unity_test_plan.py) runs the quick Edit Mode
+	// tests first and these slow Play mode replays after the Play Mode tests,
+	// so a quick failure ends it early. It leaves out the ParityCovered ones
+	// when the full baked level parity check (BakedLevelsMatchBytes), which
+	// asserts everything they do, runs in the same check.
+	private const string Replay = "PhysicsReplay";
+	private const string ParityCovered = "PhysicsReplayCoveredByParity";
+
 	[UnityTest]
+	[Category(ParityCovered)]
 	[Timeout(1_800_000)]
 	public IEnumerator Strict() => RunReplaySession(false, null);
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator FilteredStrictMatchesBaseline() =>
 		// episode_1/level_14 (canonical index > 0 in batch 0), episode_4/scenario_56
@@ -40,41 +51,74 @@ public sealed class PhysicsReplayTests
 		// directly against the full-campaign baseline.
 		RunReplaySession(false, @"^(episode_1/level_14|episode_4/scenario_56|episode_6/episode_6_level_30)_loader\.prefab$");
 
-	// The level baker pilot (Assets/Editor/LevelBake, docs/architecture/modding.md
-	// I3): each pilot level loaded from its baked prefab, through the loader's
-	// serialized data source, gives exactly the binary loader's strict hashes,
-	// step counts, results and full physics traces for every blueprint, and
-	// the binary loader still matches the baseline. episode_6_level_iii has the
-	// most terrain, episode_6_level_24 the most setup in OnDataLoaded (bridges,
-	// hinge doors and their pressure button, a collectable, fans),
+	// The level baker (Assets/Editor/LevelBake, docs/architecture/modding.md
+	// I3): each level loaded from its baked prefab, through the loader's
+	// serialized data source, gives exactly the binary loader's scene (every
+	// object, component and serialized value, and the PhysX state, once
+	// loaded: LevelSceneSnapshot), strict hashes, step counts, results and
+	// full physics traces for every blueprint, and the binary loader still
+	// matches the baseline. This runs on every Unity check for the pilot
+	// levels, where the dark sandbox, which has no blueprint, replays level
+	// 17's one-star blueprint: episode_6_level_iii
+	// has the most terrain, episode_6_level_24 the most setup in OnDataLoaded
+	// (bridges, hinge doors and their pressure button, a collectable, fans),
 	// level_race_02 is a race level with TNT boxes, episode_6_level_17 a dark
 	// level with a LitArea and hinge joints, episode_3 level_01 has a WindArea
 	// whose children have rotations the Transform setter changes, and the dark
-	// sandbox (spring joint ropes, floating star boxes) has no blueprint, so it
-	// replays level 17's one-star blueprint.
+	// sandbox has spring joint ropes and floating star boxes.
 	[UnityTest]
+	[Category(ParityCovered)]
 	[Timeout(900_000)]
 	public IEnumerator BakedPilotLevelsMatchBytes() =>
 		RunReplaySession(false,
 			@"^(episode_6/episode_6_level_(iii|24|17)|episode_race/level_race_02|episode_3/level_01|episode_6_sandbox/episode_6_dark sandbox)_loader\.prefab$",
-			levelSourceCheck: true, borrowedBlueprint: "Assets/TextAsset/episode_6_level_17_contraption.bytes");
+			levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
+
+	// The same for all 277 levels, about 20 minutes on the maintainer's Mac
+	// (most of it writing the scene snapshots):
+	// tools/ci/local-unity-check.sh runs it with the full rebake, when
+	// tools/ci/affected.py level-bake says a change can alter the bakes. Every
+	// sandbox replays the borrowed blueprint, as the dark one does above.
+	[UnityTest]
+	[Explicit]
+	[Timeout(7_200_000)]
+	public IEnumerator BakedLevelsMatchBytes() =>
+		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint);
+
+	// The noise floor of the check above: every level loaded from its binary
+	// data in two Play sessions. A difference here is not the baked level's
+	// doing.
+	[UnityTest]
+	[Explicit]
+	[Timeout(7_200_000)]
+	public IEnumerator BytesLevelsMatchBytes() =>
+		RunReplaySession(false, null, levelSourceCheck: true, borrowedBlueprint: BorrowedBlueprint, secondSourceBaked: false);
+
+	private const string BorrowedBlueprint = "Assets/TextAsset/episode_6_level_17_contraption.bytes";
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator DarkLevelInitializesLightCollidersBeforeFirstStep() =>
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, true);
 
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(300_000)]
 	public IEnumerator DarkLevelFailsBeforeFirstStepWithoutLightColliders() =>
 		RunReplaySession(false, @"^episode_6/episode_6_level_32_loader\.prefab$", 1, false,
 			@"reached physics step 1 without (?:an )?initialized light colliders? on ");
 
+	[UnityTest]
+	[Timeout(300_000)]
+	public IEnumerator DarkLevelBatchLightPoolsMatchRetail() =>
+		RunReplaySession(false, null, retailLightPoolCheck: true);
+
 	[Test]
 	public void CanonicalBatchSlotsMatchFullCampaign()
 	{
 		const string Filter = @"^episode_6/episode_6_level_30_loader\.prefab$";
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		var cleanupMethod = replayType.GetMethod("CleanupSession");
 		var prepareMethod = replayType.GetMethod("PrepareSession", BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -130,7 +174,7 @@ public sealed class PhysicsReplayTests
 	[Test]
 	public void PrepareSessionRejectsCoarseFloat32ClockPrecision()
 	{
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		var prepareMethod = replayType.GetMethod("PrepareSession", new[] { typeof(bool), typeof(int).MakeByRefType() });
 
 		string previousRecord = Environment.GetEnvironmentVariable("PHYSICS_REPLAY_RECORD");
@@ -170,7 +214,7 @@ public sealed class PhysicsReplayTests
 	[Test]
 	public void PrepareSessionRejectsStaleStatisticalClockEntries()
 	{
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		var prepareMethod = replayType.GetMethod("PrepareSession", new[] { typeof(bool), typeof(int).MakeByRefType() });
 
 		string tempBaseline = Path.Combine(Path.GetTempPath(), $"stale-stat-{Guid.NewGuid():N}.json");
@@ -225,6 +269,7 @@ public sealed class PhysicsReplayTests
 	// Pauses, breakpoints, screenshots and rewinds leave every frame's
 	// trajectory hash as it was (rs_sim.py selftest).
 	[UnityTest]
+	[Category(Replay)]
 	[Timeout(1_800_000)]
 	public IEnumerator SimHostInvariance() => WithSimHost("selftest --pause 2");
 
@@ -249,13 +294,37 @@ public sealed class PhysicsReplayTests
 			"ReplayFixture.RealTimeSinceStartup must be Time.realtimeSinceStartup while no attempt sets the clock.");
 	}
 
+	// A run that never reaches its finally block (a cancelled test, a forced
+	// exit from Play mode) still gives the Editor its job workers back, and a
+	// second run inside the first keeps the count to restore.
+	[Test]
+	public void JobWorkersComeBackWhenPlayModeExits()
+	{
+		var workers = Type.GetType("RiseAndSwine.Replay.ReplayJobWorkers, Assembly-CSharp", throwOnError: true);
+		const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+		int before = JobsUtility.JobWorkerCount;
+		try
+		{
+			workers.GetMethod("RunOnMainThread", flags).Invoke(null, null);
+			workers.GetMethod("RunOnMainThread", flags).Invoke(null, null);
+			Assert.That(JobsUtility.JobWorkerCount, Is.EqualTo(0));
+			workers.GetMethod("OnPlayModeStateChanged", flags).Invoke(null, new object[] { PlayModeStateChange.ExitingPlayMode });
+			Assert.That(JobsUtility.JobWorkerCount, Is.EqualTo(before));
+		}
+		finally
+		{
+			JobsUtility.JobWorkerCount = before;
+			workers.GetMethod("Restore", flags).Invoke(null, null);
+		}
+	}
+
 	[TearDown]
 	public void CleanupAfterTest()
 	{
 		string sessionPath = SessionState.GetString(SessionPathKey, string.Empty);
 		if (!string.IsNullOrEmpty(sessionPath))
 		{
-			var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp");
+			var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp");
 			replayType?.GetMethod("CleanupSession")?.Invoke(null, new object[] { sessionPath });
 		}
 		int previousMute = SessionState.GetInt(MuteKey, -1);
@@ -276,7 +345,7 @@ public sealed class PhysicsReplayTests
 	// and state must cross reloads in SessionState and the temp session file.
 	private static IEnumerator RunReplaySession(bool statistical, string filteredCheckPattern,
 		int darkCheckSteps = 0, bool flushLights = true, string expectedFailurePattern = null, bool levelSourceCheck = false,
-		string borrowedBlueprint = null)
+		string borrowedBlueprint = null, bool secondSourceBaked = true, bool retailLightPoolCheck = false)
 	{
 		SessionState.EraseString(FailureKey);
 		SessionState.EraseString(SessionPathKey);
@@ -289,12 +358,22 @@ public sealed class PhysicsReplayTests
 		EditorUtility.audioMasterMute = true;
 
 		// Test asmdefs cannot reference the predefined Assembly-CSharp.
-		var replayType = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var replayType = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		string sessionPath;
 		int batchCount;
-		if (levelSourceCheck)
+		if (retailLightPoolCheck)
 		{
-			object[] args = { filteredCheckPattern, 0, borrowedBlueprint };
+			object[] args = { 0 };
+			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareRetailLightPoolCheck",
+				BindingFlags.Static | BindingFlags.NonPublic), args);
+			batchCount = (int)args[0];
+		}
+		else if (levelSourceCheck)
+		{
+			// LevelLoader.DataSource Baked or Bytes, by value: the test cannot
+			// name the type.
+			var dataSource = Type.GetType("RiseAndSwine.Levels.LevelLoader+DataSource, Assembly-CSharp", throwOnError: true);
+			object[] args = { filteredCheckPattern, 0, borrowedBlueprint, Enum.Parse(dataSource, secondSourceBaked ? "Baked" : "Bytes") };
 			sessionPath = (string)InvokeReplay(replayType.GetMethod("PrepareLevelSourceCheck",
 				BindingFlags.Static | BindingFlags.NonPublic), args);
 			batchCount = (int)args[1];
@@ -334,7 +413,7 @@ public sealed class PhysicsReplayTests
 			EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 			yield return new EnterPlayMode();
 
-			var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+			var replay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 			string activeSessionPath = SessionState.GetString(SessionPathKey, string.Empty);
 			int activeBatch = SessionState.GetInt(BatchIndexKey, 0);
 			InvokeReplay(replay.GetMethod("BeginBatch"), new object[] { activeSessionPath, activeBatch });
@@ -368,7 +447,7 @@ public sealed class PhysicsReplayTests
 
 		if (failure.Length != 0)
 		{
-			var cleanupReplay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+			var cleanupReplay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 			InvokeReplay(cleanupReplay.GetMethod("CleanupSession"), new object[] { finalSessionPath });
 			if (expectedFailurePattern != null)
 			{
@@ -379,7 +458,7 @@ public sealed class PhysicsReplayTests
 			Assert.Fail(failure);
 		}
 
-		var completeReplay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+		var completeReplay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 		if (levelSourceCheck)
 		{
 			InvokeReplay(completeReplay.GetMethod("CompleteLevelSourceCheck"), new object[] { finalSessionPath });
@@ -464,7 +543,7 @@ public sealed class PhysicsReplayTests
 				status = log + ".status";
 				portText = Environment.GetEnvironmentVariable("RS_SIM_PORT");
 				port = portText != null ? int.Parse(portText) : DefaultSimPort;
-				var replay = Type.GetType("PhysicsReplay, Assembly-CSharp", throwOnError: true);
+				var replay = Type.GetType("RiseAndSwine.Core.PhysicsReplay, Assembly-CSharp", throwOnError: true);
 				InvokeReplay(replay.GetMethod("BeginSimHost"), new object[] { port });
 				bool stopping = false;
 				while (!(bool)replay.GetProperty("Finished").GetValue(null))

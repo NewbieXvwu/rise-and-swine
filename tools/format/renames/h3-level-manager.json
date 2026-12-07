@@ -1,0 +1,15 @@
+[
+  { "assembly": "Assembly-CSharp", "member": "P:RiseAndSwine.Levels.LevelManager.CurrentSuperBluePrint", "new": "CurrentSuperBlueprint" },
+  { "assembly": "Assembly-CSharp", "member": "M:RiseAndSwine.Levels.LevelManager.HandleKeyListenerkeyReleased(UnityEngine.KeyCode)", "new": "HandleKeyReleased" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.m_CollectedDessertsCount", "new": "m_collectedDessertsCount", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.animationTimerOverride", "new": "m_animationTimerOverride", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.mechanicAnimationTimerOverride", "new": "m_mechanicAnimationTimerOverride", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.audioManager", "new": "m_audioManager" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.lightManager", "new": "m_lightManager" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.m_UsedDessertPlaces", "new": "m_usedDessertPlaces" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.fastBuilding", "new": "m_fastBuilding" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.ScoreLimits.silverScore", "new": "SilverScore", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.ScoreLimits.goldScore", "new": "GoldScore", "formerlySerializedAs": true },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.DessertPlacePair.dessert", "new": "Dessert" },
+  { "assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Levels.LevelManager.DessertPlacePair.place", "new": "Place" }
+]

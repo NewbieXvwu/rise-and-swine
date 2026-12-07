@@ -26,7 +26,7 @@ public class WorldTextLayoutTests
 
 	// The runtime fallback lives in Assembly-CSharp, which this assembly cannot
 	// reference either.
-	private static readonly Type Fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+	private static readonly Type Fallbacks = Type.GetType("RiseAndSwine.Ui.WorldTextFontFallbacks, Assembly-CSharp", true);
 
 	private const string Localization = "Assets/Resources/localization/localization_data.bytes";
 
@@ -39,7 +39,7 @@ public class WorldTextLayoutTests
 			var label = owner.AddComponent<TextMeshPro>();
 			label.font = Resources.Load<TMP_FontAsset>("localization/fonts/CCBattleCryRegular SDF");
 			label.richText = true;
-			Type type = Type.GetType("CakeRaceMeter, Assembly-CSharp", true);
+			Type type = Type.GetType("RiseAndSwine.CakeRace.CakeRaceMeter, Assembly-CSharp", true);
 			Component meter = owner.AddComponent(type);
 			using var serialized = new SerializedObject(meter);
 			SerializedProperty names = serialized.FindProperty("nameLabel");
@@ -72,7 +72,7 @@ public class WorldTextLayoutTests
 		}
 
 		var font = Resources.Load<TMP_FontAsset>("localization/fonts/AngryBirds-Regular SDF");
-		MethodInfo swap = Type.GetType("WorldText, Assembly-CSharp", true).GetMethod("LocaleMaterial");
+		MethodInfo swap = Type.GetType("RiseAndSwine.Ui.WorldText, Assembly-CSharp", true).GetMethod("LocaleMaterial");
 		var depth = (Material)swap.Invoke(null, new object[] { font, labels[0].fontSharedMaterial });
 		var always = (Material)swap.Invoke(null, new object[] { font, font.material });
 		try
@@ -210,7 +210,7 @@ public class WorldTextLayoutTests
 				text.textWrappingMode = TextWrappingModes.NoWrap;
 				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
 				text.text = legacy.text;
-				var layout = new SerializedObject(textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true)));
+				var layout = new SerializedObject(textObject.AddComponent(Type.GetType("RiseAndSwine.Ui.WorldTextLayout, Assembly-CSharp", true)));
 				layout.FindProperty("offsetZ").floatValue = offsetZ;
 				layout.ApplyModifiedPropertiesWithoutUndo();
 				text.ForceMeshUpdate();
@@ -252,7 +252,7 @@ public class WorldTextLayoutTests
 				text.textWrappingMode = TextWrappingModes.NoWrap;
 				text.fontFeatures = new List<UnityEngine.TextCore.OTL_FeatureTag>();
 				text.text = value;
-				textObject.AddComponent(Type.GetType("WorldTextLayout, Assembly-CSharp", true));
+				textObject.AddComponent(Type.GetType("RiseAndSwine.Ui.WorldTextLayout, Assembly-CSharp", true));
 				text.ForceMeshUpdate();
 				int visible = text.textInfo.characterInfo.Take(text.textInfo.characterCount).Count(character => character.isVisible);
 				return text.mesh.vertices.Take(visible * 4).ToArray();
@@ -293,7 +293,7 @@ public class WorldTextLayoutTests
 	[Test]
 	public void IconTagsConvertOnce()
 	{
-		MethodInfo replace = Type.GetType("TextMeshSpriteIcons, Assembly-CSharp", true).GetMethod("ReplaceOutsideSprites", BindingFlags.Public | BindingFlags.Static);
+		MethodInfo replace = Type.GetType("RiseAndSwine.Ui.TextMeshSpriteIcons, Assembly-CSharp", true).GetMethod("ReplaceOutsideSprites", BindingFlags.Public | BindingFlags.Static);
 		string Convert(string text)
 		{
 			foreach (string tag in new[] { "[snout]", "[scrap]" })
@@ -320,7 +320,7 @@ public class WorldTextLayoutTests
 	{
 		const string quad = "<quad material=0 size=40 x=0.100 y=0.100 width=0.200 height=0.200 />";
 		const string scrap = "<sprite name=\"[scrap]\">";
-		MethodInfo wrap = Type.GetType("TextMeshHelper, Assembly-CSharp", true)
+		MethodInfo wrap = Type.GetType("RiseAndSwine.Localization.TextMeshHelper, Assembly-CSharp", true)
 			.GetMethod("WrapLatin", BindingFlags.NonPublic | BindingFlags.Static);
 		string[] sentences =
 		{
@@ -356,7 +356,7 @@ public class WorldTextLayoutTests
 	[Test]
 	public void CjkFallbacksStartWithTheLocalesFont()
 	{
-		Type fallbacks = Type.GetType("WorldTextFontFallbacks, Assembly-CSharp", true);
+		Type fallbacks = Type.GetType("RiseAndSwine.Ui.WorldTextFontFallbacks, Assembly-CSharp", true);
 		MethodInfo method = fallbacks.GetMethod("CjkFallbacksForLocale", BindingFlags.Public | BindingFlags.Static);
 		Assert.That(method, Is.Not.Null);
 		var expected = new Dictionary<string, string>

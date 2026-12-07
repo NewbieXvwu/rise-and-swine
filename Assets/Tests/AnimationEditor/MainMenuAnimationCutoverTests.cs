@@ -91,9 +91,9 @@ public sealed class MainMenuAnimationCutoverTests
 	[Test]
 	public void ConsumerFieldsAreTypedAndRebound()
 	{
-		Type mainMenu = Type.GetType("MainMenu, Assembly-CSharp", throwOnError: true);
+		Type mainMenu = Type.GetType("RiseAndSwine.Menus.MainMenu, Assembly-CSharp", throwOnError: true);
 		Assert.AreEqual(typeof(AnimationPlayback), mainMenu.GetField("gearButtonAnimation", BindingFlags.Instance | BindingFlags.NonPublic).FieldType);
-		Type partSecret = Type.GetType("PartSecret, Assembly-CSharp", throwOnError: true);
+		Type partSecret = Type.GetType("RiseAndSwine.Levels.PartSecret, Assembly-CSharp", throwOnError: true);
 		Assert.AreEqual(typeof(AnimationPlayback), partSecret.GetField("onTapAnimation").FieldType);
 		foreach (string path in new[] { "Assets/Prefab/SecretPartPineapple.prefab", "Assets/Prefab/SecretPartWilfred.prefab" })
 		{

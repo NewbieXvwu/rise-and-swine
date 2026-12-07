@@ -16,7 +16,7 @@ public static class SaveCompatFixture
 	public const string PlayerKey = "player-1z9dD2wS2,h";
 	public const string ContraptionKey = "3b91A049Ca7HvSjhxT35";
 
-	private const string SupportTypeName = "SaveCompatTestSupport, Assembly-CSharp";
+	private const string SupportTypeName = "RiseAndSwine.TestSupport.SaveCompatTestSupport, Assembly-CSharp";
 	private static readonly Type SupportType = Type.GetType(SupportTypeName, throwOnError: true);
 	private static readonly string FixtureDirectory = Path.Combine(Application.dataPath, "Tests", "SaveCompat", "Fixtures");
 
@@ -135,6 +135,11 @@ public static class SaveCompatFixture
 	public static void RestoreProgress(object previous)
 	{
 		Invoke("RestoreProgress", previous);
+	}
+
+	public static object[] WriteTimerProgressXml(string path, string firstTimerId, int firstDate, string secondTimerId, int secondDate, string missingTimerId)
+	{
+		return (object[])Invoke("WriteTimerProgressXml", path, firstTimerId, firstDate, secondTimerId, secondDate, missingTimerId);
 	}
 
 	public static int ProgressInt(string key, int fallback)
