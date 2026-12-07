@@ -83,23 +83,49 @@ internal static class SelfTest
 			CheckClean(
 				fixture,
 				failures,
-				"use the exact Mathf functions, System.Math and FloatMath, and mention Mathf.Sin only in comments and strings",
-				() => File.WriteAllText(mathProbe, "using UnityEngine;\npublic class SelfTestMathProbe\n{\n\t// Mathf.Sin(angle) in a comment is not code.\n\tprivate string m_text = \"Mathf.Pow(x, 2f)\";\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float exponent = 1.5f;\n\t\treturn Mathf.Sqrt(x) + Mathf.Abs(x) + (float)System.Math.Sin(x) + RiseAndSwine.Core.FloatMath.Pow(x, exponent) + RiseAndSwine.Core.FloatMath.Pow(x, 3f);\n\t}\n}\n", new UTF8Encoding(false)),
+				"use the exact Mathf functions, System.Math, FloatMath and nameof, and mention Mathf.Sin only in comments and strings",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing RiseAndSwine.Core;\nusing static RiseAndSwine.Core.FloatMath;\npublic class SelfTestMathProbe\n{\n\t// Mathf.Sin(angle) in a comment is not code.\n\tprivate string m_text = \"Mathf.Pow(x, 2f)\";\n\tprivate string m_name = nameof(Mathf.Sin) + nameof(System.MathF.Exp);\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float exponent = 1.5f;\n\t\treturn Mathf.Sqrt(x) + Mathf.Abs(x) + (float)System.Math.Sin(x) + FloatMath.Pow(x, exponent) + FloatMath.Pow(x, 3f) + Pow(x, 0.75f) + FloatMath.Pow(0.5f, x) + Mathf.Log(x, 2f);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(mathProbe));
 			Check(
 				fixture,
 				failures,
-				"call Mathf and MathF math functions directly and FloatMath.Pow with exponents IL2CPP simplified",
-				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing static System.MathF;\npublic class SelfTestMathProbe\n{\n\tprivate const float Square = 2f;\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float half = 0.5f;\n\t\tfloat a = Mathf.Sin(x) + UnityEngine.Mathf.Pow(x, 3f);\n\t\tfloat b = System.MathF.Exp(x);\n\t\tSystem.Func<float, float> c = Mathf.Atan;\n\t\treturn a + b + c(x) + FloatMath.Pow(x, half) + FloatMath.Pow(x, Square) + FloatMath.Pow(x, 1);\n\t}\n}\n", new UTF8Encoding(false)),
+				"call Mathf and MathF math functions directly, as a method group and through using static",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing static System.MathF;\npublic class SelfTestMathProbe\n{\n\tprivate float Probe(float x)\n\t{\n\t\tfloat a = Mathf.Sin(x) + UnityEngine.Mathf.Pow(x, 3f);\n\t\tfloat b = System.MathF.Exp(x);\n\t\tSystem.Func<float, float> c = Mathf.Atan;\n\t\treturn a + b + c(x) + Cos(x);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(mathProbe),
 				"NameCheckProbes/SelfTestMathProbe.cs:2: using static MathF makes its math functions callable by name",
-				"NameCheckProbes/SelfTestMathProbe.cs:10: Mathf.Pow rounds differently",
-				"NameCheckProbes/SelfTestMathProbe.cs:10: Mathf.Sin rounds differently",
-				"NameCheckProbes/SelfTestMathProbe.cs:11: MathF.Exp rounds differently",
-				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Atan rounds differently",
-				"NameCheckProbes/SelfTestMathProbe.cs:13: FloatMath.Pow with the constant exponent 0.5",
-				"NameCheckProbes/SelfTestMathProbe.cs:13: FloatMath.Pow with the constant exponent 2",
-				"NameCheckProbes/SelfTestMathProbe.cs:13: FloatMath.Pow with the constant exponent 1");
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Pow rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:8: MathF.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:9: Mathf.Atan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:10: MathF.Cos rounds differently");
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions through namespace and type aliases",
+				() => File.WriteAllText(mathProbe, "using UE = UnityEngine;\nusing Sys = System;\nusing M = UnityEngine.Mathf;\nnamespace SelfTest.Aliases\n{\n\tusing static UE.Mathf;\n\n\tpublic class SelfTestMathProbe\n\t{\n\t\tprivate float Probe(float x)\n\t\t{\n\t\t\treturn UE.Mathf.Sin(x) + Sys.MathF.Tan(x) + Exp(x) + M.Acos(x) + global::UnityEngine.Mathf.Log10(x);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:3: the alias M names Mathf",
+				"NameCheckProbes/SelfTestMathProbe.cs:6: using static Mathf makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: MathF.Tan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Acos rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Log10 rounds differently");
+			// The lines report each exponent once, so the per-line sets cover
+			// const locals and fields, constant expressions, unary plus, a cast,
+			// a qualified constant, named arguments and FloatMath aliases.
+			Check(
+				fixture,
+				failures,
+				"call FloatMath.Pow with exponents IL2CPP simplified, however they are written",
+				() => File.WriteAllText(mathProbe, "using RiseAndSwine.Core;\nusing FM = RiseAndSwine.Core.FloatMath;\nusing static RiseAndSwine.Core.FloatMath;\npublic static class SelfTestHalf\n{\n\tpublic const float Half = 0.5f;\n}\npublic class SelfTestMathProbe\n{\n\tprivate const float Square = 2f;\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float half = 1f / 2f;\n\t\tfloat a = FloatMath.Pow(x, 0.5f) + FloatMath.Pow(x, half) + FloatMath.Pow(x, Square);\n\t\tfloat b = FM.Pow(x, 2f) + Pow(x, +1f) + FloatMath.Pow(p: 2f, f: x);\n\t\tfloat c = FloatMath.Pow(x, 1f / 2f) + FloatMath.Pow(x, SelfTestHalf.Half) + FloatMath.Pow(x, (int)2.5f);\n\t\treturn a + b + c;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 1",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 2");
 			var floatMath = Script(fixture, "FloatMath.cs");
 			Check(
 				fixture,
