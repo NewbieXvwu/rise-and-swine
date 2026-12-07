@@ -29,7 +29,7 @@ Status: proposed
 - iOS 导出已经带 `UIFileSharingEnabled` 和 `LSSupportsOpeningDocumentsInPlace`（`IosReleaseBuild.cs:115-118`），存档所在的 Documents 在"文件" app 里可见。
 - `SettingsData` 把键写在 XML 属性里（`SettingsData.cs:138-142`），键里可以有冒号；不认识的键原样读回、原样写出。
 - `Assets/Scripts/Modding/` 现在只有动画播放组件（`RiseAndSwine.Modding` asmdef，无引用）；游戏代码仍在 `Assembly-CSharp`，asmdef 不能反向引用它，I4 的程序集拆分还没做。
-- 早于第一个场景的钩子有九个 `BeforeSceneLoad`、一个 `SubsystemRegistration`（`AnimationPlaybackPlayerLoop`）；同一阶段内的先后不固定。
+- 早于第一个场景的钩子有九个 `BeforeSceneLoad`；`SubsystemRegistration` 阶段是各类型的静态状态重置（只写回初始值，见[不重载脚本域也能进 Play 模式](2026-12-07-static-state-without-domain-reload.md)）；同一阶段内的先后不固定。
 - 原版资源包按 `BuildTarget` 名放在 `Library/AssetBundles/<target>/`（`CreateAssetBundles.cs:15`），运行时从 `StreamingAssets/AssetBundles/` 读（`Bundle.cs:94`）。`CreateAssetBundles.Build` 调 `BuildPipeline.BuildAssetBundles(outputDirectory, options, target)`，会把**所有**标了包名的资源打进去。
 - 正式支持的语言是 8 个：`en-EN`、`fr-FR`、`it-IT`、`de-DE`、`es-ES`、`zh-CN`、`zh-TW`、`ja-JP`（`Localizer.cs:56`）。
 
