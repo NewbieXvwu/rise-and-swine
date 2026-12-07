@@ -464,8 +464,23 @@ a `using` alias of it and the alias's uses. A value of the type that never names
   file may allow more than the base's list did, under its old path when Git
   sees the file moved, so the list cannot be raised by hand either.
 
-I2-6 turns the list into a fixed allowlist of the boundary (the frozen table,
-contraption reading and writing, serialized fields, the cheat menu).
+Four files are not counted, because they are the boundary the migration ends
+at: `Assets/Scripts/Game/Parts/LegacyPartIds.cs` (the table, 18),
+`Assets/Scripts/Game/Parts/PartIds.cs` (the IDs taken from it),
+`Assets/Scripts/Game/TestSupport/LegacyPartIdsTestSupport.cs` (the table's
+Editor-only test support, which has to name the enum to check the table) and
+`Assets/Scripts/Game/TestSupport/PartRegistryTestSupport.cs` (the part
+registry's, which keeps copies of the lookups by part type that I2-4 replaced
+and checks the new ones against them). Each is pinned by its path and must
+declare, in every `#if` combination, exactly one top-level type,
+`RiseAndSwine.Parts.LegacyPartIds`, `RiseAndSwine.Parts.PartIds`,
+`RiseAndSwine.TestSupport.LegacyPartIdsTestSupport` and
+`RiseAndSwine.TestSupport.PartRegistryTestSupport`;
+a file that declares anything else at top level is reported and counted like
+any other, and a missing one is reported. A type with one of those names
+elsewhere exempts nothing. I2-6 turns the list into a fixed allowlist of
+the whole boundary (the frozen table, contraption reading and writing,
+serialized fields, the cheat menu).
 
 ### 17. Contraption blueprints
 
@@ -578,6 +593,28 @@ Changes the snapshot cannot see, such as when an event is raised, need the
 version bumped by hand. After an intended API change, run
 `--update-snapshots`, review the diff and set `ModdingApi.Version`, then run
 `--update-snapshots` again so the first line follows.
+
+### 20. The frozen part table
+
+`LegacyPartIds` (`Assets/Scripts/Game/Parts`) maps the part integers and
+names that contraption XML, level data, assets and save keys store to the
+parts' resource IDs (resource IDs note, I2-3). Its rows are read from the
+source: `s_rows` must be `private static readonly`, written nowhere else in the
+class, and initialized with rows of three literals,
+`new Row(1, "Balloon", "rs:balloon")`, in ascending order of the integer. No
+`LegacyPartIds.Row` may be constructed anywhere else in `Assets/Scripts`
+(bound with Roslyn, so `new(...)` counts), so no row reaches the lookups
+without being in the table. Then:
+
+- every member of `BasePart.PartType` except `Unknown` and `MAX` has exactly
+  one row, with the member's own integer and name, and no row names another
+  member or none;
+- every ID is a valid `rs:` resource ID, and no integer, name or ID repeats;
+- the rows are `expected/legacy-part-ids.txt` (`integer name id`, in table
+  order), which `--update-snapshots` rewrites from the table;
+- with a base, every row of the base's snapshot is still there unchanged, so
+  a row is never removed or changed and an ID never reused. A new part
+  integer gets a new row.
 
 ## Files to update deliberately
 
@@ -751,8 +788,35 @@ the expected problem:
     with a patch bump and a removal with a minor bump fail (passing: an
     addition with a minor bump, a removal with a major bump, a behaviour
     fix with a patch bump).
+    `git mv` of `GameData.cs` with the list regenerated);
+30. inserts and renumbers a `BasePart.PartType` member, changes a
+    `LegacyPartIds` row's ID, gives two rows the same ID, deletes a row,
+    writes an ID that is not a resource ID, gives `MAX` a row, computes a row
+    with `nameof` and writes `s_rows` in the static constructor; against a Git
+    base, changes a row's ID and deletes a row in both the table and the
+    snapshot (passing: a new member with a new row); makes a `Row` in the
+    static constructor and in `PartIds`; declares a `PartIds` class that uses
+    the enum in another namespace and file, adds a second top-level type to
+    `PartIds.cs` and moves `PartIds` to another namespace (passing: a nested
+    type in `PartIds` that names the enum).
 
 CI runs it on every pull request.
+
+Every fixture case runs all the checks on the whole copy, a few seconds of
+Roslyn binding each, so the cases run in worker processes
+(`SelfTestShards.cs`): one per processor, at most 8;
+`--self-test-workers <n>` sets the number, and 1 runs everything in one
+process. Each worker builds its own copy, asserts that it passes, runs
+the setup between the cases and every n-th case itself; the cases against
+a Git base (part type uses, the modding API's version rules) build on one
+another and all run in the first worker, and each reports that it ran to
+the end. The workers must all count the same cases, together run each
+once, and report each of those groups once. A worker that has not finished
+after `--self-test-timeout` minutes (15 by default) is stopped and the
+last case it started is reported. `--self-test-shard` only runs as a worker
+started by `--self-test`. Every check reuses the syntax tree
+of a file it or another check already parsed from the same text
+(`Sources.Parse`), so a case parses only the files it changed.
 
 ## Limits
 
