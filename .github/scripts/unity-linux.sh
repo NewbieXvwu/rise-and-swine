@@ -383,8 +383,9 @@ case "${1:-}" in
         ;;
     canary)
         # canary <version>: opens a copy of the commit with Unity 7.0, compiles
-        # it and runs the EditMode tests. The copy is thrown away with the
-        # runner, so nothing 7.0 writes can reach the repository.
+        # it, stages the Linux asset bundles and runs the EditMode tests. The
+        # copy is thrown away with the runner, so nothing 7.0 writes can reach
+        # the repository.
         version="$2"
         copy="$RUNNER_TEMP/unity7-canary"
         rm -rf "$copy"
@@ -392,8 +393,12 @@ case "${1:-}" in
         git archive HEAD | tar -x -C "$copy"
         editor="$(editor_for "$version")"
         status=0
-        run_editor "$editor" "$copy" canary-open -quit || status=$?
-        echo "Opening the project with Unity $version exited with $status."
+        # The same Linux bundles as the 6.7 job's stage-bundles step, built by
+        # 7.0 in the copy: the tests that start the game in Play mode load the
+        # startup bundles from StreamingAssets.
+        run_editor "$editor" "$copy" canary-open \
+            -buildTarget StandaloneLinux64 -quit -executeMethod LinuxPlayerBuild.StageAssetBundles || status=$?
+        echo "Opening the project with Unity $version and staging its Linux asset bundles exited with $status."
         grep -E 'error CS[0-9]+' "$out/canary-open.log" | sort -u | head -50 >"$out/canary-compile-errors.txt" || true
         if [[ -s "$out/canary-compile-errors.txt" ]]; then
             {
@@ -408,7 +413,8 @@ case "${1:-}" in
         # version), so the canary runs the other Edit Mode assemblies, as the
         # 6.7 job's Edit Mode step does.
         assemblies="$(test_assemblies editor | grep -vx "$replay_assembly" | paste -sd ';' -)"
-        run_tests "$editor" "$copy" canary-EditMode EditMode "" -assemblyNames "$assemblies" || status=$?
+        run_tests "$editor" "$copy" canary-EditMode EditMode "" \
+            -assemblyNames "$assemblies" -buildTarget StandaloneLinux64 || status=$?
         echo "**Unity $version**: opened (exit $status); EditMode results above." >>"$GITHUB_STEP_SUMMARY"
         exit "$status"
         ;;

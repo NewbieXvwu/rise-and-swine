@@ -473,20 +473,19 @@ namespace RiseAndSwine.TestSupport
 			return Path.Combine(Path.Combine(directory, "contraptions"), WPFPrefs.ContraptionFileName(levelName));
 		}
 
+		// TestProfilePath comes first in WPFPrefs.PersistentDataPath, so no folder
+		// another test left set (a Play mode test that failed before its
+		// teardown, say) can take the contraption's place.
 		private static string EnterProfilePath(string path)
 		{
-			PropertyInfo property = typeof(PhysicsReplay).GetProperty("ProfilePath", BindingFlags.Static | BindingFlags.NonPublic);
-			Require(property != null, "PhysicsReplay.ProfilePath was not found");
-			string previous = (string)property.GetValue(null);
-			property.SetValue(null, path);
+			string previous = WPFPrefs.TestProfilePath;
+			WPFPrefs.TestProfilePath = path;
 			return previous;
 		}
 
 		private static void ExitProfilePath(string previous)
 		{
-			PropertyInfo property = typeof(PhysicsReplay).GetProperty("ProfilePath", BindingFlags.Static | BindingFlags.NonPublic);
-			Require(property != null, "PhysicsReplay.ProfilePath was not found");
-			property.SetValue(null, previous);
+			WPFPrefs.TestProfilePath = previous;
 		}
 
 		private static void WriteFixture(string directory, string name, byte[] bytes)
