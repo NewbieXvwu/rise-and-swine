@@ -15,6 +15,7 @@ namespace RenameMembers;
 //   RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...
 //   RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]
 //   RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]
+//   RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]
 //   RenameMembers --self-test
 //
 // `list` prints the members declared in the given files that a batch may
@@ -35,6 +36,9 @@ namespace RenameMembers;
 // response file becomes a project; a reference to another response file's
 // assembly becomes a reference to that project, so a member of
 // Assembly-CSharp is renamed in Assembly-CSharp-Editor too.
+// `strip-formerly-serialized-as` is the last step of H3c: it deletes every
+// [FormerlySerializedAs] (AttributeStripper), and refuses while NameCheck
+// --former-names still finds an old key in Unity's data.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -54,11 +58,12 @@ internal static class Program
 	{
 		if (args.Length == 1 && args[0] == "--self-test")
 			return SelfTest.Run();
-		if (args.Length == 0 || args[0] is not ("apply" or "list" or "sites"))
+		if (args.Length == 0 || args[0] is not ("apply" or "list" or "sites" or "strip-formerly-serialized-as"))
 			return Usage();
 		string? root = null, unityProject = null, mapping = null, inputs = null;
 		var write = false;
 		var allowPublic = false;
+		var skipDataCheck = false;
 		var files = new List<string>();
 		for (var i = 1; i < args.Length; i++)
 		{
@@ -71,6 +76,7 @@ internal static class Program
 				case "--inputs": inputs = Next(); break;
 				case "--write": write = true; break;
 				case "--allow-public": allowPublic = true; break;
+				case "--skip-data-check" when args[0] == "strip-formerly-serialized-as": skipDataCheck = true; break;
 				default:
 					if (args[0] != "list" || args[i].StartsWith('-'))
 						return Usage();
@@ -82,6 +88,8 @@ internal static class Program
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --unity-project");
 		if (root == null || (mapping == null) == (args[0] == "apply"))
 			return Usage();
+		if (args[0] == "strip-formerly-serialized-as")
+			return skipDataCheck && write ? Usage() : StripFormerlySerializedAs(root, Projects(root, unityProject), write, skipDataCheck);
 		var sites = NameCheck.ReflectionSites.Read(root);
 		if (args[0] == "sites")
 			return Sites(root, Projects(root, unityProject), sites);
@@ -117,13 +125,7 @@ internal static class Program
 		}
 		if (write)
 		{
-			foreach (var (path, text) in result.Outputs)
-			{
-				var original = File.ReadAllBytes(path);
-				var bom = original.Length >= 3 && original[0] == 0xEF && original[1] == 0xBB && original[2] == 0xBF;
-				var bytes = Encoding.UTF8.GetBytes(text);
-				File.WriteAllBytes(path, bom ? new byte[] { 0xEF, 0xBB, 0xBF }.Concat(bytes).ToArray() : bytes);
-			}
+			Write(result.Outputs);
 			Console.WriteLine($"Wrote {result.Outputs.Count} files.");
 		}
 		return 0;
@@ -150,11 +152,55 @@ internal static class Program
 		return 0;
 	}
 
+	// --skip-data-check (never with --write) shows what would be deleted
+	// while the data still has old keys: a dry run.
+	private static int StripFormerlySerializedAs(string root, List<Project> projects, bool write, bool skipDataCheck)
+	{
+		var problems = new List<string>();
+		var model = NameCheck.CodeModel.Load(root, problems);
+		var remaining = NameCheck.FormerNames.Find(root, model, problems);
+		if (skipDataCheck)
+			Console.WriteLine($"dry run: Unity's data still holds {remaining.Hits.Count} old keys; not checked");
+		else if (problems.Count > 0 || remaining.Hits.Count > 0 || remaining.Unresolved.Count > 0)
+		{
+			Console.WriteLine($"refused: Unity's data still holds {remaining.Hits.Count} old keys ({remaining.Unresolved.Count} prefab modifications unresolved, "
+				+ $"{problems.Count} problems); run NameCheck --former-names, and reserialize first");
+			return 1;
+		}
+		var result = AttributeStripper.Strip(projects);
+		foreach (var problem in result.Problems)
+			Console.WriteLine("refused: " + problem);
+		Console.WriteLine($"{result.Attributes} attributes and {result.Usings} usings in {result.Outputs.Count} files.");
+		if (result.Problems.Count > 0)
+		{
+			Console.WriteLine("Nothing was written.");
+			return 1;
+		}
+		if (write)
+		{
+			Write(result.Outputs);
+			Console.WriteLine($"Wrote {result.Outputs.Count} files.");
+		}
+		return 0;
+	}
+
+	private static void Write(Dictionary<string, string> outputs)
+	{
+		foreach (var (path, text) in outputs)
+		{
+			var original = File.ReadAllBytes(path);
+			var bom = original.Length >= 3 && original[0] == 0xEF && original[1] == 0xBB && original[2] == 0xBF;
+			var bytes = Encoding.UTF8.GetBytes(text);
+			File.WriteAllBytes(path, bom ? new byte[] { 0xEF, 0xBB, 0xBF }.Concat(bytes).ToArray() : bytes);
+		}
+	}
+
 	private static int Usage()
 	{
 		Console.Error.WriteLine("usage: RenameMembers list  --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] FILE...");
 		Console.Error.WriteLine("       RenameMembers apply --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--allow-public] --mapping JSON [--write]");
 		Console.Error.WriteLine("       RenameMembers sites --root REPO [--inputs SNAPSHOT | --unity-project DIR]");
+		Console.Error.WriteLine("       RenameMembers strip-formerly-serialized-as --root REPO [--inputs SNAPSHOT | --unity-project DIR] [--write | --skip-data-check]");
 		Console.Error.WriteLine("       RenameMembers --self-test");
 		return 2;
 	}

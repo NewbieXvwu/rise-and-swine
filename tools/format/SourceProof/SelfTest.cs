@@ -196,6 +196,7 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += DropAttributeCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
@@ -775,6 +776,59 @@ internal static class SelfTest
 			Check("a MonoScript table that names another nested type", Difference("table", before, After(table: "Other")), same: false);
 			Check("a factory key for another type", Difference("key", before, After(key: "Client____Game__Ui__Other")), same: false);
 			Check("a type name string for another namespace", Difference("string", before, After(typeString: "Game.Other.Widget, Client")), same: false);
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	// --drop-attribute (H3c): the attributes of the named type are left out
+	// of both builds; any other difference still counts.
+	private static int DropAttributeCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+			const string attributes = "namespace UnityEngine.Serialization { public sealed class FormerlySerializedAsAttribute : System.Attribute "
+				+ "{ public FormerlySerializedAsAttribute(string o) { } } }\n"
+				+ "public sealed class OtherAttribute : System.Attribute { public OtherAttribute(string o) { } }\n";
+			var drop = new[] { "UnityEngine.Serialization.FormerlySerializedAsAttribute" };
+			var failures = 0;
+			void Check(string name, string before, string after, bool same, string[]? dropped)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", attributes + before, runtime);
+				Compile(Path.Combine(folder, "head"), "Client", attributes + after, runtime);
+				var output = new StringWriter();
+				var previous = Console.Out;
+				Console.SetOut(output);
+				int code;
+				try
+				{
+					code = IlProof.Run(Path.Combine(folder, "base", "Client.dll"), Path.Combine(folder, "head", "Client.dll"), null, search, dropAttributes: dropped);
+				}
+				finally
+				{
+					Console.SetOut(previous);
+				}
+				var ok = same ? code == 0 : code != 0;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (drop attribute): {name}: {output.ToString().Trim().Replace("\n", " ")}");
+				failures += ok ? 0 : 1;
+			}
+			const string withAttribute = "public class C { [UnityEngine.Serialization.FormerlySerializedAs(\"a\")] public int A; public int Get() => A; }";
+			const string without = "public class C { public int A; public int Get() => A; }";
+			Check("the attributes deleted", withAttribute, without, same: true, drop);
+			Check("the attributes deleted, without --drop-attribute", withAttribute, without, same: false, null);
+			Check("another attribute deleted", "public class C { [Other(\"a\")] public int A; public int Get() => A; }", without, same: false, drop);
+			Check("a body changed as well", withAttribute, "public class C { public int A; public int Get() => -A; }", same: false, drop);
 			return failures;
 		}
 		finally

@@ -26,6 +26,7 @@ internal static class SelfTest
 			if (shard == null)
 			{
 				failures = GameCodeParity(root);
+				failures.AddRange(FormerNameCases());
 				var parityFailures = failures.Count;
 				CheckStyle(fixture, failures);
 				if (failures.Count > parityFailures)
@@ -3867,6 +3868,145 @@ internal static class SelfTest
 			}
 		}
 		throw new InvalidOperationException($"{Path.GetFileName(path)} has no {oldText} after {anchor}");
+	}
+
+	// The H3c verifier (FormerNames) on a small project: old keys in a
+	// component, in a nested serializable class and in a list of them, and
+	// in prefab modifications of an object of the source prefab, of a
+	// stripped object and of an object in a prefab nested in the source;
+	// current names, other types' fields of the same name and engine
+	// components are not hits.
+	private static List<string> FormerNameCases()
+	{
+		var failures = new List<string>();
+		var root = Path.Combine(Path.GetTempPath(), "namecheck-former-names-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			const string thingGuid = "5e1f7e57c0de4e5a9d0e0000000000b1", otherGuid = "5e1f7e57c0de4e5a9d0e0000000000b2";
+			const string sourceGuid = "5e1f7e57c0de4e5a9d0e0000000000b3", outerGuid = "5e1f7e57c0de4e5a9d0e0000000000b4";
+			void Write(string relative, string text, string? guid = null)
+			{
+				var path = Path.Combine(root, relative);
+				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+				File.WriteAllText(path, text);
+				if (guid != null)
+				{
+					File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
+				}
+			}
+			Write("Assets/Scripts/Thing.cs", """
+				using System;
+				using System.Collections.Generic;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				public class Thing : MonoBehaviour
+				{
+					[Serializable]
+					public class Inner
+					{
+						[FormerlySerializedAs("x")]
+						public int X;
+					}
+					[FormerlySerializedAs("oldName")]
+					public int NewName;
+					public Inner Nested;
+					public List<Inner> Items;
+				}
+				""", thingGuid);
+			Write("Assets/Scripts/Other.cs", "using UnityEngine;\npublic class Other : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", otherGuid);
+			const string header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
+			Write("Assets/Source.prefab", header + $$"""
+				--- !u!114 &11
+				MonoBehaviour:
+				  m_Script: {fileID: 11500000, guid: {{thingGuid}}, type: 3}
+				  oldName: 1
+				  Nested:
+				    x: 2
+				  Items:
+				  - x: 3
+				  - X: 4
+				--- !u!114 &12
+				MonoBehaviour:
+				  m_Script: {fileID: 11500000, guid: {{otherGuid}}, type: 3}
+				  oldName: 5
+				--- !u!114 &13
+				MonoBehaviour:
+				  m_Script: {fileID: 11500000, guid: {{thingGuid}}, type: 3}
+				  NewName: 6
+				--- !u!4 &14
+				Transform:
+				  m_LocalPosition: {x: 0, y: 0, z: 0}
+
+				""", sourceGuid);
+			// Outer nests Source as instance 100: Source's object 11 is
+			// 100 ^ 11 in Outer, and 21 is a stripped copy of it.
+			Write("Assets/Outer.prefab", header + $$"""
+				--- !u!1001 &100
+				PrefabInstance:
+				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
+				--- !u!114 &21 stripped
+				MonoBehaviour:
+				  m_CorrespondingSourceObject: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				  m_PrefabInstance: {fileID: 100}
+
+				""", outerGuid);
+			Write("Assets/Variant.prefab", header + $$"""
+				--- !u!1001 &200
+				PrefabInstance:
+				  m_Modification:
+				    m_Modifications:
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 7
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: Items.Array.data[0].x
+				      value: 8
+				    - target: {fileID: 12, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 9
+				    - target: {fileID: 14, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: m_LocalPosition.x
+				      value: 1
+				    - target: {fileID: 21, guid: {{outerGuid}}, type: 3}
+				      propertyPath: Nested.x
+				      value: 10
+				    - target: {fileID: {{100 ^ 11}}, guid: {{outerGuid}}, type: 3}
+				      propertyPath: oldName
+				      value: 11
+				    - target: {fileID: 999, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: NewName
+				      value: 12
+				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
+
+				""", "5e1f7e57c0de4e5a9d0e0000000000b5");
+			var problems = new List<string>();
+			var model = CodeModel.Load(root, problems);
+			var result = FormerNames.Find(root, model, problems);
+			var found = result.Hits.Select(h => $"{h.Asset}:{h.Owner}.{h.Field}:{h.Old}:{(h.Override ? "override" : "key")}").OrderBy(h => h, StringComparer.Ordinal).ToList();
+			var expected = new[]
+			{
+				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing.NewName:oldName:key",
+				"Assets/Variant.prefab:Thing+Inner.X:x:override",
+				"Assets/Variant.prefab:Thing+Inner.X:x:override",
+				"Assets/Variant.prefab:Thing.NewName:oldName:override",
+				"Assets/Variant.prefab:Thing.NewName:oldName:override",
+			};
+			if (!found.SequenceEqual(expected))
+			{
+				failures.Add($"former names: found [{string.Join(", ", found)}], expected [{string.Join(", ", expected)}]");
+			}
+			if (result.Unresolved.Count != 1 || !result.Unresolved[0].Contains("fileID: 999", StringComparison.Ordinal))
+			{
+				failures.Add($"former names: the modification of a missing object is not the one unresolved: [{string.Join(", ", result.Unresolved)}]");
+			}
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+		return failures;
 	}
 
 	// GameCode ports tools/format/first_party_files.py; both must say the same

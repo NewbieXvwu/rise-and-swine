@@ -737,6 +737,22 @@ checks:
   third-party assembly therefore needs this check changed, not the list
   regenerated.
 
+### Former serialized names (`--former-names`, H3c)
+
+Not part of the normal run: `--former-names` is the gate before H3c deletes
+the `[FormerlySerializedAs]` attributes (H3c note). It reads every Unity
+YAML file under `Assets` (anything starting with `%YAML`, test fixtures left
+out) and reports each place that still stores a serialized field under a
+name only its `[FormerlySerializedAs]` keeps readable: keys of MonoBehaviour
+and ScriptableObject documents, by the type of their `m_Script` and into
+nested serializable classes and lists by the declared element types, and
+the `propertyPath` of prefab modifications, whose target is resolved in the
+source prefab through stripped objects and nested prefab instances.
+Modifications whose target cannot be resolved are listed and fail the run
+too. It prints a Markdown table per former name and exits 1 while anything
+remains; `NAMECHECK_VERBOSE=1` lists every place. The parity self-test
+`FormerNameCases` covers it.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.

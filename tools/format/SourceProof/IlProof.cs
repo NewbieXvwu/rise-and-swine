@@ -18,9 +18,16 @@ internal static class IlProof
 {
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames = false,
 		List<FormatShared.MemberRename>? memberRenames = null, IReadOnlyCollection<string>? skipBodies = null,
-		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null)
+		bool generatedNames = false, IlNamespaces.Map? namespaceMap = null, IReadOnlyCollection<string>? dropAttributes = null)
 	{
 		List<string> a, b;
+		if (dropAttributes is { Count: > 0 } && (namespaceMap != null || memberRenames != null))
+			throw new ArgumentException("--drop-attribute goes with a plain comparison, not with --namespace-map or --member-renames");
+		// --drop-attribute: custom attributes of these types are left out of
+		// both dumps (H3c deletes every [FormerlySerializedAs]).
+		Func<ICustomAttributeProvider, CustomAttribute, bool>? drop = dropAttributes is { Count: > 0 }
+			? (_, attribute) => dropAttributes.Contains(attribute.AttributeType.FullName)
+			: null;
 		var renamed = "";
 		if (namespaceMap != null && (memberRenames != null || generatedNames || skipBodies is { Count: > 0 }))
 			throw new ArgumentException("--namespace-map is a proof of its own; run it without the other mappings");
@@ -61,8 +68,8 @@ internal static class IlProof
 				baseNames = pairing.Base;
 				headNames = pairing.Head;
 			}
-			a = Dump(basePath, search, localNames, skipBodies: skipBodies, generatedMap: baseNames);
-			b = Dump(headPath, search, localNames, skipBodies: skipBodies, generatedMap: headNames);
+			a = Dump(basePath, search, localNames, skipAttribute: drop, skipBodies: skipBodies, generatedMap: baseNames);
+			b = Dump(headPath, search, localNames, skipAttribute: drop, skipBodies: skipBodies, generatedMap: headNames);
 		}
 		else
 		{

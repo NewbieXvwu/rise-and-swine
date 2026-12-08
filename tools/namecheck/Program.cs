@@ -134,6 +134,10 @@ internal static class Program
 					// migration to the key catalogues.
 					saveKeySites = true;
 					break;
+				case "--former-names":
+					// The H3c verifier: old serialized keys that only a
+					// [FormerlySerializedAs] keeps readable (FormerNames).
+					return FormerNames.Report(root, Console.Out);
 				case "--static-state-report":
 					// Prints every mutable static member StaticStateChecks finds,
 					// with its initializer, resets, writes and whether its type
@@ -152,7 +156,7 @@ internal static class Program
 					return staticProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--former-names] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
