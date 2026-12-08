@@ -13,7 +13,7 @@ namespace RiseAndSwine.Menus
 		protected override void ButtonAwake()
 		{
 			bool workshopUnlocked = WorkshopMenu.FirstLootCrateCollected || WorkshopMenu.AnyLootCrateCollected;
-			bool visitedWorkshop = GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null);
+			bool visitedWorkshop = GameProgress.GetBool(ProgressKeys.WorkshopVisited, false, GameProgress.Location.Local, null);
 			gameObject.SetActive(workshopUnlocked);
 			if (workshopUnlocked && !visitedWorkshop)
 			{
