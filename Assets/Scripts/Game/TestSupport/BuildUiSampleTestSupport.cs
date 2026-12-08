@@ -829,7 +829,7 @@ namespace RiseAndSwine.TestSupport
 					sample.Append(icon.name).Append(' ').Append(IsSelectionIcon(icon.name) ? "selection" : Number(icon.localPosition.x) + "," + Number(icon.localPosition.y))
 						.Append(' ').Append(icon.gameObject.activeSelf)
 						.Append(' ').Append(collider != null ? collider.enabled.ToString() : "none")
-						.Append(' ').Append(button != null && button.MethodToCall != null ? ButtonCall(button.MethodToCall) : "none")
+						.Append(' ').Append(button != null ? ButtonCall(button) : "none")
 						.Append(' ').Append(List(icon.GetComponentsInChildren<Renderer>(true).Select(MaterialOf)))
 						.Append('\n');
 				}
@@ -844,14 +844,17 @@ namespace RiseAndSwine.TestSupport
 				return LegacyPartIds.InLegacyOrder.Any(row => row.SaveName == name);
 			}
 
-			private static string ButtonCall(MethodCaller caller)
+			// The method a press calls and its int arguments, as the sample
+			// wrote them for the icon's MethodCaller: read from the action's
+			// IL, which CustomizePartUI gives the icon in place of it.
+			private static string ButtonCall(Button button)
 			{
-				string method = caller.MethodToInvoke;
-				if (string.IsNullOrEmpty(method))
+				PressActionDispatch.Call call = button.Action != null ? PressActionDispatch.Resolve(button.Action, out string _) : null;
+				if (call == null)
 				{
 					return "none";
 				}
-				return method + "(" + string.Join("/", caller.GetParametersForInspector().Select(parameter => Integer(parameter.intValue))) + ")";
+				return call.Method.Name + "(" + string.Join("/", call.Arguments.Select(argument => Integer((int)argument))) + ")";
 			}
 
 			private static string MaterialOf(Renderer renderer)
