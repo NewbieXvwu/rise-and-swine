@@ -53,7 +53,9 @@ public static class CaptureBuild
 			PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
 			// Keep running while the window is in the background or covered.
 			PlayerSettings.runInBackground = true;
+#if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
 			UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+#endif
 			UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = false;
 
 			string manifestPath = ReleaseBuildSteps.StageAssetBundles(Target, Path.GetFullPath(Path.Combine("Library", "AssetBundles", Target.ToString())));
@@ -66,7 +68,10 @@ public static class CaptureBuild
 				target = Target,
 				locationPathName = location,
 				assetBundleManifestPath = manifestPath,
-				options = BuildOptions.Development | BuildOptions.StrictMode
+				options = BuildOptions.Development | BuildOptions.StrictMode,
+				// Unity 7.0 no longer defines DEVELOPMENT_BUILD, which left the
+				// capture harness out of the 7.0 player; RS_CAPTURE keeps it in.
+				extraScriptingDefines = new[] { "RS_CAPTURE" }
 			});
 			if (report.summary.result != BuildResult.Succeeded)
 				throw new BuildFailedException("Capture build failed: " + report.summary.result);

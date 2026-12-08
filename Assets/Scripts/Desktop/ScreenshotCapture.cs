@@ -1,4 +1,4 @@
-﻿#if DEVELOPMENT_BUILD || UNITY_EDITOR
+﻿#if DEVELOPMENT_BUILD || UNITY_EDITOR || RS_CAPTURE
 using System;
 using System.Collections;
 using System.Collections.Generic;
