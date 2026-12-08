@@ -165,6 +165,7 @@ namespace RiseAndSwine.TestSupport
 				s_previousFavorite = null;
 				s_favoriteHost = null;
 				s_onSceneLoaded = null;
+				s_disabledMenu = null;
 				Finished = false;
 				Failure = null;
 				Sample = null;
@@ -173,6 +174,10 @@ namespace RiseAndSwine.TestSupport
 
 		private static Runner s_runner;
 		private static bool s_active;
+
+		// The main menu's contraption manager while the menu contraption sample
+		// has it disabled; End enables it again if the sample stopped early.
+		private static MenuContraptionManager s_disabledMenu;
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;
 		private static string s_previousProfile;
@@ -272,6 +277,13 @@ namespace RiseAndSwine.TestSupport
 				UnityEngine.Object.Destroy(s_runner.gameObject);
 				s_runner = null;
 			}
+			// A sample that failed or was stopped while it recorded the menu
+			// contraptions leaves the menu's manager disabled.
+			if (s_disabledMenu != null)
+			{
+				s_disabledMenu.enabled = true;
+			}
+			s_disabledMenu = null;
 			// The king's favourite: the one this sample created goes, a favourite
 			// that was there before gets its part back.
 			if (s_favoriteHost != null)
@@ -557,6 +569,7 @@ namespace RiseAndSwine.TestSupport
 				Require(menu != null && menu.m_menuContraptionControllerPrefab != null, "The main menu has no menu contraption manager with a controller prefab");
 				// Its own Update builds contraptions and draws from Random.
 				menu.enabled = false;
+				s_disabledMenu = menu;
 				TextAsset[] assets = Resources.LoadAll<TextAsset>("MenuContraptions").OrderBy(asset => asset.name, StringComparer.Ordinal).ToArray();
 				Require(assets.Length > 0, "No menu contraptions were found");
 				sample.Append("## menu contraptions\n");
@@ -592,6 +605,7 @@ namespace RiseAndSwine.TestSupport
 					yield return null;
 				}
 				menu.enabled = true;
+				s_disabledMenu = null;
 			}
 
 			// What the level and its game mode count for every part.
