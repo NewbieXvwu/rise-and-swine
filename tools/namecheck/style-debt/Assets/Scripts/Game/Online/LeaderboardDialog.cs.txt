@@ -2,3 +2,4 @@ decompiler-local|14
 field-name|31
 magic-number|10
 missing-summary|1
+silent-lookup|4

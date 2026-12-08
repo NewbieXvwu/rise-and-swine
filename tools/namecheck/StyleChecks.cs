@@ -25,7 +25,7 @@ internal static class StyleChecks
 	[
 		"decompiler-local", "event-name", "field-name", "global-type", "magic-number", "method-name",
 		"missing-summary", "numeric-readonly", "property-name", "public-unity-field", SaveKeySources.SourceRule,
-		"struct-property-mutation", "type-name", "unity-null",
+		SilentLookups.Rule, "struct-property-mutation", "type-name", "unity-null",
 	];
 	// A magic number is a run-time numeric value with no name. Zero and one
 	// are bases (an index, a count), two is a pair and one half is a half;
@@ -654,6 +654,7 @@ internal static class StyleChecks
 		}
 
 		SaveKeySources.Collect(semantic, Add);
+		SilentLookups.Collect(file, semantic, Add);
 
 		void Add(SyntaxNode node, string rule, string item) => hits.TryAdd((file, rule, node.SpanStart),
 			new Hit(new Key(file, rule), node.SpanStart, node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, item));

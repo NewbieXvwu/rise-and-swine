@@ -4,3 +4,4 @@ magic-number|3
 missing-summary|2
 public-unity-field|85
 save-key-source|1
+silent-lookup|1

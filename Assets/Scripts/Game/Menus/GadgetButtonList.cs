@@ -68,6 +68,7 @@ namespace RiseAndSwine.Menus
 			GadgetButton gadgetButton;
 			if (!m_heldHotkeys.TryGetValue(key, out gadgetButton))
 			{
+				// A key that holds no gadget button.
 				return;
 			}
 			m_heldHotkeys.Remove(key);

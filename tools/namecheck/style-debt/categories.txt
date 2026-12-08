@@ -12,6 +12,7 @@ numeric-readonly
 property-name
 public-unity-field
 save-key-source
+silent-lookup
 struct-property-mutation
 type-name
 unity-null

@@ -3,3 +3,4 @@ magic-number|18
 method-name|1
 missing-summary|1
 save-key-source|2
+silent-lookup|1

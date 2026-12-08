@@ -2,3 +2,4 @@ magic-number|31
 missing-summary|5
 property-name|2
 save-key-source|3
+silent-lookup|10
