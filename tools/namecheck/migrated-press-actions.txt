@@ -73,3 +73,13 @@ Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity
 Assets/Scene/Scenes/Cutscenes/Episode6_End.unity
 Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity
 Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity
+Assets/Prefab/PartListing.prefab
+Assets/Prefab/RoadHogsUnlockDialog.prefab
+Assets/Prefab/SandboxUnlock.prefab
+Assets/Prefab/ScrapButton.prefab
+Assets/Prefab/Slot.prefab
+Assets/Prefab/SpecialSandboxUnlock.prefab
+Assets/Prefab/UnlockRoadHogsPartsDialog.prefab
+Assets/Prefab/WorkshopIntroduction.prefab
+Assets/Scene/Scenes/UI/KingPigFeed.unity
+Assets/Scene/Scenes/UI/Workshop.unity
