@@ -137,7 +137,7 @@ namespace RiseAndSwine.TestSupport
 		// Element by element, each of the same type and equal: text would let
 		// a string "1" stand for an int 1, or a separator inside a string
 		// shift the arguments after it.
-		private static bool SameArguments(object[] passed, object[] wouldPass)
+		public static bool SameArguments(object[] passed, object[] wouldPass)
 		{
 			if (passed.Length != wouldPass.Length)
 			{
