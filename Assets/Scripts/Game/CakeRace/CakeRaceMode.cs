@@ -10,6 +10,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
@@ -175,12 +176,12 @@ namespace RiseAndSwine.CakeRace
 			bool hasFavorite = false;
 			foreach (LevelManager.PartCount partCount in parts)
 			{
-				if (partCount.PartType == BasePart.PartType.TimeBomb)
+				if (partCount.Id == PartIds.TimeBomb)
 				{
 					hasTimeBomb = true;
 					partCount.Count = 1;
 				}
-				if (!hasFavorite && currentFavorite != null && partCount.PartType == currentFavorite.m_partType)
+				if (!hasFavorite && currentFavorite != null && partCount.Id == currentFavorite.Id)
 				{
 					hasFavorite = true;
 				}
@@ -188,14 +189,14 @@ namespace RiseAndSwine.CakeRace
 			if (!hasTimeBomb)
 			{
 				LevelManager.PartCount timeBombPart = new LevelManager.PartCount();
-				timeBombPart.PartType = BasePart.PartType.TimeBomb;
+				timeBombPart.Id = PartIds.TimeBomb;
 				timeBombPart.Count = 1;
 				parts.Add(timeBombPart);
 			}
 			if (!hasFavorite && currentFavorite != null)
 			{
 				LevelManager.PartCount favoritePart = new LevelManager.PartCount();
-				favoritePart.PartType = currentFavorite.m_partType;
+				favoritePart.Id = currentFavorite.Id;
 				favoritePart.Count = 1;
 				parts.Add(favoritePart);
 			}
@@ -585,7 +586,7 @@ namespace RiseAndSwine.CakeRace
 			}
 			foreach (BasePart part in ContraptionRunning.Parts)
 			{
-				if (part != null && part.m_partType == currentFavorite.m_partType && part.customPartIndex == currentFavorite.customPartIndex)
+				if (part != null && part.Id == currentFavorite.Id && part.customPartIndex == currentFavorite.customPartIndex)
 				{
 					return true;
 				}
@@ -939,7 +940,7 @@ namespace RiseAndSwine.CakeRace
 			return Mathf.FloorToInt(RaceTimeLeft * hundredthsPerSecond);
 		}
 
-		public override int GetPartCount(BasePart.PartType type)
+		public override int GetPartCount(ResourceId partId)
 		{
 			if (parts == null)
 			{
@@ -947,7 +948,7 @@ namespace RiseAndSwine.CakeRace
 			}
 			for (int i = 0; i < parts.Count; i++)
 			{
-				if (parts[i].PartType == type)
+				if (parts[i].Id == partId)
 				{
 					return parts[i].Count;
 				}

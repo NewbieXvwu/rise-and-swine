@@ -153,7 +153,7 @@ namespace RiseAndSwine.Store
 			RaceLevels.LevelUnlockablePartsData levelUnlockableData = WPFMonoBehaviour.gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
 			foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
 			{
-				if (LegacyPartIds.ToId(unlockableTier.m_part) == partId)
+				if (unlockableTier.PartId == partId)
 				{
 					return starCount >= unlockableTier.m_starLimit;
 				}

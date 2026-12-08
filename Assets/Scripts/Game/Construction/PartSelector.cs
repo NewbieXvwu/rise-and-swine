@@ -239,7 +239,7 @@ namespace RiseAndSwine.Construction
 					{
 						foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
 						{
-							if (LegacyPartIds.ToId(unlockableTier.m_part) == part.Id)
+							if (unlockableTier.PartId == part.Id)
 							{
 								if (num3 < unlockableTier.m_starLimit)
 								{
@@ -476,7 +476,7 @@ namespace RiseAndSwine.Construction
 				{
 					foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
 					{
-						if (LegacyPartIds.ToId(unlockableTier.m_part) == partId)
+						if (unlockableTier.PartId == partId)
 						{
 							return unlockableTier.m_starLimit;
 						}

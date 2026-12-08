@@ -222,7 +222,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return !m_sandbox && GetPartTypeCount(BasePart.PartType.Egg) > 0;
+				return !m_sandbox && GetPartTypeCount(PartIds.Egg) > 0;
 			}
 		}
 
@@ -230,7 +230,7 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return !m_sandbox && GetPartTypeCount(BasePart.PartType.Pumpkin) > 0;
+				return !m_sandbox && GetPartTypeCount(PartIds.Pumpkin) > 0;
 			}
 		}
 
@@ -270,7 +270,7 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
-		public List<BasePart.PartType> PartsInGoal
+		public List<ResourceId> PartsInGoal
 		{
 			get
 			{
@@ -1095,9 +1095,9 @@ namespace RiseAndSwine.Levels
 			return true;
 		}
 
-		public void NotifyGoalReachedByPart(BasePart.PartType partType)
+		public void NotifyGoalReachedByPart(ResourceId partId)
 		{
-			m_gameMode.NotifyGoalReachedByPart(partType);
+			m_gameMode.NotifyGoalReachedByPart(partId);
 		}
 
 		public bool PlayerHasRequiredObjects()
@@ -1110,10 +1110,10 @@ namespace RiseAndSwine.Levels
 			m_gameMode.NotifyGoalReached();
 		}
 
-		public bool IsPartTransported(BasePart.PartType partType)
+		public bool IsPartTransported(ResourceId partId)
 		{
 			const float transportedPartProximityDistance = 2.5f;
-			BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(LegacyPartIds.ToId(partType));
+			BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(partId);
 			if (transportedPart == null)
 			{
 				return false;
@@ -1186,16 +1186,16 @@ namespace RiseAndSwine.Levels
 			return placedPart;
 		}
 
-		public int GetPartTypeCount(BasePart.PartType type)
+		public int GetPartTypeCount(ResourceId partId)
 		{
 			if (UnityEngine.Application.isPlaying)
 			{
-				return m_gameMode.GetPartCount(type);
+				return m_gameMode.GetPartCount(partId);
 			}
 			int count = 0;
 			foreach (PartCount partCountEntry in m_partTypeCounts)
 			{
-				if (partCountEntry.PartType == type)
+				if (partCountEntry.Id == partId)
 				{
 					count += partCountEntry.Count;
 					break;
@@ -1205,7 +1205,7 @@ namespace RiseAndSwine.Levels
 			{
 				foreach (PartCount extraPartCount in m_extraPartsForSecondStar)
 				{
-					if (extraPartCount.PartType == type)
+					if (extraPartCount.Id == partId)
 					{
 						count += extraPartCount.Count;
 						break;
@@ -1216,9 +1216,9 @@ namespace RiseAndSwine.Levels
 			{
 				if (!m_collectPartBoxesSandbox)
 				{
-					count += GameProgress.GetSandboxPartCount(type);
+					count += GameProgress.GetSandboxPartCount(partId);
 				}
-				count += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
+				count += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, partId);
 			}
 			return count;
 		}
@@ -1527,7 +1527,7 @@ namespace RiseAndSwine.Levels
 			List<ContraptionDataset.ContraptionDatasetUnit> datasetUnits = data.ContraptionDatasetList;
 			for (int unitIndex = 0; unitIndex < datasetUnits.Count; unitIndex++)
 			{
-				if (datasetUnits[unitIndex].partType == 10)
+				if (datasetUnits[unitIndex].partType == (int)BasePart.PartType.Pig)
 				{
 					targetPartIndex = unitIndex;
 					break;
@@ -1794,7 +1794,7 @@ namespace RiseAndSwine.Levels
 
 		private GameState m_stateBeforeTutorial;
 
-		private List<BasePart.PartType> m_partsInGoal = new List<BasePart.PartType>();
+		private List<ResourceId> m_partsInGoal = new List<ResourceId>();
 
 		private int m_starCollected;
 
@@ -1909,6 +1909,29 @@ namespace RiseAndSwine.Levels
 			[FormerlySerializedAs("type")]
 			[LevelDataName("type")]
 			public BasePart.PartType PartType;
+
+			/// <summary>
+			/// The part, read from and written to the old integer
+			/// (<see cref="PartType" />) until I2-7 of the resource IDs note
+			/// moves the field itself. An ID the integer cannot hold (a mod's
+			/// part) logs an error and leaves the part as it was.
+			/// </summary>
+			public ResourceId Id
+			{
+				get
+				{
+					return LegacyPartIds.ToId(PartType);
+				}
+				set
+				{
+					if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))
+					{
+						Debug.LogError($"{nameof(PartCount)}: '{value}' has no part type to store; the count stays {PartType}.");
+						return;
+					}
+					PartType = partType;
+				}
+			}
 
 			[FormerlySerializedAs("count")]
 			[LevelDataName("count")]

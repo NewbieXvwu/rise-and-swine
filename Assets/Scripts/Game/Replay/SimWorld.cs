@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -99,6 +100,10 @@ namespace RiseAndSwine.Replay
 
 		private static bool Wants(List<string> kinds, string kind) => kinds == null || kinds.Contains(kind);
 
+		// Parts are reported by their old enum member name (I2-5g of the resource
+		// IDs note keeps the replay output as it was).
+		internal static string PartName(ResourceId partId) => LegacyPartIds.SaveName(partId).ToString();
+
 		private static JArray Filter(List<JObject> records, List<string> ids, List<string> fields)
 		{
 			var result = new JArray();
@@ -140,7 +145,7 @@ namespace RiseAndSwine.Replay
 				["completionTime"] = Manager.CompletionTime,
 				["movementStopped"] = running ? (JToken)running.IsMovementStopped() : null,
 				["broken"] = running ? (JToken)running.IsBroken() : null,
-				["partsInGoal"] = new JArray(Manager.PartsInGoal.Select(type => type.ToString())),
+				["partsInGoal"] = new JArray(Manager.PartsInGoal.Select(PartName)),
 				["hash"] = m_attempt.Hashes.Count == 0 ? null : m_attempt.Hashes[m_attempt.Hashes.Count - 1].ToString("x16"),
 				["ended"] = m_attempt.EndReason,
 			};
@@ -815,7 +820,7 @@ namespace RiseAndSwine.Replay
 			var inGoal = m_attempt.Manager.PartsInGoal;
 			if (inGoal.Count > m_partsInGoal && report)
 			{
-				m_attempt.Record("PartInGoal", new JObject { ["parts"] = new JArray(inGoal.Skip(m_partsInGoal).Select(type => type.ToString())) });
+				m_attempt.Record("PartInGoal", new JObject { ["parts"] = new JArray(inGoal.Skip(m_partsInGoal).Select(SimWorld.PartName)) });
 			}
 			m_partsInGoal = inGoal.Count;
 		}

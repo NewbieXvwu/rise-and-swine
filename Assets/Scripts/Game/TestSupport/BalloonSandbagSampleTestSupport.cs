@@ -341,8 +341,8 @@ namespace RiseAndSwine.TestSupport
 				manager.ConstructionUI.ClearContraption();
 
 				// Level 1-1 offers only frames and the pig, and BuildContraption skips
-				// the parts a level does not offer; each part is placed as
-				// GameMode.PreBuildContraption places the level's own parts.
+				// the parts a level does not offer; each part is placed directly from
+				// its prefab with LevelManager.BuildPart.
 				var blueprint = new ContraptionDataset();
 				var sample = new StringBuilder();
 				sample.Append("# blueprint: part x,y\n");

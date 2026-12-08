@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
@@ -578,13 +579,13 @@ namespace RiseAndSwine.Levels
 			return false;
 		}
 
-		public override int GetPartCount(BasePart.PartType type)
+		public override int GetPartCount(ResourceId partId)
 		{
 			List<LevelManager.PartCount> partTypeCounts = levelManager.PartTypeCounts;
 			int totalCount = 0;
 			foreach (LevelManager.PartCount partCount in partTypeCounts)
 			{
-				if (partCount.PartType == type)
+				if (partCount.Id == partId)
 				{
 					totalCount += partCount.Count;
 					break;
@@ -594,9 +595,9 @@ namespace RiseAndSwine.Levels
 			{
 				if (!levelManager.CollectPartBoxesSandbox)
 				{
-					totalCount += GameProgress.GetSandboxPartCount(type);
+					totalCount += GameProgress.GetSandboxPartCount(partId);
 				}
-				totalCount += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, type);
+				totalCount += GameProgress.GetSandboxPartCount(Singleton<GameManager>.Instance.CurrentSceneName, partId);
 			}
 			return totalCount;
 		}

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using UnityEngine;
 
@@ -143,6 +144,12 @@ namespace RiseAndSwine.Levels
 			public int m_starLimit;
 
 			public BasePart.PartType m_part;
+
+			/// <summary>
+			/// The part the tier unlocks: <see cref="m_part" />, the old integer,
+			/// until I2-7 of the resource IDs note moves the field itself.
+			/// </summary>
+			public ResourceId PartId => LegacyPartIds.ToId(m_part);
 		}
 	}
 }
