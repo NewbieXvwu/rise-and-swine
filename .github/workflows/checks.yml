@@ -63,6 +63,10 @@ jobs:
         if: steps.affected.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/DelegateRewrite/DelegateRewrite.csproj -c Release -- --self-test
 
+      - name: Singleton spelling pass self-test
+        if: steps.affected.outputs.format-selftests == 'yes'
+        run: dotnet run --project tools/format/SingletonSpelling/SingletonSpelling.csproj -c Release -- --self-test
+
       - name: Local rename self-test
         if: steps.affected.outputs.format-selftests == 'yes'
         run: dotnet run --project tools/format/RenameLocals/RenameLocals.csproj -c Release -- --self-test

@@ -82,6 +82,21 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
 
+### H3g-1 运行手册
+
+工具已备好、尚未应用：改写器 `tools/format/SingletonSpelling`（判定规则是 `tools/namecheck/SingletonSpelling.cs`，改写器和 namecheck 链接同一个文件，两边不会对同一处给出不同结论），namecheck 规则 `SingletonSpellingChecks`（第 22 项，`Enforced = false`，`--singleton-spelling-report` 随时可看清单）。
+
+在 `main` `0f5f860b` 上的演练：改写 1,343 处（`Instance` 1,253，`IsInstantiated()` 90），227 个文件，都在 `Assets/Scripts/Game`（1,298）和 `Assets/Scripts/Desktop`（45）；保留 2 处，都在 `ScreenshotCapture.cs:2420`，那里 `DailyChallenge` 绑定到同名方法；Editor 定义下没有落在未激活 `#if` 分支里的写法；`tools/retail-*` 两个探针不归 Unity 编译，不动。namecheck 规则在全部 `#if` 变体上给出同样的 1,343 处和 2 处保留，改写后为 0。`compare_il.py --player-dag 200000P` 不加任何规范化，36 个程序集在 Editor、macOS IL2CPP、iOS IL2CPP 三种配置下全部相同。按文件试合并，当时 18 个开着的 PR 会多出冲突，大户是 H3e-4 的键迁移（#390、#385 各 19 个文件，#381、#371）和 I2 的调用点迁移（#398、#396、#384、#378、#372），其次是 H2 局部变量（#397、#394、#324）和按钮动作（#389、#382、#370）。
+
+执行步骤：
+1. 等开着的源码 PR 尽量合完，宣布暂停其他源码工作（全仓机械改写，CLAUDE.md 的规定）。
+2. 从最新 `main` 开 `refactor/singleton-instance-spelling`；确认有该提交的编译输入快照（`snapshot_inputs.py find`），没有就先 `refresh`。
+3. `first_party_files.py` 列文件，跑改写器（先不带 `--write` 看保留清单和未激活分支提醒，有新的保留理由或未激活分支里的写法就先查清），再带 `--write` 跑；提交，这个提交只含改写。
+4. `compare_il.py --player-dag 200000P --base <父提交> --head <改写提交>`：必须 0 个程序集不同，不加 `--generated-names` 之类的规范化。
+5. 第二个提交把 `SingletonSpellingChecks.Enforced` 改成 `true`，`--singleton-spelling-report` 应为 0 处待改写；`tools/check.py` 通过。
+6. 合并后，在后续提交里把改写提交的哈希写进 `.git-blame-ignore-revs`。
+7. 其他分支合入 `main` 时遇到冲突：冲突文件取分支自己的版本，再对这些文件跑一次改写器。改写器只改长写法，重跑结果确定，不需要手工合并。
+
 ### 不在范围内
 
 - `CommonAudio`：311 个音频字段的数据容器，大而平，没有逻辑可拆。

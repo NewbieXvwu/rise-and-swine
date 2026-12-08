@@ -11,6 +11,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
 | `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
+| `SingletonSpelling/` | H3g-1: `Singleton<T>.Instance` → `T.Instance` (and `IsInstantiated()`) where the short form binds to the same member, so the IL is the same; lists every site it leaves and why. The rule is `tools/namecheck/SingletonSpelling.cs`, shared with the name checker. `--self-test` (CI runs it). See "Singleton spelling (H3g-1)". |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
 | `RenameMembers/` | H3/H4: renames properties, fields, methods and events from a mapping file across every assembly Unity compiles, by the symbol each identifier binds to, refusing anything unsafe and any name the data stores (through `tools/namecheck`); inserts `[FormerlySerializedAs]`/`[LevelDataName]` when asked; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming members". |
@@ -179,6 +180,42 @@ shows that each proof accepts what a whitespace pass may do and catches, among
 others, whitespace inside strings, directives, documentation comments and
 inactive branches, a call moved to an identically named type in another
 assembly, and changed marshalling.
+
+## Singleton spelling (H3g-1)
+
+`SingletonSpelling` writes `Singleton<GameManager>.Instance` as
+`GameManager.Instance` and `Singleton<GameManager>.IsInstantiated()` as
+`GameManager.IsInstantiated()`. C# finds a static member of a base class
+through the derived type's name and emits the same member reference for both,
+so the IL does not change, but only where the short form binds to that very
+member: the type argument must be a closed type (`T.Instance` on a type
+parameter is CS0704), its name must bind to the type there and not to a
+member of the same name (`ScreenshotCapture` has a method `DailyChallenge`),
+and `T.Instance` must not bind to a member that hides it (`CoroutineRunner`
+has its own `new static Instance`, which creates an object when none is
+found). Nothing inside `nameof` is touched, and neither is the protected
+field `Singleton<T>.instance`. The rule is `tools/namecheck/SingletonSpelling.cs`;
+the pass and the name checker's `SingletonSpellingChecks` link the same file,
+so they cannot disagree about a site.
+
+```sh
+dotnet build tools/format/SingletonSpelling/SingletonSpelling.csproj -c Release
+python3 -I tools/format/first_party_files.py > /tmp/first-party.txt
+dotnet tools/format/SingletonSpelling/bin/Release/net8.0/SingletonSpelling.dll \
+    --root . --files-from /tmp/first-party.txt [--write]
+```
+
+Like `DelegateRewrite`, it builds one compilation per Editor response file of
+the compile-input snapshot and stops when one does not compile. It prints every
+site with its verdict, every mention of `Singleton<` in a branch the Editor's
+defines leave inactive (the Editor compilation cannot see it), and every listed
+file no Editor assembly compiles that mentions `Singleton<` (the retail probes
+under `tools/`, compiled against the retail game, which it leaves alone).
+Without `--write` it writes nothing. The proof is `compare_il.py --player-dag
+200000P` with no normalization: every assembly must be identical in all three
+configurations. The pass is safe to rerun: it only touches the long spelling,
+so a branch that merged it resolves a conflict by taking its own side of the
+file and running the pass on it again.
 
 ## Renaming locals (H2)
 
