@@ -9,6 +9,10 @@
     <AssemblyName>NameCheck</AssemblyName>
     <RootNamespace>NameCheck</RootNamespace>
     <RollForward>Major</RollForward>
+    <!-- Roslyn allocates heavily, and the self-test runs one worker per core:
+         without background collections, a full run of the checks takes about
+         a tenth less CPU, and the workers do not share cores with GC threads. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>

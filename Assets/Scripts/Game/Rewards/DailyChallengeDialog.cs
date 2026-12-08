@@ -301,6 +301,14 @@ namespace RiseAndSwine.Rewards
 
 		private int prevMinutes = -1;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			DailyChallengeDialog.s_dialogOpen = false;
+			DailyChallengeDialog.instance = null;
+		}
+
 		private static bool s_dialogOpen;
 
 		private RefreshLocalizer localizer;

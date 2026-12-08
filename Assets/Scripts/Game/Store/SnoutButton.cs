@@ -94,6 +94,13 @@ namespace RiseAndSwine.Store
 			UpdateAmount(true);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SnoutButton.instance = null;
+		}
+
 		protected static SnoutButton instance;
 	}
 }

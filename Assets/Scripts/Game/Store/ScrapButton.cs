@@ -115,6 +115,13 @@ namespace RiseAndSwine.Store
 		[SerializeField]
 		private float regularPosition;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ScrapButton.instance = null;
+		}
+
 		protected static ScrapButton instance;
 
 		private int scrapCountInsideMachine;

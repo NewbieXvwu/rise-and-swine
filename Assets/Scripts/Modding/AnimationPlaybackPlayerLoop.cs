@@ -225,6 +225,7 @@ namespace RiseAndSwine.Modding
 		{
 			s_Installed = false;
 			s_Active.Clear();
+			s_Snapshot = Array.Empty<AnimationPlayback>();
 			Application.quitting -= Uninstall;
 			Application.quitting += Uninstall;
 		}

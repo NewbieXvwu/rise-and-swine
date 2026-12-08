@@ -16,6 +16,14 @@ namespace RiseAndSwine.Store
 	// purchase, with no store, product list or restore path.
 	public class ShopManager : Singleton<ShopManager>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ShopManager.onPurchaseSucceeded = null;
+			ShopManager.onPurchaseFailed = null;
+		}
+
 		public static event PurchaseSucceeded onPurchaseSucceeded;
 
 		public static event PurchaseFailed onPurchaseFailed;

@@ -555,9 +555,6 @@ MonoBehaviour:
     - Target: {fileID: 8427290942119416126}
       Member: 8
       Value: {x: 10, y: 0, z: 0, w: 0}
-    FinalPosition: {x: -18.810339, y: -12.736053, z: -15}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   - Record: 1
     Object: {fileID: 14354116768465093}
     LevelValues:
@@ -621,9 +618,6 @@ MonoBehaviour:
     - Target: {fileID: 9523840931313622}
       Member: 0
       Value: {x: 407.4182, y: 42.72123, z: 0, w: 0}
-    FinalPosition: {x: 6.345875, y: 0, z: 0}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   - Record: 5
     Object: {fileID: 1152858040085251086}
     LevelValues:
@@ -633,9 +627,6 @@ MonoBehaviour:
     - Target: {fileID: 1147580307680809473}
       Member: 0
       Value: {x: -21.18324, y: 4.835459, z: 13.40234, w: 0}
-    FinalPosition: {x: -21.18324, y: 4.835459, z: 13.40234}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   - Record: 6
     Object: {fileID: 3812231365741857211}
     LevelValues:
@@ -645,18 +636,12 @@ MonoBehaviour:
     - Target: {fileID: 3814443651172554087}
       Member: 0
       Value: {x: -12.52102, y: -20.16748, z: 13.40234, w: 0}
-    FinalPosition: {x: -12.52102, y: -20.16748, z: 13.40234}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   - Record: 16
     Object: {fileID: 7573142569688848348}
     LevelValues:
     - Target: {fileID: 7533072052751666380}
       Member: 6
       Value: {x: 1, y: 0, z: 0, w: 0}
-    FinalPosition: {x: -62.18634, y: -3.892147, z: 0}
-    FinalRotation: {x: 0, y: 0, z: 0, w: 1}
-    FinalScale: {x: 1, y: 1, z: 1}
   m_terrain: {fileID: 4900000, guid: 42362378049134ee08066bb04773cfe7, type: 3}
   m_terrainSections:
   - Record: 17

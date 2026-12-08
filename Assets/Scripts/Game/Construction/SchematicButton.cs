@@ -262,6 +262,13 @@ namespace RiseAndSwine.Construction
 
 		private List<Transform> selectedSlotSprites = new List<Transform>();
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SchematicButton.levelManager = null;
+		}
+
 		private static LevelManager levelManager;
 
 		private readonly int SLOT_COUNT = 3;
