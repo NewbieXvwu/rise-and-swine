@@ -26,7 +26,9 @@ namespace NameCheck;
 /// from the file. The save tests' own keys, which the game never saves, come
 /// from the fixture catalogue (SaveFixtureKeys): its constants are trusted in
 /// a TestSupport folder only, where the catalogue must live, and none may
-/// repeat the text of a game catalogue's constant.
+/// repeat the text of a game catalogue's constant. TestSupport code can ship
+/// in a player, so the catalogue and every name of it must be Editor-only:
+/// inside `#if UNITY_EDITOR` or in an Editor folder.
 ///
 /// Check 2, `save-key-catalogue`: a catalogue holds only `public const
 /// string` fields set to one string literal and expression-bodied key
@@ -107,6 +109,10 @@ internal static class SaveKeySources
 					break;
 				case ClassDeclarationSyntax type when semantic.GetDeclaredSymbol(type) is { } symbol && IsFixtureCatalogue(symbol):
 					walker.CheckFixtureCatalogue(type);
+					break;
+				case IdentifierNameSyntax name when semantic.GetSymbolInfo(name).Symbol is { } named &&
+												(IsFixtureCatalogue(named as ITypeSymbol) || IsFixtureCatalogue(named.ContainingType)):
+					walker.CheckFixtureName(name);
 					break;
 				case InvocationExpressionSyntax invocation:
 					walker.CheckInvocation(invocation);
@@ -262,6 +268,60 @@ internal static class SaveKeySources
 		// A file in a TestSupport folder: code the tests call, which may use
 		// the fixture catalogue's keys.
 		private bool InTestSupport(SyntaxNode node) => GameCode.IsTestSupport(CodeModel.Relative(m_root, node.SyntaxTree.FilePath));
+
+		// The player parse of each tree checked for Editor-only code: the same
+		// text without UNITY_EDITOR, where code inside `#if UNITY_EDITOR` is
+		// disabled text.
+		private readonly Dictionary<SyntaxTree, SyntaxNode> m_playerRoots = new();
+
+		// Whether a player build leaves the node out: it is in an Editor
+		// folder, or the tree is parsed for the Editor and the node falls in
+		// disabled text once UNITY_EDITOR is gone. A tree parsed without
+		// UNITY_EDITOR is a player's view, so a node in it is compiled there.
+		private bool EditorOnly(SyntaxNode node)
+		{
+			if (CodeModel.Relative(m_root, node.SyntaxTree.FilePath).Split('/').Contains("Editor"))
+			{
+				return true;
+			}
+			var options = (CSharpParseOptions)node.SyntaxTree.Options;
+			if (!options.PreprocessorSymbolNames.Contains("UNITY_EDITOR"))
+			{
+				return false;
+			}
+			if (!m_playerRoots.TryGetValue(node.SyntaxTree, out var player))
+			{
+				var symbols = options.PreprocessorSymbolNames.Where(symbol => symbol != "UNITY_EDITOR");
+				player = CSharpSyntaxTree.ParseText(node.SyntaxTree.GetText(), options.WithPreprocessorSymbols(symbols)).GetRoot();
+				m_playerRoots[node.SyntaxTree] = player;
+			}
+			return player.FindTrivia(node.SpanStart).IsKind(SyntaxKind.DisabledTextTrivia);
+		}
+
+		// A name of the fixture catalogue or one of its keys, reported once
+		// per use (`SaveFixtureKeys.Volume` at the catalogue's name).
+		public void CheckFixtureName(IdentifierNameSyntax name)
+		{
+			if (name.Parent is MemberAccessExpressionSyntax access && access.Name == name &&
+				m_semantic.GetSymbolInfo(access.Expression).Symbol is ITypeSymbol owner && IsFixtureCatalogue(owner))
+			{
+				return;
+			}
+			if (!EditorOnly(name))
+			{
+				// The whole use: the qualified type name and the key read from it.
+				SyntaxNode use = name;
+				if (use.Parent is MemberAccessExpressionSyntax qualifiedType && qualifiedType.Name == use)
+				{
+					use = qualifiedType;
+				}
+				while (use.Parent is MemberAccessExpressionSyntax member && member.Expression == use)
+				{
+					use = member;
+				}
+				m_add(name, CatalogueRule, $"`{use}` names SaveFixtureKeys outside `#if UNITY_EDITOR`; TestSupport code can ship in a player");
+			}
+		}
 
 		// A fixture key is trusted where it is written and where it is used
 		// as a key only in TestSupport: a value set there would otherwise
@@ -1026,6 +1086,10 @@ internal static class SaveKeySources
 			if (!InTestSupport(type))
 			{
 				m_add(type, CatalogueRule, $"{name} must be in a TestSupport folder");
+			}
+			if (!EditorOnly(type))
+			{
+				m_add(type, CatalogueRule, $"{name} must be inside `#if UNITY_EDITOR`; TestSupport code can ship in a player");
 			}
 			if (!type.Modifiers.Any(SyntaxKind.StaticKeyword))
 			{

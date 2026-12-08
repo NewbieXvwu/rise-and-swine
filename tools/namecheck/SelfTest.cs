@@ -2641,6 +2641,7 @@ internal static class SelfTest
 		// The save tests' fixture catalogue: trusted in TestSupport only, and
 		// held to the constant rules with no game key's text.
 		const string fixtures = """
+			#if UNITY_EDITOR
 			namespace RiseAndSwine.TestSupport
 			{
 				public static class SaveFixtureKeys
@@ -2672,9 +2673,13 @@ internal static class SelfTest
 					private static readonly string s_fixture = RiseAndSwine.TestSupport.SaveFixtureKeys.Volume;
 				}
 			}
+			#endif
 			""";
+		// TestSupport code can ship in a player, so the fixture catalogue is
+		// parsed as the Editor sees it, inside `#if UNITY_EDITOR`.
+		var editor = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_EDITOR");
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
-		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, path: Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
+		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
 		var timer = System.Diagnostics.Stopwatch.StartNew();
 		var found = StyleChecks.Scan(root, [tree, fixtureTree], [tree.FilePath, fixtureTree.FilePath]);
 		s_breakages++;
@@ -2732,6 +2737,8 @@ internal static class SelfTest
 				"SaveFixtureKeys.Copied is the game key ProgressKeys.Scrap; use it instead",
 				"SaveFixtureKeys.Joined must be a public const string set to one string literal",
 				"SaveFixtureKeys may only hold key constants",
+				// The probe outside TestSupport is a player's view.
+				"`RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
@@ -2758,11 +2765,31 @@ internal static class SelfTest
 		}
 		// The fixture catalogue outside a TestSupport folder.
 		s_breakages++;
-		var misplaced = CSharpSyntaxTree.ParseText(fixtures, path: Path.Combine(root, "Assets/FixtureProbe.cs"));
+		var misplaced = CSharpSyntaxTree.ParseText(fixtures, editor, Path.Combine(root, "Assets/FixtureProbe.cs"));
 		if (!StyleChecks.Scan(root, [tree, misplaced], [misplaced.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
 				hit.Item.StartsWith("SaveFixtureKeys must be in a TestSupport folder", StringComparison.Ordinal)))
 		{
 			failures.Add("style save-key-catalogue: a fixture catalogue outside TestSupport should be reported");
+		}
+		// The fixture catalogue and its uses outside `#if UNITY_EDITOR`, and
+		// the same in an Editor folder, which players leave out.
+		s_breakages++;
+		var unguardedText = fixtures.Replace("#if UNITY_EDITOR\n", "", StringComparison.Ordinal).Replace("#endif\n", "", StringComparison.Ordinal);
+		var unguarded = CSharpSyntaxTree.ParseText(unguardedText, editor, fixtureTree.FilePath);
+		var unguardedHits = StyleChecks.Scan(root, [tree, unguarded], [unguarded.FilePath])
+			.Where(hit => hit.Key.Rule == SaveKeySources.CatalogueRule).Select(hit => hit.Item).ToList();
+		if (unguardedText == fixtures ||
+			!unguardedHits.Any(item => item.StartsWith("SaveFixtureKeys must be inside `#if UNITY_EDITOR`", StringComparison.Ordinal)) ||
+			!unguardedHits.Any(item => item.StartsWith("`SaveFixtureKeys.Volume` names SaveFixtureKeys outside `#if UNITY_EDITOR`", StringComparison.Ordinal)))
+		{
+			failures.Add($"style save-key-catalogue: a fixture catalogue and its uses outside #if UNITY_EDITOR should be reported; got {string.Join(" | ", unguardedHits)}");
+		}
+		s_cleanChanges++;
+		var editorFolder = CSharpSyntaxTree.ParseText(unguardedText, editor, Path.Combine(root, "Assets/Scripts/Game/TestSupport/Editor/FixtureProbe.cs"));
+		if (StyleChecks.Scan(root, [tree, editorFolder], [editorFolder.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.Contains("UNITY_EDITOR", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue in an Editor folder is Editor-only");
 		}
 		// Without one of the catalogues the rule cannot tell a key from text.
 		s_breakages++;
