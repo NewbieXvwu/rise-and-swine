@@ -1348,12 +1348,13 @@ internal static class SelfTest
 				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
 
 			var lootCrateSlot = Script(fixture, "LootCrateSlot.cs");
+			var slotKeys = Script(fixture, "ProgressKeys.cs");
 			Check(
 				fixture,
 				failures,
-				"change a save key a helper method builds",
-				() => Replace(lootCrateSlot, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
-				Restorer(lootCrateSlot),
+				"change a save key a helper method builds from a key family",
+				() => Replace(slotKeys, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
+				Restorer(slotKeys),
 				"gameprogress string \"LootCrateSlot{}\" is new",
 				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used",
 				// the slot's value and timer id are under the same key
@@ -1511,17 +1512,88 @@ internal static class SelfTest
 				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
+			var crateNames = Script(fixture, "LootCrateSaveNames.cs");
 			Check(
 				fixture,
 				failures,
-				"rename an enum member a save key family uses",
-				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
-				Restorer(lootCrateType),
-				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
-				// its numbers are frozen by name
+				"rename an enum member a save name table maps: the save does not change",
+				() =>
+				{
+					Replace(lootCrateType, "\tWood,\n", "\tWooden,\n");
+					Replace(crateNames, "LootCrateType.Wood =>", "LootCrateType.Wooden =>");
+				},
+				Restorer(lootCrateType, crateNames),
+				// only its numbers, frozen by name for the app config
 				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
 				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"rename an enum member without its save name table arm",
+				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
+				Restorer(lootCrateType),
+				"LootCrateSaveNames.Of: `LootCrateType.Wood` must be one member of LootCrateType",
+				"LootCrateSaveNames.Of has no arm for LootCrateType.Wooden",
+				"save-enum-names.txt: \"LootCrateSaveNames 0 = Wood\" is listed but no longer used",
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"change a save name table's text",
+				() => Replace(crateNames, "LootCrateType.Wood => \"Wood\"", "LootCrateType.Wood => \"Wooden\""),
+				Restorer(crateNames),
+				"save-enum-names string \"LootCrateSaveNames 0 = Wooden\" is new",
+				"save-enum-names.txt: \"LootCrateSaveNames 0 = Wood\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"give two members of a save name table the same text",
+				() => Replace(crateNames, "LootCrateType.Metal => \"Metal\"", "LootCrateType.Metal => \"wood\""),
+				Restorer(crateNames),
+				"LootCrateSaveNames.Of: \"wood\" for Metal is also the text of Wood, ignoring case",
+				"save-enum-names string \"LootCrateSaveNames 1 = wood\" is new",
+				"save-enum-names.txt: \"LootCrateSaveNames 1 = Metal\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"make a SaveName outside a name table's Of",
+				() => Replace(crateNames, "SaveName.Parse<LootCrateType>(text, Of)", "SaveName.Parse<LootCrateType>(text, value => new SaveName(value.ToString()))"),
+				Restorer(crateNames),
+				"`new SaveName(value.ToString())` makes a SaveName outside a name table's Of");
+			var stateNamesTable = Script(fixture, "LootCrateSlotStateSaveNames.cs");
+			Check(
+				fixture,
+				failures,
+				"make an empty SaveName with default",
+				() => Replace(stateNamesTable, "savedState == Of(state).ToString()", "savedState == default(SaveName).ToString() || savedState == ((SaveName)default).ToString()"),
+				Restorer(stateNamesTable),
+				"`default(SaveName)` makes a SaveName outside a name table's Of",
+				"`default` makes a SaveName outside a name table's Of");
+			Check(
+				fixture,
+				failures,
+				"give a save name table's enum another underlying type",
+				() => Replace(basePart, "public enum PartTier\n", "public enum PartTier : byte\n"),
+				Restorer(basePart),
+				"PartTierSaveNames.Of must be `public static SaveName Of(<int enum> value)`",
+				"save-enum-names.txt: \"PartTierSaveNames ");
+			var tierNames = Script(fixture, "PartTierSaveNames.cs");
+			Check(
+				fixture,
+				failures,
+				"leave a member out of a save name table",
+				() => Replace(tierNames, "\t\t\tBasePart.PartTier.Epic => \"Epic\",\n", ""),
+				Restorer(tierNames),
+				"PartTierSaveNames.Of has no arm for PartTier.Epic",
+				"save-enum-names.txt: \"PartTierSaveNames 3 = Epic\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"name an undefined value in a save name table",
+				() => Replace(tierNames, "_ => ((int)tier).ToString(),", "_ => tier.ToString(),"),
+				Restorer(tierNames),
+				"PartTierSaveNames.Of: the last arm must be `_ => ((int)tier).ToString()`");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1551,7 +1623,10 @@ internal static class SelfTest
 				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
 				Restorer(basePart),
 				"frozen-enums string \"part-tier Legendary = 7\" is new",
-				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used",
+				// the save writes the table's text, keyed by number
+				"save-enum-names string \"PartTierSaveNames 7 = Legendary\" is new",
+				"save-enum-names.txt: \"PartTierSaveNames 4 = Legendary\" is listed but no longer used");
 
 			var blueprint = Path.Combine(fixture, FixtureBlueprint);
 			Check(
@@ -1651,29 +1726,43 @@ internal static class SelfTest
 				"usersettings string \"rs_msaa\" is new",
 				"usersettings.txt: \"rs_gfx_msaa\" is listed but no longer used");
 
-			Check(
+			var stateNames = Script(fixture, "LootCrateSlotStateSaveNames.cs");
+			CheckClean(
 				fixture,
 				failures,
-				"rename an enum member a saved value stores",
+				"rename an enum member a saved value stores, with its save name table arm",
 				() =>
 				{
 					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
 					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
 					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(stateNames, "LootCrateSlot.State.Locked =>", "LootCrateSlot.State.Closed =>");
 				},
-				Restorer(lootCrateSlot, Script(fixture, "LootCrateSlots.cs")),
-				"gameprogress string \"enum LootCrateSlot.State: Closed\" is new",
-				"gameprogress.txt: \"enum LootCrateSlot.State: Locked\" is listed but no longer used");
+				Restorer(lootCrateSlot, Script(fixture, "LootCrateSlots.cs"), stateNames));
 
-			var lootCrateSlots = Script(fixture, "LootCrateSlots.cs");
+			var slotValues = Script(fixture, "LootCrateSlotValues.cs");
 			Check(
 				fixture,
 				failures,
 				"change the shape of a saved value",
-				() => Replace(lootCrateSlots, "string.Format(\"{0},{1},{2}\"", "string.Format(\"{0};{1};{2}\""),
-				Restorer(lootCrateSlots),
-				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlot.State};{LootCrateType};new\" is new",
-				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new\" is listed but no longer used");
+				() => Replace(slotValues, "string.Format(\"{0},{1},{2}\"", "string.Format(\"{0};{1};{2}\""),
+				Restorer(slotValues),
+				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames};{LootCrateSaveNames};new\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},new\" is listed but no longer used",
+				"gameprogress string \"slot value {SaveName};{SaveName};new\" is new",
+				"gameprogress.txt: \"slot value {SaveName},{SaveName},new\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"change a constant of the slot value catalogue",
+				() => Replace(slotValues, "NewMarker = \"new\"", "NewMarker = \"fresh\""),
+				Restorer(slotValues),
+				"gameprogress string \"slot value fresh\" is new",
+				"gameprogress.txt: \"slot value new\" is listed but no longer used",
+				"gameprogress string \"slot value {SaveName},{SaveName},fresh\" is new",
+				"gameprogress.txt: \"slot value {SaveName},{SaveName},new\" is listed but no longer used",
+				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},fresh\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},new\" is listed but no longer used");
 
 			var timerIds = Script(fixture, "ProgressTimerIds.cs");
 			Check(
@@ -2201,6 +2290,15 @@ internal static class SelfTest
 				public static class SettingsKeys { public static string Page(string scene) => scene + "_active_page"; }
 				public static class PrefsKeys { }
 				public static class ProgressTimerIds { public const string Daily = "daily_challenge_timer"; }
+				public static class LootCrateSlotValues
+				{
+					public const string NewMarker = "new";
+					public static string Restored(string state, string crateType) => string.Format("{0},{1}", state, crateType);
+					public static string Marked(string state) => state + NewMarker;
+					public static string Foreign(string state) => state + ProgressKeys.Scrap;
+					public static string Pair(string state, string crateType) => state + crateType;
+					public static string Pair(string state, int crateType) => state + crateType;
+				}
 				public static class Store
 				{
 					public static int GetInt([SaveKey] string key, int fallback = 0) => fallback;
@@ -2332,6 +2430,7 @@ internal static class SelfTest
 							Store.GetInt(counted);
 						}
 						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
+						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
 					{
@@ -2433,6 +2532,9 @@ internal static class SelfTest
 						((nestedKey, inner), other) = (("Scrap", sceneName), sceneName);
 						Store.GetInt(nestedKey);
 						Store.GetInt(ProgressKeys.Level(Hop0("Level_01")));
+						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
+						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
+						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 					}
 				}
 				public sealed class SettingsData
@@ -2490,6 +2592,9 @@ internal static class SelfTest
 				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
 				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
 				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
+				// A value of the value catalogue is not a key, and its arguments
+				// are checked like a key family's.
+				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -2498,8 +2603,10 @@ internal static class SelfTest
 				"ProgressKeys.Typed: parameter day must be a string, int, object or SaveName",
 				"ProgressKeys.Block must be a public static string method with an expression body",
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
+				// A family may use its own catalogue's constants only.
+				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
 			],
-			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`"],
+			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
 		foreach (var (rule, items) in expected)
 		{

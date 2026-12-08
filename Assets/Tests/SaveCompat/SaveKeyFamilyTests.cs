@@ -16,7 +16,7 @@ namespace RiseAndSwine.SaveCompatTests
 	/// </summary>
 	public sealed class SaveKeyFamilyTests
 	{
-		private static readonly string[] s_catalogues = { "ProgressKeys", "SettingsKeys", "PrefsKeys", "ProgressTimerIds" };
+		private static readonly string[] s_catalogues = { "ProgressKeys", "SettingsKeys", "PrefsKeys", "ProgressTimerIds", "LootCrateSlotValues" };
 
 		// Scene, level, button, sandbox and dessert names as the game has them,
 		// plus the empty string and null, which concatenate as empty.
@@ -35,6 +35,37 @@ namespace RiseAndSwine.SaveCompatTests
 
 		private static Type CatalogueType(string catalogue) =>
 			Type.GetType("RiseAndSwine.Saves." + catalogue + ", Assembly-CSharp", throwOnError: true);
+
+		private static readonly Type s_saveName = CatalogueType("SaveName");
+		private static readonly Type[] s_oneSaveName = { s_saveName };
+		private static readonly Type[] s_twoSaveNames = { s_saveName, s_saveName };
+		private static readonly Type[] s_nameAndSaveName = { typeof(string), s_saveName };
+		private static readonly Type[] s_saveNameAndName = { s_saveName, typeof(string) };
+
+		// Values no member of a save name table's enum has.
+		private const int Undefined = 99;
+		private const int UndefinedNegative = -5;
+
+		// Every value of a save name table's enum, and two undefined ones, which
+		// Enum.ToString() writes as numbers.
+		private static IEnumerable<object> EnumValues(Type enumType) =>
+			Enum.GetValues(enumType).Cast<object>().Concat(new[] { Enum.ToObject(enumType, Undefined), Enum.ToObject(enumType, UndefinedNegative) });
+
+		private static Type TableEnum(string table) =>
+			CatalogueType(table).GetMethod("Of", BindingFlags.Public | BindingFlags.Static).GetParameters()[0].ParameterType;
+
+		private static object SaveNameOf(string table, object value) =>
+			CatalogueType(table).GetMethod("Of", BindingFlags.Public | BindingFlags.Static).Invoke(null, new[] { value });
+
+		// A family that took an enum's ToString() and now takes the table's
+		// SaveName, for every value of the enum.
+		private static void CompareEnumNames(string method, string table, Func<string, string> original)
+		{
+			foreach (object value in EnumValues(TableEnum(table)))
+			{
+				Assert.That(Family("ProgressKeys", method, s_oneSaveName, SaveNameOf(table, value)), Is.EqualTo(original(value.ToString())), "ProgressKeys." + method + "(" + value + ")");
+			}
+		}
 
 		private static string Signature(string catalogue, string method, IEnumerable<Type> parameters) =>
 			catalogue + "." + method + "(" + string.Join(",", parameters.Select(parameter => parameter.Name)) + ")";
@@ -86,6 +117,7 @@ namespace RiseAndSwine.SaveCompatTests
 		public void NumberedFamiliesMatchTheirCallSites()
 		{
 			CompareNumbers("ProgressKeys", "MinimumLockedLevel", episode => "MinimumLockedLevel" + episode);
+			CompareNumbers("ProgressKeys", "LootCrateSlot", index => string.Format("LootCrateSlot_{0}", index));
 			// The data format 1 upgrade passes the sandbox number as i.ToString().
 			foreach (int i in s_numbers)
 			{
@@ -128,12 +160,66 @@ namespace RiseAndSwine.SaveCompatTests
 			}
 		}
 
+		// The families of H3e-3, each with the expression of its call sites, in
+		// which the table's text stands for the enum's ToString().
+		[Test]
+		public void EnumNameFamiliesMatchTheirCallSites()
+		{
+			CompareEnumNames("CrateAmount", "LootCrateSaveNames", crateType => string.Format("Crate_amount_{0}", crateType));
+			CompareEnumNames("CratesCollected", "LootCrateSaveNames", lootCrateType => lootCrateType + "_crates_collected");
+			CompareEnumNames("CraftCount", "PartTierSaveNames", partTier => "CraftCount" + partTier);
+			foreach (object crateType in EnumValues(TableEnum("LootCrateSaveNames")))
+			{
+				foreach (string crateId in s_names)
+				{
+					Assert.That(Family("ProgressKeys", "FreeCrateCollected", s_nameAndSaveName, crateId, SaveNameOf("LootCrateSaveNames", crateType)),
+						Is.EqualTo(crateId + crateType.ToString()));
+				}
+			}
+			foreach (object experienceType in EnumValues(TableEnum("ExperienceSaveNames")))
+			{
+				foreach (string identifier in s_names)
+				{
+					Assert.That(Family("ProgressKeys", "ExperienceGiven", s_saveNameAndName, SaveNameOf("ExperienceSaveNames", experienceType), identifier),
+						Is.EqualTo(string.Format("exp_{0}{1}", experienceType.ToString(), identifier)));
+				}
+			}
+		}
+
+		// The loot crate slot values: the two the slots wrote with the enums'
+		// ToString(), and the restored value written back from the parts read.
+		[Test]
+		public void SlotValuesMatchTheirCallSites()
+		{
+			foreach (object state in EnumValues(TableEnum("LootCrateSlotStateSaveNames")))
+			{
+				foreach (object crateType in EnumValues(TableEnum("LootCrateSaveNames")))
+				{
+					object stateName = SaveNameOf("LootCrateSlotStateSaveNames", state);
+					object crateName = SaveNameOf("LootCrateSaveNames", crateType);
+					Assert.That(Family("LootCrateSlotValues", "Slot", s_twoSaveNames, stateName, crateName),
+						Is.EqualTo(string.Format("{0},{1}", state.ToString(), crateType.ToString())));
+					Assert.That(Family("LootCrateSlotValues", "NewSlot", s_twoSaveNames, stateName, crateName),
+						Is.EqualTo(string.Format("{0},{1},{2}", state.ToString(), crateType.ToString(), "new")));
+				}
+			}
+			foreach (string state in s_names)
+			{
+				foreach (string crateType in s_names)
+				{
+					Assert.That(Family("LootCrateSlotValues", "Restored", s_twoNames, state, crateType), Is.EqualTo(string.Format("{0},{1}", state, crateType)));
+				}
+			}
+		}
+
 		[Test]
 		public void EveryKeyFamilyIsCompared()
 		{
 			SingleNameFamiliesMatchTheirCallSites();
 			NumberedFamiliesMatchTheirCallSites();
 			TwoPartFamiliesMatchTheirCallSites();
+			EnumNameFamiliesMatchTheirCallSites();
+			SlotValuesMatchTheirCallSites();
 			List<string> families = s_catalogues
 				.SelectMany(catalogue => CatalogueType(catalogue).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
 					.Select(method => Signature(catalogue, method.Name, method.GetParameters().Select(parameter => parameter.ParameterType))))
