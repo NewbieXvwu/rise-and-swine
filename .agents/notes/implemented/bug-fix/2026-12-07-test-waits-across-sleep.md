@@ -50,13 +50,13 @@ Status: implemented
 
 **检查（12-08）。** 只靠约定，下一个测试还会再用 `Thread.Sleep` 或 `realtimeSinceStartup` 计时，所以 namecheck 加了 `WallClockTestChecks`（README 第 22 项）。范围是 `Assets/Tests` 下和 `TestSupport` 目录里的所有第一方 C# 文件，每个 `#if` 分支都读。Roslyn 用运行库和一份 Unity 时钟的桩来绑定名字，拦下这些用法：`Time.realtimeSinceStartup*`、`Time` 的各个 unscaled 时间、`EditorApplication.timeSinceStartup`、`DateTime.Now/UtcNow/Today`、`DateTimeOffset.Now/UtcNow`、`Environment.TickCount*`、`Thread.Sleep`、`Task.Delay`，以及对 `Stopwatch`、`WaitForSecondsRealtime` 的任何引用。别名、`using static`、全名都算；注释、字符串、`nameof`、`typeof`、别处同名的类型不算。
 
-`TestTimeout` 类整个豁免。其余留下的读法列在 `WallClockTestChecks.Allowed` 里，按“文件 + `类型.成员`”登记，写明理由和读的次数，现在共四条：
+豁免的只是 `TestTimeout.cs` 里的 `TestTimeout` 类，别的文件里再声明一个同名的类不算。其余留下的读法列在 `WallClockTestChecks.Allowed` 里，按“文件 + `类型.成员` + API”登记，写明理由和读的次数，现在共四条：
 
 - Cutover 把网络检查时间设到一小时后；
 - `ReplayHooksAreInert` 比较两个时钟；
 - `ModLoaderSessionPlayTests` 和 `PhysicsReplayTests.WithSimHost` 里就地写的“每帧最多 1 s”计数。
 
-读的次数多了或少了都报错，没有对上任何读法的条目也报错。
+读的次数按每处出现计，同一行写两次就是两次。次数多了或少了都报错；在被允许的方法里换成另一种时钟，也报错；没有对上任何读法的条目同样报错。别名在用到它的地方报，`using` 指令本身不报。文件通过 `Sources` 读取，这样 RenameMembers 检查的是改名后要写出的文本。以上几点来自 DeepSeek 对 #417 的审查：原先的允许名单只认方法、不认 API，同一行的几次读法也只算一次。
 
 为什么不用 style-debt 那种计数基线：它按文件计数，同一文件里新加一次读法也会被已有的配额掩盖。允许名单按方法登记，每条都写理由，读法一变就需要人重新看。
 

@@ -710,14 +710,17 @@ most a second a frame), a fake clock (`ReplayFixture.RealTime`,
 `Time.captureDeltaTime`) or frames.
 
 Test code is every first-party file under `Assets/Tests` and in a
-`TestSupport` folder, read in every `#if` branch. Roslyn binds the names
-against the runtime and a stub of the Unity clocks, so aliases, `using static`
-and full names count, while comments, strings, `nameof`, `typeof` and other
-types of the same name do not. Code inside the class `TestTimeout` is exempt.
-The other reads that stay are listed in `WallClockTestChecks.Allowed` by file
-and `Type.Member`, each with a reason and the number of reads it has. A method
-reading it more or fewer times fails, and so does an entry that no longer
-matches anything.
+`TestSupport` folder, read in every `#if` branch through `Sources`, so
+RenameMembers checks the text a rename would write. Roslyn binds the names
+against the runtime and a stub of the Unity clocks. Aliases (reported where
+they are used), `using static` and full names count; comments, strings,
+`nameof`, `typeof`, using directives and other types of the same name do not.
+Code inside the class `TestTimeout` in its own file is exempt; a class of the
+same name in another file is not. The other reads that stay are listed in
+`WallClockTestChecks.Allowed` by file, `Type.Member` and API, each with a
+reason and the number of reads it has, counted one per occurrence. Another
+clock in an allowed method fails, as does a different number of reads or an
+entry that matches nothing any more.
 
 ## Files to update deliberately
 
@@ -921,13 +924,16 @@ the expected problem:
     the enum in another namespace and file, adds a second top-level type to
     `PartIds.cs` and moves `PartIds` to another namespace (passing: a nested
     type in `PartIds` that names the enum).
-31. reads the wall clock in a test through every API the check knows: by
-    type, alias, `using static` and full name. Reads it in an Editor-only
-    branch of a `TestSupport` file, and from a second type in
-    `TestTimeout.cs`. Adds a read to a method the check allows. Removes the
-    read an entry allows. Passing: clocks named only in comments, strings,
-    `nameof` and `typeof`; game time; a test's own `Stopwatch` and `Sleep`;
-    the wall clock read in game code.
+31. reads the wall clock in a test through every API the check knows, each
+    one written out in the probe: by type, alias use, `using static` and full
+    name. Reads it in an Editor-only branch of a `TestSupport` file, from a
+    second type in `TestTimeout.cs`, and from another
+    `RiseAndSwine.TestSupport.TestTimeout` in another file. Reads the allowed
+    clock twice more on one line of an allowed method, which counts as two
+    reads. Swaps an allowed read for `Thread.Sleep`, which fails both as a new
+    clock and as a stale entry. Passing: clocks named only in comments,
+    strings, `nameof`, `typeof` and an unused alias directive; game time; a
+    test's own `Stopwatch` and `Sleep`; the wall clock read in game code.
 
 CI runs it on every pull request.
 

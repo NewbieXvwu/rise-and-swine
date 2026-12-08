@@ -15,11 +15,14 @@ namespace NameCheck;
 /// (ReplayFixture.RealTime, Time.captureDeltaTime) or frames.
 ///
 /// Test code is every first-party file under Assets/Tests and in a
-/// TestSupport folder, read in every #if branch. Code inside the class
-/// TestTimeout is exempt, and so are the reads in Allowed, each counted, so a
-/// new read in an allowed method is reported and an entry nothing matches
-/// any more is stale. The project does not compile outside Unity: a stub of
-/// the Unity clocks binds the Unity members, the runtime binds the rest.
+/// TestSupport folder, read in every #if branch (through Sources, so
+/// RenameMembers checks the text a rename would write). Code inside the class
+/// TestTimeout in its own file is exempt, and so are the reads in Allowed: by
+/// file, member and API, each occurrence counted, so another read or another
+/// clock in an allowed method is reported and an entry nothing matches any
+/// more is stale. A read through an alias is reported where the alias is
+/// used. The project does not compile outside Unity: a stub of the Unity
+/// clocks binds the Unity members, the runtime binds the rest.
 /// </summary>
 internal static class WallClockTestChecks
 {
@@ -74,19 +77,23 @@ namespace UnityEditor
 		"System.Diagnostics.Stopwatch", "UnityEngine.WaitForSecondsRealtime",
 	};
 
-	// The class that counts a test's waits; its own reads are the point.
+	// The class that counts a test's waits, in its own file; its own reads
+	// are the point. A class of the same name elsewhere is not exempt.
 	private const string Implementation = "TestTimeout";
+	internal const string ImplementationPath = "Assets/Scripts/Game/TestSupport/TestTimeout.cs";
 
-	/// <summary>The reads that stay, by file and Type.Member, each with how many there are and why.</summary>
-	internal static readonly (string Path, string Member, int Reads, string Reason)[] Allowed =
+	private const string RealTime = "Time.realtimeSinceStartupAsDouble";
+
+	/// <summary>The reads that stay, by file, Type.Member and API, each with how many there are and why.</summary>
+	internal static readonly (string Path, string Member, string Api, int Reads, string Reason)[] Allowed =
 	{
-		("Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs", "CutoverScreenSmokeTestSupport.SeedNetworkOffline", 1,
+		("Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs", "CutoverScreenSmokeTestSupport.SeedNetworkOffline", RealTime, 1,
 			"sets the last reachability check an hour ahead, so none runs during the test; no wait"),
-		("Assets/Tests/ModLoader/Editor/ModLoaderSessionPlayTests.cs", "ModLoaderSessionPlayTests.VanillaBootReachesRealMainMenuWithNoLoaderPathsOnDisk", 2,
+		("Assets/Tests/ModLoader/Editor/ModLoaderSessionPlayTests.cs", "ModLoaderSessionPlayTests.VanillaBootReachesRealMainMenuWithNoLoaderPathsOnDisk", RealTime, 2,
 			"counts its wait at most a second a frame, as TestTimeout does; the assembly cannot reference Assembly-CSharp"),
-		("Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs", "PhysicsReplayTests.ReplayHooksAreInert", 1,
+		("Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs", "PhysicsReplayTests.ReplayHooksAreInert", RealTime, 1,
 			"compares the replay's clock with the real one when no attempt runs; no wait"),
-		("Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs", "PhysicsReplayTests.WithSimHost", 2,
+		("Assets/Tests/PhysicsReplay/PhysicsReplayTests.cs", "PhysicsReplayTests.WithSimHost", RealTime, 2,
 			"counts its wait at most a second a frame, as TestTimeout does; the assembly cannot reference Assembly-CSharp"),
 	};
 
@@ -111,13 +118,21 @@ namespace UnityEditor
 		var variants = files.Select(relative =>
 		{
 			var path = Path.Combine(root, relative);
-			var text = File.ReadAllText(path);
+			var text = Sources.Read(path);
 			return (Relative: relative, Trees: PhysicsQueryChecks.SymbolSets(text)
 				.Select(symbols => Sources.Parse(text, options.WithPreprocessorSymbols(symbols), path))
 				.ToList());
 		}).ToList();
-		var exemptNamespace = variants.Count == 0 ? null
-			: GameCode.OnlyClass(Implementation, variants.SelectMany(v => v.Trees).Select(t => t.GetRoot()), problems, "the wall clock check");
+		var implementation = variants.FirstOrDefault(v => v.Relative == ImplementationPath);
+		string? exemptNamespace = null;
+		if (implementation.Trees == null)
+		{
+			problems.Add($"{ImplementationPath}: the wall clock check exempts the class {Implementation} in this file, which does not exist");
+		}
+		else
+		{
+			exemptNamespace = GameCode.OnlyClass(Implementation, implementation.Trees.Select(t => t.GetRoot()), problems, "the wall clock check");
+		}
 		var baseTrees = variants.Select(v => v.Trees[0]).ToList();
 		var compilation = CSharpCompilation.Create(
 			"WallClockTestChecks",
@@ -127,29 +142,33 @@ namespace UnityEditor
 				.Select(location => MetadataReference.CreateFromFile(location)),
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-		var allowed = Allowed.ToDictionary(a => (a.Path, a.Member), a => a);
-		var matched = new HashSet<(string, string)>();
+		var allowed = Allowed.ToDictionary(a => (a.Path, a.Member, a.Api), a => a);
+		var matched = new HashSet<(string, string, string)>();
 		foreach (var (relative, trees) in variants)
 		{
-			var found = new SortedSet<(int Line, string Api, string Member)>();
+			// By position: every #if parse of a file has the same text, so a
+			// read both branches contain is one read, and two reads on one
+			// line are two.
+			var found = new SortedDictionary<int, (int Line, string Api, string Member)>();
 			foreach (var tree in trees)
 			{
 				var variant = tree == trees[0] ? compilation : compilation.ReplaceSyntaxTree(trees[0], tree);
-				Collect(tree, variant.GetSemanticModel(tree), found, node => GameCode.InsideClass(node, Implementation, exemptNamespace));
+				Collect(tree, variant.GetSemanticModel(tree), found,
+					node => relative == ImplementationPath && GameCode.InsideClass(node, Implementation, exemptNamespace));
 			}
-			foreach (var group in found.GroupBy(f => f.Member))
+			foreach (var group in found.Values.GroupBy(f => (f.Member, f.Api)))
 			{
 				var reads = group.ToList();
-				if (allowed.TryGetValue((relative, group.Key), out var entry))
+				if (allowed.TryGetValue((relative, group.Key.Member, group.Key.Api), out var entry))
 				{
-					matched.Add((relative, group.Key));
+					matched.Add((relative, group.Key.Member, group.Key.Api));
 					if (reads.Count == entry.Reads)
 					{
 						continue;
 					}
-					foreach (var (line, api, _) in reads)
+					foreach (var (line, api, member) in reads)
 					{
-						problems.Add($"{relative}:{line}: {api} reads the wall clock in test code; {group.Key} may read it {entry.Reads} time(s) ({entry.Reason}), and reads it {reads.Count} time(s)");
+						problems.Add($"{relative}:{line}: {api} reads the wall clock in test code; {member} may read it {entry.Reads} time(s) ({entry.Reason}), and reads it {reads.Count} time(s)");
 					}
 					continue;
 				}
@@ -159,9 +178,9 @@ namespace UnityEditor
 				}
 			}
 		}
-		foreach (var entry in Allowed.Where(a => !matched.Contains((a.Path, a.Member))))
+		foreach (var entry in Allowed.Where(a => !matched.Contains((a.Path, a.Member, a.Api))))
 		{
-			problems.Add($"{entry.Path}: the wall clock check allows {entry.Member} {entry.Reads} read(s), and it has none: remove the entry from WallClockTestChecks.Allowed");
+			problems.Add($"{entry.Path}: the wall clock check allows {entry.Member} {entry.Reads} read(s) of {entry.Api}, and it has none: remove the entry from WallClockTestChecks.Allowed");
 		}
 	}
 
@@ -169,19 +188,28 @@ namespace UnityEditor
 	internal static bool IsTestCode(string relative) =>
 		relative.StartsWith("Assets/Tests/", StringComparison.Ordinal) || GameCode.IsTestSupport(relative);
 
-	private static void Collect(SyntaxTree tree, SemanticModel model, SortedSet<(int, string, string)> found, Func<SyntaxNode, bool> exempt)
+	private static void Collect(SyntaxTree tree, SemanticModel model, SortedDictionary<int, (int, string, string)> found, Func<SyntaxNode, bool> exempt)
 	{
-		foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>())
+		var root = tree.GetRoot();
+		// Names this file's using directives give a type: `Sw` in
+		// `using Sw = System.Diagnostics.Stopwatch;` names a clock type too.
+		var aliases = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+			.Where(directive => directive.Alias != null)
+			.Select(directive => directive.Alias!.Name.Identifier.ValueText)
+			.ToHashSet(StringComparer.Ordinal);
+		foreach (var name in root.DescendantNodes().OfType<SimpleNameSyntax>())
 		{
 			var text = name.Identifier.ValueText;
-			// Binding is what decides; every finding needs one of these names
-			// (an alias of a clock type names it in its using directive).
+			// Binding is what decides; every finding needs one of these names.
 			if (!ClockTypes.Any(type => type.EndsWith("." + text, StringComparison.Ordinal))
-				&& !ClockMembers.Values.Any(members => members.Contains(text)))
+				&& !ClockMembers.Values.Any(members => members.Contains(text))
+				&& !aliases.Contains(text))
 			{
 				continue;
 			}
-			if (exempt(name) || InNameOrTypeOf(name))
+			// A using directive reads nothing; its alias is reported where it
+			// is used.
+			if (exempt(name) || InNameOrTypeOf(name) || name.Ancestors().Any(a => a is UsingDirectiveSyntax))
 			{
 				continue;
 			}
@@ -205,7 +233,7 @@ namespace UnityEditor
 			}
 			if (api != null)
 			{
-				found.Add((name.GetLocation().GetLineSpan().StartLinePosition.Line + 1, api, MemberOf(name)));
+				found[name.SpanStart] = (name.GetLocation().GetLineSpan().StartLinePosition.Line + 1, api, MemberOf(name));
 			}
 		}
 	}
