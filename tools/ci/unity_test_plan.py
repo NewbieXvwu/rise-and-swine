@@ -80,6 +80,11 @@ COVERED = "PhysicsReplayCoveredByParity"
 # Strict would. It also loads every level, the pilot levels included, from
 # its baked prefab and requires the same scene, hashes and full physics
 # traces, which is what BakedPilotLevelsMatchBytes asks of the pilot levels.
+# Strict loads each level from the source its loader selects (episode 1
+# from its baked levels since the baked levels note's first switch); the
+# parity check requires each baked run to be byte for byte the binary run,
+# and the binary run to match the baseline, so Strict's baked levels are
+# held to the baseline too.
 # Two things this rests on, to look at again when either test changes:
 # - BakedLevelsMatchBytes does not fail when this machine has no strict
 #   baseline (it records instead, PrepareLevelSourceCheck), where Strict
