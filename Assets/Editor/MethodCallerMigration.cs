@@ -193,6 +193,25 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity",
 				"Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity",
 			},
+			// The workshop and the rest: the workshop scene with its two pull
+			// chains (the first PullButtons, whose method name Activate sent
+			// to callObject with SendMessage), King Pig's feeding scene, the
+			// part listing, the loot crate slot, the scrap button, and the
+			// sandbox, skull and statue, Road Hogs and workshop dialogs; three
+			// of them hide TextDialog's Close and Confirm with new.
+			new[]
+			{
+				"Assets/Prefab/PartListing.prefab",
+				"Assets/Prefab/RoadHogsUnlockDialog.prefab",
+				"Assets/Prefab/SandboxUnlock.prefab",
+				"Assets/Prefab/ScrapButton.prefab",
+				"Assets/Prefab/Slot.prefab",
+				"Assets/Prefab/SpecialSandboxUnlock.prefab",
+				"Assets/Prefab/UnlockRoadHogsPartsDialog.prefab",
+				"Assets/Prefab/WorkshopIntroduction.prefab",
+				"Assets/Scene/Scenes/UI/KingPigFeed.unity",
+				"Assets/Scene/Scenes/UI/Workshop.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -323,6 +342,29 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.ShowConfirmationPopup), ComicPlayerAction.Kind.ShowConfirmationPopup),
 			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.CrossPromoLink), ComicPlayerAction.Kind.CrossPromoLink),
 			Mapping.Of<Cutscene, CutsceneAction>(nameof(Cutscene.Continue)),
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.CollectReward), WorkshopMenuAction.Kind.CollectReward, "m_hideProgressBar"),
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.OpenShop), WorkshopMenuAction.Kind.OpenShop),
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.ResetScrap), WorkshopMenuAction.Kind.ResetScrap, "m_playAnimation"),
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.OpenPartList), WorkshopMenuAction.Kind.OpenPartList),
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.GoBack), WorkshopMenuAction.Kind.GoBack),
+			// The two pull chains' receivers (PullButton.methodToCall).
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.ChainPulled), WorkshopMenuAction.Kind.ChainPulled),
+			Mapping.Of<WorkshopMenu, WorkshopMenuAction>(nameof(WorkshopMenu.CraftSelectedPart), WorkshopMenuAction.Kind.CraftSelectedPart),
+			Mapping.Of<KingPigFeedLevel, KingPigFeedLevelAction>(nameof(KingPigFeedLevel.OpenShop), KingPigFeedLevelAction.Kind.OpenShop),
+			Mapping.Of<KingPigFeedLevel, KingPigFeedLevelAction>(nameof(KingPigFeedLevel.GoBack), KingPigFeedLevelAction.Kind.GoBack),
+			Mapping.Of<ScrollList, ScrollListAction>(nameof(ScrollList.ScrollLeft), ScrollListAction.Kind.ScrollLeft),
+			Mapping.Of<ScrollList, ScrollListAction>(nameof(ScrollList.ScrollRight), ScrollListAction.Kind.ScrollRight),
+			Mapping.Of<PartListing, PartListingAction>(nameof(PartListing.Close), PartListingAction.Kind.Close),
+			Mapping.Of<PartListing, PartListingAction>(nameof(PartListing.ToggleScope), PartListingAction.Kind.ToggleScope),
+			Mapping.Of<PartListing, PartListingAction>(nameof(PartListing.OpenShop), PartListingAction.Kind.OpenShop),
+			Mapping.Of<SandboxUnlockDialog, SandboxUnlockDialogAction>(nameof(SandboxUnlockDialog.Close), SandboxUnlockDialogAction.Kind.Close),
+			Mapping.Of<SandboxUnlockDialog, SandboxUnlockDialogAction>(nameof(SandboxUnlockDialog.Confirm), SandboxUnlockDialogAction.Kind.Confirm),
+			Mapping.Of<SpecialSandboxUnlockDialog, SpecialSandboxUnlockDialogAction>(nameof(SpecialSandboxUnlockDialog.Close), SpecialSandboxUnlockDialogAction.Kind.Close),
+			Mapping.Of<SpecialSandboxUnlockDialog, SpecialSandboxUnlockDialogAction>(nameof(SpecialSandboxUnlockDialog.Confirm), SpecialSandboxUnlockDialogAction.Kind.Confirm),
+			Mapping.Of<UnlockRoadHogsParts, UnlockRoadHogsPartsAction>(nameof(UnlockRoadHogsParts.Close), UnlockRoadHogsPartsAction.Kind.Close),
+			// Confirm takes no parameters; the one stored string is stale.
+			Mapping.Of<UnlockRoadHogsParts, UnlockRoadHogsPartsAction>(nameof(UnlockRoadHogsParts.Confirm), UnlockRoadHogsPartsAction.Kind.Confirm),
+			Mapping.Of<LootCrateSlot, LootCrateSlotAction>(nameof(LootCrateSlot.OnSlotPressed)),
 		};
 
 		private sealed class Mapping
@@ -362,8 +404,10 @@ namespace RiseAndSwine.EditorTools
 		private sealed class Site
 		{
 			public string Asset;
-			// A Button or an AnimatedButton.
+			// A Button, an AnimatedButton or a PullButton.
 			public Widget Owner;
+			// A PullButton's methodToCall and callObject rather than a MethodCaller.
+			public bool Pull;
 			public string OwnerPath;
 			public string StoredComponent;
 			public string StoredMethod;
@@ -391,6 +435,8 @@ namespace RiseAndSwine.EditorTools
 			public string Asset;
 			public string Owner;
 			public long OwnerFileId;
+			// "PullButton" for a pull button's methodToCall, empty for a MethodCaller.
+			public string Caller;
 			public string Component;
 			public string Method;
 			public int StoredParameters;
@@ -750,12 +796,12 @@ namespace RiseAndSwine.EditorTools
 					continue;
 				}
 				string owner = opened.Asset + " " + opened.PathOf(behaviour.transform);
-				if (behaviour is PullButton)
+				if (behaviour is PullButton pull)
 				{
-					SerializedProperty method = new SerializedObject(behaviour).FindProperty("methodToCall");
-					if (method != null && !string.IsNullOrEmpty(method.stringValue))
+					Site pullSite = PlanPullSite(opened, pull, owner, errors);
+					if (pullSite != null)
 					{
-						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 9");
+						sites.Add(pullSite);
 					}
 					continue;
 				}
@@ -911,6 +957,109 @@ namespace RiseAndSwine.EditorTools
 			site.EffectiveParameters = arguments.Length;
 			site.Arguments = arguments;
 			return site;
+		}
+
+		// A PullButton's call: Activate sent methodToCall to callObject with
+		// SendMessage(DontRequireReceiver), which calls the method of that
+		// name on every MonoBehaviour of callObject that has one, public or
+		// not, and nothing when none has. The migration requires exactly one
+		// receiver whose method is public, takes no parameters and is not
+		// overloaded, so the action's one call is what SendMessage made; the
+		// mapping is looked up by the receiver's class and the method, as for
+		// a MethodCaller. A method name without a callObject sent nothing, so
+		// the slot is emptied and gets no action.
+		private static Site PlanPullSite(OpenedAsset opened, PullButton button, string owner, List<string> errors)
+		{
+			SerializedObject serialized = new SerializedObject(button);
+			GameObject target = serialized.FindProperty("callObject").objectReferenceValue as GameObject;
+			string method = serialized.FindProperty("methodToCall").stringValue ?? "";
+			if (method.Length == 0)
+			{
+				return null;
+			}
+			if (IsPrefabOverride(button, opened.PrefabRoot))
+			{
+				errors.Add(owner + ": the pull button is an override on a nested prefab instance or a prefab variant; only an asset's own buttons are migrated so far");
+				return null;
+			}
+			if (PressActionAssetChecks.ActionOf(button) != null)
+			{
+				errors.Add(owner + ": the pull button already has an action and a method name");
+				return null;
+			}
+			Site site = new Site { Asset = opened.Asset, Owner = button, OwnerPath = opened.PathOf(button.transform), Pull = true, StoredMethod = method };
+			if (target == null)
+			{
+				return site;
+			}
+			if (!opened.Contains(target))
+			{
+				errors.Add(owner + ": " + method + " is sent to an object outside this asset");
+				return null;
+			}
+			const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+			List<MonoBehaviour> receivers = target.GetComponents<MonoBehaviour>()
+				.Where(behaviour => behaviour != null && ReceiverMethods(behaviour.GetType(), method, Any).Any())
+				.ToList();
+			if (receivers.Count != 1)
+			{
+				errors.Add(owner + ": " + method + " has " + receivers.Count + " receivers on " + opened.PathOf(target.transform) + "; only one receiver is migrated");
+				return null;
+			}
+			MonoBehaviour receiver = receivers[0];
+			site.StoredComponent = receiver.GetType().Name;
+			string pair = site.StoredComponent + "." + method;
+			List<MethodInfo> methods = ReceiverMethods(receiver.GetType(), method, Any).ToList();
+			if (methods.Count != 1 || !methods[0].IsPublic || methods[0].GetParameters().Length != 0)
+			{
+				errors.Add(owner + ": " + pair + " is not one public method without parameters");
+				return null;
+			}
+			if (IsPrefabOverride(receiver, opened.PrefabRoot))
+			{
+				errors.Add(owner + ": " + pair + " is received inside a nested prefab instance or a prefab variant; only an asset's own components are migrated so far");
+				return null;
+			}
+			List<Mapping> mappings = s_mappings.Where(m => m.TargetType.Name == site.StoredComponent && m.Method == method).ToList();
+			if (mappings.Count == 0)
+			{
+				errors.Add(owner + ": " + pair + " has no mapping; add it to MethodCallerMigration.s_mappings");
+				return null;
+			}
+			Mapping mapping = NearestMapping(mappings, receiver, out string mappingError);
+			if (mapping == null)
+			{
+				errors.Add(owner + ": " + pair + ": " + mappingError);
+				return null;
+			}
+			string actionError = CheckActionType(mapping, receiver, methods[0]);
+			if (actionError != null)
+			{
+				errors.Add(owner + ": " + pair + ": " + actionError);
+				return null;
+			}
+			string clash = PressActionAssetChecks.AnimationEventClash(button.gameObject, mapping.ActionType);
+			if (clash != null)
+			{
+				errors.Add(owner + ": " + pair + ": " + clash);
+				return null;
+			}
+			site.Mapping = mapping;
+			site.Target = receiver;
+			return site;
+		}
+
+		// The methods of a type and its base classes with a name, as
+		// SendMessage looks them up: instance methods of any access.
+		private static IEnumerable<MethodInfo> ReceiverMethods(Type type, string name, BindingFlags flags)
+		{
+			for (Type current = type; current != null && current != typeof(MonoBehaviour); current = current.BaseType)
+			{
+				foreach (MethodInfo method in current.GetMethods(flags | BindingFlags.DeclaredOnly).Where(method => method.Name == name))
+				{
+					yield return method;
+				}
+			}
 		}
 
 		// The mapping for the component PrepareCall finds. A stored pair has
@@ -1168,11 +1317,19 @@ namespace RiseAndSwine.EditorTools
 				}
 				SerializedObject ownerObject = new SerializedObject(site.Owner);
 				Required(ownerObject.FindProperty("m_action"), ownerObject, site).objectReferenceValue = action;
-				SerializedProperty slot = Required(ownerObject.FindProperty("methodToCall"), ownerObject, site);
-				slot.FindPropertyRelative("m_targetObject").objectReferenceValue = null;
-				slot.FindPropertyRelative("m_targetComponent").stringValue = "";
-				slot.FindPropertyRelative("m_methodToInvoke").stringValue = "";
-				slot.FindPropertyRelative("m_parameters").arraySize = 0;
+				if (site.Pull)
+				{
+					Required(ownerObject.FindProperty("callObject"), ownerObject, site).objectReferenceValue = null;
+					Required(ownerObject.FindProperty("methodToCall"), ownerObject, site).stringValue = "";
+				}
+				else
+				{
+					SerializedProperty slot = Required(ownerObject.FindProperty("methodToCall"), ownerObject, site);
+					slot.FindPropertyRelative("m_targetObject").objectReferenceValue = null;
+					slot.FindPropertyRelative("m_targetComponent").stringValue = "";
+					slot.FindPropertyRelative("m_methodToInvoke").stringValue = "";
+					slot.FindPropertyRelative("m_parameters").arraySize = 0;
+				}
 				ownerObject.ApplyModifiedPropertiesWithoutUndo();
 				done.Add((site, action));
 			}
@@ -1191,6 +1348,7 @@ namespace RiseAndSwine.EditorTools
 				StoredParameters = site.StoredParameters,
 				EffectiveParameters = site.EffectiveParameters,
 				State = action != null ? "migrated" : "cleared",
+				Caller = site.Pull ? nameof(PullButton) : "",
 				Kind = -1,
 			};
 			if (action != null)

@@ -26,7 +26,7 @@ namespace NameCheck;
 /// exactly one such field; its m_target references a component of the same
 /// file that m_target can hold; its m_kind is a defined Kind other than None.
 /// An asset listed in tools/namecheck/migrated-press-actions.txt has no
-/// MethodCaller call left. The Kind numbers are snapshotted
+/// MethodCaller call and no PullButton methodToCall or callObject left. The Kind numbers are snapshotted
 /// (expected/press-actions.txt) by StringChecks.
 ///
 /// Not checked yet: prefab instance overrides of these fields, which no
@@ -41,6 +41,7 @@ internal sealed class PressActionChecks
 	private const string NoKind = "None";
 	private const string TargetField = "m_target";
 	private const string KindField = "m_kind";
+	private const string PullButtonName = "PullButton";
 
 	// Calls that find a component or member by a string, besides
 	// ReflectionSites.NameCalls; allowed only with typeof or a type argument.
@@ -578,6 +579,16 @@ internal sealed class PressActionChecks
 						UnityYaml.FileIdOf(node.ChildValue("m_targetObject") ?? "") is not (null or 0))
 					{
 						problems.Add($"{relative}: a MethodCaller is set in an asset {MigratedListPath} lists as migrated; use a PressAction (line {component.Line})");
+					}
+				}
+				// A PullButton sent its methodToCall to its callObject.
+				if (ScriptType(document) is { } type && _model.BaseChain(type).Prepend(type).Any(t => t.NameWithoutNamespace == PullButtonName))
+				{
+					var pullMethod = document.Child("methodToCall");
+					var callObject = document.Child("callObject");
+					if ((pullMethod != null && pullMethod.Value.Trim().Length > 0) || UnityYaml.FileIdOf(callObject?.Value ?? "") is not (null or 0))
+					{
+						problems.Add($"{relative}: a PullButton's methodToCall or callObject is set in an asset {MigratedListPath} lists as migrated; use a PressAction (line {(pullMethod ?? callObject)!.Line})");
 					}
 				}
 			}

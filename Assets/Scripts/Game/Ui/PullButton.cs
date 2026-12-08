@@ -8,9 +8,18 @@ namespace RiseAndSwine.Ui
 {
 	public class PullButton : Widget
 	{
+		// The action a pull calls; it replaces the method name that Activate
+		// sent to callObject (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
+		public PressAction Action => m_action;
+
 		private void Awake()
 		{
 			hudCamera = GameObject.Find("HUDCamera").GetComponent<Camera>();
+			// As Button.Awake does for its action.
+			if (m_action != null)
+			{
+				m_action.Prepare();
+			}
 		}
 
 		private void Update()
@@ -176,7 +185,14 @@ namespace RiseAndSwine.Ui
 		private new void Activate()
 		{
 			isDragging = false;
-			if (callObject != null && !string.IsNullOrEmpty(methodToCall))
+			// A migrated pull button has an action and no method name. The
+			// action is called where the message was sent, before the end
+			// sound, in the same frame.
+			if (m_action != null && string.IsNullOrEmpty(methodToCall))
+			{
+				m_action.Invoke();
+			}
+			else if (callObject != null && !string.IsNullOrEmpty(methodToCall))
 			{
 				callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver);
 			}
@@ -194,6 +210,9 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private string methodToCall;
+
+		[SerializeField]
+		private PressAction m_action;
 
 		[SerializeField]
 		private Transform targetTf;

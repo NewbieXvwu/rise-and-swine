@@ -773,6 +773,82 @@ class ArgumentOrderTests(unittest.TestCase):
 
 
 
+def migrated_pull(text, target="32", kind="1", method=""):
+    """Pull.prefab after the migration: an action on the pull button's GameObject."""
+    text = text.replace("  callObject: {fileID: 30}\n  methodToCall: Close\n",
+                        f"  callObject: {{fileID: 0}}\n  methodToCall: {method}\n  m_action: {{fileID: 40}}\n")
+    text = text.replace("  - component: {fileID: 22}\n", "  - component: {fileID: 22}\n  - component: {fileID: 40}\n", 1)
+    return text + f"""--- !u!114 &40
+MonoBehaviour:
+  m_GameObject: {{fileID: 20}}
+  m_Enabled: 1
+  m_Script: {{fileID: 11500000, guid: {SCRIPT_D}, type: 3}}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_target: {{fileID: {target}}}
+  m_kind: {kind}
+  m_page:
+  m_immediately: 0
+"""
+
+
+class PullVerifyTests(unittest.TestCase):
+    """--verify of a PullButton whose methodToCall became an action."""
+
+    def setUp(self):
+        self.fixture = Fixture()
+        root = self.fixture.root
+        scripts = os.path.join(root, "Assets", "Scripts")
+        write(os.path.join(scripts, "PressAction.cs"), PRESS_ACTION)
+        write(os.path.join(scripts, "TestTargetAction.cs"), TARGET_ACTION)
+        meta(os.path.join(scripts, "TestTargetAction.cs"), SCRIPT_D)
+        write(os.path.join(root, "tools", "namecheck", "migrated-press-actions.txt"), "# migrated\n")
+        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "before"]):
+            subprocess.run(["git", "-C", root] + args, check=True, capture_output=True)
+        self.prefab = os.path.join(root, "Assets", "Pull.prefab")
+        with open(self.prefab, encoding="utf-8") as handle:
+            self.before = handle.read()
+        write(os.path.join(root, "tools", "namecheck", "migrated-press-actions.txt"), "# migrated\nAssets/Pull.prefab\n")
+        self.manifest = os.path.join(root, "manifest.json")
+        self.entry = {
+            "Asset": "Assets/Pull.prefab", "Owner": "PullRoot", "OwnerFileId": 22, "Caller": "PullButton", "Component": "TestTarget",
+            "Method": "Close", "StoredParameters": 0, "EffectiveParameters": 0, "State": "migrated",
+            "ActionType": "RiseAndSwine.Ui.TestTargetAction", "ActionScriptGuid": SCRIPT_D, "ActionFileId": 40,
+            "TargetFileId": 32, "Kind": 1, "Arguments": [], "ArgumentFields": [],
+        }
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def verify(self, **changes):
+        with open(self.prefab, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(migrated_pull(self.before, **changes))
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump({"Batch": 9, "Sites": [self.entry]}, handle)
+        return methodcaller_inventory.verify_manifest(self.fixture.root, self.manifest)
+
+    def test_a_faithful_migration_passes(self):
+        self.assertEqual([], self.verify())
+
+    def test_a_method_name_left_fails(self):
+        problems = self.verify(method="Close")
+        self.assertTrue(any("still has a methodToCall or a callObject" in problem for problem in problems), problems)
+
+    def test_a_wrong_kind_fails(self):
+        problems = self.verify(kind="2")
+        self.assertTrue(any("m_kind is 2; TestTarget.Close maps to 1" in problem for problem in problems), problems)
+
+    def test_another_target_fails(self):
+        self.entry["TargetFileId"] = 22
+        problems = self.verify(target="22")
+        self.assertTrue(any("m_target is 22; Close was received by 32" in problem for problem in problems), problems)
+
+    def test_a_pull_site_missing_from_the_manifest_fails(self):
+        self.entry["OwnerFileId"] = 99
+        problems = self.verify()
+        self.assertTrue(any("the MethodCaller of 22" in problem for problem in problems), problems)
+
+
 # A method with an enum parameter, as CrossPromotionOverlay.OpenUrl takes a
 # URLManager.LinkType, and an action that passes a field of a nested type.
 LINK_TARGET = """
