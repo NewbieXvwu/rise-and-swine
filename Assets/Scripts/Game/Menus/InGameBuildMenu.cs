@@ -121,7 +121,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnPartRemoved(PartRemovedEvent data)
 		{
-			if (data.partId == PartIds.Egg && !WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(BasePart.PartType.Egg, BasePart.PartTier.Legendary) && WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasAlienGlue)
+			if (data.partId == PartIds.Egg && !WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary) && WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasAlienGlue)
 			{
 				WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.RemoveSuperGlue();
 			}
@@ -155,7 +155,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnEnable()
 		{
-			if (WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(BasePart.PartType.Egg, BasePart.PartTier.Legendary))
+			if (WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary))
 			{
 				WPFMonoBehaviour.levelManager.CurrentGameMode.ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 			}
@@ -178,7 +178,7 @@ namespace RiseAndSwine.Menus
 				turboChargeButton.SetUsedState(false);
 				nightVisionButton.SetUsedState(false);
 			}
-			bool @bool = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+			bool @bool = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
 			superBlueprintButton.SetUsedState(@bool);
 			SetSuperAutoBuildAvailable(@bool);
 			EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));

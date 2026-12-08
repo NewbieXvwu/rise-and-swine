@@ -217,13 +217,7 @@ namespace RiseAndSwine.TestSupport
 
 		private static string SlotRewards(Dictionary<string, object> lootCrateRewards)
 		{
-			Type slotType = SlotType();
-			MethodInfo getRewards = slotType.GetMethod(
-				"GetRewards", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-			if (getRewards == null)
-			{
-				throw new InvalidOperationException("LootCrateRewards.Slot.GetRewards was not found.");
-			}
+			MethodInfo getRewards = GetRewardsMethod();
 			// Seeding changes the global sequence the rest of the Editor session draws
 			// from, so put it back afterwards.
 			UnityEngine.Random.State savedState = UnityEngine.Random.state;
@@ -235,6 +229,62 @@ namespace RiseAndSwine.TestSupport
 			{
 				UnityEngine.Random.state = savedState;
 			}
+		}
+
+		// The seeded fixture draws +6 % but never +18 %. This drives the production
+		// reward path with that missing input: the slot gives only scrap and its
+		// variation bound is variation + 1, so Random.Range draws from
+		// -variation-1 to variation. A seed that draws the wanted variation is
+		// found by replaying the type and amount rolls GetRewards makes before the
+		// variation roll. Returns -1 if no seed below 1000 draws it.
+		public static int ScrapRewardForVariation(int scrap, int variation)
+		{
+			const int chanceTotal = 100;
+			const int seedCount = 1000;
+			var scrapChances = new Dictionary<string, object>
+			{
+				{ scrap.ToString(CultureInfo.InvariantCulture), chanceTotal }
+			};
+			object slot = CreateSlot(new Dictionary<string, object>
+			{
+				{ "ScrapChance", chanceTotal },
+				{ "ScrapVariation", variation + 1 },
+				{ "ScrapChances", scrapChances }
+			});
+			MethodInfo getRewards = GetRewardsMethod();
+			UnityEngine.Random.State savedState = UnityEngine.Random.state;
+			try
+			{
+				for (int seed = 0; seed < seedCount; seed++)
+				{
+					UnityEngine.Random.InitState(seed);
+					UnityEngine.Random.Range(0, chanceTotal);
+					UnityEngine.Random.Range(0, chanceTotal);
+					if (UnityEngine.Random.Range(-(variation + 1), variation + 1) != variation)
+					{
+						continue;
+					}
+					UnityEngine.Random.InitState(seed);
+					var reward = (LootCrateRewards.SlotRewards)getRewards.Invoke(slot, null);
+					return reward.Scrap;
+				}
+			}
+			finally
+			{
+				UnityEngine.Random.state = savedState;
+			}
+			return -1;
+		}
+
+		private static MethodInfo GetRewardsMethod()
+		{
+			MethodInfo getRewards = SlotType().GetMethod(
+				"GetRewards", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+			if (getRewards == null)
+			{
+				throw new InvalidOperationException("LootCrateRewards.Slot.GetRewards was not found.");
+			}
+			return getRewards;
 		}
 
 		private static string SeededSlotRewards(Dictionary<string, object> lootCrateRewards, MethodInfo getRewards)

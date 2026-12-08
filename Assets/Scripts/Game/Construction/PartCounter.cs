@@ -1,5 +1,6 @@
 ﻿using System;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Ui;
@@ -23,7 +24,7 @@ namespace RiseAndSwine.Construction
 
 		private void ReceivePartCountChangedEvent(PartCountChanged data)
 		{
-			if (data.partId == LegacyPartIds.ToId(m_partType))
+			if (data.partId == Id)
 			{
 				m_text.text = data.count.ToString();
 				GameObject icon = transform.parent.GetComponent<DraggableButton>().Icon;
@@ -77,6 +78,13 @@ namespace RiseAndSwine.Construction
 			}
 			return result;
 		}
+
+		/// <summary>
+		/// The part whose count the counter shows. PartSelector sets it as the
+		/// part's old integer (<see cref="m_partType" />) until I2-7 of the
+		/// resource IDs note.
+		/// </summary>
+		public ResourceId Id => LegacyPartIds.ToId(m_partType);
 
 		public BasePart.PartType m_partType;
 

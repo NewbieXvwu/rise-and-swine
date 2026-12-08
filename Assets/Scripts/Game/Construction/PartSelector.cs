@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
@@ -79,7 +80,7 @@ namespace RiseAndSwine.Construction
 			m_partDescriptors = new List<ConstructionUI.PartDesc>(partDescs);
 			foreach (ConstructionUI.PartDesc partDesc in m_partDescriptors)
 			{
-				partDesc.sortKey = m_partOrder[partDesc.part.m_partType];
+				partDesc.sortKey = m_partOrder[partDesc.part.Id];
 			}
 			m_partDescriptors.Sort(new PartSelector.PartDescOrder(WPFMonoBehaviour.gameData));
 			CreatePartList(false);
@@ -126,7 +127,7 @@ namespace RiseAndSwine.Construction
 			{
 				if (partDesc.part.Id == data.customizedPart)
 				{
-					partDesc.part = WPFMonoBehaviour.gameData.GetCustomPart(partDesc.part.m_partType, data.customPartIndex);
+					partDesc.part = WPFMonoBehaviour.gameData.GetCustomPart(partDesc.part.Id, data.customPartIndex);
 					GameObject gameObject = partDesc.part.m_constructionIconSprite.gameObject;
 					partDesc.part.customPartIndex = data.customPartIndex;
 					if (partDesc.currentPartIcon != null && gameObject != null)
@@ -167,6 +168,10 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
+		// Each name of PartOrder.bytes is matched against the old enum names of
+		// the parts with a prefab, first prefab first, as before; a name without
+		// one (JetEngine) is keyed None, as it was Unknown, and still takes its
+		// place in the numbering. A name that is no part at all logs an error.
 		private void ReadPartOrder()
 		{
 			m_partOrder.Clear();
@@ -182,20 +187,36 @@ namespace RiseAndSwine.Construction
 				string text3 = text2.Trim();
 				if (text3 != string.Empty)
 				{
-					BasePart.PartType key = BasePart.PartType.Unknown;
+					ResourceId key = ResourceId.None;
 					foreach (GameObject gameObject in m_gameData.m_parts)
 					{
-						BasePart.PartType partType = gameObject.GetComponent<BasePart>().m_partType;
-						if (partType.ToString() == text3)
+						ResourceId partId = gameObject.GetComponent<BasePart>().Id;
+						if (LegacyPartIds.SaveName(partId) == text3)
 						{
-							key = partType;
+							key = partId;
 							break;
 						}
+					}
+					if (key == ResourceId.None && !IsLegacyPartName(text3))
+					{
+						Debug.LogError("PartSelector: '" + text3 + "' in the part order list is not a part.");
 					}
 					m_partOrder[key] = num;
 					num++;
 				}
 			}
+		}
+
+		private static bool IsLegacyPartName(string name)
+		{
+			foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)
+			{
+				if (row.SaveName == name)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		private void CreatePartList(bool handleDragIcons)
@@ -218,7 +239,7 @@ namespace RiseAndSwine.Construction
 					{
 						foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
 						{
-							if (unlockableTier.m_part == part.m_partType)
+							if (LegacyPartIds.ToId(unlockableTier.m_part) == part.Id)
 							{
 								if (num3 < unlockableTier.m_starLimit)
 								{
@@ -317,7 +338,7 @@ namespace RiseAndSwine.Construction
 			{
 				ConstructionUI.PartDesc partDesc = new ConstructionUI.PartDesc();
 				partDesc.part = gameObject.GetComponent<BasePart>();
-				partDesc.sortKey = m_partOrder[gameObject.GetComponent<BasePart>().m_partType];
+				partDesc.sortKey = m_partOrder[gameObject.GetComponent<BasePart>().Id];
 				partDesc.maxCount = UnityEngine.Random.Range(0, 20);
 				m_partDescriptors.Add(partDesc);
 			}
@@ -412,7 +433,8 @@ namespace RiseAndSwine.Construction
 
 		private ConstructionUI m_constructionUI;
 
-		private Dictionary<BasePart.PartType, int> m_partOrder = new Dictionary<BasePart.PartType, int>();
+		// Only looked up, never enumerated.
+		private Dictionary<ResourceId, int> m_partOrder = new Dictionary<ResourceId, int>();
 
 		private UnlockRoadHogsParts m_unlockPartTierDialog;
 
@@ -425,8 +447,8 @@ namespace RiseAndSwine.Construction
 
 			public int Compare(ConstructionUI.PartDesc obj1, ConstructionUI.PartDesc obj2)
 			{
-				int partStarLimit = GetPartStarLimit(obj1.part.m_partType);
-				int partStarLimit2 = GetPartStarLimit(obj2.part.m_partType);
+				int partStarLimit = GetPartStarLimit(obj1.part.Id);
+				int partStarLimit2 = GetPartStarLimit(obj2.part.Id);
 				if (partStarLimit < partStarLimit2)
 				{
 					return -1;
@@ -446,7 +468,7 @@ namespace RiseAndSwine.Construction
 				return 0;
 			}
 
-			private int GetPartStarLimit(BasePart.PartType part)
+			private int GetPartStarLimit(ResourceId partId)
 			{
 				string currentLevelIdentifier = Singleton<GameManager>.Instance.CurrentLevelIdentifier;
 				RaceLevels.LevelUnlockablePartsData levelUnlockableData = gameData.m_raceLevels.GetLevelUnlockableData(currentLevelIdentifier);
@@ -454,7 +476,7 @@ namespace RiseAndSwine.Construction
 				{
 					foreach (RaceLevels.UnlockableTier unlockableTier in levelUnlockableData.m_tiers)
 					{
-						if (unlockableTier.m_part == part)
+						if (LegacyPartIds.ToId(unlockableTier.m_part) == partId)
 						{
 							return unlockableTier.m_starLimit;
 						}
