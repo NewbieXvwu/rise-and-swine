@@ -152,6 +152,7 @@ namespace RiseAndSwine.Menus
 			{
 				GameObject dialogObject = Instantiate<GameObject>(gameData.m_lpaUnlockDialog);
 				TextDialog dialog = dialogObject.GetComponent<TextDialog>();
+				m_unlockDialog = dialog;
 				dialogObject.transform.position = new Vector3(0f, 0f, -10f);
 				button.SetAction(button.ActionOf<TextDialogAction>().Set(dialog, TextDialogAction.Kind.Open));
 				dialog.ConfirmButtonText = string.Format("[snout] {0}", cost);
@@ -323,8 +324,14 @@ namespace RiseAndSwine.Menus
 
 		private TextMeshPro[] priceLabels;
 
+		// The unlock dialog this button made for itself (the Little Pig
+		// Adventure sandbox's), for UnlockDialog.
+		private TextDialog m_unlockDialog;
+
 		// Read by the PlayMode smoke test's SelectionButtonActionCheck, which
 		// replays the MethodCaller.SetMethod calls this class made.
 		internal SandboxSelector Selector => m_sandboxSelector;
+
+		internal TextDialog UnlockDialog => m_unlockDialog;
 	}
 }

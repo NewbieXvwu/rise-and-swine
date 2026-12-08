@@ -124,9 +124,40 @@ namespace RiseAndSwine.TestSupport
 			{
 				return action.GetType().Name + " calls " + reached.DeclaringType.Name + "." + reached.Name + ", SetMethod would call " + wouldCall.DeclaringType.Name + "." + wouldCall.Name;
 			}
+			object[] wouldPassArguments = expected.CreateParameterObjects();
+			if (SameArguments(call.Arguments, wouldPassArguments))
+			{
+				return null;
+			}
 			string passed = string.Join(", ", call.Arguments.Select(Text));
-			string wouldPass = string.Join(", ", expected.CreateParameterObjects().Select(Text));
-			return passed == wouldPass ? null : action.GetType().Name + " passes (" + passed + "), SetMethod would pass (" + wouldPass + ")";
+			string wouldPass = string.Join(", ", wouldPassArguments.Select(Text));
+			return action.GetType().Name + " passes (" + passed + "), SetMethod would pass (" + wouldPass + ")";
+		}
+
+		// Element by element, each of the same type and equal: text would let
+		// a string "1" stand for an int 1, or a separator inside a string
+		// shift the arguments after it.
+		private static bool SameArguments(object[] passed, object[] wouldPass)
+		{
+			if (passed.Length != wouldPass.Length)
+			{
+				return false;
+			}
+			for (int i = 0; i < passed.Length; i++)
+			{
+				if (passed[i] == null || wouldPass[i] == null)
+				{
+					if (passed[i] != null || wouldPass[i] != null)
+					{
+						return false;
+					}
+				}
+				else if (passed[i].GetType() != wouldPass[i].GetType() || !passed[i].Equals(wouldPass[i]))
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/// <summary>

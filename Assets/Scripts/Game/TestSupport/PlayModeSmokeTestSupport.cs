@@ -30,6 +30,8 @@ namespace RiseAndSwine.TestSupport
 	// main menu's level button, the first episode button, the first level button,
 	// the build screen's play button and the results screen's continue button. It
 	// never calls GameManager.LoadLevelSelectionAndLevel, which would skip the UI.
+	// On the results screen it checks the actions LevelComplete gave its
+	// buttons (LevelCompleteButtonActionCheck) before it presses continue.
 	//
 	// The selections run (BeginSelections) loads the episode selection, with
 	// its episodes and then its sandboxes shown, and the race and sandbox
@@ -114,7 +116,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				return;
 			}
-			if (s_inLegacySandboxScene && LegacySandboxSceneError(stackTrace))
+			if (s_inLegacySandboxScene && LegacySandboxSceneError(type, message, stackTrace))
 			{
 				s_legacySandboxErrors++;
 				return;
@@ -129,16 +131,30 @@ namespace RiseAndSwine.TestSupport
 		// and statue buttons have no m_Text for SandboxSkullLevelButton.Start
 		// to write; and SandboxLevelSpecialButton.Start finds no
 		// SandboxSelector above its button, so the action's Set throws on the
-		// missing target, as MethodCaller.SetMethod did.
-		private static bool LegacySandboxSceneError(string stackTrace)
+		// missing target, as MethodCaller.SetMethod did. Each is matched by
+		// its exception's exact text and the game method it is thrown from
+		// (the first frame of the game's own code: Unity's checks for an
+		// unassigned field come first), so another exception, even from the
+		// same method, still fails the run.
+		private static bool LegacySandboxSceneError(LogType type, string message, string stackTrace)
 		{
-			// The first frame of the game's own code: Unity's checks for a
-			// destroyed object come first in a MissingReferenceException.
+			if (type != LogType.Exception)
+			{
+				return false;
+			}
 			string firstFrame = stackTrace.Split('\n').FirstOrDefault(frame => frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal)) ?? string.Empty;
-			return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal) ||
-				firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal) ||
-				firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&
-				stackTrace.Contains("RiseAndSwine.Menus.SandboxLevelSpecialButton.Start ");
+			switch (message)
+			{
+				case "NullReferenceException: Object reference not set to an instance of an object":
+					return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal);
+				case "UnassignedReferenceException: The variable m_Text of SandboxSkullLevelButton has not been assigned.\nYou probably need to assign the m_Text variable of the SandboxSkullLevelButton script in the inspector.":
+					return firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal);
+				case "NullReferenceException: A press action was given no target.":
+					return firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&
+						stackTrace.Contains("RiseAndSwine.Menus.SandboxLevelSpecialButton.Start ");
+				default:
+					return false;
+			}
 		}
 
 		private static void Begin(string profileDirectory, Flow flow)
@@ -398,6 +414,14 @@ namespace RiseAndSwine.TestSupport
 						return resultsContinueButton != null;
 					},
 					"the results screen's continue button", 30f);
+				// The screen has shown its rewards and controls, which is when
+				// LevelComplete has given its buttons their actions.
+				LevelComplete screen = UnityEngine.Object.FindAnyObjectByType<LevelComplete>();
+				Require(screen != null, "The results screen has no LevelComplete.");
+				string levelCompleteError = LevelCompleteButtonActionCheck.Check(screen, manager.InGameGUI.levelCompleteMenuPrefab, out int levelCompleteButtons, out int changedButtons);
+				Require(levelCompleteError == null, levelCompleteError);
+				Require(levelCompleteButtons > 0, "LevelCompleteButtonActionCheck found no button on the results screen.");
+				Debug.Log("LevelCompleteButtonActionCheck: " + levelCompleteButtons + " results screen button(s), " + changedButtons + " of them changed by LevelComplete, match their old MethodCallers.");
 				resultsContinueButton.Activate();
 				yield return WaitFor(
 					() => Singleton<GameManager>.Instance.CurrentLevel == 1,
