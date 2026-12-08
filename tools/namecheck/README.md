@@ -160,6 +160,11 @@ assets are reserialized, these keys may stay, but only empty (an empty string
 or list, `{fileID: 0}`, or a mapping of such values). A key that still holds a
 call fails, so no call is silently dropped with its field; any other key that
 is not a serialized field fails as before (`... is not a serialized field`).
+The same holds for a prefab instance's override of one of these fields
+(`m_Modifications`, `propertyPath: methodToCall.m_methodToInvoke`, say): its
+target is resolved in the source prefab to the component's class, so an
+override of `Button`'s own `targetComponent` passes, and a target that cannot
+be resolved is held to the rule whenever the field has a removed name.
 
 ### 3. (merged into 2)
 

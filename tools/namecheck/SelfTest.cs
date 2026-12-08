@@ -987,6 +987,7 @@ internal static class SelfTest
 				"Assets/Scene/Scenes/UI/Workshop.unity: PullButton.methodToCall was removed with the typed method calls, but this asset still sets it");
 
 			CheckPressActions(fixture, failures);
+			CheckRemovedCallOverrides(fixture, failures);
 			CheckKeySiteListing(fixture, failures);
 
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
@@ -3044,6 +3045,56 @@ internal static class SelfTest
 			+ Behaviour(203, 200, Guid("ConfirmationPopupAction.cs"), "  m_target: {fileID: 102}\n  m_kind: 2\n");
 	}
 
+	// A prefab instance of GenericButton.prefab overriding a field of its
+	// Button (fileID 114743877778466776) with OVERRIDE.
+	private static string OverridePrefab(string fixture, string modification)
+	{
+		var guid = File.ReadLines(Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"))
+			.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))["guid: ".Length..].Trim();
+		return "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1001 &900\nPrefabInstance:\n  m_ObjectHideFlags: 0\n  serializedVersion: 2\n"
+			+ "  m_Modification:\n    serializedVersion: 3\n    m_TransformParent: {fileID: 0}\n    m_Modifications:\n"
+			+ modification.Replace("GUID", guid)
+			+ "    m_RemovedComponents: []\n    m_RemovedGameObjects: []\n    m_AddedGameObjects: []\n    m_AddedComponents: []\n"
+			+ $"  m_SourcePrefab: {{fileID: 100100000, guid: {guid}, type: 3}}\n";
+	}
+
+	private static void CheckRemovedCallOverrides(string fixture, List<string> failures)
+	{
+		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestOverride.prefab");
+		static string Override(string target, string path, string value, string reference = "{fileID: 0}") =>
+			$"    - target: {target}\n      propertyPath: {path}\n      value: {value}\n      objectReference: {reference}\n";
+		const string Button = "{fileID: 114743877778466776, guid: GUID, type: 3}";
+		try
+		{
+			CheckClean(
+				fixture,
+				failures,
+				"override a GenericButton's emptied MethodCaller and its own targetComponent",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override(Button, "methodToCall.m_methodToInvoke", "") + Override(Button, "targetComponent", "Shop")), new UTF8Encoding(false)),
+				() => File.Delete(prefab));
+			Check(
+				fixture,
+				failures,
+				"override a removed MethodCaller method in a prefab instance",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture, Override(Button, "methodToCall.m_methodToInvoke", "Activate")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides Button.methodToCall.m_methodToInvoke, which was removed with the typed method calls");
+			Check(
+				fixture,
+				failures,
+				"override a removed callObject of an object the checker cannot resolve",
+				() => File.WriteAllText(prefab, OverridePrefab(fixture,
+					Override("{fileID: 1234, guid: 00000000000000000000000000000000, type: 3}", "callObject", "", "{fileID: 900}")), new UTF8Encoding(false)),
+				() => File.Delete(prefab),
+				"Assets/Prefab/SelfTestOverride.prefab: a prefab instance overrides callObject, which was removed with the typed method calls");
+		}
+		finally
+		{
+			File.Delete(prefab);
+		}
+	}
+
 	private static void CheckPressActions(string fixture, List<string> failures)
 	{
 		var prefab = Path.Combine(fixture, "Assets/Prefab/SelfTestPressAction.prefab");
@@ -4241,6 +4292,10 @@ internal static class SelfTest
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/GenericButton.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab"));
+		// Its GUID, which the prefab instance overrides of the self-test name.
+		CopyFile(
+			Path.Combine(root, "Assets/Prefab/GenericButton.prefab.meta"),
+			Path.Combine(fixture, "Assets/Prefab/GenericButton.prefab.meta"));
 		CopyFile(
 			Path.Combine(root, "Assets/Prefab/EpisodeSandboxLevels.prefab"),
 			Path.Combine(fixture, "Assets/Prefab/EpisodeSandboxLevels.prefab"));

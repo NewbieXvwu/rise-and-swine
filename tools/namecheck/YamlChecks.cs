@@ -51,6 +51,7 @@ internal static class YamlChecks
 		var unknownScripts = new HashSet<string>(StringComparer.Ordinal);
 		var eventEnums = EventEnums.Find(model, problems);
 		var pressActions = PressActionChecks.Load(root, model, problems);
+		var prefabSources = new PrefabSources(root);
 		foreach (var file in files)
 		{
 			List<YamlDocument> documents;
@@ -76,6 +77,7 @@ internal static class YamlChecks
 			CheckSerializedFields(relative, documents, model, config, unknownScripts, problems);
 			CheckEventProperties(relative, documents, eventEnums, problems);
 			pressActions.CheckAsset(relative, documents, problems);
+			CheckRemovedCallOverrides(relative, documents, model, prefabSources, problems);
 			if (!relative.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
 			{
 				CheckMeshColliderCookingOptions(relative, documents, problems);
@@ -310,6 +312,96 @@ internal static class YamlChecks
 		("DraggableButton", "methodToInvoke"),
 		("DraggableButton", "messageParameter"),
 	};
+
+	// The removed call fields' names, for a prefab instance override whose
+	// target's class cannot be resolved.
+	private static readonly HashSet<string> RemovedCallFieldNames = RemovedCallFields.Select(field => field.Field).ToHashSet(StringComparer.Ordinal);
+
+	/// <summary>
+	/// A prefab instance can override a removed call field of a component of
+	/// its source prefab (propertyPath methodToCall.m_methodToInvoke, say);
+	/// Unity drops that value as silently as one in the component's own
+	/// YAML, so it may only be empty too. The override's target is resolved
+	/// in its source prefab to the component's class, so Button's own
+	/// targetComponent and methodToInvoke, which were not removed, may still
+	/// be overridden; a target that cannot be resolved (a nested instance's
+	/// object) is held to the rule whenever the field has a removed name.
+	/// </summary>
+	private static void CheckRemovedCallOverrides(string relative, List<YamlDocument> documents, CodeModel model, PrefabSources sources, List<string> problems)
+	{
+		foreach (var document in documents.Where(document => document.TypeName == "PrefabInstance"))
+		{
+			var modifications = document.Child("m_Modification")?.Child("m_Modifications");
+			foreach (var item in modifications?.Items ?? new List<YamlNode>())
+			{
+				var propertyPath = item.ChildValue("propertyPath")?.Trim() ?? "";
+				var field = propertyPath.Split('.', '[')[0];
+				if (!RemovedCallFieldNames.Contains(field))
+				{
+					continue;
+				}
+				var value = item.ChildValue("value")?.Trim() ?? "";
+				var reference = UnityYaml.FileIdOf(item.ChildValue("objectReference") ?? "");
+				if ((value.Length == 0 || value == "0") && reference is null or 0)
+				{
+					continue;
+				}
+				var targetNode = item.Child("target");
+				var owner = targetNode == null ? null : sources.ScriptType(model, UnityYaml.ScriptGuid(targetNode.Value), UnityYaml.FileIdOf(targetNode.Value));
+				if (owner != null && !IsRemovedCallField(model, owner, field))
+				{
+					continue;
+				}
+				problems.Add($"{relative}: a prefab instance overrides {(owner != null ? owner.NameWithoutNamespace + "." : "")}{propertyPath}, which was removed with the typed method calls; give the button a PressAction (line {item.Line})");
+			}
+		}
+	}
+
+	// The objects of the prefabs a prefab instance can name as a source, by
+	// the prefab's GUID; read once, when an override first needs them.
+	private sealed class PrefabSources
+	{
+		private readonly string _root;
+		private Dictionary<string, string>? _paths;
+		private readonly Dictionary<string, Dictionary<long, YamlDocument>?> _documents = new(StringComparer.OrdinalIgnoreCase);
+
+		public PrefabSources(string root)
+		{
+			_root = root;
+		}
+
+		// The script class of the object fileId in the prefab guid, or null.
+		public ModelType? ScriptType(CodeModel model, string? guid, long? fileId)
+		{
+			if (guid == null || fileId == null)
+			{
+				return null;
+			}
+			if (_paths == null)
+			{
+				_paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+				foreach (var meta in Directory.EnumerateFiles(Path.Combine(_root, "Assets"), "*.prefab.meta", SearchOption.AllDirectories))
+				{
+					var line = File.ReadLines(meta).FirstOrDefault(text => text.StartsWith("guid: ", StringComparison.Ordinal));
+					if (line != null)
+					{
+						_paths[line["guid: ".Length..].Trim()] = meta[..^".meta".Length];
+					}
+				}
+			}
+			if (!_documents.TryGetValue(guid, out var byId))
+			{
+				byId = _paths.TryGetValue(guid, out var path) ? UnityYaml.Read(path).GroupBy(d => d.FileId).ToDictionary(g => g.Key, g => g.First()) : null;
+				_documents[guid] = byId;
+			}
+			if (byId == null || !byId.TryGetValue(fileId.Value, out var target) || target.Child("m_Script") is not { } script
+				|| UnityYaml.ScriptGuid(script.Value) is not { } scriptGuid || !model.GuidToScript.TryGetValue(scriptGuid, out var scriptPath))
+			{
+				return null;
+			}
+			return model.TypeForScript(scriptPath);
+		}
+	}
 
 	private static bool IsRemovedCallField(CodeModel model, ModelType owner, string key) =>
 		model.BaseChain(owner).Prepend(owner).Any(type => RemovedCallFields.Contains((type.NameWithoutNamespace, key)));
