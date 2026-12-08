@@ -37,3 +37,10 @@ Assets/Prefab/EpisodeButtonRace.prefab
 Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity
 Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity
 Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity
+Assets/Prefab/EpisodeLootCrate.prefab
+Assets/Prefab/InGameBuildMenu.prefab
+Assets/Prefab/InGameCakeRaceCompleteMenu.prefab
+Assets/Prefab/InGameFlightMenu.prefab
+Assets/Prefab/InGameLevelCompleteMenu.prefab
+Assets/Prefab/InGamePauseMenu.prefab
+Assets/Prefab/InGamePreviewMenu.prefab
