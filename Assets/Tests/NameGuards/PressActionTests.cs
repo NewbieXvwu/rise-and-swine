@@ -93,6 +93,18 @@ namespace RiseAndSwine.Tests.NameGuards
 			AssertMigratesInMemory(SelectionBatch);
 		}
 
+		// The migration only edits scenes it opened itself, so that closing
+		// them drops a failed write. The active scene stands in for a scene
+		// someone has open; no scene is opened here.
+		[Test]
+		public void AnAlreadyOpenSceneIsRefused()
+		{
+			Scene active = SceneManager.GetActiveScene();
+			Assert.IsTrue(active.isLoaded, "The Editor has no loaded active scene to test with.");
+			Assert.IsNotNull(s_migration.GetMethod("OpenSceneRefusal").Invoke(null, new object[] { active }), "A loaded scene was not refused.");
+			Assert.IsNull(s_migration.GetMethod("OpenSceneRefusal").Invoke(null, new object[] { default(Scene) }), "A scene that is not loaded was refused.");
+		}
+
 		private static void AssertMigratesInMemory(int batch)
 		{
 			Scene active = SceneManager.GetActiveScene();

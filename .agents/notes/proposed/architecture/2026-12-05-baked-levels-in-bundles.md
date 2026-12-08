@@ -50,7 +50,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
   1. Editor `PhysicsReplayTests.Strict` 与 `osxeditor-arm64.strict.json` 完全一致，基线文件不改。切换之后 `Strict` 自己就从烘焙 prefab 加载这一组，基线来自二进制路径，所以"基线不变"就是"烘焙与二进制回放相同"。Linux 每日构建按各 CPU 的基线比较，同样不改。
   2. Editor `PhysicsReplayTests.BakedLevelsMatchBytes`（#278）过滤到这一组：场景快照、PhysX 快照、回放和物理轨迹逐字节相同。切换改了 loader prefab，`affected.py level-parity` 本来就会选中它。
   3. player 两源模式（上一节）跑这一组，通过。
-  4. 截图：`tools/screenshots/capture.py --editor` 用 `LevelLoader.EditorDataSourceOverride` 各拍一遍二进制和烘焙，再拍一遍二进制作噪声；烘焙与二进制之间每个不同的像素都必须落在噪声掩码里（试点笔记的截图门槛）。`compare.py --noise` 今天按整张图比差异量，逐像素掩码要先补上。Editor 和 player 现在走同一条加载路径，player 的证据由第 3 条给出，截图只在 Editor 里拍。
+  4. 截图：`tools/screenshots/capture.py --editor` 用 `LevelLoader.EditorDataSourceOverride` 各拍一遍二进制和烘焙，再拍至少四遍二进制作噪声；烘焙与二进制之间每个不同的像素都必须落在噪声掩码里（试点笔记的截图门槛），即 `compare.py --noise-runs`（第 4 步，见[截图对比](../../implemented/testing/2026-11-30-screenshot-comparison.md)）。只拍一遍噪声不够：实测噪声落在固定的一组位置上、每次随机取状态，一次噪声运行时章节选择最多 698 个像素留在掩码外，四次时 45 个；有像素落在掩码外就再加一次噪声运行重比，真实差别每次都在。暗关（E6 的 15 个和暗沙盒）的遮罩按真实时钟闪烁，掩码占画面 7–31%，超过 2% 的上限，有差别的一对要人看；E6 和沙盒切换之前最好先让截图工具固定这个时钟。Editor 和 player 现在走同一条加载路径，player 的证据由第 3 条给出，截图只在 Editor 里拍。
   5. Play 模式冒烟测试照常。
   6. 只在 E1：同一 Editor 里二进制与烘焙各跑一遍 1000 步的严格回放（`PHYSICS_REPLAY_STEPS=1000`），结果逐项相同；已知的例外只有[动态对象顺序](../../implemented/bug-fix/2026-11-30-deterministic-dynamic-object-order.md)里记的真实时钟音效（`AudioManager.CheckRepeatLimit` 按真实时间抑制重复音效，可能吵醒熟睡的鸟），出现时单独核对。
 - 不做统计回放：同一引擎上的重构以逐位哈希为绊线，两条路径加载出逐字节相同的 PhysX 状态与随机数状态。
@@ -77,7 +77,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 1 | `fix/light-pool-order` | A1：灯的创建键、按采样结果排序、快照按序写灯池、回放检查；bug-fix 笔记（已实现） | 0、#278 |
 | 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇 | #278 |
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1 | 2 |
-| 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码（只动 `tools/screenshots/`） | 无，可与 1–3 并行 |
+| 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码 `--noise-runs`（只动 `tools/screenshots/`，已实现） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据 | 2、3、4 |
 | 6–10 | `feat/baked-episode-<n>` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑 | 5 |
 | 11 | `feat/baked-episode-6` | E6，含 15 个暗关 | 1、5 |

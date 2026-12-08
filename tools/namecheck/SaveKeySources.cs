@@ -345,10 +345,8 @@ internal static class SaveKeySources
 					return FamilyArgument(conditional.WhenTrue) && FamilyArgument(conditional.WhenFalse);
 				case BinaryExpressionSyntax coalesce when coalesce.IsKind(SyntaxKind.CoalesceExpression):
 					return FamilyArgument(coalesce.Left) && FamilyArgument(coalesce.Right);
-				// A number is not key text, and neither is null (a getter that
-				// has no name to give: LevelSelector.MidCutscene).
 				case LiteralExpressionSyntax literal:
-					return literal.IsKind(SyntaxKind.NumericLiteralExpression) || literal.IsKind(SyntaxKind.NullLiteralExpression);
+					return literal.IsKind(SyntaxKind.NumericLiteralExpression);
 				case InterpolatedStringExpressionSyntax or BinaryExpressionSyntax:
 					return false;
 				case InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax when m_outWrites.TryGetValue(expression, out var output):

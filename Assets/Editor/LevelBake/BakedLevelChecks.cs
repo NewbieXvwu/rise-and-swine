@@ -259,8 +259,5 @@ public static class BakedLevelChecks
 		Record = data.Record,
 		Object = data.Object,
 		LevelValues = data.LevelValues.Select(v => new BakedLevel.EngineValue { Target = v.Target, Member = v.Member, Value = v.Value }).ToList(),
-		FinalPosition = data.FinalPosition,
-		FinalRotation = data.FinalRotation,
-		FinalScale = data.FinalScale,
 	};
 }

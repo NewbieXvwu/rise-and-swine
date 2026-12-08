@@ -175,6 +175,13 @@ namespace RiseAndSwine.Parts
 
 		private bool m_isConnected;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Bellows.m_alienBellowCount = 0;
+		}
+
 		private static int m_alienBellowCount;
 	}
 }

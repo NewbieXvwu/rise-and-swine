@@ -509,9 +509,8 @@ namespace RiseAndSwine.EditorTools
 
 		// The GameObjects of a batch asset: a prefab asset's root, an
 		// in-memory copy of one, or the root GameObjects of a scene, which
-		// Open opens additively and Dispose closes again unless it was open
-		// already. Nested prefab instances come with the batch that first
-		// needs them.
+		// Open opens additively and Dispose closes again. Nested prefab
+		// instances come with the batch that first needs them.
 		private sealed class OpenedAsset : IDisposable
 		{
 			public string Asset;
@@ -519,7 +518,6 @@ namespace RiseAndSwine.EditorTools
 			public GameObject PrefabRoot;
 			public GameObject[] Roots;
 			public Scene Scene;
-			private bool m_close;
 
 			public static OpenedAsset OfCopy(string asset, GameObject copy)
 			{
@@ -531,24 +529,19 @@ namespace RiseAndSwine.EditorTools
 			{
 				if (IsScene(asset))
 				{
-					Scene scene = SceneManager.GetSceneByPath(asset);
-					bool wasOpen = scene.IsValid() && scene.isLoaded;
-					if (wasOpen && scene.isDirty)
+					string refusal = OpenSceneRefusal(SceneManager.GetSceneByPath(asset));
+					if (refusal != null)
 					{
-						// Saving it would also save someone's unsaved edits.
-						errors.Add(asset + ": the scene is open with unsaved changes");
+						errors.Add(asset + ": " + refusal);
 						return null;
 					}
-					if (!wasOpen)
-					{
-						scene = EditorSceneManager.OpenScene(asset, OpenSceneMode.Additive);
-					}
+					Scene scene = EditorSceneManager.OpenScene(asset, OpenSceneMode.Additive);
 					if (!scene.IsValid() || !scene.isLoaded)
 					{
 						errors.Add(asset + ": cannot open the scene");
 						return null;
 					}
-					return new OpenedAsset { Asset = asset, Roots = scene.GetRootGameObjects(), Scene = scene, m_close = !wasOpen };
+					return new OpenedAsset { Asset = asset, Roots = scene.GetRootGameObjects(), Scene = scene };
 				}
 				if (!asset.EndsWith(".prefab", StringComparison.Ordinal))
 				{
@@ -598,13 +591,25 @@ namespace RiseAndSwine.EditorTools
 
 			public void Dispose()
 			{
-				// After a failed write the scene is dirty; closing it drops
-				// the unsaved changes.
-				if (m_close && Scene.IsValid() && !EditorSceneManager.CloseScene(Scene, true))
+				// Every scene here is one Open opened, so closing it without
+				// saving drops whatever a failed write left in memory.
+				if (Scene.IsValid() && !EditorSceneManager.CloseScene(Scene, true))
 				{
 					Debug.LogError("MethodCallerMigration: cannot close " + Asset);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Why a batch scene cannot be migrated now, or null. A scene that is
+		/// already loaded is refused, dirty or not: the tool could not close it
+		/// after a failed write, and its in-memory edits would then stay in
+		/// someone's open scene for a later save to write, unlike what the
+		/// manifest says. Close the scene and run the migration again.
+		/// </summary>
+		public static string OpenSceneRefusal(Scene scene)
+		{
+			return scene.IsValid() && scene.isLoaded ? "the scene is open in the Editor; close it first" : null;
 		}
 
 		// Every MethodCaller site of an asset with a target or a name,

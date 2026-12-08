@@ -60,11 +60,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				bool isStarLevel = LevelInfo.IsStarLevel(selector.EpisodeIndex, index);
 				expected.SetMethod(selector, (!isStarLevel) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
-				if (index == 0 && GameProgress.GetInt(ProgressKeys.CutscenePlayed(selector.OpeningCutscene), 0, GameProgress.Location.Local, null) == 0)
+				if (index == 0 && !Played(selector.OpeningCutscene))
 				{
 					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
 				}
-				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(selector.MidCutscene), 0, GameProgress.Location.Local, null) == 0)
+				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && !Played(selector.MidCutscene))
 				{
 					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
 				}
@@ -80,6 +80,12 @@ namespace RiseAndSwine.TestSupport
 			// Which method the action calls, and with what, comes from
 			// Invoke's compiled code, not from its kind's name.
 			return PressActionDispatch.Compare(button.Action, expected);
+		}
+
+		// Whether the player has watched the cutscene, as CreateButtons reads it.
+		private static bool Played(string cutscene)
+		{
+			return GameProgress.GetInt(ProgressKeys.CutscenePlayed(cutscene), 0, GameProgress.Location.Local, null) != 0;
 		}
 	}
 }

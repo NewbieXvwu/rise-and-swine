@@ -35,6 +35,23 @@ namespace RiseAndSwine.TestSupport
 		// Physics steps the payout gets to settle before the trace ends.
 		private const int SettleSteps = 10;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_previousMute = false;
+			s_previousProfile = null;
+			s_previousSkipLogin = false;
+			s_previousCaptureDeltaTime = 0f;
+			s_previousTimeScale = 0f;
+			s_previousCaptureFramerate = 0;
+			Finished = false;
+			Failure = null;
+			TracePath = null;
+			GrantedReward = null;
+		}
+
 		private static Runner s_runner;
 		private static bool s_previousMute;
 		private static string s_previousProfile;

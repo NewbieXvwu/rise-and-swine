@@ -259,6 +259,14 @@ namespace RiseAndSwine.Rewards
 
 		private State state;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			DailyChallengeLoader.instances.Clear();
+			DailyChallengeLoader.dailyMaterials.Clear();
+		}
+
 		private static Dictionary<int, DailyChallengeLoader> instances = new Dictionary<int, DailyChallengeLoader>();
 
 		private static Dictionary<int, Material> dailyMaterials = new Dictionary<int, Material>();

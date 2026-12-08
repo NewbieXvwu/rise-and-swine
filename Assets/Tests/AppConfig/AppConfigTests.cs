@@ -70,6 +70,19 @@ public sealed class AppConfigTests
 			"The seeded crate-slot reward sequence or Random.state changed.");
 	}
 
+	// This reward of the seeded sequence is 75 scrap at +6 %. The shipped IL2CPP
+	// game gives 79; Mono's double-precision float steps gave 80 until GetRewards
+	// cast each step back to float. Every runtime must give 79.
+	[Test]
+	public void SeededScrapVariationRoundsInSinglePrecision()
+	{
+		const int slotIndex = 7;
+		const int rewardIndex = 110;
+		string slot = ReadString("SlotRewards").Split('\n')[slotIndex];
+		string[] rewards = slot.Substring(slot.IndexOf(':') + 1).Split(';');
+		Assert.That(rewards[rewardIndex], Is.EqualTo("4,0,0,0,79,0,0"), "75 scrap at +6 % must round in single precision, as IL2CPP does.");
+	}
+
 	private static string Fixture(string name)
 	{
 		string path = Path.Combine(FixtureDirectory, name);

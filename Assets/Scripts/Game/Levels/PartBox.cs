@@ -10,6 +10,13 @@ namespace RiseAndSwine.Levels
 {
 	public class PartBox : OneTimeCollectable, IDataLoadedReceiver
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			PartBox.onCollected = null;
+		}
+
 		public static event Collected onCollected;
 
 		public event Collect onCollect;

@@ -35,6 +35,15 @@ namespace RiseAndSwine.Ui
 
 		private const string FontFolder = "localization/fonts";
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_installed = false;
+			s_twins = null;
+			s_originalFallbacks = null;
+		}
+
 		private static bool s_installed;
 
 		private static Dictionary<TMP_FontAsset, TMP_FontAsset> s_twins;
@@ -68,6 +77,9 @@ namespace RiseAndSwine.Ui
 			ApplyCjkFallbacks(CurrentLocale());
 			EventManager.Connect(new EventManager.OnEvent<LocalizationReloaded>(OnLocalizationReloaded));
 #if UNITY_EDITOR
+			// RestoreEditorFallbacks removes itself when Play mode ends; this only
+			// keeps a second subscription out if it ever did not.
+			UnityEditor.EditorApplication.playModeStateChanged -= RestoreEditorFallbacks;
 			UnityEditor.EditorApplication.playModeStateChanged += RestoreEditorFallbacks;
 #endif
 		}

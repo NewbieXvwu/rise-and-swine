@@ -737,11 +737,11 @@ Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:115	SelectionButto
 Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:124	SelectionButtonActionCheck.Check	expected => expected	special.Selector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	special.SandboxIdentifier	1	nameof
 Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:128	SelectionButtonActionCheck.Check	expected => expected	special.Selector	SandboxSelector	SandboxSelector.OpenIapPopup		0	nameof
 Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:148	SelectionButtonActionCheck.Check	expected => expected	skull.Selector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	identifier	1	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:155	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:163	SelectionButtonActionCheck.Check	expected => expected	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:266	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:267	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:272	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	selector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	identifier	1	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:160	SelectionButtonActionCheck.Check	expected => expected	tooltip	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:168	SelectionButtonActionCheck.Check	expected => expected	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:281	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:282	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	dialog	TextDialog	TextDialog.Open		0	nameof
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:287	SelectionButtonActionCheck.ReplayRaceLevelButton	expected => expected	selector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	identifier	1	nameof
 
 PullButton.methodToCall reads
 -----------------------------
@@ -753,7 +753,7 @@ Assets/Scripts/Game/Ui/PullButton.cs:196	PullButton.(initializer)	declaration	Se
 Other MethodCaller code reads
 -----------------------------
 asset:line	containing	kind	expression
-Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs:162	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
+Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs:174	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
 Assets/Scripts/Game/Construction/PartListingScrollbar.cs:88	PartListingScrollbar.SetNewPartButton	read.SetMethod	component.MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/LevelComplete.cs:633	LevelComplete.ShowRewards	read.SetMethod	component.MethodToCall.SetMethod(gameObject
 Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	read.SetMethod	component2.MethodToCall.SetMethod(gameObject
@@ -761,11 +761,11 @@ Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons
 Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/LevelComplete.cs:904	LevelComplete.ShowUnlockedRaceLevelPart	read.SetParameter	).MethodToCall.SetParameter(m_raceLevelNumber
 Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:300	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:314	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:72	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
 Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:74	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; a level button's action is called only while its MethodCaller is empty"
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:178	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
-Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:180	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:183	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
+Assets/Scripts/Game/TestSupport/SelectionButtonActionCheck.cs:185	SelectionButtonActionCheck.Check	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; its action is called only while its MethodCaller is empty"
 tools/format/RenameMembers/reflection-sites.txt:33	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 
 Warnings

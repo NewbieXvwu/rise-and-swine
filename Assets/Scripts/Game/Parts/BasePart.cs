@@ -42,36 +42,76 @@ namespace RiseAndSwine.Parts
 
 		/// <summary>
 		/// This part's resource ID, read from its part type each time. Balloon
-		/// and Sandbag rewrite the part type of a placed part in Initialize
+		/// and Sandbag rewrite the identity of a placed part in Initialize
 		/// (Balloons2 becomes Balloon), so this is the placed part's identity
 		/// at run time, not the ID of the prefab it came from.
 		/// </summary>
-		public ResourceId Id => LegacyPartIds.ToId(m_partType);
+		/// <remarks>
+		/// The setter writes the part type, the serialized field Instantiate
+		/// copies, so a copy made after the rewrite starts with the rewritten
+		/// identity. An ID without a part type cannot be stored before I2-7 of
+		/// the resource IDs note: it logs an error and leaves the part as it was.
+		/// </remarks>
+		public ResourceId Id
+		{
+			get
+			{
+				return LegacyPartIds.ToId(m_partType);
+			}
+			protected set
+			{
+				if (!LegacyPartIds.TryToLegacy(value, out BasePart.PartType partType))
+				{
+					Debug.LogError($"{name}: '{value}' has no part type to store; the part stays {m_partType}.");
+					return;
+				}
+				m_partType = partType;
+			}
+		}
 
 		public virtual BasePart.JointConnectionStrength GetJointConnectionStrength()
 		{
 			return m_jointConnectionStrength;
 		}
 
+		public static ResourceId BaseType(ResourceId id)
+		{
+			if (id == PartIds.Balloons2)
+			{
+				return PartIds.Balloon;
+			}
+			if (id == PartIds.Balloons3)
+			{
+				return PartIds.Balloon;
+			}
+			if (id == PartIds.Sandbag2)
+			{
+				return PartIds.Sandbag;
+			}
+			if (id != PartIds.Sandbag3)
+			{
+				return id;
+			}
+			return PartIds.Sandbag;
+		}
+
+		/// <summary>
+		/// <see cref="BaseType(ResourceId)" /> for the callers that still hold a
+		/// part type until their I2-5 step of the resource IDs note: the
+		/// one-shot counts Balloon, Sandbag and Rope pass to Contraption, and
+		/// the menu contraption.
+		/// </summary>
 		public static BasePart.PartType BaseType(BasePart.PartType type)
 		{
-			if (type == BasePart.PartType.Balloons2)
-			{
-				return BasePart.PartType.Balloon;
-			}
-			if (type == BasePart.PartType.Balloons3)
-			{
-				return BasePart.PartType.Balloon;
-			}
-			if (type == BasePart.PartType.Sandbag2)
-			{
-				return BasePart.PartType.Sandbag;
-			}
-			if (type != BasePart.PartType.Sandbag3)
+			ResourceId id = LegacyPartIds.ToId(type);
+			// Unknown, and MAX after the error ToId logs, have no ID. Neither is a
+			// balloon or a sandbag, so each stays its own base type, as before.
+			if (id == ResourceId.None)
 			{
 				return type;
 			}
-			return BasePart.PartType.Sandbag;
+			LegacyPartIds.TryToLegacy(BaseType(id), out BasePart.PartType baseType);
+			return baseType;
 		}
 
 		public AudioManager.AudioMaterial AudioMaterial
@@ -859,7 +899,7 @@ namespace RiseAndSwine.Parts
 				PlayBreakAudio(this);
 				Vector3 position = transform.position;
 				Vector3 normalized = CachedRigidbody.linearVelocity.normalized;
-				GameObject sprite = (m_partType != BasePart.PartType.WoodenFrame && m_partType != BasePart.PartType.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
+				GameObject sprite = (Id != PartIds.WoodenFrame && Id != PartIds.Pig) ? WPFMonoBehaviour.gameData.m_snapSprite : WPFMonoBehaviour.gameData.m_krakSprite;
 				WPFMonoBehaviour.effectManager.ShowBreakEffect(sprite, position - 2f * normalized + new Vector3(0f, 0f, -10f), Quaternion.AngleAxis(UnityEngine.Random.Range(-30f, 30f), Vector3.forward));
 			}
 		}
@@ -920,6 +960,15 @@ namespace RiseAndSwine.Parts
 		public string GetAnalyticsName()
 		{
 			return name;
+		}
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			BasePart.m_lastCollisionParticleTime = 0f;
+			BasePart.m_groundLayer = -1;
+			BasePart.m_iceGroundLayer = -1;
 		}
 
 		private static float m_lastCollisionParticleTime;

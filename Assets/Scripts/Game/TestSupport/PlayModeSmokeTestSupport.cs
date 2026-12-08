@@ -42,6 +42,27 @@ namespace RiseAndSwine.TestSupport
 		private const string LevelSelectionScene = "Episode1LevelSelection";
 		private const string ExpectedLevel = "Level_21";
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_previousMute = false;
+			s_previousSilentMode = false;
+			s_previousTestProfile = null;
+			s_previousVanillaInstallId = null;
+			s_previousSkipLogin = false;
+			Finished = false;
+			Failure = null;
+			SavedLevel = null;
+			SavedCompleted = false;
+			SavedStars = 0;
+			NoLoaderPathsAtMainMenu = false;
+			s_unexpectedLogs.Clear();
+			s_legacySandboxErrors = 0;
+			s_inLegacySandboxScene = false;
+		}
+
 		private static Runner s_runner;
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;
@@ -111,7 +132,9 @@ namespace RiseAndSwine.TestSupport
 		// missing target, as MethodCaller.SetMethod did.
 		private static bool LegacySandboxSceneError(string stackTrace)
 		{
-			string firstFrame = stackTrace.Split('\n')[0];
+			// The first frame of the game's own code: Unity's checks for a
+			// destroyed object come first in a MissingReferenceException.
+			string firstFrame = stackTrace.Split('\n').FirstOrDefault(frame => frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal)) ?? string.Empty;
 			return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal) ||
 				firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal) ||
 				firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&

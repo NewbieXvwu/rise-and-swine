@@ -95,7 +95,8 @@ cutscenes, and only a few dozen of 263 `/run` frames. What still varies:
   `baselines/menus.json` does not reproduce.
 
 So no capture gives an empty difference for every target yet; compare
-against the noise floor of two runs of the same build (below).
+against the noise floor of two runs of the same build, or per pixel against
+the noise mask of several runs (below).
 
 For the main menu and Cake Race menu, both clocks stop until the contraption
 exists or the loading overlay clears. The main menu, its dialogs and credits
@@ -211,6 +212,69 @@ the share of pixels whose largest channel difference exceeds
 above a mean of 1.0 or above 0.5 % of pixels. `report.md` lists every image,
 worst first; `report.html` shows baseline, candidate and an amplified diff
 side by side.
+
+### Per-pixel noise mask
+
+`--noise` compares how much each image changed; `--noise-runs` checks
+where. It is the gate for changes that must not change the picture at all,
+such as loading the baked levels instead of the level data
+(`.agents/notes/proposed/architecture/2026-12-05-baked-levels-in-bundles.md`):
+
+```sh
+# One baseline, N more runs of the same build (the noise), one candidate,
+# all with the same filter and options, back to back.
+python3 -I tools/screenshots/capture.py --editor --project-path <int> --sizes 1920x1080 --filter "$F" --out ~/rs-screenshots/x/base
+python3 -I tools/screenshots/capture.py --editor ... --out ~/rs-screenshots/x/noise1   # ... noise4
+python3 -I tools/screenshots/capture.py --editor ... --out ~/rs-screenshots/x/candidate
+python3 -I tools/screenshots/compare.py ~/rs-screenshots/x/base/1920x1080 ~/rs-screenshots/x/candidate/1920x1080 /tmp/report \
+    --noise-runs ~/rs-screenshots/x/noise{1,2,3,4}/1920x1080
+```
+
+A pixel of a shot is noise when any noise run differs from the baseline
+there, by any amount; those pixels are the shot's mask, written to
+`mask/` in the report. Every other pixel must be exactly equal in the
+candidate: one pixel one level off outside the mask fails the pair, and the
+mean and percent thresholds do not apply. A pair that differs also fails
+when its mask covers more than `--max-mask-percent` (2 %) of the image, or
+when a noise run has no usable image for the shot. In the diff images the
+mask is dark blue, differences inside it blue, and differences outside it
+red with a red ring around them. `report.md` lists each image's mask share,
+differing pixels and pixels outside the mask, and the largest masks.
+
+How many noise runs (measured 2026-12-08 on `9e9241c79`, six Editor runs
+of 42 shots in a row, 1920x1080: menus, episode and level selection,
+1-01 to 1-03, 1-40, 1-41, 6-22 to 6-25 and the sandboxes; every split of
+the six into baseline, k noise runs and candidate):
+
+- 17 shots were bit-identical in all six runs: the main menu, the
+  construction screens of 1-01 to 1-03, 1-40, 6-23 and 6-24, the `/run`
+  frames of 1-01 and 1-03, and 8 of the 14 sandboxes. For them the
+  comparison is exact. 1-02's and 1-40's `/run` frames differed in one run
+  only (32 and 3 pixels).
+- The episode and level selection pages, 1-41's shore and a few sandboxes
+  have sparse noise at fixed sites: sprite seams that tie in the sort (the
+  shore's tile seams every 240 px, the sky's edge), the shore foam and the
+  counter text at the top left. Each run picks one of a few states per site,
+  so a site joins the mask only once a noise run happens to differ from the
+  baseline there. Worst case outside the mask, for 1, 2, 3, 4 noise runs:
+  episode selection 698, 552, 125, 45 pixels; E6 level selection 24240,
+  19845, 991, 557; 1-41 954, 954, 558, 0. Growing the mask does not help:
+  the next run's noise is at another site, not next to a known one (a mask
+  grown by 16 px still left 551 pixels of the episode selection outside).
+  The masks themselves stay small: at most 1.32 % (E6 level selection),
+  0.22 % for the other menus, 0.05 % for 1-41.
+- The dark levels (6-22 to 6-25, the dark sandbox) flip their darkness tint
+  with `Time.realtimeSinceStartup`: a run is in one of two states over 7 to
+  31 % of the frame. Their masks are over the limit, so a pair of them that
+  differs fails as "noise mask too large" and is judged by eye until the
+  harness pins that clock.
+
+So take at least four noise runs. When a pair fails with a few pixels
+outside the mask, take another noise run and compare again with it added:
+noise moves to the next run's sites and is covered, a real difference is
+there in every candidate run and stays outside. Do not raise
+`--max-mask-percent` to pass a pair; say in the PR which pairs were judged
+by eye and why.
 
 ### World text pairs
 

@@ -8,6 +8,13 @@ namespace RiseAndSwine.ModLoader
 	/// </summary>
 	public static class ModLoaderCapabilities
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_codeModsOverrideForTests = null;
+		}
+
 		private static bool? s_codeModsOverrideForTests;
 
 		/// <summary>
