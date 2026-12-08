@@ -234,8 +234,6 @@ internal static class Program
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
 		LegacyPartIdTable.Run(root, model, baseRef, updateSnapshots, problems);
 		ContraptionBlueprints.Run(root, model, problems);
-		model.Check = "SetMethod calls";
-		MethodCallerCodeChecks.Run(root, model, problems);
 		model.Check = "animation clips";
 		AnimationChecks.Run(root, model, problems);
 		model.Check = "";
@@ -276,8 +274,6 @@ internal sealed class Config
 
 	public Dictionary<(string Component, string Member), string> KnownUnresolved { get; } = new();
 
-	public Dictionary<(string Type, string Method, string Kind), string> KnownMethodCallers { get; } = new();
-
 	/// <summary>Script GUIDs of package scripts (GUID → package path).</summary>
 	public Dictionary<string, string> PackageScripts { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -290,7 +286,6 @@ internal sealed class Config
 	{
 		var config = new Config(root);
 		config.LoadKnownUnresolved(problems);
-		config.LoadKnownMethodCallers(problems);
 		config.LoadPackageScripts(problems);
 		return config;
 	}
@@ -343,30 +338,6 @@ internal sealed class Config
 				continue;
 			}
 			PackageScripts[columns[0]] = columns[1];
-		}
-	}
-
-	private void LoadKnownMethodCallers(List<string> problems)
-	{
-		var path = Path.Combine(_root, "tools", "namecheck", "known-methodcallers.txt");
-		if (!File.Exists(path))
-		{
-			return;
-		}
-		foreach (var raw in File.ReadLines(path))
-		{
-			var line = raw.TrimEnd();
-			if (line.Length == 0 || line.StartsWith('#'))
-			{
-				continue;
-			}
-			var columns = line.Split('\t');
-			if (columns.Length < 4)
-			{
-				problems.Add($"{CodeModel.Relative(_root, path)}: malformed known entry: {line}");
-				continue;
-			}
-			KnownMethodCallers[(columns[0], columns[1], columns[2])] = columns[3];
 		}
 	}
 

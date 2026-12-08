@@ -1,4 +1,4 @@
-field-name|17
+field-name|9
 magic-number|4
 missing-summary|1
 property-name|1
