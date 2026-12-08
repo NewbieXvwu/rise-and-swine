@@ -144,9 +144,9 @@ namespace RiseAndSwine.Rewards
 
 		private void UpdateText(float time)
 		{
-			int num = (int)time;
-			int num2 = (int)((time - (float)num) * 1000f) / 10;
-			string text = "+" + num.ToString("D2") + "." + num2.ToString("D2");
+			int seconds = (int)time;
+			int centiseconds = (int)((time - (float)seconds) * 1000f) / 10;
+			string text = "+" + seconds.ToString("D2") + "." + centiseconds.ToString("D2");
 			if (m_timeText)
 			{
 				m_timeText.text = text;
