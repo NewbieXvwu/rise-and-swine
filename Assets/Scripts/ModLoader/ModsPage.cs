@@ -150,6 +150,8 @@ namespace RiseAndSwine.ModLoader
 		/// <summary>
 		/// Turns mods on for the next start: creates <see cref="DefaultProfileName" /> when no
 		/// profile exists yet (a copy of the vanilla saves, or blank) and makes it active.
+		/// Turning mods on is the player's explicit retry, so a crash marker left by an
+		/// earlier start is cleared too; otherwise that start would be blocked again.
 		/// </summary>
 		public static ModProfileOperationResult TurnModsOn(
 			string saveRoot,
@@ -166,7 +168,12 @@ namespace RiseAndSwine.ModLoader
 					return created;
 				}
 			}
-			return ModProfileStore.SetActiveProfile(saveRoot, profileName);
+			ModProfileOperationResult activated = ModProfileStore.SetActiveProfile(saveRoot, profileName);
+			if (activated.IsSuccess && !TryAgain(saveRoot, profileName, out string markerError))
+			{
+				return ModProfileOperationResult.Failure(markerError);
+			}
+			return activated;
 		}
 
 		/// <summary>Turns mods off for the next start; the profile and its saves stay.</summary>

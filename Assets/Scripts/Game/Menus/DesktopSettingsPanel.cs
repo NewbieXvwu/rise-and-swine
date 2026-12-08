@@ -346,22 +346,30 @@ namespace RiseAndSwine.Menus
 			resetButton.style.marginBottom = resetBottomMargin;
 			scrollView.Add(resetButton);
 			face.Add(scrollView);
+			m_scrollView = scrollView;
 			if (DesktopSettingsPanel.s_scrollToMods && DesktopSettingsPanel.IsOpen)
 			{
 				DesktopSettingsPanel.s_scrollToMods = false;
-				ScrollToOnLayout(scrollView, m_modsTitle);
+				m_keptScroll = float.NaN;
+				ScrollToOnLayout(scrollView, m_modsTitle, () => m_modsTitle.layout.y);
+			}
+			else if (!float.IsNaN(m_keptScroll))
+			{
+				float keptScroll = m_keptScroll;
+				m_keptScroll = float.NaN;
+				ScrollToOnLayout(scrollView, scrollView.contentContainer, () => keptScroll);
 			}
 			return panel;
 		}
 
-		// The element's position is known only after the first layout pass.
-		private static void ScrollToOnLayout(ScrollView scrollView, VisualElement target)
+		// Positions and the scroll range are known only after the first layout pass.
+		private static void ScrollToOnLayout(ScrollView scrollView, VisualElement target, Func<float> offset)
 		{
 			EventCallback<GeometryChangedEvent> onLayout = null;
 			onLayout = delegate (GeometryChangedEvent e)
 			{
 				target.UnregisterCallback(onLayout);
-				RuntimeUi.ScrollTo(scrollView, target.layout.y);
+				RuntimeUi.ScrollTo(scrollView, offset());
 			};
 			target.RegisterCallback(onLayout);
 		}
@@ -585,8 +593,11 @@ namespace RiseAndSwine.Menus
 			}
 			if (m_mods == null)
 			{
+				// A switch on the page rebuilds the whole panel; keep the player where
+				// they were instead of jumping back to the top.
 				m_mods = new ModsSection(delegate ()
 				{
+					m_keptScroll = m_scrollView != null ? m_scrollView.scrollOffset.y : float.NaN;
 					m_dirty = true;
 				});
 			}
@@ -823,5 +834,9 @@ namespace RiseAndSwine.Menus
 		private ModsSection m_mods;
 
 		private Label m_modsTitle;
+
+		private ScrollView m_scrollView;
+
+		private float m_keptScroll = float.NaN;
 	}
 }

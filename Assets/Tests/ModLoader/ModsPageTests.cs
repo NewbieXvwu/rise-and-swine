@@ -147,6 +147,23 @@ namespace RiseAndSwine.ModLoaderTests
 		}
 
 		[Test]
+		public void TurningModsBackOnClearsAnOldCrashMarker()
+		{
+			Assert.That(ModProfileStore.CreateProfile(m_temp.RootPath, "modded", ModProfileCreationMode.Blank, null).IsSuccess, Is.True);
+			string profileDir = ModProfileStore.GetProfileDirectory(m_temp.RootPath, "modded");
+			Assert.That(ModProfileStore.TryWriteCrashMarker(profileDir, out string markerError), Is.True, markerError);
+
+			// "Turn mods off" on the blocked page, then mods turned on again later.
+			Assert.That(ModsPage.TurnModsOff(m_temp.RootPath).IsSuccess, Is.True);
+			Assert.That(File.Exists(Path.Combine(profileDir, ModProfileStore.CrashMarkerFileName)), Is.True);
+			ModProfileOperationResult on = ModsPage.TurnModsOn(m_temp.RootPath, "modded", ModProfileCreationMode.Blank, null);
+
+			Assert.That(on.IsSuccess, Is.True, on.ErrorMessage);
+			Assert.That(File.Exists(Path.Combine(profileDir, ModProfileStore.CrashMarkerFileName)), Is.False);
+			Assert.That(ModProfileStore.ReadActiveProfile(m_temp.RootPath).Exists, Is.True);
+		}
+
+		[Test]
 		public void SetEnabledModsSortsDropsDuplicatesAndRejectsBadIds()
 		{
 			Assert.That(ModProfileStore.CreateProfile(m_temp.RootPath, "modded", ModProfileCreationMode.Blank, "keep-me").IsSuccess, Is.True);
