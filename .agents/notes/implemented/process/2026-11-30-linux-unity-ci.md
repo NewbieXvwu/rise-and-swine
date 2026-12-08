@@ -35,7 +35,7 @@ gh workflow run linux-unity.yml --ref <branch> -f tests=false -f players=web -f 
 - `.github/workflows/linux-unity.yml` 在 push 到 main 且改动 `Assets/`、`Packages/`、`ProjectSettings/`、`.github/` 时运行，也可手动触发；不设定时任务。用 GitHub 托管的 `ubuntu-24.04` runner，脚本是 `.github/scripts/unity-linux.sh`。
 - 激活和归还沿用 `unity-macos.sh` 的做法（同一组 secrets，账号 + 密码走 `Unity.Licensing.Client --activate-all --include-personal`，归还走 `--return-ulf`，找不到 ulf 时 `--deactivate-all`）。两个脚本都在激活**之前**写下激活方式，所有工作流的归还步骤都是 `if: always()`：激活中途失败、任务被取消或超时，归还都会执行；没尝试过激活时归还直接退出。归还没有得到 Unity 确认时，归还步骤失败（任务变红），提示到 id.unity.com 手动归还名额。不做跨运行的状态记录：Unity 服务器自己执行名额上限，名额被占住时下一次激活会失败，而不是超额。
 - **一个任务做完 6.7 的全部工作**：安装 Editor 和 `linux-il2cpp windows-mono android webgl` 模块 → 激活 → 导入并为 Linux 打包资源包 → EditMode → PlayMode（除物理回放外）→ 严格物理回放 → Linux、Windows、Android、Web 四个播放器 → 归还 → 打包上传产物。定时运行激活成功后每一步都跑（`!cancelled()`），一个测试或平台失败不会挡住其余平台；手动运行按下面的输入跳过步骤。各步有自己的 `timeout-minutes`，任务总超时 330 分钟，低于 GitHub 的 6 小时上限，这样超时也能执行归还。
-- **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`（手动运行时默认关闭，见下面的更新）、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、跑除物理回放外的 Edit Mode 测试（严格基线按 Unity 版本分开，7.0 没有），上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
+- **金丝雀是第二个任务**，`needs` 第一个任务、`if: !cancelled()`（手动运行时默认关闭，见下面的更新）、`continue-on-error: true`：在新 runner 上用 Unity CLI 找最新的 7.0 beta（没有就 alpha），只装 Editor，自己激活和归还；把 `git archive HEAD` 解到 runner 临时目录里的副本上打开、编译、用 7.0 打包 Linux 资源包放进 `StreamingAssets`（同 6.7 任务的 `stage-bundles`，进 Play 模式启动游戏的测试要读启动资源包）、跑除物理回放外的 Edit Mode 测试（严格基线按 Unity 版本分开，7.0 没有），上传日志。副本随 runner 销毁，7.0 写出的东西不可能回到仓库。
 - **两层并发组**：
   - **许可证组**：每个用到 Unity 的任务（macOS Release 和 iOS Release 的构建任务、Linux Unity 的两个任务）在任务级别加入 `unity-license`，`queue: max`、`cancel-in-progress: false`。所有 Unity 任务严格串行，CI 任何时刻最多占一台设备。
   - **工作流组** `${{ github.workflow }}-${{ github.ref }}`，三个工作流都用 `cancel-in-progress: false` 和默认的单个等待位：main 上新的 push 只替换同一工作流还在等待的运行，中间提交不单独发布或测试；正在跑的运行从不被取消，合并再密也能出结果。手动取消的构建靠 `if: always()` 归还许可证。
@@ -80,7 +80,8 @@ gh workflow run linux-unity.yml --ref <branch> -f tests=false -f players=web -f 
   - Linux 基线的 698 条里只有 91 条和 macOS 哈希相同，符合"跨平台浮点不保证一致"的预期，所以两个平台各自比较。
   - 托管 runner 的 CPU 型号不固定（`prepare` 步骤会打印型号）。AMD EPYC 7763 上的严格哈希确实和 Intel Xeon 6975P-C 不同，查明是 CPU 相关的浮点差异后，Linux 基线改为按 CPU 分开（见 `.agents/notes/implemented/testing/2026-12-01-linux-replay-cpu-baselines.md`）。
   - 升级 Unity 时 Linux 严格回放会失败，直到用该次运行的报告更新基线，和 macOS 基线一样。
-  - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。7000.0.0a22 打开项目没有编译错误；`SaveCompatContraptionTests` 的两个测试在 7.0 的 CoreCLR 上写出的蓝图文件第 64 字节起和黄金文件不同，待单独调查。
+  - 7.0 金丝雀只跑编译和 EditMode；7.0 去掉了 Mono 桌面播放器、`Environment.Exit` 会抛异常（游戏和编辑器代码里都没用到）。7000.0.0a22 打开项目没有编译错误；当时 `SaveCompatContraptionTests` 写出的蓝图文件第 64 字节起和黄金文件不同，是 `XmlSerializer` 声明 `xsd`/`xsi` 的顺序不同，`WPFPrefs` 显式给出命名空间后已一致。
+  - 7000.0.0a23（定时运行 47716278739）的 4 个 SaveCompat 蓝图测试失败（读回 0 个零件、写入时"找不到目录"）不是 CoreCLR 的问题，是连锁失败：金丝雀的副本没有打包资源包，`WheelTeardownTests` 因 `Audio_Collection.unity3d` 打不开的错误日志而失败，`WPFPrefs.TestProfilePath` 没有还原（蓝图既没写进 SaveCompat 的临时目录，也没从那里读到；`WheelTraceTestSupport.End()` 在测试的 `finally` 里，测试因错误日志中止时看来没有执行到）；`TestProfilePath` 在 `PersistentDataPath` 里排在 `PhysicsReplay.ProfilePath` 前面，而 SaveCompat 设的是后者，读写就落到了别的目录。现在金丝雀打包资源包，SaveCompat 自己设 `TestProfilePath`，不再受前一个测试的影响。同一次运行的其他失败见各自的笔记：[种子木箱奖励](../simplification/2026-12-01-app-config-newtonsoft.md)、[字体资源留存](../bug-fix/2026-12-07-domain-reload-leak.md)；`LevelBakeTests` 的 3 关是平台浮点差异，另行处理。
 
 ## Verification
 

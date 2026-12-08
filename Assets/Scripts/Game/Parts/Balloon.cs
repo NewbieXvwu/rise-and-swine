@@ -58,13 +58,16 @@ namespace RiseAndSwine.Parts
 			while (rowOffset < attachmentSearchRowLimit && !m_connectedPart)
 			{
 				m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY - rowOffset);
-				if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.m_partType != BasePart.PartType.Pig && m_connectedPart.m_partType != BasePart.PartType.Kicker)
+				if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.Id != PartIds.Pig && m_connectedPart.Id != PartIds.Kicker)
 				{
 					m_connectedPart = null;
 				}
 				rowOffset++;
 			}
-			m_partType = BasePart.PartType.Balloon;
+			// Balloons2 and Balloons3 become Balloon here, before they are counted
+			// and before the copies below are made from this part, so the copies
+			// start as Balloon too (resource IDs note, invariant 2).
+			Id = PartIds.Balloon;
 			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
 			if (m_numberOfBalloons > 1)
 			{
@@ -101,7 +104,7 @@ namespace RiseAndSwine.Parts
 				float connectionDistance = Vector3.Distance(m_connectedPart.transform.position, originalPosition) - tetherLengthReduction;
 				float extraDistance = 0f;
 				Vector3 offset;
-				if (m_connectedPart.m_partType == BasePart.PartType.Pig)
+				if (m_connectedPart.Id == PartIds.Pig)
 				{
 					offset = Vector3.zero;
 					const float extraPigTetherLength = 0.3f;

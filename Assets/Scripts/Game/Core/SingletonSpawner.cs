@@ -52,6 +52,13 @@ namespace RiseAndSwine.Core
 		[SerializeField]
 		private List<GameObject> m_commonSingletons;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SingletonSpawner.spawnDone = false;
+		}
+
 		private static bool spawnDone;
 	}
 }

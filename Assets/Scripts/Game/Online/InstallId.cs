@@ -16,6 +16,15 @@ namespace RiseAndSwine.Online
 	{
 		private const int DisplayNamePrefixLength = 6;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_automationOverride = null;
+			s_ephemeralInstallId = null;
+			s_vanillaPrefsOverride = null;
+		}
+
 		private static string s_automationOverride;
 		private static string s_ephemeralInstallId;
 		private static IDictionary<string, string> s_vanillaPrefsOverride;

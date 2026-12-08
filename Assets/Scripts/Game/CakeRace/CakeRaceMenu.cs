@@ -16,6 +16,18 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceMenu : WPFMonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			CakeRaceMenu.CurrentSeasonIndex = 0;
+			CakeRaceMenu.FindNewPlayer = false;
+			CakeRaceMenu.UseDefaultReplay = false;
+			CakeRaceMenu.IsCakeRaceMenuOpen = false;
+			CakeRaceMenu.AllSeasonTracks = null;
+			CakeRaceMenu.WinCount = -1;
+		}
+
 		private static int CurrentSeasonIndex { get; set; }
 
 		public static bool FindNewPlayer { get; set; }

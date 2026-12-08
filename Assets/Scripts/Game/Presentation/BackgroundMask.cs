@@ -210,6 +210,21 @@ namespace RiseAndSwine.Presentation
 			BackgroundMask.isExiting = true;
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			BackgroundMask.depth = 0;
+			BackgroundMask.prevDepth = 0;
+			BackgroundMask.depthPositions = null;
+			BackgroundMask.instanceRenderer = null;
+			BackgroundMask.instance = null;
+			BackgroundMask.fade = 0f;
+			BackgroundMask.showing = false;
+			BackgroundMask.applySmoothFade = false;
+			BackgroundMask.isExiting = false;
+		}
+
 		private static int depth = 0;
 
 		private static int prevDepth = 0;

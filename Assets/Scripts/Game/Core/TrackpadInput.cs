@@ -255,9 +255,29 @@ namespace RiseAndSwine.Core
 		private static bool s_nativeFailed;
 #endif
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			TrackpadInput.Suppressed = false;
+			TrackpadInput.s_frame = -1;
+			TrackpadInput.s_claimFrame = UnclaimedFrame;
+			TrackpadInput.s_scroll = default;
+			TrackpadInput.s_precise = false;
+			TrackpadInput.s_preciseUntil = 0f;
+			TrackpadInput.s_momentum = false;
+			TrackpadInput.s_gestureSerial = 0;
+			TrackpadInput.s_pinch = 0f;
+			TrackpadInput.s_backingScale = 0f;
+			TrackpadInput.s_nativeActive = false;
+		}
+
 		private static int s_frame = -1;
 
-		private static int s_claimFrame = -10;
+		// Far enough before the first frame that no scroll counts as claimed.
+		private const int UnclaimedFrame = -10;
+
+		private static int s_claimFrame = UnclaimedFrame;
 
 		private static Vector2 s_scroll;
 

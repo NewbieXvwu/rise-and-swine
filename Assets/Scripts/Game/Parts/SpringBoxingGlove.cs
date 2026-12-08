@@ -127,7 +127,7 @@ namespace RiseAndSwine.Parts
 			{
 				m_fixedJointsToBreak = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPartFixedJoints(m_partInPunchDirection);
 			}
-			m_canPunch = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || m_fixedJointsToBreak == null || m_fixedJointsToBreak.Count <= 0 || !m_fixedJointsToBreak[0] || m_partInPunchDirection.m_partType == BasePart.PartType.TNT);
+			m_canPunch = (!WPFMonoBehaviour.levelManager.ContraptionRunning.HasSuperGlue || m_fixedJointsToBreak == null || m_fixedJointsToBreak.Count <= 0 || !m_fixedJointsToBreak[0] || m_partInPunchDirection.Id == PartIds.Tnt);
 		}
 
 		private void CheckRotations()

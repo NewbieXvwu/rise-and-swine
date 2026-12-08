@@ -29,6 +29,18 @@ namespace RiseAndSwine.TestSupport
 		private const int ProfileContraptionPartCount = 3;
 		private const int BasePartTypeOffset = 3;
 
+		// Without a domain reload, put back what the type initializer set.
+		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_savedAudioMute = false;
+			s_savedSilentMode = false;
+			s_savedSkipLogin = false;
+			s_savedSkipNetworkChecks = false;
+			s_vanillaPrefsScope = null;
+			s_mockVanillaPrefs = null;
+		}
+
 		private static bool s_savedAudioMute;
 		private static bool s_savedSilentMode;
 		private static bool s_savedSkipLogin;
