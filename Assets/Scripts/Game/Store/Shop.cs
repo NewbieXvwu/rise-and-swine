@@ -215,7 +215,6 @@ namespace RiseAndSwine.Store
 			}
 			Vector3 priceOffset = -Vector3.right * price.transform.localPosition.x;
 			Transform purchasedIndicator = price.FindChildOrInstantiate("PurchasedIndicator", m_purchasedIndicator, price.transform.position + priceOffset, price.transform.rotation);
-			Transform hideIfPurchasedTransform = infoData.transform.Find("HideIfPurchased");
 			Renderer priceInfoRenderer = infoData.GetComponent<Renderer>();
 			if (priceInfoRenderer != null)
 			{
@@ -239,11 +238,6 @@ namespace RiseAndSwine.Store
 			{
 				infoData.EnableCollider(false);
 				purchasedIndicator.gameObject.SetActive(true);
-				// Only some items have parts to hide once bought.
-				if (hideIfPurchasedTransform != null)
-				{
-					hideIfPurchasedTransform.gameObject.SetActive(false);
-				}
 				Button priceButton = infoData.GetComponent<Button>();
 				if (priceButton != null)
 				{

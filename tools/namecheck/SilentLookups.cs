@@ -10,7 +10,8 @@ namespace NameCheck;
 /// skip silently." The lookups are those data drives: `Resources.Load`,
 /// `AssetBundle.LoadAsset`, `GameObject.Find`, `Transform.Find` and
 /// `Shader.Find` by name, a dictionary's `TryGetValue` and a registry's
-/// `TryGet` by key, and `GetComponent` on an object a prefab builds.
+/// `TryGet` by key. `GetComponent` is not counted: whether a prefab must have
+/// a component is not in the code.
 ///
 /// A miss is swallowed when the code that runs for it neither logs
 /// (`Debug.Log*`, `Debug.Assert`) nor throws, nor says in a comment why a miss
@@ -83,7 +84,7 @@ internal static class SilentLookups
 			case "Find" when receiverText is "Shader" or "UnityEngine.Shader":
 				return "Shader.Find";
 			case "Find" when receiver == null ? IsTransform(semantic.GetEnclosingSymbol(call.SpanStart)?.ContainingType)
-				: semantic.GetTypeInfo(receiver).Type?.Name == "Transform" || receiverText == "transform" || receiverText!.EndsWith(".transform", StringComparison.Ordinal):
+				: IsTransform(semantic.GetTypeInfo(receiver).Type as INamedTypeSymbol) || receiverText == "transform" || receiverText!.EndsWith(".transform", StringComparison.Ordinal):
 				return "Transform.Find";
 			case "TryGetValue" or "TryGet" when call.ArgumentList.Arguments.Count == 2
 				&& call.ArgumentList.Arguments[1].RefKindKeyword.IsKind(SyntaxKind.OutKeyword):
