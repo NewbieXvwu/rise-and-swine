@@ -18,7 +18,10 @@ namespace NameCheck;
 /// the `new` expressions that pass it (`GraphicsOptions.Option<T>`) and the
 /// type of an enum member (`LootCrateSlot.State.Locked.ToString()`).
 /// The enums seen are collected so their member names can be snapshotted:
-/// renaming a member changes every key of the family.
+/// renaming a member changes every key of the family. A save name table's
+/// text (`LootCrateSaveNames.Of(type)`) is `{LootCrateSaveNames}` instead, and
+/// its literals are snapshotted by SaveNameTables; a key family's SaveName
+/// parameter is `{SaveName}`.
 /// </summary>
 internal sealed class SaveKeys
 {
@@ -83,6 +86,15 @@ internal sealed class SaveKeys
 				yield return pattern;
 			}
 		}
+	}
+
+	/// <summary>
+	/// Every pattern of a key, those that are only `{}` included (the save key
+	/// site listing, StringChecks.KeySites).
+	/// </summary>
+	public IEnumerable<string> AllPatterns(ExpressionSyntax expression)
+	{
+		return Build(expression, 0).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal);
 	}
 
 	/// <summary>
@@ -221,8 +233,17 @@ internal sealed class SaveKeys
 				: arguments.Select(a => a.Expression).ToList();
 			return parts.Aggregate(new List<string> { "" }, (result, part) => Concat(result, Build(part, depth + 1)));
 		}
-		// A key family of a catalogue: its expression with the call's arguments.
-		if (Bound(invocation) is IMethodSymbol family && SaveKeySources.IsCatalogue(family.ContainingType) &&
+		// A name table's text for an enum value (LootCrateSaveNames.Of): the
+		// table stands where the enum's ToString() stood, and its literals are
+		// snapshotted by SaveNameTables.
+		if (Bound(invocation) is IMethodSymbol table && SaveNameTables.IsOf(table))
+		{
+			_enumPlaceholders++;
+			return new List<string> { "{" + table.ContainingType.Name + "}" };
+		}
+		// A key family of a catalogue, or a value of the value catalogue: its
+		// expression with the call's arguments.
+		if (Bound(invocation) is IMethodSymbol family && SaveKeySources.IsAnyCatalogue(family.ContainingType) &&
 			Callee(invocation) is { ExpressionBody: { } body })
 		{
 			var outer = _familyBindings;
@@ -427,14 +448,22 @@ internal sealed class SaveKeys
 
 	private string Placeholder(ExpressionSyntax expression)
 	{
-		if ((_types.TypeOf(expression) ?? _model.FromSymbol(Semantics(expression)?.GetTypeInfo(expression).Type)) is { IsEnum: true } type)
+		var type = _types.TypeOf(expression) ?? _model.FromSymbol(Semantics(expression)?.GetTypeInfo(expression).Type);
+		if (type is { IsEnum: true })
 		{
 			_enums.Add(type);
 			_enumPlaceholders++;
 			return "{" + Display(type) + "}";
 		}
+		// A key family's SaveName parameter: some name table's text.
+		if (type?.FullName == SaveNameType)
+		{
+			return "{SaveName}";
+		}
 		return "{}";
 	}
+
+	private const string SaveNameType = "RiseAndSwine.Saves.SaveName";
 
 	private SemanticModel? Semantics(SyntaxNode node) => _model.Semantics(node.SyntaxTree);
 

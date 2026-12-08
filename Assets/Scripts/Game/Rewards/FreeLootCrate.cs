@@ -59,16 +59,16 @@ namespace RiseAndSwine.Rewards
 
 		private void Initialize(bool enable)
 		{
-			m_isEnabled = (GameProgress.GetInt(m_crateId + m_crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
+			m_isEnabled = (GameProgress.GetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), 0, GameProgress.Location.Local, null) == 0 && enable);
 			gameObject.SetActive(m_isEnabled);
 		}
 
 		public void GiveReward()
 		{
-			int collectedCount = GameProgress.GetInt(m_crateId + m_crateType.ToString(), 0, GameProgress.Location.Local, null);
+			int collectedCount = GameProgress.GetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), 0, GameProgress.Location.Local, null);
 			if (collectedCount <= 0)
 			{
-				GameProgress.SetInt(m_crateId + m_crateType.ToString(), collectedCount + 1, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), collectedCount + 1, GameProgress.Location.Local);
 				WorkshopMenu.AnyLootCrateCollected = true;
 				if (FreeLootCrate.OnFreeLootCrateCollected != null)
 				{

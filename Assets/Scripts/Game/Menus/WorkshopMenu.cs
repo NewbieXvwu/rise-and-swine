@@ -694,7 +694,7 @@ namespace RiseAndSwine.Menus
 				PlayerProgressBar.Instance.DelayUpdate();
 				int awardedExperience = Singleton<PlayerProgress>.Instance.AddExperience(experienceType);
 				ShowReward(craftedPart, awardedExperience);
-				string craftedCountKey = "CraftCount" + craftedPart.m_partTier.ToString();
+				string craftedCountKey = ProgressKeys.CraftCount(PartTierSaveNames.Of(craftedPart.m_partTier));
 				int craftedCount = GameProgress.GetInt(craftedCountKey, 0, GameProgress.Location.Local, null);
 				GameProgress.SetInt(craftedCountKey, craftedCount + 1, GameProgress.Location.Local);
 				partsCraftedWhileInScreen++;

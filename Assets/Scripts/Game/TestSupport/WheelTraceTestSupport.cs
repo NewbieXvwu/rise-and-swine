@@ -40,6 +40,7 @@ namespace RiseAndSwine.TestSupport
 		private static void ResetStatics()
 		{
 			s_runner = null;
+			s_active = false;
 			s_previousMute = false;
 			s_previousProfile = null;
 			s_previousSkipLogin = false;
@@ -53,6 +54,7 @@ namespace RiseAndSwine.TestSupport
 		}
 
 		private static Runner s_runner;
+		private static bool s_active;
 		private static bool s_previousMute;
 		private static string s_previousProfile;
 		private static bool s_previousSkipLogin;
@@ -75,50 +77,78 @@ namespace RiseAndSwine.TestSupport
 
 		public static string AfterInventory => s_runner != null ? s_runner.AfterInventory : null;
 
+		// End restores everything Begin changed, also when Begin throws half way
+		// or closing the popup throws; the tests call it from their finally and
+		// their tear-down, so it runs once. A test left on the trace's profile
+		// would make every later test read and save it.
 		public static void Begin(string profileDirectory, string tracePath, int seed)
 		{
+			End();
 			Finished = false;
 			Failure = null;
 			TracePath = Path.GetFullPath(tracePath);
 			GrantedReward = null;
-			Directory.CreateDirectory(Path.GetDirectoryName(TracePath));
-			s_previousMute = EditorUtility.audioMasterMute;
-			EditorUtility.audioMasterMute = true;
-			s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
-			HatchManager.SkipOnlineLoginForTests = true;
-			s_previousCaptureDeltaTime = Time.captureDeltaTime;
-			s_previousCaptureFramerate = Time.captureFramerate;
-			Time.captureFramerate = 60;
-			s_previousTimeScale = Time.timeScale;
-			Time.timeScale = 0f;
-			s_previousProfile = WPFPrefs.TestProfilePath;
-			TestProfile.Use(profileDirectory);
-			UnityEngine.Random.InitState(seed);
-			if (s_runner != null)
+			s_active = true;
+			try
 			{
-				UnityEngine.Object.Destroy(s_runner.gameObject);
+				s_previousMute = EditorUtility.audioMasterMute;
+				s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
+				s_previousCaptureDeltaTime = Time.captureDeltaTime;
+				s_previousCaptureFramerate = Time.captureFramerate;
+				s_previousTimeScale = Time.timeScale;
+				s_previousProfile = WPFPrefs.TestProfilePath;
+
+				Directory.CreateDirectory(Path.GetDirectoryName(TracePath));
+				EditorUtility.audioMasterMute = true;
+				HatchManager.SkipOnlineLoginForTests = true;
+				Time.captureFramerate = 60;
+				Time.timeScale = 0f;
+				TestProfile.Use(profileDirectory);
+				UnityEngine.Random.InitState(seed);
+				var host = new GameObject("Wheel trace");
+				UnityEngine.Object.DontDestroyOnLoad(host);
+				s_runner = host.AddComponent<Runner>();
+				s_runner.Seed = seed;
 			}
-			var host = new GameObject("Wheel trace");
-			UnityEngine.Object.DontDestroyOnLoad(host);
-			s_runner = host.AddComponent<Runner>();
-			s_runner.Seed = seed;
+			catch
+			{
+				End();
+				throw;
+			}
 		}
 
 		public static void End()
 		{
-			GuiManager.RaycastTraced = null;
-			if (s_runner != null)
+			if (!s_active)
 			{
-				s_runner.ClosePopup();
-				UnityEngine.Object.Destroy(s_runner.gameObject);
-				s_runner = null;
+				return;
 			}
-			WPFPrefs.TestProfilePath = s_previousProfile;
-			HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
-			Time.captureDeltaTime = s_previousCaptureDeltaTime;
-			Time.captureFramerate = s_previousCaptureFramerate;
-			Time.timeScale = s_previousTimeScale;
-			EditorUtility.audioMasterMute = s_previousMute;
+			s_active = false;
+			try
+			{
+				GuiManager.RaycastTraced = null;
+				if (s_runner != null)
+				{
+					try
+					{
+						s_runner.ClosePopup();
+					}
+					finally
+					{
+						UnityEngine.Object.Destroy(s_runner.gameObject);
+						s_runner = null;
+					}
+				}
+			}
+			finally
+			{
+				WPFPrefs.TestProfilePath = s_previousProfile;
+				HatchManager.SkipOnlineLoginForTests = s_previousSkipLogin;
+				Time.captureDeltaTime = s_previousCaptureDeltaTime;
+				Time.captureFramerate = s_previousCaptureFramerate;
+				Time.timeScale = s_previousTimeScale;
+				EditorUtility.audioMasterMute = s_previousMute;
+			}
 		}
 
 		public static IEnumerator CloseWheelDuringTeardown()
@@ -269,7 +299,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				foreach (Button button in root.GetComponentsInChildren<Button>(true))
 				{
-					if (button.MethodToCall != null && button.MethodToCall.MethodToInvoke == nameof(LootWheel.Spin))
+					if (button.Action is LootWheelAction)
 					{
 						return button;
 					}

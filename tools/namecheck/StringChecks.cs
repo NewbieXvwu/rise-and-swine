@@ -51,7 +51,23 @@ internal static class StringChecks
 		public int Line { get; init; }
 	}
 
-	public static void Run(string root, CodeModel model, Config config, List<string> problems, bool updateSnapshots)
+	/// <summary>
+	/// Every save key call site with the patterns of its key, one line each:
+	/// `path|Type.Member#n|Method|patterns`, where n counts the member's save
+	/// calls from 0 and the patterns are SaveKeys' (`{}` for run-time text,
+	/// `{Type}` for an enum's ToString()), including keys that are only `{}`.
+	/// A migration to the key catalogues must leave the listing unchanged: a
+	/// key family gives the patterns of the expression it replaced, with the
+	/// call site's arguments.
+	/// </summary>
+	public static List<string> KeySites(string root, CodeModel model, Config config)
+	{
+		var sites = new List<string>();
+		Run(root, model, config, new List<string>(), updateSnapshots: false, sites);
+		return sites;
+	}
+
+	public static void Run(string root, CodeModel model, Config config, List<string> problems, bool updateSnapshots, List<string>? keySites = null)
 	{
 		var categories = new Dictionary<string, Dictionary<string, Occurrence>>(StringComparer.Ordinal)
 		{
@@ -67,7 +83,15 @@ internal static class StringChecks
 			["baked-level-enums"] = new(StringComparer.Ordinal),
 			["press-actions"] = new(StringComparer.Ordinal),
 			["frozen-enums"] = new(StringComparer.Ordinal),
+			["save-enum-names"] = new(StringComparer.Ordinal),
 		};
+
+		// The text the save uses for enum members, by table and number
+		// (SaveNameTables, save DTOs note check 3).
+		foreach (var (name, path, line) in SaveNameTables.Collect(root, model, problems))
+		{
+			Add(categories["save-enum-names"], name, path, line);
+		}
 
 		// A button's PressAction stores its Kind as a number in prefabs and
 		// scenes (PressActionChecks).
@@ -163,6 +187,18 @@ internal static class StringChecks
 		{
 			var relative = CodeModel.Relative(root, file);
 			var fileName = Path.GetFileName(file);
+			var siteCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+			void Site(InvocationExpressionSyntax invocation, string method, ExpressionSyntax key)
+			{
+				if (keySites == null)
+				{
+					return;
+				}
+				var scope = SiteScope(invocation);
+				siteCounts.TryGetValue(scope, out var n);
+				siteCounts[scope] = n + 1;
+				keySites.Add($"{relative}|{scope}#{n}|{method}|{string.Join(" ; ", keys.AllPatterns(key))}");
+			}
 
 			foreach (var invocation in unit.DescendantNodes().OfType<InvocationExpressionSyntax>())
 			{
@@ -173,6 +209,10 @@ internal static class StringChecks
 				}
 				if (PlayerPrefsMethods.Contains(method) && IsMemberAccess(invocation, "PlayerPrefs"))
 				{
+					if (invocation.ArgumentList.Arguments.Count > 0)
+					{
+						Site(invocation, "PlayerPrefs." + method, invocation.ArgumentList.Arguments[0].Expression);
+					}
 					// Keys are often const fields (HatchManager.InstallIdKey), so
 					// constants are resolved here, unlike the other categories.
 					if (FirstConstant(invocation, constants) is { } key && key.Name.Length > 0)
@@ -188,6 +228,7 @@ internal static class StringChecks
 					if (invocation.ArgumentList.Arguments.Count > 0)
 					{
 						var argument = invocation.ArgumentList.Arguments[0].Expression;
+						Site(invocation, method, argument);
 						var keyLine = argument.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 						var keyPatterns = keys.Patterns(argument).ToList();
 						foreach (var key in keyPatterns)
@@ -229,6 +270,7 @@ internal static class StringChecks
 				}
 				if (keys.TimerId(invocation) is { } timerId)
 				{
+					Site(invocation, "TimeManager." + method, timerId);
 					var timerLine = timerId.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 					foreach (var id in keys.Patterns(timerId))
 					{
@@ -330,6 +372,7 @@ internal static class StringChecks
 		// Calls that pass a key's parts into a wrapper
 		// (`GameProgress.SetTimerData(id, "date", value)`).
 		var wrapperNames = wrappers.Keys.Select(w => w.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
+		var wrapperSiteCounts = new Dictionary<string, int>(StringComparer.Ordinal);
 		foreach (var (file, unit) in units)
 		{
 			var relative = CodeModel.Relative(root, file);
@@ -343,26 +386,38 @@ internal static class StringChecks
 					continue;
 				}
 				var line = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+				var through = new List<string>();
 				foreach (var (category, key) in wrapped)
 				{
 					foreach (var pattern in keys.PatternsThrough(invocation, callee, key))
 					{
 						Add(categories[category], pattern, relative, line);
+						through.Add(pattern);
 					}
+				}
+				if (keySites != null && through.Count > 0)
+				{
+					// The keys a call gives a wrapper's save calls, listed after
+					// the save calls themselves.
+					var scope = SiteScope(invocation);
+					wrapperSiteCounts.TryGetValue(scope, out var n);
+					wrapperSiteCounts[scope] = n + 1;
+					keySites.Add($"{relative}|{scope}#{n}|via {callee.Identifier.ValueText}|{string.Join(" ; ", through.Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal))}");
 				}
 			}
 		}
 
 		// The key catalogues (SaveKeySources) are the keys' own list: each
-		// constant, and each key family with its parameters as `{}`, is in the
-		// snapshot even before a call site uses it, so editing a catalogue's
-		// text is a snapshot change.
+		// constant, and each key family with its parameters as `{}` (a
+		// SaveName as `{SaveName}`), is in the snapshot even before a call site
+		// uses it, so editing a catalogue's text is a snapshot change. The
+		// value catalogue's shapes are listed the same way, as `slot value …`.
 		foreach (var (file, unit) in units)
 		{
 			var semantics = model.Semantics(unit.SyntaxTree);
 			foreach (var type in unit.DescendantNodes().OfType<ClassDeclarationSyntax>())
 			{
-				if (semantics?.GetDeclaredSymbol(type) is not { } catalogue || !SaveKeySources.IsCatalogue(catalogue))
+				if (semantics?.GetDeclaredSymbol(type) is not { } catalogue || !SaveKeySources.IsAnyCatalogue(catalogue))
 				{
 					continue;
 				}
@@ -456,6 +511,7 @@ internal static class StringChecks
 		["SettingsKeys"] = ("usersettings", ""),
 		["PrefsKeys"] = ("playerprefs", ""),
 		["ProgressTimerIds"] = ("gameprogress", "timer "),
+		["LootCrateSlotValues"] = ("gameprogress", "slot value "),
 	};
 
 	private static readonly (string Label, string TypeName)[] BakedLevelEnums =
@@ -471,6 +527,20 @@ internal static class StringChecks
 		("loot-crate-type", "LootCrateType"),
 		("part-tier", "BasePart.PartTier"),
 	};
+
+	// `Type.Member` of a save key site (KeySites).
+	private static string SiteScope(InvocationExpressionSyntax invocation)
+	{
+		var owner = invocation.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText ?? "";
+		var member = invocation.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() switch
+		{
+			MethodDeclarationSyntax m => m.Identifier.ValueText,
+			PropertyDeclarationSyntax p => p.Identifier.ValueText,
+			ConstructorDeclarationSyntax => ".ctor",
+			_ => "",
+		};
+		return owner + "." + member;
+	}
 
 	// "gameprogress" or "usersettings" for a key/value call on GameProgress,
 	// UserSettings or their SettingsData (m_data), otherwise null.

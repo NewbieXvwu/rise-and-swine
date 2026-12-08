@@ -98,6 +98,4 @@ MonoBehaviour:
     assetBundle: Episode_2_Levels
     assetName: scenario_86_data
   m_dataSource: 0
-  m_bakedLevel:
-    assetBundle: 
-    assetName: Assets/LevelBaked/episode_2/scenario_86.prefab
+  m_bakedLevel: {fileID: 4412678211706583086, guid: c83eee0ccbf7e476ea8424c7e98812b9, type: 3}

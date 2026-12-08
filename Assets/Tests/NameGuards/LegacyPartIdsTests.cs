@@ -17,7 +17,7 @@ namespace RiseAndSwine.Tests.NameGuards
 	public sealed class LegacyPartIdsTests
 	{
 		// The lookups CheckUndefined makes without a row, each logging once.
-		private const int UndefinedIntegers = 3;
+		private const int UndefinedIntegers = 5;
 		private const int UndefinedNames = 4;
 
 		internal static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.LegacyPartIdsTestSupport, Assembly-CSharp", throwOnError: true);
@@ -38,7 +38,7 @@ namespace RiseAndSwine.Tests.NameGuards
 			Assert.IsNull(error, error);
 		}
 
-		// Every lookup without a row logs an error and returns no ID: three
+		// Every lookup without a row logs an error and returns no ID: five
 		// integers, four names and one ID that is not the game's own.
 		[Test]
 		public void UndefinedValuesLogAnError()
@@ -53,6 +53,17 @@ namespace RiseAndSwine.Tests.NameGuards
 			}
 			LogAssert.Expect(LogType.Error, new Regex("^LegacyPartIds: 'mod:part' is not one of the game's own parts"));
 			string error = (string)Support.GetMethod("CheckUndefined").Invoke(null, null);
+			Assert.IsNull(error, error);
+		}
+
+		// Every enum value maps as a search of the rows would, through both
+		// ToId overloads; MAX has no row and logs once per overload.
+		[Test]
+		public void EveryPartTypeMapsToItsRow()
+		{
+			LogAssert.Expect(LogType.Error, "LegacyPartIds: 49 is not a part integer.");
+			LogAssert.Expect(LogType.Error, "LegacyPartIds: 49 is not a part integer.");
+			string error = (string)Support.GetMethod("CheckEveryPartType").Invoke(null, null);
 			Assert.IsNull(error, error);
 		}
 

@@ -1097,6 +1097,8 @@ class PressActionInfo:
     calls: List[str]
     # The fields each called method is passed, in parameter order.
     arguments: Dict[str, List[str]] = field(default_factory=dict)
+    # The type each field declares, as the source writes it.
+    field_types: Dict[str, str] = field(default_factory=dict)
 
 
 def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
@@ -1116,8 +1118,18 @@ def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
         target = None
         calls: List[str] = []
         arguments: Dict[str, List[str]] = {}
+        field_types: Dict[str, str] = {}
         for index in body:
             text = tokens[index].text
+            # A field declaration `Type m_name;` (the actions' fields have
+            # simple types; namecheck requires them to be serialized).
+            if (
+                text.startswith("m_")
+                and tokens[index + 1].text == ";"
+                and tokens[index - 1].kind == "id"
+                and tokens[index - 2].text in ("private", "protected", "internal", "public", "readonly")
+            ):
+                field_types[text] = tokens[index - 1].text
             if text == "m_target" and tokens[index + 1].text == ";" and tokens[index - 1].kind == "id":
                 target = code.resolve_type(tokens[index - 1].text, declaration)
             if text == "m_target" and tokens[index + 1].text == "." and tokens[index + 3].text == "(":
@@ -1147,7 +1159,7 @@ def press_actions(code: csharp_index.CodeIndex) -> List[PressActionInfo]:
                         while index < nested.body_end and tokens[index].text != ",":
                             index += 1
                     index += 1
-        result.append(PressActionInfo(declaration, target, kinds, calls, arguments))
+        result.append(PressActionInfo(declaration, target, kinds, calls, arguments, field_types))
     return result
 
 
@@ -1265,6 +1277,7 @@ def _argument_problems(
     old_caller: unity_yaml.Node,
     action: unity_yaml.Document,
     manifest_arguments: List[str],
+    manifest_fields: Optional[List[str]] = None,
 ) -> List[str]:
     """The action's argument fields against what PrepareCall passed at base.
 
@@ -1273,6 +1286,14 @@ def _argument_problems(
     MethodCaller.GetParameters reads them (the value field of the parameter's
     type, a default for a missing entry, extra entries dropped). A stored
     entry of another type is a problem, as MethodCallerMigration refuses it.
+
+    Values alone cannot tell two arguments of one type apart when they are
+    equal, so each position is also matched by identity: the field Invoke
+    passes at a position must declare the parameter's type and be the field
+    the migration wrote that position to (the manifest's ArgumentFields, from
+    MethodCallerMigration's mapping), and a stored entry's parameter name,
+    which GetParameters wrote from the method when the data was saved, must
+    be the name of the parameter at its position now.
     """
     declarations = code.by_simple.get(component, [])
     methods = code.find_methods(declarations[0], method) if len(declarations) == 1 else []
@@ -1284,12 +1305,23 @@ def _argument_problems(
         return [f"{action_info.declaration.simple} passes {len(fields)} field(s) to {method}, which takes {len(parameters)}"]
     stored = argument_list(old_caller.child("m_parameters"))
     problems: List[str] = []
+    if parameters and manifest_fields is None:
+        problems.append(f"the manifest has no ArgumentFields for {method}'s {len(parameters)} parameter(s)")
+    elif parameters and manifest_fields != fields:
+        problems.append(
+            f"{action_info.declaration.simple}.Invoke passes {fields} to {method}, but the migration wrote its arguments to {manifest_fields}"
+        )
     expected: List[str] = []
     for index, (name, parameter) in enumerate(zip(fields, parameters)):
+        declared = action_info.field_types.get(name)
+        if declared is not None and not _same_declared_type(code, declared, action_info.declaration, parameter, declarations[0]):
+            problems.append(f"{name} is a {declared}; {method}'s parameter {index} is a {parameter.display}")
         if index < len(stored):
             if not same_type(stored[index].type_name, parameter, code, declarations[0]):
                 problems.append(f"stored parameter {index} is a {stored[index].type_name}, {method} takes a {parameter.canonical}")
                 continue
+            if stored[index].name and parameter.name and stored[index].name != parameter.name:
+                problems.append(f"stored parameter {index} was saved for {stored[index].name!r}; {method}'s parameter {index} is {parameter.name!r}")
             raw = {"System.Int32": stored[index].int_value, "System.Boolean": stored[index].bool_value}.get(parameter.canonical, stored[index].string_value)
         else:
             raw = ""
@@ -1306,6 +1338,21 @@ def _argument_problems(
     if not problems and manifest_arguments != expected:
         problems.append(f"the manifest says arguments {manifest_arguments}; {method} was passed {expected}")
     return problems
+
+
+def _same_declared_type(
+    code: csharp_index.CodeIndex,
+    field_type: str,
+    field_context: csharp_index.TypeDeclaration,
+    parameter: csharp_index.Parameter,
+    parameter_context: csharp_index.TypeDeclaration,
+) -> bool:
+    """Whether a field's declared type is the parameter's, as written in two files."""
+    if csharp_index.canonical_type(field_type) == parameter.canonical:
+        return True
+    left = code.resolve_type(field_type, field_context)
+    right = code.resolve_type(parameter.display, parameter_context)
+    return left is not None and right is not None and left.full == right.full
 
 
 def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[str]:
@@ -1459,7 +1506,9 @@ def verify_manifest(root: str, manifest_path: str, base: str = "HEAD") -> List[s
                 problems.append(f"{where}: the action has an m_kind, but {expected.declaration.simple} has no Kind")
             problems.extend(
                 f"{where}: {problem}"
-                for problem in _argument_problems(code, expected, found_type.simple, old_method, old_caller, action, entry.get("Arguments", []))
+                for problem in _argument_problems(
+                    code, expected, found_type.simple, old_method, old_caller, action, entry.get("Arguments", []), entry.get("ArgumentFields")
+                )
             )
         for document in context.documents:
             for _, node in find_methodcaller_mappings(document):

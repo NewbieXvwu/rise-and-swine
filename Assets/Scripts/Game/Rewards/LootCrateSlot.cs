@@ -228,7 +228,7 @@ namespace RiseAndSwine.Rewards
 			if (m_hasTimer)
 			{
 				Singleton<TimeManager>.Instance.Subscribe(identifier, new OnTimedOut(OnCrateUnlocked));
-				GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Locked.ToString(), m_crateType.ToString()), GameProgress.Location.Local);
+				GameProgress.SetString(identifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Locked), LootCrateSaveNames.Of(m_crateType)), GameProgress.Location.Local);
 				ChangeState(LootCrateSlot.State.Locked);
 			}
 		}
@@ -249,7 +249,7 @@ namespace RiseAndSwine.Rewards
 		{
 			if (GameProgress.HasKey(identifier, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetString(identifier, string.Format("{0},{1}", LootCrateSlot.State.Unlocked.ToString(), m_crateType.ToString()), GameProgress.Location.Local);
+				GameProgress.SetString(identifier, LootCrateSlotValues.Slot(LootCrateSlotStateSaveNames.Of(LootCrateSlot.State.Unlocked), LootCrateSaveNames.Of(m_crateType)), GameProgress.Location.Local);
 				ChangeState(LootCrateSlot.State.Unlocked);
 			}
 			LootCrateSlots.InformCrateUnlocked(identifier, m_crateType, m_unlockPrice);
@@ -259,7 +259,7 @@ namespace RiseAndSwine.Rewards
 		{
 			try
 			{
-				m_crateType = (LootCrateType)Enum.Parse(typeof(LootCrateType), data[1], true);
+				m_crateType = LootCrateSaveNames.Parse(data[1]);
 			}
 			catch
 			{
@@ -268,16 +268,16 @@ namespace RiseAndSwine.Rewards
 			State recoveredState = LootCrateSlot.State.Empty;
 			try
 			{
-				recoveredState = (State)Enum.Parse(typeof(State), data[0], true);
+				recoveredState = LootCrateSlotStateSaveNames.Parse(data[0]);
 			}
 			catch
 			{
 				recoveredState = LootCrateSlot.State.Empty;
 			}
-			if (data.Length > 2 && data[2] == "new")
+			if (data.Length > 2 && data[2] == LootCrateSlotValues.NewMarker)
 			{
 				AppearAnimation();
-				GameProgress.SetString(identifier, string.Format("{0},{1}", data[0], data[1]), GameProgress.Location.Local);
+				GameProgress.SetString(identifier, LootCrateSlotValues.Restored(data[0], data[1]), GameProgress.Location.Local);
 			}
 			if (m_crateType == LootCrateType.None)
 			{
@@ -379,7 +379,7 @@ namespace RiseAndSwine.Rewards
 
 		public static string GetSlotIdentifier(int index)
 		{
-			return string.Format("LootCrateSlot_{0}", index);
+			return ProgressKeys.LootCrateSlot(index);
 		}
 
 		private void AppearAnimation()
