@@ -189,7 +189,7 @@ Fixed replacement rules, applied when a real replaceable service appears:
 - Install ID (`hatch_install_id`) is stored per session kind: vanilla reads/writes `PlayerPrefs`, mod profiles store it in `profile.json` (copied from vanilla when duplicating a profile), and automation/blocked sessions keep an ephemeral in-memory ID.
 - Online features remain read-only in every profile (phase C), and the version label shows `"modded"` in profile sessions.
 
-**Mod workspace / SDK:** starts inside this repository under `Assets/Mods/<id>/` with an Editor "Build Mod" menu outputting to `Library/ModBuilds/<id>/`; the standalone SDK template project is deferred to milestone 10 (public mod launch).
+**Mod workspace / SDK:** starts inside this repository under `Assets/Mods/<id>/` with an Editor menu (`Tools/Rise and Swine/Mods/Build Workspace Mods`, `ModWorkspaceBuilder`) outputting to `Library/ModBuilds/<id>/`; the standalone SDK template project is deferred to milestone 10 (public mod launch).
 
 **Security:** be honest. A code mod runs with the game's full permissions (files, network), and there is no sandbox.
 - The Mods screen says so, naming the mod and its version, the first time a code mod is enabled.
@@ -216,7 +216,7 @@ See [desktop scripting backend](../../.agents/notes/proposed/architecture/2026-1
 
 Data-only mods (platform-scoped AssetBundles using existing game component types, plus JSON localization tables) are the only mods delivered during Unity 6.7 and land before code-mod assembly loading (which waits for I6):
 
-- **Localization:** `Localizer` (`Localizer.cs:196-206`) gets `RegisterTable(locale, IReadOnlyDictionary<string,string>)` for namespaced keys (`bigwheels:part.name`) and explicit vanilla key overrides (`en-EN` fallback).
+- **Localization (I5 L4, implemented):** `localization/<locale>.json` holds a flat table of the mod's own keys (`bigwheels:part.name`) and explicit vanilla key overrides. Stage 1 validates every table (`ModLocalizationLoader`); stage 2 publishes them in load order (`ModLocalization`), and `Localizer` lays them over the vanilla texts. A new key falls back to the mod's `en-EN` text; an override applies only in the locales the mod translates; when two mods override the same text, the later one wins with a warning.
 - **UI:** new screens (Mods page) use UI Toolkit inside the settings panel, with all player-facing text localized in all 8 languages.
 - **Testing:** strict replay with no mods must equal the hashes from before the loader existed, proving the loader is inert when empty; a validation mod (`slice`) grows step by step across content types.
 
@@ -233,9 +233,9 @@ Data-only mods (platform-scoped AssetBundles using existing game component types
 6. **Desktop JIT backend (I6):** CoreCLR verification on Unity 7.0 (or Mono if delivered earlier), statistical comparison.
 7. **Loader (L1–L7, then C1–C2):**
    - **L1 (done):** `RiseAndSwine.ModLoader` (`ModManifest`, `ModManifestParser`, `SemVer`, `VersionRange`, `ModPathSafety`, `ModDiscovery`, `ModResolver`, `ModLoaderCapabilities`) and EditMode error/ordering tests (`RiseAndSwine.ModLoaderTests`).
-   - **L2–L7 (IL2CPP mainline):** `WPFPrefs.SaveRoot` and mod profiles, `InstallId`, UI Toolkit Mods page, `Localizer.RegisterTable` + in-repo mod workspace (`slice` steps 1–4), parts, levels/episodes/overrides, mobile file access.
+   - **L2–L7 (IL2CPP mainline):** `WPFPrefs.SaveRoot` and mod profiles, `InstallId`, UI Toolkit Mods page, mod localization tables + in-repo mod workspace (`slice` steps 1–4), parts, levels/episodes/overrides, mobile file access.
    - **C1–C2 (after I6):** code-mod assembly loading, `Mod` lifecycle, Harmony, `RS_CODE_MODS`, `slice` step 5 in a release-format macOS player.
-8. **In-repo mod workspace and validation slice:** `Assets/Mods/slice/` built via the Editor "Build Mod" menu and tested in PlayMode checks.
+8. **In-repo mod workspace and validation slice:** `Assets/Mods/slice/` built by `ModWorkspaceBuilder` and tested in PlayMode checks.
 9. **CoreCLR spike:** runs alongside 6–8 and feeds the 7.0 canary.
 10. **Public mod launch:** export standalone SDK template project, freeze `ModdingApi` at `1.0.0`, and publish `harmony-targets.txt` baseline.
 
