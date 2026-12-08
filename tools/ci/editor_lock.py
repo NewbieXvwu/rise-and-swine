@@ -273,8 +273,12 @@ def next_arrival(directory):
             key = ticket_key(name)
             if key is not None:
                 last = max(last, key[1])
-        os.ftruncate(fd, 0)
-        os.pwrite(fd, f"{last + 1}\n".encode(), 0)
+        # The new number goes over the old one before the rest is cut off,
+        # so a signal between the two leaves a number, not an empty counter
+        # that would hand out numbers below one already taken.
+        text = f"{last + 1}\n".encode()
+        os.pwrite(fd, text, 0)
+        os.ftruncate(fd, len(text))
         return last + 1
     finally:
         os.close(fd)

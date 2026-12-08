@@ -602,6 +602,16 @@ class EditorLockTests(unittest.TestCase):
             self.assertEqual(process.wait(timeout=30), 0)
         self.assertEqual(self.order(), ["first", "second"])
 
+    def test_a_signal_while_counting_leaves_the_new_number(self):
+        with mock.patch.dict(os.environ, self.env):
+            self.assertEqual(editor_lock.next_arrival(self.queue), 1)
+            with mock.patch.object(editor_lock.os, "ftruncate", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    editor_lock.next_arrival(self.queue)
+            self.assertEqual(editor_lock.next_arrival(self.queue), 3)
+        with open(os.path.join(self.queue, editor_lock.COUNTER), encoding="ascii") as f:
+            self.assertEqual(f.read(), "3\n")
+
     def test_a_signal_while_writing_a_ticket_leaves_no_hidden_file(self):
         with self.in_process(), mock.patch.object(editor_lock.os, "replace",
                                                   side_effect=editor_lock.Interrupted(signal.SIGTERM)):
