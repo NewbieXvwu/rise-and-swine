@@ -495,7 +495,9 @@ namespace RiseAndSwine.TestSupport
 				.Append(", left ").Append(PartLabels((IEnumerable)Found(typeof(PredefinedRewards).GetField("rewards", Private), "PredefinedRewards.rewards").GetValue(rewards))).Append('\n');
 
 			// MAX, the cheat menu's part_MAX, and an undefined number go only
-			// through the overloads that take the enum.
+			// through the overloads that take the enum. Level data could hold
+			// either in a part box or in a level's parts to unlock, which write
+			// their keys through these overloads and the part box's tutorial key.
 			text.Append("== part keys of the enum overloads\n");
 			foreach (int value in new[] { PartValues().Max(), UndefinedPart })
 			{
@@ -506,7 +508,18 @@ namespace RiseAndSwine.TestSupport
 					.Append(", ").Append(s_unlockedSandboxParts.Call(null, value))
 					.Append(", ").Append(s_levelSandboxParts.Call(null, value, SampleLevel))
 					.Append(", ").Append(s_levelUnlockedSandboxParts.Call(null, value, SampleLevel))
-					.Append(" | ").Append(s_getLastUsed.Call(null, value)).Append('\n');
+					.Append(" | ").Append(s_getLastUsed.Call(null, value));
+				var host = new GameObject("Part box sample") { hideFlags = HideFlags.HideAndDontSave };
+				try
+				{
+					PartBox box = host.AddComponent<PartBox>();
+					s_partBoxType.SetValue(box, Part(value));
+					text.Append(" | ").Append(box.TutorialShownKey).Append('\n');
+				}
+				finally
+				{
+					UnityEngine.Object.DestroyImmediate(host);
+				}
 			}
 
 			text.Append("== custom parts\n");
