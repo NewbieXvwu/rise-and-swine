@@ -12,11 +12,11 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetBool("CakeRaceStartTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.CakeRaceStartTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("CakeRaceStartTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceStartTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -24,11 +24,11 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetBool("LootCrateTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.LootCrateTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("LootCrateTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.LootCrateTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -36,11 +36,11 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetBool("BeginOpeninTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.BeginOpeningTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("BeginOpeninTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.BeginOpeningTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 

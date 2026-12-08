@@ -124,7 +124,8 @@ namespace RiseAndSwine.TestSupport
 		public static string CheckUndefined()
 		{
 			List<string> errors = new List<string>();
-			foreach (int integer in new[] { (int)BasePart.PartType.MAX, -1, int.MaxValue })
+			// Both ends of the table's integer range and beyond it.
+			foreach (int integer in new[] { (int)BasePart.PartType.MAX, (int)BasePart.PartType.MAX + 1, -1, int.MaxValue, int.MinValue })
 			{
 				if (LegacyPartIds.ToId(integer) != ResourceId.None)
 				{
@@ -160,6 +161,33 @@ namespace RiseAndSwine.TestSupport
 			if (LegacyPartIds.TryToLegacy(modPart, out BasePart.PartType type) || type != BasePart.PartType.Unknown)
 			{
 				errors.Add($"TryToLegacy(mod:part) gives {type}");
+			}
+			return Report(errors);
+		}
+
+		/// <summary>
+		/// Every BasePart.PartType value, Unknown and MAX included, gives
+		/// through both ToId overloads the ID of the row with its integer, found
+		/// by a plain search of the rows, or None without one. MAX has no row,
+		/// so it logs one error per overload, which the test expects.
+		/// </summary>
+		public static string CheckEveryPartType()
+		{
+			List<string> errors = new List<string>();
+			foreach (BasePart.PartType member in Enum.GetValues(typeof(BasePart.PartType)))
+			{
+				ResourceId expected = ResourceId.None;
+				foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)
+				{
+					if (row.Integer == (int)member)
+					{
+						expected = row.Id;
+					}
+				}
+				if (LegacyPartIds.ToId(member) != expected || LegacyPartIds.ToId((int)member) != expected)
+				{
+					errors.Add($"ToId({member}) gives {LegacyPartIds.ToId(member)}, expected '{expected}'");
+				}
 			}
 			return Report(errors);
 		}

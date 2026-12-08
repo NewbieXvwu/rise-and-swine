@@ -17,6 +17,10 @@ namespace RiseAndSwine.Tests.NameGuards
 	/// so it cannot exercise the migration's refusal of buttons on nested
 	/// prefab instances: Check (PilotBatchCanBeMigrated) is the run that sees
 	/// those, because it plans the asset itself.
+	///
+	/// A test may not open a scene, so a batch's scenes are left out here
+	/// (CheckPrefabs, and CheckMigrateInMemory skips them): its migration ran
+	/// Check on them first, and namecheck checks their migrated YAML.
 	/// </summary>
 	public sealed class PressActionTests : NameGuardTest
 	{
@@ -24,6 +28,9 @@ namespace RiseAndSwine.Tests.NameGuards
 
 		// The shop and its purchase dialogs: the first batch with arguments.
 		private const int ShopBatch = 2;
+
+		// The main menu scene, the credits and the option buttons.
+		private const int MainMenuBatch = 3;
 
 		private static readonly Type s_checks = Type.GetType("RiseAndSwine.EditorTools.PressActionAssetChecks, Assembly-CSharp-Editor", true);
 
@@ -48,6 +55,12 @@ namespace RiseAndSwine.Tests.NameGuards
 		}
 
 		[Test]
+		public void MainMenuBatchCanBeMigrated()
+		{
+			AssertPasses(s_migration.GetMethod("CheckPrefabs"), MainMenuBatch);
+		}
+
+		[Test]
 		public void MigratingCopiesOfThePilotLeavesBoundActions()
 		{
 			AssertMigratesInMemory(PilotBatch);
@@ -57,6 +70,24 @@ namespace RiseAndSwine.Tests.NameGuards
 		public void MigratingCopiesOfTheShopBatchLeavesBoundActions()
 		{
 			AssertMigratesInMemory(ShopBatch);
+		}
+
+		[Test]
+		public void MigratingCopiesOfTheMainMenuBatchLeavesBoundActions()
+		{
+			AssertMigratesInMemory(MainMenuBatch);
+		}
+
+		// The migration only edits scenes it opened itself, so that closing
+		// them drops a failed write. The active scene stands in for a scene
+		// someone has open; no scene is opened here.
+		[Test]
+		public void AnAlreadyOpenSceneIsRefused()
+		{
+			Scene active = SceneManager.GetActiveScene();
+			Assert.IsTrue(active.isLoaded, "The Editor has no loaded active scene to test with.");
+			Assert.IsNotNull(s_migration.GetMethod("OpenSceneRefusal").Invoke(null, new object[] { active }), "A loaded scene was not refused.");
+			Assert.IsNull(s_migration.GetMethod("OpenSceneRefusal").Invoke(null, new object[] { default(Scene) }), "A scene that is not loaded was refused.");
 		}
 
 		private static void AssertMigratesInMemory(int batch)

@@ -91,6 +91,15 @@ internal sealed class SaveKeys
 	}
 
 	/// <summary>
+	/// Every pattern of a key, those that are only `{}` included (the save key
+	/// site listing, StringChecks.KeySites).
+	/// </summary>
+	public IEnumerable<string> AllPatterns(ExpressionSyntax expression)
+	{
+		return Build(expression, 0).Distinct(StringComparer.Ordinal).OrderBy(p => p, StringComparer.Ordinal);
+	}
+
+	/// <summary>
 	/// The patterns of a stored value that holds an enum's ToString(), such as
 	/// `{LootCrateSlot.State},{LootCrateType}`; nothing for any other value.
 	/// </summary>

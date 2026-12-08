@@ -550,6 +550,4 @@ MonoBehaviour:
     assetBundle: Episode_Sandbox_Levels
     assetName: Level_Sandbox_08_data
   m_dataSource: 0
-  m_bakedLevel:
-    assetBundle: 
-    assetName: Assets/LevelBaked/episode_4_sandbox/level_sandbox_08.prefab
+  m_bakedLevel: {fileID: 4412678211706583086, guid: 8a406baaf77ec4de797cc7d135fe880a, type: 3}

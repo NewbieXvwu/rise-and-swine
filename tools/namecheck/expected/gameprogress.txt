@@ -78,6 +78,8 @@ SECRET_DISCOVERED_{}_statue
 Scrap
 Season_{:0000}_{:0000}_losses
 Season_{:0000}_{:0000}_wins
+Season_{}_losses
+Season_{}_wins
 SecretPumpkin
 SkullsCollected
 SnoutCoins
@@ -244,6 +246,7 @@ star_effect_ep_{}_row_{}
 timer LootCrateSlot_{}
 timer daily_challenge_timer
 traveledDistance
+{:0000}_{:0000}
 {LootCrateSaveNames}_crates_collected
 {SaveName}_crates_collected
 {}_3starred

@@ -5,7 +5,7 @@ namespace RiseAndSwine.Ui
 	/// <summary>Dismisses a confirmation popup or quits the game from it.</summary>
 	public sealed class ConfirmationPopupAction : PressAction
 	{
-		/// <summary>Which method the button calls. Stored as a number in prefabs: append new members, never reorder.</summary>
+		/// <summary>Which method the button calls. Stored as a number in prefabs and scenes: append new members, never reorder.</summary>
 		public enum Kind
 		{
 			None = 0,

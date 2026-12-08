@@ -17,3 +17,7 @@ Assets/Prefab/PurchaseLootcrateConfirmation.prefab
 Assets/Prefab/PurchaseProductConfirmation.prefab
 Assets/Prefab/ResourceBar.prefab
 Assets/Prefab/Shop.prefab
+Assets/Prefab/CreditsMenu.prefab
+Assets/Resources/optionbuttons/aboutbutton.prefab
+Assets/Resources/optionbuttons/moregamesbutton.prefab
+Assets/Scene/Scenes/UI/MainMenu.unity
