@@ -539,7 +539,7 @@ namespace RiseAndSwine.Core
 
 		private SandboxLevels.LevelData GetSandboxLevelData(string identifier)
 		{
-			return m_gameData.m_sandboxLevels.GetLevelData(identifier);
+			return m_gameData.m_sandboxLevels.GetRequiredLevelData(identifier);
 		}
 
 		public void LoadRaceLevel(string raceLevelIdentifier)
