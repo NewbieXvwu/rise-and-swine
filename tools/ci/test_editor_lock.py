@@ -28,7 +28,17 @@ editor_lock = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(editor_lock)
 
 
+# macOS's own Python (3.9), beside the one running the tests: agents and the
+# merge queue start editor_lock.py with either, and they must queue together.
+APPLE_PYTHON = "/usr/bin/python3"
+OTHER_PYTHON = (APPLE_PYTHON if os.path.exists(APPLE_PYTHON) and
+                os.path.realpath(APPLE_PYTHON) != os.path.realpath(sys.executable) else None)
+
+
 class EditorLockTests(unittest.TestCase):
+    # The interpreter that runs editor_lock.py in the tests.
+    PYTHON = sys.executable
+
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root, True)
@@ -64,8 +74,8 @@ class EditorLockTests(unittest.TestCase):
                 if stream:
                     stream.close()
 
-    def start(self, *command, wait=None, options=(), env=None):
-        args = [sys.executable, "-I", LOCK] + (["--wait", str(wait)] if wait is not None else []) + [*options, "--", *command]
+    def start(self, *command, wait=None, options=(), env=None, python=None):
+        args = [python or self.PYTHON, "-I", LOCK] + (["--wait", str(wait)] if wait is not None else []) + [*options, "--", *command]
         process = subprocess.Popen(args, env=dict(self.env, **(env or {})), stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True, start_new_session=True)
         self.processes.append(process)
@@ -107,20 +117,20 @@ class EditorLockTests(unittest.TestCase):
         self.assertEqual(process.wait(timeout=30), 7)
 
     def test_the_command_sees_the_lock_and_check_finds_it(self):
-        process = self.start("bash", "-c", f'echo "$RS_EDITOR_LOCK_HELD"; "{sys.executable}" -I "{LOCK}" --check && echo CHECKED')
+        process = self.start("bash", "-c", f'echo "$RS_EDITOR_LOCK_HELD"; "{self.PYTHON}" -I "{LOCK}" --check && echo CHECKED')
         out, _ = process.communicate(timeout=30)
         lines = out.split()
         self.assertTrue(lines[0].endswith(f":{process.pid}"), lines)
         self.assertEqual(lines[1], "CHECKED")
 
     def test_check_fails_without_the_lock_and_with_a_borrowed_variable(self):
-        outside = subprocess.run([sys.executable, "-I", LOCK, "--check"], env=self.env, capture_output=True)
+        outside = subprocess.run([self.PYTHON, "-I", LOCK, "--check"], env=self.env, capture_output=True)
         self.assertEqual(outside.returncode, 1)
         # The variable copied from a holder that is not an ancestor counts for nothing.
         holder = self.start("sleep", "30")
         time.sleep(0.5)
         env = dict(self.env, RS_EDITOR_LOCK_HELD=f"{self.env['RS_EDITOR_LOCK_FILE']}:{holder.pid}")
-        borrowed = subprocess.run([sys.executable, "-I", LOCK, "--check"], env=env, capture_output=True, text=True)
+        borrowed = subprocess.run([self.PYTHON, "-I", LOCK, "--check"], env=env, capture_output=True, text=True)
         self.assertEqual(borrowed.returncode, 1)
         self.assertIn("not an ancestor", borrowed.stderr)
 
@@ -129,7 +139,7 @@ class EditorLockTests(unittest.TestCase):
         # been taken by that process.
         holder = self.start("sleep", "30")
         self.wait_for_lock_file()
-        script = f'RS_EDITOR_LOCK_HELD="$RS_EDITOR_LOCK_FILE:$$" "{sys.executable}" -I "{LOCK}" --check'
+        script = f'RS_EDITOR_LOCK_HELD="$RS_EDITOR_LOCK_FILE:$$" "{self.PYTHON}" -I "{LOCK}" --check'
         spoofed = subprocess.run(["bash", "-c", script], env=self.env, capture_output=True, text=True)
         self.assertEqual(spoofed.returncode, 1)
         self.assertIn(f"was taken by {holder.pid}", spoofed.stderr)
@@ -243,7 +253,7 @@ class EditorLockTests(unittest.TestCase):
         # run-check.sh on the old convention holds the directory and starts
         # a check that takes the flock: no deadlock, and the directory stays.
         script = (f'mkdir "$RS_EDITOR_LEGACY_LOCK" && echo $$ >"$RS_EDITOR_LEGACY_LOCK/pid"; '
-                  f'"{sys.executable}" -I "{LOCK}" --wait 5 -- bash -c \'echo RAN\'; '
+                  f'"{self.PYTHON}" -I "{LOCK}" --wait 5 -- bash -c \'echo RAN\'; '
                   'cat "$RS_EDITOR_LEGACY_LOCK/pid"; echo $$')
         result = subprocess.run(["bash", "-c", script], env=self.env, capture_output=True, text=True, timeout=30)
         lines = result.stdout.split()
@@ -251,7 +261,7 @@ class EditorLockTests(unittest.TestCase):
         self.assertEqual(lines[1], lines[2])
 
     def test_a_nested_call_runs_at_once(self):
-        nested = f'"{sys.executable}" -I "{LOCK}" --wait 1 -- bash -c "exit 3"; echo "nested exit $?"'
+        nested = f'"{self.PYTHON}" -I "{LOCK}" --wait 1 -- bash -c "exit 3"; echo "nested exit $?"'
         process = self.start("bash", "-c", nested)
         out, _ = process.communicate(timeout=30)
         self.assertEqual(out.strip(), "nested exit 3")
@@ -313,7 +323,7 @@ class EditorLockTests(unittest.TestCase):
 
     def tickets(self):
         try:
-            return sorted((name for name in os.listdir(self.queue) if not name.startswith(".")),
+            return sorted((name for name in os.listdir(self.queue) if editor_lock.ticket_key(name) is not None),
                           key=editor_lock.ticket_key)
         except FileNotFoundError:
             return []
@@ -469,9 +479,10 @@ class EditorLockTests(unittest.TestCase):
     def test_a_nested_call_does_not_queue_behind_waiters(self):
         # The holder's own nested call runs at once even with a waiter in
         # line, and takes no ticket.
-        script = (f'while [ -z "$(ls "{self.queue}" 2>/dev/null)" ]; do sleep 0.05; done; '
-                  f'ls "{self.queue}" | wc -l | tr -d " "; '
-                  f'"{sys.executable}" -I "{LOCK}" --wait 1 --priority high -- bash -c "ls \\"{self.queue}\\" | wc -l | tr -d \\" \\"; exit 3"; '
+        # Ticket names have dashes; the arrival counter has none.
+        script = (f'while ! ls "{self.queue}" 2>/dev/null | grep -q -- -; do sleep 0.05; done; '
+                  f'ls "{self.queue}" | grep -c -- -; '
+                  f'"{self.PYTHON}" -I "{LOCK}" --wait 1 --priority high -- bash -c "ls \\"{self.queue}\\" | grep -c -- -; exit 3"; '
                   'echo "nested exit $?"')
         holder = self.start("bash", "-c", script)
         self.wait_for_lock_file()
@@ -486,7 +497,7 @@ class EditorLockTests(unittest.TestCase):
         dead = subprocess.Popen(["true"])
         dead.wait()
         self.fake_ticket(dead.pid, None, rank=1)
-        result = subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
+        result = subprocess.run([self.PYTHON, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
                                 timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = result.stdout.splitlines()
@@ -500,7 +511,7 @@ class EditorLockTests(unittest.TestCase):
         self.let_go()
         for process in (holder, *waiters):
             self.assertEqual(process.wait(timeout=30), 0)
-        idle = subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
+        idle = subprocess.run([self.PYTHON, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
                               timeout=30)
         self.assertEqual(idle.stdout.splitlines(), ["holder: none", "waiting: nobody"])
     def in_process(self):
@@ -549,7 +560,7 @@ class EditorLockTests(unittest.TestCase):
         self.wait_for_tickets(1)
         later = self.start(*self.work("la", 0), env={"TZ": "America/Los_Angeles", "LC_ALL": "C"})
         self.wait_for_tickets(2)
-        result = subprocess.run([sys.executable, "-I", LOCK, "--status"], capture_output=True, text=True, timeout=30,
+        result = subprocess.run([self.PYTHON, "-I", LOCK, "--status"], capture_output=True, text=True, timeout=30,
                                 env=dict(self.env, TZ="America/New_York", LC_ALL="fr_FR.UTF-8"))
         self.assertNotIn("removed the ticket", result.stderr)
         self.assertEqual(len(self.tickets()), 2, result.stdout)
@@ -560,19 +571,36 @@ class EditorLockTests(unittest.TestCase):
         self.assertNotIn("removed the ticket", err)
         self.assertEqual(self.order(), ["tokyo", "la"])
 
-    def test_arrival_is_on_the_system_wide_monotonic_clock(self):
-        # Not the wall clock, which can step back between two arrivals.
+    def test_arrivals_are_counted_across_interpreters(self):
+        # GPT's re-check of #400: Apple's Python 3.9 counts time.monotonic()
+        # from its own start, so waiters on two interpreters queued in
+        # reverse. Arrival numbers come from a counter instead.
         holder = self.hold()
-        before = time.monotonic_ns()
-        waiter = self.start(*self.work("waiter", 0))
-        self.wait_for_tickets(1)
-        after = time.monotonic_ns()
-        _, arrived, pid = editor_lock.ticket_key(self.tickets()[0])
-        self.assertEqual(pid, waiter.pid)
-        self.assertTrue(before <= arrived <= after, (before, arrived, after))
+        other = OTHER_PYTHON or sys.executable
+        names = ("a", "b", "c", "d")
+        waiters = []
+        for i, name in enumerate(names):
+            waiters.append(self.start(*self.work(name, 0.1), python=other if i % 2 else sys.executable))
+            self.wait_for_tickets(i + 1)
+        self.assertEqual([editor_lock.ticket_key(name)[2] for name in self.tickets()], [w.pid for w in waiters])
         self.let_go()
         self.assertEqual(holder.wait(timeout=30), 0)
-        self.assertEqual(waiter.wait(timeout=30), 0)
+        for waiter in waiters:
+            self.assertEqual(waiter.wait(timeout=30), 0)
+        self.assertEqual(self.order(), list(names))
+
+    def test_a_lost_counter_still_counts_past_every_ticket(self):
+        holder = self.hold()
+        first = self.start(*self.work("first", 0))
+        self.wait_for_tickets(1)
+        os.remove(os.path.join(self.queue, editor_lock.COUNTER))
+        second = self.start(*self.work("second", 0))
+        self.wait_for_tickets(2)
+        self.assertEqual([editor_lock.ticket_key(name)[2] for name in self.tickets()], [first.pid, second.pid])
+        self.let_go()
+        for process in (holder, first, second):
+            self.assertEqual(process.wait(timeout=30), 0)
+        self.assertEqual(self.order(), ["first", "second"])
 
     def test_a_signal_while_writing_a_ticket_leaves_no_hidden_file(self):
         with self.in_process(), mock.patch.object(editor_lock.os, "replace",
@@ -581,20 +609,50 @@ class EditorLockTests(unittest.TestCase):
                 editor_lock.write_ticket(self.queue, f"1-1-{os.getpid()}", {"pid": os.getpid()})
         self.assertEqual(os.listdir(self.queue), [])
 
-    def test_hidden_tickets_left_by_killed_writers_are_removed(self):
-        os.makedirs(self.queue)
-        old = os.path.join(self.queue, ".1-5-99999")
-        fresh = os.path.join(self.queue, f".1-6-{os.getpid()}")
-        other = os.path.join(self.queue, ".DS_Store")
-        for path in (old, fresh, other):
-            with open(path, "w", encoding="utf-8"):
-                pass
-        hour_ago = time.time() - 3600
-        os.utime(old, (hour_ago, hour_ago))
-        os.utime(other, (hour_ago, hour_ago))
-        subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, timeout=30)
-        self.assertEqual(sorted(os.listdir(self.queue)), sorted([".DS_Store", os.path.basename(fresh)]))
+    def test_a_writer_whose_hidden_ticket_vanished_writes_it_again(self):
+        real = os.replace
+        calls = []
 
+        def vanish_first(source, target):
+            calls.append(source)
+            if len(calls) == 1:
+                os.remove(source)
+                raise FileNotFoundError(source)
+            real(source, target)
+
+        name = f"1-1-{os.getpid()}"
+        with self.in_process(), mock.patch.object(editor_lock.os, "replace", vanish_first):
+            editor_lock.write_ticket(self.queue, name, {"pid": os.getpid()})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(os.listdir(self.queue), [name])
+
+    def test_hidden_tickets_of_writers_that_are_gone_are_removed(self):
+        # GPT's re-check: removing them by age took a stopped writer's away.
+        dead = subprocess.Popen(["true"])
+        dead.wait()
+        stopped = subprocess.Popen(["sleep", "30"])
+        self.processes.append(stopped)
+        os.kill(stopped.pid, signal.SIGSTOP)
+        reused = subprocess.Popen(["sleep", "30"])
+        self.processes.append(reused)
+        tag = editor_lock.writer_tag
+        os.makedirs(self.queue)
+        gone = [f".1-5-{dead.pid}.{tag(editor_lock.start_time(os.getpid()))}",
+                f".1-6-{reused.pid}.{tag('Thu Jan 1 00:00:00 1970')}"]
+        kept = [f".1-7-{stopped.pid}.{tag(editor_lock.start_time(stopped.pid))}", ".DS_Store", ".1-8-99999"]
+        for name in gone + kept:
+            with open(os.path.join(self.queue, name), "w", encoding="utf-8"):
+                pass
+        subprocess.run([self.PYTHON, "-I", LOCK, "--status"], env=self.env, capture_output=True, timeout=30)
+        self.assertEqual(sorted(os.listdir(self.queue)), sorted(kept))
+        os.kill(stopped.pid, signal.SIGKILL)
+        stopped.wait()
+
+
+@unittest.skipIf(OTHER_PYTHON is None, f"no {APPLE_PYTHON} beside {sys.executable}")
+class AppleEditorLockTests(EditorLockTests):
+    """The same tests with editor_lock.py run by macOS's own Python 3.9."""
+    PYTHON = OTHER_PYTHON
 
 if __name__ == "__main__":
     unittest.main()
