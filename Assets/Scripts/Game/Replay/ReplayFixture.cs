@@ -11,6 +11,20 @@ namespace RiseAndSwine.Replay
 	/// </summary>
 	public static class ReplayFixture
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ProfilePath = null;
+			AttemptSeed = null;
+			Scene = null;
+			HudInput = null;
+			ContraptionInput = null;
+			IgnoreFocusLoss = false;
+			Offline = false;
+			RealTime = null;
+		}
+
 		// The fixture's own save folder (WPFPrefs.PersistentDataPath). While it is
 		// set, daily challenges stay off, so no wall-clock crate joins the level.
 		internal static string ProfilePath { get; set; }

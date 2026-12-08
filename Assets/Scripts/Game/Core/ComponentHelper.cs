@@ -41,6 +41,13 @@ namespace RiseAndSwine.Core
 			return (componentTypeByName == null) ? null : go.AddComponent(componentTypeByName);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ComponentHelper._knownComponents = null;
+		}
+
 		private static Dictionary<string, Type> _knownComponents;
 	}
 }

@@ -122,6 +122,13 @@ namespace RiseAndSwine.Core
 			Screen.sleepTimeout = ((!disable) ? -2 : -1);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Loader.isLoadingLevel = false;
+		}
+
 		public static bool isLoadingLevel;
 
 		private Vector3 originalPosition = Vector3.zero;

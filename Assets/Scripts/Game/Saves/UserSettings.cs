@@ -99,6 +99,13 @@ namespace RiseAndSwine.Saves
 			UserSettings.m_data.Load();
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			UserSettings.m_data = null;
+		}
+
 		private static SettingsData m_data;
 	}
 }

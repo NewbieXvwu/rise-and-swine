@@ -135,7 +135,7 @@ namespace RiseAndSwine.Presentation
 					gameObject.transform.parent = levelManager.ContraptionRunning.FindPig().transform;
 					gameObject.transform.localPosition = Vector3.zero;
 				}
-				BasePart basePart = levelManager.ContraptionRunning.FindPart(BasePart.PartType.GoldenPig);
+				BasePart basePart = levelManager.ContraptionRunning.FindPart(PartIds.GoldenPig);
 				if (basePart)
 				{
 					Transform transform = basePart.transform;
@@ -267,6 +267,14 @@ namespace RiseAndSwine.Presentation
 				}
 				UpdateLights(false);
 			}
+		}
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LightManager.enabledLightPositions = null;
+			LightManager.instance = null;
 		}
 
 		public static List<Vector3> enabledLightPositions;
