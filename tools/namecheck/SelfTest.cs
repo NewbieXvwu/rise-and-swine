@@ -2325,12 +2325,13 @@ internal static class SelfTest
 			failures.Add($"singleton spelling: expected exactly the long spellings on lines 11 and 13 (#if UNITY_IOS); got {string.Join(" | ", problems)}");
 		}
 
+		// Explicitly off, so the pass's PR only flips Enforced.
 		var off = new List<string>();
-		SingletonSpellingChecks.Run(root, off);
+		SingletonSpellingChecks.Run(root, off, enforced: false);
 		s_cleanChanges++;
-		if (off.Count != 0 || SingletonSpellingChecks.Enforced)
+		if (off.Count != 0)
 		{
-			failures.Add($"singleton spelling: the rule must stay off until the pass has run; got {string.Join(" | ", off)}");
+			failures.Add($"singleton spelling: with the rule off nothing is an error; got {string.Join(" | ", off)}");
 		}
 
 		File.WriteAllText(probe, File.ReadAllText(probe).Replace("Singleton<GameManager>.Instance.Level", "GameManager.Instance.Level")

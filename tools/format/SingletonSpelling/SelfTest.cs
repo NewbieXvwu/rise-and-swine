@@ -14,6 +14,7 @@ internal static class SelfTest
 	private const string Declarations = @"
 namespace N
 {
+	using GM = N.GameManager;
 	public class MonoBehaviour { }
 	public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 	{
@@ -25,6 +26,12 @@ namespace N
 	public class Runner : Singleton<Runner> { public new static Runner Instance => null; }
 	public class Box<U> : Singleton<Box<U>> where U : MonoBehaviour { }
 	public class Plain : MonoBehaviour { }
+	public class Derived : GameManager { }
+	public class Other : Singleton<GameManager> { }
+	public class Outer<V> { public class Inner : Singleton<Inner> { } }
+	public class Hider : Singleton<Hider> { public new static bool IsInstantiated() => true; }
+	public class Mid : Singleton<Mid> { }
+	public class Leaf : Mid { public new static Leaf Instance => null; }
 	public class Color : Singleton<Color> { }
 	public class User : MonoBehaviour
 	{
@@ -52,6 +59,16 @@ namespace N
 		("var a = Singleton<Box<T>>.Instance;", null, "contains a type parameter"),
 		("var a = Singleton<Plain>.Instance;", null, "binds to nothing"),
 		("var a = Singleton<Color>.Instance;", null, "binds to the field N.User.Color"),
+		("var a = Singleton<GM>.Instance;", "var a = GM.Instance;", null),
+		// A subclass of a singleton, or a type whose base is another type's
+		// singleton, reaches Singleton<GameManager>.Instance, not the member written.
+		("var a = Singleton<Derived>.Instance;", null, "binds to the property N.Singleton<N.GameManager>.Instance"),
+		("var a = Singleton<Other>.Instance;", null, "binds to the property N.Singleton<N.GameManager>.Instance"),
+		("var a = Singleton<Outer<GameManager>.Inner>.Instance;", "var a = Outer<GameManager>.Inner.Instance;", null),
+		("var a = Singleton<Hider>.IsInstantiated();", null, "binds to the method N.Hider.IsInstantiated()"),
+		// Leaf hides Instance, which does not change what Mid.Instance is.
+		("var a = Singleton<Mid>.Instance;", "var a = Mid.Instance;", null),
+		("System.Func<bool> a = Singleton<GameManager>.IsInstantiated;", "System.Func<bool> a = GameManager.IsInstantiated;", null),
 		("var a = nameof(Singleton<GameManager>.Instance);", null, "inside nameof"),
 	};
 

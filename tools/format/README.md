@@ -196,7 +196,10 @@ has its own `new static Instance`, which creates an object when none is
 found). Nothing inside `nameof` is touched, and neither is the protected
 field `Singleton<T>.instance`. The rule is `tools/namecheck/SingletonSpelling.cs`;
 the pass and the name checker's `SingletonSpellingChecks` link the same file,
-so they cannot disagree about a site.
+so they apply the same conditions. They bind against different inputs (the
+pass against the Editor's references and defines, the checker against the
+engine stub in every `#if` branch); on `main` at `0f5f860b` they agree on all
+1,343 sites and the 2 kept.
 
 ```sh
 dotnet build tools/format/SingletonSpelling/SingletonSpelling.csproj -c Release
@@ -214,8 +217,16 @@ under `tools/`, compiled against the retail game, which it leaves alone).
 Without `--write` it writes nothing. The proof is `compare_il.py --player-dag
 200000P` with no normalization: every assembly must be identical in all three
 configurations. The pass is safe to rerun: it only touches the long spelling,
-so a branch that merged it resolves a conflict by taking its own side of the
-file and running the pass on it again.
+and a tree it has rewritten rewrites to nothing. A branch that conflicts with
+it merges `main` in steps: the pass's parent first (ordinary conflicts), then
+the pass with `git merge -X ours <pass>` (a conflicting hunk keeps the
+branch's text, every other hunk takes the pass), then the pass again on the
+branch's files, then the rest of `main`. Taking the branch's whole file while
+merging a `main` that has commits after the pass would drop their changes to
+it. When the branch adds or removes C# files, the snapshot the pass finds no
+longer lists them and it refuses or skips them; write the sites
+`--singleton-spelling-report` lists by hand instead (the name checker rejects
+any left once the rule is on).
 
 ## Renaming locals (H2)
 
