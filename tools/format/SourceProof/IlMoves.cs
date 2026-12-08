@@ -27,7 +27,10 @@ namespace SourceProof;
 // changed, a use the move missed, a member outside the mapping that moved or
 // changed, is a difference.
 //
-// Refused: a member of a generic type, an indexer, a method with
+// Refused: a static member moved from or to a type with a static
+// constructor (explicit, or static field initializers: using the member could
+// run that type's initializer before and another one, or none, after), a
+// member of a generic type, an indexer, a method with
 // compiler-generated code (lambdas, local functions, iterators: their
 // generated types and names would move too), a move between assemblies, a
 // new member the base already has or an old one the head still has.
@@ -77,6 +80,10 @@ internal static class IlMoves
 		public Dictionary<string, Shape> Targets { get; } = new(StringComparer.Ordinal);
 
 		public Dictionary<string, List<string>> HeadFields { get; } = new(StringComparer.Ordinal);
+
+		// The head's types with a static constructor (an explicit one, or
+		// static field initializers), by full name.
+		public HashSet<string> HeadInitializers { get; } = new(StringComparer.Ordinal);
 
 		public HashSet<string> HeadIds { get; } = new(StringComparer.Ordinal);
 
@@ -165,6 +172,8 @@ internal static class IlMoves
 					+ string.Concat(type.CustomAttributes.Select(a => $" [{a.AttributeType.FullName}]")));
 				plan.Targets[move.New] = shape;
 				plan.HeadFields[type.FullName] = type.Fields.Select(f => f.Name).ToList();
+				if (HasInitializer(type))
+					plan.HeadInitializers.Add(type.FullName);
 				if (!baseTypes.Contains(type.FullName) && plan.NewTypes.Add(type.FullName))
 					plan.NewTypeDeclarations.Add($"{type.FullName} ({shape.Declaration}; from the head, check it)");
 			}
@@ -243,6 +252,16 @@ internal static class IlMoves
 				problems.Add($"{move.Old}: {owner} has compiler-generated code (a lambda, local function or iterator), which this proof cannot move");
 				continue;
 			}
+			// Using a static member can run its type's static constructor (any
+			// use of a type without beforefieldinit, a static field's of one
+			// with it), so the member would run another type's, or none.
+			if (IsStatic(member) && (HasInitializer(from) || plan.HeadInitializers.Contains(shape.FullName)))
+			{
+				problems.Add($"{move.Old}: a static member moved from or to a type with a static constructor ("
+					+ string.Join(", ", new[] { from.FullName, shape.FullName }.Where(t => t == from.FullName ? HasInitializer(from) : plan.HeadInitializers.Contains(t)))
+					+ ") runs another type initializer, or none; this proof cannot move it");
+				continue;
+			}
 			var target = Target(module, shape, plan, problems);
 			if (target == null)
 				continue;
@@ -284,6 +303,15 @@ internal static class IlMoves
 		foreach (var target in targets)
 			OrderFields(target, plan, moved);
 	}
+
+	private static bool HasInitializer(TypeDefinition type) => type.Methods.Any(m => m.IsConstructor && m.IsStatic);
+
+	private static bool IsStatic(IMemberDefinition member) => member switch
+	{
+		FieldDefinition f => f.IsStatic,
+		MethodDefinition m => m.IsStatic,
+		_ => Accessors(member).Any(a => a.IsStatic),
+	};
 
 	private static IEnumerable<MethodDefinition> Accessors(IMemberDefinition member) => member switch
 	{

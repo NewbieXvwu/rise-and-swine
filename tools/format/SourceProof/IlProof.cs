@@ -182,8 +182,9 @@ internal static class IlProof
 		{
 			problems ??= new List<string>();
 			layout.MonoScript = IlNamespaces.DecodeMonoScript(assembly.MainModule, problems);
+			layout.UnityObjects = IlLayout.UnityObjectEntries(assembly.MainModule);
 			layout.Tail = IlNamespaces.FactoryRegistrations(assembly.MainModule, null, Name, problems);
-			layout.Tail.Add(IlNamespaces.CallerInfo(assembly.MainModule));
+			layout.Tail.Add(IlNamespaces.CallerInfo(assembly.MainModule, unityOnly: true));
 			order?.AddRange(assembly.MainModule.Types.Where(t => !layout.NewTypes.Contains(t.FullName)).Select(t => Name(t)));
 		}
 		if (namespaceMap != null)

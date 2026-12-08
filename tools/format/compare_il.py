@@ -204,14 +204,32 @@ def git_lines(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
 
 
+def layout_refusals(changes):
+    """What a layout change may not do, from `git diff --name-status --no-renames` rows.
+
+    It only adds C# files and their new .meta files: a deleted script, or a
+    script .meta that changed or went away, is refused. A script's .meta holds
+    the GUID prefabs and scenes bind the component by and its execution order
+    (LevelManager.cs.meta sets -190), which no IL comparison sees."""
+    refused = []
+    deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
+    if deleted:
+        refused.append("a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
+    metas = sorted(path for status, path in changes if status != "A" and path.endswith(".cs.meta"))
+    if metas:
+        refused.append("a layout change keeps every existing script .meta (its GUID binds the component, it sets the "
+                       "execution order), but the head changes " + ", ".join(metas))
+    return refused
+
+
 def added_sources(base, head, nodes_sources):
     """assembly name -> the C# files head adds, for a layout change.
 
     nodes_sources: assembly name -> the sources its Editor response file lists."""
     changes = [line.split("\t") for line in git_lines("diff", "--name-status", "--no-renames", base, head, "--", "Assets")]
-    deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
-    if deleted:
-        sys.exit("compare_il.py: a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
+    refused = layout_refusals(changes)
+    if refused:
+        sys.exit("compare_il.py: " + "; ".join(refused))
     asmdefs = {}
     for path in git_lines("ls-tree", "-r", "--name-only", head, "--", "Assets"):
         if path.endswith(".asmdef"):

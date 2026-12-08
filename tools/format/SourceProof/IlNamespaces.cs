@@ -374,9 +374,18 @@ internal static class IlNamespaces
 	// [CallerFilePath] or [CallerLineNumber] parameter (the URP render graph
 	// takes them for its debug names) is where the call is written, which the
 	// pass moves. Such constants are dumped as placeholders, and counted.
-	public static string CallerInfo(ModuleDefinition module)
+	//
+	// The IL cannot tell an omitted argument the compiler filled in from one
+	// written out, so a call's arguments are replaced only when it passes a
+	// file path that is an absolute path to a C# file under Assets (what the
+	// compiler writes; a written-out argument such as Read("before") is
+	// compared as it is) and, with unityOnly (the layout proofs, which also
+	// see first-party callers that take these parameters), only when the
+	// method is Unity's: in an assembly whose name starts with "Unity".
+	public static string CallerInfo(ModuleDefinition module, bool unityOnly = false)
 	{
 		var count = 0;
+		var kept = 0;
 		var unresolved = 0;
 		foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
 		{
@@ -394,6 +403,7 @@ internal static class IlNamespaces
 				}
 				if (target == null)
 					continue;
+				var arguments = new List<(Instruction Argument, bool File)>();
 				var argument = call.Previous;
 				for (var p = target.Parameters.Count - 1; p >= 0 && argument != null; p--, argument = argument.Previous)
 				{
@@ -401,14 +411,33 @@ internal static class IlNamespaces
 						n is "System.Runtime.CompilerServices.CallerFilePathAttribute" or "System.Runtime.CompilerServices.CallerLineNumberAttribute");
 					if (kind == null || !(argument.OpCode == OpCodes.Ldstr || argument.OpCode.Name.StartsWith("ldc.i4", StringComparison.Ordinal)))
 						break;
-					argument.OpCode = OpCodes.Ldstr;
-					argument.Operand = kind.EndsWith("FilePathAttribute", StringComparison.Ordinal) ? "<caller file path>" : "<caller line number>";
+					arguments.Add((argument, kind.EndsWith("FilePathAttribute", StringComparison.Ordinal)));
+				}
+				if (arguments.Count == 0)
+					continue;
+				var compilerWritten = arguments.Any(a => a.File) && arguments.Where(a => a.File).All(a => a.Argument.Operand is string path && IsSourcePath(path));
+				var unity = !unityOnly || target.Module.Assembly.Name.Name.StartsWith("Unity", StringComparison.Ordinal);
+				if (!compilerWritten || !unity)
+				{
+					kept += arguments.Count;
+					continue;
+				}
+				foreach (var (constant, file) in arguments)
+				{
+					constant.OpCode = OpCodes.Ldstr;
+					constant.Operand = file ? "<caller file path>" : "<caller line number>";
 					count++;
 				}
 			}
 		}
-		return $"caller file paths and line numbers not compared: {count} (and {unresolved} calls whose target this proof cannot read)";
+		return $"caller file paths and line numbers not compared: {count}; compared as written: {kept} (and {unresolved} calls whose target this proof cannot read)";
 	}
+
+	// An absolute path to a C# file under an Assets folder, as the compiler
+	// passes to a [CallerFilePath] parameter.
+	private static bool IsSourcePath(string path) =>
+		(path.StartsWith('/') || path.Length > 2 && path[1] == ':') && path.EndsWith(".cs", StringComparison.Ordinal)
+		&& (path.Contains("/Assets/", StringComparison.Ordinal) || path.Contains("\\Assets\\", StringComparison.Ordinal));
 
 	// Unity compiles against reference assemblies named X.ref.dll; the caller
 	// information check resolves the methods called, so it looks for those too.

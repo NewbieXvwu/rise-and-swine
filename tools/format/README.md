@@ -761,7 +761,11 @@ operators, and refuses, with the reason:
   an `#if` or `#region` it does not close or open itself, a file with
   `#define`, a type declared inside an `#if`;
 - a new file in another folder (another assembly) or not named
-  `<OuterType>.<Part>.cs`, or one that exists. The type's own declaration
+  `<OuterType>.<Part>.cs`, or one that exists;
+- a type split from a file not named `<OuterType>.cs` with no such file
+  beside it that declares the type: Unity binds a MonoBehaviour or
+  ScriptableObject in one file to that file whatever its name, but one in
+  several files only to the file named after it. The type's own declaration
   never moves, so a MonoBehaviour stays in the file named after it.
 
 Then regenerate the per-file ratchets: the debt and the `BasePart.PartType`
@@ -786,15 +790,26 @@ python3 -I tools/format/compare_il.py --player-dag 200000P --partial-split \
 ```
 
 The head's new C# files are compiled into the assembly that compiles the
-other files of their folder, sorted into its sources by path. `SourceProof il
+other files of their folder, sorted into its sources by path. A head that
+deletes a C# file or changes or deletes a script's `.meta` is refused: the
+`.meta` holds the GUID prefabs and scenes bind the component by and its
+execution order (`LevelManager.cs.meta` sets -190), which the IL does not
+show. `SourceProof il
 --partial-split` (`IlLayout`) then compares each assembly with the members of
 every type (methods, properties, events) as sets and nested types by name,
 because the compiler emits them in the order it reads the files; fields in
 order, except in compiler-generated types; top-level types in definition
 order; compiler-generated names paired as `--generated-names` does, with the
 lambda cache fields of `<>c` (`<>9__12_0`) following their lambdas; assembly
-references sorted, factory registrations compared as a sorted list and caller
-paths and lines counted, not compared, as the namespace proof does; and both
+references sorted and factory registrations compared as a sorted list, as
+the namespace proof does; the path and line the compiler passes to a Unity
+method's `[CallerFilePath]` and `[CallerLineNumber]` parameters (the render
+graph's debug names) counted, not compared, but only for a call whose file
+path argument is an absolute path to a C# file under `Assets` (the IL cannot
+tell a written-out argument from the compiler's, so any other argument, and
+every argument to a first-party method, is compared as written); a
+MonoBehaviour or ScriptableObject the head declares in several files must
+have one named after it; and both
 MonoScript tables decoded: every file of the base must list the same types in
 the head, and a new file only types the base declares. A type keeps its
 flags, except the `01000000` the generator gives a type declared in more than
@@ -832,4 +847,7 @@ theirs, and compares as `--partial-split` does. It refuses a member of a
 generic type, an indexer, a method with compiler-generated code (lambdas,
 local functions, iterators), a new member the base already has and an old one
 the head still has; a body that changed, a use the move missed or a member
-that moved outside the mapping is a difference.
+that moved outside the mapping is a difference. A static member moved from or
+to a type with a static constructor (explicit, or static field initializers)
+is refused too: using the member could run that type's initializer before
+the move and another one, or none, after it.

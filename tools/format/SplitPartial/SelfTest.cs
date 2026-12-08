@@ -198,6 +198,16 @@ internal static class SelfTest
 		Refused("a part file not named after the type", "Add", "is named Widget.<Part>.cs", target: Folder + "/Gadget.cs");
 		Refused("a part file named like the type", "Add", "is named Widget.<Part>.cs", target: Folder + "/Widget.cs");
 		Refused("a file with #define", "Add", "#define", source: "#define LOCAL\n" + text);
+		// A component in Widget.Legacy.cs with no Widget.cs: once it is in two
+		// files Unity binds it to neither, and the asset loses the component.
+		var legacy = Splitter.Split(text, Folder + "/Widget.Legacy.cs", "RiseAndSwine.Construction.Widget", Folder + "/Widget.Part.cs",
+			new[] { "Add" }, name => null);
+		Expect("refused: splitting a type whose file is not named after it, with no file that is",
+			legacy.Problems.Any(p => p.Contains("is split only from Widget.cs", StringComparison.Ordinal)), string.Join(" | ", legacy.Problems));
+		var beside = Splitter.Split(text.Replace("public class Widget : Base", "public partial class Widget"), Folder + "/Widget.Legacy.cs",
+			"RiseAndSwine.Construction.Widget", Folder + "/Widget.Part.cs", new[] { "Add" },
+			name => name == "Widget.cs" ? "namespace RiseAndSwine.Construction { public partial class Widget : Base { } }" : null);
+		Expect("a part file split again beside the file named after the type", beside.Problems.Count == 0, string.Join(" | ", beside.Problems));
 		Refused("a type inside #if", "Add", "declared inside #if",
 			source: text.Replace("namespace RiseAndSwine.Construction\n{", "#if !UNITY_WEBGL\nnamespace RiseAndSwine.Construction\n{") + "#endif\n");
 	}

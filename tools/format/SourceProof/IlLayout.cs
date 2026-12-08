@@ -51,6 +51,10 @@ internal static class IlLayout
 		public List<(string File, List<(string Flags, string Name)> Types)> MonoScript { get; set; } = new();
 
 		public List<string> Tail { get; set; } = new();
+
+		// The MonoScript entries ("Namespace|Name") of the top-level types
+		// Unity binds to a script file: MonoBehaviours and ScriptableObjects.
+		public HashSet<string> UnityObjects { get; set; } = new(StringComparer.Ordinal);
 	}
 
 	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames, List<IlMoves.Move>? moves)
@@ -77,7 +81,7 @@ internal static class IlLayout
 		Action<ModuleDefinition>? transform = plan == null ? null : module => IlMoves.Apply(module, plan, new List<string>());
 		var a = IlProof.Dump(basePath, search, localNames, transform, generatedMap: pairing.Base, problems: problems, order: baseOrder, layout: baseState);
 		var b = IlProof.Dump(headPath, search, localNames, generatedMap: pairing.Head, problems: problems, order: headOrder, layout: headState);
-		CompareMonoScript(baseState.MonoScript, headState.MonoScript, baseState.NewTypes, problems);
+		CompareMonoScript(baseState.MonoScript, headState.MonoScript, baseState.NewTypes, problems, headState.UnityObjects);
 		var place = baseOrder.Zip(headOrder).Select((p, i) => (p.First, p.Second, i)).FirstOrDefault(p => p.First != p.Second);
 		if (place.First != null || baseOrder.Count != headOrder.Count)
 			problems.Add($"the top-level types are defined in another order (from type {place.i + 1}: base {place.First ?? "-"}, head {place.Second ?? "-"}); "
@@ -125,8 +129,20 @@ internal static class IlLayout
 	// See the class comment. newTypes are the head's new types (Cecil full
 	// names), which may appear in any file.
 	internal static void CompareMonoScript(List<(string File, List<(string Flags, string Name)> Types)> baseTable,
-		List<(string File, List<(string Flags, string Name)> Types)> headTable, IReadOnlySet<string> newTypes, List<string> problems)
+		List<(string File, List<(string Flags, string Name)> Types)> headTable, IReadOnlySet<string> newTypes, List<string> problems,
+		IReadOnlySet<string>? unityObjects = null)
 	{
+		// A MonoBehaviour or ScriptableObject in one file binds to it whatever
+		// its name; one in several files binds only to the file named after
+		// it, so without one the asset loses its component.
+		foreach (var group in headTable.SelectMany(f => f.Types.Select(t => (f.File, t.Name))).GroupBy(e => e.Name, StringComparer.Ordinal))
+		{
+			var name = group.Key[(group.Key.IndexOf('|') + 1)..];
+			if (unityObjects != null && unityObjects.Contains(group.Key) && group.Count() > 1
+				&& !group.Any(e => Path.GetFileName(e.File) == name + ".cs"))
+				problems.Add($"MonoScript table: {group.Key} is a Unity object in {group.Count()} files ({string.Join(", ", group.Select(e => e.File))}) "
+					+ $"and none is {name}.cs, the file Unity binds it to");
+		}
 		var baseFiles = baseTable.ToDictionary(f => f.File, f => f.Types, StringComparer.Ordinal);
 		var headFiles = headTable.ToDictionary(f => f.File, f => f.Types, StringComparer.Ordinal);
 		var flags = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -176,6 +192,51 @@ internal static class IlLayout
 					problems.Add($"MonoScript table: the new file {file} lists {type} with flags {flag}, expected {Expected(type, known)} (base {known})");
 			}
 		}
+	}
+
+	// The top-level types that derive from MonoBehaviour or ScriptableObject,
+	// as MonoScript entries. A base type the proof cannot read counts as one,
+	// so it is held to the stricter rule.
+	internal static HashSet<string> UnityObjectEntries(ModuleDefinition module)
+	{
+		var entries = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var type in module.Types.Where(t => t.IsClass && !t.IsInterface))
+		{
+			var unity = false;
+			for (var current = type.BaseType; current != null;)
+			{
+				var name = current.GetElementType().FullName;
+				if (name is "UnityEngine.MonoBehaviour" or "UnityEngine.ScriptableObject")
+				{
+					unity = true;
+					break;
+				}
+				if (name is "System.Object" or "System.ValueType" or "System.Enum" or "System.Attribute" or "System.Exception"
+					or "System.Delegate" or "System.MulticastDelegate" or "UnityEngine.Object" or "UnityEngine.Component" or "UnityEngine.Behaviour")
+					break;
+				TypeDefinition? resolved;
+				try
+				{
+					resolved = current.Resolve();
+				}
+				catch (AssemblyResolutionException)
+				{
+					resolved = null;
+				}
+				if (resolved == null)
+				{
+					unity = true;
+					break;
+				}
+				current = resolved.BaseType;
+			}
+			if (unity)
+			{
+				var tick = type.Name.IndexOf('`');
+				entries.Add(type.Namespace + "|" + (tick < 0 ? type.Name : type.Name[..tick]));
+			}
+		}
+		return entries;
 	}
 
 	// The flag bit of a type declared in several files.

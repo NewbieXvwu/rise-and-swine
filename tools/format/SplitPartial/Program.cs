@@ -62,7 +62,8 @@ internal static class Program
 		var bytes = File.ReadAllBytes(path);
 		var bom = bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF });
 		var text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
-		var result = Splitter.Split(text, file, type, target, selectors);
+		var result = Splitter.Split(text, file, type, target, selectors,
+			name => File.Exists(Path.Combine(Path.GetDirectoryName(path)!, name)) ? File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, name)) : null);
 		problems.AddRange(result.Problems);
 		foreach (var problem in problems)
 			Console.WriteLine($"refused: {problem}");

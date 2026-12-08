@@ -122,13 +122,14 @@ internal static partial class SelfTest
 				(main, Widget(WidgetFields, countLine)),
 				(table, MonoScriptSource(other + "||Other", part + "|!|Widget", main + "|!|Widget")),
 			};
-			void Check(string name, (string, string)[] before, (string, string)[] after, bool same, string? expected = null)
+			void Check(string name, (string, string)[] before, (string, string)[] after, bool same, string? expected = null,
+				List<MetadataReference>? references = null)
 			{
 				var folder = Path.Combine(directory, (index++).ToString());
 				Directory.CreateDirectory(Path.Combine(folder, "base"));
 				Directory.CreateDirectory(Path.Combine(folder, "head"));
-				CompileFiles(Path.Combine(folder, "base"), "Client", before, runtime);
-				CompileFiles(Path.Combine(folder, "head"), "Client", after, runtime);
+				CompileFiles(Path.Combine(folder, "base"), "Client", before, references ?? runtime);
+				CompileFiles(Path.Combine(folder, "head"), "Client", after, references ?? runtime);
 				var output = new StringWriter();
 				var previous = Console.Out;
 				Console.SetOut(output);
@@ -183,6 +184,46 @@ internal static partial class SelfTest
 				Replace(Replace(splitFiles, part, Part(nested + moved)), table,
 					MonoScriptSource(other + "||Other", part + "|!|Widget;Widget|Kind", main + "|!|Widget")),
 				same: false, expected: "Widget.cs lists other types");
+			// A MonoBehaviour in several files binds to the file named after it.
+			const string engine = "Assets/Scripts/Engine.cs";
+			const string stubs = "namespace UnityEngine { public class Object { } public class Component : Object { } "
+				+ "public class Behaviour : Component { } public class MonoBehaviour : Behaviour { } }";
+			const string legacy = LayoutFolder + "/Widget.Legacy.cs";
+			string Component(string members) =>
+				"using System; using System.Collections.Generic;\npublic partial class Widget : UnityEngine.MonoBehaviour {\n" + members + "\n}\n";
+			Check("a MonoBehaviour split beside the file named after it",
+				new[] { (engine, stubs), (main, Component(WidgetFields + "\n" + WidgetMembers)), (table, MonoScriptSource(main + "||Widget")) },
+				new[] { (engine, stubs), (part, Part(moved)), (main, Component(WidgetFields + "\n" + countLine)),
+					(table, MonoScriptSource(part + "|!|Widget", main + "|!|Widget")) }, same: true);
+			Check("a MonoBehaviour split with no file named after it",
+				new[] { (engine, stubs), (legacy, Component(WidgetFields + "\n" + WidgetMembers)), (table, MonoScriptSource(legacy + "||Widget")) },
+				new[] { (engine, stubs), (legacy, Component(WidgetFields + "\n" + countLine)), (part, Part(moved)),
+					(table, MonoScriptSource(legacy + "|!|Widget", part + "|!|Widget")) }, same: false, expected: "none is Widget.cs");
+			// Caller information: the compiler passes the path and line of the
+			// call to a Unity method's [CallerFilePath] and [CallerLineNumber]
+			// parameters, and a moved call has others; an argument written out
+			// to a first-party method is compared as written.
+			var unity = Compile(directory, "Unity.RenderPipelines.Core.Runtime", """
+				using System.Runtime.CompilerServices;
+				namespace UnityEngine.Rendering { public static class Graph { public static int Pass(string name, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0) => line; } }
+				""", runtime);
+			var withUnity = runtime.Append(unity).ToList();
+			const string readMethod = "public static int Read(string label, [System.Runtime.CompilerServices.CallerFilePath] string file = \"\") => file.Length;";
+			string Calls(string read) => "private int Render() => UnityEngine.Rendering.Graph.Pass(\"draw\") + " + read + ";\n" + readMethod;
+			const string absoluteMain = "/tmp/tree/" + main;
+			const string absolutePart = "/tmp/tree/" + part;
+			Check("a call to a Unity method with caller information moved to a part file",
+				new[] { (absoluteMain, Widget(WidgetFields, Calls("Read(\"x\", \"before\")") + "\n" + WidgetMembers, partial: false)) },
+				new[] { (absolutePart, Part(Calls("Read(\"x\", \"before\")"))), (absoluteMain, Widget(WidgetFields, "\n\n\n" + WidgetMembers)) },
+				same: true, references: withUnity);
+			Check("an argument written out to a first-party caller information parameter that changed",
+				new[] { (absoluteMain, Widget(WidgetFields, Calls("Read(\"x\", \"before\")") + "\n" + WidgetMembers, partial: false)) },
+				new[] { (absoluteMain, Widget(WidgetFields, Calls("Read(\"x\", \"after\")") + "\n" + WidgetMembers, partial: false)) },
+				same: false, expected: "after", references: withUnity);
+			Check("a written-out path that looks like the compiler's, to a first-party method, that changed",
+				new[] { (absoluteMain, Widget(WidgetFields, Calls("Read(\"x\", \"/a/Assets/A.cs\")") + "\n" + WidgetMembers, partial: false)) },
+				new[] { (absoluteMain, Widget(WidgetFields, Calls("Read(\"x\", \"/a/Assets/B.cs\")") + "\n" + WidgetMembers, partial: false)) },
+				same: false, expected: "B.cs", references: withUnity);
 			// A part file that sorts before another type's file puts the split
 			// type's definition ahead of that type's.
 			const string early = LayoutFolder + "/Widget.Aaa.cs";
@@ -301,6 +342,12 @@ internal static partial class SelfTest
 				moves: mapping.Append(new IlMoves.Move("Game", "M:Behaviour.Make", "M:Game.Core.SceneObjects.Make")).ToList());
 			Check("a member the head still has at its old place", Before(), kept.Replace("Kept() => m_kept;", "Kept() => m_kept; public static object Find(string name) => null;"),
 				After(), baseClient, headClient, same: false, expected: "the head still has it");
+			// Old.Tick used to run Behaviour's static constructor; SceneObjects.Tick runs none.
+			const string initializer = "static Behaviour() { System.Console.WriteLine(1); }";
+			Check("a static member moved away from a type with a static constructor", Before(initializer), kept.Replace("m_kept;\n}", "m_kept;\n" + initializer + "\n}"),
+				After(), baseClient, headClient, same: false, expected: "static constructor");
+			Check("a static member moved to a type with static field initializers", Before(), kept,
+				After(extra: "private static int s_ready = System.Environment.ProcessorCount;"), baseClient, headClient, same: false, expected: "static constructor");
 			Check("the new type's file declares another new type", Before(), kept, After() + "namespace Game.Core { public class Extra { } }\n",
 				baseClient, headClient, same: false,
 				headTable: MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects;Game.Core|Extra"));

@@ -36,7 +36,9 @@ public static class Splitter
 {
 	public sealed record Result(string Original, string Part, List<string> Moved, List<string> MadePartial, List<string> Problems);
 
-	public static Result Split(string text, string file, string typeName, string target, IReadOnlyList<string> selectors)
+	// sibling reads a file of the file's folder by name (null when it does not exist).
+	public static Result Split(string text, string file, string typeName, string target, IReadOnlyList<string> selectors,
+		Func<string, string?>? sibling = null)
 	{
 		var problems = new List<string>();
 		var moved = new List<string>();
@@ -66,6 +68,17 @@ public static class Splitter
 		var part = targetName.Length > outer.Length + 4 && targetName.StartsWith(outer + ".", StringComparison.Ordinal)
 			&& targetName.EndsWith(".cs", StringComparison.Ordinal)
 			? targetName[(outer.Length + 1)..^3] : "";
+		// Unity binds a component or ScriptableObject declared in several files
+		// to the file named after its class; a single file of another name
+		// works only while it is the only one. So the type must have that file
+		// when it is split: the file split from, or one beside it that
+		// declares the type.
+		var primary = Path.GetFileName(file) == outer + ".cs" ? null : sibling?.Invoke(outer + ".cs");
+		if (Path.GetFileName(file) != outer + ".cs" && (primary == null
+			|| !CSharpSyntaxTree.ParseText(primary, new CSharpParseOptions(LanguageVersion.Latest)).GetCompilationUnitRoot()
+				.DescendantNodes().OfType<TypeDeclarationSyntax>().Any(t => FullName(t) == FullName(chain[0]))))
+			problems.Add($"{file}: {outer} is split only from {outer}.cs or beside an {outer}.cs that declares it: Unity binds a component "
+				+ "declared in several files to the file named after its class");
 		if (part.Length == 0 || part.Split('.').Any(p => p.Length == 0 || !p.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')))
 			problems.Add($"{target}: a part file of {outer} is named {outer}.<Part>.cs, so the file named after the type keeps its declaration and sorts beside it");
 		if (root.DescendantTrivia().Any(t => t.IsKind(SyntaxKind.DefineDirectiveTrivia) || t.IsKind(SyntaxKind.UndefDirectiveTrivia)))
