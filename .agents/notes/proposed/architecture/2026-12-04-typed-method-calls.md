@@ -332,6 +332,28 @@ public PressAction Action => m_action;
 1. `LevelComplete` 的四个运行时分支（隐藏关、沙盒、竞速零件、过场）没有在 Play mode 里跑到，只由同一份比较代码覆盖。
 2. 本批按钮没有在 Play mode 里逐个按过；结算界面的“继续”由冒烟测试按（它不是 MethodCaller 按钮），其余只由 `--verify`、namecheck 的 YAML 检查、结算界面的运行时检查和截图覆盖。
 
+## 批次 7（蛋糕赛与每日挑战）
+
+`Prefab/DailyChallengeDialog`（17）、`CakeRaceTutorialBook`（4）、`CakeRaceLocked`（3）、`CakeRaceUnlocked`（3）、`KingsFavoritePopup`（3）、`LeaderboardDialog`（2）、`SeasonEndDialog`（2）这 7 个 prefab 和 `Scene/Scenes/UI/CakeRaceMenu.unity`（5）共 39 个站点，由 `MethodCallerMigration.Apply(7)` 在集成 Editor 里改写（同样的锁、reset、分离检出到代码提交，`Apply` 之前先跑 `Check(7)` 和 `CheckMigrateInMemory(7)`），结果单独成一个提交，没有手改 YAML。39 个站点都得到动作，没有目标为 null 的槽。分批表原来的第 7 批有 76 个站点，按子系统拆成蛋糕赛与每日挑战（本批）和奖励、转盘与过场（第 8 批），其后批次号顺延。
+
+新增动作：`DailyChallengeDialogAction`（`Close = 1`、`OpenChallengeLevel = 2`、`ChangeDays = 3`、`ChangeLootCrate = 4`、`OpenLootCrateShop = 5`，`OpenChallengeLevel` 的 int 参数字段 `m_challengeIndex`）、`CakeRaceMenuAction`（`GoToMainMenu = 1`、`OpenLeaderboardDialog = 2`、`StartRace = 3`）、`CakeRaceTutorialBookAction`（`TurnPageLeft = 1`、`TurnPageRight = 2`）、`CakeRaceUnlockedDialogAction`（`Close = 1`、`TryNow = 2`）、`LeaderboardDialogAction`（`Close = 1`、`OpenCupView = 2`），以及单方法的 `CakeRaceLockedDialogAction`、`KingsFavoriteDialogAction`、`LeaderboardSeasonEndDialogAction`、`KingsFavoriteBubbleAction`、`DailyChallengeRevealAdAction`、`CheatsToggleAction`。复用 `FreeCrateAdRewardAction`。`Kind` 按基线 inventory 的方法数决定，只列这些 family 在基线里出现的方法。
+
+这批验证并修正了什么：
+
+- **存的是基类名、找到的是隐藏方法**：`CakeRaceLocked` 的 3 个按钮和 `KingsFavoritePopup` 的背景按钮存的是 `TextDialog.Close`，`GetComponent("TextDialog")` 找到的是 `CakeRaceLockedDialog`/`KingsFavoriteDialog`，两者都用 `public new void Close()` 隐藏了 `TextDialog.Close`，`PrepareCall` 在组件自己的类型上 `GetMethod`，调的是 `new` 的那个。迁移脚本的映射表原来按存储的 `(component, method)` 只允许一个映射，这里同一对要落到三个动作上（普通 `TextDialog` 仍是 `TextDialogAction`）。现在一对可以有多个映射，脚本在找到组件之后，从组件的实际类型往基类走，取 `m_target` 类型最近的那个映射，与 `--verify` 的 `expected_action` 选法相同；只有一个映射的对照旧，`CheckActionType` 仍然拒绝 `m_target` 放不下组件或调用到不了同一方法的映射。`CakeRaceTutorialBook` 用 `override` 改写 `TutorialBook` 的翻页方法，`--verify` 拒绝通过更上层的 `m_target` 去够声明在下层的方法，所以它有自己的动作；以后 `TutorialBook.prefab` 的批次另加 `TutorialBookAction`。
+- **运行时调用方**：只有 `CakeRaceMenu.OnEnable`。蛋糕赛教程期间（`cake_race_total_wins` < 3）它对排行榜按钮调 `MethodCaller.Reset`，让按钮只抖动不打开排行榜。迁移后 MethodCaller 已空，`Reset` 不再起作用，所以同批改成 `SetAction(null)`：按钮不再调用动作，空 MethodCaller 的 `Call` 在目标为 null 时直接返回，与 `Reset` 后相同。动作组件仍留在按钮的 GameObject 上，只是不再被按钮引用。
+- **运行时检查**：新的 `TestSupport/CakeRaceMenuButtonActionCheck` 把排行榜按钮 GameObject 上迁移写入的那个动作当作“场景存的是什么”（`--verify` 已对照旧数据验证过它），用 `PressActionDispatch` 读出调用，要求它就是菜单的 `OpenLeaderboardDialog`（方法名在检查里用 `nameof` 写明）；在自己的 `MethodCaller` 上照此 `SetMethod`，教程期间再 `Reset`，用 `PressActionDispatch.Compare` 与按钮当前的动作比较。新的 PlayMode 测试 `CakeRaceMenuButtonMatchesItsOldMethodCaller` 用新存档打开蛋糕赛菜单（教程中）检查一次，再把 `ProgressKeys.CakeRaceTotalWins`（新加的键常量，文本与原调用点相同）写成 3 后重新打开检查一次，两个分支都在 Play mode 里走到。CakeRaceMenu 新加了只读属性 `LeaderboardButton` 给检查用。
+- **批次 5 测试支持的收紧**（GPT 对 #382 的 P3）：沙盒选关场景里 `SandboxSkullLevelButton.Start` 抛的 `NullReferenceException` 原来按“通用文本 + 抛出方法”放行，但同一方法里缺 `SandboxSelector`、缺星数文字也抛同样文本的异常。现在只放行第一帧正好是写数量文字那一行（`SandboxSkullLevelButton.cs:85`）的，并要求放行的次数等于场景里已启动、`CountText` 为 null 的骷髅/雕像按钮数。行号写死，改动那个文件时测试会失败并提示更新，宁可误报也不漏放。
+- **场景与 prefab 保存**：7 个 prefab 和 1 个场景与迁移前逐文档比较（按 fileID，结构化解析）：除了 39 个新增动作组件、39 个按钮的 `m_action`/`methodToCall` 和它们 GameObject 组件列表末尾追加的一项之外，只有三类变化：`CakeRaceTutorialBook` 的 1 个空槽按钮写出了默认的 `m_action: {fileID: 0}`，13 个 `AnimationPlayback` 写出了默认的 `m_PlaybackCurves: []`，Unity 按 `[FormerlySerializedAs]` 把 `CakeRaceMenu.unity` 里 `Pig`（5 个）、`KingPig`、`FaceRotation`（6 个）、`LootCrateSlots`、`FreeCrateAdReward`、`Sandbag` 和 `LeaderboardDialog` 里 `VerticalScroller`（2 个）的旧字段名写成新名字；逐个比较，改名前后的值按顺序完全相同。菜单里的 `Pig`/`KingPig`/`Sandbag` 是装饰用的物理对象，它们的数据没有变。
+- 重跑 inventory：active 站点 109 → 70，空槽 374 → 413，不同调用对 63 → 43，已知陈旧参数 4 → 2（`DailyChallengeDialog.ChangeDays`、`LeaderboardDialog.OpenCupView` 各 1 个站点被 `PrepareCall` 丢掉的存储项随迁移消失）；代码里的 `SetMethod` 调用点 26 → 27（`CakeRaceMenuButtonActionCheck` 的 1 处是对照用的）；`--strict` 只剩 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-7.json --base <迁移前提交>` 通过；把蛋糕赛菜单开始按钮的 `m_kind` 临时改成 1 时它报 `m_kind is 1; CakeRaceMenu.StartRace maps to 3`。
+- 测试：`CakeRaceBatchCanBeMigrated`（`CheckPrefabs(7)`）、`MigratingCopiesOfTheCakeRaceBatchLeavesBoundActions`（7 个 prefab）。
+
+截图（离屏 Editor 截图，1920x1080，`--filter` 取蛋糕赛菜单、排行榜（含奖杯和玩家页）、赛季结束、蛋糕赛锁定/解锁、每日挑战和国王最爱弹窗，11 张）：迁移前（批次 6 的提交）截两次、迁移后截一次。迁移前的两次之间已有 4 张超出阈值：`text/cakerace/Leaderboard`（平均差 14.057，排行榜每次运行生成的访客名和分数不同）、`text/leaderboard_player`（0.971）、`text/cakerace/Menu`（0.441）、`text/leaderboard`（0.427）。迁移前与迁移后超出阈值的正是其中的 3 张（14.056、0.467、0.248），第二次迁移前与迁移后也是其中 3 张（0.964、0.561、0.478）。差异图里变化的是排行榜的行内容和蛋糕赛菜单里猪的表情和装饰动画，按钮、面板和文字没有差异；其余 7 张（每日挑战、国王最爱、赛季结束、锁定/解锁、奖杯页、`ui/cake_race_menu`）三次之间都在阈值内。所以这些差异是截图本身的噪声，不是迁移引起的。PlayMode 冒烟测试程序集（17 个测试，含新的 `CakeRaceMenuButtonMatchesItsOldMethodCaller` 和收紧过滤后的 `SelectionButtonsMatchTheirOldSetMethodCalls`，沙盒选关放行 4 条已知异常）在集成 Editor 里迁移后的提交上全部通过。
+
+还剩什么（在前几批的清单之外）：
+
+1. 本批按钮没有在 Play mode 里逐个按过；排行榜按钮由运行时检查在教程中和教程后比较，其余只由 `--verify`、namecheck 的 YAML 检查和截图覆盖。
+
 ## 未决问题
 
 - `LootWheel_Baked.prefab` 没有被任何场景或 Prefab 引用（只有 bake Editor 常量和注释提到它），但它的两个 active 目标组件缺失。迁移前要么补上组件，要么单独删掉这个试点；不要把它算进正常批次。
