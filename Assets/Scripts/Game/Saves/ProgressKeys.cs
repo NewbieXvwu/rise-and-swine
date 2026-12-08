@@ -48,8 +48,64 @@
 		public const string TimeOffset = "TimeOffset";
 		// The ids of TimeManager's timers, comma separated.
 		public const string TimerIds = "TimerIds";
+		public const string TutorialPromotionCount = "Tutorial_Promotion_Count";
+		public const string MechanicPromotionCount = "Mechanic_Promotion_Count";
+		public const string LastMechanicPromotionTime = "Last_Mechanic_Promotion_Time_Binary";
+		// The scene whose lights a replay restores (GameManager).
+		public const string ReplayLevel = "REPLAY_LEVEL";
+		public const string CakeRaceUnlockShown = "CakeRaceUnlockShown";
+		public const string CakeRaceStartTutorialShown = "CakeRaceStartTutorialShown";
+		public const string LootCrateTutorialShown = "LootCrateTutorialShown";
+		// Misspelt in the original game.
+		public const string BeginOpeningTutorialShown = "BeginOpeninTutorialShown";
+		public const string LeaderboardOpened = "leaderboard_opened";
+		public const string CakeRaceTotalWins = "cake_race_total_wins";
+		public const string CakeRaceTotalLosses = "cake_race_total_losses";
+		public const string CakeRaceCurrentWeek = "cake_race_current_week";
+		public const string CakeRaceCurrentCup = "cake_race_current_cup";
+		public const string CakeRaceShowCupAnimation = "cake_race_show_cup_animation";
+		// The week the personal bests belong to.
+		public const string CakeRacePersonalBestWeek = "cake_race_pb_week";
+		public const string CakeRaceWeekWinsWeek = "cake_race_week_wins_week";
+		public const string CakeRaceWeekWins = "cake_race_week_wins";
+		public const string CakeRaceRewardedWeek = "cake_race_rewarded_week";
+		public const string CakeRaceRewardCup = "cake_race_reward_cup";
+		public const string CakeRaceCoinsWon = "cake_race_coins_won";
+		public const string CakeRaceGoldTrophiesWon = "cake_race_gold_trophies_won";
+		public const string CakeRaceSilverTrophiesWon = "cake_race_silver_trophies_won";
+		public const string CakeRaceBronzeTrophiesWon = "cake_race_bronze_trophies_won";
+		public const string CakeRaceHighestRank = "cake_race_highest_rank";
+		public const string CakeRaceFirstDay = "cake_race_first_day";
+		public const string CakeRaceLastPlayed = "cake_race_last_played";
+		public const string CakeRaceDaysPlayed = "cake_race_days_played";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
+
+		// Set once the level has offered the tutorial book, or the mechanic.
+		// The mechanic's key has a space where the tutorial's has an underscore.
+		public static string LevelTutorialPromoted(string levelName) => string.Format("{0}_{1}", "Tutorial_Promotion_Count", levelName);
+
+		public static string LevelMechanicPromoted(string levelName) => string.Format("{0} {1}", "Mechanic_Promotion_Count", levelName);
+
+		public static string AutoBuildAvailable(string levelName) => levelName + "_autobuild_available";
+
+		// The contraption slot a level last loaded (SchematicButton), kept apart
+		// for cake races.
+		public static string LastLoadedContraptionSlot(string levelName) => string.Format("{0}_LastLoadedContraptionSlotIndex", levelName);
+
+		public static string CakeRaceLastLoadedContraptionSlot(string levelName) => string.Format("cr_{0}_LastLoadedContraptionSlotIndex", levelName);
+
+		// Not a key by itself: the season part of CakeRaceSeasonWins and
+		// CakeRaceSeasonLosses (CakeRaceMode.GetCurrentSeasonID).
+		public static string CakeRaceSeasonId(int week, int year) => string.Format("{0:0000}_{1:0000}", week, year);
+
+		// A cake race season's wins and losses, by CakeRaceSeasonId.
+		public static string CakeRaceSeasonWins(string seasonId) => string.Format("Season_{0}_wins", seasonId);
+
+		public static string CakeRaceSeasonLosses(string seasonId) => string.Format("Season_{0}_losses", seasonId);
+
+		// The replay of a weekly track's personal best.
+		public static string CakeRacePersonalBestReplay(int trackIndex) => string.Format("cake_race_track_{0}_pb_replay", trackIndex);
 
 		// The stars of a level, and the star boxes collected in a sandbox.
 		public static string LevelStars(string levelName) => levelName + "_stars";
