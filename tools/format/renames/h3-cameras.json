@@ -1,0 +1,9 @@
+[
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.IngameCamera.currentPos", "new": "m_currentPosition"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.IngameCamera.panPosition", "new": "m_panPosition"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.IngameCamera.isPanning", "new": "m_isPanning"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.IngameCamera.currentFOV", "new": "m_currentFov"},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.CameraPreview.CameraControlPoint.zoom", "new": "Zoom", "formerlySerializedAs": true, "levelDataName": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.CameraPreview.CameraControlPoint.easing", "new": "Easing", "formerlySerializedAs": true, "levelDataName": true},
+  {"assembly": "Assembly-CSharp", "member": "F:RiseAndSwine.Cameras.ExportAction.forceEnd", "new": "m_forceEnd", "formerlySerializedAs": true, "levelDataName": true}
+]
