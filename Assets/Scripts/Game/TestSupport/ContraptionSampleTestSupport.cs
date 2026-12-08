@@ -453,6 +453,13 @@ namespace RiseAndSwine.TestSupport
 					manager.BuildPart(unit, prefab.GetComponent<BasePart>());
 				}
 				yield return null;
+				// The started contraption copies the blueprint's parts, serialized
+				// state included, and some of that state is only settled by the
+				// blueprint's first physics step: Bellows.FixedUpdate clears the
+				// m_enabled its prefab stores. Whether that step falls in the frame
+				// above depends on frame timing, so wait for one explicitly, as a
+				// player always has before pressing play.
+				yield return new WaitForFixedUpdate();
 
 				Contraption proto = manager.ContraptionProto;
 				var built = new List<BasePart>(proto.Parts);
