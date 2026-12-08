@@ -236,5 +236,31 @@ class GitPathsTest(unittest.TestCase):
                 compare_il.ROOT = old
 
 
+class ResolveStackedTest(unittest.TestCase):
+    DAG = ["Assets/Scripts/Game/Construction/Contraption.cs", "Assets/Scripts/Game/Menus/GadgetButton.cs"]
+
+    def test_base_part_files_the_snapshot_lacks(self):
+        base = self.DAG + ["Assets/Scripts/Game/Construction/Contraption.Parts.cs", "Assets/Scripts/Game/Construction/Contraption.Boosts.cs"]
+        extras, problems = compare_il.resolve_stacked(self.DAG, base, FOLDERS)
+        self.assertEqual(problems, [])
+        self.assertEqual(extras, {"RiseAndSwine.Game": ["Assets/Scripts/Game/Construction/Contraption.Boosts.cs",
+                                                        "Assets/Scripts/Game/Construction/Contraption.Parts.cs"]})
+
+    def test_base_that_is_the_snapshot(self):
+        self.assertEqual(compare_il.resolve_stacked(self.DAG, self.DAG, FOLDERS), ({}, []))
+
+    def test_base_file_that_is_not_a_part(self):
+        _, problems = compare_il.resolve_stacked(self.DAG, self.DAG + ["Assets/Scripts/Game/Construction/Gadget.cs"], FOLDERS)
+        self.assertIn("not a part file", problems[0])
+
+    def test_part_of_a_type_the_snapshot_does_not_compile(self):
+        _, problems = compare_il.resolve_stacked(self.DAG, self.DAG + ["Assets/Scripts/Game/Construction/Widget.Parts.cs"], FOLDERS)
+        self.assertIn("no Assets/Scripts/Game/Construction/Widget.cs", problems[0])
+
+    def test_snapshot_file_the_base_lacks(self):
+        _, problems = compare_il.resolve_stacked(self.DAG, self.DAG[:1], FOLDERS)
+        self.assertIn("which the base does not have", problems[0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -61,7 +61,13 @@ With --partial-split (a class split into partial files, H3g) or
 added that way without --added, and SourceProof compares the builds as a
 layout change (IlLayout, IlMoves). A layout change only adds files: a head
 that deletes a C# file, changes or deletes a script's .meta, or gives a new
-script .meta an execution order, is refused.
+script .meta an execution order, is refused. The base of a layout change may
+be a slice stacked on another split that has not merged yet: C# files the
+base has and the snapshot's DAG does not list are compiled on both sides, each
+into the assembly Unity compiles it into (the same inference), as long as
+each is a part file of a type the DAG compiles; any other file the DAG lacks,
+or a file the DAG lists that the base lacks, means the snapshot is from
+another revision, and is refused.
 
 The compile plan is the snapshot's: its response files, and the asmdefs of
 the base for which assemblies a player includes (with Unity's `||` define
@@ -453,6 +459,51 @@ def check_compile_inputs(snapshot, base, head):
                      "compile plan would not show it. Make a snapshot of that revision.")
 
 
+def resolve_stacked(dag_sources, base_files, folders):
+    """(assembly -> [path], problems) for a layout change's base that the snapshot does not compile as it is.
+
+    A slice stacked on another split that has not merged yet has a base with
+    part files the snapshot's DAG does not list (dag_sources: every source
+    file the DAG's response files list; base_files: the base's C# files under
+    Assets). Each such file is compiled into the assembly Unity compiles it
+    into (unity_assembly, folders of the base), on both sides. Only a part
+    file is accepted: `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG
+    compiles. Any other file the DAG lacks, or a file the DAG lists that the
+    base lacks, means the snapshot is from another revision, which is
+    refused."""
+    problems = [f"the compile-input snapshot compiles {path}, which the base does not have: it is from another revision"
+                for path in sorted(set(dag_sources) - set(base_files))]
+    extras = {}
+    for path in sorted(set(base_files) - set(dag_sources)):
+        name = os.path.basename(path)
+        primary = f"{os.path.dirname(path)}/{name.split('.')[0]}.cs"
+        if name.count(".") < 2 or primary not in dag_sources:
+            problems.append(f"the compile-input snapshot does not compile {path}, which is not a part file of a type it compiles "
+                            f"(no {primary}): it is from another revision")
+            continue
+        extras.setdefault(unity_assembly(path, folders), []).append(path)
+    return extras, problems
+
+
+def stacked_base(base, unity_project, dag):
+    """resolve_stacked for the base revision, exiting on its problems."""
+    sources = {a for name in csc_nodes(unity_project, dag) for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
+    files = [p for p in tree_files(base) if p.endswith(".cs") and not unity_ignores(p)]
+    extras, problems = resolve_stacked(sources, files, asmdef_folders(base))
+    if problems:
+        sys.exit("compare_il.py: " + "; ".join(problems))
+    return extras
+
+
+def joined(*mappings):
+    """The union of assembly -> [path] mappings, each list sorted."""
+    result = {}
+    for mapping in mappings:
+        for name, paths in mapping.items():
+            result[name] = sorted(set(result.get(name, [])) | set(paths))
+    return result
+
+
 def check_snapshot(snapshot, revs, moves=None, added=()):
     """Explain a stale snapshot before csc fails with a wall of missing types."""
     if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
@@ -663,15 +714,20 @@ def main():
         sys.exit("compare_il.py: --partial-split and --member-moves are proofs of their own")
     moves = load_moves(args.namespace_map)
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
-    added = new_files(args.base, args.head, args.added, layout_change, dag_owners(unity_project, args.dag))
-    added_paths = {path for paths in added.values() for path in paths}
+    owners = dag_owners(unity_project, args.dag)
+    added = new_files(args.base, args.head, args.added, layout_change, owners)
+    # A layout change stacked on another split that has not merged: the base's
+    # part files the snapshot lacks are compiled on both sides.
+    stacked = stacked_base(args.base, unity_project, args.dag) if layout_change else {}
+    head_extra = joined(stacked, added)
+    added_paths = {path for paths in head_extra.values() for path in paths}
     check_compile_inputs(unity_project, args.base, args.head)
     if not args.unity_project:
         check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
     jobs = plan(unity_project, args.dag, players, moves, added_paths, args.base, (args.base, args.head))
-    unknown = sorted(set(added) - {job[1] for job in jobs})
+    unknown = sorted(set(head_extra) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
     dotnet = find_dotnet()
@@ -680,6 +736,8 @@ def main():
     # The --paths methods are the game's, whatever its assembly is called.
     game = game_name({job[1] for job in jobs})
     print_symbols(jobs, dotnet, game, moves, added_paths)
+    for name, files in sorted(stacked.items()):
+        print(f"In the base but not in the snapshot (a stacked split), compiled into {name} on both sides: {', '.join(files)}")
     for name, files in sorted(added.items()):
         print(f"New in the head, compiled into {name}: {', '.join(files)}")
     tree = os.path.join(work, "tree")
@@ -687,7 +745,7 @@ def main():
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
         build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None,
-              added if side == "head" else None)
+              head_extra if side == "head" else stacked)
     shutil.rmtree(tree)
 
     failed = 0
