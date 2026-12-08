@@ -8,7 +8,7 @@ namespace RiseAndSwine.Ui
 	[ExecuteInEditMode]
 	public class Sprite : MonoBehaviour, SpriteMeshGenerator
 	{
-		public Renderer renderer
+		public Renderer Renderer
 		{
 			get
 			{
@@ -110,7 +110,7 @@ namespace RiseAndSwine.Ui
 
 		public void SelectSprite(SpriteData data, bool forceResetMesh = false)
 		{
-			m_id = data.id;
+			m_id = data.Id;
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 			int spriteWidth = (int)(m_scaleX * (float)data.width);
 			int spriteHeight = (int)(m_scaleY * (float)data.height);

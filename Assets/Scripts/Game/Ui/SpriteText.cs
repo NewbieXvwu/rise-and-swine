@@ -13,13 +13,13 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				return text;
+				return m_text;
 			}
 			set
 			{
-				if (value != text)
+				if (value != m_text)
 				{
-					text = value;
+					m_text = value;
 					BuildMesh();
 				}
 			}
@@ -34,13 +34,13 @@ namespace RiseAndSwine.Ui
 
 		private Vector2 GetSize()
 		{
-			int characterCount = text.Length;
+			int characterCount = m_text.Length;
 			float maxHeight = 0f;
 			float totalWidth = 0f;
 			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
-				char character = text[i];
+				char character = m_text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
 				SpriteData spriteData = symbol.SpriteData;
 				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.width * 0.026041666f;
@@ -56,7 +56,7 @@ namespace RiseAndSwine.Ui
 
 		public void BuildMesh()
 		{
-			int characterCount = text.Length;
+			int characterCount = m_text.Length;
 			Vector2 textSize = GetSize();
 			Vector3[] vertices = new Vector3[4 * characterCount];
 			Vector2[] uvs = new Vector2[4 * characterCount];
@@ -70,7 +70,7 @@ namespace RiseAndSwine.Ui
 			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
-				char character = text[i];
+				char character = m_text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
 				SpriteData spriteData = symbol.SpriteData;
 				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.width * 0.026041666f;
@@ -139,8 +139,9 @@ namespace RiseAndSwine.Ui
 
 		public SpriteFont m_font;
 
+		[FormerlySerializedAs("text")]
 		[SerializeField]
-		private string text;
+		private string m_text;
 
 		[FormerlySerializedAs("vAlign")]
 		public VerticalAlignment m_verticalAlignment;

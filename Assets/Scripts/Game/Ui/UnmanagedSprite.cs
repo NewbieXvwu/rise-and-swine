@@ -7,7 +7,7 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(MeshFilter))]
 	public class UnmanagedSprite : MonoBehaviour
 	{
-		public Renderer renderer
+		public Renderer Renderer
 		{
 			get
 			{

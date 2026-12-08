@@ -37,7 +37,7 @@ namespace RiseAndSwine.Ui
 			}
 			foreach (SpriteIcon spriteIcon in icons)
 			{
-				if (spriteIcon.tag.Equals(tag))
+				if (spriteIcon.Tag.Equals(tag))
 				{
 					return spriteIcon;
 				}
@@ -52,7 +52,7 @@ namespace RiseAndSwine.Ui
 				m_iconTags = new List<string>();
 				foreach (SpriteIcon spriteIcon in icons)
 				{
-					m_iconTags.Add(spriteIcon.tag);
+					m_iconTags.Add(spriteIcon.Tag);
 				}
 			}
 			return m_iconTags;
@@ -77,13 +77,14 @@ namespace RiseAndSwine.Ui
 		{
 			public SpriteIcon()
 			{
-				tag = string.Empty;
+				Tag = string.Empty;
 				SpriteId = string.Empty;
 				IconScale = 1f;
 				AtlasReference = null;
 			}
 
-			public string tag;
+			[FormerlySerializedAs("tag")]
+			public string Tag;
 
 			[FormerlySerializedAs("spriteId")]
 			public string SpriteId;

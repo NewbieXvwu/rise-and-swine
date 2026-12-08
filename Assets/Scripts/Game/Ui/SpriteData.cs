@@ -6,10 +6,10 @@ namespace RiseAndSwine.Ui
 	{
 		public SpriteData(string id, string name, string materialId, Material material, int selectionX, int selectionY, int selectionWidth, int selectionHeight, int pivotX, int pivotY, int UVx, int UVy, int width, int height, int subdivisions, int opaqueBorderPixels, string atlasMaterialPath, Rect uv)
 		{
-			this.id = id;
-			this.name = name;
+			Id = id;
+			Name = name;
 			this.MaterialId = materialId;
-			this.material = material;
+			Material = material;
 			this.SelectionX = selectionX;
 			this.SelectionY = selectionY;
 			this.SelectionWidth = selectionWidth;
@@ -26,13 +26,13 @@ namespace RiseAndSwine.Ui
 			this.uv = uv;
 		}
 
-		public string id;
+		public string Id;
 
-		public string name;
+		public string Name;
 
 		public string MaterialId;
 
-		public Material material;
+		public Material Material;
 
 		public int SelectionX;
 

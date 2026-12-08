@@ -80,21 +80,21 @@ public static class WorldTextIconBuilder
 			uint index = 0;
 			foreach (SpriteIconData.SpriteIcon icon in group)
 			{
-				SpriteData sprite = sprites.FirstOrDefault(s => s.id == icon.SpriteId);
+				SpriteData sprite = sprites.FirstOrDefault(s => s.Id == icon.SpriteId);
 				if (sprite == null)
 				{
-					throw new InvalidOperationException("The icon " + icon.tag + " names the sprite " + icon.SpriteId + ", which the sprite database does not have");
+					throw new InvalidOperationException("The icon " + icon.Tag + " names the sprite " + icon.SpriteId + ", which the sprite database does not have");
 				}
 				Rect uv = sprite.uv;
-				var rect = new GlyphRect(Pixel(uv.x * texture.width, icon.tag), Pixel(uv.y * texture.height, icon.tag), Pixel(uv.width * texture.width, icon.tag), Pixel(uv.height * texture.height, icon.tag));
+				var rect = new GlyphRect(Pixel(uv.x * texture.width, icon.Tag), Pixel(uv.y * texture.height, icon.Tag), Pixel(uv.width * texture.width, icon.Tag), Pixel(uv.height * texture.height, icon.Tag));
 				float height = Mathf.FloorToInt(icon.IconScale * LegacyFontSize);
 				// The quad's tag carried the region with three decimals.
 				Rect quad = TextMeshSpriteIcons.QuadUv(uv);
 				float width = height * quad.width / quad.height;
 				var glyph = new TMP_SpriteGlyph(index, new GlyphMetrics(width, height, 0f, height, width), rect, 1f, 0);
 				asset.spriteGlyphTable.Add(glyph);
-				asset.spriteCharacterTable.Add(new TMP_SpriteCharacter(0xE000 + index, asset, glyph) { name = icon.tag });
-				report.AppendLine(string.Format("  {0}: {1} {2}x{3} px at ({4}, {5}) of {6}", asset.name, icon.tag, rect.width, rect.height, rect.x, rect.y, texture.name));
+				asset.spriteCharacterTable.Add(new TMP_SpriteCharacter(0xE000 + index, asset, glyph) { name = icon.Tag });
+				report.AppendLine(string.Format("  {0}: {1} {2}x{3} px at ({4}, {5}) of {6}", asset.name, icon.Tag, rect.width, rect.height, rect.x, rect.y, texture.name));
 				index++;
 			}
 			asset.UpdateLookupTables();
