@@ -14,6 +14,31 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateSlot : WPFMonoBehaviour
 	{
+		// The accessible crate is drawn larger; an inaccessible one sits
+		// slightly higher.
+		private const float AccessibleCrateScale = 1.2f;
+
+		private const float InaccessibleCrateOffset = 0.1f;
+
+		// Text wrap widths for Latin and Kanji text, in characters.
+		private const int LatinWrapWidth = 8;
+
+		private const int KanjiWrapWidth = 4;
+
+		// The countdown labels refresh once a minute.
+		private const float LabelRefreshInterval = 60f;
+
+		private const float SecondsPerHour = 3600f;
+
+		private const float SecondsPerMinute = 60f;
+
+		// Fallback hourly rate and the price clamp for the snout-coin unlock.
+		private const int FallbackHourlyRate = 15;
+
+		private const float MinimumSnoutPrice = 2f;
+
+		private const float MaximumSnoutPrice = 9999f;
+
 		private void FindComponents()
 		{
 			if (m_areComponentsSet)
@@ -76,8 +101,8 @@ namespace RiseAndSwine.Rewards
 			m_lockIcon.enabled = (state == LootCrateSlot.State.Inactive);
 			m_clockIcon.enabled = (state == LootCrateSlot.State.Locked);
 			bool isAccessible = state == LootCrateSlot.State.Unlocked || state == LootCrateSlot.State.Inactive;
-			m_crateHolder.transform.localScale = Vector3.one * ((!isAccessible) ? 1f : 1.2f);
-			m_crateHolder.transform.localPosition = Vector3.up * ((!isAccessible) ? 0.1f : 0f);
+			m_crateHolder.transform.localScale = Vector3.one * ((!isAccessible) ? 1f : AccessibleCrateScale);
+			m_crateHolder.transform.localPosition = Vector3.up * ((!isAccessible) ? InaccessibleCrateOffset : 0f);
 			if (m_crateType != LootCrateType.None && m_crateHolder.childCount == 0 && state != LootCrateSlot.State.Empty)
 			{
 				GameObject crateObject = Instantiate<GameObject>(LootCrateSlots.GetCratePrefab(m_crateType));
@@ -101,7 +126,7 @@ namespace RiseAndSwine.Rewards
 			{
 				Localizer.LocaleParameters locale = Singleton<Localizer>.Instance.Resolve(m_openNowLocalization, null);
 				TextMeshHelper.UpdateTextMeshes(m_activeInfoLabels, locale.translation, false);
-				TextMeshHelper.Wrap(m_activeInfoLabels, (!TextMeshHelper.UsesKanjiCharacters()) ? 8 : 4);
+				TextMeshHelper.Wrap(m_activeInfoLabels, (!TextMeshHelper.UsesKanjiCharacters()) ? LatinWrapWidth : KanjiWrapWidth);
 			}
 			else
 			{
@@ -114,7 +139,7 @@ namespace RiseAndSwine.Rewards
 		{
 			if (m_nextLabelUpdateTime <= Time.realtimeSinceStartup)
 			{
-				m_nextLabelUpdateTime = Time.realtimeSinceStartup + 60f;
+				m_nextLabelUpdateTime = Time.realtimeSinceStartup + LabelRefreshInterval;
 				UpdateLabels();
 			}
 		}
@@ -137,9 +162,9 @@ namespace RiseAndSwine.Rewards
 
 		public static string GetFormattedTimeFromSeconds(int timeLeft)
 		{
-			int hours = Mathf.FloorToInt((float)timeLeft / 3600f);
-			int minutes = Mathf.FloorToInt((float)timeLeft % 3600f / 60f);
-			int seconds = Mathf.FloorToInt((float)timeLeft % 60f);
+			int hours = Mathf.FloorToInt((float)timeLeft / SecondsPerHour);
+			int minutes = Mathf.FloorToInt((float)timeLeft % SecondsPerHour / SecondsPerMinute);
+			int seconds = Mathf.FloorToInt((float)timeLeft % SecondsPerMinute);
 			string formatted = string.Empty;
 			if (hours > 0 && minutes > 0)
 			{
@@ -297,9 +322,9 @@ namespace RiseAndSwine.Rewards
 			}
 			if (hourlyRate <= 0)
 			{
-				hourlyRate = 15;
+				hourlyRate = FallbackHourlyRate;
 			}
-			return (int)Mathf.Clamp((float)hourlyRate * (timeLeft / 3600f), 2f, 9999f);
+			return (int)Mathf.Clamp((float)hourlyRate * (timeLeft / SecondsPerHour), MinimumSnoutPrice, MaximumSnoutPrice);
 		}
 
 		public void OnSlotPressed()

@@ -10,6 +10,23 @@ namespace RiseAndSwine.Menus
 {
 	public class RaceTimeCounter : WPFMonoBehaviour
 	{
+		// Keep the clock just below an hour so the minute field does not roll
+		// over from 59 to 00.
+		private const float MaximumDisplayedTime = 3599.999f;
+
+		// The target label uses a slightly lower cap so 59:59.99 still fits.
+		private const float MaximumTargetTime = 3599.99f;
+
+		private const float MillisecondsPerSecond = 1000f;
+
+		// One hundredth of a second is ten milliseconds.
+		private const int MillisecondsPerHundredth = 10;
+
+		private const int SecondsPerMinute = 60;
+
+		// The three time-limit colors: gold, silver and bronze.
+		private const int TimeLimitColorCount = 3;
+
 		private void Awake()
 		{
 			EventManager.Connect(new EventManager.OnEvent<GameStateChanged>(ReceiveGameStateChangeEvent));
@@ -31,11 +48,11 @@ namespace RiseAndSwine.Menus
 
 		public static string FormatTime(float time)
 		{
-			time = ((time <= 3599.999f) ? time : 3599.999f);
+			time = ((time <= MaximumDisplayedTime) ? time : MaximumDisplayedTime);
 			int totalSeconds = (int)time;
-			int hundredths = (int)((time - (float)totalSeconds) * 1000f) / 10;
-			int minutes = totalSeconds / 60;
-			totalSeconds -= minutes * 60;
+			int hundredths = (int)((time - (float)totalSeconds) * MillisecondsPerSecond) / MillisecondsPerHundredth;
+			int minutes = totalSeconds / SecondsPerMinute;
+			totalSeconds -= minutes * SecondsPerMinute;
 			return string.Concat(new string[]
 			{
 				minutes.ToString("D2"),
@@ -63,13 +80,13 @@ namespace RiseAndSwine.Menus
 			if (targetSeconds != m_currentTargetTime)
 			{
 				m_currentTargetTime = targetSeconds;
-				targetSeconds = Mathf.Min(targetSeconds, 3599.99f);
+				targetSeconds = Mathf.Min(targetSeconds, MaximumTargetTime);
 				WorldText.SetMaterialColor(targetTimeText, m_colors[colorIndex]);
 				TimeSpan targetTimeSpan = TimeSpan.FromSeconds((double)targetSeconds);
 				string targetLabel;
 				if (targetSeconds >= 0f)
 				{
-					targetLabel = string.Format("{0:D2}:{1:D2}:{2:D2}", targetTimeSpan.Minutes, targetTimeSpan.Seconds, targetTimeSpan.Milliseconds / 10);
+					targetLabel = string.Format("{0:D2}:{1:D2}:{2:D2}", targetTimeSpan.Minutes, targetTimeSpan.Seconds, targetTimeSpan.Milliseconds / MillisecondsPerHundredth);
 				}
 				else
 				{
@@ -126,7 +143,7 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		public Color[] m_colors = new Color[3];
+		public Color[] m_colors = new Color[TimeLimitColorCount];
 
 		private GameObject timeCounter;
 
