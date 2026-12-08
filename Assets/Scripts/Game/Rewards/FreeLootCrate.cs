@@ -15,7 +15,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetInt("FreeShopCrateWood", 0, GameProgress.Location.Local, null) > 0;
+				return GameProgress.GetInt(ProgressKeys.FreeShopCrateWood, 0, GameProgress.Location.Local, null) > 0;
 			}
 		}
 

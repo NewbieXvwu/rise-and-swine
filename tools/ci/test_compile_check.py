@@ -137,5 +137,81 @@ class AsmdefReferenceTests(unittest.TestCase):
         self.assertEqual(jobs["Tests"].deps, ["Runtime", "Other"])
 
 
+class GameAssemblyTests(unittest.TestCase):
+    """The DAGs and the player template follow the game's assembly across the H4d split."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rs-compile-check-test-"))
+        self.addCleanup(shutil.rmtree, self.root)
+
+    def rsp(self, dag, name, mtime, editor=True):
+        path = self.root / "Library" / "Bee" / "artifacts" / f"{dag}.dag" / f"{name}.rsp"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        defines = "-define:UNITY_6000\n" + ("-define:UNITY_EDITOR\n" if editor else "")
+        path.write_text(f'-out:"Library/Bee/artifacts/{dag}.dag/{name}.dll"\n{defines}"Assets/{name}.cs"\n', encoding="utf-8")
+        os.utime(path, (mtime, mtime))
+        return path
+
+    def test_before_the_split(self):
+        editor = self.rsp("editor", "Assembly-CSharp", 100)
+        self.rsp("player", "Assembly-CSharp", 50, editor=False)
+        self.assertEqual(compile_check.game_rsp(editor.parent), editor)
+        self.assertEqual(compile_check.find_dags(self.root), (editor.parent, self.root / "Library/Bee/artifacts/player.dag"))
+
+    def test_after_the_split_the_stale_response_file_loses(self):
+        self.rsp("editor", "Assembly-CSharp", 100)
+        game = self.rsp("editor", "RiseAndSwine.Game", 200)
+        self.assertEqual(compile_check.game_rsp(game.parent), game)
+        rsps = compile_check.load_rsps(game.parent)
+        self.assertEqual(compile_check.game_template(rsps).name, "RiseAndSwine.Game")
+
+    def test_back_before_the_split_the_old_one_wins_again(self):
+        # A check of an older tree after the split: Unity compiled
+        # Assembly-CSharp last, and RiseAndSwine.Game's file is the stale one.
+        self.rsp("editor", "RiseAndSwine.Game", 200)
+        old = self.rsp("editor", "Assembly-CSharp", 300)
+        self.assertEqual(compile_check.game_rsp(old.parent), old)
+
+    def inputdata(self, dag, *names):
+        path = self.root / "Library" / "Bee" / f"{dag}-inputdata.json"
+        data = {"ScriptCompilationBuildProgram.Data.ScriptCompilationData": {"Assemblies": [{"Name": name} for name in names]}}
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_the_input_data_decides_over_modification_times(self):
+        # Bee rewrites a response file only when its text changes: back on a
+        # tree it had compiled before, the current file can be the older one.
+        game = self.rsp("editor", "RiseAndSwine.Game", 100)
+        stale = self.rsp("editor", "Assembly-CSharp", 200)
+        self.inputdata("editor", "RiseAndSwine.Game", "RiseAndSwine.Messages")
+        self.assertEqual(compile_check.game_rsp(game.parent), game)
+        self.assertEqual(compile_check.game_template(compile_check.load_rsps(game.parent)).name, "RiseAndSwine.Game")
+        self.inputdata("editor", "Assembly-CSharp", "Assembly-CSharp-Editor")
+        self.assertEqual(compile_check.game_rsp(game.parent), stale)
+
+    def test_unreadable_input_data_fails(self):
+        game = self.rsp("editor", "RiseAndSwine.Game", 100)
+        self.rsp("editor", "Assembly-CSharp", 200)
+        (self.root / "Library" / "Bee" / "editor-inputdata.json").write_text('{"Assemblies": []}', encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            compile_check.game_rsp(game.parent)
+
+    def test_no_game_response_file_is_no_dag(self):
+        self.rsp("editor", "RiseAndSwine.Messages", 100)
+        self.assertEqual(compile_check.find_dags(self.root), (None, None))
+
+    def test_player_template_from_a_player_dag_before_the_split(self):
+        # The integration Library's player DAG is older than the split: the
+        # player template falls back to its Assembly-CSharp response file.
+        game = self.rsp("editor", "RiseAndSwine.Game", 200)
+        self.rsp("player", "Assembly-CSharp", 50, editor=False)
+        editor_rsps = compile_check.load_rsps(game.parent)
+        sources = {"RiseAndSwine.Game": ["Assets/RiseAndSwine.Game.cs"]}
+        asmdefs = {"RiseAndSwine.Game": {"name": "RiseAndSwine.Game"}}
+        jobs = compile_check.plan_player(self.root, editor_rsps, self.root / "Library/Bee/artifacts/player.dag", sources, asmdefs, {}, self.root / "scratch")
+        self.assertEqual([job.name for job in jobs], ["RiseAndSwine.Game"])
+        self.assertNotIn("-define:UNITY_EDITOR", jobs[0].lines)
+        self.assertIn("-define:ENABLE_IL2CPP", jobs[0].lines)
+
+
 if __name__ == "__main__":
     unittest.main()
