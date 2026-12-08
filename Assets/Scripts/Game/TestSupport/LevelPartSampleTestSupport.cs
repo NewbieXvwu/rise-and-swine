@@ -548,7 +548,9 @@ namespace RiseAndSwine.TestSupport
 
 			// Each menu contraption from the same seed: the part, skin and cell of
 			// every part it built, the Random state after it was built and
-			// started, and which parts its remove timer changed.
+			// started, and which parts its remove timer changed. What the remove
+			// timer draws from Random differs from run to run on the same code
+			// (the balloon contraption), so the state after it is not recorded.
 			private static IEnumerator RecordMenuContraptions(StringBuilder sample)
 			{
 				MenuContraptionManager menu = UnityEngine.Object.FindAnyObjectByType<MenuContraptionManager>();
@@ -584,7 +586,7 @@ namespace RiseAndSwine.TestSupport
 					string[] after = States(contraption, parts);
 					sample.Append("removed: ").Append(List(Enumerable.Range(0, parts.Count).Where(index => after[index] != before[index])
 						.Select(index => Number(index) + " " + before[index] + ">" + after[index])))
-						.Append("; random ").Append(RandomState()).Append('\n');
+						.Append('\n');
 					UnityEngine.Object.Destroy(contraption.gameObject);
 					UnityEngine.Object.Destroy(controllerObject);
 					yield return null;
