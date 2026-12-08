@@ -1140,9 +1140,11 @@ namespace RiseAndSwine.EditorTools
 					{
 						values[i] = Enum.Parse(type, text);
 					}
-					catch (ArgumentException)
+					catch (Exception parseError) when (parseError is ArgumentException || parseError is OverflowException)
 					{
-						error = "stored parameter " + i + " is \"" + text + "\", which Enum.Parse cannot read as a " + type.FullName;
+						// A name it does not know, or a number outside the
+						// underlying type: the old call threw.
+						error = "stored parameter " + i + " is \"" + text + "\", which Enum.Parse cannot read as a " + type.FullName + " (" + parseError.GetType().Name + ")";
 						return null;
 					}
 					if (Enum.GetUnderlyingType(type) != typeof(int))

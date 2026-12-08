@@ -39,7 +39,7 @@ namespace RiseAndSwine.Menus
 					{
 						return;
 					}
-					GameProgress.SetInt("Workshop_Tutorial", 1, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.WorkshopTutorial, 1, GameProgress.Location.Local);
 					SwitchMode(WorkshopTutorial.Mode.ScrapInsert);
 					break;
 				case WorkshopMenu.CraftingMachineAction.AddScrap:
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Menus
 					{
 						return;
 					}
-					GameProgress.SetInt("Workshop_Tutorial", 2, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.WorkshopTutorial, 2, GameProgress.Location.Local);
 					SwitchMode(WorkshopTutorial.Mode.StartMachine);
 					break;
 				case WorkshopMenu.CraftingMachineAction.CraftPart:
@@ -55,7 +55,7 @@ namespace RiseAndSwine.Menus
 					{
 						return;
 					}
-					GameProgress.SetInt("Workshop_Tutorial", 3, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.WorkshopTutorial, 3, GameProgress.Location.Local);
 					SwitchMode(WorkshopTutorial.Mode.Finished);
 					break;
 			}
@@ -68,8 +68,8 @@ namespace RiseAndSwine.Menus
 
 		private void OnPopupWatched()
 		{
-			GameProgress.SetBool("Workshop_Visited", true, GameProgress.Location.Local);
-			GameProgress.SetInt("Workshop_Tutorial", 1, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.WorkshopVisited, true, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.WorkshopTutorial, 1, GameProgress.Location.Local);
 			popupWatched = true;
 		}
 
@@ -79,14 +79,14 @@ namespace RiseAndSwine.Menus
 			{
 				return;
 			}
-			mode = (Mode)GameProgress.GetInt("Workshop_Tutorial", 0, GameProgress.Location.Local, null);
+			mode = (Mode)GameProgress.GetInt(ProgressKeys.WorkshopTutorial, 0, GameProgress.Location.Local, null);
 			switch (mode)
 			{
 				case WorkshopTutorial.Mode.None:
 					scrapInsertTutorial = ScrapInsertTutorial();
 					startMachineTutorial = StartMachineTutorial();
 					pointer.Show(false);
-					if (!GameProgress.GetBool("Workshop_Visited", false, GameProgress.Location.Local, null))
+					if (!GameProgress.GetBool(ProgressKeys.WorkshopVisited, false, GameProgress.Location.Local, null))
 					{
 						GameObject introductionObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_workshopIntroduction);
 						introductionObject.transform.position = new Vector3(0f, 0f, -5f);
@@ -222,8 +222,6 @@ namespace RiseAndSwine.Menus
 			}
 			yield break;
 		}
-
-		private const string FINISHED_TUTORIAL = "Workshop_Tutorial";
 
 		[SerializeField]
 		public GameObject pointerPrefab;

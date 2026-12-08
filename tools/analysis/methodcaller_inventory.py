@@ -1179,20 +1179,25 @@ def enum_values(code: csharp_index.CodeIndex, declaration: csharp_index.TypeDecl
 
 
 def _enum_parse(values: Dict[str, int], text: str) -> Optional[int]:
-    """The number Enum.Parse(type, text) returns, or None when it throws.
+    """The number Enum.Parse(type, text) returns for an int enum, or None when it throws.
 
     Enum.Parse trims the text and reads it as a number when it starts with
-    a digit or a sign, otherwise as a member name (case-sensitive). Names
-    joined by commas (flags) are not read here, so such text is None too.
+    a digit or a sign, otherwise as a member name (case-sensitive). The
+    number is an optional sign and ASCII digits only, as Int32.Parse with
+    NumberStyles.AllowLeadingSign reads it (Python's int would also take
+    "1_0" and other scripts' digits), within the int range (an
+    OverflowException otherwise). Names joined by commas (flags) are not
+    read here, so such text is None too.
     """
     stripped = text.strip()
     if not stripped:
         return None
-    if stripped[0].isdigit() or stripped[0] in "+-":
-        try:
-            return int(stripped, 10)
-        except ValueError:
+    if stripped[0] in "0123456789+-":
+        digits = stripped[1:] if stripped[0] in "+-" else stripped
+        if not digits or any(char not in "0123456789" for char in digits):
             return None
+        number = int(stripped, 10)
+        return number if -(2 ** 31) <= number < 2 ** 31 else None
     return values.get(stripped)
 
 

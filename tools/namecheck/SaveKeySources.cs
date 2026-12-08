@@ -12,8 +12,9 @@ namespace NameCheck;
 /// and the `key` of every PlayerPrefs call, must be trusted: a constant of a
 /// key catalogue, a call of a catalogue key family, a `[SaveKey]` parameter
 /// of the calling method, the result of a `[SaveKeySource]` method or an
-/// element of it, or a local or private field whose every write is one of
-/// these (a symbol with no write the check can see is not trusted). A key
+/// element of it, a game property or method whose every return is itself a
+/// catalogue constant or key family call, or a local or private field whose every write is one of these (a
+/// symbol with no write the check can see is not trusted). A key
 /// family's `string` and `object` arguments may be run-time data (a
 /// parameter, a mutable instance field, a property or method whose returns
 /// are run-time data) but no literal, concatenation, `nameof`, enum value,
@@ -107,6 +108,52 @@ internal static class SaveKeySources
 		}
 	}
 
+	/// <summary>
+	/// The method a call binds to and the arguments it passes to its
+	/// `[SaveKey]` parameters (by name or position), for the save key site
+	/// listing; empty when the call binds to no one method with such a
+	/// parameter. Overloads that fail on a type the model cannot see are
+	/// narrowed as check 1 does.
+	/// </summary>
+	public static List<(IMethodSymbol Method, IParameterSymbol Parameter, ExpressionSyntax Key)> KeyArguments(SemanticModel semantic, SyntaxNode call)
+	{
+		var keys = new List<(IMethodSymbol, IParameterSymbol, ExpressionSyntax)>();
+		if (Walker.ArgumentsOf(call) is not { } arguments)
+		{
+			return keys;
+		}
+		var info = semantic.GetSymbolInfo(call);
+		var method = info.Symbol as IMethodSymbol;
+		if (method == null)
+		{
+			var candidates = info.CandidateSymbols.OfType<IMethodSymbol>()
+				.Where(candidate => HasSaveKeyParameter(candidate) && Walker.Accepts(candidate, arguments)).ToList();
+			method = candidates.Count == 1 ? candidates[0] : null;
+		}
+		if (method == null)
+		{
+			return keys;
+		}
+		if (ReducedReceiverKey(method, call) is { } receiver)
+		{
+			keys.Add((method, method.ReducedFrom!.Parameters[0], receiver));
+		}
+		for (var index = 0; index < arguments.Arguments.Count; index++)
+		{
+			if (Walker.Parameter(method, arguments.Arguments[index], index) is { } parameter && IsSaveKey(parameter))
+			{
+				keys.Add((method, parameter, arguments.Arguments[index].Expression));
+			}
+		}
+		return keys;
+	}
+
+	// The receiver of a reduced extension call whose `this` parameter is a
+	// [SaveKey] parameter.
+	private static ExpressionSyntax? ReducedReceiverKey(IMethodSymbol method, SyntaxNode call) =>
+		method.ReducedFrom is { Parameters: [var self, ..] } && IsSaveKey(self) &&
+		call is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } ? access.Expression : null;
+
 	public static bool IsCatalogue(ITypeSymbol? type) =>
 		type != null && Catalogues.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);
 
@@ -154,6 +201,12 @@ internal static class SaveKeySources
 			if (Bind(call) is not { } method || Exempt(call))
 			{
 				return;
+			}
+			// `key.Save()` of an extension `Save([SaveKey] this string key)`
+			// passes the key as the receiver, not as an argument.
+			if (ReducedReceiverKey(method, call) is { } receiver)
+			{
+				CheckKey(receiver);
 			}
 			var family = IsAnyCatalogue(method.ContainingType);
 			for (var index = 0; index < arguments.Arguments.Count; index++)
@@ -213,7 +266,7 @@ internal static class SaveKeySources
 			return null;
 		}
 
-		private static ArgumentListSyntax? ArgumentsOf(SyntaxNode call) => call switch
+		internal static ArgumentListSyntax? ArgumentsOf(SyntaxNode call) => call switch
 		{
 			InvocationExpressionSyntax invocation => invocation.ArgumentList,
 			BaseObjectCreationExpressionSyntax creation => creation.ArgumentList,
@@ -221,7 +274,7 @@ internal static class SaveKeySources
 			_ => null,
 		};
 
-		private static bool Accepts(IMethodSymbol method, ArgumentListSyntax arguments)
+		internal static bool Accepts(IMethodSymbol method, ArgumentListSyntax arguments)
 		{
 			var bound = new HashSet<IParameterSymbol>(SymbolEqualityComparer.Default);
 			for (var index = 0; index < arguments.Arguments.Count; index++)
@@ -249,7 +302,7 @@ internal static class SaveKeySources
 			return candidates.Count == 1 ? candidates[0] : null;
 		}
 
-		private static IParameterSymbol? Parameter(IMethodSymbol method, ArgumentSyntax argument, int index)
+		internal static IParameterSymbol? Parameter(IMethodSymbol method, ArgumentSyntax argument, int index)
 		{
 			if (argument.NameColon is { } name)
 			{
@@ -317,6 +370,7 @@ internal static class SaveKeySources
 				IParameterSymbol parameter => IsSaveKey(parameter) || m_bindings.TryGetValue(parameter.OriginalDefinition, out var bound) && bound,
 				ILocalSymbol local => Follow(local, Trusted),
 				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) => Follow(field, Trusted),
+				IPropertySymbol { GetMethod: { } getter } => ReturnsKeys(getter),
 				_ => false,
 			};
 		}
@@ -332,13 +386,70 @@ internal static class SaveKeySources
 			{
 				return false;
 			}
-			if (IsCatalogue(method.ContainingType) || HasAttribute(method.OriginalDefinition, SaveKeySourceAttribute))
+			if (IsCatalogue(method.ContainingType) || HasAttribute(method.OriginalDefinition, SaveKeySourceAttribute) ||
+				ReturnsKeys(method))
 			{
 				return true;
 			}
 			// A copy of a trusted collection: `ids.ToArray()`, `ids.ToList()`.
 			return method.Name is "ToArray" or "ToList" && invocation.ArgumentList.Arguments.Count == 0 &&
 				   invocation.Expression is MemberAccessExpressionSyntax access && Trusted(access.Expression);
+		}
+
+		// A game property getter or method that returns a key itself: each of
+		// its returns is a key catalogue constant or key family call, or a
+		// `?:` of them (SchematicButton.LastLoadedSlotKey picks one of two
+		// families). The family's arguments are checked where it is called,
+		// in the body, where a text parameter counts as run-time data; so no
+		// member may take a parameter other than an `int` (the caller's text
+		// would reach the key unchecked, through a local, a field or a reduced
+		// extension's receiver). Nothing else is followed: no local,
+		// field, other method or recursion. It must return `string` (not an
+		// iterator), and the check must read the one body a call runs, so not
+		// an abstract, virtual, override, extern or interface member, an
+		// auto-property or a partial method without its body.
+		private bool ReturnsKeys(IMethodSymbol method)
+		{
+			var definition = (method.ReducedFrom ?? method).OriginalDefinition;
+			if (definition.Parameters.Any(parameter => parameter.Type.SpecialType != SpecialType.System_Int32 || parameter.RefKind != RefKind.None ||
+					parameter.IsParams) ||
+				definition.ReturnType.SpecialType != SpecialType.System_String || definition.IsAbstract || definition.IsVirtual ||
+				definition.IsOverride || definition.IsExtern || definition.ContainingType.TypeKind == TypeKind.Interface || !HasSource(definition))
+			{
+				return false;
+			}
+			var bodies = definition.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+				.Where(syntax => m_semantic.Compilation.ContainsSyntaxTree(syntax.SyntaxTree) && syntax.SyntaxTree.FilePath != "<StyleUnityApi>").ToList();
+			if (bodies.Count != 1)
+			{
+				return false;
+			}
+			var returns = bodies[0] switch
+			{
+				ArrowExpressionClauseSyntax arrow => [arrow.Expression],
+				AccessorDeclarationSyntax { ExpressionBody: { } body } => [body.Expression],
+				BaseMethodDeclarationSyntax { ExpressionBody: { } body } => [body.Expression],
+				AccessorDeclarationSyntax { Body: { } block } => ReturnValues(block),
+				BaseMethodDeclarationSyntax { Body: { } block } => ReturnValues(block),
+				_ => new List<ExpressionSyntax>(),
+			};
+			return returns.Count > 0 && returns.All(DirectKey);
+		}
+
+		private bool DirectKey(ExpressionSyntax value)
+		{
+			switch (value)
+			{
+				case ParenthesizedExpressionSyntax parenthesized:
+					return DirectKey(parenthesized.Expression);
+				case ConditionalExpressionSyntax conditional:
+					return DirectKey(conditional.WhenTrue) && DirectKey(conditional.WhenFalse);
+				// Its arguments are checked where it is called, like any family
+				// call's; the member has no text parameter to pass in.
+				case InvocationExpressionSyntax invocation:
+					return Callee(invocation) is { } family && IsCatalogue(family.ContainingType);
+			}
+			return Model(value).GetSymbolInfo(value).Symbol is IFieldSymbol { IsConst: true } constant && IsCatalogue(constant.ContainingType);
 		}
 
 		// A key family's string or object argument: run-time data, a
