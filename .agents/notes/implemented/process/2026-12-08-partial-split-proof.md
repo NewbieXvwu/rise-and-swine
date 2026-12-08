@@ -22,8 +22,8 @@ H3g 拆类计划（PR #391 里的 H3g 拆类笔记，评审中）要先把 `Cont
 
 ## 审查补上的四条（GPT 审 #406）
 
-- 布局证明拒绝改动或删除已有脚本的 `.meta`：GUID 是 prefab 和场景绑定组件的依据，`executionOrder` 决定执行顺序（`LevelManager.cs.meta` 是 -190），IL 里都看不到（`compare_il.py` 的 `layout_refusals`，`tools/format/test_compare_il.py`）。
-- Unity 把只在一个文件里的 MonoBehaviour/ScriptableObject 绑到那个文件，不管它叫什么；声明在多个文件里时只绑到与类同名的文件。所以 SplitPartial 只从 `<外层类型>.cs` 拆，或者旁边有声明该类型的 `<外层类型>.cs` 时才拆；证明里，新版本声明在多个文件中的 Unity 对象类型必须有一个文件叫 `<类型名>.cs`（读不出基类链的类型按 Unity 对象处理，规则更严）。
+- 布局证明拒绝改动或删除已有脚本的 `.meta`：GUID 是 prefab 和场景绑定组件的依据，`executionOrder` 决定执行顺序（`LevelManager.cs.meta` 是 -190），IL 里都看不到（`compare_il.py` 的 `layout_refusals`，`tools/format/test_compare_il.py`）。新加的脚本 `.meta` 必须是 `executionOrder: 0`：拆分文件的 MonoScript 表里也列出这个类型，Unity 会不会读它的执行顺序没有核实，所以直接拒绝。
+- Unity 把只在一个文件里的 MonoBehaviour/ScriptableObject 绑到那个文件，不管它叫什么；声明在多个文件里时只绑到与类同名的文件。所以 SplitPartial 只从 `<外层类型>.cs` 拆，或者旁边有声明该类型的 `<外层类型>.cs` 时才拆；证明里，新版本声明在多个文件中的 Unity 对象类型必须有一个文件叫 `<类型名>.cs`（读不出基类链的类型按 Unity 对象处理，规则更严），而且绑定的文件必须和基线相同：基线只有 `Widget.Legacy.cs` 时新加一个 `Widget.cs`，绑定会换到新 GUID（复审发现的绕过）。
 - `--member-moves` 拒绝从带静态构造函数（显式的，或有静态字段初始化器）的类型搬出、或搬进这样的类型的静态成员：使用这个成员原来会触发旧类型的初始化器，搬家后触发新类型的或者什么都不触发（审查者复现：基线打印 1，新版本打印 0）。`WPFMonoBehaviour` 没有静态初始化器，H3g-2 不受影响，只要 `SceneObjects` 也没有。
 - 调用方信息只在调用 Unity 的方法（程序集名以 `Unity` 开头）、并且传给 `[CallerFilePath]` 的是指向 `Assets` 下 C# 文件的绝对路径时才替换为占位符；IL 分不出省略的参数和写出来的参数，其他情况（包括写出来的 `Read("before")`）按原样比较。代价：被搬的方法若调用带 `[CallerLineNumber]` 的第一方方法，证明会报差异。命名空间证明保留"任何被调用方"，但同样要求路径形状。
 

@@ -134,14 +134,28 @@ internal static class IlLayout
 	{
 		// A MonoBehaviour or ScriptableObject in one file binds to it whatever
 		// its name; one in several files binds only to the file named after
-		// it, so without one the asset loses its component.
+		// it, so without one the asset loses its component. Assets bind the
+		// script by its file's GUID, so the file it binds to must stay the
+		// same: a new Widget.cs beside the base's only Widget.Legacy.cs takes
+		// the binding to a new GUID.
+		static string? Binding(IEnumerable<string> files, string name)
+		{
+			var list = files.ToList();
+			return list.Count == 1 ? list[0] : list.FirstOrDefault(f => Path.GetFileName(f) == name + ".cs");
+		}
+		var baseEntries = baseTable.SelectMany(f => f.Types.Select(t => (f.File, t.Name))).ToLookup(e => e.Name, e => e.File, StringComparer.Ordinal);
 		foreach (var group in headTable.SelectMany(f => f.Types.Select(t => (f.File, t.Name))).GroupBy(e => e.Name, StringComparer.Ordinal))
 		{
+			if (unityObjects == null || !unityObjects.Contains(group.Key))
+				continue;
 			var name = group.Key[(group.Key.IndexOf('|') + 1)..];
-			if (unityObjects != null && unityObjects.Contains(group.Key) && group.Count() > 1
-				&& !group.Any(e => Path.GetFileName(e.File) == name + ".cs"))
+			var headBinding = Binding(group.Select(e => e.File), name);
+			var baseBinding = baseEntries.Contains(group.Key) ? Binding(baseEntries[group.Key], name) : null;
+			if (headBinding == null)
 				problems.Add($"MonoScript table: {group.Key} is a Unity object in {group.Count()} files ({string.Join(", ", group.Select(e => e.File))}) "
 					+ $"and none is {name}.cs, the file Unity binds it to");
+			else if (baseEntries.Contains(group.Key) && baseBinding != headBinding)
+				problems.Add($"MonoScript table: {group.Key} is a Unity object bound to {baseBinding ?? "no file"} in the base, and the head binds it to another file, {headBinding}");
 		}
 		var baseFiles = baseTable.ToDictionary(f => f.File, f => f.Types, StringComparer.Ordinal);
 		var headFiles = headTable.ToDictionary(f => f.File, f => f.Types, StringComparer.Ordinal);

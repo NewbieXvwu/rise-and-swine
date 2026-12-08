@@ -199,6 +199,10 @@ internal static partial class SelfTest
 				new[] { (engine, stubs), (legacy, Component(WidgetFields + "\n" + WidgetMembers)), (table, MonoScriptSource(legacy + "||Widget")) },
 				new[] { (engine, stubs), (legacy, Component(WidgetFields + "\n" + countLine)), (part, Part(moved)),
 					(table, MonoScriptSource(legacy + "|!|Widget", part + "|!|Widget")) }, same: false, expected: "none is Widget.cs");
+			Check("a MonoBehaviour split into a new file named after it",
+				new[] { (engine, stubs), (legacy, Component(WidgetFields + "\n" + WidgetMembers)), (table, MonoScriptSource(legacy + "||Widget")) },
+				new[] { (engine, stubs), (legacy, Component(WidgetFields + "\n" + countLine)), (main, Part(moved)),
+					(table, MonoScriptSource(legacy + "|!|Widget", main + "|!|Widget")) }, same: false, expected: "binds it to another file, Assets/Scripts/Game/Widget.cs");
 			// Caller information: the compiler passes the path and line of the
 			// call to a Unity method's [CallerFilePath] and [CallerLineNumber]
 			// parameters, and a moved call has others; an argument written out

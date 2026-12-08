@@ -25,6 +25,12 @@ class LayoutRefusalsTest(unittest.TestCase):
         self.assertEqual(len(refused), 1)
         self.assertIn("LevelManager.cs.meta", refused[0])
 
+    def test_new_meta_execution_order(self):
+        meta = "fileFormatVersion: 2\nguid: 0123\nMonoImporter:\n  serializedVersion: 2\n  executionOrder: {}\n"
+        changes = [["A", "Assets/Scripts/Game/Levels/LevelManager.Building.cs.meta"]]
+        self.assertEqual(compare_il.layout_refusals(changes, lambda path: meta.format(0)), [])
+        self.assertIn("-190", compare_il.layout_refusals(changes, lambda path: meta.format(-190))[0])
+
     def test_deleted_script_meta(self):
         self.assertTrue(compare_il.layout_refusals([["D", "Assets/Scripts/Game/A.cs.meta"]]))
 

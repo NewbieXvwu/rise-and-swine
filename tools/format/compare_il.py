@@ -204,14 +204,22 @@ def git_lines(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
 
 
-def layout_refusals(changes):
+def layout_refusals(changes, read=None):
     """What a layout change may not do, from `git diff --name-status --no-renames` rows.
 
     It only adds C# files and their new .meta files: a deleted script, or a
     script .meta that changed or went away, is refused. A script's .meta holds
     the GUID prefabs and scenes bind the component by and its execution order
-    (LevelManager.cs.meta sets -190), which no IL comparison sees."""
+    (LevelManager.cs.meta sets -190), which no IL comparison sees. read(path)
+    returns a new file's text: a new script .meta must keep the default
+    execution order, since a part file's MonoScript may carry the type too."""
     refused = []
+    for status, path in changes:
+        if status == "A" and path.endswith(".cs.meta") and read is not None:
+            orders = [line.split(":", 1)[1].strip() for line in read(path).splitlines()
+                      if line.strip().startswith("executionOrder:")]
+            if orders != ["0"]:
+                refused.append(f"a new script .meta keeps the default execution order 0, but {path} has {orders or 'none'}")
     deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
     if deleted:
         refused.append("a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
@@ -227,7 +235,8 @@ def added_sources(base, head, nodes_sources):
 
     nodes_sources: assembly name -> the sources its Editor response file lists."""
     changes = [line.split("\t") for line in git_lines("diff", "--name-status", "--no-renames", base, head, "--", "Assets")]
-    refused = layout_refusals(changes)
+    refused = layout_refusals(changes, lambda path: subprocess.run(
+        ["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8-sig"))
     if refused:
         sys.exit("compare_il.py: " + "; ".join(refused))
     asmdefs = {}

@@ -794,7 +794,7 @@ other files of their folder, sorted into its sources by path. A head that
 deletes a C# file or changes or deletes a script's `.meta` is refused: the
 `.meta` holds the GUID prefabs and scenes bind the component by and its
 execution order (`LevelManager.cs.meta` sets -190), which the IL does not
-show. `SourceProof il
+show; a new script `.meta` must keep execution order 0. `SourceProof il
 --partial-split` (`IlLayout`) then compares each assembly with the members of
 every type (methods, properties, events) as sets and nested types by name,
 because the compiler emits them in the order it reads the files; fields in
@@ -809,7 +809,9 @@ path argument is an absolute path to a C# file under `Assets` (the IL cannot
 tell a written-out argument from the compiler's, so any other argument, and
 every argument to a first-party method, is compared as written); a
 MonoBehaviour or ScriptableObject the head declares in several files must
-have one named after it; and both
+have one named after it, and must stay bound to the file the base binds it
+to (a new `Widget.cs` beside the base's only `Widget.Legacy.cs` would take
+the binding to a new GUID); and both
 MonoScript tables decoded: every file of the base must list the same types in
 the head, and a new file only types the base declares. A type keeps its
 flags, except the `01000000` the generator gives a type declared in more than
