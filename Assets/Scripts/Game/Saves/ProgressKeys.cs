@@ -61,7 +61,6 @@
 		// Misspelt in the original game.
 		public const string BeginOpeningTutorialShown = "BeginOpeninTutorialShown";
 		public const string LeaderboardOpened = "leaderboard_opened";
-		public const string CakeRaceTotalWins = "cake_race_total_wins";
 		public const string CakeRaceTotalLosses = "cake_race_total_losses";
 		public const string CakeRaceCurrentWeek = "cake_race_current_week";
 		public const string CakeRaceCurrentCup = "cake_race_current_cup";
