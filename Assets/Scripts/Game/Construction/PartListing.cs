@@ -4,6 +4,7 @@ using RiseAndSwine.Audio;
 using RiseAndSwine.CakeRace;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
@@ -17,18 +18,6 @@ namespace RiseAndSwine.Construction
 {
 	public class PartListing : Widget
 	{
-		private int PartTypeCount
-		{
-			get
-			{
-				if (cachedPartTypeNames == null)
-				{
-					cachedPartTypeNames = Enum.GetNames(typeof(BasePart.PartType));
-				}
-				return cachedPartTypeNames.Length;
-			}
-		}
-
 		private int PartTierCount
 		{
 			get
@@ -162,36 +151,36 @@ namespace RiseAndSwine.Construction
 
 		public void CreateSelectionIcons()
 		{
-			foreach (KeyValuePair<BasePart.PartType, PartData> partEntry in parts)
+			foreach (KeyValuePair<ResourceId, PartData> partEntry in parts)
 			{
 				GameObject selectionIcon = Instantiate<GameObject>(selectedIcon);
 				selectionIcon.transform.parent = scrollPivot;
-				selectionIcon.name = partEntry.Key.ToString();
+				selectionIcon.name = LegacyPartIds.SaveName(partEntry.Key);
 				SetSortingLayer(selectionIcon, sortingLayer);
 			}
 		}
 
-		public void UpdateSelectionIcon(BasePart.PartType partType, string partName)
+		public void UpdateSelectionIcon(ResourceId partId, string partName)
 		{
-			if (parts.ContainsKey(partType))
+			if (parts.ContainsKey(partId))
 			{
-				parts[partType].UpdateSelectionIcon(partName);
+				parts[partId].UpdateSelectionIcon(partName);
 			}
 		}
 
-		public void ShowExperienceParticles(BasePart.PartType partType, string partName)
+		public void ShowExperienceParticles(ResourceId partId, string partName)
 		{
-			if (parts.ContainsKey(partType))
+			if (parts.ContainsKey(partId))
 			{
-				parts[partType].ShowXPParticles(partName);
+				parts[partId].ShowXPParticles(partName);
 			}
 		}
 
-		public void PlaySelectionAudio(BasePart.PartType partType, string partName)
+		public void PlaySelectionAudio(ResourceId partId, string partName)
 		{
-			if (parts.ContainsKey(partType))
+			if (parts.ContainsKey(partId))
 			{
-				parts[partType].PlaySelectionAudio(partName);
+				parts[partId].PlaySelectionAudio(partName);
 			}
 		}
 
@@ -201,7 +190,7 @@ namespace RiseAndSwine.Construction
 			Open(null);
 		}
 
-		public void SetPartScope(List<BasePart.PartType> partScope)
+		public void SetPartScope(List<ResourceId> partScope)
 		{
 			customPartScope = partScope;
 			if (customPartScope == null)
@@ -233,15 +222,15 @@ namespace RiseAndSwine.Construction
 			{
 				for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 				{
-					BasePart.PartType partType = partOrder[partIndex];
-					if (CanListPartType(partType) && parts.ContainsKey(partType))
+					ResourceId partId = partOrder[partIndex];
+					if (CanListPartType(partId) && parts.ContainsKey(partId))
 					{
 						float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
-						totalWidth = rowX + (float)(parts[partType].RowWidth() - 1) * horizontalPadding;
-						RepositionIcons(parts[partType], rowX);
-						EnablePartIcons(parts[partType], true);
+						totalWidth = rowX + (float)(parts[partId].RowWidth() - 1) * horizontalPadding;
+						RepositionIcons(parts[partId], rowX);
+						EnablePartIcons(parts[partId], true);
 						paddingIndex++;
-						columnOffset += parts[partType].RowWidth();
+						columnOffset += parts[partId].RowWidth();
 					}
 				}
 			}
@@ -249,25 +238,25 @@ namespace RiseAndSwine.Construction
 			{
 				for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 				{
-					BasePart.PartType partType = partOrder[partIndex];
-					if (CanListPartType(partType) && parts.ContainsKey(partType))
+					ResourceId partId = partOrder[partIndex];
+					if (CanListPartType(partId) && parts.ContainsKey(partId))
 					{
-						if (customPartScope.Contains(partType))
+						if (customPartScope.Contains(partId))
 						{
 							float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
-							totalWidth = rowX + (float)(parts[partType].RowWidth() - 1) * horizontalPadding;
-							RepositionIcons(parts[partType], rowX);
+							totalWidth = rowX + (float)(parts[partId].RowWidth() - 1) * horizontalPadding;
+							RepositionIcons(parts[partId], rowX);
 							paddingIndex++;
-							columnOffset += parts[partType].RowWidth();
-							EnablePartIcons(parts[partType], true);
+							columnOffset += parts[partId].RowWidth();
+							EnablePartIcons(parts[partId], true);
 						}
 						else
 						{
-							if (parts[partType].ContainsNewParts())
+							if (parts[partId].ContainsNewParts())
 							{
 								AddNewContentTag(toggleButton);
 							}
-							EnablePartIcons(parts[partType], false);
+							EnablePartIcons(parts[partId], false);
 						}
 					}
 				}
@@ -280,9 +269,9 @@ namespace RiseAndSwine.Construction
 			PopulateScrollbarNewPartTags();
 		}
 
-		public void CenterOnPart(BasePart.PartType centerPart)
+		public void CenterOnPart(ResourceId centerPart)
 		{
-			if (centerPart == BasePart.PartType.Unknown || (customPartScope != null && customPartScope.Contains(centerPart)))
+			if (centerPart == ResourceId.None || (customPartScope != null && customPartScope.Contains(centerPart)))
 			{
 				this.centerPart = centerPart;
 			}
@@ -312,11 +301,11 @@ namespace RiseAndSwine.Construction
 			onClose = null;
 		}
 
-		public List<GameObject> GetPartTierInstances(BasePart.PartType partType, BasePart.PartTier partTier)
+		public List<GameObject> GetPartTierInstances(ResourceId partId, BasePart.PartTier partTier)
 		{
-			if (parts != null && parts.ContainsKey(partType) && parts[partType].partInstances != null && parts[partType].partInstances.ContainsKey(partTier))
+			if (parts != null && parts.ContainsKey(partId) && parts[partId].partInstances != null && parts[partId].partInstances.ContainsKey(partTier))
 			{
-				return parts[partType].partInstances[partTier];
+				return parts[partId].partInstances[partTier];
 			}
 			return null;
 		}
@@ -327,26 +316,35 @@ namespace RiseAndSwine.Construction
 			targetPosition = GetTargetPosition(-Mathf.Abs(LeftLimit - RightLimit) * x + RightLimit);
 		}
 
+		// In the old part integer order, as the loop over the enum's values was:
+		// the dictionary enumerates in insertion order, which is the order the
+		// selection icons are created in. That loop also visited Unknown and
+		// MAX, which CanListPartType refused without reading anything.
 		private void FillPartData()
 		{
-			parts = new Dictionary<BasePart.PartType, PartData>();
-			for (int partTypeIndex = 0; partTypeIndex < PartTypeCount; partTypeIndex++)
+			parts = new Dictionary<ResourceId, PartData>();
+			foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)
 			{
-				BasePart.PartType partType = (BasePart.PartType)partTypeIndex;
-				if (CanListPartType(partType))
+				if (CanListPartType(row.Id))
 				{
-					GameObject partPrefab = gameData.GetPart(partType);
+					GameObject partPrefab = gameData.GetPart(row.Id);
 					if (partPrefab != null)
 					{
-						parts.Add(partType, new PartData(partPrefab.GetComponent<BasePart>(), this));
+						parts.Add(row.Id, new PartData(partPrefab.GetComponent<BasePart>(), this));
 					}
 				}
 			}
 		}
 
+		// PartOrder.bytes names the parts by their old enum names, parsed with
+		// Enum.Parse as before, so a number is still accepted. A line that does
+		// not parse is still left out, now with an error. A number without a
+		// row becomes None, with ToId's error, and is never listed: MAX was not
+		// listed before either, and any other such number made CreateGUI throw.
+		// The shipped list holds names only.
 		private void ReadPartOrder()
 		{
-			partOrder = new List<BasePart.PartType>();
+			partOrder = new List<ResourceId>();
 			string orderList = gameData.m_partOrderList.text;
 			string[] partNames = orderList.Split(new char[]
 			{
@@ -358,22 +356,24 @@ namespace RiseAndSwine.Construction
 				{
 					try
 					{
-						partOrder.Add((BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partNames[nameIndex]));
+						partOrder.Add(LegacyPartIds.ToId((BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partNames[nameIndex])));
 					}
-					catch
+					catch (Exception exception)
 					{
+						Debug.LogError("PartListing: '" + partNames[nameIndex] + "' in the part order list is not a part: " + exception.Message);
 					}
 				}
 			}
 		}
 
-		private bool CanListPartType(BasePart.PartType type)
+		// MAX has no ID: ToId turns it into None, which is refused as it was.
+		private bool CanListPartType(ResourceId partId)
 		{
-			if (type == BasePart.PartType.Pumpkin)
+			if (partId == PartIds.Pumpkin)
 			{
 				return GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null);
 			}
-			return type != BasePart.PartType.Unknown && type != BasePart.PartType.MAX && type != BasePart.PartType.ObsoleteWheel && type != BasePart.PartType.JetEngine && type != BasePart.PartType.TimeBomb;
+			return partId != ResourceId.None && partId != PartIds.ObsoleteWheel && partId != PartIds.JetEngine && partId != PartIds.TimeBomb;
 		}
 
 		private void CreateGUI()
@@ -387,11 +387,11 @@ namespace RiseAndSwine.Construction
 			scrollPivot = pivot.transform;
 			for (int partIndex = 0; partIndex < partOrder.Count; partIndex++)
 			{
-				BasePart.PartType partType = partOrder[partIndex];
-				if (CanListPartType(partType))
+				ResourceId partId = partOrder[partIndex];
+				if (CanListPartType(partId))
 				{
 					float rowX = (float)columnOffset * horizontalPadding + (float)paddingIndex * partPadding;
-					PartData partData = parts[partType];
+					PartData partData = parts[partId];
 					totalWidth = rowX + (float)(partData.RowWidth() - 1) * horizontalPadding;
 					CreatePartIcons(partData, rowX, pivot.transform, newPartTags);
 					paddingIndex++;
@@ -491,8 +491,8 @@ namespace RiseAndSwine.Construction
 										}
 										iconBackground.transform.Find("QuestionMark").gameObject.SetActive(!unlocked);
 									}
-									int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.PartType);
-									data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartType, lastUsedPartIndex).name);
+									int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.Part.m_partType);
+									data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartId, lastUsedPartIndex).name);
 									if (CustomizationManager.IsPartNew(data.parts[tier][index]))
 									{
 										GameObject newTag;
@@ -581,8 +581,8 @@ namespace RiseAndSwine.Construction
 					}
 				}
 			}
-			int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.PartType);
-			data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartType, lastUsedPartIndex).name);
+			int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(data.Part.m_partType);
+			data.UpdateSelectionIcon(gameData.GetCustomPart(data.PartId, lastUsedPartIndex).name);
 		}
 
 		private void ClearNewPartTags()
@@ -1139,23 +1139,21 @@ namespace RiseAndSwine.Construction
 
 		private Action onClose;
 
-		private Dictionary<BasePart.PartType, PartData> parts;
+		private Dictionary<ResourceId, PartData> parts;
 
 		private Dictionary<GameObject, GameObject> scrollbarTagsByIcon;
 
 		private List<GameObject> newPartTags;
 
-		private List<BasePart.PartType> partOrder;
+		private List<ResourceId> partOrder;
 
-		private List<BasePart.PartType> customPartScope;
+		private List<ResourceId> customPartScope;
 
 		private List<GameObject> emptyParts;
 
-		private BasePart.PartType centerPart;
+		private ResourceId centerPart;
 
 		private GameData gameData;
-
-		private string[] cachedPartTypeNames;
 
 		private string[] cachedPartTierNames;
 
@@ -1167,8 +1165,8 @@ namespace RiseAndSwine.Construction
 				parts = new Dictionary<BasePart.PartTier, List<BasePart>>();
 				parts.Add(part.m_partTier, new List<BasePart>());
 				parts[part.m_partTier].Add(part);
-				type = part.m_partType;
-				CustomPartInfo customPart = WPFMonoBehaviour.gameData.GetCustomPart(part.m_partType);
+				m_part = part;
+				CustomPartInfo customPart = WPFMonoBehaviour.gameData.GetCustomPart(part.Id);
 				partInstances = new Dictionary<BasePart.PartTier, List<GameObject>>();
 				partInstances.Add(part.m_partTier, new List<GameObject>());
 				selectedIcon = null;
@@ -1193,11 +1191,20 @@ namespace RiseAndSwine.Construction
 				}
 			}
 
-			public BasePart.PartType PartType
+			/// <summary>The part's prefab, whose ID the listing is keyed by.</summary>
+			public BasePart Part
 			{
 				get
 				{
-					return type;
+					return m_part;
+				}
+			}
+
+			public ResourceId PartId
+			{
+				get
+				{
+					return m_part.Id;
 				}
 			}
 
@@ -1250,8 +1257,8 @@ namespace RiseAndSwine.Construction
 			public void AddSelectedIcon(Transform icon)
 			{
 				selectedIcon = icon;
-				int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(type);
-				UpdateSelectionIcon(WPFMonoBehaviour.gameData.GetCustomPart(type, lastUsedPartIndex).name);
+				int lastUsedPartIndex = CustomizationManager.GetLastUsedPartIndex(m_part.m_partType);
+				UpdateSelectionIcon(WPFMonoBehaviour.gameData.GetCustomPart(PartId, lastUsedPartIndex).name);
 			}
 
 			public void UpdateSelectionIcon(string partName)
@@ -1416,7 +1423,10 @@ namespace RiseAndSwine.Construction
 
 			private Transform selectedIcon;
 
-			private BasePart.PartType type;
+			// CustomizationManager keys the last used skin by the part's enum
+			// value until I2-5d of the resource IDs note, so callers pass
+			// Part.m_partType to it.
+			private BasePart m_part;
 		}
 	}
 }

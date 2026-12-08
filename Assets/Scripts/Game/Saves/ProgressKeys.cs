@@ -185,6 +185,9 @@
 
 		public static string EpisodeThreeStarred(string episode) => episode + "_3starred";
 
+		// A comic or cutscene the player has watched, by its scene name.
+		public static string CutscenePlayed(string cutscene) => cutscene + "_played";
+
 		public static string MinimumLockedLevel(int episode) => "MinimumLockedLevel" + episode;
 
 		public static string SandboxUnlocked(string sandboxIdentifier) => "sandbox_unlocked_" + sandboxIdentifier;
@@ -218,7 +221,6 @@
 		public static string RotationTutorialCompleted(string levelName) => levelName + "_Rotation_Tutorial_Completed";
 
 		// A cutscene scene played to its end.
-		public static string CutscenePlayed(string sceneName) => sceneName + "_played";
 
 		// An episode bundle's new content not yet seen (EpisodeButton).
 		public static string EpisodeNewContent(string bundleName) => bundleName + "_new_content";

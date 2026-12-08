@@ -57,26 +57,6 @@ namespace RiseAndSwine.Levels
 	// (LevelInitReads); none happens while a level loads.
 	public static class BakedLevelLoader
 	{
-		public static BakedLevel LoadAsset(BundleDataObject reference)
-		{
-			GameObject prefab;
-#if UNITY_EDITOR
-			// The baked levels are not in the episode bundles yet: the baker refers
-			// to them by their project path, which only the Editor can load. Once
-			// the bundles carry them, m_bakedLevel holds the bare asset name and a
-			// player loads them like any bundled asset.
-			if (string.IsNullOrEmpty(reference.AssetBundle) && reference.AssetName.StartsWith("Assets/", StringComparison.Ordinal))
-			{
-				prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(reference.AssetName);
-			}
-			else
-#endif
-			{
-				prefab = reference.LoadValue<GameObject>();
-			}
-			return prefab != null ? prefab.GetComponent<BakedLevel>() : null;
-		}
-
 		// What Validate checks: a baked level's table, or a changed copy of one.
 		public sealed class Table
 		{
