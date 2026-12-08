@@ -7,36 +7,32 @@ Regenerate: python3 tools/analysis/methodcaller_inventory.py --text tools/analys
 Assets scanned:          3424 (.prefab, .unity, .asset under Assets; Tests/Fixtures skipped)
 Assets with sites:       105
 Sites:                   483 (481 MethodCaller, 2 PullButton)
-  active                 224
-  empty                  253
-  runtime (null target)  6
+  active                 153
+  empty                  328
+  runtime (null target)  2
   partial                0
-Distinct (component, method) pairs: 124 serialized (123 carry a call, 1 empty slot shape)
-  MethodCaller pairs:    122
+Distinct (component, method) pairs: 90 serialized (89 carry a call, 1 empty slot shape)
+  MethodCaller pairs:    88
   PullButton pairs:      2
-Active sites with parameters: 44, without: 180
-Known stale parameter entries: 7
-Code MethodCaller.SetMethod call sites: 26 (27 method names)
+Active sites with parameters: 30, without: 123
+Known stale parameter entries: 6
+Code MethodCaller.SetMethod call sites: 25 (26 method names)
 PullButton.methodToCall code reads: 2
 Warnings:                0
 
 Notable cases
 -------------
-6 slots have no target object. MethodCaller.Call returns before invoking them, so they do nothing today:
+2 slots have no target object. MethodCaller.Call returns before invoking them, so they do nothing today:
   Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:815  RewardVideoButton.AddRewardOnRetryLevel  (owner /InGameCakeRaceCompleteMenu/ControlsPanel/RetryButton)
   Assets/Prefab/InGameCakeRaceCompleteMenu.prefab:4447  RewardVideoButton.AddRewardOnRetryLevel  (owner /InGameCakeRaceCompleteMenu/ControlsPanel/PlayNextButton)
-  Assets/Resources/optionbuttons/aboutbutton.prefab:134  KingPigFeedLevel.ShowTutorialScreen  (owner /aboutbutton)
-  Assets/Resources/optionbuttons/moregamesbutton.prefab:133  MainMenu.OpenRovioProductsOverlay  (owner /moregamesbutton)
-  Assets/Scene/Scenes/UI/MainMenu.unity:41467  MainMenu.SocialButtonpressed  (owner /MainMenuPage/LeftButtons/OptionsGearButton/GearButton/Gear)
-  Assets/Scene/Scenes/UI/MainMenu.unity:42731  MainMenu.OpenSandboxIAP  (owner /MainMenuPage/SandboxIapButton)
 2 active targets do not have the named component attached; a press logs an error and then throws NullReferenceException today:
   Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:3191  LootWheelPopup.Close  (target /LootWheel_Baked)
   Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab:11936  LootWheel.Spin  (target /LootWheel_Baked/SkeletonUtility-Root/root/BN_Shake/LootWheel)
-7 sites have known stale parameters (MethodCaller.PrepareCall drops the extras):
+6 sites have known stale parameters (MethodCaller.PrepareCall drops the extras):
   DailyChallengeButton.OnPress: 2 site(s), stored string, effective (+1 stored ignored)
   DailyChallengeDialog.ChangeDays: 1 site(s), stored int, effective (+1 stored ignored)
   LeaderboardDialog.OpenCupView: 1 site(s), stored string,string, effective (+2 stored ignored)
-  LootWheelPopup.Close: 2 site(s), stored bool, effective (+1 stored ignored)
+  LootWheelPopup.Close: 1 site(s), stored bool, effective (+1 stored ignored)
   UnlockRoadHogsParts.Confirm: 1 site(s), stored string, effective (+1 stored ignored)
 
 Assets
@@ -46,7 +42,7 @@ Assets/Prefab/CakeRaceTutorialBook.prefab	methodcaller=5 pullbutton=0 active=4 e
 Assets/Prefab/CakeRaceUnlocked.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
 Assets/Prefab/CommonPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Prefab/ContentNotAvailable.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Prefab/CreditsMenu.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
+Assets/Prefab/CreditsMenu.prefab	methodcaller=3 pullbutton=0 active=0 empty=3 runtime=0 partial=0
 Assets/Prefab/CrossPromotionOverlay.prefab	methodcaller=7 pullbutton=0 active=7 empty=0 runtime=0 partial=0
 Assets/Prefab/DailyChallengeDialog.prefab	methodcaller=17 pullbutton=0 active=17 empty=0 runtime=0 partial=0
 Assets/Prefab/EpicPart.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -107,9 +103,9 @@ Assets/Prefab/TutorialBook.prefab	methodcaller=5 pullbutton=0 active=4 empty=1 r
 Assets/Prefab/UnlockLootCrateSlot.prefab	methodcaller=4 pullbutton=0 active=4 empty=0 runtime=0 partial=0
 Assets/Prefab/UnlockRoadHogsPartsDialog.prefab	methodcaller=4 pullbutton=0 active=3 empty=1 runtime=0 partial=0
 Assets/Prefab/WorkshopIntroduction.prefab	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
-Assets/Resources/optionbuttons/aboutbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=0 runtime=1 partial=0
+Assets/Resources/optionbuttons/aboutbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Resources/optionbuttons/gamecenterbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
-Assets/Resources/optionbuttons/moregamesbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=0 runtime=1 partial=0
+Assets/Resources/optionbuttons/moregamesbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Resources/optionbuttons/restoreiapbutton.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Resources/prefabs/assetloaderrortext.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
 Assets/Resources/ui/aboutpage.prefab	methodcaller=1 pullbutton=0 active=0 empty=1 runtime=0 partial=0
@@ -134,15 +130,15 @@ Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity	methodcaller=1 pullbutton=0 act
 Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity	methodcaller=1 pullbutton=0 active=1 empty=0 runtime=0 partial=0
 Assets/Scene/Scenes/UI/CakeRaceMenu.unity	methodcaller=5 pullbutton=0 active=5 empty=0 runtime=0 partial=0
 Assets/Scene/Scenes/UI/KingPigFeed.unity	methodcaller=7 pullbutton=0 active=5 empty=2 runtime=0 partial=0
-Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity	methodcaller=8 pullbutton=0 active=6 empty=2 runtime=0 partial=0
-Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity	methodcaller=8 pullbutton=0 active=6 empty=2 runtime=0 partial=0
-Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity	methodcaller=8 pullbutton=0 active=6 empty=2 runtime=0 partial=0
-Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity	methodcaller=8 pullbutton=0 active=6 empty=2 runtime=0 partial=0
-Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity	methodcaller=9 pullbutton=0 active=7 empty=2 runtime=0 partial=0
-Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity	methodcaller=9 pullbutton=0 active=7 empty=2 runtime=0 partial=0
+Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
+Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
+Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
+Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity	methodcaller=8 pullbutton=0 active=0 empty=8 runtime=0 partial=0
+Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity	methodcaller=9 pullbutton=0 active=0 empty=9 runtime=0 partial=0
+Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity	methodcaller=9 pullbutton=0 active=0 empty=9 runtime=0 partial=0
 Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity	methodcaller=13 pullbutton=0 active=3 empty=10 runtime=0 partial=0
 Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity	methodcaller=19 pullbutton=0 active=4 empty=15 runtime=0 partial=0
-Assets/Scene/Scenes/UI/MainMenu.unity	methodcaller=32 pullbutton=0 active=30 empty=0 runtime=2 partial=0
+Assets/Scene/Scenes/UI/MainMenu.unity	methodcaller=32 pullbutton=0 active=0 empty=32 runtime=0 partial=0
 Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity	methodcaller=5 pullbutton=0 active=3 empty=2 runtime=0 partial=0
 Assets/Scene/Scenes/UI/Workshop.unity	methodcaller=5 pullbutton=2 active=7 empty=0 runtime=0 partial=0
 Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab	methodcaller=3 pullbutton=0 active=3 empty=0 runtime=0 partial=0
@@ -150,41 +146,28 @@ Assets/SpineBaked/Wheel_Parent/LootWheel_Baked.prefab	methodcaller=3 pullbutton=
 Pairs
 -----
 kind	component	method	sites	assets	argument kinds	resolutions
-methodcaller			253	59	none	=253
+methodcaller			328	63	none	=328
 methodcaller	ComicPlayer	Continue	15	15	none	ok=15
-methodcaller	ShopOpener	OpenShop	9	9	none	ok=9
 methodcaller	EpisodeButton	GoToLevelSelection	7	7	string	ok=7
 methodcaller	TextDialog	Close	7	4	none	ok=7
 methodcaller	CrossPromotionOverlay	OpenUrl	6	1	enum:LinkType	ok=6
 methodcaller	DailyChallengeDialog	OpenChallengeLevel	6	1	int	ok=6
 methodcaller	DailyChallengeRevealAd	WatchAd	6	1	none	ok=6
-methodcaller	LevelSelector	GoToEpisodeSelection	6	6	none	ok=6
-methodcaller	LevelSelector	LoadEndingCutscene	6	6	string	ok=6
-methodcaller	LevelSelector	LoadOpeningCutscene	6	6	string	ok=6
-methodcaller	LevelSelector	NextPage	6	6	none	ok=6
-methodcaller	LevelSelector	PreviousPage	6	6	none	ok=6
-methodcaller	AudioButton	ToggleAudio	4	2	none	ok=4
 methodcaller	LevelComplete	OpenObjectiveTutorial	3	1	string	ok=3
 methodcaller	PreviewMenu	OpenObjectiveTutorial	3	1	string	ok=3
 methodcaller	RewardVideoButton	AddRewardOnRetryLevel	3	2	none	ok=3
 methodcaller	RewardVideoButton	StartRewardVideo	3	3	none	ok=3
+methodcaller	ShopOpener	OpenShop	3	3	none	ok=3
+methodcaller	AudioButton	ToggleAudio	2	1	none	ok=2
 methodcaller	CakeRaceTutorialBook	TurnPageLeft	2	1	none	ok=2
 methodcaller	CakeRaceTutorialBook	TurnPageRight	2	1	none	ok=2
 methodcaller	CakeRaceUnlockedDialog	Close	2	1	none	ok=2
 methodcaller	ComicPlayer	ShowConfirmationPopup	2	1	none	ok=2
 methodcaller	DailyChallengeButton	OnPress	2	2	string	param-count (known)=2
-methodcaller	Dialog	Close	2	2	none	ok=2
 methodcaller	DoubleRewardButton	ClaimDoubleReward	2	2	none	ok=2
-methodcaller	FreeCrateAdReward	ClaimFreeCrate	2	2	none	ok=2
 methodcaller	KingsFavoriteDialog	Close	2	1	none	ok=2
 methodcaller	LeaderboardSeasonEndDialog	Close	2	1	none	ok=2
-methodcaller	LevelSelector	LoadMidCutscene	2	2	string,bool	ok=2
-methodcaller	LootWheel	Spin	2	2	none	ok=2
-methodcaller	LootWheelPopup	Close	2	2	bool	param-count (known)=2
-methodcaller	LootWheelRewardingRoutine	OnPressed	2	2	none	ok=2
-methodcaller	NotificationButton	ToggleNotifications	2	1	none	ok=2
 methodcaller	SandboxUnlockDialog	Close	2	1	none	ok=2
-methodcaller	SettingsPopup	Close	2	1	none	ok=2
 methodcaller	SpecialSandboxUnlockDialog	Close	2	1	none	ok=2
 methodcaller	TutorialBook	TurnPageLeft	2	1	none	ok=2
 methodcaller	TutorialBook	TurnPageRight	2	1	none	ok=2
@@ -198,10 +181,6 @@ methodcaller	CheatsToggle	Toggle	1	1	none	ok=1
 methodcaller	ComicPlayer	CrossPromoLink	1	1	none	ok=1
 methodcaller	CompactEpisodeSelector	GoToMainMenu	1	1	none	ok=1
 methodcaller	CompactEpisodeSelector	ReleaseRotation	1	1	bool	ok=1
-methodcaller	ConfirmationPopup	DismissDialog	1	1	none	ok=1
-methodcaller	ConfirmationPopup	ExitGame	1	1	none	ok=1
-methodcaller	CreditsMenu	CloseCredits	1	1	none	ok=1
-methodcaller	CreditsScroller	LaunchPrivacyPolicy	1	1	none	ok=1
 methodcaller	CrossPromotionOverlay	CloseDialog	1	1	none	ok=1
 methodcaller	CustomizePartWidget	OpenPartList	1	1	none	ok=1
 methodcaller	Cutscene	Continue	1	1	none	ok=1
@@ -210,17 +189,15 @@ methodcaller	DailyChallengeDialog	ChangeDays	1	1	int	param-count (known)=1
 methodcaller	DailyChallengeDialog	ChangeLootCrate	1	1	none	ok=1
 methodcaller	DailyChallengeDialog	Close	1	1	none	ok=1
 methodcaller	DailyChallengeDialog	OpenLootCrateShop	1	1	none	ok=1
-methodcaller	Dialog	Open	1	1	none	ok=1
+methodcaller	Dialog	Close	1	1	none	ok=1
 methodcaller	ExtendedScrollList	ScrollLeft	1	1	none	ok=1
 methodcaller	ExtendedScrollList	ScrollRight	1	1	none	ok=1
 methodcaller	ExtraCoinsRewardButton	OnPress	1	1	none	ok=1
-methodcaller	FacebookLoginButton	ButtonPressed	1	1	none	ok=1
-methodcaller	FreeLootCrate	GiveReward	1	1	none	ok=1
+methodcaller	FreeCrateAdReward	ClaimFreeCrate	1	1	none	ok=1
 methodcaller	InGameFlightMenu	CompleteLevelWithOneStar	1	1	none	ok=1
 methodcaller	InGameFlightMenu	CompleteLevelWithThreeStars	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	GoBack	1	1	none	ok=1
 methodcaller	KingPigFeedLevel	OpenShop	1	1	none	ok=1
-methodcaller	KingPigFeedLevel	ShowTutorialScreen	1	1	none	ok=1
 methodcaller	KingsFavoriteBubble	OpenDialog	1	1	none	ok=1
 methodcaller	LeaderboardDialog	Close	1	1	none	ok=1
 methodcaller	LeaderboardDialog	OpenCupView	1	1	string,string	param-count (known)=1
@@ -229,20 +206,9 @@ methodcaller	LevelComplete	LoadRaceLevel	1	1	string	ok=1
 methodcaller	LevelComplete	LoadSandboxLevelSelection	1	1	string	ok=1
 methodcaller	LootCrateOpenDialog	Close	1	1	none	ok=1
 methodcaller	LootCrateSlot	OnSlotPressed	1	1	none	ok=1
-methodcaller	MainMenu	LaunchFacebook	1	1	none	ok=1
-methodcaller	MainMenu	LaunchTwitter	1	1	none	ok=1
-methodcaller	MainMenu	LaunchYoutubeFilm	1	1	none	ok=1
-methodcaller	MainMenu	OpenCakeRaceMenu	1	1	none	ok=1
-methodcaller	MainMenu	OpenConfirmationPopup	1	1	none	ok=1
-methodcaller	MainMenu	OpenCredits	1	1	none	ok=1
-methodcaller	MainMenu	OpenGameCenter	1	1	none	ok=1
-methodcaller	MainMenu	OpenLevelMenu	1	1	none	ok=1
-methodcaller	MainMenu	OpenRovioProductsOverlay	1	1	none	ok=1
-methodcaller	MainMenu	OpenSandboxIAP	1	1	none	ok=1
-methodcaller	MainMenu	OpenShop	1	1	none	ok=1
-methodcaller	MainMenu	OpenToons	1	1	none	ok=1
-methodcaller	MainMenu	SetFullscreen	1	1	none	ok=1
-methodcaller	MainMenu	SocialButtonpressed	1	1	none	ok=1
+methodcaller	LootWheel	Spin	1	1	none	ok=1
+methodcaller	LootWheelPopup	Close	1	1	bool	param-count (known)=1
+methodcaller	LootWheelRewardingRoutine	OnPressed	1	1	none	ok=1
 methodcaller	PageSelector	NextPage	1	1	none	ok=1
 methodcaller	PageSelector	PreviousPage	1	1	none	ok=1
 methodcaller	PartListing	Close	1	1	none	ok=1
@@ -250,9 +216,6 @@ methodcaller	PartListing	OpenShop	1	1	none	ok=1
 methodcaller	PartListing	ToggleScope	1	1	none	ok=1
 methodcaller	RaceLevelSelector	GoToEpisodeSelection	1	1	none	ok=1
 methodcaller	RaceLevelSelector	OpenLeaderboard	1	1	none	ok=1
-methodcaller	RewardDialog	ClaimReward	1	1	none	ok=1
-methodcaller	RewardDialog	Close	1	1	none	ok=1
-methodcaller	RewardDialog	Open	1	1	none	ok=1
 methodcaller	RewardPigRescuePopup	ClaimReward	1	1	none	ok=1
 methodcaller	SandboxSelector	GoToEpisodeSelection	1	1	none	ok=1
 methodcaller	SandboxUnlockDialog	Confirm	1	1	none	ok=1
@@ -260,7 +223,6 @@ methodcaller	SchematicButton	OnPressed	1	1	none	ok=1
 methodcaller	ScrapButton	OpenWorkshop	1	1	none	ok=1
 methodcaller	ScrollList	ScrollLeft	1	1	none	ok=1
 methodcaller	ScrollList	ScrollRight	1	1	none	ok=1
-methodcaller	SettingsPopup	Open	1	1	none	ok=1
 methodcaller	SpecialSandboxUnlockDialog	Confirm	1	1	none	ok=1
 methodcaller	TextDialog	Confirm	1	1	none	ok=1
 methodcaller	ToolboxButton	OnPressed	1	1	none	ok=1
@@ -291,9 +253,9 @@ active	Assets/Prefab/CakeRaceUnlocked.prefab:884	Button	/CakeRaceUnlocked/Skelet
 active	Assets/Prefab/CakeRaceUnlocked.prefab:1683	Button	/CakeRaceUnlocked/SkeletonUtility-Root/root/BN_Shake/CloseButton	methodToCall	/CakeRaceUnlocked	CakeRaceUnlockedDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/CommonPart.prefab:305	Button	/CommonPart	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/ContentNotAvailable.prefab:780	Button	/ContentNotAvailable	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CreditsMenu.prefab:6340	Button	/CreditsMenu/CreditsScrollerNew/11HeadofAudio/GameObject/PrivacyPolicyButton	methodToCall	/CreditsMenu/CreditsScrollerNew	CreditsScroller	yes	LaunchPrivacyPolicy	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CreditsMenu.prefab:17649	Button	/CreditsMenu/CreditsScrollerNew/09Animator/FreeMetal/Button	methodToCall	/CreditsMenu/CreditsScrollerNew/09Animator/FreeMetal/Button	FreeLootCrate	yes	GiveReward	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Prefab/CreditsMenu.prefab:94684	Button	/CreditsMenu/BackButton	methodToCall	/CreditsMenu	CreditsMenu	yes	CloseCredits	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CreditsMenu.prefab:6341	Button	/CreditsMenu/CreditsScrollerNew/11HeadofAudio/GameObject/PrivacyPolicyButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CreditsMenu.prefab:17665	Button	/CreditsMenu/CreditsScrollerNew/09Animator/FreeMetal/Button	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Prefab/CreditsMenu.prefab:94715	Button	/CreditsMenu/BackButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/CrossPromotionOverlay.prefab:132	Button	/CrossPromotionOverlay/Layout/StarWarsButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	18	18	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/CrossPromotionOverlay.prefab:456	Button	/CrossPromotionOverlay/Layout/SeasonsButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	19	19	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/CrossPromotionOverlay.prefab:636	Button	/CrossPromotionOverlay/Layout/SpaceButton	methodToCall	/CrossPromotionOverlay	CrossPromotionOverlay	yes	OpenUrl	enum:LinkType	11	11	ok	Button.OnActivate (code-or-parent)	-
@@ -589,9 +551,9 @@ active	Assets/Prefab/UnlockRoadHogsPartsDialog.prefab:793	Button	/UnlockRoadHogs
 active	Assets/Prefab/UnlockRoadHogsPartsDialog.prefab:884	Button	/UnlockRoadHogsPartsDialog/BackgroundBox	methodToCall	/UnlockRoadHogsPartsDialog	UnlockRoadHogsParts	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 empty	Assets/Prefab/UnlockRoadHogsPartsDialog.prefab:1536	Button	/UnlockRoadHogsPartsDialog/SkeletonUtility-Root/root/BN_Shake/DisabledOKButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Prefab/WorkshopIntroduction.prefab:958	Button	/WorkshopIntroduction/SkeletonUtility-Root/root/BN_Shake/OKButton	methodToCall	/WorkshopIntroduction	TextDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-runtime	Assets/Resources/optionbuttons/aboutbutton.prefab:134	Button	/aboutbutton	methodToCall	(none)	KingPigFeedLevel	no	ShowTutorialScreen	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Resources/optionbuttons/aboutbutton.prefab:134	Button	/aboutbutton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Resources/optionbuttons/gamecenterbutton.prefab:132	Button	/gamecenterbutton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-runtime	Assets/Resources/optionbuttons/moregamesbutton.prefab:133	Button	/moregamesbutton	methodToCall	(none)	MainMenu	no	OpenRovioProductsOverlay	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Resources/optionbuttons/moregamesbutton.prefab:133	Button	/moregamesbutton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Resources/optionbuttons/restoreiapbutton.prefab:133	Button	/restoreiapbutton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Resources/prefabs/assetloaderrortext.prefab:201	Button	/assetloaderrortext/ButtonOk	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Resources/ui/aboutpage.prefab:1564	Button	/aboutpage/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
@@ -632,56 +594,56 @@ active	Assets/Scene/Scenes/UI/KingPigFeed.unity:29571	Button	/DoubleRewardButton
 empty	Assets/Scene/Scenes/UI/KingPigFeed.unity:30167	Button	/KingPigFeedMenu/ScrollButtonOffset/ScrollLeftButton/ZBufferMask	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/KingPigFeed.unity:30228	Button	/KingPigFeedMenu/ScrollButtonOffset/ScrollRightButton/ZBufferMask	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/KingPigFeed.unity:30339	Button	/KingPigFeedMenu/LevelSelectionButton	methodToCall	/KingPigFeedMenu	KingPigFeedLevel	yes	GoBack	none	-	-	ok	Button.OnActivate (code-or-parent)	1
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:12789	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	/LevelSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:13180	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:13701	Button	/LevelSelector/CutsceneStartButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadOpeningCutscene	string	Episode1_Start	Episode1_Start	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14099	Button	/LevelSelector/PreviousPageButton	methodToCall	/LevelSelector	LevelSelector	yes	PreviousPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14162	Button	/LevelSelector/HomeButton	methodToCall	/LevelSelector	LevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14871	Button	/LevelSelector/CutsceneEndButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadEndingCutscene	string	Episode1_End	Episode1_End	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14907	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:15049	Button	/LevelSelector/NextPageButton	methodToCall	/LevelSelector	LevelSelector	yes	NextPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:14404	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:14696	Button	/LevelSelector/PreviousPageButton	methodToCall	/LevelSelector	LevelSelector	yes	PreviousPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:14895	Button	/LevelSelector/CutsceneEndButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadEndingCutscene	string	Episode2a_End	Episode2a_End	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:16253	Button	/LevelSelector/NextPageButton	methodToCall	/LevelSelector	LevelSelector	yes	NextPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:16812	Button	/LevelSelector/CutsceneStartButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadOpeningCutscene	string	Episode2a_Start	Episode2a_Start	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:17377	Button	/LevelSelector/HomeButton	methodToCall	/LevelSelector	LevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:18131	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:18287	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	/LevelSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:8569	Button	/LevelSelector/CutsceneStartButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadOpeningCutscene	string	Episode2_Start	Episode2_Start	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:8817	Button	/LevelSelector/HomeButton	methodToCall	/LevelSelector	LevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:9644	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	/LevelSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:9937	Button	/LevelSelector/PreviousPageButton	methodToCall	/LevelSelector	LevelSelector	yes	PreviousPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10243	Button	/LevelSelector/NextPageButton	methodToCall	/LevelSelector	LevelSelector	yes	NextPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10364	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10810	Button	/LevelSelector/CutsceneEndButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadEndingCutscene	string	Episode2_End	Episode2_End	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10906	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:7401	Button	/LevelSelector/CutsceneStartButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadOpeningCutscene	string	Episode3_Start	Episode3_Start	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:7543	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	/LevelSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:7754	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8229	Button	/LevelSelector/HomeButton	methodToCall	/LevelSelector	LevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8500	Button	/LevelSelector/CutsceneEndButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadEndingCutscene	string	Episode3_End	Episode3_End	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8688	Button	/LevelSelector/NextPageButton	methodToCall	/LevelSelector	LevelSelector	yes	NextPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8964	Button	/LevelSelector/PreviousPageButton	methodToCall	/LevelSelector	LevelSelector	yes	PreviousPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:9305	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:12106	Button	/LevelSelector/CutsceneEndButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadEndingCutscene	string	Episode5_End	Episode5_End	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:12444	Button	/LevelSelector/NextPageButton	methodToCall	/LevelSelector	LevelSelector	yes	NextPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:13246	Button	/LevelSelector/CutsceneStartButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadOpeningCutscene	string	Episode5_Start	Episode5_Start	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:13734	Button	/LevelSelector/PreviousPageButton	methodToCall	/LevelSelector	LevelSelector	yes	PreviousPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:13813	Button	/LevelSelector/CutsceneMidButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadMidCutscene	string,bool	Episode5_Mid|true	Episode5_Mid|true	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:14529	Button	/LevelSelector/HomeButton	methodToCall	/LevelSelector	LevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:14650	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:15550	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	/LevelSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:15581	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:15991	Button	/LevelSelector/PreviousPageButton	methodToCall	/LevelSelector	LevelSelector	yes	PreviousPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:16234	Button	/LevelSelector/NextPageButton	methodToCall	/LevelSelector	LevelSelector	yes	NextPage	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:16643	Button	/LevelSelector/CutsceneStartButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadOpeningCutscene	string	Episode6_Start	Episode6_Start	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:17611	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	/LevelSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:18143	Button	/LevelSelector/CutsceneMidButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadMidCutscene	string,bool	Episode6_Mid|true	Episode6_Mid|true	ok	Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:18304	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:20207	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:20559	Button	/LevelSelector/HomeButton	methodToCall	/LevelSelector	LevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:20848	Button	/LevelSelector/CutsceneEndButton	methodToCall	/LevelSelector	LevelSelector	yes	LoadEndingCutscene	string	Episode6_End	Episode6_End	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:12795	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:13187	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:13709	Button	/LevelSelector/CutsceneStartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14103	Button	/LevelSelector/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14167	Button	/LevelSelector/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14877	Button	/LevelSelector/CutsceneEndButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:14909	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity:15052	Button	/LevelSelector/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:14410	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:14703	Button	/LevelSelector/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:14903	Button	/LevelSelector/CutsceneEndButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:16257	Button	/LevelSelector/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:16817	Button	/LevelSelector/CutsceneStartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:17378	Button	/LevelSelector/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:18133	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity:18290	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:8575	Button	/LevelSelector/CutsceneStartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:8819	Button	/LevelSelector/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:9647	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:9941	Button	/LevelSelector/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10248	Button	/LevelSelector/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10370	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10817	Button	/LevelSelector/CutsceneEndButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity:10909	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:7407	Button	/LevelSelector/CutsceneStartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:7545	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:7757	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8233	Button	/LevelSelector/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8505	Button	/LevelSelector/CutsceneEndButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8689	Button	/LevelSelector/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:8966	Button	/LevelSelector/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity:9308	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:12113	Button	/LevelSelector/CutsceneEndButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:12447	Button	/LevelSelector/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:13250	Button	/LevelSelector/CutsceneStartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:13734	Button	/LevelSelector/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:13814	Button	/LevelSelector/CutsceneMidButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:14521	Button	/LevelSelector/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:14643	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:15544	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity:15576	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:15998	Button	/LevelSelector/PreviousPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:16242	Button	/LevelSelector/NextPageButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:16652	Button	/LevelSelector/CutsceneStartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:17616	Button	/LevelSelector/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:18149	Button	/LevelSelector/CutsceneMidButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:18301	KingPigFeedButton	/LevelSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:20205	WorkshopButton	/LevelSelector/RightButtons/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:20558	Button	/LevelSelector/HomeButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity:20848	Button	/LevelSelector/CutsceneEndButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity:39657	WorkshopButton	/RaceLevelSelector/RightButtons/WorkshopButton/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity:39969	Button	/RaceLevelSelector/HomeButton	methodToCall	/RaceLevelSelector	RaceLevelSelector	yes	GoToEpisodeSelection	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity:40098	Button	/RaceLevelSelector/LeaderboardButton	methodToCall	/RaceLevelSelector	RaceLevelSelector	yes	OpenLeaderboard	none	-	-	ok	Button.OnActivate (code-or-parent)	-
@@ -714,38 +676,38 @@ empty	Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity:57305	Bu
 empty	Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity:57628	Button	/SandboxSelector/ScrollPivot/Column02/FIN/SandboxButtonFIN_01	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity:57659	KingPigFeedButton	/SandboxSelector/RightButtons/KingPigFeedButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity:57789	Button	/SandboxSelector/ScrollPivot/Column01/GHD/SandboxButtonGHD_02	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:36158	Button	/SettingsPopup/BackgroundBox	methodToCall	/SettingsPopup	SettingsPopup	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:36219	Button	/ConfirmationPopup/CloseButton	methodToCall	/ConfirmationPopup	ConfirmationPopup	yes	DismissDialog	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:36944	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/NotificationButton/NotificationsOnButton	methodToCall	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/NotificationButton	NotificationButton	yes	ToggleNotifications	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:37083	Button	/RewardDialog/ClaimButton	methodToCall	/RewardDialog	RewardDialog	yes	ClaimReward	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:37747	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/TwitterButton	methodToCall	/MainMenuLogic	MainMenu	yes	LaunchTwitter	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:37962	Button	/MainMenuPage/RightButtons/RewardButton	methodToCall	/RewardDialog	RewardDialog	yes	Open	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:37993	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FacebookLogin	methodToCall	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FacebookLogin	FacebookLoginButton	yes	ButtonPressed	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:38562	Button	/MainMenuPage/LeftButtons/OptionsGearButton/GearButton	methodToCall	/SettingsPopup	SettingsPopup	yes	Open	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:38605	Button	/LootWheel/SkeletonUtility-Root/root/BN_Shake/SpinAgain/Enabled	methodToCall	/LootWheel/SkeletonUtility-Root/root/BN_Shake/LootWheel	LootWheel	yes	Spin	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:38817	Button	/LootWheel/SkeletonUtility-Root/root/BN_Shake/DoneButton/Enabled	methodToCall	/LootWheel	LootWheelPopup	yes	Close	bool	false	(+1 stored ignored)	param-count (known)	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:39196	AnimatedButton	/MainMenuPage/StartLayout/CakeRaceButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenCakeRaceMenu	none	-	-	ok	AnimatedButton.OnActivate (press)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:39358	Button	/MainMenuPage/StartLayout/StartButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenLevelMenu	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:39625	Button	/ConfirmationPopupRestore/CloseButton	methodToCall	/ConfirmationPopupRestore	Dialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:39846	Button	/LootWheel/SkeletonUtility-Root/root/BN_Shake/RewardRoutine/Collider	methodToCall	/LootWheel/SkeletonUtility-Root/root/BN_Shake/RewardRoutine	LootWheelRewardingRoutine	yes	OnPressed	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:40240	Button	/MainMenuPage/RightButtons/ShopButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:40422	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FacebookButton	methodToCall	/MainMenuLogic	MainMenu	yes	LaunchFacebook	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:41196	Button	/FreeCrateAd	methodToCall	/FreeCrateAd	FreeCrateAdReward	yes	ClaimFreeCrate	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:41259	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/NotificationButton/NotificationsOffButton	methodToCall	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/NotificationButton	NotificationButton	yes	ToggleNotifications	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:41320	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/AudioButton/AudioOnButton	methodToCall	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/AudioButton	AudioButton	yes	ToggleAudio	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-runtime	Assets/Scene/Scenes/UI/MainMenu.unity:41467	Button	/MainMenuPage/LeftButtons/OptionsGearButton/GearButton/Gear	methodToCall	(none)	MainMenu	no	SocialButtonpressed	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:41671	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/QuitButton	methodToCall	/SettingsPopup	SettingsPopup	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:41777	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/RestoreIAPButton	methodToCall	/ConfirmationPopupRestore	Dialog	yes	Open	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:41983	Button	/MainMenuPage/QuitButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenConfirmationPopup	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:42046	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/AudioButton/AudioOffButton	methodToCall	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/AudioButton	AudioButton	yes	ToggleAudio	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:42624	Button	/MainMenuPage/FullscreenButton	methodToCall	/MainMenuLogic	MainMenu	yes	SetFullscreen	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-runtime	Assets/Scene/Scenes/UI/MainMenu.unity:42731	Button	/MainMenuPage/SandboxIapButton	methodToCall	(none)	MainMenu	no	OpenSandboxIAP	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:43049	Button	/RewardDialog/QuitButton	methodToCall	/RewardDialog	RewardDialog	yes	Close	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:43241	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FilmButton	methodToCall	/MainMenuLogic	MainMenu	yes	LaunchYoutubeFilm	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:43321	Button	/ConfirmationPopup/OkButton	methodToCall	/ConfirmationPopup	ConfirmationPopup	yes	ExitGame	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:43403	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/GameCenterButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenGameCenter	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:44003	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/CreditsButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenCredits	none	-	-	ok	Button.OnActivate (code-or-parent)	-
-active	Assets/Scene/Scenes/UI/MainMenu.unity:44859	Button	/MainMenuPage/LeftButtons/ToonsButton	methodToCall	/MainMenuLogic	MainMenu	yes	OpenToons	none	-	-	ok	Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:36188	Button	/SettingsPopup/BackgroundBox	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:36250	Button	/ConfirmationPopup/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:36990	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/NotificationButton/NotificationsOnButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:37130	Button	/RewardDialog/ClaimButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:37795	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/TwitterButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:38025	Button	/MainMenuPage/RightButtons/RewardButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:38057	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FacebookLogin	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:38654	Button	/MainMenuPage/LeftButtons/OptionsGearButton/GearButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:38698	Button	/LootWheel/SkeletonUtility-Root/root/BN_Shake/SpinAgain/Enabled	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:38924	Button	/LootWheel/SkeletonUtility-Root/root/BN_Shake/DoneButton/Enabled	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:39313	AnimatedButton	/MainMenuPage/StartLayout/CakeRaceButton	methodToCall	(none)		no		none	-	-		AnimatedButton.OnActivate (press)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:39476	Button	/MainMenuPage/StartLayout/StartButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:39744	Button	/ConfirmationPopupRestore/CloseButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:39966	Button	/LootWheel/SkeletonUtility-Root/root/BN_Shake/RewardRoutine/Collider	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:40374	Button	/MainMenuPage/RightButtons/ShopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:40557	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FacebookButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:41332	Button	/FreeCrateAd	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:41396	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/NotificationButton/NotificationsOffButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:41458	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/AudioButton/AudioOnButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:41606	Button	/MainMenuPage/LeftButtons/OptionsGearButton/GearButton/Gear	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:41811	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/QuitButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:41918	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/RestoreIAPButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:42138	Button	/MainMenuPage/QuitButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:42202	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/AudioButton/AudioOffButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:42781	Button	/MainMenuPage/FullscreenButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:42903	Button	/MainMenuPage/SandboxIapButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:43222	Button	/RewardDialog/QuitButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:43429	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/FilmButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:43524	Button	/ConfirmationPopup/OkButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:43607	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/GameCenterButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:44208	Button	/SettingsPopup/SkeletonUtility-Root/root/BN_Shake/Buttons/CreditsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
+empty	Assets/Scene/Scenes/UI/MainMenu.unity:45065	Button	/MainMenuPage/LeftButtons/ToonsButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 empty	Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity:2043	WorkshopButton	/EpisodeSelector/RightButtons/WorkshopButton/WorkshopButton	methodToCall	(none)		no		none	-	-		Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity:2207	Button	/EpisodeSelector/RightButtons/ShopButton	methodToCall	/EpisodeSelector/RightButtons/ShopButton	ShopOpener	yes	OpenShop	none	-	-	ok	Button.OnActivate (code-or-parent)	-
 active	Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity:2269	Button	/EpisodeSelector/RightButtons/SandboxToggle	methodToCall	/EpisodeSelector	CompactEpisodeSelector	yes	ReleaseRotation	bool	true	true	ok	Button.OnActivate (code-or-parent)	-
@@ -771,25 +733,24 @@ Assets/Scripts/Game/Menus/LevelComplete.cs:633	LevelComplete.ShowRewards	compone
 Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	component2.MethodToCall	gameObject.GetComponent<LevelComplete>()	LevelComplete	LevelComplete.LoadSandboxLevelSelection		0	nameof
 Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	RiseAndSwine.Menus.LevelComplete	LoadEndingCutscene		0	nameof
 Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	array[(int)nextButtonState].GetComponent<Button>().MethodToCall	this	RiseAndSwine.Menus.LevelComplete	LoadMidCutscene		0	nameof
-Assets/Scripts/Game/Menus/LevelSelector.cs:412	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
-Assets/Scripts/Game/Menus/LevelSelector.cs:416	LevelSelector.CreateButtons	levelButton.MethodToCall	levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
-Assets/Scripts/Game/Menus/LevelSelector.cs:774	LevelSelector.UnlockLevel	button.MethodToCall	gameObject.GetComponent<LevelSelector>()	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:73	RaceLevelButton.Start	button.MethodToCall	m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>()	RaceLevelSelector	RaceLevelSelector.LoadRaceLevel	m_raceLevelIdentifier	1	nameof
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:142	RaceLevelButton.AddRoadHogsUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:143	RaceLevelButton.AddRoadHogsUnlockDialog	confirmButton.GetComponent<Button>().MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
-Assets/Scripts/Game/Menus/SandboxLevelButton.cs:26	SandboxLevelButton.OnEnable	component2.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Game/Menus/SandboxLevelButton.cs:110	SandboxLevelButton.Start	setTooltipButton.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
-Assets/Scripts/Game/Menus/SandboxLevelButton.cs:121	SandboxLevelButton.Start	component3.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:26	SandboxLevelButton.OnEnable	button.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:110	SandboxLevelButton.Start	setTooltipButton.MethodToCall	tooltipInfo	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:121	SandboxLevelButton.Start	button.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:156	SandboxLevelButton.AddSMSandboxUnlockDialog	button.MethodToCall	dialog	TextDialog	TextDialog.Open		0	nameof
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:194	SandboxLevelButton.AddSandboxUnlockDialog	button.MethodToCall	this	RiseAndSwine.Menus.SandboxLevelButton	OpenSandboxUnlockDialog		0	nameof
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:236	SandboxLevelButton.AddBuyFieldOfDreamsButton	button.MethodToCall	this	RiseAndSwine.Menus.SandboxLevelButton	OpenFieldOfDreamsShopPage		0	nameof
 Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:51	SandboxLevelSpecialButton.ShowLocked	component.MethodToCall	m_sandboxSelector	SandboxSelector	SandboxSelector.OpenIAPPopup		0	nameof
 Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:57	SandboxLevelSpecialButton.ShowUnlocked	component.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:54	SandboxSkullLevelButton.Start	component.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
-Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:93	SandboxSkullLevelButton.Start	component3.MethodToCall	component2	TooltipInfo	TooltipInfo.Show		0	nameof
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:54	SandboxSkullLevelButton.Start	button.MethodToCall	m_sandboxSelector.gameObject.GetComponent<SandboxSelector>()	SandboxSelector	SandboxSelector.LoadSandboxLevel	m_sandboxIdentifier	1	nameof
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:93	SandboxSkullLevelButton.Start	actionButton.MethodToCall	tooltipInfo	TooltipInfo	TooltipInfo.Show		0	nameof
 Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:119	SandboxSkullLevelButton.AddUnlockPopup	button.MethodToCall	dialog	SpecialSandboxUnlockDialog	SpecialSandboxUnlockDialog.Open		0	nameof
-Assets/Scripts/Game/Store/CustomizePartUI.cs:50	CustomizePartUI.InitButtons	button.MethodToCall	this	RiseAndSwine.Store.CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:202	Runner.Drive	levelButton.MethodToCall	selector	LevelSelector	LevelSelector.LoadLevel	"0"	1	nameof
+Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	button.MethodToCall	this	RiseAndSwine.Store.CustomizePartUI	CustomButtonPressed	new object[] { i, customPartIndex }	2	nameof
+Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:62	LevelButtonActionCheck.Compare	expected	selector	LevelSelector	LevelSelector.LoadLevel, LevelSelector.LoadStarLevel	index.ToString()	1	nameof
+Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:65	LevelButtonActionCheck.Compare	expected	expected.TargetObject.GetComponent(expected.TargetComponent)	LevelSelector	LevelSelector.LoadOpeningCutscene		0	nameof
+Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:69	LevelButtonActionCheck.Compare	expected	expected.TargetObject.GetComponent(expected.TargetComponent)	LevelSelector	LevelSelector.LoadMidCutscene		0	nameof
 Assets/Scripts/Game/Ui/TooltipInfo.cs:22	TooltipInfo.Awake	component.MethodToCall	this	RiseAndSwine.Ui.TooltipInfo	Show		0	nameof
 
 PullButton.methodToCall reads
@@ -802,10 +763,10 @@ Assets/Scripts/Game/Ui/PullButton.cs:196	PullButton.(initializer)	declaration	Se
 Other MethodCaller code reads
 -----------------------------
 asset:line	containing	kind	expression
-Assets/Scripts/Desktop/ScreenshotCapture.cs:509	ScreenshotCapture.BuildTargets	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Desktop/ScreenshotCapture.cs:1554	ScreenshotCapture.Opens	read.TargetObject	button.MethodToCall.TargetObject; T
-Assets/Scripts/Desktop/ScreenshotCapture.cs:1556	ScreenshotCapture.Opens	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs:162	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
+Assets/Scripts/Desktop/ScreenshotCapture.cs:510	ScreenshotCapture.BuildTargets	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Desktop/ScreenshotCapture.cs:1555	ScreenshotCapture.Opens	read.TargetObject	button.MethodToCall.TargetObject; T
+Assets/Scripts/Desktop/ScreenshotCapture.cs:1557	ScreenshotCapture.Opens	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/CakeRace/CakeRaceMenu.cs:174	CakeRaceMenu.OnEnable	read.Reset	).MethodToCall.Reset()
 Assets/Scripts/Game/Construction/PartListingScrollbar.cs:88	PartListingScrollbar.SetNewPartButton	read.SetMethod	component.MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/ContentLock.cs:28	ContentLock.OverrideButtonAction	read.SetMethod	component.MethodToCall.SetMethod(gameObject
 Assets/Scripts/Game/Menus/LevelComplete.cs:633	LevelComplete.ShowRewards	read.SetMethod	component.MethodToCall.SetMethod(gameObject
@@ -813,44 +774,26 @@ Assets/Scripts/Game/Menus/LevelComplete.cs:658	LevelComplete.ShowRewards	read.Se
 Assets/Scripts/Game/Menus/LevelComplete.cs:731	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/LevelComplete.cs:741	LevelComplete.SetNextLevelButtons	read.SetMethod	).MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/LevelComplete.cs:904	LevelComplete.ShowUnlockedRaceLevelPart	read.SetParameter	).MethodToCall.SetParameter(m_raceLevelNumber
-Assets/Scripts/Game/Menus/LevelSelector.cs:69	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Game/Menus/LevelSelector.cs:79	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Game/Menus/LevelSelector.cs:89	LevelSelector.(initializer)	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Game/Menus/LevelSelector.cs:412	LevelSelector.CreateButtons	read.SetMethod	levelButton.MethodToCall.SetMethod(levelButton
-Assets/Scripts/Game/Menus/LevelSelector.cs:412	LevelSelector.CreateButtons	read.TargetComponent	levelButton.MethodToCall.TargetComponent),
-Assets/Scripts/Game/Menus/LevelSelector.cs:412	LevelSelector.CreateButtons	read.TargetObject	levelButton.MethodToCall.TargetObject.GetComponent
-Assets/Scripts/Game/Menus/LevelSelector.cs:416	LevelSelector.CreateButtons	read.SetMethod	levelButton.MethodToCall.SetMethod(levelButton
-Assets/Scripts/Game/Menus/LevelSelector.cs:416	LevelSelector.CreateButtons	read.TargetComponent	levelButton.MethodToCall.TargetComponent),
-Assets/Scripts/Game/Menus/LevelSelector.cs:416	LevelSelector.CreateButtons	read.TargetObject	levelButton.MethodToCall.TargetObject.GetComponent
-Assets/Scripts/Game/Menus/LevelSelector.cs:483	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Game/Menus/LevelSelector.cs:484	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Game/Menus/LevelSelector.cs:485	LevelSelector.CreateButtons	read.GetParameter	).MethodToCall.GetParameter<string
-Assets/Scripts/Game/Menus/LevelSelector.cs:774	LevelSelector.UnlockLevel	read.SetMethod	button.MethodToCall.SetMethod(gameObject
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:73	RaceLevelButton.Start	read.SetMethod	button.MethodToCall.SetMethod(m_raceLevelSelector
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:142	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
 Assets/Scripts/Game/Menus/RaceLevelButton.cs:143	RaceLevelButton.AddRoadHogsUnlockDialog	read.SetMethod	).MethodToCall.SetMethod(dialog
-Assets/Scripts/Game/Menus/SandboxLevelButton.cs:26	SandboxLevelButton.OnEnable	read.SetMethod	component2.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Game/Menus/SandboxLevelButton.cs:110	SandboxLevelButton.Start	read.SetMethod	setTooltipButton.MethodToCall.SetMethod(component2
-Assets/Scripts/Game/Menus/SandboxLevelButton.cs:121	SandboxLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:26	SandboxLevelButton.OnEnable	read.SetMethod	button.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:110	SandboxLevelButton.Start	read.SetMethod	setTooltipButton.MethodToCall.SetMethod(tooltipInfo
+Assets/Scripts/Game/Menus/SandboxLevelButton.cs:121	SandboxLevelButton.Start	read.SetMethod	button.MethodToCall.SetMethod(m_sandboxSelector
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:156	SandboxLevelButton.AddSMSandboxUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(dialog
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:194	SandboxLevelButton.AddSandboxUnlockDialog	read.SetMethod	button.MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/SandboxLevelButton.cs:236	SandboxLevelButton.AddBuyFieldOfDreamsButton	read.SetMethod	button.MethodToCall.SetMethod(this
 Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:51	SandboxLevelSpecialButton.ShowLocked	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
 Assets/Scripts/Game/Menus/SandboxLevelSpecialButton.cs:57	SandboxLevelSpecialButton.ShowUnlocked	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:54	SandboxSkullLevelButton.Start	read.SetMethod	component.MethodToCall.SetMethod(m_sandboxSelector
-Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:93	SandboxSkullLevelButton.Start	read.SetMethod	component3.MethodToCall.SetMethod(component2
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:54	SandboxSkullLevelButton.Start	read.SetMethod	button.MethodToCall.SetMethod(m_sandboxSelector
+Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:93	SandboxSkullLevelButton.Start	read.SetMethod	actionButton.MethodToCall.SetMethod(tooltipInfo
 Assets/Scripts/Game/Menus/SandboxSkullLevelButton.cs:119	SandboxSkullLevelButton.AddUnlockPopup	read.SetMethod	button.MethodToCall.SetMethod(dialog
-Assets/Scripts/Game/Store/CustomizePartUI.cs:50	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
-Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:300	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:164	Runner.Drive	read.TargetComponent	button.MethodToCall.TargetComponent == "MainMenu"
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:165	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:199	Runner.Drive	read.MethodToInvoke	levelButton.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:202	Runner.Drive	read.SetMethod	levelButton.MethodToCall.SetMethod(selector
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:328	Runner.FindLevelButton	read.TargetComponent	button.MethodToCall.TargetComponent == "LevelSelector"
-Assets/Scripts/Game/TestSupport/PlayModeSmokeTestSupport.cs:329	Runner.FindLevelButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
-Assets/Scripts/Game/TestSupport/WheelTraceTestSupport.cs:249	Runner.FindSpinButton	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/Store/CustomizePartUI.cs:51	CustomizePartUI.InitButtons	read.SetMethod	button.MethodToCall.SetMethod(this
+Assets/Scripts/Game/TestSupport/Batch1CrateTestSupport.cs:314	Runner.Drive	read.MethodToInvoke	button.MethodToCall.MethodToInvoke == nameof
+Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:72	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke))
+Assets/Scripts/Game/TestSupport/LevelButtonActionCheck.cs:74	LevelButtonActionCheck.Compare	read.MethodToInvoke	button.MethodToCall.MethodToInvoke + "; a level button's action is called only while its MethodCaller is empty"
 Assets/Scripts/Game/Ui/TooltipInfo.cs:22	TooltipInfo.Awake	read.SetMethod	component.MethodToCall.SetMethod(this
-tools/format/RenameMembers/reflection-sites.txt:32	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
+tools/format/RenameMembers/reflection-sites.txt:33	(configuration)	reflection-site	PullButton.Activate()	callObject.SendMessage(methodToCall)	PullButton.methodToCall in prefabs and scenes (namecheck)
 
 Warnings
 --------

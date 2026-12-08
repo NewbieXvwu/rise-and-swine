@@ -66,7 +66,7 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
+				return CutsceneOf(m_startingCutsceneButton);
 			}
 		}
 
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Menus
 			{
 				if (m_midCutsceneButton != null)
 				{
-					return m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
+					return CutsceneOf(m_midCutsceneButton);
 				}
 				return null;
 			}
@@ -86,8 +86,15 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0);
+				return CutsceneOf(m_endingCutsceneButton);
 			}
+		}
+
+		// The cutscene a cutscene button of the scene loads: its action
+		// stores it, as the button's MethodCaller stored it before.
+		private static string CutsceneOf(Transform cutsceneButton)
+		{
+			return ((LevelSelectorAction)cutsceneButton.GetComponent<Button>().Action).LevelOrCutscene;
 		}
 
 		public int CurrentPage
@@ -409,11 +416,11 @@ namespace RiseAndSwine.Menus
 				}
 				if (levelIndex == 0 && GameProgress.GetInt(ProgressKeys.CutscenePlayed(OpeningCutscene), 0, GameProgress.Location.Local, null) == 0)
 				{
-					levelButton.MethodToCall.SetMethod(levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
+					((LevelSelectorAction)levelButton.Action).SetKind(LevelSelectorAction.Kind.LoadOpeningCutscene);
 				}
 				if (MidCutscene != null && levelIndex == 15 && LevelInfo.IsLevelUnlocked(EpisodeIndex, levelIndex) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(MidCutscene), 0, GameProgress.Location.Local, null) == 0)
 				{
-					levelButton.MethodToCall.SetMethod(levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
+					((LevelSelectorAction)levelButton.Action).SetKind(LevelSelectorAction.Kind.LoadMidCutscene);
 				}
 				int challengeLocationIndex;
 				if (Singleton<DailyChallenge>.Instance.IsDailyChallenge(EpisodeIndex, levelIndex, out challengeLocationIndex) && Singleton<DailyChallenge>.Instance.IsLocationRevealed(challengeLocationIndex) && !Singleton<DailyChallenge>.Instance.DailyChallengeCollected(challengeLocationIndex))
@@ -480,9 +487,9 @@ namespace RiseAndSwine.Menus
 				thirdPageDarkLayer.transform.localPosition = thirdPageDarkLayerPosition;
 				m_extraDarkLayerRight = thirdPageDarkLayer.gameObject;
 			}
-			m_startingCutsceneButton.gameObject.SetActive(GameProgress.GetInt(ProgressKeys.CutscenePlayed(m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0)), 0, GameProgress.Location.Local, null) == 1);
-			bool midCutsceneButtonVisible = lastUnlockedLevel >= m_midCutsceneButtonPage * 15 && m_levels.Count > 15 && !string.IsNullOrEmpty(MidCutscene) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0)), 0, GameProgress.Location.Local, null) == 1;
-			bool endingCutsceneButtonVisible = m_levels.Count > 15 && !string.IsNullOrEmpty(EndingCutscene) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0)), 0, GameProgress.Location.Local, null) == 1;
+			m_startingCutsceneButton.gameObject.SetActive(GameProgress.GetInt(ProgressKeys.CutscenePlayed(CutsceneOf(m_startingCutsceneButton)), 0, GameProgress.Location.Local, null) == 1);
+			bool midCutsceneButtonVisible = lastUnlockedLevel >= m_midCutsceneButtonPage * 15 && m_levels.Count > 15 && !string.IsNullOrEmpty(MidCutscene) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(CutsceneOf(m_midCutsceneButton)), 0, GameProgress.Location.Local, null) == 1;
+			bool endingCutsceneButtonVisible = m_levels.Count > 15 && !string.IsNullOrEmpty(EndingCutscene) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(CutsceneOf(m_endingCutsceneButton)), 0, GameProgress.Location.Local, null) == 1;
 			if (m_midCutsceneButton)
 			{
 				m_midCutsceneButton.gameObject.SetActive(midCutsceneButtonVisible);
@@ -771,7 +778,11 @@ namespace RiseAndSwine.Menus
 		{
 			button.transform.Find("LevelNumber").GetComponent<TextMeshPro>().text = LevelSelector.DifferentiatedLevelLabel(index);
 			button.transform.Find("Lock").gameObject.SetActive(false);
-			button.MethodToCall.SetMethod(gameObject.GetComponent<LevelSelector>(), (!isJoker) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
+			// The level button prefabs have no action: an unlocked level's
+			// button gets one here, where SetMethod set its MethodCaller before.
+			LevelSelectorAction action = button.gameObject.AddComponent<LevelSelectorAction>();
+			action.Set(gameObject.GetComponent<LevelSelector>(), (!isJoker) ? LevelSelectorAction.Kind.LoadLevel : LevelSelectorAction.Kind.LoadStarLevel, index.ToString());
+			button.SetAction(action);
 			ButtonAnimation buttonAnimation = button.GetComponent<ButtonAnimation>();
 			if (buttonAnimation != null)
 			{

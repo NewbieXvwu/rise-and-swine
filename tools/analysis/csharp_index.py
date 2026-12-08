@@ -120,6 +120,7 @@ class Tokenized:
 class Parameter:
     display: str
     canonical: str
+    name: str = ""
 
 
 @dataclass
@@ -407,13 +408,15 @@ def normalize_parameters(tokens: Sequence[Token]) -> List[Parameter]:
             continue
         equals = next((index for index, token in enumerate(clean) if token.text == "="), len(clean))
         clean = clean[:equals]
+        name = ""
         if len(clean) >= 2 and clean[-1].kind == "id":
             type_tokens = clean[:-1]
+            name = clean[-1].text
         else:
             type_tokens = clean
         display = _tokens_text(type_tokens).strip()
         if display:
-            params.append(Parameter(display, canonical_type(display)))
+            params.append(Parameter(display, canonical_type(display), name))
     return params
 
 
