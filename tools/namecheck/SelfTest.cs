@@ -1571,6 +1571,16 @@ internal static class SelfTest
 					"\t\tprivate static SaveName Laundered() => new SaveName(\"part\");\n\n\t\tpublic static SaveName SaveName(BasePart.PartType type)\n"),
 				Restorer(legacyPartIds),
 				"`new SaveName(\"part\")` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
+			// Another overload of the same name is not a part's save name: it
+			// may not make a SaveName, and its calls are not {LegacyPartType}.
+			Check(
+				fixture,
+				failures,
+				"add a LegacyPartIds.SaveName overload that takes text",
+				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(BasePart.PartType type)\n",
+					"\t\tinternal static SaveName SaveName(string text) => new SaveName(text);\n\n\t\tpublic static SaveName SaveName(BasePart.PartType type)\n"),
+				Restorer(legacyPartIds),
+				"`new SaveName(text)` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
 			// A part key's call sites pass LegacyPartIds.SaveName, which the
 			// snapshot follows as {LegacyPartType}: changing a part family's
 			// text changes the family's own pattern and every call site's.
@@ -1635,7 +1645,7 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change the prefix of a save key a property getter builds",
-				() => Replace(partBox, "ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(Id))", "\"IsPartTutorialSeen_\" + LegacyPartIds.SaveName(Id)"),
+				() => Replace(partBox, "ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(partType))", "\"IsPartTutorialSeen_\" + LegacyPartIds.SaveName(partType)"),
 				Restorer(partBox),
 				"gameprogress string \"IsPartTutorialSeen_{LegacyPartType}\" is new",
 				"gameprogress.txt: \"IsPartTutorialShown_{LegacyPartType}\" is listed but no longer used");

@@ -40,13 +40,26 @@ internal static class SaveNameTables
 	private const string PartTableName = "RiseAndSwine.Parts.LegacyPartIds";
 	private const string PartSaveNameMethod = "SaveName";
 
+	// The parameter of each of the two LegacyPartIds.SaveName methods: a
+	// part's ID, or the enum value for the keys only it can name (MAX).
+	private static readonly string[] PartSaveNameParameters =
+	[
+		"RiseAndSwine.Modding.ResourceId",
+		"RiseAndSwine.Parts.BasePart.PartType",
+	];
+
 	/// <summary>
-	/// Whether a method is LegacyPartIds.SaveName, whose result is a part's
-	/// save name: the BasePart.PartType member name the part keys use.
+	/// Whether a method is one of the two LegacyPartIds.SaveName methods,
+	/// matched by their whole signature, whose result is a part's save name:
+	/// the BasePart.PartType member name the part keys use. Another overload
+	/// of the same name is neither a save name nor allowed to make one.
 	/// </summary>
 	public static bool IsPartSaveName(IMethodSymbol method) =>
-		method.Name == PartSaveNameMethod && method.ContainingType?.OriginalDefinition.ToDisplayString() == PartTableName &&
-		method.ReturnType.ToDisplayString() == SaveNameType;
+		method.Name == PartSaveNameMethod && method.IsStatic && !method.IsGenericMethod &&
+		method.ContainingType?.OriginalDefinition.ToDisplayString() == PartTableName &&
+		method.ReturnType.ToDisplayString() == SaveNameType &&
+		method.Parameters is [{ RefKind: RefKind.None, IsParams: false } parameter] &&
+		PartSaveNameParameters.Contains(parameter.Type.ToDisplayString(), StringComparer.Ordinal);
 
 	public static bool IsTable(ITypeSymbol? type) =>
 		type != null && Tables.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);

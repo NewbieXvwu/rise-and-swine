@@ -668,9 +668,10 @@ namespace RiseAndSwine.Menus
 			{
 				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.PartsToUnlockOnCompletion)
 				{
-					ResourceId partId = LegacyPartIds.ToId(partCount.PartType);
-					GameProgress.AddSandboxParts(partId, partCount.Count, true);
-					m_unlockedPart = partId;
+					// The key is built from the serialized enum, so a value without
+					// an ID (MAX, a number no member has) keeps its own key.
+					GameProgress.AddSandboxParts(partCount.PartType, partCount.Count, true);
+					m_unlockedPart = LegacyPartIds.ToId(partCount.PartType);
 				}
 				string sandboxToOpenForCurrentLevel = Singleton<GameManager>.Instance.SandboxToOpenForCurrentLevel;
 				if (sandboxToOpenForCurrentLevel != string.Empty)

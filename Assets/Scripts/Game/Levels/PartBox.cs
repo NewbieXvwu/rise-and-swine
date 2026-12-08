@@ -25,7 +25,10 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(Id));
+				// The save name of the serialized enum, not of Id: a value
+				// without an ID (MAX, a number no member has) keeps its own key,
+				// as ToString() gave it.
+				return ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(partType));
 			}
 		}
 
@@ -69,7 +72,8 @@ namespace RiseAndSwine.Levels
 			if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
 			{
 				GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
-				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, Id, count, true);
+				// The enum overload, as in TutorialShownKey.
+				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
 			}
 		}
 
@@ -122,7 +126,7 @@ namespace RiseAndSwine.Levels
 			if (!isGhost)
 			{
 				GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
-				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, Id, count, true);
+				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
 				if (partSprite != null)
 				{
 					partSpriteParent.transform.position = transform.position - Vector3.forward * 2f;
