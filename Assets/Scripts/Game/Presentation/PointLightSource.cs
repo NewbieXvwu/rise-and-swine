@@ -83,21 +83,21 @@ namespace RiseAndSwine.Presentation
 				if (m_lightType == PointLightMask.LightType.PointLight)
 				{
 					m_lightCollider = gameObject.AddComponent<SphereCollider>();
-					m_lightCollider.radius = ((!IsEnabled) ? minColliderSize : m_colliderSize);
+					m_lightCollider.radius = ((!IsEnabled) ? m_minColliderSize : m_colliderSize);
 					m_lightCollider.isTrigger = true;
 				}
 				else if (m_lightType == PointLightMask.LightType.BeamLight)
 				{
 					m_lightCollider = gameObject.AddComponent<SphereCollider>();
-					m_lightCollider.radius = ((!IsEnabled) ? minColliderSize : m_colliderSize);
+					m_lightCollider.radius = ((!IsEnabled) ? m_minColliderSize : m_colliderSize);
 					m_lightCollider.isTrigger = true;
 					m_lightCollider.center = Vector3.up * m_beamArcCenter.y;
 					m_beamCollider = gameObject.AddComponent<SphereCollider>();
-					m_beamCollider.radius = ((!IsEnabled) ? minColliderSize : (size / 2f));
+					m_beamCollider.radius = ((!IsEnabled) ? m_minColliderSize : (m_size / 2f));
 					m_beamCollider.isTrigger = true;
-					m_beamCollider.center = Vector3.up * (size / 2f);
+					m_beamCollider.center = Vector3.up * (m_size / 2f);
 					m_baseLightCollider = gameObject.AddComponent<SphereCollider>();
-					m_baseLightCollider.radius = ((!IsEnabled) ? minColliderSize : (m_baseLightSize + 0.5f));
+					m_baseLightCollider.radius = ((!IsEnabled) ? m_minColliderSize : (m_baseLightSize + 0.5f));
 					m_baseLightCollider.isTrigger = true;
 					m_baseLightCollider.center = Vector3.zero;
 				}
@@ -109,7 +109,7 @@ namespace RiseAndSwine.Presentation
 				if (m_lightType == PointLightMask.LightType.PointLight)
 				{
 					m_lightCollider = m_lightTrigger.gameObject.GetComponent<SphereCollider>();
-					m_lightCollider.radius = ((!IsEnabled) ? minColliderSize : m_colliderSize);
+					m_lightCollider.radius = ((!IsEnabled) ? m_minColliderSize : m_colliderSize);
 					m_lightCollider.isTrigger = true;
 					m_lightCollider.gameObject.layer = LayerMask.NameToLayer("Light");
 				}
@@ -119,13 +119,13 @@ namespace RiseAndSwine.Presentation
 					m_lightCollider = components[0];
 					m_beamCollider = components[1];
 					m_baseLightCollider = components[2];
-					m_lightCollider.radius = ((!IsEnabled) ? minColliderSize : m_colliderSize);
+					m_lightCollider.radius = ((!IsEnabled) ? m_minColliderSize : m_colliderSize);
 					m_lightCollider.isTrigger = true;
 					m_lightCollider.center = m_beamArcCenter;
-					m_beamCollider.radius = ((!IsEnabled) ? minColliderSize : (size / 2f));
+					m_beamCollider.radius = ((!IsEnabled) ? m_minColliderSize : (m_size / 2f));
 					m_beamCollider.isTrigger = true;
-					m_beamCollider.center = Vector3.up * (size / 2f);
-					m_baseLightCollider.radius = ((!IsEnabled) ? minColliderSize : (m_baseLightSize + 0.5f));
+					m_beamCollider.center = Vector3.up * (m_size / 2f);
+					m_baseLightCollider.radius = ((!IsEnabled) ? m_minColliderSize : (m_baseLightSize + 0.5f));
 					m_baseLightCollider.isTrigger = true;
 					m_baseLightCollider.center = Vector3.zero;
 				}
@@ -144,22 +144,22 @@ namespace RiseAndSwine.Presentation
 			{
 				if (m_lightCollider != null)
 				{
-					m_lightCollider.radius = ((!_enabled) ? minColliderSize : m_colliderSize);
+					m_lightCollider.radius = ((!_enabled) ? m_minColliderSize : m_colliderSize);
 				}
 			}
 			else if (m_lightType == PointLightMask.LightType.BeamLight)
 			{
 				if (m_lightCollider != null)
 				{
-					m_lightCollider.radius = ((!_enabled) ? minColliderSize : m_colliderSize);
+					m_lightCollider.radius = ((!_enabled) ? m_minColliderSize : m_colliderSize);
 				}
 				if (m_beamCollider != null)
 				{
-					m_beamCollider.radius = ((!_enabled) ? minColliderSize : (size / 2f));
+					m_beamCollider.radius = ((!_enabled) ? m_minColliderSize : (m_size / 2f));
 				}
 				if (m_baseLightCollider != null)
 				{
-					m_baseLightCollider.radius = ((!_enabled) ? minColliderSize : (m_baseLightSize + 0.5f));
+					m_baseLightCollider.radius = ((!_enabled) ? m_minColliderSize : (m_baseLightSize + 0.5f));
 				}
 				if (!m_canBeLit)
 				{
@@ -230,7 +230,7 @@ namespace RiseAndSwine.Presentation
 				}
 				if (m_lightType == PointLightMask.LightType.PointLight)
 				{
-					m_lightTransform.localScale = Vector3.up * fade * size + Vector3.right * fade * size;
+					m_lightTransform.localScale = Vector3.up * fade * m_size + Vector3.right * fade * m_size;
 					if (m_lightCollider != null)
 					{
 						m_lightCollider.radius = fade * m_colliderSize;
@@ -246,7 +246,7 @@ namespace RiseAndSwine.Presentation
 					}
 					if (m_beamCollider != null)
 					{
-						m_beamCollider.radius = fade * (size / 2f);
+						m_beamCollider.radius = fade * (m_size / 2f);
 					}
 					if (m_baseLightCollider != null)
 					{
@@ -262,7 +262,7 @@ namespace RiseAndSwine.Presentation
 			}
 			if (m_lightType == PointLightMask.LightType.PointLight)
 			{
-				m_lightTransform.localScale = Vector3.up * size + Vector3.right * size;
+				m_lightTransform.localScale = Vector3.up * m_size + Vector3.right * m_size;
 			}
 			else
 			{
@@ -277,14 +277,14 @@ namespace RiseAndSwine.Presentation
 				{
 					m_baseLightTransform.localPosition = new Vector3(m_baseLightTransform.localPosition.x, m_baseLightTransform.localPosition.y, 100f);
 				}
-				if (onLightTurnOff != null)
+				if (LightTurnedOff != null)
 				{
-					onLightTurnOff();
+					LightTurnedOff();
 				}
 			}
-			else if (IsEnabled && onLightTurnOn != null)
+			else if (IsEnabled && LightTurnedOn != null)
 			{
-				onLightTurnOn();
+				LightTurnedOn();
 			}
 			yield break;
 		}
@@ -294,93 +294,180 @@ namespace RiseAndSwine.Presentation
 			if (m_lightType == PointLightMask.LightType.PointLight)
 			{
 				Gizmos.color = Color.yellow;
-				Gizmos.DrawWireSphere(transform.position, size + m_borderWidth);
+				Gizmos.DrawWireSphere(transform.position, m_size + m_borderWidth);
 				Gizmos.color = Color.red;
-				Gizmos.DrawWireSphere(transform.position, minColliderSize);
+				Gizmos.DrawWireSphere(transform.position, m_minColliderSize);
 			}
 			else if (m_lightType == PointLightMask.LightType.BeamLight)
 			{
 				Gizmos.color = Color.white;
 				Vector3 a = Quaternion.AngleAxis(0f - m_beamAngle / 2f, transform.forward) * transform.up;
 				Vector3 a2 = Quaternion.AngleAxis(m_beamAngle - m_beamAngle / 2f, transform.forward) * transform.up;
-				Gizmos.DrawLine(transform.position, transform.position + a * size);
-				Gizmos.DrawLine(transform.position, transform.position + a2 * size);
+				Gizmos.DrawLine(transform.position, transform.position + a * m_size);
+				Gizmos.DrawLine(transform.position, transform.position + a2 * m_size);
 				Gizmos.color = Color.green;
 				float num = m_beamAngle * 0.6f;
 				a = Quaternion.AngleAxis(0f - num, transform.forward) * transform.up;
 				a2 = Quaternion.AngleAxis(num * 2f - num, transform.forward) * transform.up;
-				Gizmos.DrawLine(transform.position, transform.position + a * size);
-				Gizmos.DrawLine(transform.position, transform.position + a2 * size);
+				Gizmos.DrawLine(transform.position, transform.position + a * m_size);
+				Gizmos.DrawLine(transform.position, transform.position + a2 * m_size);
 			}
 		}
 
-		[FormerlySerializedAs("lightType")]
-		public PointLightMask.LightType m_lightType;
+		public PointLightMask.LightType LightType => m_lightType;
 
-		public float size = 1f;
+		public float Size
+		{
+			get => m_size;
+			set => m_size = value;
+		}
+
+		public float BorderWidth => m_borderWidth;
+
+		public float BeamAngle => m_beamAngle;
+
+		public float BeamCut => m_beamCut;
+
+		public int VertexCount => m_vertexCount;
+
+		// The radius of the light's trigger, which PointLightContainer measures
+		// from the mask it builds for the light.
+		public float ColliderSize
+		{
+			get => m_colliderSize;
+			set => m_colliderSize = value;
+		}
+
+		public Vector3 BeamArcCenter
+		{
+			get => m_beamArcCenter;
+			set => m_beamArcCenter = value;
+		}
+
+		public Transform LightTransform
+		{
+			get => m_lightTransform;
+			set => m_lightTransform = value;
+		}
+
+		public Transform BaseLightTransform
+		{
+			get => m_baseLightTransform;
+			set => m_baseLightTransform = value;
+		}
+
+		public float BaseLightSize => m_baseLightSize;
+
+		public AnimationCurve TurnOnCurve => m_turnOnCurve;
+
+		public bool CanLightObjects
+		{
+			get => m_canLightObjects;
+			set => m_canLightObjects = value;
+		}
+
+		public bool CanCollide
+		{
+			get => m_canCollide;
+			set => m_canCollide = value;
+		}
+
+		public bool CanBeLit => m_canBeLit;
+
+		public bool UsesCurves
+		{
+			get => m_usesCurves;
+			set => m_usesCurves = value;
+		}
+
+		public event Action LightTurnedOff;
+
+		public event Action LightTurnedOn;
+
+		[FormerlySerializedAs("lightType")]
+		[SerializeField]
+		private PointLightMask.LightType m_lightType;
+
+		[FormerlySerializedAs("size")]
+		[LevelDataName("size")]
+		[SerializeField]
+		private float m_size = 1f;
 
 		[FormerlySerializedAs("borderWidth")]
-		public float m_borderWidth = 0.3f;
+		[SerializeField]
+		private float m_borderWidth = 0.3f;
 
 		[FormerlySerializedAs("beamAngle")]
 		[HideInInspector]
-		public float m_beamAngle = 45f;
+		[SerializeField]
+		private float m_beamAngle = 45f;
 
 		[FormerlySerializedAs("beamCut")]
 		[HideInInspector]
-		public float m_beamCut = 0.5f;
+		[SerializeField]
+		private float m_beamCut = 0.5f;
 
 		[FormerlySerializedAs("vertexCount")]
-		public int m_vertexCount = 100;
+		[SerializeField]
+		private int m_vertexCount = 100;
 
 		[FormerlySerializedAs("colliderSize")]
 		[HideInInspector]
-		public float m_colliderSize;
+		[SerializeField]
+		private float m_colliderSize;
 
 		[FormerlySerializedAs("beamArcCenter")]
 		[HideInInspector]
-		public Vector3 m_beamArcCenter;
+		[SerializeField]
+		private Vector3 m_beamArcCenter;
 
 		[FormerlySerializedAs("lightTransform")]
-		public Transform m_lightTransform;
+		[SerializeField]
+		private Transform m_lightTransform;
 
 		[FormerlySerializedAs("baseLightTransform")]
 		[HideInInspector]
-		public Transform m_baseLightTransform;
+		[SerializeField]
+		private Transform m_baseLightTransform;
 
 		[FormerlySerializedAs("baseLightSize")]
 		[HideInInspector]
-		public float m_baseLightSize = 0.5f;
+		[SerializeField]
+		private float m_baseLightSize = 0.5f;
 
 		[FormerlySerializedAs("turnOnCurve")]
-		public AnimationCurve m_turnOnCurve = AnimationCurve.Linear(0f, 0f, 0.3f, 1f);
+		[SerializeField]
+		private AnimationCurve m_turnOnCurve = AnimationCurve.Linear(0f, 0f, 0.3f, 1f);
 
 		[FormerlySerializedAs("turnOffCurve")]
-		public AnimationCurve m_turnOffCurve = AnimationCurve.Linear(0f, 1f, 0.3f, 0f);
-
-		public Action onLightTurnOff;
-
-		public Action onLightTurnOn;
+		[SerializeField]
+		private AnimationCurve m_turnOffCurve = AnimationCurve.Linear(0f, 1f, 0.3f, 0f);
 
 		[FormerlySerializedAs("_isEnabled")]
 		[HideInInspector]
 		[SerializeField]
 		private bool m_isEnabled;
 
+		[FormerlySerializedAs("minColliderSize")]
+		[LevelDataName("minColliderSize")]
 		[SerializeField]
-		private float minColliderSize = 0.2f;
+		private float m_minColliderSize = 0.2f;
 
 		[FormerlySerializedAs("canLitObjects")]
-		public bool m_canLightObjects;
+		[SerializeField]
+		private bool m_canLightObjects;
 
 		[FormerlySerializedAs("canCollide")]
-		public bool m_canCollide;
+		[SerializeField]
+		private bool m_canCollide;
 
 		[FormerlySerializedAs("canBeLit")]
-		public bool m_canBeLit;
+		[SerializeField]
+		private bool m_canBeLit;
 
 		[FormerlySerializedAs("usesCurves")]
-		public bool m_usesCurves = true;
+		[SerializeField]
+		private bool m_usesCurves = true;
 
 		private SphereCollider m_lightCollider;
 

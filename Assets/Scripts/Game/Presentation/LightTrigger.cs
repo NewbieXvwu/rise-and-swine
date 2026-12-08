@@ -15,7 +15,7 @@ namespace RiseAndSwine.Presentation
 
 		public void Init(PointLightSource pls)
 		{
-			this.m_lightSource = pls;
+			m_lightSource = pls;
 		}
 
 		private void Start()
@@ -34,7 +34,7 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			if (m_lightSource.m_lightType == PointLightMask.LightType.PointLight && m_lightSource.m_canLightObjects && m_lightSource.IsEnabled)
+			if (m_lightSource.LightType == PointLightMask.LightType.PointLight && m_lightSource.CanLightObjects && m_lightSource.IsEnabled)
 			{
 				MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 			}
@@ -46,19 +46,19 @@ namespace RiseAndSwine.Presentation
 			{
 				return;
 			}
-			if (m_lightSource.m_lightType == PointLightMask.LightType.PointLight && m_lightSource.m_canLightObjects && m_lightSource.IsEnabled)
+			if (m_lightSource.LightType == PointLightMask.LightType.PointLight && m_lightSource.CanLightObjects && m_lightSource.IsEnabled)
 			{
 				MessageDispatch.Send<ILightReceiver>(c, r => r.Lit());
 			}
-			else if (m_lightSource.m_lightType == PointLightMask.LightType.BeamLight && m_lightSource.m_canLightObjects && m_lightSource.IsEnabled)
+			else if (m_lightSource.LightType == PointLightMask.LightType.BeamLight && m_lightSource.CanLightObjects && m_lightSource.IsEnabled)
 			{
-				float beamAngle = m_lightSource.m_beamAngle;
+				float beamAngle = m_lightSource.BeamAngle;
 				Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 				Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 				Vector3 from = a - b;
 				float num = Vector3.Angle(from, m_lightSource.transform.up);
 				float num2 = Vector3.Distance(a, b);
-				if (num2 <= m_lightSource.m_baseLightSize + m_lightSource.m_borderWidth || num < beamAngle * 0.5f)
+				if (num2 <= m_lightSource.BaseLightSize + m_lightSource.BorderWidth || num < beamAngle * 0.5f)
 				{
 					MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 				}
@@ -67,7 +67,7 @@ namespace RiseAndSwine.Presentation
 
 		public void Lit()
 		{
-			if (m_lightSource != null && !m_lightSource.IsEnabled && m_lightSource.m_canBeLit)
+			if (m_lightSource != null && !m_lightSource.IsEnabled && m_lightSource.CanBeLit)
 			{
 				m_lightSource.IsEnabled = true;
 			}

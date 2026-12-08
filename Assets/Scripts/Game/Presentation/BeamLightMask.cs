@@ -17,13 +17,13 @@ namespace RiseAndSwine.Presentation
 			{
 				m_borderMesh = m_border.GetComponent<MeshFilter>().mesh;
 			}
-			if (mesh.vertices.Length != m_vertexCount * 2 || radius != m_lastRadius || angle != m_lastAngle || m_cutHeight != m_lastCutHeight)
+			if (m_mesh.vertices.Length != m_vertexCount * 2 || m_radius != m_lastRadius || m_angle != m_lastAngle || m_cutHeight != m_lastCutHeight)
 			{
 				if (m_vertexCount % 2 == 0)
 				{
 					m_vertexCount++;
 				}
-				mesh.Clear();
+				m_mesh.Clear();
 				m_vertices = new Vector3[m_vertexCount * 2];
 				m_triangles = new int[(m_vertexCount - 1) * 6];
 				int farVertexIndex = m_vertexCount;
@@ -64,12 +64,12 @@ namespace RiseAndSwine.Presentation
 					nearVertexIndex++;
 					farVertexIndex++;
 				}
-				float angleRadians = angle * 0.0174532924f;
+				float angleRadians = m_angle * 0.0174532924f;
 				float rightEdgeAngle = 1.57079637f - angleRadians / 2f;
 				float leftEdgeAngle = 1.57079637f + angleRadians / 2f;
 				float cutDistance = m_cutHeight / FloatMath.Cos(angleRadians / 2f);
-				Vector3 leftEdgePoint = new Vector3(radius * FloatMath.Cos(leftEdgeAngle), radius * FloatMath.Sin(leftEdgeAngle));
-				Vector3 rightEdgePoint = new Vector3(radius * FloatMath.Cos(rightEdgeAngle), radius * FloatMath.Sin(rightEdgeAngle));
+				Vector3 leftEdgePoint = new Vector3(m_radius * FloatMath.Cos(leftEdgeAngle), m_radius * FloatMath.Sin(leftEdgeAngle));
+				Vector3 rightEdgePoint = new Vector3(m_radius * FloatMath.Cos(rightEdgeAngle), m_radius * FloatMath.Sin(rightEdgeAngle));
 				Vector3 leftCutPoint = leftEdgePoint.normalized * cutDistance;
 				Vector3 rightCutPoint = rightEdgePoint.normalized * cutDistance;
 				Vector3 cutSpan = rightCutPoint - leftCutPoint;
@@ -151,24 +151,42 @@ namespace RiseAndSwine.Presentation
 					m_borderMesh.RecalculateNormals();
 					m_borderMesh.RecalculateBounds();
 				}
-				mesh.vertices = m_vertices;
-				mesh.uv = m_uv;
-				mesh.triangles = m_triangles;
-				mesh.RecalculateNormals();
-				mesh.RecalculateBounds();
-				m_lastRadius = radius;
-				m_lastAngle = angle;
+				m_mesh.vertices = m_vertices;
+				m_mesh.uv = m_uv;
+				m_mesh.triangles = m_triangles;
+				m_mesh.RecalculateNormals();
+				m_mesh.RecalculateBounds();
+				m_lastRadius = m_radius;
+				m_lastAngle = m_angle;
 				m_lastCutHeight = m_cutHeight;
 			}
 		}
 
-		public float angle = 90f;
+		public float Angle
+		{
+			get => m_angle;
+			set => m_angle = value;
+		}
+
+		public float CutHeight
+		{
+			get => m_cutHeight;
+			set => m_cutHeight = value;
+		}
+
+		public Vector3 ArcCenter => m_arcCenter;
+
+		[FormerlySerializedAs("angle")]
+		[SerializeField]
+		private float m_angle = 90f;
 
 		[FormerlySerializedAs("cutHeight")]
-		public float m_cutHeight = 1f;
+		[SerializeField]
+		private float m_cutHeight = 1f;
 
 		[FormerlySerializedAs("arcCenter")]
-		public Vector3 m_arcCenter;
+		[SerializeField]
+		private Vector3 m_arcCenter;
 
 		private float m_lastAngle;
 

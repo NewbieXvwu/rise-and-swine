@@ -59,8 +59,8 @@ namespace RiseAndSwine.Presentation
 					m_startLight = gameObject2.GetComponent<PointLightSource>();
 					if (m_startLight != null)
 					{
-						m_startLight.size = 1f + 0.5f * (float)Mathf.Max(m_levelManager.GridWidth, m_levelManager.GridHeight);
-						m_startLight.m_usesCurves = false;
+						m_startLight.Size = 1f + 0.5f * (float)Mathf.Max(m_levelManager.GridWidth, m_levelManager.GridHeight);
+						m_startLight.UsesCurves = false;
 					}
 					if (gameObject2 != null)
 					{
@@ -90,7 +90,7 @@ namespace RiseAndSwine.Presentation
 			m_nightVisionMask.SetActive(m_nightVisionOn);
 			Renderer component = mask.GetComponent<Renderer>();
 			component.sharedMaterial = ((!m_nightVisionOn) ? m_maskNormalMaterial : m_maskNightVisionMaterial);
-			m_container.m_borderMaterial = ((!m_nightVisionOn) ? m_lightBorderNormalMaterial : m_lightBorderNightVisionMaterial);
+			m_container.BorderMaterial = ((!m_nightVisionOn) ? m_lightBorderNormalMaterial : m_lightBorderNightVisionMaterial);
 			UpdateLights(true);
 		}
 
@@ -122,10 +122,10 @@ namespace RiseAndSwine.Presentation
 				PointLightSource component = gameObject.GetComponent<PointLightSource>();
 				if (component != null)
 				{
-					component.size = 2f;
-					component.m_canCollide = true;
-					component.m_canLightObjects = true;
-					component.m_usesCurves = false;
+					component.Size = 2f;
+					component.CanCollide = true;
+					component.CanLightObjects = true;
+					component.UsesCurves = false;
 				}
 				if (m_nightVisionOn)
 				{
@@ -144,10 +144,10 @@ namespace RiseAndSwine.Presentation
 					PointLightSource component2 = gameObject2.GetComponent<PointLightSource>();
 					if (component2 != null)
 					{
-						component2.size = 2f;
-						component2.m_canCollide = true;
-						component2.m_canLightObjects = true;
-						component2.m_usesCurves = false;
+						component2.Size = 2f;
+						component2.CanCollide = true;
+						component2.CanLightObjects = true;
+						component2.UsesCurves = false;
 					}
 					gameObject2.transform.parent = transform.Find("Graphics");
 					gameObject2.transform.localPosition = Vector3.zero;
@@ -178,9 +178,9 @@ namespace RiseAndSwine.Presentation
 				{
 					GameObject gameObject3 = Instantiate<GameObject>(m_pointLightPrefab);
 					PointLightSource component3 = gameObject3.GetComponent<PointLightSource>();
-					component3.size = 4f;
-					component3.m_canCollide = true;
-					component3.m_canLightObjects = true;
+					component3.Size = 4f;
+					component3.CanCollide = true;
+					component3.CanLightObjects = true;
 					component3.IsEnabled = false;
 					gameObject3.transform.parent = wpfmonoBehaviour.transform;
 					gameObject3.transform.localPosition = Vector3.zero;
@@ -190,9 +190,9 @@ namespace RiseAndSwine.Presentation
 				{
 					GameObject gameObject4 = Instantiate<GameObject>(m_pointLightPrefab);
 					PointLightSource component4 = gameObject4.GetComponent<PointLightSource>();
-					component4.size = 2f;
-					component4.m_canCollide = true;
-					component4.m_canLightObjects = true;
+					component4.Size = 2f;
+					component4.CanCollide = true;
+					component4.CanLightObjects = true;
 					component4.IsEnabled = false;
 					gameObject4.transform.parent = rocket.transform;
 					gameObject4.transform.localPosition = Vector3.zero;

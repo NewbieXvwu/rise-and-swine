@@ -40,19 +40,19 @@ namespace RiseAndSwine.Levels
 			if (component)
 			{
 				PointLightSource lightSource = component.LightSource;
-				if (lightSource && lightSource.m_lightType == PointLightMask.LightType.PointLight)
+				if (lightSource && lightSource.LightType == PointLightMask.LightType.PointLight)
 				{
 					Collect();
 				}
-				else if (lightSource.m_lightType == PointLightMask.LightType.BeamLight)
+				else if (lightSource.LightType == PointLightMask.LightType.BeamLight)
 				{
-					if (Vector3.Distance(transform.position, lightSource.m_beamArcCenter) < lightSource.m_colliderSize)
+					if (Vector3.Distance(transform.position, lightSource.BeamArcCenter) < lightSource.ColliderSize)
 					{
 						Collect();
 					}
 					else
 					{
-						float beamAngle = lightSource.m_beamAngle;
+						float beamAngle = lightSource.BeamAngle;
 						Vector3 a = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 						Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 						Vector3 from = a - b;
@@ -76,7 +76,7 @@ namespace RiseAndSwine.Levels
 					(components[i] as Collider).enabled = !disable;
 				}
 			}
-			pls.m_usesCurves = !disable;
+			pls.UsesCurves = !disable;
 			pls.IsEnabled = disable;
 		}
 

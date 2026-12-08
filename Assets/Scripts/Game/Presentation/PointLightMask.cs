@@ -10,19 +10,19 @@ namespace RiseAndSwine.Presentation
 		protected void Awake()
 		{
 			m_meshFilter = GetComponent<MeshFilter>();
-			mesh = m_meshFilter.mesh;
+			m_mesh = m_meshFilter.mesh;
 		}
 
 		public virtual void UpdateMesh()
 		{
-			radius = 1f;
+			m_radius = 1f;
 			if (m_border != null)
 			{
 				m_borderMesh = m_border.GetComponent<MeshFilter>().mesh;
 			}
-			if (mesh.vertices.Length != m_vertexCount + 1 || radius != m_lastRadius)
+			if (m_mesh.vertices.Length != m_vertexCount + 1 || m_radius != m_lastRadius)
 			{
-				mesh.Clear();
+				m_mesh.Clear();
 				m_vertices = new Vector3[m_vertexCount + 1];
 				m_vertices[0] = Vector3.zero;
 				m_triangles = new int[(m_vertexCount - 1) * 3 + 3];
@@ -46,8 +46,8 @@ namespace RiseAndSwine.Presentation
 				for (int j = 0; j < m_vertexCount; j++)
 				{
 					float f = 6.28318548f / (float)m_vertexCount * (float)j;
-					float x = m_vertices[0].x + radius * FloatMath.Cos(f);
-					float y = m_vertices[0].y + radius * FloatMath.Sin(f);
+					float x = m_vertices[0].x + m_radius * FloatMath.Cos(f);
+					float y = m_vertices[0].y + m_radius * FloatMath.Sin(f);
 					m_vertices[j + 1] = new Vector3(x, y);
 				}
 				m_uv = new Vector2[m_vertices.Length];
@@ -91,43 +91,92 @@ namespace RiseAndSwine.Presentation
 					m_borderMesh.RecalculateNormals();
 					m_borderMesh.RecalculateBounds();
 				}
-				mesh.vertices = m_vertices;
-				mesh.uv = m_uv;
-				mesh.triangles = m_triangles;
-				mesh.RecalculateNormals();
-				mesh.RecalculateBounds();
-				m_lastRadius = radius;
+				m_mesh.vertices = m_vertices;
+				m_mesh.uv = m_uv;
+				m_mesh.triangles = m_triangles;
+				m_mesh.RecalculateNormals();
+				m_mesh.RecalculateBounds();
+				m_lastRadius = m_radius;
 			}
 		}
 
+		public LightType Type
+		{
+			get => m_lightType;
+			set => m_lightType = value;
+		}
+
+		public Transform LightSource
+		{
+			get => m_lightSource;
+			set => m_lightSource = value;
+		}
+
+		public GameObject Border
+		{
+			get => m_border;
+			set => m_border = value;
+		}
+
+		public float Radius
+		{
+			get => m_radius;
+			set => m_radius = value;
+		}
+
+		public int VertexCount
+		{
+			get => m_vertexCount;
+			set => m_vertexCount = value;
+		}
+
+		public float BorderWidth
+		{
+			get => m_borderWidth;
+			set => m_borderWidth = value;
+		}
+
+		public MeshFilter MeshFilter => m_meshFilter;
+
+		public float ColliderSize => m_colliderSize;
+
 		[FormerlySerializedAs("lightType")]
-		public LightType m_lightType;
+		[SerializeField]
+		private LightType m_lightType;
 
 		[FormerlySerializedAs("lightSource")]
-		public Transform m_lightSource;
+		[SerializeField]
+		private Transform m_lightSource;
 
 		[FormerlySerializedAs("border")]
-		public GameObject m_border;
+		[SerializeField]
+		protected GameObject m_border;
 
-		public float radius = 1f;
+		[FormerlySerializedAs("radius")]
+		[SerializeField]
+		protected float m_radius = 1f;
 
 		[FormerlySerializedAs("vertexCount")]
-		public int m_vertexCount = 100;
+		[SerializeField]
+		protected int m_vertexCount = 100;
 
 		[FormerlySerializedAs("borderWidth")]
-		public float m_borderWidth = 0.3f;
+		[SerializeField]
+		protected float m_borderWidth = 0.3f;
 
 		[FormerlySerializedAs("meshFilter")]
 		[HideInInspector]
-		public MeshFilter m_meshFilter;
+		[SerializeField]
+		private MeshFilter m_meshFilter;
 
 		[FormerlySerializedAs("colliderSize")]
 		[HideInInspector]
-		public float m_colliderSize;
+		[SerializeField]
+		protected float m_colliderSize;
 
 		protected float m_lastRadius;
 
-		protected Mesh mesh;
+		protected Mesh m_mesh;
 
 		protected Mesh m_borderMesh;
 

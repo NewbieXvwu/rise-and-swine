@@ -361,18 +361,18 @@ namespace RiseAndSwine.Parts
 			PointLightSource light = GetComponentInChildren<PointLightSource>();
 			if (light)
 			{
-				light.size = 4f;
+				light.Size = 4f;
 				if (CachedRenderer)
 				{
 					CachedRenderer.enabled = false;
 				}
 				PointLightSource lightSource = light;
-				lightSource.onLightTurnOff += new Action(delegate ()
+				lightSource.LightTurnedOff += new Action(delegate ()
 				{
 					Destroy(gameObject);
 				});
 				light.IsEnabled = true;
-				yield return new WaitForSeconds(light.m_turnOnCurve[light.m_turnOnCurve.length - 1].time);
+				yield return new WaitForSeconds(light.TurnOnCurve[light.TurnOnCurve.length - 1].time);
 				light.IsEnabled = false;
 			}
 			else

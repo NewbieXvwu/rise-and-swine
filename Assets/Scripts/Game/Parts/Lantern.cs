@@ -11,9 +11,9 @@ namespace RiseAndSwine.Parts
 		{
 			base.Awake();
 			PointLightSource lightSource = this.lightSource;
-			lightSource.onLightTurnOff += new Action(OnLightOff);
+			lightSource.LightTurnedOff += new Action(OnLightOff);
 			PointLightSource lightSource2 = this.lightSource;
-			lightSource2.onLightTurnOn += new Action(OnLightOn);
+			lightSource2.LightTurnedOn += new Action(OnLightOn);
 		}
 
 		private void OnDestroy()
@@ -23,9 +23,9 @@ namespace RiseAndSwine.Parts
 				return;
 			}
 			PointLightSource lightSource = this.lightSource;
-			lightSource.onLightTurnOff -= new Action(OnLightOff);
+			lightSource.LightTurnedOff -= new Action(OnLightOff);
 			PointLightSource lightSource2 = this.lightSource;
-			lightSource2.onLightTurnOn -= new Action(OnLightOn);
+			lightSource2.LightTurnedOn -= new Action(OnLightOn);
 		}
 
 		private void OnLightOff()
@@ -36,10 +36,10 @@ namespace RiseAndSwine.Parts
 		private void OnLightOn()
 		{
 			enableFlicker = true;
-			originalSize = lightSource.size;
+			originalSize = lightSource.Size;
 			if (lightTransform == null)
 			{
-				lightTransform = lightSource.m_lightTransform;
+				lightTransform = lightSource.LightTransform;
 			}
 			if (lightCollider == null)
 			{
