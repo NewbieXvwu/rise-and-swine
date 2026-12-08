@@ -67,7 +67,7 @@ namespace RiseAndSwine.Rewards
 				int uncollectedCount = 0;
 				for (int i = 0; i < m_dailyChallenges.Length; i++)
 				{
-					if (!m_dailyChallenges[i].collected)
+					if (!m_dailyChallenges[i].Collected)
 					{
 						uncollectedCount++;
 					}
@@ -109,7 +109,7 @@ namespace RiseAndSwine.Rewards
 			if (levelManager != null && levelManager.CurrentGameMode is BaseGameMode && !levelManager.IsSandbox && !levelManager.IsRaceLevel)
 			{
 				int index = 0;
-				if (IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !m_dailyChallenges[index].collected)
+				if (IsDailyChallenge(data.episodeIndex, data.levelIndex, out index) && !m_dailyChallenges[index].Collected)
 				{
 					DailyLevel daily = Singleton<GameManager>.instance.gameData.m_dailyChallengeData.GetDaily(m_dailyChallenges[index].DailyKey);
 					Vector3 position;
@@ -223,7 +223,7 @@ namespace RiseAndSwine.Rewards
 			{
 				FirstChallengeCollected = true;
 			}
-			m_dailyChallenges[index].collected = true;
+			m_dailyChallenges[index].Collected = true;
 			SaveDailyChallenge(m_dailyChallenges[index], index);
 		}
 
@@ -233,7 +233,7 @@ namespace RiseAndSwine.Rewards
 			int collectedCount = 0;
 			for (int i = 0; i < m_dailyChallenges.Length; i++)
 			{
-				if (m_dailyChallenges[i].collected)
+				if (m_dailyChallenges[i].Collected)
 				{
 					collectedCount++;
 				}
@@ -422,7 +422,7 @@ namespace RiseAndSwine.Rewards
 
 		public bool DailyChallengeCollected(int index)
 		{
-			return m_dailyChallenges[index].collected;
+			return m_dailyChallenges[index].Collected;
 		}
 
 		public bool AllLocationsRevealed()
@@ -548,7 +548,7 @@ namespace RiseAndSwine.Rewards
 			GameProgress.SetInt(ProgressKeys.DailyChallengeEpisodeIndex(index), info.EpisodeIndex, GameProgress.Location.Local);
 			GameProgress.SetInt(ProgressKeys.DailyChallengeLevelIndex(index), info.LevelIndex, GameProgress.Location.Local);
 			GameProgress.SetInt(ProgressKeys.DailyChallengePositionIndex(index), info.PositionIndex, GameProgress.Location.Local);
-			GameProgress.SetBool(ProgressKeys.DailyChallengeCollected(index), info.collected, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeCollected(index), info.Collected, GameProgress.Location.Local);
 			GameProgress.SetBool(ProgressKeys.DailyChallengeRevealed(index), info.Revealed, GameProgress.Location.Local);
 			GameProgress.SetBool(ProgressKeys.DailyChallengeAdRevealed(index), info.AdRevealed, GameProgress.Location.Local);
 		}
@@ -628,7 +628,7 @@ namespace RiseAndSwine.Rewards
 				this.EpisodeIndex = episodeIndex;
 				this.LevelIndex = levelIndex;
 				PositionIndex = 0;
-				collected = false;
+				Collected = false;
 				Revealed = Singleton<BuildCustomizationLoader>.instance.IsOdyssey;
 				AdRevealed = false;
 			}
@@ -639,7 +639,7 @@ namespace RiseAndSwine.Rewards
 				this.EpisodeIndex = episodeIndex;
 				this.LevelIndex = levelIndex;
 				this.PositionIndex = positionIndex;
-				this.collected = collected;
+				this.Collected = collected;
 				this.Revealed = revealed;
 				this.AdRevealed = adRevealed;
 			}
@@ -664,7 +664,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}-{2}.png", DailyChallenge.ChallengeInfo.episodes[EpisodeIndex], LevelCode, PositionIndex);
+					return string.Format("{0}-{1}-{2}.png", DailyChallenge.ChallengeInfo.s_episodes[EpisodeIndex], LevelCode, PositionIndex);
 				}
 			}
 
@@ -672,7 +672,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return string.Format("{0}-{1}", DailyChallenge.ChallengeInfo.episodes[EpisodeIndex], LevelCode);
+					return string.Format("{0}-{1}", DailyChallenge.ChallengeInfo.s_episodes[EpisodeIndex], LevelCode);
 				}
 			}
 
@@ -680,7 +680,7 @@ namespace RiseAndSwine.Rewards
 			{
 				get
 				{
-					return ((LevelIndex + 1) % 5 != 0) ? (LevelIndex + 1 - LevelIndex / 5).ToString() : DailyChallenge.ChallengeInfo.jokerLevelNames[LevelIndex / 5];
+					return ((LevelIndex + 1) % 5 != 0) ? (LevelIndex + 1 - LevelIndex / 5).ToString() : DailyChallenge.ChallengeInfo.s_jokerLevelNames[LevelIndex / 5];
 				}
 			}
 
@@ -710,7 +710,7 @@ namespace RiseAndSwine.Rewards
 				return base.GetHashCode();
 			}
 
-			private static readonly string[] jokerLevelNames = new string[]
+			private static readonly string[] s_jokerLevelNames = new string[]
 			{
 				"I",
 				"II",
@@ -723,7 +723,7 @@ namespace RiseAndSwine.Rewards
 				"IX"
 			};
 
-			private static readonly int[] episodes = new int[]
+			private static readonly int[] s_episodes = new int[]
 			{
 				1,
 				3,
@@ -741,7 +741,7 @@ namespace RiseAndSwine.Rewards
 
 			public int PositionIndex;
 
-			public bool collected;
+			public bool Collected;
 
 			public bool Revealed;
 

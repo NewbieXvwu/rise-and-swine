@@ -57,31 +57,31 @@ namespace RiseAndSwine.Rewards
 				switch (Singleton<DailyChallenge>.Instance.TomorrowsLootCrate(j))
 				{
 					case LootCrateType.Wood:
-						silhouette = Instantiate<GameObject>(woodCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_woodCrateSilhouette);
 						crate = Instantiate<GameObject>(m_woodCratePrefab);
 						break;
 					case LootCrateType.Metal:
-						silhouette = Instantiate<GameObject>(metalCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_metalCrateSilhouette);
 						crate = Instantiate<GameObject>(m_metalCratePrefab);
 						break;
 					case LootCrateType.Gold:
-						silhouette = Instantiate<GameObject>(goldCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_goldCrateSilhouette);
 						crate = Instantiate<GameObject>(m_goldCratePrefab);
 						break;
 					case LootCrateType.Cardboard:
-						silhouette = Instantiate<GameObject>(cardboardCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_cardboardCrateSilhouette);
 						crate = Instantiate<GameObject>(m_cardboardCratePrefab);
 						break;
 					case LootCrateType.Glass:
-						silhouette = Instantiate<GameObject>(glassCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_glassCrateSilhouette);
 						crate = Instantiate<GameObject>(m_glassCratePrefab);
 						break;
 					case LootCrateType.Bronze:
-						silhouette = Instantiate<GameObject>(bronzeCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_bronzeCrateSilhouette);
 						crate = Instantiate<GameObject>(m_bronzeCratePrefab);
 						break;
 					case LootCrateType.Marble:
-						silhouette = Instantiate<GameObject>(marbleCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_marbleCrateSilhouette);
 						crate = Instantiate<GameObject>(m_marbleCratePrefab);
 						break;
 					default:
@@ -134,26 +134,33 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private GameObject m_marbleCratePrefab;
 
+		[FormerlySerializedAs("woodCrateSilhouette")]
 		[SerializeField]
-		private GameObject woodCrateSilhouette;
+		private GameObject m_woodCrateSilhouette;
 
+		[FormerlySerializedAs("metalCrateSilhouette")]
 		[SerializeField]
-		private GameObject metalCrateSilhouette;
+		private GameObject m_metalCrateSilhouette;
 
+		[FormerlySerializedAs("goldCrateSilhouette")]
 		[SerializeField]
-		private GameObject goldCrateSilhouette;
+		private GameObject m_goldCrateSilhouette;
 
+		[FormerlySerializedAs("cardboardCrateSilhouette")]
 		[SerializeField]
-		private GameObject cardboardCrateSilhouette;
+		private GameObject m_cardboardCrateSilhouette;
 
+		[FormerlySerializedAs("glassCrateSilhouette")]
 		[SerializeField]
-		private GameObject glassCrateSilhouette;
+		private GameObject m_glassCrateSilhouette;
 
+		[FormerlySerializedAs("bronzeCrateSilhouette")]
 		[SerializeField]
-		private GameObject bronzeCrateSilhouette;
+		private GameObject m_bronzeCrateSilhouette;
 
+		[FormerlySerializedAs("marbleCrateSilhouette")]
 		[SerializeField]
-		private GameObject marbleCrateSilhouette;
+		private GameObject m_marbleCrateSilhouette;
 
 		private Transform m_lootCrates;
 	}

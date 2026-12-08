@@ -70,7 +70,7 @@ namespace RiseAndSwine.Rewards
 			}
 			m_spinePlayback.State.SetAnimation(0, "Search", true);
 			StartCoroutine(LoadingIndicator());
-			loading = true;
+			m_loading = true;
 			m_checkingNetwork = true;
 			Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 		}
@@ -130,7 +130,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_networkFailure = failure;
 			m_checkingNetwork = false;
-			loading = false;
+			m_loading = false;
 			m_loadingIndicator.SetActive(false);
 			if (failure)
 			{
@@ -181,35 +181,35 @@ namespace RiseAndSwine.Rewards
 				switch (Singleton<DailyChallenge>.Instance.TodaysLootCrate(j))
 				{
 					case LootCrateType.Wood:
-						silhouette = Instantiate<GameObject>(woodCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(woodCrate) : null);
+						silhouette = Instantiate<GameObject>(m_woodCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_woodCrate) : null);
 						break;
 					case LootCrateType.Metal:
-						silhouette = Instantiate<GameObject>(metalCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(metalCrate) : null);
+						silhouette = Instantiate<GameObject>(m_metalCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_metalCrate) : null);
 						break;
 					case LootCrateType.Gold:
-						silhouette = Instantiate<GameObject>(goldCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(goldCrate) : null);
+						silhouette = Instantiate<GameObject>(m_goldCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_goldCrate) : null);
 						break;
 					case LootCrateType.Cardboard:
-						silhouette = Instantiate<GameObject>(cardboardCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(cardboardCrate) : null);
+						silhouette = Instantiate<GameObject>(m_cardboardCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_cardboardCrate) : null);
 						break;
 					case LootCrateType.Glass:
-						silhouette = Instantiate<GameObject>(glassCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(glassCrate) : null);
+						silhouette = Instantiate<GameObject>(m_glassCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_glassCrate) : null);
 						break;
 					case LootCrateType.Bronze:
-						silhouette = Instantiate<GameObject>(bronzeCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(bronzeCrate) : null);
+						silhouette = Instantiate<GameObject>(m_bronzeCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_bronzeCrate) : null);
 						break;
 					case LootCrateType.Marble:
-						silhouette = Instantiate<GameObject>(marbleCrateSilhouette);
-						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected && !m_networkFailure) ? Instantiate<GameObject>(marbleCrate) : null);
+						silhouette = Instantiate<GameObject>(m_marbleCrateSilhouette);
+						crate = ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected && !m_networkFailure) ? Instantiate<GameObject>(m_marbleCrate) : null);
 						break;
 					default:
-						silhouette = Instantiate<GameObject>(woodCrateSilhouette);
+						silhouette = Instantiate<GameObject>(m_woodCrateSilhouette);
 						crate = null;
 						break;
 				}
@@ -226,7 +226,7 @@ namespace RiseAndSwine.Rewards
 					crate.transform.localRotation = Quaternion.identity;
 					crate.layer = base.gameObject.layer;
 				}
-				uncollectedCount += ((!Singleton<DailyChallenge>.Instance.Challenges[j].collected) ? 1 : 0);
+				uncollectedCount += ((!Singleton<DailyChallenge>.Instance.Challenges[j].Collected) ? 1 : 0);
 			}
 			if (uncollectedCount > 0)
 			{
@@ -285,9 +285,9 @@ namespace RiseAndSwine.Rewards
 				texts[i].text = string.Empty;
 			}
 			yield return new WaitForRealSeconds(wait);
-			while (loading)
+			while (m_loading)
 			{
-				if (!m_loadingIndicator.gameObject.activeInHierarchy || !loading)
+				if (!m_loadingIndicator.gameObject.activeInHierarchy || !m_loading)
 				{
 					break;
 				}
@@ -296,7 +296,7 @@ namespace RiseAndSwine.Rewards
 					texts[j].text = ".";
 				}
 				yield return new WaitForRealSeconds(wait);
-				if (!m_loadingIndicator.gameObject.activeInHierarchy || !loading)
+				if (!m_loadingIndicator.gameObject.activeInHierarchy || !m_loading)
 				{
 					break;
 				}
@@ -305,7 +305,7 @@ namespace RiseAndSwine.Rewards
 					texts[k].text = "..";
 				}
 				yield return new WaitForRealSeconds(wait);
-				if (!m_loadingIndicator.gameObject.activeInHierarchy || !loading)
+				if (!m_loadingIndicator.gameObject.activeInHierarchy || !m_loading)
 				{
 					break;
 				}
@@ -319,47 +319,61 @@ namespace RiseAndSwine.Rewards
 			yield break;
 		}
 
+		[FormerlySerializedAs("woodCrate")]
 		[SerializeField]
-		private GameObject woodCrate;
+		private GameObject m_woodCrate;
 
+		[FormerlySerializedAs("woodCrateSilhouette")]
 		[SerializeField]
-		private GameObject woodCrateSilhouette;
+		private GameObject m_woodCrateSilhouette;
 
+		[FormerlySerializedAs("metalCrate")]
 		[SerializeField]
-		private GameObject metalCrate;
+		private GameObject m_metalCrate;
 
+		[FormerlySerializedAs("metalCrateSilhouette")]
 		[SerializeField]
-		private GameObject metalCrateSilhouette;
+		private GameObject m_metalCrateSilhouette;
 
+		[FormerlySerializedAs("goldCrate")]
 		[SerializeField]
-		private GameObject goldCrate;
+		private GameObject m_goldCrate;
 
+		[FormerlySerializedAs("goldCrateSilhouette")]
 		[SerializeField]
-		private GameObject goldCrateSilhouette;
+		private GameObject m_goldCrateSilhouette;
 
+		[FormerlySerializedAs("cardboardCrate")]
 		[SerializeField]
-		private GameObject cardboardCrate;
+		private GameObject m_cardboardCrate;
 
+		[FormerlySerializedAs("cardboardCrateSilhouette")]
 		[SerializeField]
-		private GameObject cardboardCrateSilhouette;
+		private GameObject m_cardboardCrateSilhouette;
 
+		[FormerlySerializedAs("glassCrate")]
 		[SerializeField]
-		private GameObject glassCrate;
+		private GameObject m_glassCrate;
 
+		[FormerlySerializedAs("glassCrateSilhouette")]
 		[SerializeField]
-		private GameObject glassCrateSilhouette;
+		private GameObject m_glassCrateSilhouette;
 
+		[FormerlySerializedAs("bronzeCrate")]
 		[SerializeField]
-		private GameObject bronzeCrate;
+		private GameObject m_bronzeCrate;
 
+		[FormerlySerializedAs("bronzeCrateSilhouette")]
 		[SerializeField]
-		private GameObject bronzeCrateSilhouette;
+		private GameObject m_bronzeCrateSilhouette;
 
+		[FormerlySerializedAs("marbleCrate")]
 		[SerializeField]
-		private GameObject marbleCrate;
+		private GameObject m_marbleCrate;
 
+		[FormerlySerializedAs("marbleCrateSilhouette")]
 		[SerializeField]
-		private GameObject marbleCrateSilhouette;
+		private GameObject m_marbleCrateSilhouette;
 
 		[FormerlySerializedAs("cratePositions")]
 		[SerializeField]
@@ -387,6 +401,6 @@ namespace RiseAndSwine.Rewards
 
 		private bool m_checkingNetwork;
 
-		private bool loading;
+		private bool m_loading;
 	}
 }

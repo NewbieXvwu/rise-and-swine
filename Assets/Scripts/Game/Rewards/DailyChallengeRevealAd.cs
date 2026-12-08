@@ -42,7 +42,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Refresh()
 		{
-			if (Singleton<DailyChallenge>.Instance.Challenges[m_challengeIndex].collected)
+			if (Singleton<DailyChallenge>.Instance.Challenges[m_challengeIndex].Collected)
 			{
 				m_adDisabled.SetActive(false);
 				m_adEnabled.SetActive(false);

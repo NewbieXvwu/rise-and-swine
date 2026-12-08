@@ -38,7 +38,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Awake()
 		{
-			DailyChallengeDialog.instance = this;
+			DailyChallengeDialog.s_instance = this;
 			m_localizer = new RefreshLocalizer(transform.Find("TimeLeft/Text").GetComponent<TextMeshPro>());
 			m_localizer.Update = (() => string.Format("{0}h {1}m", Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Hours, Singleton<DailyChallenge>.Instance.DailyChallengeTimeLeft.Minutes));
 			DontDestroyOnLoad(this);
@@ -86,13 +86,13 @@ namespace RiseAndSwine.Rewards
 
 		public static DailyChallengeDialog Create()
 		{
-			if (DailyChallengeDialog.instance)
+			if (DailyChallengeDialog.s_instance)
 			{
-				return DailyChallengeDialog.instance;
+				return DailyChallengeDialog.s_instance;
 			}
 			GameObject dialogObject = Instantiate<GameObject>(WPFMonoBehaviour.gameData.m_dailyChallengeDialog);
 			dialogObject.transform.position = DailyChallengeDialog.DefaultPosition;
-			return DailyChallengeDialog.instance;
+			return DailyChallengeDialog.s_instance;
 		}
 
 		public void Open()
@@ -138,7 +138,7 @@ namespace RiseAndSwine.Rewards
 			if (LevelInfo.IsLevelUnlocked(episodeIndex, levelIndex))
 			{
 				BackgroundMask.SetParent(transform);
-				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.LevelSelectionPages[episodeIndex], levelIndex);
+				Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(DailyChallengeDialog.s_levelSelectionPages[episodeIndex], levelIndex);
 				m_onGameLevelLoaded += new Action(delegate ()
 				{
 					BackgroundMask.SetParent(null);
@@ -147,7 +147,7 @@ namespace RiseAndSwine.Rewards
 			}
 			else
 			{
-				Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.LevelSelectionPages[episodeIndex], true);
+				Singleton<GameManager>.Instance.LoadLevelSelection(DailyChallengeDialog.s_levelSelectionPages[episodeIndex], true);
 				m_onSceneWasLoaded += new Action(delegate ()
 				{
 					gameObject.SetActive(false);
@@ -310,7 +310,7 @@ namespace RiseAndSwine.Rewards
 		private static void ResetStatics()
 		{
 			DailyChallengeDialog.s_dialogOpen = false;
-			DailyChallengeDialog.instance = null;
+			DailyChallengeDialog.s_instance = null;
 		}
 
 		private static bool s_dialogOpen;
@@ -319,13 +319,13 @@ namespace RiseAndSwine.Rewards
 
 		private Dialog.OnClose m_onClose;
 
-		private static DailyChallengeDialog instance;
+		private static DailyChallengeDialog s_instance;
 
 		private Action m_onSceneWasLoaded;
 
 		private Action m_onGameLevelLoaded;
 
-		private static readonly string[] LevelSelectionPages = new string[]
+		private static readonly string[] s_levelSelectionPages = new string[]
 		{
 			"Episode1LevelSelection",
 			"Episode3LevelSelection",

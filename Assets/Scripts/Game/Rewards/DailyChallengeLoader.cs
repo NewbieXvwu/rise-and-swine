@@ -29,18 +29,18 @@ namespace RiseAndSwine.Rewards
 
 		private void OnEnable()
 		{
-			if (loading)
+			if (m_loading)
 			{
 				return;
 			}
-			if (!m_hasImage || state == DailyChallengeLoader.State.Error || state == DailyChallengeLoader.State.None)
+			if (!m_hasImage || m_state == DailyChallengeLoader.State.Error || m_state == DailyChallengeLoader.State.None)
 			{
 				SetDisabled();
 				Singleton<NetworkManager>.Instance.CheckAccess(new NetworkManager.OnCheckResponseDelegate(OnNetworkCheck));
 			}
-			else if (state == DailyChallengeLoader.State.Ready)
+			else if (m_state == DailyChallengeLoader.State.Ready)
 			{
-				SetState(state);
+				SetState(m_state);
 			}
 		}
 
@@ -103,7 +103,7 @@ namespace RiseAndSwine.Rewards
 			m_adButton.SetActive(false);
 			m_errorImage.SetActive(false);
 			m_loadingImage.SetActive(false);
-			collected.SetActive(false);
+			m_collected.SetActive(false);
 			m_dailyImage.SetActive(true);
 			m_disabled.SetActive(true);
 		}
@@ -115,7 +115,7 @@ namespace RiseAndSwine.Rewards
 		private void SetState(State state)
 		{
 			bool isCollected = Singleton<DailyChallenge>.Instance.HasChallenge && Singleton<DailyChallenge>.Instance.DailyChallengeCollected(m_challengeIndex);
-			this.state = state;
+			m_state = state;
 			switch (state)
 			{
 				case DailyChallengeLoader.State.None:
@@ -125,7 +125,7 @@ namespace RiseAndSwine.Rewards
 					m_disabled.SetActive(false);
 					m_errorImage.SetActive(false);
 					m_dailyImage.SetActive(false);
-					collected.SetActive(false);
+					m_collected.SetActive(false);
 					m_loadingImage.SetActive(true);
 					if (m_crateIcon != null)
 					{
@@ -139,7 +139,7 @@ namespace RiseAndSwine.Rewards
 				case DailyChallengeLoader.State.Error:
 					m_dailyImage.SetActive(false);
 					m_loadingImage.SetActive(false);
-					collected.SetActive(false);
+					m_collected.SetActive(false);
 					m_disabled.SetActive(true);
 					m_hasImage = false;
 					if (m_crateIcon != null)
@@ -153,7 +153,7 @@ namespace RiseAndSwine.Rewards
 					m_loadingImage.SetActive(false);
 					m_disabled.SetActive(false);
 					m_dailyImage.SetActive(true);
-					collected.SetActive(isCollected);
+					m_collected.SetActive(isCollected);
 					DailyChallengeLoader.s_dailyMaterials[m_challengeIndex].SetFloat("_Grayness", (!isCollected) ? 0f : 1f);
 					UpdateLootCrateImage(isCollected);
 					m_hasImage = true;
@@ -175,7 +175,7 @@ namespace RiseAndSwine.Rewards
 			{
 				m_dailyImage.SetActive(false);
 				m_loadingImage.SetActive(false);
-				collected.SetActive(false);
+				m_collected.SetActive(false);
 				m_errorImage.SetActive(false);
 				m_hasImage = false;
 				if (m_crateIcon != null)
@@ -183,7 +183,7 @@ namespace RiseAndSwine.Rewards
 					m_crateIcon.SetActive(false);
 				}
 			}
-			loading = (state == DailyChallengeLoader.State.Loading);
+			m_loading = (state == DailyChallengeLoader.State.Loading);
 		}
 
 		private void UpdateLootCrateImage(bool collected)
@@ -215,7 +215,7 @@ namespace RiseAndSwine.Rewards
 		private IEnumerator Retry()
 		{
 			yield return new WaitForRealSeconds(5f);
-			if (state == DailyChallengeLoader.State.TimeOut)
+			if (m_state == DailyChallengeLoader.State.TimeOut)
 			{
 				LoadImage();
 			}
@@ -246,8 +246,9 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private Transform m_lootCratePosition;
 
+		[FormerlySerializedAs("collected")]
 		[SerializeField]
-		private GameObject collected;
+		private GameObject m_collected;
 
 		[FormerlySerializedAs("adButton")]
 		[SerializeField]
@@ -257,7 +258,7 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private int m_challengeIndex;
 
-		private bool loading;
+		private bool m_loading;
 
 		private bool m_hasImage;
 
@@ -265,7 +266,7 @@ namespace RiseAndSwine.Rewards
 
 		private GameObject m_crateIcon;
 
-		private State state;
+		private State m_state;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

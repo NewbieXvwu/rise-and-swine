@@ -13,14 +13,14 @@ namespace RiseAndSwine.Rewards
 		{
 			if (m_isBundle)
 			{
-				return rewards;
+				return m_rewards;
 			}
 			// Use Unity's original seeded sequence so the selected reward stays the same.
 			var random = new GameplayRandom(RewardSystem.RandomSeed(level));
-			int rewardIndex = random.Range(0, rewards.Count);
+			int rewardIndex = random.Range(0, m_rewards.Count);
 			return new List<DailyReward>
 			{
-				rewards[rewardIndex]
+				m_rewards[rewardIndex]
 			};
 		}
 
@@ -28,7 +28,8 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private bool m_isBundle;
 
+		[FormerlySerializedAs("rewards")]
 		[SerializeField]
-		private List<DailyReward> rewards;
+		private List<DailyReward> m_rewards;
 	}
 }
