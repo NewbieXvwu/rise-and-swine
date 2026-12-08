@@ -8,6 +8,13 @@ namespace RiseAndSwine.Store
 {
 	public class VirtualCatalogManager : Singleton<VirtualCatalogManager>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			VirtualCatalogManager.onVirtualProductListParsed = null;
+		}
+
 		public static event Action onVirtualProductListParsed;
 
 		public bool HasCatalog

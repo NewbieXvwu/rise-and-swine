@@ -34,7 +34,7 @@ namespace RiseAndSwine.Parts
 				m_actualVisualizationNode.SetActive(true);
 			}
 			m_connectedPart = contraption.FindPartAt(m_coordX, m_coordY + 1);
-			if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.m_partType != BasePart.PartType.Pig)
+			if (m_connectedPart && !m_connectedPart.IsPartOfChassis() && m_connectedPart.Id != PartIds.Pig)
 			{
 				m_connectedPart = null;
 			}
@@ -48,7 +48,10 @@ namespace RiseAndSwine.Parts
 				m_dropped = true;
 				gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
 			}
-			m_partType = BasePart.PartType.Sandbag;
+			// Sandbag2 and Sandbag3 become Sandbag here: after they were counted
+			// above, under their base type, and before the copies below are made
+			// from this part (resource IDs note, invariant 2).
+			Id = PartIds.Sandbag;
 			if (m_sandbagCount > 1)
 			{
 				GameObject duplicate = Instantiate<GameObject>(base.gameObject);

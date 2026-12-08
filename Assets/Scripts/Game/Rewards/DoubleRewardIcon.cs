@@ -104,6 +104,13 @@ namespace RiseAndSwine.Rewards
 
 		private int prevSeconds;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			DoubleRewardIcon.instance = null;
+		}
+
 		private static DoubleRewardIcon instance;
 	}
 }

@@ -387,11 +387,16 @@ namespace RiseAndSwine.Rewards
 						break;
 					case LootCrateRewards.Reward.Scrap:
 						{
-								const float percentScale = 100f;
+							const float percentScale = 100f;
 							roll = UnityEngine.Random.Range(0, scrapChances[scrapChances.Count - 1].Item2);
 							rewardValue = scrapChances[GetRewardIndex(scrapChances, roll)].Item1;
 							float variationPercent = (float)UnityEngine.Random.Range(-scrapVariation, scrapVariation);
-								rewardValue = Mathf.RoundToInt((float)rewardValue * (1f + variationPercent / percentScale));
+							// The shipped IL2CPP game rounds every step to float: 75 scrap at +6 %
+							// is 75 * 1.0599999f = 79.49999f, so 79. Mono, the Editor's runtime,
+							// keeps float steps in double: 75 * 1.06 = 79.5, which rounds to even, 80.
+							// Each cast (conv.r4) makes Mono round that step to float as IL2CPP does;
+							// on IL2CPP and CoreCLR the value is already a float, so they change nothing.
+							rewardValue = Mathf.RoundToInt((float)((float)rewardValue * (float)(1f + (float)(variationPercent / percentScale))));
 							break;
 						}
 					case LootCrateRewards.Reward.Coin:

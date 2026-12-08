@@ -128,8 +128,25 @@ internal static class PhysicsQueryChecks
 
 	private static int Line(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
+	// SymbolSets by file text. Two checks ask for every game file, and the
+	// self-test asks again for each case, which changes one or two files.
+	private static readonly Dictionary<string, IReadOnlyList<string[]>> s_symbolSets = new(StringComparer.Ordinal);
+
 	/// <summary>The symbol sets that together make every #if branch active at least once.</summary>
-	internal static IEnumerable<string[]> SymbolSets(string text)
+	internal static IReadOnlyList<string[]> SymbolSets(string text)
+	{
+		lock (s_symbolSets)
+		{
+			if (!s_symbolSets.TryGetValue(text, out var sets))
+			{
+				sets = ComputeSymbolSets(text).ToList();
+				s_symbolSets[text] = sets;
+			}
+			return sets;
+		}
+	}
+
+	private static IEnumerable<string[]> ComputeSymbolSets(string text)
 	{
 		var unit = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Latest)).GetCompilationUnitRoot();
 		var symbols = unit.DescendantTrivia()

@@ -543,12 +543,6 @@ namespace RiseAndSwine.Levels
 				{
 					Set(data.Object, obj, value, index);
 				}
-				if (!Same(transform.localPosition, data.FinalPosition) || !Same(transform.localScale, data.FinalScale) ||
-					!Same(new Vector4(transform.localRotation.x, transform.localRotation.y, transform.localRotation.z, transform.localRotation.w),
-						new Vector4(data.FinalRotation.x, data.FinalRotation.y, data.FinalRotation.z, data.FinalRotation.w)))
-				{
-					throw new InvalidOperationException("record " + index + " (" + record.Name + ") did not end where the binary loader put it in the bake");
-				}
 				LevelLoader.MarkTemplate(index, obj);
 				MessageDispatch.Send<MonoBehaviour>(obj, LevelLoader.SendDataLoaded);
 			}

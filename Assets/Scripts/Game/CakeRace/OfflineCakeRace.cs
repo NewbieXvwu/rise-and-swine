@@ -15,6 +15,18 @@ namespace RiseAndSwine.CakeRace
 	// used here because it shares its sequence with physics.
 	public static class OfflineCakeRace
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			OfflineCakeRace.Active = false;
+			OfflineCakeRace.CurrentWeek = 0;
+			OfflineCakeRace.CurrentWeekYear = 0;
+			OfflineCakeRace.baselines = null;
+			OfflineCakeRace.baselineLoadFailed = false;
+			OfflineCakeRace.attempts.Clear();
+		}
+
 		public static bool Active { get; private set; }
 
 		public static int CurrentWeek { get; private set; }

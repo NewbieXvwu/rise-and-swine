@@ -325,6 +325,14 @@ namespace RiseAndSwine.Rewards
 
 		public RewardDialog rewardDialog;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			RewardSystem.mFreezeResetTime = false;
+			RewardSystem.CurrentRewardStatus = default;
+		}
+
 		private static bool mFreezeResetTime;
 
 		private bool mLoginListener;

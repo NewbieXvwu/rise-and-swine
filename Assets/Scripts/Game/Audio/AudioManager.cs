@@ -10,6 +10,16 @@ namespace RiseAndSwine.Audio
 {
 	public class AudioManager : Singleton<AudioManager>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+			AudioManager.ReplayDeterministicAudioClock = false;
+#endif
+			AudioManager.onAudioMuted = null;
+		}
+
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 		// Used by PhysicsReplay so per-clip 0.15 s rate limiting depends on the
 		// attempt's deterministic game clock rather than wall-clock timing.

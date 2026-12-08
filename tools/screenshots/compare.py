@@ -4,7 +4,8 @@
 Usage:
   python3 -I tools/screenshots/compare.py <baseline-dir> <candidate-dir> <report-dir>
       [--pixel-threshold 24] [--max-mean 1.0] [--max-percent 0.5] [--filter REGEX]
-      [--noise <metrics.json> ...] [--allow-settings-mismatch]
+      [--noise <metrics.json> ... | --noise-runs <run-dir> ... [--max-mask-percent 2.0]]
+      [--allow-settings-mismatch]
 
 Both directories hold the PNGs and capture.json written by one capture run
 (one window size). For every image present in either run it computes:
@@ -32,6 +33,20 @@ plus a small margin; it is then reported as "ok (noise)" instead of
 failing. A noise report computed with another --pixel-threshold is
 refused.
 
+--noise-runs takes, instead, the directories of more runs of the baseline's
+build (one window size each, taken the same way as the baseline) and
+compares per pixel: a pixel of a shot is noise when it differs, by any
+amount, between the baseline and any of those runs, and the noise pixels of
+a shot are its noise mask. A pair then passes only when every pixel that
+differs between baseline and candidate, by any amount, is in the mask; the
+mean and percent thresholds do not apply. Where two runs of the baseline
+agree, the candidate must be exactly equal. A pair that differs also fails
+when its mask covers more than --max-mask-percent of the image (too much is
+hidden for the pair to count as checked; look at it) or when a noise run
+cannot give a mask for it (no image, failed, timed out, another scene or
+level state). The masks are written to mask/ in the report directory.
+Take at least four noise runs (README.md, "Per-pixel noise mask").
+
 The report directory gets report.md, report.html (baseline, candidate and
 diff side by side, worst first), metrics.json and one diff image per
 compared pair. The exit code is 1 if any image failed.
@@ -50,6 +65,7 @@ from PIL import Image
 
 # -I leaves the script's directory off the path.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from noise_mask import MAX_MASK_PERCENT, mask_status, noise_run_problem  # noqa: E402
 from run_settings import settings_mismatch  # noqa: E402
 
 
@@ -99,13 +115,71 @@ def read_rgb(path):
         return numpy.asarray(image.convert("RGB"), dtype=numpy.int16)
 
 
-def diff_image(difference, path):
+def diff_image(difference, path, mask=None):
     """Writes a heat map: black where equal, brighter and redder where the
-    largest channel difference is larger (x4, so small differences show)."""
+    largest channel difference is larger (x4, so small differences show).
+    With a noise mask, the mask is dark blue, differences inside it are blue
+    and differences outside it are at least half bright, so that a
+    difference of one level still shows, and ringed in red, so that a single
+    pixel still shows in a scaled-down view."""
     peak = difference.max(axis=2)
     amplified = numpy.clip(peak.astype(numpy.int32) * 4, 0, 255).astype(numpy.uint8)
-    rgb = numpy.stack([amplified, (amplified // 3), numpy.zeros_like(amplified)], axis=2)
+    if mask is None:
+        rgb = numpy.stack([amplified, (amplified // 3), numpy.zeros_like(amplified)], axis=2)
+    else:
+        outside = (peak > 0) & ~mask
+        red = numpy.where(outside, numpy.maximum(amplified, 128), 0).astype(numpy.uint8)
+        green = numpy.where(outside, red // 3, numpy.where(mask, amplified // 2, 0)).astype(numpy.uint8)
+        blue = numpy.where(mask, numpy.maximum(amplified, 48), 0).astype(numpy.uint8)
+        rgb = numpy.stack([red, green, blue], axis=2)
+        ring = grow(outside, 12) & ~grow(outside, 9)
+        rgb[ring & (peak == 0)] = (255, 0, 0)
     Image.fromarray(rgb, "RGB").save(path, optimize=False, compress_level=3)
+
+
+def grow(mask, radius):
+    """The mask grown by radius pixels in every direction (a square)."""
+    grown = mask.copy()
+    for axis in (0, 1):
+        source = grown.copy()
+        for shift in range(1, radius + 1):
+            if axis == 0:
+                grown[shift:] |= source[:-shift]
+                grown[:-shift] |= source[shift:]
+            else:
+                grown[:, shift:] |= source[:, :-shift]
+                grown[:, :-shift] |= source[:, shift:]
+    return grown
+
+
+def load_noise_runs(paths, baseline_info):
+    """[(directory, {id: capture entry}, {id: failure})] of the noise runs,
+    each checked to have been taken the same way as the baseline."""
+    runs = []
+    for path in paths or []:
+        captures, info = load_captures(path)
+        mismatch = settings_mismatch(baseline_info, info)
+        if mismatch:
+            raise SystemExit("Noise run %s was not taken the same way as the baseline: %s" % (path, "; ".join(mismatch)))
+        runs.append((path, captures, failures(info)))
+    return runs
+
+
+def noise_mask(capture_id, baseline_entry, baseline_rgb, runs):
+    """(mask, None): the pixels where any noise run differs from the baseline,
+    by any amount; or (None, why there is none)."""
+    mask = numpy.zeros(baseline_rgb.shape[:2], dtype=bool)
+    for directory, captures, failed in runs:
+        entry = captures.get(capture_id)
+        problem = noise_run_problem(capture_id, baseline_entry, entry, failed)
+        if problem is None:
+            noise = read_rgb(os.path.join(directory, entry["file"]))
+            if noise.shape != baseline_rgb.shape:
+                problem = "size %dx%d" % (noise.shape[1], noise.shape[0])
+        if problem:
+            return None, "%s: %s" % (directory, problem)
+        mask |= (noise != baseline_rgb).any(axis=2)
+    return mask, None
 
 
 def load_noise(paths, pixel_threshold):
@@ -131,13 +205,21 @@ def load_noise(paths, pixel_threshold):
 
 
 def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, max_percent, pattern,
-            noise_paths=None, allow_settings_mismatch=False):
+            noise_paths=None, allow_settings_mismatch=False, noise_run_paths=None, max_mask_percent=MAX_MASK_PERCENT):
+    if noise_paths and noise_run_paths:
+        raise SystemExit("--noise and --noise-runs do not go together: a pair is judged by one of them")
     noise = load_noise(noise_paths, pixel_threshold)
     baseline, baseline_info = load_captures(baseline_dir)
     candidate, candidate_info = load_captures(candidate_dir)
     mismatch = settings_mismatch(baseline_info, candidate_info)
     if mismatch and not allow_settings_mismatch:
         raise SystemExit("The runs were not taken the same way: " + "; ".join(mismatch))
+    # Without capture.json a run records neither how it was taken nor its
+    # frame states, so nothing would show that a noise run is one of the
+    # baseline's build taken the same way.
+    if noise_run_paths and not baseline_info:
+        raise SystemExit("--noise-runs needs a baseline with capture.json")
+    noise_runs = load_noise_runs(noise_run_paths, baseline_info)
     expected = set(baseline_info.get("expected", [])) | set(candidate_info.get("expected", []))
     failed_a = failures(baseline_info)
     failed_b = failures(candidate_info)
@@ -145,6 +227,8 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
     if pattern:
         ids = [i for i in ids if re.search(pattern, i)]
     os.makedirs(os.path.join(report_dir, "diff"), exist_ok=True)
+    if noise_runs:
+        os.makedirs(os.path.join(report_dir, "mask"), exist_ok=True)
     results = []
     for capture_id in ids:
         result = {"id": capture_id, "status": "ok"}
@@ -184,7 +268,17 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         result["percent"] = float((peak > pixel_threshold).mean() * 100.0)
         result["max"] = int(peak.max())
         diff_name = capture_id.replace("/", "__") + ".png"
-        diff_image(difference, os.path.join(report_dir, "diff", diff_name))
+        mask = mask_problem = None
+        if noise_runs:
+            mask, mask_problem = noise_mask(capture_id, entry_a, a, noise_runs)
+            differing = peak > 0
+            result["differing"] = int(differing.sum())
+            if mask is not None:
+                result["maskPercent"] = float(mask.mean() * 100.0)
+                result["outside"] = int((differing & ~mask).sum())
+                Image.fromarray(mask).save(os.path.join(report_dir, "mask", diff_name), optimize=False, compress_level=3)
+                result["mask"] = os.path.join("mask", diff_name)
+        diff_image(difference, os.path.join(report_dir, "diff", diff_name), mask)
         result["diff"] = os.path.join("diff", diff_name)
         not_comparable = [
             "%s timed out" % side for side, entry in (("baseline", entry_a), ("candidate", entry_b)) if entry.get("timedOut")
@@ -195,6 +289,11 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         ]
         if not_comparable:
             result["status"] = "not comparable (%s)" % "; ".join(not_comparable)
+        elif noise_runs:
+            result["status"] = mask_status(
+                result["differing"], result.get("outside", 0), int(mask.sum()) if mask is not None else 0,
+                peak.size, max_mask_percent, mask_problem,
+            )
         elif result["mean"] > max_mean or result["percent"] > max_percent:
             floor = noise.get(capture_id)
             if floor and result["mean"] <= 2 * floor["mean"] + 0.1 and result["percent"] <= 2 * floor["percent"] + 0.1:
@@ -233,6 +332,8 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         "maxPercent": max_percent,
         "settingsMismatch": mismatch,
         "noise": [os.path.abspath(p) for p in noise_paths] if noise_paths else None,
+        "noiseRuns": [os.path.abspath(p) for p in noise_run_paths] if noise_run_paths else None,
+        "maxMaskPercent": max_mask_percent if noise_run_paths else None,
     }
     with open(os.path.join(report_dir, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump({"settings": settings, "results": results}, stream, indent=1)
@@ -256,15 +357,24 @@ def run_summary(run):
 def write_markdown(report_dir, settings, results):
     failed = [r for r in results if not r["status"].startswith("ok")]
     compared = [r for r in results if r["mean"] is not None]
+    masked = bool(settings.get("noiseRuns"))
     lines = [
         "# Screenshot comparison",
         "",
         "- Baseline: `%s` (%s)" % (settings["baseline"], json.dumps(run_summary(settings["baselineRun"]))),
         "- Candidate: `%s` (%s)" % (settings["candidate"], json.dumps(run_summary(settings["candidateRun"]))),
-        "- Thresholds: mean abs diff > %s or > %s%% of pixels differing by more than %d fails"
-        % (settings["maxMean"], settings["maxPercent"], settings["pixelThreshold"])
-        + ("; noise floor from %s" % ", ".join("`%s`" % p for p in settings["noise"]) if settings["noise"] else ""),
     ]
+    if masked:
+        lines.append(
+            "- Noise mask from %s: a pixel that differs outside the mask fails, and so does a differing image whose"
+            " mask covers more than %s%% of it" % (", ".join("`%s`" % p for p in settings["noiseRuns"]), settings["maxMaskPercent"])
+        )
+    else:
+        lines.append(
+            "- Thresholds: mean abs diff > %s or > %s%% of pixels differing by more than %d fails"
+            % (settings["maxMean"], settings["maxPercent"], settings["pixelThreshold"])
+            + ("; noise floor from %s" % ", ".join("`%s`" % p for p in settings["noise"]) if settings["noise"] else "")
+        )
     if settings.get("settingsMismatch"):
         lines.append("- **Taken differently** (--allow-settings-mismatch): " + "; ".join(settings["settingsMismatch"]))
     lines += [
@@ -282,12 +392,21 @@ def write_markdown(report_dir, settings, results):
             "- Mean abs diff: median %.3f, worst %.3f; identical images: %d"
             % (means[len(means) // 2], means[-1], sum(1 for r in compared if r["max"] == 0))
         )
-    lines += ["", "| Status | Image | Mean abs diff | % pixels over | Max |", "|---|---|---:|---:|---:|"]
-    for r in results:
+    if masked:
+        noisy = sorted((r for r in compared if r.get("maskPercent")), key=lambda r: r["maskPercent"], reverse=True)
         lines.append(
-            "| %s | `%s` | %s | %s | %s |"
-            % (r["status"], r["id"], fmt(r["mean"], 3), fmt(r["percent"], 3), "-" if r["max"] is None else r["max"])
+            "- Images with a noise mask: %d; largest masks: %s"
+            % (len(noisy), ", ".join("`%s` %.3f%%" % (r["id"], r["maskPercent"]) for r in noisy[:5]) or "none")
         )
+    header = "| Status | Image | Mean abs diff | % pixels over | Max |"
+    lines += ["", header + (" Mask % | Differing px | Outside mask |" if masked else ""),
+              "|---|---|---:|---:|---:|" + ("---:|---:|---:|" if masked else "")]
+    for r in results:
+        row = "| %s | `%s` | %s | %s | %s |" % (
+            r["status"], r["id"], fmt(r["mean"], 3), fmt(r["percent"], 3), "-" if r["max"] is None else r["max"])
+        if masked:
+            row += " %s | %s | %s |" % (fmt(r.get("maskPercent"), 3), r.get("differing", "-"), r.get("outside", "-"))
+        lines.append(row)
     with open(os.path.join(report_dir, "report.md"), "w", encoding="utf-8") as stream:
         stream.write("\n".join(lines) + "\n")
 
@@ -301,8 +420,11 @@ def write_html(report_dir, settings, results):
             src = html.escape(os.path.relpath(path, report_dir) if os.path.isabs(path) else path)
             return '<td><a href="%s"><img src="%s" loading="lazy"></a></td>' % (src, src)
 
+        mask = ""
+        if "maskPercent" in r:
+            mask = ", mask %s%%, %d px outside it" % (fmt(r["maskPercent"], 3), r["outside"])
         rows.append(
-            "<tr class='%s'><th colspan=3>%s: %s &mdash; mean %s, %s%% over, max %s</th></tr><tr>%s%s%s</tr>"
+            "<tr class='%s'><th colspan=3>%s: %s &mdash; mean %s, %s%% over, max %s%s</th></tr><tr>%s%s%s</tr>"
             % (
                 "ok" if r["status"].startswith("ok") else "bad",
                 html.escape(r["id"]),
@@ -310,6 +432,7 @@ def write_html(report_dir, settings, results):
                 fmt(r["mean"], 3),
                 fmt(r["percent"], 3),
                 "-" if r["max"] is None else r["max"],
+                html.escape(mask),
                 image(r.get("baseline")),
                 image(r.get("candidate")),
                 image(r.get("diff")),
@@ -320,7 +443,8 @@ def write_html(report_dir, settings, results):
 th{text-align:left;padding:8px 4px 2px}td{width:33%%;padding:2px}img{width:100%%;display:block}
 tr.bad th{color:#b00}</style>
 <h1>Screenshot comparison</h1><p>Baseline <code>%s</code><br>Candidate <code>%s</code><br>
-Columns: baseline, candidate, difference (x4). Worst first.</p>
+Columns: baseline, candidate, difference (x4; with a noise mask: mask dark blue, differences in it blue,
+differences outside it red). Worst first.</p>
 <table>%s</table>""" % (html.escape(settings["baseline"]), html.escape(settings["candidate"]), "".join(rows))
     with open(os.path.join(report_dir, "report.html"), "w", encoding="utf-8") as stream:
         stream.write(page)
@@ -336,12 +460,14 @@ def main():
     parser.add_argument("--max-percent", type=float, default=0.5)
     parser.add_argument("--filter", default=None)
     parser.add_argument("--noise", nargs="+", default=None)
+    parser.add_argument("--noise-runs", nargs="+", default=None)
+    parser.add_argument("--max-mask-percent", type=float, default=MAX_MASK_PERCENT)
     parser.add_argument("--allow-settings-mismatch", action="store_true")
     args = parser.parse_args()
     try:
         results, failed = compare(
             args.baseline, args.candidate, args.report, args.pixel_threshold, args.max_mean, args.max_percent,
-            args.filter, args.noise, args.allow_settings_mismatch,
+            args.filter, args.noise, args.allow_settings_mismatch, args.noise_runs, args.max_mask_percent,
         )
     except SystemExit as error:
         print(error, file=sys.stderr)

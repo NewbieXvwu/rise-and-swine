@@ -372,6 +372,14 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LootCrateOpenDialog.s_dialogOpen = false;
+			LootCrateOpenDialog.s_instance = null;
+		}
+
 		private static bool s_dialogOpen;
 
 		private static LootCrateOpenDialog s_instance;
