@@ -35,7 +35,7 @@ Assets/Scripts/Game/Saves/GameProgress.cs|8
 Assets/Scripts/Game/Store/CustomPartInfo.cs|2
 Assets/Scripts/Game/Store/CustomizationManager.cs|4
 Assets/Scripts/Game/Store/CustomizePartUI.cs|11
-Assets/Scripts/Game/Store/CustomizePartWidget.cs|7
+Assets/Scripts/Game/Store/CustomizePartWidget.cs|6
 Assets/Scripts/Game/TestSupport/CutoverScreenSmokeTestSupport.cs|2
 Assets/Scripts/Game/TestSupport/GoalAreaTestSupport.cs|1
 Assets/Scripts/Game/TestSupport/SaveCompatTestSupport.cs|4
