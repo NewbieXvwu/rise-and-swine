@@ -163,9 +163,10 @@ print("rs-explicit:" + "\n".join(lines).encode().hex().upper() + ":rs-explicit-e
 esac
 """
 
-# git, slow to fetch with FAKE_SLOW_FETCH.
+# git, slow to fetch with FAKE_SLOW_FETCH, failing to with FAKE_FAIL_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
 if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep 68.5; fi
+if [[ -n "$FAKE_FAIL_FETCH" && " $* " == *" fetch "* ]]; then echo "fatal: unable to access origin" >&2; exit 128; fi
 exec "$FAKE_REAL_GIT" "$@"
 """
 
@@ -626,6 +627,14 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(code, 10, "\n".join(lines))
         self.assertEqual(lines[-1], "needs Unity: 7 9")
         self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
+        # #412's review: when main cannot be fetched, the local origin/main
+        # may be stale, and a merge with it that passed says nothing.
+        posted = len(self.posted())
+        self.env["FAKE_FAIL_FETCH"] = "1"
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7")
+        self.assertEqual(len(self.posted()), posted)
 
 
 if __name__ == "__main__":

@@ -258,6 +258,24 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assert_clean_at(self.base)
 
+    def test_reset_survives_origin_main_moving_under_it(self):
+        # #412's review: a fetch without the Editor's lock can move origin/main
+        # between the reset's checkout and its check that HEAD is origin/main,
+        # which failed the holder's check. The reset keeps to the commit it
+        # resolved first; the next reset takes the new main.
+        later = self.branch("later", {"Assets/B.cs": "b\n"})
+        self.git("checkout", "-q", "main")
+        code, _, err = self.bash(
+            'git() { command git "$@"; local rc=$?; '
+            f'if [[ " $* " == *" checkout "* ]]; then command git -C "$project" update-ref refs/remotes/origin/main {later}; fi; '
+            'return $rc; }; worktree_reset')
+        self.assertEqual(code, 0, err)
+        self.assert_clean_at(self.base)
+        self.assertEqual(self.rev("origin/main"), later)
+        code, _, err = self.bash("worktree_reset")
+        self.assertEqual(code, 0, err)
+        self.assert_clean_at(later)
+
     def test_reset_is_detached(self):
         self.git("checkout", "-q", "main")
         code, _, err = self.bash("worktree_reset")

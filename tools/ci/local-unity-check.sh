@@ -145,6 +145,9 @@ repo="$command_output"
 
 heads=()
 changes=()
+# 1 when origin/main and the head were fetched for that PR: only then is
+# "its merge with main already passed" asked, never of a stale origin/main.
+fetched=()
 for pr in "${prs[@]}"; do
     read_output gh pr view "$pr" --json headRefOid --jq .headRefOid
     head="$command_output"
@@ -152,9 +155,12 @@ for pr in "${prs[@]}"; do
     # Diff locally: GitHub refuses to list the files of a pull request that
     # changes more than 300. An empty list means "run everything" in
     # affected.py, which is the safe answer when the diff cannot be read.
-    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head" ||
-        ! changed="$(git -C "$project" diff --name-only "origin/main...$head")"; then
+    if ! interruptibly git -C "$project" fetch -q origin main "refs/pull/$pr/head"; then
         changed=""
+        fetched+=(0)
+    else
+        fetched+=(1)
+        changed="$(git -C "$project" diff --name-only "origin/main...$head")" || changed=""
     fi
     changes+=("$changed")
 done
@@ -230,7 +236,7 @@ for i in "${!prs[@]}"; do
     # still merged, so the later members are tested on top of it as the
     # merge queue will merge them; only its own status comes from the
     # record, so a failure of the batch does not send it back to be run.
-    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
+    if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && "${fetched[$i]}" == 1 ]] && passed="$(head_passed "${heads[$i]}" "$(checks_key "$(dirname "$0")")")"; then
         status "${heads[$i]}" success "Same files as a check that passed: $passed"
         if [[ "$batch" == false ]]; then
             echo "Skipped: same files as a check that passed: $passed"
