@@ -70,7 +70,7 @@ namespace RiseAndSwine.Ui
 					{
 						aspectRatio = 1f;
 					}
-					uvRect = spriteData.uv;
+					uvRect = spriteData.UV;
 				}
 				else
 				{
@@ -140,7 +140,7 @@ namespace RiseAndSwine.Ui
 					UpdateCollider();
 				}
 			}
-			else if (m_uvRect != data.uv)
+			else if (m_uvRect != data.UV)
 			{
 				ResetUVs(data, meshFilter.sharedMesh);
 			}
@@ -148,24 +148,24 @@ namespace RiseAndSwine.Ui
 
 		private void ResetUVs(SpriteData data, Mesh mesh)
 		{
-			m_uvRect = data.uv;
+			m_uvRect = data.UV;
 			float borderInsetX = 0f;
 			float borderInsetY = 0f;
 			if (data.OpaqueBorderPixels > 0)
 			{
-				borderInsetX = (float)data.OpaqueBorderPixels * data.uv.width / (float)data.width;
-				borderInsetY = (float)data.OpaqueBorderPixels * data.uv.height / (float)data.height;
+				borderInsetX = (float)data.OpaqueBorderPixels * data.UV.width / (float)data.width;
+				borderInsetY = (float)data.OpaqueBorderPixels * data.UV.height / (float)data.height;
 			}
 			Vector2[] uvs = new Vector2[4];
-			uvs[0].x = data.uv.x + borderInsetX;
-			uvs[0].y = data.uv.y + borderInsetY;
-			uvs[1].x = data.uv.x + borderInsetX;
-			uvs[1].y = data.uv.y + data.uv.height - 1f * borderInsetY;
-			uvs[2].x = data.uv.x + data.uv.width - 1f * borderInsetX;
-			uvs[2].y = data.uv.y + data.uv.height - 1f * borderInsetY;
-			uvs[3].x = data.uv.x + data.uv.width - 1f * borderInsetX;
-			uvs[3].y = data.uv.y + borderInsetY;
-			m_uvRect = data.uv;
+			uvs[0].x = data.UV.x + borderInsetX;
+			uvs[0].y = data.UV.y + borderInsetY;
+			uvs[1].x = data.UV.x + borderInsetX;
+			uvs[1].y = data.UV.y + data.UV.height - 1f * borderInsetY;
+			uvs[2].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[2].y = data.UV.y + data.UV.height - 1f * borderInsetY;
+			uvs[3].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[3].y = data.UV.y + borderInsetY;
+			m_uvRect = data.UV;
 			if (RenderingEnabled())
 			{
 				mesh.uv = uvs;

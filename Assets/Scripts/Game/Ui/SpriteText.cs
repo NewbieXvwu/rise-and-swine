@@ -90,13 +90,13 @@ namespace RiseAndSwine.Ui
 				float borderInsetY = 0f;
 				if (spriteData.OpaqueBorderPixels > 0)
 				{
-					borderInsetX = (float)spriteData.OpaqueBorderPixels * spriteData.uv.width / (float)spriteData.width;
-					borderInsetY = (float)spriteData.OpaqueBorderPixels * spriteData.uv.height / (float)spriteData.height;
+					borderInsetX = (float)spriteData.OpaqueBorderPixels * spriteData.UV.width / (float)spriteData.width;
+					borderInsetY = (float)spriteData.OpaqueBorderPixels * spriteData.UV.height / (float)spriteData.height;
 				}
-				uvs[vertexIndex] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + borderInsetY);
-				uvs[vertexIndex + 1] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
-				uvs[vertexIndex + 2] = new Vector2(spriteData.uv.x + spriteData.uv.width - 1f * borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
-				uvs[vertexIndex + 3] = new Vector2(spriteData.uv.x + spriteData.uv.width - 1f * borderInsetX, spriteData.uv.y + borderInsetY);
+				uvs[vertexIndex] = new Vector2(spriteData.UV.x + borderInsetX, spriteData.UV.y + borderInsetY);
+				uvs[vertexIndex + 1] = new Vector2(spriteData.UV.x + borderInsetX, spriteData.UV.y + spriteData.UV.height - 1f * borderInsetY);
+				uvs[vertexIndex + 2] = new Vector2(spriteData.UV.x + spriteData.UV.width - 1f * borderInsetX, spriteData.UV.y + spriteData.UV.height - 1f * borderInsetY);
+				uvs[vertexIndex + 3] = new Vector2(spriteData.UV.x + spriteData.UV.width - 1f * borderInsetX, spriteData.UV.y + borderInsetY);
 				vertexIndex += 4;
 				triangleIndex += 6;
 				cursorX += symbolWidth + letterSpacing;

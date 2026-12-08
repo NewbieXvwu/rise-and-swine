@@ -23,7 +23,7 @@ namespace RiseAndSwine.Ui
 			this.Subdivisions = subdivisions;
 			this.OpaqueBorderPixels = opaqueBorderPixels;
 			this.AtlasMaterialPath = atlasMaterialPath;
-			this.uv = uv;
+			this.UV = uv;
 		}
 
 		public string Id;
@@ -60,6 +60,6 @@ namespace RiseAndSwine.Ui
 
 		public string AtlasMaterialPath;
 
-		public Rect uv;
+		public Rect UV;
 	}
 }
