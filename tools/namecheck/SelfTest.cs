@@ -265,7 +265,7 @@ internal static class SelfTest
 				"reach a UnityEngine.Animation field from a file that does not spell Animation",
 				() =>
 				{
-					File.WriteAllText(legacyAnimationProbe, "public class SelfTestLegacyAnimationProbe\n{\n\tpublic static UnityEngine.Animation Shared;\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationProbe, "public class SelfTestLegacyAnimationProbe\n{\n\tpublic static UnityEngine.Animation Shared => null;\n}\n", new UTF8Encoding(false));
 					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate void Probe()\n\t{\n\t\tvar shared = SelfTestLegacyAnimationProbe.Shared;\n\t}\n}\n", new UTF8Encoding(false));
 				},
 				() =>
