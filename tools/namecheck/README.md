@@ -32,9 +32,12 @@ rules:
   files that `ScriptAssemblies` (`ThirdPartyAssemblies.cs`) puts in
   Assembly-CSharp, or in `RiseAndSwine.Game` or `RiseAndSwine.Desktop` after
   the H4d split (`GameCode.Assemblies`; the same files on both sides, so the
-  split keeps every check's scope). A game code without `BasePart.cs` is a
-  problem, so an assembly of another name over the game's folders cannot
-  leave the checks on game code passing on nothing. `ScriptAssemblies`
+  split keeps every check's scope). A first-party script under
+  `Assets/Scripts` in an assembly that is neither the game's, nor
+  `GameCode.OtherAssemblies` (Messages, Modding, ModLoader), nor third-party,
+  nor an Editor one is a problem, and so is a game code without
+  `BasePart.cs`: an assembly of another name over any of the game's folders
+  cannot take them out of the checks on game code unseen. `ScriptAssemblies`
   follows Unity's rules: the nearest folder at or above the file with an
   `.asmdef` or an `.asmref` (by name or `GUID:`) decides, and an `Editor`
   folder inside it changes nothing; a file with neither goes into
@@ -909,8 +912,8 @@ the expected problem:
     public method under `#if`, and adds a folder to the modding assembly with
     an `.asmref` (passing: moving a modding file into a subfolder, changing a
     method body and an internal member, adding a `[NonSerialized]` field to a
-    `[Serializable]` type, a folder with its own `.asmdef` inside the modding
-    folder); then, against a Git base with probe types committed in the
+    `[Serializable]` type; a folder with its own `.asmdef` inside the modding
+    folder is reported only by the game code scope check); then, against a Git base with probe types committed in the
     fixture's snapshot, with the snapshot regenerated each time: removes a
     method, adds one, adds a type and removes a deprecation without a bump;
     adds an interface member, adds an abstract method, renames an
@@ -947,8 +950,9 @@ the expected problem:
     `.asmdef`; against a Git base, lists a new MentalTools file (passing: a
     moved e2d file keeps its line). A vendored MentalTools file that the
     list names stays in the physics query check and out of the audio check.
-    Compiles the game's folder into an assembly of another name (the scope
-    problem, and every exemption's class goes missing too; passing:
+    Compiles the game's folder, the desktop folder and one game subfolder
+    into an assembly of another name (the scope problem, and for the game's
+    folder every exemption's class goes missing too; passing:
     the game's and desktop folders in `RiseAndSwine.Game` and
     `RiseAndSwine.Desktop`, with the same game code files as before).
 

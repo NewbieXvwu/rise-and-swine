@@ -33,6 +33,10 @@ internal static class GameCode
 	/// Both sides count the same files, so the split keeps every check's scope.</summary>
 	public static readonly IReadOnlyList<string> Assemblies = new[] { ScriptAssemblies.Predefined, "RiseAndSwine.Game", "RiseAndSwine.Desktop" };
 
+	/// <summary>The assemblies other than the game's and the third-party ones
+	/// that compile scripts under Assets/Scripts (CheckScope).</summary>
+	public static readonly IReadOnlyList<string> OtherAssemblies = new[] { "RiseAndSwine.Messages", "RiseAndSwine.Modding", "RiseAndSwine.ModLoader" };
+
 	/// <summary>A file the game code always has (CheckScope).</summary>
 	public const string AnchorFile = "BasePart.cs";
 
@@ -66,11 +70,13 @@ internal static class GameCode
 	}
 
 	/// <summary>
-	/// A problem when the game code has no file called AnchorFile, so no
-	/// check on game code silently checks nothing: an .asmdef or .asmref
-	/// that puts the game's scripts in an assembly Assemblies does not name
-	/// leaves GameCode.Files without them, and every check that reads it
-	/// would pass on an empty scope.
+	/// Problems that keep the game code from shrinking unseen: a first-party
+	/// script under Assets/Scripts that an assembly compiles which is neither
+	/// the game's (Assemblies), nor in OtherAssemblies, nor third-party, nor
+	/// an Editor one; and a game code without AnchorFile. An .asmdef or
+	/// .asmref of another name over any of the game's folders would otherwise
+	/// take that folder's files out of every check on game code, and the
+	/// checks would pass on what is left.
 	/// </summary>
 	public static void CheckScope(string root, List<string> problems)
 	{
@@ -79,6 +85,32 @@ internal static class GameCode
 		{
 			problems.Add($"Assets/Scripts: the game code (GameCode) is {files.Count} file(s), without {AnchorFile}: the game's scripts are compiled "
 				+ $"into an assembly it does not count ({string.Join(", ", Assemblies)}); if that assembly is the game's, add it to GameCode.Assemblies");
+		}
+		List<(string Glob, Regex Regex)> vendored;
+		List<string> project;
+		try
+		{
+			vendored = VendoredGlobs(root).Select(g => (g, Glob(g))).ToList();
+			project = ProjectFiles(root);
+		}
+		catch (InvalidDataException)
+		{
+			return; // Files reported it.
+		}
+		// Files reported any asmdef it could not read.
+		var assemblies = ScriptAssemblies.Load(root, project, new List<string>());
+		var unknown = project
+			.Where(relative => relative.StartsWith("Assets/Scripts/", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal))
+			.Select(relative => (Relative: relative, Assembly: assemblies.Of(relative)))
+			.Where(f => !Assemblies.Contains(f.Assembly, StringComparer.Ordinal) && !OtherAssemblies.Contains(f.Assembly, StringComparer.Ordinal)
+				&& !ThirdPartyAssemblies.Names.Contains(f.Assembly, StringComparer.Ordinal)
+				&& !f.Assembly.StartsWith(ScriptAssemblies.Predefined + "-", StringComparison.Ordinal)
+				&& File.Exists(Path.Combine(root, f.Relative)) && ExclusionReason(root, f.Relative, vendored) == null);
+		foreach (var group in unknown.GroupBy(f => f.Assembly).OrderBy(g => g.Key, StringComparer.Ordinal))
+		{
+			problems.Add($"{group.First().Relative}: {group.Key} compiles it and {group.Count() - 1} other first-party script(s) under Assets/Scripts, "
+				+ $"but it is neither one of the game's assemblies ({string.Join(", ", Assemblies)}) nor a known other one ({string.Join(", ", OtherAssemblies)}); "
+				+ "add it to GameCode.Assemblies if it is the game's, else to GameCode.OtherAssemblies");
 		}
 	}
 
