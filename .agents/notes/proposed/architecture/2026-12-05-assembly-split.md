@@ -145,6 +145,25 @@ S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 P
 4. 证明：`compare_il.py --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop --base-inputs <main 的快照> --head-inputs <S 的快照> --strings <白名单> --player-dag 200000P --base main --head S`，必须全部相同、白名单每条都用上。本地检查本身（编译、NameGuards、PlayMode 冒烟、回放严格哈希、整关重烘焙无差异）、CI 的 iOS 构建和 IL2CPP 回放播放器、另一家模型审阅都过了才合并。
 5. 合并后：namecheck 加一条规则，资源标识和 C# 字符串里不许再出现指向游戏类型的 `Assembly-CSharp`（开着的 PR 合并前要重跑改写工具，这条规则让漏掉的 PR 过不了检查）；删掉 ModLoader 的 `InternalsVisibleTo("Assembly-CSharp")`；本 note 移到 `implemented/`。
 
+
+IL 证明看不到的、S 必须逐处决定的事（#421 审阅的 P3）：
+
+- **按"类型在哪个程序集"做的反射**：IL 证明把 Game 和 Desktop 当成同一个 `<split>`，所以 `typeof(X).Assembly`、`Assembly.GetTypes()`/`GetType(string)`、`AppDomain.GetAssemblies()` 的扫描范围在拆分后变窄，它看不出来。`AssemblySplit runtime`（`main` `9a763303`）列出的全部这类地方和决定：
+  | 位置 | 拆分后 | 决定 |
+  |---|---|---|
+  | `Game/Replay/SimAttempt.cs:549` `typeof(EventManager).Assembly.GetTypes()` 订阅事件 | 只看 Game | 不改：事件类型全在 Game，Desktop 不定义事件；S 的 PR 里写明 |
+  | `Game/Replay/SimWorld.cs:36,398` describe 的组件程序集 | Game、E2d、MentalTools | 已随 H4f 改好；Desktop 的 `ScreenshotCapture` 不和 SimHost 同时出现 |
+  | `Game/Core/ComponentHelper.cs:20` `AppDomain.GetAssemblies()` 取第一个同名组件 | 程序集顺序变 | 不改：同名的只有 `Button`、`GridLayout`、`Runner`，关卡数据不用（见上文） |
+  | `Editor/LocalCheckBundles.cs:47` bundle 键里的程序集名 | 变成 Game/Desktop | 不改：就是要它变，T0 按新键重新暂存 |
+  | `Tests/PlayModeSmoke/Editor/StaticStateResetTests.cs:45` `s_assemblies = { "Assembly-CSharp", … }` | **Desktop 的静态字段会悄悄掉出测试** | S 改成 `RiseAndSwine.Game`、`RiseAndSwine.Desktop` 两个；`:207` 的 `Single(… "Assembly-CSharp")` 改成 Game（`Singleton<T>`、`EventManager` 都在 Game） |
+  | `Tests/AnimationEditor/GameTypeByName.cs:20` 按名字找程序集 | 找不到 | 改成 Game（上文已列） |
+  | `Tests/LevelData/LevelDataNameTests.cs:103,147` `AttributeType.Assembly.GetTypes()` | 只看 Game | 不改：`[LevelDataName]` 只在 Game 的类型上 |
+  | `Tests/SaveCompat/SaveKeyFamilyTests.cs:37`、`SaveNameTableTests.cs:57` 拼出来的 `"… , Assembly-CSharp"` | 找不到 | 改写工具改 `", Assembly-CSharp"` 那个字面量（白名单写类型级条目） |
+
+  S 之前重跑一次 `AssemblySplit runtime`，有新的地方就补进这张表再决定。
+- **`link.xml`**：`<assembly fullname="Assembly-CSharp" preserve="all"/>` 换成 Game 和 Desktop 各一行，两个部分都要保留（`MethodCaller`、`ObjectDeserializer` 的反射对两边的类型都可能发生）；IL 证明不看 `link.xml`，iOS 和 macOS 的 CI 构建是唯一的检验。
+- **白名单粒度**：`Type::Member` 条目只匹配该类型里名字正好是 Member 的方法和字段；写在 lambda、局部函数、迭代器和 async 方法里的字符串编译进编译器生成的嵌套类型和 `<Member>b__0_0` 一类的方法，这种条目匹配不到。S 的改写工具对这些位置写类型级条目（`Type`，覆盖该类型及其嵌套类型），对普通方法体才写 `Type::Member`。
+- **`compare_il.py --added PATH=ASSEMBLY`**（C2 加的）不核对 ASSEMBLY 是否就是离 PATH 最近的 asmdef 所定的程序集，写错了只会编译失败或证明失败，不会放过差异；目前只有 C2 用过，先不加这项核对。
 可选的后续：测试程序集直接引用 `RiseAndSwine.Game`，79 处字符串换成 `typeof`；`internal` 的取舍随 Modding API（I4）定；`Assets/Scripts/Assembly-CSharp/` 只剩第三方代码，可以单独纯移动到 `Assets/Scripts/ThirdParty/`（`.editorconfig` 和 `first_party_files.py` 按文件名模式识别第三方代码，不受影响）。
 
 ## Alternatives considered
