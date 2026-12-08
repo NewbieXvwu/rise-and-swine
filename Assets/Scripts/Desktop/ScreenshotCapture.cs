@@ -2753,8 +2753,8 @@ namespace RiseAndSwine.Desktop
 			RenderTexture.active = composite;
 			GL.Clear(true, true, Color.black);
 			RenderTexture.active = active;
-			List<(Renderer renderer, int order)> menuOrder = m_renderedScene == "MainMenu" || m_renderedScene == "CakeRaceMenu"
-				? PinMenuRenderOrder()
+			List<(Renderer renderer, int order)> pinnedOrder = m_renderedScene == "MainMenu" || m_renderedScene == "CakeRaceMenu" || m_renderedState.Length > 0
+				? PinRenderOrder()
 				: null;
 			try
 			{
@@ -2767,9 +2767,9 @@ namespace RiseAndSwine.Desktop
 			}
 			finally
 			{
-				if (menuOrder != null)
+				if (pinnedOrder != null)
 				{
-					foreach ((Renderer renderer, int order) in menuOrder)
+					foreach ((Renderer renderer, int order) in pinnedOrder)
 					{
 						if (renderer != null)
 						{
@@ -2808,9 +2808,22 @@ namespace RiseAndSwine.Desktop
 			done(texture);
 		}
 
-		private static List<(Renderer renderer, int order)> PinMenuRenderOrder()
+		// Used for the main menu, the Cake Race menu and every level (a scene
+		// with a LevelManager), not for the other menus. The pipeline breaks a
+		// tie in the transparent sort by the renderers' EntityId, which Unity
+		// 6.7 hands out from freed slots, so for objects made at run time it
+		// depends on what the session allocated before. A level's objects are
+		// all made at run time, so the game itself draws their ties either
+		// way: in the dark levels' backgrounds the fills of two layers at the
+		// same depth (BGLayerFurther's and BGLayerFarBottom's in 6-22 and the
+		// dark sandbox) swap over 6 to 20 % of the frame, the one with the
+		// higher EntityId on top. The episode and level selection pages are scenes,
+		// whose ties draw the same way every run, and hierarchy order would
+		// change them (it hides the episode cards' pictures), so they keep the
+		// pipeline's order.
+		private static List<(Renderer renderer, int order)> PinRenderOrder()
 		{
-			// The orthographic menu cameras see coplanar translucent meshes. Use
+			// The orthographic cameras see coplanar translucent meshes. Use
 			// hierarchy order to break ties between draws such as layered text shadows.
 			// TMP's hidden fallback meshes are absent from FindObjectsByType. Sort
 			// them with the visible renderers so fallback glyphs stay above buttons.
