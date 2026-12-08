@@ -84,6 +84,27 @@ internal static class SelfTest
 					Script(fixture, "UIEvent.cs"),
 					Script(fixture, "EventSender.cs")));
 
+			// A component split into partial files (H3g P slices) is one type:
+			// the scene's MethodCaller targets WorkshopMenu, and the part that
+			// sorts first has no base type.
+			var workshop = Script(fixture, "WorkshopMenu.cs");
+			var workshopPart = Path.Combine(Path.GetDirectoryName(workshop)!, "WorkshopMenu.Extra.cs");
+			var restoreWorkshop = Restorer(workshop);
+			CheckClean(
+				fixture,
+				failures,
+				"split a MethodCaller target component into partial files",
+				() =>
+				{
+					Replace(workshop, "public class WorkshopMenu : MonoBehaviour", "public partial class WorkshopMenu : MonoBehaviour");
+					File.WriteAllText(workshopPart, "namespace " + NamespacePrefix(workshop).TrimEnd('.') + "\n{\n\tpublic partial class WorkshopMenu\n\t{\n\t\tprivate void SelfTestPart() { }\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					restoreWorkshop();
+					File.Delete(workshopPart);
+				});
+
 			var mask = Path.Combine(fixture, ProbeFolder, "SelfTestMask.cs");
 			CheckClean(
 				fixture,
