@@ -1233,7 +1233,7 @@ rs:balloons_2; none; none; none; none; none; none
 rs:balloons_3; none; none; none; none; none; none
 rs:fan; none; none; none; none; none; none
 rs:wooden_frame; none; none; none; none; none; none
-rs:bellows; Right,Left; none; none; Right,Left; Right,Left; Regular/Right,Regular/Left
+rs:bellows; Right,Left; none; none; Right,Left; none; none
 rs:cart_wheel; none; none; none; none; none; none
 rs:basket; none; none; none; none; none; none
 rs:sandbag; none; none; none; none; none; none
