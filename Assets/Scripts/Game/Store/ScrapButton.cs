@@ -45,7 +45,7 @@ namespace RiseAndSwine.Store
 		protected override void ButtonEnabled()
 		{
 			EventManager.Connect(new EventManager.OnEvent<WorkshopMenu.CraftingMachineEvent>(OnCraftingMachineEvent));
-			UpdateCount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			UpdateCount(GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null));
 			UpdateAmount(true);
 		}
 
