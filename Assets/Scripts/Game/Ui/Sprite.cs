@@ -62,9 +62,9 @@ namespace RiseAndSwine.Ui
 				SpriteData spriteData = database.Find(m_id);
 				if (spriteData != null)
 				{
-					if ((float)spriteData.height > 0f)
+					if ((float)spriteData.Height > 0f)
 					{
-						aspectRatio = (float)spriteData.width / (float)spriteData.height;
+						aspectRatio = (float)spriteData.Width / (float)spriteData.Height;
 					}
 					else
 					{
@@ -117,12 +117,12 @@ namespace RiseAndSwine.Ui
 		{
 			m_id = data.Id;
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
-			int spriteWidth = (int)(m_scaleX * (float)data.width);
-			int spriteHeight = (int)(m_scaleY * (float)data.height);
+			int spriteWidth = (int)(m_scaleX * (float)data.Width);
+			int spriteHeight = (int)(m_scaleY * (float)data.Height);
 			int selectionCenterX = data.SelectionX + data.SelectionWidth / 2;
 			int selectionCenterY = data.SelectionY + data.SelectionHeight / 2;
-			int uvCenterX = data.UVx + data.width / 2;
-			int uvCenterY = data.UVy + data.height / 2;
+			int uvCenterX = data.UVx + data.Width / 2;
+			int uvCenterY = data.UVy + data.Height / 2;
 			int centerOffsetX = selectionCenterX - uvCenterX;
 			int centerOffsetY = selectionCenterY - uvCenterY;
 			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.PivotX + m_pivotX));
@@ -153,8 +153,8 @@ namespace RiseAndSwine.Ui
 			float borderInsetY = 0f;
 			if (data.OpaqueBorderPixels > 0)
 			{
-				borderInsetX = (float)data.OpaqueBorderPixels * data.UV.width / (float)data.width;
-				borderInsetY = (float)data.OpaqueBorderPixels * data.UV.height / (float)data.height;
+				borderInsetX = (float)data.OpaqueBorderPixels * data.UV.width / (float)data.Width;
+				borderInsetY = (float)data.OpaqueBorderPixels * data.UV.height / (float)data.Height;
 			}
 			Vector2[] uvs = new Vector2[4];
 			uvs[0].x = data.UV.x + borderInsetX;

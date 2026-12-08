@@ -18,8 +18,8 @@ namespace RiseAndSwine.Ui
 			this.PivotY = pivotY;
 			this.UVx = UVx;
 			this.UVy = UVy;
-			this.width = width;
-			this.height = height;
+			Width = width;
+			Height = height;
 			this.Subdivisions = subdivisions;
 			this.OpaqueBorderPixels = opaqueBorderPixels;
 			this.AtlasMaterialPath = atlasMaterialPath;
@@ -50,9 +50,9 @@ namespace RiseAndSwine.Ui
 
 		public int UVy;
 
-		public int width = 16;
+		public int Width = 16;
 
-		public int height = 16;
+		public int Height = 16;
 
 		public int Subdivisions = 16;
 

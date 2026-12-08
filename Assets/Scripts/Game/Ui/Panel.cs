@@ -94,8 +94,8 @@ namespace RiseAndSwine.Ui
 		{
 			float scaleX = GetComponent<SpriteReference>().m_scaleX;
 			float scaleY = GetComponent<SpriteReference>().m_scaleY;
-			int tileWidth = (int)(scaleX * (float)spriteData.width / SpriteTilesPerAxis);
-			int tileHeight = (int)(scaleY * (float)spriteData.height / SpriteTilesPerAxis);
+			int tileWidth = (int)(scaleX * (float)spriteData.Width / SpriteTilesPerAxis);
+			int tileHeight = (int)(scaleY * (float)spriteData.Height / SpriteTilesPerAxis);
 			int meshWidth = tileWidth * m_width;
 			int meshHeight = tileHeight * m_height;
 			if (meshWidth != m_spriteWidth || meshHeight != m_spriteHeight || m_spriteUVRect != spriteData.UV)
