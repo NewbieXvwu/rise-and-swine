@@ -170,7 +170,10 @@ internal sealed class CodeModel
 		}
 	}
 
-	public static CodeModel Load(string root, List<string> problems)
+	/// <param name="preprocessorSymbols">Defines to parse with; none by default
+	/// (the player build's view). The save key site listing adds
+	/// `UNITY_EDITOR`, so Editor-only code that saves keys is listed too.</param>
+	public static CodeModel Load(string root, List<string> problems, IEnumerable<string>? preprocessorSymbols = null)
 	{
 		var model = new CodeModel();
 		var scriptsRoot = Path.Combine(root, "Assets", "Scripts");
@@ -183,7 +186,7 @@ internal sealed class CodeModel
 		var files = Directory.EnumerateFiles(scriptsRoot, "*.cs", SearchOption.AllDirectories)
 			.OrderBy(p => p, StringComparer.Ordinal)
 			.ToList();
-		var options = new CSharpParseOptions(LanguageVersion.Latest);
+		var options = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: preprocessorSymbols);
 		var trees = new List<SyntaxTree>();
 		foreach (var file in files)
 		{
