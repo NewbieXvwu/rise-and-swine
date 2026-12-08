@@ -58,9 +58,9 @@ namespace RiseAndSwine.Construction
 					if (!(gameObject == null))
 					{
 						Vector3 vector = transform.position - gameObject.transform.position;
-						float num = Vector3.Distance(transform.position, gameObject.transform.position);
-						float num2 = Mathf.Lerp(m_speedMax, m_speedMin, num / m_radius);
-						gameObject.transform.position += Time.fixedDeltaTime * num2 * vector.normalized;
+						float distance = Vector3.Distance(transform.position, gameObject.transform.position);
+						float speed = Mathf.Lerp(m_speedMax, m_speedMin, distance / m_radius);
+						gameObject.transform.position += Time.fixedDeltaTime * speed * vector.normalized;
 					}
 				}
 			}

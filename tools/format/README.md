@@ -19,7 +19,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g; a C# file the head adds goes to the assembly Unity compiles it into, see "New files"). |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -796,8 +796,8 @@ has part files the snapshot lacks) is proved from the last commit the
 snapshot compiles, usually the branch point from `main`: the proof then
 covers every split since, together.
 
-The head's new C# files are compiled into the assembly that compiles the
-other files of their folder, sorted into its sources by path. A head that
+Every C# file the head adds is compiled into the assembly Unity compiles it
+into (see "New files"), sorted into its sources by path. A head that
 deletes a C# file or changes or deletes a script's `.meta` is refused: the
 `.meta` holds the GUID prefabs and scenes bind the component by and its
 execution order (`LevelManager.cs.meta` sets -190), which the IL does not
@@ -860,3 +860,18 @@ that moved outside the mapping is a difference. A static member moved from or
 to a type with a static constructor (explicit, or static field initializers)
 is refused too: using the member could run that type's initializer before
 the move and another one, or none, after it.
+
+## New files
+
+A head that adds C# files compiles them, which the compile-input snapshot
+cannot know about. `compare_il.py` puts each new file in the assembly Unity
+would compile it into: the nearest folder above it with an `.asmdef` names
+the assembly, and a file under no `.asmdef` goes to Assembly-CSharp, with
+`-Editor` under an `Editor` folder and `-firstpass` under `Assets/Plugins`,
+`Assets/Standard Assets` or `Assets/Pro Standard Assets` (an `.asmref` is
+refused: the game has none). `--partial-split` and `--member-moves` add every
+C# file the head adds that way. Any other comparison adds only the files
+`--added PATH=ASSEMBLY` names; `ASSEMBLY` is an assertion that must be the
+inferred one, so a wrong name fails instead of compiling the file into
+another assembly. The base must not have a new file and the head must.
+`tools/format/test_compare_il.py` tests the inference and the refusals.
