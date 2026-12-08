@@ -52,6 +52,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
   - 顺带修正：第二遍的键和文件前缀原来只在 `Baked` 时加 `baked:`，`BytesLevelsMatchBytes`（第二遍也是 `Bytes`）两遍的键会撞在一起、文件互相覆盖；现在按"是不是第二遍"加前缀。
   - 工作流：`macOS Release` 加了 `level_source_replay`（与另外两种回放互斥）和 `level_source_levels`（默认试点六关加 E1）。只建 IL2CPP 一个 player，作业超时 150 分钟。
   - 实测（2026-12-08，#388）：试点六关加 E1 共 51 关，IL2CPP 回放 player 跑 14 批，每批一个新进程（[48031948698](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48031948698)）：51 关的加载快照、125 条蓝图（哈希、步数、结果、完整物理轨迹）两遍逐字节相同，另有 11 行两边都没有蓝图；暗沙盒的借用蓝图在两边都跑进了 `Running`、跑满 120 步；player 日志里没有烘焙关卡回退。反证：在临时分支上把 `episode_1/level_05` 烘焙 prefab 里一个 TNT 箱的 x 从 37.219105 改成 37.3（不提交、分支已删），只跑这一关（[48032090327](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48032090327)）。第二批退出码 1，步骤失败，表格列出三处差别：加载快照、one-star 和 three-star 轨迹都在这个 TNT 箱上分开（`4214e05d` 对 `42153333`）。
+  - GPT 审 #388 后补了弹簧和可配置关节的参数，同一检查在修正后的 head 上重跑仍通过（[48059568290](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48059568290)，51 关、187 行全部相同）。第二个反证只改弹簧参数：临时分支在暗沙盒烘焙 prefab 里给 `FloatingStarBox01` 的 `SpringJoint` 加一条覆盖，`m_Spring` 从 100 改成 101（不提交、分支已删），只跑暗沙盒（[48059524645](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48059524645)，第一次因为 GitHub 没有 macOS runner 被取消，第 2 次尝试）。第二批退出码 1：加载快照在这行 `SpringJoint` 上分开（`spring=42c80000` 对 101），借用蓝图的哈希也不同。
 
 ### 四、按 episode 切换
 
