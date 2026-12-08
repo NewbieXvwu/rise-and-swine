@@ -32,11 +32,23 @@ class DifferenceTests(unittest.TestCase):
         head = head[:-2]  # B.Gone is deleted
         found = dump_differences.differences(BASE, head)
         self.assertEqual(set(found), {
-            "[this]A",
+            "[this]A :: field Private, Static [this]A s_a",
+            "[this]A :: field Assembly, Static [this]A s_a",
             "[this]A :: method Private, Static [this]A::Reset()",
             "[this]B :: method Public [this]B::Gone()",
         })
         self.assertNotIn("[this]A :: method Public, Static [this]A::Kept()", found)
+
+    def test_a_method_inserted_in_the_middle_is_the_only_difference(self):
+        head = list(BASE)
+        at = head.index("  method Private, Static [this]A::Reset()")
+        head[at:at] = ["  method Private, Static [this]A::New()", "    body maxstack=8", "      IL_0000 ret"]
+        self.assertEqual(set(dump_differences.differences(BASE, head)), {"[this]A :: method Private, Static [this]A::New()"})
+
+    def test_a_type_attribute_belongs_to_the_type(self):
+        head = list(BASE)
+        head.insert(1, "  attribute [this]Marker")
+        self.assertEqual(set(dump_differences.differences(BASE, head)), {"[this]A"})
 
 
 if __name__ == "__main__":

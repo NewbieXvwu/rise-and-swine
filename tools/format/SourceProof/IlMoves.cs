@@ -212,6 +212,9 @@ internal static class IlMoves
 	// Moves the base module in memory (see the class comment).
 	public static void Apply(ModuleDefinition module, Plan plan, List<string> problems)
 	{
+		// The proof applies the moves to more than one copy of the base; the
+		// list describes the last one.
+		plan.AccessChanges.Clear();
 		plan.Applied = 0;
 		var assembly = module.Assembly.Name.Name;
 		Retarget(module, plan, problems);

@@ -10,9 +10,9 @@ namespace MoveStatics;
 // One project: a compilation and its trees by repository-relative path.
 internal sealed record Project(string Name, CSharpCompilation Compilation, Dictionary<string, SyntaxTree> Trees);
 
-// The plan (tools/format/moves/*.json). Its "moves" array is also the
-// mapping compare_il.py --member-moves reads, which ignores the keys only
-// this tool uses (access, locals).
+// The plan (tools/format/moves/*.json): a JSON object, not the proof's
+// mapping. The tool writes that mapping with --proof-mapping (the moves with
+// their access, and the reset method it splits), and the proof reads it.
 internal sealed class Plan
 {
 	public List<NewType> NewTypes { get; set; } = new();
@@ -133,7 +133,17 @@ internal sealed class Result
 //   old name is listed for review.
 // - Refused: an instance member, a field declaration with several variables,
 //   a new type in another namespace than the old one (the simple name would
-//   not be in scope everywhere), a member that binds to nothing.
+//   not be in scope everywhere), a member that binds to nothing, a move from
+//   or to a type with a static constructor or static initializers (and a
+//   moved field with an initializer, which would give its new type one): a
+//   use of the member would run another type initializer, or none, as the
+//   proof (IlMoves) refuses too; a reset method split across several types
+//   whose statements read anything, since Unity runs the new reset methods
+//   in no fixed order.
+// - Reflection is followed only as `typeof(Old).GetField/GetProperty/GetMethod`
+//   with a string literal; `Type.GetType("Old")`, member lists, string
+//   constants and interpolations are not, so a plan needs a manual sweep
+//   for those (the listed strings are where to start).
 internal static class Mover
 {
 	public static Result Apply(List<Project> projects, Plan plan, HashSet<string> files, Func<string, string> readFile)
@@ -170,6 +180,14 @@ internal static class Mover
 				result.Problems.Add($"{entry.Old}: declared in {symbol.DeclaringSyntaxReferences.Length} places");
 				continue;
 			}
+			if (HasStaticInitializer(symbol.ContainingType))
+			{
+				result.Problems.Add($"{entry.Old}: {symbol.ContainingType.ToDisplayString()} has a static constructor or static initializers; a use of the moved member would no longer run it");
+			}
+			if (symbol.DeclaringSyntaxReferences[0].GetSyntax() is VariableDeclaratorSyntax { Initializer: not null } or PropertyDeclarationSyntax { Initializer: not null })
+			{
+				result.Problems.Add($"{entry.Old}: has an initializer, which would give {entry.NewTypeName} a static constructor");
+			}
 			moves[symbol] = entry;
 			home ??= project;
 		}
@@ -190,6 +208,10 @@ internal static class Mover
 			else if (existing != null && existing.DeclaringSyntaxReferences.Length != 1)
 			{
 				result.Problems.Add($"{name}: declared in several places");
+			}
+			else if (existing != null && HasStaticInitializer(existing))
+			{
+				result.Problems.Add($"{name}: has a static constructor or static initializers; a use of a member moved there would run it");
 			}
 		}
 		if (result.Problems.Count > 0)
@@ -231,10 +253,7 @@ internal static class Mover
 				result.Problems.Add($"{id}: not a static member declared once in {home.Name}");
 				continue;
 			}
-			var uses = projects.SelectMany(p => p.Trees.Values.Select(t => (p, t)))
-				.Where(pair => pair.t.GetText().ToString().Contains(symbol.Name, StringComparison.Ordinal))
-				.Sum(pair => pair.t.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>()
-					.Count(n => SymbolEqualityComparer.Default.Equals(pair.p.Compilation.GetSemanticModel(pair.t).GetSymbolInfo(n).Symbol?.OriginalDefinition, symbol)));
+			var uses = Pipeline.Uses(projects, id);
 			if (uses > 0)
 			{
 				result.Problems.Add($"{id}: still has {uses} uses; only dead members are deleted");
@@ -256,6 +275,7 @@ internal static class Mover
 				}
 				var model = project.Compilation.GetSemanticModel(tree);
 				var root = tree.GetRoot();
+				var local = project == home ? moves : MovesIn(project, plan);
 				var inMoved = movedNodes.Where(m => m.File == file && m.Node.SyntaxTree == tree).Select(m => m.Node).ToList();
 				var resets = ResetStatements(root, model, moves, oldTypes);
 				foreach (var name in root.DescendantNodes().OfType<SimpleNameSyntax>())
@@ -266,16 +286,16 @@ internal static class Mover
 					}
 					if (deleted.Any(d => d.SyntaxTree == tree && d.FullSpan.Contains(name.Span)))
 					{
-						if (model.GetSymbolInfo(name).Symbol?.OriginalDefinition is { } gone && moves.TryGetValue(gone, out var goneEntry))
+						if (model.GetSymbolInfo(name).Symbol?.OriginalDefinition is { } gone && local.TryGetValue(gone, out var goneEntry))
 							result.UsesDeleted[goneEntry.Old] = result.UsesDeleted.GetValueOrDefault(goneEntry.Old) + 1;
 						continue;
 					}
-					if (Site(name, model, moves, insideType: null, result, file) is { } site)
+					if (Site(name, model, local, insideType: null, result, file) is { } site)
 					{
 						Change(file, site.Span, site.Text);
 					}
 				}
-				Reflection(root, model, moves, file, Change, result);
+				Reflection(root, model, local, file, Change, result);
 				foreach (var declaration in inMoved)
 				{
 					var symbol = moves.Keys.First(s => s.DeclaringSyntaxReferences[0].GetSyntax() is var n && (n == declaration || n.Parent?.Parent == declaration));
@@ -287,6 +307,18 @@ internal static class Mover
 				}
 				foreach (var group in resets.GroupBy(r => r.Method))
 				{
+					// Several reset methods run in no fixed order, so a split is
+					// only safe when no statement reads anything.
+					var destinations = group.Select(r => moves[r.Field].NewTypeName).Distinct().Count()
+						+ (group.Count() == group.Key.Body!.Statements.Count ? 0 : 1);
+					if (destinations > 1)
+					{
+						foreach (var reset in group.Where(r => !ReadsNothing(((AssignmentExpressionSyntax)r.Statement.Expression).Right)))
+						{
+							result.Problems.Add($"{file}:{reset.Statement.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: `{reset.Statement}` reads state, and "
+								+ $"{group.Key.Identifier.ValueText} would be split into reset methods Unity runs in no fixed order; split it by hand");
+						}
+					}
 					foreach (var reset in group)
 					{
 						var entry = moves[reset.Field];
@@ -459,9 +491,25 @@ internal static class Mover
 		var newName = entry.NewName + (name is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : "");
 		var simpleType = entry.NewTypeName[(entry.NewTypeName.LastIndexOf('.') + 1)..];
 		var text = insideType == entry.NewTypeName ? newName : simpleType + "." + newName;
-		var span = name.Parent is MemberAccessExpressionSyntax qualified && qualified.Name == name ? qualified.Span
-			: name.Parent is QualifiedNameSyntax q && q.Right == name ? q.Span
-			: name.Span;
+		var receiver = name.Parent is MemberAccessExpressionSyntax qualified && qualified.Name == name ? qualified.Expression
+			: name.Parent is QualifiedNameSyntax q && q.Right == name ? q.Left
+			: null;
+		var span = receiver == null ? name.Span : name.Parent!.Span;
+		// A receiver that names the old type with its namespace (`Game.Core.Base`,
+		// `global::Base`) keeps the qualification: the new type is in the
+		// same namespace, which may not be in scope here.
+		if (receiver != null && model.GetSymbolInfo(receiver).Symbol is INamedTypeSymbol named && SymbolEqualityComparer.Default.Equals(named, symbol.ContainingType))
+		{
+			var prefix = receiver switch
+			{
+				MemberAccessExpressionSyntax access => access.Expression + ".",
+				QualifiedNameSyntax qualifiedName => qualifiedName.Left + ".",
+				AliasQualifiedNameSyntax alias => alias.Alias + "::",
+				_ => "",
+			};
+			if (prefix.Length > 0)
+				text = prefix + simpleType + "." + newName;
+		}
 		var written = span != name.Span ? name.Parent!.ToString() : name.ToString();
 		result.Sites.Add($"{file}:{line}\t{written} → {text}");
 		result.SitesByMember[entry.Old] = result.SitesByMember.GetValueOrDefault(entry.Old) + 1;
@@ -538,7 +586,7 @@ internal static class Mover
 		{
 			var access = declaration.Modifiers.Where(m => m.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.PrivateKeyword or SyntaxKind.ProtectedKeyword or SyntaxKind.InternalKeyword).ToList();
 			if (access.Count == 0)
-				result.Problems.Add($"{entry.Old}: no accessibility modifier to change");
+				edits.Add(new TextChange(new TextSpan(declaration.Modifiers[0].SpanStart, 0), entry.Access + " "));
 			else
 				edits.Add(new TextChange(TextSpan.FromBounds(access[0].SpanStart, access[^1].Span.End), entry.Access));
 		}
@@ -588,6 +636,37 @@ internal static class Mover
 	}
 
 	private static string Relative(Project project, SyntaxTree tree) => project.Trees.First(t => t.Value == tree).Key;
+
+	// The moves as a project's own symbols: the home project's declarations,
+	// or the symbols another project binds to through its reference.
+	private static Dictionary<ISymbol, Plan.Entry> MovesIn(Project project, Plan plan)
+	{
+		var moves = new Dictionary<ISymbol, Plan.Entry>(SymbolEqualityComparer.Default);
+		foreach (var entry in plan.Moves)
+		{
+			if (DocumentationCommentId.GetFirstSymbolForDeclarationId(entry.Old, project.Compilation) is { } symbol)
+				moves[symbol.OriginalDefinition] = entry;
+		}
+		return moves;
+	}
+
+	// Whether using a static member of the type can run a type initializer:
+	// an explicit static constructor, or a static field or auto-property with
+	// an initializer (constants excepted).
+	private static bool HasStaticInitializer(INamedTypeSymbol type) =>
+		type.StaticConstructors.Any(c => !c.IsImplicitlyDeclared)
+		|| type.GetMembers().Any(m => m.IsStatic && m is not IFieldSymbol { IsConst: true } && m.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is
+			VariableDeclaratorSyntax { Initializer: not null } or PropertyDeclarationSyntax { Initializer: not null }));
+
+	// A reset value that reads nothing: a literal, default, or a new object
+	// with no arguments.
+	private static bool ReadsNothing(ExpressionSyntax expression) => expression switch
+	{
+		LiteralExpressionSyntax or DefaultExpressionSyntax => true,
+		ObjectCreationExpressionSyntax { Initializer: null } creation => creation.ArgumentList is null or { Arguments.Count: 0 },
+		ImplicitObjectCreationExpressionSyntax { Initializer: null, ArgumentList.Arguments.Count: 0 } => true,
+		_ => false,
+	};
 
 	private static string Parameters(string id) => id.Contains('(') ? id[id.IndexOf('(')..] : "";
 }

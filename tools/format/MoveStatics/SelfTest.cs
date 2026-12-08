@@ -4,9 +4,11 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace MoveStatics;
 
 // A small game with an old base type whose static accessors move to a new
-// static class and to an existing type, as H3g-2 moves WPFMonoBehaviour's:
-// the moved code, every kind of use, the reset split and the reflection by
-// name, then the refusals.
+// static class and to an existing type, as H3g-2 moves WPFMonoBehaviour's,
+// and a second assembly that uses them: the moved code, every kind of use,
+// the reset split, the reflection by name and the deletion, then the
+// refusals and the checks on the edited sources (Pipeline.Verify), all
+// through the path the tool runs.
 internal static class SelfTest
 {
 	private const string Engine = """
@@ -136,9 +138,21 @@ internal static class SelfTest
 		}
 		""";
 
+	private const string ClientFile = """
+		namespace Game.Client
+		{
+			public static class Remote
+			{
+				public static object Use() => Game.Core.Base.manager;
+
+				public static int Count() => Game.Core.Base.Stays();
+			}
+		}
+		""";
+
 	private const string Plan = """
 		{
-		  "newTypes": [ { "name": "Game.Core.Scene", "file": "Assets/Scene.cs", "summary": "The scene's objects.", "usingsFrom": "Assets/Base.cs" } ],
+		  "newTypes": [ { "name": "Game.Core.Scene", "file": "Game/Scene.cs", "summary": "The scene's objects.", "usingsFrom": "Game/Base.cs" } ],
 		  "moves": [
 		    { "assembly": "Game", "old": "P:Game.Core.Base.manager", "new": "P:Game.Core.Scene.Manager" },
 		    { "assembly": "Game", "old": "F:Game.Core.Base.s_manager", "new": "F:Game.Core.Scene.CachedManager", "access": "internal" },
@@ -162,19 +176,15 @@ internal static class SelfTest
 
 		var sources = new Dictionary<string, string>
 		{
-			["Assets/Engine.cs"] = Engine, ["Assets/Base.cs"] = Old, ["Assets/Data.cs"] = DataFile, ["Assets/User.cs"] = UserFile,
+			["Game/Engine.cs"] = Engine, ["Game/Base.cs"] = Old, ["Game/Data.cs"] = DataFile, ["Game/User.cs"] = UserFile,
+			["Client/Client.cs"] = ClientFile,
 		};
-		var result = Apply(sources, Plan, out var plan);
-		Expect(result.Problems.Count == 0, "the plan applies: " + string.Join(" | ", result.Problems));
+		var result = Run(sources, Plan, out var plan);
+		Expect(result.Problems.Count == 0, "the plan applies and the edited sources pass Verify: " + string.Join(" | ", result.Problems));
 		if (result.Problems.Count > 0)
 			return Done(failures);
-		var after = new Dictionary<string, string>(sources);
-		foreach (var (file, text) in result.Outputs)
-			after[file] = text;
-		var errors = Compile(after).GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-		Expect(errors.Count == 0, "the moved code compiles: " + string.Join(" | ", errors.Take(3)));
 
-		var user = result.Outputs["Assets/User.cs"];
+		var user = result.Outputs["Game/User.cs"];
 		foreach (var line in new[]
 		{
 			"var a = Scene.Manager;", "var b = Scene.Manager;", "var c = Data.Current.Value + Data.Current.Value;",
@@ -185,9 +195,11 @@ internal static class SelfTest
 		{
 			Expect(user.Contains(line, StringComparison.Ordinal), $"User.cs: {line}");
 		}
+		Expect(result.Outputs.TryGetValue("Client/Client.cs", out var client) && client.Contains("public static object Use() => Game.Core.Scene.Manager;", StringComparison.Ordinal)
+			&& client.Contains("Game.Core.Base.Stays()", StringComparison.Ordinal), "another assembly's qualified use is rewritten with its namespace");
 		Expect(result.Notes.Any(n => n.Contains("\"s_manager\"", StringComparison.Ordinal)), "a string naming a moved member is listed for review");
 
-		var scene = result.Outputs["Assets/Scene.cs"];
+		var scene = result.Outputs["Game/Scene.cs"];
 		foreach (var text in new[]
 		{
 			"namespace Game.Core\n{\n\t/// <summary>\n\t/// The scene's objects.\n\t/// </summary>\n\tpublic static class Scene\n\t{",
@@ -200,31 +212,68 @@ internal static class SelfTest
 		{
 			Expect(scene.Contains(text, StringComparison.Ordinal), $"Scene.cs: {text.Split('\n').Last(l => l.Trim().Length > 0).Trim()}");
 		}
-		var data = result.Outputs["Assets/Data.cs"];
+		var data = result.Outputs["Game/Data.cs"];
 		foreach (var text in new[] { "public static Data Current", "if (s_current)", "s_current = UnityEngine.Object.FindAnyObjectByType<Data>();",
 			"private static void ResetStatics()\n\t\t{\n\t\t\ts_current = null;\n\t\t}", "\t\tprivate static Data s_current;\n\t}\n}" })
 		{
 			Expect(data.Contains(text, StringComparison.Ordinal), $"Data.cs: {text.Split('\n').First(l => l.Trim().Length > 0).Trim()}");
 		}
-		var base_ = result.Outputs["Assets/Base.cs"];
+		var base_ = result.Outputs["Game/Base.cs"];
 		Expect(!base_.Contains("ResetStatics", StringComparison.Ordinal) && !base_.Contains("s_manager", StringComparison.Ordinal)
-			&& base_.Contains("public static int Stays() => 1;", StringComparison.Ordinal) && !base_.Contains("Dead", StringComparison.Ordinal) && base_.Contains("public int Instance() => 2;", StringComparison.Ordinal),
+			&& base_.Contains("public static int Stays() => 1;", StringComparison.Ordinal) && !base_.Contains("Dead", StringComparison.Ordinal)
+			&& base_.Contains("public int Instance() => 2;", StringComparison.Ordinal),
 			"Base.cs keeps only what stays, and the emptied reset is gone");
 		Expect(result.ProofMapping.Any(m => m.Old == "M:Game.Core.Base.ResetStatics" && m.New == "M:Game.Core.Scene.ResetStatics")
 			&& result.ProofMapping.Count == plan.Moves.Count + 1, "the proof mapping has every move and the reset");
-		Expect(result.ExpectedDifferences.Count == 4 && result.ExpectedDifferences.Any(d => d.StartsWith("Game.Play.User.Use()", StringComparison.Ordinal)), "the two reset methods, the deleted member and the reflection are the expected IL differences: " + string.Join(" | ", result.ExpectedDifferences));
+		Expect(result.ExpectedDifferences.Count == 4 && result.ExpectedDifferences.Any(d => d.StartsWith("Game.Play.User.Use()", StringComparison.Ordinal)),
+			"the two reset methods, the deleted member and the reflection are the expected IL differences: " + string.Join(" | ", result.ExpectedDifferences));
+
+		// Pipeline.Verify on edited sources that break its invariants.
+		void Broken(string what, Func<Dictionary<string, string>, Dictionary<string, string>> edit, string needle)
+		{
+			var workspace = Workspace(sources);
+			var before = workspace.Build(overlay: null, plan: null);
+			var applied = Mover.Apply(before, plan, sources.Keys.ToHashSet(StringComparer.Ordinal), workspace.ReadFile);
+			var edited = edit(new Dictionary<string, string>(applied.Outputs));
+			applied.Outputs.Clear();
+			foreach (var (file, text) in edited)
+				applied.Outputs[file] = text;
+			Pipeline.Verify(workspace, before, plan, applied);
+			Expect(applied.Problems.Any(p => p.Contains(needle, StringComparison.Ordinal)), $"Verify rejects {what}: {string.Join(" | ", applied.Problems)}");
+		}
+		Broken("a use rewritten to another member", o => { o["Game/User.cs"] = o["Game/User.cs"].Replace("var b = Scene.Manager;", "var b = Scene.FindFirst<Manager>();"); return o; },
+			"P:Game.Core.Base.manager: 3 uses before, 3 rewritten, 2 uses of P:Game.Core.Scene.Manager after");
+		Broken("an old member left in place", o => { o["Game/Base.cs"] = Old.Replace("public static int Dead() => 3;", ""); return o; },
+			"P:Game.Core.Base.manager: still declared after the move");
+		Broken("a deleted member left in place", o => { o["Game/Base.cs"] = o["Game/Base.cs"].Replace("public static int Stays() => 1;", "public static int Stays() => 1;\n\n\t\tpublic static int Dead() => 3;"); return o; },
+			"M:Game.Core.Base.Dead: still declared after the move");
+		Broken("a use the edit left out", o => { o.Remove("Client/Client.cs"); return o; }, "Client does not compile after the move");
 
 		void Refused(string what, string planText, string needle, Dictionary<string, string>? changed = null)
 		{
-			var refused = Apply(changed ?? sources, planText, out _);
+			var refused = Run(changed ?? sources, planText, out _);
 			Expect(refused.Problems.Any(p => p.Contains(needle, StringComparison.Ordinal)), $"refuses {what}: {string.Join(" | ", refused.Problems)}");
 		}
+		Dictionary<string, string> With(string file, string text) => new(sources) { [file] = text };
 		Refused("an instance member", Plan.Replace("\"moves\": [", "\"moves\": [ { \"assembly\": \"Game\", \"old\": \"M:Game.Core.Base.Instance\", \"new\": \"M:Game.Core.Scene.Instance\" },"), "not static");
-		Refused("deleting a member that is used", Plan.Replace("Base.Dead", "Base.Stays"), "still has 2 uses");
+		Refused("deleting a member that is used", Plan.Replace("Base.Dead", "Base.Stays"), "still has 3 uses");
+		Refused("deleting a member another assembly uses", Plan, "M:Game.Core.Base.Dead: still has 1 uses",
+			With("Client/Client.cs", ClientFile.Replace("Game.Core.Base.Stays()", "Game.Core.Base.Dead()")));
 		Refused("a member that does not exist", Plan.Replace("Base.Far(System.Single)", "Base.Near(System.Single)"), "not found");
 		Refused("a new type in another namespace", Plan.Replace("Game.Core.Scene", "Game.Other.Scene"), "another namespace");
-		Refused("a use inside nameof", Plan, "inside nameof",
-			new Dictionary<string, string>(sources) { ["Assets/User.cs"] = UserFile.Replace("var g = \"s_manager\";", "var g = nameof(Base.manager);") });
+		Refused("a use inside nameof", Plan, "inside nameof", With("Game/User.cs", UserFile.Replace("var g = \"s_manager\";", "var g = nameof(Base.manager);")));
+		Refused("a move from a type with a static constructor", Plan, "Game.Core.Base has a static constructor",
+			With("Game/Base.cs", Old.Replace("public int Instance() => 2;", "public int Instance() => 2;\n\n\t\tstatic Base() { }")));
+		Refused("a move to a type with a static field initializer", Plan, "Game.Core.Data: has a static constructor or static initializers",
+			With("Game/Data.cs", DataFile.Replace("public int Value;", "public int Value;\n\t\tprivate static int s_count = 1;")));
+		Refused("a moved field with an initializer", Plan, "F:Game.Core.Base.s_data: has an initializer",
+			With("Game/Base.cs", Old.Replace("protected static Data s_data;", "protected static Data s_data = null;")));
+		Refused("a reset split across types that reads state", Plan, "reads state",
+			With("Game/Base.cs", Old.Replace("Base.s_data = null;", "Base.s_data = Base.data;")));
+
+		var defaulted = Run(With("Game/Base.cs", Old.Replace("protected static Data s_data;", "static Data s_data;")), Plan, out _);
+		Expect(defaulted.Problems.Count == 0 && defaulted.Outputs["Game/Data.cs"].Contains("\t\tprivate static Data s_current;", StringComparison.Ordinal),
+			"a field declared without an access modifier gets the plan's: " + string.Join(" | ", defaulted.Problems));
 		return Done(failures);
 	}
 
@@ -234,23 +283,31 @@ internal static class SelfTest
 		return failures == 0 ? 0 : 1;
 	}
 
-	private static Result Apply(Dictionary<string, string> sources, string planText, out Plan plan)
+	private static Result Run(Dictionary<string, string> sources, string planText, out Plan plan)
 	{
 		var path = Path.GetTempFileName();
 		File.WriteAllText(path, planText);
 		plan = MoveStatics.Plan.Load(path);
 		File.Delete(path);
-		var compilation = Compile(sources);
-		var trees = compilation.SyntaxTrees.ToDictionary(t => t.FilePath, t => t, StringComparer.Ordinal);
-		var project = new Project("Game", compilation, trees);
-		return Mover.Apply(new List<Project> { project }, plan, sources.Keys.ToHashSet(StringComparer.Ordinal), file => sources[file]);
+		return Pipeline.Run(Workspace(sources), plan, sources.Keys.ToHashSet(StringComparer.Ordinal));
 	}
 
-	private static CSharpCompilation Compile(Dictionary<string, string> sources)
+	// Game/ is one assembly, Client/ another that references it.
+	private static Workspace Workspace(Dictionary<string, string> sources)
 	{
 		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-			.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p));
-		return CSharpCompilation.Create("Game", sources.Select(s => CSharpSyntaxTree.ParseText(s.Value, path: s.Key)), references,
-			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+			.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+		var parse = new CSharpParseOptions(LanguageVersion.Latest);
+		var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary);
+		List<string> In(string folder) => sources.Keys.Where(k => k.StartsWith(folder, StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+		return new Workspace
+		{
+			Assemblies = new()
+			{
+				new("Game", In("Game/"), references, new(), parse, options),
+				new("Client", In("Client/"), references, new() { "Game" }, parse, options),
+			},
+			ReadFile = file => sources[file],
+		};
 	}
 }

@@ -357,6 +357,14 @@ internal static partial class SelfTest
 			Check("a moved field's accessibility changed as the mapping says", protectedCache, kept, After(), baseClient, headClient, same: true,
 				moves: mapping.Select(m => m.Old.StartsWith("F:", StringComparison.Ordinal) ? m with { Access = "private" } : m).ToList());
 			Check("a moved field's accessibility changed without the mapping saying so", protectedCache, kept, After(), baseClient, headClient, same: false);
+			// A property's and a method's accessibility (accessors carry it).
+			const string findClient = "public static class Client { public static object Use() => Behaviour.Find(\"x\"); }";
+			const string findHeadClient = "public static class Client { public static object Use() => Game.Core.SceneObjects.Find(\"x\"); }";
+			var internalProperty = After().Replace("public static object LevelManager", "internal static object LevelManager");
+			Check("a moved property's and method's accessibility as the mapping says", Before(), kept, internalProperty, findClient, findHeadClient, same: true,
+				moves: mapping.Select(m => m.Old.StartsWith("P:", StringComparison.Ordinal) ? m with { Access = "internal" }
+					: m.Old.StartsWith("M:", StringComparison.Ordinal) ? m with { Access = "public" } : m).ToList());
+			Check("a moved property's accessibility changed without the mapping saying so", Before(), kept, internalProperty, findClient, findHeadClient, same: false);
 			Check("the new type's file declares another new type", Before(), kept, After() + "namespace Game.Core { public class Extra { } }\n",
 				baseClient, headClient, same: false,
 				headTable: MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects;Game.Core|Extra"));

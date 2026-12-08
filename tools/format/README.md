@@ -23,7 +23,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g). |
 | `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. Writes the `--member-moves` mapping. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
 | `moves/` | The H3g move plans, one per slice, kept as the input of each move commit. |
-| `dump_differences.py` | Lists every member whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences. |
+| `dump_differences.py` | Lists every member (method, field, property, event, or the type itself) whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences. |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -924,7 +924,7 @@ dotnet tools/format/MoveStatics/bin/Release/net8.0/MoveStatics.dll --root . \
 ```
 
 The plan's `moves` are documentation IDs, old and new, with an optional
-`access` and `locals` (renames of the moved member's locals, which are not in
+`access` (replacing the declaration's modifier, or added where it has none) and `locals` (renames of the moved member's locals, which are not in
 the IL); `newTypes` are the static classes to create (file, summary, usings);
 `delete` lists members with no use left. The tool:
 
@@ -945,10 +945,32 @@ the IL); `newTypes` are the static classes to create (file, summary, usings);
   moved member;
 - refuses an instance member, a field declared with others, a new type in
   another namespace (the simple name would not be in scope at every use), a
-  member that does not exist, and the deletion of a member still in use;
-- before writing, builds every compilation again from the edited sources: no
-  errors, no old member left, and each new member exactly as many uses as the
-  old one had (less the ones inside deleted members).
+  member that does not exist, the deletion of a member still in use in any
+  assembly, a move from or to a type with a static constructor or static
+  initializers and a moved field with an initializer (a use of the member
+  would run another type initializer, or none: the proof refuses these too),
+  and a reset method split across several types when one of its statements
+  reads anything (Unity runs the new reset methods in no fixed order);
+- builds every assembly in reference order, each against the sources of the
+  ones it uses, so a use from another assembly is found and rewritten like
+  any other (a qualified one keeps its namespace);
+- before writing, builds every assembly again from the edited sources: no
+  errors, no old or deleted member left, each new member exactly as many uses
+  as the old one had (less the ones inside deleted members), and no use of a
+  deleted member anywhere. The self-test runs this path, and edits that break
+  each of these rules.
+
+Two limits: only the Editor's define set is compiled, so a use in a branch
+only a player compiles is neither rewritten nor counted (`compile-check.py`
+finds it); and reflection is followed only as `typeof(Old).GetField`,
+`GetProperty` or `GetMethod` with a string literal and a literal
+`"Old.name"` label in the call around it, not `Type.GetType("Old")`, member
+lists, string constants or interpolations, nor in `tools/`. The strings the
+tool lists are where a manual sweep starts.
+
+The plan is not the proof's mapping: `--proof-mapping` writes that (the moves
+with their access, and the reset method the split keeps), and the proof reads
+it.
 
 Prove the commit with the mapping it wrote, then list what differs:
 
@@ -959,7 +981,8 @@ python3 -I tools/format/dump_differences.py /tmp/move-il
 ```
 
 `compare_il.py` stops at the first difference of each assembly; the list
-names every differing member in every configuration. Only the differences the
+names every differing member in every configuration, comparing each member's
+lines whole (a field, property or event by its own name). Only the differences the
 tool printed as `expected IL difference` may appear: the reset method that
 lost the statements of the fields that went elsewhere, a new reset method, a
 deleted member, and a method whose reflection by name was rewritten.

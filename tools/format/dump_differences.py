@@ -13,8 +13,9 @@ configuration and assembly, then each type or method that has a differing
 line, with the number of lines. Nothing else may be listed.
 
 The dumps are the proof's own line format (IlProof): a `type` line opens a
-type, a `  method` line one of its methods; fields and properties belong to
-their type.
+type, a `  method`, `  field`, `  property` or `  event` line one of its
+members, and the more deeply indented lines after it (attributes, body)
+belong to that member; the type's other lines belong to the type.
 """
 
 import difflib
@@ -30,24 +31,37 @@ def owners(lines):
         if line.startswith("type "):
             type_name = line.split()[1]
             owner = type_name
-        elif line.startswith("  method "):
+        elif line.startswith(("  method ", "  field ", "  property ", "  event ")):
             owner = f"{type_name} :: {line.strip()}"
         elif line.startswith("  ") and not line.startswith("   "):
+            # The type's own lines (implements, attributes, generic parameters).
             owner = type_name
         result.append(owner)
     return result
 
 
 def differences(base_lines, head_lines):
-    """{member: number of differing lines}, in dump order of first appearance."""
-    base_owner, head_owner = owners(base_lines), owners(head_lines)
+    """{member: number of differing lines}, in dump order.
+
+    Members are compared whole, by the lines that belong to them, so a member
+    added between two others is the only difference, however a line diff
+    would align its body with a neighbour's. A member whose declaration line
+    changed is two entries: the base's and the head's.
+    """
+    def by_owner(lines):
+        grouped = {}
+        for owner, line in zip(owners(lines), lines):
+            grouped.setdefault(owner, []).append(line)
+        return grouped
+
+    base, head = by_owner(base_lines), by_owner(head_lines)
     found = {}
-    matcher = difflib.SequenceMatcher(None, base_lines, head_lines, autojunk=False)
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == "equal":
+    for owner in list(base) + [o for o in head if o not in base]:
+        a, b = base.get(owner, []), head.get(owner, [])
+        if a == b:
             continue
-        for owner in base_owner[i1:i2] + head_owner[j1:j2]:
-            found[owner] = found.get(owner, 0) + 1
+        matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+        found[owner] = sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in matcher.get_opcodes() if tag != "equal")
     return found
 
 
