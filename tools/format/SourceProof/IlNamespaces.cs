@@ -54,10 +54,28 @@ internal static class IlNamespaces
 	// returns the decoded table, mapped if a map is given.
 	public static List<string> MonoScript(ModuleDefinition module, Map? map, List<string> problems)
 	{
+		var assembly = module.Assembly.Name.Name;
+		var table = new List<string>();
+		foreach (var (path, types) in DecodeMonoScript(module, problems))
+		{
+			var relative = map != null && map.Files.TryGetValue(path, out var moved) ? moved : path;
+			var names = types.Select(t => t.Flags + " " + (map == null ? t.Name : MapTypeName(t.Name, assembly, map)));
+			table.Add($"monoscript {relative} [{string.Join("; ", names)}]");
+		}
+		table.Sort(StringComparer.Ordinal);
+		return table;
+	}
+
+	// The MonoScript table as the generator wrote it: each source file
+	// (relative to the build folder, from Assets/) with its types' flags and
+	// names in order. The arrays leave the module (see MonoScript).
+	public static List<(string File, List<(string Flags, string Name)> Types)> DecodeMonoScript(ModuleDefinition module, List<string> problems)
+	{
 		var type = module.Types.FirstOrDefault(t => t.Name == MonoScriptType && t.Namespace.Length == 0);
 		var get = type?.Methods.FirstOrDefault(m => m.Name == "Get" && m.HasBody);
+		var table = new List<(string, List<(string, string)>)>();
 		if (get == null)
-			return new List<string>();
+			return table;
 		var arrays = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 		var instructions = get.Body.Instructions;
 		var removed = new List<FieldDefinition>();
@@ -80,7 +98,7 @@ internal static class IlNamespaces
 		if (!arrays.TryGetValue("FilePathsData", out var paths) || !arrays.TryGetValue("TypesData", out var types))
 		{
 			problems.Add($"{MonoScriptType}.Get has no FilePathsData and TypesData arrays");
-			return new List<string>();
+			return table;
 		}
 		foreach (var field in removed)
 		{
@@ -91,8 +109,6 @@ internal static class IlNamespaces
 				holder.NestedTypes.Remove(size);
 		}
 
-		var assembly = module.Assembly.Name.Name;
-		var table = new List<string>();
 		var typeOffset = 0;
 		var pathOffset = 0;
 		while (pathOffset < paths.Length)
@@ -103,9 +119,7 @@ internal static class IlNamespaces
 			pathOffset += 8 + length;
 			var assets = path.IndexOf("\\Assets\\", StringComparison.Ordinal);
 			var relative = (assets >= 0 ? path[(assets + 1)..] : path).Replace('\\', '/');
-			if (map != null && map.Files.TryGetValue(relative, out var moved))
-				relative = moved;
-			var names = new List<string>();
+			var names = new List<(string, string)>();
 			for (var n = 0; n < count; n++)
 			{
 				var flags = Convert.ToHexString(types, typeOffset, 4);
@@ -119,15 +133,38 @@ internal static class IlNamespaces
 					size |= (b & 0x7f) << shift;
 					shift += 7;
 				} while ((b & 0x80) != 0);
-				var name = Encoding.UTF8.GetString(types, typeOffset, size);
+				names.Add((flags, Encoding.UTF8.GetString(types, typeOffset, size)));
 				typeOffset += size;
-				names.Add(flags + " " + (map == null ? name : MapTypeName(name, assembly, map)));
 			}
-			table.Add($"monoscript {relative} [{string.Join("; ", names)}]");
+			table.Add((relative, names));
 		}
 		if (typeOffset != types.Length)
 			problems.Add($"{MonoScriptType}: the type table has {types.Length - typeOffset} bytes after its last file's types");
-		table.Sort(StringComparer.Ordinal);
+		// The counts the generator stores beside the arrays follow from the
+		// table, which is compared instead: they are checked against it and
+		// left out of the dump, so a new file changes only the table.
+		var counts = new Dictionary<string, int> { ["TotalFiles"] = table.Count, ["TotalTypes"] = table.Sum(f => f.Item2.Count) };
+		for (var i = 1; i < instructions.Count; i++)
+		{
+			if (instructions[i].OpCode != OpCodes.Stfld || instructions[i].Operand is not FieldReference { Name: "TotalFiles" or "TotalTypes" } count)
+				continue;
+			var load = instructions[i - 1];
+			var value = load.Operand switch { int n => n, sbyte n => n, _ => load.OpCode.Name.StartsWith("ldc.i4.", StringComparison.Ordinal)
+				&& int.TryParse(load.OpCode.Name["ldc.i4.".Length..], out var n) ? n : -1 };
+			if (value != counts[count.Name])
+				problems.Add($"{MonoScriptType}.Get stores {count.Name} = {value}, but its table has {counts[count.Name]}");
+			load.OpCode = OpCodes.Ldc_I4;
+			load.Operand = 0;
+		}
+		// Every length and count is now a 5-byte ldc.i4 on both sides, so
+		// the offsets follow the normalized code, not the short forms a
+		// small table was compiled with (the dump writes the size from them).
+		var offset = 0;
+		foreach (var instruction in instructions)
+		{
+			instruction.Offset = offset;
+			offset += instruction.GetSize();
+		}
 		return table;
 	}
 

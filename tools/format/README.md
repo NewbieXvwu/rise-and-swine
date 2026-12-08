@@ -19,7 +19,8 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g). |
+| `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -720,3 +721,111 @@ What the proof does not prove, and why the pass accepts it:
   name strings are mapped. Any other attribute string that names a moved type
   by its full name is a difference, which the proof reports; `audit` lists
   such strings as "type name literal".
+
+## Splitting a class into partial files (H3g)
+
+H3g splits the large classes into `partial` files (`Contraption.Grid.cs`
+beside `Contraption.cs`) before any of their code moves into new types. The
+plan is the H3g class-split note (PR #391); the proof and the tools are in
+`.agents/notes/implemented/process/2026-12-08-partial-split-proof.md`.
+
+### 1. Split
+
+```sh
+dotnet build tools/format/SplitPartial/SplitPartial.csproj -c Release
+SP="dotnet tools/format/SplitPartial/bin/Release/net8.0/SplitPartial.dll"
+$SP --root . --file Assets/Scripts/Game/Menus/GadgetButton.cs --type RiseAndSwine.Menus.GadgetButton \
+    --to Assets/Scripts/Game/Menus/GadgetButton.State.cs \
+    --member ButtonUpdate --member UpdateState --member UpdateGadgetState            # check
+$SP ... --write                                                                      # edit
+```
+
+A `--member` is a member name (every overload) or a name with its parameter
+types as written (`Find(int,ref Vector3)`); `--members-from LIST` reads one
+per line. The tool moves each member's declaration with its comments and
+attributes, byte for byte, into the new file, which gets the original's
+usings, namespace and type nesting with the same indentation, `partial` on
+each type, the original's encoding mark and line endings, and a `.meta` with a
+new random GUID; the original gets `partial` where it lacks it. It moves
+methods, properties with bodies, events with accessors, indexers and
+operators, and refuses, with the reason:
+
+- fields, field-like events and auto-properties (a backing field is a field):
+  the compiler emits fields in the order it reads them, so moving one changes
+  the type's layout and what Unity serializes;
+- nested types: Unity's MonoScript table lists each file's types, nested ones
+  included;
+- constructors and finalizers (they stay with the fields);
+- a member inside an `#if`, one with directives before it (they, and code an
+  `#if` leaves out there, would move unnamed), one whose text opens or closes
+  an `#if` or `#region` it does not close or open itself, a file with
+  `#define`, a type declared inside an `#if`;
+- a new file in another folder (another assembly) or not named
+  `<OuterType>.<Part>.cs`, or one that exists. The type's own declaration
+  never moves, so a MonoBehaviour stays in the file named after it.
+
+Then regenerate the per-file ratchets: the debt and the `BasePart.PartType`
+uses of the moved members now count in the new file.
+
+```sh
+dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --write-style-baseline --style-base origin/main
+dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots
+```
+
+Both ratchets let allowance move between the files that declare parts of the
+same partial type as long as the files' total does not grow
+(`tools/namecheck/PartialGroups.cs`); any other growth still fails. Type-level
+rules count each declaration (`global-type`, `type-name`), so a type with such
+debt gets one more hit per part: fix that debt before splitting it.
+
+### 2. Prove
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --partial-split \
+    --base <parent> --head <split> --work /tmp/format-il
+```
+
+The head's new C# files are compiled into the assembly that compiles the
+other files of their folder, sorted into its sources by path. `SourceProof il
+--partial-split` (`IlLayout`) then compares each assembly with the members of
+every type (methods, properties, events) as sets and nested types by name,
+because the compiler emits them in the order it reads the files; fields in
+order, except in compiler-generated types; top-level types in definition
+order; compiler-generated names paired as `--generated-names` does, with the
+lambda cache fields of `<>c` (`<>9__12_0`) following their lambdas; assembly
+references sorted, factory registrations compared as a sorted list and caller
+paths and lines counted, not compared, as the namespace proof does; and both
+MonoScript tables decoded: every file of the base must list the same types in
+the head, and a new file only types the base declares, with the same flags.
+Every body must be identical.
+
+`SourceProof self-test` shows it accepts methods, an event, an iterator and
+lambdas moved to a part file that sorts before the main file, and members
+reordered in one file; and rejects two fields swapped, a field or an
+auto-property moved to a part file, a changed body, a part file that declares
+a new type, a type that leaves the file named after it, other MonoScript
+flags, a nested type moved to a part file, and a part file that sorts before
+another type's file and moves the split type's definition ahead of it.
+
+### Member moves
+
+`--member-moves MAPPING` proves that members moved to another type of the same
+assembly, and maybe got new names, kept their bodies (H3g-2 moves the
+`WPFMonoBehaviour` accessors to `SceneObjects`; the X slices move private
+state into new classes). The mapping is a JSON array of documentation IDs:
+
+```json
+[ { "assembly": "Assembly-CSharp", "old": "P:WPFMonoBehaviour.levelManager", "new": "P:RiseAndSwine.Core.SceneObjects.LevelManager" },
+  { "assembly": "Assembly-CSharp", "old": "F:WPFMonoBehaviour.s_levelManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelManager" } ]
+```
+
+`IlMoves` moves each member in the base in memory (a property or event with
+its accessors and backing field), points every reference from any assembly at
+the new type and name, makes a type the base lacks and prints the head's
+declaration of it for the reviewer (its flags, base type and attributes are
+not compared), puts moved fields in the head's order while the others keep
+theirs, and compares as `--partial-split` does. It refuses a member of a
+generic type, an indexer, a method with compiler-generated code (lambdas,
+local functions, iterators), a new member the base already has and an old one
+the head still has; a body that changed, a use the move missed or a member
+that moved outside the mapping is a difference.

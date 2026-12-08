@@ -4,7 +4,7 @@
 Usage:
   python3 -I tools/format/compare_il.py [--inputs SNAPSHOT | --unity-project DIR] [--dag 200b0aE] \
       [--player-dag 200000P] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] \
-      [--paths TYPE::METHOD ...] --base REV --head REV --work DIR
+      [--paths TYPE::METHOD ...] [--partial-split | --member-moves JSON] --base REV --head REV --work DIR
 
 For each first-party assembly in a Bee DAG (`200b0aE` is the Editor), the
 script runs the exact `csc` command Bee ran (from `Library/Bee/<dag>.dag.json`
@@ -39,6 +39,14 @@ With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
 path, sorted by path as Unity sorts them, and SourceProof compares the base
 under the new type names (IlNamespaces).
+
+With --partial-split (a class split into partial files, H3g) or
+--member-moves (members moved to other types), the head may add C# files:
+each is compiled into the assembly that compiles the other files of its
+folder (or, in a folder without one, the assembly of the nearest asmdef, else
+Assembly-CSharp or Assembly-CSharp-Editor), sorted into its sources by path
+as Unity sorts them, and SourceProof compares the builds as a layout change
+(IlLayout, IlMoves). A head that deletes a C# file is refused.
 """
 import argparse
 import json
@@ -192,7 +200,42 @@ def moved(sources, moves):
     return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
 
 
-def check_snapshot(snapshot, revs, moves=None):
+def git_lines(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+def added_sources(base, head, nodes_sources):
+    """assembly name -> the C# files head adds, for a layout change.
+
+    nodes_sources: assembly name -> the sources its Editor response file lists."""
+    changes = [line.split("\t") for line in git_lines("diff", "--name-status", "--no-renames", base, head, "--", "Assets")]
+    deleted = sorted(path for status, path in changes if status == "D" and path.endswith(".cs"))
+    if deleted:
+        sys.exit("compare_il.py: a layout change only adds C# files, but the head deletes " + ", ".join(deleted))
+    asmdefs = {}
+    for path in git_lines("ls-tree", "-r", "--name-only", head, "--", "Assets"):
+        if path.endswith(".asmdef"):
+            text = subprocess.run(["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, check=True).stdout
+            asmdefs[os.path.dirname(path)] = json.loads(text.decode("utf-8-sig"))["name"]
+    added = {}
+    for status, path in changes:
+        if status != "A" or not path.endswith(".cs"):
+            continue
+        folder = os.path.dirname(path)
+        owners = sorted(name for name, sources in nodes_sources.items() if any(os.path.dirname(s) == folder for s in sources))
+        if not owners:
+            ancestor = folder
+            while ancestor and ancestor not in asmdefs:
+                ancestor = os.path.dirname(ancestor)
+            owners = [asmdefs[ancestor]] if ancestor in asmdefs else \
+                ["Assembly-CSharp-Editor" if "Editor" in path.split("/")[:-1] else "Assembly-CSharp"]
+        if len(owners) != 1 or owners[0] not in nodes_sources:
+            sys.exit(f"compare_il.py: cannot tell which assembly compiles the new file {path} (candidates: {', '.join(owners) or 'none'})")
+        added.setdefault(owners[0], []).append(path)
+    return added
+
+
+def check_snapshot(snapshot, revs, moves=None, added=()):
     """Explain a stale snapshot before csc fails with a wall of missing types."""
     if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
         return
@@ -205,6 +248,7 @@ def check_snapshot(snapshot, revs, moves=None):
                     sources.add(arg)
                     if moves and arg in moves:
                         sources.add(moves[arg])
+    sources.update(added)
     for rev in revs:
         tracked = {p for p in subprocess.run(
             ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
@@ -217,9 +261,16 @@ def check_snapshot(snapshot, revs, moves=None):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players, moves=None):
+def editor_sources(unity_project, dag):
+    """assembly name -> the sources of its response file in the DAG."""
+    return {name: [a for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)]
+            for name in csc_nodes(unity_project, dag)}
+
+
+def plan(unity_project, dag, players, moves=None, added=None):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     moves = moves or {}
+    added = added or {}
     back = {new: old for old, new in moves.items()}
     first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
     definitions = asmdefs()
@@ -227,6 +278,7 @@ def plan(unity_project, dag, players, moves=None):
     # A DAG from a revision with fewer files still compiles, without them.
     compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
     compiled |= {moves[a] for a in compiled if a in moves}
+    compiled |= {a for files in added.values() for a in files}
     tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
                              capture_output=True, check=True).stdout.decode("utf-8").split("\0")
     missing = sorted(p for p in tracked if p and p not in compiled)
@@ -251,10 +303,11 @@ def plan(unity_project, dag, players, moves=None):
     return jobs
 
 
-def print_symbols(jobs, dotnet, moves=None):
+def print_symbols(jobs, dotnet, moves=None, added=None):
     """The symbols the compiled sources test, and whether Assembly-CSharp defines them in each configuration."""
     moves = moves or {}
-    sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]})
+    sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]}
+                     | {a for files in (added or {}).values() for a in files if os.path.isfile(os.path.join(ROOT, a))})
     listed = subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", ROOT, *sources],
                             capture_output=True, text=True, check=True).stdout.split()
     configurations = {}
@@ -295,11 +348,13 @@ def build_order(jobs):
     return ordered
 
 
-def build(jobs, unity_project, tree, out_root, moves=None):
+def build(jobs, unity_project, tree, out_root, moves=None, added=None):
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
         if moves:
             sources = moved(sources, moves)
+        if added and name in added:
+            sources = moved(sources + added[name], {})
         out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
@@ -345,6 +400,13 @@ def main():
                         help="a method of Assembly-CSharp rewritten for control flow (H4): its body is left out of "
                              "Assembly-CSharp's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument("--partial-split", action="store_true",
+                        help="a class split into partial files (H3g): the head may add C# files, members are compared as "
+                             "sets, fields in order, generated names paired, MonoScript tables decoded (IlLayout)")
+    layout.add_argument("--member-moves",
+                        help="member move mapping (H3g): the base's members are moved to their new types and names, then "
+                             "compared as --partial-split does (IlMoves)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -354,22 +416,29 @@ def main():
         sys.exit("compare_il.py: --work must be outside the repository")
     if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --namespace-map is a proof of its own")
+    layout_change = args.partial_split or args.member_moves
+    if layout_change and (args.namespace_map or args.member_renames or args.generated_names or args.paths):
+        sys.exit("compare_il.py: --partial-split and --member-moves are proofs of their own")
     moves = load_moves(args.namespace_map)
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    added = added_sources(args.base, args.head, editor_sources(unity_project, args.dag)) if layout_change else {}
     if not args.unity_project:
-        check_snapshot(unity_project, (args.base, args.head), moves)
+        check_snapshot(unity_project, (args.base, args.head), moves, [a for files in added.values() for a in files])
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves)
+    jobs = plan(unity_project, args.dag, players, moves, added)
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
-    print_symbols(jobs, dotnet, moves)
+    print_symbols(jobs, dotnet, moves, added)
+    for name, files in sorted(added.items()):
+        print(f"New in the head, compiled into {name}: {', '.join(files)}")
     tree = os.path.join(work, "tree")
     for side, rev in (("base", args.base), ("head", args.head)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None)
+        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None,
+              added if side == "head" else None)
     shutil.rmtree(tree)
 
     failed = 0
@@ -387,6 +456,8 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
+             *(["--partial-split"] if args.partial_split else []),
+             *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
              # Only Assembly-CSharp, where the paths are compared below; every
              # other assembly must stay identical.
              *[a for method in (args.paths if name == "Assembly-CSharp" else []) for a in ("--skip-body", method)],

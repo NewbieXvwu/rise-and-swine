@@ -54,6 +54,7 @@ ExportedObj/
 !tools/format/DelegateRewrite/DelegateRewrite.csproj
 !tools/format/RenameLocals/RenameLocals.csproj
 !tools/format/RenameMembers/RenameMembers.csproj
+!tools/format/SplitPartial/SplitPartial.csproj
 
 # Python bytecode from the standard-library tools (tools/check.py runs them
 # with -B, but running one directly leaves this behind).

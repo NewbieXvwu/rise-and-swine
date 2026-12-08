@@ -1,0 +1,165 @@
+using Mono.Cecil;
+
+namespace SourceProof;
+
+// The IL comparison for a change of source layout (H3g): a class split into
+// `partial` files (--partial-split), or members moved to another type
+// (--member-moves, IlMoves).
+//
+// Splitting a class into partial files changes nothing the runtime executes,
+// but the compiler emits a type's members in the order it reads their
+// declarations, and Unity compiles the files sorted by path, so the methods,
+// properties, events and nested types of a split type come out in another
+// order. The compiler also numbers generated names (lambdas, iterators,
+// display classes, a `<>c` class's lambda caches) with the method's position
+// in its type. This comparison:
+//
+// - pairs generated names as --generated-names does (GeneratedNames), and the
+//   lambda cache fields of `<>c` with their lambdas;
+// - compares the methods, properties and events of each type as sets (each
+//   with its signature, attributes and body) and nested types by name;
+// - compares the fields of each type in order: their order is the type's
+//   layout and the order Unity serializes them in, and a field moved between
+//   parts (an auto-property's backing field included) changes it. Only a
+//   compiler-generated type's fields are compared as a set;
+// - compares top-level types in definition order, so a split file that sorts
+//   before another type's file and moves the split type ahead of it fails;
+// - sorts assembly and module references (the compiler lists them in the
+//   order the code first uses them) and compares the TypeManagerV2 factory
+//   registrations as a sorted list (IlNamespaces), and counts, without
+//   comparing, the constants passed to [CallerFilePath] and
+//   [CallerLineNumber] parameters (a moved call is in another file and line);
+// - decodes both builds' MonoScript tables (Unity's table of each source
+//   file and the types it declares): every base file must list exactly the
+//   same types in the head, and a file only the head has may only list types
+//   the base declares (a partial part of an existing type), with the same
+//   flags; with --member-moves, also the types the moves add.
+//
+// Everything else, every instruction of every body included, must be
+// identical.
+internal static class IlLayout
+{
+	internal sealed class State
+	{
+		// Types only the head has (IlMoves), by Cecil full name.
+		public HashSet<string> NewTypes { get; } = new(StringComparer.Ordinal);
+
+		public List<(string File, List<(string Flags, string Name)> Types)> MonoScript { get; set; } = new();
+
+		public List<string> Tail { get; set; } = new();
+	}
+
+	public static int Run(string basePath, string headPath, string? dumpDir, List<string> search, bool localNames, List<IlMoves.Move>? moves)
+	{
+		var name = Path.GetFileName(basePath);
+		var problems = new List<string>();
+		var baseState = new State();
+		var headState = new State();
+		IlMoves.Plan? plan = null;
+		if (moves != null)
+		{
+			plan = IlMoves.Prepare(basePath, headPath, search, moves, problems);
+			baseState.NewTypes.UnionWith(plan.NewTypes);
+			headState.NewTypes.UnionWith(plan.NewTypes);
+		}
+		// The base is read twice, for the pairing and for the dump, and moved
+		// the same way each time; the moves' problems are reported once.
+		var pairing = GeneratedNames.Pair(
+			BuildNames(basePath, search, plan == null ? null : module => IlMoves.Apply(module, plan, problems)),
+			GeneratedNames.Build(headPath, search));
+		problems.AddRange(pairing.Problems);
+		var baseOrder = new List<string>();
+		var headOrder = new List<string>();
+		Action<ModuleDefinition>? transform = plan == null ? null : module => IlMoves.Apply(module, plan, new List<string>());
+		var a = IlProof.Dump(basePath, search, localNames, transform, generatedMap: pairing.Base, problems: problems, order: baseOrder, layout: baseState);
+		var b = IlProof.Dump(headPath, search, localNames, generatedMap: pairing.Head, problems: problems, order: headOrder, layout: headState);
+		CompareMonoScript(baseState.MonoScript, headState.MonoScript, baseState.NewTypes, problems);
+		var place = baseOrder.Zip(headOrder).Select((p, i) => (p.First, p.Second, i)).FirstOrDefault(p => p.First != p.Second);
+		if (place.First != null || baseOrder.Count != headOrder.Count)
+			problems.Add($"the top-level types are defined in another order (from type {place.i + 1}: base {place.First ?? "-"}, head {place.Second ?? "-"}); "
+				+ "a part's file sorts before another type's file");
+		if (dumpDir != null)
+		{
+			Directory.CreateDirectory(dumpDir);
+			var stem = Path.GetFileNameWithoutExtension(basePath);
+			File.WriteAllLines(Path.Combine(dumpDir, stem + ".base.il.txt"), a);
+			File.WriteAllLines(Path.Combine(dumpDir, stem + ".head.il.txt"), b);
+		}
+		foreach (var problem in problems.Distinct())
+			Console.WriteLine($"{name}: {problem}");
+		if (problems.Count > 0)
+			return 1;
+		var difference = IlProof.FirstDifference(a, b);
+		if (difference != null)
+		{
+			Console.WriteLine($"{name}: {difference}");
+			return 1;
+		}
+		var methods = a.Count(l => l.StartsWith("  method ", StringComparison.Ordinal));
+		var instructions = a.Count(l => l.StartsWith("      IL_", StringComparison.Ordinal));
+		var added = headState.MonoScript.Select(f => f.File).Except(baseState.MonoScript.Select(f => f.File)).Count();
+		var detail = plan == null ? "" : $", {plan.Applied} members moved"
+			+ (plan.NewTypes.Count == 0 ? "" : $", new types {string.Join(", ", plan.NewTypeDeclarations)}");
+		Console.WriteLine($"{name}: identical as a layout change ({methods} methods, {instructions} instructions, {a.Count} dump lines, "
+			+ $"members compared as sets, fields in order, {pairing.Base.Types.Count + pairing.Base.Methods.Count} generated names paired, "
+			+ $"{added} new source files{detail})");
+		return 0;
+	}
+
+	private static (List<GeneratedNames.Entry>, List<GeneratedNames.MethodEntry>) BuildNames(string path, List<string> search,
+		Action<ModuleDefinition>? transform)
+	{
+		using var resolver = new DefaultAssemblyResolver();
+		foreach (var directory in search)
+			resolver.AddSearchDirectory(directory);
+		var parameters = new ReaderParameters { ReadSymbols = false, ReadingMode = ReadingMode.Immediate, AssemblyResolver = resolver };
+		using var assembly = AssemblyDefinition.ReadAssembly(path, parameters);
+		transform?.Invoke(assembly.MainModule);
+		return GeneratedNames.Build(assembly.MainModule);
+	}
+
+	// See the class comment. newTypes are the head's new types (Cecil full
+	// names), which may appear in any file.
+	internal static void CompareMonoScript(List<(string File, List<(string Flags, string Name)> Types)> baseTable,
+		List<(string File, List<(string Flags, string Name)> Types)> headTable, IReadOnlySet<string> newTypes, List<string> problems)
+	{
+		var baseFiles = baseTable.ToDictionary(f => f.File, f => f.Types, StringComparer.Ordinal);
+		var headFiles = headTable.ToDictionary(f => f.File, f => f.Types, StringComparer.Ordinal);
+		var flags = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var (flag, type) in baseTable.SelectMany(f => f.Types))
+			flags.TryAdd(type, flag);
+		bool IsNew(string entry)
+		{
+			var bar = entry.IndexOf('|');
+			if (bar < 0)
+				return false;
+			var prefix = entry[..bar];
+			var name = entry[(bar + 1)..];
+			return newTypes.Contains(prefix.Length == 0 ? name : prefix + "." + name)
+				|| prefix.Length > 0 && newTypes.Contains(prefix.Replace('+', '/') + "/" + name);
+		}
+		foreach (var (file, types) in baseFiles.OrderBy(f => f.Key, StringComparer.Ordinal))
+		{
+			if (!headFiles.TryGetValue(file, out var head))
+			{
+				problems.Add($"MonoScript table: {file} is gone from the head");
+				continue;
+			}
+			var kept = head.Where(t => !IsNew(t.Name)).ToList();
+			if (!kept.SequenceEqual(types))
+				problems.Add($"MonoScript table: {file} lists other types: base [{Format(types)}], head [{Format(head)}]");
+		}
+		foreach (var (file, types) in headFiles.Where(f => !baseFiles.ContainsKey(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal))
+		{
+			foreach (var (flag, type) in types.Where(t => !IsNew(t.Name)))
+			{
+				if (!flags.TryGetValue(type, out var known))
+					problems.Add($"MonoScript table: the new file {file} declares {type}, a type the base does not have");
+				else if (known != flag)
+					problems.Add($"MonoScript table: the new file {file} lists {type} with flags {flag}, the base with {known}");
+			}
+		}
+	}
+
+	private static string Format(List<(string Flags, string Name)> types) => string.Join("; ", types.Select(t => t.Flags + " " + t.Name));
+}
