@@ -263,6 +263,13 @@ internal static class SaveKeySources
 		// the fixture catalogue's keys.
 		private bool InTestSupport(SyntaxNode node) => GameCode.IsTestSupport(CodeModel.Relative(m_root, node.SyntaxTree.FilePath));
 
+		// A fixture key is trusted where it is written and where it is used
+		// as a key only in TestSupport: a value set there would otherwise
+		// reach a key elsewhere through an `out` argument or a partial
+		// class's private field.
+		private bool FixtureKey(IFieldSymbol constant, ExpressionSyntax expression) =>
+			IsFixtureCatalogue(constant.ContainingType) && InTestSupport(expression) && InTestSupport(m_semantic.SyntaxTree.GetRoot());
+
 		// The one method a call binds to; null for a call that cannot reach a
 		// [SaveKey] parameter. A call whose candidates include one that can,
 		// but that does not bind to exactly one, is reported, not skipped.
@@ -393,8 +400,7 @@ internal static class SaveKeySources
 			}
 			return Model(expression).GetSymbolInfo(expression).Symbol switch
 			{
-				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType) ||
-														  IsFixtureCatalogue(constant.ContainingType) && InTestSupport(expression),
+				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType) || FixtureKey(constant, expression),
 				IParameterSymbol parameter => IsSaveKey(parameter) || m_bindings.TryGetValue(parameter.OriginalDefinition, out var bound) && bound,
 				ILocalSymbol local => Follow(local, Trusted),
 				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) => Follow(field, Trusted),

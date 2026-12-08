@@ -2600,6 +2600,8 @@ internal static class SelfTest
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 						new SettingsData().SetInt(RiseAndSwine.TestSupport.SaveFixtureKeys.Volume, 1);
+						RiseAndSwine.TestSupport.FixtureProbe.Out(out string leaked);
+						new SettingsData().SetInt(leaked, 2);
 					}
 				}
 				public static class KeyExtensions
@@ -2615,6 +2617,10 @@ internal static class SelfTest
 				{
 					public void SetInt([SaveKey] string key, int value) { }
 					public void LoadXml(string key) { SetInt(key, 1); }
+				}
+				public static partial class FixtureHalves
+				{
+					public static void Use() => new SettingsData().SetInt(s_fixture, 1);
 				}
 			}
 			""";
@@ -2652,6 +2658,18 @@ internal static class SelfTest
 						string local = SaveFixtureKeys.Volume;
 						data.SetInt(local, 2);
 					}
+					// Written here, but used as a key outside TestSupport.
+					public static void Out(out string key)
+					{
+						key = SaveFixtureKeys.Volume;
+					}
+				}
+			}
+			namespace RiseAndSwine.Saves
+			{
+				public static partial class FixtureHalves
+				{
+					private static readonly string s_fixture = RiseAndSwine.TestSupport.SaveFixtureKeys.Volume;
 				}
 			}
 			""";
@@ -2699,6 +2717,8 @@ internal static class SelfTest
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
 				"save fixture key `RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` outside a TestSupport folder",
+				// A fixture key set in TestSupport and used as a key elsewhere.
+				"save key `leaked`", "save key `s_fixture`",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
