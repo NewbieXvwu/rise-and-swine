@@ -1,12 +1,21 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace RiseAndSwine.Ui
 {
 	public class ScreenPlacement : MonoBehaviour
 	{
+		// A screen must be narrower by more than this tolerance to count as narrower.
+		private const float AspectRatioTolerance = 0.01f;
+
+		// The safe area may inset this fraction of the screen at most.
+		private const float MaximumSafeAreaInsetFraction = 0.25f;
+
+		// Offsets that are measured from the centre of the screen.
+		private const float ScreenCenterOffset = -0.5f;
+
 		public static bool IsAspectRatioNarrowerThan(float width, float height)
 		{
-			return (float)Screen.width / (float)Screen.height < width / height - 0.01f;
+			return (float)Screen.width / (float)Screen.height < width / height - AspectRatioTolerance;
 		}
 
 		private void OnEnable()
@@ -55,7 +64,7 @@ namespace RiseAndSwine.Ui
 			float rightInset = 0f;
 			if (lastSafeArea.width > 0f && lastScreenWidth > 0)
 			{
-				float maxInset = 0.25f * (float)lastScreenWidth;
+				float maxInset = MaximumSafeAreaInsetFraction * (float)lastScreenWidth;
 				leftInset = Mathf.Clamp(lastSafeArea.xMin, 0f, maxInset);
 				rightInset = Mathf.Clamp((float)lastScreenWidth - lastSafeArea.xMax, 0f, maxInset);
 			}
@@ -67,17 +76,17 @@ namespace RiseAndSwine.Ui
 			}
 			if (m_anchor == ScreenPlacement.Anchor.Left)
 			{
-				float cameraWidth = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
-				float pixelScale = (float)lastScreenHeight / 768f;
-				float leftEdge = -0.5f * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
+				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
+				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
+				float leftEdge = ScreenCenterOffset * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
 				Vector3 newPosition = transform.position;
 				newPosition.x = (leftEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
 				transform.position = newPosition;
 			}
 			else if (m_anchor == ScreenPlacement.Anchor.Right)
 			{
-				float cameraWidth = 10f * (float)lastScreenWidth / (float)lastScreenHeight;
-				float pixelScale = (float)lastScreenHeight / 768f;
+				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
+				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
 				float rightEdge = 0.5f * (float)lastScreenWidth - ((relativePosition > 0f) ? 0f : rightInset);
 				Vector3 newPosition = transform.position;
 				newPosition.x = (rightEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
@@ -97,11 +106,11 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_anchor == ScreenPlacement.Anchor.Left)
 			{
-				relativePosition = transform.position.x / 13.333333f * 512f + 512f;
+				relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth + DefaultScreenHalfWidth;
 			}
 			else if (m_anchor == ScreenPlacement.Anchor.Right)
 			{
-				relativePosition = transform.position.x / 13.333333f * 512f - 512f;
+				relativePosition = transform.position.x / DefaultViewHalfWidth * DefaultScreenHalfWidth - DefaultScreenHalfWidth;
 			}
 		}
 

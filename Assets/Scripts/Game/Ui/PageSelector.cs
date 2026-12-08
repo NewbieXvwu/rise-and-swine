@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Saves;
 using UnityEngine;
@@ -7,6 +7,38 @@ namespace RiseAndSwine.Ui
 {
 	public class PageSelector : MonoBehaviour
 	{
+		// Fraction of the remaining distance the page covers per second.
+		private const float PageSettleSpeed = 4f;
+
+		// Drag distance, in world units, that hides the navigation buttons.
+		private const float ScrollButtonHideDistance = 0.2f;
+
+		// A swipe shorter than this fraction of the screen width is a drag, not a
+		// page turn.
+		private const int SwipeWidthDivisor = 16;
+
+		// Edge margin used when the regular gap between elements would be too small.
+		private const float CompactEdgeMargin = 2.5f;
+
+		// The page dots sit this far below the camera centre (orthographic size / value).
+		private const float PageDotsHeightDivisor = 1.25f;
+
+		// Horizontal distance between two page dots, and their depth in front of
+		// the page.
+		private const float PageDotSpacing = 1.2f;
+
+		private const float PageDotDepth = -95f;
+
+		// The area that counts as interactive, as fractions of the screen height.
+		private const float InteractiveAreaBottomFraction = 0.1f;
+
+		private const float InteractiveAreaTopFraction = 0.8f;
+
+		// Defaults for the serialized layout fields below.
+		private const float DefaultGap = 6f;
+
+		private const float DefaultEdgeMargin = 0.65f;
+
 		public bool LockScrolling { get; set; }
 
 		public int CurrentPage
@@ -152,7 +184,7 @@ namespace RiseAndSwine.Ui
 			if (!m_interacting && !m_trackpadSwipe.Active)
 			{
 				Vector3 targetPosition = new Vector3(-m_hudCamera.ScreenToWorldPoint(new Vector3((float)(Screen.width / 2 + Screen.width * m_page), 0f, 0f)).x, m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
-				m_scrollPivot.transform.position += (targetPosition - m_scrollPivot.transform.position) * Time.deltaTime * 4f;
+				m_scrollPivot.transform.position += (targetPosition - m_scrollPivot.transform.position) * Time.deltaTime * PageSettleSpeed;
 				float distance = (targetPosition - m_scrollPivot.transform.position).magnitude;
 				if (distance < 1f)
 				{
@@ -202,7 +234,7 @@ namespace RiseAndSwine.Ui
 				float dragDelta = pointerWorld.x - previousPointerWorld.x;
 				m_scrollPivot.transform.localPosition = new Vector3(Mathf.Clamp(m_scrollPivot.transform.localPosition.x + dragDelta, m_rightDragLimit, m_leftDragLimit), m_scrollPivot.transform.localPosition.y, m_scrollPivot.transform.localPosition.z);
 				Vector3 initialPointerWorld = m_hudCamera.ScreenToWorldPoint(m_initialInputPos);
-				if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(pointerWorld.x - initialPointerWorld.x) > 0.2f)
+				if (!Singleton<InputManager>.Instance.UsesTouchInput && Mathf.Abs(pointerWorld.x - initialPointerWorld.x) > ScrollButtonHideDistance)
 				{
 					m_rightScroll.SetActive(false);
 					m_leftScroll.SetActive(false);
@@ -215,7 +247,7 @@ namespace RiseAndSwine.Ui
 			if (pointer.up && m_interacting)
 			{
 				float releaseDelta = m_lastInputPos.x - m_initialInputPos.x;
-				if (releaseDelta < (float)(-(float)Screen.width / 16))
+				if (releaseDelta < (float)(-(float)Screen.width / SwipeWidthDivisor))
 				{
 					m_page++;
 					m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
@@ -231,7 +263,7 @@ namespace RiseAndSwine.Ui
 						}
 					}
 				}
-				else if (releaseDelta > (float)(Screen.width / 16))
+				else if (releaseDelta > (float)(Screen.width / SwipeWidthDivisor))
 				{
 					m_page--;
 					m_page = Mathf.Clamp(m_page, 0, m_pageCount - 1);
@@ -263,7 +295,7 @@ namespace RiseAndSwine.Ui
 			float gap = usableWidth / (float)(elementCount - 1);
 			if (gap < MinGap || m_maxElementsPerPage > 0)
 			{
-				EdgeMargin = 2.5f;
+				EdgeMargin = CompactEdgeMargin;
 				sideInset = EdgeMargin + m_elementWidth / 2f + m_scrollButtonMargin;
 				rowY = 0f;
 				startPosition = new Vector3(-screenWidth / 2f + sideInset, rowY);
@@ -362,16 +394,16 @@ namespace RiseAndSwine.Ui
 
 		private void CreatePageDots()
 		{
-			Vector3 dotsPosition = -Vector3.up * m_hudCamera.orthographicSize / 1.25f;
+			Vector3 dotsPosition = -Vector3.up * m_hudCamera.orthographicSize / PageDotsHeightDivisor;
 			GameObject dotsRoot = Instantiate<GameObject>(new GameObject(), dotsPosition, Quaternion.identity);
 			dotsRoot.name = "PageDots";
 			dotsRoot.transform.parent = transform;
-			float dotStartX = -(float)m_pageCount / 2f * 1.2f;
+			float dotStartX = -(float)m_pageCount / 2f * PageDotSpacing;
 			for (int dotIndex = 0; dotIndex < m_pageCount; dotIndex++)
 			{
 				GameObject dot = Instantiate<GameObject>(m_pageDot);
 				dot.transform.parent = dotsRoot.transform;
-				dot.transform.localPosition = new Vector3(dotStartX + (float)dotIndex * 1.2f, 0f, -95f);
+				dot.transform.localPosition = new Vector3(dotStartX + (float)dotIndex * PageDotSpacing, 0f, PageDotDepth);
 				dot.name = "Dot" + dotIndex + 1;
 				PageDot pageDot = dot.GetComponent<PageDot>();
 				m_dotsList.Add(pageDot);
@@ -388,7 +420,7 @@ namespace RiseAndSwine.Ui
 
 		private bool isInInteractiveArea(Vector2 touchPos)
 		{
-			return touchPos.y > (float)Screen.height * 0.1f && touchPos.y < (float)Screen.height * 0.8f;
+			return touchPos.y > (float)Screen.height * InteractiveAreaBottomFraction && touchPos.y < (float)Screen.height * InteractiveAreaTopFraction;
 		}
 
 		private void HandleKeyListenerkeyReleased(KeyCode obj)
@@ -434,13 +466,13 @@ namespace RiseAndSwine.Ui
 		private List<GameObject> m_pageElements = new List<GameObject>();
 
 		[SerializeField]
-		private float MinGap = 6f;
+		private float MinGap = DefaultGap;
 
 		[SerializeField]
-		private float MaxGap = 6f;
+		private float MaxGap = DefaultGap;
 
 		[SerializeField]
-		private float EdgeMargin = 0.65f;
+		private float EdgeMargin = DefaultEdgeMargin;
 
 		[SerializeField]
 		private GameObject m_pageDot;

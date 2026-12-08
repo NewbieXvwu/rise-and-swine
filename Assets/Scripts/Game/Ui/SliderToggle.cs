@@ -8,6 +8,21 @@ namespace RiseAndSwine.Ui
 {
 	public class SliderToggle : Widget
 	{
+		// The selected icon is drawn larger; both icons lerp towards their target
+		// at this speed (per second).
+		private const float SelectedIconScale = 1.2f;
+
+		private const float IconAnimationSpeed = 20f;
+
+		// A toggle sound may restart once this fraction of the clip has played.
+		private const float ToggleSoundRestartFraction = 0.3f;
+
+		// Frames to wait after a release before the slider follows the selector again.
+		private const int ReleaseFreezeFrames = 4;
+
+		// Screen-to-world scale for dragging, matching the HUD camera size.
+		private const float DragWorldScale = 20f;
+
 		private bool IsToggled
 		{
 			get
@@ -39,15 +54,15 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_leftIcon != null)
 			{
-				m_leftIcon.localScale = Vector3.Lerp(m_leftIcon.localScale, (!IsToggled) ? (Vector3.one * 1.2f) : Vector3.one, Time.deltaTime * 20f);
+				m_leftIcon.localScale = Vector3.Lerp(m_leftIcon.localScale, (!IsToggled) ? (Vector3.one * SelectedIconScale) : Vector3.one, Time.deltaTime * IconAnimationSpeed);
 			}
 			if (m_rightIcon != null)
 			{
-				m_rightIcon.localScale = Vector3.Lerp(m_rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * 1.2f), Time.deltaTime * 20f);
+				m_rightIcon.localScale = Vector3.Lerp(m_rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * SelectedIconScale), Time.deltaTime * IconAnimationSpeed);
 			}
 			if (m_isDragging)
 			{
-				if (m_wasToggled != IsToggled && m_toggleSound && Time.realtimeSinceStartup - m_lastToggleSoundTime > m_toggleSound.clip.length * 0.3f)
+				if (m_wasToggled != IsToggled && m_toggleSound && Time.realtimeSinceStartup - m_lastToggleSoundTime > m_toggleSound.clip.length * ToggleSoundRestartFraction)
 				{
 					Singleton<AudioManager>.Instance.Play2dEffect(m_toggleSound);
 					m_lastToggleSoundTime = Time.realtimeSinceStartup;
@@ -66,7 +81,7 @@ namespace RiseAndSwine.Ui
 				m_freezeFrames--;
 				return;
 			}
-			m_slider.localPosition = Vector3.Lerp(m_slider.localPosition, (!IsToggled) ? m_sliderLeftPosition : m_sliderRightPosition, Time.deltaTime * 20f);
+			m_slider.localPosition = Vector3.Lerp(m_slider.localPosition, (!IsToggled) ? m_sliderLeftPosition : m_sliderRightPosition, Time.deltaTime * IconAnimationSpeed);
 		}
 
 		protected override void OnInput(InputEvent input)
@@ -124,7 +139,7 @@ namespace RiseAndSwine.Ui
 				}
 				if (toggleReleased || forceToggle)
 				{
-					m_freezeFrames = 4;
+					m_freezeFrames = ReleaseFreezeFrames;
 				}
 				if (m_episodeSelector != null)
 				{
@@ -139,7 +154,7 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			m_slider.position += Vector3.right * ((position - m_lastDragPosition) * (20f / (float)Screen.height)).x;
+			m_slider.position += Vector3.right * ((position - m_lastDragPosition) * (DragWorldScale / (float)Screen.height)).x;
 			if (m_slider.localPosition.x < m_sliderLeftPosition.x)
 			{
 				m_slider.localPosition = m_sliderLeftPosition;
