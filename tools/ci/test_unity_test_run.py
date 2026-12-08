@@ -511,7 +511,8 @@ class NamedTestTests(unittest.TestCase):
         # returned the CLI's 143 with no trap pending, and the check went on
         # as if the call had failed. Here the shell's TERM comes 0.5 s after
         # the CLI died: the check waits for it and stops then, long before
-        # its 30 s grace is up, and runs nothing after the call.
+        # its 30 s grace is up, runs nothing after the call, and its exit
+        # handler ends the grace's sleep.
         script = (
             f'source "{HELPER}"\n'
             "trap 'exit 143' TERM\n"
@@ -522,10 +523,11 @@ class NamedTestTests(unittest.TestCase):
         )
         start = time.monotonic()
         result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60,
-                                env=self.env(FAKE_SHELL_SIGNAL_DELAY="0.5", UNITY_SIGNAL_GRACE_SECONDS="30"))
+                                env=self.env(FAKE_SHELL_SIGNAL_DELAY="0.5", UNITY_SIGNAL_GRACE_SECONDS="30." + self.tag))
         self.assertEqual(result.returncode, 143, result.stderr)
         self.assertNotIn("not reached", result.stdout)
         self.assertLess(time.monotonic() - start, 20)
+        self.assert_nothing_left(self.sleep("30."))
 
     def test_a_call_killed_alone_is_returned_once_no_signal_follows(self):
         # Nothing in the check kills a call by itself, but one that dies of a

@@ -32,22 +32,21 @@ def _matches_command_lines(flag):
 
 
 def _lookups(tree):
-    """(call, pattern) for each pgrep -f or pkill -f command in the tree;
-    the pattern is None when the command names none."""
+    """(command, pattern) for each pgrep -f or pkill -f command in the tree,
+    wherever the list stands (a call's argument, a keyword, a variable); the
+    pattern, pgrep's last argument, is None when the command names none. An
+    option's value (-P 123) does not hide an -f after it."""
     found = []
     for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or not node.args or not isinstance(node.args[0], (ast.List, ast.Tuple)):
+        if not isinstance(node, (ast.List, ast.Tuple)):
             continue
-        items = node.args[0].elts
+        items = node.elts
         if not items or _constant(items[0]) not in TOOLS:
             continue
-        flags = []
-        rest = items[1:]
-        while rest and (_constant(rest[0]) or "").startswith("-"):
-            flags.append(_constant(rest[0]))
-            rest = rest[1:]
+        flags = [_constant(item) for item in items[1:] if (_constant(item) or "").startswith("-")]
         if any(_matches_command_lines(flag) for flag in flags):
-            found.append((node, rest[0] if rest else None))
+            last = items[-1] if len(items) > 1 else None
+            found.append((node, None if last is None or (_constant(last) or "").startswith("-") else last))
     return found
 
 
@@ -139,14 +138,14 @@ class _Module:
 
 
 def untagged_lookups(source, filename="<test>"):
-    """(line, text) of each pgrep -f or pkill -f call whose pattern does not
+    """(line, text) of each pgrep -f or pkill -f command whose pattern does not
     carry the test's tag."""
     tree = ast.parse(source, filename)
     module = _Module(tree)
     problems = []
-    for call, pattern in _lookups(tree):
+    for command, pattern in _lookups(tree):
         if pattern is None or not module.tagged(pattern):
-            problems.append((call.lineno, ast.get_source_segment(source, call) or ""))
+            problems.append((command.lineno, ast.get_source_segment(source, command) or ""))
     return problems
 
 
@@ -159,6 +158,11 @@ class UntaggedLookupTests(unittest.TestCase):
         self.assert_flagged('subprocess.run(["pkill", "-f", "sleep 66.5"])')
         self.assert_flagged('subprocess.run(("pgrep", "-fl", "sleep 66.5"))')
         self.assert_flagged('subprocess.run(["pgrep", "-f"])')
+
+    def test_a_command_list_is_found_wherever_it_stands(self):
+        self.assert_flagged('command = ["pgrep", "-f", "sleep 66.5"]\nsubprocess.run(command)')
+        self.assert_flagged('subprocess.run(args=["pgrep", "-f", "sleep 66.5"])')
+        self.assert_flagged('subprocess.run(["pgrep", "-P", "1", "-f", "sleep 66.5"])')
 
     def test_lookups_by_parent_or_name_are_not_this_rule(self):
         self.assert_flagged('subprocess.run(["pgrep", "-P", str(pid)])', 0)
