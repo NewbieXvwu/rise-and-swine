@@ -16,10 +16,11 @@ namespace RiseAndSwine.Menus
 		// levels for each star level.
 		private const int StarLevelInterval = 5;
 
-		// The 10-level unlock pack, and the inclusive offset of its last level.
+		// The 10-level unlock pack, and the offset of its last level from its
+		// first.
 		private const int UnlockPackSize = 10;
 
-		private const int LastLevelOffsetInPack = 9;
+		private const int LastLevelOffsetInPack = UnlockPackSize - 1;
 
 		public static GameObject Create()
 		{

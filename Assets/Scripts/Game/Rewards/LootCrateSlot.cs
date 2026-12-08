@@ -32,7 +32,9 @@ namespace RiseAndSwine.Rewards
 
 		private const float SecondsPerMinute = 60f;
 
-		// Fallback hourly rate and the price clamp for the snout-coin unlock.
+		// Snout coins per hour left to open a locked crate when the
+		// configuration has no rate for its type, and the range the price is
+		// clamped to.
 		private const int FallbackHourlyRate = 15;
 
 		private const float MinimumSnoutPrice = 2f;

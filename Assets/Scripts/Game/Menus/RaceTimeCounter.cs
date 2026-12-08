@@ -10,11 +10,14 @@ namespace RiseAndSwine.Menus
 {
 	public class RaceTimeCounter : WPFMonoBehaviour
 	{
-		// Keep the clock just below an hour so the minute field does not roll
-		// over from 59 to 00.
+		// The race clock stops just under an hour, at 59:59.99, so the minutes
+		// never need a third digit.
 		private const float MaximumDisplayedTime = 3599.999f;
 
-		// The target label uses a slightly lower cap so 59:59.99 still fits.
+		// The target label stops just under an hour too, because
+		// TimeSpan.Minutes drops the hours and an hour would show as 00:00:00.
+		// The original used a slightly lower cap than the clock; both show
+		// 59:59.99.
 		private const float MaximumTargetTime = 3599.99f;
 
 		private const float MillisecondsPerSecond = 1000f;
@@ -24,7 +27,8 @@ namespace RiseAndSwine.Menus
 
 		private const int SecondsPerMinute = 60;
 
-		// The three time-limit colors: gold, silver and bronze.
+		// One target color for each of the two time limits, and one for after
+		// the last limit.
 		private const int TimeLimitColorCount = 3;
 
 		private void Awake()

@@ -17,17 +17,21 @@ namespace RiseAndSwine.Menus
 		// Counts below this need a leading zero.
 		private const int ZeroPaddingThreshold = 10;
 
-		// Alpha and drop/fly speeds, per second.
+		// Alpha change per second.
 		private const float FadeSpeed = 4f;
 
+		// The drop closes this fraction of the remaining distance per second,
+		// and the fly-out grows the height by this fraction per second.
 		private const float SkullDropSpeed = 4f;
 
 		private const float SkullFlyOutSpeed = 12f;
 
-		// The drop stops this close to the rest position, then bounces.
+		// The drop stops this close below the rest position.
 		private const float SkullRestThreshold = -0.01f;
 
-		private const float SkullBounceHeight = 0.05f;
+		// The fly-out grows the height in proportion to itself, so it starts
+		// just above the rest position instead of at zero.
+		private const float SkullFlyOutStartHeight = 0.05f;
 
 		// Serialized fallback; Start replaces it with the save's maximum.
 		private const int DefaultMaxCount = 45;
@@ -75,7 +79,7 @@ namespace RiseAndSwine.Menus
 				m_skull.localPosition -= Vector3.up * m_skull.localPosition.y * Time.deltaTime * SkullDropSpeed;
 				yield return new WaitForEndOfFrame();
 			}
-			m_skull.localPosition = Vector3.up * SkullBounceHeight;
+			m_skull.localPosition = Vector3.up * SkullFlyOutStartHeight;
 			GameObject particles = Instantiate<GameObject>(particlesXP, m_skull.position + Vector3.back, Quaternion.identity);
 			particles.layer = m_skull.gameObject.layer;
 			while (m_skull.localPosition.y < SkullFlyOutHeight)
