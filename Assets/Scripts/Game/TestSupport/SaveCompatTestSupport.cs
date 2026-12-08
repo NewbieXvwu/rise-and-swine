@@ -342,8 +342,7 @@ namespace RiseAndSwine.TestSupport
 
 		public static int ProgressSandboxPartCount(string partTypeName)
 		{
-			BasePart.PartType part = (BasePart.PartType)Enum.Parse(typeof(BasePart.PartType), partTypeName);
-			return GameProgress.GetSandboxPartCount(part);
+			return GameProgress.GetSandboxPartCount(LegacyPartIds.FromSaveName(partTypeName));
 		}
 
 		public static bool ProgressRaceLevelUnlocked(string identifier)
