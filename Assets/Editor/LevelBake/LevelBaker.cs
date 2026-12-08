@@ -172,6 +172,7 @@ public static class LevelBaker
 		"episode_4_cave",
 		"episode_5",
 		"episode_5_cave",
+		"episode_race",
 	};
 
 	// Sets every loader's m_dataSource to what BakedFolders says, through
