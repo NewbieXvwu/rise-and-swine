@@ -28,6 +28,7 @@ using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
+using RiseAndSwine.TestSupport;
 using RiseAndSwine.Ui;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
@@ -56,7 +57,8 @@ namespace RiseAndSwine.Core
 		// set to repeat") when it rounds to no tick, as 1/int.MaxValue does. One
 		// microsecond is 24 ticks and still far shorter than any replay frame.
 		private const int UncappedFrameRate = 1000000;
-		// Real-time limit for an asset bundle to load before a replay gives up on it.
+		// Real-time limit for an asset bundle to load before a replay gives up on
+		// it, counted as TestTimeout counts it so a system sleep does not use it up.
 		private const double BundleLoadTimeoutSeconds = 30;
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -869,8 +871,8 @@ namespace RiseAndSwine.Core
 				QualitySettings.vSyncCount = 0;
 				Application.targetFrameRate = UncappedFrameRate;
 				Application.runInBackground = true;
-				double timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
-				while (!Bundle.initialized && Time.realtimeSinceStartupAsDouble < timeout)
+				var timeout = new TestTimeout(BundleLoadTimeoutSeconds);
+				while (!Bundle.initialized && !timeout.Expired())
 				{
 					yield return null;
 				}
@@ -888,8 +890,8 @@ namespace RiseAndSwine.Core
 					if (UseStagedEpisodeBundles && !string.IsNullOrEmpty(episodeBundle) && !Bundle.IsBundleLoaded(episodeBundle))
 					{
 						Bundle.LoadBundleAsync(episodeBundle);
-						timeout = Time.realtimeSinceStartupAsDouble + BundleLoadTimeoutSeconds;
-						while (!Bundle.IsBundleLoaded(episodeBundle) && Time.realtimeSinceStartupAsDouble < timeout)
+						timeout = new TestTimeout(BundleLoadTimeoutSeconds);
+						while (!Bundle.IsBundleLoaded(episodeBundle) && !timeout.Expired())
 						{
 							yield return null;
 						}

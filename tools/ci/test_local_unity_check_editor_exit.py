@@ -337,7 +337,9 @@ class EditorExitTests(unittest.TestCase):
         start = time.monotonic()
         os.kill(int(inner[0]), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
-        self.assertLess(time.monotonic() - start, 15, out)
+        # Waiting for the recompile would take most of its 66.5 s. The bound
+        # leaves room for the exit handler, slow on a loaded machine.
+        self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
         self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode, 1,
                          "the recompile still runs after the check exited")
@@ -374,7 +376,9 @@ class EditorExitTests(unittest.TestCase):
         # The call is cut at the time left, not 30 s past it.
         start = time.monotonic()
         code, lines = self.check(FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
-        self.assertLess(time.monotonic() - start, 25, "\n".join(lines))
+        # A call cut 30 s past the 3 s deadline takes at least 33 s, so any
+        # bound below that catches it; the rest is room for a loaded machine.
+        self.assertLess(time.monotonic() - start, 30, "\n".join(lines))
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("The Editor was not ready after the start of the check within 3 s", self.statuses()[-1][1])
 
@@ -386,8 +390,10 @@ class EditorExitTests(unittest.TestCase):
         os.remove(os.path.join(self.root, "statuses.txt"))
         start = time.monotonic()
         code, lines = self.check(FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="2", LOCAL_UNITY_CHECK_FORCE="1")
-        # Each eval gets the time left of the 2 s, not 30 s and a minute.
-        self.assertLess(time.monotonic() - start, passing + 10, "\n".join(lines))
+        # Each eval gets the time left of the 2 s, not 30 s and a minute:
+        # a minute and a half more than the passing check, against the 30 s
+        # two runs of the check may differ by on a loaded machine.
+        self.assertLess(time.monotonic() - start, passing + 30, "\n".join(lines))
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
 
@@ -488,7 +494,9 @@ class EditorExitTests(unittest.TestCase):
         start = time.monotonic()
         os.kill(self.inner_check(check), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
-        self.assertLess(time.monotonic() - start, 10, out)
+        # Waiting for the fetch would take most of its 68.5 s. The bound
+        # leaves room for the exit handler, slow on a loaded machine.
+        self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
         self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 68.5"], capture_output=True).returncode, 1,
                          "the fetch still runs after the check exited")
