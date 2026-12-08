@@ -263,10 +263,10 @@ namespace RiseAndSwine.Rewards
 					GameProgress.SetInt(ProgressKeys.CratesCollected(LootCrateSaveNames.Of(lootCrateType)), collectedCount + 1, GameProgress.Location.Local);
 				}
 				EventManager.Send(new LootCrateDelivered(lootCrateType));
-				int partsScrappedTotal = GameProgress.GetInt("Total_parts_scrapped", 0, GameProgress.Location.Local, null) + partsScrapped;
-				GameProgress.SetInt("Total_parts_scrapped", partsScrappedTotal, GameProgress.Location.Local);
-				int partsReceivedTotal = GameProgress.GetInt("Total_parts_received", 0, GameProgress.Location.Local, null) + commonCount + rareCount + epicCount;
-				GameProgress.SetInt("Total_parts_received", partsReceivedTotal, GameProgress.Location.Local);
+				int partsScrappedTotal = GameProgress.GetInt(ProgressKeys.TotalPartsScrapped, 0, GameProgress.Location.Local, null) + partsScrapped;
+				GameProgress.SetInt(ProgressKeys.TotalPartsScrapped, partsScrappedTotal, GameProgress.Location.Local);
+				int partsReceivedTotal = GameProgress.GetInt(ProgressKeys.TotalPartsReceived, 0, GameProgress.Location.Local, null) + commonCount + rareCount + epicCount;
+				GameProgress.SetInt(ProgressKeys.TotalPartsReceived, partsReceivedTotal, GameProgress.Location.Local);
 			}
 		}
 

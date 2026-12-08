@@ -95,17 +95,17 @@ namespace RiseAndSwine.Saves
 
 		private void LoadData()
 		{
-			PendingExperience = GameProgress.GetInt("player_pending_experience", -1, GameProgress.Location.Local, null);
-			Experience = GameProgress.GetInt("player_experience", 0, GameProgress.Location.Local, null);
-			Level = GameProgress.GetInt("player_level", 1, GameProgress.Location.Local, null);
+			PendingExperience = GameProgress.GetInt(ProgressKeys.PlayerPendingExperience, -1, GameProgress.Location.Local, null);
+			Experience = GameProgress.GetInt(ProgressKeys.PlayerExperience, 0, GameProgress.Location.Local, null);
+			Level = GameProgress.GetInt(ProgressKeys.PlayerLevel, 1, GameProgress.Location.Local, null);
 			FirePlayerProgressEvent();
 		}
 
 		private void SaveData()
 		{
-			GameProgress.SetInt("player_level", Level, GameProgress.Location.Local);
-			GameProgress.SetInt("player_experience", Experience, GameProgress.Location.Local);
-			GameProgress.SetInt("player_pending_experience", PendingExperience, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.PlayerLevel, Level, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.PlayerExperience, Experience, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.PlayerPendingExperience, PendingExperience, GameProgress.Location.Local);
 		}
 
 		private void UpdateExperienceTable()

@@ -136,8 +136,8 @@ namespace RiseAndSwine.Rewards
 				if (!LootCrateSlots.IsSlotOccupied(i))
 				{
 					LootCrateSlots.AddLootCrateToSlot(i, crateType);
-					int addedCount = GameProgress.GetInt("loot_crates_added_to_slots", 0, GameProgress.Location.Local, null);
-					GameProgress.SetInt("loot_crates_added_to_slots", ++addedCount, GameProgress.Location.Local);
+					int addedCount = GameProgress.GetInt(ProgressKeys.LootCratesAddedToSlots, 0, GameProgress.Location.Local, null);
+					GameProgress.SetInt(ProgressKeys.LootCratesAddedToSlots, ++addedCount, GameProgress.Location.Local);
 					if (LootCrateSlots.s_instance != null)
 					{
 						LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
@@ -166,7 +166,7 @@ namespace RiseAndSwine.Rewards
 			{
 				DateTime openTime = Singleton<TimeManager>.Instance.CurrentTime.AddSeconds((double)LootCrateSlots.GetOpenTimeForCrate(crateType));
 				Singleton<TimeManager>.Instance.CreateTimer(slotIdentifier, openTime, onCrateUnlocked);
-				GameProgress.SetString("LootCrateSlotOpening", slotIdentifier, GameProgress.Location.Local);
+				GameProgress.SetString(ProgressKeys.LootCrateSlotOpening, slotIdentifier, GameProgress.Location.Local);
 				if (LootCrateSlots.s_instance != null)
 				{
 					LootCrateSlots.s_instance.ShowFullBubble(LootCrateSlots.AreSlotsFull());
@@ -178,14 +178,14 @@ namespace RiseAndSwine.Rewards
 
 		public static bool IsUnlockingInProgress()
 		{
-			return GameProgress.HasKey("LootCrateSlotOpening", GameProgress.Location.Local, null);
+			return GameProgress.HasKey(ProgressKeys.LootCrateSlotOpening, GameProgress.Location.Local, null);
 		}
 
 		public static void InformCrateUnlocked(string identifier, LootCrateType crateType, int snoutCoinCost = 0)
 		{
-			if (GameProgress.GetString("LootCrateSlotOpening", string.Empty, GameProgress.Location.Local, null).Equals(identifier))
+			if (GameProgress.GetString(ProgressKeys.LootCrateSlotOpening, string.Empty, GameProgress.Location.Local, null).Equals(identifier))
 			{
-				GameProgress.DeleteKey("LootCrateSlotOpening", GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.LootCrateSlotOpening, GameProgress.Location.Local);
 			}
 			if (LootCrateSlots.s_instance != null)
 			{
@@ -195,8 +195,8 @@ namespace RiseAndSwine.Rewards
 
 		private void SendLootCrateUnlockedFlurryEvent(LootCrateType crateType, int snoutCoinCost, string unlockType)
 		{
-			int unlockedCount = GameProgress.GetInt("loot_crates_unlocked_from_slots", 0, GameProgress.Location.Local, null);
-			GameProgress.SetInt("loot_crates_unlocked_from_slots", ++unlockedCount, GameProgress.Location.Local);
+			int unlockedCount = GameProgress.GetInt(ProgressKeys.LootCratesUnlockedFromSlots, 0, GameProgress.Location.Local, null);
+			GameProgress.SetInt(ProgressKeys.LootCratesUnlockedFromSlots, ++unlockedCount, GameProgress.Location.Local);
 		}
 
 		public static void InformCrateOpened(string identifier, LootCrateType crateType)

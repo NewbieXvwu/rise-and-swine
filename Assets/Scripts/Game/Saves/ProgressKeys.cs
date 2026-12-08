@@ -92,6 +92,38 @@
 		public const string SpecialSandboxGoldenCrate = "S-F_GoldenCrate";
 		// How many custom parts (skins) are marked new.
 		public const string NewParts = "NewParts";
+		// The player's level and experience (PlayerProgress).
+		public const string PlayerLevel = "player_level";
+		public const string PlayerExperience = "player_experience";
+		public const string PlayerPendingExperience = "player_pending_experience";
+		// Loot crates: the slot whose crate is opening (its slot key), the
+		// running totals, and the shop's free wood crate, which FreeLootCrate
+		// records as FreeCrateCollected of the crate id FreeShopCrate (set in
+		// Shop.prefab).
+		public const string LootCrateSlotOpening = "LootCrateSlotOpening";
+		public const string LootCratesAddedToSlots = "loot_crates_added_to_slots";
+		public const string LootCratesUnlockedFromSlots = "loot_crates_unlocked_from_slots";
+		public const string TotalPartsScrapped = "Total_parts_scrapped";
+		public const string TotalPartsReceived = "Total_parts_received";
+		public const string FreeShopCrateWood = "FreeShopCrateWood";
+		// The daily challenges' first collection and their button's first showing.
+		public const string FirstChallengeCollected = "FirstChallengeCollected";
+		public const string DailyChallengeShown = "DailyChallengeShown";
+		public const string DailyChallengeCutscene = "DailyChallengeCutscene";
+		// The predefined part rewards given so far (PredefinedRewards).
+		public const string PredefinedFirstRewardGiven = "Pre_FirstRewardGiven";
+		public const string PredefinedRewardsGiven = "Pre_RewardsGiven";
+		// A pig rescue reward waiting to be claimed: its RewardPigRescuePopup.RewardType
+		// as a number, and its count.
+		public const string PigRescueRewardType = "PigRescueRewardType";
+		public const string PigRescueRewardCount = "PigRescueRewardCount";
+		// The Amazon daily reward's state (RewardSystem).
+		public const string AmazonTimerMode = "AmazonTimerMode";
+		public const string AmazonRewardLevel = "AmazonRewardLevel";
+		public const string AmazonRewardTime = "AmazonRewardTime";
+		public const string AmazonResetTime = "AmazonResetTime";
+		public const string AmazonRandomRewardSeed = "AmazonRandomRewardSeed";
+		public const string AmazonPendingRewardLevel = "AmazonPendingRewardLevel";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
 
@@ -171,6 +203,22 @@
 		// A loot crate slot's state and crate (LootCrateSlotValues), also the id
 		// of the slot's timer.
 		public static string LootCrateSlot(int index) => string.Format("LootCrateSlot_{0}", index);
+
+		// The daily challenge at an index (0 to 2): its level and whether it was
+		// collected and revealed (DailyChallenge).
+		public static string DailyChallengeLevelName(int index) => string.Format("DailyChallenge_{0}_LevelName", index);
+
+		public static string DailyChallengeEpisodeIndex(int index) => string.Format("DailyChallenge_{0}_EpisodeIndex", index);
+
+		public static string DailyChallengeLevelIndex(int index) => string.Format("DailyChallenge_{0}_LevelIndex", index);
+
+		public static string DailyChallengePositionIndex(int index) => string.Format("DailyChallenge_{0}_PositionIndex", index);
+
+		public static string DailyChallengeCollected(int index) => string.Format("DailyChallenge_{0}_Collected", index);
+
+		public static string DailyChallengeRevealed(int index) => string.Format("DailyChallenge_{0}_Revealed", index);
+
+		public static string DailyChallengeAdRevealed(int index) => string.Format("DailyChallenge_{0}_AdRevealed", index);
 
 		// The enum families take a name table's text (LootCrateSaveNames and the
 		// others), never an enum's ToString().
