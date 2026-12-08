@@ -874,12 +874,14 @@ namespace RiseAndSwine.TestSupport
 				{
 					Button button = icon.GetComponent<Button>();
 					BoxCollider collider = icon.GetComponent<BoxCollider>();
-					if (button == null || collider == null || button.MethodToCall == null || button.MethodToCall.MethodToInvoke != nameof(CustomizePartUI.CustomButtonPressed))
+					// The call is read from the action's IL, so the sample shows
+					// what a press passes, not what the action's fields say.
+					PressActionDispatch.Call call = button != null && collider != null && button.Action != null ? PressActionDispatch.Resolve(button.Action, out string _) : null;
+					if (call == null || call.Method.Name != nameof(CustomizePartUI.CustomButtonPressed))
 					{
 						continue;
 					}
-					List<MethodCaller.Parameter> parameters = button.MethodToCall.GetParametersForInspector();
-					yield return (parameters[0].intValue, parameters[1].intValue, collider.enabled && icon.gameObject.activeSelf);
+					yield return ((int)call.Arguments[0], (int)call.Arguments[1], collider.enabled && icon.gameObject.activeSelf);
 				}
 			}
 
