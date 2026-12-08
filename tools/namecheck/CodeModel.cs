@@ -317,9 +317,28 @@ internal sealed class CodeModel
 			IsSerializable = HasAttribute(syntax.AttributeLists, "Serializable"),
 		};
 
+		// The parts of a partial type are one type: Unity and the checks see
+		// its members and base types together, and its file is the one named
+		// after it, which binds a component or ScriptableObject (H3g P slices).
+		var merged = false;
+		if (syntax.Modifiers.Any(SyntaxKind.PartialKeyword)
+			&& _types.FirstOrDefault(t => t.FullName == fullName && !t.IsEnum) is { } existing)
+		{
+			if (Path.GetFileName(type.FilePath) == name + ".cs")
+			{
+				existing.FilePath = type.FilePath;
+			}
+			existing.IsSerializable |= type.IsSerializable;
+			type = existing;
+			merged = true;
+		}
+
 		foreach (var baseType in syntax.BaseList?.Types ?? default)
 		{
-			type.BaseTypeNames.Add(baseType.Type.ToString());
+			if (!type.BaseTypeNames.Contains(baseType.Type.ToString()))
+			{
+				type.BaseTypeNames.Add(baseType.Type.ToString());
+			}
 		}
 
 		foreach (var member in syntax.Members)
@@ -395,12 +414,15 @@ internal sealed class CodeModel
 			}
 		}
 
-		_types.Add(type);
-		if (outer != null)
+		if (!merged)
 		{
-			// The caller attaches it; keeping a flat list is what lookups use.
+			_types.Add(type);
 		}
+		_lastParsed = type;
 	}
+
+	// The type ParseType registered or merged into, for a nested type's outer.
+	private ModelType? _lastParsed;
 
 	private ModelType ParseNestedType(
 		string root,
@@ -409,9 +431,8 @@ internal sealed class CodeModel
 		string ns,
 		ModelType outer)
 	{
-		var saveCount = _types.Count;
 		ParseType(root, file, syntax, ns, outer);
-		return _types[^1];
+		return _lastParsed!;
 	}
 
 	private void ParseEnum(
