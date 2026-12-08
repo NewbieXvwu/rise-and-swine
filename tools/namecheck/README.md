@@ -697,6 +697,28 @@ test `StaticStateResetTests` (`Assets/Tests/PlayModeSmoke/Editor/`) proves at
 run time that the resets run and that a second Play session without a domain
 reload starts with the values a reload gives.
 
+### 22. Wall clock in tests
+
+Test code does not time its waits with the wall clock
+(`WallClockTestChecks.cs`). `Time.realtimeSinceStartup` and the unscaled
+times, `EditorApplication.timeSinceStartup` and `DateTime.Now` keep running
+while the Mac sleeps, which it does every few seconds with the lid closed on
+battery. `Thread.Sleep`, `Task.Delay`, a `Stopwatch` and
+`WaitForSecondsRealtime` race whatever else a loaded machine runs. A test that
+waits on them fails without a regression. A wait counts with `TestTimeout` (at
+most a second a frame), a fake clock (`ReplayFixture.RealTime`,
+`Time.captureDeltaTime`) or frames.
+
+Test code is every first-party file under `Assets/Tests` and in a
+`TestSupport` folder, read in every `#if` branch. Roslyn binds the names
+against the runtime and a stub of the Unity clocks, so aliases, `using static`
+and full names count, while comments, strings, `nameof`, `typeof` and other
+types of the same name do not. Code inside the class `TestTimeout` is exempt.
+The other reads that stay are listed in `WallClockTestChecks.Allowed` by file
+and `Type.Member`, each with a reason and the number of reads it has. A method
+reading it more or fewer times fails, and so does an entry that no longer
+matches anything.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -899,6 +921,13 @@ the expected problem:
     the enum in another namespace and file, adds a second top-level type to
     `PartIds.cs` and moves `PartIds` to another namespace (passing: a nested
     type in `PartIds` that names the enum).
+31. reads the wall clock in a test through every API the check knows: by
+    type, alias, `using static` and full name. Reads it in an Editor-only
+    branch of a `TestSupport` file, and from a second type in
+    `TestTimeout.cs`. Adds a read to a method the check allows. Removes the
+    read an entry allows. Passing: clocks named only in comments, strings,
+    `nameof` and `typeof`; game time; a test's own `Stopwatch` and `Sleep`;
+    the wall clock read in game code.
 
 CI runs it on every pull request.
 

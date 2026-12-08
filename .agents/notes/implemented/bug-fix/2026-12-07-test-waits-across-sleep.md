@@ -46,6 +46,18 @@ Status: implemented
 
 **tools 自测：“立即结束”类测试的上限。** 12-08 晚上负载约 14 时，`test_local_unity_check_editor_exit` 的两个信号测试（慢 fetch、慢 recompile）在 `tools/check.py` 里失败过；单独跑和整套 `tools/ci` 连跑三遍（负载 37）都通过。这类测试要证明的是：某一步立即结束，不去等一个会睡 60–70 s 的替身。原来的上限只有 5–15 s，还要容下检查脚本自己的启动和退出处理，而 `check.py` 同时跑着别的检查时，这部分正好会变慢。现在的取法是：上限低于退化后最短要花的时间，也就是替身睡的时长、被测代码不该等满的那个超时。比如慢 fetch 睡 68.5 s，上限放到 30 s；等待间隔从 30 s 改成 50 s 后，上限是 25 s；停止 Editor 的单次调用上限从 20 s 改成 50 s 后，测试上限是 25 s。每处的注释写了退化时要多久。这样负载高也不误报，代码退化了照样会失败。`test_editor_lock` 里原先用 `sleep(0.5)` 猜“持锁进程已经拿到锁”，现在改为等它把 PID 写进锁文件（`wait_for_lock_file`）。负载高时，0.5 s 内等待者可能先拿到锁，那样“等不到就以 75 退出”那个测试就会误报。
 
+**检查（12-08）。** 只靠约定，下一个测试还会再用 `Thread.Sleep` 或 `realtimeSinceStartup` 计时，所以 namecheck 加了 `WallClockTestChecks`（README 第 22 项）。范围是 `Assets/Tests` 下和 `TestSupport` 目录里的所有第一方 C# 文件，每个 `#if` 分支都读。Roslyn 用运行库和一份 Unity 时钟的桩来绑定名字，拦下这些用法：`Time.realtimeSinceStartup*`、`Time` 的各个 unscaled 时间、`EditorApplication.timeSinceStartup`、`DateTime.Now/UtcNow/Today`、`DateTimeOffset.Now/UtcNow`、`Environment.TickCount*`、`Thread.Sleep`、`Task.Delay`，以及对 `Stopwatch`、`WaitForSecondsRealtime` 的任何引用。别名、`using static`、全名都算；注释、字符串、`nameof`、`typeof`、别处同名的类型不算。
+
+`TestTimeout` 类整个豁免。其余留下的读法列在 `WallClockTestChecks.Allowed` 里，按“文件 + `类型.成员`”登记，写明理由和读的次数，现在共四条：
+
+- Cutover 把网络检查时间设到一小时后；
+- `ReplayHooksAreInert` 比较两个时钟；
+- `ModLoaderSessionPlayTests` 和 `PhysicsReplayTests.WithSimHost` 里就地写的“每帧最多 1 s”计数。
+
+读的次数多了或少了都报错，没有对上任何读法的条目也报错。
+
+为什么不用 style-debt 那种计数基线：它按文件计数，同一文件里新加一次读法也会被已有的配额掩盖。允许名单按方法登记，每条都写理由，读法一变就需要人重新看。
+
 ## Alternatives considered
 
 - **改用 `Stopwatch` 计时** — 和测试框架的耗时、`[Timeout]` 用同一个钟，报出来的数对得上，也不计睡眠。但 `kill -STOP` 冻住 Editor 时 `Stopwatch` 照走（维护者离电时会这样冻住 Unity），醒来照样超时；每帧最多算 1 s 两种情况都挡住。
@@ -56,5 +68,5 @@ Status: implemented
 ## Consequences
 
 - **收益**：Mac 合盖睡眠、Editor 被冻住都不会让 Play 模式测试在等待里超时；真没等到时仍按原来的上限报错，消息不变。测试从开屏启动时不再受上一个测试停在哪个场景影响。
-- **代价**：一帧卡住超过 1 s（例如同步加载场景）时，这一帧也只算 1 s，真实等待时间会比上限长；整个测试仍受 `[Timeout]`（`Stopwatch` 时间）约束。测试驱动里新的等待要用 `TestTimeout`、新的开屏启动要等新加载的 MainMenu，都没有检查强制。
+- **代价**：一帧卡住超过 1 s（例如同步加载场景）时，这一帧也只算 1 s，真实等待时间会比上限长；整个测试仍受 `[Timeout]`（`Stopwatch` 时间）约束。新的开屏启动要等新加载的 MainMenu，这一点没有检查强制。测试代码读墙钟则由 namecheck 第 22 项拦下（见下文 12-08 的检查）。
 - 睡醒那一帧游戏的真实时间步长仍被夹到 1 s，游戏里按真实时间走的动画会一下走完一秒，这是游戏原有的行为，测试只是不再因此误报超时。

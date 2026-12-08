@@ -204,6 +204,7 @@ internal static class Program
 		PhysicsQueryChecks.Run(root, problems);
 		FloatMathChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
+		WallClockTestChecks.Run(root, problems);
 		LegacyAnimationChecks.Run(root, model, problems);
 		LegacyTextChecks.Run(root, model, problems);
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
