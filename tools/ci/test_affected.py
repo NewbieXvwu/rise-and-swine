@@ -6,7 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from affected import affected  # noqa: E402
+from affected import affected, level_inputs_key  # noqa: E402
+import subprocess  # noqa: E402
 
 
 def needed(check, *paths):
@@ -164,6 +165,56 @@ class SafetyTests(unittest.TestCase):
     def test_unknown_check_is_an_error(self):
         with self.assertRaises(ValueError):
             affected("everything", ["AGENTS.md"])
+
+
+
+class LevelInputsKeyTests(unittest.TestCase):
+    """The key changes with the level inputs and with nothing else."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="rs-affected-test-")
+        self.addCleanup(shutil.rmtree, self.root)
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        self.git = lambda *args: subprocess.run(["git", "-C", self.root, *args], env=env, check=True, capture_output=True)
+        self.git("init", "-q", "-b", "main")
+        self.write("tools/ci/level-bake-inputs.txt", "# list\nAssets/Prefab/Bird.prefab\n")
+        self.write("Assets/Prefab/Bird.prefab", "bird\n")
+        self.write("Assets/Prefab/Menu.prefab", "menu\n")
+        self.write("Assets/Scripts/Game/Core/PhysicsReplay.cs", "replay\n")
+        self.write("Assets/Scripts/Game/Ui/Menu.cs", "menu\n")
+        self.commit()
+
+    def write(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@l", "-c", "commit.gpgsign=false", "commit", "-qm", "x", "--allow-empty")
+        return level_inputs_key(self.root)[0]
+
+    def test_other_files_leave_the_key(self):
+        before = level_inputs_key(self.root)[0]
+        self.write("Assets/Prefab/Menu.prefab", "changed\n")
+        self.write("Assets/Scripts/Game/Ui/Menu.cs", "changed\n")
+        self.assertEqual(self.commit(), before)
+
+    def test_a_listed_input_a_parity_file_or_the_list_changes_it(self):
+        keys = {level_inputs_key(self.root)[0]}
+        for path, text in (("Assets/Prefab/Bird.prefab", "changed\n"),
+                           ("Assets/Scripts/Game/Core/PhysicsReplay.cs", "changed\n"),
+                           ("tools/ci/level-bake-inputs.txt", "# list\nAssets/Prefab/Bird.prefab\nAssets/Prefab/Menu.prefab\n"),
+                           ("Assets/LevelBaked/episode_1/level_1.prefab", "baked\n")):
+            self.write(path, text)
+            keys.add(self.commit())
+        self.assertEqual(len(keys), 5)
+
+    def test_only_the_committed_tree_counts(self):
+        before = level_inputs_key(self.root)[0]
+        self.write("Assets/Prefab/Bird.prefab", "not committed\n")
+        self.assertEqual(level_inputs_key(self.root)[0], before)
 
 
 if __name__ == "__main__":

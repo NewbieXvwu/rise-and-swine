@@ -203,6 +203,38 @@ record_passed_tree() {
     fi
 }
 
+# The level inputs that passed the slow level checks, in $passed_level_inputs,
+# one per line:
+#   <level inputs key> <checks key> <unix time> <checks> <what passed>
+# where <checks> is "bake", "parity" or "bake,parity", the ones that ran. The
+# full level rebake and the full baked level parity check are chosen by
+# affected.py from the files of the tree they test: they run only when a PR
+# changes one of those files, because nothing else can change their result.
+# By the same rule, a tree whose level inputs (affected.py level-inputs-key,
+# their paths and contents) are those of a tree on which a check ran them and
+# passed, under the same checks key, gets the same result from them: a PR
+# that passed and then merged a main that moved only outside the level
+# inputs, or a batch member tested again alone. Only checks that passed end
+# to end are recorded, with the checks that ran in them.
+
+# Prints what passed check $3 on level inputs key $1 under checks key $2.
+passed_level_inputs() {
+    [[ -f "$passed_level_inputs" && -n "$1" ]] || return 1
+    awk -v level="$1" -v key="$2" -v check="$3" '
+        $1 == level && $2 == key && ("," $4 ",") ~ ("," check ",") { found = $0 }
+        END { if (found == "") exit 1; sub(/^[^ ]+ [^ ]+ [^ ]+ [^ ]+ /, "", found); print found }' "$passed_level_inputs"
+}
+
+# Records that the checks $3 passed on level inputs key $1 under checks key
+# $2; $4 says what passed.
+record_passed_level_inputs() {
+    [[ -n "$1" && -n "$3" ]] || return 0
+    printf '%s %s %s %s %s\n' "$1" "$2" "$(date +%s)" "$3" "$4" >>"$passed_level_inputs" || return 1
+    if [[ "$(wc -l <"$passed_level_inputs")" -gt "$PASSED_TREES_KEEP" ]]; then
+        tail -n "$PASSED_TREES_KEEP" "$passed_level_inputs" >"$passed_level_inputs.new" && mv "$passed_level_inputs.new" "$passed_level_inputs"
+    fi
+}
+
 # Prints what passed on the tree head $1 would be tested on, its merge with
 # origin/main; returns 1 when that tree did not pass under key $2.
 head_passed() {

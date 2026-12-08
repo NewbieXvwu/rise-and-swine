@@ -37,11 +37,25 @@ Status: implemented
 
 `affected.py` 把 `tools/ci/unity_test_plan.py` 加进 Unity 和 level-parity 都要跑的文件：它决定 parity 运行时少跑哪些测试。改它的 PR 和改其他检查脚本的 PR 一样，要用自己的脚本跑一次（队列里的 `<pr> own`）。
 
-## 批量大小与批次构成
+## 相同关卡输入的重烘和 parity 不再重跑（12-09）
+
+**测量。** 12-08 17:00 到 12-09 06:30 的本机检查日志（`~/rs-logs/local-check-*.log` 的 `Timing:` 行）：不带 parity 的检查 12–14 分钟（快 Edit Mode 测试 215–420 秒，其中 `WorldTextLayoutTests.TextMeshMatchesTheLayoutModel` 74–146 秒；Play Mode 约 200 秒；`PhysicsReplay` 95–155 秒；parity 覆盖的回放 146–177 秒）；带 parity 的检查 20–39 分钟（parity 591–1468 秒，重烘 82–147 秒）。12-09 夜里排队的大多是改了关卡输入脚本的 H2/H3 PR，7 次检查里有 parity。
+
+**同样的关卡输入跑了两遍。** 用集成 worktree 的 `passed-trees.txt` 里每个通过的 tree 算出它的关卡输入（下面的 key）后，同一个 key 在一夜里反复出现：#397 单独跑（04:20，parity 592 秒、重烘 82 秒）的关卡输入和 03:19 已通过的 #394 #397 #401 那一批完全相同；#395 #372 #366 那一批（23:22，863 + 105 秒）和 21:53 已通过的 #378 #371 那一批相同。原因是 PR 在批量里通过后合并时冲突、catch-up 之后单独重跑，或者 main 只在关卡输入之外动过：整棵 tree 不同（已通过的 tree 那条捷径用不上），关卡输入却没变。只这两处就是约 27 分钟。
+
+**决定。** `affected.py level-inputs-key` 给出被测 tree（HEAD）里所有被 `level-bake` 和 `level-parity` 规则选中的文件（用 tree 自己的 `level-bake-inputs.txt`）的路径和内容的哈希。检查通过时，`passed-level-inputs.txt`（和 `passed-trees.txt` 在同一个 `Logs/` 目录，保留最新 500 行）记一行 `<关卡输入 key> <checks key> <时间> <跑了哪几项> <什么通过了>`，只记真的跑了的那几项（`bake`、`parity`）。之后的检查即便按规则要跑重烘或 parity，只要同一个 checks key 下这组关卡输入已经通过了这一项，就不再跑，日志和状态写明沿用的是哪一次；parity 没跑时，它覆盖的 `Strict` 和试点 parity 照常在 Edit Mode 里跑，和任何不需要 parity 的检查一样。`LOCAL_UNITY_CHECK_FORCE=1` 照常全跑。
+
+**为什么安全。** 重烘和 parity 本来就只在 PR 改了这些文件时才跑：`affected.py` 的规则是"这些文件以外的改动不改变它们的结果"，一个不碰它们的 PR 今天就不跑它们。这里用的是同一条规则：关卡输入逐字节相同、检查脚本和 Editor、macOS、存档基线（checks key）相同，结果就相同；规则本身若漏了某个输入，今天的跳过会同样漏掉它，这里不新增假设。key 由被测 tree 自己的 `affected.py` 算，规则变了（这个文件也在 checks key 里）旧记录就不再命中。parity 里"二进制加载与基线相同"那一半依赖全部游戏代码，但它就是 `Strict`，parity 不跑时 `Strict` 照跑，所以不会少测。
+
+
 
 批量大小保持 3。从 60 次运行看，在真正跑了 Unity 的批次里，11 次通过、4 次失败（约 27%）。按单个 PR 失败率约 10% 估算，每个 PR 的平均成本在 3–4 个一批时最低（3 个：0.53 个单次运行；4 个：0.52；5 个：0.54）。改成先快后慢以后失败的批次便宜了，这个最优点也不变。批量的真正损失在冲突：多数"通过"的批次实际只测了一个 PR，其余成员和 main 或批内成员冲突后被剔除，回去单独跑。`.git-blame-ignore-revs` 在 12-06 18:32 已改为 union 合并，之后本机检查里没再因为它冲突；现在的热点是 `tools/namecheck/known-style-debt.txt`（每个 H2 PR 都删其中几行）。同类 PR 放在一批（都要 parity 或都不要）现在最多省约 7 分钟：parity 批多跑 21 分钟，但少跑 14 分钟已被覆盖的回放。这里不改队列的选批方式。队列脚本（仓库外的 `~/rs-logs/queue.sh`）有三处改动：通过的批次里被剔除、自己又没失败的成员回到队首时不标 solo，可以和下一批一起跑；只有在被测合并里的成员没合进 main 时，才拦住后面的成员；从批次带回来的成功状态记在 `~/rs-logs/stale-success.txt`，在那个 head 上有更晚的检查之前，`already checked on this head` 和合并都不认它。最后这一处补的是评审发现的一个漏洞：一个成员是叠在另一个没合并的成员上测的，它带着这个成功状态回来，就能在真正的 main 上一次都没跑过就被合并。
 
 ## Alternatives considered
+
+- **parity 只跑受改动影响的关卡** — 一个只改了某个零件脚本的 PR 只需要比较用到这个零件的那几十关，parity 能从 10 分钟降到一两分钟，是剩下最大的一块。但现在烘焙器只写出全部关卡输入的并集（`level-bake-inputs.txt`），没有每关的输入；要按关挑选，得先让 `LevelBaker` 为每关写输入清单（一次全量重烘），并重新论证"其他关卡不受影响"，包括加载顺序、共享模板和关卡间的静态状态。留作下一步，不在这次改。
+- **在两个 Editor 里并行跑 parity 和其余测试** — 同一个项目目录只能有一个 Editor，第二个 worktree 要自己的 `Library`（10 GB 以上，首次导入十多分钟），维护者的 Mac 也放不下两份同时跑的 Unity。
+- **给 `WorldTextLayoutTests` 这类慢的资产扫描测试也按输入缓存** — 它读遍所有带世界文字的 prefab、字体和文字代码，输入没法像关卡输入那样由一个已有的规则准确列出，猜一个清单就是在没有依据的地方跳过测试。
 
 - **把慢回放标成 `[Explicit]`，由脚本按名字请求** — 不需要新的 category 约定，过滤器也够用。但 `[Explicit]` 会让 GitHub 的 Linux Unity 工作流和每个开发者的 Test Runner 默认不再跑 `Strict`，削弱的是所有地方，而不只是本机检查。category 不改变任何地方的默认行为。
 - **每个程序集或每个测试单独一次请求，从而排除 `Strict`** — 不用改测试代码。但 Edit Mode 有 13 个程序集，`PhysicsReplayTests` 里还要按名字拆；子串过滤可能误选别的测试，要逐一核对；每次请求约 10 秒开销，二十多次请求每次检查要多花 2–3 分钟，没有 parity 的检查也要付。
@@ -51,6 +65,8 @@ Status: implemented
 - **把批量加到 4–5** — 见上一节：失败率之下收益在 3–4 之间就到顶了，而且现在的瓶颈是冲突剔除，不是批量大小。
 
 ## Consequences
+
+- **12-09 的相同关卡输入复用**：按 12-09 夜里的记录估算，每晚少跑约 25–30 分钟（两次 parity 加重烘）；命中时检查从约 25 分钟降到约 14 分钟。代价是又一个记录文件，以及"关卡输入相同"这条和已有跳过规则同样的信任。
 
 - **收益**：
   - reload：按 12-06 两个 Editor 的曲线，第 1 次检查的 125 次 reload 约 2.5 分钟，之后依次约 5、10、23、52 分钟；6 小时重启一次时，每次检查平均约 18 分钟花在 reload 上，每次检查前换新 Editor 后约 2.5 分钟，并消掉 104 分钟那种长尾。
