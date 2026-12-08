@@ -182,7 +182,7 @@ public PressAction Action => m_action;
 | 7. 蛋糕赛与每日挑战 | `CakeRaceMenu.unity`（5）、`CakeRaceLocked`/`CakeRaceUnlocked`/`CakeRaceTutorialBook`（10）、`KingsFavoritePopup`（3）、`LeaderboardDialog`（2）、`SeasonEndDialog`（2）、`DailyChallengeDialog`（17），以及 `CakeRaceMenu.OnEnable` 的运行时 `Reset` | 39 | CakeRaceMenuAction、CakeRace*DialogAction、LeaderboardDialogAction、DailyChallengeDialogAction |
 | 8. 奖励、推广与过场 | `CrossPromotionOverlay`（7）、`TutorialBook`（4）、`UnlockLootCrateSlot`（4）、`LootCratePopup`（1）、`RewardPopup`（1）、16 个 `Cutscenes/*.unity`（20） | 37 | ComicPlayerAction、CutsceneAction、CrossPromotionOverlayAction、TutorialBookAction |
 | 9. Workshop 与剩余 | `Workshop.unity`（7，含 2 个 PullButton）、`KingPigFeed.unity`（5）、`PartListing`（3）、`ScrapButton`（1）、`WorkshopIntroduction`（1）、`Slot`（1）、`UnlockRoadHogsPartsDialog`（3）、`RoadHogsUnlockDialog`（3）、`SandboxUnlock`（3）、`SpecialSandboxUnlock`（3） | 30 | WorkshopMenuAction、KingPigFeedLevelAction、PartListingAction、ScrollListAction、SandboxUnlockDialogAction |
-| 10. 收尾 | `SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常）；代码里剩下的两处 `SetMethod`（`PartListingScrollbar.SetNewPartButton`、`CustomizePartUI.InitButtons`，见“批次 9”）；删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
+| 10. 收尾 | 10a：`SpineBaked/Wheel_Parent/LootWheel_Baked.prefab`（2 个 active 目标缺组件，1 个正常；删除）、代码里剩下的两处 `SetMethod`（`PartListingScrollbar.SetNewPartButton`、`CustomizePartUI.InitButtons`，见“批次 9”）；10b：删除 `MethodCaller`/`methodToCall`/旧检查/双路径；`[FormerlySerializedAs]` 无需新增（字段删除，不是改名） | 3 | 无（修复或删除这个未被引用的 bake 试点） |
 
 表中用目录或通配写的行，完整资产集合就是 [methodcaller-inventory.txt](../../../../tools/analysis/methodcaller-inventory.txt) 的 Assets 表里该前缀下的全部资产；括号里的数字是该资产的 active + runtime 站点数。批次之间共享动作组件；一个 family 在它第一次出现的批次里新增。第 1 批先验证两类难点：`ConfirmationPopup`/`NotificationPopup` 是 Prefab，`ContentNotAvailable` 的目标是同一物体上的 `TooltipInfo` 组件；第 2 批验证 24 个同方法的 `Shop.ConfirmPurchase` 参数；第 3 批原计划验证运行时改 kind 和 `ScreenshotCapture`，实际两者都不在批次 3 的资产上（见“批次 3”），运行时改 kind 顺延到第 4 批；第 4 批验证 6 个场景和 `LevelSelector` 的参数复用；第 9 批验证 `PullButton`。原来的第 4 批（55 个站点）在实施时拆成第 4、5 两批（见“批次 4”），其后的批次号顺延一位。原来的第 7 批（76 个站点）同样拆成第 7、8 两批（见“批次 7”），其后的批次号再顺延一位。每批结束重跑 inventory：旧键为 0、动作数等于基线、`--strict` 无新增问题。
 
@@ -400,6 +400,15 @@ public PressAction Action => m_action;
 
 1. 本批按钮和拉杆没有在 Play mode 里逐个按过，只由 `--verify`、namecheck 的 YAML 检查、EditMode 绑定测试和截图覆盖。拉杆的拖动和点击路径（`ActivateSequence`）没有自动化测试。
 2. 同批次 8，没有本地跑 `local-unity-check.sh`，EditMode/PlayMode 测试的结果以合并队列为准。
+
+## 批次 10a（最后的运行时调用方与转盘试点）
+
+第 10 批按 PR 大小拆成两个：10a 把数据和代码里剩下的调用都换成动作，让 inventory 的 `--strict` 归零；10b（下一个 PR）再删 `MethodCaller`、`PullButton.methodToCall`、迁移期的双路径、迁移脚本和旧检查。拆开还有一个原因：10a 的运行时验证要用 `MethodCaller` 重放旧调用作对照，删掉之后就没有对照了。
+
+- **`LootWheel_Baked.prefab` 删除**：分批表写的是“修复或删除这个未被引用的 bake 试点”。核对结果：没有任何 prefab、场景、asset 按 GUID 引用它，不在 Resources 下、没有 AssetBundle 名，代码里只有 `WorldTextConverter` 的待转换清单列着它的路径（一并删掉这一行）。它的 3 个 MethodCaller 里 2 个目标对象上没有所说的组件（按下会先记 Error 再抛 `NullReferenceException`），是从未生效的数据，按“废弃趁早删”删除，不修。`Wheel_Parent` 的共享烘焙（`Wheel_Parent.prefab`、剪辑、manifest）不动。
+- **`PartListingScrollbar.SetNewPartButton`**：给新零件标记按钮 `SetMethod(this, OnNewPartButtonPressed, buttonId)`，改成 `component.SetAction(component.ActionOf<PartListingScrollbarAction>().Set(this, buttonId))`（单方法动作，int 字段 `m_buttonId`）。这个路径没有自动化测试，在集成 Editor 里做了一次性验证（`unity command script eval`，锁内）：把 `PartListing.prefab` 实例化到未激活的 holder 下（预览场景，不跑 Awake），对它的 `PartListingScrollbar` 真实调用 `SetNewPartButton` 三次，每个标记按钮的动作都与 `new MethodCaller().SetMethod(bar, nameof(OnNewPartButtonPressed), i)` 经 `PressActionDispatch.Compare` 一致，MethodCaller 为空，标记上只有一个动作；负对照（期望 id 加 1）每次都报 `PartListingScrollbarAction passes (Int32 i), SetMethod would pass (Int32 i+1)`。
+- **`CustomizePartUI.InitButtons`**：给零件皮肤图标 `SetMethod(this, CustomButtonPressed, { row.Integer, customPartIndex })`，改成 `CustomizePartUIAction`（int 字段 `m_partTypeIndex`、`m_partIndex`，`Set` 一次写两个值，与 `SetParameters` 写全部参数相同；传的仍是旧的零件整数）。PlayMode 测试 `BuildUiSampleTests.BuildScreenAnswersAsRecorded` 在 Play mode 里打开建造界面的皮肤列表、逐个按图标，并把每个图标的调用（方法名和参数）写进录制的样本，原来读的是图标的 `MethodCaller`。第一次在锁内跑它时样本不符：样本支持里还有一处 `ButtonCall` 读 `MethodCaller`，迁移后写成了 `none`。两处都改成用 `PressActionDispatch.Resolve` 从动作的 IL 读出调用和实参，格式不变；改后样本与录制的逐字相同（见下）。
+- 重跑 inventory：active 站点 3 → 0，资产 3424 → 3423（删掉的 prefab），代码里的 `SetMethod` 调用点 27 → 25，剩下的 25 个全在 `TestSupport` 的重放检查里（10b 随 `MethodCaller` 一起处理）；`--strict` 为空。
 
 ## 未决问题
 
