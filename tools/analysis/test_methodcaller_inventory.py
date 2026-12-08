@@ -878,6 +878,12 @@ class EnumArgumentTests(unittest.TestCase):
         problems = self.problems("Nowhere", "0", ["0"])
         self.assertTrue(any("stored parameter 0 of OpenUrl is 'Nowhere', which Enum.Parse cannot read" in problem for problem in problems), problems)
 
+    def test_numbers_dotnet_rejects_are_not_read(self):
+        for stored in ("1_0", "\u0661\u0668", "2147483648", "+", "1 8"):
+            problems = self.problems(stored, "18", ["18"])
+            self.assertTrue(any("which Enum.Parse cannot read" in problem for problem in problems), (stored, problems))
+        self.assertEqual([], self.problems(" +18 ", "18", ["18"]))
+
     def test_a_manifest_that_disagrees_fails(self):
         problems = self.problems("18", "18", ["CrossPromoStarWars2"])
         self.assertTrue(any("the manifest says arguments ['CrossPromoStarWars2']" in problem for problem in problems), problems)

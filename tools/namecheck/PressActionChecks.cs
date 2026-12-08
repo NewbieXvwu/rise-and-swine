@@ -26,7 +26,8 @@ namespace NameCheck;
 /// exactly one such field; its m_target references a component of the same
 /// file that m_target can hold; its m_kind is a defined Kind other than None.
 /// An asset listed in tools/namecheck/migrated-press-actions.txt has no
-/// MethodCaller call left. The Kind numbers are snapshotted
+/// MethodCaller call left. The Kind numbers, and those of every other enum an
+/// action serializes (an argument), are snapshotted
 /// (expected/press-actions.txt) by StringChecks.
 ///
 /// Not checked yet: prefab instance overrides of these fields, which no
