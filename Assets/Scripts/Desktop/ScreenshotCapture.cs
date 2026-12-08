@@ -2850,6 +2850,12 @@ namespace RiseAndSwine.Desktop
 			return order;
 		}
 
+		// The most a tied renderer moves, in world units, and the smallest step
+		// still above float rounding, relative to the sort distance.
+		private const float MaxTieNudge = 1e-4f;
+
+		private const float TieNudgeResolution = 1e-6f;
+
 		// Decides the exact ties of a level's transparent sort in hierarchy order
 		// and changes nothing else. The pipeline breaks such a tie by the
 		// renderers' EntityId, which Unity 6.7 hands out from freed slots, so for
@@ -2873,12 +2879,6 @@ namespace RiseAndSwine.Desktop
 		// other camera nothing is pinned. Not moved, and so left to the
 		// pipeline among themselves: renderers whose materials use more than one
 		// queue, skinned meshes, and text, whose bounds WorldTextLayout sets.
-		// The most a tied renderer moves, in world units, and the smallest step
-		// still above float rounding, relative to the sort distance.
-		private const float MaxTieNudge = 1e-4f;
-
-		private const float TieNudgeResolution = 1e-6f;
-
 		private List<Renderer> PinLevelSortTies()
 		{
 			List<Renderer> nudged = new List<Renderer>();

@@ -277,19 +277,21 @@ the six into baseline, k noise runs and candidate):
   The masks themselves stay small: at most 1.32 % (E6 level selection),
   0.22 % for the other menus, 0.05 % for 1-41.
 - The dark levels (6-22 to 6-25, the dark sandbox) were in one of a few
-  states over 7 to 31 % of the frame: a sort tie between two background
-  fills, not a clock (see "Determinism"). Since the harness breaks the ties
-  of level scenes in hierarchy order (measured 2026-12-08 on `6cc6d0d9d`
-  and on the fix, six runs each of the 22 shots of
-  `^level/(Episode6LevelSelection/2[2-5]|sandbox/)`, one baseline, four
+  states over 7 to 31 % of the frame: sort ties between background fills,
+  not a clock (see "Determinism"). Since the harness decides the exact ties
+  of level scenes (measured 2026-12-08 on `6cc6d0d9d` and on `bdac481da`,
+  six runs each of the 22 shots of
+  `^level/(Episode6LevelSelection/2[2-5]|sandbox/)`: one baseline, four
   noise runs, one candidate), every construction screen of 6-22 to 6-25,
   all 14 sandboxes and 6-22's `/run` frame are bit-identical in all six
   runs; before, the masks were 13.3 % (6-22), 10.3 % (6-25), 9.6 % (dark
   sandbox) and 7.5 % (6-22 `/run`), and 0.04 % at most for S-1, S-2, S-6 and
-  S-F. The `/run` frames of 6-23 to 6-25 still differ by 14 to 24 % of the
-  frame: the physics of the session diverges at 6-23 (the contraption stands about
-  0.005 units apart), the camera follows it and every edge moves by a
-  fraction of a pixel. Those pairs are judged by eye.
+  S-F. Against three runs from before the change, the construction screens
+  of 6-22, 6-25 and the dark sandbox differ only inside the earlier runs'
+  own noise mask. The `/run` frames of 6-23 to 6-25 still differ by 13 to
+  24 % of the frame: the physics of the session diverges at 6-23 (the
+  contraption stands about 0.005 units apart), the camera follows it and
+  every edge moves by a fraction of a pixel. Those pairs are judged by eye.
 
 So take at least four noise runs. When a pair fails with a few pixels
 outside the mask, take another noise run and compare again with it added:
