@@ -859,10 +859,20 @@ the move and another one, or none, after it.
 A head that adds C# files compiles them, which the compile-input snapshot
 cannot know about. `compare_il.py` puts each new file in the assembly Unity
 would compile it into: the nearest folder above it with an `.asmdef` names
-the assembly, and a file under no `.asmdef` goes to Assembly-CSharp, with
-`-Editor` under an `Editor` folder and `-firstpass` under `Assets/Plugins`,
-`Assets/Standard Assets` or `Assets/Pro Standard Assets` (an `.asmref` is
-refused: the game has none). `--partial-split` and `--member-moves` add every
+the assembly (matched without case), and a file under no `.asmdef` goes to
+the predefined assembly Unity's `EditorBuildRules` (6.7) choose on the
+ASCII-lowercased path: `-firstpass` under `Assets/Plugins`, `Standard
+Assets`, `Pro Standard Assets` or `iPhone Standard Assets`, `-Editor` under a
+folder named `editor` in any case, `-Editor-firstpass` for both, else
+Assembly-CSharp. An `.asmref` is refused (the game has none), and so is a new
+file in a folder Unity skips (a name starting with `.` or ending with `~`).
+The compile plan is the snapshot's, so a compared revision that changes an
+`.asmdef` or `.asmref`, a response file under `Assets`, anything under
+`Packages` or `ProjectSettings/ProjectSettings.asset` relative to the
+snapshot's revision is refused; which assemblies a player includes comes from
+the base's asmdefs, with Unity's `||` define constraints, and includes the
+runtime Assembly-CSharp-firstpass. Git paths are read NUL-separated, so a
+non-ASCII folder name is not quoted. `--partial-split` and `--member-moves` add every
 C# file the head adds that way. Any other comparison adds only the files
 `--added PATH=ASSEMBLY` names; `ASSEMBLY` is an assertion that must be the
 inferred one, so a wrong name fails instead of compiling the file into

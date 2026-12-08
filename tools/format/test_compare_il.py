@@ -52,6 +52,25 @@ class UnityAssemblyTest(unittest.TestCase):
         self.assertEqual(compare_il.unity_assembly("Assets/Plugins/A.cs", FOLDERS), "Assembly-CSharp-firstpass")
         self.assertEqual(compare_il.unity_assembly("Assets/Plugins/Editor/A.cs", FOLDERS), "Assembly-CSharp-Editor-firstpass")
 
+    def test_folder_rules_ignore_case(self):
+        # Unity lowercases the path before its rules: DeviceInfo moved into a
+        # lowercase editor folder goes to the Editor assembly (GPT's repro).
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Other/editor/DeviceInfo.cs", FOLDERS), "Assembly-CSharp-Editor")
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Other/EDITOR/A.cs", FOLDERS), "Assembly-CSharp-Editor")
+        self.assertEqual(compare_il.unity_assembly("Assets/plugins/A.cs", FOLDERS), "Assembly-CSharp-firstpass")
+        self.assertEqual(compare_il.unity_assembly("Assets/STANDARD ASSETS/x/editor/A.cs", FOLDERS), "Assembly-CSharp-Editor-firstpass")
+        self.assertEqual(compare_il.unity_assembly("Assets/iPhone Standard Assets/A.cs", FOLDERS), "Assembly-CSharp-firstpass")
+        # "Editors" is not an Editor folder, and a file named editor is not a folder.
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Other/Editors/A.cs", FOLDERS), "Assembly-CSharp")
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Other/Editor.cs", FOLDERS), "Assembly-CSharp")
+
+    def test_asmdef_folder_ignores_case(self):
+        self.assertEqual(compare_il.unity_assembly("Assets/scripts/game/A.cs", FOLDERS), "RiseAndSwine.Game")
+
+    def test_ignored_folders(self):
+        _, problems = compare_il.resolve_added([], ["Assets/Scripts/Game/Hidden~/A.cs", "Assets/Scripts/Game/.x/B.cs"], FOLDERS, layout=True)
+        self.assertEqual(len(problems), 2)
+
 
 class ResolveAddedTest(unittest.TestCase):
     NEW = ["Assets/Scripts/Game/Menus/GadgetButton.State.cs", "Assets/Editor/Tool.cs"]
@@ -85,6 +104,55 @@ class ResolveAddedTest(unittest.TestCase):
     def test_other_comparison_adds_only_named_files(self):
         added, _ = compare_il.resolve_added([], self.NEW, FOLDERS, layout=False)
         self.assertEqual(added, {})
+
+
+class PlanRulesTest(unittest.TestCase):
+    def test_define_constraints_with_alternatives(self):
+        self.assertTrue(compare_il.constraint_holds("UNITY_IOS || UNITY_EDITOR", {"UNITY_EDITOR"}))
+        self.assertTrue(compare_il.constraint_holds("UNITY_IOS || UNITY_EDITOR", {"UNITY_IOS"}))
+        self.assertFalse(compare_il.constraint_holds("UNITY_IOS || UNITY_EDITOR", {"UNITY_STANDALONE_OSX"}))
+        self.assertTrue(compare_il.constraint_holds("!UNITY_EDITOR", {"UNITY_IOS"}))
+        self.assertTrue(compare_il.constraint_holds("!UNITY_EDITOR || UNITY_INCLUDE_TESTS", {"UNITY_EDITOR", "UNITY_INCLUDE_TESTS"}))
+        self.assertFalse(compare_il.constraint_holds("!UNITY_EDITOR || UNITY_INCLUDE_TESTS", {"UNITY_EDITOR"}))
+
+    def test_player_assemblies(self):
+        definitions = {"Ios": {"name": "Ios", "defineConstraints": ["UNITY_IOS || UNITY_EDITOR"]}}
+        self.assertTrue(compare_il.in_player("Assembly-CSharp-firstpass", "macOSStandalone", set(), definitions))
+        self.assertFalse(compare_il.in_player("Assembly-CSharp-Editor-firstpass", "macOSStandalone", set(), definitions))
+        self.assertTrue(compare_il.in_player("Ios", "iOS", {"UNITY_IOS"}, definitions))
+        self.assertFalse(compare_il.in_player("Ios", "macOSStandalone", {"UNITY_STANDALONE_OSX"}, definitions))
+
+    def test_compile_input_changes(self):
+        self.assertEqual(compare_il.compile_input_changes([
+            "Assets/Scripts/Game/Construction/Contraption.cs", "Assets/Scripts/Game/Construction/Contraption.Grid.cs.meta",
+            "Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
+            "Packages/manifest.json", "Packages/com.example.local/Runtime/A.cs", "ProjectSettings/ProjectSettings.asset",
+            "ProjectSettings/AudioManager.asset",
+        ]), ["Assets/Scripts/Game/Nested/Nested.asmdef", "Assets/Scripts/Game/X.asmref", "Assets/csc.rsp",
+             "Packages/com.example.local/Runtime/A.cs", "Packages/manifest.json", "ProjectSettings/ProjectSettings.asset"])
+
+
+class GitPathsTest(unittest.TestCase):
+    def test_non_ascii_paths_are_not_quoted(self):
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True)
+            git("init", "-q")
+            os.makedirs(os.path.join(folder, "Assets", "关卡"))
+            with open(os.path.join(folder, "Assets", "关卡", "A.cs"), "w", encoding="utf-8") as f:
+                f.write("class A { }\n")
+            git("add", "-A")
+            git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "a")
+            old = compare_il.ROOT
+            compare_il.ROOT = folder
+            try:
+                self.assertEqual(compare_il.tree_files("HEAD"), ["Assets/关卡/A.cs"])
+                self.assertEqual(compare_il.name_status("4b825dc642cb6eb9a060e54bf8d69288fbee4904", "HEAD", "Assets"),
+                                 [["A", "Assets/关卡/A.cs"]])
+            finally:
+                compare_il.ROOT = old
 
 
 if __name__ == "__main__":
