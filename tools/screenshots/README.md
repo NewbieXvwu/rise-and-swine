@@ -134,11 +134,10 @@ on a save that has one on screen.
 Startup stops with a manifest failure if the settings, initial main menu, or
 daily challenge do not load.
 
-Judge the `/run` frames against the noise floor (two runs of the same build,
-compare.py's `--noise`) and by eye, not against the plain threshold: when a
-contraption crashes or explodes, PhysX contact order amplifies the smallest
-difference, including the state carried over from earlier levels, within the
-0.5 s, and with it HUD state such as the gadget buttons.
+Do not judge the `/run` frames against the plain threshold or the per-pixel
+mask: they differ between runs of the same build (see "Run frames" under
+"Comparing"). With `--noise-runs`, judge them by the run envelope
+(`--envelope '/run$'`); with `--noise`, against the noise floor and by eye.
 
 Captures taken before the level teardown fix
 (`.agents/notes/implemented/bug-fix/2026-11-30-level-teardown-events.md`),
@@ -326,21 +325,39 @@ sound repeat limit on game time (the physics replay's
 (`ReplayJobWorkers`, which does make sandbox replays repeatable) left the
 same two or three states per shot.
 
-The envelope asks only that the candidate cannot be told apart from
-another run of the baseline's build. Each noise run is left out in turn and
-compared with the baseline under the mask of the others; the candidate is
-compared under each of the same masks. It passes when it never leaves more
-pixels outside than the worst noise run did and its mean difference is no
-larger than the largest between any two runs of the baseline's build (the
-baseline and the noise runs). The mask size limit does not apply. Take at
-least four noise runs; the comparison refuses fewer. Its limit is the
-noise itself: a change smaller than what the shot's runs already do among
-themselves passes. A 6x6 block one level brighter, added to two `/run`
-frames of a baked E1 candidate, failed on `33/run` (6923 pixels outside
-against at most 6887 from the noise runs) and passed on `41/run`, whose
-noise runs leave up to 673. So the envelope is a check that a `/run` frame
-is not obviously wrong; that a level plays the same is shown by the physics
-replays (byte-for-byte traces and hashes), not by screenshots.
+The envelope asks that the candidate look like another run of the
+baseline's build. Each noise run is left out in turn and compared with the
+baseline under the mask of the others: how many of its pixels lie outside
+that mask. The candidate passes when it leaves no more pixels outside the
+mask of all the noise runs than the second largest of those counts, and its
+mean difference is no larger than the second largest between two runs of
+the baseline's build (the baseline and the noise runs). Second largest, not
+largest, so that one unusual run cannot set the limit: an E1 run frame
+whose noise runs left out 0 to 673 pixels each could otherwise admit a
+change of any size up to the one odd run. The mask size limit does not apply.
+Take at least six noise runs; the comparison refuses fewer, an `--envelope`
+that matches no shot, and one that is not a regular expression.
+
+How it behaves, measured 2026-12-09 on the E1 captures of #418 (one
+binary baseline, six binary noise runs, two baked candidates, 45 `/run`
+frames):
+
+- Both baked candidates pass, and so would they with the old rule; with
+  four noise runs the comparison now refuses.
+- It is lenient. A 6x6 block one level brighter, added to two `/run`
+  frames of a candidate, fails on `41/run` (193 pixels outside, limit 180)
+  and passes on `33/run`, where the noise runs leave out up to 564 pixels
+  besides one odd run's 6887. A change smaller than what a shot's own runs
+  do among themselves passes; the envelope says a `/run` frame is not
+  obviously wrong. That a level plays the same is shown by the physics
+  replays (byte-for-byte traces and hashes), not by screenshots.
+- It fails some same-build runs. With the seven binary runs rotated (every
+  baseline and candidate pair, the other five as noise), a run of the
+  same build fails about 8 % of the `/run` shots, against about 5 % when
+  the largest count sets the limit; the failures sit on shots with one
+  unusual run. When a `/run` frame fails, take two more noise runs and
+  compare again: a real difference stays outside, noise moves. A shot that
+  still fails is judged by eye, and the PR says which.
 
 ### World text pairs
 

@@ -52,12 +52,14 @@ envelope instead of the mask: for shots that no number of runs makes
 repeatable, such as the /run frames, whose contraption's first physics step
 depends on the order earlier work left the engine's objects in (README.md,
 "Run frames"). Each noise run is left out in turn and compared with the
-baseline under the mask of the others; the candidate is compared under each
-of the same masks. It passes when it never leaves more pixels outside than
-the worst noise run did and its mean difference is no larger than the
-largest between any two runs of the baseline's build (the baseline and the
-noise runs; noise_mask.envelope_status). The mask size limit does
-not apply to these shots. It needs at least four noise runs.
+baseline under the mask of the others. The candidate passes when it leaves
+no more pixels outside the mask of all the noise runs than the second
+largest of those left-out counts, and its mean difference is no larger than
+the second largest between two runs of the baseline's build (the baseline
+and the noise runs; noise_mask.envelope_status). The mask size limit does
+not apply to these shots. It needs at least six noise runs, and a regex that
+matches at least one shot. It is lenient by nature: a change smaller than
+what the shot's own runs do among themselves passes.
 
 The report directory gets report.md, report.html (baseline, candidate and
 diff side by side, worst first), metrics.json and one diff image per
@@ -77,7 +79,7 @@ from PIL import Image
 
 # -I leaves the script's directory off the path.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noise_mask import MAX_MASK_PERCENT, envelope_status, mask_status, noise_run_problem  # noqa: E402
+from noise_mask import MAX_MASK_PERCENT, envelope_status, mask_status, noise_run_problem, second_largest  # noqa: E402
 from run_settings import settings_mismatch  # noqa: E402
 
 
@@ -194,35 +196,21 @@ def noise_differences(capture_id, baseline_entry, baseline_rgb, runs):
     return differences, None
 
 
-def noise_mask(capture_id, baseline_entry, baseline_rgb, runs):
-    """(mask, None): the pixels where any noise run differs from the baseline,
-    by any amount; or (None, why there is none)."""
-    differences, problem = noise_differences(capture_id, baseline_entry, baseline_rgb, runs)
-    if differences is None:
-        return None, problem
-    mask = numpy.zeros(baseline_rgb.shape[:2], dtype=bool)
-    for differs, _ in differences:
-        mask |= differs
-    return mask, None
-
-
-def run_envelope(baseline_rgb, differences, candidate_differs):
-    """Each noise run left out in turn: how many of its differing pixels, and
-    of the candidate's, lie outside the mask of the other noise runs; and the
-    mean absolute difference of every pair of runs of the baseline's build
-    (the baseline and the noise runs)."""
+def run_envelope(baseline_rgb, differences):
+    """Each noise run left out in turn: how many of its differing pixels lie
+    outside the mask of the other noise runs; and the mean absolute
+    difference of every pair of runs of the baseline's build (the baseline
+    and the noise runs)."""
     noise_outside = []
-    candidate_outside = []
     for k, (differs, _) in enumerate(differences):
         others = numpy.zeros(differs.shape, dtype=bool)
         for j, (other, _) in enumerate(differences):
             if j != k:
                 others |= other
         noise_outside.append(int((differs & ~others).sum()))
-        candidate_outside.append(int((candidate_differs & ~others).sum()))
     runs = [baseline_rgb] + [image for _, image in differences]
     pair_means = [float(numpy.abs(runs[i] - runs[j]).mean()) for i in range(len(runs)) for j in range(i + 1, len(runs))]
-    return noise_outside, candidate_outside, pair_means
+    return noise_outside, pair_means
 
 
 def load_noise(paths, pixel_threshold):
@@ -252,8 +240,15 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
             envelope=None):
     if noise_paths and noise_run_paths:
         raise SystemExit("--noise and --noise-runs do not go together: a pair is judged by one of them")
-    if envelope and not noise_run_paths:
-        raise SystemExit("--envelope needs --noise-runs")
+    if envelope is not None:
+        if not noise_run_paths:
+            raise SystemExit("--envelope needs --noise-runs")
+        try:
+            envelope_pattern = re.compile(envelope)
+        except re.error as error:
+            raise SystemExit("--envelope %r is not a regular expression: %s" % (envelope, error))
+    else:
+        envelope_pattern = None
     noise = load_noise(noise_paths, pixel_threshold)
     baseline, baseline_info = load_captures(baseline_dir)
     candidate, candidate_info = load_captures(candidate_dir)
@@ -272,6 +267,8 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
     ids = sorted(set(baseline) | set(candidate) | expected | set(failed_a) | set(failed_b))
     if pattern:
         ids = [i for i in ids if re.search(pattern, i)]
+    if envelope_pattern and not any(envelope_pattern.search(i) for i in ids):
+        raise SystemExit("--envelope %r matches no shot" % envelope)
     os.makedirs(os.path.join(report_dir, "diff"), exist_ok=True)
     if noise_runs:
         os.makedirs(os.path.join(report_dir, "mask"), exist_ok=True)
@@ -315,7 +312,9 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         result["max"] = int(peak.max())
         diff_name = capture_id.replace("/", "__") + ".png"
         mask = mask_problem = None
-        in_envelope = bool(envelope and re.search(envelope, capture_id))
+        in_envelope = bool(envelope_pattern and envelope_pattern.search(capture_id))
+        if in_envelope:
+            result["envelopeShot"] = True
         if noise_runs:
             differences, mask_problem = noise_differences(capture_id, entry_a, a, noise_runs)
             if differences is not None:
@@ -325,11 +324,12 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
             differing = peak > 0
             result["differing"] = int(differing.sum())
             if in_envelope and differences is not None:
-                noise_outside, candidate_outside, pair_means = run_envelope(a, differences, differing)
+                noise_outside, pair_means = run_envelope(a, differences)
                 result["envelope"] = {
                     "noiseOutside": noise_outside,
-                    "candidateOutside": candidate_outside,
                     "pairMeans": pair_means,
+                    "limit": second_largest(noise_outside) if noise_outside else None,
+                    "meanLimit": second_largest(pair_means) if pair_means else None,
                 }
             if mask is not None:
                 result["maskPercent"] = float(mask.mean() * 100.0)
@@ -348,14 +348,10 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         if not_comparable:
             result["status"] = "not comparable (%s)" % "; ".join(not_comparable)
         elif in_envelope:
-            envelope_result = result.get("envelope")
+            envelope_result = result.get("envelope") or {}
             result["status"] = envelope_status(
-                result["differing"],
-                envelope_result["candidateOutside"] if envelope_result else [],
-                result["mean"],
-                envelope_result["noiseOutside"] if envelope_result else [],
-                envelope_result["pairMeans"] if envelope_result else [],
-                mask_problem,
+                result["differing"], result.get("outside", 0), result["mean"],
+                envelope_result.get("noiseOutside", []), envelope_result.get("pairMeans", []), mask_problem,
             )
         elif noise_runs:
             result["status"] = mask_status(
@@ -441,8 +437,9 @@ def write_markdown(report_dir, settings, results):
         if settings.get("envelope"):
             lines.append(
                 "- Shots matching `%s` are judged by the run envelope instead: with each noise run left out in turn,"
-                " the candidate may leave no more pixels outside the others' mask than the worst noise run, and its mean"
-                " difference may be no larger than the largest between two runs of the baseline's build" % settings["envelope"]
+                " the candidate may leave no more pixels outside the mask than the second largest count a noise run leaves"
+                " outside the mask of the others (Limit), and its mean difference may be no larger than the second largest"
+                " between two runs of the baseline's build" % settings["envelope"]
             )
     else:
         lines.append(
@@ -474,13 +471,15 @@ def write_markdown(report_dir, settings, results):
             % (len(noisy), ", ".join("`%s` %.3f%%" % (r["id"], r["maskPercent"]) for r in noisy[:5]) or "none")
         )
     header = "| Status | Image | Mean abs diff | % pixels over | Max |"
-    lines += ["", header + (" Mask % | Differing px | Outside mask |" if masked else ""),
-              "|---|---|---:|---:|---:|" + ("---:|---:|---:|" if masked else "")]
+    lines += ["", header + (" Mask % | Differing px | Outside mask | Limit |" if masked else ""),
+              "|---|---|---:|---:|---:|" + ("---:|---:|---:|---:|" if masked else "")]
     for r in results:
         row = "| %s | `%s` | %s | %s | %s |" % (
             r["status"], r["id"], fmt(r["mean"], 3), fmt(r["percent"], 3), "-" if r["max"] is None else r["max"])
         if masked:
-            row += " %s | %s | %s |" % (fmt(r.get("maskPercent"), 3), r.get("differing", "-"), r.get("outside", "-"))
+            limit = (r.get("envelope") or {}).get("limit")
+            row += " %s | %s | %s | %s |" % (fmt(r.get("maskPercent"), 3), r.get("differing", "-"), r.get("outside", "-"),
+                                             "-" if limit is None else limit)
         lines.append(row)
     with open(os.path.join(report_dir, "report.md"), "w", encoding="utf-8") as stream:
         stream.write("\n".join(lines) + "\n")
