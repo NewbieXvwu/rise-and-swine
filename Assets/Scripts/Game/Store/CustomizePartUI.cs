@@ -11,7 +11,7 @@ namespace RiseAndSwine.Store
 {
 	public class CustomizePartUI : WPFMonoBehaviour
 	{
-		public void InitButtons(PartListing partListing, Action<BasePart.PartType> onButtonPressed)
+		public void InitButtons(PartListing partListing, Action<ResourceId> onButtonPressed)
 		{
 			cachedPartListing = partListing;
 			this.onButtonPressed = onButtonPressed;
@@ -27,21 +27,25 @@ namespace RiseAndSwine.Store
 					customPartWidget.closeButton = closeTransform.GetComponent<Button>();
 				}
 			}
-			for (int i = 0; i < Enum.GetNames(typeof(BasePart.PartType)).Length; i++)
+			// In the old part integer order, as the loop over the enum's values
+			// was. That loop also visited Unknown and MAX, for which the listing
+			// has no icons. A button passes the old integer, because a
+			// MethodCaller argument can only be an int, a bool, a string or an
+			// enum.
+			foreach (LegacyPartIds.Row row in LegacyPartIds.InLegacyOrder)
 			{
 				for (int j = 0; j < Enum.GetNames(typeof(BasePart.PartTier)).Length; j++)
 				{
-					BasePart.PartType partType = (BasePart.PartType)i;
-					List<GameObject> partTierInstances = cachedPartListing.GetPartTierInstances(partType, (BasePart.PartTier)j);
+					List<GameObject> partTierInstances = cachedPartListing.GetPartTierInstances(row.Id, (BasePart.PartTier)j);
 					if (partTierInstances != null)
 					{
 						for (int k = 0; k < partTierInstances.Count; k++)
 						{
 							bool isEnabled = j == 0;
-							int customPartIndex = WPFMonoBehaviour.gameData.GetCustomPartIndex(partType, partTierInstances[k].name);
+							int customPartIndex = WPFMonoBehaviour.gameData.GetCustomPartIndex(row.Id, partTierInstances[k].name);
 							if (j > 0)
 							{
-								isEnabled = CustomizationManager.IsPartUnlocked(WPFMonoBehaviour.gameData.GetCustomPart(partType, customPartIndex));
+								isEnabled = CustomizationManager.IsPartUnlocked(WPFMonoBehaviour.gameData.GetCustomPart(row.Id, customPartIndex));
 							}
 							BoxCollider boxCollider = partTierInstances[k].GetComponent<BoxCollider>();
 							if (boxCollider != null)
@@ -50,7 +54,7 @@ namespace RiseAndSwine.Store
 								Button button = partTierInstances[k].GetComponent<Button>();
 								button.MethodToCall.SetMethod(this, nameof(CustomButtonPressed), new object[]
 								{
-									i,
+									row.Integer,
 									customPartIndex
 								});
 							}
@@ -68,23 +72,26 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			BasePart customPart = WPFMonoBehaviour.gameData.GetCustomPart((BasePart.PartType)partTypeIndex, partIndex);
-			cachedPartListing.UpdateSelectionIcon((BasePart.PartType)partTypeIndex, customPart.name);
-			cachedPartListing.PlaySelectionAudio((BasePart.PartType)partTypeIndex, customPart.name);
+			ResourceId partId = LegacyPartIds.ToId(partTypeIndex);
+			BasePart customPart = WPFMonoBehaviour.gameData.GetCustomPart(partId, partIndex);
+			cachedPartListing.UpdateSelectionIcon(partId, customPart.name);
+			cachedPartListing.PlaySelectionAudio(partId, customPart.name);
 			if (!CustomizationManager.IsPartUsed(customPart))
 			{
-				cachedPartListing.ShowExperienceParticles((BasePart.PartType)partTypeIndex, customPart.name);
+				cachedPartListing.ShowExperienceParticles(partId, customPart.name);
 				CustomizationManager.SetPartUsed(customPart, true);
 			}
 			if (CustomizationManager.IsPartNew(customPart))
 			{
 				CustomizationManager.SetPartNew(customPart, false);
 			}
+			// CustomizationManager keys the last used skin by part type until
+			// I2-5d of the resource IDs note.
 			CustomizationManager.SetLastUsedPartIndex((BasePart.PartType)partTypeIndex, partIndex);
-			EventManager.Send(new PartCustomizationEvent(LegacyPartIds.ToId(partTypeIndex), partIndex));
+			EventManager.Send(new PartCustomizationEvent(partId, partIndex));
 			if (onButtonPressed != null)
 			{
-				onButtonPressed((BasePart.PartType)partTypeIndex);
+				onButtonPressed(partId);
 				if (customPartWidget != null)
 				{
 					customPartWidget.ClosePastList();
@@ -96,7 +103,7 @@ namespace RiseAndSwine.Store
 
 		private bool initButtonsDone;
 
-		private Action<BasePart.PartType> onButtonPressed;
+		private Action<ResourceId> onButtonPressed;
 
 		private PartListing cachedPartListing;
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using RiseAndSwine.CakeRace;
@@ -66,7 +66,7 @@ namespace RiseAndSwine.Menus
 				bool partAvailable = false;
 				for (int partIndex = 0; partIndex < parts.Count; partIndex++)
 				{
-					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == LegacyPartIds.ToId(gadgetButtons[buttonIndex].m_partType) && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
+					if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(parts[partIndex].partId) == gadgetButtons[buttonIndex].Id && parts[partIndex].direction == gadgetButtons[buttonIndex].m_direction)
 					{
 						gadgetButtons[buttonIndex].PlacementOrder = (float)partIndex;
 						if (parts[partIndex].count > 0)
