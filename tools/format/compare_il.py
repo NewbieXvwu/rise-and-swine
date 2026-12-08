@@ -39,6 +39,12 @@ With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
 path, sorted by path as Unity sorts them, and SourceProof compares the base
 under the new type names (IlNamespaces).
+
+With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
+the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
+every configuration that has ASSEMBLY, in Unity's source order. The base must
+not have the file and the head must, and nothing else about the DAG's file
+list may differ.
 """
 import argparse
 import json
@@ -192,7 +198,22 @@ def moved(sources, moves):
     return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
 
 
-def check_snapshot(snapshot, revs, moves=None):
+def load_added(values, base, head):
+    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions."""
+    added = {}
+    for value in values:
+        path, sep, assembly = value.partition("=")
+        if not sep or not path.endswith(".cs") or not assembly:
+            sys.exit(f"compare_il.py: --added {value}: expected PATH.cs=ASSEMBLY")
+        for rev, wanted in ((base, False), (head, True)):
+            present = subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
+            if present != wanted:
+                sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
+        added.setdefault(assembly, []).append(path)
+    return added
+
+
+def check_snapshot(snapshot, revs, moves=None, added=()):
     """Explain a stale snapshot before csc fails with a wall of missing types."""
     if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
         return
@@ -209,7 +230,7 @@ def check_snapshot(snapshot, revs, moves=None):
         tracked = {p for p in subprocess.run(
             ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
             cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines() if p.endswith(".cs")}
-        missing = sorted(tracked - sources)
+        missing = sorted(tracked - sources - set(added))
         if missing:
             sys.exit(
                 f"compare_il.py: the compile-input snapshot {snapshot} is stale for {rev}: it does not "
@@ -217,7 +238,7 @@ def check_snapshot(snapshot, revs, moves=None):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players, moves=None):
+def plan(unity_project, dag, players, moves=None, added=()):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
@@ -229,7 +250,7 @@ def plan(unity_project, dag, players, moves=None):
     compiled |= {moves[a] for a in compiled if a in moves}
     tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
                              capture_output=True, check=True).stdout.decode("utf-8").split("\0")
-    missing = sorted(p for p in tracked if p and p not in compiled)
+    missing = sorted(p for p in tracked if p and p not in compiled and p not in added)
     if missing:
         sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
                  "let Unity compile this revision there first:\n  " + "\n  ".join(missing))
@@ -295,11 +316,13 @@ def build_order(jobs):
     return ordered
 
 
-def build(jobs, unity_project, tree, out_root, moves=None):
+def build(jobs, unity_project, tree, out_root, moves=None, added=None):
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
         if moves:
             sources = moved(sources, moves)
+        if added and name in added:
+            sources = sorted(sources + added[name], key=lambda s: s.encode("utf-8"))
         out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
@@ -345,6 +368,8 @@ def main():
                         help="a method of Assembly-CSharp rewritten for control flow (H4): its body is left out of "
                              "Assembly-CSharp's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
+    parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
+                        help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -355,12 +380,17 @@ def main():
     if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --namespace-map is a proof of its own")
     moves = load_moves(args.namespace_map)
+    added = load_added(args.added, args.base, args.head)
+    added_paths = {path for paths in added.values() for path in paths}
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
     if not args.unity_project:
-        check_snapshot(unity_project, (args.base, args.head), moves)
+        check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves)
+    jobs = plan(unity_project, args.dag, players, moves, added_paths)
+    unknown = sorted(set(added) - {job[1] for job in jobs})
+    if unknown:
+        sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
@@ -369,7 +399,8 @@ def main():
     for side, rev in (("base", args.base), ("head", args.head)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None)
+        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None,
+              added if side == "head" else None)
     shutil.rmtree(tree)
 
     failed = 0
