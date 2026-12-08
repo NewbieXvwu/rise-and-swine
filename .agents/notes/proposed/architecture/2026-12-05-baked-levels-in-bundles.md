@@ -66,6 +66,16 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
   5. Play 模式冒烟测试照常。
   6. 只在 E1：同一 Editor 里二进制与烘焙各跑一遍 1000 步的严格回放（`PHYSICS_REPLAY_STEPS=1000`），结果逐项相同；已知的例外只有[动态对象顺序](../../implemented/bug-fix/2026-11-30-deterministic-dynamic-object-order.md)里记的真实时钟音效（`AudioManager.CheckRepeatLimit` 按真实时间抑制重复音效，可能吵醒熟睡的鸟），出现时单独核对。
 - 不做统计回放：同一引擎上的重构以逐位哈希为绊线，两条路径加载出逐字节相同的 PhysX 状态与随机数状态。
+- 实现（第 5 步，E1，`feat/baked-episode-1`，叠在 #388 上）：
+  - 切换写在一处：`LevelBaker.BakedFolders`（这次是 `episode_1`、`episode_1_cave`）列出读烘焙关卡的 loader 文件夹，`LevelBaker.ApplyDataSources()` 用 `SerializedObject` 把每个 loader 的 `m_dataSource` 写成它该有的值。45 个 loader 的 diff 只有 `m_dataSource: 0` → `1` 这一行，没有手改 YAML。`LevelBakeTests.LoadersSelectTheSwitchedUnits`（每次 Unity 检查都跑）调用 `LevelBaker.CheckDataSources()`，要求每个 loader 选的来源与列表一致；名单里写了不存在的文件夹也算失败。下一个单位切换时只改列表，再跑一次 `ApplyDataSources()`。烘焙器照旧只写 `m_bakedLevel`，全量重烘比对仍会拦住改了 `m_dataSource` 的重烘。
+  - `tools/ci/unity_test_plan.py` 的 `COVERED_BY_PARITY` 注释补了一句：E1 切换后 `Strict` 从烘焙关卡加载 E1，全量对比要求烘焙运行与二进制运行逐字节相同、二进制运行等于基线，所以 `Strict` 的烘焙关卡也受基线约束，覆盖关系不变。
+  - 证据（2026-12-08，集成 Editor 分段持锁，每段几分钟；player 在 macOS CI）：
+    1. `PhysicsReplayTests.Strict` 在 E1 切换后的树上通过，`osxeditor-arm64.strict.json` 一字不改（E1 这时从烘焙 prefab 加载）。
+    2. Editor 全量 `BakedLevelsMatchBytes` 由合并队列的本机 Unity 检查跑（loader prefab 改了，`affected.py level-parity` 选中它）；本分支按编排规则不单独跑本机检查。
+    3. player 两源检查在切换后的分支上通过：[48068744613](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48068744613)，试点六关加 E1 共 51 关，187 行全部相同，日志没有回退。
+    4. 截图：`Episode1LevelSelection` 的 45 关，构造界面和 `/run` 帧共 90 张，1920x1080；二进制基线 1 遍、二进制噪声 6 遍、烘焙 2 遍。45 张构造界面全部过门槛（39 张完全相同，6 张差别都落在噪声掩码里）。`/run` 帧有 4 张不过：`41/run` 掩码外 157 个像素（4 遍噪声时 294 个），`45/run`、`28/run`、`33/run` 的掩码超过 2%。这个门槛在 `/run` 帧上连二进制对二进制都过不了：六遍噪声轮流当候选、其余五遍当噪声时，每遍有 5 到 8 张不过，几乎都是同一批 `/run` 帧（41、33、28、20、17、01、27；noise4 还有一张构造界面 `41` 掩码外 7 个像素），掩码外最多 6887 个像素；其中 noise5 在 `41/run` 掩码外 180 个像素，与烘焙的 157 个同一量级。两遍烘焙彼此几乎相同（90 张 0 张不过，67 张完全相同）。人工看过 `41/run` 的差异图：掩码是整幅画面的轮廓一起抖（镜头跟着装置走，帧间有亚像素位移），掩码外的点零散分布在轮廓上，不是某个物体的位置或外观变了。结论：`/run` 帧的差别在噪声范围内，物理上的相同由第 1、3、6 条逐字节证明。`/run` 帧的噪声来源要另查，后续切换照这里的办法看。
+    5. Play 模式冒烟由合并队列的本机检查跑。
+    6. 同一 Editor 里 E1 按 `PHYSICS_REPLAY_STEPS=1000` 各录一遍烘焙（切换后的 loader）和二进制（切换前的 loader）：122 行，115 行跑了蓝图，哈希、步数、结果、起始时钟全部相同；音效真实时钟的例外没有出现。
 
 ### 五、暗关灯池排成原版顺序
 
@@ -90,7 +100,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇（已实现，#367） | #278 |
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1（已实现，#388） | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码 `--noise-runs`（只动 `tools/screenshots/`，已实现） | 无，可与 1–3 并行 |
-| 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据 | 2、3、4 |
+| 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据（已实现，见第四节） | 2、3、4 |
 | 6–10 | `feat/baked-episode-<n>` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑 | 5 |
 | 11 | `feat/baked-episode-6` | E6，含 15 个暗关 | 1、5 |
 | 12 | `feat/baked-sandboxes` | 14 个沙盒 | 5 |
