@@ -23,7 +23,10 @@ namespace NameCheck;
 /// a rename. Anything the check cannot follow is a
 /// finding, counted per file in the style baseline until the migration ends.
 /// SettingsData.LoadXml is the one exemption: it stores the keys it reads
-/// from the file.
+/// from the file. The save tests' own keys, which the game never saves, come
+/// from the fixture catalogue (SaveFixtureKeys): its constants are trusted in
+/// a TestSupport folder only, where the catalogue must live, and none may
+/// repeat the text of a game catalogue's constant.
 ///
 /// Check 2, `save-key-catalogue`: a catalogue holds only `public const
 /// string` fields set to one string literal and expression-bodied key
@@ -56,6 +59,13 @@ internal static class SaveKeySources
 		SavesNamespace + ".ProgressTimerIds",
 	];
 
+	/// <summary>
+	/// The keys the save tests invent to exercise the storage (TestSupport's
+	/// SaveFixtureKeys): not part of the save format, so not in a game
+	/// catalogue or a snapshot, and trusted only in TestSupport code.
+	/// </summary>
+	public const string FixtureCatalogue = "RiseAndSwine.TestSupport.SaveFixtureKeys";
+
 	/// <summary>The catalogues of saved values, by full name.</summary>
 	public static readonly string[] ValueCatalogues =
 	[
@@ -85,15 +95,18 @@ internal static class SaveKeySources
 		}
 	}
 
-	public static void Collect(SemanticModel semantic, Action<SyntaxNode, string, string> add)
+	public static void Collect(string root, SemanticModel semantic, Action<SyntaxNode, string, string> add)
 	{
-		var walker = new Walker(semantic, add);
+		var walker = new Walker(root, semantic, add);
 		foreach (var node in semantic.SyntaxTree.GetRoot().DescendantNodes())
 		{
 			switch (node)
 			{
 				case ClassDeclarationSyntax type when semantic.GetDeclaredSymbol(type) is { } symbol && IsAnyCatalogue(symbol):
 					walker.CheckCatalogue(type);
+					break;
+				case ClassDeclarationSyntax type when semantic.GetDeclaredSymbol(type) is { } symbol && IsFixtureCatalogue(symbol):
+					walker.CheckFixtureCatalogue(type);
 					break;
 				case InvocationExpressionSyntax invocation:
 					walker.CheckInvocation(invocation);
@@ -161,6 +174,9 @@ internal static class SaveKeySources
 	public static bool IsAnyCatalogue(ITypeSymbol? type) =>
 		IsCatalogue(type) || type != null && ValueCatalogues.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);
 
+	public static bool IsFixtureCatalogue(ITypeSymbol? type) =>
+		type != null && type.OriginalDefinition.ToDisplayString() == FixtureCatalogue;
+
 	private static bool HasAttribute(ISymbol symbol, string name) =>
 		symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == name);
 
@@ -170,8 +186,9 @@ internal static class SaveKeySources
 
 	private static bool HasSaveKeyParameter(IMethodSymbol method) => method.Parameters.Any(IsSaveKey);
 
-	private sealed class Walker(SemanticModel semantic, Action<SyntaxNode, string, string> add)
+	private sealed class Walker(string root, SemanticModel semantic, Action<SyntaxNode, string, string> add)
 	{
+		private readonly string m_root = root;
 		private readonly SemanticModel m_semantic = semantic;
 		private readonly Action<SyntaxNode, string, string> m_add = add;
 		// Symbols being followed, so a write that reads the symbol itself
@@ -230,11 +247,21 @@ internal static class SaveKeySources
 
 		private void CheckKey(ExpressionSyntax key)
 		{
-			if (!Trusted(key))
+			if (Trusted(key))
 			{
-				m_add(key, SourceRule, $"save key `{Text(key)}`");
+				return;
 			}
+			if (Model(key).GetSymbolInfo(key).Symbol is IFieldSymbol { IsConst: true } constant && IsFixtureCatalogue(constant.ContainingType))
+			{
+				m_add(key, SourceRule, $"save fixture key `{Text(key)}` outside a TestSupport folder");
+				return;
+			}
+			m_add(key, SourceRule, $"save key `{Text(key)}`");
 		}
+
+		// A file in a TestSupport folder: code the tests call, which may use
+		// the fixture catalogue's keys.
+		private bool InTestSupport(SyntaxNode node) => GameCode.IsTestSupport(CodeModel.Relative(m_root, node.SyntaxTree.FilePath));
 
 		// The one method a call binds to; null for a call that cannot reach a
 		// [SaveKey] parameter. A call whose candidates include one that can,
@@ -366,7 +393,8 @@ internal static class SaveKeySources
 			}
 			return Model(expression).GetSymbolInfo(expression).Symbol switch
 			{
-				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType),
+				IFieldSymbol { IsConst: true } constant => IsCatalogue(constant.ContainingType) ||
+														  IsFixtureCatalogue(constant.ContainingType) && InTestSupport(expression),
 				IParameterSymbol parameter => IsSaveKey(parameter) || m_bindings.TryGetValue(parameter.OriginalDefinition, out var bound) && bound,
 				ILocalSymbol local => Follow(local, Trusted),
 				IFieldSymbol field when field.DeclaredAccessibility == Accessibility.Private && !Serialized(field) => Follow(field, Trusted),
@@ -983,6 +1011,66 @@ internal static class SaveKeySources
 		private static bool Dictionary(INamedTypeSymbol type) =>
 			type.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.IDictionary<TKey, TValue>" or "System.Collections.Generic.Dictionary<TKey, TValue>";
 
+		// The fixture catalogue: constants only, in a TestSupport folder, and
+		// none with the text of a game key, which belongs to its own catalogue
+		// (the fixtures then follow a change of it the way the game does).
+		public void CheckFixtureCatalogue(ClassDeclarationSyntax type)
+		{
+			var name = type.Identifier.ValueText;
+			if (!InTestSupport(type))
+			{
+				m_add(type, CatalogueRule, $"{name} must be in a TestSupport folder");
+			}
+			if (!type.Modifiers.Any(SyntaxKind.StaticKeyword))
+			{
+				m_add(type, CatalogueRule, $"{name} must be a static class");
+			}
+			var gameKeys = new Dictionary<string, string>(StringComparer.Ordinal);
+			foreach (var catalogue in Catalogues)
+			{
+				if (m_semantic.Compilation.GetTypeByMetadataName(catalogue) is not { } symbol)
+				{
+					continue;
+				}
+				foreach (var constant in symbol.GetMembers().OfType<IFieldSymbol>().Where(field => field.IsConst && field.ConstantValue is string))
+				{
+					gameKeys.TryAdd((string)constant.ConstantValue!, $"{symbol.Name}.{constant.Name}");
+				}
+			}
+			foreach (var member in type.Members)
+			{
+				if (member is not FieldDeclarationSyntax field)
+				{
+					m_add(member, CatalogueRule, $"{name} may only hold key constants");
+					continue;
+				}
+				foreach (var variable in field.Declaration.Variables)
+				{
+					if (!KeyConstant(field, variable, out var text))
+					{
+						m_add(variable, CatalogueRule, $"{name}.{variable.Identifier.ValueText} must be a public const string set to one string literal");
+					}
+					else if (gameKeys.TryGetValue(text, out var gameKey))
+					{
+						m_add(variable, CatalogueRule, $"{name}.{variable.Identifier.ValueText} is the game key {gameKey}; use it instead");
+					}
+				}
+			}
+		}
+
+		private bool KeyConstant(FieldDeclarationSyntax field, VariableDeclaratorSyntax variable, out string text)
+		{
+			text = "";
+			if (!field.Modifiers.Any(SyntaxKind.ConstKeyword) || !field.Modifiers.Any(SyntaxKind.PublicKeyword) ||
+				m_semantic.GetDeclaredSymbol(variable) is not IFieldSymbol { Type.SpecialType: SpecialType.System_String } ||
+				variable.Initializer?.Value is not LiteralExpressionSyntax literal || !literal.IsKind(SyntaxKind.StringLiteralExpression))
+			{
+				return false;
+			}
+			text = literal.Token.ValueText;
+			return true;
+		}
+
 		public void CheckCatalogue(ClassDeclarationSyntax type)
 		{
 			if (!type.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -996,9 +1084,7 @@ internal static class SaveKeySources
 					case FieldDeclarationSyntax field:
 						foreach (var variable in field.Declaration.Variables)
 						{
-							if (!field.Modifiers.Any(SyntaxKind.ConstKeyword) || !field.Modifiers.Any(SyntaxKind.PublicKeyword) ||
-								m_semantic.GetDeclaredSymbol(variable) is not IFieldSymbol { Type.SpecialType: SpecialType.System_String } ||
-								variable.Initializer?.Value is not LiteralExpressionSyntax literal || !literal.IsKind(SyntaxKind.StringLiteralExpression))
+							if (!KeyConstant(field, variable, out _))
 							{
 								m_add(variable, CatalogueRule, $"{type.Identifier.ValueText}.{variable.Identifier.ValueText} must be a public const string set to one string literal");
 							}

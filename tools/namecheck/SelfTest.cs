@@ -2599,6 +2599,7 @@ internal static class SelfTest
 						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
 						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
+						new SettingsData().SetInt(RiseAndSwine.TestSupport.SaveFixtureKeys.Volume, 1);
 					}
 				}
 				public static class KeyExtensions
@@ -2631,9 +2632,33 @@ internal static class SelfTest
 			failures.Add("style save-key-source: the probe lost its // HOPS marker, so the call diamond is not tested");
 		}
 		source = source.Replace("\t\t// HOPS\n", hops.ToString(), StringComparison.Ordinal);
+		// The save tests' fixture catalogue: trusted in TestSupport only, and
+		// held to the constant rules with no game key's text.
+		const string fixtures = """
+			namespace RiseAndSwine.TestSupport
+			{
+				public static class SaveFixtureKeys
+				{
+					public const string Volume = "volume";
+					public const string Copied = "Scrap";
+					public const string Joined = "vol" + "ume";
+					public static string Family(string name) => name;
+				}
+				public static class FixtureProbe
+				{
+					public static void Seed(RiseAndSwine.Saves.SettingsData data)
+					{
+						data.SetInt(SaveFixtureKeys.Volume, 1);
+						string local = SaveFixtureKeys.Volume;
+						data.SetInt(local, 2);
+					}
+				}
+			}
+			""";
 		var tree = CSharpSyntaxTree.ParseText(source, path: Path.Combine(root, "Assets/SaveKeyProbe.cs"));
+		var fixtureTree = CSharpSyntaxTree.ParseText(fixtures, path: Path.Combine(root, "Assets/Scripts/Game/TestSupport/FixtureProbe.cs"));
 		var timer = System.Diagnostics.Stopwatch.StartNew();
-		var found = StyleChecks.Scan(root, [tree], [tree.FilePath]);
+		var found = StyleChecks.Scan(root, [tree, fixtureTree], [tree.FilePath, fixtureTree.FilePath]);
 		s_breakages++;
 		if (timer.Elapsed > TimeSpan.FromSeconds(10))
 		{
@@ -2673,6 +2698,7 @@ internal static class SelfTest
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
+				"save fixture key `RiseAndSwine.TestSupport.SaveFixtureKeys.Volume` outside a TestSupport folder",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -2683,6 +2709,9 @@ internal static class SelfTest
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
 				// A family may use its own catalogue's constants only.
 				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
+				"SaveFixtureKeys.Copied is the game key ProgressKeys.Scrap; use it instead",
+				"SaveFixtureKeys.Joined must be a public const string set to one string literal",
+				"SaveFixtureKeys may only hold key constants",
 			],
 			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
@@ -2706,6 +2735,14 @@ internal static class SelfTest
 			{
 				failures.Add($"style {rule}: unexpected hits: {string.Join(" | ", actual)}");
 			}
+		}
+		// The fixture catalogue outside a TestSupport folder.
+		s_breakages++;
+		var misplaced = CSharpSyntaxTree.ParseText(fixtures, path: Path.Combine(root, "Assets/FixtureProbe.cs"));
+		if (!StyleChecks.Scan(root, [tree, misplaced], [misplaced.FilePath]).Any(hit => hit.Key.Rule == SaveKeySources.CatalogueRule &&
+				hit.Item.StartsWith("SaveFixtureKeys must be in a TestSupport folder", StringComparison.Ordinal)))
+		{
+			failures.Add("style save-key-catalogue: a fixture catalogue outside TestSupport should be reported");
 		}
 		// Without one of the catalogues the rule cannot tell a key from text.
 		s_breakages++;
