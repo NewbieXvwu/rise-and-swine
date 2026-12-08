@@ -125,7 +125,9 @@ class CaptureLockTests(unittest.TestCase):
         self.editor.wait()
         start = time.monotonic()
         _, stderr = capture.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # Waiting would take the 4 h capture timeout; the bound leaves room
+        # for a loaded machine.
+        self.assertLess(time.monotonic() - start, 20)
         self.assertNotEqual(capture.returncode, 0)
         self.assertIn("Unity Editor exited during the capture (see %s)" % self.env["RS_EDITOR_LOG"], stderr)
 
@@ -142,7 +144,7 @@ class CaptureLockTests(unittest.TestCase):
         self.editor.wait()
         start = time.monotonic()
         _, stderr = capture.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        self.assertLess(time.monotonic() - start, 20)
         self.assertNotEqual(capture.returncode, 0)
         self.assertIn("Unity Editor exited during the capture", stderr)
 

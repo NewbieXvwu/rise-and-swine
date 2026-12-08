@@ -17,6 +17,17 @@ namespace RiseAndSwine.Ui
 	// Both axes count, so two-finger left/right swipes page just like the wheel.
 	public sealed class ScrollPager
 	{
+		private const float DefaultTrackpadThreshold = 2.5f;
+
+		private const float DefaultWheelThreshold = 0.01f;
+
+		private const float DefaultQuietGap = 0.2f;
+
+		private const float DefaultCooldown = 0.85f;
+
+		// No scroll yet, so the first delta always starts a fresh gesture.
+		private const float NoScrollTime = -10f;
+
 		// Returns +1 for the next page, -1 for the previous page, 0 otherwise.
 		// Scrolling down or swiping towards the left (revealing content on the right)
 		// means "next", matching the existing wheel handling (delta < 0 -> NextPage).
@@ -76,16 +87,16 @@ namespace RiseAndSwine.Ui
 		}
 
 		// Lines of travel a trackpad swipe needs before it counts (~25 points).
-		public float TrackpadThreshold = 2.5f;
+		public float TrackpadThreshold = DefaultTrackpadThreshold;
 
 		// Any notch of a classic wheel is intentional.
-		public float WheelThreshold = 0.01f;
+		public float WheelThreshold = DefaultWheelThreshold;
 
 		// A pause this long ends the current gesture.
-		public float QuietGap = 0.2f;
+		public float QuietGap = DefaultQuietGap;
 
 		// Minimum time between two steps while scrolling continues without pause.
-		public float Cooldown = 0.85f;
+		public float Cooldown = DefaultCooldown;
 
 		private float m_accumulated;
 
@@ -93,7 +104,7 @@ namespace RiseAndSwine.Ui
 
 		private float m_lockTime;
 
-		private float m_lastScrollTime = -10f;
+		private float m_lastScrollTime = NoScrollTime;
 
 		private int m_gestureSerial;
 	}
