@@ -611,15 +611,19 @@ namespace RiseAndSwine.TestSupport
 
 			// ActivatePartType for every part and direction in turn; after each
 			// call, the started parts whose state changed: in the contraption or
-			// not, enabled or not, a sandbag attached or not. Some parts throw
-			// when touched before their Start has run (a rope has no line
+			// not, enabled or not, a sandbag attached or not; and the entries of
+			// the one-shot, powered and pushable counts that changed. Some parts
+			// throw when touched before their Start has run (a rope has no line
 			// renderer yet), which the game never does; the exception is part of
-			// the sample, and the parts after the thrower stay untouched.
+			// the sample, and the parts after the thrower stay untouched. A part
+			// can change a count before it throws (Rope.Cut lowers the one-shot
+			// count first), so the counts are compared after a throw too.
 			private static void AppendActivations(StringBuilder sample, Contraption running, List<BasePart> started)
 			{
 				var directions = (BasePart.Direction[])Enum.GetValues(typeof(BasePart.Direction));
-				sample.Append("# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)\n");
+				sample.Append("# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed\n");
 				string[] state = States(running, started);
+				Dictionary<string, string> counts = Counts(running);
 				foreach (ResourceId part in Parts())
 				{
 					foreach (BasePart.Direction direction in directions)
@@ -636,18 +640,41 @@ namespace RiseAndSwine.TestSupport
 						string[] next = States(running, started);
 						var changes = Enumerable.Range(0, started.Count).Where(index => next[index] != state[index])
 							.Select(index => index.ToString(CultureInfo.InvariantCulture) + " " + state[index] + ">" + next[index]).ToArray();
-						if (changes.Length > 0 || thrown != null)
+						Dictionary<string, string> nextCounts = Counts(running);
+						var countChanges = nextCounts.Where(entry => !counts.TryGetValue(entry.Key, out string before) || before != entry.Value)
+							.Select(entry => entry.Key + " " + (counts.TryGetValue(entry.Key, out string before) ? before : "none") + ">" + entry.Value).ToArray();
+						if (changes.Length > 0 || thrown != null || countChanges.Length > 0)
 						{
 							sample.Append(Name(part)).Append(' ').Append(direction).Append(": ").Append(List(changes));
 							if (thrown != null)
 							{
 								sample.Append(" threw ").Append(thrown);
 							}
+							if (countChanges.Length > 0)
+							{
+								sample.Append("; counts ").Append(string.Join(",", countChanges.Select(change => change.Replace(',', '/'))));
+							}
 							sample.Append('\n');
 						}
 						state = next;
+						counts = nextCounts;
 					}
 				}
+			}
+
+			// Each entry of the three count dictionaries, keyed "field ID", in
+			// their enumeration order; the value is the counts by direction.
+			private static Dictionary<string, string> Counts(Contraption running)
+			{
+				var counts = new Dictionary<string, string>();
+				foreach ((string name, FieldInfo field) in s_countFields)
+				{
+					foreach (DictionaryEntry entry in (IDictionary)field.GetValue(running))
+					{
+						counts.Add(name + " " + Name(ToId(entry.Key)), string.Join(",", ((int[])entry.Value).Select(count => count.ToString(CultureInfo.InvariantCulture))));
+					}
+				}
+				return counts;
 			}
 
 			private static string[] States(Contraption running, List<BasePart> started)
