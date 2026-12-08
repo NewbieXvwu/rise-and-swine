@@ -29,6 +29,14 @@ namespace RiseAndSwine.Replay
 			"material", "materials", "mesh",
 		};
 
+		// The assemblies whose components describe reports: the game's and the
+		// third-party terrain and curves the level data places, which were
+		// compiled into the game's assembly until they got their own.
+		private static readonly Assembly[] s_describedAssemblies =
+		{
+			typeof(SimWorld).Assembly, typeof(e2dTerrain).Assembly, typeof(MentalTools.BezierCurve).Assembly,
+		};
+
 		private readonly SimAttempt m_attempt;
 
 		public SimWorld(SimAttempt attempt)
@@ -392,7 +400,7 @@ namespace RiseAndSwine.Replay
 							yield return EngineRecord("joint", joint);
 							break;
 						case MonoBehaviour behaviour when Wants(kinds, "component") && !SimIds.IsEngineType(behaviour.GetType()) &&
-							behaviour.GetType().Assembly == typeof(SimWorld).Assembly:
+							Array.IndexOf(s_describedAssemblies, behaviour.GetType().Assembly) >= 0:
 							yield return new JObject
 							{
 								["kind"] = "component",

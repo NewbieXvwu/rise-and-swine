@@ -268,6 +268,7 @@ GameObject:
   - component: {fileID: 338}
   - component: {fileID: 369}
   - component: {fileID: 368}
+  - component: {fileID: 105047906}
   m_Layer: 10
   m_Name: CutsceneStartButton
   m_TagString: Untagged
@@ -329,6 +330,7 @@ GameObject:
   - component: {fileID: 374}
   - component: {fileID: 373}
   - component: {fileID: 372}
+  - component: {fileID: 2127258046}
   m_Layer: 10
   m_Name: ShopButton
   m_TagString: Untagged
@@ -801,6 +803,7 @@ GameObject:
   - component: {fileID: 400}
   - component: {fileID: 399}
   - component: {fileID: 398}
+  - component: {fileID: 1415592367}
   m_Layer: 10
   m_Name: HomeButton
   m_TagString: Untagged
@@ -975,6 +978,7 @@ GameObject:
   - component: {fileID: 342}
   - component: {fileID: 410}
   - component: {fileID: 409}
+  - component: {fileID: 14735910}
   m_Layer: 10
   m_Name: CutsceneEndButton
   m_TagString: Untagged
@@ -1073,6 +1077,7 @@ GameObject:
   - component: {fileID: 417}
   - component: {fileID: 416}
   - component: {fileID: 415}
+  - component: {fileID: 252637155}
   m_Layer: 10
   m_Name: NextPageButton
   m_TagString: Untagged
@@ -1229,6 +1234,7 @@ GameObject:
   - component: {fileID: 428}
   - component: {fileID: 427}
   - component: {fileID: 426}
+  - component: {fileID: 657569294}
   m_Layer: 10
   m_Name: PreviousPageButton
   m_TagString: Untagged
@@ -7396,15 +7402,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 111}
-    m_targetComponent: LevelSelector
-    m_methodToInvoke: LoadOpeningCutscene
-    m_parameters:
-    - typeName: System.String
-      name: cutscene
-      stringValue: Episode3_Start
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 105047906}
   messageTargetObject: {fileID: 111}
   targetComponent: LevelSelector
   methodToInvoke: LoadOpeningCutscene
@@ -7538,10 +7540,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 59}
-    m_targetComponent: ShopOpener
-    m_methodToInvoke: OpenShop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2127258046}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenShop
@@ -7753,6 +7756,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -8224,10 +8228,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 111}
-    m_targetComponent: LevelSelector
-    m_methodToInvoke: GoToEpisodeSelection
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1415592367}
   messageTargetObject: {fileID: 111}
   targetComponent: LevelSelector
   methodToInvoke: GoToEpisodeSelection
@@ -8495,15 +8500,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 111}
-    m_targetComponent: LevelSelector
-    m_methodToInvoke: LoadEndingCutscene
-    m_parameters:
-    - typeName: System.String
-      name: cutscene
-      stringValue: Episode3_End
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 14735910}
   messageTargetObject: {fileID: 111}
   targetComponent: LevelSelector
   methodToInvoke: LoadEndingCutscene
@@ -8683,10 +8684,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 111}
-    m_targetComponent: LevelSelector
-    m_methodToInvoke: NextPage
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 252637155}
   messageTargetObject: {fileID: 111}
   targetComponent: LevelSelector
   methodToInvoke: NextPage
@@ -8959,10 +8961,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 111}
-    m_targetComponent: LevelSelector
-    m_methodToInvoke: PreviousPage
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 657569294}
   messageTargetObject: {fileID: 111}
   targetComponent: LevelSelector
   methodToInvoke: PreviousPage
@@ -9304,6 +9307,7 @@ MonoBehaviour:
     m_targetComponent: 
     m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -9485,6 +9489,70 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &14735910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 93}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b09e3eef672406db48698dcaff393bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.LevelSelectorAction
+  m_target: {fileID: 433}
+  m_kind: 5
+  m_levelOrCutscene: Episode3_End
+  m_isStartedFromLevelSelection: 0
+--- !u!114 &105047906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 56}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b09e3eef672406db48698dcaff393bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.LevelSelectorAction
+  m_target: {fileID: 433}
+  m_kind: 3
+  m_levelOrCutscene: Episode3_Start
+  m_isStartedFromLevelSelection: 0
+--- !u!114 &252637155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b09e3eef672406db48698dcaff393bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.LevelSelectorAction
+  m_target: {fileID: 433}
+  m_kind: 6
+  m_levelOrCutscene: 
+  m_isStartedFromLevelSelection: 0
+--- !u!114 &657569294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b09e3eef672406db48698dcaff393bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.LevelSelectorAction
+  m_target: {fileID: 433}
+  m_kind: 7
+  m_levelOrCutscene: 
+  m_isStartedFromLevelSelection: 0
 --- !u!114 &878755254
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -9509,6 +9577,23 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &1415592367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 84}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b09e3eef672406db48698dcaff393bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.LevelSelectorAction
+  m_target: {fileID: 433}
+  m_kind: 8
+  m_levelOrCutscene: 
+  m_isStartedFromLevelSelection: 0
 --- !u!114 &1592027154
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -9533,6 +9618,20 @@ MonoBehaviour:
   m_Culling: 0
   m_AnimatePhysics: 0
   m_MaterialCurves: []
+  m_PlaybackCurves: []
+--- !u!114 &2127258046
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 59}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f3b2d88fcbc4cf9b800cb2599508eab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Store.ShopOpenerAction
+  m_target: {fileID: 373}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
