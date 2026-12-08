@@ -67,7 +67,15 @@ internal static class StringChecks
 			["baked-level-enums"] = new(StringComparer.Ordinal),
 			["press-actions"] = new(StringComparer.Ordinal),
 			["frozen-enums"] = new(StringComparer.Ordinal),
+			["save-enum-names"] = new(StringComparer.Ordinal),
 		};
+
+		// The text the save uses for enum members, by table and number
+		// (SaveNameTables, save DTOs note check 3).
+		foreach (var (name, path, line) in SaveNameTables.Collect(root, model, problems))
+		{
+			Add(categories["save-enum-names"], name, path, line);
+		}
 
 		// A button's PressAction stores its Kind as a number in prefabs and
 		// scenes (PressActionChecks).
@@ -354,15 +362,16 @@ internal static class StringChecks
 		}
 
 		// The key catalogues (SaveKeySources) are the keys' own list: each
-		// constant, and each key family with its parameters as `{}`, is in the
-		// snapshot even before a call site uses it, so editing a catalogue's
-		// text is a snapshot change.
+		// constant, and each key family with its parameters as `{}` (a
+		// SaveName as `{SaveName}`), is in the snapshot even before a call site
+		// uses it, so editing a catalogue's text is a snapshot change. The
+		// value catalogue's shapes are listed the same way, as `slot value …`.
 		foreach (var (file, unit) in units)
 		{
 			var semantics = model.Semantics(unit.SyntaxTree);
 			foreach (var type in unit.DescendantNodes().OfType<ClassDeclarationSyntax>())
 			{
-				if (semantics?.GetDeclaredSymbol(type) is not { } catalogue || !SaveKeySources.IsCatalogue(catalogue))
+				if (semantics?.GetDeclaredSymbol(type) is not { } catalogue || !SaveKeySources.IsAnyCatalogue(catalogue))
 				{
 					continue;
 				}
@@ -456,6 +465,7 @@ internal static class StringChecks
 		["SettingsKeys"] = ("usersettings", ""),
 		["PrefsKeys"] = ("playerprefs", ""),
 		["ProgressTimerIds"] = ("gameprogress", "timer "),
+		["LootCrateSlotValues"] = ("gameprogress", "slot value "),
 	};
 
 	private static readonly (string Label, string TypeName)[] BakedLevelEnums =

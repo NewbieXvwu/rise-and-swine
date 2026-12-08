@@ -81,6 +81,15 @@ namespace RiseAndSwine.Tests.Samples
 			Compare("SaveOperationTrace.txt", trace);
 		}
 
+		// The two paths that read a loot crate slot's value back, from a new save.
+		// The expected file records the code from before the slot values moved
+		// to the save name tables (H3e-3 of the save DTOs note).
+		[Test]
+		public void LootCrateSlotTraceMatches()
+		{
+			Compare("LootCrateSlotTrace.txt", Run(null, s_support.GetMethod("LootCrateSlotTrace", PublicStatic)));
+		}
+
 		// The same trace on a frozen copy of the maintainer's own save, which is
 		// not committed: RS_SAVE_DIR names a folder with the copy in save/
 		// (Progress.dat, Settings.xml, contraptions/) and the old code's trace in

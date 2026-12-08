@@ -1,0 +1,27 @@
+== slot restore
+"Inactive,wood,new" -> ok state 1 crate 0 saved "Inactive,wood"
+"Inactive,Wood,new" -> ok state 1 crate 0 saved "Inactive,Wood"
+"inactive, Wood ,new" -> ok state 1 crate 0 saved "inactive, Wood "
+"Inactive,WOOD" -> ok state 1 crate 0 saved "Inactive,WOOD"
+"Unlocked,gold" -> ok state 3 crate 2 saved "Unlocked,gold"
+"unlocked,Wood" -> ok state 3 crate 0 saved "unlocked,Wood"
+"3,Wood" -> ok state 3 crate 0 saved "3,Wood"
+"Inactive,+2" -> ok state 1 crate 2 saved "Inactive,+2"
+"Empty,Wood,new" -> ok state 0 crate -1 saved (deleted)
+"Inactive,None,new" -> ok state 0 crate -1 saved (deleted)
+"Bogus,Wood,new" -> ok state 0 crate -1 saved (deleted)
+"Inactive,Bogus" -> ok state 0 crate -1 saved (deleted)
+"Inactive,-1" -> ok state 0 crate -1 saved (deleted)
+"Inactive" -> ok state 0 crate -1 saved "Inactive"
+"" -> ok state 0 crate -1 saved ""
+== main menu crate hint
+"Unlocked,Wood" -> hint slot 0 crate 0
+"Unlocked,gold" -> hint slot 0 crate 2
+"Unlocked, Gold " -> hint slot 0 crate 2
+"Unlocked,+3" -> hint slot 0 crate 3
+"Unlocked,Bogus" -> hint slot 0 crate ArgumentException
+"Unlocked" -> hint slot 0 crate IndexOutOfRangeException
+"unlocked,Wood" -> no hint
+"3,Wood" -> no hint
+" Unlocked,Wood" -> no hint
+"Inactive,Wood,new" -> no hint
