@@ -3935,6 +3935,52 @@ internal static class SelfTest
 			Write("Assets/Scripts/PartialThing.More.cs",
 				"using UnityEngine.Serialization;\npublic partial class PartialThing\n{\n\t[FormerlySerializedAs(\"oldPartial\")]\n\tpublic int PartialField;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000ba");
 			Write("Assets/Tests/Probe.cs", "using UnityEngine;\npublic class Probe : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", probeGuid);
+			// A partial base class whose field is in another part, sorted
+			// before the part that names the base; a field whose type is a
+			// using alias; a nested field formerly called like a Unity key; a
+			// [SerializeReference] value; an Editor object holding a game type.
+			Write("Assets/Scripts/A.BaseFields.cs", "using UnityEngine.Serialization;\npublic partial class Base\n{\n\t[FormerlySerializedAs(\"oldBase\")]\n\tpublic int BaseField;\n}\n");
+			Write("Assets/Scripts/Base.cs", "using UnityEngine;\npublic partial class Base : MonoBehaviour\n{\n}\n");
+			Write("Assets/Scripts/Host.cs", "public class Host : Base\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c1");
+			Write("Assets/Scripts/Data.cs", """
+				using System;
+				using UnityEngine;
+				using UnityEngine.Serialization;
+				namespace Data
+				{
+					[Serializable]
+					public class Record
+					{
+						[FormerlySerializedAs("old")]
+						public int Current;
+					}
+					[Serializable]
+					public class Item
+					{
+						[FormerlySerializedAs("m_Name")]
+						public string Label;
+					}
+					[Serializable]
+					public class Entry
+					{
+						[FormerlySerializedAs("oldEntry")]
+						public int Value;
+					}
+				}
+				""");
+			Write("Assets/Scripts/Holder.cs", """
+				using System.Collections.Generic;
+				using UnityEngine;
+				using ValueType = Data.Record;
+				public class Holder : ScriptableObject
+				{
+					public ValueType Value;
+					public List<Data.Item> Items;
+					[SerializeReference]
+					public object Reference;
+				}
+				""", "5e1f7e57c0de4e5a9d0e0000000000c2");
+			Write("Assets/Editor/EditorHolder.cs", "using UnityEngine;\npublic class EditorHolder : ScriptableObject\n{\n\tpublic Data.Record Record;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c3");
 			const string header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
 			string Behaviour(long id, string guid, string body) => $"--- !u!114 &{id}\nMonoBehaviour:\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n{body}";
 			Write("Assets/Source.prefab", header
@@ -3993,13 +4039,22 @@ internal static class SelfTest
 
 				""", "5e1f7e57c0de4e5a9d0e0000000000b5");
 			File.WriteAllBytes(Path.Combine(root, "Assets/Binary.asset"), new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+			Write("Assets/Host.prefab", header + Behaviour(61, "5e1f7e57c0de4e5a9d0e0000000000c1", "  oldBase: 1\n"));
+			Write("Assets/Holder.asset", header + Behaviour(71, "5e1f7e57c0de4e5a9d0e0000000000c2",
+				"  Value:\n    old: 2\n  Items:\n  - m_Name: x\n  Reference:\n    rid: 5\n  references:\n    version: 2\n    RefIds:\n"
+				+ "    - rid: 5\n      type: {class: Entry, ns: Data, asm: Assembly-CSharp}\n      data:\n        oldEntry: 3\n"));
+			Write("Assets/EditorHolder.asset", header + Behaviour(81, "5e1f7e57c0de4e5a9d0e0000000000c3", "  Record:\n    old: 4\n"));
 			var problems = new List<string>();
-			var model = CodeModel.Load(root, problems);
-			problems.Clear();
+			var model = FormerNames.LoadModel(root, problems);
 			var result = FormerNames.Find(root, model, problems);
 			var found = result.Hits.Select(h => $"{h.Asset}:{h.Owner}.{h.Field}:{h.Old}:{(h.Override ? "override" : "key")}").OrderBy(h => h, StringComparer.Ordinal).ToList();
 			var expected = new[]
 			{
+				"Assets/EditorHolder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Entry.Value:oldEntry:key",
+				"Assets/Holder.asset:Item.Label:m_Name:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Host.prefab:Base.BaseField:oldBase:key",
 				"Assets/Marked.prefab:Thing.NewName:oldName:key",
 				"Assets/Source.prefab:PartialThing.PartialField:oldPartial:key",
 				"Assets/Source.prefab:Thing+Inner.X:x:key",
@@ -4026,6 +4081,17 @@ internal static class SelfTest
 			{
 				failures.Add($"former names: problems [{string.Join(", ", problems)}], expected [{string.Join(", ", expectedProblems)}]");
 			}
+			// A managed reference of a first-party type the model does not know
+			// is a problem.
+			Write("Assets/Unknown.asset", header + Behaviour(91, "5e1f7e57c0de4e5a9d0e0000000000c2",
+				"  references:\n    version: 2\n    RefIds:\n    - rid: 1\n      type: {class: Gone, ns: Data, asm: Assembly-CSharp}\n      data:\n        x: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Unknown.asset", StringComparison.Ordinal) && p.Contains("Data.Gone", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: an unknown managed reference type is not a problem: [{string.Join(", ", problems)}]");
+			}
+			File.Delete(Path.Combine(root, "Assets/Unknown.asset"));
 			// A missing script outside a fixture is a problem.
 			Write("Assets/Lost.prefab", header + Behaviour(51, missingGuid, "  oldName: 1\n"));
 			problems.Clear();

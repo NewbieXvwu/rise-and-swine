@@ -752,11 +752,15 @@ keeps readable: keys of MonoBehaviour and ScriptableObject documents, by the
 type of their `m_Script` and into nested serializable classes and lists by
 the declared element types, and the (unquoted) `propertyPath` of prefab
 modifications, whose target is resolved in the source prefab through
-stripped objects and nested prefab instances. A missing script is a problem
-(outside test fixtures); package scripts (`package-scripts.txt`) and scripts
-outside `Assets/Scripts` are counted and skipped, and
-`RenameMembers strip-formerly-serialized-as` refuses attributes in files this
-does not model. A modification whose target or path segment cannot be
+stripped objects and nested prefab instances, and `[SerializeReference]`
+values (`references.RefIds`, by their stored type). It models all C# under
+`Assets` (game, Editor and test code, with `UNITY_EDITOR`), so an Editor or
+test object that holds a game type is checked too; fields are found in every
+partial part of a type and of its base classes, and a field's type is bound
+like the compiler binds it (using aliases). A missing script is a problem
+(outside test fixtures); package scripts (`package-scripts.txt`) are counted
+and skipped, and `RenameMembers strip-formerly-serialized-as` refuses
+attributes in files this does not model. A modification whose target or path segment cannot be
 resolved fails the run; a key that matches no field is counted only, because
 `YamlChecks` reports it in every run. It prints one Markdown table and exits
 1 while anything remains or any problem was found ("cannot tell" in the

@@ -157,7 +157,7 @@ internal static class Program
 	private static int StripFormerlySerializedAs(string root, List<Project> projects, bool write, bool skipDataCheck)
 	{
 		var problems = new List<string>();
-		var model = NameCheck.CodeModel.Load(root, problems);
+		var model = NameCheck.FormerNames.LoadModel(root, problems);
 		var remaining = NameCheck.FormerNames.Find(root, model, problems);
 		if (skipDataCheck)
 			Console.WriteLine($"dry run: Unity's data still holds {remaining.Hits.Count} old keys; not checked");

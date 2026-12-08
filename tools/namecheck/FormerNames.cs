@@ -14,14 +14,16 @@ namespace NameCheck;
 /// allowed), else it is a problem; any other file that starts with `%YAML` is
 /// read too. Test fixtures are read as well. Each is read structurally
 /// (UnityYaml):
-/// - a MonoBehaviour document's m_Script must be a first-party script the
-///   model knows, a script outside Assets/Scripts (tests, Editor code: their
-///   attributes are not the stripper's), or a package script
-///   (package-scripts.txt); a GUID that is none of these, or no GUID, is a
-///   problem. Its keys are matched to the fields of the script's type, in
-///   every partial part and base class, and into nested serializable classes,
-///   structs and lists of them, by the field's declared element type, as
-///   YamlChecks does;
+/// - a MonoBehaviour document's m_Script must be a script the model knows
+///   (LoadModel: all C# under Assets, game, Editor and test code, as the
+///   Editor compiles it) or a package script (package-scripts.txt); a GUID
+///   that is neither, or no GUID, is a problem, except in a test fixture that
+///   breaks it on purpose. Its keys are matched to the fields of the script's
+///   type, in every partial part of it and of each base class, and into nested
+///   serializable classes, structs and lists of them, by the type the field's
+///   declaration binds to (a using alias too); Unity's own keys are skipped at
+///   the document's root only. [SerializeReference] values are read from
+///   references.RefIds with their stored concrete type;
 /// - a PrefabInstance's m_Modifications are resolved to the type of the
 ///   object they override: the target's fileID in the source prefab (its
 ///   GUID through the .meta files), through stripped objects
@@ -74,7 +76,7 @@ internal static class FormerNames
 	public static int Report(string root, TextWriter output)
 	{
 		var problems = new List<string>();
-		var model = CodeModel.Load(root, problems);
+		var model = LoadModel(root, problems);
 		var result = Find(root, model, problems);
 		foreach (var problem in problems)
 		{
@@ -89,7 +91,7 @@ internal static class FormerNames
 		output.WriteLine();
 		output.WriteLine($"{attributes.Count} [FormerlySerializedAs] names on {attributes.Select(a => (a.Owner, a.Field)).Distinct().Count()} fields; "
 			+ $"{result.Files} YAML files, {result.Documents} script documents, {result.Modifications} prefab modifications read; "
-			+ $"{result.OtherScripts} documents of package, test or Editor scripts and {result.UnmatchedKeys} keys that match no field not compared.");
+			+ $"{result.OtherScripts} documents of package scripts and of scripts a test fixture breaks on purpose and {result.UnmatchedKeys} keys that match no field not compared.");
 		if (problems.Count > 0)
 		{
 			output.WriteLine($"Cannot tell whether old keys remain: {problems.Count} problems (above). "
@@ -127,6 +129,22 @@ internal static class FormerNames
 			}
 		}
 		return problems.Count > 0 || result.Hits.Count > 0 || result.Unresolved.Count > 0 ? 1 : 0;
+	}
+
+	/// <summary>
+	/// The code the verifier models: every C# file under Assets (game, Editor
+	/// and test code), read as the Editor compiles it (UNITY_EDITOR), because
+	/// the Editor writes the assets and an Editor or test object can hold a
+	/// game type. The checks' own problems with that wider tree (names that
+	/// repeat across test code) are not this tool's; the attribute problems are
+	/// reported by Find.
+	/// </summary>
+	public static CodeModel LoadModel(string root, List<string> problems)
+	{
+		var own = new List<string>();
+		var model = CodeModel.Load(root, own, new[] { "UNITY_EDITOR" }, folder: "Assets");
+		problems.AddRange(own.Where(p => p.StartsWith("Assets: missing", StringComparison.Ordinal)));
+		return model;
 	}
 
 	/// <summary>The relative paths of the source files the model reads: the
@@ -211,12 +229,12 @@ internal static class FormerNames
 				problems.Add($"{where}: m_Script {guid} is no script under Assets and no package script; the component's script is missing");
 				return null;
 			}
-			if (!path.StartsWith("Assets/Scripts/", StringComparison.Ordinal))
+			var type = model.TypeForScript(path);
+			if (type == null && YamlChecks.IsTestFixture(root, Path.Combine(root, where[..where.IndexOf(':')])))
 			{
 				result.OtherScripts++;
 				return null;
 			}
-			var type = model.TypeForScript(path);
 			if (type == null)
 			{
 				problems.Add($"{where}: m_Script {path} declares no type the model knows");
@@ -249,7 +267,14 @@ internal static class FormerNames
 					result.Documents++;
 					foreach (var node in document.Children)
 					{
-						Visit(relative, model, type, node, result);
+						if (node.Key == "references")
+						{
+							ManagedReferences(relative, model, node, result, problems);
+						}
+						else
+						{
+							Visit(relative, model, type, node, result, root: true);
+						}
 					}
 				}
 				else if (document.TypeName == "PrefabInstance")
@@ -378,14 +403,52 @@ internal static class FormerNames
 		return null;
 	}
 
-	// A serialized field of a type, in every partial part of it (and their
-	// base classes): Unity serializes the fields of all the parts.
-	private static ModelField? Field(CodeModel model, ModelType type, string name) =>
-		model.Types.Where(t => t.FullName == type.FullName).Select(part => model.FindSerializedField(part, name)).FirstOrDefault(f => f != null);
-
-	private static void Visit(string relative, CodeModel model, ModelType owner, YamlNode node, Result result)
+	// A serialized field of a type: in every partial part of it and of each
+	// base class (a base's parts can declare more bases), as Unity serializes
+	// the fields of all of them.
+	private static ModelField? Field(CodeModel model, ModelType type, string name)
 	{
-		if (node.Key.Length == 0 || HeaderKeys.Contains(node.Key))
+		var visited = new HashSet<string>(StringComparer.Ordinal);
+		var pending = new Queue<ModelType>();
+		pending.Enqueue(type);
+		while (pending.Count > 0)
+		{
+			var current = pending.Dequeue();
+			if (!visited.Add(current.FullName))
+			{
+				continue;
+			}
+			var parts = model.Types.Where(t => t.FullName == current.FullName).ToList();
+			var field = parts.SelectMany(p => p.Fields)
+				.FirstOrDefault(f => f.IsSerializedField && (f.Name == name || f.FormerNames.Contains(name, StringComparer.Ordinal)));
+			if (field != null)
+			{
+				return field;
+			}
+			foreach (var part in parts)
+			{
+				foreach (var baseName in part.BaseTypeNames)
+				{
+					if (model.ResolveTypeName(baseName, part) is { } baseType)
+					{
+						pending.Enqueue(baseType);
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	// The type of a field's value, or of its elements: bound like the
+	// compiler binds it (a using alias, a nested type), else by name.
+	private static ModelType? ElementType(CodeModel model, ModelField field) =>
+		model.FieldType(field, element: true, out var bound) ?? (bound ? null : model.ResolveTypeName(model.ElementTypeName(field.TypeName), field.DeclaringType));
+
+	// A key of a document (root: Unity's own keys are not fields there) or of
+	// a nested serializable value (where any key can be a field's).
+	private static void Visit(string relative, CodeModel model, ModelType owner, YamlNode node, Result result, bool root = false)
+	{
+		if (node.Key.Length == 0 || root && HeaderKeys.Contains(node.Key))
 		{
 			return;
 		}
@@ -399,7 +462,7 @@ internal static class FormerNames
 		{
 			result.Hits.Add(new Hit(relative, node.Line, field.DeclaringType!.NameWithoutNamespace, field.Name, node.Key, Override: false));
 		}
-		var element = model.ResolveTypeName(model.ElementTypeName(field.TypeName), field.DeclaringType);
+		var element = ElementType(model, field);
 		if (element == null)
 		{
 			return;
@@ -408,6 +471,72 @@ internal static class FormerNames
 		{
 			Visit(relative, model, element, child, result);
 		}
+	}
+
+	// [SerializeReference] values: Unity writes each object once, under
+	// references.RefIds, with its concrete type ({class: Outer/Inner, ns:
+	// Ns, asm: Assembly}) and its fields under data. A first-party type the
+	// model does not know is a problem: its keys cannot be checked.
+	private static void ManagedReferences(string relative, CodeModel model, YamlNode references, Result result, List<string> problems)
+	{
+		var ids = references.Child("RefIds");
+		if (ids == null)
+		{
+			if (references.Children.Count > 0 || references.Items.Count > 0)
+			{
+				problems.Add($"{relative}:{references.Line}: managed references in a format other than version 2 (RefIds)");
+			}
+			return;
+		}
+		foreach (var item in ids.Items)
+		{
+			var type = Flow(item.ChildValue("type") ?? "");
+			var name = type.GetValueOrDefault("class", "");
+			if (name.Length == 0)
+			{
+				continue; // A null reference.
+			}
+			var ns = type.GetValueOrDefault("ns", "");
+			var full = (ns.Length == 0 ? "" : ns + ".") + name.Replace('/', '+');
+			var owner = model.Types.FirstOrDefault(t => t.FullName == full);
+			if (owner == null)
+			{
+				var assembly = type.GetValueOrDefault("asm", "");
+				if (assembly.StartsWith("Assembly-CSharp", StringComparison.Ordinal) || assembly.StartsWith("RiseAndSwine", StringComparison.Ordinal))
+				{
+					problems.Add($"{relative}:{item.Line}: managed reference of type {full} ({assembly}), which the model does not know");
+				}
+				else
+				{
+					result.OtherScripts++;
+				}
+				continue;
+			}
+			foreach (var node in item.Child("data")?.Children ?? new List<YamlNode>())
+			{
+				Visit(relative, model, owner, node, result);
+			}
+		}
+	}
+
+	// A flow mapping of plain scalars ({class: Entry, ns: Data, asm: A}).
+	private static Dictionary<string, string> Flow(string text)
+	{
+		var values = new Dictionary<string, string>(StringComparer.Ordinal);
+		var body = text.Trim();
+		if (body.Length < 2 || body[0] != '{' || body[^1] != '}')
+		{
+			return values;
+		}
+		foreach (var pair in body[1..^1].Split(','))
+		{
+			var colon = pair.IndexOf(':');
+			if (colon > 0)
+			{
+				values[pair[..colon].Trim()] = pair[(colon + 1)..].Trim();
+			}
+		}
+		return values;
 	}
 
 	// A propertyPath: field names, with "Array" "size" and "Array" "data[i]"
@@ -439,7 +568,7 @@ internal static class FormerNames
 			{
 				result.Hits.Add(new Hit(relative, line, field.DeclaringType!.NameWithoutNamespace, field.Name, segment, Override: true));
 			}
-			type = model.ResolveTypeName(model.ElementTypeName(field.TypeName), field.DeclaringType);
+			type = ElementType(model, field);
 		}
 	}
 }

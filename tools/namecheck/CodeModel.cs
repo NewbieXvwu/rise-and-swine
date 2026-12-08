@@ -185,10 +185,12 @@ internal sealed class CodeModel
 	/// <param name="preprocessorSymbols">Defines to parse with; none by default
 	/// (the player build's view). The save key site listing adds
 	/// `UNITY_EDITOR`, so Editor-only code that saves keys is listed too.</param>
-	public static CodeModel Load(string root, List<string> problems, IEnumerable<string>? preprocessorSymbols = null)
+	/// <summary>The code under Assets/Scripts, or under `folder` (relative to
+	/// root): FormerNames reads all of Assets, Editor and test code included.</summary>
+	public static CodeModel Load(string root, List<string> problems, IEnumerable<string>? preprocessorSymbols = null, string folder = "Assets/Scripts")
 	{
 		var model = new CodeModel();
-		var scriptsRoot = Path.Combine(root, "Assets", "Scripts");
+		var scriptsRoot = Path.Combine(root, folder);
 		if (!Directory.Exists(scriptsRoot))
 		{
 			problems.Add($"Assets/Scripts: missing (are you at the repository root?)");
