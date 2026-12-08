@@ -1,3 +1,3 @@
 magic-number|8
 missing-summary|1
-save-key-source|13
+save-key-source|8

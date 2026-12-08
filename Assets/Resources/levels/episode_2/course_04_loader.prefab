@@ -125,6 +125,4 @@ MonoBehaviour:
     assetBundle: Episode_2_Levels
     assetName: course_04_data
   m_dataSource: 0
-  m_bakedLevel:
-    assetBundle: 
-    assetName: Assets/LevelBaked/episode_2/course_04.prefab
+  m_bakedLevel: {fileID: 4412678211706583086, guid: 77da221d70982463d9d24a8a60af195e, type: 3}
