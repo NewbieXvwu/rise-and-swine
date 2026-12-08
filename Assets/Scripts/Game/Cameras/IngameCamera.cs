@@ -30,8 +30,8 @@ namespace RiseAndSwine.Cameras
 				Vector3 previewPosition = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position;
 				float cameraBuildZoom = m_cameraBuildZoom;
 				EnforceCameraLimits(ref previewPosition, ref cameraBuildZoom);
-				Vector2 positionOffset = previewPosition - currentPos;
-				float zoomOffset = cameraBuildZoom - currentFOV;
+				Vector2 positionOffset = previewPosition - m_currentPosition;
+				float zoomOffset = cameraBuildZoom - m_currentFov;
 				return positionOffset.magnitude < allowedDistance && Mathf.Abs(zoomOffset) < allowedDistance;
 			}
 			return false;
@@ -62,16 +62,16 @@ namespace RiseAndSwine.Cameras
 				m_cameraPreview = gameObject.AddComponent<CameraPreview>();
 				CameraPreview.CameraControlPoint goalPoint = new CameraPreview.CameraControlPoint();
 				goalPoint.position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
-				goalPoint.zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
+				goalPoint.Zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
 				overviewPoint.position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y / 2f);
-				overviewPoint.zoom = m_cameraMaxZoom;
+				overviewPoint.Zoom = m_cameraMaxZoom;
 				m_cameraPreview.ControlPoints.Add(overviewPoint);
 				CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
 				constructionPoint.position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
-				constructionPoint.zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
+				constructionPoint.Zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
 				m_cameraPreview.m_animationTime = WPFMonoBehaviour.levelManager.PreviewMoveTime;
@@ -84,7 +84,7 @@ namespace RiseAndSwine.Cameras
 			{
 				WPFMonoBehaviour.levelManager.PreviewMoveTime = m_cameraPreview.m_animationTime;
 			}
-			m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].zoom;
+			m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Zoom;
 			gameObject.SetActive(true);
 		}
 
@@ -120,11 +120,11 @@ namespace RiseAndSwine.Cameras
 		private IEnumerator EnablePreviewMode()
 		{
 			m_transitionToPreviewActive = true;
-			while ((double)(9f - currentFOV) > 0.1)
+			while ((double)(9f - m_currentFov) > 0.1)
 			{
-				float zoomRemaining = 9f - currentFOV;
-				currentFOV += zoomRemaining * GameTime.DeltaTime * 4f;
-				m_camera.orthographicSize = currentFOV;
+				float zoomRemaining = 9f - m_currentFov;
+				m_currentFov += zoomRemaining * GameTime.DeltaTime * 4f;
+				m_camera.orthographicSize = m_currentFov;
 				yield return new WaitForEndOfFrame();
 			}
 			m_transitionToPreviewActive = false;
@@ -146,14 +146,14 @@ namespace RiseAndSwine.Cameras
 			if (ReplayFixture.HudInput != null)
 			{
 				m_isStartingPan = false;
-				isPanning = false;
+				m_isPanning = false;
 				m_keyZoomDelta = 0f;
 				return;
 			}
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Completed)
 			{
 				m_isStartingPan = false;
-				isPanning = false;
+				m_isPanning = false;
 				return;
 			}
 			if (WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Running)
@@ -214,7 +214,7 @@ namespace RiseAndSwine.Cameras
 			{
 				if (!Singleton<InputManager>.Instance.UsesTouchInput)
 				{
-					if (currentFOV <= 9f)
+					if (m_currentFov <= 9f)
 					{
 						float zoomIntent = AccumulateZoomIntent(PreviewZoomIntent());
 						if (zoomIntent >= 1f)
@@ -230,7 +230,7 @@ namespace RiseAndSwine.Cameras
 						ResetZoomIntent();
 					}
 				}
-				else if (Touch.activeTouches.Count == 2 && currentFOV < 10f)
+				else if (Touch.activeTouches.Count == 2 && m_currentFov < 10f)
 				{
 					Touch firstTouch = Touch.activeTouches[0];
 					Touch secondTouch = Touch.activeTouches[1];
@@ -260,8 +260,8 @@ namespace RiseAndSwine.Cameras
 			{
 				gameState = WPFMonoBehaviour.levelManager.gameState;
 			}
-			currentPos = transform.position;
-			currentFOV = m_camera.orthographicSize;
+			m_currentPosition = transform.position;
+			m_currentFov = m_camera.orthographicSize;
 			switch (gameState)
 			{
 				case LevelManager.GameState.Building:
@@ -270,14 +270,14 @@ namespace RiseAndSwine.Cameras
 						StopTransitionToPreview();
 					}
 					m_state = IngameCamera.CameraState.Building;
-					UpdateGameCamera(ref currentPos, ref currentFOV);
+					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
 					break;
 				case LevelManager.GameState.Preview:
-					currentPos = m_cameraPreview.ControlPoints[0].position;
-					currentFOV = m_cameraPreview.ControlPoints[0].zoom;
+					m_currentPosition = m_cameraPreview.ControlPoints[0].position;
+					m_currentFov = m_cameraPreview.ControlPoints[0].Zoom;
 					break;
 				case LevelManager.GameState.PreviewMoving:
-					m_cameraPreview.UpdateCameraPreview(ref currentPos, ref currentFOV);
+					m_cameraPreview.UpdateCameraPreview(ref m_currentPosition, ref m_currentFov);
 					if (m_cameraPreview.Done)
 					{
 						WPFMonoBehaviour.levelManager.CameraPreviewDone();
@@ -289,11 +289,11 @@ namespace RiseAndSwine.Cameras
 						m_state = IngameCamera.CameraState.Preview;
 						m_previewModeCoroutine = StartCoroutine(EnablePreviewMode());
 					}
-					UpdateGameCamera(ref currentPos, ref currentFOV);
+					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
 					break;
 				case LevelManager.GameState.PreviewWhileRunning:
 					m_state = IngameCamera.CameraState.Preview;
-					UpdateGameCamera(ref currentPos, ref currentFOV);
+					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
 					break;
 				case LevelManager.GameState.Running:
 					if (!WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget || GameTime.DeltaTime == 0f)
@@ -306,16 +306,16 @@ namespace RiseAndSwine.Cameras
 						m_freeCameraMode = false;
 						m_autoZoomAmount = 0f;
 						m_autoZoomEnabled = true;
-						panPosition = Vector3.zero;
+						m_panPosition = Vector3.zero;
 						m_mouseZoomDelta = 0f;
 						m_birdsCache = null;
 					}
-					UpdateGameCamera(ref currentPos, ref currentFOV);
-					currentFOV = Mathf.Clamp(currentFOV, 2f, 20f);
+					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
+					m_currentFov = Mathf.Clamp(m_currentFov, 2f, 20f);
 					break;
 				case LevelManager.GameState.Completed:
-					UpdateGameCamera(ref currentPos, ref currentFOV);
-					currentFOV = Mathf.Clamp(currentFOV, 2f, 20f);
+					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
+					m_currentFov = Mathf.Clamp(m_currentFov, 2f, 20f);
 					break;
 				case LevelManager.GameState.ShowingUnlockedParts:
 					if (m_state != IngameCamera.CameraState.Building)
@@ -323,15 +323,15 @@ namespace RiseAndSwine.Cameras
 						StopTransitionToPreview();
 					}
 					m_state = IngameCamera.CameraState.Building;
-					UpdateGameCamera(ref currentPos, ref currentFOV);
+					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
 					break;
 			}
-			EnforceCameraLimits(ref currentPos, ref currentFOV);
-			if (!float.IsNaN(currentPos.x) && !float.IsNaN(currentPos.y) && !float.IsNaN(currentPos.z))
+			EnforceCameraLimits(ref m_currentPosition, ref m_currentFov);
+			if (!float.IsNaN(m_currentPosition.x) && !float.IsNaN(m_currentPosition.y) && !float.IsNaN(m_currentPosition.z))
 			{
-				transform.position = currentPos;
+				transform.position = m_currentPosition;
 			}
-			m_camera.orthographicSize = currentFOV;
+			m_camera.orthographicSize = m_currentFov;
 		}
 
 		private void UpdateGameCamera(ref Vector3 currentPos, ref float currentFOV)
@@ -390,7 +390,7 @@ namespace RiseAndSwine.Cameras
 				for (int birdIndex = 0; birdIndex < m_birdsCache.Length; birdIndex++)
 				{
 					GameObject bird = m_birdsCache[birdIndex];
-					if (bird.GetComponent<Bird>().IsDisturbed() && ((Mathf.Abs(bird.transform.position.y - currentPos.y) < 20f && Mathf.Abs(bird.transform.position.x - currentPos.x) < 20f * (float)Screen.width / (float)Screen.height) || bird.GetComponent<Bird>().IsAttacking()))
+					if (bird.GetComponent<Bird>().IsDisturbed() && ((Mathf.Abs(bird.transform.position.y - m_currentPosition.y) < 20f && Mathf.Abs(bird.transform.position.x - m_currentPosition.x) < 20f * (float)Screen.width / (float)Screen.height) || bird.GetComponent<Bird>().IsAttacking()))
 					{
 						Vector3 birdPosition = bird.transform.position;
 						Vector2 birdMin = new Vector2(birdPosition.x - 8f, birdPosition.y - 2f);
@@ -480,7 +480,7 @@ namespace RiseAndSwine.Cameras
 			float verticalOffset = (currentPos.y - targetPosition.y) / currentFOV;
 			if ((Mathf.Abs(horizontalOffset) > 1f || Mathf.Abs(verticalOffset) > 1f) && !m_returningToDefaultPosition)
 			{
-				if (isPanning || zoomDelta != 0f || trackpadPanned)
+				if (m_isPanning || zoomDelta != 0f || trackpadPanned)
 				{
 					m_freeCameraMode = true;
 				}
@@ -498,10 +498,10 @@ namespace RiseAndSwine.Cameras
 			}
 			else
 			{
-				followDelta = targetPosition + Vector3.ClampMagnitude(CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - panPosition);
+				followDelta = targetPosition + Vector3.ClampMagnitude(CameraTargetBody(WPFMonoBehaviour.levelManager.ContraptionRunning.m_cameraTarget).linearVelocity * 1.5f, 20f) - (currentPos - m_panPosition);
 			}
 			currentPos += followDelta * GameTime.DeltaTime;
-			if (isPanning || m_panningSpeed > 10f || trackpadPanned)
+			if (m_isPanning || m_panningSpeed > 10f || trackpadPanned)
 			{
 				Vector3 panDelta = GetPanDelta();
 				if (trackpadPanned)
@@ -509,7 +509,7 @@ namespace RiseAndSwine.Cameras
 					panDelta += trackpadPanDelta;
 					m_panningSpeed = 0f;
 				}
-				else if (!isPanning)
+				else if (!m_isPanning)
 				{
 					panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
 					m_panningSpeed *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
@@ -520,7 +520,7 @@ namespace RiseAndSwine.Cameras
 				EnforceCameraLimits(ref clampedPosition, ref currentFOV);
 				Vector3 limitCorrection = clampedPosition - (currentPos + panDelta);
 				panDelta += limitCorrection;
-				panPosition += panDelta;
+				m_panPosition += panDelta;
 				currentPos += panDelta;
 			}
 			if (zoomDelta != 0f)
@@ -537,7 +537,7 @@ namespace RiseAndSwine.Cameras
 				Vector3 zoomedPosition = currentPos;
 				EnforceCameraLimits(ref zoomedPosition, ref currentFOV);
 				Vector3 zoomLimitCorrection = zoomedPosition - currentPos;
-				panPosition += zoomLimitCorrection;
+				m_panPosition += zoomLimitCorrection;
 				float appliedZoomDelta = currentFOV - previousFov;
 				if (appliedZoomDelta < 0f)
 				{
@@ -548,7 +548,7 @@ namespace RiseAndSwine.Cameras
 					EnforceCameraLimits(ref zoomedAndClampedPosition, ref currentFOV);
 					Vector3 zoomPanCorrection = zoomedAndClampedPosition - (currentPos + zoomPan);
 					zoomPan += zoomPanCorrection;
-					panPosition += zoomPan;
+					m_panPosition += zoomPan;
 					currentPos += zoomPan;
 				}
 			}
@@ -571,13 +571,13 @@ namespace RiseAndSwine.Cameras
 					m_freeCameraMode = false;
 				}
 				m_autoZoomEnabled = true;
-				Vector3 unpannedPosition = currentPos - panPosition;
+				Vector3 unpannedPosition = currentPos - m_panPosition;
 				EnforceCameraLimits(ref unpannedPosition, ref currentFOV);
 				if (m_returnToCenterSpeed < 200f)
 				{
 					m_returnToCenterSpeed += 100f * Time.deltaTime;
 				}
-				Vector3 panDirection = -panPosition;
+				Vector3 panDirection = -m_panPosition;
 				if (panDirection.sqrMagnitude > 1f)
 				{
 					panDirection = panDirection.normalized;
@@ -587,7 +587,7 @@ namespace RiseAndSwine.Cameras
 				EnforceCameraLimits(ref returnedPosition, ref currentFOV);
 				Vector3 returnCorrection = returnedPosition - (currentPos + returnStep);
 				returnStep += returnCorrection;
-				panPosition += returnStep;
+				m_panPosition += returnStep;
 				currentPos += returnStep;
 				if (Vector3.Distance(currentPos, unpannedPosition) < 0.01f && Mathf.Abs(m_cameraMinZoom - currentFOV) < 0.01f)
 				{
@@ -600,7 +600,7 @@ namespace RiseAndSwine.Cameras
 					currentFOV += 0.2f * m_returnToCenterSpeed * returnZoomDelta * Time.deltaTime;
 				}
 			}
-			else if (!isPanning && zoomDelta == 0f && !trackpadPanned)
+			else if (!m_isPanning && zoomDelta == 0f && !trackpadPanned)
 			{
 				m_returnToCenterTimer += Time.deltaTime;
 				if (m_returnToCenterTimer > 4f)
@@ -614,7 +614,7 @@ namespace RiseAndSwine.Cameras
 					{
 						m_returnToCenterSpeed += 40f * Time.deltaTime;
 					}
-					Vector3 panDirection = -panPosition;
+					Vector3 panDirection = -m_panPosition;
 					if (panDirection.sqrMagnitude > 1f)
 					{
 						panDirection = panDirection.normalized;
@@ -624,7 +624,7 @@ namespace RiseAndSwine.Cameras
 					EnforceCameraLimits(ref returnedPosition, ref currentFOV);
 					Vector3 returnCorrection = returnedPosition - (currentPos + returnStep);
 					returnStep += returnCorrection;
-					panPosition += returnStep;
+					m_panPosition += returnStep;
 					currentPos += returnStep;
 				}
 			}
@@ -646,7 +646,7 @@ namespace RiseAndSwine.Cameras
 				panDelta += trackpadPanDelta;
 				m_panningSpeed = 0f;
 			}
-			else if (!isPanning && m_panningSpeed > 10f)
+			else if (!m_isPanning && m_panningSpeed > 10f)
 			{
 				panDelta = Time.deltaTime * (m_panningSpeed - 10f) * m_panningVelocity.normalized;
 				m_panningSpeed *= FloatMath.Pow(0.925f, Time.deltaTime / 0.0166666675f);
@@ -669,7 +669,7 @@ namespace RiseAndSwine.Cameras
 					EnforceCameraLimits(ref zoomedPosition, ref currentFOV);
 					Vector3 zoomCorrection = zoomedPosition - (currentPos + zoomPan);
 					zoomPan += zoomCorrection;
-					panPosition += zoomPan;
+					m_panPosition += zoomPan;
 					currentPos += zoomPan;
 				}
 			}
@@ -682,7 +682,7 @@ namespace RiseAndSwine.Cameras
 
 		private Vector3 GetPanDelta()
 		{
-			if (!isPanning)
+			if (!m_isPanning)
 			{
 				return Vector3.zero;
 			}
@@ -905,7 +905,7 @@ namespace RiseAndSwine.Cameras
 			{
 				if (Touch.activeTouches.Count == 1)
 				{
-					if (!isPanning)
+					if (!m_isPanning)
 					{
 						if (!m_isStartingPan && Touch.activeTouches[0].phase == TouchPhase.Began && !GuiManager.GetPointer().onWidget)
 						{
@@ -915,7 +915,7 @@ namespace RiseAndSwine.Cameras
 						}
 						if (m_isStartingPan && Touch.activeTouches[0].touchId == m_panTouchFingerId && Vector3.Distance(Touch.activeTouches[0].screenPosition, m_panStartPosition) > DisplayMetrics.Scale(30f))
 						{
-							isPanning = true;
+							m_isPanning = true;
 							m_panningSpeed = 0f;
 						}
 					}
@@ -923,7 +923,7 @@ namespace RiseAndSwine.Cameras
 				else
 				{
 					m_isStartingPan = false;
-					isPanning = false;
+					m_isPanning = false;
 				}
 			}
 			else
@@ -938,14 +938,14 @@ namespace RiseAndSwine.Cameras
 				{
 					if (m_isStartingPan && Vector3.Distance(InputManager.MousePosition, m_panStartPosition) > DisplayMetrics.Scale(30f))
 					{
-						isPanning = true;
+						m_isPanning = true;
 						m_isStartingPan = false;
 						m_panningSpeed = 0f;
 					}
 				}
 				else
 				{
-					isPanning = false;
+					m_isPanning = false;
 					m_isStartingPan = false;
 				}
 			}
@@ -959,9 +959,9 @@ namespace RiseAndSwine.Cameras
 
 		private Camera m_camera;
 
-		private Vector3 currentPos;
+		private Vector3 m_currentPosition;
 
-		private Vector3 panPosition;
+		private Vector3 m_panPosition;
 
 		private bool m_freeCameraMode;
 
@@ -979,9 +979,9 @@ namespace RiseAndSwine.Cameras
 
 		private float m_zoomIntentTime = -10f;
 
-		private bool isPanning;
+		private bool m_isPanning;
 
-		private float currentFOV;
+		private float m_currentFov;
 
 		private float m_autoZoomAmount;
 

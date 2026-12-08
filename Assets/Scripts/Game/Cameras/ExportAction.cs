@@ -1,4 +1,5 @@
 ﻿using RiseAndSwine.Core;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Cameras
 {
@@ -12,6 +13,8 @@ namespace RiseAndSwine.Cameras
 		{
 		}
 
-		public bool forceEnd;
+		[FormerlySerializedAs("forceEnd")]
+		[LevelDataName("forceEnd")]
+		public bool m_forceEnd;
 	}
 }
