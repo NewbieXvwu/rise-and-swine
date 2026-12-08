@@ -737,6 +737,54 @@ checks:
   third-party assembly therefore needs this check changed, not the list
   regenerated.
 
+### 23. Serialized property paths
+
+`SerializedObject.FindProperty`, `SerializedProperty.FindPropertyRelative`
+and a comparison of `propertyPath` with a constant (`==`, `!=`, a `switch`
+on it) look a field up by its serialized name, which
+`[FormerlySerializedAs]` does not change: a rename compiles, and the call
+returns null until a Unity test happens to read it (12-09: #420 renamed
+`SpriteIconData.SpriteIcon.tag`, and `WorldTextLayoutTests` broke).
+`SerializedPropertyPaths.cs` compiles every C# file under `Assets` with
+`UNITY_EDITOR` and a stub of the Unity API the paths go through
+(`SerializedObject`, `SerializedProperty`, `GetComponent`, `Editor`,
+`[SerializeField]`), and checks each constant path (a literal, a constant,
+`nameof`; other arguments are 11's) in first-party code. A path resolves
+step by step, `Array.size` and `Array.data[i]` included, on what the call is
+known to point at:
+
+- a first-party type, from the object's static type (`new
+  SerializedObject(x)`, `GetComponent<T>()`, `GetComponent(typeof(T))`,
+  `GetComponent("T")`, `LoadAssetAtPath<T>`, a cast) or a custom editor's
+  `serializedObject` (`[CustomEditor(typeof(T))]`). Each step must be a field
+  Unity serializes (public or `[SerializeField]`/`[SerializeReference]`, not
+  static, const, readonly or `[NonSerialized]`; an auto-property's
+  `[field: SerializeField]` is `<Name>k__BackingField`), in the type, a base
+  class or, for an object, which may be of a derived class, a derived class;
+  the next step goes into that field's type, and an array's or a
+  `List<T>`'s element is `Array.data[i]` or `GetArrayElementAtIndex`. A
+  property found that way, a copy of it, a local assigned once from one and a
+  parameter every call in the code passes the same thing keep their type;
+- a Unity class, by name, when the project's YAML (prefabs, scenes, assets,
+  clips, materials and `ProjectSettings`) has objects of it: the keys Unity
+  writes for it there, merged and nested (built-in classes by their YAML
+  type, package scripts by `package-scripts.txt`; objects of first-party
+  scripts are left out, their fields are the code's). `unity-serialized-fields.txt`
+  adds the fields of a Unity class no asset shows any more;
+- nothing known (a parameter of mixed or no callers, a field, `Object`,
+  `Component`, an object found through reflection): each step must be a
+  serialized field name of some first-party type, a key Unity writes for some
+  object in the assets, or Unity's object header (`m_Script`, `m_Name` ...).
+
+An unresolved path is a problem whose message says to rename the path with
+the field and to prefer `nameof(Type.field)` where the field is visible. A
+path the check cannot resolve but that is right goes in
+`known-serialized-paths.txt` with a reason, keyed as `reflection-sites.txt`
+keys calls; a listed call that resolves or is gone is a problem, so the list
+only shrinks. Today it is empty: 119 of the 196 constant paths resolve on a
+first-party type, 26 on a Unity class and 51 only by name (tests that reach
+the game's types through reflection, helpers taking any `SerializedObject`).
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -744,6 +792,11 @@ checks:
   exists on the Unity type; never use this file to hide a stale data name.
   ObjectDeserializer's hand-written special cases are already exempt and do not
   belong here.
+- `known-serialized-paths.txt`: see 23. A path the check cannot resolve that
+  a reviewer found right, with the reason; it may only shrink.
+- `unity-serialized-fields.txt`: see 23. Fields of Unity classes that no
+  asset shows, copied from YAML Unity wrote (say where from); a line the
+  assets show again is redundant and fails.
 - `known-unresolved.txt`: data names that resolve to nothing today, with a
   reason. These are existing behaviour and often real bugs. Remove a line when
   the data or code is fixed. A new unresolved name fails.
