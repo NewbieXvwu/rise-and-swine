@@ -65,8 +65,8 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_tutorialBookPagePrefab` | field | 1 |
 | PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
 | PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
-| PointLightSource | `minColliderSize` | field | 1 |
-| PointLightSource | `size` | field | 5 |
+| PointLightSource | `minColliderSize` | [LevelDataName] field | 1 |
+| PointLightSource | `size` | [LevelDataName] field | 5 |
 | PositionSerializer | `childLocalPositions` | field | 1 |
 | PositionSerializer | `prefab` | field | 1 |
 | PositionSerializer | `prefabCache` | field | 1 |

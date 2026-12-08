@@ -75,7 +75,7 @@ Grouped by type: where each value went, how many records set it. BakedLevelLoade
 | LevelManager | `m_sandbox` | field | 1 |
 | PartCount | `m_partTypeCounts/count` | [LevelDataName] field | 1 |
 | PartCount | `m_partTypeCounts/type` | [LevelDataName] field | 1 |
-| PointLightSource | `size` | field | 7 |
+| PointLightSource | `size` | [LevelDataName] field | 7 |
 | PositionSerializer | `childLocalPositions` | field | 1 |
 | PositionSerializer | `prefab` | field | 1 |
 | PositionSerializer | `prefabCache` | field | 1 |

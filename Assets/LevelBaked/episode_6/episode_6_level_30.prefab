@@ -1404,7 +1404,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114966882487545794, guid: 4c95d54e8786c8a6459a701f01b83399, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 4
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -1912,7 +1912,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114652127109545854, guid: f31dfdd2196015a84885d0acbb045189, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 4
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2433,7 +2433,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114767158760483035, guid: 04a5bbd1e80d7d9541d98ac35412611f, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 4
       objectReference: {fileID: 0}
     m_RemovedComponents: []

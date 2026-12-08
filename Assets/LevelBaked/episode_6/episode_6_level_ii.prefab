@@ -2383,7 +2383,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114618607463415608, guid: 80503f5c765c81bb461fef9d3a03a446, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 1.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2655,11 +2655,11 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114091221771691637, guid: 2f4f18395cff68b4461eb376cba24da9, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 114091221771691637, guid: 2f4f18395cff68b4461eb376cba24da9, type: 3}
-      propertyPath: minColliderSize
+      propertyPath: m_minColliderSize
       value: 4
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -2931,7 +2931,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114618607463415608, guid: 80503f5c765c81bb461fef9d3a03a446, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 1.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -3002,7 +3002,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114310877305818555, guid: 7585bc5a17a021a34162c52cc7e222d6, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -3073,7 +3073,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 114652127109545854, guid: f31dfdd2196015a84885d0acbb045189, type: 3}
-      propertyPath: size
+      propertyPath: m_size
       value: 8.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
