@@ -311,7 +311,10 @@ namespace RiseAndSwine.TestSupport
 				else
 				{
 					Button button = closeButton.GetComponentInChildren<Button>(true);
-					Require(button != null && button.MethodToCall != null && button.MethodToCall.MethodToInvoke == nameof(LootCrateOpenDialog.Close), "The close button does not call Close.");
+					// The prefab's close button calls Close through its press
+					// action; read the call from the action's IL.
+					PressActionDispatch.Call closeCall = button != null && button.Action != null ? PressActionDispatch.Resolve(button.Action, out string _) : null;
+					Require(closeCall != null && ReferenceEquals(closeCall.Target, dialog) && closeCall.Method.Name == nameof(LootCrateOpenDialog.Close), "The close button does not call the dialog's Close.");
 					yield return WaitFor(() => Tap(button, button.GetComponent<Collider>()), "a raycast hit on the close button", 10f);
 				}
 				yield return WaitFor(() => !LootCrateOpenDialog.DialogOpen && !dialog.gameObject.activeSelf, "the dialog to close", 15f);

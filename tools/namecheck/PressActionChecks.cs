@@ -104,7 +104,12 @@ internal sealed class PressActionChecks
 		return checks;
 	}
 
-	/// <summary>The Kind members and numbers of every action, for the press-actions snapshot.</summary>
+	/// <summary>
+	/// The Kind members and numbers of every action, and the members and
+	/// numbers of every other enum an action serializes (an argument such as
+	/// CrossPromotionOverlayAction.m_linkType, a URLManager.LinkType), for the
+	/// press-actions snapshot: prefabs and scenes store both as numbers.
+	/// </summary>
 	public static IEnumerable<(string Name, string Path, int Line)> KindSnapshot(CodeModel model)
 	{
 		var bases = model.AllSimpleName(BaseName).Where(t => t.Kind == ModelTypeKind.Class).ToList();
@@ -114,13 +119,23 @@ internal sealed class PressActionChecks
 		}
 		foreach (var type in model.Types.Where(t => model.BaseChain(t).Contains(bases[0])))
 		{
-			if (type.NestedTypes.FirstOrDefault(t => t.SimpleName == KindName && t.IsEnum) is not { } kind)
+			if (type.NestedTypes.FirstOrDefault(t => t.SimpleName == KindName && t.IsEnum) is { } kind)
 			{
-				continue;
+				foreach (var (member, value) in model.EnumValues(kind, new List<string>()) ?? Array.Empty<(ModelEnumMember, BigInteger)>())
+				{
+					yield return ($"{type.NameWithoutNamespace}.{KindName} {member.Name} = {value}", kind.FilePath, member.Line);
+				}
 			}
-			foreach (var (member, value) in model.EnumValues(kind, new List<string>()) ?? Array.Empty<(ModelEnumMember, BigInteger)>())
+			foreach (var field in type.Fields.Where(f => f.Name != KindField && f.IsSerializedField && !f.IsStatic))
 			{
-				yield return ($"{type.NameWithoutNamespace}.{KindName} {member.Name} = {value}", kind.FilePath, member.Line);
+				if (model.ResolveTypeName(field.TypeName, type) is not { IsEnum: true } argument)
+				{
+					continue;
+				}
+				foreach (var (member, value) in model.EnumValues(argument, new List<string>()) ?? Array.Empty<(ModelEnumMember, BigInteger)>())
+				{
+					yield return ($"{type.NameWithoutNamespace}.{field.Name} {argument.NameWithoutNamespace.Replace('+', '.')} {member.Name} = {value}", argument.FilePath, member.Line);
+				}
 			}
 		}
 	}

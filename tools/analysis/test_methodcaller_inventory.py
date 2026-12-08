@@ -772,5 +772,116 @@ class ArgumentOrderTests(unittest.TestCase):
         self.assertTrue(any("stored parameter 0 was saved for 'second'; Pair's parameter 0 is 'first'" in problem for problem in problems), problems)
 
 
+
+# A method with an enum parameter, as CrossPromotionOverlay.OpenUrl takes a
+# URLManager.LinkType, and an action that passes a field of a nested type.
+LINK_TARGET = """
+using UnityEngine;
+
+namespace RiseAndSwine.Online
+{
+    public class Links
+    {
+        public enum LinkType
+        {
+            Youtube,
+            Facebook,
+            Skipped = 1 << 3,
+            Twitter = 7,
+            Weibo,
+        }
+    }
+
+    public class LinkTarget : MonoBehaviour
+    {
+        public void OpenUrl(Links.LinkType linkType)
+        {
+        }
+    }
+}
+"""
+
+
+LINK_ACTION = """
+using UnityEngine;
+
+namespace RiseAndSwine.Online
+{
+    public sealed class LinkTargetAction : PressAction
+    {
+        [SerializeField]
+        private LinkTarget m_target;
+
+        [SerializeField]
+        private Links.LinkType m_linkType;
+
+        public override void Invoke()
+        {
+            m_target.OpenUrl(m_linkType);
+        }
+    }
+}
+"""
+
+
+LINK_YAML = """
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  methodToCall:
+    m_parameters:
+    - typeName: RiseAndSwine.Online.Links+LinkType
+      name: linkType
+      stringValue: STORED
+      intValue: 0
+      boolValue: 0
+--- !u!114 &2
+MonoBehaviour:
+  m_linkType: WRITTEN
+"""
+
+
+class EnumArgumentTests(unittest.TestCase):
+    """An enum argument is Enum.Parse of the stored text, written as a number."""
+
+    def problems(self, stored, written, manifest):
+        with tempfile.TemporaryDirectory() as root:
+            scripts = os.path.join(root, "Assets", "Scripts")
+            write(os.path.join(scripts, "PressAction.cs"), PRESS_ACTION)
+            write(os.path.join(scripts, "LinkTarget.cs"), LINK_TARGET)
+            write(os.path.join(scripts, "LinkTargetAction.cs"), LINK_ACTION)
+            code = csharp_index.CodeIndex(root, ["Assets/Scripts/" + name for name in ("PressAction.cs", "LinkTarget.cs", "LinkTargetAction.cs")])
+            action_info = next(info for info in methodcaller_inventory.press_actions(code) if info.declaration.simple == "LinkTargetAction")
+            self.assertEqual("Links.LinkType", action_info.field_types.get("m_linkType"))
+            documents = unity_yaml.parse_text(LINK_YAML.replace("STORED", stored).replace("WRITTEN", written))
+            return methodcaller_inventory._argument_problems(
+                code, action_info, "LinkTarget", "OpenUrl", documents[0].child("methodToCall"), documents[1], manifest, ["m_linkType"],
+            )
+
+    def test_a_stored_number_passes(self):
+        self.assertEqual([], self.problems("18", "18", ["18"]))
+
+    def test_a_stored_member_name_is_read_as_its_number(self):
+        self.assertEqual([], self.problems("Facebook", "1", ["1"]))
+        self.assertEqual([], self.problems("Weibo", "8", ["8"]))
+
+    def test_a_member_after_a_computed_value_is_not_guessed(self):
+        problems = self.problems("Skipped", "8", ["8"])
+        self.assertTrue(any("which Enum.Parse cannot read" in problem for problem in problems), problems)
+
+    def test_another_number_in_the_action_fails(self):
+        problems = self.problems("18", "17", ["18"])
+        self.assertTrue(any("m_linkType is '17'; OpenUrl's parameter 0 was '18' at base" in problem for problem in problems), problems)
+
+    def test_text_that_enum_parse_rejects_fails(self):
+        problems = self.problems("Nowhere", "0", ["0"])
+        self.assertTrue(any("stored parameter 0 of OpenUrl is 'Nowhere', which Enum.Parse cannot read" in problem for problem in problems), problems)
+
+    def test_a_manifest_that_disagrees_fails(self):
+        problems = self.problems("18", "18", ["CrossPromoStarWars2"])
+        self.assertTrue(any("the manifest says arguments ['CrossPromoStarWars2']" in problem for problem in problems), problems)
+
+
 if __name__ == "__main__":
     unittest.main()

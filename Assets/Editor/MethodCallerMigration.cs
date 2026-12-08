@@ -161,6 +161,38 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Prefab/SeasonEndDialog.prefab",
 				"Assets/Scene/Scenes/UI/CakeRaceMenu.unity",
 			},
+			// The reward screens, the cross promotion overlay, the tutorial
+			// book and the cutscenes: the loot crate opening, pig rescue and
+			// slot unlock dialogs, and each cutscene's continue button, which
+			// the cutscene scenes hold as their own objects. The first enum
+			// argument (CrossPromotionOverlay.OpenUrl's URLManager.LinkType,
+			// stored as text that Enum.Parse read). The slot unlock dialog's
+			// Close hides TextDialog's with new. No code gives these buttons
+			// their actions at run time.
+			new[]
+			{
+				"Assets/Prefab/CrossPromotionOverlay.prefab",
+				"Assets/Prefab/LootCratePopup.prefab",
+				"Assets/Prefab/RewardPopup.prefab",
+				"Assets/Prefab/TutorialBook.prefab",
+				"Assets/Prefab/UnlockLootCrateSlot.prefab",
+				"Assets/Scene/Scenes/Cutscenes/CakeRaceIntro.unity",
+				"Assets/Scene/Scenes/Cutscenes/DailyChallenge.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode1_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode1_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2a_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode2a_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode3_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode3_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode5_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode5_Mid.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode5_Start.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode6_End.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode6_Mid.unity",
+				"Assets/Scene/Scenes/Cutscenes/Episode6_Start.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -279,6 +311,18 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<DailyChallengeDialog, DailyChallengeDialogAction>(nameof(DailyChallengeDialog.OpenLootCrateShop), DailyChallengeDialogAction.Kind.OpenLootCrateShop),
 			Mapping.Of<DailyChallengeRevealAd, DailyChallengeRevealAdAction>(nameof(DailyChallengeRevealAd.WatchAd)),
 			Mapping.Of<CheatsToggle, CheatsToggleAction>(nameof(CheatsToggle.Toggle)),
+			Mapping.Of<CrossPromotionOverlay, CrossPromotionOverlayAction>(nameof(CrossPromotionOverlay.OpenUrl), CrossPromotionOverlayAction.Kind.OpenUrl, "m_linkType"),
+			Mapping.Of<CrossPromotionOverlay, CrossPromotionOverlayAction>(nameof(CrossPromotionOverlay.CloseDialog), CrossPromotionOverlayAction.Kind.CloseDialog),
+			Mapping.Of<TutorialBook, TutorialBookAction>(nameof(TutorialBook.TurnPageLeft), TutorialBookAction.Kind.TurnPageLeft),
+			Mapping.Of<TutorialBook, TutorialBookAction>(nameof(TutorialBook.TurnPageRight), TutorialBookAction.Kind.TurnPageRight),
+			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.Close), UnlockLootCrateSlotDialogAction.Kind.Close),
+			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.StartUnlockingNow), UnlockLootCrateSlotDialogAction.Kind.StartUnlockingNow),
+			Mapping.Of<LootCrateOpenDialog, LootCrateOpenDialogAction>(nameof(LootCrateOpenDialog.Close)),
+			Mapping.Of<RewardPigRescuePopup, RewardPigRescuePopupAction>(nameof(RewardPigRescuePopup.ClaimReward)),
+			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.Continue), ComicPlayerAction.Kind.Continue),
+			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.ShowConfirmationPopup), ComicPlayerAction.Kind.ShowConfirmationPopup),
+			Mapping.Of<ComicPlayer, ComicPlayerAction>(nameof(ComicPlayer.CrossPromoLink), ComicPlayerAction.Kind.CrossPromoLink),
+			Mapping.Of<Cutscene, CutsceneAction>(nameof(Cutscene.Continue)),
 		};
 
 		private sealed class Mapping
@@ -329,7 +373,7 @@ namespace RiseAndSwine.EditorTools
 			// before it calls anything, so it is emptied and gets no action.
 			public Mapping Mapping;
 			public Component Target;
-			// What PrepareCall would pass: one string, int or bool per
+			// What PrepareCall would pass: one string, int, bool or enum per
 			// parameter of the method, for the fields Mapping.Arguments names.
 			public object[] Arguments = Array.Empty<object>();
 		}
@@ -360,7 +404,7 @@ namespace RiseAndSwine.EditorTools
 			// The Kind value, or -1 for an action without a Kind.
 			public int Kind;
 			// The effective arguments written to the action's fields, as text
-			// (bools as true/false), in parameter order.
+			// (bools as true/false, enums as their number), in parameter order.
 			public List<string> Arguments = new List<string>();
 			// The action's fields they were written to, in the same order:
 			// --verify compares it with the order Invoke passes them, which
@@ -907,8 +951,10 @@ namespace RiseAndSwine.EditorTools
 		// entry is a new Parameter (empty string, 0, false), and the entries
 		// beyond the parameters are dropped. A stored entry of another type
 		// would pass whatever its other value field holds; no site does that,
-		// so it is refused rather than reproduced. Enum parameters come with
-		// the batch that first has one (URLManager.LinkType).
+		// so it is refused rather than reproduced. An enum value is the stored
+		// text through Enum.Parse, as CreateParameterObjects reads it (a
+		// number or a member name); text that Enum.Parse rejects, an empty
+		// one included, made the old call throw, so it is refused too.
 		private static object[] EffectiveArguments(MethodInfo method, SerializedProperty stored, out string error)
 		{
 			ParameterInfo[] parameters = method.GetParameters();
@@ -916,13 +962,18 @@ namespace RiseAndSwine.EditorTools
 			for (int i = 0; i < parameters.Length; i++)
 			{
 				Type type = parameters[i].ParameterType;
-				if (type != typeof(string) && type != typeof(int) && type != typeof(bool))
+				if (type != typeof(string) && type != typeof(int) && type != typeof(bool) && !type.IsEnum)
 				{
-					error = "parameter " + i + " is a " + type.FullName + "; only string, int and bool parameters are migrated so far";
+					error = "parameter " + i + " is a " + type.FullName + "; only string, int, bool and enum parameters are migrated so far";
 					return null;
 				}
 				if (i >= stored.arraySize)
 				{
+					if (type.IsEnum)
+					{
+						error = "parameter " + i + " is a " + type.FullName + " with no stored entry; Enum.Parse of an empty text throws";
+						return null;
+					}
 					values[i] = type == typeof(string) ? string.Empty : type == typeof(int) ? (object)0 : false;
 					continue;
 				}
@@ -932,6 +983,25 @@ namespace RiseAndSwine.EditorTools
 				{
 					error = "stored parameter " + i + " is a " + typeName + ", the method takes a " + type.FullName;
 					return null;
+				}
+				if (type.IsEnum)
+				{
+					string text = entry.FindPropertyRelative("stringValue").stringValue;
+					try
+					{
+						values[i] = Enum.Parse(type, text);
+					}
+					catch (ArgumentException)
+					{
+						error = "stored parameter " + i + " is \"" + text + "\", which Enum.Parse cannot read as a " + type.FullName;
+						return null;
+					}
+					if (Enum.GetUnderlyingType(type) != typeof(int))
+					{
+						error = "parameter " + i + " is a " + type.FullName + ", whose underlying type is not int";
+						return null;
+					}
+					continue;
 				}
 				values[i] = type == typeof(string) ? entry.FindPropertyRelative("stringValue").stringValue
 					: type == typeof(int) ? (object)entry.FindPropertyRelative("intValue").intValue
@@ -1086,6 +1156,10 @@ namespace RiseAndSwine.EditorTools
 							case bool on:
 								argument.boolValue = on;
 								break;
+							case Enum value:
+								// Unity stores an enum field as its number.
+								argument.intValue = Convert.ToInt32(value);
+								break;
 							default:
 								throw new InvalidOperationException(site.Asset + " " + site.OwnerPath + ": cannot write argument " + i);
 						}
@@ -1126,10 +1200,25 @@ namespace RiseAndSwine.EditorTools
 				entry.ActionFileId = LocalFileId(action);
 				entry.TargetFileId = LocalFileId(site.Target);
 				entry.Kind = site.Mapping.Kind ?? -1;
-				entry.Arguments = site.Arguments.Select(value => value is bool on ? (on ? "true" : "false") : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+				entry.Arguments = site.Arguments.Select(ManifestValue).ToList();
 				entry.ArgumentFields = site.Mapping.Arguments.ToList();
 			}
 			return entry;
+		}
+
+		// An argument as the manifest writes it: bools as true/false, an enum
+		// as its number, which is what the action's YAML stores.
+		private static string ManifestValue(object value)
+		{
+			if (value is bool on)
+			{
+				return on ? "true" : "false";
+			}
+			if (value is Enum)
+			{
+				value = Convert.ToInt32(value);
+			}
+			return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
 		}
 
 		private static SerializedProperty Required(SerializedProperty property, SerializedObject serialized, Site site)
