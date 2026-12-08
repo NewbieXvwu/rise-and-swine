@@ -9,7 +9,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 |---|---|
 | `first_party_files.py` | Lists the tracked C# the passes may touch. `--excluded` lists the rest with the reason: vendored code, as marked in `/.editorconfig`, and generated files. |
 | `run_format.py` | Builds a temporary SDK project per Unity assembly from the Bee compiler response files and runs `dotnet format` on it with `--include` set to the first-party files. |
-| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly. `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
+| `SourceProof/` | `tokens`: compares two checkouts token by token. `il`: compares two builds of an assembly (`--split-names`: a build of the H4d assembly split, one assembly against its parts, see `IlSplit.cs`). `generated`, `symbols`: helpers for the scripts. `self-test`: runs both proofs on cases they must accept or reject (CI runs it). |
 | `DelegateRewrite/` | The H1.4 rewrite: `x = (T)Delegate.Combine(x, h);` → `x += h;` (Remove: `-=`) where the semantic model shows the IL is the same; lists every site it leaves and why. `--self-test` (CI runs it). |
 | `RenameLocals/` | H2: renames local variables from a mapping file with the semantic model, refusing anything unsafe; `list` writes a mapping to start from. `--self-test` (CI runs it). See "Renaming locals (H2)". |
 | `SourceProof paths` | H4: compares what one method does on every path in two builds, for control-flow rewrites whose IL differs. Evidence for the reviewer, not a proof. See "Control-flow rewrites (H4)". |
@@ -19,7 +19,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code

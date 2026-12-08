@@ -196,6 +196,7 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += SplitCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
@@ -783,12 +784,136 @@ internal static class SelfTest
 		}
 	}
 
-	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references, bool unsafeCode = false)
+	// --split-names (IlSplit): a base that compiles Game and Desktop code into
+	// one assembly (Client) is the same as a head that compiles them into two
+	// (Game, Desktop), with Unity's MonoScript tables, factory registrations
+	// and the compiler's private data merged over the parts, and another
+	// assembly (User) the same when only its references' scopes and the listed
+	// strings change. Anything else is a difference.
+	private static int SplitCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var engine = Compile(directory, "Engine",
+				"namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(System.RuntimeTypeHandle t, string key, System.IntPtr f, bool b) { } } }",
+				runtime);
+			var references = runtime.Append(engine).ToList();
+			var names = new[] { "Client", "Game", "Desktop" };
+			var failures = 0;
+
+			const string game = "namespace Game { public class Widget { public static readonly byte[] Bytes = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }; public int Size() => Bytes.Length; } }\n";
+			string Desktop(string body = "w.Size() + Bytes.Length") =>
+				$"namespace Desk {{ public class Capture {{ public static readonly byte[] Bytes = {{ 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 1, 2 }}; public int Run(Game.Widget w) => {body}; }} }}\n";
+			// Unity's generated classes for an assembly: the MonoScript table of
+			// its files ("path|namespace|Name") and a factory registration per
+			// type, in chunks of one, or called from Register itself as the
+			// generator does for an assembly with few types.
+			string Generated(string assembly, (string Path, string Ns, string Name)[] files, string? key = null, bool chunked = true)
+			{
+				var prefix = assembly.Replace('.', '_') + "____";
+				var paths = new List<byte>();
+				var types = new List<byte>();
+				foreach (var (path, ns, name) in files)
+				{
+					var text = Encoding.UTF8.GetBytes("\\tmp\\tree\\" + path.Replace('/', '\\'));
+					paths.AddRange(BitConverter.GetBytes(1).Reverse());
+					paths.AddRange(BitConverter.GetBytes(text.Length).Reverse());
+					paths.AddRange(text);
+					var entry = Encoding.UTF8.GetBytes(ns + "|" + name);
+					types.AddRange(new byte[4]);
+					types.Add((byte)entry.Length);
+					types.AddRange(entry);
+				}
+				var registrations = files.Select((f, i) =>
+					$"private static object F{i}() => new {f.Ns}.{f.Name}();\n"
+					+ $"private static void R{i}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({f.Ns}.{f.Name}).TypeHandle, \"{key ?? prefix + f.Ns + "__" + f.Name}\", (System.IntPtr)(delegate*<object>)&F{i}, false);\n"
+					+ (chunked ? $"private static void Register_{i}() {{ R{i}(); }}\n" : ""));
+				return $$"""
+					[System.Runtime.CompilerServices.CompilerGenerated]
+					internal class UnitySourceGeneratedAssemblyMonoScriptTypes_v1
+					{
+						private struct MonoScriptData { public byte[] FilePathsData; public byte[] TypesData; public int TotalTypes; public int TotalFiles; public bool IsEditorOnly; }
+						private static MonoScriptData Get()
+						{
+							MonoScriptData result = default;
+							result.FilePathsData = new byte[] { {{string.Join(", ", paths)}} };
+							result.TypesData = new byte[] { {{string.Join(", ", types)}} };
+							result.TotalFiles = {{files.Length}};
+							result.TotalTypes = {{files.Length}};
+							result.IsEditorOnly = false;
+							return result;
+						}
+					}
+					[System.Runtime.CompilerServices.CompilerGenerated]
+					internal static unsafe class {{assembly.Replace('.', '_')}}__SFR
+					{
+						{{string.Concat(registrations)}}
+						internal static void Register() { {{string.Concat(files.Select((_, i) => chunked ? $"Register_{i}(); " : $"R{i}(); "))}} }
+					}
+					""";
+			}
+			var widgetFile = ("Assets/Scripts/Game/Widget.cs", "Game", "Widget");
+			var captureFile = ("Assets/Scripts/Desktop/Capture.cs", "Desk", "Capture");
+			const string user = "public class Probe { public object Find() => System.Type.GetType(\"Game.Widget, ASSEMBLY\"); public string Label() => \"LABEL\"; public int Use(Game.Widget w) => w.Size(); }\n";
+			var migration = new IlSplit.StringMigration("User", "Probe::Find", "Game.Widget, Client", "Game.Widget, Game");
+
+			string? Prove(string name, string clientExtra = "", string gameExtra = "", string desktopBody = "w.Size() + Bytes.Length", string desktopExtra = "",
+				string? gameKey = null, string userAssembly = "Game", string userLabel = "x", IlSplit.StringMigration[]? strings = null)
+			{
+				var folder = Path.Combine(directory, name);
+				var before = Path.Combine(folder, "base");
+				var after = Path.Combine(folder, "head");
+				Directory.CreateDirectory(before);
+				Directory.CreateDirectory(after);
+				var client = Compile(before, "Client", game + Desktop() + clientExtra + Generated("Client", new[] { widgetFile, captureFile }), references, unsafeCode: true, optimize: true);
+				Compile(before, "User", user.Replace("ASSEMBLY", "Client").Replace("LABEL", "x"), references.Append(client).ToList(), optimize: true);
+				var gamePart = Compile(after, "Game", game + gameExtra + Generated("Game", new[] { widgetFile }, gameKey), references, unsafeCode: true, optimize: true);
+				Compile(after, "Desktop", Desktop(desktopBody) + desktopExtra + Generated("Desktop", new[] { captureFile }, chunked: false), references.Append(gamePart).ToList(), unsafeCode: true, optimize: true);
+				Compile(after, "User", user.Replace("ASSEMBLY", userAssembly).Replace("LABEL", userLabel), references.Append(gamePart).ToList(), optimize: true);
+				var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
+				var list = strings ?? new[] { migration };
+				var split = IlSplit.Prove(Path.Combine(before, "Client.dll"), new[] { Path.Combine(after, "Game.dll"), Path.Combine(after, "Desktop.dll") },
+					names, list, atMost: false, search.Append(before).ToList());
+				var other = IlSplit.Prove(Path.Combine(before, "User.dll"), new[] { Path.Combine(after, "User.dll") }, names, list, atMost: false,
+					search.Append(after).ToList());
+				return IlSplit.Difference(split.Problems, split.Base, split.Head) ?? IlSplit.Difference(other.Problems, other.Base, other.Head);
+			}
+			void Check(string name, string? difference, bool same)
+			{
+				var ok = same ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (split): {name}: {difference?.Replace("\n", " ") ?? "identical"}");
+				failures += ok ? 0 : 1;
+			}
+
+			Check("one assembly split in two, with its tables, registrations and private data merged, and a listed string", Prove("same"), same: true);
+			Check("a listed string the head left as it was", Prove("unmigrated", userAssembly: "Client"), same: false);
+			Check("a listed string that is not there", Prove("absent", strings: new[] { migration with { Member = "Probe::Label" } }), same: false);
+			Check("another string changed", Prove("other-string", userLabel: "y"), same: false);
+			Check("a body changed in a part", Prove("body", desktopBody: "w.Size() - Bytes.Length"), same: false);
+			Check("a type in two parts", Prove("twice", clientExtra: "namespace Shared { public class Dup { } }\n",
+				gameExtra: "namespace Shared { public class Dup { } }\n", desktopExtra: "namespace Shared { public class Dup { } }\n"), same: false);
+			Check("a type left out of the parts", Prove("missing", clientExtra: "namespace Desk { public class Extra { } }\n"), same: false);
+			Check("a factory key for another type", Prove("key", gameKey: "Game____Game__Other"), same: false);
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references, bool unsafeCode = false,
+		bool optimize = false)
 	{
 		var compilation = CSharpCompilation.Create(name,
 			new[] { CSharpSyntaxTree.ParseText(source) },
 			references,
-			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true, allowUnsafe: unsafeCode));
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true, allowUnsafe: unsafeCode,
+				optimizationLevel: optimize ? OptimizationLevel.Release : OptimizationLevel.Debug));
 		var path = Path.Combine(directory, name + ".dll");
 		var result = compilation.Emit(path);
 		if (!result.Success)
