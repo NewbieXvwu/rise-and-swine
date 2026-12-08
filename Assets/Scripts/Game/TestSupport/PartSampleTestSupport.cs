@@ -19,7 +19,9 @@ using RiseAndSwine.Menus;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
+using RiseAndSwine.SpineBake;
 using RiseAndSwine.Store;
+using RiseAndSwine.Ui;
 using UnityEditor;
 using UnityEngine;
 
@@ -67,6 +69,30 @@ namespace RiseAndSwine.TestSupport
 		private const int LevelRopesUnlocked = 5;
 		private const int SavedSkinCycle = 3;
 		private const int StandInFrequency = 44100;
+
+		// The loot crate slot prefab and the slot the slot trace uses.
+		private const string SlotPrefab = "Assets/Prefab/Slot.prefab";
+		private const int TraceSlot = 0;
+
+		// The icon data SpriteIconData.Instance loads.
+		private const string SpriteIconDataResource = "Utility/SpriteIconData";
+
+		// Saved slot values a slot restores: new slots, whose two parts are
+		// written back as read; names in other cases, with spaces and as
+		// numbers; and values that read as an empty slot and are deleted.
+		// None needs a state the trace cannot show (Locked localizes its label)
+		// or a crate type without a crate prefab.
+		private static readonly string[] s_restoredSlotValues =
+		{
+			"Inactive,wood,new", "Inactive,Wood,new", "inactive, Wood ,new", "Inactive,WOOD", "Unlocked,gold", "unlocked,Wood", "3,Wood", "Inactive,+2",
+			"Empty,Wood,new", "Inactive,None,new", "Bogus,Wood,new", "Inactive,Bogus", "Inactive,-1", "Inactive", string.Empty,
+		};
+
+		// Saved slot values the main menu's crate hint reads.
+		private static readonly string[] s_hintSlotValues =
+		{
+			"Unlocked,Wood", "Unlocked,gold", "Unlocked, Gold ", "Unlocked,+3", "Unlocked,Bogus", "Unlocked", "unlocked,Wood", "3,Wood", " Unlocked,Wood", "Inactive,Wood,new",
+		};
 
 		// PlayFab seeds of the king's favourite: small ones, and the extremes.
 		private static readonly int[] s_favoriteSeeds = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 42, 1234567, 20181205, int.MaxValue, -1, int.MinValue };
@@ -359,6 +385,155 @@ namespace RiseAndSwine.TestSupport
 			UserSettings.Save();
 			text.Append(ProfileFiles(sandbox.Profile));
 			return text.ToString();
+		}
+
+		// The two paths that read a loot crate slot's value back (the save DTOs
+		// note, H3e-3), on the profile Begin bound. A slot of the real prefab
+		// restores each value: it reads the state and the crate type with a
+		// case-insensitive Enum.Parse and writes a new slot back without its
+		// "new" marker, keeping the two parts as it read them. The main menu's
+		// crate hint then reads each value: it shows only for a state that is
+		// exactly "Unlocked". States and crate types are written as numbers, so
+		// the trace does not depend on the member names.
+		public static string LootCrateSlotTrace()
+		{
+			RequireSandbox();
+			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SlotPrefab);
+			Require(prefab != null, "Could not load " + SlotPrefab);
+			FieldInfo slotState = Found(typeof(LootCrateSlot).GetField("state", Private), "LootCrateSlot.state");
+			FieldInfo slotCrateType = Found(typeof(LootCrateSlot).GetField("m_crateType", Private), "LootCrateSlot.m_crateType");
+			FieldInfo hintSlotCount = Found(typeof(MenuLootCrateSlotIndicator).GetField("m_slotCount", Private), "MenuLootCrateSlotIndicator.m_slotCount");
+			MethodInfo anyCollectible = Found(typeof(MenuLootCrateSlotIndicator).GetMethod("AnyLootCrateCollectible", Private), "MenuLootCrateSlotIndicator.AnyLootCrateCollectible");
+			MethodInfo hintCrateType = Found(typeof(MenuLootCrateSlotIndicator).GetMethod("GetLootCrateType", Private), "MenuLootCrateSlotIndicator.GetLootCrateType");
+			FieldInfo clockTimers = Found(typeof(TimeManager).GetField("timers", Private), "TimeManager.timers");
+			FieldInfo clockInstance = Found(typeof(Singleton<TimeManager>).GetField("instance", PrivateStatic), "Singleton<TimeManager>.instance");
+			FieldInfo spritesInstance = Found(typeof(Singleton<RuntimeSpriteDatabase>).GetField("instance", PrivateStatic), "Singleton<RuntimeSpriteDatabase>.instance");
+			FieldInfo iconsInstance = Found(typeof(SpriteIconData).GetField("s_instance", PrivateStatic), "SpriteIconData.s_instance");
+			GameObject iconsPrefab = Resources.Load<GameObject>(SpriteIconDataResource);
+			Require(iconsPrefab != null, "Could not load Resources/" + SpriteIconDataResource);
+			string slotKey = ProgressKeys.LootCrateSlot(TraceSlot);
+			var text = new StringBuilder();
+			var host = new GameObject("Loot crate slot trace") { hideFlags = HideFlags.HideAndDontSave };
+			object previousClock = clockInstance.GetValue(null);
+			object previousSprites = spritesInstance.GetValue(null);
+			object previousIcons = iconsInstance.GetValue(null);
+			try
+			{
+				// A clock without Awake and without timers: no slot has a timer,
+				// and a restored slot waits for the clock to initialize.
+				TimeManager clock = host.AddComponent<TimeManager>();
+				clockTimers.SetValue(clock, Activator.CreateInstance(clockTimers.FieldType));
+				clockInstance.SetValue(null, clock);
+				// An occupied slot writes its price with the snout coin icon tag,
+				// which TextMeshSpriteIcons looks up in the sprite database and the
+				// icon data. Play mode creates both; here they are hidden objects
+				// without Awake, which would keep them across scenes.
+				spritesInstance.SetValue(null, host.AddComponent<RuntimeSpriteDatabase>());
+				GameObject icons = UnityEngine.Object.Instantiate(iconsPrefab, host.transform);
+				Hide(icons);
+				iconsInstance.SetValue(null, icons.GetComponent<SpriteIconData>());
+
+				text.Append("== slot restore\n");
+				foreach (string saved in s_restoredSlotValues)
+				{
+					GameProgress.SetString(slotKey, saved, GameProgress.Location.Local);
+					var slots = new GameObject("Loot crate slots") { hideFlags = HideFlags.HideAndDontSave };
+					slots.transform.SetParent(host.transform, false);
+					try
+					{
+						GameObject slotObject = UnityEngine.Object.Instantiate(prefab, slots.transform);
+						Hide(slotObject);
+						// What Awake does in Play mode; AppearAnimation needs the state.
+						foreach (SpineCompactPlayback playback in slotObject.GetComponentsInChildren<SpineCompactPlayback>(true))
+						{
+							playback.Initialize(false);
+						}
+						LootCrateSlot slot = slotObject.GetComponent<LootCrateSlot>();
+						string outcome = "ok";
+						try
+						{
+							slot.Initialize(false, TraceSlot, LootCrateType.None);
+						}
+						catch (Exception exception)
+						{
+							outcome = exception.GetType().Name;
+						}
+						text.Append(Quoted(saved)).Append(" -> ").Append(outcome)
+							.Append(" state ").Append(Convert.ToInt32(slotState.GetValue(slot), CultureInfo.InvariantCulture))
+							.Append(" crate ").Append(Convert.ToInt32(slotCrateType.GetValue(slot), CultureInfo.InvariantCulture))
+							.Append(" saved ").Append(SavedSlotValue(slotKey)).Append('\n');
+					}
+					finally
+					{
+						UnityEngine.Object.DestroyImmediate(slots);
+						GameProgress.DeleteKey(slotKey, GameProgress.Location.Local);
+					}
+				}
+
+				text.Append("== main menu crate hint\n");
+				var hintObject = new GameObject("Loot crate hint") { hideFlags = HideFlags.HideAndDontSave };
+				hintObject.transform.SetParent(host.transform, false);
+				MenuLootCrateSlotIndicator hint = hintObject.AddComponent<MenuLootCrateSlotIndicator>();
+				hintSlotCount.SetValue(hint, TraceSlot + 1);
+				foreach (string saved in s_hintSlotValues)
+				{
+					GameProgress.SetString(slotKey, saved, GameProgress.Location.Local);
+					try
+					{
+						var arguments = new object[] { -1 };
+						text.Append(Quoted(saved)).Append(" -> ");
+						if (!(bool)anyCollectible.Invoke(hint, arguments))
+						{
+							text.Append("no hint\n");
+							continue;
+						}
+						text.Append("hint slot ").Append((int)arguments[0]).Append(" crate ");
+						try
+						{
+							text.Append(Convert.ToInt32(hintCrateType.Invoke(hint, new[] { arguments[0] }), CultureInfo.InvariantCulture));
+						}
+						catch (TargetInvocationException exception) when (exception.InnerException != null)
+						{
+							text.Append(exception.InnerException.GetType().Name);
+						}
+						text.Append('\n');
+					}
+					finally
+					{
+						GameProgress.DeleteKey(slotKey, GameProgress.Location.Local);
+					}
+				}
+			}
+			finally
+			{
+				clockInstance.SetValue(null, previousClock);
+				spritesInstance.SetValue(null, previousSprites);
+				iconsInstance.SetValue(null, previousIcons);
+				UnityEngine.Object.DestroyImmediate(host);
+			}
+			return text.ToString();
+		}
+
+		// An instance made from a prefab, hidden and never saved, as the
+		// samples' own objects are.
+		private static void Hide(GameObject instance)
+		{
+			foreach (Transform part in instance.GetComponentsInChildren<Transform>(true))
+			{
+				part.gameObject.hideFlags = HideFlags.HideAndDontSave;
+			}
+		}
+
+		private static string SavedSlotValue([SaveKey] string slotKey)
+		{
+			return GameProgress.HasKey(slotKey, GameProgress.Location.Local, null)
+				? Quoted(GameProgress.GetString(slotKey, string.Empty, GameProgress.Location.Local, null))
+				: "(deleted)";
+		}
+
+		private static string Quoted(string value)
+		{
+			return "\"" + value + "\"";
 		}
 
 		// The part keys of a profile's Progress.dat and Settings.xml, each with

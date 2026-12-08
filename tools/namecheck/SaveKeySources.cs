@@ -28,8 +28,12 @@ namespace NameCheck;
 /// string` fields set to one string literal and expression-bodied key
 /// families built from literals, parameters, `+`, string.Format and
 /// string.Concat, with `string`, `int`, `object` or `SaveName` parameters. A
-/// call that could reach a `[SaveKey]` parameter but does not bind to one
-/// method is an error too (`save-key-binding`): the check must not skip it.
+/// family may also use a constant of its own catalogue. The value catalogue
+/// (LootCrateSlotValues, the text of a loot crate slot's value) follows the
+/// same rules and its string arguments are checked like a key family's, but
+/// its results are values, not keys. A call that could reach a `[SaveKey]`
+/// parameter but does not bind to one method is an error too
+/// (`save-key-binding`): the check must not skip it.
 /// </summary>
 internal static class SaveKeySources
 {
@@ -51,6 +55,12 @@ internal static class SaveKeySources
 		SavesNamespace + ".ProgressTimerIds",
 	];
 
+	/// <summary>The catalogues of saved values, by full name.</summary>
+	public static readonly string[] ValueCatalogues =
+	[
+		SavesNamespace + ".LootCrateSlotValues",
+	];
+
 	// Unity's PlayerPrefs (in the style compilation's Unity stub) takes its
 	// key in a parameter named `key`, which counts as [SaveKey].
 	private const string PlayerPrefsType = "UnityEngine.PlayerPrefs";
@@ -65,7 +75,7 @@ internal static class SaveKeySources
 		{
 			yield break;
 		}
-		foreach (var name in Catalogues)
+		foreach (var name in Catalogues.Concat(ValueCatalogues))
 		{
 			if (compilation.GetTypeByMetadataName(name) == null)
 			{
@@ -81,7 +91,7 @@ internal static class SaveKeySources
 		{
 			switch (node)
 			{
-				case ClassDeclarationSyntax type when semantic.GetDeclaredSymbol(type) is { } symbol && IsCatalogue(symbol):
+				case ClassDeclarationSyntax type when semantic.GetDeclaredSymbol(type) is { } symbol && IsAnyCatalogue(symbol):
 					walker.CheckCatalogue(type);
 					break;
 				case InvocationExpressionSyntax invocation:
@@ -99,6 +109,10 @@ internal static class SaveKeySources
 
 	public static bool IsCatalogue(ITypeSymbol? type) =>
 		type != null && Catalogues.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);
+
+	/// <summary>A key catalogue or a value catalogue: the classes held to the catalogue rules.</summary>
+	public static bool IsAnyCatalogue(ITypeSymbol? type) =>
+		IsCatalogue(type) || type != null && ValueCatalogues.Contains(type.OriginalDefinition.ToDisplayString(), StringComparer.Ordinal);
 
 	private static bool HasAttribute(ISymbol symbol, string name) =>
 		symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == name);
@@ -141,7 +155,7 @@ internal static class SaveKeySources
 			{
 				return;
 			}
-			var family = IsCatalogue(method.ContainingType);
+			var family = IsAnyCatalogue(method.ContainingType);
 			for (var index = 0; index < arguments.Arguments.Count; index++)
 			{
 				var argument = arguments.Arguments[index];
@@ -180,7 +194,7 @@ internal static class SaveKeySources
 				return bound;
 			}
 			var candidates = info.CandidateSymbols.OfType<IMethodSymbol>().ToList();
-			if (!candidates.Any(candidate => HasSaveKeyParameter(candidate) || IsCatalogue(candidate.ContainingType)))
+			if (!candidates.Any(candidate => HasSaveKeyParameter(candidate) || IsAnyCatalogue(candidate.ContainingType)))
 			{
 				return null;
 			}
@@ -195,7 +209,7 @@ internal static class SaveKeySources
 			{
 				return candidates[0];
 			}
-			m_add(call, BindingRule, $"cannot bind `{Text(call)}` to one method ({info.CandidateReason}); a candidate has a [SaveKey] parameter");
+			m_add(call, BindingRule, $"cannot bind `{Text(call)}` to one method ({info.CandidateReason}); a candidate has a [SaveKey] parameter or belongs to a catalogue");
 			return null;
 		}
 
@@ -932,6 +946,10 @@ internal static class SaveKeySources
 					return Disallowed(binary.Left, family).Concat(Disallowed(binary.Right, family));
 				case IdentifierNameSyntax when Model(expression).GetSymbolInfo(expression).Symbol is IParameterSymbol parameter &&
 											   SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol, family):
+					return [];
+				// A constant of the family's own catalogue (LootCrateSlotValues.NewMarker).
+				case IdentifierNameSyntax when Model(expression).GetSymbolInfo(expression).Symbol is IFieldSymbol { IsConst: true } constant &&
+											   SymbolEqualityComparer.Default.Equals(constant.ContainingType, family.ContainingType):
 					return [];
 				case InvocationExpressionSyntax invocation when Model(invocation).GetSymbolInfo(invocation).Symbol is IMethodSymbol
 				{
