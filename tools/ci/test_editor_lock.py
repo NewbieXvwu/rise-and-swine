@@ -128,7 +128,7 @@ class EditorLockTests(unittest.TestCase):
         self.assertEqual(outside.returncode, 1)
         # The variable copied from a holder that is not an ancestor counts for nothing.
         holder = self.start("sleep", "30")
-        time.sleep(0.5)
+        self.wait_for_lock_file()
         env = dict(self.env, RS_EDITOR_LOCK_HELD=f"{self.env['RS_EDITOR_LOCK_FILE']}:{holder.pid}")
         borrowed = subprocess.run([self.PYTHON, "-I", LOCK, "--check"], env=env, capture_output=True, text=True)
         self.assertEqual(borrowed.returncode, 1)
@@ -180,7 +180,10 @@ class EditorLockTests(unittest.TestCase):
         holder = lines[0].rsplit(":", 1)[1]
         self.assertEqual(lines[1], f"nested ran, legacy owner {holder}")
         self.assertNotIn("waiting", result.stderr)
-        self.assertLess(time.monotonic() - started, 10)
+        # Checks that waited on each other would wait for the 60 s alarm
+        # (and fail the 30 s run first); the bound leaves room for a loaded
+        # machine starting a few interpreters.
+        self.assertLess(time.monotonic() - started, 20)
         self.assertFalse(os.path.exists(self.legacy))
 
     def test_two_holders_never_overlap(self):
@@ -193,7 +196,7 @@ class EditorLockTests(unittest.TestCase):
 
     def test_wait_gives_up_with_75_and_runs_nothing(self):
         holder = self.start("sleep", "30")
-        time.sleep(0.5)
+        self.wait_for_lock_file()
         waiter = self.start(*self.work("late", 0), wait=0.5)
         self.assertEqual(waiter.wait(timeout=30), 75)
         self.assertFalse(os.path.exists(self.journal))
@@ -204,7 +207,7 @@ class EditorLockTests(unittest.TestCase):
         # The kernel lets the lock go with its holder; the two waiters get it
         # one after the other, and neither has to judge a stale lock.
         holder = self.start("sleep", "30")
-        time.sleep(0.5)
+        self.wait_for_lock_file()
         waiters = [self.start(*self.work(name, 0.3)) for name in ("a", "b")]
         time.sleep(0.5)
         os.killpg(holder.pid, signal.SIGKILL)

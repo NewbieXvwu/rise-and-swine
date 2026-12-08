@@ -251,20 +251,20 @@ namespace RiseAndSwine.Core
 
 		private void BundleLoaded(string bundleId)
 		{
-			int num = 0;
-			int num2 = 0;
+			int loadAtStartCount = 0;
+			int inMemoryCount = 0;
 			foreach (KeyValuePair<string, BundleObject> keyValuePair in Bundle.bundleObjects)
 			{
 				if (keyValuePair.Value.LoadAtStart)
 				{
-					num++;
+					loadAtStartCount++;
 				}
 				if (keyValuePair.Value.IsAssetBundleInMemory)
 				{
-					num2++;
+					inMemoryCount++;
 				}
 			}
-			if (num == num2)
+			if (loadAtStartCount == inMemoryCount)
 			{
 				Bundle.initialized = true;
 				if (Bundle.AssetBundlesLoaded != null)

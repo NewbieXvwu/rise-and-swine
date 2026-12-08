@@ -20,18 +20,18 @@ namespace RiseAndSwine.Presentation
 					GameObject gameObject = Resources.Load<GameObject>("UI/BackgroundMask");
 					if (gameObject != null)
 					{
-						GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-						gameObject2.name = "BackgroundMask";
-						BackgroundMask.instance = gameObject2.GetComponent<BackgroundMask>();
+						GameObject instantiatedMask = Instantiate<GameObject>(gameObject);
+						instantiatedMask.name = "BackgroundMask";
+						BackgroundMask.instance = instantiatedMask.GetComponent<BackgroundMask>();
 					}
 				}
 				if (BackgroundMask.instance == null)
 				{
-					GameObject gameObject3 = new GameObject("BackgroundMask", new Type[]
+					GameObject fallbackMask = new GameObject("BackgroundMask", new Type[]
 					{
 						typeof(BackgroundMask)
 					});
-					BackgroundMask.instance = gameObject3.GetComponent<BackgroundMask>();
+					BackgroundMask.instance = fallbackMask.GetComponent<BackgroundMask>();
 				}
 				if (BackgroundMask.depthPositions == null)
 				{
