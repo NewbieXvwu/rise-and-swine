@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -36,14 +37,14 @@ namespace RiseAndSwine.Ui
 			int characterCount = text.Length;
 			float maxHeight = 0f;
 			float totalWidth = 0f;
-			float letterSpacing = letterInterval * 0.026041666f;
+			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
 				char character = text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
-				SpriteData spriteData = symbol.spriteData;
-				float symbolWidth = symbol.spriteScaleX * (float)spriteData.width * 0.026041666f;
-				float symbolHeight = symbol.spriteScaleY * (float)spriteData.height * 0.026041666f;
+				SpriteData spriteData = symbol.SpriteData;
+				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.width * 0.026041666f;
+				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.height * 0.026041666f;
 				totalWidth += symbolWidth + letterSpacing;
 				if (symbolHeight > maxHeight)
 				{
@@ -64,17 +65,17 @@ namespace RiseAndSwine.Ui
 			float cursorY = 0f;
 			int vertexIndex = 0;
 			int triangleIndex = 0;
-			float horizontalOffset = (hAlign != SpriteText.HorizontalAlignment.Center) ? ((hAlign != SpriteText.HorizontalAlignment.Right) ? 0f : (-textSize.x)) : (-textSize.x / 2f);
-			float verticalOffset = (vAlign != SpriteText.VerticalAlignment.Center) ? ((vAlign != SpriteText.VerticalAlignment.Top) ? 0f : (-textSize.y)) : (-textSize.y / 2f);
-			float letterSpacing = letterInterval * 0.026041666f;
+			float horizontalOffset = (m_horizontalAlignment != SpriteText.HorizontalAlignment.Center) ? ((m_horizontalAlignment != SpriteText.HorizontalAlignment.Right) ? 0f : (-textSize.x)) : (-textSize.x / 2f);
+			float verticalOffset = (m_verticalAlignment != SpriteText.VerticalAlignment.Center) ? ((m_verticalAlignment != SpriteText.VerticalAlignment.Top) ? 0f : (-textSize.y)) : (-textSize.y / 2f);
+			float letterSpacing = m_letterInterval * 0.026041666f;
 			for (int i = 0; i < characterCount; i++)
 			{
 				char character = text[i];
 				SpriteFont.SpriteSymbol symbol = m_font.GetSymbol(character);
-				SpriteData spriteData = symbol.spriteData;
-				float symbolWidth = symbol.spriteScaleX * (float)spriteData.width * 0.026041666f;
-				float symbolHeight = symbol.spriteScaleY * (float)spriteData.height * 0.026041666f;
-				float letterOffsetY = verticalOffset + ((letterVAlign != SpriteText.VerticalAlignment.Center) ? ((letterVAlign != SpriteText.VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
+				SpriteData spriteData = symbol.SpriteData;
+				float symbolWidth = symbol.SpriteScaleX * (float)spriteData.width * 0.026041666f;
+				float symbolHeight = symbol.SpriteScaleY * (float)spriteData.height * 0.026041666f;
+				float letterOffsetY = verticalOffset + ((m_letterVerticalAlignment != SpriteText.VerticalAlignment.Center) ? ((m_letterVerticalAlignment != SpriteText.VerticalAlignment.Top) ? 0f : (textSize.y - symbolHeight)) : ((textSize.y - symbolHeight) / 2f));
 				vertices[vertexIndex] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY, 0f);
 				vertices[vertexIndex + 1] = new Vector3(cursorX + horizontalOffset, cursorY + letterOffsetY + symbolHeight, 0f);
 				vertices[vertexIndex + 2] = new Vector3(cursorX + horizontalOffset + symbolWidth, cursorY + letterOffsetY + symbolHeight, 0f);
@@ -87,10 +88,10 @@ namespace RiseAndSwine.Ui
 				triangles[triangleIndex + 5] = vertexIndex;
 				float borderInsetX = 0f;
 				float borderInsetY = 0f;
-				if (spriteData.opaqueBorderPixels > 0)
+				if (spriteData.OpaqueBorderPixels > 0)
 				{
-					borderInsetX = (float)spriteData.opaqueBorderPixels * spriteData.uv.width / (float)spriteData.width;
-					borderInsetY = (float)spriteData.opaqueBorderPixels * spriteData.uv.height / (float)spriteData.height;
+					borderInsetX = (float)spriteData.OpaqueBorderPixels * spriteData.uv.width / (float)spriteData.width;
+					borderInsetY = (float)spriteData.OpaqueBorderPixels * spriteData.uv.height / (float)spriteData.height;
 				}
 				uvs[vertexIndex] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + borderInsetY);
 				uvs[vertexIndex + 1] = new Vector2(spriteData.uv.x + borderInsetX, spriteData.uv.y + spriteData.uv.height - 1f * borderInsetY);
@@ -141,13 +142,17 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private string text;
 
-		public VerticalAlignment vAlign;
+		[FormerlySerializedAs("vAlign")]
+		public VerticalAlignment m_verticalAlignment;
 
-		public HorizontalAlignment hAlign;
+		[FormerlySerializedAs("hAlign")]
+		public HorizontalAlignment m_horizontalAlignment;
 
-		public VerticalAlignment letterVAlign;
+		[FormerlySerializedAs("letterVAlign")]
+		public VerticalAlignment m_letterVerticalAlignment;
 
-		public float letterInterval;
+		[FormerlySerializedAs("letterInterval")]
+		public float m_letterInterval;
 
 		private RuntimeSpriteDatabase m_spriteDatabase;
 

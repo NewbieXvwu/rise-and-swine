@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -10,9 +11,9 @@ namespace RiseAndSwine.Ui
 	{
 		private void OnEnable()
 		{
-			if (m_AutoPlay && !string.IsNullOrEmpty(m_AutoPlayName))
+			if (m_autoPlay && !string.IsNullOrEmpty(m_autoPlayName))
 			{
-				Play(m_AutoPlayName);
+				Play(m_autoPlayName);
 			}
 		}
 
@@ -117,7 +118,7 @@ namespace RiseAndSwine.Ui
 				foreach (FrameTiming frameTiming in animation.frames)
 				{
 					frameEndTime += frameTiming.time;
-					frameTiming.endTime = frameEndTime;
+					frameTiming.EndTime = frameEndTime;
 					SpriteData spriteData = db.Find(frameTiming.id);
 					m_sprite.SelectSprite(spriteData, true);
 					frameTiming.mesh = m_sprite.GetComponent<MeshFilter>().sharedMesh;
@@ -144,7 +145,7 @@ namespace RiseAndSwine.Ui
 			if (m_currentAnimation != null)
 			{
 				m_timer += Time.deltaTime;
-				if (m_timer >= m_currentAnimation.frames[m_frame].endTime)
+				if (m_timer >= m_currentAnimation.frames[m_frame].EndTime)
 				{
 					if (m_frame >= m_currentAnimation.frames.Count - 1)
 					{
@@ -152,7 +153,7 @@ namespace RiseAndSwine.Ui
 						{
 							PlayImmediately(m_nextAnimation);
 						}
-						else if (m_currentAnimation.loop)
+						else if (m_currentAnimation.Loop)
 						{
 							m_frame = 0;
 							m_timer = 0f;
@@ -176,11 +177,13 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private List<SpriteAnimation> m_childAnimations;
 
+		[FormerlySerializedAs("m_AutoPlay")]
 		[SerializeField]
-		private bool m_AutoPlay;
+		private bool m_autoPlay;
 
+		[FormerlySerializedAs("m_AutoPlayName")]
 		[SerializeField]
-		private string m_AutoPlayName;
+		private string m_autoPlayName;
 
 		[SerializeField]
 		private bool m_useTestKeys;
@@ -218,7 +221,8 @@ namespace RiseAndSwine.Ui
 
 			public string name;
 
-			public bool loop;
+			[FormerlySerializedAs("loop")]
+			public bool Loop;
 
 			public List<FrameTiming> frames;
 		}
@@ -230,16 +234,16 @@ namespace RiseAndSwine.Ui
 			{
 				this.id = id;
 				this.time = time;
-				timeText = this.time.ToString();
-				uv = new Vector2[4];
-				uv[0].x = uvRect.x;
-				uv[0].y = uvRect.y;
-				uv[1].x = uvRect.x;
-				uv[1].y = uvRect.y + uvRect.height;
-				uv[2].x = uvRect.x + uvRect.width;
-				uv[2].y = uvRect.y + uvRect.height;
-				uv[3].x = uvRect.x + uvRect.width;
-				uv[3].y = uvRect.y;
+				TimeText = this.time.ToString();
+				UV = new Vector2[4];
+				UV[0].x = uvRect.x;
+				UV[0].y = uvRect.y;
+				UV[1].x = uvRect.x;
+				UV[1].y = uvRect.y + uvRect.height;
+				UV[2].x = uvRect.x + uvRect.width;
+				UV[2].y = uvRect.y + uvRect.height;
+				UV[3].x = uvRect.x + uvRect.width;
+				UV[3].y = uvRect.y;
 			}
 
 			public string id;
@@ -247,13 +251,13 @@ namespace RiseAndSwine.Ui
 			public float time = 0.2f;
 
 			[NonSerialized]
-			public float endTime;
+			public float EndTime;
 
 			[NonSerialized]
-			public Vector2[] uv;
+			public Vector2[] UV;
 
 			[NonSerialized]
-			public string timeText;
+			public string TimeText;
 
 			[NonSerialized]
 			public Mesh mesh;

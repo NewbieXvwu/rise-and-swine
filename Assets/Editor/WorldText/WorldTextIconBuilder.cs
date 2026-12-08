@@ -55,7 +55,7 @@ public static class WorldTextIconBuilder
 		UnityEngine.Object.DestroyImmediate(holder);
 
 		var assets = new List<TMP_SpriteAsset>();
-		foreach (IGrouping<Material, SpriteIconData.SpriteIcon> group in icons.GroupBy(icon => icon.atlasReference))
+		foreach (IGrouping<Material, SpriteIconData.SpriteIcon> group in icons.GroupBy(icon => icon.AtlasReference))
 		{
 			Material material = group.Key;
 			Texture texture = material.mainTexture;
@@ -80,14 +80,14 @@ public static class WorldTextIconBuilder
 			uint index = 0;
 			foreach (SpriteIconData.SpriteIcon icon in group)
 			{
-				SpriteData sprite = sprites.FirstOrDefault(s => s.id == icon.spriteId);
+				SpriteData sprite = sprites.FirstOrDefault(s => s.id == icon.SpriteId);
 				if (sprite == null)
 				{
-					throw new InvalidOperationException("The icon " + icon.tag + " names the sprite " + icon.spriteId + ", which the sprite database does not have");
+					throw new InvalidOperationException("The icon " + icon.tag + " names the sprite " + icon.SpriteId + ", which the sprite database does not have");
 				}
 				Rect uv = sprite.uv;
 				var rect = new GlyphRect(Pixel(uv.x * texture.width, icon.tag), Pixel(uv.y * texture.height, icon.tag), Pixel(uv.width * texture.width, icon.tag), Pixel(uv.height * texture.height, icon.tag));
-				float height = Mathf.FloorToInt(icon.scale * LegacyFontSize);
+				float height = Mathf.FloorToInt(icon.IconScale * LegacyFontSize);
 				// The quad's tag carried the region with three decimals.
 				Rect quad = TextMeshSpriteIcons.QuadUv(uv);
 				float width = height * quad.width / quad.height;

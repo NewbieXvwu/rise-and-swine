@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -16,7 +17,7 @@ namespace RiseAndSwine.Ui
 		{
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 			CreatePlane(meshFilter);
-			MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
+			MapUVToTexture(m_uvX, m_uvY, m_width, m_height);
 		}
 
 		public void MapUVToTexture(int UVx, int UVy, int width, int height)
@@ -25,8 +26,8 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			m_UVx = UVx;
-			m_UVy = UVy;
+			m_uvX = UVx;
+			m_uvY = UVy;
 			m_width = width;
 			m_height = height;
 			Vector3[] vertices = m_spriteMesh.vertices;
@@ -35,8 +36,8 @@ namespace RiseAndSwine.Ui
 			{
 				float uOffset = 0.5f * (1f / (float)m_atlasGridSubdivisions / (float)(1024 / m_atlasGridSubdivisions)) * vertices[vertexIndex].x;
 				float vOffset = 0.5f * (1f / (float)m_atlasGridSubdivisions / (float)(1024 / m_atlasGridSubdivisions)) * vertices[vertexIndex].y;
-				float u = Mathf.Clamp(vertices[vertexIndex].x, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_width + (float)m_UVx * (1f / (float)m_atlasGridSubdivisions) - uOffset;
-				float v = Mathf.Clamp(vertices[vertexIndex].y, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_height + (float)m_UVy * (1f / (float)m_atlasGridSubdivisions) - vOffset;
+				float u = Mathf.Clamp(vertices[vertexIndex].x, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_width + (float)m_uvX * (1f / (float)m_atlasGridSubdivisions) - uOffset;
+				float v = Mathf.Clamp(vertices[vertexIndex].y, 0f, 1f) * (1f / (float)m_atlasGridSubdivisions) * (float)m_height + (float)m_uvY * (1f / (float)m_atlasGridSubdivisions) - vOffset;
 				uvs[vertexIndex] = new Vector2(u, v);
 			}
 			m_spriteMesh.uv = uvs;
@@ -87,13 +88,15 @@ namespace RiseAndSwine.Ui
 					return;
 				}
 				CreatePlane(meshFilter);
-				MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
+				MapUVToTexture(m_uvX, m_uvY, m_width, m_height);
 			}
 		}
 
-		public int m_UVx;
+		[FormerlySerializedAs("m_UVx")]
+		public int m_uvX;
 
-		public int m_UVy;
+		[FormerlySerializedAs("m_UVy")]
+		public int m_uvY;
 
 		public int m_width = 1;
 

@@ -12,11 +12,11 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				if (cachedRenderer == null)
+				if (m_cachedRenderer == null)
 				{
-					cachedRenderer = GetComponent<Renderer>();
+					m_cachedRenderer = GetComponent<Renderer>();
 				}
-				return cachedRenderer;
+				return m_cachedRenderer;
 			}
 		}
 
@@ -114,14 +114,14 @@ namespace RiseAndSwine.Ui
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 			int spriteWidth = (int)(m_scaleX * (float)data.width);
 			int spriteHeight = (int)(m_scaleY * (float)data.height);
-			int selectionCenterX = data.selectionX + data.selectionWidth / 2;
-			int selectionCenterY = data.selectionY + data.selectionHeight / 2;
+			int selectionCenterX = data.SelectionX + data.SelectionWidth / 2;
+			int selectionCenterY = data.SelectionY + data.SelectionHeight / 2;
 			int uvCenterX = data.UVx + data.width / 2;
 			int uvCenterY = data.UVy + data.height / 2;
 			int centerOffsetX = selectionCenterX - uvCenterX;
 			int centerOffsetY = selectionCenterY - uvCenterY;
-			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.pivotX + m_pivotX));
-			int pivotY = (int)(m_scaleY * (float)(centerOffsetY + data.pivotY + m_pivotY));
+			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.PivotX + m_pivotX));
+			int pivotY = (int)(m_scaleY * (float)(centerOffsetY + data.PivotY + m_pivotY));
 			if (meshFilter.sharedMesh == null || forceResetMesh || spriteWidth != m_spriteWidth || spriteHeight != m_spriteHeight || pivotX != m_spritePivotX || pivotY != m_spritePivotY)
 			{
 				m_spritePivotX = pivotX;
@@ -146,10 +146,10 @@ namespace RiseAndSwine.Ui
 			m_uvRect = data.uv;
 			float borderInsetX = 0f;
 			float borderInsetY = 0f;
-			if (data.opaqueBorderPixels > 0)
+			if (data.OpaqueBorderPixels > 0)
 			{
-				borderInsetX = (float)data.opaqueBorderPixels * data.uv.width / (float)data.width;
-				borderInsetY = (float)data.opaqueBorderPixels * data.uv.height / (float)data.height;
+				borderInsetX = (float)data.OpaqueBorderPixels * data.uv.width / (float)data.width;
+				borderInsetY = (float)data.OpaqueBorderPixels * data.uv.height / (float)data.height;
 			}
 			Vector2[] uvs = new Vector2[4];
 			uvs[0].x = data.uv.x + borderInsetX;
@@ -252,7 +252,7 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		private Renderer cachedRenderer;
+		private Renderer m_cachedRenderer;
 
 		public string m_id = string.Empty;
 
