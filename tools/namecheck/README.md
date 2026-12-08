@@ -741,7 +741,8 @@ checks:
 
 `SerializedObject.FindProperty`, `SerializedProperty.FindPropertyRelative`
 and a comparison of `propertyPath` with a constant (`==`, `!=`, a `switch`
-on it) look a field up by its serialized name, which
+statement or expression on it, alone or as an element of a tuple, with
+constant cases and `or` patterns of them) look a field up by its serialized name, which
 `[FormerlySerializedAs]` does not change: a rename compiles, and the call
 returns null until a Unity test happens to read it (12-09: #420 renamed
 `SpriteIconData.SpriteIcon.tag`, and `WorldTextLayoutTests` broke).
@@ -757,14 +758,25 @@ known to point at:
   SerializedObject(x)`, `GetComponent<T>()`, `GetComponent(typeof(T))`,
   `GetComponent("T")`, `LoadAssetAtPath<T>`, a cast) or a custom editor's
   `serializedObject` (`[CustomEditor(typeof(T))]`). Each step must be a field
-  Unity serializes (public or `[SerializeField]`/`[SerializeReference]`, not
-  static, const, readonly or `[NonSerialized]`; an auto-property's
-  `[field: SerializeField]` is `<Name>k__BackingField`), in the type, a base
-  class or, for an object, which may be of a derived class, a derived class;
-  the next step goes into that field's type, and an array's or a
-  `List<T>`'s element is `Array.data[i]` or `GetArrayElementAtIndex`. A
-  property found that way, a copy of it, a local assigned once from one and a
-  parameter every call in the code passes the same thing keep their type;
+  Unity serializes (public or `[SerializeField]`, not static, const,
+  readonly or `[NonSerialized]`; `[SerializeReference]` only chooses how the
+  value is stored, so a private one needs `[SerializeField]` too; an
+  auto-property's `[field: SerializeField]` is `<Name>k__BackingField`), in
+  the type or a base class (a base class's private `[SerializeField]` field
+  included) or, for an object or a `[SerializeReference]` value, which may be
+  of a derived class, a class derived from it or implementing it; a
+  `[SerializeReference]` `object` holds any serializable class, so the steps
+  after it are checked by name only. The next step goes into that field's
+  type, and an array's or a
+  `List<T>`'s element is `Array.data[i]` or `GetArrayElementAtIndex`; `Array`
+  is a step only on an array (a list, a YAML sequence, or something not
+  known). A property found that way, a copy of it, a local assigned once from
+  one and a parameter every call in the code passes the same thing keep their
+  type. A `propertyPath` is the full path from the object, so it resolves on
+  the object the property was found in (`FindProperty`, `GetIterator`);
+- a first-party class whose base class is Unity's or a package's (an error
+  type here): a name it does not declare must be a key Unity writes for that
+  base class in the assets, or Unity's object header;
 - a Unity class, by name, when the project's YAML (prefabs, scenes, assets,
   clips, materials and `ProjectSettings`) has objects of it: the keys Unity
   writes for it there, merged and nested (built-in classes by their YAML
@@ -780,10 +792,17 @@ An unresolved path is a problem whose message says to rename the path with
 the field and to prefer `nameof(Type.field)` where the field is visible. A
 path the check cannot resolve but that is right goes in
 `known-serialized-paths.txt` with a reason, keyed as `reflection-sites.txt`
-keys calls; a listed call that resolves or is gone is a problem, so the list
-only shrinks. Today it is empty: 119 of the 196 constant paths resolve on a
+keys calls; a listed call that resolves or is gone is a problem, and against
+the merge base (`--style-base`) no call may be listed more often than the base
+listed it, so the list only shrinks. Today it is empty: 119 of the 196 constant paths resolve on a
 first-party type, 26 on a Unity class and 51 only by name (tests that reach
 the game's types through reflection, helpers taking any `SerializedObject`).
+The keys of each YAML file are read once per file version and process, so
+the self-test and `RenameMembers`, which run the checks many times, do not
+read the assets again. Not checked: whether a field's type is serializable
+at all, paths below Unity value types (`Vector3`, `UnityEvent`) other than by
+name, `propertyPath` compared in other ways (`Equals`, `StartsWith`), and
+`#if` branches other than the `UNITY_EDITOR` one.
 
 ## Files to update deliberately
 

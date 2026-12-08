@@ -576,6 +576,46 @@ internal static class SelfTest
 					+ "\ticons.GetArrayElementAtIndex(0).FindPropertyRelative(\"tag\");\n}\n"
 					+ "public static void Elsewhere(SerializedObject any)\n{\n\tany.FindProperty(\"m_LocalRotation\");\n}\n"),
 				DeletePropertyProbe);
+			const string referenceTypes = "\npublic interface ISelfTestPayload\n{\n}\n\n"
+				+ "[Serializable]\npublic class SelfTestPayload : ISelfTestPayload\n{\n\tpublic string m_payloadField;\n}\n\n"
+				+ "[Serializable]\npublic class SelfTestBasePayload\n{\n\t[SerializeField] private int m_baseSecret;\n}\n\n"
+				+ "[Serializable]\npublic class SelfTestDerivedPayload : SelfTestBasePayload\n{\n\tpublic int m_derivedOnly;\n}\n\n"
+				+ "public class SelfTestReferenceHolder : MonoBehaviour\n{\n"
+				+ "\t[SerializeReference] public ISelfTestPayload m_interface;\n\t[SerializeReference] public object m_object;\n"
+				+ "\t[SerializeReference] public SelfTestBasePayload[] m_payloads;\n\t[SerializeField] private SelfTestDerivedPayload m_inline;\n"
+				+ "\t[SerializeField] private SelfTestBasePayload m_inlineBase;\n\t[SerializeReference] private SelfTestBasePayload m_privateReference;\n}\n";
+			void WriteReferenceProbe(string body) => File.WriteAllText(propertyProbe,
+				PropertyProbe("var holder = new SerializedObject(owner.GetComponent<SelfTestReferenceHolder>());\n"
+					+ "SerializedProperty it = holder.GetIterator();\n" + body) + referenceTypes, new UTF8Encoding(false));
+			CheckClean(
+				fixture,
+				failures,
+				"follow [SerializeReference] values, a base class's private field and propertyPath switches",
+				() => WriteReferenceProbe(
+					"holder.FindProperty(\"m_interface.m_payloadField\");\n"
+					+ "holder.FindProperty(\"m_object.m_payloadField\");\n"
+					+ "holder.FindProperty(\"m_payloads.Array.data[0].m_derivedOnly\");\n"
+					+ "holder.FindProperty(\"m_inline.m_baseSecret\");\n"
+					+ "if (it.propertyPath == \"m_payloads\") { }\n"
+					+ "switch (owner.name, it.propertyPath)\n{\n\tcase (\"a\", \"m_interface\"):\n\t\tbreak;\n"
+					+ "\tcase (\"b\", \"m_object\" or \"m_inline\"):\n\t\tbreak;\n}\n"),
+				DeletePropertyProbe);
+			Check(
+				fixture,
+				failures,
+				"look up a private [SerializeReference], a derived field inline, bad propertyPath cases and Array on a value",
+				() => WriteReferenceProbe(
+					"holder.FindProperty(\"m_privateReference\");\n"
+					+ "holder.FindProperty(\"m_inlineBase.m_derivedOnly\");\n"
+					+ "if (it.propertyPath == \"m_nothere\") { }\n"
+					+ "switch (owner.name, it.propertyPath)\n{\n\tcase (\"c\", \"m_interfaceX\"):\n\t\tbreak;\n}\n"
+					+ "new SerializedObject(probe).FindProperty(\"offsetZ.Array.size\");\n"),
+				DeletePropertyProbe,
+				"names SelfTestReferenceHolder.m_privateReference, which Unity does not serialize (not public and without [SerializeField])",
+				"holder.FindProperty(\"m_inlineBase.m_derivedOnly\") names \"m_derivedOnly\", which is no serialized field of SelfTestBasePayload (in",
+				"it.propertyPath == \"m_nothere\" names \"m_nothere\", which is no serialized field of SelfTestReferenceHolder or of a class derived from it",
+				"switch (owner.name, it.propertyPath) case (\"c\", \"m_interfaceX\"): names \"m_interfaceX\"",
+				"FindProperty(\"offsetZ.Array.size\") steps into \"Array\" of a float, which is not an array");
 			// 12-09: #420 renamed a sprite icon's `tag`, and an EditMode
 			// test's FindPropertyRelative("tag") found nothing from then on.
 			Check(
@@ -2570,6 +2610,7 @@ internal static class SelfTest
 		CheckStyleUntracked(Path.Combine(root, "style-untracked"), failures);
 		CheckStyleLayout(Path.Combine(root, "style-layout"), failures);
 		CheckStyleLegacyBase(Path.Combine(root, "style-legacy"), failures);
+		CheckKnownSerializedPathsBase(Path.Combine(root, "serialized-paths-base"), failures);
 		CheckSaveKeySources(root, failures);
 	}
 
@@ -3239,6 +3280,41 @@ internal static class SelfTest
 		if (problems.Count > 0)
 		{
 			failures.Add($"style layout: a cleaned file should pass after regeneration: {string.Join(" | ", problems)}");
+		}
+	}
+
+	// known-serialized-paths.txt may only shrink against the merge base: a new
+	// unresolved call with a new line fails, the same line the base had passes.
+	private static void CheckKnownSerializedPathsBase(string root, List<string> failures)
+	{
+		Directory.CreateDirectory(Path.Combine(root, "Assets/Scripts"));
+		Directory.CreateDirectory(Path.Combine(root, "tools/namecheck"));
+		File.WriteAllText(Path.Combine(root, ".editorconfig"), "[Assets/Vendor/**.cs]\ngenerated_code\t= true\n");
+		var list = Path.Combine(root, SerializedPropertyPaths.KnownPath);
+		File.WriteAllText(list, "# empty\n");
+		File.WriteAllText(Path.Combine(root, "Assets/Scripts/Probe.cs"),
+			"public static class Probe\n{\n\tpublic static void Find(UnityEditor.SerializedObject any)\n\t{\n\t\tany.FindProperty(\"m_noSuchFieldAnywhere\");\n\t}\n}\n");
+		StyleChecks.Git(root, "init", "-q");
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base");
+		var line = "Probe.Find(UnityEditor.SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\")\tself-test\n";
+		File.WriteAllText(list, line);
+		var problems = new List<string>();
+		SerializedPropertyPaths.Run(root, "HEAD", problems);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("the list grew for Probe.Find(UnityEditor.SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\") (0 → 1)", StringComparison.Ordinal))
+			|| problems.Count != 1)
+		{
+			failures.Add($"serialized paths base: a line added to {SerializedPropertyPaths.KnownPath} must fail against the base; got {string.Join(" | ", problems)}");
+		}
+		StyleChecks.Git(root, "add", "-A");
+		StyleChecks.Git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "listed");
+		problems.Clear();
+		SerializedPropertyPaths.Run(root, "HEAD", problems);
+		s_cleanChanges++;
+		if (problems.Count != 0)
+		{
+			failures.Add($"serialized paths base: a line the base had must pass; got {string.Join(" | ", problems)}");
 		}
 	}
 

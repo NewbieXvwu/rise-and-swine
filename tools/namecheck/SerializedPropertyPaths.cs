@@ -145,6 +145,32 @@ internal static class SerializedPropertyPaths
 		public KeyNode? Element { get; private set; }
 		public bool IsSequence { get; private set; }
 
+		/// <summary>Adds another tree's keys, elements and sequences to this one.</summary>
+		public void Merge(KeyNode other)
+		{
+			IsSequence |= other.IsSequence;
+			foreach (var (key, child) in other.Children)
+			{
+				Child(key).Merge(child);
+			}
+			if (other.Element != null)
+			{
+				Element ??= new KeyNode();
+				Element.Merge(other.Element);
+			}
+		}
+
+		/// <summary>Every key in the tree, at any depth.</summary>
+		public void AddKeys(HashSet<string> keys)
+		{
+			foreach (var (key, child) in Children)
+			{
+				keys.Add(key);
+				child.AddKeys(keys);
+			}
+			Element?.AddKeys(keys);
+		}
+
 		public KeyNode Child(string key)
 		{
 			if (!Children.TryGetValue(key, out var child))
@@ -262,7 +288,7 @@ internal static class SerializedPropertyPaths
 
 	private sealed record Site(string File, int Line, string Member, string Call, string Problem);
 
-	public static void Run(string root, List<string> problems)
+	public static void Run(string root, string? baseRef, List<string> problems)
 	{
 		var assets = Path.Combine(root, "Assets");
 		if (!Directory.Exists(assets))
@@ -287,13 +313,32 @@ internal static class SerializedPropertyPaths
 				problems.Add($"{KnownPath}: {member}\t{call} is listed {count} time(s), but {have} such call(s) fail to resolve; remove the stale line");
 			}
 		}
+		// The list may only shrink: no call may be listed more often than the
+		// base listed it. Without a list in the base there is nothing to compare.
+		if (baseRef != null && StyleChecks.ReadGitBaseline(root, baseRef, KnownPath) is { } baseLines)
+		{
+			var previous = ParseKnown(baseLines, $"{baseRef}:{KnownPath}", problems).GroupBy(k => (k.Member, k.Call)).ToDictionary(g => g.Key, g => g.Count());
+			foreach (var ((member, call), count) in listed.OrderBy(entry => entry.Key.Member, StringComparer.Ordinal).ThenBy(entry => entry.Key.Call, StringComparer.Ordinal))
+			{
+				if (count > previous.GetValueOrDefault((member, call)))
+				{
+					problems.Add($"{KnownPath}: the list grew for {member}\t{call} ({previous.GetValueOrDefault((member, call))} → {count}); "
+						+ "it may only shrink: fix the path instead");
+				}
+			}
+		}
 	}
 
 	private static List<(string Member, string Call, string Reason)> ReadKnown(string root, List<string> problems)
 	{
 		var path = Path.Combine(root, KnownPath);
+		return ParseKnown(File.Exists(path) ? File.ReadAllLines(path) : Array.Empty<string>(), KnownPath, problems);
+	}
+
+	private static List<(string Member, string Call, string Reason)> ParseKnown(IEnumerable<string> lines, string source, List<string> problems)
+	{
 		var known = new List<(string, string, string)>();
-		foreach (var raw in File.Exists(path) ? File.ReadAllLines(path) : Array.Empty<string>())
+		foreach (var raw in lines)
 		{
 			var line = raw.Trim();
 			if (line.Length == 0 || line.StartsWith('#'))
@@ -303,7 +348,7 @@ internal static class SerializedPropertyPaths
 			var columns = line.Split('\t');
 			if (columns.Length != 3 || columns.Any(c => c.Trim().Length == 0))
 			{
-				problems.Add($"{KnownPath}: a line is a member, a tab, the call, a tab and the reason: {line}");
+				problems.Add($"{source}: a line is a member, a tab, the call, a tab and the reason: {line}");
 				continue;
 			}
 			known.Add((columns[0].Trim(), columns[1].Trim(), columns[2].Trim()));
@@ -376,7 +421,8 @@ internal static class SerializedPropertyPaths
 			Collect(compilation.Assembly.GlobalNamespace, types);
 			types.RemoveAll(type => !IsSource(type));
 			m_sourceTypes = types.ToLookup(type => type.Name, StringComparer.Ordinal);
-			// Each first-party class with every first-party class derived from it.
+			// Each first-party class and interface with every first-party class
+			// derived from it or implementing it.
 			m_derived = new Lazy<ILookup<INamedTypeSymbol, INamedTypeSymbol>>(() => types
 				.SelectMany(type => Bases(type).Select(baseType => (Base: baseType, Derived: type)))
 				.ToLookup(pair => pair.Base, pair => pair.Derived, (IEqualityComparer<INamedTypeSymbol>)SymbolEqualityComparer.Default));
@@ -452,6 +498,10 @@ internal static class SerializedPropertyPaths
 			{
 				yield return current.OriginalDefinition;
 			}
+			foreach (var implemented in type.AllInterfaces.Where(IsSource))
+			{
+				yield return implemented.OriginalDefinition;
+			}
 		}
 
 		private static void Collect(INamespaceSymbol ns, List<INamedTypeSymbol> types)
@@ -511,23 +561,17 @@ internal static class SerializedPropertyPaths
 				{
 					continue;
 				}
-				List<YamlDocument> documents;
-				try
+				if (FileKeys(full, relative, problems) is not { } classes)
 				{
-					documents = UnityYaml.Read(full);
-				}
-				catch (Exception e)
-				{
-					problems.Add($"{relative}: cannot parse YAML: {e.Message}");
 					continue;
 				}
-				foreach (var document in documents.Where(d => d.TypeName.Length > 0))
+				foreach (var (key, keys) in classes)
 				{
-					var name = document.TypeName;
-					if (document.ClassId == 114)
+					var name = key;
+					if (key.StartsWith(ScriptPrefix, StringComparison.Ordinal))
 					{
-						var guid = UnityYaml.ScriptGuid(document.Child("m_Script")?.Value ?? "");
-						if (guid == null || firstPartyScripts.Contains(guid) || !packageScripts.TryGetValue(guid, out var script))
+						var guid = key[ScriptPrefix.Length..];
+						if (firstPartyScripts.Contains(guid) || !packageScripts.TryGetValue(guid, out var script))
 						{
 							continue;
 						}
@@ -538,13 +582,70 @@ internal static class SerializedPropertyPaths
 						node = new KeyNode();
 						m_unityClasses[name] = node;
 					}
-					foreach (var child in document.Children)
-					{
-						m_unityKeys.Add(child.Key);
-						node.Child(child.Key).Absorb(child, m_unityKeys);
-					}
+					node.Merge(keys);
 				}
 			}
+			foreach (var node in m_unityClasses.Values)
+			{
+				node.AddKeys(m_unityKeys);
+			}
+		}
+
+		private const string ScriptPrefix = "script:";
+
+		// One YAML file's keys by class (MonoBehaviours by script GUID), read
+		// once per file version: the self-test and RenameMembers run the
+		// checks many times in one process on files that mostly do not change.
+		private static readonly Dictionary<string, (DateTime Written, long Length, Dictionary<string, KeyNode> Classes)> s_fileKeys = new();
+
+		private static Dictionary<string, KeyNode>? FileKeys(string full, string relative, List<string> problems)
+		{
+			var info = new FileInfo(full);
+			lock (s_fileKeys)
+			{
+				if (s_fileKeys.TryGetValue(full, out var cached) && cached.Written == info.LastWriteTimeUtc && cached.Length == info.Length)
+				{
+					return cached.Classes;
+				}
+			}
+			List<YamlDocument> documents;
+			try
+			{
+				documents = UnityYaml.Read(full);
+			}
+			catch (Exception e)
+			{
+				problems.Add($"{relative}: cannot parse YAML: {e.Message}");
+				return null;
+			}
+			var classes = new Dictionary<string, KeyNode>(StringComparer.Ordinal);
+			var unused = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var document in documents.Where(d => d.TypeName.Length > 0))
+			{
+				var key = document.TypeName;
+				if (document.ClassId == 114)
+				{
+					if (UnityYaml.ScriptGuid(document.Child("m_Script")?.Value ?? "") is not { } guid)
+					{
+						continue;
+					}
+					key = ScriptPrefix + guid.ToLowerInvariant();
+				}
+				if (!classes.TryGetValue(key, out var node))
+				{
+					node = new KeyNode();
+					classes[key] = node;
+				}
+				foreach (var child in document.Children)
+				{
+					node.Child(child.Key).Absorb(child, unused);
+				}
+			}
+			lock (s_fileKeys)
+			{
+				s_fileKeys[full] = (info.LastWriteTimeUtc, info.Length, classes);
+			}
+			return classes;
 		}
 
 		private SemanticModel Model(SyntaxTree tree)
@@ -593,21 +694,34 @@ internal static class SerializedPropertyPaths
 					{
 						var (path, other) = IsPropertyPath(binary.Left, model) ? (binary.Left, binary.Right)
 							: IsPropertyPath(binary.Right, model) ? (binary.Right, binary.Left) : (null, null);
-						if (path != null && model.GetConstantValue(other!) is { HasValue: true, Value: string value } && Walk(OpaqueCtx.Instance, value) is { } problem)
+						if (path != null && model.GetConstantValue(other!) is { HasValue: true, Value: string value }
+							&& Walk(RootOfPath(path), value) is { } problem)
 						{
 							yield return new Site(relative, LineOf(binary), ReflectionSites.MemberOf(binary), ReflectionSites.Compact(binary.ToString()), problem);
 						}
 						break;
 					}
-					case SwitchStatementSyntax switchStatement when IsPropertyPath(switchStatement.Expression, model):
+					case SwitchStatementSyntax switchStatement:
 					{
-						foreach (var label in switchStatement.Sections.SelectMany(section => section.Labels).OfType<CaseSwitchLabelSyntax>())
-						{
-							if (model.GetConstantValue(label.Value) is { HasValue: true, Value: string value } && Walk(OpaqueCtx.Instance, value) is { } problem)
+						var labels = switchStatement.Sections.SelectMany(section => section.Labels)
+							.Select(label => label switch
 							{
-								yield return new Site(relative, LineOf(label), ReflectionSites.MemberOf(label),
-									$"switch ({ReflectionSites.Compact(switchStatement.Expression.ToString())}) {ReflectionSites.Compact(label.ToString())}", problem);
-							}
+								CaseSwitchLabelSyntax constant => ((SyntaxNode)label, (SyntaxNode)constant.Value),
+								CasePatternSwitchLabelSyntax pattern => (label, pattern.Pattern),
+								_ => (label, null),
+							});
+						foreach (var site in SwitchSites(relative, switchStatement.Expression, labels, model))
+						{
+							yield return site;
+						}
+						break;
+					}
+					case SwitchExpressionSyntax switchExpression:
+					{
+						var arms = switchExpression.Arms.Select(arm => ((SyntaxNode)arm, (SyntaxNode?)arm.Pattern));
+						foreach (var site in SwitchSites(relative, switchExpression.GoverningExpression, arms, model))
+						{
+							yield return site;
 						}
 						break;
 					}
@@ -616,6 +730,104 @@ internal static class SerializedPropertyPaths
 		}
 
 		private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+		// The string cases of a switch on a propertyPath, alone or as an
+		// element of a tuple (`switch (type.Name, property.propertyPath)`).
+		private IEnumerable<Site> SwitchSites(string relative, ExpressionSyntax governing, IEnumerable<(SyntaxNode Label, SyntaxNode? Value)> labels,
+			SemanticModel model)
+		{
+			int index;
+			ExpressionSyntax path;
+			if (IsPropertyPath(governing, model))
+			{
+				(index, path) = (-1, governing);
+			}
+			else if (Strip(governing) is TupleExpressionSyntax tuple && tuple.Arguments.Select(a => a.Expression).ToList() is var elements
+				&& elements.FindIndex(element => IsPropertyPath(element, model)) is >= 0 and var found)
+			{
+				(index, path) = (found, elements[found]);
+			}
+			else
+			{
+				yield break;
+			}
+			var root = RootOfPath(path);
+			foreach (var (label, value) in labels)
+			{
+				var part = index < 0 ? value
+					: value is RecursivePatternSyntax { PositionalPatternClause.Subpatterns: var subpatterns } && index < subpatterns.Count
+						? subpatterns[index].Pattern : null;
+				foreach (var text in Strings(part, model))
+				{
+					if (Walk(root, text) is { } problem)
+					{
+						yield return new Site(relative, LineOf(label), ReflectionSites.MemberOf(label),
+							$"switch {(governing is TupleExpressionSyntax ? "" : "(")}{ReflectionSites.Compact(governing.ToString())}{(governing is TupleExpressionSyntax ? "" : ")")} "
+								+ ReflectionSites.Compact(label.ToString()), problem);
+					}
+				}
+			}
+		}
+
+		// The string constants a case matches: a constant, or patterns of them joined by `or`.
+		private static IEnumerable<string> Strings(SyntaxNode? node, SemanticModel model)
+		{
+			switch (node)
+			{
+				case ExpressionSyntax expression when model.GetConstantValue(expression) is { HasValue: true, Value: string value }:
+					yield return value;
+					break;
+				case ConstantPatternSyntax constant when model.GetConstantValue(constant.Expression) is { HasValue: true, Value: string value }:
+					yield return value;
+					break;
+				case BinaryPatternSyntax binary when binary.IsKind(SyntaxKind.OrPattern):
+					foreach (var value in Strings(binary.Left, model).Concat(Strings(binary.Right, model)))
+					{
+						yield return value;
+					}
+					break;
+				case ParenthesizedPatternSyntax parenthesized:
+					foreach (var value in Strings(parenthesized.Pattern, model))
+					{
+						yield return value;
+					}
+					break;
+			}
+		}
+
+		// What a `x.propertyPath` is relative to: the object x was found in
+		// (propertyPath is always the full path from it).
+		private Ctx RootOfPath(ExpressionSyntax path) =>
+			Strip(path) is MemberAccessExpressionSyntax access ? RootOfProperty(access.Expression) : OpaqueCtx.Instance;
+
+		private readonly Dictionary<SyntaxNode, Ctx> m_roots = new();
+
+		private Ctx RootOfProperty(ExpressionSyntax expression)
+		{
+			if (m_roots.TryGetValue(expression, out var cached))
+			{
+				return cached;
+			}
+			m_roots[expression] = OpaqueCtx.Instance;
+			var stripped = Strip(expression);
+			var model = Model(stripped.SyntaxTree);
+			Ctx result = OpaqueCtx.Instance;
+			if (stripped is InvocationExpressionSyntax call && Receiver(call) is { } receiver)
+			{
+				result = ReflectionSites.CalledName(call) switch
+				{
+					"FindProperty" or "GetIterator" => RootOf(receiver),
+					"FindPropertyRelative" or "GetArrayElementAtIndex" or "Copy" => RootOfProperty(receiver),
+					_ => OpaqueCtx.Instance,
+				};
+			}
+			else if (stripped is IdentifierNameSyntax && model.GetSymbolInfo(stripped).Symbol is ILocalSymbol local && AssignedOnce(local) is { } value)
+			{
+				result = RootOfProperty(value);
+			}
+			m_roots[expression] = result;
+			return result;
+		}
 
 		private bool IsSerializedPropertyCall(InvocationExpressionSyntax call, SemanticModel model)
 		{
@@ -681,7 +893,7 @@ internal static class SerializedPropertyPaths
 				}
 				if (segment == "Array")
 				{
-					if (context is not (ListCtx or OpaqueCtx or UnityCtx { Node.IsSequence: true } or UnityCtx { Node.Children.Count: 0 }))
+					if (context is not (ListCtx or OpaqueCtx or UnityCtx { Node.IsSequence: true }))
 					{
 						return $"steps into \"Array\" of {Describe(context)}, which is not an array";
 					}
@@ -770,7 +982,7 @@ internal static class SerializedPropertyPaths
 					{
 						// A Unity or package base class the check cannot see:
 						// its fields are known only by name.
-						return m_unityKeys.Contains(name)
+						return m_unityClasses.TryGetValue(current.Name, out var baseKeys) && baseKeys.Children.ContainsKey(name)
 							? (OpaqueCtx.Instance, null)
 							: (null, $"names \"{name}\", which {Display(type)}{NotInBase}{current.Name} does not serialize in any of the project's assets");
 					}
@@ -829,7 +1041,7 @@ internal static class SerializedPropertyPaths
 
 		private static bool IsSerialized(IFieldSymbol field) =>
 			!field.IsStatic && !field.IsConst && !field.IsReadOnly && !HasAttribute(field, "NonSerialized")
-			&& (field.DeclaredAccessibility == Accessibility.Public || HasAttribute(field, "SerializeField") || HasAttribute(field, "SerializeReference"));
+			&& (field.DeclaredAccessibility == Accessibility.Public || HasAttribute(field, "SerializeField"));
 
 		private static bool HasSerializedBackingField(IPropertySymbol property) =>
 			!property.IsStatic && property.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()).OfType<PropertyDeclarationSyntax>()
@@ -857,6 +1069,9 @@ internal static class SerializedPropertyPaths
 					return IsObjectReference(named) ? new LeafCtx($"a reference to a {Display(named)}") : new SourceCtx(named, byReference);
 				case INamedTypeSymbol named when IsStub(named):
 					return new LeafCtx($"a reference to a {named.Name}");
+				case { SpecialType: SpecialType.System_Object } when byReference:
+					// [SerializeReference] object: a value of any serializable class.
+					return OpaqueCtx.Instance;
 				case { SpecialType: not SpecialType.None }:
 					return new LeafCtx($"a {Display(type)}");
 				default:

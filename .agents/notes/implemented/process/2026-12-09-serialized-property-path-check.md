@@ -15,6 +15,7 @@ namecheck 加检查 23（`tools/namecheck/SerializedPropertyPaths.cs`），见 `
 - **Unity 自己的类按资产里的键查**：内置类和包脚本的字段名从项目自己的 YAML 里取（预制体、场景、资产、剪辑、材质、`ProjectSettings`），即 Unity 实际写出的键，按类合并、按层嵌套；第一方脚本的对象不算，它们的字段以代码为准。资产里已经没有的类（旧版 `Animation` 组件）写进 `unity-serialized-fields.txt`，每行注明 YAML 出处，资产里重新出现的行报冗余。
 - **定不了类型就按名字查**：每一步必须是某个第一方类型的序列化字段名、资产里 Unity 写过的某个键，或 Unity 对象头（`m_Script` 等）。这一层弱，但能抓到改名后哪里都不存在的名字。
 - **棘轮**：解析不了但经审查确认正确的调用写进 `known-serialized-paths.txt`（成员、调用、理由，键法同 `reflection-sites.txt`）；列出的调用解析通过了或不存在了就报错，清单只减不增。现在清单为空：196 处常量路径里 119 处按第一方类型解析，26 处按 Unity 类，51 处只能按名字（测试经反射拿游戏类型、接收任意 `SerializedObject` 的辅助方法）。
+- **DeepSeek 审 #431 之后**：`known-serialized-paths.txt` 对照合并基点（`--style-base`）比较，同一个调用列出的次数不能比基点多，原来只查"列了却已解析"，新加一处解析不了的调用再加一行就能过。`[SerializeReference]` 只决定按引用存，不算序列化的开关，私有的还要 `[SerializeField]`（与 Unity 的规则一致）；它的值可能是派生类或实现类，所以按接口声明的字段到实现类里找，声明成 `object` 的之后只按名字查。`propertyPath` 是从对象根开始的完整路径，按属性所在的对象解析（`FindProperty`、`GetIterator`），`switch` 语句和表达式里直接对它或对含它的元组（`switch (type.Name, property.propertyPath)`）的常量和 `or` 模式都检查。基类是 Unity 或包里的类型时，只认那个基类在资产里的键和对象头，不再认资产里任何键；`Array` 只能接在数组（列表、YAML 序列、未知）后面。每个 YAML 文件的键按文件版本在进程里只读一次。
 - 报错信息要求跟着字段一起改路径，能看到字段时改用 `nameof(Type.field)`。`AGENTS.md`“名字即数据”第 6 条补了一句。
 
 ## Alternatives considered
@@ -28,11 +29,12 @@ namecheck 加检查 23（`tools/namecheck/SerializedPropertyPaths.cs`），见 `
 ## Consequences
 
 - **收益**：改名序列化字段时，按类型能定位的 145 处路径在 `tools/check.py` 里失败并指出类型；按名字查的 51 处在名字彻底消失时失败。在真仓库上把 `SpriteIcon.tag` 改成 `m_tag`，检查报出 `WorldTextLayoutTests.cs:432`。
-- **代价与已知上限**：namecheck 多读一遍资产 YAML，约 4 秒。只看 `UNITY_EDITOR` 这一组预处理符号。按名字查的那一层只证明名字在某处存在，不证明在那个对象上。不检查字段类型是否可序列化（`Dictionary` 字段、没有 `[Serializable]` 的类）；Unity 值类型（`Vector3`、`AnimationCurve`、`UnityEvent`）之下只按名字查；`switch` 只认直接对 `propertyPath` 的，不认元组；`PropertyField` 的 `bindingPath` 项目里没有用到，未覆盖。
+- **代价与已知上限**：namecheck 多读一遍资产 YAML，约 4 秒。只看 `UNITY_EDITOR` 这一组预处理符号。按名字查的那一层只证明名字在某处存在，不证明在那个对象上。不检查字段类型是否可序列化（`Dictionary` 字段、没有 `[Serializable]` 的类）；Unity 值类型（`Vector3`、`AnimationCurve`、`UnityEvent`）之下只按名字查；`propertyPath` 用 `Equals`、`StartsWith` 之类比较的不检查；`PropertyField` 的 `bindingPath` 项目里没有用到，未覆盖。
 - 以后有调用解析不了时，先改代码（定类型、`nameof`），其次补 `unity-serialized-fields.txt`，最后才进 `known-serialized-paths.txt`。
 
 ## Verification
 
 - `dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --self-test`：新增 5 个故意破坏（数组元素的 `FindPropertyRelative` 指向改名后的字段，即 #420；私有无 `[SerializeField]`、`[NonSerialized]`、static 字段和属性名；经自定义 Editor、`GetComponent("T")`、数组路径找不存在的字段；Unity `Transform` 没有的键和哪里都没有的名字、`propertyPath` 比较；清单里已能解析的调用和资产里已有的 Unity 字段）和 2 个无害改动（各种能解析的路径：嵌套、`Array.data[i]`、`Array.size`、`List<T>`、`nameof`、自动属性后备字段、对象头、派生类字段、`GetComponent` 三种写法、Unity `Transform` 的键、按名字查的参数、非常量参数不归本检查；列出理由的不可解析调用）。
+- 审查后又加：故意破坏 1 个（私有 `[SerializeReference]`、按值存的基类字段里找派生类字段、按根对象解析的 `propertyPath ==` 和元组 `switch` 里不存在的名字、`float` 后面接 `Array`），无害改动 1 个（接口、`object`、数组三种 `[SerializeReference]`，基类私有 `[SerializeField]`，`propertyPath ==`、元组 `switch` 和 `or` 模式）；另起一个 Git 临时仓库，基点只有空清单时新增一行报"the list grew"，基点已有同一行时通过。
 - 真仓库 `python3 -I tools/check.py` 通过，清单为空。
 - 相关：[阶段 H 改名前补齐名字即数据的守卫](2026-11-30-name-guards-before-phase-h.md)、[H3 成员改名的守卫](2026-12-01-h3-member-rename-guards.md)（名字不是常量的 `FindProperty` 由检查 11 和 `RenameMembers` 管）。
