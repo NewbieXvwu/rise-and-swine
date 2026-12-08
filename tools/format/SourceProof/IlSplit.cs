@@ -42,6 +42,16 @@ namespace SourceProof;
 // Every other assembly is compared with the assembly of the same name on the
 // other side as IlProof does, with the scopes above.
 //
+// A string can name the split assemblies without the IL showing it: in
+// every assembly of the head, a string (an ldstr operand or a constant)
+// that still names the split assembly ("X, Assembly-CSharp" or
+// "Assembly-CSharp") is a lookup that fails once it no longer exists, and
+// "X, Part" for one of the parts must name a type that part defines, so a
+// string the rewrite missed or sent to the wrong part is a difference even
+// where the base's dump reads the same (the dry run of --synthesize-split,
+// which leaves the strings as they are, passes --keep-old-names). The first
+// of --split-names is the split assembly, the rest its parts.
+//
 // --strings names the string changes the split makes on purpose ("X,
 // Assembly-CSharp" becoming "X, RiseAndSwine.Game"): each entry is an
 // assembly of the base, a type (its methods, fields and nested types) or one
@@ -65,11 +75,11 @@ internal static class IlSplit
 			e.GetProperty("old").GetString()!, e.GetProperty("new").GetString()!)).ToList();
 	}
 
-	public static int Run(string basePath, IReadOnlyList<string> headPaths, IReadOnlyCollection<string> splitNames,
-		IReadOnlyList<StringMigration> strings, bool atMost, string? dumpDir, List<string> search)
+	public static int Run(string basePath, IReadOnlyList<string> headPaths, IReadOnlyList<string> splitNames,
+		IReadOnlyList<StringMigration> strings, bool atMost, bool keepOldNames, string? dumpDir, List<string> search)
 	{
 		var baseName = AssemblyName(basePath);
-		var (problems, a, b, detail) = Prove(basePath, headPaths, splitNames, strings, atMost, search);
+		var (problems, a, b, detail) = Prove(basePath, headPaths, splitNames, strings, atMost, search, keepOldNames);
 		if (dumpDir != null)
 		{
 			Directory.CreateDirectory(dumpDir);
@@ -92,22 +102,25 @@ internal static class IlSplit
 		problems.Count > 0 ? string.Join("\n", problems) : IlProof.FirstDifference(a, b);
 
 	public static (List<string> Problems, List<string> Base, List<string> Head, string Detail) Prove(string basePath, IReadOnlyList<string> headPaths,
-		IReadOnlyCollection<string> splitNames, IReadOnlyList<StringMigration> strings, bool atMost, List<string> search)
+		IReadOnlyList<string> splitNames, IReadOnlyList<StringMigration> strings, bool atMost, List<string> search, bool keepOldNames = false)
 	{
 		var problems = new List<string>();
 		var names = new HashSet<string>(splitNames, StringComparer.Ordinal);
 		var baseName = AssemblyName(basePath);
+		var lookup = new NameLookup(splitNames[0], splitNames.Skip(1).ToList(), headPaths, search, keepOldNames);
 		if (headPaths.Count == 1 && AssemblyName(headPaths[0]) == baseName && !names.Contains(baseName))
 		{
-			var a = Other(basePath, names, strings, atMost, search, problems);
-			var b = Other(headPaths[0], names, Array.Empty<StringMigration>(), atMost, search, problems);
+			var a = Other(basePath, names, strings, atMost, search, problems, null);
+			var b = Other(headPaths[0], names, Array.Empty<StringMigration>(), atMost, search, problems, lookup);
 			return (problems, a, b, "");
 		}
 		var parts = headPaths.Select(AssemblyName).ToList();
 		if (!names.Contains(baseName) || parts.Any(p => !names.Contains(p)))
 			throw new ArgumentException($"--split-names {string.Join(",", names)} must name {baseName} and {string.Join(", ", parts)}");
-		var whole = Read(basePath, names, strings, atMost, search, problems);
-		var pieces = headPaths.Select(p => Read(p, names, Array.Empty<StringMigration>(), atMost, search, problems)).ToList();
+		if (baseName != splitNames[0])
+			throw new ArgumentException($"--split-names must name the split assembly {baseName} first");
+		var whole = Read(basePath, names, strings, atMost, search, problems, null);
+		var pieces = headPaths.Select(p => Read(p, names, Array.Empty<StringMigration>(), atMost, search, problems, lookup)).ToList();
 		var (left, right) = Compare(whole, pieces, problems);
 		return (problems, left, right,
 			$", {baseName} as {string.Join(" + ", parts)}: {whole.Types.Count} top-level types, {whole.MonoScript.Count} MonoScript files, {whole.Registrations.Count} factory registrations");
@@ -130,10 +143,11 @@ internal static class IlSplit
 	// An assembly that is not split: IlProof's dump with the split scopes and
 	// the assembly references to the split assemblies as one sorted set.
 	private static List<string> Other(string path, HashSet<string> names, IReadOnlyList<StringMigration> strings, bool atMost,
-		List<string> search, List<string> problems)
+		List<string> search, List<string> problems, NameLookup? lookup)
 	{
 		using var assembly = Load(path, search);
 		ApplyStrings(assembly.MainModule, strings, atMost, problems);
+		lookup?.Check(assembly.MainModule, problems);
 		IlProof.s_splitNames = names;
 		IlProof.s_splitThis = false;
 		try
@@ -160,12 +174,13 @@ internal static class IlSplit
 	}
 
 	private static Build Read(string path, HashSet<string> names, IReadOnlyList<StringMigration> strings, bool atMost,
-		List<string> search, List<string> problems)
+		List<string> search, List<string> problems, NameLookup? lookup)
 	{
 		using var assembly = Load(path, search);
 		var module = assembly.MainModule;
 		var build = new Build { Name = assembly.Name.Name };
 		ApplyStrings(module, strings, atMost, problems);
+		lookup?.Check(module, problems);
 		IlProof.s_splitNames = names;
 		IlProof.s_splitThis = true;
 		try
@@ -197,11 +212,16 @@ internal static class IlSplit
 	}
 
 	// The per-assembly helpers the compiler and Unity's generators put in
-	// every assembly that needs them.
+	// every assembly that needs them: the compiler's own types (unspeakable
+	// names, or embedded attributes), Unity's MonoScript table, its factory
+	// registration class (named "<split>__SFR" by now) and the module
+	// initializer class that calls it. Not any type marked [CompilerGenerated]:
+	// a type of the game's with that attribute in two parts would be two types
+	// merged into one.
 	private static bool IsShared(TypeDefinition type) =>
-		type.Name == "<Module>" || type.Name == "<PrivateImplementationDetails>"
-		|| type.CustomAttributes.Any(a => a.AttributeType.FullName is "System.Runtime.CompilerServices.CompilerGeneratedAttribute"
-			or "Microsoft.CodeAnalysis.EmbeddedAttribute");
+		type.Namespace.Length == 0 && (type.Name.StartsWith('<')
+			|| type.Name is "UnitySourceGeneratedAssemblyMonoScriptTypes_v1" or "__UnityModuleInitialization")
+		|| type.CustomAttributes.Any(a => a.AttributeType.FullName == "Microsoft.CodeAnalysis.EmbeddedAttribute");
 
 	private static List<string> Header(AssemblyDefinition assembly, HashSet<string> names, bool split)
 	{
@@ -444,6 +464,69 @@ internal static class IlSplit
 			body.Instructions.Add(instruction);
 			instruction.Offset = offset;
 			offset += instruction.GetSize();
+		}
+	}
+
+	// The strings of a head assembly that name the split assemblies (see the
+	// comment at the top): none may name the split assembly, and "X, Part"
+	// must name a type of that part.
+	private sealed class NameLookup
+	{
+		private readonly string m_from;
+		private readonly bool m_keepOldNames;
+		private readonly Dictionary<string, HashSet<string>?> m_parts = new(StringComparer.Ordinal);
+		private readonly List<string> m_folders;
+
+		public NameLookup(string from, IReadOnlyList<string> parts, IReadOnlyList<string> headPaths, List<string> search, bool keepOldNames)
+		{
+			m_from = from;
+			m_keepOldNames = keepOldNames;
+			// The parts are found next to the head being dumped first: the
+			// search folders hold the base's builds too.
+			m_folders = headPaths.Select(p => Path.GetDirectoryName(Path.GetFullPath(p))!).Concat(search).Distinct().ToList();
+			foreach (var part in parts)
+				m_parts[part] = null;
+		}
+
+		public void Check(ModuleDefinition module, List<string> problems)
+		{
+			foreach (var type in module.GetTypes())
+			{
+				foreach (var field in type.Fields.Where(f => f.HasConstant && f.Constant is string))
+					Check(IlProof.Name(type) + "::" + field.Name, (string)field.Constant, problems);
+				foreach (var method in type.Methods.Where(m => m.HasBody))
+				{
+					foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
+						Check(IlProof.Name(type) + "::" + method.Name, (string)instruction.Operand, problems);
+				}
+			}
+		}
+
+		private void Check(string where, string text, List<string> problems)
+		{
+			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, ", " + Regex.Escape(m_from) + "(?=$|[,\\]])")))
+				problems.Add($"{where}: \"{text}\" still names {m_from}, which the head does not have");
+			var match = Regex.Match(text, "^([^,\\[\\]]+), ([^,\\[\\]]+)$");
+			if (!match.Success || !m_parts.ContainsKey(match.Groups[2].Value))
+				return;
+			var part = match.Groups[2].Value;
+			var types = Types(part);
+			if (types == null)
+				problems.Add($"{where}: \"{text}\" names {part}, which is not next to the head or in the search folders");
+			else if (!types.Contains(match.Groups[1].Value))
+				problems.Add($"{where}: \"{text}\" names a type {part} does not define");
+		}
+
+		// The reflection names ("Ns.Outer+Inner") of the types a part defines.
+		private HashSet<string>? Types(string part)
+		{
+			if (m_parts[part] is { } known)
+				return known;
+			var path = m_folders.Select(f => Path.Combine(f, part + ".dll")).FirstOrDefault(File.Exists);
+			if (path == null)
+				return null;
+			using var assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { ReadSymbols = false });
+			return m_parts[part] = assembly.MainModule.GetTypes().Select(t => t.FullName.Replace('/', '+')).ToHashSet(StringComparer.Ordinal);
 		}
 	}
 

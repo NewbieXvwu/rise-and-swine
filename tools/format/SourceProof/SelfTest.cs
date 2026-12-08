@@ -862,7 +862,8 @@ internal static class SelfTest
 			var migration = new IlSplit.StringMigration("User", "Probe::Find", "Game.Widget, Client", "Game.Widget, Game");
 
 			string? Prove(string name, string clientExtra = "", string gameExtra = "", string desktopBody = "w.Size() + Bytes.Length", string desktopExtra = "",
-				string? gameKey = null, string userAssembly = "Game", string userLabel = "x", IlSplit.StringMigration[]? strings = null)
+				string? gameKey = null, string userAssembly = "Game", string userLabel = "x", IlSplit.StringMigration[]? strings = null, string? userBase = null,
+				string? userHead = null, bool keepOldNames = false)
 			{
 				var folder = Path.Combine(directory, name);
 				var before = Path.Combine(folder, "base");
@@ -870,16 +871,16 @@ internal static class SelfTest
 				Directory.CreateDirectory(before);
 				Directory.CreateDirectory(after);
 				var client = Compile(before, "Client", game + Desktop() + clientExtra + Generated("Client", new[] { widgetFile, captureFile }), references, unsafeCode: true, optimize: true);
-				Compile(before, "User", user.Replace("ASSEMBLY", "Client").Replace("LABEL", "x"), references.Append(client).ToList(), optimize: true);
+				Compile(before, "User", userBase ?? user.Replace("ASSEMBLY", "Client").Replace("LABEL", "x"), references.Append(client).ToList(), optimize: true);
 				var gamePart = Compile(after, "Game", game + gameExtra + Generated("Game", new[] { widgetFile }, gameKey), references, unsafeCode: true, optimize: true);
 				Compile(after, "Desktop", Desktop(desktopBody) + desktopExtra + Generated("Desktop", new[] { captureFile }, chunked: false), references.Append(gamePart).ToList(), unsafeCode: true, optimize: true);
-				Compile(after, "User", user.Replace("ASSEMBLY", userAssembly).Replace("LABEL", userLabel), references.Append(gamePart).ToList(), optimize: true);
+				Compile(after, "User", userHead ?? user.Replace("ASSEMBLY", userAssembly).Replace("LABEL", userLabel), references.Append(gamePart).ToList(), optimize: true);
 				var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
 				var list = strings ?? new[] { migration };
 				var split = IlSplit.Prove(Path.Combine(before, "Client.dll"), new[] { Path.Combine(after, "Game.dll"), Path.Combine(after, "Desktop.dll") },
-					names, list, atMost: false, search.Append(before).ToList());
+					names, list, atMost: false, search.Append(before).ToList(), keepOldNames);
 				var other = IlSplit.Prove(Path.Combine(before, "User.dll"), new[] { Path.Combine(after, "User.dll") }, names, list, atMost: false,
-					search.Append(after).ToList());
+					search.Append(before).ToList(), keepOldNames);
 				return IlSplit.Difference(split.Problems, split.Base, split.Head) ?? IlSplit.Difference(other.Problems, other.Base, other.Head);
 			}
 			void Check(string name, string? difference, bool same)
@@ -898,6 +899,24 @@ internal static class SelfTest
 				gameExtra: "namespace Shared { public class Dup { } }\n", desktopExtra: "namespace Shared { public class Dup { } }\n"), same: false);
 			Check("a type left out of the parts", Prove("missing", clientExtra: "namespace Desk { public class Extra { } }\n"), same: false);
 			Check("a factory key for another type", Prove("key", gameKey: "Game____Game__Other"), same: false);
+			// Strings that name the split assemblies read the same in both dumps
+			// when the rewrite missed them or sent them to the wrong part.
+			const string probe = "public class Probe { public object Find() => System.Type.GetType(\"NAME\"); public const string Name = \"CONST\"; }\n";
+			string Probe(string name, string constant = "Client.Data") => probe.Replace("NAME", name).Replace("CONST", constant);
+			var none = Array.Empty<IlSplit.StringMigration>();
+			Check("a string that still names the split assembly", Prove("missed", strings: none,
+				userBase: Probe("Game.Widget, Client"), userHead: Probe("Game.Widget, Client")), same: false);
+			Check("a constant that is the split assembly's name", Prove("missed-name", strings: none,
+				userBase: Probe("Game.Widget, Game", "Client"), userHead: Probe("Game.Widget, Game", "Client")), same: false);
+			Check("the same, in a dry run that keeps the old names", Prove("dry-run", strings: none,
+				userBase: Probe("Game.Widget, Client"), userHead: Probe("Game.Widget, Client"), keepOldNames: true), same: true);
+			Check("a listed string sent to the wrong part", Prove("wrong-part",
+				strings: new[] { new IlSplit.StringMigration("User", "Probe::Find", "Desk.Capture, Client", "Desk.Capture, Game") },
+				userBase: Probe("Desk.Capture, Client"), userHead: Probe("Desk.Capture, Game")), same: false);
+			Check("a game type marked [CompilerGenerated] in two parts", Prove("generated-attribute",
+				clientExtra: "namespace Shared { [System.Runtime.CompilerServices.CompilerGenerated] public class H { public int A() => 1; public int B() => 2; } }\n",
+				gameExtra: "namespace Shared { [System.Runtime.CompilerServices.CompilerGenerated] public class H { public int A() => 1; } }\n",
+				desktopExtra: "namespace Shared { [System.Runtime.CompilerServices.CompilerGenerated] public class H { public int B() => 2; } }\n"), same: false);
 			return failures;
 		}
 		finally
