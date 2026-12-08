@@ -1532,7 +1532,7 @@ namespace RiseAndSwine.Desktop
 			Button found = null;
 			foreach (Button button in FindObjectsByType<Button>())
 			{
-				if (button.MethodToCall != null && pick(button) && (found == null || string.CompareOrdinal(ScreenshotCapture.PathOf(button.transform), ScreenshotCapture.PathOf(found.transform)) < 0))
+				if (pick(button) && (found == null || string.CompareOrdinal(ScreenshotCapture.PathOf(button.transform), ScreenshotCapture.PathOf(found.transform)) < 0))
 				{
 					found = button;
 				}

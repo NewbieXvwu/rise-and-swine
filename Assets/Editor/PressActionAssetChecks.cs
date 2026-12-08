@@ -15,8 +15,7 @@ namespace RiseAndSwine.EditorTools
 	/// EditMode test PressActionTests calls it): every action is on its button's
 	/// (Button, AnimatedButton or PullButton) GameObject and used by exactly that button,
 	/// its target is set and in the same prefab, its Kind is a defined value
-	/// other than None, a button with an action has no MethodCaller call left,
-	/// and no animation event of the GameObject names a method of the action.
+	/// other than None, and no animation event of the GameObject names a method of the action.
 	/// Scenes are not opened; namecheck checks their YAML
 	/// (tools/namecheck/PressActionChecks.cs).
 	/// </summary>
@@ -54,11 +53,8 @@ namespace RiseAndSwine.EditorTools
 			return errors.Count == 0 ? null : errors.Count + " problem(s):\n" + string.Join("\n", errors);
 		}
 
-		/// <summary>
-		/// Checks the buttons and actions below a root: a prefab asset, or an
-		/// in-memory copy of one (MethodCallerMigration.CheckMigrateInMemory).
-		/// </summary>
-		public static void CheckRoot(string label, GameObject root, List<string> errors)
+		/// <summary>Checks the buttons and actions below a prefab asset's root.</summary>
+		private static void CheckRoot(string label, GameObject root, List<string> errors)
 		{
 			Dictionary<PressAction, List<Widget>> users = root.GetComponentsInChildren<PressAction>(true).ToDictionary(action => action, action => new List<Widget>());
 			foreach (Widget button in root.GetComponentsInChildren<Widget>(true))
@@ -78,10 +74,6 @@ namespace RiseAndSwine.EditorTools
 				if (action.gameObject != button.gameObject)
 				{
 					errors.Add(owner + ": m_action is on " + HierarchyPath(action.transform, root.transform) + ", not on the button's GameObject");
-				}
-				if (HasOldCall(button))
-				{
-					errors.Add(owner + ": has an action and a MethodCaller call");
 				}
 			}
 			foreach (KeyValuePair<PressAction, List<Widget>> pair in users)
@@ -121,20 +113,6 @@ namespace RiseAndSwine.EditorTools
 				: widget is AnimatedButton animated ? animated.Action
 				: widget is PullButton pull ? pull.Action
 				: null;
-		}
-
-		// Whether the widget still names a call the old way: a MethodCaller
-		// with a target or a name, or a PullButton's callObject or
-		// methodToCall, which only the serialized data shows.
-		private static bool HasOldCall(Widget widget)
-		{
-			if (widget is PullButton)
-			{
-				SerializedObject pull = new SerializedObject(widget);
-				return pull.FindProperty("callObject").objectReferenceValue != null || !string.IsNullOrEmpty(pull.FindProperty("methodToCall").stringValue);
-			}
-			MethodCaller call = widget is Button button ? button.MethodToCall : ((AnimatedButton)widget).MethodToCall;
-			return call.TargetObject != null || !string.IsNullOrEmpty(call.TargetComponent) || !string.IsNullOrEmpty(call.MethodToInvoke);
 		}
 
 		/// <summary>

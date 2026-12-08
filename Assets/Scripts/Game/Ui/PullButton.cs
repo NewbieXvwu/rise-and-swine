@@ -8,8 +8,8 @@ namespace RiseAndSwine.Ui
 {
 	public class PullButton : Widget
 	{
-		// The action a pull calls; it replaces the method name that Activate
-		// sent to callObject (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
+		// The action a pull calls; it replaced the method name that Activate
+		// sent to a callObject (.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md).
 		public PressAction Action => m_action;
 
 		private void Awake()
@@ -185,16 +185,11 @@ namespace RiseAndSwine.Ui
 		private new void Activate()
 		{
 			isDragging = false;
-			// A migrated pull button has an action and no method name. The
-			// action is called where the message was sent, before the end
-			// sound, in the same frame.
-			if (m_action != null && string.IsNullOrEmpty(methodToCall))
+			// Called where the pull sent its method name to callObject before
+			// the typed method calls, before the end sound, in the same frame.
+			if (m_action != null)
 			{
 				m_action.Invoke();
-			}
-			else if (callObject != null && !string.IsNullOrEmpty(methodToCall))
-			{
-				callObject.SendMessage(methodToCall, SendMessageOptions.DontRequireReceiver);
 			}
 			if (pullEndAudio)
 			{
@@ -204,12 +199,6 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private PullType pullType;
-
-		[SerializeField]
-		private GameObject callObject;
-
-		[SerializeField]
-		private string methodToCall;
 
 		[SerializeField]
 		private PressAction m_action;
