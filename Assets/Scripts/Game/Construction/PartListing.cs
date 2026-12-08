@@ -371,7 +371,7 @@ namespace RiseAndSwine.Construction
 		{
 			if (partId == PartIds.Pumpkin)
 			{
-				return GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null);
+				return GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null);
 			}
 			return partId != ResourceId.None && partId != PartIds.ObsoleteWheel && partId != PartIds.JetEngine && partId != PartIds.TimeBomb;
 		}
@@ -791,7 +791,7 @@ namespace RiseAndSwine.Construction
 
 		private bool IsKingsFavorite(BasePart part)
 		{
-			return (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode) && GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null) && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite != null && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.name == part.name;
+			return (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.CurrentGameMode is CakeRaceMode) && GameProgress.GetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local, null) && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite != null && Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite.name == part.name;
 		}
 
 		private void Update()

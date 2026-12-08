@@ -15,11 +15,11 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return GameProgress.GetBool("AlienCraftingMachineShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.AlienCraftingMachineShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("AlienCraftingMachineShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.AlienCraftingMachineShown, value, GameProgress.Location.Local);
 			}
 		}
 
