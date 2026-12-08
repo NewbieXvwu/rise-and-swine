@@ -300,6 +300,48 @@ there in every candidate run and stays outside. Do not raise
 `--max-mask-percent` to pass a pair; say in the PR which pairs were judged
 by eye and why.
 
+### Run frames
+
+No number of noise runs makes the `/run` frames (25 frames into the
+level's one-star blueprint) repeatable, so they are judged by the run
+envelope instead: `compare.py ... --noise-runs ... --envelope '/run$'`.
+
+Why they vary (measured 2026-12-09 on `9a763303b`, Editor capture of
+`^level/Episode1LevelSelection/(17|20|28|33|41|45)`, four runs per
+setting): right before Play, game time, the `UnityEngine.Random` state and
+every body's pose are the same in every run. One frame after Play, the
+contraption's bodies already differ by a few ulps, and 25 frames later the
+camera that follows them has moved by a fraction of a pixel, so every edge
+of the frame differs a little. What differs before that first step is the
+order the engine holds the contraption's objects in: the EntityId order of
+its parts and the order `FindObjectsByType<Joint>` returns its joints change
+from run to run, because loads take a different number of frames in every
+run and the engine reuses the slots of whatever was freed meanwhile (the
+same allocation history the dynamic object order fix was about, see
+`tools/physics-replay/README.md`, "Template order"). Pinning that needs the
+game to sort those objects, which a capture harness must not change.
+Neither of the harness-side suspects removed it: timing AudioManager's
+sound repeat limit on game time (the physics replay's
+`ReplayDeterministicAudioClock`) and running every job on the main thread
+(`ReplayJobWorkers`, which does make sandbox replays repeatable) left the
+same two or three states per shot.
+
+The envelope asks only that the candidate cannot be told apart from
+another run of the baseline's build. Each noise run is left out in turn and
+compared with the baseline under the mask of the others; the candidate is
+compared under each of the same masks. It passes when it never leaves more
+pixels outside than the worst noise run did and its mean difference is no
+larger than the largest between any two runs of the baseline's build (the
+baseline and the noise runs). The mask size limit does not apply. Take at
+least four noise runs; the comparison refuses fewer. Its limit is the
+noise itself: a change smaller than what the shot's runs already do among
+themselves passes. A 6x6 block one level brighter, added to two `/run`
+frames of a baked E1 candidate, failed on `33/run` (6923 pixels outside
+against at most 6887 from the noise runs) and passed on `41/run`, whose
+noise runs leave up to 673. So the envelope is a check that a `/run` frame
+is not obviously wrong; that a level plays the same is shown by the physics
+replays (byte-for-byte traces and hashes), not by screenshots.
+
 ### World text pairs
 
 ```sh

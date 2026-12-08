@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 
-from noise_mask import mask_status, noise_run_problem
+from noise_mask import envelope_status, mask_status, noise_run_problem
 
 try:
     import numpy
@@ -36,6 +36,28 @@ class MaskStatusTest(unittest.TestCase):
 
     def test_a_missing_mask_fails_a_differing_pair(self):
         self.assertEqual(mask_status(3, 0, 0, 1000, mask_problem="run: no image"), "no noise mask (run: no image)")
+
+
+class EnvelopeStatusTest(unittest.TestCase):
+    NOISE = [5, 0, 12, 3]
+    MEANS = [0.1, 0.0, 0.3, 0.05]
+
+    def test_identical_images_pass(self):
+        self.assertEqual(envelope_status(0, [0, 0, 0, 0], 0.0, self.NOISE, self.MEANS), "ok")
+
+    def test_a_candidate_no_worse_than_the_worst_noise_run_passes(self):
+        self.assertEqual(envelope_status(40, [12, 7, 0, 9], 0.3, self.NOISE, self.MEANS), "ok (run envelope)")
+
+    def test_more_pixels_outside_than_any_noise_run_fail(self):
+        self.assertEqual(envelope_status(40, [13, 0, 0, 0], 0.1, self.NOISE, self.MEANS),
+                         "13 pixels outside the run envelope (the noise runs leave up to 12)")
+
+    def test_a_larger_mean_difference_fails(self):
+        self.assertTrue(envelope_status(40, [0, 0, 0, 0], 0.31, self.NOISE, self.MEANS).startswith("mean difference 0.3100"))
+
+    def test_too_few_noise_runs_or_a_missing_one_fail(self):
+        self.assertEqual(envelope_status(1, [0, 0, 0], 0.0, [0, 0, 0], [0.0] * 3), "no run envelope (3 noise runs, need 4)")
+        self.assertEqual(envelope_status(1, [], 0.0, [], [], "n1: no image"), "no run envelope (n1: no image)")
 
 
 class NoiseRunProblemTest(unittest.TestCase):
@@ -82,8 +104,28 @@ class CompareNoiseRunsTest(unittest.TestCase):
         results, _ = compare.compare(
             baseline, candidate, os.path.join(self.root, "report"), 24, 1.0, 0.5, None,
             noise_run_paths=noise_runs, max_mask_percent=options.get("max_mask_percent", 100.0),
+            envelope=options.get("envelope"),
         )
         return results[0]
+
+    def test_the_envelope_compares_the_candidate_with_each_left_out_noise_run(self):
+        # Every noise run has a pixel of its own; left out, it is outside the
+        # others' mask: the envelope allows one pixel outside.
+        noise = [self.run_dir("noise%d" % k, {(k, 0): (0, 0, 0)}) for k in range(4)]
+        inside = self.compare(self.run_dir("candidate", {(7, 3): (0, 0, 0)}), noise, envelope="shot")
+        self.assertEqual(inside["status"], "ok (run envelope)")
+        self.assertEqual(inside["envelope"]["noiseOutside"], [1, 1, 1, 1])
+        self.assertEqual(len(inside["envelope"]["pairMeans"]), 10)
+        two = self.compare(self.run_dir("candidate2", {(7, 3): (0, 0, 0), (6, 3): (0, 0, 0)}), noise, envelope="shot")
+        self.assertEqual(two["status"], "2 pixels outside the run envelope (the noise runs leave up to 1)")
+        # Without --envelope the same pair fails the per-pixel mask.
+        self.assertEqual(self.compare(self.run_dir("candidate3", {(7, 3): (0, 0, 0)}), noise)["status"],
+                         "1 pixels differ outside the noise mask")
+
+    def test_envelope_needs_noise_runs(self):
+        baseline = self.run_dir("baseline", {})
+        with self.assertRaises(SystemExit):
+            compare.compare(baseline, baseline, os.path.join(self.root, "report"), 24, 1.0, 0.5, None, envelope="shot")
 
     def test_a_difference_of_one_level_outside_the_mask_fails(self):
         # The plain thresholds would pass it: one pixel, below --pixel-threshold.
