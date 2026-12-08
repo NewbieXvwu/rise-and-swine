@@ -224,17 +224,20 @@ namespace RiseAndSwine.TestSupport
 					},
 					"episode 1 level selection", 30f);
 
+				LevelSelector selector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
+				string levelButtonError = LevelButtonActionCheck.Check(selector);
+				Require(levelButtonError == null, levelButtonError);
 				Button levelButton = FindLevelButton(0);
 				Require(levelButton != null, "Could not find the button for level 1-1.");
-				LevelSelector selector = UnityEngine.Object.FindAnyObjectByType<LevelSelector>();
 				// A first-time profile sends level 1-1 through the introduction
 				// comic first. The smoke run is about the menu-to-save flow, so act
 				// as a returning player: record the comic as watched, then press the
 				// same level button, now wired to LoadLevel the way Awake wires it.
-				if (levelButton.MethodToCall.MethodToInvoke == nameof(LevelSelector.LoadOpeningCutscene))
+				LevelSelectorAction levelAction = (LevelSelectorAction)levelButton.Action;
+				if (levelAction.CurrentKind == LevelSelectorAction.Kind.LoadOpeningCutscene)
 				{
 					GameProgress.SetInt(selector.OpeningCutscene + "_played", 1, GameProgress.Location.Local);
-					levelButton.MethodToCall.SetMethod(selector, nameof(LevelSelector.LoadLevel), "0");
+					levelAction.Set(selector, LevelSelectorAction.Kind.LoadLevel, "0");
 				}
 				levelButton.Activate();
 
@@ -341,27 +344,14 @@ namespace RiseAndSwine.TestSupport
 				{
 					return null;
 				}
-				foreach (Button button in selector.GetComponentsInChildren<Button>(true))
-				{
-					MethodCaller call = button.MethodToCall;
-					if (call.TargetComponent != "LevelSelector")
-					{
-						continue;
-					}
-					if (call.MethodToInvoke == nameof(LevelSelector.LoadLevel) &&
-						call.GetParameter<string>(0) == index.ToString())
-					{
-						return button;
-					}
-				}
-				// A first-time profile replaces the first level button with the
+				// A first-time profile turns the first level button into the
 				// introduction cutscene; its continue button then loads level 0.
-				if (index == 0)
+				foreach (LevelSelectorAction.Kind kind in new[] { LevelSelectorAction.Kind.LoadLevel, LevelSelectorAction.Kind.LoadOpeningCutscene })
 				{
 					foreach (Button button in selector.GetComponentsInChildren<Button>(true))
 					{
-						if (button.MethodToCall.TargetComponent == "LevelSelector" &&
-							button.MethodToCall.MethodToInvoke == nameof(LevelSelector.LoadOpeningCutscene))
+						if (button.Action is LevelSelectorAction action && action.CurrentKind == kind &&
+							action.LevelOrCutscene == index.ToString())
 						{
 							return button;
 						}

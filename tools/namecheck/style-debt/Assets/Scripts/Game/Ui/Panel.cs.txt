@@ -1,5 +1,4 @@
 field-name|2
-magic-number|52
 missing-summary|1
 property-name|1
 public-unity-field|2
