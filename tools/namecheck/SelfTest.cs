@@ -3871,11 +3871,16 @@ internal static class SelfTest
 	}
 
 	// The H3c verifier (FormerNames) on a small project: old keys in a
-	// component, in a nested serializable class and in a list of them, and
-	// in prefab modifications of an object of the source prefab, of a
-	// stripped object and of an object in a prefab nested in the source;
-	// current names, other types' fields of the same name and engine
-	// components are not hits.
+	// component, in a nested serializable class and in a list of them, in a
+	// file with a byte order mark and in a test fixture; in prefab
+	// modifications of an object of the source prefab (a quoted path too), of
+	// a stripped object and of an object in a prefab nested in the source;
+	// attributes written through an alias, with a constant, and in another
+	// partial part. Current names, another type's field of the same name,
+	// another namespace's attribute of the same name, engine components, test
+	// scripts and package scripts are not hits. A missing target is
+	// unresolved; a missing script and a serialized asset that is not YAML are
+	// problems, except a missing script in a test fixture.
 	private static List<string> FormerNameCases()
 	{
 		var failures = new List<string>();
@@ -3884,23 +3889,29 @@ internal static class SelfTest
 		{
 			const string thingGuid = "5e1f7e57c0de4e5a9d0e0000000000b1", otherGuid = "5e1f7e57c0de4e5a9d0e0000000000b2";
 			const string sourceGuid = "5e1f7e57c0de4e5a9d0e0000000000b3", outerGuid = "5e1f7e57c0de4e5a9d0e0000000000b4";
-			void Write(string relative, string text, string? guid = null)
+			const string partialGuid = "5e1f7e57c0de4e5a9d0e0000000000b6", probeGuid = "5e1f7e57c0de4e5a9d0e0000000000b7";
+			const string packageGuid = "5e1f7e57c0de4e5a9d0e0000000000b8", missingGuid = "5e1f7e57c0de4e5a9d0e0000000000b9";
+			void Write(string relative, string text, string? guid = null, bool bom = false)
 			{
 				var path = Path.Combine(root, relative);
 				Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-				File.WriteAllText(path, text);
+				File.WriteAllText(path, text, new UTF8Encoding(bom));
 				if (guid != null)
 				{
 					File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\n");
 				}
 			}
+			Write("tools/namecheck/package-scripts.txt", $"# Format: <guid><TAB><package path>\n{packageGuid}\tPackages/com.example/Runtime/Thing.cs\n");
 			Write("Assets/Scripts/Thing.cs", """
 				using System;
 				using System.Collections.Generic;
 				using UnityEngine;
 				using UnityEngine.Serialization;
+				using FSA = UnityEngine.Serialization.FormerlySerializedAsAttribute;
+				namespace Other { public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string o) { } } }
 				public class Thing : MonoBehaviour
 				{
+					private const string OldConstant = "oldConstant";
 					[Serializable]
 					public class Inner
 					{
@@ -3911,33 +3922,32 @@ internal static class SelfTest
 					public int NewName;
 					public Inner Nested;
 					public List<Inner> Items;
+					[FSA("oldAlias")]
+					public int AliasField;
+					[FormerlySerializedAs(OldConstant)]
+					public int ConstantField;
+					[Other.FormerlySerializedAs("otherNamespace")]
+					public int OtherField;
 				}
 				""", thingGuid);
 			Write("Assets/Scripts/Other.cs", "using UnityEngine;\npublic class Other : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", otherGuid);
+			Write("Assets/Scripts/PartialThing.cs", "using UnityEngine;\npublic partial class PartialThing : MonoBehaviour\n{\n}\n", partialGuid);
+			Write("Assets/Scripts/PartialThing.More.cs",
+				"using UnityEngine.Serialization;\npublic partial class PartialThing\n{\n\t[FormerlySerializedAs(\"oldPartial\")]\n\tpublic int PartialField;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000ba");
+			Write("Assets/Tests/Probe.cs", "using UnityEngine;\npublic class Probe : MonoBehaviour\n{\n\tpublic int oldName;\n}\n", probeGuid);
 			const string header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
-			Write("Assets/Source.prefab", header + $$"""
-				--- !u!114 &11
-				MonoBehaviour:
-				  m_Script: {fileID: 11500000, guid: {{thingGuid}}, type: 3}
-				  oldName: 1
-				  Nested:
-				    x: 2
-				  Items:
-				  - x: 3
-				  - X: 4
-				--- !u!114 &12
-				MonoBehaviour:
-				  m_Script: {fileID: 11500000, guid: {{otherGuid}}, type: 3}
-				  oldName: 5
-				--- !u!114 &13
-				MonoBehaviour:
-				  m_Script: {fileID: 11500000, guid: {{thingGuid}}, type: 3}
-				  NewName: 6
-				--- !u!4 &14
-				Transform:
-				  m_LocalPosition: {x: 0, y: 0, z: 0}
-
-				""", sourceGuid);
+			string Behaviour(long id, string guid, string body) => $"--- !u!114 &{id}\nMonoBehaviour:\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n{body}";
+			Write("Assets/Source.prefab", header
+				+ Behaviour(11, thingGuid, "  oldName: 1\n  Nested:\n    x: 2\n  Items:\n  - x: 3\n  - X: 4\n  oldAlias: 5\n  oldConstant: 6\n  otherNamespace: 7\n")
+				+ Behaviour(12, otherGuid, "  oldName: 5\n")
+				+ Behaviour(13, thingGuid, "  NewName: 6\n")
+				+ "--- !u!4 &14\nTransform:\n  m_LocalPosition: {x: 0, y: 0, z: 0}\n"
+				+ Behaviour(15, partialGuid, "  oldPartial: 1\n")
+				+ Behaviour(16, probeGuid, "  oldName: 2\n")
+				+ Behaviour(17, packageGuid, "  oldName: 3\n"), sourceGuid);
+			// With a byte order mark, which Unity reads.
+			Write("Assets/Marked.prefab", header + Behaviour(31, thingGuid, "  oldName: 1\n"), "5e1f7e57c0de4e5a9d0e0000000000bb", bom: true);
+			Write("Assets/Tests/Things/Fixtures/Broken.prefab", header + Behaviour(41, missingGuid, "  oldName: 1\n") + Behaviour(42, thingGuid, "  oldName: 1\n"));
 			// Outer nests Source as instance 100: Source's object 11 is
 			// 100 ^ 11 in Outer, and 21 is a stripped copy of it.
 			Write("Assets/Outer.prefab", header + $$"""
@@ -3959,7 +3969,7 @@ internal static class SelfTest
 				      propertyPath: oldName
 				      value: 7
 				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
-				      propertyPath: Items.Array.data[0].x
+				      propertyPath: 'Items.Array.data[0].x'
 				      value: 8
 				    - target: {fileID: 12, guid: {{sourceGuid}}, type: 3}
 				      propertyPath: oldName
@@ -3976,18 +3986,28 @@ internal static class SelfTest
 				    - target: {fileID: 999, guid: {{sourceGuid}}, type: 3}
 				      propertyPath: NewName
 				      value: 12
+				    - target: {fileID: 11, guid: {{sourceGuid}}, type: 3}
+				      propertyPath: m_Enabled
+				      value: 0
 				  m_SourcePrefab: {fileID: 100100000, guid: {{sourceGuid}}, type: 3}
 
 				""", "5e1f7e57c0de4e5a9d0e0000000000b5");
+			File.WriteAllBytes(Path.Combine(root, "Assets/Binary.asset"), new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 });
 			var problems = new List<string>();
 			var model = CodeModel.Load(root, problems);
+			problems.Clear();
 			var result = FormerNames.Find(root, model, problems);
 			var found = result.Hits.Select(h => $"{h.Asset}:{h.Owner}.{h.Field}:{h.Old}:{(h.Override ? "override" : "key")}").OrderBy(h => h, StringComparer.Ordinal).ToList();
 			var expected = new[]
 			{
+				"Assets/Marked.prefab:Thing.NewName:oldName:key",
+				"Assets/Source.prefab:PartialThing.PartialField:oldPartial:key",
 				"Assets/Source.prefab:Thing+Inner.X:x:key",
 				"Assets/Source.prefab:Thing+Inner.X:x:key",
+				"Assets/Source.prefab:Thing.AliasField:oldAlias:key",
+				"Assets/Source.prefab:Thing.ConstantField:oldConstant:key",
 				"Assets/Source.prefab:Thing.NewName:oldName:key",
+				"Assets/Tests/Things/Fixtures/Broken.prefab:Thing.NewName:oldName:key",
 				"Assets/Variant.prefab:Thing+Inner.X:x:override",
 				"Assets/Variant.prefab:Thing+Inner.X:x:override",
 				"Assets/Variant.prefab:Thing.NewName:oldName:override",
@@ -4000,6 +4020,19 @@ internal static class SelfTest
 			if (result.Unresolved.Count != 1 || !result.Unresolved[0].Contains("fileID: 999", StringComparison.Ordinal))
 			{
 				failures.Add($"former names: the modification of a missing object is not the one unresolved: [{string.Join(", ", result.Unresolved)}]");
+			}
+			var expectedProblems = new[] { "Assets/Binary.asset: not text YAML" };
+			if (problems.Count != expectedProblems.Length || !expectedProblems.All(e => problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"former names: problems [{string.Join(", ", problems)}], expected [{string.Join(", ", expectedProblems)}]");
+			}
+			// A missing script outside a fixture is a problem.
+			Write("Assets/Lost.prefab", header + Behaviour(51, missingGuid, "  oldName: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Lost.prefab", StringComparison.Ordinal) && p.Contains("script is missing", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a missing script is not a problem: [{string.Join(", ", problems)}]");
 			}
 		}
 		finally

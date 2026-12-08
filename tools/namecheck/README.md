@@ -740,18 +740,28 @@ checks:
 ### Former serialized names (`--former-names`, H3c)
 
 Not part of the normal run: `--former-names` is the gate before H3c deletes
-the `[FormerlySerializedAs]` attributes (H3c note). It reads every Unity
-YAML file under `Assets` (anything starting with `%YAML`, test fixtures left
-out) and reports each place that still stores a serialized field under a
-name only its `[FormerlySerializedAs]` keeps readable: keys of MonoBehaviour
-and ScriptableObject documents, by the type of their `m_Script` and into
-nested serializable classes and lists by the declared element types, and
-the `propertyPath` of prefab modifications, whose target is resolved in the
-source prefab through stripped objects and nested prefab instances.
-Modifications whose target cannot be resolved are listed and fail the run
-too. It prints a Markdown table per former name and exits 1 while anything
-remains; `NAMECHECK_VERBOSE=1` lists every place. The parity self-test
-`FormerNameCases` covers it.
+the `[FormerlySerializedAs]` attributes (H3c note). The attributes are bound
+with the semantic model (aliases, constant arguments; another namespace's
+attribute of the same name is not one), and a type's fields are searched in
+all its partial parts. It reads every file under `Assets` (test fixtures
+included) with an extension Unity writes as a serialized asset, which must be
+text YAML (a byte order mark is allowed; anything else is a problem), and any
+other file that starts with `%YAML`. In them it reports each place that still
+stores a serialized field under a name only its `[FormerlySerializedAs]`
+keeps readable: keys of MonoBehaviour and ScriptableObject documents, by the
+type of their `m_Script` and into nested serializable classes and lists by
+the declared element types, and the (unquoted) `propertyPath` of prefab
+modifications, whose target is resolved in the source prefab through
+stripped objects and nested prefab instances. A missing script is a problem
+(outside test fixtures); package scripts (`package-scripts.txt`) and scripts
+outside `Assets/Scripts` are counted and skipped, and
+`RenameMembers strip-formerly-serialized-as` refuses attributes in files this
+does not model. A modification whose target or path segment cannot be
+resolved fails the run; a key that matches no field is counted only, because
+`YamlChecks` reports it in every run. It prints one Markdown table and exits
+1 while anything remains or any problem was found ("cannot tell" in the
+summary); `NAMECHECK_VERBOSE=1` lists every place. `FormerNameCases` in the
+self-test covers it on a small project of its own.
 
 ## Files to update deliberately
 

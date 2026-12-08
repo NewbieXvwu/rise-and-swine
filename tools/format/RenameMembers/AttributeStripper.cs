@@ -24,7 +24,10 @@ internal static class AttributeStripper
 
 	public sealed record Result(Dictionary<string, string> Outputs, int Attributes, int Usings, List<string> Problems);
 
-	public static Result Strip(IReadOnlyList<Project> projects)
+	// verified says which files NameCheck --former-names vouches for (the
+	// game code it models); an attribute anywhere else is refused, so the
+	// tool never deletes one the verifier did not check. Null: every file.
+	public static Result Strip(IReadOnlyList<Project> projects, Func<string, bool>? verified = null)
 	{
 		var compilations = MemberRenamer.Compile(projects);
 		var outputs = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -47,6 +50,12 @@ internal static class AttributeStripper
 					.ToHashSet();
 				if (targets.Count == 0)
 					continue;
+				if (verified != null && !verified(tree.FilePath))
+				{
+					problems.Add($"{tree.FilePath}: {targets.Count} [FormerlySerializedAs] in a file NameCheck --former-names does not model; "
+						+ "extend the verifier to its assets first");
+					continue;
+				}
 				attributes += targets.Count;
 				var owners = targets.Select(a => a.Parent!.Parent!).Distinct().ToList();
 				var rewritten = root.ReplaceNodes(owners, (original, _) => WithoutTargets(original, targets));

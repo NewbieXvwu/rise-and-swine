@@ -125,6 +125,13 @@ internal sealed class CodeModel
 	private readonly Dictionary<string, HashSet<string>> _unityMembers = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _unityComponents = new(StringComparer.Ordinal);
 	private readonly List<string> _levelDataNameProblems = new();
+	private readonly List<string> _formerNameProblems = new();
+	// The game's trees with a stand-in for Unity's attribute, to bind
+	// [FormerlySerializedAs] as the compiler does (aliases, constants, another
+	// namespace's attribute of the same name); kept apart from _compilation,
+	// whose trees the checks read.
+	private CSharpCompilation? _formerNameCompilation;
+	private readonly Dictionary<SyntaxTree, SemanticModel> _formerNameModels = new();
 	private CSharpCompilation? _compilation;
 	private INamedTypeSymbol? _levelDataNameType;
 	private readonly Dictionary<SyntaxTree, SemanticModel> _semanticModels = new();
@@ -134,6 +141,11 @@ internal sealed class CodeModel
 	public IEnumerable<SyntaxTree> SyntaxTrees => _compilation?.SyntaxTrees ?? Enumerable.Empty<SyntaxTree>();
 	/// <summary>[LevelDataName] attributes the model could not read.</summary>
 	public IReadOnlyList<string> LevelDataNameProblems => _levelDataNameProblems;
+
+	/// <summary>[FormerlySerializedAs] attributes whose name is not a constant string.</summary>
+	public IReadOnlyList<string> FormerNameProblems => _formerNameProblems;
+
+	public const string FormerlySerializedAsType = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
 
 	/// <summary>
@@ -594,7 +606,7 @@ internal sealed class CodeModel
 		var hasSerializeField = HasAttribute(syntax.AttributeLists, "SerializeField");
 		var hasSerializeReference = HasAttribute(syntax.AttributeLists, "SerializeReference");
 		var hasNonSerialized = HasAttribute(syntax.AttributeLists, "NonSerialized");
-		var formerNames = GetFormerNames(syntax.AttributeLists);
+		var formerNames = GetFormerNames(syntax.AttributeLists, $"{file}: {type.FullName}");
 		var typeName = syntax.Declaration.Type.ToString();
 
 		foreach (var variable in syntax.Declaration.Variables)
@@ -1453,24 +1465,54 @@ internal sealed class CodeModel
 			.Any(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, _levelDataNameType));
 	}
 
-	private static IEnumerable<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists)
+	// The names of the [FormerlySerializedAs] attributes in the lists: the
+	// ones that bind to Unity's attribute, through usings and aliases, with
+	// their constant argument.
+	private List<string> GetFormerNames(SyntaxList<AttributeListSyntax> lists, string member)
 	{
+		var names = new List<string>();
 		foreach (var attribute in lists.SelectMany(l => l.Attributes))
 		{
-			if (!IsAttribute(attribute, "FormerlySerializedAs"))
+			// Bind only the attributes whose written name could be it: its own
+			// name, or a using alias of the file.
+			var written = RightmostName(attribute.Name);
+			var unit = attribute.SyntaxTree.GetCompilationUnitRoot();
+			if (written is not ("FormerlySerializedAs" or "FormerlySerializedAsAttribute") &&
+				!unit.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Alias?.Name.Identifier.ValueText == written))
 			{
 				continue;
 			}
-			if (attribute.ArgumentList?.Arguments.Count > 0)
+			if (_compilation == null || !_compilation.ContainsSyntaxTree(attribute.SyntaxTree))
 			{
-				var expression = attribute.ArgumentList.Arguments[0].Expression;
-				if (expression is LiteralExpressionSyntax literal &&
-					literal.IsKind(SyntaxKind.StringLiteralExpression))
-				{
-					yield return literal.Token.ValueText;
-				}
+				continue;
+			}
+			_formerNameCompilation ??= _compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(
+				"namespace UnityEngine.Serialization { [System.AttributeUsage(System.AttributeTargets.Field, AllowMultiple = true)] "
+				+ "public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string oldName) { } } }",
+				path: "FormerlySerializedAsStandIn.cs"));
+			if (!_formerNameModels.TryGetValue(attribute.SyntaxTree, out var semantic))
+			{
+				semantic = _formerNameCompilation.GetSemanticModel(attribute.SyntaxTree);
+				_formerNameModels[attribute.SyntaxTree] = semantic;
+			}
+			var info = semantic.GetSymbolInfo(attribute);
+			if (!(info.Symbol != null ? new[] { info.Symbol } : info.CandidateSymbols.AsEnumerable())
+				.Any(symbol => symbol.ContainingType?.ToDisplayString() == FormerlySerializedAsType))
+			{
+				continue;
+			}
+			var argument = attribute.ArgumentList?.Arguments.FirstOrDefault();
+			var value = argument == null ? default : semantic.GetConstantValue(argument.Expression);
+			if (value.HasValue && value.Value is string text)
+			{
+				names.Add(text);
+			}
+			else
+			{
+				_formerNameProblems.Add($"{member} has a [FormerlySerializedAs] whose name is not a constant string (line {LineOf(attribute)})");
 			}
 		}
+		return names;
 	}
 
 	/// <summary>

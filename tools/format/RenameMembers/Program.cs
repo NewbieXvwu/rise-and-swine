@@ -167,7 +167,12 @@ internal static class Program
 				+ $"{problems.Count} problems); run NameCheck --former-names, and reserialize first");
 			return 1;
 		}
-		var result = AttributeStripper.Strip(projects);
+		var modelled = NameCheck.FormerNames.ModelledSources(root, model);
+		var result = AttributeStripper.Strip(projects, path => modelled.Contains(NameCheck.CodeModel.Relative(root, path)));
+		// The verifier and this tool must agree on which attributes there are.
+		var verifierCount = model.Types.SelectMany(t => t.Fields).Sum(f => f.FormerNames.Count);
+		if (verifierCount != result.Attributes)
+			result.Problems.Add($"NameCheck --former-names knows {verifierCount} [FormerlySerializedAs] names, this tool found {result.Attributes} attributes");
 		foreach (var problem in result.Problems)
 			Console.WriteLine("refused: " + problem);
 		Console.WriteLine($"{result.Attributes} attributes and {result.Usings} usings in {result.Outputs.Count} files.");

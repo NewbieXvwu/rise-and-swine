@@ -338,6 +338,17 @@ internal static class SelfTest
 			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: {name}{(ok ? "" : ": " + (result.Problems.Count > 0 ? string.Join("; ", result.Problems) : "got:\n" + text))}");
 			failures += ok ? 0 : 1;
 		}
+		{
+			// A file the verifier does not model is refused, not stripped.
+			var parse = new CSharpParseOptions(LanguageVersion.CSharp10, DocumentationMode.Parse);
+			var trees = new[] { CSharpSyntaxTree.ParseText(Unity, parse, "Unity.cs"),
+				CSharpSyntaxTree.ParseText("using UnityEngine.Serialization;\npublic class G\n{\n\t[FormerlySerializedAs(\"a\")]\n\tpublic int A;\n}\n", parse, "Tests/G.cs") };
+			var result = AttributeStripper.Strip(new[] { new Project("Game", trees, references, Array.Empty<string>(),
+				new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)) }, path => path != "Tests/G.cs");
+			var ok = result.Outputs.Count == 0 && result.Problems.Any(p => p.Contains("does not model", StringComparison.Ordinal));
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: an attribute in a file the verifier does not model{(ok ? "" : ": " + string.Join("; ", result.Problems))}");
+			failures += ok ? 0 : 1;
+		}
 		return failures;
 	}
 

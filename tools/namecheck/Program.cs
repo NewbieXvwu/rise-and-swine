@@ -65,6 +65,7 @@ internal static class Program
 	{
 		var root = FindRoot();
 		var selfTest = false;
+		var formerNames = false;
 		int? selfTestWorkers = null;
 		(int Index, int Count)? selfTestShard = null;
 		TimeSpan? selfTestTimeout = null;
@@ -136,8 +137,10 @@ internal static class Program
 					break;
 				case "--former-names":
 					// The H3c verifier: old serialized keys that only a
-					// [FormerlySerializedAs] keeps readable (FormerNames).
-					return FormerNames.Report(root, Console.Out);
+					// [FormerlySerializedAs] keeps readable (FormerNames); run
+					// after every argument is read, so a later --root counts.
+					formerNames = true;
+					break;
 				case "--static-state-report":
 					// Prints every mutable static member StaticStateChecks finds,
 					// with its initializer, resets, writes and whether its type
@@ -164,6 +167,10 @@ internal static class Program
 			}
 		}
 
+		if (formerNames)
+		{
+			return FormerNames.Report(root, Console.Out);
+		}
 		if (selfTest)
 		{
 			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout);
