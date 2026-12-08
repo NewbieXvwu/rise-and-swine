@@ -62,6 +62,8 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
+		// A miss is normal for some callers (StarsCounter),
+		// so it is not logged here; callers that need the level use GetRequiredLevelData.
 		public LevelData GetLevelData(string identifier)
 		{
 			foreach (LevelData levelData in m_levels)
