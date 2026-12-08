@@ -826,13 +826,22 @@ namespace RiseAndSwine.TestSupport
 				{
 					BoxCollider collider = icon.GetComponent<BoxCollider>();
 					Button button = icon.GetComponent<Button>();
-					sample.Append(icon.name).Append(' ').Append(Number(icon.localPosition.x)).Append(',').Append(Number(icon.localPosition.y))
+					sample.Append(icon.name).Append(' ').Append(IsSelectionIcon(icon.name) ? "selection" : Number(icon.localPosition.x) + "," + Number(icon.localPosition.y))
 						.Append(' ').Append(icon.gameObject.activeSelf)
 						.Append(' ').Append(collider != null ? collider.enabled.ToString() : "none")
 						.Append(' ').Append(button != null && button.MethodToCall != null ? ButtonCall(button.MethodToCall) : "none")
 						.Append(' ').Append(List(icon.GetComponentsInChildren<Renderer>(true).Select(MaterialOf)))
 						.Append('\n');
 				}
+			}
+
+			// CreateSelectionIcons names a part's selection icon after its old enum
+			// name and parents it to the pivot keeping its world position, which
+			// depends on the screen and on how far the listing has scrolled, so
+			// the sample records that it is there, not where.
+			private static bool IsSelectionIcon(string name)
+			{
+				return LegacyPartIds.InLegacyOrder.Any(row => row.SaveName == name);
 			}
 
 			private static string ButtonCall(MethodCaller caller)
