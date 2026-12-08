@@ -107,6 +107,7 @@ internal static class IlSplit
 		var problems = new List<string>();
 		var names = new HashSet<string>(splitNames, StringComparer.Ordinal);
 		var baseName = AssemblyName(basePath);
+		ValidateStrings(strings, splitNames[0], splitNames.Skip(1).ToList(), problems);
 		var lookup = new NameLookup(splitNames[0], splitNames.Skip(1).ToList(), headPaths, search, keepOldNames);
 		if (headPaths.Count == 1 && AssemblyName(headPaths[0]) == baseName && !names.Contains(baseName))
 		{
@@ -119,6 +120,8 @@ internal static class IlSplit
 			throw new ArgumentException($"--split-names {string.Join(",", names)} must name {baseName} and {string.Join(", ", parts)}");
 		if (baseName != splitNames[0])
 			throw new ArgumentException($"--split-names must name the split assembly {baseName} first");
+		if (names.Count != parts.Distinct().Count() + 1)
+			throw new ArgumentException($"--split-names {string.Join(",", splitNames)} must name {baseName} and exactly the parts given ({string.Join(", ", parts)})");
 		var whole = Read(basePath, names, strings, atMost, search, problems, null);
 		var pieces = headPaths.Select(p => Read(p, names, Array.Empty<StringMigration>(), atMost, search, problems, lookup)).ToList();
 		var (left, right) = Compare(whole, pieces, problems);
@@ -490,30 +493,65 @@ internal static class IlSplit
 
 		public void Check(ModuleDefinition module, List<string> problems)
 		{
+			void Attributes(string where, ICustomAttributeProvider provider)
+			{
+				foreach (var attribute in provider.CustomAttributes)
+				{
+					foreach (var text in attribute.ConstructorArguments.Concat(attribute.Fields.Select(f => f.Argument))
+						.Concat(attribute.Properties.Select(p => p.Argument)).SelectMany(Strings))
+						Check(where + " [" + attribute.AttributeType.Name + "]", text, problems);
+				}
+			}
+			Attributes("assembly", module.Assembly);
+			Attributes("module", module);
 			foreach (var type in module.GetTypes())
 			{
-				foreach (var field in type.Fields.Where(f => f.HasConstant && f.Constant is string))
-					Check(IlProof.Name(type) + "::" + field.Name, (string)field.Constant, problems);
-				foreach (var method in type.Methods.Where(m => m.HasBody))
+				var name = IlProof.Name(type);
+				Attributes(name, type);
+				foreach (var field in type.Fields)
 				{
+					if (field.HasConstant && field.Constant is string constant)
+						Check(name + "::" + field.Name, constant, problems);
+					Attributes(name + "::" + field.Name, field);
+				}
+				foreach (var property in type.Properties)
+					Attributes(name + "::" + property.Name, property);
+				foreach (var e in type.Events)
+					Attributes(name + "::" + e.Name, e);
+				foreach (var method in type.Methods)
+				{
+					Attributes(name + "::" + method.Name, method);
+					Attributes(name + "::" + method.Name + " return", method.MethodReturnType);
+					foreach (var parameter in method.Parameters)
+						Attributes(name + "::" + method.Name + " " + parameter.Name, parameter);
+					if (!method.HasBody)
+						continue;
 					foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
-						Check(IlProof.Name(type) + "::" + method.Name, (string)instruction.Operand, problems);
+						Check(name + "::" + method.Name, (string)instruction.Operand, problems);
 				}
 			}
 		}
+
+		// The strings of an attribute argument, in arrays too.
+		private static IEnumerable<string> Strings(CustomAttributeArgument argument) => argument.Value switch
+		{
+			string text => new[] { text },
+			CustomAttributeArgument inner => Strings(inner),
+			CustomAttributeArgument[] items => items.SelectMany(Strings),
+			_ => Array.Empty<string>(),
+		};
 
 		private void Check(string where, string text, List<string> problems)
 		{
 			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, ", " + Regex.Escape(m_from) + "(?=$|[,\\]])")))
 				problems.Add($"{where}: \"{text}\" still names {m_from}, which the head does not have");
-			var match = Regex.Match(text, "^([^,\\[\\]]+), ([^,\\[\\]]+)$");
-			if (!match.Success || !m_parts.ContainsKey(match.Groups[2].Value))
+			if (Qualified(text) is not { } name || !m_parts.ContainsKey(name.Assembly))
 				return;
-			var part = match.Groups[2].Value;
+			var part = name.Assembly;
 			var types = Types(part);
 			if (types == null)
 				problems.Add($"{where}: \"{text}\" names {part}, which is not next to the head or in the search folders");
-			else if (!types.Contains(match.Groups[1].Value))
+			else if (name.Type.Length > 0 && !types.Contains(name.Type))
 				problems.Add($"{where}: \"{text}\" names a type {part} does not define");
 		}
 
@@ -527,6 +565,61 @@ internal static class IlSplit
 				return null;
 			using var assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { ReadSymbols = false });
 			return m_parts[part] = assembly.MainModule.GetTypes().Select(t => t.FullName.Replace('/', '+')).ToHashSet(StringComparer.Ordinal);
+		}
+	}
+
+	// An assembly-qualified type name ("Ns.Outer+Inner, Assembly, Version=…,
+	// Culture=…, PublicKeyToken=…"), split at its top-level commas (a generic
+	// type's arguments are in brackets): the type (empty for a fragment such
+	// as ", Assembly-CSharp" that code appends to a name), the assembly, and
+	// the qualifiers after it as written. Null for text with no comma.
+	internal static (string Type, string Assembly, string Qualifiers)? Qualified(string text)
+	{
+		var parts = new List<string>();
+		var depth = 0;
+		var start = 0;
+		for (var i = 0; i < text.Length; i++)
+		{
+			if (text[i] == '[')
+				depth++;
+			else if (text[i] == ']')
+				depth--;
+			else if (text[i] == ',' && depth == 0)
+			{
+				parts.Add(text[start..i]);
+				start = i + 1;
+			}
+		}
+		parts.Add(text[start..]);
+		if (parts.Count < 2 || depth != 0)
+			return null;
+		return (parts[0].Trim(), parts[1].Trim(), string.Join(",", parts.Skip(2).Select(p => p.Trim())));
+	}
+
+	// An entry may only move a name from the split assembly to one of its
+	// parts: "T, FROM[, qualifiers]" to "T, PART[, the same qualifiers]" with
+	// the same T, or the bare "FROM" to "PART". Anything else would let the
+	// allowlist hide a change.
+	internal static void ValidateStrings(IReadOnlyList<StringMigration> strings, string from, IReadOnlyList<string> parts, List<string> problems)
+	{
+		foreach (var entry in strings.Distinct())
+		{
+			string? reason;
+			if (entry.Old == from)
+				reason = parts.Contains(entry.New) ? null : $"\"{entry.New}\" is not one of {string.Join(", ", parts)}";
+			else if (Qualified(entry.Old) is { } old && old.Assembly == from)
+			{
+				var updated = Qualified(entry.New);
+				reason = updated == null ? $"\"{entry.New}\" is not an assembly-qualified name"
+					: updated.Value.Type != old.Type ? $"it names the type {updated.Value.Type}, not {old.Type}"
+					: !parts.Contains(updated.Value.Assembly) ? $"{updated.Value.Assembly} is not one of {string.Join(", ", parts)}"
+					: updated.Value.Qualifiers != old.Qualifiers ? $"its version, culture or key \"{updated.Value.Qualifiers}\" is not \"{old.Qualifiers}\""
+					: null;
+			}
+			else
+				reason = $"\"{entry.Old}\" does not name {from}";
+			if (reason != null)
+				problems.Add($"string migration {entry.Assembly} {entry.Member} \"{entry.Old}\" -> \"{entry.New}\": {reason}");
 		}
 	}
 

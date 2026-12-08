@@ -447,6 +447,12 @@ def compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head
     for configuration, name, *_ in jobs:
         if name == source:
             heads = [p for p in parts if (configuration, p) in head_names]
+            if (configuration, source) in head_names:
+                # The head still compiles FROM: some of its files stayed out of
+                # the parts, which a comparison with the parts alone misses.
+                print(f"{configuration}: {name}.dll: the head still compiles it")
+                failed += 1
+                continue
             if not heads:
                 print(f"{configuration}: {name}.dll: the head compiles none of {', '.join(parts)}")
                 failed += 1

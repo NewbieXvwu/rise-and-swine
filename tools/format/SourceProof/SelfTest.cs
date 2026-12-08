@@ -917,6 +917,38 @@ internal static class SelfTest
 				clientExtra: "namespace Shared { [System.Runtime.CompilerServices.CompilerGenerated] public class H { public int A() => 1; public int B() => 2; } }\n",
 				gameExtra: "namespace Shared { [System.Runtime.CompilerServices.CompilerGenerated] public class H { public int A() => 1; } }\n",
 				desktopExtra: "namespace Shared { [System.Runtime.CompilerServices.CompilerGenerated] public class H { public int B() => 2; } }\n"), same: false);
+			// An allowlist entry may only move a name from the split assembly
+			// to one of its parts, for the same type and qualifiers.
+			IlSplit.StringMigration[] Entry(string old, string @new, string member = "Probe::Find") => new[] { new IlSplit.StringMigration("User", member, old, @new) };
+			Check("an entry that sends a name to another type", Prove("entry-type", strings: Entry("Game.Widget, Client", "Desk.Capture, Game"),
+				userBase: Probe("Game.Widget, Client"), userHead: Probe("Desk.Capture, Game")), same: false);
+			Check("an entry that sends a name to no part", Prove("entry-part", strings: Entry("Game.Widget, Client", "Game.Widget, Gam"),
+				userBase: Probe("Game.Widget, Client"), userHead: Probe("Game.Widget, Gam")), same: false);
+			Check("an entry that sends the bare name to no part", Prove("entry-bare", strings: Entry("Client", "Gam", "Probe"),
+				userBase: Probe("Game.Widget, Game", "Client"), userHead: Probe("Game.Widget, Game", "Gam")), same: false);
+			Check("an entry that changes the version", Prove("entry-version",
+				strings: Entry("Game.Widget, Client, Version=0.0.0.0", "Game.Widget, Game, Version=1.0.0.0"),
+				userBase: Probe("Game.Widget, Client, Version=0.0.0.0"), userHead: Probe("Game.Widget, Game, Version=1.0.0.0")), same: false);
+			const string qualifiers = ", Version=0.0.0.0, Culture=neutral, PublicKeyToken=null";
+			Check("an entry for a version-qualified name", Prove("entry-qualified",
+				strings: Entry("Game.Widget, Client" + qualifiers, "Game.Widget, Game" + qualifiers),
+				userBase: Probe("Game.Widget, Client" + qualifiers), userHead: Probe("Game.Widget, Game" + qualifiers)), same: true);
+			const string described = "[System.ComponentModel.Description(\"Game.Widget, Client\")]\n";
+			Check("an attribute argument that still names the split assembly", Prove("attribute", strings: none,
+				userBase: described + Probe("Game.Widget, Game"), userHead: described + Probe("Game.Widget, Game")), same: false);
+			string? extra;
+			try
+			{
+				var folder = Path.Combine(directory, "same");
+				IlSplit.Prove(Path.Combine(folder, "base", "Client.dll"), new[] { Path.Combine(folder, "head", "Game.dll"), Path.Combine(folder, "head", "Desktop.dll") },
+					names.Append("Extra").ToArray(), Array.Empty<IlSplit.StringMigration>(), atMost: false, new List<string> { directory });
+				extra = null;
+			}
+			catch (ArgumentException e)
+			{
+				extra = e.Message;
+			}
+			Check("a split name that is no part", extra, same: false);
 			return failures;
 		}
 		finally
