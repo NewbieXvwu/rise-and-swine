@@ -21,11 +21,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetBool("BeginOpeninTutorialShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.BeginOpeningTutorialShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("BeginOpeninTutorialShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.BeginOpeningTutorialShown, value, GameProgress.Location.Local);
 			}
 		}
 

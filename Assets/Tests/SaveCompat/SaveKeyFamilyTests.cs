@@ -102,6 +102,7 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "LevelStars", levelName => levelName + "_stars");
 			CompareNames("ProgressKeys", "BestTime", levelName => levelName + "_time");
 			CompareNames("ProgressKeys", "EpisodeThreeStarred", episode => episode + "_3starred");
+			CompareNames("ProgressKeys", "CutscenePlayed", cutscene => cutscene + "_played");
 			CompareNames("ProgressKeys", "SandboxUnlocked", sandboxIdentifier => "sandbox_unlocked_" + sandboxIdentifier);
 			CompareNames("ProgressKeys", "RaceLevelUnlocked", levelIdentifier => "race_level_unlocked_" + levelIdentifier);
 			CompareNames("ProgressKeys", "ButtonUnlockState", buttonId => "button_unlock_" + buttonId);
@@ -118,6 +119,9 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNames("ProgressKeys", "CakeRaceLastLoadedContraptionSlot", sceneName => string.Format("cr_{0}_LastLoadedContraptionSlotIndex", sceneName));
 			CompareNames("ProgressKeys", "CakeRaceSeasonWins", seasonId => string.Format("Season_{0}_wins", seasonId));
 			CompareNames("ProgressKeys", "CakeRaceSeasonLosses", seasonId => string.Format("Season_{0}_losses", seasonId));
+			// CustomizationManager's new and used marks, by the skin's prefab name.
+			CompareNames("ProgressKeys", "CustomPartNew", partName => string.Format("{0}_isNew", partName));
+			CompareNames("ProgressKeys", "CustomPartUsed", partName => string.Format("{0}_isUsed", partName));
 		}
 
 		[Test]
@@ -126,6 +130,14 @@ namespace RiseAndSwine.SaveCompatTests
 			CompareNumbers("ProgressKeys", "MinimumLockedLevel", episode => "MinimumLockedLevel" + episode);
 			CompareNumbers("ProgressKeys", "LootCrateSlot", index => string.Format("LootCrateSlot_{0}", index));
 			CompareNumbers("ProgressKeys", "CakeRacePersonalBestReplay", trackIndex => string.Format("cake_race_track_{0}_pb_replay", trackIndex));
+			// DailyChallenge's save, load and delete of the challenge at an index.
+			CompareNumbers("ProgressKeys", "DailyChallengeLevelName", index => string.Format("DailyChallenge_{0}_LevelName", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeEpisodeIndex", index => string.Format("DailyChallenge_{0}_EpisodeIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeLevelIndex", index => string.Format("DailyChallenge_{0}_LevelIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengePositionIndex", index => string.Format("DailyChallenge_{0}_PositionIndex", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeCollected", index => string.Format("DailyChallenge_{0}_Collected", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeRevealed", index => string.Format("DailyChallenge_{0}_Revealed", index));
+			CompareNumbers("ProgressKeys", "DailyChallengeAdRevealed", index => string.Format("DailyChallenge_{0}_AdRevealed", index));
 			// The data format 1 upgrade passes the sandbox number as i.ToString().
 			foreach (int i in s_numbers)
 			{

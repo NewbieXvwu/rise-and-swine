@@ -178,7 +178,7 @@ namespace RiseAndSwine.Menus
 				turboChargeButton.SetUsedState(false);
 				nightVisionButton.SetUsedState(false);
 			}
-			bool @bool = GameProgress.GetBool(Singleton<GameManager>.Instance.CurrentSceneName + "_autobuild_available", false, GameProgress.Location.Local, null);
+			bool @bool = GameProgress.GetBool(ProgressKeys.AutoBuildAvailable(Singleton<GameManager>.Instance.CurrentSceneName), false, GameProgress.Location.Local, null);
 			superBlueprintButton.SetUsedState(@bool);
 			SetSuperAutoBuildAvailable(@bool);
 			EventManager.Connect<InGameBuildMenu.AutoBuildEvent>(new EventManager.OnEvent<InGameBuildMenu.AutoBuildEvent>(SetSuperAutoBuildButtonAmount));
