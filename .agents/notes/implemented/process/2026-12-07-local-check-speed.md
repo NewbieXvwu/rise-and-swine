@@ -37,6 +37,9 @@ Status: implemented
 
 `affected.py` 把 `tools/ci/unity_test_plan.py` 加进 Unity 和 level-parity 都要跑的文件：它决定 parity 运行时少跑哪些测试。改它的 PR 和改其他检查脚本的 PR 一样，要用自己的脚本跑一次（队列里的 `<pr> own`）。
 
+**不需要 Unity 的判断放在锁外（2026-12-08）。** 12-08 晚上 8 个进程同时等集成 Editor 的锁，只改文档、笔记或 `tools/` 的 PR 在合并队列里也要排到锁，因为 `run-check.sh` 把整个 `local-unity-check.sh` 包在 `editor_lock.py` 里，脚本拿到锁之后才发现不需要 Unity、立即贴成功。现在 `local-unity-check.sh --shortcut-only <pr>... [worktree]` 只做两种捷径的判断：不改 Unity 读的文件（`affected.py unity`），以及与 main 合并后的 tree 已经通过（`head_passed`）。它不取锁（不在 `editor_lock.py` 下重新运行自己，贴状态也不要求持锁），不重置 Editor，不写工作区的文件，只 `git fetch`、`git diff` 和 `git merge-tree --write-tree`（这三样只写对象和引用，与没持锁的 agent 在别的检出里 `git fetch` 一样）。什么都不剩时退出 0；还有 PR 要 Unity 时退出 10（`NEEDS_UNITY`），最后一行是 `needs Unity: <pr> ...`，按原顺序列出要在锁下运行的 PR。`run-check.sh`（不在仓库里）在取锁之前先调它，只把剩下的 PR 交给锁下的完整检查；"<pr> own" 的检查跳过这一步，因为 PR 自己的旧脚本可能还不认识这个参数（会被当成工作区路径，再在锁下重新运行）。
+同时改了批量里"已通过的成员"的规则（锁内外相同）：批量里只有一个成员与 main 的合并已经通过、其余成员都不改 Unity 读的文件时，不再为它跑 Unity，最后一行是 `PASSED batch: #<pr>`（队列按这一行认出它在通过的 tree 里）。原来这种批量会把它单独再跑一遍。两个或更多这样的成员仍然一起跑：它们各自与 main 的合并通过过，合在一起没有测过；有成员需要 Unity 时，已通过的成员照旧并进批量，让其他成员在它之上测。
+
 ## 批量大小与批次构成
 
 批量大小保持 3。从 60 次运行看，在真正跑了 Unity 的批次里，11 次通过、4 次失败（约 27%）。按单个 PR 失败率约 10% 估算，每个 PR 的平均成本在 3–4 个一批时最低（3 个：0.53 个单次运行；4 个：0.52；5 个：0.54）。改成先快后慢以后失败的批次便宜了，这个最优点也不变。批量的真正损失在冲突：多数"通过"的批次实际只测了一个 PR，其余成员和 main 或批内成员冲突后被剔除，回去单独跑。`.git-blame-ignore-revs` 在 12-06 18:32 已改为 union 合并，之后本机检查里没再因为它冲突；现在的热点是 `tools/namecheck/known-style-debt.txt`（每个 H2 PR 都删其中几行）。同类 PR 放在一批（都要 parity 或都不要）现在最多省约 7 分钟：parity 批多跑 21 分钟，但少跑 14 分钟已被覆盖的回放。这里不改队列的选批方式。队列脚本（仓库外的 `~/rs-logs/queue.sh`）有三处改动：通过的批次里被剔除、自己又没失败的成员回到队首时不标 solo，可以和下一批一起跑；只有在被测合并里的成员没合进 main 时，才拦住后面的成员；从批次带回来的成功状态记在 `~/rs-logs/stale-success.txt`，在那个 head 上有更晚的检查之前，`already checked on this head` 和合并都不认它。最后这一处补的是评审发现的一个漏洞：一个成员是叠在另一个没合并的成员上测的，它带着这个成功状态回来，就能在真正的 main 上一次都没跑过就被合并。
@@ -48,6 +51,8 @@ Status: implemented
 - **测试里读一个 SessionState 标记，parity 要跑时自己 `Assert.Ignore`** — 只需一次请求、零开销。但脚本被杀后标记可能留在 Editor 里，下一个在这个 Editor 里跑测试的人会把被跳过的 `Strict` 当成通过；category 方案的跳过只存在于这一次检查的请求列表里。
 - **按时间重启 Editor（`run-check.sh` 原来的 6 小时，改成 2 小时）** — 改起来最省事。但 reload 的变慢跟次数走，不跟时间走：一次带 parity 的检查一小时内就做 125 次，一次只跑快测试的检查几乎不做。按次数判断，空闲的 Editor 不会白白重启。reload 为什么越来越慢（每一百次翻倍，像是每次 reload 留下的东西在累积）没有在这里查清，它也拖慢开发者自己的 Editor，值得另开一个任务查。
 - **只按 head 判断"已检查过"（队列原有的 `already checked on this head`）** — 已经有了。但合并 main 之后 head 变了，内容却没变，正是要省掉的那种情况。
+- **队列在锁外自己判断捷径（复制 `affected.py` 和 passed-trees 的逻辑到 `run-check.sh`）** — 不改仓库里的检查脚本。但规则就有了两份，`affected.py` 一改两边就会分叉；由检查脚本自己的 `--shortcut-only` 判断，锁内外是同一段代码。
+- **`--shortcut-only` 把已通过的批量成员也从批量里去掉** — 锁下的批量更小。但其他成员就不在它之上测了，而队列会把它们一起合进 main，那个组合没有测过。只有它是唯一需要考虑的成员时才省掉。
 - **把批量加到 4–5** — 见上一节：失败率之下收益在 3–4 之间就到顶了，而且现在的瓶颈是冲突剔除，不是批量大小。
 
 ## Consequences
@@ -70,4 +75,5 @@ Status: implemented
 ## Verification
 
 - `python3 -I -B -m unittest discover -s tools/ci -p 'test_*.py'`：`test_unity_test_plan.py`（分组、跳过、退回一次请求、两种列表格式，`--verify` 发现漏跑、重复和计划外的测试），`test_editor_reset.py`（达到 N 次 reload 时先请退出再换新 Editor，不到 N 或不给参数时保留），`test_local_unity_check.py`（合并 main 后同一个 tree 命中；换 checks key、main 动了之后的旧 head 和合进新 main 的 head、冲突、提交不存在时都不命中；checks key 随脚本和存档基线的有无、内容而变；记录只保留最新若干行），`test_unity_test_run.py`（快轮询不计入上限），`test_affected.py`（`unity_test_plan.py` 选中 Unity 和 parity，它的测试文件不选中）。
+- `tools/ci/test_local_unity_check_editor_exit.py`（12-08，`--shortcut-only`，另一个进程持锁时运行）：只改文档的 PR 退出 0、贴 `Skipped`、没有任何 `unity` 请求、工作区没动；改 `Assets/` 的 PR 退出 10、最后一行 `needs Unity: 7`、什么都不贴；批量 `8 7 9` 里只改文档的 8 被贴 `Skipped`，最后一行 `needs Unity: 7 9`，两个只改文档的成员退出 0；一次通过的检查之后，同一 PR 单独退出 0、贴 "same files"，与一个只改文档的成员一起退出 0、最后一行 `PASSED batch: #7`，与一个需要 Unity 的成员一起退出 10、`needs Unity: 7 9`。这四个测试对 main 上的脚本全部失败（不认识参数，在锁下等到超时）。
 - 合入后每次检查的日志里有 `Timing:` 行，`~/rs-logs/editor-restarts.log` 里有 `has reloaded its domain N times` 行；`Logs/local-unity-check/editor.json` 每行一次请求，带每个测试的时长。

@@ -14,7 +14,9 @@ for a dead Editor, as the CLI does. With no FAKE_* switch the stand-ins
 answer a whole passing check: one Edit Mode and one Play Mode test, listed
 and run, and a smoke test that reaches the main menu and level 1-1. The
 switches each break one step (see the stand-in), the slow ones with a sleep
-of an odd length that a test can look for.
+of an odd length that a test can look for. FAKE_HEAD_<pr> gives more pull
+requests (pull_request()) for the --shortcut-only tests, which run while
+another process holds the lock.
 """
 
 import os
@@ -37,7 +39,7 @@ AUDIO = (
 FAKE_GH = r"""#!/usr/bin/env bash
 case "$1 $2" in
     "repo view") echo owner/repo ;;
-    "pr view") echo "$FAKE_HEAD" ;;
+    "pr view") head="FAKE_HEAD_$3"; echo "${!head:-$FAKE_HEAD}" ;;
     "api -X")
         sha="${4##*/}" state="" description=""
         shift 4
@@ -218,6 +220,7 @@ class EditorExitTests(unittest.TestCase):
         self.git(source, "commit", "-q", "-m", "pr")
         self.env["FAKE_HEAD"] = self.git(source, "rev-parse", "HEAD")
         origin = os.path.join(self.root, "origin.git")
+        self.source, self.origin = source, origin
         self.git(None, "clone", "-q", "--bare", source, origin)
         self.git(origin, "update-ref", "refs/pull/7/head", self.env["FAKE_HEAD"])
 
@@ -515,6 +518,114 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(self.statuses()[-1][0], "failure")
         self.assertIn("Compile errors", self.statuses()[-1][1])
         self.assert_worktree_back_on_main()
+
+    # --shortcut-only: what needs no Unity is decided and posted without
+    # the lock, while another check holds it.
+
+    def pull_request(self, number, files):
+        """Pull request `number` on origin: main plus `files` ({path: text})."""
+        branch = f"pr{number}"
+        self.git(self.source, "checkout", "-q", "-b", branch, self.base)
+        for name, text in files.items():
+            self.write(self.source, name, text)
+        self.git(self.source, "add", "-A")
+        self.git(self.source, "commit", "-q", "-m", branch)
+        head = self.git(self.source, "rev-parse", "HEAD")
+        self.git(self.origin, "fetch", "-q", self.source, f"{branch}:refs/pull/{number}/head")
+        self.env[f"FAKE_HEAD_{number}"] = head
+        return head
+
+    def hold_lock(self):
+        """Another check holding the integration Editor's lock."""
+        holder = subprocess.Popen([sys.executable, "-I", os.path.join(DIRECTORY, "editor_lock.py"), "--",
+                                   "sleep", "60"], env=self.env, start_new_session=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(lambda: os.killpg(holder.pid, signal.SIGTERM))
+        deadline = time.monotonic() + 10
+        while subprocess.run([sys.executable, "-I", "-c", "import fcntl, os, sys\n"
+                              "fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT)\n"
+                              "try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+                              "except BlockingIOError: sys.exit(1)",
+                              self.env["RS_EDITOR_LOCK_FILE"]]).returncode == 0:
+            self.assertLess(time.monotonic(), deadline, "the holder never took the lock")
+            time.sleep(0.05)
+
+    def shortcut(self, *prs):
+        result = subprocess.run(["bash", CHECK, "--shortcut-only", *prs, self.project], env=self.env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        return result.returncode, result.stdout.strip().splitlines()
+
+    def posted(self):
+        """(head, state, description) of every status posted."""
+        path = os.path.join(self.root, "statuses.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [tuple(line.split(" ", 2)) for line in f.read().splitlines()]
+
+    def assert_untouched(self):
+        """No request reached the Editor and the worktree was not written."""
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
+        self.assertEqual(self.git(self.project, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git(self.project, "status", "--porcelain"), "")
+
+    def test_shortcut_only_posts_a_pr_that_changes_no_file_unity_reads_without_the_lock(self):
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.hold_lock()
+        code, lines = self.shortcut("8")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual(lines[-1], "Skipped: the PR changes no file Unity reads")
+        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
+        self.assert_untouched()
+
+    def test_shortcut_only_names_a_pr_that_needs_unity_and_posts_nothing(self):
+        self.hold_lock()
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7")
+        self.assertEqual(self.posted(), [])
+        self.assert_untouched()
+
+    def test_shortcut_only_drops_batch_members_that_need_no_unity(self):
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        self.hold_lock()
+        code, lines = self.shortcut("8", "7", "9")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 9")
+        self.assertEqual(self.posted(), [(docs, "success", "Skipped: the PR changes no file Unity reads")])
+        self.assert_untouched()
+        docs_too = self.pull_request(11, {"tools/x.txt": "x\n"})
+        code, lines = self.shortcut("8", "11")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertEqual([head for head, _, _ in self.posted()], [docs, docs, docs_too])
+
+    def test_shortcut_only_answers_from_a_tree_that_passed(self):
+        # A passing check of PR 7 records its merge with main; the same
+        # merge needs no Unity again, alone or with a member that needs none.
+        code, lines = self.check()
+        self.assertEqual(code, 0, "\n".join(lines))
+        head = self.env["FAKE_HEAD"]
+        os.remove(os.path.join(self.root, "requests.txt"))
+        self.git(self.project, "checkout", "-q", "--", ".")
+        self.hold_lock()
+        code, lines = self.shortcut("7")
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(lines[-1].startswith("Skipped: same files as a check that passed: #7 alone"), lines)
+        self.assertEqual(self.posted()[-1][:2], (head, "success"))
+        docs = self.pull_request(8, {"docs/a.md": "a\n"})
+        code, lines = self.shortcut("7", "8")
+        self.assertEqual(code, 0, "\n".join(lines))
+        # The merge queue reads the members that passed from this line.
+        self.assertEqual(lines[-1], "PASSED batch: #7")
+        self.assertEqual(self.posted()[-1], (docs, "success", "Skipped: the PR changes no file Unity reads"))
+        # With a member that needs Unity it is merged into the batch all the
+        # same, so the other is tested on top of it.
+        self.pull_request(9, {"Assets/C.cs": "c\n"})
+        code, lines = self.shortcut("7", "9")
+        self.assertEqual(code, 10, "\n".join(lines))
+        self.assertEqual(lines[-1], "needs Unity: 7 9")
+        self.assertFalse(os.path.exists(os.path.join(self.root, "requests.txt")))
 
 
 if __name__ == "__main__":
