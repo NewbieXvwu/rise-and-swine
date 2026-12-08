@@ -706,6 +706,29 @@ namespace RiseAndSwine.Core
 		}
 #endif
 
+		// Every attempt starts from the same fresh save, as a player starts a
+		// level with the save it has: in-level collection and statue writes
+		// must not carry into the next attempt. WPFPrefs prefers
+		// PhysicsReplay.ProfilePath over ReplayFixture.ProfilePath, so the
+		// attempt folder is set on both.
+		private static void PrepareAttempt(string profileRoot)
+		{
+			string attemptProfile = Path.Combine(profileRoot, "attempt");
+			if (Directory.Exists(attemptProfile))
+			{
+				Directory.Delete(attemptProfile, true);
+			}
+			Directory.CreateDirectory(attemptProfile);
+			ProfilePath = attemptProfile;
+			ReplayFixture.ProfilePath = attemptProfile;
+			GameProgress.ReloadForReplay();
+			PlayerProgress playerProgress = Singleton<PlayerProgress>.Instance;
+			if (playerProgress)
+			{
+				playerProgress.ReloadForReplay();
+			}
+		}
+
 		// Removes temporary session state and scratch profile folders after completion or failure.
 		public static void CleanupSession(string sessionPath)
 		{
@@ -731,6 +754,8 @@ namespace RiseAndSwine.Core
 				Directory.Delete(profileRoot, true);
 			}
 			ReplayFixture.ProfilePath = null;
+			// Otherwise it outlives the session, pointing at the deleted folder.
+			ProfilePath = null;
 		}
 
 		// Starts one batch of a prepared replay in the current Play session.
@@ -905,6 +930,7 @@ namespace RiseAndSwine.Core
 				ProfilePath = Path.GetFullPath(Path.Combine(session.profileRoot, batchIndex.ToString(CultureInfo.InvariantCulture)));
 				Directory.CreateDirectory(ProfilePath);
 				ReplayFixture.ProfilePath = ProfilePath;
+				string batchProfile = ProfilePath;
 				stagingScene = SceneManager.CreateScene("SplashScreen");
 				SceneManager.SetActiveScene(stagingScene);
 				GameObject spawner;
@@ -974,6 +1000,7 @@ namespace RiseAndSwine.Core
 							}
 							long startTicks = Time.timeAsRational.Count;
 							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
+							PrepareAttempt(session.profileRoot);
 							int seed = statistical ? StrictSeed + sample : StrictSeed;
 							Random.InitState(seed);
 							GameTime.Pause(false);
@@ -1109,15 +1136,42 @@ namespace RiseAndSwine.Core
 								}
 								yield return null;
 
+								// Play goes out in the input phase of the launch frame,
+								// as a player's Play does: GuiManager.Update sends it
+								// before IngameCamera.Update, so scene fans, dynamic
+								// collectables and RigidbodyFreezer see it and the
+								// camera follows from that same frame. SimAttempt
+								// launches the SimHost's and the players' attempts the
+								// same way.
 								AttemptSeed = seed;
+								bool launched = false;
+								ReplayFixture.HudInput = () =>
+								{
+									if (launched)
+									{
+										return;
+									}
+									launched = true;
+									EventManager.Send(new UIEvent(UIEvent.Type.Play));
+									// A real Play can be refused while ConstructionUI
+									// believes a drag is active; the fixture has no
+									// pointer, so start the built contraption if the
+									// event did not. Fans and freezers saw the Play.
+									if (!manager.ContraptionRunning && manager.gameState == LevelManager.GameState.Building)
+									{
+										manager.SetGameState(LevelManager.GameState.Running);
+									}
+								};
 								try
 								{
-									manager.SetGameState(LevelManager.GameState.Running);
+									yield return null;
 								}
 								finally
 								{
+									ReplayFixture.HudInput = null;
 									AttemptSeed = null;
 								}
+								Require(launched, $"GuiManager.Update did not run the launch of {result.key}.");
 								Require(manager.ContraptionRunning, $"Game did not start {result.key}.");
 								if (flushDeferredLightInit && manager.LightManager != null)
 								{
@@ -1199,6 +1253,8 @@ namespace RiseAndSwine.Core
 							}
 							yield return SceneManager.UnloadSceneAsync(replayScene);
 							replayScene = default;
+							ProfilePath = batchProfile;
+							ReplayFixture.ProfilePath = batchProfile;
 							if (result.missing)
 							{
 								break;
