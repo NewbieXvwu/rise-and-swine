@@ -68,6 +68,7 @@ GameObject:
   - component: {fileID: 71}
   - component: {fileID: 70}
   - component: {fileID: 1945060764}
+  - component: {fileID: 1945060765}
   m_Layer: 0
   m_Name: Crosslink
   m_TagString: Untagged
@@ -129,6 +130,7 @@ GameObject:
   - component: {fileID: 57}
   - component: {fileID: 76}
   - component: {fileID: 75}
+  - component: {fileID: 631133452}
   m_Layer: 0
   m_Name: ContinueButton
   m_TagString: Untagged
@@ -150,6 +152,7 @@ GameObject:
   - component: {fileID: 58}
   - component: {fileID: 78}
   - component: {fileID: 77}
+  - component: {fileID: 1851150854}
   m_Layer: 0
   m_Name: CloseButton
   m_TagString: Untagged
@@ -242,6 +245,7 @@ GameObject:
   - component: {fileID: 59}
   - component: {fileID: 84}
   - component: {fileID: 83}
+  - component: {fileID: 1115867435}
   m_Layer: 0
   m_Name: SpeechBubble
   m_TagString: Untagged
@@ -284,6 +288,7 @@ GameObject:
   - component: {fileID: 61}
   - component: {fileID: 88}
   - component: {fileID: 87}
+  - component: {fileID: 93}
   m_Layer: 0
   m_Name: OkButton
   m_TagString: Untagged
@@ -1581,10 +1586,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 10}
-    m_targetComponent: ComicPlayer
-    m_methodToInvoke: ShowConfirmationPopup
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1945060765}
   messageTargetObject: {fileID: 10}
   targetComponent: ComicPlayer
   methodToInvoke: Continue
@@ -1674,10 +1680,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 10}
-    m_targetComponent: ComicPlayer
-    m_methodToInvoke: Continue
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 631133452}
   messageTargetObject: {fileID: 10}
   targetComponent: ComicPlayer
   methodToInvoke: Continue
@@ -1723,10 +1730,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 11}
-    m_targetComponent: Dialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1851150854}
   messageTargetObject: {fileID: 11}
   targetComponent: ConfirmationPopup
   methodToInvoke: DismissDialog
@@ -1875,10 +1883,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 10}
-    m_targetComponent: ComicPlayer
-    m_methodToInvoke: ShowConfirmationPopup
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1115867435}
   messageTargetObject: {fileID: 10}
   targetComponent: ComicPlayer
   methodToInvoke: Continue
@@ -1954,10 +1963,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 10}
-    m_targetComponent: ComicPlayer
-    m_methodToInvoke: CrossPromoLink
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 93}
   messageTargetObject: {fileID: 11}
   targetComponent: ConfirmationPopup
   methodToInvoke: ExitGame
@@ -2066,6 +2076,20 @@ MonoBehaviour:
     assetName: Comic_Halloween_Episode_Mid
   targetRenderer: {fileID: 45}
   targetMaterialIndex: 0
+--- !u!114 &93
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 16}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80ba5744d9e418ab7164f1eda4e4c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.ComicPlayerAction
+  m_target: {fileID: 79}
+  m_kind: 3
 --- !u!114 &568651377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2177,6 +2201,47 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 36}
   m_maskType: 0
+--- !u!114 &631133452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80ba5744d9e418ab7164f1eda4e4c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.ComicPlayerAction
+  m_target: {fileID: 79}
+  m_kind: 1
+--- !u!114 &1115867435
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80ba5744d9e418ab7164f1eda4e4c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.ComicPlayerAction
+  m_target: {fileID: 79}
+  m_kind: 2
+--- !u!114 &1851150854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8afdcd5c920f444e9c6236f2dcd98c9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.DialogAction
+  m_target: {fileID: 80}
 --- !u!114 &1945060764
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -2202,6 +2267,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &1945060765
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80ba5744d9e418ab7164f1eda4e4c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.ComicPlayerAction
+  m_target: {fileID: 79}
+  m_kind: 2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
