@@ -14,15 +14,6 @@ and step-hash file, the crash reports of players that died, comparison.csv and
 summary.md (also the job summary). A batch that times out is sampled
 (`sample`) before it is stopped, so a hang shows where it waits.
 
-The run stops starting Editor recordings and player batches once
-$RS_REPLAY_BUDGET_MINUTES (default 80) have passed, so it still writes its
-summary inside the step's timeout; what it did not run is reported.
-
-Differences are the measurement, not a failure. The script exits with 1 when
-the measurement is incomplete: the Editor failed, a backend did not build or
-did not finish a scope, a report's rows did not match the plan, or the time
-budget ran out.
-
 With $RS_REPLAY_BASE_EVIDENCE set to the evidence folder of the same
 comparison on the merge base (the `macos-strict-replay` artifact of a run on
 that commit), each run of each scope, the Editor and every backend, is also
@@ -33,6 +24,15 @@ the merge base. Comparing each player only with this run's Editor would hide
 a new difference in a row where a player already differs from the Editor.
 `compare_macos_players.py compare-base HEAD BASE` compares two downloaded
 evidence folders the same way without running anything.
+
+The run stops starting Editor recordings and player batches once
+$RS_REPLAY_BUDGET_MINUTES (default 80) have passed, so it still writes its
+summary inside the step's timeout; what it did not run is reported.
+
+Differences are the measurement, not a failure. The script exits with 1 when
+the measurement is incomplete: the Editor failed, a backend did not build or
+did not finish a scope, a report's rows did not match the plan, or the time
+budget ran out.
 """
 
 import csv
