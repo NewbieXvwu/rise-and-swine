@@ -730,9 +730,19 @@ namespace RiseAndSwine.TestSupport
 						yield return null;
 					}
 					var menu = (CustomizePartUI)s_widgetMenu.GetValue(widget);
+					// The press goes through the icon's own action, so a
+					// broken dispatch (another method, target or argument)
+					// changes the sample; the icon is found again because the
+					// listing may have been reopened.
+					(Button Button, PressActionDispatch.Call Call) icon = SkinButtons(listing)
+						.Where(found => found.Part == part && found.Skin == skin)
+						.Select(found => (found.Button, found.Call))
+						.FirstOrDefault();
+					Require(icon.Button != null, "No skin icon passes " + part + "/" + skin + " any more.");
+					Require(ReferenceEquals(icon.Call.Target, menu), "The skin icon's action does not call the widget's CustomizePartUI.");
 					s_events.Clear();
 					UnityEngine.Random.InitState(GlobalSeed);
-					menu.CustomButtonPressed(part, skin);
+					icon.Button.Action.Invoke();
 					sample.Append("# press ").Append(Name(LegacyPartIds.ToId(part))).Append(" skin ").Append(Integer(skin))
 						.Append(": random ").Append(JsonUtility.ToJson(UnityEngine.Random.state))
 						.Append(", listing open ").Append(listing.gameObject.activeSelf)
@@ -868,9 +878,10 @@ namespace RiseAndSwine.TestSupport
 				return renderer.name + "=" + material.name + "/" + colour;
 			}
 
-			// The buttons InitButtons gave the listing's icons: the part integer and
-			// skin index they pass to CustomizePartUI.CustomButtonPressed.
-			private static IEnumerable<(int Part, int Skin, bool Enabled)> SkinButtons(PartListing listing)
+			// The buttons InitButtons gave the listing's icons, with the call
+			// their action makes: the part integer and skin index they pass to
+			// CustomizePartUI.CustomButtonPressed.
+			private static IEnumerable<(Button Button, PressActionDispatch.Call Call, int Part, int Skin, bool Enabled)> SkinButtons(PartListing listing)
 			{
 				var pivot = (Transform)s_listingPivot.GetValue(listing);
 				foreach (Transform icon in pivot)
@@ -884,7 +895,7 @@ namespace RiseAndSwine.TestSupport
 					{
 						continue;
 					}
-					yield return ((int)call.Arguments[0], (int)call.Arguments[1], collider.enabled && icon.gameObject.activeSelf);
+					yield return (button, call, (int)call.Arguments[0], (int)call.Arguments[1], collider.enabled && icon.gameObject.activeSelf);
 				}
 			}
 
