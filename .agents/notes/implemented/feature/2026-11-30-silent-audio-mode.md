@@ -43,6 +43,12 @@ Disable Unity Audio 下 Unity 自己会返回一组不同的值：`AudioListener
 
 要让系统真正没有输出，Editor 必须在启动前打开工程设置的 **Disable Unity Audio**（`ProjectSettings/AudioManager.asset` 的 `m_DisableAudio: 1`）。这会改变 `AudioSource.isPlaying` 和 `time`，正是 `AudioOutput` 替身时钟要补回来的状态；严格回放已在 `m_DisableAudio: 1` + 静音模式下逐位通过。正式版保持 `m_DisableAudio: 0`，本仓库不提交这个设置；做 `pmset` 验收时临时打开，跑完恢复。`tools/ci/local-unity-check.sh` 负责把 `AudioOutput.SilentMode` 和 Editor 主静音打开；如果集成 worktree 的 Editor 没有预先禁用 Unity Audio，`pmset` 仍会看到 Editor 自己的 `audio-out`，这不是游戏播放。
 
+### 测试用的时钟（2026-12-08 补）
+
+`AudioOutputTests` 原先用 `Thread.Sleep` 让真实时钟走动。2026-12-08 12:59 PR #324 的本机检查里，`ListenerPauseFreezesAndResumesEveryClock` 失败，取消暂停后 `GetTime` 读到 0：1 秒的 clip 已经“播完”。要播完，取消暂停后至少要过 0.8 秒，而 NUnit 给整个测试计时只有 0.357 秒。同一时间 `pmset -g log` 显示这台 Mac 处在 “Thermal Emergency Sleep” / DarkWake 循环里（用电池，每分钟睡约 13 次，每次约 3 秒）。可见 `Time.realtimeSinceStartupAsDouble` 跨过了一次系统睡眠，`Thread.Sleep` 和测试自己的计时却没有算进这段时间。这不是游戏代码的错：替身时钟本来就跟真实时间走，回放时则跟 `ReplayFixture.RealTime` 走。
+
+现在这组测试在 SetUp 里把 `ReplayFixture.RealTime` 设成固定值，用 `Advance` 推进，TearDown 再恢复原值。时间完全由测试决定，原先只能写成“大于 0.2”或“0.24 ± 0.06”的断言改成精确值（误差 0.0001）。这次失败的测试现在还会检查暂停期间那一步不计入播放时间。真实时钟这条路只剩 `Now` 里的 `??` 回退。`PhysicsReplayTests.ReplayHooksAreInert` 检查回放之外 `RealTime` 为 null，这时 `Now` 读的就是真实时钟；如果这组测试忘了恢复 `RealTime`，那条检查会失败。
+
 ## Alternatives considered
 
 - **`AudioPlay` 直接空实现** — 最简单；但 `isPlaying` 永远为假，活动音效名单变了，小鸟听到的噪音变，物理回放随之改变。
