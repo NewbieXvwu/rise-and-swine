@@ -89,11 +89,11 @@ namespace RiseAndSwine.Levels
 		private void OnDrawGizmos()
 		{
 			Bounds bounds = GetComponent<BoxCollider>().bounds;
-			for (float num = bounds.min.y; num <= bounds.max.y; num += 8f)
+			for (float gizmoY = bounds.min.y; gizmoY <= bounds.max.y; gizmoY += 8f)
 			{
-				for (float num2 = bounds.min.x; num2 <= bounds.max.x; num2 += 8f)
+				for (float gizmoX = bounds.min.x; gizmoX <= bounds.max.x; gizmoX += 8f)
 				{
-					GizmoUtils.DrawArrow(new Vector3(num2, num, transform.position.z), WindDirection());
+					GizmoUtils.DrawArrow(new Vector3(gizmoX, gizmoY, transform.position.z), WindDirection());
 				}
 			}
 		}
