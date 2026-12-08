@@ -172,6 +172,29 @@ class GameAssemblyTests(unittest.TestCase):
         old = self.rsp("editor", "Assembly-CSharp", 300)
         self.assertEqual(compile_check.game_rsp(old.parent), old)
 
+    def inputdata(self, dag, *names):
+        path = self.root / "Library" / "Bee" / f"{dag}-inputdata.json"
+        data = {"ScriptCompilationBuildProgram.Data.ScriptCompilationData": {"Assemblies": [{"Name": name} for name in names]}}
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_the_input_data_decides_over_modification_times(self):
+        # Bee rewrites a response file only when its text changes: back on a
+        # tree it had compiled before, the current file can be the older one.
+        game = self.rsp("editor", "RiseAndSwine.Game", 100)
+        stale = self.rsp("editor", "Assembly-CSharp", 200)
+        self.inputdata("editor", "RiseAndSwine.Game", "RiseAndSwine.Messages")
+        self.assertEqual(compile_check.game_rsp(game.parent), game)
+        self.assertEqual(compile_check.game_template(compile_check.load_rsps(game.parent)).name, "RiseAndSwine.Game")
+        self.inputdata("editor", "Assembly-CSharp", "Assembly-CSharp-Editor")
+        self.assertEqual(compile_check.game_rsp(game.parent), stale)
+
+    def test_unreadable_input_data_fails(self):
+        game = self.rsp("editor", "RiseAndSwine.Game", 100)
+        self.rsp("editor", "Assembly-CSharp", 200)
+        (self.root / "Library" / "Bee" / "editor-inputdata.json").write_text('{"Assemblies": []}', encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            compile_check.game_rsp(game.parent)
+
     def test_no_game_response_file_is_no_dag(self):
         self.rsp("editor", "RiseAndSwine.Messages", 100)
         self.assertEqual(compile_check.find_dags(self.root), (None, None))

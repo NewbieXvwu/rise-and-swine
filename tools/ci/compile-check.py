@@ -69,7 +69,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-from game_assembly import GAME_ASSEMBLIES, game_rsp as game_rsp_path  # noqa: E402
+from game_assembly import game_rsp as game_rsp_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 INTEGRATION_WORKTREE = "rise-and-swine-int"
@@ -160,13 +160,17 @@ def find_project(explicit):
 
 def game_rsp(dag):
 	"""The game's response file in a DAG folder, or None (game_assembly.py)."""
-	path = game_rsp_path(dag)
+	try:
+		path = game_rsp_path(dag)
+	except ValueError as error:
+		fail(str(error))
 	return path and Path(path)
 
 
 def game_template(rsps):
 	"""The game's assembly among one DAG's response files (game_assembly.py)."""
-	return max((rsps[name] for name in GAME_ASSEMBLIES if name in rsps), key=lambda rsp: rsp.path.stat().st_mtime)
+	path = game_rsp(next(iter(rsps.values())).path.parent)
+	return next(rsp for rsp in rsps.values() if rsp.path == path)
 
 
 def find_dags(project):

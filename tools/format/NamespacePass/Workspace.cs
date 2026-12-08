@@ -137,8 +137,9 @@ public sealed class Workspace
 	private static IEnumerable<Configuration> Players(string root, string snapshot, string playerDag, List<ProjectInput> projects)
 	{
 		// The game's response file: Assembly-CSharp's, or RiseAndSwine.Game's
-		// after the H4d split; a DAG folder keeps the file of an assembly Unity
-		// no longer compiles, so the newer one (tools/ci/game_assembly.py).
+		// after the H4d split. A snapshot keeps only the one Unity compiled, and
+		// has no Bee input data, so the newer one, as tools/ci/game_assembly.py
+		// takes it there.
 		var dag = Path.Combine(snapshot, "Library", "Bee", "artifacts", playerDag + ".dag");
 		var rsp = new[] { "RiseAndSwine.Game", "Assembly-CSharp" }.Select(n => Path.Combine(dag, n + ".rsp")).Where(File.Exists)
 			.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
