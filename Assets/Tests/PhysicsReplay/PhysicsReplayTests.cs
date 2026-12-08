@@ -601,10 +601,18 @@ public sealed class PhysicsReplayTests
 				}
 				yield break;
 			}
-			var deadline = DateTime.UtcNow.AddSeconds(60);
-			while (!File.Exists(status) && DateTime.UtcNow < deadline)
+			// Counted a frame at a time, at most a second a frame, as the
+			// game's TestTimeout counts it (this assembly cannot reference
+			// Assembly-CSharp): the wall clock goes on while the Mac sleeps,
+			// and rs_sim.py does not.
+			double waited = 0d;
+			double last = Time.realtimeSinceStartupAsDouble;
+			while (!File.Exists(status) && waited < 60d)
 			{
 				yield return null;
+				double now = Time.realtimeSinceStartupAsDouble;
+				waited += Math.Min(Math.Max(now - last, 0d), 1d);
+				last = now;
 			}
 			string exit = File.Exists(status) ? File.ReadAllText(status).Trim() : "(still running)";
 			string output = File.Exists(log) ? File.ReadAllText(log) : string.Empty;

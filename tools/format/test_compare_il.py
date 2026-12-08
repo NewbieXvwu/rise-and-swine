@@ -38,5 +38,54 @@ class LayoutRefusalsTest(unittest.TestCase):
         self.assertIn("deletes Assets/Scripts/Game/A.cs", compare_il.layout_refusals([["D", "Assets/Scripts/Game/A.cs"]])[0])
 
 
+FOLDERS = {"Assets/Scripts/Game": "RiseAndSwine.Game", "Assets/Scripts/Modding": "RiseAndSwine.Modding"}
+
+
+class UnityAssemblyTest(unittest.TestCase):
+    def test_nearest_asmdef(self):
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Game/Levels/LevelManager.Building.cs", FOLDERS), "RiseAndSwine.Game")
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Modding/A.cs", FOLDERS), "RiseAndSwine.Modding")
+
+    def test_folder_rules(self):
+        self.assertEqual(compare_il.unity_assembly("Assets/Scripts/Other/A.cs", FOLDERS), "Assembly-CSharp")
+        self.assertEqual(compare_il.unity_assembly("Assets/Editor/LevelBake/A.cs", FOLDERS), "Assembly-CSharp-Editor")
+        self.assertEqual(compare_il.unity_assembly("Assets/Plugins/A.cs", FOLDERS), "Assembly-CSharp-firstpass")
+        self.assertEqual(compare_il.unity_assembly("Assets/Plugins/Editor/A.cs", FOLDERS), "Assembly-CSharp-Editor-firstpass")
+
+
+class ResolveAddedTest(unittest.TestCase):
+    NEW = ["Assets/Scripts/Game/Menus/GadgetButton.State.cs", "Assets/Editor/Tool.cs"]
+
+    def test_added_that_agrees(self):
+        added, problems = compare_il.resolve_added(
+            ["Assets/Scripts/Game/Menus/GadgetButton.State.cs=RiseAndSwine.Game"], self.NEW, FOLDERS, layout=False)
+        self.assertEqual(problems, [])
+        self.assertEqual(added, {"RiseAndSwine.Game": ["Assets/Scripts/Game/Menus/GadgetButton.State.cs"]})
+
+    def test_added_that_names_another_assembly(self):
+        added, problems = compare_il.resolve_added(
+            ["Assets/Scripts/Game/Menus/GadgetButton.State.cs=Assembly-CSharp"], self.NEW, FOLDERS, layout=False)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("Unity compiles it into RiseAndSwine.Game", problems[0])
+
+    def test_added_file_the_head_does_not_add(self):
+        _, problems = compare_il.resolve_added(["Assets/Scripts/Game/Old.cs=RiseAndSwine.Game"], self.NEW, FOLDERS, layout=False)
+        self.assertIn("the head does not add it", problems[0])
+
+    def test_layout_change_adds_every_new_file(self):
+        added, problems = compare_il.resolve_added([], self.NEW, FOLDERS, layout=True)
+        self.assertEqual(problems, [])
+        self.assertEqual(added, {"RiseAndSwine.Game": ["Assets/Scripts/Game/Menus/GadgetButton.State.cs"],
+                                 "Assembly-CSharp-Editor": ["Assets/Editor/Tool.cs"]})
+
+    def test_layout_change_with_a_wrong_added(self):
+        _, problems = compare_il.resolve_added(["Assets/Editor/Tool.cs=Assembly-CSharp"], self.NEW, FOLDERS, layout=True)
+        self.assertIn("Unity compiles it into Assembly-CSharp-Editor", problems[0])
+
+    def test_other_comparison_adds_only_named_files(self):
+        added, _ = compare_il.resolve_added([], self.NEW, FOLDERS, layout=False)
+        self.assertEqual(added, {})
+
+
 if __name__ == "__main__":
     unittest.main()
