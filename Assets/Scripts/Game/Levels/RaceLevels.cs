@@ -53,6 +53,8 @@ namespace RiseAndSwine.Levels
 			return result;
 		}
 
+		// A miss is normal for some callers (GameManager.CurrentLevelLeaderboard),
+		// so it is not logged here; callers that need the level use GetRequiredLevelData.
 		public LevelData GetLevelData(string identifier)
 		{
 			foreach (LevelData levelData in m_levels)
