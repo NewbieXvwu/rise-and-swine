@@ -71,7 +71,7 @@ WorkshopMenu.SALVAGE_PRICE_CONFIG_KEY	const	A configuration key that nothing ass
 [Assets/Scripts/Game/Parts/LegacyPartIds.cs]
 LegacyPartIds.s_rows	const	The fixed table of the 48 legacy part rows, only read.
 LegacyPartIds.s_inLegacyOrder	const	A read-only view of s_rows.
-LegacyPartIds.s_byInteger	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+LegacyPartIds.s_idByInteger	const	Filled from s_rows by the static constructor and only read afterwards.
 LegacyPartIds.s_bySaveName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 LegacyPartIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 

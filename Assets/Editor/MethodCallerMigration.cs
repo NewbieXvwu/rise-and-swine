@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Online;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Store;
 using RiseAndSwine.Ui;
@@ -25,9 +27,12 @@ namespace RiseAndSwine.EditorTools
 	///
 	/// Check(batch) only reads, and CheckMigrateInMemory(batch) rewrites copies that
 	/// are never saved. Apply(batch) checks the whole batch first and
-	/// writes nothing when any site fails; then, for each prefab, it adds the
-	/// action component to the button's GameObject, points the button's m_action
-	/// at it, empties the MethodCaller and saves the prefab. It lists the assets
+	/// writes nothing when any site fails; then, for each prefab or scene, it
+	/// adds the action component to the button's GameObject, points the
+	/// button's m_action at it, empties the MethodCaller and saves the asset.
+	/// Scenes are opened additively and closed again; opening one runs its
+	/// edit mode scripts, so EditMode tests call CheckPrefabs, which skips
+	/// them. It lists the assets
 	/// in tools/namecheck/migrated-press-actions.txt, where namecheck then
 	/// rejects any MethodCaller name, and writes a manifest of every site that
 	/// `tools/analysis/methodcaller_inventory.py --verify` checks against the
@@ -73,6 +78,17 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Prefab/ResourceBar.prefab",
 				"Assets/Prefab/Shop.prefab",
 			},
+			// The main menu and its options: the first scene, the first
+			// AnimatedButton (the cake race button), a dialog that hides
+			// TextDialog's Open and Close (SettingsPopup), and option buttons
+			// whose MethodCaller names a method but has no target.
+			new[]
+			{
+				"Assets/Prefab/CreditsMenu.prefab",
+				"Assets/Resources/optionbuttons/aboutbutton.prefab",
+				"Assets/Resources/optionbuttons/moregamesbutton.prefab",
+				"Assets/Scene/Scenes/UI/MainMenu.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -104,6 +120,34 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<UnlockLootCrateSlotDialog, UnlockLootCrateSlotDialogAction>(nameof(UnlockLootCrateSlotDialog.DiscardCrate), UnlockLootCrateSlotDialogAction.Kind.DiscardCrate),
 			Mapping.Of<PlayerProgressBar, PlayerProgressBarAction>(nameof(PlayerProgressBar.LevelUp)),
 			Mapping.Of<ScrapButton, ScrapButtonAction>(nameof(ScrapButton.OpenWorkshop)),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenLevelMenu), MainMenuAction.Kind.OpenLevelMenu),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenCakeRaceMenu), MainMenuAction.Kind.OpenCakeRaceMenu),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenShop), MainMenuAction.Kind.OpenShop),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenCredits), MainMenuAction.Kind.OpenCredits),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenGameCenter), MainMenuAction.Kind.OpenGameCenter),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenToons), MainMenuAction.Kind.OpenToons),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.OpenConfirmationPopup), MainMenuAction.Kind.OpenConfirmationPopup),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.LaunchFacebook), MainMenuAction.Kind.LaunchFacebook),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.LaunchTwitter), MainMenuAction.Kind.LaunchTwitter),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.LaunchYoutubeFilm), MainMenuAction.Kind.LaunchYoutubeFilm),
+			Mapping.Of<MainMenu, MainMenuAction>(nameof(MainMenu.SetFullscreen), MainMenuAction.Kind.SetFullscreen),
+			Mapping.Of<SettingsPopup, SettingsPopupAction>(nameof(SettingsPopup.Close), SettingsPopupAction.Kind.Close),
+			Mapping.Of<SettingsPopup, SettingsPopupAction>(nameof(SettingsPopup.Open), SettingsPopupAction.Kind.Open),
+			Mapping.Of<RewardDialog, RewardDialogAction>(nameof(RewardDialog.ClaimReward), RewardDialogAction.Kind.ClaimReward),
+			Mapping.Of<RewardDialog, RewardDialogAction>(nameof(RewardDialog.Open), RewardDialogAction.Kind.Open),
+			Mapping.Of<RewardDialog, RewardDialogAction>(nameof(RewardDialog.Close), RewardDialogAction.Kind.Close),
+			// LootWheelPopup does not hide TextDialog.Close, so the MethodCaller
+			// reached TextDialog's virtual Close; its stored bool is stale.
+			Mapping.Of<LootWheelPopup, TextDialogAction>(nameof(LootWheelPopup.Close), TextDialogAction.Kind.Close),
+			Mapping.Of<Dialog, DialogOpenAction>(nameof(Dialog.Open)),
+			Mapping.Of<NotificationButton, NotificationButtonAction>(nameof(NotificationButton.ToggleNotifications)),
+			Mapping.Of<AudioButton, AudioButtonAction>(nameof(AudioButton.ToggleAudio)),
+			Mapping.Of<FacebookLoginButton, FacebookLoginButtonAction>(nameof(FacebookLoginButton.ButtonPressed)),
+			Mapping.Of<LootWheel, LootWheelAction>(nameof(LootWheel.Spin)),
+			Mapping.Of<LootWheelRewardingRoutine, LootWheelRewardingRoutineAction>(nameof(LootWheelRewardingRoutine.OnPressed)),
+			Mapping.Of<FreeCrateAdReward, FreeCrateAdRewardAction>(nameof(FreeCrateAdReward.ClaimFreeCrate)),
+			Mapping.Of<CreditsMenu, CreditsMenuAction>(nameof(CreditsMenu.CloseCredits)),
+			Mapping.Of<CreditsScroller, CreditsScrollerAction>(nameof(CreditsScroller.LaunchPrivacyPolicy)),
 		};
 
 		private sealed class Mapping
@@ -135,7 +179,8 @@ namespace RiseAndSwine.EditorTools
 		private sealed class Site
 		{
 			public string Asset;
-			public Button Owner;
+			// A Button or an AnimatedButton.
+			public Widget Owner;
 			public string OwnerPath;
 			public string StoredComponent;
 			public string StoredMethod;
@@ -178,6 +223,10 @@ namespace RiseAndSwine.EditorTools
 			// The effective arguments written to the action's fields, as text
 			// (bools as true/false), in parameter order.
 			public List<string> Arguments = new List<string>();
+			// The action's fields they were written to, in the same order:
+			// --verify compares it with the order Invoke passes them, which
+			// catches two fields swapped even when their values are equal.
+			public List<string> ArgumentFields = new List<string>();
 		}
 
 		public static void RunFromCommandLine()
@@ -207,6 +256,21 @@ namespace RiseAndSwine.EditorTools
 		/// <summary>Checks a batch without writing anything; null when every site can be migrated.</summary>
 		public static string Check(int batch)
 		{
+			return Check(batch, true);
+		}
+
+		/// <summary>
+		/// Check without the batch's scenes, which an EditMode test may not
+		/// open: the run before Apply checks them, and namecheck checks the
+		/// migrated scenes' YAML.
+		/// </summary>
+		public static string CheckPrefabs(int batch)
+		{
+			return Check(batch, false);
+		}
+
+		private static string Check(int batch, bool scenes)
+		{
 			string[] assets = BatchAssets(batch, out string error);
 			if (assets == null)
 			{
@@ -215,10 +279,16 @@ namespace RiseAndSwine.EditorTools
 			List<string> errors = new List<string>();
 			foreach (string asset in assets)
 			{
-				GameObject root = LoadPrefab(asset, errors);
-				if (root != null)
+				if (!scenes && IsScene(asset))
 				{
-					Plan(asset, root, errors);
+					continue;
+				}
+				using (OpenedAsset opened = OpenedAsset.Open(asset, errors))
+				{
+					if (opened != null)
+					{
+						Plan(opened, errors);
+					}
 				}
 			}
 			return Report(errors);
@@ -297,6 +367,11 @@ namespace RiseAndSwine.EditorTools
 			List<string> errors = new List<string>();
 			foreach (string asset in assets)
 			{
+				if (IsScene(asset))
+				{
+					// A scene cannot be copied without opening it.
+					continue;
+				}
 				GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
 				if (source == null)
 				{
@@ -321,7 +396,8 @@ namespace RiseAndSwine.EditorTools
 					GameObject copy = Object.Instantiate(source, holder.transform);
 					copy.name = source.name;
 					List<string> planErrors = new List<string>();
-					List<Site> sites = Plan(asset, copy, planErrors);
+					OpenedAsset opened = OpenedAsset.OfCopy(asset, copy);
+					List<Site> sites = Plan(opened, planErrors);
 					errors.AddRange(planErrors);
 					if (planErrors.Count > 0)
 					{
@@ -332,7 +408,7 @@ namespace RiseAndSwine.EditorTools
 					{
 						errors.Add(asset + ": rewrote a different number of sites than it planned");
 					}
-					if (Plan(asset, copy, errors).Count > 0)
+					if (Plan(opened, errors).Count > 0)
 					{
 						errors.Add(asset + ": a MethodCaller site is left after the rewrite");
 					}
@@ -369,37 +445,128 @@ namespace RiseAndSwine.EditorTools
 			return errors.Count == 0 ? null : "MethodCallerMigration: " + errors.Count + " problem(s):\n" + string.Join("\n", errors);
 		}
 
-		// The prefab asset of a batch, or null with the reason in errors.
-		private static GameObject LoadPrefab(string asset, List<string> errors)
+		private static bool IsScene(string asset)
 		{
-			if (!asset.EndsWith(".prefab", StringComparison.Ordinal))
-			{
-				// Scenes and nested prefab instances come with the batches that
-				// need them (note, batches 3 to 7).
-				errors.Add(asset + ": only prefabs can be migrated so far");
-				return null;
-			}
-			GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
-			if (root == null)
-			{
-				errors.Add(asset + ": not a prefab");
-			}
-			return root;
+			return asset.EndsWith(".unity", StringComparison.Ordinal);
 		}
 
-		// Every MethodCaller site below root (a prefab asset or a copy of one)
-		// with a target or a name, checked; each problem goes to errors as
-		// "asset owner: reason".
-		private static List<Site> Plan(string asset, GameObject root, List<string> errors)
+		// The GameObjects of a batch asset: a prefab asset's root, an
+		// in-memory copy of one, or the root GameObjects of a scene, which
+		// Open opens additively and Dispose closes again. Nested prefab
+		// instances come with the batch that first needs them.
+		private sealed class OpenedAsset : IDisposable
+		{
+			public string Asset;
+			// The prefab root, or null for a scene.
+			public GameObject PrefabRoot;
+			public GameObject[] Roots;
+			public Scene Scene;
+
+			public static OpenedAsset OfCopy(string asset, GameObject copy)
+			{
+				return new OpenedAsset { Asset = asset, PrefabRoot = copy, Roots = new[] { copy } };
+			}
+
+			// The asset opened, or null with the reason in errors.
+			public static OpenedAsset Open(string asset, List<string> errors)
+			{
+				if (IsScene(asset))
+				{
+					string refusal = OpenSceneRefusal(SceneManager.GetSceneByPath(asset));
+					if (refusal != null)
+					{
+						errors.Add(asset + ": " + refusal);
+						return null;
+					}
+					Scene scene = EditorSceneManager.OpenScene(asset, OpenSceneMode.Additive);
+					if (!scene.IsValid() || !scene.isLoaded)
+					{
+						errors.Add(asset + ": cannot open the scene");
+						return null;
+					}
+					return new OpenedAsset { Asset = asset, Roots = scene.GetRootGameObjects(), Scene = scene };
+				}
+				if (!asset.EndsWith(".prefab", StringComparison.Ordinal))
+				{
+					errors.Add(asset + ": only prefabs and scenes can be migrated");
+					return null;
+				}
+				GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+				if (root == null)
+				{
+					errors.Add(asset + ": not a prefab");
+					return null;
+				}
+				return new OpenedAsset { Asset = asset, PrefabRoot = root, Roots = new[] { root } };
+			}
+
+			// Whether a GameObject belongs to this asset, where the action
+			// can reference it.
+			public bool Contains(GameObject item)
+			{
+				return PrefabRoot != null ? item.transform.IsChildOf(PrefabRoot.transform) : item.scene == Scene;
+			}
+
+			// The path the inventory and the manifest use: from the prefab
+			// root, or from the scene root GameObject.
+			public string PathOf(Transform transform)
+			{
+				return PressActionAssetChecks.HierarchyPath(transform, PrefabRoot != null ? PrefabRoot.transform : null);
+			}
+
+			public void Save()
+			{
+				if (PrefabRoot != null)
+				{
+					PrefabUtility.SavePrefabAsset(PrefabRoot, out bool saved);
+					if (!saved)
+					{
+						throw new InvalidOperationException(Asset + ": cannot save the prefab");
+					}
+					return;
+				}
+				EditorSceneManager.MarkSceneDirty(Scene);
+				if (!EditorSceneManager.SaveScene(Scene))
+				{
+					throw new InvalidOperationException(Asset + ": cannot save the scene");
+				}
+			}
+
+			public void Dispose()
+			{
+				// Every scene here is one Open opened, so closing it without
+				// saving drops whatever a failed write left in memory.
+				if (Scene.IsValid() && !EditorSceneManager.CloseScene(Scene, true))
+				{
+					Debug.LogError("MethodCallerMigration: cannot close " + Asset);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Why a batch scene cannot be migrated now, or null. A scene that is
+		/// already loaded is refused, dirty or not: the tool could not close it
+		/// after a failed write, and its in-memory edits would then stay in
+		/// someone's open scene for a later save to write, unlike what the
+		/// manifest says. Close the scene and run the migration again.
+		/// </summary>
+		public static string OpenSceneRefusal(Scene scene)
+		{
+			return scene.IsValid() && scene.isLoaded ? "the scene is open in the Editor; close it first" : null;
+		}
+
+		// Every MethodCaller site of an asset with a target or a name,
+		// checked; each problem goes to errors as "asset owner: reason".
+		private static List<Site> Plan(OpenedAsset opened, List<string> errors)
 		{
 			List<Site> sites = new List<Site>();
-			foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+			foreach (MonoBehaviour behaviour in opened.Roots.SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>(true)))
 			{
 				if (behaviour == null)
 				{
 					continue;
 				}
-				string owner = asset + " " + PressActionAssetChecks.HierarchyPath(behaviour.transform, root.transform);
+				string owner = opened.Asset + " " + opened.PathOf(behaviour.transform);
 				if (behaviour is PullButton)
 				{
 					SerializedProperty method = new SerializedObject(behaviour).FindProperty("methodToCall");
@@ -417,7 +584,7 @@ namespace RiseAndSwine.EditorTools
 					{
 						continue;
 					}
-					Site site = PlanSite(asset, root, behaviour, owner, property, errors);
+					Site site = PlanSite(opened, behaviour, owner, property, errors);
 					if (site != null)
 					{
 						sites.Add(site);
@@ -427,7 +594,7 @@ namespace RiseAndSwine.EditorTools
 			return sites;
 		}
 
-		private static Site PlanSite(string asset, GameObject root, MonoBehaviour behaviour, string owner, SerializedProperty slot, List<string> errors)
+		private static Site PlanSite(OpenedAsset opened, MonoBehaviour behaviour, string owner, SerializedProperty slot, List<string> errors)
 		{
 			GameObject target = slot.FindPropertyRelative("m_targetObject").objectReferenceValue as GameObject;
 			string component = slot.FindPropertyRelative("m_targetComponent").stringValue ?? "";
@@ -437,27 +604,27 @@ namespace RiseAndSwine.EditorTools
 			{
 				return null;
 			}
-			Button button = behaviour as Button;
-			if (button == null || slot.propertyPath != "methodToCall")
+			Widget button = behaviour as Widget;
+			if (!(button is Button || button is AnimatedButton) || slot.propertyPath != "methodToCall")
 			{
-				errors.Add(owner + ": " + behaviour.GetType().Name + "." + slot.propertyPath + " is not a Button's MethodCaller; only buttons are migrated so far");
+				errors.Add(owner + ": " + behaviour.GetType().Name + "." + slot.propertyPath + " is not a Button's or an AnimatedButton's MethodCaller; only buttons are migrated so far");
 				return null;
 			}
-			if (IsPrefabOverride(button, root))
+			if (IsPrefabOverride(button, opened.PrefabRoot))
 			{
 				errors.Add(owner + ": the button is an override on a nested prefab instance or a prefab variant; only an asset's own buttons are migrated so far");
 				return null;
 			}
-			if (button.Action != null)
+			if (PressActionAssetChecks.ActionOf(button) != null)
 			{
 				errors.Add(owner + ": the button already has an action and a MethodCaller");
 				return null;
 			}
 			Site site = new Site
 			{
-				Asset = asset,
+				Asset = opened.Asset,
 				Owner = button,
-				OwnerPath = PressActionAssetChecks.HierarchyPath(button.transform, root.transform),
+				OwnerPath = opened.PathOf(button.transform),
 				StoredComponent = component,
 				StoredMethod = method,
 				StoredParameters = parameters.arraySize,
@@ -472,9 +639,9 @@ namespace RiseAndSwine.EditorTools
 				return null;
 			}
 			string pair = component + "." + method;
-			if (!target.transform.IsChildOf(root.transform))
+			if (!opened.Contains(target))
 			{
-				errors.Add(owner + ": " + pair + " targets an object outside this prefab");
+				errors.Add(owner + ": " + pair + " targets an object outside this asset");
 				return null;
 			}
 			List<Mapping> mappings = s_mappings.Where(m => m.TargetType.Name == component && m.Method == method).ToList();
@@ -504,12 +671,12 @@ namespace RiseAndSwine.EditorTools
 			Component found = target.GetComponent(named[0]);
 			if (found == null)
 			{
-				errors.Add(owner + ": " + pair + ": " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform) + " has no " + component);
+				errors.Add(owner + ": " + pair + ": " + opened.PathOf(target.transform) + " has no " + component);
 				return null;
 			}
-			if (IsPrefabOverride(found, root))
+			if (IsPrefabOverride(found, opened.PrefabRoot))
 			{
-				errors.Add(owner + ": " + pair + " targets " + PressActionAssetChecks.HierarchyPath(target.transform, root.transform)
+				errors.Add(owner + ": " + pair + " targets " + opened.PathOf(target.transform)
 					+ ", which is inside a nested prefab instance or a prefab variant; only an asset's own components are migrated so far");
 				return null;
 			}
@@ -543,6 +710,12 @@ namespace RiseAndSwine.EditorTools
 			if (arguments == null)
 			{
 				errors.Add(owner + ": " + pair + ": " + argumentError);
+				return null;
+			}
+			string clash = PressActionAssetChecks.AnimationEventClash(button.gameObject, mapping.ActionType);
+			if (clash != null)
+			{
+				errors.Add(owner + ": " + pair + ": " + clash);
 				return null;
 			}
 			site.Mapping = mapping;
@@ -593,17 +766,17 @@ namespace RiseAndSwine.EditorTools
 		}
 
 		// True when the component belongs to a prefab instance nested in the
-		// asset, or the asset is a prefab variant: writing an action there, or
-		// pointing one at it, writes an override against another asset, which
-		// this tool does not do yet. The root checks cover a variant asset; the
-		// component checks cover an inherited or added component on a nested
-		// instance, whose own source may be null. IsPartOfPrefabInstance is
-		// asked about the GameObject because an added component's own
-		// m_PrefabInstance is 0; IsAddedComponentOverride names that case too.
-		private static bool IsPrefabOverride(Component component, GameObject root)
+		// asset (or placed in the scene), or the asset is a prefab variant:
+		// writing an action there, or pointing one at it, writes an override
+		// against another asset, which this tool does not do yet. The root
+		// checks cover a variant asset (a scene has no root); the component
+		// checks cover an inherited or added component on a nested instance,
+		// whose own source may be null. IsPartOfPrefabInstance is asked about
+		// the GameObject because an added component's own m_PrefabInstance is
+		// 0; IsAddedComponentOverride names that case too.
+		private static bool IsPrefabOverride(Component component, GameObject prefabRoot)
 		{
-			return PrefabUtility.GetCorrespondingObjectFromSource(root) != null
-				|| PrefabUtility.IsPartOfVariantPrefab(root)
+			return (prefabRoot != null && (PrefabUtility.GetCorrespondingObjectFromSource(prefabRoot) != null || PrefabUtility.IsPartOfVariantPrefab(prefabRoot)))
 				|| PrefabUtility.GetCorrespondingObjectFromSource(component) != null
 				|| PrefabUtility.IsPartOfPrefabInstance(component.gameObject)
 				|| PrefabUtility.IsAddedComponentOverride(component)
@@ -670,37 +843,36 @@ namespace RiseAndSwine.EditorTools
 			return a.Module == b.Module && a.MetadataToken == b.MetadataToken;
 		}
 
-		// Migrates one prefab and adds its entries to the manifest; a prefab
-		// without a site is left alone.
+		// Migrates one prefab or scene and adds its entries to the manifest;
+		// an asset without a site is left alone.
 		private static void Migrate(string asset, List<ManifestEntry> manifest, List<string> written)
 		{
 			List<string> errors = new List<string>();
-			GameObject root = LoadPrefab(asset, errors);
-			List<Site> sites = root != null ? Plan(asset, root, errors) : new List<Site>();
-			if (errors.Count > 0)
+			using (OpenedAsset opened = OpenedAsset.Open(asset, errors))
 			{
-				throw new InvalidOperationException(asset + ": " + string.Join("; ", errors));
-			}
-			if (sites.Count == 0)
-			{
-				return;
-			}
-			// Rewrite mutates the loaded prefab's objects and SavePrefabAsset
-			// writes the file; the manifest lookups after it can still throw.
-			// The prefab counts as written from here on, so an error report
-			// names it and the recovery restores it too.
-			written.Add(asset);
-			// Edited as an asset, not loaded into a prefab stage, so no
-			// [ExecuteInEditMode] game script runs.
-			List<(Site Site, PressAction Action)> done = Rewrite(sites);
-			PrefabUtility.SavePrefabAsset(root, out bool saved);
-			if (!saved)
-			{
-				throw new InvalidOperationException(asset + ": cannot save the prefab");
-			}
-			foreach ((Site site, PressAction action) in done)
-			{
-				manifest.Add(Entry(asset, site, action));
+				List<Site> sites = opened != null ? Plan(opened, errors) : new List<Site>();
+				if (errors.Count > 0)
+				{
+					throw new InvalidOperationException(asset + ": " + string.Join("; ", errors));
+				}
+				if (sites.Count == 0)
+				{
+					return;
+				}
+				// Rewrite mutates the loaded asset's objects and Save writes the
+				// file; the manifest lookups after it can still throw. The asset
+				// counts as written from here on, so an error report names it
+				// and the recovery restores it too.
+				written.Add(asset);
+				// A prefab is edited as an asset, not loaded into a prefab
+				// stage, so no [ExecuteInEditMode] game script runs; a scene's
+				// ran when it was opened.
+				List<(Site Site, PressAction Action)> done = Rewrite(sites);
+				opened.Save();
+				foreach ((Site site, PressAction action) in done)
+				{
+					manifest.Add(Entry(asset, site, action));
+				}
 			}
 		}
 
@@ -779,6 +951,7 @@ namespace RiseAndSwine.EditorTools
 				entry.TargetFileId = LocalFileId(site.Target);
 				entry.Kind = site.Mapping.Kind ?? -1;
 				entry.Arguments = site.Arguments.Select(value => value is bool on ? (on ? "true" : "false") : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+				entry.ArgumentFields = site.Mapping.Arguments.ToList();
 			}
 			return entry;
 		}
@@ -792,13 +965,21 @@ namespace RiseAndSwine.EditorTools
 			return property;
 		}
 
+		// The object's fileID in its prefab or scene file. The AssetDatabase
+		// knows it for an object of a prefab asset; an object of an open scene
+		// is not an asset, and its GlobalObjectId holds it instead.
 		private static long LocalFileId(Object item)
 		{
-			if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(item, out string _, out long id) || id == 0)
+			if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(item, out string _, out long id) && id != 0)
 			{
-				throw new InvalidOperationException(item.name + ": no file ID after saving");
+				return id;
 			}
-			return id;
+			GlobalObjectId global = GlobalObjectId.GetGlobalObjectIdSlow(item);
+			if (global.identifierType == 2 && global.targetPrefabId == 0 && global.targetObjectId != 0)
+			{
+				return (long)global.targetObjectId;
+			}
+			throw new InvalidOperationException(item.name + ": no file ID after saving");
 		}
 
 		private static void AppendMigrated(IEnumerable<string> assets)

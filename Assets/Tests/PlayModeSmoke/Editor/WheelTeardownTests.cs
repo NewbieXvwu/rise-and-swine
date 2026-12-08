@@ -12,10 +12,19 @@ public sealed class WheelTeardownTests
 {
 	private const string PrevAutomationKey = "RiseAndSwine.WheelTeardownTests.PrevAutomation";
 
+	// A test that stops before its finally still puts the wheel trace's
+	// profile back (End only restores once) and the automation state.
 	[TearDown]
 	public void CleanupSessionState()
 	{
-		ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
+		try
+		{
+			Type.GetType("RiseAndSwine.TestSupport.WheelTraceTestSupport, Assembly-CSharp", throwOnError: true).GetMethod("End").Invoke(null, null);
+		}
+		finally
+		{
+			ModEditorAutomationSession.RestoreAutomation(PrevAutomationKey);
+		}
 	}
 
 	[UnityTest]
