@@ -5,6 +5,7 @@ box but uses no TNT.
 """
 BLUEPRINT = "three-star-2"
 TARGET = [2]
+OPEN_LOOP = True
 
 
 def play(sim):

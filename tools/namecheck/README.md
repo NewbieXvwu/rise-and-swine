@@ -637,6 +637,66 @@ without being in the table. Then:
   a row is never removed or changed and an ID never reused. A new part
   integer gets a new row.
 
+### 21. Static state without a domain reload
+
+From Unity 6.8, entering Play mode does not reload the scripting domain, so
+static members keep what the last Play session left in them
+(`StaticStateChecks.cs`; the decision note is
+`.agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md`).
+The check reads first-party runtime code (`Assets/Scripts` outside `Editor`
+folders, vendored code excluded) parsed with the Editor's symbols, since a
+player always starts with a fresh domain, and binds it with Roslyn against
+the `StyleUnityApi.cs` stub. A mutable static member is a static field that is
+not `const`, a static auto-property, or a static field-like event, except a
+readonly field or getter-only auto-property whose type is a value type, a
+string or a delegate. Every one must either be reset or be listed in
+`static-state.txt` (one `[file]` section per source file, then
+`member<TAB>kind<TAB>reason`, kinds `const`, `cache`, `cleared` and `domain`).
+
+- A reset is a top-level `member = value;` or `member.Clear();` statement in a
+  static parameterless method with
+  `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`
+  in the member's type or a type that contains it, or in a lambda that the
+  static constructor of the member's own type passes to
+  `StaticState.ResetOnPlay` (generic types and structs, which Unity cannot
+  call, and types whose initializers must not run early).
+- The value is written exactly like the member's initializer (Roslyn's
+  syntactic equivalence), or is `default`, `null`, `false` or a zero constant
+  when there is none; `Clear()` only empties a base class library collection
+  that the initializer creates empty (no items, and a constructor that takes
+  at most a capacity and comparers) and that nothing else assigns. A reset
+  method holds nothing else but `event -= Handler; event += Handler;` pairs
+  where `Handler` names a method (no call, lambda or delegate-valued member),
+  and a static constructor that registers a reset holds only registrations
+  whose argument is a parameterless lambda written in place.
+  So a reset is a no-op after a domain reload, in the Editor and in the
+  player.
+- A `[RuntimeInitializeOnLoadMethod]` reset runs the type initializer when Play
+  mode starts instead of when the game first uses the type. Its type, and the
+  type of every member it resets, may have no static constructor, and each of
+  their static initializers may only build a value: literals, constants,
+  `new` of arrays, value types and base class library collections, lambdas,
+  method groups, reflection lookups and other static members of the same type.
+- A member is reset once, and nothing writes it from an Editor load hook
+  (`[InitializeOnLoadMethod]`, `[DidReloadScripts]`, the static constructor of
+  an `[InitializeOnLoad]` class) or another subsystem registration method,
+  which run before the resets after a domain reload or in no fixed order.
+- A member listed as `const` is never assigned, incremented or passed by `ref`
+  outside its initializer and its type's static constructor, anywhere under
+  `Assets/`. A listed member that is reset, or that does not exist, fails.
+- A `[RuntimeInitializeOnLoadMethod]` method runs on every Play mode entry, and
+  the engine's static events keep their handlers without a domain reload: it
+  may only subscribe a method (no lambda, call or delegate-valued member), and
+  each `event += Handler;` is preceded in the same method by
+  `event -= Handler;`.
+
+`--static-state-report` prints every member with its initializer, resets,
+writes and whether its type initializer may run early; `--static-state
+[<list>...]` runs only this check, with other lists if given. The EditMode
+test `StaticStateResetTests` (`Assets/Tests/PlayModeSmoke/Editor/`) proves at
+run time that the resets run and that a second Play session without a domain
+reload starts with the values a reload gives.
+
 ## Files to update deliberately
 
 - `unity-members.txt`: Unity engine members that the data genuinely uses.
@@ -659,6 +719,8 @@ without being in the table. Then:
   `MethodCaller` back in.
 - `expected/modding-api.txt`: see 19. Regenerated with the snapshots below;
   bump `ModdingApi.Version` as 19 says in the same change.
+- `static-state.txt`: see 21. A new mutable static member needs a reset or a
+  reviewed line with a reason; prefer the reset.
 - `expected/*.txt`: sorted snapshots. After an intended code change, run:
   ```sh
   dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --update-snapshots
@@ -687,6 +749,8 @@ The writer compares with the merge base of `origin/main` (or `HEAD` without it);
 `save-key-source` (`SaveKeySources.cs`, save DTOs note check 1) counts each save key whose text is not from the key catalogues. It binds every call, `new` and `: base(...)`/`: this(...)` with Roslyn, named arguments included, and checks the argument of every parameter marked `[SaveKey]` (`SettingsData`, `GameProgress` and `UserSettings` key parameters, `TimeManager`'s timer ids, `GraphicsOptions.Option`'s key) and the `key` parameter of `UnityEngine.PlayerPrefs` (in the Unity stub, so named arguments and `using` aliases bind). When an argument of a type the check cannot see makes overload resolution fail, the candidates are narrowed by argument count and names, and one left is used. The argument is trusted when it is a catalogue constant, a catalogue key family call, a `[SaveKey]` parameter of the calling method, the result of a `[SaveKeySource]` method (`GameProgress.GetTimerIds`) or an element of one (`ids[i]`), a copy of a trusted collection (`.ToArray()`, `.ToList()`, a dictionary's `.Keys`, a `foreach` variable over one), a new collection that starts empty or with trusted elements (`{ ... }` array and collection initializers, a dictionary's by their keys), what a game method writes to an `out` argument when each value it assigns there is trusted (`[SaveKey]` parameters and catalogue keys; the BCL and the engine never write a key), or a local or private, non-serialized field with at least one write the check can see, every one of them trusted: its initializer, its plain and `??=` assignments, an element of a tuple literal it is deconstructed from (nested tuples included), what a call writes to it as an `out` argument, and for a collection every `Add`/`TryAdd`/`Insert`/`AddRange` (the stored argument found by parameter, so named arguments count) and indexer store (the key for a dictionary, the value for a list). `+=` (on the variable or an element), a deconstruction of anything but a tuple literal, passing it by `ref`, or a declaration that gets its value without an assignment (a pattern, deconstruction or `catch` variable) makes it untrusted, and so does a sized array without an initializer (`new string[1]` holds nulls). An array or list element is trusted with its collection; a dictionary's `dict[k]` reads a value, and only keys are tracked, so it is not. A key family's `string` and `object` arguments may be run-time data (a parameter, a mutable instance field or auto-property, `i.ToString()` of a number, `a ?? b` of two such values, a property or game method whose returns are run-time data) but not a string literal, a concatenation, an interpolated string, `nameof`, `string.Format`/`Concat`/`Join`, a non-catalogue string constant, a static field or static auto-property of text unless it is private and every write to it is run-time data (`string.Empty` is not), an enum value, the `ToString()` of an enum or of a type the semantic pass cannot see, an unbound call with text in it, or an expression the check does not know (a `switch` expression, `?.`, `default`). A local, a readonly field and an auto-property that only the type can set (get-only, `init` or a restricted setter such as `private set`) are followed through their writes (an auto-property's initializer included); a property getter and a game method through their returns, and an `out` value through what the callee assigns to that parameter, with each parameter standing for whether the caller's argument passed (judged in the caller, so `Id(Id("text"))` of `Id(string s) => s` is text). A method is followed once per part and argument result and a recursive call assumes success, so a diamond of calls costs one pass per method, not one per path. A BCL or engine call passes when its receiver and every text argument do (`sceneName.Trim()`, not `"text".Trim()`, `string.Intern("text")` or `index.ToString("D4")`). An indexer reads an element of an array or list, which is followed through the collection's writes; a dictionary's values are not followed, so `dict[k]` is rejected. Each untrusted argument is one finding, counted per file in the style baseline until the H3e migration ends; `SettingsData.LoadXml` is exempt, because it stores the keys it reads from the file. `Assets/Tests` cannot reference the catalogues and passes keys only through reflection, so it has no findings.
 
 `save-key-catalogue` (check 2) is an error, not debt: a catalogue is a static class of `public const string` fields set to one string literal and `public static string` key families with an expression body built from string literals, the family's own parameters, `+`, `string.Format` and `string.Concat` (also over `new object[] { ... }`), with `string`, `int`, `object` or `SaveName` parameters and no default values. A catalogue that no longer exists while `SaveKeyAttribute` does is an error too, as is a call that could reach a `[SaveKey]` parameter or a key family but does not bind to one method (`save-key-binding`).
+
+`--save-key-sites` prints every save key call site the snapshots read (`GameProgress`, `UserSettings` and `SettingsData` key calls, PlayerPrefs, `TimeManager` timer ids) as `path|Type.Member#n|Method|patterns`, where `n` counts the member's save calls from 0 and the patterns are the snapshot's, `{}` included, and then each call into a game method that saves a key built from its parameters (`via Method`) with the keys that call gives. A migration to the catalogues must leave the listing unchanged, because a key family gives the patterns of the expression it replaced with the call site's arguments: run it before and after and compare. Moving save calls into a helper with a `[SaveKey]` parameter shows as the helper's calls with `{}` plus one `via` row per call to it.
 
 The style self-test's save key probe reports a literal key (positional and named), a literal passed to a `[SaveKey]` constructor and timer id, a literal, enum `ToString()`, `nameof` and concatenation passed to a key family, a local with one write from an enum, a local reassigned from a parameter, a plain parameter, a PlayerPrefs literal and an unknown constant, a catalogue constant built by concatenation, a family using `nameof`, an enum parameter, a block body and a default value, an ambiguous call, a renamed catalogue, a named PlayerPrefs key through an alias, an unassigned field, a serialized field, a pattern and a deconstruction variable, a dictionary value, and `string.Empty`, a static readonly field, a literal-returning property and method, a `switch` expression, `?.` and an unbound call with a literal passed to a key family; an initialized get-only, static and public static auto-property, `ToString()` of a literal and of such a property, a `ToString` format, `"text".Trim()`, `string.Intern`, an element of an array literal, of a static array, of a local array and of a list holding text, a dictionary value, an identity method given text, `?? "text"` and an `out` value a game method sets to text passed to a key family; `Id(Id(text))`, a brace array and a list initializer holding text, an `init` and a `private set` auto-property and a game method diamond given text passed to a key family; an `out` key a game method sets to text, a list initializer holding text as a key, and a key from a nested tuple literal; and a key from a tuple literal deconstructed into an existing local, a dictionary key added and a list item inserted by named arguments, a list element changed with `+=` and an element of an uninitialized sized array; it accepts a timer store's restore, create and write-back, a constructor key kept in a private field, a local whose writes are all catalogue keys, a mutable instance field and auto-property and a property returning one, an unbound call without text, a PlayerPrefs call through an alias, `a ?? b` of two parameters, an identity method given a parameter, `sceneName.Trim()`, an `out var` a game method sets from a parameter, a list element added from a parameter, `out` keys a game method sets from a `[SaveKey]` parameter and from a catalogue key, brace array, list and dictionary initializers of keys and of run-time data, a 20-level diamond of game methods given a parameter (the probe fails if it takes over 10 s), and `SettingsData.LoadXml`.
 
@@ -852,7 +916,14 @@ after `--self-test-timeout` minutes (35 by default) is stopped and the
 last case it started is reported. `--self-test-shard` only runs as a worker
 started by `--self-test`. Every check reuses the syntax tree
 of a file it or another check already parsed from the same text
-(`Sources.Parse`), so a case parses only the files it changed.
+(`Sources.Parse`), and the `#if` symbol sets of the same text
+(`PhysicsQueryChecks.SymbolSets`), so a case parses only the files it
+changed. A case runs the checks once: `CheckAll`'s
+`regenerateLevelInitReads` rewrites the fixture's own initializer reads
+snapshot in the same pass instead of comparing it. The legacy Animation
+code check binds only the files that spell `Animation` while no `Animation`
+outside a method body refers to `UnityEngine.Animation`, and every file
+otherwise (`LegacyAnimationChecks.FilesToBind` gives the reasoning).
 
 ## Limits
 

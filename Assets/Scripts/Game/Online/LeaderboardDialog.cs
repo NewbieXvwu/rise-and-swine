@@ -501,7 +501,7 @@ namespace RiseAndSwine.Online
 			Dictionary<string, string> replays = new Dictionary<string, string>();
 			for (int trackIndex = 0; trackIndex < 7; trackIndex++)
 			{
-				string progressKey = string.Format("cake_race_track_{0}_pb_replay", trackIndex);
+				string progressKey = ProgressKeys.CakeRacePersonalBestReplay(trackIndex);
 				if (GameProgress.HasKey(progressKey, GameProgress.Location.Local, null))
 				{
 					replays[string.Format("replay_track_{0}", trackIndex)] = GameProgress.GetString(progressKey, string.Empty, GameProgress.Location.Local, null);

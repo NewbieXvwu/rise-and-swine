@@ -29,6 +29,13 @@ namespace RiseAndSwine.Replay
 		private readonly List<ulong> m_bodyDigests = new();
 		private readonly Collider[] m_outsideColliders = new Collider[1];
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Current = null;
+		}
+
 		// The attempt the inserted loop system steps, if any.
 		internal static ReplayAttempt Current { get; set; }
 

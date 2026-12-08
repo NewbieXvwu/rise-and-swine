@@ -310,6 +310,19 @@ namespace RiseAndSwine.Core
 
 		private Rigidbody cachedRigidbody;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			WPFMonoBehaviour.s_ingameCamera = null;
+			WPFMonoBehaviour.s_hudCamera = null;
+			WPFMonoBehaviour.s_mainCamera = null;
+			WPFMonoBehaviour.s_levelManager = null;
+			WPFMonoBehaviour.s_gameData = null;
+			WPFMonoBehaviour.s_effectManager = null;
+			WPFMonoBehaviour.s_levelSelector = null;
+		}
+
 		protected static IngameCamera s_ingameCamera;
 
 		protected static Camera s_hudCamera;

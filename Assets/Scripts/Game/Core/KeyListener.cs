@@ -10,6 +10,18 @@ namespace RiseAndSwine.Core
 {
 	public class KeyListener : Singleton<KeyListener>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			KeyListener.keyPressed = null;
+			KeyListener.keyReleased = null;
+			KeyListener.keyHold = null;
+			KeyListener.mouseWheel = null;
+			KeyListener.mouseScroll = null;
+			KeyListener.focusCount = 0;
+		}
+
 		public static event Action<KeyCode> keyPressed;
 
 		public static event Action<KeyCode> keyReleased;

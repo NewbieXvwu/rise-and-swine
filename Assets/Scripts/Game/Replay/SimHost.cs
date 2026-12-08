@@ -54,8 +54,6 @@ namespace RiseAndSwine.Replay
 		private const int MaxLineLength = 1024 * 1024;
 		public const int DefaultPort = 47610;
 		public const int ProtocolVersion = 1;
-		// The latest a fresh launch may be moved ("launchOffset", in frames).
-		public const int MaxLaunchOffset = 60;
 		// The frame rate cap while hosting: high enough never to wait (a frame
 		// takes milliseconds), but not int.MaxValue, whose interval rounds to
 		// zero in a macOS player's run-loop timer and stops it with SIGTRAP.
@@ -70,6 +68,14 @@ namespace RiseAndSwine.Replay
 			"PlayFab (login, title data, leaderboards, statistics, user data, cloud script) and HatchManager login";
 
 		private static readonly JsonLoadSettings s_strict = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			StopRequested = false;
+			RestartRequested = false;
+		}
 
 		// Ends Run once no controller is connected, as "shutdown" does.
 		public static bool StopRequested { get; set; }
@@ -495,11 +501,8 @@ namespace RiseAndSwine.Replay
 					}
 					case "load":
 					{
-						Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh", "launchOffset");
+						Only(request, "cmd", "level", "blueprint", "seed", "maxFrames", "fresh");
 						bool fresh = request["fresh"] == null || (bool)request["fresh"];
-						int launchOffset = request["launchOffset"] == null ? 0 : Int(request, "launchOffset");
-						Require(launchOffset >= 0 && launchOffset <= MaxLaunchOffset, $"launchOffset is a number of frames from 0 to {MaxLaunchOffset}.");
-						Require(fresh || launchOffset == 0, "launchOffset moves a fresh launch; a load at the current clock has none.");
 						yield return EndAttempt();
 						if (fresh && m_clockUsed)
 						{
@@ -509,11 +512,12 @@ namespace RiseAndSwine.Replay
 						}
 						if (!m_clockUsed)
 						{
-							// Every fresh attempt launches from this tick (the strict replay's
-							// start), or launchOffset frames later: the acceptance run
-							// (rs_sim.py guides) moves each attempt's clock, as two tries
-							// of a real player never start at the same time.
-							yield return AdvanceClock(Interval.Count * (64 + launchOffset));
+							// Every fresh attempt launches from this tick, the strict
+							// replay's start, so it repeats bit for bit. The acceptance run
+							// varies attempts after the launch instead (rs_sim.py
+							// Perturbation): the game starts the level and the contraption
+							// at Play, so a later launch tick moved only float rounding.
+							yield return AdvanceClock(Interval.Count * 64);
 						}
 						m_clockUsed = true;
 						string level = Text(request, "level");
@@ -525,7 +529,6 @@ namespace RiseAndSwine.Replay
 						reply["frame"] = m_attempt.Frame;
 						reply["fresh"] = fresh;
 						reply["launchTicks"] = Time.timeAsRational.Count;
-						reply["launchOffset"] = launchOffset;
 						reply["structure"] = m_attempt.Structure();
 						reply["events"] = NewEvents();
 						break;

@@ -44,8 +44,11 @@ internal static class SelfTest
 				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
-			WriteLevelInitReads(fixture);
-			var baseline = Program.CheckAll(fixture);
+			// The initializer reads depend on every level and loader prefab,
+			// which the fixture does not copy, so it keeps a snapshot of its
+			// own, written from its code; the real one is checked against the
+			// whole repository.
+			var baseline = Program.CheckAll(fixture, regenerateLevelInitReads: true);
 			if (baseline.Count > 0)
 			{
 				Console.Error.WriteLine("namecheck self-test: the unmodified fixture already fails:");
@@ -96,6 +99,8 @@ internal static class SelfTest
 				"mention Physics queries only in comments, strings and Physics2D",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
+
+			CheckStaticState(fixture, failures);
 
 			var mathProbe = Path.Combine(fixture, ProbeFolder, "SelfTestMathProbe.cs");
 			CheckClean(
@@ -240,6 +245,83 @@ internal static class SelfTest
 				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
+
+			// While no declaration outside a body refers to the type, only the
+			// files that spell Animation are bound (LegacyAnimationChecks.
+			// FilesToBind): a use in a body is still found, and a field or a
+			// global alias of the type makes every file bound again, so a file
+			// that reaches the type only through them is found too.
+			var legacyAnimationUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationUser.cs");
+			Check(
+				fixture,
+				failures,
+				"use UnityEngine.Animation only in a method body",
+				() => File.WriteAllText(legacyAnimationProbe, "using UnityEngine;\npublic class SelfTestLegacyAnimationProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tAnimation animation = null;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyAnimationProbe),
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:6: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"reach a UnityEngine.Animation field from a file that does not spell Animation",
+				() =>
+				{
+					File.WriteAllText(legacyAnimationProbe, "public class SelfTestLegacyAnimationProbe\n{\n\tpublic static UnityEngine.Animation Shared => null;\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate void Probe()\n\t{\n\t\tvar shared = SelfTestLegacyAnimationProbe.Shared;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyAnimationProbe);
+					File.Delete(legacyAnimationUser);
+				},
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:3: uses UnityEngine.Animation 1 time(s)",
+				// `var` and Shared
+				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:5: uses UnityEngine.Animation 2 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias declared in another file",
+				() =>
+				{
+					File.WriteAllText(legacyAnimationProbe, "global using SelfTestAnimationAlias = UnityEngine.Animation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate SelfTestAnimationAlias m_animation;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyAnimationProbe);
+					File.Delete(legacyAnimationUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			// A name spelled with an escape is still the name: neither file's
+			// text (names included) contains "Animation" or "\u".
+			var legacyClipProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipProbe.cs");
+			var legacyClipUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipUser.cs");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias spelled with a \\U escape in another file",
+				() =>
+				{
+					File.WriteAllText(legacyClipProbe, "global using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyClipUser, "public class SelfTestLegacyClipUser\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyClipProbe);
+					File.Delete(legacyClipUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyClipUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a file's own alias spelled with a \\U escape",
+				() => File.WriteAllText(legacyClipProbe, "using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\npublic class SelfTestLegacyClipProbe\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyClipProbe),
+				// the alias's target and the field
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:4: uses UnityEngine.Animation 2 time(s)");
 
 			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
 			Check(
@@ -507,7 +589,9 @@ internal static class SelfTest
 				"alias a static field",
 				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic static float Value;\n"),
 				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has [LevelDataName] but is static");
+				"SelfTestAliasBase.Value has [LevelDataName] but is static",
+				// and, being mutable, has no reset (StaticStateChecks)
+				"SelfTestAliasBase.Value is mutable static state");
 
 			Check(
 				fixture,
@@ -1264,12 +1348,13 @@ internal static class SelfTest
 				"SetMethod passes 2 parameter(s) to CustomizePartUI.CustomButtonPressed, which takes 1");
 
 			var lootCrateSlot = Script(fixture, "LootCrateSlot.cs");
+			var slotKeys = Script(fixture, "ProgressKeys.cs");
 			Check(
 				fixture,
 				failures,
-				"change a save key a helper method builds",
-				() => Replace(lootCrateSlot, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
-				Restorer(lootCrateSlot),
+				"change a save key a helper method builds from a key family",
+				() => Replace(slotKeys, "string.Format(\"LootCrateSlot_{0}\", index)", "string.Format(\"LootCrateSlot{0}\", index)"),
+				Restorer(slotKeys),
 				"gameprogress string \"LootCrateSlot{}\" is new",
 				"gameprogress.txt: \"LootCrateSlot_{}\" is listed but no longer used",
 				// the slot's value and timer id are under the same key
@@ -1423,21 +1508,92 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"nest a type that names BasePart.PartType in a boundary type",
-				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly BasePart.PartType s_type;\n\t}\n"),
 				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
+			var crateNames = Script(fixture, "LootCrateSaveNames.cs");
 			Check(
 				fixture,
 				failures,
-				"rename an enum member a save key family uses",
-				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
-				Restorer(lootCrateType),
-				"gameprogress string \"enum LootCrateType: Wooden\" is new",
-				"gameprogress.txt: \"enum LootCrateType: Wood\" is listed but no longer used",
-				// its numbers are frozen by name
+				"rename an enum member a save name table maps: the save does not change",
+				() =>
+				{
+					Replace(lootCrateType, "\tWood,\n", "\tWooden,\n");
+					Replace(crateNames, "LootCrateType.Wood =>", "LootCrateType.Wooden =>");
+				},
+				Restorer(lootCrateType, crateNames),
+				// only its numbers, frozen by name for the app config
 				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
 				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"rename an enum member without its save name table arm",
+				() => Replace(lootCrateType, "\tWood,\n", "\tWooden,\n"),
+				Restorer(lootCrateType),
+				"LootCrateSaveNames.Of: `LootCrateType.Wood` must be one member of LootCrateType",
+				"LootCrateSaveNames.Of has no arm for LootCrateType.Wooden",
+				"save-enum-names.txt: \"LootCrateSaveNames 0 = Wood\" is listed but no longer used",
+				"frozen-enums string \"loot-crate-type Wooden = 0\" is new",
+				"frozen-enums.txt: \"loot-crate-type Wood = 0\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"change a save name table's text",
+				() => Replace(crateNames, "LootCrateType.Wood => \"Wood\"", "LootCrateType.Wood => \"Wooden\""),
+				Restorer(crateNames),
+				"save-enum-names string \"LootCrateSaveNames 0 = Wooden\" is new",
+				"save-enum-names.txt: \"LootCrateSaveNames 0 = Wood\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"give two members of a save name table the same text",
+				() => Replace(crateNames, "LootCrateType.Metal => \"Metal\"", "LootCrateType.Metal => \"wood\""),
+				Restorer(crateNames),
+				"LootCrateSaveNames.Of: \"wood\" for Metal is also the text of Wood, ignoring case",
+				"save-enum-names string \"LootCrateSaveNames 1 = wood\" is new",
+				"save-enum-names.txt: \"LootCrateSaveNames 1 = Metal\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"make a SaveName outside a name table's Of",
+				() => Replace(crateNames, "SaveName.Parse<LootCrateType>(text, Of)", "SaveName.Parse<LootCrateType>(text, value => new SaveName(value.ToString()))"),
+				Restorer(crateNames),
+				"`new SaveName(value.ToString())` makes a SaveName outside a name table's Of");
+			var stateNamesTable = Script(fixture, "LootCrateSlotStateSaveNames.cs");
+			Check(
+				fixture,
+				failures,
+				"make an empty SaveName with default",
+				() => Replace(stateNamesTable, "savedState == Of(state).ToString()", "savedState == default(SaveName).ToString() || savedState == ((SaveName)default).ToString()"),
+				Restorer(stateNamesTable),
+				"`default(SaveName)` makes a SaveName outside a name table's Of",
+				"`default` makes a SaveName outside a name table's Of");
+			Check(
+				fixture,
+				failures,
+				"give a save name table's enum another underlying type",
+				() => Replace(basePart, "public enum PartTier\n", "public enum PartTier : byte\n"),
+				Restorer(basePart),
+				"PartTierSaveNames.Of must be `public static SaveName Of(<int enum> value)`",
+				"save-enum-names.txt: \"PartTierSaveNames ");
+			var tierNames = Script(fixture, "PartTierSaveNames.cs");
+			Check(
+				fixture,
+				failures,
+				"leave a member out of a save name table",
+				() => Replace(tierNames, "\t\t\tBasePart.PartTier.Epic => \"Epic\",\n", ""),
+				Restorer(tierNames),
+				"PartTierSaveNames.Of has no arm for PartTier.Epic",
+				"save-enum-names.txt: \"PartTierSaveNames 3 = Epic\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"name an undefined value in a save name table",
+				() => Replace(tierNames, "_ => ((int)tier).ToString(),", "_ => tier.ToString(),"),
+				Restorer(tierNames),
+				"PartTierSaveNames.Of: the last arm must be `_ => ((int)tier).ToString()`");
 
 			var gameProgress = Script(fixture, "GameProgress.cs");
 			Check(
@@ -1467,7 +1623,10 @@ internal static class SelfTest
 				() => Replace(basePart, "\t\t\tEpic,\n\t\t\tLegendary\n", "\t\t\tEpic,\n\t\t\tLegendary = 7\n"),
 				Restorer(basePart),
 				"frozen-enums string \"part-tier Legendary = 7\" is new",
-				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used");
+				"frozen-enums.txt: \"part-tier Legendary = 4\" is listed but no longer used",
+				// the save writes the table's text, keyed by number
+				"save-enum-names string \"PartTierSaveNames 7 = Legendary\" is new",
+				"save-enum-names.txt: \"PartTierSaveNames 4 = Legendary\" is listed but no longer used");
 
 			var blueprint = Path.Combine(fixture, FixtureBlueprint);
 			Check(
@@ -1517,13 +1676,14 @@ internal static class SelfTest
 				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
 			var gameData = Script(fixture, "GameData.cs");
+			int gameDataUses = ListedPartTypeUses(fixture, gameData);
 			Check(
 				fixture,
 				failures,
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -1566,29 +1726,43 @@ internal static class SelfTest
 				"usersettings string \"rs_msaa\" is new",
 				"usersettings.txt: \"rs_gfx_msaa\" is listed but no longer used");
 
-			Check(
+			var stateNames = Script(fixture, "LootCrateSlotStateSaveNames.cs");
+			CheckClean(
 				fixture,
 				failures,
-				"rename an enum member a saved value stores",
+				"rename an enum member a saved value stores, with its save name table arm",
 				() =>
 				{
 					Replace(lootCrateSlot, "\t\tLocked,\n", "\t\tClosed,\n");
 					Replace(lootCrateSlot, "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
 					Replace(Script(fixture, "LootCrateSlots.cs"), "LootCrateSlot.State.Locked", "LootCrateSlot.State.Closed");
+					Replace(stateNames, "LootCrateSlot.State.Locked =>", "LootCrateSlot.State.Closed =>");
 				},
-				Restorer(lootCrateSlot, Script(fixture, "LootCrateSlots.cs")),
-				"gameprogress string \"enum LootCrateSlot.State: Closed\" is new",
-				"gameprogress.txt: \"enum LootCrateSlot.State: Locked\" is listed but no longer used");
+				Restorer(lootCrateSlot, Script(fixture, "LootCrateSlots.cs"), stateNames));
 
-			var lootCrateSlots = Script(fixture, "LootCrateSlots.cs");
+			var slotValues = Script(fixture, "LootCrateSlotValues.cs");
 			Check(
 				fixture,
 				failures,
 				"change the shape of a saved value",
-				() => Replace(lootCrateSlots, "string.Format(\"{0},{1},{2}\"", "string.Format(\"{0};{1};{2}\""),
-				Restorer(lootCrateSlots),
-				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlot.State};{LootCrateType};new\" is new",
-				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlot.State},{LootCrateType},new\" is listed but no longer used");
+				() => Replace(slotValues, "string.Format(\"{0},{1},{2}\"", "string.Format(\"{0};{1};{2}\""),
+				Restorer(slotValues),
+				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames};{LootCrateSaveNames};new\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},new\" is listed but no longer used",
+				"gameprogress string \"slot value {SaveName};{SaveName};new\" is new",
+				"gameprogress.txt: \"slot value {SaveName},{SaveName},new\" is listed but no longer used");
+			Check(
+				fixture,
+				failures,
+				"change a constant of the slot value catalogue",
+				() => Replace(slotValues, "NewMarker = \"new\"", "NewMarker = \"fresh\""),
+				Restorer(slotValues),
+				"gameprogress string \"slot value fresh\" is new",
+				"gameprogress.txt: \"slot value new\" is listed but no longer used",
+				"gameprogress string \"slot value {SaveName},{SaveName},fresh\" is new",
+				"gameprogress.txt: \"slot value {SaveName},{SaveName},new\" is listed but no longer used",
+				"gameprogress string \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},fresh\" is new",
+				"gameprogress.txt: \"LootCrateSlot_{} = {LootCrateSlotStateSaveNames},{LootCrateSaveNames},new\" is listed but no longer used");
 
 			var timerIds = Script(fixture, "ProgressTimerIds.cs");
 			Check(
@@ -1632,7 +1806,11 @@ internal static class SelfTest
 					Replace(Script(fixture, "CompactEpisodeTarget.cs"), "SettingsKeys.CurrentSandboxEpisodeIndex", "CompactEpisodeSelector.SandboxEpisodeKey");
 				},
 				Restorer(compactEpisodeSelector, Script(fixture, "CompactEpisodeTarget.cs")),
-				"usersettings string \"CurrentSandboxSelection\" is new");
+				"usersettings string \"CurrentSandboxSelection\" is new",
+				// a mutable static with no reset, and a static constructor in a type
+				// whose statics are reset (StaticStateChecks)
+				"CompactEpisodeSelector.SandboxEpisodeKey is mutable static state",
+				"CompactEpisodeSelector has a reset");
 
 			Check(
 				fixture,
@@ -2112,6 +2290,15 @@ internal static class SelfTest
 				public static class SettingsKeys { public static string Page(string scene) => scene + "_active_page"; }
 				public static class PrefsKeys { }
 				public static class ProgressTimerIds { public const string Daily = "daily_challenge_timer"; }
+				public static class LootCrateSlotValues
+				{
+					public const string NewMarker = "new";
+					public static string Restored(string state, string crateType) => string.Format("{0},{1}", state, crateType);
+					public static string Marked(string state) => state + NewMarker;
+					public static string Foreign(string state) => state + ProgressKeys.Scrap;
+					public static string Pair(string state, string crateType) => state + crateType;
+					public static string Pair(string state, int crateType) => state + crateType;
+				}
 				public static class Store
 				{
 					public static int GetInt([SaveKey] string key, int fallback = 0) => fallback;
@@ -2243,6 +2430,7 @@ internal static class SelfTest
 							Store.GetInt(counted);
 						}
 						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
+						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
 					{
@@ -2344,6 +2532,9 @@ internal static class SelfTest
 						((nestedKey, inner), other) = (("Scrap", sceneName), sceneName);
 						Store.GetInt(nestedKey);
 						Store.GetInt(ProgressKeys.Level(Hop0("Level_01")));
+						Store.GetInt(LootCrateSlotValues.Restored(sceneName, sceneName));
+						string slot = LootCrateSlotValues.Restored("Inactive", sceneName);
+						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 					}
 				}
 				public sealed class SettingsData
@@ -2401,6 +2592,9 @@ internal static class SelfTest
 				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
 				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
 				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
+				// A value of the value catalogue is not a key, and its arguments
+				// are checked like a key family's.
+				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
 			],
 			[SaveKeySources.CatalogueRule] =
 			[
@@ -2409,8 +2603,10 @@ internal static class SelfTest
 				"ProgressKeys.Typed: parameter day must be a string, int, object or SaveName",
 				"ProgressKeys.Block must be a public static string method with an expression body",
 				"ProgressKeys.Defaulted: parameter levelName must not have a default value",
+				// A family may use its own catalogue's constants only.
+				"LootCrateSlotValues.Foreign: `ProgressKeys.Scrap` is not a literal, a parameter, `+`, string.Format or string.Concat",
 			],
-			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`"],
+			[SaveKeySources.BindingRule] = ["cannot bind `Store.Put(ProgressKeys.Scrap, Missing.Value)`", "cannot bind `LootCrateSlotValues.Pair(sceneName, Missing.Value)`"],
 		};
 		foreach (var (rule, items) in expected)
 		{
@@ -2983,7 +3179,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -3068,6 +3264,139 @@ internal static class SelfTest
 		}
 	}
 
+	// Static state must be reset when Play mode starts, or listed with a
+	// reason (StaticStateChecks); a reset must put back exactly what the type
+	// initializer set, and must not run any other initializer early.
+	private static void CheckStaticState(string fixture, List<string> failures)
+	{
+		var probe = Path.Combine(fixture, ProbeFolder, "SelfTestStaticProbe.cs");
+		var list = Path.Combine(fixture, StaticStateChecks.ListPath);
+		var restoreList = Restorer(list);
+		void Write(string code) => File.WriteAllText(probe, "using UnityEngine;\n" + code, new UTF8Encoding(false));
+		const string Reset = "\t[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]\n\tprivate static void ResetStatics()\n\t{\n";
+
+		Check(
+			fixture,
+			failures,
+			"declare mutable static state without a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n\tprivate static int s_count;\n\tpublic static event System.Action Changed;\n\tpublic static bool Ready { get; set; }\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestStaticProbe.s_count is mutable static state that survives Play mode",
+			"SelfTestStaticProbe.Changed is mutable static state that survives Play mode",
+			"SelfTestStaticProbe.Ready is mutable static state that survives Play mode");
+		CheckClean(
+			fixture,
+			failures,
+			"reset static state to what the type initializer set",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset
+				+ "\t\tSelfTestStaticProbe.s_count = 3;\n\t\ts_name = null;\n\t\ts_items.Clear();\n\t\ts_offset = default;\n\t\tChanged = null;\n\t\tReady = false;\n"
+				+ "\t\tUnityEngine.Application.quitting -= OnQuit;\n\t\tUnityEngine.Application.quitting += OnQuit;\n\t}\n\n"
+				+ "\tprivate static void OnQuit()\n\t{\n\t}\n\n"
+				+ "\tprivate static int s_count = 3;\n\tprivate static string s_name;\n\tprivate static Vector3 s_offset;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>();\n"
+				+ "\tprivate static readonly System.Func<int> s_factory = () => 4;\n"
+				+ "\tprivate static readonly Color s_color = new Color(1f, 0f, 0f, 1f);\n"
+				+ "\tpublic static event System.Action Changed;\n\tpublic static bool Ready { get; set; }\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => SelfTestStaticGeneric<T>.s_value = default);\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe));
+		Check(
+			fixture,
+			failures,
+			"reset static state to something the type initializer did not set",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 4;\n\t\ts_name = \"\";\n\t\ts_items.Clear();\n\t}\n\n"
+				+ "\tprivate static int s_count = 3;\n\tprivate static string s_name;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int> { 1 };\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => { s_flag = true; });\n\t}\n\n\tprivate static bool s_flag;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_count assigns 4, but the initializer is 3",
+			"the reset of SelfTestStaticProbe.s_name assigns \"\", but the member has no initializer",
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"the reset of SelfTestStaticGeneric<T>.s_flag assigns true, but the member has no initializer");
+		Check(
+			fixture,
+			failures,
+			"clear a pre-filled collection and run startup code in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_items.Clear();\n\t\tSystem.Console.WriteLine(\"started\");\n"
+				+ "\t\tif (s_count > 0)\n\t\t{\n\t\t\ts_count = 0;\n\t\t}\n\t\ts_count = 0;\n\t}\n\n"
+				+ "\tprivate static int s_count;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>(new[] { 1 });\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n\t\tSystem.Console.WriteLine(\"initialized\");\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"ResetStatics resets static state, so it may only put members back",
+			"System.Console.WriteLine(\"started\"); would change a startup",
+			"if (s_count > 0)",
+			// the write inside the condition is not a reset either
+			"the subsystem registration method ResetStatics writes SelfTestStaticProbe.s_count",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"subscribe and register through factory calls in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n"
+				+ "\t\tApplication.quitting -= CreateHandler();\n\t\tApplication.quitting += CreateHandler();\n\t}\n\n"
+				+ "\tpublic static System.Action CreateHandler()\n\t{\n\t\treturn () => { };\n\t}\n\n\tpublic static int s_count;\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(SelfTestStaticProbe.CreateHandler());\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"ResetStatics resets static state, so it may only put members back",
+			"Application.quitting -= CreateHandler(); would change a startup",
+			"Application.quitting += CreateHandler(); would change a startup",
+			"ResetStatics subscribes CreateHandler(), which is not a method, to Application.quitting",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"reset a type whose static initializer calls code",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n\t}\n\n\tprivate static int s_count;\n"
+				+ "\tprivate static readonly string s_path = System.IO.Path.GetTempPath();\n}\n\n"
+				+ "public class SelfTestStaticOuter\n{\n\tpublic class Inner\n\t{\n\t\tstatic Inner()\n\t\t{\n\t\t}\n\n\t\tpublic static int Count;\n\t}\n\n"
+				+ Reset + "\t\tInner.Count = 0;\n\t}\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestStaticProbe has a reset",
+			"does more than build a value",
+			"SelfTestStaticOuter+Inner has SelfTestStaticOuter+Inner.Count reset",
+			"but it has a static constructor");
+		Check(
+			fixture,
+			failures,
+			"subscribe to an engine event on every Play mode entry",
+			() => Write("public class SelfTestStaticProbe\n{\n\t[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\n\tprivate static void Hook()\n\t{\n"
+				+ "\t\tApplication.quitting += () => { };\n\t\tApplication.quitting += OnQuit;\n\t\tApplication.quitting -= OnQuit;\n\t}\n\n"
+				+ "\tprivate static void OnQuit()\n\t{\n\t}\n}\n"),
+			() => File.Delete(probe),
+			"Hook subscribes a lambda to Application.quitting",
+			"Hook adds OnQuit to Application.quitting on every Play mode entry; remove it first");
+		Check(
+			fixture,
+			failures,
+			"write a reset member before the resets run",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n\t}\n\n"
+				+ "\t[UnityEditor.InitializeOnLoadMethod]\n\tprivate static void Load()\n\t{\n\t\ts_count = 2;\n\t}\n\n\tprivate static int s_count;\n}\n"),
+			() => File.Delete(probe),
+			"the Editor load hook Load writes SelfTestStaticProbe.s_count, which is reset when Play mode starts");
+		Check(
+			fixture,
+			failures,
+			"write a member the static state list calls const, and list a member that does not exist",
+			() =>
+			{
+				Write("public class SelfTestStaticProbe\n{\n\tpublic static void Set()\n\t{\n\t\ts_table = null;\n\t}\n\n\tprivate static int[] s_table = { 1 };\n}\n");
+				File.AppendAllText(list, "\n[" + ProbeFolder + "/SelfTestStaticProbe.cs]\nSelfTestStaticProbe.s_table\tconst\tA table.\nSelfTestStaticProbe.s_gone\tcache\tGone.\n");
+			},
+			() =>
+			{
+				File.Delete(probe);
+				restoreList();
+			},
+			"writes SelfTestStaticProbe.s_table, which " + StaticStateChecks.ListPath,
+			"declares no mutable static member SelfTestStaticProbe.s_gone");
+	}
+
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
 	private static void CheckClean(
@@ -3090,8 +3419,7 @@ internal static class SelfTest
 		mutate();
 		try
 		{
-			WriteLevelInitReads(fixture);
-			foreach (var problem in Program.CheckAll(fixture))
+			foreach (var problem in Program.CheckAll(fixture, regenerateLevelInitReads: true))
 			{
 				failures.Add($"{name}: unexpected problem: {problem}");
 			}
@@ -3142,11 +3470,7 @@ internal static class SelfTest
 		mutate();
 		try
 		{
-			if (!aboutInitReads)
-			{
-				WriteLevelInitReads(fixture);
-			}
-			var problems = Program.CheckAll(fixture);
+			var problems = Program.CheckAll(fixture, regenerateLevelInitReads: !aboutInitReads);
 			foreach (var expectedText in expected)
 			{
 				if (!problems.Any(p => p.Contains(expectedText, StringComparison.Ordinal)))
@@ -3674,6 +3998,22 @@ internal static class SelfTest
 	private const string ProbeFolder = "Assets/Scripts/NameCheckProbes";
 
 	/// <summary>The one game script with this file name, wherever its folder is.</summary>
+	// The allowance known-part-type-uses.txt gives a file, so the cases that
+	// shrink a file's uses follow the list as each I2 step shortens it.
+	private static int ListedPartTypeUses(string fixture, string file)
+	{
+		var relative = Path.GetRelativePath(fixture, Path.Combine(fixture, file)).Replace('\\', '/');
+		foreach (var line in File.ReadLines(Path.Combine(fixture, PartTypeUses.ListPath)))
+		{
+			var separator = line.LastIndexOf('|');
+			if (!line.StartsWith('#') && separator > 0 && line[..separator] == relative)
+			{
+				return int.Parse(line[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+			}
+		}
+		throw new InvalidOperationException($"self-test fixture: {PartTypeUses.ListPath} has no row for {relative}");
+	}
+
 	private static string Script(string fixture, string fileName)
 	{
 		var found = Directory.EnumerateFiles(Path.Combine(fixture, "Assets/Scripts"), fileName, SearchOption.AllDirectories).ToList();
@@ -3716,19 +4056,6 @@ internal static class SelfTest
 		"--- !u!4 &400\nTransform:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Children: []\n  m_Father: {fileID: 0}\n" +
 		"--- !u!114 &11400\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n" +
 		$"  m_Script: {{fileID: 11500000, guid: {scriptGuid}, type: 3}}\n  m_Name: \n  m_EditorClassIdentifier: \n" + fields;
-
-	// The initializer reads depend on every level and loader prefab, which
-	// the fixture does not copy, so it keeps a snapshot of its own; the real
-	// one is checked against the whole repository.
-	private static void WriteLevelInitReads(string fixture)
-	{
-		var problems = new List<string>();
-		var config = Config.Load(fixture, problems);
-		var model = CodeModel.Load(fixture, problems);
-		var data = new ObjectDataCheck(fixture, model, config, problems);
-		data.Run();
-		LevelInitReads.Run(fixture, model, config, data, problems, updateSnapshots: true, report: null);
-	}
 
 	private static void BuildFixture(string root, string fixture)
 	{
@@ -3812,6 +4139,7 @@ internal static class SelfTest
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

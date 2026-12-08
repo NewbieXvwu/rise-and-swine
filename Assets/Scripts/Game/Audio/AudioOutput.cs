@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using RiseAndSwine.Core;
 using RiseAndSwine.Replay;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -524,6 +525,21 @@ namespace RiseAndSwine.Audio
 					}
 				}
 			}
+		}
+
+		// Without a domain reload, put back what the type initializer set. The
+		// SessionState read in s_silentMode's initializer must not run before
+		// the game first uses audio, so the reset is registered once the type
+		// is initialized instead of run from a reset method of this class.
+		static AudioOutput()
+		{
+			StaticState.ResetOnPlay(() =>
+			{
+				s_listenerPaused = false;
+				s_listenerVolume = 1f;
+				s_playback.Clear();
+				s_allPlaybacks.Clear();
+			});
 		}
 
 		private static bool s_listenerPaused;

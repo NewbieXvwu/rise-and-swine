@@ -16,6 +16,18 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceMenu : WPFMonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			CakeRaceMenu.CurrentSeasonIndex = 0;
+			CakeRaceMenu.FindNewPlayer = false;
+			CakeRaceMenu.UseDefaultReplay = false;
+			CakeRaceMenu.IsCakeRaceMenuOpen = false;
+			CakeRaceMenu.AllSeasonTracks = null;
+			CakeRaceMenu.WinCount = -1;
+		}
+
 		private static int CurrentSeasonIndex { get; set; }
 
 		public static bool FindNewPlayer { get; set; }
@@ -49,7 +61,7 @@ namespace RiseAndSwine.CakeRace
 		{
 			get
 			{
-				return GameProgress.GetInt("cake_race_total_wins", 0, GameProgress.Location.Local, null) < 3;
+				return GameProgress.GetInt(ProgressKeys.CakeRaceTotalWins, 0, GameProgress.Location.Local, null) < 3;
 			}
 		}
 
@@ -138,9 +150,9 @@ namespace RiseAndSwine.CakeRace
 			{
 				SetLockScreen(true, cakeRaceDisabledErrorKey, false);
 			}
-			if (!GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null))
+			if (!GameProgress.GetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetBool("CakeRaceUnlockShown", true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceUnlockShown, true, GameProgress.Location.Local);
 			}
 			bool infoVisible = false;
 			if (infoLabel != null)
@@ -166,7 +178,7 @@ namespace RiseAndSwine.CakeRace
 				{
 					lockIcon.gameObject.SetActive(false);
 				}
-				bool leaderboardOpened = GameProgress.GetBool("leaderboard_opened", false, GameProgress.Location.Local, null);
+				bool leaderboardOpened = GameProgress.GetBool(ProgressKeys.LeaderboardOpened, false, GameProgress.Location.Local, null);
 				Transform newContentTag = leaderboardButton.transform.Find("NewContentTag");
 				newContentTag.gameObject.SetActive(!CakeRaceMenu.IsTutorial && !leaderboardOpened);
 			}
@@ -288,11 +300,11 @@ namespace RiseAndSwine.CakeRace
 		private void ClearPersonalBestsForWeek()
 		{
 			int week = CakeRaceMenu.LocalCakeRaceWeek();
-			if (GameProgress.GetInt("cake_race_pb_week", 0, GameProgress.Location.Local, null) == week)
+			if (GameProgress.GetInt(ProgressKeys.CakeRacePersonalBestWeek, 0, GameProgress.Location.Local, null) == week)
 			{
 				return;
 			}
-			GameProgress.SetInt("cake_race_pb_week", week, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CakeRacePersonalBestWeek, week, GameProgress.Location.Local);
 			CakeRaceMode.ClearPersonalBestData();
 		}
 
@@ -385,8 +397,8 @@ namespace RiseAndSwine.CakeRace
 			// and must not trigger a season reward.
 			OfflineCakeRace.LeaveOfflineMode();
 			int previousWeek = CakeRaceMenu.CurrentCakeRaceWeek();
-			GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_WEEK_KEY, weekNumber, GameProgress.Location.Local);
-			int currentCup = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
+			GameProgress.SetInt(ProgressKeys.CakeRaceCurrentWeek, weekNumber, GameProgress.Location.Local);
+			int currentCup = GameProgress.GetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
 			// Last season is paid out in the cup it was played in, so read it before
 			// the level-based re-rank below can overwrite the key.
 			PlayFabLeaderboard.Leaderboard rewardCup = CakeRaceMenu.GetCurrentLeaderboardCup();
@@ -399,13 +411,13 @@ namespace RiseAndSwine.CakeRace
 				if (currentCup != cupIndexFromPlayerLevel)
 				{
 					currentCup = cupIndexFromPlayerLevel;
-					GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, currentCup, GameProgress.Location.Local);
-					GameProgress.SetBool(CakeRaceMenu.ShowCupAnimationKey, true, GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.CakeRaceCurrentCup, currentCup, GameProgress.Location.Local);
+					GameProgress.SetBool(ProgressKeys.CakeRaceShowCupAnimation, true, GameProgress.Location.Local);
 				}
 			}
 			// The records now belong to this local week even when the server week did
 			// not change, so the offline path does not clear them on the same week.
-			GameProgress.SetInt("cake_race_pb_week", CakeRaceMenu.LocalCakeRaceWeek(), GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.CakeRacePersonalBestWeek, CakeRaceMenu.LocalCakeRaceWeek(), GameProgress.Location.Local);
 			SettleCompletedSeason(rewardCup);
 			UnityEngine.Debug.LogWarning("[CakeRaceMenu] current cup is " + ((PlayFabLeaderboard.Leaderboard)currentCup).ToString());
 			ShowNotice(OnlineNotice.LocaleKey);
@@ -464,7 +476,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			int recordedWeek = GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null);
+			int recordedWeek = GameProgress.GetInt(ProgressKeys.CakeRaceWeekWinsWeek, 0, GameProgress.Location.Local, null);
 			if (recordedWeek <= 0 || recordedWeek >= CakeRaceMenu.LocalCakeRaceWeek())
 			{
 				return;
@@ -475,30 +487,30 @@ namespace RiseAndSwine.CakeRace
 				// already paid out instead of guessing which year it meant.
 				return;
 			}
-			if (GameProgress.GetInt(CakeRaceMenu.RewardedWeekKey, -1, GameProgress.Location.Local, null) == recordedWeek)
+			if (GameProgress.GetInt(ProgressKeys.CakeRaceRewardedWeek, -1, GameProgress.Location.Local, null) == recordedWeek)
 			{
 				return;
 			}
 			// The week fetch re-ranks the cup before the reward can be shown, and the
 			// full-crate-slots popup can defer the payout to a later session. Keep the
 			// cup the week was played in until it is paid.
-			int pendingCup = GameProgress.GetInt("cake_race_reward_cup", -1, GameProgress.Location.Local, null);
+			int pendingCup = GameProgress.GetInt(ProgressKeys.CakeRaceRewardCup, -1, GameProgress.Location.Local, null);
 			if (pendingCup >= 0)
 			{
 				rewardCup = (PlayFabLeaderboard.Leaderboard)pendingCup;
 			}
 			else
 			{
-				GameProgress.SetInt("cake_race_reward_cup", (int)rewardCup, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceRewardCup, (int)rewardCup, GameProgress.Location.Local);
 			}
 			rewardSeasonWeek = recordedWeek;
-			if (!GameProgress.HasKey(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, GameProgress.Location.Local, null))
+			if (!GameProgress.HasKey(ProgressKeys.CakeRaceCurrentCup, GameProgress.Location.Local, null))
 			{
 				// A first season has no cup saved yet. Pin the default cup so the
 				// reward tiers and the cup animation have one, then pay the week out
 				// like any other.
-				GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_CUP_KEY, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
-				GameProgress.SetBool(CakeRaceMenu.ShowCupAnimationKey, true, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceShowCupAnimation, true, GameProgress.Location.Local);
 			}
 			RewardCupPlayer(rewardCup);
 		}
@@ -527,8 +539,8 @@ namespace RiseAndSwine.CakeRace
 			{
 				if (rewardSeasonWeek > 0)
 				{
-					GameProgress.SetInt(CakeRaceMenu.RewardedWeekKey, rewardSeasonWeek, GameProgress.Location.Local);
-					GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
+					GameProgress.SetInt(ProgressKeys.CakeRaceRewardedWeek, rewardSeasonWeek, GameProgress.Location.Local);
+					GameProgress.DeleteKey(ProgressKeys.CakeRaceRewardCup, GameProgress.Location.Local);
 				}
 				isRewardingPlayer = false;
 				TryToShowCupEndAnimation(false);
@@ -541,8 +553,8 @@ namespace RiseAndSwine.CakeRace
 			if (seasonSnoutCoinReward > 0)
 			{
 				GameProgress.AddSnoutCoins(seasonSnoutCoinReward);
-				int coinsWon = GameProgress.GetInt("cake_race_coins_won", 0, GameProgress.Location.Local, null);
-				GameProgress.SetInt("cake_race_coins_won", coinsWon + seasonSnoutCoinReward, GameProgress.Location.Local);
+				int coinsWon = GameProgress.GetInt(ProgressKeys.CakeRaceCoinsWon, 0, GameProgress.Location.Local, null);
+				GameProgress.SetInt(ProgressKeys.CakeRaceCoinsWon, coinsWon + seasonSnoutCoinReward, GameProgress.Location.Local);
 			}
 			LootCrateType crateType = CakeRaceMenu.GetSeasonCrateReward(currentCupIndex, rank);
 			if (crateType != LootCrateType.None)
@@ -556,8 +568,8 @@ namespace RiseAndSwine.CakeRace
 			{
 				// Mark the season only once everything is granted, so a late duplicate
 				// week response cannot reward it twice and a quit cannot lose it.
-				GameProgress.SetInt(CakeRaceMenu.RewardedWeekKey, rewardSeasonWeek, GameProgress.Location.Local);
-				GameProgress.DeleteKey("cake_race_reward_cup", GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceRewardedWeek, rewardSeasonWeek, GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.CakeRaceRewardCup, GameProgress.Location.Local);
 			}
 			GameObject go = Instantiate<GameObject>(seasonEndDialogPopup, Vector3.zero, Quaternion.identity);
 			go.transform.position += Vector3.back * 20f;
@@ -595,11 +607,11 @@ namespace RiseAndSwine.CakeRace
 
 		private void TryToShowCupEndAnimation(bool forceShow = false)
 		{
-			if (forceShow || GameProgress.GetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local, null))
+			if (forceShow || GameProgress.GetBool(ProgressKeys.CakeRaceShowCupAnimation, false, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetBool("cake_race_show_cup_animation", false, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceShowCupAnimation, false, GameProgress.Location.Local);
 				OpenLeaderboardDialog();
-				leaderboardDialog.ShowCupAnimation(GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
+				leaderboardDialog.ShowCupAnimation(GameProgress.GetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null));
 			}
 		}
 
@@ -619,7 +631,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			int recordedWeek = GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null);
+			int recordedWeek = GameProgress.GetInt(ProgressKeys.CakeRaceWeekWinsWeek, 0, GameProgress.Location.Local, null);
 			if (recordedWeek > 0 && week < recordedWeek)
 			{
 				// A race that started in an older week than the tally is a stale
@@ -629,7 +641,7 @@ namespace RiseAndSwine.CakeRace
 			}
 			if (recordedWeek != week)
 			{
-				int rewardedWeek = GameProgress.GetInt(CakeRaceMenu.RewardedWeekKey, -1, GameProgress.Location.Local, null);
+				int rewardedWeek = GameProgress.GetInt(ProgressKeys.CakeRaceRewardedWeek, -1, GameProgress.Location.Local, null);
 				if (!CakeRaceMenu.IsTutorial && CakeRaceMenu.IsPackedWeek(recordedWeek) && recordedWeek < week && recordedWeek != rewardedWeek)
 				{
 					// The finished week still has to be paid out. The menu settles it
@@ -637,11 +649,11 @@ namespace RiseAndSwine.CakeRace
 					UnityEngine.Debug.LogWarning("[CakeRaceMenu] Week " + recordedWeek + " awaits its season reward; not counting this win.");
 					return;
 				}
-				GameProgress.SetInt("cake_race_week_wins_week", week, GameProgress.Location.Local);
-				GameProgress.SetInt("cake_race_week_wins", 0, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceWeekWinsWeek, week, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceWeekWins, 0, GameProgress.Location.Local);
 			}
-			int wins = GameProgress.GetInt("cake_race_week_wins", 0, GameProgress.Location.Local, null);
-			GameProgress.SetInt("cake_race_week_wins", wins + 1, GameProgress.Location.Local);
+			int wins = GameProgress.GetInt(ProgressKeys.CakeRaceWeekWins, 0, GameProgress.Location.Local, null);
+			GameProgress.SetInt(ProgressKeys.CakeRaceWeekWins, wins + 1, GameProgress.Location.Local);
 		}
 
 		public static int GetLocalSeasonWins(int week)
@@ -650,11 +662,11 @@ namespace RiseAndSwine.CakeRace
 			{
 				return 0;
 			}
-			if (GameProgress.GetInt("cake_race_week_wins_week", 0, GameProgress.Location.Local, null) != week)
+			if (GameProgress.GetInt(ProgressKeys.CakeRaceWeekWinsWeek, 0, GameProgress.Location.Local, null) != week)
 			{
 				return 0;
 			}
-			return GameProgress.GetInt("cake_race_week_wins", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.CakeRaceWeekWins, 0, GameProgress.Location.Local, null);
 		}
 
 		// Keep the trophy case and best rank in the leaderboard dialog meaningful:
@@ -662,29 +674,29 @@ namespace RiseAndSwine.CakeRace
 		// ranks. A higher tier never replaces a better best rank.
 		private static void UpdateSeasonStats(int rank)
 		{
-			string trophyKey = null;
 			if (rank == 1)
 			{
-				trophyKey = CakeRaceMenu.GAMEPROGRESS_GOLD_TROPHIES_WON;
+				CakeRaceMenu.AddTrophy(ProgressKeys.CakeRaceGoldTrophiesWon);
 			}
 			else if (rank == 10)
 			{
-				trophyKey = CakeRaceMenu.GAMEPROGRESS_SILVER_TROPHIES_WON;
+				CakeRaceMenu.AddTrophy(ProgressKeys.CakeRaceSilverTrophiesWon);
 			}
 			else if (rank == 50)
 			{
-				trophyKey = CakeRaceMenu.GAMEPROGRESS_BRONZE_TROPHIES_WON;
+				CakeRaceMenu.AddTrophy(ProgressKeys.CakeRaceBronzeTrophiesWon);
 			}
-			if (!string.IsNullOrEmpty(trophyKey))
-			{
-				int trophies = GameProgress.GetInt(trophyKey, 0, GameProgress.Location.Local, null);
-				GameProgress.SetInt(trophyKey, trophies + 1, GameProgress.Location.Local);
-			}
-			int highestRank = GameProgress.GetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK, 0, GameProgress.Location.Local, null);
+			int highestRank = GameProgress.GetInt(ProgressKeys.CakeRaceHighestRank, 0, GameProgress.Location.Local, null);
 			if (highestRank <= 0 || rank < highestRank)
 			{
-				GameProgress.SetInt(CakeRaceMenu.GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK, rank, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceHighestRank, rank, GameProgress.Location.Local);
 			}
+		}
+
+		private static void AddTrophy([SaveKey] string trophyKey)
+		{
+			int trophies = GameProgress.GetInt(trophyKey, 0, GameProgress.Location.Local, null);
+			GameProgress.SetInt(trophyKey, trophies + 1, GameProgress.Location.Local);
 		}
 
 		// Local wins replace the server rank for the season reward tiers.
@@ -851,25 +863,25 @@ namespace RiseAndSwine.CakeRace
 			useLocalOpponent = false;
 			DateTime serverTime = Singleton<TimeManager>.Instance.ServerTime;
 			DateTime firstPlayedDay = serverTime;
-			if (!GameProgress.HasKey("cake_race_first_day", GameProgress.Location.Local, null))
+			if (!GameProgress.HasKey(ProgressKeys.CakeRaceFirstDay, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetString("cake_race_first_day", firstPlayedDay.ToShortDateString(), GameProgress.Location.Local);
+				GameProgress.SetString(ProgressKeys.CakeRaceFirstDay, firstPlayedDay.ToShortDateString(), GameProgress.Location.Local);
 			}
 			else
 			{
-				firstPlayedDay = DateTime.Parse(GameProgress.GetString("cake_race_first_day", string.Empty, GameProgress.Location.Local, null));
+				firstPlayedDay = DateTime.Parse(GameProgress.GetString(ProgressKeys.CakeRaceFirstDay, string.Empty, GameProgress.Location.Local, null));
 			}
 			TimeSpan daysSinceFirstPlay = serverTime.Subtract(firstPlayedDay);
 			DateTime lastPlayedDay = serverTime;
-			if (GameProgress.HasKey("cake_race_last_played", GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.CakeRaceLastPlayed, GameProgress.Location.Local, null))
 			{
-				lastPlayedDay = DateTime.Parse(GameProgress.GetString("cake_race_last_played", DateTime.MinValue.ToShortDateString(), GameProgress.Location.Local, null));
+				lastPlayedDay = DateTime.Parse(GameProgress.GetString(ProgressKeys.CakeRaceLastPlayed, DateTime.MinValue.ToShortDateString(), GameProgress.Location.Local, null));
 			}
-			GameProgress.SetString("cake_race_last_played", serverTime.ToShortDateString(), GameProgress.Location.Local);
-			int daysPlayed = GameProgress.GetInt("cake_race_days_played", 1, GameProgress.Location.Local, null);
+			GameProgress.SetString(ProgressKeys.CakeRaceLastPlayed, serverTime.ToShortDateString(), GameProgress.Location.Local);
+			int daysPlayed = GameProgress.GetInt(ProgressKeys.CakeRaceDaysPlayed, 1, GameProgress.Location.Local, null);
 			if (serverTime.Subtract(lastPlayedDay).TotalHours > 12.0)
 			{
-				GameProgress.SetInt("cake_race_days_played", ++daysPlayed, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.CakeRaceDaysPlayed, ++daysPlayed, GameProgress.Location.Local);
 			}
 			GenerateNewWeeklyTrackIndex();
 			if (CakeRaceMenu.IsTutorial)
@@ -918,8 +930,8 @@ namespace RiseAndSwine.CakeRace
 		private int GetSeasonHandicap()
 		{
 			string currentSeasonID = CakeRaceMode.GetCurrentSeasonID();
-			int wins = GameProgress.GetInt(string.Format("Season_{0}_wins", currentSeasonID), 0, GameProgress.Location.Local, null);
-			int losses = GameProgress.GetInt(string.Format("Season_{0}_losses", currentSeasonID), 0, GameProgress.Location.Local, null);
+			int wins = GameProgress.GetInt(ProgressKeys.CakeRaceSeasonWins(currentSeasonID), 0, GameProgress.Location.Local, null);
+			int losses = GameProgress.GetInt(ProgressKeys.CakeRaceSeasonLosses(currentSeasonID), 0, GameProgress.Location.Local, null);
 			return wins - losses;
 		}
 
@@ -1083,7 +1095,7 @@ namespace RiseAndSwine.CakeRace
 			// Wins are counted locally now that nothing is uploaded. The server
 			// statistic is only a fallback for a fresh install with no local wins
 			// yet; it is never written back into GameProgress.
-			int localWins = GameProgress.GetInt("cake_race_total_wins", -1, GameProgress.Location.Local, null);
+			int localWins = GameProgress.GetInt(ProgressKeys.CakeRaceTotalWins, -1, GameProgress.Location.Local, null);
 			if (localWins >= 0)
 			{
 				SetWinCount(localWins);
@@ -1175,9 +1187,9 @@ namespace RiseAndSwine.CakeRace
 				leaderboardDialog = dialogObject.GetComponent<LeaderboardDialog>();
 			}
 			leaderboardDialog.Open();
-			if (!GameProgress.GetBool("leaderboard_opened", false, GameProgress.Location.Local, null))
+			if (!GameProgress.GetBool(ProgressKeys.LeaderboardOpened, false, GameProgress.Location.Local, null))
 			{
-				GameProgress.SetBool("leaderboard_opened", true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.LeaderboardOpened, true, GameProgress.Location.Local);
 				Transform transform = leaderboardButton.transform.Find("NewContentTag");
 				transform.gameObject.SetActive(false);
 			}
@@ -1238,7 +1250,7 @@ namespace RiseAndSwine.CakeRace
 
 		public static PlayFabLeaderboard.Leaderboard GetCurrentLeaderboardCup()
 		{
-			return (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt("cake_race_current_cup", (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
+			return (PlayFabLeaderboard.Leaderboard)GameProgress.GetInt(ProgressKeys.CakeRaceCurrentCup, (int)PlayFabLeaderboard.LowestCup(), GameProgress.Location.Local, null);
 		}
 
 		// The week the local calendar is in, as year * 100 + week so the season keys
@@ -1263,7 +1275,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				return OfflineCakeRace.CurrentWeek;
 			}
-			return GameProgress.GetInt("cake_race_current_week", 0, GameProgress.Location.Local, null);
+			return GameProgress.GetInt(ProgressKeys.CakeRaceCurrentWeek, 0, GameProgress.Location.Local, null);
 		}
 
 		[SerializeField]
@@ -1347,24 +1359,6 @@ namespace RiseAndSwine.CakeRace
 		private GameObject backButton;
 
 		public static int WinCount = -1;
-
-		public const string GAMEPROGRESS_CAKE_RACE_CUP_KEY = "cake_race_current_cup";
-
-		public const string GAMEPROGRESS_CAKE_RACE_WEEK_KEY = "cake_race_current_week";
-
-		private const string ShowCupAnimationKey = "cake_race_show_cup_animation";
-
-		public const string GAMEPROGRESS_GOLD_TROPHIES_WON = "cake_race_gold_trophies_won";
-
-		public const string GAMEPROGRESS_SILVER_TROPHIES_WON = "cake_race_silver_trophies_won";
-
-		public const string GAMEPROGRESS_BRONZE_TROPHIES_WON = "cake_race_bronze_trophies_won";
-
-		public const string GAMEPROGRESS_CAKE_RACE_COINS_WON = "cake_race_coins_won";
-
-		private const string RewardedWeekKey = "cake_race_rewarded_week";
-
-		public const string GAMEPROGRESS_CAKE_RACE_HIGHEST_RANK = "cake_race_highest_rank";
 
 	}
 }

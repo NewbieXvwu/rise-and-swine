@@ -249,6 +249,7 @@ GameObject:
   - component: {fileID: 1587}
   - component: {fileID: 1723}
   - component: {fileID: 1722}
+  - component: {fileID: 133914331}
   m_Layer: 10
   m_Name: BackgroundBox
   m_TagString: Untagged
@@ -290,6 +291,7 @@ GameObject:
   - component: {fileID: 1588}
   - component: {fileID: 1726}
   - component: {fileID: 1725}
+  - component: {fileID: 1730}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -621,6 +623,7 @@ GameObject:
   - component: {fileID: 1590}
   - component: {fileID: 1745}
   - component: {fileID: 1744}
+  - component: {fileID: 1855463147}
   m_Layer: 10
   m_Name: NotificationsOnButton
   m_TagString: Untagged
@@ -753,6 +756,7 @@ GameObject:
   - component: {fileID: 1749}
   - component: {fileID: 1591}
   - component: {fileID: 1750}
+  - component: {fileID: 1761401755}
   m_Layer: 10
   m_Name: ClaimButton
   m_TagString: Untagged
@@ -1269,6 +1273,7 @@ GameObject:
   - component: {fileID: 1592}
   - component: {fileID: 1774}
   - component: {fileID: 1773}
+  - component: {fileID: 1776}
   m_Layer: 10
   m_Name: TwitterButton
   m_TagString: Untagged
@@ -1437,6 +1442,7 @@ GameObject:
   - component: {fileID: 1784}
   - component: {fileID: 1783}
   - component: {fileID: 1782}
+  - component: {fileID: 1789}
   m_Layer: 10
   m_Name: RewardButton
   m_TagString: Untagged
@@ -1456,6 +1462,7 @@ GameObject:
   - component: {fileID: 1594}
   - component: {fileID: 1786}
   - component: {fileID: 1785}
+  - component: {fileID: 1788}
   m_Layer: 10
   m_Name: FacebookLogin
   m_TagString: Untagged
@@ -1496,6 +1503,7 @@ GameObject:
   - component: {fileID: 1853}
   - component: {fileID: 1991}
   - component: {fileID: 1262903303}
+  - component: {fileID: 1262903304}
   m_Layer: 10
   m_Name: CakeRaceButton
   m_TagString: Untagged
@@ -2125,6 +2133,7 @@ GameObject:
   - component: {fileID: 1819}
   - component: {fileID: 1818}
   - component: {fileID: 1714872862}
+  - component: {fileID: 1714872863}
   m_Layer: 10
   m_Name: GearButton
   m_TagString: Untagged
@@ -2195,6 +2204,7 @@ GameObject:
   - component: {fileID: 698}
   - component: {fileID: 1600}
   - component: {fileID: 1821}
+  - component: {fileID: 1826}
   m_Layer: 10
   m_Name: Enabled
   m_TagString: Untagged
@@ -2442,6 +2452,7 @@ GameObject:
   - component: {fileID: 1602}
   - component: {fileID: 1832}
   - component: {fileID: 1403}
+  - component: {fileID: 1837}
   m_Layer: 10
   m_Name: Enabled
   m_TagString: Untagged
@@ -2922,6 +2933,7 @@ GameObject:
   - component: {fileID: 1860}
   - component: {fileID: 1859}
   - component: {fileID: 1452902546}
+  - component: {fileID: 1452902547}
   m_Layer: 10
   m_Name: StartButton
   m_TagString: Untagged
@@ -3129,6 +3141,7 @@ GameObject:
   - component: {fileID: 1605}
   - component: {fileID: 1873}
   - component: {fileID: 1872}
+  - component: {fileID: 1815672441}
   m_Layer: 10
   m_Name: CloseButton
   m_TagString: Untagged
@@ -3351,6 +3364,7 @@ GameObject:
   - component: {fileID: 762}
   - component: {fileID: 1607}
   - component: {fileID: 1883}
+  - component: {fileID: 1885}
   m_Layer: 10
   m_Name: Collider
   m_TagString: Untagged
@@ -3774,6 +3788,7 @@ GameObject:
   - component: {fileID: 1903}
   - component: {fileID: 1902}
   - component: {fileID: 1901}
+  - component: {fileID: 1162392657}
   m_Layer: 10
   m_Name: ShopButton
   m_TagString: Untagged
@@ -3940,6 +3955,7 @@ GameObject:
   - component: {fileID: 1611}
   - component: {fileID: 1911}
   - component: {fileID: 1910}
+  - component: {fileID: 1426257271}
   m_Layer: 10
   m_Name: FacebookButton
   m_TagString: Untagged
@@ -4533,6 +4549,7 @@ GameObject:
   - component: {fileID: 1614}
   - component: {fileID: 1944}
   - component: {fileID: 1943}
+  - component: {fileID: 1654049203}
   m_Layer: 10
   m_Name: FreeCrateAd
   m_TagString: Untagged
@@ -4573,6 +4590,7 @@ GameObject:
   - component: {fileID: 1615}
   - component: {fileID: 1947}
   - component: {fileID: 1946}
+  - component: {fileID: 754181890}
   m_Layer: 10
   m_Name: NotificationsOffButton
   m_TagString: Untagged
@@ -4614,6 +4632,7 @@ GameObject:
   - component: {fileID: 1616}
   - component: {fileID: 1950}
   - component: {fileID: 1949}
+  - component: {fileID: 222563246}
   m_Layer: 10
   m_Name: AudioOnButton
   m_TagString: Untagged
@@ -4995,6 +5014,7 @@ GameObject:
   - component: {fileID: 1618}
   - component: {fileID: 1969}
   - component: {fileID: 1968}
+  - component: {fileID: 474566638}
   m_Layer: 10
   m_Name: QuitButton
   m_TagString: Untagged
@@ -5072,6 +5092,7 @@ GameObject:
   - component: {fileID: 1619}
   - component: {fileID: 1974}
   - component: {fileID: 1973}
+  - component: {fileID: 1975}
   m_Layer: 10
   m_Name: RestoreIAPButton
   m_TagString: Untagged
@@ -5292,6 +5313,7 @@ GameObject:
   - component: {fileID: 1985}
   - component: {fileID: 1984}
   - component: {fileID: 1982}
+  - component: {fileID: 1535441950}
   m_Layer: 10
   m_Name: QuitButton
   m_TagString: Untagged
@@ -5330,6 +5352,7 @@ GameObject:
   - component: {fileID: 1621}
   - component: {fileID: 1988}
   - component: {fileID: 1987}
+  - component: {fileID: 1975896843}
   m_Layer: 10
   m_Name: AudioOffButton
   m_TagString: Untagged
@@ -5799,6 +5822,7 @@ GameObject:
   - component: {fileID: 2014}
   - component: {fileID: 2013}
   - component: {fileID: 2011}
+  - component: {fileID: 2018}
   m_Layer: 10
   m_Name: FullscreenButton
   m_TagString: Untagged
@@ -6097,6 +6121,7 @@ GameObject:
   - component: {fileID: 2030}
   - component: {fileID: 2029}
   - component: {fileID: 2028}
+  - component: {fileID: 2034}
   m_Layer: 10
   m_Name: QuitButton
   m_TagString: Untagged
@@ -6330,6 +6355,7 @@ GameObject:
   - component: {fileID: 1625}
   - component: {fileID: 2042}
   - component: {fileID: 2041}
+  - component: {fileID: 2043}
   m_Layer: 10
   m_Name: FilmButton
   m_TagString: Untagged
@@ -6417,6 +6443,7 @@ GameObject:
   - component: {fileID: 1626}
   - component: {fileID: 2047}
   - component: {fileID: 2046}
+  - component: {fileID: 504275552}
   m_Layer: 10
   m_Name: OkButton
   m_TagString: Untagged
@@ -6458,6 +6485,7 @@ GameObject:
   - component: {fileID: 2051}
   - component: {fileID: 2050}
   - component: {fileID: 2049}
+  - component: {fileID: 1705547725}
   m_Layer: 10
   m_Name: GameCenterButton
   m_TagString: Untagged
@@ -7042,6 +7070,7 @@ GameObject:
   - component: {fileID: 1629}
   - component: {fileID: 2081}
   - component: {fileID: 2080}
+  - component: {fileID: 955777061}
   m_Layer: 10
   m_Name: CreditsButton
   m_TagString: Untagged
@@ -7815,6 +7844,7 @@ GameObject:
   - component: {fileID: 2119}
   - component: {fileID: 2118}
   - component: {fileID: 2117}
+  - component: {fileID: 2121}
   m_Layer: 10
   m_Name: ToonsButton
   m_TagString: Untagged
@@ -36153,10 +36183,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 206}
-    m_targetComponent: SettingsPopup
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 133914331}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -36214,10 +36245,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 474}
-    m_targetComponent: ConfirmationPopup
-    m_methodToInvoke: DismissDialog
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1730}
   messageTargetObject: {fileID: 474}
   targetComponent: ConfirmationPopup
   methodToInvoke: DismissDialog
@@ -36292,6 +36324,20 @@ MonoBehaviour:
     y: 0.2504883
     width: 0.2490234
     height: 0.06152344
+--- !u!114 &1730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1b9fee9d514dee94c6fb5909490789, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.ConfirmationPopupAction
+  m_target: {fileID: 2031}
+  m_kind: 1
 --- !u!114 &1732
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -36939,10 +36985,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 261}
-    m_targetComponent: NotificationButton
-    m_methodToInvoke: ToggleNotifications
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1855463147}
   messageTargetObject: {fileID: 261}
   targetComponent: AudioButton
   methodToInvoke: ToggleAudio
@@ -37078,10 +37125,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 468}
-    m_targetComponent: RewardDialog
-    m_methodToInvoke: ClaimReward
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1761401755}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -37742,10 +37790,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: LaunchTwitter
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1776}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: LaunchTwitter
@@ -37790,6 +37839,20 @@ MonoBehaviour:
     y: 0.0004882813
     width: 0.9990234
     height: 0.9990234
+--- !u!114 &1776
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 9
 --- !u!114 &1777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37957,10 +38020,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 468}
-    m_targetComponent: RewardDialog
-    m_methodToInvoke: Open
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1789}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: OpenShop
@@ -37988,10 +38052,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 223}
-    m_targetComponent: FacebookLoginButton
-    m_methodToInvoke: ButtonPressed
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1788}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -38035,6 +38100,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sortingLayerName: Default
+--- !u!114 &1788
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f393779e49a54cf1a0ae755246a17552, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Online.FacebookLoginButtonAction
+  m_target: {fileID: 1786}
+--- !u!114 &1789
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa06f4354f6f4d94ba8c47c0b583ae41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.RewardDialogAction
+  m_target: {fileID: 2024}
+  m_kind: 2
 --- !u!114 &1790
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38335,17 +38427,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6bf8d78a39549894a2a0e1b1203b8fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  showTime: 0.5
-  targetPosition: {fileID: 899}
-  hornAnimation: Horn_Doot
-  rewardAnimationName: Intro
-  rewardParticles: {fileID: 1994441274541471, guid: 10ac60dfb4da30bb45f3cb811232bbde, type: 3}
-  confettiParticles: {fileID: 1492229544592580, guid: 46a08e20b2e512aa4f26e2b933a6dc1c, type: 3}
-  rewardAnimation: {fileID: 753375987}
-  epicRewardBackground: {fileID: 1632338473579062, guid: fd07d65a7adc1c87476bbc2397822a55, type: 3}
-  rareRewardBackground: {fileID: 1409699248959512, guid: fd830bede9c5a78b4e954ad5243e2257, type: 3}
-  commonRewardBackground: {fileID: 1740059361226513, guid: c15117d9d94d8ba9464840707fb6140d, type: 3}
-  regularRewardBackground: {fileID: 1578663193840453, guid: 1c009056fb4adeba4a6b7c016528ae7c, type: 3}
+  m_showTime: 0.5
+  m_targetPosition: {fileID: 899}
+  m_hornAnimation: Horn_Doot
+  m_rewardAnimationName: Intro
+  m_rewardParticles: {fileID: 1994441274541471, guid: 10ac60dfb4da30bb45f3cb811232bbde, type: 3}
+  m_confettiParticles: {fileID: 1492229544592580, guid: 46a08e20b2e512aa4f26e2b933a6dc1c, type: 3}
+  m_rewardAnimation: {fileID: 753375987}
+  m_epicRewardBackground: {fileID: 1632338473579062, guid: fd07d65a7adc1c87476bbc2397822a55, type: 3}
+  m_rareRewardBackground: {fileID: 1409699248959512, guid: fd830bede9c5a78b4e954ad5243e2257, type: 3}
+  m_commonRewardBackground: {fileID: 1740059361226513, guid: c15117d9d94d8ba9464840707fb6140d, type: 3}
+  m_regularRewardBackground: {fileID: 1578663193840453, guid: 1c009056fb4adeba4a6b7c016528ae7c, type: 3}
 --- !u!114 &1807
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38557,10 +38649,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 206}
-    m_targetComponent: SettingsPopup
-    m_methodToInvoke: Open
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1714872863}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: InfoButtonPressed
@@ -38600,10 +38693,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 532}
-    m_targetComponent: LootWheel
-    m_methodToInvoke: Spin
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1826}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -38690,6 +38784,19 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &1826
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d648e04bccc7465fb1aec2ccede754f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.LootWheelAction
+  m_target: {fileID: 2088}
 --- !u!114 &1827
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38812,15 +38919,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 285}
-    m_targetComponent: LootWheelPopup
-    m_methodToInvoke: Close
-    m_parameters:
-    - typeName: System.Boolean
-      name: isInitialClose
-      stringValue: 
-      intValue: 0
-      boolValue: 0
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
+    m_parameters: []
+  m_action: {fileID: 1837}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -38925,6 +39028,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &1837
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 276}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0875ecf298754c1ca80af75b87765487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.TextDialogAction
+  m_target: {fileID: 1839}
+  m_kind: 1
 --- !u!114 &1839
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38944,11 +39061,11 @@ MonoBehaviour:
   disabledConfirmButton: {fileID: 0}
   positionSoftCurrencyButton: 0
   softCurrencyPosition: 0
-  lootWheel: {fileID: 2088}
-  enabledDoneButton: {fileID: 276}
-  disabledDoneButton: {fileID: 467}
-  enabledSpinButton: {fileID: 263}
-  disabledSpinButton: {fileID: 326}
+  m_lootWheel: {fileID: 2088}
+  m_enabledDoneButton: {fileID: 276}
+  m_disabledDoneButton: {fileID: 467}
+  m_enabledSpinButton: {fileID: 263}
+  m_disabledSpinButton: {fileID: 326}
 --- !u!114 &1840
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39191,14 +39308,15 @@ MonoBehaviour:
   touchLocked: Touch_Locked
   unlock: Unlock
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenCakeRaceMenu
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
   eventToSend:
     m_event:
       m_eventType: 0
     m_parameters: []
+  m_action: {fileID: 1262903304}
   requirements: {fileID: 1991}
 --- !u!114 &1854
 MonoBehaviour:
@@ -39353,10 +39471,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenLevelMenu
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1452902547}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: OpenLevelMenu
@@ -39620,10 +39739,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 217}
-    m_targetComponent: Dialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1815672441}
   messageTargetObject: {fileID: 217}
   targetComponent: Dialog
   methodToInvoke: Close
@@ -39841,10 +39961,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 247}
-    m_targetComponent: LootWheelRewardingRoutine
-    m_methodToInvoke: OnPressed
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1885}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -39889,6 +40010,19 @@ MonoBehaviour:
     y: 0.1254883
     width: 0.2490234
     height: 0.1240234
+--- !u!114 &1885
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9e384bd598042ce9739d7ed2074d5ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.LootWheelRewardingRoutineAction
+  m_target: {fileID: 1806}
 --- !u!114 &1886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40235,10 +40369,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenShop
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1162392657}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: OpenShop
@@ -40417,10 +40552,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: LaunchFacebook
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1426257271}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: LaunchFacebook
@@ -41191,10 +41327,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 390}
-    m_targetComponent: FreeCrateAdReward
-    m_methodToInvoke: ClaimFreeCrate
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1654049203}
   messageTargetObject: {fileID: 0}
   targetComponent: 
   methodToInvoke: 
@@ -41221,7 +41358,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f1f341879ed8d9f42eab14045df0731, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cratePosition: {fileID: 913}
+  m_cratePosition: {fileID: 913}
   m_errorPopup: {fileID: 1770137548406604, guid: d653627df4bd54924d8aba347a2a2bcc, type: 3}
 --- !u!114 &1946
 MonoBehaviour:
@@ -41254,10 +41391,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 261}
-    m_targetComponent: NotificationButton
-    m_methodToInvoke: ToggleNotifications
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 754181890}
   messageTargetObject: {fileID: 261}
   targetComponent: AudioButton
   methodToInvoke: ToggleAudio
@@ -41315,10 +41453,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 156}
-    m_targetComponent: AudioButton
-    m_methodToInvoke: ToggleAudio
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 222563246}
   messageTargetObject: {fileID: 156}
   targetComponent: AudioButton
   methodToInvoke: ToggleAudio
@@ -41463,9 +41602,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: SocialButtonpressed
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: SocialButtonpressed
@@ -41666,10 +41806,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 206}
-    m_targetComponent: SettingsPopup
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 474566638}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -41772,10 +41913,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 217}
-    m_targetComponent: Dialog
-    m_methodToInvoke: Open
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1975}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenCredits
@@ -41795,6 +41937,19 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &1975
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 272c0382366e4577b50c8a2f794b5878, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.DialogOpenAction
+  m_target: {fileID: 1777}
 --- !u!114 &1976
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41978,10 +42133,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenConfirmationPopup
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1535441950}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -42041,10 +42197,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 156}
-    m_targetComponent: AudioButton
-    m_methodToInvoke: ToggleAudio
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1975896843}
   messageTargetObject: {fileID: 156}
   targetComponent: AudioButton
   methodToInvoke: ToggleAudio
@@ -42619,10 +42776,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: SetFullscreen
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2018}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: SetFullscreen
@@ -42681,6 +42839,20 @@ MonoBehaviour:
   m_pivotX: 0
   m_pivotY: 0
   m_updateCollider: 1
+--- !u!114 &2018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 11
 --- !u!114 &2019
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42693,8 +42865,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5745b9171942dabf4921e99caa54b012, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  shine: {fileID: 504}
-  slotCount: 4
+  m_shine: {fileID: 504}
+  m_slotCount: 4
 --- !u!114 &2020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42727,9 +42899,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenSandboxIAP
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: OpenSandboxIAP
@@ -43044,10 +43217,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 468}
-    m_targetComponent: RewardDialog
-    m_methodToInvoke: Close
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2034}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenConfirmationPopup
@@ -43134,6 +43308,20 @@ MonoBehaviour:
     y: 0.0004882813
     width: 6.999023
     height: 0.9990234
+--- !u!114 &2034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa06f4354f6f4d94ba8c47c0b583ae41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.RewardDialogAction
+  m_target: {fileID: 2024}
+  m_kind: 3
 --- !u!114 &2036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43236,10 +43424,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: LaunchYoutubeFilm
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2043}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: LaunchYoutubeFilm
@@ -43254,6 +43443,20 @@ MonoBehaviour:
   activateOnPress: 0
   soundEffect: {fileID: 0}
   disableSound: 0
+--- !u!114 &2043
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 487}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 10
 --- !u!114 &2044
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43316,10 +43519,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 474}
-    m_targetComponent: ConfirmationPopup
-    m_methodToInvoke: ExitGame
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 504275552}
   messageTargetObject: {fileID: 474}
   targetComponent: ConfirmationPopup
   methodToInvoke: ExitGame
@@ -43398,10 +43602,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenGameCenter
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 1705547725}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenGameCenter
@@ -43998,10 +44203,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenCredits
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 955777061}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenCredits
@@ -44170,7 +44376,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b6e63989d0eb7fbf4ca86528def2a665, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  needleTransform: {fileID: 643}
+  m_needleTransform: {fileID: 643}
   wheelRigidbody: {fileID: 1583}
   wheelSlots:
   - m_rotationBegin: 6.97
@@ -44215,25 +44421,25 @@ MonoBehaviour:
     m_countIndicator: {fileID: 1729909687}
     m_collectedIndicator: {fileID: 197}
     m_collectableIcon: {fileID: 493}
-  rewardRoutine: {fileID: 1806}
-  starAnimationName: JackPot
-  shakeAnimationName: Shake
-  epicPartRoot: {fileID: 837}
-  rarePartRoot: {fileID: 755}
-  commonPartRoot: {fileID: 889}
-  epicPartStarsRoot: {fileID: 649}
-  rarePartStarsRoot: {fileID: 789}
-  commonPartStarsRoot: {fileID: 917}
-  popup: {fileID: 1839}
-  spinText: {fileID: 246}
-  spinAgainText: {fileID: 155}
-  scrapIconPrefab: {fileID: 1369892210900588, guid: 03055c464223009c4aa8e5a0a0d66fdf, type: 3}
-  genericTextPrefab: {fileID: 1558106428798659, guid: 63df171f82fb5b9a430e18cc4a3a096d, type: 3}
-  initialSpinTime: 0.75
-  decelerationRate: 0.15
-  spinVelocity: 30
-  tickSoundRate: 2
-  odysseySpinCount: 3
+  m_rewardRoutine: {fileID: 1806}
+  m_starAnimationName: JackPot
+  m_shakeAnimationName: Shake
+  m_epicPartRoot: {fileID: 837}
+  m_rarePartRoot: {fileID: 755}
+  m_commonPartRoot: {fileID: 889}
+  m_epicPartStarsRoot: {fileID: 649}
+  m_rarePartStarsRoot: {fileID: 789}
+  m_commonPartStarsRoot: {fileID: 917}
+  m_popup: {fileID: 1839}
+  m_spinText: {fileID: 246}
+  m_spinAgainText: {fileID: 155}
+  m_scrapIconPrefab: {fileID: 1369892210900588, guid: 03055c464223009c4aa8e5a0a0d66fdf, type: 3}
+  m_genericTextPrefab: {fileID: 1558106428798659, guid: 63df171f82fb5b9a430e18cc4a3a096d, type: 3}
+  m_initialSpinTime: 0.75
+  m_decelerationRate: 0.15
+  m_spinVelocity: 30
+  m_tickSoundRate: 2
+  m_odysseySpinCount: 3
 --- !u!114 &2090
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44854,10 +45060,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   methodToCall:
-    m_targetObject: {fileID: 379}
-    m_targetComponent: MainMenu
-    m_methodToInvoke: OpenToons
+    m_targetObject: {fileID: 0}
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 2121}
   messageTargetObject: {fileID: 379}
   targetComponent: MainMenu
   methodToInvoke: OpenLevelMenu
@@ -44902,6 +45109,20 @@ MonoBehaviour:
     y: 0.1254883
     width: 0.2490234
     height: 0.1240234
+--- !u!114 &2121
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 6
 --- !u!114 &2122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45949,6 +46170,20 @@ MonoBehaviour:
   m_TimeSource: 0
   m_DefaultMix: 0.2
   m_InitialSkinName: default
+--- !u!114 &133914331
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 158}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 344988386f294a628495661b0502c9b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SettingsPopupAction
+  m_target: {fileID: 1768}
+  m_kind: 1
 --- !u!1 &152414258
 GameObject:
   m_ObjectHideFlags: 0
@@ -46509,6 +46744,19 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: 7df26683b97d9c9b47567e60112f0c21, type: 2}
+--- !u!114 &222563246
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5fbf4aa5b214d1d83060e13e6609421, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Audio.AudioButtonAction
+  m_target: {fileID: 1721}
 --- !u!1 &237691929
 GameObject:
   m_ObjectHideFlags: 0
@@ -47840,6 +48088,20 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!114 &474566638
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 344988386f294a628495661b0502c9b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SettingsPopupAction
+  m_target: {fileID: 1768}
+  m_kind: 1
 --- !u!1 &480282384
 GameObject:
   m_ObjectHideFlags: 0
@@ -47894,6 +48156,20 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: 7df26683b97d9c9b47567e60112f0c21, type: 2}
+--- !u!114 &504275552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 492}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1b9fee9d514dee94c6fb5909490789, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.ConfirmationPopupAction
+  m_target: {fileID: 2031}
+  m_kind: 2
 --- !u!114 &506023026
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -49434,6 +49710,19 @@ MonoBehaviour:
   m_TimeSource: 0
   m_DefaultMix: 0.2
   m_InitialSkinName: default
+--- !u!114 &754181890
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 456d3e2bc8c14e47be6bf475f318e429, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.NotificationButtonAction
+  m_target: {fileID: 1820}
 --- !u!1 &763048126
 GameObject:
   m_ObjectHideFlags: 0
@@ -50517,6 +50806,20 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: e459df6ea94371aa4f344fc4db92c4f1, type: 2}
+--- !u!114 &955777061
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 4
 --- !u!1 &957583212
 GameObject:
   m_ObjectHideFlags: 0
@@ -51759,6 +52062,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1242}
   m_maskType: 0
+--- !u!114 &1162392657
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 3
 --- !u!114 &1203203330
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -52127,6 +52444,20 @@ MonoBehaviour:
   m_TimeSource: 0
   m_DefaultMix: 0.2
   m_InitialSkinName: default
+--- !u!114 &1262903304
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 2
 --- !u!114 &1276257389
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -52791,6 +53122,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1212}
   m_maskType: 0
+--- !u!114 &1426257271
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 8
 --- !u!1 &1431071436
 GameObject:
   m_ObjectHideFlags: 0
@@ -53000,6 +53345,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &1452902547
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 1
 --- !u!114 &1453604061
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -53308,6 +53667,20 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: 7df26683b97d9c9b47567e60112f0c21, type: 2}
+--- !u!114 &1535441950
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 7
 --- !u!1 &1567977806
 GameObject:
   m_ObjectHideFlags: 0
@@ -53702,6 +54075,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1068243045}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1654049203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15db466b87804381b2c2e1aad38f0f77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.FreeCrateAdRewardAction
+  m_target: {fileID: 1945}
 --- !u!1 &1654062410
 GameObject:
   m_ObjectHideFlags: 0
@@ -53756,6 +54142,20 @@ MonoBehaviour:
   SlotColor: {r: 1, g: 1, b: 1, a: 1}
   AttachmentColor: {r: 1, g: 1, b: 1, a: 1}
   Material: {fileID: 2100000, guid: 7df26683b97d9c9b47567e60112f0c21, type: 2}
+--- !u!114 &1705547725
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1ca0b32f32e4f179313b5f41a613d70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.MainMenuAction
+  m_target: {fileID: 1933}
+  m_kind: 5
 --- !u!114 &1714872862
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -53781,6 +54181,20 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &1714872863
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 344988386f294a628495661b0502c9b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Menus.SettingsPopupAction
+  m_target: {fileID: 1768}
+  m_kind: 2
 --- !u!114 &1715973692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54190,6 +54604,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1037}
   m_maskType: 0
+--- !u!114 &1761401755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa06f4354f6f4d94ba8c47c0b583ae41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Rewards.RewardDialogAction
+  m_target: {fileID: 2024}
+  m_kind: 1
 --- !u!114 &1778751383
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -54215,6 +54643,19 @@ MonoBehaviour:
   m_AnimatePhysics: 0
   m_MaterialCurves: []
   m_PlaybackCurves: []
+--- !u!114 &1815672441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 313}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8afdcd5c920f444e9c6236f2dcd98c9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.DialogAction
+  m_target: {fileID: 1777}
 --- !u!1 &1820239725
 GameObject:
   m_ObjectHideFlags: 0
@@ -54267,6 +54708,19 @@ MonoBehaviour:
   m_TimeSource: 0
   m_DefaultMix: 0.2
   m_InitialSkinName: default
+--- !u!114 &1855463147
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 456d3e2bc8c14e47be6bf475f318e429, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Ui.NotificationButtonAction
+  m_target: {fileID: 1820}
 --- !u!1 &1869109523
 GameObject:
   m_ObjectHideFlags: 0
@@ -54604,6 +55058,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 1047}
   m_maskType: 0
+--- !u!114 &1975896843
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5fbf4aa5b214d1d83060e13e6609421, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RiseAndSwine.Audio.AudioButtonAction
+  m_target: {fileID: 1721}
 --- !u!114 &1989502288
 MonoBehaviour:
   m_ObjectHideFlags: 1

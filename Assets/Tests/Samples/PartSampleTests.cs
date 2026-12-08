@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace RiseAndSwine.Tests.Samples
 {
@@ -24,6 +25,8 @@ namespace RiseAndSwine.Tests.Samples
 		private const string ExpectedDirectory = "Assets/Tests/Samples/Expected";
 
 		private const int LootSeed = 20181205;
+		private const int MaxValueErrors = 7;
+		private const string MaxValueError = "LegacyPartIds: 49 is not a part integer.";
 		private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static;
 
 		private static readonly Type s_support = Type.GetType("RiseAndSwine.TestSupport.PartSampleTestSupport, Assembly-CSharp", throwOnError: true);
@@ -31,9 +34,18 @@ namespace RiseAndSwine.Tests.Samples
 		private static readonly MethodInfo s_end = s_support.GetMethod("End", PublicStatic);
 
 		// The five if-chains and SetAutoBuildOrder for every part type value.
+		// Since I2-5a the chains compare resource IDs, and MAX, the enum's
+		// sentinel, has none: each chain given MAX logs LegacyPartIds' error
+		// once and then takes the branch it took before (BaseType, the gadget
+		// button order type, the engine sound twice, the fan sound twice and
+		// the cart wheel sound). The sample itself is unchanged.
 		[Test]
 		public void PerValueSamplesMatch()
 		{
+			for (int i = 0; i < MaxValueErrors; i++)
+			{
+				LogAssert.Expect(LogType.Error, MaxValueError);
+			}
 			Compare("PerValue.txt", Run(null, s_support.GetMethod("PerValueSamples", PublicStatic)));
 		}
 
@@ -67,6 +79,15 @@ namespace RiseAndSwine.Tests.Samples
 				File.Copy(Path.Combine(fixtures, "RetailContraption.contraption.bytes"), Path.Combine(contraptions, "C2B52558F1B0F71F8D19.contraption"));
 			}, s_support.GetMethod("SaveOperationTrace", PublicStatic));
 			Compare("SaveOperationTrace.txt", trace);
+		}
+
+		// The two paths that read a loot crate slot's value back, from a new save.
+		// The expected file records the code from before the slot values moved
+		// to the save name tables (H3e-3 of the save DTOs note).
+		[Test]
+		public void LootCrateSlotTraceMatches()
+		{
+			Compare("LootCrateSlotTrace.txt", Run(null, s_support.GetMethod("LootCrateSlotTrace", PublicStatic)));
 		}
 
 		// The same trace on a frozen copy of the maintainer's own save, which is

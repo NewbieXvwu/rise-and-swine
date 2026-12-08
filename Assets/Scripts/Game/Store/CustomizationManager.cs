@@ -345,6 +345,13 @@ namespace RiseAndSwine.Store
 
 		public static Action<BasePart> OnPartUnlocked;
 
+		// Without a domain reload, put back what the type initializer set.
+		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			CustomizationManager.cachedUnlockedPartCount = -1;
+		}
+
 		private static int cachedUnlockedPartCount = -1;
 
 		private static int[] cachedPartTierCount = new int[]

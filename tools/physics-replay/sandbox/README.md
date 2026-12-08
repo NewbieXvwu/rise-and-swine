@@ -254,19 +254,23 @@ can end differently on another CPU.
 The seed alone changes only `Contraption.GameplayRandom`, which most
 contraptions never use. Acceptance (`rs_sim.py guides`) therefore draws new
 seeds from the OS for every run (recorded in the report; `--seed-list`
-repeats a run) and runs each seed as another try of a player: the launch
-moves 0–15 frames on the game clock and every action applies after a
-reaction delay of 0–3 frames. The guide runs in its own Python process
+repeats a run) and runs each seed as another try of a player: the guide
+takes over 0–15 frames after the launch (the run goes on without input until
+then, and the guide counts its frames from there) and every action applies
+after a reaction delay of 0–3 frames. The guide runs in its own Python process
 (`guide_api.py`) that can only observe state, act and step; it never sees
-the seed, the delays, the game clock, `get` or `describe`, and an audit hook
+the seed, the start lag, the delays, the game clock, the level timer, `get` or
+`describe`, and an audit hook
 ends it on any file, import other than `math`, network or process access.
 The seeds reach the report only after every guide of the run has finished. A guide passes
-only if it reaches `MIN_PASS` (default 8 of 10, at least 6 of 10) under that
-jitter, which an open-loop sequence timed to one trajectory does not. Each
-report entry also says `deliverable`: one pass more than `MIN_PASS` asks (9 of
-10 by default), which the Pro task requires before it delivers a guide, since
-the maintainer's CI grades on its own CPU and seeds; the log marks a guide
-that passes without that margin `MARG`. Each
+only if it reaches `MIN_PASS` (8 of 10; a header may ask for more, not less) under that
+jitter, which an open-loop sequence timed to one trajectory does not. A guide
+that never observes may pass too, but only with `OPEN_LOOP = True` in its
+header; each attempt reports its `observations`. Each
+report entry also says `deliverable`: every seed passed (10 of 10), which the
+Pro task requires before it delivers a guide, since the maintainer's CI grades
+on its own CPU, seeds and start lags and still accepts at `MIN_PASS`; the log
+marks a guide that passes `MIN_PASS` but misses a seed `MARG`. Each
 attempt's report records its `perturbation`.
 
 ## Coverage

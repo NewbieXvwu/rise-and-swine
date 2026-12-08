@@ -1,0 +1,219 @@
+# Mutable static members of first-party runtime code that no reset puts back
+# when Play mode starts (tools/namecheck/StaticStateChecks.cs). Without a domain
+# reload (the only option from Unity 6.8) every other mutable static member is
+# reset in a [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.
+# SubsystemRegistration)] method of its type, or registered with
+# StaticState.ResetOnPlay from its type's static constructor.
+#
+# One [file] section per source file, then: member<TAB>kind<TAB>reason.
+# Kinds:
+#   const    never written after its initializer (checked) and its contents are
+#            never changed;
+#   cache    computed only from what does not change between Play sessions
+#            (code, assets), so a stale value is the value a fresh one computes;
+#   cleared  put back before any read in a session by code the checker cannot
+#            follow; the reason names it;
+#   domain   must outlive Play mode, like the domain it describes.
+# See .agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md.
+
+[Assets/Scripts/Game/Audio/AudioOutput.cs]
+AudioOutput.s_silentMode	domain	Mirrors the SilentAudioMode SessionState key, which its setter writes too and which outlives a domain reload, so it holds the same value with or without one.
+
+[Assets/Scripts/Game/Core/CheatsUtility.cs]
+CheatsUtility.Categories	const	A fixed table of cheat menu category ids and labels that the menu only reads.
+CheatsUtility.versionStatusCheat	const	The progress key of the older-version cheat; nothing assigns it.
+
+[Assets/Scripts/Game/Core/GamePhysics.cs]
+GamePhysics.overlapSphere	cache	A delegate bound by reflection to the engine's OverlapSphere_Internal, which is the same method in every Play session.
+GamePhysics.checkSphere	cache	A delegate bound by reflection to the engine's CheckSphere_Internal, which is the same method in every Play session.
+
+[Assets/Scripts/Game/Core/MonoOrderedTable.cs]
+MonoOrderedTable.Primes	const	A fixed table of hash table sizes that is only read.
+
+[Assets/Scripts/Game/Core/PhysicsReplay.cs]
+PhysicsReplay.s_retailSandboxParts	const	The fixed part counts of the retail sandbox check, only read.
+PhysicsReplay.s_retailSandboxContraption	const	The fixed contraption layout of the retail sandbox check, only read.
+PhysicsReplay.s_retailLoadLightPools	const	Expected light pool orders recorded from retail, only looked up.
+PhysicsReplay.s_retailRunningLightPools	const	Expected running light pool orders recorded from retail, only looked up.
+PhysicsReplay.s_retailBatchSequences	const	Expected light pool sequences recorded from retail, only looked up.
+
+[Assets/Scripts/Game/Core/StaticState.cs]
+StaticState.s_resets	domain	The resets registered by initialized generic types and structs; their static constructors do not run again without a domain reload, so the list must outlive Play mode.
+
+[Assets/Scripts/Game/Core/TimeFormatter.cs]
+TimeFormatter.sb	cleared	A scratch builder that both formatting methods empty with Remove(0, Length) before they append to it.
+
+[Assets/Scripts/Game/Levels/ObjectDeserializer.cs]
+ObjectDeserializer.KnownUnresolved	const	A fixed set of names that is only read with Contains.
+ObjectDeserializer.s_legacyNames	cache	The [LevelDataName] aliases of a type, read by reflection from code, which cannot change while the domain lives.
+
+[Assets/Scripts/Game/Localization/CjkFontFallback.cs]
+CjkFontFallback.s_originalNames	domain	The fallback names each font had before this class changed them; a font that stays loaded between Play sessions keeps the changed names, so clearing the record would make the next session take them for the original order.
+
+[Assets/Scripts/Game/Menus/DesktopSettingsPanel.cs]
+DesktopSettingsPanel.Shortcuts	const	A fixed table of shortcut labels that is only enumerated.
+DesktopSettingsPanel.Strings	const	A fixed table of translations that is only read with TryGetValue.
+
+[Assets/Scripts/Game/Menus/LevelSelector.cs]
+LevelSelector.romanNumeralStrings	const	A fixed array of numerals that is only indexed for reading.
+
+[Assets/Scripts/Game/Menus/MainMenu.cs]
+MainMenu.s_optionsBubbleShowed	const	Nothing assigns it, so it is always false.
+
+[Assets/Scripts/Game/Menus/SandboxSelector.cs]
+SandboxSelector.SANDBOX_BUNDLE	const	A bundle name that nothing assigns.
+SandboxSelector.SANDBOX_BUNDLE_2	const	A bundle name that nothing assigns.
+
+[Assets/Scripts/Game/Menus/WorkshopMenu.cs]
+WorkshopMenu.CRAFT_PRICE_CONFIG_KEY	const	A configuration key that nothing assigns.
+WorkshopMenu.SALVAGE_PRICE_CONFIG_KEY	const	A configuration key that nothing assigns.
+
+[Assets/Scripts/Game/Parts/LegacyPartIds.cs]
+LegacyPartIds.s_rows	const	The fixed table of the 48 legacy part rows, only read.
+LegacyPartIds.s_inLegacyOrder	const	A read-only view of s_rows.
+LegacyPartIds.s_idByInteger	const	Filled from s_rows by the static constructor and only read afterwards.
+LegacyPartIds.s_bySaveName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+LegacyPartIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
+
+[Assets/Scripts/Game/Presentation/BackgroundMask.cs]
+BackgroundMask.transparentBlack	const	Never written: the transparent colour the mask fades from.
+
+[Assets/Scripts/Game/Presentation/GraphicsOptions.cs]
+GraphicsOptions.MsaaChoices	const	The settings panel only indexes the MSAA choices; nothing writes the array.
+GraphicsOptions.FrameRateCapChoices	const	The settings panel only indexes the frame rate caps; nothing writes the array.
+GraphicsOptions.s_msaa	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_rcas	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_rcasStops	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_bicubic	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_physicsInterpolation	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_showFps	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_vsync	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_frameRateCap	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_musicVolume	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_sfxVolume	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_cartoonCursor	cleared	The reset GraphicsOptions registers with StaticState puts the option back to its default with Unload, without raising Changed.
+GraphicsOptions.s_all	const	The fixed list of the options above, only iterated.
+
+[Assets/Scripts/Game/Presentation/RcasRendererFeature.cs]
+RcasRendererFeature.Enabled	cleared	Only DesktopGraphicsPipeline.SetActive turns it on, its OnDestroy turns it off when Play mode ends, and SimScreenshot puts it back in a finally.
+RcasRendererFeature.Con	cleared	Read only while Enabled is on, and DesktopGraphicsPipeline.UpdateRcas writes it before SetActive(true) turns Enabled on.
+RcasRendererFeature.Available	domain	Set by Create and Dispose of the renderer feature asset, which outlives Play mode and is not created again without a domain reload; a reset would turn RCAS off.
+RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from beginContextRendering at the start of every frame, before AddRenderPasses compares cameras with it.
+
+[Assets/Scripts/Game/Replay/SimHost.cs]
+SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
+
+[Assets/Scripts/Game/Replay/SimWorld.cs]
+SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
+
+[Assets/Scripts/Game/Rewards/DailyChallenge.cs]
+DailyChallenge+ChallengeInfo.jokerLevelNames	const	The Roman numerals the joker level names index; never written.
+DailyChallenge+ChallengeInfo.episodes	const	The episode numbers the challenge names index; never written.
+
+[Assets/Scripts/Game/Rewards/DailyChallengeDialog.cs]
+DailyChallengeDialog.LevelSelectionPages	const	The level selection scene names indexed by episode; never written.
+
+[Assets/Scripts/Game/Rewards/LootCrateRewards.cs]
+LootCrateRewards.s_initialized	cache	Set once the static constructor has parsed the loot crate reward table from Resources/rawAppConfig, which does not change between Play sessions; the constructor does not run again, so a reset would leave the table empty.
+LootCrateRewards.s_slots	cache	The reward slots the static constructor parses from Resources/rawAppConfig and nothing changes afterwards; the constructor does not run again, so a reset would leave them empty.
+LootCrateRewards.s_secureJson	const	Holds only the config section name; never written.
+
+[Assets/Scripts/Game/Rewards/SnoutCoinSingle.cs]
+SnoutCoinSingle.snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
+
+[Assets/Scripts/Game/Saves/GameProgress.cs]
+GameProgress.OnScrapAmountChanged	const	Nothing assigns it, so it stays null; the scrap code only checks it before calling it.
+GameProgress.OnProgressSaved	const	Nothing assigns or reads it.
+
+[Assets/Scripts/Game/Saves/WPFPrefs.cs]
+WPFPrefs.m_crypto	const	The cipher derived from the fixed key; never written.
+
+[Assets/Scripts/Game/SpineBake/SpineCompactMath.cs]
+SpineCompactMath.s_sine	const	The sine table the static constructor fills; nothing writes it afterwards.
+
+[Assets/Scripts/Game/Store/AlienCustomizationManager.cs]
+AlienCustomizationManager.s_initialized	cache	Set when Initialize has built s_unlockOrder from the alien_part_craft_order config and the part prefabs, which do not change between Play sessions; the static constructor that calls it does not run again, so a reset would never rebuild it.
+AlienCustomizationManager.s_unlockOrder	cache	The craftable legendary part prefabs in the configured craft order; prefabs and config are assets that outlive Play mode and do not change between sessions.
+
+[Assets/Scripts/Game/Store/CustomizationManager.cs]
+CustomizationManager.OnPartUnlocked	const	Nothing assigns it, so it stays null; UnlockPart only checks it before calling it.
+CustomizationManager.cachedPartTierCount	const	Never written: every element stays -1, so GetTotalPartCountForTier always counts the parts.
+
+[Assets/Scripts/Game/Store/SoftCurrencyButton.cs]
+SoftCurrencyButton.updateInterval	const	Never written: the counter animation step.
+
+[Assets/Scripts/Game/TestSupport/AppConfigTestSupport.cs]
+AppConfigTestSupport.SlotFields	const	A fixed list of config field names that is only enumerated.
+
+[Assets/Scripts/Game/TestSupport/AutoBuildSampleTestSupport.cs]
+AutoBuildSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+AutoBuildSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+AutoBuildSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+
+[Assets/Scripts/Game/TestSupport/BalloonSandbagSampleTestSupport.cs]
+BalloonSandbagSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_activateOnePartOfType	const	A reflection lookup of Contraption.ActivateOnePartOfType, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_hasOneShotParts	const	A reflection lookup of Contraption.HasOneShotParts, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_hasActiveParts	const	A reflection lookup of Contraption.HasActiveParts, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_oneShotPartAmount	const	A reflection lookup of Contraption.m_oneShotPartAmount, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_balancerJoint	const	A reflection lookup of BalloonBalancer.m_joint, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_balancerCount	const	A reflection lookup of BalloonBalancer.m_balloonCount, which does not change while the domain lives.
+BalloonSandbagSampleTestSupport.s_blueprint	const	The fixed blueprint of the sample contraption, only enumerated.
+
+[Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
+PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.
+PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values that is only enumerated.
+PartSampleTestSupport.s_favoriteSeeds	const	A fixed list of seeds that is only enumerated.
+PartSampleTestSupport.s_partTypeField	const	A reflection lookup of BasePart.m_partType, which does not change while the domain lives.
+PartSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once from the lookup above.
+PartSampleTestSupport.s_baseType	const	A reflection lookup of BasePart.BaseType, which does not change while the domain lives.
+PartSampleTestSupport.s_gadgetOrderType	const	A reflection lookup of InGameFlightMenu.CombinedTypeForGadgetButtonOrdering, which does not change while the domain lives.
+PartSampleTestSupport.s_addSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+PartSampleTestSupport.s_addLevelSandboxParts	const	A reflection lookup of GameProgress.AddSandboxParts, which does not change while the domain lives.
+PartSampleTestSupport.s_setUnlockedSandboxParts	const	A reflection lookup of GameProgress.SetUnlockedSandboxPartCount, which does not change while the domain lives.
+PartSampleTestSupport.s_setLevelUnlockedSandboxParts	const	A reflection lookup of GameProgress.SetUnlockedSandboxPartCount, which does not change while the domain lives.
+PartSampleTestSupport.s_sandboxParts	const	A reflection lookup of GameProgress.GetSandboxPartCount, which does not change while the domain lives.
+PartSampleTestSupport.s_levelSandboxParts	const	A reflection lookup of GameProgress.GetSandboxPartCount, which does not change while the domain lives.
+PartSampleTestSupport.s_unlockedSandboxParts	const	A reflection lookup of GameProgress.GetUnlockedSandboxPartCount, which does not change while the domain lives.
+PartSampleTestSupport.s_levelUnlockedSandboxParts	const	A reflection lookup of GameProgress.GetUnlockedSandboxPartCount, which does not change while the domain lives.
+PartSampleTestSupport.s_setLastUsed	const	A reflection lookup of CustomizationManager.SetLastUsedPartIndex, which does not change while the domain lives.
+PartSampleTestSupport.s_getLastUsed	const	A reflection lookup of CustomizationManager.GetLastUsedPartIndex, which does not change while the domain lives.
+PartSampleTestSupport.s_partBoxType	const	A reflection lookup of PartBox.partType, which does not change while the domain lives.
+PartSampleTestSupport.s_sandbox	cleared	Only Edit-mode PartSampleTests use it, and their Run calls Begin and End in one synchronous try/finally, so it is null again before any Play mode starts.
+
+[Assets/Scripts/Game/Ui/ArtScale.cs]
+ArtScale.OriginalSizes	const	The source texture sizes; only TryGetValue reads it.
+
+[Assets/Scripts/Game/Ui/WorldText.cs]
+WorldText.s_localeMaterials	cache	Materials made from a font asset, colour and depth test with HideFlags that keep them after Play mode ends; an entry whose material was destroyed is made again (the material == null check).
+
+[Assets/Scripts/Messages/MessageDispatch.cs]
+MessageDispatch+ListPool<T>.s_free	cache	A pool of empty lists: Return clears a list before it is pooled, so a pooled list is the same as a new one.
+
+[Assets/Scripts/ModLoader/ModDiscovery.cs]
+UnityModLog.Default	const	A stateless logger that forwards to Debug; nothing assigns it.
+
+[Assets/Scripts/ModLoader/ModJsonReader.cs]
+ModJsonReader.s_utf8Bom	const	The fixed UTF-8 byte order mark bytes, only compared against.
+ModJsonReader.s_strictUtf8	const	An immutable strict UTF-8 decoder.
+ModJsonReader.s_loadSettings	const	JSON load settings built once and only passed to the parser.
+
+[Assets/Scripts/ModLoader/ModLoaderRuntime.cs]
+ModLoaderRuntime.s_session	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_saveDirectorySettled	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_settledSaveDirectory	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_pendingSaveRoot	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+ModLoaderRuntime.s_mainMenuReached	cleared	ModLoaderBootstrap.InitializeAtStartup runs at AfterAssembliesLoaded on every Play mode entry, before any game code reads the session, and BeginStartup or AbortStartupAsBlocked sets it; the type cannot hold a reset (its initializer calls CreateDefaultVanillaSession, and the ModLoader assembly cannot reach StaticState).
+
+[Assets/Scripts/ModLoader/ModManifestParser.cs]
+ModManifestParser.s_knownFields	const	The fixed set of manifest field names, only looked up.
+
+[Assets/Scripts/ModLoader/ModPathSafety.cs]
+ModPathSafety.s_reservedWindowsNames	const	The fixed set of reserved Windows file names, only looked up.
+
+[Assets/Scripts/ModLoader/ModProfileStore.cs]
+ModProfileStore.s_backupSuffixes	const	The fixed backup file suffixes, only enumerated.
+ModProfileStore.s_knownActiveFields	const	The fixed set of active-profile field names, only looked up.
+ModProfileStore.s_knownProfileFields	const	The fixed set of profile field names, only looked up.

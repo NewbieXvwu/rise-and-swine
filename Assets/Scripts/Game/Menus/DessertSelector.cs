@@ -554,6 +554,7 @@ namespace RiseAndSwine.Menus
 				Vector3 pointerPosition = m_mainCam.ScreenToWorldPoint(pointer.position);
 				EventManager.Send(new DraggingPartEvent(PartIds.Balloon, pointerPosition));
 				KingPig kingPig = m_kingPig.GetComponent<KingPig>();
+				if (kingPig.CurrentExpression == Pig.Expressions.Normal)
 				{
 					kingPig.SetExpression(Pig.Expressions.WaitForFood);
 				}

@@ -28,6 +28,7 @@ internal static class Program
 		var writeStyleBaseline = false;
 		string? styleBase = null;
 		TextWriter? levelInitReport = null;
+		var saveKeySites = false;
 		for (var i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
@@ -83,9 +84,31 @@ internal static class Program
 					// reads LevelInitReads found, as Markdown.
 					levelInitReport = Console.Out;
 					break;
+				case "--save-key-sites":
+					// Prints every save key call site with its key's patterns
+					// (StringChecks.KeySites), to compare before and after a
+					// migration to the key catalogues.
+					saveKeySites = true;
+					break;
+				case "--static-state-report":
+					// Prints every mutable static member StaticStateChecks finds,
+					// with its initializer, resets, writes and whether its type
+					// initializer may run early.
+					var reportProblems = new List<string>();
+					StaticStateChecks.Run(root, reportProblems, Console.Out);
+					reportProblems.ForEach(Console.Error.WriteLine);
+					return reportProblems.Count == 0 ? 0 : 1;
+				case "--static-state":
+					// Runs only StaticStateChecks, with the lists that follow
+					// instead of tools/namecheck/static-state.txt if any.
+					var lists = args.Skip(i + 1).ToList();
+					var staticProblems = new List<string>();
+					StaticStateChecks.Run(root, staticProblems, lists: lists.Count > 0 ? lists : null);
+					staticProblems.ForEach(Console.WriteLine);
+					return staticProblems.Count == 0 ? 0 : 1;
 				case "--help":
 				case "-h":
-					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--write-style-baseline] [--style-base <ref>]");
+					Console.WriteLine("usage: NameCheck [--root <repository>] [--self-test [--self-test-workers <n>] [--self-test-timeout <minutes>]] [--update-snapshots] [--level-init-report] [--save-key-sites] [--static-state-report] [--static-state [<list>...]] [--write-style-baseline] [--style-base <ref>]");
 					return 0;
 				default:
 					Console.Error.WriteLine($"namecheck: unknown argument: {args[i]}");
@@ -96,6 +119,17 @@ internal static class Program
 		if (selfTest)
 		{
 			return SelfTest.Run(root, selfTestWorkers, selfTestShard, selfTestTimeout);
+		}
+		if (saveKeySites)
+		{
+			var siteProblems = new List<string>();
+			var config = Config.Load(root, siteProblems);
+			var model = CodeModel.Load(root, siteProblems);
+			foreach (var site in StringChecks.KeySites(root, model, config))
+			{
+				Console.WriteLine(site);
+			}
+			return 0;
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);
@@ -128,10 +162,14 @@ internal static class Program
 	/// <summary>
 	/// Runs every check. With lookups, also collects the member names the
 	/// checks look up (CodeModel.Lookups). With a base ref, the lists that may
-	/// only shrink are also compared with the base's.
+	/// only shrink are also compared with the base's. With
+	/// regenerateLevelInitReads, the initializer reads snapshot is rewritten
+	/// from the code instead of compared with it, as --update-snapshots does
+	/// for that snapshot alone (the self-test's fixture keeps its own).
 	/// </summary>
 	internal static List<string> CheckAll(string root, bool updateSnapshots = false,
-		List<(string Check, string Type, string Name)>? lookups = null, TextWriter? levelInitReport = null, string? baseRef = null)
+		List<(string Check, string Type, string Name)>? lookups = null, TextWriter? levelInitReport = null, string? baseRef = null,
+		bool regenerateLevelInitReads = false)
 	{
 		var problems = new List<string>();
 		var config = Config.Load(root, problems);
@@ -146,7 +184,7 @@ internal static class Program
 		model.Check = "level data";
 		objectData.Run();
 		model.Check = "";
-		LevelInitReads.Run(root, model, config, objectData, problems, updateSnapshots, levelInitReport);
+		LevelInitReads.Run(root, model, config, objectData, problems, updateSnapshots || regenerateLevelInitReads, levelInitReport);
 		model.Check = "prefab, scene and asset YAML";
 		YamlChecks.Run(root, model, config, problems);
 		model.Check = "string names and save keys";
@@ -170,6 +208,7 @@ internal static class Program
 		LegacyTextChecks.Run(root, model, problems);
 		PlayerBuildDefines.Run(root, config, problems, updateSnapshots);
 		ModdingApiChecks.Run(root, baseRef, updateSnapshots, problems);
+		StaticStateChecks.Run(root, problems);
 		return problems;
 	}
 

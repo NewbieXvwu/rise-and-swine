@@ -26,9 +26,9 @@ namespace RiseAndSwine.Construction
 			{
 				if (SchematicButton.LevelManager.CurrentGameMode is CakeRaceMode)
 				{
-					return string.Format("cr_{0}_LastLoadedContraptionSlotIndex", Singleton<GameManager>.Instance.CurrentSceneName);
+					return ProgressKeys.CakeRaceLastLoadedContraptionSlot(Singleton<GameManager>.Instance.CurrentSceneName);
 				}
-				return string.Format("{0}_LastLoadedContraptionSlotIndex", Singleton<GameManager>.Instance.CurrentSceneName);
+				return ProgressKeys.LastLoadedContraptionSlot(Singleton<GameManager>.Instance.CurrentSceneName);
 			}
 		}
 
@@ -261,6 +261,13 @@ namespace RiseAndSwine.Construction
 		private List<Vector3> targetPositions;
 
 		private List<Transform> selectedSlotSprites = new List<Transform>();
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			SchematicButton.levelManager = null;
+		}
 
 		private static LevelManager levelManager;
 

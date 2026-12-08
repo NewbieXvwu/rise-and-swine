@@ -59,16 +59,16 @@ namespace RiseAndSwine.Rewards
 
 		private void Initialize(bool enable)
 		{
-			m_isEnabled = (GameProgress.GetInt(m_crateId + m_crateType.ToString(), 0, GameProgress.Location.Local, null) == 0 && enable);
+			m_isEnabled = (GameProgress.GetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), 0, GameProgress.Location.Local, null) == 0 && enable);
 			gameObject.SetActive(m_isEnabled);
 		}
 
 		public void GiveReward()
 		{
-			int collectedCount = GameProgress.GetInt(m_crateId + m_crateType.ToString(), 0, GameProgress.Location.Local, null);
+			int collectedCount = GameProgress.GetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), 0, GameProgress.Location.Local, null);
 			if (collectedCount <= 0)
 			{
-				GameProgress.SetInt(m_crateId + m_crateType.ToString(), collectedCount + 1, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.FreeCrateCollected(m_crateId, LootCrateSaveNames.Of(m_crateType)), collectedCount + 1, GameProgress.Location.Local);
 				WorkshopMenu.AnyLootCrateCollected = true;
 				if (FreeLootCrate.OnFreeLootCrateCollected != null)
 				{
@@ -78,6 +78,13 @@ namespace RiseAndSwine.Rewards
 				LootCrate.SpawnLootCrateOpeningDialog(m_crateType, 1, rewardCamera, null, new LootCrate.AnalyticData(m_crateId, "free", LootCrate.AdWatched.NotApplicaple));
 			}
 			gameObject.SetActive(false);
+		}
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			FreeLootCrate.OnFreeLootCrateCollected = null;
 		}
 
 		public static event Action OnFreeLootCrateCollected;

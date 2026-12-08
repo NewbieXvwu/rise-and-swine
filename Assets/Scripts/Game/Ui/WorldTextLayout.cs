@@ -332,6 +332,13 @@ namespace RiseAndSwine.Ui
 
 		private int subMeshMaterialCount = -1;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			WorldTextLayout.s_kerning.Clear();
+		}
+
 		private static readonly Dictionary<TMP_FontAsset, Dictionary<long, float>> s_kerning = new Dictionary<TMP_FontAsset, Dictionary<long, float>>();
 
 		[SerializeField]

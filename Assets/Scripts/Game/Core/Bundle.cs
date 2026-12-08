@@ -289,6 +289,18 @@ namespace RiseAndSwine.Core
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Bundle.AssetBundlesLoaded = null;
+			Bundle.AssetBundleLoadFailed = null;
+			Bundle.instance = null;
+			Bundle.bundleObjects = null;
+			Bundle.checkingBundles = false;
+			Bundle.initialized = false;
+		}
+
 		public static Action AssetBundlesLoaded;
 
 		public static Action AssetBundleLoadFailed;

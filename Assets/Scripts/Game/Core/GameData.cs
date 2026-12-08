@@ -109,7 +109,7 @@ namespace RiseAndSwine.Core
 			return null;
 		}
 
-		public PartReaction GetPartReaction(BasePart.PartType partType)
+		public PartReaction GetPartReaction(ResourceId id)
 		{
 			if (m_partReactions == null)
 			{
@@ -119,7 +119,12 @@ namespace RiseAndSwine.Core
 				ReadPartReactions();
 			}
 
-			m_partReactions.TryGetValue(partType, out PartReaction result);
+			// Every part of m_parts has a line in PartReactions.bytes, so only
+			// None or a part outside the game's own has none.
+			if (!m_partReactions.TryGetValue(id, out PartReaction result))
+			{
+				Debug.LogError($"{nameof(GameData)}: no part reaction for '{id}'.");
+			}
 			return result;
 		}
 
@@ -130,7 +135,7 @@ namespace RiseAndSwine.Core
 
 		private void ReadPartReactions()
 		{
-			m_partReactions = new Dictionary<BasePart.PartType, PartReaction>();
+			m_partReactions = new Dictionary<ResourceId, PartReaction>();
 			string text = m_partReactionList.text;
 			char[] separator = new char[]
 			{
@@ -155,7 +160,7 @@ namespace RiseAndSwine.Core
 						{
 							float fun = float.Parse(array3[1], CultureInfo.InvariantCulture);
 							float fear = float.Parse(array3[2], CultureInfo.InvariantCulture);
-							m_partReactions[partType] = new PartReaction(fun, fear);
+							m_partReactions[LegacyPartIds.ToId(partType)] = new PartReaction(fun, fear);
 						}
 					}
 				}
@@ -349,7 +354,8 @@ namespace RiseAndSwine.Core
 
 		public GameObject m_kingsFavoriteDialog;
 
-		private Dictionary<BasePart.PartType, PartReaction> m_partReactions;
+		// Lookups only, never enumerated: no order depends on the ID's hash.
+		private Dictionary<ResourceId, PartReaction> m_partReactions;
 
 		public class PartReaction
 		{
