@@ -121,6 +121,10 @@ Never add a line to `reflection-sites.txt` to get a rename through.
 
 **After these.** Loot crates (209 accepted, 77 serialized) and Cake Race (293 accepted, 84 serialized) are larger and have more string refusals. Split them like their H2 slices. Save and progress (`GameProgress`, `PlayerProgress`, `CryptoUtility`, `WPFPrefs`) touch the save format and need SaveCompat review on every rename. The plan's Desktop slice is written for this fork in .NET style already, so it has nothing worth a batch. Parts, Construction, Levels and Core wait for their callers, as the H3 row says.
 
+### H3g — large classes and global state
+
+`Contraption`, `LevelManager` and `BasePart` are split into `partial` files first (fields stay in the main file, in order; proved by IL with member order normalized), and only then, where a file still reads badly, into plain C# helper classes proved by strict replay. `Singleton<T>.Instance` is written `T.Instance` (byte-identical IL), the static accessors of `WPFMonoBehaviour` move to `SceneObjects` and `GameData.Current`, and `EventManager` stays as it is. Slices, proofs and constraints: [H3g note](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md).
+
 ## H4 — structure and assembly preparation
 
 | PR | Behaviour to preserve |

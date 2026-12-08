@@ -1,0 +1,130 @@
+# Agent Note: H3g 拆大类、收拢全局状态
+
+Status: proposed
+
+## Problem
+
+H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，但几个核心类仍然读不下去，全局状态也散在三套机制里。`modding.md` 的目标是"模组作者能像读 Minecraft 那样读游戏代码"，而 Harmony 模组打补丁的对象正是这些类的方法；公开开放模组（`modding.md` 里程碑 10）时要发布 `harmony-targets.txt` 基线，此后每次挪方法都要留一个转发桩。拆类要么在那之前做完，要么就不做。
+
+盘点（`origin/main` `0f5f860b`；Roslyn 语义模型，引用 Unity 6000.7.0b11 macOS IL2CPP 播放器的托管程序集，解析 `Assets/Scripts` 下 `Editor` 文件夹以外的全部代码；统计范围是 Game、Desktop、Messages、Modding、ModLoader，不含 `TestSupport`；TMPro 和 Input System 没有引用，涉及它们的表达式不参与计数，不影响下面的数字）：
+
+| 类 | 行数 | 实例字段 | 静态字段 | 属性 | 方法（public） | Unity 消息 |
+|---|---|---|---|---|---|---|
+| `Contraption` | 2,508 | 37 | 0 | 15 | 113（94） | 2 |
+| `LevelManager` | 1,930 | 97 | 0 | 80 | 43（27） | 7 |
+| `ConstructionUI` | 1,458 | 59 | 0 | 5 | 61（29） | 6 |
+| `PartListing` | 1,404 | 50 | 1 | 6 | 53（15） | 5 |
+| `CheatsUtility` | 1,370 | 15 | 12 | 1 | 35（0） | 2 |
+| `CakeRaceMenu` | 1,347 | 31 | 1 | 14 | 62（15） | 5 |
+| `LevelComplete` | 1,325 | 43 | 0 | 1 | 50（12） | 5 |
+| `CommonAudio` | 1,247 | 311 | 0 | 14 | 5（2） | 0 |
+| `GameProgress` | 1,196 | 1 | 6 | 2 | 141（128） | 4 |
+| `BasePart` | 1,182 | 44 | 3 | 12 | 66（57） | 6 |
+| `WorkshopMenu` | 1,141 | 54 | 3 | 5 | 39（8） | 6 |
+| `GameManager` | 1,046 | 22 | 0 | 21 | 62（54） | 4 |
+| `IngameCamera` | 1,031 | 35 | 0 | 1 | 29（2） | 4 |
+
+更大的文件还有 `ScreenshotCapture`（3,275，Desktop 的截图工具）、`SpineCompactSkeleton`（2,460，Spine 烘焙的运行时）、`PhysicsReplay`（1,989，回放测试的游戏侧）、`ObjectDeserializer`（1,109）；它们不是玩法类，见"不在范围内"。
+
+全局状态有三套：
+
+- **`Singleton<T>.Instance`**：27 个类继承 `Singleton<T>`（`Core/Singleton.cs`，第一次访问时 `FindAnyObjectByType<T>()` 并缓存，`SetAsPersistant` 在 `Awake` 里把自己写进缓存），25 个封闭类型共被访问 1,173 次。最多的是 `GameManager` 280 次 / 61 个文件、`AudioManager` 189 / 92、`GameConfigurationManager` 98 / 28、`BuildCustomizationLoader` 71 / 37、`DailyChallenge` 69 / 8、`GuiManager` 67 / 31、`TimeManager` 55 / 14、`Localizer` 46 / 24。另有 13 个类自己写了 `static Instance`（`SnoutButton` 32 次、`LootCrateGraphicSpawner` 24、`PlayerProgressBar` 21、`ResourceBar` 21、`AtlasMaterials` 20、`CoroutineRunner` 19、`LightManager` 9 等，共 168 次），时机各不相同：有的在 `Awake` 赋值、`OnDestroy` 清空，有的找不到就新建对象。`CoroutineRunner` 继承 `Singleton<CoroutineRunner>`，又用 `public new static CoroutineRunner Instance` 遮住了基类的 `Instance`（找不到就新建一个 GameObject），所以 `CoroutineRunner.Instance` 和 `Singleton<CoroutineRunner>.Instance` 是两个行为不同的属性。
+- **`WPFMonoBehaviour` 的 7 个静态访问器**（`Core/WPFMonoBehaviour.cs:77-187`）：`levelManager` 317 次 / 62 个文件，`gameData` 310 / 100，`hudCamera` 86 / 31，`effectManager` 20 / 14，`mainCamera` 13 / 7，`ingameCamera` 13 / 5，`levelSelector` 7 / 1，共 766 次。91 个类直接继承 `WPFMonoBehaviour`，其中不少只是为了能不加限定地写 `levelManager`；不继承的类写成 `WPFMonoBehaviour.levelManager`。每个访问器都是"缓存是 Unity 意义上的 null 就重新找"：`levelManager` 在 `GameManager.IsInGame()` 为假时返回 `null` 且不缓存，`gameData` 取 `Singleton<GameManager>.Instance.gameData`，`hudCamera` 按 `HUDCamera` 标签找。这些名字不合 H3 的命名规范（`WPFMonoBehaviour.cs` 的风格基线里 `property-name` 7 条），H3 反正要动它们。
+- **`EventManager`**：`Send` 126 处、`SendOnNextUpdate` 2 处、`Connect` 102 处、`Disconnect` 103 处。每个事件类型一个多播委托，处理函数按订阅顺序同步调用。`GameStateChanged` 有 20 个订阅者，其中 `LevelRigidbody`、`Bridge`、`WindArea`、`TimeBomb`、`PressureButton` 管物理（[I4 公开 API](2026-12-06-modding-public-api.md)）。
+
+物理代码读哪些全局：以 `FixedUpdate`、`OnCollision*`、`OnTrigger*`、`OnJointBreak` 为根（46 个文件里 74 个方法），沿调用图取传递闭包（虚方法算到全部重写，是上界），可达 1,393 个方法。其中读 `gameData` 的 52 个，调 `AudioManager` 的 50 个，调 `GameProgress` 静态成员的 40 个，读 `levelManager` 的 22 个，直接调 `UnityEngine.Random` 的 19 个，读 `GameManager` 的 14 个，读 `effectManager` 的 13 个；可达的 `EventManager.Send` 有 `ObjectiveAchieved`、`GameStateChanged`、`PressureButtonPressed`/`Released`、`TimeBombExplodeEvent`、`BirdWakeUpEvent` 等 12 种。根方法里直接读的：`BasePart.OnCollisionEnter` 读 `effectManager`、`gameData`；`CloudCollider.OnTriggerEnter` 读 `AudioManager`、`effectManager`、`gameData`、`levelManager`；`GrapplingHook.FixedUpdate`、`Umbrella.FixedUpdate` 读 `AudioManager`、`gameData`；`Bird.FixedUpdate`、`SuperMagnet.FixedUpdate`、`Goal.OnTriggerEnter`、`OneTimeCollectable.OnTriggerEnter` 读 `levelManager`；`Rocket.FixedUpdate` 调 `Random`。`AudioManager.SpawnOneShotEffect` 用 `Random.Range` 挑音效（`AudioManager.cs:119,129`），所以碰撞回调里的每一次播放音效都在全局随机序列上。
+
+拆类在这个项目里的特殊约束（"代码看着能拆"不等于"能拆"）：
+
+- **运行中的装置是原型的 `Instantiate` 副本。** `BaseGameMode.cs:349`、`CakeRaceMode.cs:418` 用 `ContraptionProto.Clone()`（`Contraption.cs:2103`，即 `Instantiate(gameObject)`）得到 `ContraptionRunning`。Unity 只复制序列化字段：`Contraption` 的 4 个 public 字段（`m_cameraTarget`、`m_pig`、`m_enginesAmount`、`m_jointDetached`）和 4 个 `[SerializeField]`（胶水、超级磁铁、涡轮、夜视）从搭建带到运行，其余私有字段由字段初始化器重建。把一个序列化字段搬进辅助对象，或让辅助类可序列化，就改变了运行装置继承的状态。零件 prefab 同理。
+- **字段名是数据。** 关卡数据（`ObjectDeserializer` 和烘焙关卡的 prefab 覆盖）按名字给 `LevelManager`、零件和关卡物件的字段赋值，`LevelManager.prefab` 和零件 prefab 的 YAML 也按名字存；字段一旦离开原来的类型，赋值就静默落空（namecheck 第 1、6 项会拦下）。`MethodCaller`、`PullButton.methodToCall`、动画事件按名字在组件上找方法，这些方法也不能离开原组件。
+- **顺序就是行为。** `Contraption.StartContraption` 恰好调一次 `Random.Range(0, int.MaxValue)` 给 `GameplayRandom` 取种子（`Contraption.cs:588-595`），`m_parts` 的顺序是 `GetComponentsInChildren` 的顺序，也就是物理对象的处理顺序；`Contraption.Update` 在断开关节时依次 `FindConnectedComponents` → `InitializeEngines` → `CountActiveParts` → `FindComponentsConnectedByRope`，然后处理触摸并 `Send(UserInputEvent)`。事件的处理顺序等于订阅顺序，把一次 `Connect` 从 `OnEnable` 挪到构造辅助对象的时刻，就可能改变 `GameStateChanged` 处理函数的先后。
+- **新的 MonoBehaviour 有自己的 `Update`。** 拆出的组件按 Unity 的组件更新顺序被调用，`Awake`/`OnEnable` 的时机也随之改变。
+- **静态访问器的首次访问时机可观察。** `Singleton<T>.Instance` 和 WPF 访问器在第一次访问时才查找并缓存；同一场景里有两个候选对象、或对象正在销毁时，早一点访问拿到的可能是另一个对象。辅助对象如果在构造时把 `levelManager` 存成字段，重载关卡后就拿着已销毁的旧对象。
+
+## Proposal
+
+### 结论
+
+- **大类先按 `partial` 拆文件，再看要不要真的拆出类型。** 字段一律留在主文件（`Contraption.cs`），按原顺序不动；方法、属性和嵌套类型按职责移到同目录的 `Contraption.Grid.cs` 这类文件。编译结果只差成员在元数据里的顺序，用 IL 证明。仓库里已有先例：`Modding/AnimationPlayback.cs` + `AnimationPlayback.Playables.cs`。
+- **拆出新类型只做纯 C# 类，不新增 MonoBehaviour**，由原组件持有、在原来调用的位置调用。辅助类只能接管原本就不序列化的私有状态，不能是 `[Serializable]`；读全局状态时每次都经访问器读，不缓存结果；不订阅事件（订阅留在原组件原来的位置）。这类切片证明不了 IL 相同，以严格回放逐位相同为准。
+- **`Singleton<T>` 机制不变，只改写法**：`Singleton<GameManager>.Instance` 改写成 `GameManager.Instance`。C# 允许经派生类名访问基类的静态成员，编译器发出的仍是 `Singleton<GameManager>::get_Instance()`，IL 逐字节相同。前提是派生类没有遮住 `Instance`：`CoroutineRunner` 遮住了，它的调用点今天写的已经是 `CoroutineRunner.Instance`，改写工具对每一处做绑定检查，绑定到别的符号就拒绝。
+- **WPF 的静态访问器搬出基类**：六个场景对象的访问器搬进 `RiseAndSwine.Core` 的静态类 `SceneObjects`（`SceneObjects.LevelManager`、`.IngameCamera`、`.HudCamera`、`.MainCamera`、`.EffectManager`、`.LevelSelector`），`gameData` 搬成 `GameData.Current`。方法体、缓存字段和"Unity null 就重新找"的语义原样搬，`ScreenToZ0`、`ClipAgainstViewport` 跟着两个相机访问器走，`FindSceneObjectOfType`、`GetNumberOfHighestBit` 搬到用它们的地方或 `SceneObjects`。`WPFMonoBehaviour` 只剩组件缓存（`CachedRigidbody` 等）和 `GetActiveComponents`/`GetComponentsOnlyInChildren`。按生命周期分两处，是因为 `gameData` 在进程里只有一个，而另外六个随场景换。
+- **`EventManager` 不动。** 它已经是一处收拢的强类型机制，模组桥接由 [I4](2026-12-06-modding-public-api.md) 加在 `Send<T>` 里。H3g 只给拆类定规矩：`Send`、`Connect`、`Disconnect` 的调用不换位置、不换先后。
+- **`GameProgress` 归 [H3e](2026-12-05-save-dtos.md)。** 它的 141 个方法几乎全是存档键的读写，H3e 正在把键迁进目录；H3g 在 H3e 收尾前不碰它。
+
+### 三种切片和各自的证明
+
+| 切片 | 改什么 | 证明 |
+|---|---|---|
+| P：`partial` 拆文件 | 方法、属性、事件、嵌套类型原样移到同目录的新 `partial` 文件，带新的随机 GUID `.meta`；字段不动 | `compare_il.py`（Editor 加 `--player-dag` 的 macOS、iOS IL2CPP 配置）在新的 `--partial-split` 模式下相同：每个类型的字段顺序必须逐项相同，方法、属性、事件、嵌套类型按签名比较集合，编译器生成的名字按已有的 `--generated-names` 规范化，Unity 生成的 MonoScript 表只允许多出"新文件 → 已有类型"的行；`LevelManager` 的切片另外要求整关重烘焙逐字节不变；本机检查（严格回放、PlayMode 冒烟）照常 |
+| M：机械改写全局访问 | G1 单例写法、G2 WPF 访问器搬家，各一个机械提交，单独执行，不与其他源码工作并行 | G1：`compare_il.py` 逐字节相同。G2：`compare_il.py --member-moves <映射>` 相同：映射把旧成员（`WPFMonoBehaviour::get_levelManager`、字段 `s_levelManager`……）对到新成员，规范化后方法体逐条相同。严格回放、PlayMode 冒烟 |
+| X：拆出类型 | 把一组内聚的私有状态和方法移进新的纯 C# 类 | `compare_il.py` 的差异只出现在 PR 列出的类型里；严格回放在 Editor 逐位相同（`local-unity-check.sh`）；改到物理回调或 `StartContraption` 可达的方法时，再跑一次 `macos-release.yml` 的 `strict_replay=true`，各后端与 Editor 的对比和 `main` 上一致；回放覆盖不到的路径（手动搭建、自动搭建、菜单）跑对应的 PlayMode 冒烟或 `TestSupport` 场景，渲染路径有变时做截图对比 |
+
+统计层不用：H3g 不换引擎、不换后端，严格回放的哈希一位不同就是回归；统计层只在有意改行为或换后端时用（[物理回放的两层](../../implemented/testing/2026-11-29-physics-replay-tests.md)）。X 切片如果做不到逐位相同，它就不是 H3g，而是行为改动，另写笔记。
+
+### 先后与 PR
+
+每个 PR 约 1,500 行以内（`partial` 切片的移动按"删一行加一行"算，实际约 2× 文件行数，所以 `Contraption` 要分两个 P 切片）；同一文件同时只有一个 PR 在飞，和 H3 的成员改名批次、I2 的调用点迁移、H3e 的键迁移串行。
+
+| PR | 内容 | 依赖 |
+|---|---|---|
+| H3g-T `ci/partial-split-proof` | SourceProof 的 `il --partial-split` 和 `--member-moves`；`tools/format` 加一个按成员名把声明原样移进新 `partial` 文件的 Roslyn 工具（拒绝字段、拒绝跨目录，生成 `.meta`）；按文件记账的棘轮（`style-debt/`、`known-part-type-uses.txt`）允许在同一 `partial` 类型的文件之间转移额度，总数不增 | 无 |
+| H3g-1 `refactor/singleton-instance-spelling` | `Singleton<T>.Instance`、`Singleton<T>.IsInstantiated()` 改成 `T.…`（1,173 + 91 处）；namecheck 加一条规则：经 `Singleton<T>` 写法访问、而 `T.Instance` 绑定到同一符号的，报错 | H3g-T 不需要；全仓机械改写，单独跑 |
+| H3g-2 `refactor/scene-objects` | `SceneObjects`、`GameData.Current`；766 处调用改写；`ResetStatics` 拆到两个新类型各自的重置方法（[静态状态](2026-12-07-static-state-without-domain-reload.md)要求每个类型自己重置）；`wpf` 风格基线里的 `property-name` 随之清掉 | H3g-T；全仓机械改写，单独跑 |
+| H3g-3、H3g-4 `Contraption` P | 主文件留字段、嵌套类型声明和生命周期（`Awake`、`StartContraption`、`StopContraption`、`Update`、`Clone`）；`Contraption.Parts.cs`（计数、查找、零件状态查询，约 `:167-587`）、`Contraption.Power.cs`（激活、动力、引擎、齿轮箱，约 `:870-1154`）、`Contraption.Connections.cs`（连通分量、绳子、关节表，约 `:1155-1477`、`:2197-2272`）、`Contraption.Grid.cs`（网格编辑、自动对齐、翻转、校验，约 `:1478-1942`、`:2110-2196`）、`Contraption.Boosts.cs`（胶水、涡轮、磁铁、夜视） | H3g-T |
+| H3g-5 `LevelManager` P | 主文件留 97 个字段和生命周期；`LevelManager.Properties.cs`（80 个属性）、`LevelManager.Building.cs`（网格、建造区、零件计数）、`LevelManager.AutoBuild.cs`、`LevelManager.Desserts.cs`、`LevelManager.Preview.cs`（`Update` 分派出去的各状态更新；`Update` 本身留在主文件，H4 已定下指针事件和模式更新排最后） | H3g-T |
+| H3g-6 `BasePart` P | 主文件留字段、Unity 消息和虚方法；`BasePart.Types.cs`（嵌套枚举 `PartType`、`PartTier`、`Direction`、`GridRotation`……，全名不变）、`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：29 个子类重写它的虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
+| H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
+| 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
+
+谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
+
+### 不在范围内
+
+- `CommonAudio`：311 个音频字段的数据容器，大而平，没有逻辑可拆。
+- `SpineCompactSkeleton`：归 [Spine 烘焙](../../implemented/architecture/2026-11-30-bake-spine-to-native.md)。
+- `ObjectDeserializer`：关卡全部切到烘焙后删除（`modding.md` 里程碑 4），删掉的代码不拆。
+- `ScreenshotCapture`、`PhysicsReplay`、`TestSupport/`：工具和测试代码，不影响模组作者读玩法，需要时随各自的工作拆。
+- 13 个手写 `static Instance` 的类：时机各不相同，统一成 `Singleton<T>` 会改变首次查找或创建的时刻。只在 H3g-2 的文件里按生命周期列成清单，不改。
+- 模组服务表：I4 定了原版调用不改道，等出现第一个可替换服务时，再把那个服务的全部调用点改到一个内部访问点。H3g-1 的写法统一让那一步只是改一个类型名。
+
+### 与其他工作的关系（审计）
+
+- [可模组化架构](2026-11-29-modding-architecture.md)、[I4 公开 API](2026-12-06-modding-public-api.md)：部分重叠，互链。本篇遵守"原版调用不改道""不引入 DI 容器"；P 切片不改方法签名，`harmony-targets.txt` 不变；X 切片和 H3g-2 改签名，必须在里程碑 10 发布基线之前合并。
+- [程序集拆分](2026-12-05-assembly-split.md)：部分重叠，互链。那篇的盘点要求"跨程序集的 partial 类型为 0"，P 切片的新文件放在主文件同一目录，H3g-T 的工具拒绝跨目录。
+- [静态状态逐个重置](2026-12-07-static-state-without-domain-reload.md)：部分重叠，互链。H3g-2 把 `WPFMonoBehaviour.ResetStatics` 拆到新类型，namecheck 第 21 项照常检查。
+- [H3e 存档 DTO](2026-12-05-save-dtos.md)：`GameProgress` 归它；单向链接。
+- [H3 统一命名](../../implemented/process/2026-12-03-h3-uniform-naming.md)：H3g-2 顺带清掉 WPF 访问器的命名债；单向链接。
+- [目录与 namespace](../../implemented/architecture/2026-12-04-folders-and-namespaces.md)：新文件按它的布局放；单向链接。
+- [I2 资源 ID](2026-12-05-resource-ids.md)：`Contraption.cs` 有 73 处 `PartType` 引用要被 I2 迁移，与 H3g-3/4 改同一文件，串行；单向链接。
+- [按类型调用方法](2026-12-04-typed-method-calls.md)：仍由 `MethodCaller`/`PullButton` 按名字调用的方法不能移出原组件（P 切片不受影响，X 切片受影响）；单向链接。
+- 没有被本篇完全吸收或变得过时的笔记。
+
+## Alternatives considered
+
+- **DI 容器（Zenject、VContainer）** — 最强的理由：依赖关系显式，测试可以注入替身，是业界的常规做法。否掉：`modding.md` 原则 4 不引入删掉的代码不比加进来的多的框架；容器在场景加载时构造和注入，替换掉"第一次访问时查找"的时机，`Awake`/`Start` 的先后跟着变；场景和 prefab 要加安装器组件；1,939 处访问的 IL 全变，证明只能靠回放。维护者是唯一用户，没有替换实现的需求。
+- **把单例整体改写成服务接口加服务定位器** — 理由：为模组的服务表铺路，一步到位。否掉：在 `SingletonSpawner` 里注册的服务在生成完成前是空的，而今天的 `FindAnyObjectByType` 在那之前也能找到场景里已有的对象，时机不同；每处调用多一层接口分派，IL 不同，只能靠回放兜底；I4 已经定下原版调用不改道，可替换服务出现时只改那一个服务。
+- **拆成同一 GameObject 上的多个 MonoBehaviour（如 `ContraptionGrid` 组件）** — 理由：Unity 的惯用组合方式，Inspector 里看得见。否掉：新组件有自己的 `Update` 和 `Awake` 时机，改变执行顺序；`Instantiate` 克隆时新组件的状态按它自己的序列化规则复制；prefab 和场景要由 Unity 加组件；关卡数据按名字赋值的字段换了组件就落空。
+- **一次性重写 `Contraption`** — 理由：一次设计出干净的结构，不留中间态。否掉：严格回放一旦不同，无法定位是哪一处改动；2,500 行的重写审不过来。先 P 后 X，让每个 X 只改一小块、只证明一件事。
+- **只做 `partial` 拆文件，全局状态不动** — 理由：风险为零，`Singleton<T>.Instance` 的写法虽啰嗦但一致。部分采纳：X 切片按需、默认不做。但 H3g-1 的 IL 逐字节相同，几乎没有成本；WPF 访问器的名字 H3 本来就要改，改名和搬家放在同一次机械改写里，代价和单独改名相同。
+- **每个类型自带 `Current`（`LevelManager.Current`、`IngameCamera.Current`）** — 理由：调用处更短，按类型就能找到。否掉：`hudCamera`、`mainCamera` 返回 `UnityEngine.Camera`，不能给它加静态成员；六个场景访问器共享同一种查找和失效语义，放在一处便于对照。`gameData` 是进程级的，单独放在 `GameData.Current`。
+- **按行数或成员数设棘轮（例如单个类不超过 800 行）** — 理由：可度量，和 H3 的风格棘轮一样能防回退。否掉：数字会催生只为凑数的拆分；目标是能读，衡量它的是切片清单和 H3g-1 的零容忍规则。
+
+## Acceptance criteria
+
+- H3g-T：工具自测覆盖接受（只移方法、只换成员顺序、编译器生成名字的编号变化、MonoScript 表多出新文件行）和拒绝（字段换序、移动字段、方法体变化、跨目录、新文件声明了新类型、`--member-moves` 映射外的差异）；对同一提交，新模式与现有 `compare_il.py` 结果相同；棘轮在 `partial` 组内转移额度通过，组内总数增加时失败。
+- H3g-1：`compare_il.py`（Editor 和两个 IL2CPP 配置）逐字节相同；namecheck 的新规则对改写后的仓库为 0，对 `Singleton<GameManager>.Instance` 的破坏用例报错，对遮住 `Instance` 的 `CoroutineRunner` 不报错。
+- H3g-2：`--member-moves` 证明相同；`WPFMonoBehaviour` 不再有静态成员；静态状态检查通过。
+- 每个 P 切片：`--partial-split` 证明相同；主文件保留全部字段且顺序不变；`LevelManager` 切片整关重烘焙逐字节不变；`tools/check.py` 通过；本机检查（严格回放、PlayMode 冒烟、NameGuards、SaveCompat）通过。
+- 每个 X 切片：IL 差异只在列出的类型；严格回放在 Editor 逐位相同；物理可达路径的切片在 macOS 回放播放器上与 `main` 的对比一致；回放覆盖不到的路径有对应的冒烟或测试。
+- H3g 完成：上表 H3g-1 到 H3g-6 合并；`Contraption.cs`、`LevelManager.cs`、`BasePart.cs` 的主文件只剩字段、嵌套类型声明和生命周期方法；X 候选各有"已拆"或"不拆，理由"的结论，写回本篇。
+
+## Risks
+
+- **成员顺序其实被观察到。** 枚举成员的反射有三处：`ObjectDeserializer.LegacyNames` 遍历字段和属性登记 `[LevelDataName]` 别名（namecheck 拒绝重复别名，顺序不决定结果），`SimIds` 遍历字段（字段顺序不变），`SimWorld.EngineProperties` 只看引擎类型。新增按顺序枚举方法或属性的反射时，P 切片的前提就要重审；namecheck 的 `ReflectionSites` 清单是复核入口。
+- **改写绑定到另一个符号。** `CoroutineRunner` 式的 `new static` 遮蔽、调用处有同名成员（`GameManager GameManager { get; }` 这种 Color Color 情形）都会让 `T.Instance` 绑到别处。改写工具逐处做绑定检查，IL 逐字节比较兜底。
+- **辅助对象改变首次访问时机或事件订阅顺序。** X 切片的审查清单：不缓存访问器结果，不在构造时访问全局，不新增 `Connect`，不在 `FixedUpdate` 和 `Update` 之间挪逻辑，`Random` 调用次数和位置不变。严格回放覆盖不到的路径（手动搭建、菜单）靠冒烟，覆盖面有限，所以 X 默认不做，只在 P 之后仍然难读时做。
+- **和其他批次冲突。** `Contraption.cs`、`LevelManager.cs`、`BasePart.cs` 同时是 H3 成员改名、I2 调用点迁移、H3e 键迁移的对象。同一文件同时只开一个 PR；H3g-1、H3g-2 是全仓机械改写，执行时暂停其他源码工作，落地后把提交哈希写进 `.git-blame-ignore-revs`。
+- **Unity 对 `partial` MonoBehaviour 的 MonoScript 绑定。** Unity 用与类同名的文件确定脚本 GUID，`Contraption.Grid.cs` 这类文件得到一个不含类的 MonoScript。`AnimationPlayback.Playables.cs` 已在 prefab 上验证过这一点，但那是 Modding 程序集；第一个 Game 里的 P 切片要在本机检查里确认 prefab 的脚本引用、bundle 暂存和 NameGuards 没有变化。
+- **公开模组之后再拆就要留转发桩。** X 切片和 H3g-2 改方法签名，必须在里程碑 10 发布 `harmony-targets.txt` 基线前完成；赶不上的 X 候选直接放弃。
