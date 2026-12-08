@@ -40,6 +40,8 @@
 		public const string TotalDessertCount = "TotalDessertCount";
 		public const string EatenDessertsCount = "EatenDessertsCount";
 		public const string RaceLevelUnlockedStars = "race_level_unlocked_stars";
+		// The cake races won; the first ones are the tutorial (CakeRaceMenu.IsTutorial).
+		public const string CakeRaceTotalWins = "cake_race_total_wins";
 		public const string UnlockAllLevels = "UnlockAllLevels";
 		public const string UnlockAllFreeLevels = "UnlockAllFreeLevels";
 		// Found the secret pumpkin: the pumpkin's skins show (GameData,
