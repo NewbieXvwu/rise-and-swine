@@ -198,6 +198,13 @@ public sealed class ModServices
 - 把存档 DTO（`ContraptionDataset` 等，H3e）、`UIEvent`、`RiseAndSwine.Messages` 放进稳定 API。
 - `Registry.Override`、`Localizer.RegisterTable`、清单和加载顺序：它们属于 I5（L4–L6、L1）。
 
+第一版之后按这个顺序加（维护者 2026-12-08 同意）。全部等代码模组能运行（I6 之后）再做，每一项都是 0.x 规则下的一次次版本号新增：
+
+1. 先加一个只读的装置查询服务（零件和它们的位置）。
+2. 可替换的服务，按上文"服务表"已定的规则；只在某个真实模组需要时才挑出具体是哪个服务。
+3. 可否决的"之前"事件，例如 `PartPlacing`；永远不在物理代码里发出。
+4. 按需再加普通事件：经济类事件以后可以加；物理机制的事件只做只读通知，并写明风险；`UIEvent` 多半永远不进。
+
 ### PR 顺序
 
 所有 C# PR 推送前跑 `python3 -I tools/ci/compile-check.py`（必须 `no errors`），提交前跑 `python3 -I tools/check.py`。
@@ -215,7 +222,7 @@ public sealed class ModServices
 ## 其他笔记的审计
 
 - [可模组化架构](2026-11-29-modding-architecture.md)：部分重叠。它持有阶段 I 的方向，本篇细化 I4，并改动 `modding.md` 的四处：事件不是把原版类型搬进 Modding，而是 Modding 自己的类型；服务表用带类型的属性，而不是 `Get<T>`/`Replace<T>`；第一版服务清单；`[ModApi]` 和 `harmony-targets.txt` 的时间。两篇互链。
-- I5 模组加载器（#286，`docs/i5-mod-loader` 分支，未合并，所以这里不放链接）：部分重叠。本篇要求它改这些地方，在它合并之前或者 A2 里同步：(1) 入口是抽象类 `Mod` 而不是 `IMod`；(2) `ModContext` 没有 `Harmony` 属性；(3) C1 的 `ctx.Storage` 改成 `ctx.DataDirectory`（同一个 `profiles/<档案>/modsave/<id>/` 目录，只给路径）；(4) `OnRegister`、`OnLoaded` 从"第一个场景之前"挪到服务就绪点 S，S 之前只加载程序集和校验类型，`OnRegister`/`OnLoaded` 抛异常按"到达主菜单之后的失败"处理（见"生命周期与服务就绪点"）；(5) 播放器的自动化判据加上 `-rsReplaySession`（`PhysicsReplay.cs:73-84` 的独立回放入口，`MacReplayBuild` 构建的播放器只带 `RS_PLAYER_REPLAY`），回放会话永远不加载模组；(6) L1 的兼容规则从"I4 冻结之前每次 API 变化都算不兼容"改成本篇的 0.x 规则：次版本号表示破坏性改动、修订号表示新增，`^0.3.0` 接受 `0.3.x`、拒绝 `0.4.0`；(7) `slice` 第 5 步的"一个服务替换"改成"一次服务查询加一个设置节"（第一版没有可替换的服务），并用 A4 的 `noop` 模组做 JIT 测试档案的对照。
+- [I5 模组加载器](2026-12-05-mod-loader.md)：部分重叠。本篇要求它改的下面七处已在 I5 L4 的 PR 里同步进那篇笔记：(1) 入口是抽象类 `Mod` 而不是 `IMod`；(2) `ModContext` 没有 `Harmony` 属性；(3) C1 的 `ctx.Storage` 改成 `ctx.DataDirectory`（同一个 `profiles/<档案>/modsave/<id>/` 目录，只给路径）；(4) `OnRegister`、`OnLoaded` 从"第一个场景之前"挪到服务就绪点 S，S 之前只加载程序集和校验类型，`OnRegister`/`OnLoaded` 抛异常按"到达主菜单之后的失败"处理（见"生命周期与服务就绪点"）；(5) 播放器的自动化判据加上 `-rsReplaySession`（`PhysicsReplay.cs:73-84` 的独立回放入口，`MacReplayBuild` 构建的播放器只带 `RS_PLAYER_REPLAY`），回放会话永远不加载模组；(6) L1 的兼容规则从"I4 冻结之前每次 API 变化都算不兼容"改成本篇的 0.x 规则：次版本号表示破坏性改动、修订号表示新增，`^0.3.0` 接受 `0.3.x`、拒绝 `0.4.0`；(7) `slice` 第 5 步的"一个服务替换"改成"一次服务查询加一个设置节"（第一版没有可替换的服务），并用 A4 的 `noop` 模组做 JIT 测试档案的对照。
 - H4d 程序集拆分（#291，`docs/h4d-assembly-split` 分支，未合并）：相关。它把"`internal` 的取舍"留给 I4，本篇的回答是：Game 的 `internal` 不动，`InternalsVisibleTo` 只给 Desktop；Modding 对 Game、ModLoader 开放。依赖图不变。
 - [I2 资源 ID](2026-12-05-resource-ids.md)：相关。它的 I2-2 往 Modding 加类型，从 A1 起要同步更新快照、升版本号；I2-5e 是零件事件的前置。
 - [H3e 存档 DTO](2026-12-05-save-dtos.md)：相关。这是 `IContraptionStorage` 不进第一版的理由之一（DTO 不进稳定 API）。
@@ -258,13 +265,13 @@ public sealed class ModServices
 - **`LevelPhase` 映射判断错**：模组会看到错误的阶段转移。缓解：A4 按代码逐个核实，24 值测试钉住；改映射属于破坏性改动，要升版本号。
 - **存根与 Unity 的真实类型不一致**（例如存根里的 namespace 写错）：快照里会记成一个错误的完全限定名。缓解：签名类型解析不了就报错；存根只放 API 签名里出现的少数几个 Unity 类型，评审时对照 Unity 文档核对。
 - **时间表**：A3–A5 跟着 I6（7.0 CoreCLR）走。后端或 Harmony 的结论如果改变模组的加载方式，入口类型可能要返工；它们还在 0.x，返工不违反承诺。
-- **跨笔记改动**：I5 草案要按"其他笔记的审计"里的 7 处同步（`IMod`、`ctx.Harmony`、`ctx.Storage`、`OnRegister` 的时机、`-rsReplaySession`、0.x 兼容规则、`slice` 第 5 步）。如果 I5 先按草案落地 C1 的代码，就会与本篇冲突；缓解：A3 与 C1 同批合并，同一批里统一。
+- **跨笔记改动**：I5 笔记已按"其他笔记的审计"里的 7 处同步（`IMod`、`ctx.Harmony`、`ctx.Storage`、`OnRegister` 的时机、`-rsReplaySession`、0.x 兼容规则、`slice` 第 5 步）。C1 的代码还没写；A3 与 C1 同批合并，同一批里统一，就不会出现按旧草案落地的加载代码。
 - 回滚：A1 只加检查和一个类型，单独 revert 即可；A4 撤掉 `Send` 里的一句调用和桥接器，就回到今天的样子。
 
-需要维护者拍板：
+维护者已于 2026-12-08 确认，上文的推荐全部采纳：
 
-1. 第一版代码模组 API = 5 个事件 + 2 个只能查询的服务，不提供可替换的服务；I5 `slice` 第 5 步相应改成"服务查询加设置节"（推荐：是）。
-2. A3–A5 与 I5 C1 同批合并（等 I6），不提前合进主线；现在只做 A1、A2（推荐：是）。
-3. 0.x 期间次版本号表示破坏性改动、修订号表示新增，`^0.x` 锁定次版本号；1.0 在里程碑 10 冻结（推荐：是）。
-4. 去掉 `[ModApi]` 和 API 变更日志文件，`harmony-targets.txt` 推迟到里程碑 10（推荐：是）。
-5. 入口用抽象类 `Mod`，不提供 `ctx.Harmony`（改 I5 草案）（推荐：是）。
+1. 第一版代码模组 API = 5 个事件 + 2 个只能查询的服务，不提供可替换的服务；I5 `slice` 第 5 步相应改成"服务查询加设置节"（已同步进 I5 笔记）。第一版之后加什么、按什么顺序，见"明确不做"一节末尾。
+2. A3–A5 与 I5 C1 同批合并（等 I6），不提前合进主线；现在只做 A1、A2。
+3. 0.x 期间次版本号表示破坏性改动、修订号表示新增，`^0.x` 锁定次版本号；1.0 在里程碑 10 冻结。
+4. 去掉 `[ModApi]` 和 API 变更日志文件，`harmony-targets.txt` 推迟到里程碑 10。
+5. 入口用抽象类 `Mod`，不提供 `ctx.Harmony`（已同步进 I5 笔记）。

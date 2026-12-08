@@ -80,7 +80,7 @@ namespace RiseAndSwine.Core
 				{
 					faultHookForTests();
 				}
-				ModLoaderRuntime.BeginStartup(resolvedRoot, startMode);
+				ModLoaderRuntime.BeginStartup(resolvedRoot, startMode, new ModContentStages());
 			}
 			catch (Exception ex)
 			{

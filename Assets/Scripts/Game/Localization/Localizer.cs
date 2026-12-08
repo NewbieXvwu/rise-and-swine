@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using RiseAndSwine.Core;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Saves;
 using TMPro;
 using UnityEngine;
@@ -57,8 +58,28 @@ namespace RiseAndSwine.Localization
 				{
 					return allowedLocales;
 				}
-				return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
+				return Localizer.SupportedLocaleIds();
 			}
+		}
+
+		// The locale whose text every other locale falls back to.
+		public const string FallbackLocale = "en-EN";
+
+		// The locales the game ships text for. A new array each call, as callers may change it.
+		public static string[] SupportedLocaleIds()
+		{
+			return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
+		}
+
+		// Every vanilla text ID, for checking a mod's localization tables before they are published.
+		public static HashSet<string> ReadVanillaTextIds()
+		{
+			HashSet<string> textIds = new HashSet<string>(System.StringComparer.Ordinal);
+			foreach (XElement text in Localizer.LoadLocalizationFile().Element("texts").Elements("text"))
+			{
+				textIds.Add(text.Element("text_id").Value);
+			}
+			return textIds;
 		}
 
 		// Empty string = follow the system language.
@@ -321,6 +342,34 @@ namespace RiseAndSwine.Localization
 						englishTranslations.Add(value, FormulateTranslation(xelement6));
 					}
 				}
+			}
+			Localizer.ApplyModTexts(activeTranslations, localeId);
+			if (flag)
+			{
+				Localizer.ApplyModTexts(englishTranslations, Localizer.FallbackLocale);
+			}
+		}
+
+		// Mod texts go over the vanilla ones, so a mod can add keys and override vanilla
+		// text. An override keeps the vanilla entry's size and spacing factors, which tune
+		// the layout the text sits in. Outside a mod session nothing is published.
+		private static void ApplyModTexts(Dictionary<string, LocaleParameters> translations, string localeId)
+		{
+			ModLocalizationOverlay overlay = ModLocalization.Published;
+			if (overlay == null)
+			{
+				return;
+			}
+			foreach (KeyValuePair<string, string> entry in overlay.GetEntries(localeId))
+			{
+				LocaleParameters localeParameters = new LocaleParameters();
+				localeParameters.translation = entry.Value;
+				if (translations.TryGetValue(entry.Key, out LocaleParameters vanilla))
+				{
+					localeParameters.characterSizeFactor = vanilla.characterSizeFactor;
+					localeParameters.lineSpacingFactor = vanilla.lineSpacingFactor;
+				}
+				translations[entry.Key] = localeParameters;
 			}
 		}
 
