@@ -273,6 +273,13 @@ namespace RiseAndSwine.Saves
 
 		public const string LEVEL_KEY = "player_level";
 
+		// Without a domain reload, put back what the type initializer set.
+		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			PlayerProgress.pendingExperienceTypes = null;
+		}
+
 		private static Dictionary<ExperienceType, int> pendingExperienceTypes;
 
 		[Flags]

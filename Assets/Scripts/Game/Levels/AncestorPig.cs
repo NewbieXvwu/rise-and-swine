@@ -101,7 +101,7 @@ namespace RiseAndSwine.Levels
 			if (newState.state == LevelManager.GameState.Running)
 			{
 				Recreate();
-				m_pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(BasePart.PartType.Pig).gameObject;
+				m_pig = WPFMonoBehaviour.levelManager.ContraptionRunning.FindPart(PartIds.Pig).gameObject;
 			}
 		}
 

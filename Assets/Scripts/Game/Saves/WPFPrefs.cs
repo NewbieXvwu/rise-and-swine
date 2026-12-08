@@ -16,6 +16,14 @@ namespace RiseAndSwine.Saves
 		// PhysicsReplay.ProfilePath, this must not change how episode assets load:
 		// the real UI flow reads textures and comics from the staged bundles.
 		internal static string TestProfilePath { get; set; }
+
+		// Without a domain reload, put back what the type initializer set. It is
+		// registered once the type is initialized, so m_crypto's key derivation
+		// still runs when the game first saves, not when Play mode starts.
+		static WPFPrefs()
+		{
+			StaticState.ResetOnPlay(() => WPFPrefs.TestProfilePath = null);
+		}
 #endif
 
 		// The base save root for the vanilla game and the profiles/ and mods/

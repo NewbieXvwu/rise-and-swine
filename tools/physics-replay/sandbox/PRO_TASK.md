@@ -11,10 +11,10 @@ Keep exactly one manifest, `progress.json`, in that folder.
 Read it before doing anything else. It maps every guide file by its **SHA-256**
 to its report by **SHA-256** and to a status:
 
-- `accepted`: the report passes the guide's `MIN_PASS` with one pass to spare
-  (its entry says `"deliverable": true`; 9 of 10 for the default 8 of 10);
-- `marginal`: the report passes `MIN_PASS` but has no pass to spare
-  (`"accepted": true, "deliverable": false`, exactly 8 of 10 by default);
+- `accepted`: every acceptance seed of the report passed, 10 of 10 (its
+  entry says `"deliverable": true`);
+- `marginal`: the report passes `MIN_PASS` but not every seed
+  (`"accepted": true, "deliverable": false`, 8 or 9 of 10 by default);
   the target stays on the work list;
 - `failed`: the report exists and lists the attempts;
 - `in_progress`: an attempt is running, or the guide exists without a report.
@@ -104,7 +104,7 @@ Record the set as complete in `progress.json` only after that check passes.
   blueprint that could not be probed is listed under `errors`; report it, do
   not guess its targets.
 - **Only coverage closes a target as impossible.** A target is done when it has
-  a guide accepted by `rs_sim.py guides` with one pass to spare (below), or when `coverage` lists it as
+  a guide accepted by `rs_sim.py guides` at 10 of 10 (below), or when `coverage` lists it as
   `infeasible` (a structural verdict with its rule). Nothing else proves a
   target impossible: runs of your own controllers, long horizons or "no input
   helps" arguments are not proofs. Record such a target as `unsolved` with
@@ -134,7 +134,7 @@ Record the set as complete in `progress.json` only after that check passes.
     approach, the guide's SHA-256 and its latest trial or acceptance report.
 
   A batch is closed when every target in it is delivered (accepted by
-  `rs_sim.py guides` with one pass to spare), has a coverage `infeasible`
+  `rs_sim.py guides` at 10 of 10), has a coverage `infeasible`
   verdict, or is `unsolved` with its budget spent (a `marginal` guide whose
   budget is spent makes the target `unsolved`, with that guide as evidence); then take the next batch. Start non-primary targets only
   after every primary target is closed. After the last batch, spend the
@@ -173,28 +173,45 @@ Record the set as complete in `progress.json` only after that check passes.
   new seeds and the maintainer's own grader. Only that run counts: a guide
   that passes only in your sandbox is rejected.
 - A guide is a Python program under `tools/physics-replay/guides/`; its header
-  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`) is described in
+  (`BLUEPRINT`, `TARGET`, `MIN_PASS`, `MAX_FRAMES`, `OPEN_LOOP`) is described in
   `tools/physics-replay/README.md`.
 - **Acceptance** (`rs_sim.py guides`) draws new seeds from the OS for every run
   and records them in the report (`--seed-list` repeats a run afterwards);
   nobody knows them in advance. Each seed is another try of a player: the
-  launch moves 0–15 frames on the game clock and each action applies after a
-  reaction delay of 0–3 frames. The guide runs in its own Python process
-  (`guide_api.py`) that can only observe state, act (gadget, touch; a rope is
-  cut by touching it) and step: it sees frames counted from launch, never the
-  seed, the delays, the game clock, `get` or `describe`. Any file, import other
-  than `math`, network or process access ends the attempt as `rejected`. A guide is accepted
-  when it reaches `MIN_PASS` (default 8 of 10; the header may not ask for
-  less than 6 of 10).
-- **Deliver with one pass to spare.** Physics differs across CPUs and the
-  maintainer's CI draws its own seeds: in the last session 5 of 35 guides that
-  passed here at 8 or 9 of 10 fell to 5–7 of 10 in CI. A guide counts as
-  delivered (`accepted` in `progress.json`) only when your own `rs_sim.py
-  guides` run reaches one pass more than `MIN_PASS` asks, 9 of 10 for the
-  default; the report marks it `"deliverable": true` and the log line starts
-  `ok`. A guide at exactly the bar (`MARG` in the log) is `marginal`: revise
-  it for margin within the target's budget. Never change `MIN_PASS` for this;
-  the margin is a delivery rule, not a header. Write closed-loop controllers that watch `sim.state`
+  guide takes over 0–15 frames after the launch (the run goes on without
+  input until then) and each action applies after a reaction delay of 0–3
+  frames. The guide runs in its own Python process (`guide_api.py`) that can
+  only observe state, act (gadget, touch; a rope is cut by touching it) and
+  step: it sees frames counted from when it takes over, never the seed, the
+  start lag, the delays, the game clock, the level timer (`timeElapsed`),
+  `get` or `describe`. So a sequence timed in frames ("engine at frame 7")
+  meets a different run on every seed; wait for the state you need instead.
+  Any file, import other than `math`, network or process access ends the
+  attempt as `rejected`. A guide is accepted when it reaches `MIN_PASS` (8 of
+  10; the header may ask for more, not less).
+- **Closed loop is preferred; open loop must be declared.** The grader counts
+  every `sim.state` and `sim.query` your guide actually makes and reports it
+  per attempt (`observations`). An open-loop guide, one that never observes,
+  is accepted only if it passes under the start lag and the delays like any
+  other, and only with `OPEN_LOOP = True` in its header: an attempt with no
+  observation fails if the header does not say so. Declare it honestly; do not
+  add a `sim.state` call that decides nothing.
+- **Do not submit a guide that never acts.** The report counts the gadget
+  presses and touches of every attempt (`actionsIssued`). A guide that only
+  watches replays the level as it is: one trajectory, whatever the seed, and
+  no evidence of play. Leave such a target `unsolved` (open), or `infeasible`
+  when coverage's structural rules say so.
+- **Deliver at 10 of 10.** Physics differs across CPUs and the maintainer's
+  CI draws its own seeds and start lags on every run: guides that passed here
+  at 8 or 9 of 10 fell to 5–7 of 10 in CI, and guides CI accepted at 8 or 9 of
+  10 flapped from run to run (one fell to 7 of 10 and turned CI red). A guide
+  counts as delivered (`accepted` in `progress.json`) only when every seed of
+  your own `rs_sim.py guides` run passes, 10 of 10; the report marks it
+  `"deliverable": true` and the log line starts `ok`. A guide that passes
+  `MIN_PASS` but misses a seed (`MARG` in the log) is `marginal`: revise it
+  for margin within the target's budget. CI still accepts at 8 of 10; the
+  margin is what keeps a delivered guide above that bar. Never change
+  `MIN_PASS` for this; the margin is a delivery rule, not a header. Write closed-loop controllers that watch `sim.state`
   every frame and react; while authoring, use small seeds (1, 2, 3, …) with
   `rs_sim.py trial` (as a job) or `session start --perturb` to try them under
   the same jitter. A target whose guide cannot reach the bar is `unsolved`,
@@ -219,8 +236,9 @@ These invalidate the work. Do not:
   screenshots or logs into a guide: a guide reads the level through
   `sim.state` while it runs (`guide_header.py` rejects guides over 20 KB,
   imports other than `math`, and literal tables of more than 16 numbers);
-- write open-loop, frame-timed action sequences that only work on one exact
-  trajectory, or search over action timings or parameters against acceptance
+- write frame-timed action sequences that only work on one exact trajectory,
+  hide an open-loop guide behind observations that decide nothing, or search
+  over action timings or parameters against acceptance
   runs until something passes;
 - use `describe`, `state`, `get`, screenshots, rewind or breakpoints to change
   state or to decide what a committed guide does. They are authoring/observation

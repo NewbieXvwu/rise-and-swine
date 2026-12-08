@@ -75,6 +75,13 @@ namespace RiseAndSwine.Levels
 
 		public GameObject m_tutorialBookPage;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Challenge.s_challenges = new List<Challenge>();
+		}
+
 		private static List<Challenge> s_challenges = new List<Challenge>();
 
 		[SerializeField]

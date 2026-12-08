@@ -20,6 +20,15 @@ namespace RiseAndSwine.Menus
 	// or scroll input (see GuiManager, KeyListener and TrackpadInput).
 	public class DesktopSettingsPanel : MonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			DesktopSettingsPanel.IsOpen = false;
+			DesktopSettingsPanel.s_instance = null;
+			DesktopSettingsPanel.s_entryVisible = false;
+		}
+
 		public static bool IsOpen { get; private set; }
 
 		// True when the given screen position (bottom-left origin) is over the panel

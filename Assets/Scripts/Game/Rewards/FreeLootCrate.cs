@@ -80,6 +80,13 @@ namespace RiseAndSwine.Rewards
 			gameObject.SetActive(false);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			FreeLootCrate.OnFreeLootCrateCollected = null;
+		}
+
 		public static event Action OnFreeLootCrateCollected;
 
 		[FormerlySerializedAs("crateType")]
