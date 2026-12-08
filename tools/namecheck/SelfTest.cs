@@ -351,6 +351,72 @@ internal static class SelfTest
 				"0 assembly definitions are named RiseAndSwine.ThirdParty.E2d",
 				"for RiseAndSwine.ThirdParty.E2d, which does not compile it");
 
+			// The game code follows the game's assemblies across the H4d split:
+			// the game's folders compiled into RiseAndSwine.Game and
+			// RiseAndSwine.Desktop are the same files, and compiled into an
+			// assembly of another name they are a problem, not an empty scope.
+			var gameDefinition = Path.Combine(fixture, "Assets/Scripts/Game/RiseAndSwine.Game.asmdef");
+			var desktopDefinition = Path.Combine(fixture, "Assets/Scripts/Desktop/RiseAndSwine.Desktop.asmdef");
+			void WriteDefinition(string path, string name, string guid)
+			{
+				File.WriteAllText(path, $"{{\n    \"name\": \"{name}\"\n}}\n", new UTF8Encoding(false));
+				File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\nAssemblyDefinitionImporter:\n  externalObjects: {{}}\n", new UTF8Encoding(false));
+			}
+			void DeleteDefinitions()
+			{
+				foreach (var path in new[] { gameDefinition, desktopDefinition })
+				{
+					File.Delete(path);
+					File.Delete(path + ".meta");
+				}
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"compile the game's folders into RiseAndSwine.Game and RiseAndSwine.Desktop",
+				() =>
+				{
+					var before = GameCode.Files(fixture, new List<string>());
+					WriteDefinition(gameDefinition, "RiseAndSwine.Game", "5e1f7e57c0de4e5a9d0e0000000000a1");
+					WriteDefinition(desktopDefinition, "RiseAndSwine.Desktop", "5e1f7e57c0de4e5a9d0e0000000000a2");
+					var after = GameCode.Files(fixture, new List<string>());
+					if (before.Count == 0 || !after.SequenceEqual(before))
+					{
+						failures.Add($"GameCode across the split: {before.Count} file(s) before, {after.Count} after, {after.Except(before).Concat(before.Except(after)).Count()} different");
+					}
+				},
+				DeleteDefinitions);
+			Check(
+				fixture,
+				failures,
+				"compile the game's folder into an assembly GameCode does not count",
+				() => WriteDefinition(gameDefinition, "RiseAndSwine.SelfTestOther", "5e1f7e57c0de4e5a9d0e0000000000a3"),
+				DeleteDefinitions,
+				$"the game code (GameCode) is", $"without {GameCode.AnchorFile}", "RiseAndSwine.SelfTestOther compiles it",
+				// The checks with exemptions miss their classes too; only the
+				// scope check says why.
+				"which the game code does not declare");
+			// Any of the game's folders: the desktop one, or one folder of the
+			// game's, which leaves BasePart.cs in place.
+			foreach (var (folder, assembly) in new[] { ("Assets/Scripts/Desktop", "RiseAndSwine.SelfTestDesk"), ("Assets/Scripts/Game/Ui", "RiseAndSwine.SelfTestUi") })
+			{
+				var definition = Path.Combine(fixture, folder, assembly + ".asmdef");
+				Check(
+					fixture,
+					failures,
+					$"compile {folder} into an assembly GameCode does not count",
+					() => WriteDefinition(definition, assembly, "5e1f7e57c0de4e5a9d0e0000000000a4"),
+					() =>
+					{
+						File.Delete(definition);
+						File.Delete(definition + ".meta");
+					},
+					// ScreenshotCapture's PlayerPrefs exemption goes missing with Desktop.
+					folder.EndsWith("Desktop", StringComparison.Ordinal)
+						? new[] { $"{assembly} compiles it", "exempts the class ScreenshotCapture" }
+						: new[] { $"{assembly} compiles it" });
+			}
+
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
 				fixture,
@@ -3994,14 +4060,17 @@ internal static class SelfTest
 			() => ReplaceOnce(playback, "public bool Resolved;", "public bool Resolved;\n\n\t\t\t[NonSerialized]\n\t\t\tpublic int SelfTestCache;"),
 			Restorer(playback));
 		var nested = Path.Combine(modding, "SelfTestNested");
-		CheckClean(fixture, failures, "keep a folder with its own assembly definition inside the modding folder",
+		// The modding API check leaves the nested assembly alone; only the
+		// game code scope check asks what the new assembly is.
+		Check(fixture, failures, "keep a folder with its own assembly definition inside the modding folder",
 			() =>
 			{
 				Directory.CreateDirectory(nested);
 				File.WriteAllText(Path.Combine(nested, "SelfTest.Nested.asmdef"), "{\n    \"name\": \"SelfTest.Nested\"\n}\n");
 				File.WriteAllText(Path.Combine(nested, "SelfTestNested.cs"), "namespace SelfTest\n{\n\tpublic static class SelfTestNested\n\t{\n\t}\n}\n");
 			},
-			() => Directory.Delete(nested, recursive: true));
+			() => Directory.Delete(nested, recursive: true),
+			"SelfTestNested.cs: SelfTest.Nested compiles it");
 
 		// The cases against a Git base build on one another and on the commit
 		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
