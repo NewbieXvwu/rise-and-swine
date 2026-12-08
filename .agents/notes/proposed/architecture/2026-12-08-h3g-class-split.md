@@ -59,7 +59,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 | 切片 | 改什么 | 证明 |
 |---|---|---|
-| P：`partial` 拆文件 | 方法、属性、事件、嵌套类型原样移到同目录的新 `partial` 文件，带新的随机 GUID `.meta`；字段不动 | `compare_il.py`（Editor 加 `--player-dag` 的 macOS、iOS IL2CPP 配置）在新的 `--partial-split` 模式下相同。这个模式接受的差异只有三种：每个类型里方法、属性、事件的元数据顺序（按签名比较集合）；编译器生成的名字里的序号（已有的 `--generated-names` 规范化）；Unity 生成的 MonoScript 表多出"新文件 → 主文件的顶层类型"的行，且只是这一个类型、不含嵌套类型。其余一律拒绝：字段（含后备字段）的顺序或集合、嵌套类型的顺序或所在文件、MonoScript 表里已有的行、方法体；`LevelManager` 的切片另外要求整关重烘焙逐字节不变；本机检查（严格回放、PlayMode 冒烟）照常 |
+| P：`partial` 拆文件 | 方法、属性、事件、嵌套类型原样移到同目录的新 `partial` 文件，带新的随机 GUID `.meta`；字段不动 | `compare_il.py`（Editor 加 `--player-dag` 的 macOS、iOS IL2CPP 配置）在新的 `--partial-split` 模式下相同。这个模式接受的差异只有三种：每个类型里方法、属性、事件的元数据顺序（按签名比较集合）；编译器生成的名字里的序号（已有的 `--generated-names` 规范化）；Unity 生成的 MonoScript 表多出"新文件 → 主文件的顶层类型"的行，且只是这一个类型、不含嵌套类型；Editor 构建里，Unity 给声明在多个文件里的类型的每一行 MonoScript 记录都置标志 `0x01000000`（今天只有 `AnimationPlayback`，其余 864 行都是 0；播放器构建没有这张表），证明要求被拆类型的所有行都带这个标志。其余一律拒绝：字段（含后备字段）的顺序或集合、嵌套类型的顺序或所在文件、MonoScript 表里已有的行、方法体；`LevelManager` 的切片另外要求整关重烘焙逐字节不变；本机检查（严格回放、PlayMode 冒烟）照常 |
 | M：机械改写全局访问 | G1 单例写法、G2 WPF 访问器搬家，各一个机械提交，单独执行，不与其他源码工作并行 | G1：`compare_il.py` 逐字节相同。G2：`compare_il.py --member-moves <映射>` 相同：映射把旧成员（`WPFMonoBehaviour::get_levelManager`、字段 `s_levelManager`……）对到新成员，规范化后方法体逐条相同。严格回放、PlayMode 冒烟 |
 | X：拆出类型 | 把一组内聚的私有状态和方法移进新的纯 C# 类 | `compare_il.py` 的差异只出现在 PR 列出的类型里；严格回放在 Editor 逐位相同（`local-unity-check.sh`）；每个 X 切片都跑一次 `macos-release.yml` 的 `strict_replay=true`（不按调用图挑选，见 Problem 里的事件例子），每个后端的玩家结果逐行与合并基点上同一后端的结果比较，哈希、步数、结果全部相同；只看"Editor 对已存基线、玩家对 Editor"不够（`compare_macos_players.py:239` 起的表就是这样比的），玩家对 Editor 本来就有差异时，新增的差异会被淹没；回放覆盖不到的路径（手动搭建、自动搭建、菜单）跑对应的 PlayMode 冒烟或 `TestSupport` 场景，渲染路径有变时做截图对比 |
 
@@ -130,5 +130,5 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 - **辅助对象改变首次访问时机或事件订阅顺序。** X 切片的审查清单：不缓存访问器结果，不在构造时访问全局，不新增 `Connect`，不在 `FixedUpdate` 和 `Update` 之间挪逻辑，`Random` 调用次数和位置不变。严格回放覆盖不到的路径（手动搭建、菜单）靠冒烟，覆盖面有限，所以 X 默认不做，只在 P 之后仍然难读时做。
 - **和其他批次冲突。** `Contraption.cs`、`LevelManager.cs`、`BasePart.cs` 同时是 H3 成员改名、I2 调用点迁移、H3e 键迁移的对象。同一文件同时只开一个 PR；H3g-1、H3g-2 是全仓机械改写，执行时暂停其他源码工作，落地后把提交哈希写进 `.git-blame-ignore-revs`。
 - **绕过访问器的缓存字段和按名反射。** G2 只搬属性而漏掉直接读字段或按名反射的地方，行为就会变（读属性会多一次查找）或测试注入静默失效。H3g-2 的清单列出了已知的 4 处，验收要求仓库里没有旧名字。
-- **Unity 对 `partial` MonoBehaviour 的 MonoScript 绑定。** Unity 用与类同名的文件确定脚本 GUID，这个文件和它的 `.meta` 一直保留类的声明；Unity 的 MonoScript 表给每个文件记一行它声明的类型，`Contraption.Grid.cs` 这类文件的行列出 `Contraption`，但 Unity 按文件名匹配，它不会成为 `Contraption` 的脚本。`AnimationPlayback.Playables.cs` 已在 prefab 上验证过这一点，但那是 Modding 程序集；第一个 Game 里的 P 切片要在本机检查里确认 prefab 的脚本引用、bundle 暂存和 NameGuards 没有变化。
+- **Unity 对 `partial` MonoBehaviour 的 MonoScript 绑定。** Unity 用与类同名的文件确定脚本 GUID，这个文件和它的 `.meta` 一直保留类的声明；Unity 的 MonoScript 表给每个文件记一行它声明的类型，`Contraption.Grid.cs` 这类文件的行列出 `Contraption`，但 Unity 按文件名匹配，它不会成为 `Contraption` 的脚本。`AnimationPlayback.Playables.cs` 已在 prefab 上验证过这一点，但那是 Modding 程序集；第一个 Game 里的 P 切片要在本机检查里确认 Unity 加载这个被拆类型时，prefab 的脚本引用、bundle 暂存和 NameGuards 都没有变化。
 - **公开模组之后再拆就要留转发桩。** X 切片和 H3g-2 改方法签名，必须在里程碑 10 发布 `harmony-targets.txt` 基线前完成；赶不上的 X 候选直接放弃。
