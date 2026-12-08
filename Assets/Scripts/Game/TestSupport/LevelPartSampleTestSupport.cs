@@ -118,8 +118,8 @@ namespace RiseAndSwine.TestSupport
 		};
 
 		// In the sandbox: frames with the pig, a rocket the player unlocked, a
-		// spring of the level and a part S-F does not offer (the egg), so
-		// building the saved contraption again skips it.
+		// spring of the level, an egg and a part S-F does not offer (the time
+		// bomb), so building the saved contraption again skips it.
 		private static readonly (ResourceId Part, int X, int Y)[] s_slotBlueprint =
 		{
 			(PartIds.Pig, 0, 0),
@@ -128,6 +128,7 @@ namespace RiseAndSwine.TestSupport
 			(PartIds.Rocket, 2, 0),
 			(PartIds.Spring, 1, 1),
 			(PartIds.Egg, 0, 1),
+			(PartIds.TimeBomb, 1, -1),
 		};
 
 		// The parts the goal is reached by, in turn, from an empty goal.
@@ -443,7 +444,7 @@ namespace RiseAndSwine.TestSupport
 			}
 		}
 
-		// A goal that records the part it was entered with instead of finishing
+		// A goal that records the parts it was entered with instead of finishing
 		// the level; the trigger and the goal check are Goal's own.
 		private sealed class RecordingGoal : Goal
 		{
@@ -451,11 +452,11 @@ namespace RiseAndSwine.TestSupport
 			// and a ResourceId after it.
 			public static readonly MethodInfo CheckIfReached = PartMethod(part => typeof(Goal).GetMethod(nameof(CheckIfPartReachedGoal), AnyInstance, null, new[] { typeof(BasePart), typeof(Collider), part }, null));
 
-			public BasePart Entered { get; set; }
+			public List<BasePart> Entered { get; } = new List<BasePart>();
 
 			protected override void OnGoalEnter(BasePart part)
 			{
-				Entered = part;
+				Entered.Add(part);
 			}
 
 			protected override void OnReset()
@@ -655,11 +656,13 @@ namespace RiseAndSwine.TestSupport
 					{
 						counts.Clear();
 						counts.AddRange(original);
-						foreach (ResourceId part in required)
+						// In front: the level's own entry for a part, often a count of
+						// zero, would end the search for it first.
+						foreach (ResourceId part in required.Reverse())
 						{
 							var count = new LevelManager.PartCount { Count = 1 };
 							SetPart(s_partCountPart, count, LegacyInteger(part));
-							counts.Add(count);
+							counts.Insert(0, count);
 						}
 						sample.Append("# required ").Append(List(required.Select(Name)))
 							.Append(": egg required ").Append(manager.EggRequired).Append(", pumpkin required ").Append(manager.PumpkinRequired).Append('\n');
@@ -708,7 +711,7 @@ namespace RiseAndSwine.TestSupport
 				{
 					RecordingGoal goal = host.AddComponent<RecordingGoal>();
 					var colliders = started.Select(PartCollider).ToList();
-					sample.Append("# goal trigger: extra target, then part index>entered part index\n");
+					sample.Append("# goal trigger: extra target, then part index>the part indices the goal was entered with\n");
 					for (int integer = 0; integer <= LegacyPartIds.InLegacyOrder.Max(row => row.Integer); integer++)
 					{
 						SetPart(s_extraTargetPart, goal, integer);
@@ -720,13 +723,13 @@ namespace RiseAndSwine.TestSupport
 								entries.Add(Number(index) + ">nocollider");
 								continue;
 							}
-							goal.Entered = null;
+							goal.Entered.Clear();
 							s_triggerEnter.Invoke(goal, new object[] { colliders[index] });
-							entries.Add(Number(index) + ">" + Index(started, goal.Entered));
+							entries.Add(Number(index) + ">" + Entries(started, goal));
 						}
 						sample.Append(Name(LegacyPartIds.ToId(integer))).Append(' ').Append(List(entries)).Append('\n');
 					}
-					sample.Append("# goal check: target, then part index:reached>entered part index\n");
+					sample.Append("# goal check: target, then part index:reached>the part indices the goal was entered with\n");
 					foreach (ResourceId target in Parts())
 					{
 						var entries = new List<string>();
@@ -736,9 +739,9 @@ namespace RiseAndSwine.TestSupport
 							{
 								continue;
 							}
-							goal.Entered = null;
+							goal.Entered.Clear();
 							string reached = Outcome(() => CallPart(goal, RecordingGoal.CheckIfReached, 2, target, started[index], colliders[index]));
-							entries.Add(Number(index) + ":" + reached + ">" + Index(started, goal.Entered));
+							entries.Add(Number(index) + ":" + reached + ">" + Entries(started, goal));
 						}
 						sample.Append(Name(target)).Append(' ').Append(List(entries)).Append('\n');
 					}
@@ -747,6 +750,11 @@ namespace RiseAndSwine.TestSupport
 				{
 					UnityEngine.Object.DestroyImmediate(host);
 				}
+			}
+
+			private static string Entries(List<BasePart> started, RecordingGoal goal)
+			{
+				return goal.Entered.Count == 0 ? "none" : string.Join("+", goal.Entered.Select(part => Index(started, part)));
 			}
 
 			private static Collider PartCollider(BasePart part)
@@ -914,9 +922,9 @@ namespace RiseAndSwine.TestSupport
 						sample.Append(Name(ToId(s_partCountPart.GetValue(count)))).Append(' ').Append(Number(count.Count)).Append('\n');
 					}
 
-					// The favourite's own skin, then its plain part: hearts on both
-					// (the hearts go by part and tier), but only the skin is the
-					// favourite.
+					// The favourite's own skin, then its plain part: a placed part gets
+					// hearts when its part and tier are the favourite's, and only the
+					// skin is the favourite itself.
 					foreach (BasePart placed in new[] { favoritePart, WPFMonoBehaviour.gameData.GetPart(favoritePart.Id).GetComponent<BasePart>() })
 					{
 						var blueprint = new (ResourceId, int, int)[] { (PartIds.Pig, 0, 0), (PartIds.WoodenFrame, 0, 0), (PartIds.WoodenFrame, 1, 0) };
