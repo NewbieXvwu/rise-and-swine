@@ -199,6 +199,17 @@ I2-5e 落地：八个事件的零件字段换成 `ResourceId`，字段名随类�
 
 `docs/architecture/modding.md` 的 I2 节和里程碑 3 有几处与本篇不同，I2-2 合并时同步改正：`ResourceId` 不是 `readonly struct`；旧整数和旧名字只在 `LegacyPartIds`，不在 `PartDefinition` 上；I2 的定义在内存里由 `GameData.m_parts` 生成，资产随 I3；装置的 `part` 属性推迟到 I5；注册表在 I2 只有 `Parts`，`Levels`/`Episodes`/`Backgrounds` 随 I3 的定义，没有 `Achievements`；"按 switch 迁移"改成 5 条 if 链；`GameProgress.cs:676-725` 的行号现在是 727–776。另外要写明：`BasePart` 的实例身份可在运行时改写，定义引用不代替它；I3 删除 `.bytes` 和 `ObjectDeserializer` 以 I2-7 合并为前提（同步到[关卡烘焙试点](../../implemented/architecture/2026-12-04-level-baker-pilot.md)的"全量转换"计划）。
 
+### I2-6 的准备（不依赖 I2-5f 的部分）
+
+I2-6 的改名是一次全仓库的机械提交，要等 I2-5 各批都合并、没有别的 C# PR 在飞时单独跑。先做完的是它的 IL 证明：`compare_il.py --namespace-map` 原来只能表达顶层类型换命名空间，表达不了嵌套类型移到顶层（计划表 I2-6 一行预见过）。现在映射表的 `old` 可以写 Cecil 的嵌套全名（`RiseAndSwine.Parts.BasePart/PartType`），SourceProof 在比较之前把基线里的这个类型从声明它的类型里移到模块顶层、改成新名字、可见性换成顶层形式（`protected` 的嵌套类型没有顶层形式，报错），再改写其他程序集对它的每个引用；MonoScript 条目、`TypeManagerV2` 键和 `"…BasePart+PartType, Assembly-CSharp"` 字符串按带点的旧名映射。SourceProof 自测加了 6 个用例（跨程序集、类型字符串、MonoScript 表、成员值不同、签名不同、新名字不同）。
+
+试跑：在 `0f5f860b` 上把 43 个文件里的 `BasePart.PartType` 换成 `LegacyPartType`，枚举移到 `BasePart.cs` 里 `BasePart` 类的后面（同一个文件，所以编译输入不变，证明可以直接用 `main` 的编译输入快照），三处把它写进消息文本的字符串保持原样；`compile-check.py` 通过，`compare_il.py --player-dag 200000P` 在 Editor、macOS IL2CPP、iOS IL2CPP 三种配置下 36 个程序集全部相同（MonoScript 表一并比较）。把映射里的新名字故意写错（`LegacyPartTypes`），在第一个引用它的操作数处报出差异。试跑的提交没有推送。
+
+由此定下的做法：
+
+- `LegacyPartType` 先声明在 `BasePart.cs` 的顶层，不新建文件：新文件会改变编译输入和 MonoScript 的文件表，证明就要再扩展；要单独成文件，在 I2-6 之后另开一个非机械的提交。
+- 改名不另写工具：用文本替换得出候选，`compile-check.py` 和这次扩展的 IL 证明保证它与原来逐条相同。机械提交之前，要先在非机械的提交里处理 IL 证明管不到、或会因改名而变的地方：消息字符串里写的 `BasePart.PartType`（`SaveCompatRetailTests`、`LegacyPartIdsTestSupport`，是否改字由那时决定），按名字找嵌套类型的反射（I2-5c 的 `BuildUiSampleTestSupport` 用 `GetNestedType("PartType")`），以及 namecheck 里按 `"BasePart.PartType"` 找枚举的常量（`PartTypeUses`、`StringChecks`、`LegacyPartIdTable`、`SaveKeys`）和快照标签。
+
 ## Alternatives considered
 
 - **原版命名空间用 `bp`（`bp:engine`）** — 最强理由：内容确实来自 Bad Piggies，模组作者一看就知道是原版。否掉：`modding.md` 已定 `rs`，两份独立方案都选了它；ID 会出现在模组清单、日志和文档里，原版商标在这些地方能少则少（维护者对原版内容冷处理）；`rs` 指"这个发行版自带的内容"，以后加的非原版内容也归它。

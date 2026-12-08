@@ -196,6 +196,7 @@ internal static class SelfTest
 		failures += GeneratedNameCase();
 		failures += IlRenameCases();
 		failures += NamespaceCases();
+		failures += UnnestCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
@@ -775,6 +776,149 @@ internal static class SelfTest
 			Check("a MonoScript table that names another nested type", Difference("table", before, After(table: "Other")), same: false);
 			Check("a factory key for another type", Difference("key", before, After(key: "Client____Game__Ui__Other")), same: false);
 			Check("a type name string for another namespace", Difference("string", before, After(typeString: "Game.Other.Widget, Client")), same: false);
+			return failures;
+		}
+		finally
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+	}
+
+	// A namespace map entry that moves a nested type to the top level (the
+	// resource IDs note, I2-6): the base, with the type un-nested and renamed
+	// in memory and every other assembly's references to it rewritten, must
+	// equal the head, MonoScript table and type name strings included;
+	// anything else that changes is still a difference.
+	private static int UnnestCases()
+	{
+		var directory = Path.Combine(Path.GetTempPath(), "sourceproof-selftest-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(directory);
+		try
+		{
+			var runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+				.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+			var failures = 0;
+			IlNamespaces.Map Map(string newName)
+			{
+				var path = Path.Combine(directory, newName + ".json");
+				File.WriteAllText(path, $$"""
+					{ "types": [ { "assembly": "Client", "old": "Game.Outer/Kind", "new": "Game.{{newName}}" } ], "files": [] }
+					""");
+				return IlNamespaces.Load(path);
+			}
+			// The differences of Client and of User, which refers to it.
+			string? Difference(string name, (string Client, string User) before, (string Client, string User) after, IlNamespaces.Map map)
+			{
+				var folder = Path.Combine(directory, name);
+				var differences = new List<string>();
+				foreach (var (side, sources) in new[] { ("base", before), ("head", after) })
+				{
+					var output = Path.Combine(folder, side);
+					Directory.CreateDirectory(output);
+					var client = Compile(output, "Client", sources.Client, runtime);
+					Compile(output, "User", sources.User, runtime.Append(client).ToList());
+				}
+				foreach (var assembly in new[] { "Client", "User" })
+				{
+					var problems = new List<string>();
+					var a = IlProof.Dump(Path.Combine(folder, "base", assembly + ".dll"), new List<string> { Path.Combine(folder, "base"), Path.GetDirectoryName(typeof(object).Assembly.Location)! },
+						namespaceMap: map, problems: problems);
+					var b = IlProof.Dump(Path.Combine(folder, "head", assembly + ".dll"), new List<string> { Path.Combine(folder, "head"), Path.GetDirectoryName(typeof(object).Assembly.Location)! },
+						namespaceMap: map, mapBase: false, problems: problems);
+					var difference = problems.Count > 0 ? string.Join("; ", problems) : IlProof.FirstDifference(a, b);
+					if (difference != null)
+						differences.Add(assembly + ": " + difference);
+				}
+				return differences.Count == 0 ? null : string.Join(" | ", differences);
+			}
+			void Check(string name, string? difference, bool same)
+			{
+				var ok = same ? difference == null : difference != null;
+				Console.WriteLine($"{(ok ? "ok  " : "FAIL")} il (unnest): {name}: {difference?.Replace("\n", " ") ?? "identical"}");
+				failures += ok ? 0 : 1;
+			}
+
+			// One program, with Kind nested in Outer (before) or at the top level
+			// (after): signatures, a generic argument, typeof in code and in an
+			// attribute, enum arithmetic, a type name string and Unity's MonoScript
+			// table, whose file lists Kind under Outer or on its own.
+			string Client(bool nested, string enumBody = "A, B = 5", string typeString = "", string table = "") => $$"""
+				using System;
+				using System.Collections.Generic;
+				namespace Game
+				{
+					[AttributeUsage(AttributeTargets.All)] public class Tag : Attribute { public Tag(Type t) { } }
+					public class Outer
+					{
+						{{(nested ? $"public enum Kind {{ {enumBody} }}" : "")}}
+						public Kind Current;
+						public List<Kind> All = new List<Kind>();
+						public static Kind Parse(string s) => (Kind)Enum.Parse(typeof(Kind), s);
+						public object Find() => Type.GetType("{{(typeString.Length > 0 ? typeString : nested ? "Game.Outer+Kind, Client" : "Game.Kind, Client")}}");
+					}
+					{{(nested ? "" : $"public enum Kind {{ {enumBody} }}")}}
+					[Tag(typeof({{(nested ? "Outer.Kind" : "Kind")}}))] public class Holder { public {{(nested ? "Outer.Kind" : "Kind")}} K = {{(nested ? "Outer.Kind" : "Kind")}}.B; }
+				}
+				internal class UnitySourceGeneratedAssemblyMonoScriptTypes_v1
+				{
+					private struct MonoScriptData { public byte[] FilePathsData; public byte[] TypesData; public int TotalTypes; public int TotalFiles; public bool IsEditorOnly; }
+					private static MonoScriptData Get()
+					{
+						MonoScriptData result = default;
+						result.FilePathsData = new byte[] { {{Table(table.Length > 0 ? table : nested ? "Game|Outer;Game|Holder;Game|Tag;Game.Outer|Kind" : "Game|Outer;Game|Holder;Game|Tag;Game|Kind", paths: true)}} };
+						result.TypesData = new byte[] { {{Table(table.Length > 0 ? table : nested ? "Game|Outer;Game|Holder;Game|Tag;Game.Outer|Kind" : "Game|Outer;Game|Holder;Game|Tag;Game|Kind", paths: false)}} };
+						result.TotalFiles = 1;
+						result.TotalTypes = 4;
+						return result;
+					}
+				}
+				""";
+			string User(bool nested, string returns = "") => $$"""
+				namespace Game
+				{
+					public class User
+					{
+						public {{(returns.Length > 0 ? returns : nested ? "Outer.Kind" : "Kind")}} Get(Outer o) => {{(returns.Length > 0 ? "(" + returns + ")" : "")}}o.Current;
+						public int Sum(Outer o) => (int){{(nested ? "Outer.Kind" : "Kind")}}.B + (int)Outer.Parse("A") + o.All.Count;
+					}
+				}
+				""";
+			// The one file's MonoScript entry: its types, as the generator encodes them.
+			string Table(string types, bool paths)
+			{
+				var bytes = new List<byte>();
+				var names = types.Split(';');
+				if (paths)
+				{
+					var path = Encoding.UTF8.GetBytes("\\tmp\\tree\\Assets\\Scripts\\Game\\Outer.cs");
+					bytes.AddRange(BitConverter.GetBytes(names.Length).Reverse());
+					bytes.AddRange(BitConverter.GetBytes(path.Length).Reverse());
+					bytes.AddRange(path);
+				}
+				else
+				{
+					foreach (var name in names)
+					{
+						var text = Encoding.UTF8.GetBytes(name);
+						bytes.AddRange(new byte[4]);
+						bytes.Add((byte)text.Length);
+						bytes.AddRange(text);
+					}
+				}
+				return string.Join(", ", bytes);
+			}
+
+			var map = Map("Kind");
+			var before = (Client(nested: true), User(nested: true));
+			Check("a nested type moved to the top level, with every reference, its type string and its MonoScript entry",
+				Difference("same", before, (Client(nested: false), User(nested: false)), map), same: true);
+			Check("the moved type's members changed", Difference("members", before, (Client(nested: false, enumBody: "A, B = 6"), User(nested: false)), map), same: false);
+			Check("a signature in another assembly that changed", Difference("signature", before, (Client(nested: false), User(nested: false, returns: "int")), map), same: false);
+			Check("a type name string left for the nested type",
+				Difference("string", before, (Client(nested: false, typeString: "Game.Outer+Kind, Client"), User(nested: false)), map), same: false);
+			Check("a MonoScript table that still lists the type under Outer",
+				Difference("table", before, (Client(nested: false, table: "Game|Outer;Game|Holder;Game|Tag;Game.Outer|Kind"), User(nested: false)), map), same: false);
+			Check("the map names another new name", Difference("name", before, (Client(nested: false), User(nested: false)), Map("Kinds")), same: false);
 			return failures;
 		}
 		finally

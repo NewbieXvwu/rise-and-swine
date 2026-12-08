@@ -167,12 +167,13 @@ internal static class IlProof
 		s_generatedMap = generatedMap;
 		if (namespaceMap != null)
 		{
+			var unnested = mapBase ? IlNamespaces.Unnest(assembly.MainModule, namespaceMap, problems ?? new List<string>()) : 0;
 			s_monoScript = IlNamespaces.MonoScript(assembly.MainModule, mapBase ? namespaceMap : null, problems ?? new List<string>());
 			s_thisAssembly = assembly.Name.Name;
 			if (mapBase)
 			{
 				s_typeMap = namespaceMap.Types;
-				moved?.Invoke(assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
+				moved?.Invoke(unnested + assembly.MainModule.Types.Count(t => s_typeMap.ContainsKey((s_thisAssembly, t.FullName))));
 			}
 			order?.AddRange(assembly.MainModule.Types.Select(t => Name(t)));
 			s_monoScript.AddRange(IlNamespaces.FactoryRegistrations(assembly.MainModule, mapBase ? namespaceMap : null, Name,

@@ -38,7 +38,10 @@ player configurations use the Editor's references.
 With --namespace-map (the map NamespacePass apply --map writes), the head is
 the namespace pass: its sources are the base's with each moved file at its new
 path, sorted by path as Unity sorts them, and SourceProof compares the base
-under the new type names (IlNamespaces).
+under the new type names (IlNamespaces). A map entry whose old name has a
+'/' (`Ns.Outer/Inner`) moves that nested type to the top level under its new
+name; the base is compared with the type moved (see tools/format/README.md, "A
+nested type moved to the top level").
 """
 import argparse
 import json
