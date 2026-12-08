@@ -20,6 +20,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass). |
+| `il_accessor_proof.py` | Reads a `compare_il.py` run of an H3 hand commit and compares each changed method body after inlining trivial accessors and applying the hand renames (`renames/*-by-hand*.json`), so what is left is what the commit really changed. See "Renaming members". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code
@@ -458,6 +459,20 @@ attribute or any other change is a difference. Each side's assemblies are
 compiled against that side's own builds of the assemblies they reference, so
 a call in one assembly that binds to something else after a rename in
 another shows up too.
+
+A hand commit after the tool output (fields made private behind a property,
+renames the tool refuses) is not IL-identical. Compare it without
+`--member-renames`, list its renames in `renames/<slice>-by-hand.json` (same
+format, never given to `apply`), and read what remains:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --base <parent> --head <hand> --work /tmp/format-il-hand
+python3 -I tools/format/il_accessor_proof.py --work /tmp/format-il-hand --renames tools/format/renames/<slice>-by-hand.json
+```
+
+It prints every method body that still differs once calls to trivial
+accessors read as the field they wrap and the hand renames are applied; a
+field that became an event leaves its `+=`/`-=` sites, which the PR explains.
 
 ### What the reviewer checks
 
