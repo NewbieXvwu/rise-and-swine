@@ -186,6 +186,63 @@ class GradeRetryTest(unittest.TestCase):
             self.grade(2)
 
 
+class DeliveryTest(unittest.TestCase):
+    """`guides` accepts at MIN_PASS (the CI bar) but delivers only when every seed passes."""
+
+    class FakeConnection:
+        def __init__(self, host):
+            pass
+
+        def request(self, op, **fields):
+            return {"blueprints": [{"blueprint": "one-star", "missing": False}]}
+
+        def close(self):
+            pass
+
+    def accept(self, passes):
+        attempts = []
+
+        def grade_with_retry(header, source, seed, connection):
+            attempts.append(seed)
+            reached = len(attempts) <= passes
+            return {"reached": reached, "ended": "goal" if reached else "maxFrames", "frame": 100, "error": None,
+                    "seconds": 0.1, "completionTime": 2.0 if reached else None, "hash": str(seed)}, ""
+
+        # Only the one guide: reading every header rebuilds the level index each time.
+        guide = os.path.join(ROOT, "tools", "physics-replay", "guides", "episode_1", "level_05", "bellows-dash.py")
+        originals = rs_sim.Connection, rs_sim.grade_with_retry, guide_header.find_guides
+        rs_sim.Connection, rs_sim.grade_with_retry = self.FakeConnection, grade_with_retry
+        guide_header.find_guides = lambda root: [guide]
+        try:
+            with tempfile.TemporaryDirectory() as directory, \
+                    Environment(RS_SIM_TELEMETRY=os.path.join(directory, "telemetry.jsonl")):
+                report = os.path.join(directory, "guides.json")
+                args = rs_sim.build_parser().parse_args(
+                    ["guides", "--filter", "^episode_1/level_05/one-star/bellows-dash$", "--report", report])
+                with open(os.devnull, "w", encoding="utf-8") as sink:
+                    stdout, sys.stdout = sys.stdout, sink
+                    try:
+                        code = rs_sim.command_guides(args)
+                    finally:
+                        sys.stdout = stdout
+                with open(report, encoding="utf-8") as handle:
+                    entry = json.load(handle)["guides"][0]
+        finally:
+            rs_sim.Connection, rs_sim.grade_with_retry, guide_header.find_guides = originals
+        return code, entry["accepted"], entry["deliverable"]
+
+    def test_only_every_seed_delivers(self):
+        self.assertEqual(self.accept(10), (0, True, True))
+        self.assertEqual(self.accept(9), (0, True, False))
+        self.assertEqual(self.accept(8), (0, True, False))
+        self.assertEqual(self.accept(7), (1, False, False))
+
+    def test_the_rule_counts_the_run_not_the_bar(self):
+        self.assertTrue(rs_sim.deliverable(12, 12))
+        self.assertFalse(rs_sim.deliverable(11, 12))
+        self.assertFalse(rs_sim.deliverable(0, 0))
+
+
 class CoverageTest(unittest.TestCase):
     class Header:
         def __init__(self, path, target):
