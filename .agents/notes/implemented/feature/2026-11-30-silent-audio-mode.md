@@ -47,7 +47,14 @@ Disable Unity Audio 下 Unity 自己会返回一组不同的值：`AudioListener
 
 `AudioOutputTests` 原先用 `Thread.Sleep` 让真实时钟走动。2026-12-08 12:59 PR #324 的本机检查里，`ListenerPauseFreezesAndResumesEveryClock` 失败，取消暂停后 `GetTime` 读到 0：1 秒的 clip 已经“播完”。要播完，取消暂停后至少要过 0.8 秒，而 NUnit 给整个测试计时只有 0.357 秒。同一时间 `pmset -g log` 显示这台 Mac 处在 “Thermal Emergency Sleep” / DarkWake 循环里（用电池，每分钟睡约 13 次，每次约 3 秒）。可见 `Time.realtimeSinceStartupAsDouble` 跨过了一次系统睡眠，`Thread.Sleep` 和测试自己的计时却没有算进这段时间。这不是游戏代码的错：替身时钟本来就跟真实时间走，回放时则跟 `ReplayFixture.RealTime` 走。
 
-现在这组测试在 SetUp 里把 `ReplayFixture.RealTime` 设成固定值，用 `Advance` 推进，TearDown 再恢复原值。时间完全由测试决定，原先只能写成“大于 0.2”或“0.24 ± 0.06”的断言改成精确值（误差 0.0001）。这次失败的测试现在还会检查暂停期间那一步不计入播放时间。真实时钟这条路只剩 `Now` 里的 `??` 回退。`PhysicsReplayTests.ReplayHooksAreInert` 检查回放之外 `RealTime` 为 null，这时 `Now` 读的就是真实时钟；如果这组测试忘了恢复 `RealTime`，那条检查会失败。
+现在这组测试在 SetUp 里把 `ReplayFixture.RealTime` 设成固定值，用 `Advance` 推进，TearDown 在 `finally` 里恢复原值。替身时钟只读这个值，所以测试推进多少，时钟就走多少。原先只能写成“大于 0.2”或“0.24 ± 0.06”的断言，现在都改成精确值（误差 0.0001）。这次失败的测试现在还会检查：暂停期间那一步不计入播放时间。
+
+还有两处不完全由测试决定：
+
+- `PlayScheduled` 要用 `AudioSettings.dspTime` 换算计划时间。开着 Unity 音频时，这个值随真实时间走，所以测试读一次、`AudioOutput` 读一次，两次之间若有一次睡眠，延迟就会变短。`ListenerPauseKeepsAScheduledDelay` 因此改用 `PlayDelayed`：它暂停时保留剩余延迟的方式和 `PlayScheduled` 一样，但不读 `dspTime`。这个测试现在逐步检查：还没开始、还在播放、恢复后正好走了 0.05 s。只有 `ScheduledPlaybackUpdatesTheClock` 还用 `dspTime`，它断言的是“已经开始”，延迟变短只会更早开始，断言仍然成立。
+- pitch 的两个测试（`SilentClockRebasesWhenPitchChanges`、`SilentClockFreezesAtPitchZero`）读的是 Unity 自己保存的 `AudioSource.pitch`。原先以 `AudioSettings.outputSampleRate > 0` 为前提，本机检查关了 Unity 音频，所以一直跳过。现在改为以“设下的 pitch 能原样读回”为前提。关音频时 Unity 是否保留 pitch 还没有在 Unity 里确认：保留就会跑，不保留仍然跳过。
+
+真实时钟这条路只剩 `Now` 里的 `??` 回退。`PhysicsReplayTests.ReplayHooksAreInert` 检查回放之外 `RealTime` 为 null，这时 `Now` 读的就是真实时钟。不过它只有恰好排在这组测试之后时，才能发现这组测试没有恢复 `RealTime`，测试顺序并不保证这一点，所以恢复写在 `finally` 里。
 
 ## Alternatives considered
 

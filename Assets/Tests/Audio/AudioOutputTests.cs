@@ -18,6 +18,8 @@ public sealed class AudioOutputTests
 	private const string ReplayFixtureTypeName = "RiseAndSwine.Replay.ReplayFixture, Assembly-CSharp";
 	// Any start will do; the replay starts its clock at 1000 s or later.
 	private const double ClockStart = 1000.0;
+	// The clock is exact; this only absorbs float rounding.
+	private const float Tolerance = 0.0001f;
 	private const string ShortClipPath = "Assets/BundledAssets/audio_collection.unity3d/pressurebutton_release.ogg";
 	private const string LongClipPath = "Assets/BundledAssets/audio_collection.unity3d/goldenpig_hit_01.ogg";
 	private static readonly Type AudioOutputType = Type.GetType(AudioOutputTypeName, throwOnError: true);
@@ -31,6 +33,7 @@ public sealed class AudioOutputTests
 	[SetUp]
 	public void SetUp()
 	{
+		Assert.That(s_realTimeProperty, Is.Not.Null, "ReplayFixture.RealTime, the clock these tests drive, was not found");
 		m_previousSilentMode = (bool)AudioOutputType
 			.GetProperty("SilentMode", BindingFlags.Public | BindingFlags.Static).GetValue(null);
 		m_previousRealTime = s_realTimeProperty.GetValue(null);
@@ -45,13 +48,19 @@ public sealed class AudioOutputTests
 	[TearDown]
 	public void TearDown()
 	{
-		if (m_gameObject != null)
+		try
 		{
-			UnityEngine.Object.DestroyImmediate(m_gameObject);
+			if (m_gameObject != null)
+			{
+				UnityEngine.Object.DestroyImmediate(m_gameObject);
+			}
+			Invoke("SetListenerPause", false);
+			SetSilentMode(m_previousSilentMode);
 		}
-		Invoke("SetListenerPause", false);
-		SetSilentMode(m_previousSilentMode);
-		s_realTimeProperty.SetValue(null, m_previousRealTime);
+		finally
+		{
+			s_realTimeProperty.SetValue(null, m_previousRealTime);
+		}
 	}
 
 	[Test]
@@ -63,7 +72,7 @@ public sealed class AudioOutputTests
 
 		Invoke("SetTime", source, 0.1f);
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(Tolerance));
 	}
 
 	[Test]
@@ -76,7 +85,7 @@ public sealed class AudioOutputTests
 		float time = InvokeFloat("GetTime", source);
 		Assert.That(time, Is.LessThanOrEqualTo(source.clip.length));
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(Tolerance));
 	}
 
 	[Test]
@@ -85,7 +94,7 @@ public sealed class AudioOutputTests
 		AudioSource source = m_gameObject.AddComponent<AudioSource>();
 		Invoke("Play", source);
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(Tolerance));
 	}
 
 	[Test]
@@ -99,16 +108,23 @@ public sealed class AudioOutputTests
 		Assert.That(InvokeBool("IsPlaying", source), Is.True);
 	}
 
+	// PlayDelayed, not PlayScheduled: a scheduled time is converted with
+	// AudioSettings.dspTime, which runs in real time when Unity audio is on.
+	// Both keep a pending delay through a listener pause the same way.
 	[Test]
 	public void ListenerPauseKeepsAScheduledDelay()
 	{
 		AudioSource source = CreateSource(1f, loop: false);
-		Invoke("PlayScheduled", source, AudioSettings.dspTime + 0.4);
+		Invoke("PlayDelayed", source, 0.15f);
 		Invoke("SetListenerPause", true);
 		Advance(0.1);
 		Invoke("SetListenerPause", false);
 		Advance(0.1);
-		Assert.That(InvokeFloat("GetTime", source), Is.LessThan(0.05f));
+		// Had the paused 0.1 s counted, the clip would be 0.05 s in.
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(Tolerance));
+		Assert.That(InvokeBool("IsPlaying", source), Is.True);
+		Advance(0.1);
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.05f).Within(Tolerance));
 	}
 
 	[Test]
@@ -156,7 +172,7 @@ public sealed class AudioOutputTests
 		Invoke("Pause", source);
 		float paused = InvokeFloat("GetTime", source);
 		Advance(0.06);
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(paused).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(paused).Within(Tolerance));
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
 
 		Invoke("Play", source);
@@ -167,8 +183,9 @@ public sealed class AudioOutputTests
 	[Test]
 	public void SilentClockRebasesWhenPitchChanges()
 	{
-		Assume.That(AudioSettings.outputSampleRate, Is.GreaterThan(0), "native AudioSource.pitch needs Unity audio");
 		AudioSource source = CreateSource(1f, loop: false);
+		AssumePitchIsKept(source, 2f);
+		source.pitch = 1f;
 		Invoke("Play", source);
 		Advance(0.08);
 		Invoke("Tick");
@@ -176,21 +193,22 @@ public sealed class AudioOutputTests
 		Invoke("Tick");
 		Advance(0.08);
 		Invoke("Tick");
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.24f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.24f).Within(Tolerance));
 	}
 
 	[Test]
 	public void SilentClockFreezesAtPitchZero()
 	{
-		Assume.That(AudioSettings.outputSampleRate, Is.GreaterThan(0), "native AudioSource.pitch needs Unity audio");
 		AudioSource source = CreateSource(1f, loop: false);
+		AssumePitchIsKept(source, 0f);
+		source.pitch = 1f;
 		Invoke("Play", source);
 		Invoke("SetTime", source, 0.2f);
 		source.pitch = 0f;
 		Invoke("Tick");
 		Advance(0.08);
 		Invoke("Tick");
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f).Within(Tolerance));
 		Assert.That(InvokeBool("IsPlaying", source), Is.True);
 	}
 
@@ -245,14 +263,14 @@ public sealed class AudioOutputTests
 		Invoke("SetListenerPause", true);
 		Advance(Step);
 		Invoke("Tick");
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f).Within(Tolerance));
 		Assert.That(InvokeBool("IsPlaying", source), Is.True);
 
 		// Only the step after the unpause counts, not the paused one.
 		Invoke("SetListenerPause", false);
 		Advance(Step);
 		Invoke("Tick");
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f + (float)Step).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0.2f + (float)Step).Within(Tolerance));
 	}
 
 	[Test]
@@ -262,7 +280,7 @@ public sealed class AudioOutputTests
 		Invoke("Play", source);
 		source.enabled = false;
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
-		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetTime", source), Is.EqualTo(0f).Within(Tolerance));
 		source.enabled = true;
 		Assert.That(InvokeBool("IsPlaying", source), Is.False);
 	}
@@ -281,9 +299,18 @@ public sealed class AudioOutputTests
 	public void SilentModeKeepsListenerVolume()
 	{
 		Invoke("SetListenerVolume", 0.5f);
-		Assert.That(InvokeFloat("GetListenerVolume"), Is.EqualTo(0.5f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetListenerVolume"), Is.EqualTo(0.5f).Within(Tolerance));
 		Invoke("SetListenerVolume", 0f);
-		Assert.That(InvokeFloat("GetListenerVolume"), Is.EqualTo(0f).Within(0.0001f));
+		Assert.That(InvokeFloat("GetListenerVolume"), Is.EqualTo(0f).Within(Tolerance));
+	}
+
+	// The silent clock reads the source's pitch, which is Unity's: skip, not
+	// fail, where Unity does not keep the value (it is only known to with
+	// Unity audio on; the local check turns it off).
+	private static void AssumePitchIsKept(AudioSource source, float pitch)
+	{
+		source.pitch = pitch;
+		Assume.That(source.pitch, Is.EqualTo(pitch), "this Unity does not keep AudioSource.pitch");
 	}
 
 	private void Advance(double seconds)
@@ -340,6 +367,7 @@ public sealed class AudioOutputTests
 			"IsPlaying" => AudioOutputType.GetMethod("IsPlaying", BindingFlags.Public | BindingFlags.Static),
 			"Pause" => AudioOutputType.GetMethod("Pause", BindingFlags.Public | BindingFlags.Static),
 			"Play" => AudioOutputType.GetMethod("Play", BindingFlags.Public | BindingFlags.Static),
+			"PlayDelayed" => AudioOutputType.GetMethod("PlayDelayed", BindingFlags.Public | BindingFlags.Static),
 			"PlayOnAwake" => AudioOutputType.GetMethod("PlayOnAwake", BindingFlags.Public | BindingFlags.Static),
 			"PlayOneShot" => AudioOutputType.GetMethod("PlayOneShot", BindingFlags.Public | BindingFlags.Static),
 			"PlayScheduled" => AudioOutputType.GetMethod("PlayScheduled", BindingFlags.Public | BindingFlags.Static),
