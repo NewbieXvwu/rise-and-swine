@@ -39,6 +39,18 @@ public sealed class LevelBakeTests
 		Assert.IsNull(error, error);
 	}
 
+	// The levels of the units switched so far load from their baked levels
+	// and every other level from its binary data (LevelBaker.BakedFolders),
+	// so a loader that a rebake or an edit switched back, or one that was
+	// switched by hand, fails here.
+	[Test]
+	public void LoadersSelectTheSwitchedUnits()
+	{
+		Type baker = Type.GetType("LevelBaker, Assembly-CSharp-Editor", true);
+		string error = (string)baker.GetMethod("CheckDataSources").Invoke(null, null);
+		Assert.IsNull(error, error);
+	}
+
 	// Rebaking every level writes exactly the committed files: a change to a
 	// level's data, a template or the baker comes with its rebake. About two
 	// minutes, so the local Unity check runs it only for a pull request that

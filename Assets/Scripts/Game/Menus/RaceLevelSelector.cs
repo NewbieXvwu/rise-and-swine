@@ -27,6 +27,9 @@ namespace RiseAndSwine.Menus
 			{
 				return levelData.SceneName;
 			}
+			// The original returns a placeholder scene name; RaceLevelButton
+			// builds a save key from it, so it stays, but the miss is logged.
+			Debug.LogError($"RaceLevelSelector has no race level with the identifier '{identifier}'.", this);
 			return "UndefinedRaceLevelFile";
 		}
 
