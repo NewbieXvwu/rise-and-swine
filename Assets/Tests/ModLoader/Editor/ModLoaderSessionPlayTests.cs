@@ -120,8 +120,13 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			try
 			{
 				SceneManager.LoadScene("SplashScreen", LoadSceneMode.Single);
-				float deadline = Time.realtimeSinceStartup + MainMenuLoadTimeoutSeconds;
-				while (Time.realtimeSinceStartup < deadline)
+				// Counted a frame at a time, at most a second a frame, as the
+				// game's TestTimeout counts it (this assembly cannot reference
+				// Assembly-CSharp): Time.realtimeSinceStartup goes on while the
+				// Mac sleeps, and a sleep must not use up the wait.
+				double waited = 0d;
+				double last = Time.realtimeSinceStartupAsDouble;
+				while (waited < MainMenuLoadTimeoutSeconds)
 				{
 					if (SceneManager.GetActiveScene().name == "MainMenu"
 						&& Resources.FindObjectsOfTypeAll<MonoBehaviour>() != null
@@ -130,6 +135,9 @@ namespace RiseAndSwine.ModLoader.EditorTests
 						break;
 					}
 					yield return null;
+					double now = Time.realtimeSinceStartupAsDouble;
+					waited += Math.Min(Math.Max(now - last, 0d), 1d);
+					last = now;
 				}
 				Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
 				yield return null;

@@ -22,13 +22,13 @@ namespace RiseAndSwine.Parts
 
 		private void FixedUpdate()
 		{
-			float num = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
-			if (num > 0.1f)
+			float travelDistance = m_rigidbody.linearVelocity.magnitude * Time.fixedDeltaTime;
+			if (travelDistance > 0.1f)
 			{
 				Ray ray = new Ray(transform.position, transform.right);
 				LayerMask layerMask = 1 << LayerMask.NameToLayer("Light");
 				RaycastHit raycastHit;
-				if (GamePhysics.Raycast(ray, out raycastHit, num, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
+				if (GamePhysics.Raycast(ray, out raycastHit, travelDistance, ~layerMask.value) && (raycastHit.collider.tag == "Dynamic" || raycastHit.collider.tag == "Contraption"))
 				{
 					transform.parent = null;
 					attachType = Hook.AttachType.Dynamic;
