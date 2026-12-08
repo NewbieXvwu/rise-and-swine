@@ -20,10 +20,11 @@ Two configurations are compiled:
   player  a macOS IL2CPP player. Unity writes a player response file only when
           it builds a player, and the integration Library's one goes stale, so
           the player configuration is derived from the fresh Editor files: the
-          difference between Assembly-CSharp's Editor and player response files
-          (defines, engine references, analyzers) is applied to every runtime
-          assembly, then Mono is swapped for IL2CPP. Skipped, with a note, when
-          the Library holds no player response file.
+          difference between the game assembly's Editor and player response
+          files (defines, engine references, analyzers; Assembly-CSharp's
+          until the H4d split, RiseAndSwine.Game's after it) is applied to
+          every runtime assembly, then Mono is swapped for IL2CPP. Skipped,
+          with a note, when the Library holds no player response file.
 
 The player is compiled once more for every other set of scripting defines a
 build script adds (BuildPlayerOptions.extraScriptingDefines, and
@@ -65,6 +66,10 @@ import sys
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+from game_assembly import game_rsp as game_rsp_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 INTEGRATION_WORKTREE = "rise-and-swine-int"
@@ -153,12 +158,27 @@ def find_project(explicit):
 	fail(f"no git worktree named {INTEGRATION_WORKTREE}; pass --project with a folder Unity has compiled")
 
 
+def game_rsp(dag):
+	"""The game's response file in a DAG folder, or None (game_assembly.py)."""
+	try:
+		path = game_rsp_path(dag)
+	except ValueError as error:
+		fail(str(error))
+	return path and Path(path)
+
+
+def game_template(rsps):
+	"""The game's assembly among one DAG's response files (game_assembly.py)."""
+	path = game_rsp(next(iter(rsps.values())).path.parent)
+	return next(rsp for rsp in rsps.values() if rsp.path == path)
+
+
 def find_dags(project):
-	"""The newest Editor and player response-file folders, by Assembly-CSharp.rsp."""
+	"""The newest Editor and player response-file folders, by the game's response file."""
 	editor = player = None
 	for dag in (project / "Library" / "Bee" / "artifacts").glob("*.dag"):
-		rsp = dag / "Assembly-CSharp.rsp"
-		if not rsp.is_file():
+		rsp = game_rsp(dag)
+		if rsp is None:
 			continue
 		is_editor = "-define:UNITY_EDITOR\n" in rsp.read_text(encoding="utf-8-sig")
 		mtime = rsp.stat().st_mtime
@@ -394,8 +414,11 @@ def player_config(defines):
 def plan_player(project, editor_rsps, player_dag, sources, asmdefs, references, scratch, extra_defines=()):
 	"""Player response files derived from the Editor ones, see the module docstring."""
 	config = player_config(extra_defines)
-	editor_template = editor_rsps["Assembly-CSharp"]
-	player_template = Rsp(player_dag / "Assembly-CSharp.rsp")
+	editor_template = game_template(editor_rsps)
+	# The same assembly's player response file, so the difference is only the
+	# configuration's; a player DAG from before the split has only the old one.
+	player_path = player_dag / f"{editor_template.name}.rsp"
+	player_template = Rsp(player_path if player_path.is_file() else game_rsp(player_dag))
 
 	editor_defines, player_defines = set(editor_template.defines), set(player_template.defines)
 	editor_analyzers, player_analyzers = set(editor_template.analyzers), set(player_template.analyzers)
@@ -573,7 +596,7 @@ def main():
 	if editor_dag is None:
 		fail(f"no Editor response files under {project}/Library/Bee/artifacts; let Unity compile the project once")
 	editor_rsps = load_rsps(editor_dag)
-	dotnet, csc = find_compiler(editor_rsps["Assembly-CSharp"])
+	dotnet, csc = find_compiler(game_template(editor_rsps))
 	sources, asmdefs, references = assign_sources(ROOT)
 
 	known = {name for name, rsp in editor_rsps.items() if rsp.first_party()}

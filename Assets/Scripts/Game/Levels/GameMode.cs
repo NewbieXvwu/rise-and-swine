@@ -240,7 +240,7 @@ namespace RiseAndSwine.Levels
 							if (ContraptionProto.HasRegularGlue)
 							{
 								ContraptionProto.RemoveSuperGlue();
-								if (ContraptionProto.HasPart(BasePart.PartType.Egg, BasePart.PartTier.Legendary))
+								if (ContraptionProto.HasPart(PartIds.Egg, BasePart.PartTier.Legendary))
 								{
 									ContraptionProto.ApplySuperGlue(Glue.Type.Alien);
 								}
@@ -345,11 +345,11 @@ namespace RiseAndSwine.Levels
 				{
 					if (levelManager.EggRequired && !levelManager.PartsInGoal.Contains(BasePart.PartType.Egg))
 					{
-						ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(BasePart.PartType.Egg));
+						ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(PartIds.Egg));
 					}
 					if (levelManager.PumpkinRequired && !levelManager.PartsInGoal.Contains(BasePart.PartType.Pumpkin))
 					{
-						ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(BasePart.PartType.Pumpkin));
+						ContraptionRunning.SetCameraTarget(ContraptionRunning.FindPart(PartIds.Pumpkin));
 					}
 				}
 			}

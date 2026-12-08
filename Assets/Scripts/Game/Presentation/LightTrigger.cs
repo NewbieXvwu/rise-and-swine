@@ -56,9 +56,9 @@ namespace RiseAndSwine.Presentation
 				Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 				Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 				Vector3 from = a - b;
-				float num = Vector3.Angle(from, m_lightSource.transform.up);
-				float num2 = Vector3.Distance(a, b);
-				if (num2 <= m_lightSource.BaseLightSize + m_lightSource.BorderWidth || num < beamAngle * 0.5f)
+				float angle = Vector3.Angle(from, m_lightSource.transform.up);
+				float distance = Vector3.Distance(a, b);
+				if (distance <= m_lightSource.BaseLightSize + m_lightSource.BorderWidth || angle < beamAngle * 0.5f)
 				{
 					MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 				}

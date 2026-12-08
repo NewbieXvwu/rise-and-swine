@@ -67,12 +67,12 @@ namespace RiseAndSwine.Parts
 				{
 					boxCollider = (GetComponent<Collider>() as BoxCollider);
 				}
-				float num = Vector3.Angle(value - transform.position, Vector3.up);
+				float tiltAngle = Vector3.Angle(value - transform.position, Vector3.up);
 				if (value.x > transform.position.x)
 				{
-					num = -num;
+					tiltAngle = -tiltAngle;
 				}
-				transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, num));
+				transform.rotation = Quaternion.Euler(new Vector3(0f, 0f, tiltAngle));
 				float magnitude = (value - transform.position).magnitude;
 				boxCollider.size = new Vector3(boxCollider.size.x, magnitude);
 				boxCollider.center = transform.InverseTransformPoint((value - transform.position).normalized * magnitude / 2f + transform.position);
@@ -220,9 +220,9 @@ namespace RiseAndSwine.Parts
 		private Vector3 CalculateForce(Vector3 position)
 		{
 			Vector3 vector = NormalizePosition(position);
-			float num = verticalRamp.Evaluate(vector.y);
-			float num2 = horizontalRamp.Evaluate(vector.x);
-			return fanUp * (num * num2) * force;
+			float verticalRampValue = verticalRamp.Evaluate(vector.y);
+			float horizontalRampValue = horizontalRamp.Evaluate(vector.x);
+			return fanUp * (verticalRampValue * horizontalRampValue) * force;
 		}
 
 		private Vector3 NormalizePosition(Vector3 position)
@@ -345,11 +345,11 @@ namespace RiseAndSwine.Parts
 			if (counter < startTime)
 			{
 				counter += Time.deltaTime;
-				float num = counter / startTime;
-				force = targetForce * Mathf.Clamp01(spinupRamp.Evaluate(num));
+				float spinProgress = counter / startTime;
+				force = targetForce * Mathf.Clamp01(spinupRamp.Evaluate(spinProgress));
 				if (loopingSound != null)
 				{
-					loopingSound.GetComponent<AudioSource>().volume = num;
+					loopingSound.GetComponent<AudioSource>().volume = spinProgress;
 				}
 			}
 			else
@@ -364,9 +364,9 @@ namespace RiseAndSwine.Parts
 		{
 			if (angleLeft > 0f && !running)
 			{
-				float num = spinDown.Evaluate(counter);
-				fanSprite.transform.Rotate(new Vector3(0f, 1f) * num);
-				angleLeft -= num;
+				float rotationStep = spinDown.Evaluate(counter);
+				fanSprite.transform.Rotate(new Vector3(0f, 1f) * rotationStep);
+				angleLeft -= rotationStep;
 				if (angleLeft < 3f || counter > 2f)
 				{
 					if (Mathf.Abs(fanSprite.transform.localRotation.eulerAngles.y - 180f) < 90f)

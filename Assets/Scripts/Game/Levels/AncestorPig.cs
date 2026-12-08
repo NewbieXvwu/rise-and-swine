@@ -157,9 +157,9 @@ namespace RiseAndSwine.Levels
 							foreach (Vector3 a in m_collisionPoints)
 							{
 								Vector3 from = a - b;
-								float num = Vector3.Angle(from, lightSource.transform.up);
-								float num2 = Vector3.Distance(a, b);
-								if (num2 <= lightSource.BaseLightSize + lightSource.BorderWidth || num < beamAngle * 0.5f)
+								float pointAngle = Vector3.Angle(from, lightSource.transform.up);
+								float pointDistance = Vector3.Distance(a, b);
+								if (pointDistance <= lightSource.BaseLightSize + lightSource.BorderWidth || pointAngle < beamAngle * 0.5f)
 								{
 									Disappear();
 								}
@@ -169,9 +169,9 @@ namespace RiseAndSwine.Levels
 						{
 							Vector3 a2 = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 							Vector3 from2 = a2 - b;
-							float num = Vector3.Angle(from2, lightSource.transform.up);
-							float num2 = Vector3.Distance(a2, b);
-							if (num2 <= lightSource.BaseLightSize + lightSource.BorderWidth || num < beamAngle * 0.5f)
+							float pigAngle = Vector3.Angle(from2, lightSource.transform.up);
+							float pigDistance = Vector3.Distance(a2, b);
+							if (pigDistance <= lightSource.BaseLightSize + lightSource.BorderWidth || pigAngle < beamAngle * 0.5f)
 							{
 								Disappear();
 							}

@@ -106,7 +106,7 @@ namespace RiseAndSwine.Parts
 
 		public override void Initialize()
 		{
-			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+			contraption.ChangeOneShotPartAmount(Id, EffectDirection(), 1);
 		}
 
 		public void Update()
@@ -238,7 +238,7 @@ namespace RiseAndSwine.Parts
 			m_particlesIgnitionInstance.Play();
 			m_timeBoostStarted = Time.time;
 			m_boostUsed = true;
-			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+			contraption.ChangeOneShotPartAmount(Id, EffectDirection(), -1);
 			if (m_loopAudio != null)
 			{
 				float audioLength;
