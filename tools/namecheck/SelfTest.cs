@@ -392,7 +392,7 @@ internal static class SelfTest
 				"read a field the level data sets in a base class method called through base.X()",
 				() =>
 				{
-					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
+					Replace(wpfBehaviour, "public class WPFMonoBehaviour : MonoBehaviour\n{\n", "public class WPFMonoBehaviour : MonoBehaviour\n{\n\tprotected virtual void ProbeBase()\n\t{\n\t\t_ = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>().GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprotected override void ProbeBase()\n\t{\n\t\tbase.ProbeBase();\n\t}\n\n\tprivate void Awake()\n\t{\n\t\tProbeBase();\n");
 				},
 				Restorer(wpfBehaviour, levelManager),
@@ -407,7 +407,7 @@ internal static class SelfTest
 				() =>
 				{
 					Replace(basePartSource, "\tpublic virtual void Awake()\n", "\tpublic virtual void ProbeRead()\n\t{\n\t}\n\n\tpublic virtual void Awake()\n");
-					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = WPFMonoBehaviour.levelManager.GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
+					Replace(fanPropeller, "\tpublic override void Awake()\n", "\tpublic override void ProbeRead()\n\t{\n\t\t_ = UnityEngine.Object.FindAnyObjectByType<RiseAndSwine.Levels.LevelManager>().GetComponent<TimeChallenge>().TargetTime;\n\t}\n\n\tpublic override void Awake()\n");
 					Replace(levelManager, "\tprivate void Awake()\n\t{\n", "\tprivate void Awake()\n\t{\n\t\tGetComponent<BasePart>().ProbeRead();\n");
 				},
 				Restorer(basePartSource, fanPropeller, levelManager),

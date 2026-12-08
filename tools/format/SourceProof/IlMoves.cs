@@ -36,7 +36,11 @@ namespace SourceProof;
 // new member the base already has or an old one the head still has.
 internal static class IlMoves
 {
-	public sealed record Move(string Assembly, string Old, string New)
+	// Access, when given, is the moved member's accessibility in the head
+	// (H3g-2: a protected static cache becomes private, or internal where
+	// other types read it); the base's member takes it in memory, and the
+	// change is printed for the reviewer.
+	public sealed record Move(string Assembly, string Old, string New, string? Access = null)
 	{
 		public char Kind => Old[0];
 
@@ -91,6 +95,8 @@ internal static class IlMoves
 
 		public List<string> NewTypeDeclarations { get; } = new();
 
+		public List<string> AccessChanges { get; } = new();
+
 		public int Applied { get; set; }
 	}
 
@@ -138,6 +144,8 @@ internal static class IlMoves
 			return $"a moved method keeps its parameters: {move}";
 		if (move.Old == move.New)
 			return $"the member does not move: {move}";
+		if (move.Access != null && !s_access.ContainsKey(move.Access))
+			return $"access must be one of {string.Join(", ", s_access.Keys)}: {move}";
 		return null;
 	}
 
@@ -298,10 +306,52 @@ internal static class IlMoves
 					}
 					break;
 			}
+			if (move.Access != null)
+			{
+				var before = SetAccess(member, accessors, move.Access);
+				plan.AccessChanges.Add($"{move.New} {before} → {move.Access}");
+			}
 			plan.Applied++;
 		}
 		foreach (var target in targets)
 			OrderFields(target, plan, moved);
+	}
+
+	private static readonly Dictionary<string, (FieldAttributes Field, MethodAttributes Method)> s_access = new(StringComparer.Ordinal)
+	{
+		["private"] = (FieldAttributes.Private, MethodAttributes.Private),
+		["private protected"] = (FieldAttributes.FamANDAssem, MethodAttributes.FamANDAssem),
+		["internal"] = (FieldAttributes.Assembly, MethodAttributes.Assembly),
+		["protected"] = (FieldAttributes.Family, MethodAttributes.Family),
+		["protected internal"] = (FieldAttributes.FamORAssem, MethodAttributes.FamORAssem),
+		["public"] = (FieldAttributes.Public, MethodAttributes.Public),
+	};
+
+	// The head's accessibility on the moved member (a property's or event's
+	// accessors, not its backing field).
+	private static string? SetAccess(IMemberDefinition member, List<MethodDefinition> accessors, string access)
+	{
+		var (field, method) = s_access[access];
+		string? before = null;
+		switch (member)
+		{
+			case FieldDefinition f:
+				before = (f.Attributes & FieldAttributes.FieldAccessMask).ToString();
+				f.Attributes = (f.Attributes & ~FieldAttributes.FieldAccessMask) | field;
+				break;
+			case MethodDefinition m:
+				before = (m.Attributes & MethodAttributes.MemberAccessMask).ToString();
+				m.Attributes = (m.Attributes & ~MethodAttributes.MemberAccessMask) | method;
+				break;
+			default:
+				foreach (var accessor in accessors)
+				{
+					before ??= (accessor.Attributes & MethodAttributes.MemberAccessMask).ToString();
+					accessor.Attributes = (accessor.Attributes & ~MethodAttributes.MemberAccessMask) | method;
+				}
+				break;
+		}
+		return before;
 	}
 
 	private static bool HasInitializer(TypeDefinition type) => type.Methods.Any(m => m.IsConstructor && m.IsStatic);

@@ -51,7 +51,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 - **大类先按 `partial` 拆文件，再看要不要真的拆出类型。** 主文件（与类同名、`.meta` 不动的 `Contraption.cs`）保留类的声明和全部会产生字段的成员：字段、自动属性（编译器生成的后备字段跟着属性走）、字段式事件，按原顺序不动；嵌套类型也留在主文件（Unity 的 MonoScript 表按文件记录类型，嵌套类型也在其中，挪动会同时改掉旧文件和新文件的行）。只有方法、有方法体的属性和索引器、有访问器的事件移到同目录的 `Contraption.Grid.cs` 这类文件。编译结果只差这些成员在元数据里的顺序，用 IL 证明。仓库里已有先例：`Modding/AnimationPlayback.cs` + `AnimationPlayback.Playables.cs`。
 - **拆出新类型只做纯 C# 类，不新增 MonoBehaviour**，由原组件持有、在原来调用的位置调用。辅助类只能接管原本就不序列化的私有状态，不能是 `[Serializable]`；读全局状态时每次都经访问器读，不缓存结果；不订阅事件（订阅留在原组件原来的位置）。这类切片证明不了 IL 相同，以严格回放逐位相同为准。
 - **`Singleton<T>` 机制不变，只改写法**：`Singleton<GameManager>.Instance` 改写成 `GameManager.Instance`。C# 允许经派生类名访问基类的静态成员，编译器发出的仍是 `Singleton<GameManager>::get_Instance()`，IL 逐字节相同。改写只在两个条件都成立时做：类型实参是具体的命名类型（类型参数写成 `T.Instance` 是 CS0704），而且 `T.Instance` 在该处绑定到的正是 `Singleton<T>.Instance` 这个成员。`CoroutineRunner` 用 `new static` 遮住了 `Instance`，`CoroutineRunner.Instance` 调的是它自己的属性，所以 `Singleton<CoroutineRunner>.Instance` 的写法（今天没有）一律不改写；它的调用点本来就写成 `CoroutineRunner.Instance`。改写工具逐处做绑定检查，不满足就保留原写法。
-- **WPF 的静态访问器搬出基类**：六个场景对象的访问器搬进 `RiseAndSwine.Core` 的静态类 `SceneObjects`（`SceneObjects.LevelManager`、`.IngameCamera`、`.HudCamera`、`.MainCamera`、`.EffectManager`、`.LevelSelector`），`gameData` 搬成 `GameData.Current`。方法体、缓存字段和"Unity null 就重新找"的语义原样搬。直接读缓存字段的两处（`CakeRaceMenu.cs:586`、`LootCrateSlot.cs:243`）改成读搬过去的字段（`SceneObjects` 里设为 `internal`），不改成读属性：属性在缓存为空时会去查找，改变对话框拿到相机的时刻。`PartSampleTestSupport` 按名字反射的 `s_gameData` 在同一提交里改成新类型和新字段名，找不到时照旧报错。`ScreenToZ0`、`ClipAgainstViewport` 跟着两个相机访问器走，`FindSceneObjectOfType`、`GetNumberOfHighestBit` 搬到用它们的地方或 `SceneObjects`。`WPFMonoBehaviour.ResetStatics` 删掉，`SceneObjects` 和 `GameData` 各有自己的重置方法，恰好清空搬过去的字段。`WPFMonoBehaviour` 只剩组件缓存（`CachedRigidbody` 等）和 `GetActiveComponents`/`GetComponentsOnlyInChildren`。按生命周期分两处，是因为 `gameData` 在进程里只有一个，而另外六个随场景换。
+- **WPF 的静态访问器搬出基类**：六个场景对象的访问器搬进 `RiseAndSwine.Core` 的静态类 `SceneObjects`（`SceneObjects.LevelManager`、`.IngameCamera`、`.HudCamera`、`.MainCamera`、`.EffectManager`、`.LevelSelector`），`gameData` 搬成 `GameData.Current`。方法体、缓存字段和"Unity null 就重新找"的语义原样搬。直接读缓存字段的两处（`CakeRaceMenu.cs:586`、`LootCrateSlot.cs:243`）改成读搬过去的字段（`SceneObjects` 里设为 `internal`），不改成读属性：属性在缓存为空时会去查找，改变对话框拿到相机的时刻。`PartSampleTestSupport` 按名字反射的 `s_gameData` 在同一提交里改成新类型和新字段名，找不到时照旧报错。`ScreenToZ0` 跟着两个相机访问器走，`FindSceneObjectOfType` 搬成 `SceneObjects.FindFirst`；`ClipAgainstViewport` 没有任何调用，直接删掉；`GetNumberOfHighestBit` 是不碰全局状态的纯位运算，留在原处（搬走会把它的 `magic-number` 债带进新文件）。`WPFMonoBehaviour.ResetStatics` 删掉，`SceneObjects` 和 `GameData` 各有自己的重置方法，恰好清空搬过去的字段。`WPFMonoBehaviour` 只剩组件缓存（`CachedRigidbody` 等）、`GetActiveComponents`/`GetComponentsOnlyInChildren` 和 `GetNumberOfHighestBit`，不再有静态状态。按生命周期分两处，是因为 `gameData` 在进程里只有一个，而另外六个随场景换。
 - **`EventManager` 不动。** 它已经是一处收拢的强类型机制，模组桥接由 [I4](2026-12-06-modding-public-api.md) 加在 `Send<T>` 里。H3g 只给拆类定规矩：`Send`、`Connect`、`Disconnect` 的调用不换位置、不换先后。
 - **`GameProgress` 归 [H3e](2026-12-05-save-dtos.md)。** 它的 141 个方法几乎全是存档键的读写，H3e 正在把键迁进目录；H3g 在 H3e 收尾前不碰它。
 
@@ -97,6 +97,20 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 6. 合并后，在后续提交里把改写提交的哈希写进 `.git-blame-ignore-revs`。
 7. 其他分支合入 `main` 时遇到冲突，分步合并：先合改写提交的父提交（照常解决普通冲突），再 `git merge -X ours <改写提交>`（冲突块留分支的写法，其余块取改写），然后对分支改过的文件重跑改写器，最后合入 `main` 的其余部分。不能在合入已有后续提交的 `main` 时整文件取分支版本，那会丢掉后续提交对这些文件的改动。改写器只改长写法，对已改写的树重跑不产生改动。分支增删了 C# 文件时，改写器找到的快照不列这些文件，会拒绝或跳过，改为按 `--singleton-spelling-report` 的清单手改（规则打开后 namecheck 会拒绝遗漏）。
 
+### H3g-2 运行手册
+
+工具已备好、尚未应用：`tools/format/MoveStatics` 按计划 `tools/format/moves/h3g-2-scene-objects.json` 搬静态成员、改写全部用法、拆重置方法、跟进按名字的反射、删掉没有调用的成员，写之前用改写后的源码重建全部编译并核对用法数；计划里的 `moves` 同时是 `compare_il.py --member-moves` 的映射。`--member-moves` 支持映射里的 `access`（被搬成员的新可访问性），`tools/format/dump_differences.py` 列出两份 IL 转储里所有不同的成员（`compare_il.py` 每个程序集只报第一处）。
+
+在 `main` `9a763303` 上的演练：搬 16 个成员（7 个属性、7 个缓存字段、`ScreenToZ0`、`FindSceneObjectOfType`），删 1 个（`ClipAgainstViewport`），改写 952 处用法（`levelManager` 417、`gameData` 334、`hudCamera` 96、`effectManager` 20、`ScreenToZ0` 13、`ingameCamera` 13、`mainCamera` 12、`levelSelector` 7、`FindSceneObjectOfType` 3，缓存字段 37，其中 `CakeRaceMenu.cs:586`、`LootCrateSlot.cs:243` 读的是 `SceneObjects.CachedHudCamera` 字段）和 2 处反射（`PartSampleTestSupport.cs:904,962` 改成 `typeof(GameData).GetField("s_current")`），改 159 个文件、新建 `SceneObjects.cs`。`WPFMonoBehaviour`、`SceneObjects`、`GameData` 都没有静态构造函数和静态字段初始化器，`--member-moves` 接受。`compile-check.py`：48 个程序集编译无错。`compare_il.py --player-dag 200000P --member-moves`：除 `Assembly-CSharp` 外 33 个程序集相同；`dump_differences.py` 在 `Assembly-CSharp` 里列出且只列出预期的差异——Editor 5 个（`SceneObjects.ResetStatics` 少了一条 `s_gameData` 的赋值、新的 `GameData.ResetStatics`、删掉的 `ClipAgainstViewport`、`PartSampleTestSupport` 的两处反射），两个 IL2CPP 配置各 3 个（不含只在测试里编译的 `PartSampleTestSupport`）。`tools/check.py` 只要求重写 `WPFMonoBehaviour.cs` 的风格基线（债减少：`decompiler-local` 8→2、`field-name` 11→4、`property-name` 7→0），新文件没有债；namecheck 自测在把两条 level-init 探针改成不经访问器（`FindAnyObjectByType<LevelManager>()`，已在本 PR 里改好，改写前后都成立）之后通过。按文件试合并，当时 16 个开着的 PR 会多出冲突，多数只有 1–2 个文件：I2-5f #415（8 个文件）、I2-5g #398（4）、按钮动作 #416、#414、#413、#389、#382、#370，H3e #405、#390、#385，I2-5d #384，H3 #411，H2 #397、#394、#324（`WPFMonoBehaviour.cs` 本身：它改 `ScreenToZ0` 的局部变量名，合并后计划里的 `locals` 要跟着核对）。
+
+执行步骤：
+1. 等相关 PR 合完，暂停其他源码工作；从最新 `main` 开 `refactor/scene-objects`，确认有该提交的编译输入快照。
+2. 不带 `--write` 跑 `MoveStatics`，核对：0 个问题，`note:` 列出的字符串（今天 0 条）逐条看过，`expected IL difference` 只有上面几类；带 `--write` 再跑一次，写出 `--proof-mapping`。
+3. 重写风格基线（`--write-style-baseline`），`tools/check.py` 通过；提交，这个提交只含这次移动和基线。
+4. `compare_il.py --player-dag 200000P --member-moves <映射> --base <父提交> --head <移动提交>`，再跑 `dump_differences.py`：列出的成员必须正好是第 2 步打印的预期差异，多一个就停下查。
+5. 本机检查（严格回放、PlayMode 冒烟，含 `PartSample` 测试）通过后合并；合并后把提交哈希写进 `.git-blame-ignore-revs`。
+6. 其他分支合入 `main` 时遇到冲突：冲突文件取分支自己的版本，再对这些文件跑一次 `MoveStatics`（旧成员已不存在时，改用 `--plan` 里的新名字手工替换剩下的旧用法，编译错误会指出每一处）。
+
 ### 不在范围内
 
 - `CommonAudio`：311 个音频字段的数据容器，大而平，没有逻辑可拆。
@@ -132,7 +146,7 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 
 - H3g-T：工具自测覆盖接受（只移方法和有方法体的属性、只换这些成员的顺序、编译器生成名字的编号变化、MonoScript 表多出"新文件 → 主文件顶层类型"的行）和拒绝（字段换序、移动字段、移动自动属性或字段式事件、移动嵌套类型、MonoScript 表已有行变化、主文件改名或换 `.meta`、方法体变化、跨目录、新文件声明了新类型、`--member-moves` 映射外的差异）；对同一提交，新模式与现有 `compare_il.py` 结果相同；棘轮在 `partial` 组内转移额度通过，组内总数增加时失败。
 - H3g-1：`compare_il.py`（Editor 和两个 IL2CPP 配置，照常规范化）相同；namecheck 的新规则对改写后的仓库为 0，对 `Singleton<GameManager>.Instance` 的破坏用例报错，对 `Singleton<CoroutineRunner>.Instance` 和泛型代码里的 `Singleton<T>.Instance` 不报错。
-- H3g-2：`--member-moves` 证明相同，两处直接读字段的调用点在证明里仍是读字段；`WPFMonoBehaviour` 不再有静态成员；静态状态检查通过，新类型的重置方法恰好覆盖搬过去的字段；`PartSample` 的 PlayMode 测试通过；仓库里没有旧成员名的字符串。
+- H3g-2：`--member-moves` 证明相同，两处直接读字段的调用点在证明里仍是读字段；`WPFMonoBehaviour` 不再有静态字段；静态状态检查通过，新类型的重置方法恰好覆盖搬过去的字段；`PartSample` 的 PlayMode 测试通过；仓库里没有旧成员名的字符串。
 - 每个 P 切片：`--partial-split` 证明相同；主文件保留全部字段、自动属性、字段式事件和嵌套类型且顺序不变，文件名和 `.meta` 不变；`LevelManager` 切片整关重烘焙逐字节不变；`tools/check.py` 通过；本机检查（严格回放、PlayMode 冒烟、NameGuards、SaveCompat）通过。
 - 每个 X 切片：IL 差异只在列出的类型；严格回放在 Editor 逐位相同；macOS 回放播放器的每个后端逐行与合并基点上同一后端的结果相同（`compare_macos_players.py` 需要能读入基点的证据目录做这项比较，随第一个 X 切片之前的工具 PR 加上）；回放覆盖不到的路径有对应的冒烟或测试。
 - H3g 完成：上表 H3g-1 到 H3g-6 合并；`Contraption.cs`、`LevelManager.cs`、`BasePart.cs` 的主文件只剩字段、自动属性、嵌套类型和生命周期方法；X 候选各有"已拆"或"不拆，理由"的结论，写回本篇。

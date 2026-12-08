@@ -107,7 +107,8 @@ internal static class IlLayout
 		var instructions = a.Count(l => l.StartsWith("      IL_", StringComparison.Ordinal));
 		var added = headState.MonoScript.Select(f => f.File).Except(baseState.MonoScript.Select(f => f.File)).Count();
 		var detail = plan == null ? "" : $", {plan.Applied} members moved"
-			+ (plan.NewTypes.Count == 0 ? "" : $", new types {string.Join(", ", plan.NewTypeDeclarations)}");
+			+ (plan.NewTypes.Count == 0 ? "" : $", new types {string.Join(", ", plan.NewTypeDeclarations)}")
+			+ (plan.AccessChanges.Count == 0 ? "" : $", accessibility changed as mapped: {string.Join(", ", plan.AccessChanges)}");
 		Console.WriteLine($"{name}: identical as a layout change ({methods} methods, {instructions} instructions, {a.Count} dump lines, "
 			+ $"members compared as sets, fields in order, {pairing.Base.Types.Count + pairing.Base.Methods.Count} generated names paired, "
 			+ $"{added} new source files{detail})");

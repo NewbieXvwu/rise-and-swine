@@ -1,0 +1,36 @@
+// H3g-2 (the H3g class-split note): the static accessors of WPFMonoBehaviour
+// move out of the base class. Input of tools/format/MoveStatics; its "moves"
+// are also the mapping of compare_il.py --member-moves.
+{
+  "newTypes": [
+    {
+      "name": "RiseAndSwine.Core.SceneObjects",
+      "file": "Assets/Scripts/Game/Core/SceneObjects.cs",
+      "summary": "The scene's well-known objects: each is looked up the first time it is asked for\nand again once the one found has been destroyed, so a reference never outlives its scene.",
+      "usings": [ "RiseAndSwine.Cameras", "RiseAndSwine.Levels", "RiseAndSwine.Menus", "RiseAndSwine.Presentation", "UnityEngine" ]
+    }
+  ],
+  "moves": [
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.ingameCamera", "new": "P:RiseAndSwine.Core.SceneObjects.IngameCamera" },
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.levelSelector", "new": "P:RiseAndSwine.Core.SceneObjects.LevelSelector" },
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.hudCamera", "new": "P:RiseAndSwine.Core.SceneObjects.HudCamera" },
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.mainCamera", "new": "P:RiseAndSwine.Core.SceneObjects.MainCamera" },
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.levelManager", "new": "P:RiseAndSwine.Core.SceneObjects.LevelManager" },
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.effectManager", "new": "P:RiseAndSwine.Core.SceneObjects.EffectManager" },
+    { "assembly": "Assembly-CSharp", "old": "P:RiseAndSwine.Core.WPFMonoBehaviour.gameData", "new": "P:RiseAndSwine.Core.GameData.Current" },
+    { "assembly": "Assembly-CSharp", "old": "M:RiseAndSwine.Core.WPFMonoBehaviour.ScreenToZ0(UnityEngine.Vector3)", "new": "M:RiseAndSwine.Core.SceneObjects.ScreenToZ0(UnityEngine.Vector3)",
+      "locals": { "mainCamera2": "camera", "result2": "point" } },
+    { "assembly": "Assembly-CSharp", "old": "M:RiseAndSwine.Core.WPFMonoBehaviour.FindSceneObjectOfType``1", "new": "M:RiseAndSwine.Core.SceneObjects.FindFirst``1" },
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_ingameCamera", "new": "F:RiseAndSwine.Core.SceneObjects.s_ingameCamera", "access": "private" },
+    // CakeRaceMenu and LootCrateSlot read this cache directly: reading the
+    // property instead would look the camera up when the cache is empty.
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_hudCamera", "new": "F:RiseAndSwine.Core.SceneObjects.CachedHudCamera", "access": "internal" },
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_mainCamera", "new": "F:RiseAndSwine.Core.SceneObjects.s_mainCamera", "access": "private" },
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_levelManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelManager", "access": "private" },
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_gameData", "new": "F:RiseAndSwine.Core.GameData.s_current", "access": "private" },
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_effectManager", "new": "F:RiseAndSwine.Core.SceneObjects.s_effectManager", "access": "private" },
+    { "assembly": "Assembly-CSharp", "old": "F:RiseAndSwine.Core.WPFMonoBehaviour.s_levelSelector", "new": "F:RiseAndSwine.Core.SceneObjects.s_levelSelector", "access": "private" }
+  ],
+  // No caller anywhere.
+  "delete": [ "M:RiseAndSwine.Core.WPFMonoBehaviour.ClipAgainstViewport(UnityEngine.Vector3,UnityEngine.Vector3)" ]
+}

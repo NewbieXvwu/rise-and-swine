@@ -21,6 +21,9 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
 | `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g). |
+| `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. Writes the `--member-moves` mapping. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
+| `moves/` | The H3g move plans, one per slice, kept as the input of each move commit. |
+| `dump_differences.py` | Lists every member whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences. |
 | `SplitPartial/` | H3g: moves named member declarations of a type, verbatim, into a new `partial` file of the same type, refusing anything that would change the compiled type. `--self-test` (CI runs it). See "Splitting a class into partial files". |
 
 The formatter settings live in `/.editorconfig`. Its sections with
@@ -901,3 +904,62 @@ that moved outside the mapping is a difference. A static member moved from or
 to a type with a static constructor (explicit, or static field initializers)
 is refused too: using the member could run that type's initializer before
 the move and another one, or none, after it.
+
+A move may also give the member another accessibility (`"access": "private"`,
+`internal`, `protected`, `public`, `protected internal`, `private protected`):
+the base's member takes it in memory, and the change is printed with the
+result. Without it, an accessibility that changed is a difference.
+
+## Moving static members (H3g-2)
+
+`MoveStatics` moves static members from one type to others of the same
+namespace and assembly, from a plan such as `moves/h3g-2-scene-objects.json`:
+
+```sh
+dotnet build tools/format/MoveStatics/MoveStatics.csproj -c Release
+python3 -I tools/format/first_party_files.py > /tmp/first-party.txt
+dotnet tools/format/MoveStatics/bin/Release/net8.0/MoveStatics.dll --root . \
+    --plan tools/format/moves/h3g-2-scene-objects.json --files-from /tmp/first-party.txt \
+    --proof-mapping /tmp/moves.json [--write]
+```
+
+The plan's `moves` are documentation IDs, old and new, with an optional
+`access` and `locals` (renames of the moved member's locals, which are not in
+the IL); `newTypes` are the static classes to create (file, summary, usings);
+`delete` lists members with no use left. The tool:
+
+- moves each declaration with its comments and attributes into the new type
+  (a new file with a `.meta` of its own, or before the closing brace of an
+  existing type), renamed and with its new accessibility; inside it, a static
+  member of the old type's base classes it called by simple name is
+  qualified (`UnityEngine.Object.FindObjectsByType`), and uses of the other
+  moved members are written by simple name;
+- writes every other use as `NewType.NewName`, by the symbol it binds to;
+  `nameof` of a moved member is refused, since its text would change;
+- moves each statement of the old type's `[RuntimeInitializeOnLoadMethod]`
+  methods that assigns a moved field into the new type's reset method (made
+  from the old one, with its comment and attribute), and deletes an old reset
+  left empty;
+- rewrites `typeof(Old).GetField("old", ...)` to the new type and name, and
+  the `"Old.old"` label beside it, and lists every other string that names a
+  moved member;
+- refuses an instance member, a field declared with others, a new type in
+  another namespace (the simple name would not be in scope at every use), a
+  member that does not exist, and the deletion of a member still in use;
+- before writing, builds every compilation again from the edited sources: no
+  errors, no old member left, and each new member exactly as many uses as the
+  old one had (less the ones inside deleted members).
+
+Prove the commit with the mapping it wrote, then list what differs:
+
+```sh
+python3 -I tools/format/compare_il.py --player-dag 200000P --member-moves /tmp/moves.json \
+    --base <parent> --head <move> --work /tmp/move-il
+python3 -I tools/format/dump_differences.py /tmp/move-il
+```
+
+`compare_il.py` stops at the first difference of each assembly; the list
+names every differing member in every configuration. Only the differences the
+tool printed as `expected IL difference` may appear: the reset method that
+lost the statements of the fields that went elsewhere, a new reset method, a
+deleted member, and a method whose reflection by name was rewritten.

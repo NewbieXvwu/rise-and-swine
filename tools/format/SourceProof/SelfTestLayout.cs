@@ -352,6 +352,11 @@ internal static partial class SelfTest
 				After(), baseClient, headClient, same: false, expected: "static constructor");
 			Check("a static member moved to a type with static field initializers", Before(), kept,
 				After(extra: "private static int s_ready = System.Environment.ProcessorCount;"), baseClient, headClient, same: false, expected: "static constructor");
+			// H3g-2: a protected static cache becomes private in its new type.
+			var protectedCache = Before().Replace("private static object s_levelManager;", "protected static object s_levelManager;");
+			Check("a moved field's accessibility changed as the mapping says", protectedCache, kept, After(), baseClient, headClient, same: true,
+				moves: mapping.Select(m => m.Old.StartsWith("F:", StringComparison.Ordinal) ? m with { Access = "private" } : m).ToList());
+			Check("a moved field's accessibility changed without the mapping saying so", protectedCache, kept, After(), baseClient, headClient, same: false);
 			Check("the new type's file declares another new type", Before(), kept, After() + "namespace Game.Core { public class Extra { } }\n",
 				baseClient, headClient, same: false,
 				headTable: MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects;Game.Core|Extra"));
