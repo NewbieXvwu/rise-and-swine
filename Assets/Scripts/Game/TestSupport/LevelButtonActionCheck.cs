@@ -60,11 +60,11 @@ namespace RiseAndSwine.TestSupport
 			{
 				bool isStarLevel = LevelInfo.IsStarLevel(selector.EpisodeIndex, index);
 				expected.SetMethod(selector, (!isStarLevel) ? nameof(LevelSelector.LoadLevel) : nameof(LevelSelector.LoadStarLevel), index.ToString());
-				if (index == 0 && GameProgress.GetInt(selector.OpeningCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+				if (index == 0 && !Played(selector.OpeningCutscene))
 				{
 					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
 				}
-				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && GameProgress.GetInt(selector.MidCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+				if (selector.MidCutscene != null && index == MidCutsceneLevel && LevelInfo.IsLevelUnlocked(selector.EpisodeIndex, index) && !Played(selector.MidCutscene))
 				{
 					expected.SetMethod(expected.TargetObject.GetComponent(expected.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
 				}
@@ -96,6 +96,12 @@ namespace RiseAndSwine.TestSupport
 			string passed = string.Join(", ", ArgumentsOf(action).Select(Text));
 			string wouldPass = string.Join(", ", expected.CreateParameterObjects().Select(Text));
 			return passed == wouldPass ? null : "the action passes (" + passed + "), SetMethod would pass (" + wouldPass + ")";
+		}
+
+		// Whether the player has watched the cutscene, as CreateButtons reads it.
+		private static bool Played(string cutscene)
+		{
+			return GameProgress.GetInt(ProgressKeys.CutscenePlayed(cutscene), 0, GameProgress.Location.Local, null) != 0;
 		}
 
 		// The arguments LevelSelectorAction.Invoke passes for its kind.
