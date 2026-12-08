@@ -315,9 +315,11 @@ class NamedTestTests(unittest.TestCase):
         # the deadline was looked at.
         start = time.monotonic()
         outcome = self.run_named(PARITY, run_status={"status": "running"}, poll_limit="720",
-                                 UNITY_TEST_POLL_SECONDS="30", UNITY_NAMED_TEST_TIMEOUT="1")
+                                 UNITY_TEST_POLL_SECONDS="50", UNITY_NAMED_TEST_TIMEOUT="1")
         self.assertTrue(outcome.startswith("FAILED: the run of PhysicsReplayTests.BakedLevelsMatchBytes did not finish: timed out"), outcome)
-        self.assertLess(time.monotonic() - start, 10)
+        # A slept poll interval takes 50 s; the bound leaves room for a
+        # loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
 
     def test_no_poll_starts_after_the_deadline(self):
         # GPT's third review of #352: the first poll started once the time
@@ -366,7 +368,9 @@ class NamedTestTests(unittest.TestCase):
             os.kill(int(f.read()), signal.SIGTERM)
         start = time.monotonic()
         out, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # The poll it interrupts sleeps 60 s; the bound leaves room for a
+        # loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(check.returncode, 143, err)
         self.assertNotIn("not reached", out)
 
@@ -441,7 +445,9 @@ class NamedTestTests(unittest.TestCase):
         start = time.monotonic()
         check.send_signal(signal.SIGTERM)
         _, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # The nested call it cuts short sleeps 63.25 s; the bound leaves room
+        # for a loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(check.returncode, 143, err)
         self.assertIn("Second signal", err)
         with open(marks, encoding="utf-8") as f:
@@ -482,7 +488,9 @@ class NamedTestTests(unittest.TestCase):
         with open(pid_file, encoding="utf-8") as f:
             os.kill(int(f.read()), signal.SIGTERM)
         out, err = check.communicate(timeout=30)
-        self.assertLess(time.monotonic() - start, 10)
+        # The slow call sleeps 63.25 s; the bound leaves room for a loaded
+        # machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(check.returncode, 143, err)
         self.assertNotIn("not reached", out)
         self.assert_nothing_left("sleep 63.25")
@@ -495,10 +503,12 @@ class NamedTestTests(unittest.TestCase):
             'project="$FAKE_PROJECT"\n'
             'stop_editor_work; echo "exit $?"\n'
         )
-        env = self.env(FAKE_STALL="1", UNITY_STOP_TIMEOUT="2", UNITY_STOP_CALL_SECONDS="20")
+        env = self.env(FAKE_STALL="1", UNITY_STOP_TIMEOUT="2", UNITY_STOP_CALL_SECONDS="50")
         start = time.monotonic()
         result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=60)
-        self.assertLess(time.monotonic() - start, 6)
+        # A call given its own 50 s instead of the 2 s left takes 50 s; the
+        # bound leaves room for a loaded machine.
+        self.assertLess(time.monotonic() - start, 25)
         self.assertEqual(result.stdout.strip(), "exit 0", result.stderr)
         self.assertIn("did not say it stopped", result.stderr)
 

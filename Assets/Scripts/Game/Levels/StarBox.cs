@@ -67,15 +67,15 @@ namespace RiseAndSwine.Levels
 			int sandboxStarCollectCount = GameProgress.GetSandboxStarCollectCount(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
 			if (sandboxStarCollectCount <= 1)
 			{
-				int num = Singleton<GameConfigurationManager>.Instance.GetValue<int>("star_box_snout_value", "amount");
-				if (num > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
+				int snoutReward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("star_box_snout_value", "amount");
+				if (snoutReward > 0 && !Singleton<BuildCustomizationLoader>.Instance.IsOdyssey)
 				{
 					GameProgress.AddSandboxStar(Singleton<GameManager>.Instance.CurrentSceneName, NameKey, true);
-					num = ((!Singleton<DoubleRewardManager>.Instance.HasDoubleReward) ? num : (num * 2));
-					GameProgress.AddSnoutCoins(num);
+					snoutReward = ((!Singleton<DoubleRewardManager>.Instance.HasDoubleReward) ? snoutReward : (snoutReward * 2));
+					GameProgress.AddSnoutCoins(snoutReward);
 					Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.StarBoxCollectedSandbox);
 					ShowXPParticles();
-					for (int i = 0; i < num; i++)
+					for (int i = 0; i < snoutReward; i++)
 					{
 						SnoutCoinSingle.Spawn(transform.position - Vector3.forward, 1f * (float)i);
 					}
