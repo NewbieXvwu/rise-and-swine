@@ -132,6 +132,9 @@
 
 		public static string EpisodeThreeStarred(string episode) => episode + "_3starred";
 
+		// A comic or cutscene the player has watched, by its scene name.
+		public static string CutscenePlayed(string cutscene) => cutscene + "_played";
+
 		public static string MinimumLockedLevel(int episode) => "MinimumLockedLevel" + episode;
 
 		public static string SandboxUnlocked(string sandboxIdentifier) => "sandbox_unlocked_" + sandboxIdentifier;
