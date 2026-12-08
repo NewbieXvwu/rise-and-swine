@@ -9,6 +9,8 @@ using UnityEngine.TestTools;
 // The test assembly cannot reference the predefined Assembly-CSharp, so the
 // real-flow driver lives in the editor-only CutoverScreenSmokeTestSupport
 // class and this test starts it and polls its result.
+[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class CutoverScreenSmokeTests
 {
 	private const string SupportTypeName = "RiseAndSwine.TestSupport.CutoverScreenSmokeTestSupport, Assembly-CSharp";

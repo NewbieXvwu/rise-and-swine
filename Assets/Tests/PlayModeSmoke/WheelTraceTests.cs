@@ -6,6 +6,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[PrebuildSetup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
+[PostBuildCleanup(typeof(RiseAndSwine.PlayModeSmokeTests.PlayModeSmokeAutomationSetup))]
 public sealed class WheelTraceTests
 {
 	private static readonly Type Support = Type.GetType("RiseAndSwine.TestSupport.WheelTraceTestSupport, Assembly-CSharp", throwOnError: true);

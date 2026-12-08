@@ -400,7 +400,7 @@ class WorktreeTests(unittest.TestCase):
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
         for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
-                     "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
             with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
                 f.write(name)
         save = os.path.join(scripts, "save-baseline")

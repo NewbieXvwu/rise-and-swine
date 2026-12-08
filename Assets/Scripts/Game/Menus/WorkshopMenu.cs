@@ -335,7 +335,7 @@ namespace RiseAndSwine.Menus
 		{
 			if (machineArrow != null)
 			{
-				float stutteringTargetAngle = machineArrowTargetAngle + 360f + (Mathf.Sin(Time.time * machineArrowStutterStrength) + Mathf.Sin(Time.time * 2f * machineArrowStutterStrength) * machineArrowStutterStrength * 0.4f);
+				float stutteringTargetAngle = machineArrowTargetAngle + 360f + (FloatMath.Sin(Time.time * machineArrowStutterStrength) + FloatMath.Sin(Time.time * 2f * machineArrowStutterStrength) * machineArrowStutterStrength * 0.4f);
 				Vector3 targetEulerAngles = Vector3.forward * Mathf.Clamp(stutteringTargetAngle, 1f, 359f);
 				arrowAngleFade += GameTime.DeltaTime;
 				machineArrow.localEulerAngles = Vector3.Lerp(Vector3.forward * machineArrowFromAngle, targetEulerAngles, arrowAngleFade);
@@ -981,6 +981,13 @@ namespace RiseAndSwine.Menus
 		public static string CRAFT_PRICE_CONFIG_KEY = "part_crafting_prices";
 
 		public static string SALVAGE_PRICE_CONFIG_KEY = "part_salvage_rewards";
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			WorkshopMenu.isDestroyed = true;
+		}
 
 		public static bool isDestroyed = true;
 

@@ -5,6 +5,7 @@ using RiseAndSwine.Audio;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
@@ -345,12 +346,12 @@ namespace RiseAndSwine.Parts
 				return;
 			}
 			FollowPartDragging();
-			m_funLevel *= Mathf.Pow(0.997f, Time.deltaTime / 0.0166666675f);
-			m_fearLevel *= Mathf.Pow(0.999f, Time.deltaTime / 0.0166666675f);
+			m_funLevel *= FloatMath.Pow(0.997f, Time.deltaTime / 0.0166666675f);
+			m_fearLevel *= FloatMath.Pow(0.999f, Time.deltaTime / 0.0166666675f);
 			if (m_partRemoved)
 			{
 				m_partRemoved = false;
-				GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_removedPartType);
+				GameData.PartReaction partReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_removedPartId);
 				if (partReaction != null)
 				{
 					m_funLevel -= partReaction.fun;
@@ -365,7 +366,7 @@ namespace RiseAndSwine.Parts
 				if (m_partPlaced)
 				{
 					m_partPlaced = false;
-					GameData.PartReaction placedPartReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_placedPartType);
+					GameData.PartReaction placedPartReaction = WPFMonoBehaviour.gameData.GetPartReaction(m_placedPartId);
 					if (placedPartReaction != null)
 					{
 						m_funLevel += placedPartReaction.fun;
@@ -453,7 +454,7 @@ namespace RiseAndSwine.Parts
 					{
 						randomDirection = UnityEngine.Random.insideUnitCircle;
 					}
-					m_lookTargetDirection = Mathf.Pow(randomDirection.magnitude, 0.2f) * randomDirection.normalized;
+					m_lookTargetDirection = FloatMath.Pow(randomDirection.magnitude, 0.2f) * randomDirection.normalized;
 				}
 				Vector2 lookDelta = m_lookTargetDirection - m_lookDirection;
 				m_lookDirection += 2f * Time.deltaTime * lookDelta;
@@ -491,13 +492,13 @@ namespace RiseAndSwine.Parts
 			m_partPlacementTime = Time.time;
 			m_partPlacementPosition = data.position;
 			m_partPlaced = true;
-			m_placedPartType = data.partType;
+			m_placedPartId = data.partId;
 		}
 
 		private void ReceivePartRemovedEvent(PartRemovedEvent data)
 		{
 			m_partRemoved = true;
-			m_removedPartType = data.partType;
+			m_removedPartId = data.partId;
 		}
 
 		private void ReceiveObjectiveAchieved(ObjectiveAchieved data)
@@ -738,11 +739,11 @@ namespace RiseAndSwine.Parts
 
 		private bool m_partPlaced;
 
-		private BasePart.PartType m_placedPartType;
+		private ResourceId m_placedPartId;
 
 		private bool m_partRemoved;
 
-		private BasePart.PartType m_removedPartType;
+		private ResourceId m_removedPartId;
 
 		private float m_funLevel;
 

@@ -104,6 +104,8 @@ namespace RiseAndSwine.Core
 			public Func<int> selected;
 
 			public Action<int> select;
+
+			public Func<bool> Enabled;
 		}
 
 		private sealed class Item
@@ -157,14 +159,15 @@ namespace RiseAndSwine.Core
 			return item;
 		}
 
-		private static CheatsUtility.Item Danger(CheatsUtility.Item item, string en, string zh, Action action)
+		private static CheatsUtility.Item Danger(CheatsUtility.Item item, string en, string zh, Action action, Func<bool> enabled = null)
 		{
 			item.controls.Add(new CheatsUtility.Control
 			{
 				en = en,
 				zh = zh,
 				action = action,
-				danger = true
+				danger = true,
+				Enabled = enabled
 			});
 			return item;
 		}
@@ -634,10 +637,14 @@ namespace RiseAndSwine.Core
 					Singleton<DailyChallenge>.Instance.ForceNewChallenge();
 				}
 			});
-			CheatsUtility.Danger(Add("danger", "Clear PlayerPrefs", "清空 PlayerPrefs", "Deletes everything stored in PlayerPrefs, including settings", "删除 PlayerPrefs 里的全部内容，包括设置"), "Clear", "清空", delegate ()
+			CheatsUtility.Danger(Add("danger", "Clear PlayerPrefs", "清空 PlayerPrefs", "Deletes everything stored in PlayerPrefs, including settings (Vanilla sessions only)", "删除 PlayerPrefs 里的全部内容，包括设置（仅限原版会话）"), "Clear", "清空", delegate ()
 			{
+				if (!InstallId.CanClearPlayerPrefs)
+				{
+					return;
+				}
 				PlayerPrefs.DeleteAll();
-			});
+			}, () => InstallId.CanClearPlayerPrefs);
 			CheatsUtility.Danger(Add("danger", "Throw an exception", "抛出异常", "Throws a NullReferenceException, to test error reporting", "抛出 NullReferenceException，用来测试错误上报"), "Throw", "抛出", delegate ()
 			{
 				string nullText = null;
@@ -1139,11 +1146,16 @@ namespace RiseAndSwine.Core
 				});
 				return segmented;
 			}
+			const float DisabledButtonOpacity = 0.45f;
 			string controlLabel = CheatsUtility.T(control.en, control.zh);
 			VisualElement controlButton = null;
 			bool armedForConfirmation = false;
 			controlButton = FlatButton(theme, controlLabel, (!control.danger) ? CheatsUtility.ButtonFace : CheatsUtility.DangerFace, delegate ()
 			{
+				if (control.Enabled != null && !control.Enabled())
+				{
+					return;
+				}
 				if (control.danger && !armedForConfirmation)
 				{
 					// First tap arms the button; a second tap within 3 s runs it.
@@ -1169,6 +1181,24 @@ namespace RiseAndSwine.Core
 			if (control.danger)
 			{
 				controlButton.Q<Label>("text").style.color = (Color)new Color32(byte.MaxValue, 180, 178, byte.MaxValue);
+			}
+			if (control.Enabled != null)
+			{
+				bool initialEnabled = control.Enabled();
+				controlButton.SetEnabled(initialEnabled);
+				controlButton.style.opacity = initialEnabled ? 1f : DisabledButtonOpacity;
+				item.refreshers.Add(delegate ()
+				{
+					bool isEnabled = control.Enabled();
+					controlButton.SetEnabled(isEnabled);
+					controlButton.style.opacity = isEnabled ? 1f : DisabledButtonOpacity;
+					if (!isEnabled && armedForConfirmation)
+					{
+						armedForConfirmation = false;
+						UiControls.SetPillText(controlButton, controlLabel);
+						controlButton.style.backgroundColor = CheatsUtility.DangerFace;
+					}
+				});
 			}
 			if (control.visible != null)
 			{

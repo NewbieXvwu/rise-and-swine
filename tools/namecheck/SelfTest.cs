@@ -44,8 +44,11 @@ internal static class SelfTest
 				s_shard = shard.Value;
 			}
 			BuildFixture(root, fixture);
-			WriteLevelInitReads(fixture);
-			var baseline = Program.CheckAll(fixture);
+			// The initializer reads depend on every level and loader prefab,
+			// which the fixture does not copy, so it keeps a snapshot of its
+			// own, written from its code; the real one is checked against the
+			// whole repository.
+			var baseline = Program.CheckAll(fixture, regenerateLevelInitReads: true);
 			if (baseline.Count > 0)
 			{
 				Console.Error.WriteLine("namecheck self-test: the unmodified fixture already fails:");
@@ -96,6 +99,64 @@ internal static class SelfTest
 				"mention Physics queries only in comments, strings and Physics2D",
 				() => File.WriteAllText(physicsProbe, "using UnityEngine;\npublic class SelfTestPhysicsProbe : MonoBehaviour\n{\n\t// Physics.Raycast(origin, direction) in a comment is not code.\n\tprivate string m_text = \"Physics.OverlapSphere(position, radius)\";\n\n\tprivate bool Probe()\n\t{\n\t\treturn Physics2D.Raycast(Vector2.zero, Vector2.up) && GamePhysics.CheckSphere(Vector3.zero, 1f, -1);\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(physicsProbe));
+
+			CheckStaticState(fixture, failures);
+
+			var mathProbe = Path.Combine(fixture, ProbeFolder, "SelfTestMathProbe.cs");
+			CheckClean(
+				fixture,
+				failures,
+				"use the exact Mathf functions, System.Math, FloatMath and nameof, and mention Mathf.Sin only in comments and strings",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing RiseAndSwine.Core;\nusing static RiseAndSwine.Core.FloatMath;\npublic class SelfTestMathProbe\n{\n\t// Mathf.Sin(angle) in a comment is not code.\n\tprivate string m_text = \"Mathf.Pow(x, 2f)\";\n\tprivate string m_name = nameof(Mathf.Sin) + nameof(System.MathF.Exp);\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float exponent = 1.5f;\n\t\treturn Mathf.Sqrt(x) + Mathf.Abs(x) + (float)System.Math.Sin(x) + FloatMath.Pow(x, exponent) + FloatMath.Pow(x, 3f) + Pow(x, 0.75f) + FloatMath.Pow(0.5f, x) + Mathf.Log(x, 2f);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe));
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions directly, as a method group and through using static",
+				() => File.WriteAllText(mathProbe, "using UnityEngine;\nusing static System.MathF;\npublic class SelfTestMathProbe\n{\n\tprivate float Probe(float x)\n\t{\n\t\tfloat a = Mathf.Sin(x) + UnityEngine.Mathf.Pow(x, 3f);\n\t\tfloat b = System.MathF.Exp(x);\n\t\tSystem.Func<float, float> c = Mathf.Atan;\n\t\treturn a + b + c(x) + Cos(x);\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:2: using static MathF makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:7: Mathf.Pow rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:8: MathF.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:9: Mathf.Atan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:10: MathF.Cos rounds differently");
+			Check(
+				fixture,
+				failures,
+				"call Mathf and MathF math functions through namespace and type aliases",
+				() => File.WriteAllText(mathProbe, "using UE = UnityEngine;\nusing Sys = System;\nusing M = UnityEngine.Mathf;\nnamespace SelfTest.Aliases\n{\n\tusing static UE.Mathf;\n\n\tpublic class SelfTestMathProbe\n\t{\n\t\tprivate float Probe(float x)\n\t\t{\n\t\t\treturn UE.Mathf.Sin(x) + Sys.MathF.Tan(x) + Exp(x) + M.Acos(x) + global::UnityEngine.Mathf.Log10(x);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:3: the alias M names Mathf",
+				"NameCheckProbes/SelfTestMathProbe.cs:6: using static Mathf makes its math functions callable by name",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Sin rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: MathF.Tan rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Exp rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Acos rounds differently",
+				"NameCheckProbes/SelfTestMathProbe.cs:12: Mathf.Log10 rounds differently");
+			// The lines report each exponent once, so the per-line sets cover
+			// const locals and fields, constant expressions, unary plus, a cast,
+			// a qualified constant, named arguments and FloatMath aliases.
+			Check(
+				fixture,
+				failures,
+				"call FloatMath.Pow with exponents IL2CPP simplified, however they are written",
+				() => File.WriteAllText(mathProbe, "using RiseAndSwine.Core;\nusing FM = RiseAndSwine.Core.FloatMath;\nusing static RiseAndSwine.Core.FloatMath;\npublic static class SelfTestHalf\n{\n\tpublic const float Half = 0.5f;\n}\npublic class SelfTestMathProbe\n{\n\tprivate const float Square = 2f;\n\n\tprivate float Probe(float x)\n\t{\n\t\tconst float half = 1f / 2f;\n\t\tfloat a = FloatMath.Pow(x, 0.5f) + FloatMath.Pow(x, half) + FloatMath.Pow(x, Square);\n\t\tfloat b = FM.Pow(x, 2f) + Pow(x, +1f) + FloatMath.Pow(p: 2f, f: x);\n\t\tfloat c = FloatMath.Pow(x, 1f / 2f) + FloatMath.Pow(x, SelfTestHalf.Half) + FloatMath.Pow(x, (int)2.5f);\n\t\treturn a + b + c;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(mathProbe),
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:15: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 2",
+				"NameCheckProbes/SelfTestMathProbe.cs:16: FloatMath.Pow with the constant exponent 1",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 0.5",
+				"NameCheckProbes/SelfTestMathProbe.cs:17: FloatMath.Pow with the constant exponent 2");
+			var floatMath = Script(fixture, "FloatMath.cs");
+			Check(
+				fixture,
+				failures,
+				"call Mathf.Sin from a second type in FloatMath.cs",
+				() => File.AppendAllText(floatMath, "\npublic class SelfTestSecondMath\n{\n\tprivate float Probe(float x) => UnityEngine.Mathf.Sin(x);\n}\n"),
+				Restorer(floatMath),
+				"FloatMath.cs:", "Mathf.Sin rounds differently");
 
 			var audioProbe = Path.Combine(fixture, ProbeFolder, "SelfTestAudioProbe.cs");
 			Check(
@@ -184,6 +245,83 @@ internal static class SelfTest
 				() => File.WriteAllText(audioProbe, "using UnityEngine;\npublic class SelfTestAudioProbe : MonoBehaviour\n{\n\tprivate ParticleSystem m_particles;\n\tprivate Animation m_animation;\n\tprivate void Probe()\n\t{\n\t\tm_particles.Play();\n\t\tm_animation.Play();\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(audioProbe),
 				"uses UnityEngine.Animation");
+
+			// While no declaration outside a body refers to the type, only the
+			// files that spell Animation are bound (LegacyAnimationChecks.
+			// FilesToBind): a use in a body is still found, and a field or a
+			// global alias of the type makes every file bound again, so a file
+			// that reaches the type only through them is found too.
+			var legacyAnimationUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationUser.cs");
+			Check(
+				fixture,
+				failures,
+				"use UnityEngine.Animation only in a method body",
+				() => File.WriteAllText(legacyAnimationProbe, "using UnityEngine;\npublic class SelfTestLegacyAnimationProbe : MonoBehaviour\n{\n\tprivate void Probe()\n\t{\n\t\tAnimation animation = null;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyAnimationProbe),
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:6: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"reach a UnityEngine.Animation field from a file that does not spell Animation",
+				() =>
+				{
+					File.WriteAllText(legacyAnimationProbe, "public class SelfTestLegacyAnimationProbe\n{\n\tpublic static UnityEngine.Animation Shared;\n}\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate void Probe()\n\t{\n\t\tvar shared = SelfTestLegacyAnimationProbe.Shared;\n\t}\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyAnimationProbe);
+					File.Delete(legacyAnimationUser);
+				},
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:3: uses UnityEngine.Animation 1 time(s)",
+				// `var` and Shared
+				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:5: uses UnityEngine.Animation 2 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias declared in another file",
+				() =>
+				{
+					File.WriteAllText(legacyAnimationProbe, "global using SelfTestAnimationAlias = UnityEngine.Animation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyAnimationUser, "public class SelfTestLegacyAnimationUser\n{\n\tprivate SelfTestAnimationAlias m_animation;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyAnimationProbe);
+					File.Delete(legacyAnimationUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyAnimationProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyAnimationUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			// A name spelled with an escape is still the name: neither file's
+			// text (names included) contains "Animation" or "\u".
+			var legacyClipProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipProbe.cs");
+			var legacyClipUser = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyClipUser.cs");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a global alias spelled with a \\U escape in another file",
+				() =>
+				{
+					File.WriteAllText(legacyClipProbe, "global using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\n", new UTF8Encoding(false));
+					File.WriteAllText(legacyClipUser, "public class SelfTestLegacyClipUser\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false));
+				},
+				() =>
+				{
+					File.Delete(legacyClipProbe);
+					File.Delete(legacyClipUser);
+				},
+				// the alias's target
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:1: uses UnityEngine.Animation 1 time(s)",
+				"NameCheckProbes/SelfTestLegacyClipUser.cs:3: uses UnityEngine.Animation 1 time(s)");
+			Check(
+				fixture,
+				failures,
+				"name UnityEngine.Animation through a file's own alias spelled with a \\U escape",
+				() => File.WriteAllText(legacyClipProbe, "using SelfTestLegacyClip = UnityEngine.\\U00000041nimation;\npublic class SelfTestLegacyClipProbe\n{\n\tprivate SelfTestLegacyClip m_clip;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(legacyClipProbe),
+				// the alias's target and the field
+				"NameCheckProbes/SelfTestLegacyClipProbe.cs:4: uses UnityEngine.Animation 2 time(s)");
 
 			var legacyTextProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyTextProbe.cs");
 			Check(
@@ -451,7 +589,9 @@ internal static class SelfTest
 				"alias a static field",
 				() => WriteAliasProbe("\t[LevelDataName(\"m_value\")]\n\tpublic static float Value;\n"),
 				() => File.Delete(aliasProbe),
-				"SelfTestAliasBase.Value has [LevelDataName] but is static");
+				"SelfTestAliasBase.Value has [LevelDataName] but is static",
+				// and, being mutable, has no reset (StaticStateChecks)
+				"SelfTestAliasBase.Value is mutable static state");
 
 			Check(
 				fixture,
@@ -758,12 +898,14 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"rename a MethodCaller method",
+				// A method only unmigrated buttons call (InGameFlightMenu is batch
+				// 5): a PressAction's call of a renamed method is another problem.
 				() => Replace(
-					Script(fixture, "Shop.cs"),
-					"public void ChangeShopPage(",
-					"public void ChangeShopPageRenamed("),
-				Restorer(Script(fixture, "Shop.cs")),
-				"MethodCaller calls Shop.ChangeShopPage, which does not exist");
+					Script(fixture, "InGameFlightMenu.cs"),
+					"public void CompleteLevelWithOneStar(",
+					"public void CompleteLevelWithOneStarRenamed("),
+				Restorer(Script(fixture, "InGameFlightMenu.cs")),
+				"MethodCaller calls InGameFlightMenu.CompleteLevelWithOneStar, which does not exist");
 
 			var uiEvent = Script(fixture, "UIEvent.cs");
 			var eventProperty = Script(fixture, "EventProperty.cs");
@@ -873,6 +1015,7 @@ internal static class SelfTest
 				"add a PlayerPrefs key through a const",
 				() => File.WriteAllText(prefsProbe, "using UnityEngine;\npublic class SelfTestPrefsProbe : MonoBehaviour\n{\n\tprivate const string Key = \"selftest_key\";\n\n\tprivate void Probe()\n\t{\n\t\tPlayerPrefs.SetString(Key, \"x\");\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:8: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs",
 				"playerprefs string \"selftest_key\" is new");
 
 			var saveProbe = Path.Combine(fixture, ProbeFolder, "SelfTestSaveProbe.cs");
@@ -882,7 +1025,82 @@ internal static class SelfTest
 				"read Application.persistentDataPath directly",
 				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\t// Application.persistentDataPath in a comment is not code.\n\tprivate string Probe()\n\t{\n\t\treturn UnityEngine.Application\n\t\t\t.persistentDataPath;\n\t}\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 8)");
+
+			Check(
+				fixture,
+				failures,
+				"read Application.persistentDataPath inside an #if branch",
+				() => File.WriteAllText(saveProbe, "using UnityEngine;\npublic class SelfTestSaveProbe : MonoBehaviour\n{\n\tprivate string Probe()\n\t{\n#if SELFTEST_STANDALONE\n\t\treturn Application.persistentDataPath;\n#else\n\t\treturn string.Empty;\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
 				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly; use WPFPrefs.PersistentDataPath, which keeps macOS saves in the bundle identifier folder (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"spoof WPFPrefs in another namespace to bypass persistentDataPath check",
+				() => File.WriteAllText(saveProbe, "namespace Fake.Saves { public class WPFPrefs { private string Probe() => UnityEngine.Application.persistentDataPath; } }\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"exempts the class WPFPrefs, which 2 namespaces declare",
+				// so no WPFPrefs is exempt
+				"WPFPrefs.cs: Application.persistentDataPath is used directly",
+				"NameCheckProbes/SelfTestSaveProbe.cs: Application.persistentDataPath is used directly");
+
+			var wpfPrefsFile = Script(fixture, "WPFPrefs.cs");
+			Check(
+				fixture,
+				failures,
+				"reject Application.persistentDataPath outside SaveRoot inside WPFPrefs",
+				() => Replace(wpfPrefsFile, "return SaveRoot;", "return Application.persistentDataPath;"),
+				Restorer(wpfPrefsFile),
+				"WPFPrefs.cs: Application.persistentDataPath is used directly in WPFPrefs outside SaveRoot; use WPFPrefs.SaveRoot or WPFPrefs.PersistentDataPath");
+
+			Check(
+				fixture,
+				failures,
+				"read WPFPrefs.SaveRoot directly outside WPFPrefs/ModLoaderBootstrap",
+				() => File.WriteAllText(saveProbe, "using RiseAndSwine.Saves;\nusing W = RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe()\n\t{\n\t\treturn WPFPrefs.SaveRoot + W.SaveRoot;\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 7)");
+
+			Check(
+				fixture,
+				failures,
+				"bring WPFPrefs.SaveRoot into scope with using static",
+				() => File.WriteAllText(saveProbe, "using static RiseAndSwine.Saves.WPFPrefs;\npublic class SelfTestSaveProbe\n{\n\tprivate string Probe() => SaveRoot;\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(saveProbe),
+				"NameCheckProbes/SelfTestSaveProbe.cs: using static RiseAndSwine.Saves.WPFPrefs brings SaveRoot into scope; use WPFPrefs.PersistentDataPath instead (line 1)",
+				"NameCheckProbes/SelfTestSaveProbe.cs: WPFPrefs.SaveRoot is used directly; use WPFPrefs.PersistentDataPath instead (line 4)");
+
+			Check(
+				fixture,
+				failures,
+				"call UnityEngine.PlayerPrefs through an alias inside an #if branch",
+				() => File.WriteAllText(prefsProbe, "using P = UnityEngine.PlayerPrefs;\npublic class SelfTestPrefsProbe\n{\n\tprivate void Probe()\n\t{\n#if SELFTEST_PLAYERPREFS\n\t\tP.DeleteAll();\n#endif\n\t}\n}\n", new UTF8Encoding(false)),
+				() => File.Delete(prefsProbe),
+				"NameCheckProbes/SelfTestPrefsProbe.cs:7: PlayerPrefs is used directly; use InstallId or guard CheatsUtility behind InstallId.CanClearPlayerPrefs");
+
+			var cheatsFile = Script(fixture, "CheatsUtility.cs");
+			Check(
+				fixture,
+				failures,
+				"remove InstallId.CanClearPlayerPrefs guard in CheatsUtility",
+				() => Replace(cheatsFile, "if (!InstallId.CanClearPlayerPrefs)", "if (false)"),
+				Restorer(cheatsFile),
+				"PlayerPrefs in CheatsUtility must be guarded by InstallId.CanClearPlayerPrefs");
+
+			var testAutomationProbe = Path.Combine(fixture, "Assets/Tests/SelfTestAutomationKeyProbe.cs");
+			Check(
+				fixture,
+				failures,
+				"duplicate ModLoader SessionState key literal inside test #if branch",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(testAutomationProbe)!);
+					File.WriteAllText(testAutomationProbe, "#if UNITY_EDITOR\npublic static class SelfTestAutomationKeyProbe\n{\n\tprivate const string Key = \"RiseAndSwine.ModLoader.\\u0041utomation\";\n}\n#endif\n", new UTF8Encoding(false));
+				},
+				() => File.Delete(testAutomationProbe),
+				"Assets/Tests/SelfTestAutomationKeyProbe.cs: SessionState key literal \"RiseAndSwine.ModLoader.Automation\" is duplicated; use ModEditorAutomationSession constants/helpers instead (line 4)");
 
 			// Player build defines: every #if branch is read, comments are not
 			// code, and defines the snapshot cannot hold are problems.
@@ -1289,7 +1507,7 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"nest a type that names BasePart.PartType in a boundary type",
-				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static BasePart.PartType s_type;\n\t}\n"),
+				() => Replace(partIds, "public static class PartIds\n{\n", "public static class PartIds\n{\n\tprivate static class Nested\n\t{\n\t\tprivate static readonly BasePart.PartType s_type;\n\t}\n"),
 				Restorer(partIds));
 
 			var lootCrateType = Script(fixture, "LootCrateType.cs");
@@ -1383,13 +1601,14 @@ internal static class SelfTest
 				() => File.WriteAllText(partTypeProbe, "public class SelfTestPartTypeProbe\n{\n\tpublic enum PartType { Pig }\n\tprivate PartType m_type = PartType.Pig;\n}\n", new UTF8Encoding(false)),
 				() => File.Delete(partTypeProbe));
 			var gameData = Script(fixture, "GameData.cs");
+			int gameDataUses = ListedPartTypeUses(fixture, gameData);
 			Check(
 				fixture,
 				failures,
 				"remove a use of BasePart.PartType without shrinking the list",
 				() => Replace(gameData, "public GameObject GetPart(BasePart.PartType type)", "public GameObject GetPart(int type)"),
 				Restorer(gameData),
-				"known-part-type-uses.txt: Assets/Scripts/", "GameData.cs 13 → 12; update the list");
+				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
 
@@ -1498,7 +1717,11 @@ internal static class SelfTest
 					Replace(Script(fixture, "CompactEpisodeTarget.cs"), "SettingsKeys.CurrentSandboxEpisodeIndex", "CompactEpisodeSelector.SandboxEpisodeKey");
 				},
 				Restorer(compactEpisodeSelector, Script(fixture, "CompactEpisodeTarget.cs")),
-				"usersettings string \"CurrentSandboxSelection\" is new");
+				"usersettings string \"CurrentSandboxSelection\" is new",
+				// a mutable static with no reset, and a static constructor in a type
+				// whose statics are reset (StaticStateChecks)
+				"CompactEpisodeSelector.SandboxEpisodeKey is mutable static state",
+				"CompactEpisodeSelector has a reset");
 
 			Check(
 				fixture,
@@ -2849,7 +3072,7 @@ internal static class SelfTest
 			restoreList();
 
 			File.Delete(Path.Combine(fixture, gameData));
-			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} 13 → 0; update the list");
+			Expect("delete a file the list names", Run(), $"{PartTypeUses.ListPath}: {gameData} {ListedPartTypeUses(fixture, gameData)} → 0; update the list");
 			RunGit(fixture, "checkout", "-q", "--", gameData);
 
 			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
@@ -2934,6 +3157,139 @@ internal static class SelfTest
 		}
 	}
 
+	// Static state must be reset when Play mode starts, or listed with a
+	// reason (StaticStateChecks); a reset must put back exactly what the type
+	// initializer set, and must not run any other initializer early.
+	private static void CheckStaticState(string fixture, List<string> failures)
+	{
+		var probe = Path.Combine(fixture, ProbeFolder, "SelfTestStaticProbe.cs");
+		var list = Path.Combine(fixture, StaticStateChecks.ListPath);
+		var restoreList = Restorer(list);
+		void Write(string code) => File.WriteAllText(probe, "using UnityEngine;\n" + code, new UTF8Encoding(false));
+		const string Reset = "\t[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]\n\tprivate static void ResetStatics()\n\t{\n";
+
+		Check(
+			fixture,
+			failures,
+			"declare mutable static state without a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n\tprivate static int s_count;\n\tpublic static event System.Action Changed;\n\tpublic static bool Ready { get; set; }\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestStaticProbe.s_count is mutable static state that survives Play mode",
+			"SelfTestStaticProbe.Changed is mutable static state that survives Play mode",
+			"SelfTestStaticProbe.Ready is mutable static state that survives Play mode");
+		CheckClean(
+			fixture,
+			failures,
+			"reset static state to what the type initializer set",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset
+				+ "\t\tSelfTestStaticProbe.s_count = 3;\n\t\ts_name = null;\n\t\ts_items.Clear();\n\t\ts_offset = default;\n\t\tChanged = null;\n\t\tReady = false;\n"
+				+ "\t\tUnityEngine.Application.quitting -= OnQuit;\n\t\tUnityEngine.Application.quitting += OnQuit;\n\t}\n\n"
+				+ "\tprivate static void OnQuit()\n\t{\n\t}\n\n"
+				+ "\tprivate static int s_count = 3;\n\tprivate static string s_name;\n\tprivate static Vector3 s_offset;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>();\n"
+				+ "\tprivate static readonly System.Func<int> s_factory = () => 4;\n"
+				+ "\tprivate static readonly Color s_color = new Color(1f, 0f, 0f, 1f);\n"
+				+ "\tpublic static event System.Action Changed;\n\tpublic static bool Ready { get; set; }\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => SelfTestStaticGeneric<T>.s_value = default);\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe));
+		Check(
+			fixture,
+			failures,
+			"reset static state to something the type initializer did not set",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 4;\n\t\ts_name = \"\";\n\t\ts_items.Clear();\n\t}\n\n"
+				+ "\tprivate static int s_count = 3;\n\tprivate static string s_name;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int> { 1 };\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => { s_flag = true; });\n\t}\n\n\tprivate static bool s_flag;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_count assigns 4, but the initializer is 3",
+			"the reset of SelfTestStaticProbe.s_name assigns \"\", but the member has no initializer",
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"the reset of SelfTestStaticGeneric<T>.s_flag assigns true, but the member has no initializer");
+		Check(
+			fixture,
+			failures,
+			"clear a pre-filled collection and run startup code in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_items.Clear();\n\t\tSystem.Console.WriteLine(\"started\");\n"
+				+ "\t\tif (s_count > 0)\n\t\t{\n\t\t\ts_count = 0;\n\t\t}\n\t\ts_count = 0;\n\t}\n\n"
+				+ "\tprivate static int s_count;\n"
+				+ "\tprivate static readonly System.Collections.Generic.List<int> s_items = new System.Collections.Generic.List<int>(new[] { 1 });\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n\t\tSystem.Console.WriteLine(\"initialized\");\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"the reset of SelfTestStaticProbe.s_items Clear() restores only a base class library collection the initializer creates empty",
+			"ResetStatics resets static state, so it may only put members back",
+			"System.Console.WriteLine(\"started\"); would change a startup",
+			"if (s_count > 0)",
+			// the write inside the condition is not a reset either
+			"the subsystem registration method ResetStatics writes SelfTestStaticProbe.s_count",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"subscribe and register through factory calls in a reset",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n"
+				+ "\t\tApplication.quitting -= CreateHandler();\n\t\tApplication.quitting += CreateHandler();\n\t}\n\n"
+				+ "\tpublic static System.Action CreateHandler()\n\t{\n\t\treturn () => { };\n\t}\n\n\tpublic static int s_count;\n}\n\n"
+				+ "public class SelfTestStaticGeneric<T>\n{\n\tstatic SelfTestStaticGeneric()\n\t{\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(() => s_value = default);\n"
+				+ "\t\tRiseAndSwine.Core.StaticState.ResetOnPlay(SelfTestStaticProbe.CreateHandler());\n\t}\n\n\tprivate static T s_value;\n}\n"),
+			() => File.Delete(probe),
+			"ResetStatics resets static state, so it may only put members back",
+			"Application.quitting -= CreateHandler(); would change a startup",
+			"Application.quitting += CreateHandler(); would change a startup",
+			"ResetStatics subscribes CreateHandler(), which is not a method, to Application.quitting",
+			"the static constructor of SelfTestStaticGeneric resets static state, so it may only register resets with StaticState.ResetOnPlay(() => ...)");
+		Check(
+			fixture,
+			failures,
+			"reset a type whose static initializer calls code",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n\t}\n\n\tprivate static int s_count;\n"
+				+ "\tprivate static readonly string s_path = System.IO.Path.GetTempPath();\n}\n\n"
+				+ "public class SelfTestStaticOuter\n{\n\tpublic class Inner\n\t{\n\t\tstatic Inner()\n\t\t{\n\t\t}\n\n\t\tpublic static int Count;\n\t}\n\n"
+				+ Reset + "\t\tInner.Count = 0;\n\t}\n}\n"),
+			() => File.Delete(probe),
+			"SelfTestStaticProbe has a reset",
+			"does more than build a value",
+			"SelfTestStaticOuter+Inner has SelfTestStaticOuter+Inner.Count reset",
+			"but it has a static constructor");
+		Check(
+			fixture,
+			failures,
+			"subscribe to an engine event on every Play mode entry",
+			() => Write("public class SelfTestStaticProbe\n{\n\t[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\n\tprivate static void Hook()\n\t{\n"
+				+ "\t\tApplication.quitting += () => { };\n\t\tApplication.quitting += OnQuit;\n\t\tApplication.quitting -= OnQuit;\n\t}\n\n"
+				+ "\tprivate static void OnQuit()\n\t{\n\t}\n}\n"),
+			() => File.Delete(probe),
+			"Hook subscribes a lambda to Application.quitting",
+			"Hook adds OnQuit to Application.quitting on every Play mode entry; remove it first");
+		Check(
+			fixture,
+			failures,
+			"write a reset member before the resets run",
+			() => Write("public class SelfTestStaticProbe\n{\n" + Reset + "\t\ts_count = 0;\n\t}\n\n"
+				+ "\t[UnityEditor.InitializeOnLoadMethod]\n\tprivate static void Load()\n\t{\n\t\ts_count = 2;\n\t}\n\n\tprivate static int s_count;\n}\n"),
+			() => File.Delete(probe),
+			"the Editor load hook Load writes SelfTestStaticProbe.s_count, which is reset when Play mode starts");
+		Check(
+			fixture,
+			failures,
+			"write a member the static state list calls const, and list a member that does not exist",
+			() =>
+			{
+				Write("public class SelfTestStaticProbe\n{\n\tpublic static void Set()\n\t{\n\t\ts_table = null;\n\t}\n\n\tprivate static int[] s_table = { 1 };\n}\n");
+				File.AppendAllText(list, "\n[" + ProbeFolder + "/SelfTestStaticProbe.cs]\nSelfTestStaticProbe.s_table\tconst\tA table.\nSelfTestStaticProbe.s_gone\tcache\tGone.\n");
+			},
+			() =>
+			{
+				File.Delete(probe);
+				restoreList();
+			},
+			"writes SelfTestStaticProbe.s_table, which " + StaticStateChecks.ListPath,
+			"declares no mutable static member SelfTestStaticProbe.s_gone");
+	}
+
 	private static string InNamespace(string ns, string code) => ns.Length == 0 ? code : $"namespace {ns}\n{{\n{code}}}\n";
 
 	private static void CheckClean(
@@ -2956,8 +3312,7 @@ internal static class SelfTest
 		mutate();
 		try
 		{
-			WriteLevelInitReads(fixture);
-			foreach (var problem in Program.CheckAll(fixture))
+			foreach (var problem in Program.CheckAll(fixture, regenerateLevelInitReads: true))
 			{
 				failures.Add($"{name}: unexpected problem: {problem}");
 			}
@@ -3008,11 +3363,7 @@ internal static class SelfTest
 		mutate();
 		try
 		{
-			if (!aboutInitReads)
-			{
-				WriteLevelInitReads(fixture);
-			}
-			var problems = Program.CheckAll(fixture);
+			var problems = Program.CheckAll(fixture, regenerateLevelInitReads: !aboutInitReads);
 			foreach (var expectedText in expected)
 			{
 				if (!problems.Any(p => p.Contains(expectedText, StringComparison.Ordinal)))
@@ -3540,6 +3891,22 @@ internal static class SelfTest
 	private const string ProbeFolder = "Assets/Scripts/NameCheckProbes";
 
 	/// <summary>The one game script with this file name, wherever its folder is.</summary>
+	// The allowance known-part-type-uses.txt gives a file, so the cases that
+	// shrink a file's uses follow the list as each I2 step shortens it.
+	private static int ListedPartTypeUses(string fixture, string file)
+	{
+		var relative = Path.GetRelativePath(fixture, Path.Combine(fixture, file)).Replace('\\', '/');
+		foreach (var line in File.ReadLines(Path.Combine(fixture, PartTypeUses.ListPath)))
+		{
+			var separator = line.LastIndexOf('|');
+			if (!line.StartsWith('#') && separator > 0 && line[..separator] == relative)
+			{
+				return int.Parse(line[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+			}
+		}
+		throw new InvalidOperationException($"self-test fixture: {PartTypeUses.ListPath} has no row for {relative}");
+	}
+
 	private static string Script(string fixture, string fileName)
 	{
 		var found = Directory.EnumerateFiles(Path.Combine(fixture, "Assets/Scripts"), fileName, SearchOption.AllDirectories).ToList();
@@ -3582,19 +3949,6 @@ internal static class SelfTest
 		"--- !u!4 &400\nTransform:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Children: []\n  m_Father: {fileID: 0}\n" +
 		"--- !u!114 &11400\nMonoBehaviour:\n  m_ObjectHideFlags: 0\n  m_GameObject: {fileID: 100}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n" +
 		$"  m_Script: {{fileID: 11500000, guid: {scriptGuid}, type: 3}}\n  m_Name: \n  m_EditorClassIdentifier: \n" + fields;
-
-	// The initializer reads depend on every level and loader prefab, which
-	// the fixture does not copy, so it keeps a snapshot of its own; the real
-	// one is checked against the whole repository.
-	private static void WriteLevelInitReads(string fixture)
-	{
-		var problems = new List<string>();
-		var config = Config.Load(fixture, problems);
-		var model = CodeModel.Load(fixture, problems);
-		var data = new ObjectDataCheck(fixture, model, config, problems);
-		data.Run();
-		LevelInitReads.Run(fixture, model, config, data, problems, updateSnapshots: true, report: null);
-	}
 
 	private static void BuildFixture(string root, string fixture)
 	{
@@ -3678,6 +4032,7 @@ internal static class SelfTest
 		}
 		CopyDirectory(Path.Combine(root, "tools/namecheck/expected"), Path.Combine(fixture, "tools/namecheck/expected"));
 		CopyFile(Path.Combine(root, PartTypeUses.ListPath), Path.Combine(fixture, PartTypeUses.ListPath));
+		CopyFile(Path.Combine(root, StaticStateChecks.ListPath), Path.Combine(fixture, StaticStateChecks.ListPath));
 		// A contraption blueprint (ContraptionBlueprints needs at least one).
 		CopyFile(Path.Combine(root, FixtureBlueprint), Path.Combine(fixture, FixtureBlueprint));
 		// The build scripts whose player defines are snapshotted.

@@ -32,11 +32,17 @@ Play 模式里游戏用代码建、并用 `HideFlags.DontSave` / `HideAndDontSav
 
 这三类对象不是变慢的主因。空工程里 300 个泄漏的 `PanelSettings`（各带过一个 `UIDocument`）对重载耗时没有可测的影响（10 次平均 1148 ms，之后 1102 ms）。修掉它们是为了不让 Editor 越用越占内存，并让上面的测试能抓到以后的同类泄漏。
 
+### Unity 7.0：字体资源要显式销毁
+
+7000.0.0a23 的金丝雀（定时运行 47716278739）里 `PlayModeObjectLeakTests` 失败，留下的正是 `RuntimeUi` 的 6 个 `FontAsset`（3 个字体各一个主资源、一个后备资源），`PanelSettings`、图集纹理和世界文字材质都卸掉了。7.0 进 Play 模式时照样做了代码重载（日志每次都有 `Reloading assemblies for play mode` 和 `Code Reload Profiling`），`s_chains`、`s_assets` 也已清空，可 `UnloadUnusedAssetsImmediate` 一个也没卸（`Unloading 0 unused Assets`）：重载之后还有东西引用这些字体资源。是谁没有查到；CoreCLR 的代码重载只换掉用户程序集的 AssemblyLoadContext，旧上下文要等 GC 才真正卸载，引擎程序集里 TextCore 的静态缓存也不再随重载清空，两者都可能。
+
+所以 Editor 里 `RuntimeUi` 用 `[InitializeOnLoadMethod]` 挂 `playModeStateChanged`，在 `EnteredEditMode` 时清空两个缓存并 `DestroyImmediate` 其中的字体资源。此时用它们绘制的面板已经随 Play 模式销毁，下一次 Play 会话会重新建。6.7 和 7.0 都走这条路，不按版本分支；只在 Editor 里编译，Player 不变。金丝雀 run 47793300926 上测试通过。
+
 ## Alternatives considered
 
 - **进 Play 模式时不重载域** — 重载次数会少一个数量级，Unity 6.7 对新工程默认就这么做。但游戏把状态放在静态字段里，第二次进 Play 模式会卡在开屏；这个决定和理由见 [Unity 6.7 下进入 Play 模式必须重载脚本域](2026-11-29-unity67-domain-reload.md)，这里不推翻。
 - **关掉搜索索引** — UUM-161715 正是"SearchDatabase 在域重载时泄漏"，而集成工程的索引文件有 74 MB。但空工程关掉索引后每次仍涨约 18 MB；没有在集成工程里单独测关索引的效果，所以不为它改工程设置。
-- **给文档宿主加一个组件，在 `OnDestroy` 里销毁 `PanelSettings` 和主题** — 释放时机确定，宿主一销毁就释放，不用等下一次卸载。但每个宿主多一个组件，`GetComponents` 的结果跟着变；字体和材质在静态缓存里，没有宿主可挂。只去掉 `DontUnloadUnusedAsset` 一处改动就覆盖三类对象，测试也证明它们都能卸掉。
+- **给文档宿主加一个组件，在 `OnDestroy` 里销毁 `PanelSettings` 和主题** — 释放时机确定，宿主一销毁就释放，不用等下一次卸载。但每个宿主多一个组件，`GetComponents` 的结果跟着变；字体和材质在静态缓存里，没有宿主可挂。只去掉 `DontUnloadUnusedAsset` 一处改动就在 6.7 上覆盖三类对象，测试也证明它们都能卸掉；7.0 上字体资源要另外在回到 Edit 模式时销毁（见上）。
 - **namecheck 规则禁止运行时代码用 `DontSave` / `HideAndDontSave`** — 能在编译前拦住。但 `Panel`、`Sprite`（反编译代码）和 `SpineCompactSkeleton` 的网格也用 `DontSave`，它们由自己的 `OnDestroy` / `DestroyMesh` 显式销毁，并不泄漏；规则得带例外清单，而只看标志也看不出有没有销毁。按行为检查的测试不需要例外。
 
 ## Consequences

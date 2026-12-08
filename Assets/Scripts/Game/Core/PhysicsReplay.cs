@@ -17,6 +17,7 @@ using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
 using RiseAndSwine.Modding;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Replay;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -57,6 +58,23 @@ namespace RiseAndSwine.Core
 		private const int UncappedFrameRate = 1000000;
 		// Real-time limit for an asset bundle to load before a replay gives up on it.
 		private const double BundleLoadTimeoutSeconds = 30;
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			attempt = null;
+			stepFailure = null;
+			stagingScene = default;
+			ProfilePath = null;
+			AttemptSeed = null;
+			Finished = false;
+			previousSilentMode = false;
+			Failure = null;
+#if UNITY_EDITOR
+			ReadsEpisodeAssets = false;
+#endif
+		}
+
 		private static Attempt attempt;
 		private static Exception stepFailure;
 		private static Scene stagingScene;
@@ -692,6 +710,7 @@ namespace RiseAndSwine.Core
 				steps = session.steps,
 				timestep = session.timestep,
 				seconds = session.totalSeconds,
+				ModSession = session.ModSession,
 				results = session.results,
 			};
 			if (session.writeReport)
@@ -761,6 +780,11 @@ namespace RiseAndSwine.Core
 			int samples = session.samples;
 			// Plans written before SampleSlots existed space the clocks by samples.
 			int sampleSlots = Math.Max(samples, session.SampleSlots);
+
+			ModSessionInfo modSession = ModLoaderRuntime.Session;
+			Require(!modSession.IsProfile && modSession.LoadedModIds.Count == 0,
+				$"PhysicsReplay requires an unmodded session (got {modSession.Kind}, {modSession.LoadedModIds.Count} mod(s)).");
+			session.ModSession = CaptureModSessionReport(modSession);
 
 			var priorLoop = PlayerLoop.GetCurrentPlayerLoop();
 			var replayLoop = PlayerLoop.GetCurrentPlayerLoop();
@@ -1906,6 +1930,7 @@ namespace RiseAndSwine.Core
 #endif
 			// The level source check's second data source.
 			public string SecondSource = string.Empty;
+			public ModSessionReport ModSession;
 		}
 
 
@@ -1918,7 +1943,31 @@ namespace RiseAndSwine.Core
 			public int steps;
 			public float timestep;
 			public double seconds;
+			public ModSessionReport ModSession;
 			public List<Result> results = new();
+		}
+
+		[Serializable]
+		private sealed class ModSessionReport
+		{
+			public string Kind;
+			public string ProfileName;
+			public string[] LoadedModIds;
+		}
+
+		private static ModSessionReport CaptureModSessionReport(ModSessionInfo session)
+		{
+			var loaded = new string[session.LoadedModIds.Count];
+			for (int i = 0; i < loaded.Length; i++)
+			{
+				loaded[i] = session.LoadedModIds[i];
+			}
+			return new ModSessionReport
+			{
+				Kind = session.Kind.ToString(),
+				ProfileName = session.ProfileName ?? string.Empty,
+				LoadedModIds = loaded,
+			};
 		}
 
 		[Serializable]

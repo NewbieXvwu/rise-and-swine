@@ -264,6 +264,59 @@ class EditorResetTests(unittest.TestCase):
         parent = subprocess.run(["ps", "-o", "ppid=", "-p", str(editors[0])], capture_output=True, text=True).stdout
         self.assertEqual(int(parent), 1)
 
+    def test_a_missing_editor_executable_starts_nothing_and_says_so(self):
+        # GPT's review of #352: the shell that launches the Editor swallowed
+        # the error, and the reset waited 15 minutes for an Editor that
+        # never started.
+        with open(os.path.join(self.project, "Temp", "UnityLockfile"), "w", encoding="utf-8"):
+            pass
+        missing = os.path.join(self.root, "no-such-editor")
+        env = dict(self.env, RS_UNITY_EDITOR=missing, RS_EDITOR_START_TIMEOUT="900")
+        start = time.monotonic()
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(editor_reset.start(self.project))
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertTrue(os.path.exists(os.path.join(self.project, "Temp", "UnityLockfile")), "it changed the project")
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("%s is no executable file" % missing, f.read())
+
+    def test_a_unity_app_bundle_is_started_by_its_executable(self):
+        # The path the Hub shows is the bundle, a folder.
+        bundle = os.path.join(self.root, "Unity.app")
+        os.makedirs(os.path.join(bundle, "Contents", "MacOS"))
+        shutil.copy(os.path.join(self.root, "bin", "fake-editor"), os.path.join(bundle, "Contents", "MacOS", "Unity"))
+        with mock.patch.dict(os.environ, dict(self.env, RS_UNITY_EDITOR=bundle + "/")):
+            self.assertEqual(editor_reset.editor_executable(self.project), os.path.join(bundle + "/", "Contents", "MacOS", "Unity"))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertTrue(editor_reset.start(self.project))
+        self.assertTrue(self.asked("fresh editor"))
+
+    def test_an_editor_that_exits_by_the_end_of_the_wait_is_not_a_start(self):
+        # Alive after the only slice, gone when the wait ends: the Editor is
+        # looked at once more before the start counts.
+        env = dict(self.env, RS_EDITOR_START_TIMEOUT="0.5", RS_EDITOR_START_SLICE="10")
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(editor_reset, "unity", side_effect=lambda *a, **k: (time.sleep(1), (1, "", ""))[1]), \
+                mock.patch.object(editor_reset, "running", side_effect=[True, False]) as running:
+            self.assertFalse(editor_reset.start(self.project))
+        self.assertEqual(running.call_count, 2)
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("exited before it was ready", f.read())
+
+    def test_an_editor_that_exits_at_once_ends_the_wait(self):
+        crashing = os.path.join(self.root, "bin", "crashing-editor")
+        with open(crashing, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\nexit 3\n")
+        os.chmod(crashing, 0o755)
+        env = dict(self.env, RS_UNITY_EDITOR=crashing, RS_EDITOR_START_TIMEOUT="900", RS_EDITOR_START_SLICE="1")
+        start = time.monotonic()
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(editor_reset.start(self.project))
+        # The stand-in `status --until-ready` gives up after 10 s.
+        self.assertLess(time.monotonic() - start, 30)
+        with open(self.env["RS_EDITOR_RESTART_LOG"], encoding="utf-8") as f:
+            self.assertIn("exited before it was ready", f.read())
+
     def test_alive_does_not_guess_when_ps_cannot_be_started(self):
         self.start_editor()
         empty = os.path.join(self.root, "no-ps")

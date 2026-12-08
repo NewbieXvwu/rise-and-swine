@@ -35,12 +35,12 @@ namespace RiseAndSwine.Ui
 		{
 			get
 			{
-				GuiManager instance = Singleton<GuiManager>.instance;
-				if (instance == null || instance.m_pointers == null || instance.m_pointers.Count == 0)
+				GuiManager guiManager = Singleton<GuiManager>.instance;
+				if (guiManager == null || guiManager.m_pointers == null || guiManager.m_pointers.Count == 0)
 				{
 					return null;
 				}
-				return instance.m_pointers[0].widget;
+				return guiManager.m_pointers[0].widget;
 			}
 		}
 
@@ -94,10 +94,10 @@ namespace RiseAndSwine.Ui
 			}
 			m_hudCamera = null;
 			m_hudCameraScene = GuiManager.s_sceneLoadCount;
-			GameObject gameObject = GameObject.FindGameObjectWithTag("HUDCamera");
-			if (gameObject)
+			GameObject cameraObject = GameObject.FindGameObjectWithTag("HUDCamera");
+			if (cameraObject)
 			{
-				m_hudCamera = gameObject.GetComponent<Camera>();
+				m_hudCamera = cameraObject.GetComponent<Camera>();
 			}
 			return m_hudCamera;
 		}
@@ -105,10 +105,10 @@ namespace RiseAndSwine.Ui
 		// Camera.main (cached by Unity) or, in scenes without one, the HUD camera.
 		public static Camera MainOrHudCamera()
 		{
-			Camera main = Camera.main;
-			if (main != null)
+			Camera mainCamera = Camera.main;
+			if (mainCamera != null)
 			{
-				return main;
+				return mainCamera;
 			}
 			return (!(Singleton<GuiManager>.instance != null)) ? null : Singleton<GuiManager>.instance.FindCamera();
 		}
@@ -116,10 +116,14 @@ namespace RiseAndSwine.Ui
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void RegisterSceneCounter()
 		{
-			UnityEngine.SceneManagement.SceneManager.sceneLoaded += delegate (UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
-			{
-				GuiManager.s_sceneLoadCount++;
-			};
+			// Without a domain reload the last Play session's subscription is still there.
+			UnityEngine.SceneManagement.SceneManager.sceneLoaded -= GuiManager.CountSceneLoad;
+			UnityEngine.SceneManagement.SceneManager.sceneLoaded += GuiManager.CountSceneLoad;
+		}
+
+		private static void CountSceneLoad(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+		{
+			GuiManager.s_sceneLoadCount++;
 		}
 
 		public void GrabPointer(object obj)
@@ -157,7 +161,7 @@ namespace RiseAndSwine.Ui
 			m_touchIds = new List<int>();
 			m_focusData = new List<FocusData>();
 			m_pointers = new List<Pointer>();
-			for (int i = 0; i < 4; i++)
+			for (int pointerIndex = 0; pointerIndex < 4; pointerIndex++)
 			{
 				m_touchIds.Add(-1);
 				m_focusData.Add(new FocusData());
@@ -207,12 +211,12 @@ namespace RiseAndSwine.Ui
 			Ray ray = camera.ScreenPointToRay(screenPosition);
 			RaycastHit raycastHit;
 #if UNITY_EDITOR
-			bool tracedHit = GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask);
+			bool didHit = GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask);
 			if (RaycastTraced != null)
 			{
-				RaycastTraced(ray, tracedHit, raycastHit);
+				RaycastTraced(ray, didHit, raycastHit);
 			}
-			if (tracedHit)
+			if (didHit)
 #else
 			if (GamePhysics.Raycast(ray, out raycastHit, 100f, guiLayerMask))
 #endif
@@ -234,14 +238,14 @@ namespace RiseAndSwine.Ui
 			FocusData focusData = m_focusData[0];
 			focusData.primary = true;
 			var mouse = Mouse.current;
-			var primary = mouse?.leftButton;
-			var secondary = mouse?.rightButton;
-			bool pressed = primary?.isPressed == true;
-			bool released = primary?.wasReleasedThisFrame == true;
-			PointerInput(0, true, primary?.wasPressedThisFrame == true, released, pressed, InputManager.MousePosition, 0, focusData, m_pointers[0]);
-			m_pointers[0].secondaryDown = secondary?.wasPressedThisFrame == true;
-			m_pointers[0].secondaryUp = secondary?.wasReleasedThisFrame == true;
-			m_pointers[0].secondaryDragging = secondary?.isPressed == true;
+			var primaryButton = mouse?.leftButton;
+			var secondaryButton = mouse?.rightButton;
+			bool pressed = primaryButton?.isPressed == true;
+			bool released = primaryButton?.wasReleasedThisFrame == true;
+			PointerInput(0, true, primaryButton?.wasPressedThisFrame == true, released, pressed, InputManager.MousePosition, 0, focusData, m_pointers[0]);
+			m_pointers[0].secondaryDown = secondaryButton?.wasPressedThisFrame == true;
+			m_pointers[0].secondaryUp = secondaryButton?.wasReleasedThisFrame == true;
+			m_pointers[0].secondaryDragging = secondaryButton?.isPressed == true;
 			if (pressed || released)
 			{
 				m_touchCount = 1;
@@ -255,45 +259,45 @@ namespace RiseAndSwine.Ui
 		private void TouchInput()
 		{
 			m_touchCount = 0;
-			for (int i = 0; i < m_touchIds.Count; i++)
+			for (int pointerIndex = 0; pointerIndex < m_touchIds.Count; pointerIndex++)
 			{
-				int num = FindTouch(i);
-				if (num != -1)
+				int touchIndex = FindTouch(pointerIndex);
+				if (touchIndex != -1)
 				{
-					Touch touch = Touch.activeTouches[num];
-					m_touchIds[i] = touch.touchId;
-					bool flag = touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled;
+					Touch touch = Touch.activeTouches[touchIndex];
+					m_touchIds[pointerIndex] = touch.touchId;
+					bool ended = touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled;
 					FocusData focusData = GetFocusData(touch.touchId);
-					if (i == 0)
+					if (pointerIndex == 0)
 					{
 						focusData.primary = true;
 					}
-					PointerInput(i, true, touch.phase == TouchPhase.Began, flag, !flag, touch.screenPosition, touch.touchId, focusData, m_pointers[i]);
+					PointerInput(pointerIndex, true, touch.phase == TouchPhase.Began, ended, !ended, touch.screenPosition, touch.touchId, focusData, m_pointers[pointerIndex]);
 					m_touchCount++;
 				}
 				else
 				{
-					m_touchIds[i] = -1;
-					PointerInput(i, false, false, false, false, Vector3.zero, -1, null, m_pointers[i]);
+					m_touchIds[pointerIndex] = -1;
+					PointerInput(pointerIndex, false, false, false, false, Vector3.zero, -1, null, m_pointers[pointerIndex]);
 				}
 			}
 		}
 
 		private FocusData GetFocusData(int fingerId)
 		{
-			for (int i = 0; i < m_focusData.Count; i++)
+			for (int focusIndex = 0; focusIndex < m_focusData.Count; focusIndex++)
 			{
-				if (m_focusData[i].fingerId == fingerId)
+				if (m_focusData[focusIndex].fingerId == fingerId)
 				{
-					return m_focusData[i];
+					return m_focusData[focusIndex];
 				}
 			}
-			for (int j = 0; j < m_focusData.Count; j++)
+			for (int freeSlotIndex = 0; freeSlotIndex < m_focusData.Count; freeSlotIndex++)
 			{
-				if (m_focusData[j].fingerId == -1)
+				if (m_focusData[freeSlotIndex].fingerId == -1)
 				{
-					m_focusData[j].fingerId = fingerId;
-					return m_focusData[j];
+					m_focusData[freeSlotIndex].fingerId = fingerId;
+					return m_focusData[freeSlotIndex];
 				}
 			}
 			return new FocusData();
@@ -301,29 +305,29 @@ namespace RiseAndSwine.Ui
 
 		private int FindTouch(int touchIdIndex)
 		{
-			int result = -1;
-			for (int i = 0; i < Touch.activeTouches.Count; i++)
+			int matchIndex = -1;
+			for (int activeTouchIndex = 0; activeTouchIndex < Touch.activeTouches.Count; activeTouchIndex++)
 			{
-				Touch touch = Touch.activeTouches[i];
+				Touch touch = Touch.activeTouches[activeTouchIndex];
 				if (m_touchIds[touchIdIndex] == -1 || m_touchIds[touchIdIndex] == touch.touchId)
 				{
-					bool flag = false;
-					for (int j = 0; j < touchIdIndex; j++)
+					bool claimed = false;
+					for (int earlierPointerIndex = 0; earlierPointerIndex < touchIdIndex; earlierPointerIndex++)
 					{
-						if (touch.touchId == m_touchIds[j])
+						if (touch.touchId == m_touchIds[earlierPointerIndex])
 						{
-							flag = true;
+							claimed = true;
 							break;
 						}
 					}
-					if (!flag)
+					if (!claimed)
 					{
-						result = i;
+						matchIndex = activeTouchIndex;
 						break;
 					}
 				}
 			}
-			return result;
+			return matchIndex;
 		}
 
 		private void Update()
@@ -376,9 +380,9 @@ namespace RiseAndSwine.Ui
 			{
 				return true;
 			}
-			for (int i = 0; i < Touch.activeTouches.Count; i++)
+			for (int touchIndex = 0; touchIndex < Touch.activeTouches.Count; touchIndex++)
 			{
-				if (DesktopSettingsPanel.CapturesPointer(Touch.activeTouches[i].screenPosition))
+				if (DesktopSettingsPanel.CapturesPointer(Touch.activeTouches[touchIndex].screenPosition))
 				{
 					return true;
 				}
@@ -390,9 +394,9 @@ namespace RiseAndSwine.Ui
 		{
 			m_touchCount = 0;
 			m_doubleClickActive = false;
-			for (int i = 0; i < m_pointers.Count; i++)
+			for (int pointerIndex = 0; pointerIndex < m_pointers.Count; pointerIndex++)
 			{
-				Pointer pointer = m_pointers[i];
+				Pointer pointer = m_pointers[pointerIndex];
 				pointer.touching = false;
 				pointer.down = false;
 				pointer.up = false;
@@ -466,8 +470,8 @@ namespace RiseAndSwine.Ui
 				else if (pointer.up)
 				{
 					// 100 logical pixels, i.e. 200 physical pixels on a 2x Retina display.
-					float num = DisplayMetrics.Scale(100f);
-					if (Time.time - m_doubleClickStartTime < 0.4f && (pointer.position - m_doubleClickPosition).sqrMagnitude < num * num)
+					float doubleClickDistance = DisplayMetrics.Scale(100f);
+					if (Time.time - m_doubleClickStartTime < 0.4f && (pointer.position - m_doubleClickPosition).sqrMagnitude < doubleClickDistance * doubleClickDistance)
 					{
 						m_doubleClickActive = false;
 						pointer.doubleClick = true;
@@ -571,7 +575,7 @@ namespace RiseAndSwine.Ui
 		private void OnEnable()
 		{
 			KeyListener.keyPressed += HandleKeyListenerkeyPressed;
-			HUDLayer[] array = FindObjectsByType<HUDLayer>();
+			HUDLayer[] layers = FindObjectsByType<HUDLayer>();
 		}
 
 		private void OnDisable()
@@ -604,8 +608,8 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_layers.Count > 0)
 			{
-				HUDLayer hudlayer = m_layers[m_layers.Count - 1];
-				return hudlayer.transform.position.z - hudlayer.GetDepth() - 2f;
+				HUDLayer topLayer = m_layers[m_layers.Count - 1];
+				return topLayer.transform.position.z - topLayer.GetDepth() - 2f;
 			}
 			return 0f;
 		}
@@ -626,8 +630,8 @@ namespace RiseAndSwine.Ui
 		{
 			// F (which also covers the macOS habit Ctrl+Cmd+F) and Alt+Enter toggle
 			// full screen.
-			bool flag = obj == KeyCode.Return && Keyboard.current?.altKey.isPressed == true;
-			if (DeviceInfo.IsDesktop && (obj == KeyCode.F || flag))
+			bool altEnter = obj == KeyCode.Return && Keyboard.current?.altKey.isPressed == true;
+			if (DeviceInfo.IsDesktop && (obj == KeyCode.F || altEnter))
 			{
 				SetFullscreen();
 			}
@@ -635,8 +639,8 @@ namespace RiseAndSwine.Ui
 
 		public void SetFullscreen()
 		{
-			bool flag = !Screen.fullScreen;
-			if (flag)
+			bool enterFullscreen = !Screen.fullScreen;
+			if (enterFullscreen)
 			{
 				// m_originalResolution* now tracks the windowed size, so full screen
 				// always uses the display's native resolution.
@@ -675,6 +679,17 @@ namespace RiseAndSwine.Ui
 		private int m_touchCount;
 
 		private List<object> m_pointerGrabList = new List<object>();
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR
+			GuiManager.RaycastTraced = null;
+#endif
+			GuiManager.pointerGrabCount = 0;
+			GuiManager.s_sceneLoadCount = 0;
+		}
 
 		private static int pointerGrabCount;
 

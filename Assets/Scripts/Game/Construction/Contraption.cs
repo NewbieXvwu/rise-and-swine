@@ -4,6 +4,7 @@ using RiseAndSwine.Audio;
 using RiseAndSwine.CakeRace;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Replay;
 using RiseAndSwine.Saves;
@@ -373,12 +374,12 @@ namespace RiseAndSwine.Construction
 				if (powerRatio > 1f)
 				{
 					const float surplusPowerExponent = 0.585f;
-					return Mathf.Pow(powerRatio, surplusPowerExponent);
+					return FloatMath.Pow(powerRatio, surplusPowerExponent);
 				}
 				else
 				{
 					const float limitedPowerExponent = 0.75f;
-					return Mathf.Pow(powerRatio, limitedPowerExponent);
+					return FloatMath.Pow(powerRatio, limitedPowerExponent);
 				}
 			}
 			return 0f;
@@ -422,6 +423,21 @@ namespace RiseAndSwine.Construction
 			foreach (BasePart part in m_parts)
 			{
 				if (part != null && part.m_partType == type)
+				{
+					return part;
+				}
+			}
+			return null;
+		}
+
+		// The first part whose identity is id, as FindPart(BasePart.PartType);
+		// that one stays for Contraption's own callers until I2-5b of the
+		// resource IDs note.
+		public BasePart FindPart(ResourceId id)
+		{
+			foreach (BasePart part in m_parts)
+			{
+				if (part != null && part.Id == id)
 				{
 					return part;
 				}

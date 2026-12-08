@@ -5,7 +5,7 @@ Written by the Editor level baker (`Assets/Editor/LevelBake/LevelBaker.cs`); do 
 - Loader: `Assets/Resources/levels/episode_1/test22_loader.prefab`
 - Level data: `Assets/BundledAssets/episode_1_levels.unity3d/test22_data.bytes`
 - Prefab: `Assets/LevelBaked/episode_1/test22.prefab`
-- Assets/LevelBaked/episode_1/test22.prefab: 50 records (3 groups, 5 terrain, 4 with prefab overrides), 159 values set, 8 skipped as in the game, 24367 bytes of terrain data, 2084 serialized properties and 32 members compared after saving, 0 failures
+- Assets/LevelBaked/episode_1/test22.prefab: 50 records (3 groups, 5 terrain, 4 with prefab overrides), 159 values set, 8 skipped as in the game, 24367 bytes of terrain data, 2032 serialized properties and 32 members compared after saving, 0 failures
 
 ## Result
 

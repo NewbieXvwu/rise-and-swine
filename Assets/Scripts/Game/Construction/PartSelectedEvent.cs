@@ -1,15 +1,15 @@
 ﻿using RiseAndSwine.Core;
-using RiseAndSwine.Parts;
+using RiseAndSwine.Modding;
 
 namespace RiseAndSwine.Construction
 {
 	public class PartSelectedEvent : EventManager.Event
 	{
-		public PartSelectedEvent(BasePart.PartType type)
+		public PartSelectedEvent(ResourceId partId)
 		{
-			this.type = type;
+			this.partId = partId;
 		}
 
-		public BasePart.PartType type;
+		public ResourceId partId;
 	}
 }

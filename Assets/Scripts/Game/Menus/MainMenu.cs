@@ -156,6 +156,7 @@ namespace RiseAndSwine.Menus
 
 		private void Start()
 		{
+			ModLoaderBootstrap.NotifyMainMenuReached();
 			EventManager.Connect(new EventManager.OnEvent<PlayerChangedEvent>(OnPlayerChanged));
 			creditsMenuInstance = Instantiate<GameObject>(creditsMenu);
 			creditsMenuInstance.SetActive(false);
@@ -530,6 +531,13 @@ namespace RiseAndSwine.Menus
 
 		[SerializeField]
 		private GameObject m_xboxLayout;
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			MainMenu.isGameHallExitOpened = false;
+		}
 
 		private static bool isGameHallExitOpened;
 	}

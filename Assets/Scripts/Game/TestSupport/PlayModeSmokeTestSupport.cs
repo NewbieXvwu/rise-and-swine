@@ -9,6 +9,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
@@ -35,10 +36,29 @@ namespace RiseAndSwine.TestSupport
 		private const string LevelSelectionScene = "Episode1LevelSelection";
 		private const string ExpectedLevel = "Level_21";
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_previousMute = false;
+			s_previousSilentMode = false;
+			s_previousTestProfile = null;
+			s_previousVanillaInstallId = null;
+			s_previousSkipLogin = false;
+			Finished = false;
+			Failure = null;
+			SavedLevel = null;
+			SavedCompleted = false;
+			SavedStars = 0;
+			NoLoaderPathsAtMainMenu = false;
+		}
+
 		private static Runner s_runner;
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;
 		private static string s_previousTestProfile;
+		private static string s_previousVanillaInstallId;
 		private static bool s_previousSkipLogin;
 
 		public static bool Finished { get; private set; }
@@ -46,6 +66,9 @@ namespace RiseAndSwine.TestSupport
 		public static string Failure { get; private set; }
 
 		public static string SavedLevel { get; private set; }
+		public static bool AutomationSessionOk => ModLoaderRuntime.Session.IsAutomation && ModLoaderRuntime.Session.LoadedModIds.Count == 0;
+		public static bool NoLoaderPathsAtMainMenu { get; private set; }
+		public static bool VanillaInstallIdUnchanged => string.Equals(InstallId.TryGetExistingVanillaInstallId(), s_previousVanillaInstallId, StringComparison.Ordinal);
 
 		public static bool SavedCompleted { get; private set; }
 
@@ -56,6 +79,7 @@ namespace RiseAndSwine.TestSupport
 			Finished = false;
 			Failure = null;
 			SavedLevel = null;
+			NoLoaderPathsAtMainMenu = false;
 			SavedCompleted = false;
 			SavedStars = 0;
 			s_previousMute = EditorUtility.audioMasterMute;
@@ -64,6 +88,7 @@ namespace RiseAndSwine.TestSupport
 			AudioOutput.SilentMode = Environment.GetEnvironmentVariable("RS_REAL_AUDIO") != "1";
 			s_previousSkipLogin = HatchManager.SkipOnlineLoginForTests;
 			HatchManager.SkipOnlineLoginForTests = true;
+			s_previousVanillaInstallId = InstallId.TryGetExistingVanillaInstallId();
 			s_previousTestProfile = WPFPrefs.TestProfilePath;
 			TestProfile.Use(profileDirectory);
 			if (s_runner != null)
@@ -159,6 +184,11 @@ namespace RiseAndSwine.TestSupport
 					() => menuLoaded && UnityEngine.Object.FindAnyObjectByType<MainMenu>() != null,
 					"the main menu", 60f);
 				SceneManager.sceneLoaded -= onLoaded;
+
+				string saveDirectory = WPFPrefs.PersistentDataPath;
+				NoLoaderPathsAtMainMenu = !Directory.Exists(ModProfileStore.GetModsDirectory(saveDirectory))
+					&& !Directory.Exists(ModProfileStore.GetProfilesDirectory(saveDirectory))
+					&& !File.Exists(Path.Combine(saveDirectory, ModProfileStore.CrashMarkerFileName));
 
 				if (workshop)
 				{

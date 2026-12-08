@@ -55,45 +55,17 @@ namespace RiseAndSwine.Store
 			}
 		}
 
+		// Writes the product to the item's button. Before the button had a
+		// ShopAction this set its MethodCaller's parameters, branching on how
+		// many the method took: four for ConfirmPurchase, one (the product
+		// name) for ConfirmLootCratePurchase, none for a PurchaseInfoAction's
+		// Purchase. The two- and three-parameter branches matched no button.
 		private void UpdateParameters()
 		{
 			Button component = GetComponent<Button>();
-			if (component)
+			if (component && component.Action is ShopAction action)
 			{
-				string text = purchaseItem.ToString();
-				List<MethodCaller.Parameter> parametersForInspector = component.MethodToCall.GetParametersForInspector();
-				int count = parametersForInspector.Count;
-				if (count == 4 && parametersForInspector[3].type != null)
-				{
-					component.MethodToCall.SetParameters(new object[]
-					{
-						text,
-						currentSpriteID,
-						currentEffectID,
-						currentCount
-					});
-				}
-				else if (count >= 3 && parametersForInspector[2].type != null)
-				{
-					component.MethodToCall.SetParameters(new object[]
-					{
-						text,
-						currentSpriteID,
-						currentCount
-					});
-				}
-				else if (count >= 2 && parametersForInspector[1].type != null)
-				{
-					component.MethodToCall.SetParameters(new string[]
-					{
-						text,
-						currentSpriteID
-					});
-				}
-				else if (count >= 1 && parametersForInspector[0].type != null)
-				{
-					component.MethodToCall.SetParameter(text);
-				}
+				action.SetPurchase(purchaseItem.ToString(), currentSpriteID, currentEffectID, currentCount);
 			}
 		}
 

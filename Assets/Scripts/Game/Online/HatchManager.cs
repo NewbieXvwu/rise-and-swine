@@ -1,12 +1,28 @@
 ﻿using System;
 using RiseAndSwine.Core;
-using RiseAndSwine.Saves;
 using UnityEngine;
 
 namespace RiseAndSwine.Online
 {
 	public class HatchManager : Singleton<HatchManager>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+			HatchManager.SkipOnlineLoginForTests = false;
+#endif
+			HatchManager.CurrentPlayer = null;
+			HatchManager.m_initialized = false;
+			HatchManager.m_isLoggedIn = false;
+			HatchManager.m_hasLoginError = false;
+			HatchManager.onLoginSuccess = null;
+			HatchManager.onLoginFailed = null;
+			HatchManager.onLogout = null;
+			HatchManager.onPlayFabLoginSuccess = null;
+		}
+
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 		// The PlayMode smoke test must never touch the network. It sets this before
 		// the splash screen creates the manager, so Start takes the offline path.
@@ -101,15 +117,9 @@ namespace RiseAndSwine.Online
 		{
 			if (HatchManager.CurrentPlayer == null)
 			{
-				string installId = PlayerPrefs.GetString(PrefsKeys.HatchInstallId, string.Empty);
-				if (string.IsNullOrEmpty(installId))
-				{
-					installId = Guid.NewGuid().ToString("N");
-					PlayerPrefs.SetString(PrefsKeys.HatchInstallId, installId);
-					PlayerPrefs.Save();
-				}
+				string installId = InstallId.GetOrCreate();
 				HatchManager.CurrentPlayer = new HatchPlayer(installId, installId);
-				HatchManager.CurrentPlayer.AddPlayFabDisplayName(string.Format("guest-{0}", installId.Substring(0, 6)));
+				HatchManager.CurrentPlayer.AddPlayFabDisplayName(InstallId.FormatGuestDisplayName(installId));
 			}
 			if (online)
 			{

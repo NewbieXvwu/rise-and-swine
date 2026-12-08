@@ -67,6 +67,17 @@ namespace RiseAndSwine.CakeRace
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			CakeRaceMode.OpponentReplay = null;
+			CakeRaceMode.CurrentReplay = null;
+			CakeRaceMode.CurrentRewardCrate = default;
+			CakeRaceMode.currentRaceTrackIndex = 0;
+			CakeRaceMode.cakeRaceInfo = null;
+		}
+
 		public static CakeRaceReplay OpponentReplay { get; set; }
 
 		public static CakeRaceReplay CurrentReplay { get; set; }
@@ -155,7 +166,7 @@ namespace RiseAndSwine.CakeRace
 				BuildContraption(WPFPrefs.LoadContraptionDataset(GetCurrentContraptionName()));
 				foreach (ConstructionUI.PartDesc partDesc in levelManager.ConstructionUI.PartDescriptors)
 				{
-					EventManager.Send(new PartCountChanged(partDesc.part.m_partType, partDesc.CurrentCount));
+					EventManager.Send(new PartCountChanged(partDesc.part.Id, partDesc.CurrentCount));
 				}
 			}
 			EventManager.Connect(new EventManager.OnEvent<TimeBomb.BombOutOfBounds>(OnBombOutOfBounds));
