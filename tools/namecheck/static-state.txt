@@ -163,6 +163,8 @@ BalloonSandbagSampleTestSupport.s_balancerCount	const	A reflection lookup of Bal
 BalloonSandbagSampleTestSupport.s_blueprint	const	The fixed blueprint of the sample contraption, only enumerated.
 
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
+PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.
+PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values that is only enumerated.
 PartSampleTestSupport.s_favoriteSeeds	const	A fixed list of seeds that is only enumerated.
 PartSampleTestSupport.s_partTypeField	const	A reflection lookup of BasePart.m_partType, which does not change while the domain lives.
 PartSampleTestSupport.s_partType	const	The type of BasePart.m_partType, read once from the lookup above.
