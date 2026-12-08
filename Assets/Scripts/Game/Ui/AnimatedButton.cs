@@ -24,9 +24,15 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		public PressAction Action => m_action;
+
 		private void Awake()
 		{
 			methodToCall.PrepareCall();
+			if (m_action != null)
+			{
+				m_action.Prepare();
+			}
 			if (skeletonAnimation.State == null)
 			{
 				skeletonAnimation.Initialize(true);
@@ -127,7 +133,13 @@ namespace RiseAndSwine.Ui
 			{
 				eventToSend.Send();
 			}
-			if (methodToCall.TargetComponent != null)
+			// As in Button.OnActivate: a method set at run time wins over the
+			// action of a migrated button.
+			if (m_action != null && string.IsNullOrEmpty(methodToCall.MethodToInvoke))
+			{
+				m_action.Invoke();
+			}
+			else if (methodToCall.TargetComponent != null)
 			{
 				methodToCall.Call();
 			}
@@ -167,6 +179,9 @@ namespace RiseAndSwine.Ui
 
 		[SerializeField]
 		private EventSender eventToSend;
+
+		[SerializeField]
+		private PressAction m_action;
 
 		[SerializeField]
 		private PlayerLevelRequirement requirements;
