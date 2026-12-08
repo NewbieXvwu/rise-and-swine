@@ -25,9 +25,10 @@ The release players use IL2CPP on macOS and iOS (MacReleaseBuild,
 IosReleaseBuild), and Unity has no compiler inputs for them until a player is
 built; the player DAG in the Unity checkout, if any, is only as current as the
 last player build and may be a Mono build. With --player-dag, the player
-assemblies (Assembly-CSharp and every asmdef a macOS or iOS player includes)
-are built two more times from the Editor's inputs with the define set of that
-DAG's Assembly-CSharp response file, which must be a macOS player's, edited
+assemblies (the game's and every asmdef a macOS or iOS player includes) are
+built two more times from the Editor's inputs with the define set of that
+DAG's response file of the game's assembly (Assembly-CSharp, or
+RiseAndSwine.Game after the H4d split), which must be a macOS player's, edited
 into the release configurations: `macos-il2cpp` (ENABLE_IL2CPP instead of
 ENABLE_MONO) and `ios-il2cpp` (also iOS instead of standalone macOS platform
 symbols). The script prints every symbol the sources test with `#if` and its
@@ -52,6 +53,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import first_party_files  # noqa: E402
 import snapshot_inputs  # noqa: E402
+from game_assembly import game_name, game_rsp  # noqa: E402
 from run_format import PROOF_DLL, PROOF_PROJECT, find_dotnet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -130,11 +132,12 @@ PLAYERS = {
 
 
 def player_defines(unity_project, player_dag):
-    """Each player configuration's defines, from the player DAG's Assembly-CSharp.rsp."""
-    path = rsp_path(unity_project, player_dag, "Assembly-CSharp")
-    if not os.path.isfile(path):
+    """Each player configuration's defines, from the player DAG's response file of the game's assembly."""
+    dag = os.path.join(unity_project, "Library", "Bee", "artifacts", player_dag + ".dag")
+    path = game_rsp(dag)
+    if not path:
         sys.exit(
-            f"compare_il.py: this compile-input snapshot has no player DAG ({path}). "
+            f"compare_il.py: this compile-input snapshot has no player DAG ({dag} has no response file of the game's assembly). "
             "Run a player build in the worktree, then "
             "python3 -I tools/format/snapshot_inputs.py refresh --unity-project <worktree> --rev <rev>; "
             "or omit --player-dag for an Editor-only comparison.")
@@ -251,15 +254,15 @@ def plan(unity_project, dag, players, moves=None):
     return jobs
 
 
-def print_symbols(jobs, dotnet, moves=None):
-    """The symbols the compiled sources test, and whether Assembly-CSharp defines them in each configuration."""
+def print_symbols(jobs, dotnet, game, moves=None):
+    """The symbols the compiled sources test, and whether the game's assembly defines them in each configuration."""
     moves = moves or {}
     sources = sorted({s if os.path.isfile(os.path.join(ROOT, s)) else moves.get(s, s) for job in jobs for s in job[4]})
     listed = subprocess.run([dotnet, PROOF_DLL, "symbols", "--root", ROOT, *sources],
                             capture_output=True, text=True, check=True).stdout.split()
     configurations = {}
     for configuration, name, _, args, _ in jobs:
-        if name == "Assembly-CSharp":
+        if name == game:
             configurations[configuration] = {define_value(a) for a in args if is_define(a)}
     width = max(len(s) for s in listed + ["symbol"])
     print("symbol".ljust(width), *configurations)
@@ -342,8 +345,8 @@ def main():
                         help="NamespacePass map (H3 folders and namespaces): the head compiles the moved files at their new "
                              "paths, and the base is compared under the new type names")
     parser.add_argument("--paths", action="append", default=[], metavar="TYPE::METHOD",
-                        help="a method of Assembly-CSharp rewritten for control flow (H4): its body is left out of "
-                             "Assembly-CSharp's IL comparison and SourceProof paths compares its paths instead, "
+                        help="a method of the game's assembly rewritten for control flow (H4): its body is left out of "
+                             "that assembly's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
@@ -364,7 +367,9 @@ def main():
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
-    print_symbols(jobs, dotnet, moves)
+    # The --paths methods are the game's, whatever its assembly is called.
+    game = game_name({job[1] for job in jobs})
+    print_symbols(jobs, dotnet, game, moves)
     tree = os.path.join(work, "tree")
     for side, rev in (("base", args.base), ("head", args.head)):
         print(f"Building {side} ({rev})", flush=True)
@@ -387,16 +392,16 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
-             # Only Assembly-CSharp, where the paths are compared below; every
-             # other assembly must stay identical.
-             *[a for method in (args.paths if name == "Assembly-CSharp" else []) for a in ("--skip-body", method)],
+             # Only the game's assembly, where the paths are compared below;
+             # every other assembly must stay identical.
+             *[a for method in (args.paths if name == game else []) for a in ("--skip-body", method)],
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              "--head", os.path.join(work, "head", configuration, name + ".dll"),
              "--dump", os.path.join(work, "dump", configuration)],
             capture_output=True, text=True)
         print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
         failed += result.returncode != 0
-        for method in args.paths if name == "Assembly-CSharp" else []:
+        for method in args.paths if name == game else []:
             result = subprocess.run(
                 [dotnet, PROOF_DLL, "paths", *[a for f in search for a in ("--search", f)], "--method", method,
                  "--base", os.path.join(work, "base", configuration, name + ".dll"),

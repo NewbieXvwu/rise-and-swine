@@ -16,11 +16,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetBool("DailyChallengeShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.DailyChallengeShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("DailyChallengeShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.DailyChallengeShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -28,11 +28,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetBool("DailyChallengeCutscene", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.DailyChallengeCutscene, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("DailyChallengeCutscene", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.DailyChallengeCutscene, value, GameProgress.Location.Local);
 			}
 		}
 

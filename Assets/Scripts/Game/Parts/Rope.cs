@@ -136,7 +136,7 @@ namespace RiseAndSwine.Parts
 				lastNode.gameObject.transform.position = RightPart.GetComponent<Rope>().FirstSegment.transform.position;
 				CreateJoint(lastNode.gameObject, RightPart.GetComponent<Rope>().FirstSegment.GetComponent<Rigidbody>());
 			}
-			contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+			contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), 1);
 			if (m_gridVisualizationNode)
 			{
 				m_gridVisualizationNode.SetActive(false);
@@ -309,7 +309,7 @@ namespace RiseAndSwine.Parts
 		{
 			if (!m_ropeCut)
 			{
-				contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+				contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), -1);
 				m_ropeCut = true;
 				m_cutIndex = nodeIndex;
 				CreateRightSegmentRenderer();

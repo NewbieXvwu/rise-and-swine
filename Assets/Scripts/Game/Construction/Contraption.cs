@@ -48,7 +48,7 @@ namespace RiseAndSwine.Construction
 					}
 					foreach (BasePart part in m_parts)
 					{
-						if (part.m_partType == BasePart.PartType.Pig)
+						if (part.Id == PartIds.Pig)
 						{
 							SuperMagnet superMagnet = part.GetComponent<SuperMagnet>();
 							if (m_hasSuperMagnet && superMagnet == null)
@@ -186,10 +186,10 @@ namespace RiseAndSwine.Construction
 			m_broken = true;
 		}
 
-		public void ChangeOneShotPartAmount(BasePart.PartType type, BasePart.Direction direction, int change)
+		public void ChangeOneShotPartAmount(ResourceId partId, BasePart.Direction direction, int change)
 		{
 			int[] countsByDirection;
-			if (m_oneShotPartAmount.TryGetValue(type, out countsByDirection))
+			if (m_oneShotPartAmount.TryGetValue(partId, out countsByDirection))
 			{
 				countsByDirection[(int)direction] += change;
 			}
@@ -197,7 +197,7 @@ namespace RiseAndSwine.Construction
 			{
 				countsByDirection = new int[8];
 				countsByDirection[(int)direction] = change;
-				m_oneShotPartAmount[type] = countsByDirection;
+				m_oneShotPartAmount[partId] = countsByDirection;
 			}
 		}
 
@@ -208,10 +208,10 @@ namespace RiseAndSwine.Construction
 			return utf16Bytes;
 		}
 
-		public void ChangePoweredPartAmount(BasePart.PartType type, BasePart.Direction direction, int change)
+		public void ChangePoweredPartAmount(ResourceId partId, BasePart.Direction direction, int change)
 		{
 			int[] countsByDirection;
-			if (m_poweredPartAmount.TryGetValue(type, out countsByDirection))
+			if (m_poweredPartAmount.TryGetValue(partId, out countsByDirection))
 			{
 				countsByDirection[(int)direction] += change;
 			}
@@ -219,14 +219,14 @@ namespace RiseAndSwine.Construction
 			{
 				countsByDirection = new int[8];
 				countsByDirection[(int)direction] = change;
-				m_poweredPartAmount[type] = countsByDirection;
+				m_poweredPartAmount[partId] = countsByDirection;
 			}
 		}
 
-		public void ChangePushablePartAmount(BasePart.PartType type, BasePart.Direction direction, int change)
+		public void ChangePushablePartAmount(ResourceId partId, BasePart.Direction direction, int change)
 		{
 			int[] countsByDirection;
-			if (m_pushablePartAmount.TryGetValue(type, out countsByDirection))
+			if (m_pushablePartAmount.TryGetValue(partId, out countsByDirection))
 			{
 				countsByDirection[(int)direction] += change;
 			}
@@ -234,31 +234,31 @@ namespace RiseAndSwine.Construction
 			{
 				countsByDirection = new int[8];
 				countsByDirection[(int)direction] = change;
-				m_pushablePartAmount[type] = countsByDirection;
+				m_pushablePartAmount[partId] = countsByDirection;
 			}
 		}
 
-		public bool HasActiveParts(BasePart.PartType type, BasePart.Direction direction)
+		public bool HasActiveParts(ResourceId partId, BasePart.Direction direction)
 		{
-			return HasOneShotParts(type, direction) || HasPoweredParts(type, direction) || HasPushableParts(type, direction);
+			return HasOneShotParts(partId, direction) || HasPoweredParts(partId, direction) || HasPushableParts(partId, direction);
 		}
 
-		public bool HasOneShotParts(BasePart.PartType type, BasePart.Direction direction)
+		public bool HasOneShotParts(ResourceId partId, BasePart.Direction direction)
 		{
 			int[] countsByDirection;
-			return m_oneShotPartAmount.TryGetValue(type, out countsByDirection) && countsByDirection[(int)direction] > 0;
+			return m_oneShotPartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
 		}
 
-		public bool HasPoweredParts(BasePart.PartType type, BasePart.Direction direction)
+		public bool HasPoweredParts(ResourceId partId, BasePart.Direction direction)
 		{
 			int[] countsByDirection;
-			return m_poweredPartAmount.TryGetValue(type, out countsByDirection) && countsByDirection[(int)direction] > 0;
+			return m_poweredPartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
 		}
 
-		public bool HasPushableParts(BasePart.PartType type, BasePart.Direction direction)
+		public bool HasPushableParts(ResourceId partId, BasePart.Direction direction)
 		{
 			int[] countsByDirection;
-			return m_pushablePartAmount.TryGetValue(type, out countsByDirection) && countsByDirection[(int)direction] > 0;
+			return m_pushablePartAmount.TryGetValue(partId, out countsByDirection) && countsByDirection[(int)direction] > 0;
 		}
 
 		public List<PartPlacementInfo> PartPlacements
@@ -283,11 +283,11 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		public bool HasPart(BasePart.PartType type)
+		public bool HasPart(ResourceId partId)
 		{
 			for (int i = 0; i < m_parts.Count; i++)
 			{
-				if (m_parts[i].m_partType == type)
+				if (m_parts[i].Id == partId)
 				{
 					return true;
 				}
@@ -295,11 +295,11 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		public bool HasPart(BasePart.PartType type, BasePart.PartTier tier)
+		public bool HasPart(ResourceId partId, BasePart.PartTier tier)
 		{
 			for (int i = 0; i < m_parts.Count; i++)
 			{
-				if (m_parts[i].m_partType == type && m_parts[i].m_partTier == tier)
+				if (m_parts[i].Id == partId && m_parts[i].m_partTier == tier)
 				{
 					return true;
 				}
@@ -307,12 +307,12 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		public int GetPartCount(BasePart.PartType type)
+		public int GetPartCount(ResourceId partId)
 		{
 			int matchingPartCount = 0;
 			for (int i = 0; i < m_parts.Count; i++)
 			{
-				if (m_parts[i].m_partType == type)
+				if (m_parts[i].Id == partId)
 				{
 					matchingPartCount++;
 				}
@@ -415,29 +415,14 @@ namespace RiseAndSwine.Construction
 
 		public BasePart FindPig()
 		{
-			return FindPart(BasePart.PartType.Pig);
+			return FindPart(PartIds.Pig);
 		}
 
-		public BasePart FindPart(BasePart.PartType type)
+		public BasePart FindPart(ResourceId partId)
 		{
 			foreach (BasePart part in m_parts)
 			{
-				if (part != null && part.m_partType == type)
-				{
-					return part;
-				}
-			}
-			return null;
-		}
-
-		// The first part whose identity is id, as FindPart(BasePart.PartType);
-		// that one stays for Contraption's own callers until I2-5b of the
-		// resource IDs note.
-		public BasePart FindPart(ResourceId id)
-		{
-			foreach (BasePart part in m_parts)
-			{
-				if (part != null && part.Id == id)
+				if (part != null && part.Id == partId)
 				{
 					return part;
 				}
@@ -474,7 +459,7 @@ namespace RiseAndSwine.Construction
 				for (int i = 0; i < m_parts.Count; i++)
 				{
 					BasePart part = m_parts[i];
-					if (part && part.m_partType != BasePart.PartType.Rope && m_componentsConnectedByRope.Contains(part.ConnectedComponent) && part.m_partType != BasePart.PartType.Spring)
+					if (part && part.Id != PartIds.Rope && m_componentsConnectedByRope.Contains(part.ConnectedComponent) && part.Id != PartIds.Spring)
 					{
 						Vector3 partPosition = part.transform.position;
 						Vector2 min = new Vector2(partPosition.x - 0.5f, partPosition.y - 0.5f);
@@ -508,7 +493,7 @@ namespace RiseAndSwine.Construction
 				{
 					return true;
 				}
-				if ((direction == BasePart.Direction.Down || direction == BasePart.Direction.Up) && (part1.m_partType == BasePart.PartType.Wings || part1.m_partType == BasePart.PartType.MetalWing) && (part2.m_partType == BasePart.PartType.Wings || part2.m_partType == BasePart.PartType.MetalWing))
+				if ((direction == BasePart.Direction.Down || direction == BasePart.Direction.Up) && (part1.Id == PartIds.Wings || part1.Id == PartIds.MetalWing) && (part2.Id == PartIds.Wings || part2.Id == PartIds.MetalWing))
 				{
 					return true;
 				}
@@ -622,7 +607,7 @@ namespace RiseAndSwine.Construction
 				{
 					part.transform.GetChild(i).gameObject.tag = "Contraption";
 				}
-				if (part.m_partType == BasePart.PartType.Pig)
+				if (part.Id == PartIds.Pig)
 				{
 					m_cameraTarget = part;
 					m_pig = part;
@@ -633,7 +618,7 @@ namespace RiseAndSwine.Construction
 			{
 				int coordX = part.m_coordX;
 				int coordY = part.m_coordY;
-				m_contraptionDataSet.AddPart(coordX, coordY, (int)part.m_partType, part.customPartIndex, part.m_gridRotation, part.m_flipped);
+				m_contraptionDataSet.AddPart(coordX, coordY, LegacyPartIds.ToInteger(part.Id), part.customPartIndex, part.m_gridRotation, part.m_flipped);
 				part.contraption = this;
 				part.EnsureRigidbody();
 				if (part.m_jointConnectionType != BasePart.JointConnectionType.None)
@@ -678,7 +663,7 @@ namespace RiseAndSwine.Construction
 							AddFixedJoint(part, lowerNeighbour);
 						}
 					}
-					if (part.m_partType == BasePart.PartType.Rope)
+					if (part.Id == PartIds.Rope)
 					{
 						BasePart.JointConnectionDirection customJointConnectionDirection = part.GetCustomJointConnectionDirection();
 						BasePart leftRopeAttachment;
@@ -721,7 +706,7 @@ namespace RiseAndSwine.Construction
 						m_ropes.Add(part.GetComponent<Rope>());
 					}
 				}
-				if (part.m_partType == BasePart.PartType.Spring)
+				if (part.Id == PartIds.Spring)
 				{
 					BasePart.Direction direction = BasePart.ConvertDirection(part.GetCustomJointConnectionDirection());
 					BasePart springNeighbour = GetPartAt(part, direction);
@@ -730,11 +715,11 @@ namespace RiseAndSwine.Construction
 						part.GetComponent<Spring>().CreateSpringBody(direction);
 					}
 				}
-				if (part.m_partType == BasePart.PartType.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.DisablePigCollisions && part.m_enclosedInto != null)
+				if (part.Id == PartIds.Pig && WPFMonoBehaviour.levelManager && WPFMonoBehaviour.levelManager.DisablePigCollisions && part.m_enclosedInto != null)
 				{
 					part.gameObject.layer = LayerMask.NameToLayer("NonCollidingPart");
 				}
-				if (part.m_partType == BasePart.PartType.KingPig || part.m_partType == BasePart.PartType.GoldenPig)
+				if (part.Id == PartIds.KingPig || part.Id == PartIds.GoldenPig)
 				{
 					const int wingColumnDistance = 2;
 					const int wingColumnStride = 4;
@@ -743,7 +728,7 @@ namespace RiseAndSwine.Construction
 						for (int wingColumnOffset = -wingColumnDistance; wingColumnOffset <= wingColumnDistance; wingColumnOffset += wingColumnStride)
 						{
 							BasePart wingNeighbour = FindPartAt(coordX + wingColumnOffset, coordY + rowOffset);
-							if (wingNeighbour && (wingNeighbour.m_partType == BasePart.PartType.Wings || wingNeighbour.m_partType == BasePart.PartType.MetalWing))
+							if (wingNeighbour && (wingNeighbour.Id == PartIds.Wings || wingNeighbour.Id == PartIds.MetalWing))
 							{
 								wingNeighbour.EnsureRigidbody();
 								if (wingNeighbour.CachedCollider)
@@ -759,7 +744,7 @@ namespace RiseAndSwine.Construction
 								BasePart neighbouringPart = FindPartAt(coordX + columnOffset, coordY + rowOffset);
 								if (neighbouringPart)
 								{
-									if (neighbouringPart.m_partType == BasePart.PartType.WoodenFrame || neighbouringPart.m_partType == BasePart.PartType.MetalFrame)
+									if (neighbouringPart.Id == PartIds.WoodenFrame || neighbouringPart.Id == PartIds.MetalFrame)
 									{
 										neighbouringPart.EnsureRigidbody();
 										if (rowOffset == 0)
@@ -771,7 +756,7 @@ namespace RiseAndSwine.Construction
 											Physics.IgnoreCollision(part.CachedCollider, neighbouringPart.CachedCollider);
 										}
 									}
-									else if (neighbouringPart.m_partType == BasePart.PartType.Spring)
+									else if (neighbouringPart.Id == PartIds.Spring)
 									{
 										neighbouringPart.EnsureRigidbody();
 										if (neighbouringPart.CachedCollider)
@@ -807,7 +792,7 @@ namespace RiseAndSwine.Construction
 				part.PostInitialize();
 			}
 			int[] balloonCountsByDirection;
-			if (m_oneShotPartAmount.TryGetValue(BasePart.PartType.Balloon, out balloonCountsByDirection))
+			if (m_oneShotPartAmount.TryGetValue(PartIds.Balloon, out balloonCountsByDirection))
 			{
 				int balloonCount = balloonCountsByDirection[0];
 				if (balloonCount > 0)
@@ -815,7 +800,7 @@ namespace RiseAndSwine.Construction
 					for (int partIndex = 0; partIndex < m_parts.Count; partIndex++)
 					{
 						BasePart balloonPart = m_parts[partIndex];
-						if (balloonPart.m_partType == BasePart.PartType.Balloon)
+						if (balloonPart.Id == PartIds.Balloon)
 						{
 							balloonPart.GetComponent<Balloon>().ConfigureExtraBalanceJoint(1f / (float)balloonCount);
 						}
@@ -854,25 +839,25 @@ namespace RiseAndSwine.Construction
 
 		private void AddPartPlacement(BasePart part)
 		{
-			BasePart.PartType partType = InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(part.m_partType);
+			ResourceId partId = InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(part.Id);
 			foreach (PartPlacementInfo partPlacementInfo in m_partPlacements)
 			{
-				if (partPlacementInfo.partType == partType && partPlacementInfo.direction == part.EffectDirection())
+				if (partPlacementInfo.partId == partId && partPlacementInfo.direction == part.EffectDirection())
 				{
 					partPlacementInfo.averagePosition += part.transform.position;
 					partPlacementInfo.count++;
 					return;
 				}
 			}
-			m_partPlacements.Add(new PartPlacementInfo(partType, part.EffectDirection(), part.transform.position, 1));
+			m_partPlacements.Add(new PartPlacementInfo(partId, part.EffectDirection(), part.transform.position, 1));
 		}
 
 		public int EnginePoweredPartTypeCount()
 		{
 			int poweredTypeDirectionCount = 0;
-			foreach (KeyValuePair<BasePart.PartType, int[]> poweredPartCounts in m_poweredPartAmount)
+			foreach (KeyValuePair<ResourceId, int[]> poweredPartCounts in m_poweredPartAmount)
 			{
-				if (poweredPartCounts.Key != BasePart.PartType.Bellows)
+				if (poweredPartCounts.Key != PartIds.Bellows)
 				{
 					if (poweredPartCounts.Value[0] > 0)
 					{
@@ -897,11 +882,11 @@ namespace RiseAndSwine.Construction
 
 		public void CountActiveParts()
 		{
-			foreach (KeyValuePair<BasePart.PartType, int[]> poweredPartCounts in m_poweredPartAmount)
+			foreach (KeyValuePair<ResourceId, int[]> poweredPartCounts in m_poweredPartAmount)
 			{
 				Array.Clear(poweredPartCounts.Value, 0, poweredPartCounts.Value.Length);
 			}
-			foreach (KeyValuePair<BasePart.PartType, int[]> pushablePartCounts in m_pushablePartAmount)
+			foreach (KeyValuePair<ResourceId, int[]> pushablePartCounts in m_pushablePartAmount)
 			{
 				Array.Clear(pushablePartCounts.Value, 0, pushablePartCounts.Value.Length);
 			}
@@ -911,11 +896,11 @@ namespace RiseAndSwine.Construction
 				{
 					if (part.IsPowered())
 					{
-						ChangePoweredPartAmount(part.m_partType, part.EffectDirection(), 1);
+						ChangePoweredPartAmount(part.Id, part.EffectDirection(), 1);
 					}
 					else
 					{
-						ChangePushablePartAmount(part.m_partType, part.EffectDirection(), 1);
+						ChangePushablePartAmount(part.Id, part.EffectDirection(), 1);
 					}
 				}
 			}
@@ -950,11 +935,11 @@ namespace RiseAndSwine.Construction
 			return hasPoweredPart;
 		}
 
-		public bool AnyPartsEnabled(BasePart.PartType type, BasePart.Direction direction)
+		public bool AnyPartsEnabled(ResourceId partId, BasePart.Direction direction)
 		{
 			for (int i = 0; i < m_parts.Count; i++)
 			{
-				if (m_parts[i].m_partType == type && m_parts[i].EffectDirection() == direction && m_parts[i].IsEnabled())
+				if (m_parts[i].Id == partId && m_parts[i].EffectDirection() == direction && m_parts[i].IsEnabled())
 				{
 					return true;
 				}
@@ -962,11 +947,11 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		public bool AnyPartsEnabled(BasePart.PartType type, BasePart.PartTier tier, BasePart.Direction direction)
+		public bool AnyPartsEnabled(ResourceId partId, BasePart.PartTier tier, BasePart.Direction direction)
 		{
 			for (int i = 0; i < m_parts.Count; i++)
 			{
-				if (m_parts[i].m_partType == type && m_parts[i].m_partTier == tier && m_parts[i].EffectDirection() == direction && m_parts[i].IsEnabled())
+				if (m_parts[i].Id == partId && m_parts[i].m_partTier == tier && m_parts[i].EffectDirection() == direction && m_parts[i].IsEnabled())
 				{
 					return true;
 				}
@@ -974,28 +959,28 @@ namespace RiseAndSwine.Construction
 			return false;
 		}
 
-		public void ActivatePartType(BasePart.PartType type, BasePart.Direction direction)
+		public void ActivatePartType(ResourceId partId, BasePart.Direction direction)
 		{
-			if (type == BasePart.PartType.Engine)
+			if (partId == PartIds.Engine)
 			{
 				ActivateAllPoweredParts();
 			}
-			else if (type == BasePart.PartType.Balloon || type == BasePart.PartType.Sandbag)
+			else if (partId == PartIds.Balloon || partId == PartIds.Sandbag)
 			{
-				ActivateOnePartOfType(type);
+				ActivateOnePartOfType(partId);
 			}
 			else
 			{
 				int disabledToggleCount = 0;
 				foreach (BasePart part in m_parts)
 				{
-					if (part.m_partType == type && part.EffectDirection() == direction && !part.IsEnabled() && part.CanBeEnabled() && part.HasOnOffToggle())
+					if (part.Id == partId && part.EffectDirection() == direction && !part.IsEnabled() && part.CanBeEnabled() && part.HasOnOffToggle())
 					{
 						disabledToggleCount++;
 					}
 				}
 				bool startAll = disabledToggleCount > 0;
-				ActivateParts((BasePart part) => part.m_partType == type && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()));
+				ActivateParts((BasePart part) => part.Id == partId && part.EffectDirection() == direction && (startAll != part.IsEnabled() || !part.HasOnOffToggle()));
 			}
 		}
 
@@ -1010,7 +995,7 @@ namespace RiseAndSwine.Construction
 			}
 		}
 
-		private void ActivateOnePartOfType(BasePart.PartType type)
+		private void ActivateOnePartOfType(ResourceId partId)
 		{
 			Vector3 pigComponentCenter = Vector3.zero;
 			float pigComponentPartCount = 0f;
@@ -1030,9 +1015,9 @@ namespace RiseAndSwine.Construction
 			BasePart farthestMatchingPart = null;
 			foreach (BasePart candidatePart in m_parts)
 			{
-				if (candidatePart && candidatePart.m_partType == type)
+				if (candidatePart && candidatePart.Id == partId)
 				{
-					if (candidatePart.m_partType != BasePart.PartType.Sandbag || candidatePart.GetComponent<Sandbag>().IsAttached())
+					if (candidatePart.Id != PartIds.Sandbag || candidatePart.GetComponent<Sandbag>().IsAttached())
 					{
 						float distanceFromCenter = Vector3.Distance(candidatePart.transform.position, pigComponentCenter);
 						if (distanceFromCenter > farthestDistance)
@@ -1179,7 +1164,7 @@ namespace RiseAndSwine.Construction
 			{
 				return false;
 			}
-			if (part1.m_partType != BasePart.PartType.Rope)
+			if (part1.Id != PartIds.Rope)
 			{
 				return IsConnectedTo(part1, part2);
 			}
@@ -1232,7 +1217,7 @@ namespace RiseAndSwine.Construction
 			{
 				return false;
 			}
-			if (part.m_partType != BasePart.PartType.Rope)
+			if (part.Id != PartIds.Rope)
 			{
 				return m_componentsConnectedByRope.Contains(part.ConnectedComponent);
 			}
@@ -1360,16 +1345,16 @@ namespace RiseAndSwine.Construction
 				connectedComponent.partCount++;
 				connectedComponent.powerConsumption += part.m_powerConsumption;
 				connectedComponent.enginePower += part.m_enginePower * m_enginePowerFactor;
-				if (part.m_enginePower > 0f && part.m_partType != BasePart.PartType.Pig)
+				if (part.m_enginePower > 0f && part.Id != PartIds.Pig)
 				{
 					connectedComponent.hasEngine = true;
 				}
-				if (part.m_partType == BasePart.PartType.Gearbox)
+				if (part.Id == PartIds.Gearbox)
 				{
 					connectedComponent.hasGearbox = true;
 					connectedComponent.gearbox = (part as Gearbox);
 				}
-				if (part.m_partType == BasePart.PartType.MotorWheel)
+				if (part.Id == PartIds.MotorWheel)
 				{
 					connectedComponent.motorWheels.Add(part as MotorWheel);
 				}
@@ -1534,18 +1519,18 @@ namespace RiseAndSwine.Construction
 			return part;
 		}
 
-		public bool IsPartTypeAt(int x, int y, BasePart.PartType type, BasePart.GridRotation rotation)
+		public bool IsPartTypeAt(int x, int y, ResourceId partId, BasePart.GridRotation rotation)
 		{
 			int key = x + (y << 16);
 			BasePart part;
-			return m_partMap.TryGetValue(key, out part) && part && part.m_partType == type && part.m_gridRotation == rotation;
+			return m_partMap.TryGetValue(key, out part) && part && part.Id == partId && part.m_gridRotation == rotation;
 		}
 
-		public BasePart FindPartOfType(BasePart.PartType type)
+		public BasePart FindPartOfType(ResourceId partId)
 		{
 			foreach (BasePart part in m_parts)
 			{
-				if (part.m_partType == type)
+				if (part.Id == partId)
 				{
 					return part;
 				}
@@ -1648,7 +1633,7 @@ namespace RiseAndSwine.Construction
 			newPart.contraption = this;
 			SetPartPos(x, y, newPart);
 			m_parts.Add(newPart);
-			if (newPart.m_partType == BasePart.PartType.Pig && m_hasSuperMagnet)
+			if (newPart.Id == PartIds.Pig && m_hasSuperMagnet)
 			{
 				SuperMagnet superMagnet = newPart.GetComponent<SuperMagnet>();
 				if (superMagnet == null)
@@ -1660,7 +1645,7 @@ namespace RiseAndSwine.Construction
 			{
 				AddTurboChargeEffect(newPart.gameObject);
 			}
-			if (newPart.m_partType == BasePart.PartType.Pig && m_hasNightVision)
+			if (newPart.Id == PartIds.Pig && m_hasNightVision)
 			{
 				ApplyNightVisionGoggles();
 			}
@@ -1818,19 +1803,19 @@ namespace RiseAndSwine.Construction
 				}
 				if (part.GetComponent<Rope>())
 				{
-					if (IsPartTypeAt(part.m_coordX - 1, part.m_coordY, BasePart.PartType.Rope, BasePart.GridRotation.Deg_0))
+					if (IsPartTypeAt(part.m_coordX - 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Left;
 					}
-					else if (IsPartTypeAt(part.m_coordX + 1, part.m_coordY, BasePart.PartType.Rope, BasePart.GridRotation.Deg_0))
+					else if (IsPartTypeAt(part.m_coordX + 1, part.m_coordY, PartIds.Rope, BasePart.GridRotation.Deg_0))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Right;
 					}
-					else if (IsPartTypeAt(part.m_coordX, part.m_coordY + 1, BasePart.PartType.Rope, BasePart.GridRotation.Deg_270))
+					else if (IsPartTypeAt(part.m_coordX, part.m_coordY + 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Up;
 					}
-					else if (IsPartTypeAt(part.m_coordX, part.m_coordY - 1, BasePart.PartType.Rope, BasePart.GridRotation.Deg_270))
+					else if (IsPartTypeAt(part.m_coordX, part.m_coordY - 1, PartIds.Rope, BasePart.GridRotation.Deg_270))
 					{
 						jointConnectionDirection = BasePart.JointConnectionDirection.Down;
 					}
@@ -2129,19 +2114,19 @@ namespace RiseAndSwine.Construction
 			bool allPartsValid = true;
 			foreach (BasePart part in m_parts)
 			{
-				if (part.m_partType == BasePart.PartType.Pig)
+				if (part.Id == PartIds.Pig)
 				{
 					hasPig = true;
 				}
-				if (part.m_partType == BasePart.PartType.Egg)
+				if (part.Id == PartIds.Egg)
 				{
 					hasEgg = true;
 				}
-				if (part.m_partType == BasePart.PartType.Pumpkin)
+				if (part.Id == PartIds.Pumpkin)
 				{
 					hasPumpkin = true;
 				}
-				if (part.m_partType == BasePart.PartType.TimeBomb)
+				if (part.Id == PartIds.TimeBomb)
 				{
 					hasTimeBomb = true;
 				}
@@ -2334,7 +2319,7 @@ namespace RiseAndSwine.Construction
 		{
 			foreach (BasePart part in m_parts)
 			{
-				if (part.m_partType == BasePart.PartType.Pig)
+				if (part.Id == PartIds.Pig)
 				{
 					if (nightVisionGogglesPrefab == null)
 					{
@@ -2399,11 +2384,11 @@ namespace RiseAndSwine.Construction
 
 		private List<int> m_componentsConnectedByRope = new List<int>();
 
-		private Dictionary<BasePart.PartType, int[]> m_oneShotPartAmount = new Dictionary<BasePart.PartType, int[]>();
+		private Dictionary<ResourceId, int[]> m_oneShotPartAmount = new Dictionary<ResourceId, int[]>();
 
-		private Dictionary<BasePart.PartType, int[]> m_poweredPartAmount = new Dictionary<BasePart.PartType, int[]>();
+		private Dictionary<ResourceId, int[]> m_poweredPartAmount = new Dictionary<ResourceId, int[]>();
 
-		private Dictionary<BasePart.PartType, int[]> m_pushablePartAmount = new Dictionary<BasePart.PartType, int[]>();
+		private Dictionary<ResourceId, int[]> m_pushablePartAmount = new Dictionary<ResourceId, int[]>();
 
 		private int m_droppedSandbagLayer;
 
@@ -2477,15 +2462,15 @@ namespace RiseAndSwine.Construction
 
 		public class PartPlacementInfo
 		{
-			public PartPlacementInfo(BasePart.PartType partType, BasePart.Direction direction, Vector3 averagePosition, int count)
+			public PartPlacementInfo(ResourceId partId, BasePart.Direction direction, Vector3 averagePosition, int count)
 			{
-				this.partType = partType;
+				this.partId = partId;
 				this.direction = direction;
 				this.averagePosition = averagePosition;
 				this.count = count;
 			}
 
-			public BasePart.PartType partType;
+			public ResourceId partId;
 
 			public BasePart.Direction direction;
 
@@ -2498,7 +2483,7 @@ namespace RiseAndSwine.Construction
 		{
 			public int Compare(PartPlacementInfo obj1, PartPlacementInfo obj2)
 			{
-				if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(obj1.partType) == BasePart.PartType.Balloon || InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(obj2.partType) == BasePart.PartType.Balloon)
+				if (InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(obj1.partId) == PartIds.Balloon || InGameFlightMenu.CombinedTypeForGadgetButtonOrdering(obj2.partId) == PartIds.Balloon)
 				{
 					return 0;
 				}

@@ -80,11 +80,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetBool("FirstChallengeCollected", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.FirstChallengeCollected, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("FirstChallengeCollected", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.FirstChallengeCollected, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -544,13 +544,13 @@ namespace RiseAndSwine.Rewards
 
 		private void SaveDailyChallenge(ChallengeInfo info, int index)
 		{
-			GameProgress.SetString(string.Format("DailyChallenge_{0}_LevelName", index), info.levelName, GameProgress.Location.Local);
-			GameProgress.SetInt(string.Format("DailyChallenge_{0}_EpisodeIndex", index), info.episodeIndex, GameProgress.Location.Local);
-			GameProgress.SetInt(string.Format("DailyChallenge_{0}_LevelIndex", index), info.levelIndex, GameProgress.Location.Local);
-			GameProgress.SetInt(string.Format("DailyChallenge_{0}_PositionIndex", index), info.positionIndex, GameProgress.Location.Local);
-			GameProgress.SetBool(string.Format("DailyChallenge_{0}_Collected", index), info.collected, GameProgress.Location.Local);
-			GameProgress.SetBool(string.Format("DailyChallenge_{0}_Revealed", index), info.revealed, GameProgress.Location.Local);
-			GameProgress.SetBool(string.Format("DailyChallenge_{0}_AdRevealed", index), info.adRevealed, GameProgress.Location.Local);
+			GameProgress.SetString(ProgressKeys.DailyChallengeLevelName(index), info.levelName, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DailyChallengeEpisodeIndex(index), info.episodeIndex, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DailyChallengeLevelIndex(index), info.levelIndex, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.DailyChallengePositionIndex(index), info.positionIndex, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeCollected(index), info.collected, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeRevealed(index), info.revealed, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.DailyChallengeAdRevealed(index), info.adRevealed, GameProgress.Location.Local);
 		}
 
 		private ChallengeInfo[] LoadDailyChallenges()
@@ -565,18 +565,18 @@ namespace RiseAndSwine.Rewards
 
 		private ChallengeInfo LoadDailyChallenge(int index)
 		{
-			return new ChallengeInfo(GameProgress.GetString(string.Format("DailyChallenge_{0}_LevelName", index), string.Empty, GameProgress.Location.Local, null), GameProgress.GetInt(string.Format("DailyChallenge_{0}_EpisodeIndex", index), -1, GameProgress.Location.Local, null), GameProgress.GetInt(string.Format("DailyChallenge_{0}_LevelIndex", index), -1, GameProgress.Location.Local, null), GameProgress.GetInt(string.Format("DailyChallenge_{0}_PositionIndex", index), -1, GameProgress.Location.Local, null), GameProgress.GetBool(string.Format("DailyChallenge_{0}_Collected", index), false, GameProgress.Location.Local, null), GameProgress.GetBool(string.Format("DailyChallenge_{0}_Revealed", index), Singleton<BuildCustomizationLoader>.Instance.IsOdyssey, GameProgress.Location.Local, null), GameProgress.GetBool(string.Format("DailyChallenge_{0}_AdRevealed", index), false, GameProgress.Location.Local, null));
+			return new ChallengeInfo(GameProgress.GetString(ProgressKeys.DailyChallengeLevelName(index), string.Empty, GameProgress.Location.Local, null), GameProgress.GetInt(ProgressKeys.DailyChallengeEpisodeIndex(index), -1, GameProgress.Location.Local, null), GameProgress.GetInt(ProgressKeys.DailyChallengeLevelIndex(index), -1, GameProgress.Location.Local, null), GameProgress.GetInt(ProgressKeys.DailyChallengePositionIndex(index), -1, GameProgress.Location.Local, null), GameProgress.GetBool(ProgressKeys.DailyChallengeCollected(index), false, GameProgress.Location.Local, null), GameProgress.GetBool(ProgressKeys.DailyChallengeRevealed(index), Singleton<BuildCustomizationLoader>.Instance.IsOdyssey, GameProgress.Location.Local, null), GameProgress.GetBool(ProgressKeys.DailyChallengeAdRevealed(index), false, GameProgress.Location.Local, null));
 		}
 
 		private void DeleteDailyChallenge(int index)
 		{
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_LevelName", index), GameProgress.Location.Local);
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_EpisodeIndex", index), GameProgress.Location.Local);
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_LevelIndex", index), GameProgress.Location.Local);
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_PositionIndex", index), GameProgress.Location.Local);
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_Collected", index), GameProgress.Location.Local);
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_Revealed", index), GameProgress.Location.Local);
-			GameProgress.DeleteKey(string.Format("DailyChallenge_{0}_AdRevealed", index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengeLevelName(index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengeEpisodeIndex(index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengeLevelIndex(index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengePositionIndex(index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengeCollected(index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengeRevealed(index), GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.DailyChallengeAdRevealed(index), GameProgress.Location.Local);
 		}
 
 		public void SetDailyChallenge(int challengeIndex, int episodeIndex, int levelIndex)
