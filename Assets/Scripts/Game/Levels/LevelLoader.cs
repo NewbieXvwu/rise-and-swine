@@ -107,15 +107,17 @@ namespace RiseAndSwine.Levels
 		{
 			m_bakedLevel = level;
 		}
+		#endif
 
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
 		// The physics replay's level source check sets the serialized switch on
 		// a copy before it wakes, so the level loads as a loader prefab with this
-		// setting would.
+		// setting would, in the Editor and in the replay player.
 		public void SetDataSource(DataSource source)
 		{
 			m_dataSource = source;
 		}
-		#endif
+#endif
 
 		public string AssetBundleName
 		{

@@ -43,6 +43,16 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - `PhysicsTrace` 已在 `UNITY_EDITOR || RS_PLAYER_REPLAY` 下编译，但今天只在 `Attempt.Step` 的第一步写快照，而 attempt 只在关卡有蓝图时创建：没有蓝图的项记为 `missing`，player 里也拿不到借用蓝图（`PhysicsReplay` 用 `AssetDatabase` 读它，player 分支是 `null`）。所以两份报告可以完全相同、`LoadedDataSource` 也都对，而沙盒在两边都没有一份物理快照。改法：关卡加载完、进入蓝图分支之前，每个关卡都写一份加载后的 PhysX 快照（每个刚体、碰撞体、关节的全部参数），与第一步的快照分开存；比较时任何一边缺这份快照就算失败。暗沙盒（`episode_6_dark sandbox`）另外要有一份 player 能读的借用蓝图并跑进 `Running`，覆盖它的绳子和星星箱：Editor 导出批次计划（`PHYSICS_REPLAY_EXPORT_PLAN`）时把借用蓝图的文本写进计划，player 从文本建 `TextAsset` 交给 `WPFPrefs.LoadContraptionDataset`。`LevelSceneSnapshot` 依赖 `SerializedObject`，只能留在 Editor，player 里没有场景快照。今天的关卡来源检查整个只在 Editor：`RunBatch` 里的场景快照与 `LevelSourceComparison` 都在 `#if UNITY_EDITOR` 下，回放 player 遇到带 `levelSource` 的批次直接报错（2026-12-06，#278 让 player 编不过之后）；把检查搬进 player 时要连这些一起放开。
 - `tools/physics-replay/compare_macos_players.py` 加一个两源模式：同一个 IL2CPP 回放 player 把选定关卡各跑两遍，每遍在新进程里，用 loader 副本上序列化的 `m_dataSource` 选 `Bytes` 或 `Baked`（与 Editor 测试的做法相同），记下每项的哈希、步数、结果、`LevelLoader.LoadedDataSource`、加载后的 PhysX 快照和第一步的快照。两遍逐项、逐字节相同，每个关卡两边都有加载后的快照，`LoadedDataSource` 等于要测的那个，player 日志里没有 "did not load its baked level" 或 "stopped loading" 才算通过。比的是同一个 player 里的两条路径，不拿 player 去比 Editor 的基线：player 与 Editor 的哈希是否相同是另一项测量，`compare_macos_players.py` 把它当结果而不是门槛。
 - 每个 attempt 都断言 `LoadedDataSource` 等于 loader 序列化的数据源（Editor 的 `Strict` 和 player 回放都加），回退到 `.bytes` 不会被当成通过。
+- 实现（第 3 步，`feat/player-level-source-check`，#388）：
+  - 比较放在 C# 里，Python 只编排。Editor 测试和 player 用同一个 `PhysicsReplay.CompleteLevelSourceCheck`（原来在 `#if UNITY_EDITOR` 下，现在随 `RS_PLAYER_REPLAY` 编进回放 player），player 在计划的最后一批结束时调用它，Editor 测试在最后一批之后调用。这样两边的判据只有一份；`compare_macos_players.py level-source` 负责导出计划（`MacReplayBuild.ExportLevelSourcePlan`，只列 loader、排时钟，不回放）、逐批起新进程、扫 player 日志里的 "did not load its baked level" / "stopped loading its baked level"，再把表格写进作业摘要。
+  - 加载后的快照：带 `levelSource` 的批次里，每关第一次加载后都写 `<level>.scene.txt`。Editor 里是 `LevelSceneSnapshot` 加 `PhysicsTrace` 快照，player 里只有后者，也就只覆盖 PhysX 看得到的状态：每个刚体、碰撞体的参数，关节的通用参数，以及铰链、弹簧（`SpringJoint` 的弹力、阻尼、距离区间、容差，GPT 审 #388 时补上）和可配置关节各自的参数；不进 PhysX 的组件状态（脚本字段、渲染、音频）player 看不到，只能靠 Editor 的场景快照。比较按计划里的 loader 列关卡，不按结果行列，所以没有蓝图的关卡（沙盒）也必须两边都有这份文件，缺一边就算失败。
+  - `LoadedDataSource`：`InstantiateLoader` 对每次实例化 loader（包括 `Strict`、统计层和重载）都要求 `LoadedDataSource` 等于要测的来源，没指定来源时等于 loader 自己选的（`ActiveDataSource`）。另外每关每遍记一条 `LevelLoad`，表格里写出两遍各从哪里加载，少一条也算失败。
+  - 借用蓝图：计划里每个没有自己蓝图的关卡（全部沙盒和 `episode_mm`，不只暗沙盒）都回放它。计划里存它的字节（Base64，`BorrowedBlueprintData`），Editor 和 player 都在第一次需要时用 `new TextAsset(bytes)` 建一个，批次结束销毁。Editor 不再走 `AssetDatabase`，两边回放的是同一份字节。
+  - 计划的 `record` 为真，player 不和 Editor 基线比，"Baseline" 一列写 "not compared"。
+  - 顺带修正：第二遍的键和文件前缀原来只在 `Baked` 时加 `baked:`，`BytesLevelsMatchBytes`（第二遍也是 `Bytes`）两遍的键会撞在一起、文件互相覆盖；现在按"是不是第二遍"加前缀。
+  - 工作流：`macOS Release` 加了 `level_source_replay`（与另外两种回放互斥）和 `level_source_levels`（默认试点六关加 E1）。只建 IL2CPP 一个 player，作业超时 150 分钟。
+  - 实测（2026-12-08，#388）：试点六关加 E1 共 51 关，IL2CPP 回放 player 跑 14 批，每批一个新进程（[48031948698](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48031948698)）：51 关的加载快照、125 条蓝图（哈希、步数、结果、完整物理轨迹）两遍逐字节相同，另有 11 行两边都没有蓝图；暗沙盒的借用蓝图在两边都跑进了 `Running`、跑满 120 步；player 日志里没有烘焙关卡回退。反证：在临时分支上把 `episode_1/level_05` 烘焙 prefab 里一个 TNT 箱的 x 从 37.219105 改成 37.3（不提交、分支已删），只跑这一关（[48032090327](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48032090327)）。第二批退出码 1，步骤失败，表格列出三处差别：加载快照、one-star 和 three-star 轨迹都在这个 TNT 箱上分开（`4214e05d` 对 `42153333`）。
+  - GPT 审 #388 后补了弹簧和可配置关节的参数，同一检查在修正后的 head 上重跑仍通过（[48059568290](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48059568290)，51 关、187 行全部相同）。第二个反证只改弹簧参数：临时分支在暗沙盒烘焙 prefab 里给 `FloatingStarBox01` 的 `SpringJoint` 加一条覆盖，`m_Spring` 从 100 改成 101（不提交、分支已删），只跑暗沙盒（[48059524645](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48059524645)，第一次因为 GitHub 没有 macOS runner 被取消，第 2 次尝试）。第二批退出码 1：加载快照在这行 `SpringJoint` 上分开（`spring=42c80000` 对 101），借用蓝图的哈希也不同。
 
 ### 四、按 episode 切换
 
@@ -78,7 +88,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 0 | `docs/retail-light-pool-order` | A0：扩展原版探针，采样暗关的灯池与触发器顺序（加载、首次 `Running`、重试），结果写进 `docs/research/retail-light-order.md`（#295，已合并） | 无 |
 | 1 | `fix/light-pool-order` | A1：灯的创建键、按采样结果排序、快照按序写灯池、回放检查；bug-fix 笔记（已实现） | 0、#278 |
 | 2 | `feat/baked-level-reference` | 第一节：直接引用、烘焙器、删 Editor 分支、名字守护；全量重烘的产物单独一个提交；macOS 与 Linux 产物的体积写回本篇（已实现，#367） | #278 |
-| 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1 | 2 |
+| 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1（已实现，#388） | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码 `--noise-runs`（只动 `tools/screenshots/`，已实现） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据 | 2、3、4 |
 | 6–10 | `feat/baked-episode-<n>` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑 | 5 |
@@ -125,7 +135,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - **过渡期体积。** player 同时带 `.bytes` 和烘焙数据，直到第 (d) 步；`.bytes` 版本的关卡也随 loader 加载自己的烘焙 prefab（每关最多约 1 MB 内存，离开关卡即释放）。
 - **改 loader 的序列化字段。** 属于名字是数据的第 6 类：一个 loader 没被重写，它的烘焙关卡就是空引用，`LoadBakedLevel` 记错误后回退 `.bytes`。名字守护与全量重烘比对都会拦住；仍按规则由主代理批准、另一家模型评审。
 - **player 证据只有 macOS IL2CPP。** iOS、Android、Web、Windows、Linux player 的两源一致没有直接测；它们与 macOS 走同一份 C# 和同一个序列化引用，差别只可能来自各平台的资源加载，Linux 每日构建的 Play 模式与回放能看到一部分。
-- **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照，只有暗沙盒在 player 里跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。
+- **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照（player 里只有后者），加上一份借用蓝图的回放：计划里每个没有自己蓝图的关卡都回放它，所以选中的沙盒在 player 里都会跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。
 - **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。`fix/light-pool-order`（`#305`）与跟进 PR `fix/light-batch-order` 按 `CreationKey` 覆盖全部加载池、批间先后与 `LightManager` 批内顺序，A0 采样的六个目标（含多灯批次与暗沙盒）均与原版逐项一致。
 - **烘焙关卡运行时不查值的漂移。** 过期的 player 数据或改了值的模组仍会让关卡带着错值加载（试点笔记"未做与后续"），本方案不改变这一点；仓库里的改动由全量重烘拦住。
 - **终态仍要重做一次放置。** 第七节进 bundle 时，loader 的直接引用会变成 `LevelDefinition` 的引用、模板要离开 Resources；那一步的成本没有因为本方案减少，只是推迟到它不再需要两份模板的时候。
