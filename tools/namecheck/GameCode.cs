@@ -8,14 +8,18 @@ namespace NameCheck;
 /// Which C# files are the game's own code, decided by what Unity compiles
 /// them into and not by folder names, so a check keeps its scope when files
 /// move (H3 folders and namespaces): a file under Assets/Scripts that
-/// Assembly-CSharp compiles (no .asmdef in its folder or above, no Editor
-/// folder on its path) and that is first-party code. First-party code is
-/// decided by the rules of tools/format/first_party_files.py, ported here
-/// rule for rule (the self-test runs both on the same cases): Git's tracked
+/// Assembly-CSharp compiles (ScriptAssemblies: no .asmdef or .asmref decides
+/// otherwise, and no Editor folder puts it in Assembly-CSharp-Editor) and
+/// that is first-party code. First-party code is decided by the rules of
+/// tools/format/first_party_files.py, ported here rule for rule (the
+/// self-test runs both on the same cases): Git's tracked
 /// and untracked, not ignored files; not vendored, which is what a section of
 /// the root .editorconfig with `generated_code = true` matches; and no
 /// `&lt;auto-generated` marker in the first 2048 bytes. With includeVendored,
-/// vendored and generated files count too.
+/// vendored and generated files count too, and so do the third-party
+/// assemblies (ThirdPartyAssemblies), which Assembly-CSharp compiled until
+/// they got their own; an Editor folder inside one of them is still that
+/// assembly, players included, so its files count.
 /// </summary>
 internal static class GameCode
 {
@@ -35,13 +39,15 @@ internal static class GameCode
 			problems.Add(e.Message);
 			return new List<string>();
 		}
-		var asmdefFolders = files.Where(f => f.EndsWith(".asmdef", StringComparison.Ordinal))
-			.Select(f => (Path.GetDirectoryName(f) ?? "").Replace('\\', '/') + "/")
-			.ToList();
+		var assemblies = ScriptAssemblies.Load(root, files, problems);
+		bool Compiled(string relative)
+		{
+			var assembly = assemblies.Of(relative);
+			return assembly == ScriptAssemblies.Predefined || (includeVendored && ThirdPartyAssemblies.Names.Contains(assembly, StringComparer.Ordinal));
+		}
 		return files
 			.Where(relative => relative.StartsWith("Assets/Scripts/", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)
-				&& !relative.Split('/').Contains("Editor")
-				&& !asmdefFolders.Any(folder => relative.StartsWith(folder, StringComparison.Ordinal))
+				&& Compiled(relative)
 				&& (includeVendored || ExclusionReason(root, relative, vendored) == null))
 			.Select(relative => Path.Combine(root, relative))
 			.Where(File.Exists)

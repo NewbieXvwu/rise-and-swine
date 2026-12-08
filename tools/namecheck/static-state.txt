@@ -104,6 +104,7 @@ RcasRendererFeature.s_lastBaseCamera	cleared	FindLastBaseCamera rewrites it from
 SimHost.s_strict	const	The JSON load settings are built once and only passed to JToken.Parse, never changed.
 
 [Assets/Scripts/Game/Replay/SimWorld.cs]
+SimWorld.s_describedAssemblies	const	The fixed assemblies whose components reports describe; only read with Array.IndexOf.
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]
