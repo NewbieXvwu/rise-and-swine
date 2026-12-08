@@ -32,8 +32,12 @@ namespace SourceProof;
 // - decodes both builds' MonoScript tables (Unity's table of each source
 //   file and the types it declares): every base file must list exactly the
 //   same types in the head, and a file only the head has may only list types
-//   the base declares (a partial part of an existing type), with the same
-//   flags; with --member-moves, also the types the moves add.
+//   the base declares (a partial part of an existing type); with
+//   --member-moves, also the types the moves add. Each type keeps its flags,
+//   except that the generator sets 01000000 on a type declared in more than
+//   one file (in the game's Editor build, every other type has 00000000), so
+//   a type the head lists in several files has that bit set in every entry
+//   and nothing else changed.
 //
 // Everything else, every instruction of every body included, must be
 // identical.
@@ -128,6 +132,11 @@ internal static class IlLayout
 		var flags = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var (flag, type) in baseTable.SelectMany(f => f.Types))
 			flags.TryAdd(type, flag);
+		var files = headTable.SelectMany(f => f.Types.Select(t => t.Name)).GroupBy(n => n, StringComparer.Ordinal)
+			.ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+		// The flags the head must list a type the base has with.
+		string Expected(string type, string flag) =>
+			files.GetValueOrDefault(type) > 1 ? Convert.ToHexString(new[] { (byte)(Convert.FromHexString(flag)[0] | Partial) }) + flag[2..] : flag;
 		bool IsNew(string entry)
 		{
 			var bar = entry.IndexOf('|');
@@ -146,8 +155,16 @@ internal static class IlLayout
 				continue;
 			}
 			var kept = head.Where(t => !IsNew(t.Name)).ToList();
-			if (!kept.SequenceEqual(types))
+			if (!kept.Select(t => t.Name).SequenceEqual(types.Select(t => t.Name)))
 				problems.Add($"MonoScript table: {file} lists other types: base [{Format(types)}], head [{Format(head)}]");
+			else
+			{
+				foreach (var ((flag, type), (headFlag, _)) in types.Zip(kept))
+				{
+					if (headFlag != Expected(type, flag))
+						problems.Add($"MonoScript table: {file} lists {type} with flags {headFlag}, expected {Expected(type, flag)} (base {flag})");
+				}
+			}
 		}
 		foreach (var (file, types) in headFiles.Where(f => !baseFiles.ContainsKey(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal))
 		{
@@ -155,11 +172,14 @@ internal static class IlLayout
 			{
 				if (!flags.TryGetValue(type, out var known))
 					problems.Add($"MonoScript table: the new file {file} declares {type}, a type the base does not have");
-				else if (known != flag)
-					problems.Add($"MonoScript table: the new file {file} lists {type} with flags {flag}, the base with {known}");
+				else if (flag != Expected(type, known))
+					problems.Add($"MonoScript table: the new file {file} lists {type} with flags {flag}, expected {Expected(type, known)} (base {known})");
 			}
 		}
 	}
+
+	// The flag bit of a type declared in several files.
+	private const byte Partial = 0x01;
 
 	private static string Format(List<(string Flags, string Name)> types) => string.Join("; ", types.Select(t => t.Flags + " " + t.Name));
 }

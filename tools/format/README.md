@@ -796,15 +796,19 @@ lambda cache fields of `<>c` (`<>9__12_0`) following their lambdas; assembly
 references sorted, factory registrations compared as a sorted list and caller
 paths and lines counted, not compared, as the namespace proof does; and both
 MonoScript tables decoded: every file of the base must list the same types in
-the head, and a new file only types the base declares, with the same flags.
+the head, and a new file only types the base declares. A type keeps its
+flags, except the `01000000` the generator gives a type declared in more than
+one file, which every entry of a split type must have (every other type of
+the game's Editor build has `00000000`; the player builds have no table).
 Every body must be identical.
 
 `SourceProof self-test` shows it accepts methods, an event, an iterator and
 lambdas moved to a part file that sorts before the main file, and members
 reordered in one file; and rejects two fields swapped, a field or an
 auto-property moved to a part file, a changed body, a part file that declares
-a new type, a type that leaves the file named after it, other MonoScript
-flags, a nested type moved to a part file, and a part file that sorts before
+a new type, a type that leaves the file named after it, a split type's entry
+without the several-files flag and that flag on a type in one file, a nested
+type moved to a part file, and a part file that sorts before
 another type's file and moves the split type's definition ahead of it.
 
 ### Member moves

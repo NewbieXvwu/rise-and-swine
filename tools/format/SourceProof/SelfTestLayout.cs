@@ -33,7 +33,8 @@ internal static partial class SelfTest
 
 	// Unity's generated MonoScript table for these files: "path|types", types
 	// ";"-separated, each "Namespace|Name" or "Outer|Nested", "!" before a type
-	// for the 01000000 flags.
+	// for the 01000000 flags the generator gives a type declared in several
+	// files.
 	private static string MonoScriptSource(params string[] entries)
 	{
 		var paths = new List<byte>();
@@ -108,7 +109,7 @@ internal static partial class SelfTest
 			{
 				(other, "public class Other { }"),
 				(main, Widget(WidgetFields, WidgetMembers, partial: false)),
-				(table, MonoScriptSource(other + "||Other", main + "|!|Widget")),
+				(table, MonoScriptSource(other + "||Other", main + "||Widget")),
 			};
 			// The members after Count, moved to Widget.Parts.cs, which sorts
 			// before Widget.cs, so they are compiled first.
@@ -170,12 +171,15 @@ internal static partial class SelfTest
 			Check("the type left the file named after it", baseFiles,
 				Replace(splitFiles, table, MonoScriptSource(other + "||Other", part + "|!|Widget", main + "|")),
 				same: false, expected: "Widget.cs lists other types");
-			Check("a part file listed with other flags", baseFiles,
+			Check("a part file without the flag of a type in several files", baseFiles,
 				Replace(splitFiles, table, MonoScriptSource(other + "||Other", part + "||Widget", main + "|!|Widget")),
-				same: false, expected: "flags");
+				same: false, expected: "expected 01000000");
+			Check("the flag of a type in several files on a type in one file", baseFiles,
+				Replace(baseFiles, table, MonoScriptSource(other + "||Other", main + "|!|Widget")),
+				same: false, expected: "expected 00000000");
 			var nested = "public enum Kind { A, B }\n";
 			Check("a nested type moved to a part file", Replace(Replace(baseFiles, main, Widget(WidgetFields, nested + WidgetMembers, partial: false)), table,
-					MonoScriptSource(other + "||Other", main + "|!|Widget;Widget|Kind")),
+					MonoScriptSource(other + "||Other", main + "||Widget;Widget|Kind")),
 				Replace(Replace(splitFiles, part, Part(nested + moved)), table,
 					MonoScriptSource(other + "||Other", part + "|!|Widget;Widget|Kind", main + "|!|Widget")),
 				same: false, expected: "Widget.cs lists other types");
@@ -238,8 +242,8 @@ internal static partial class SelfTest
 				"namespace Game.Core { public static class SceneObjects {\n"
 				+ accessor.Replace("{0}", "LevelManager").Replace("{1}", "Find").Replace("public static object Find(string name) => name.Length > 3",
 					"public static object Find(string name) => " + body) + extra + "\n} }\n";
-			var beforeTable = MonoScriptSource(behaviourPath + "|!|Behaviour");
-			var afterTable = MonoScriptSource(behaviourPath + "|!|Behaviour", scenePath + "|Game.Core|SceneObjects");
+			var beforeTable = MonoScriptSource(behaviourPath + "||Behaviour");
+			var afterTable = MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects");
 			var failures = 0;
 			var index = 0;
 			void Check(string name, string baseGame, string headBehaviour, string headScene, string baseClient, string headClient, bool same,
@@ -299,7 +303,7 @@ internal static partial class SelfTest
 				After(), baseClient, headClient, same: false, expected: "the head still has it");
 			Check("the new type's file declares another new type", Before(), kept, After() + "namespace Game.Core { public class Extra { } }\n",
 				baseClient, headClient, same: false,
-				headTable: MonoScriptSource(behaviourPath + "|!|Behaviour", scenePath + "|Game.Core|SceneObjects;Game.Core|Extra"));
+				headTable: MonoScriptSource(behaviourPath + "||Behaviour", scenePath + "|Game.Core|SceneObjects;Game.Core|Extra"));
 			return failures;
 		}
 		finally
