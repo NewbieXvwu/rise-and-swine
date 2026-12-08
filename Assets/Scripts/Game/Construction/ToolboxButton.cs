@@ -27,7 +27,7 @@ namespace RiseAndSwine.Construction
 			m_button.transform.Find("Gear").transform.rotation = Quaternion.identity;
 			EnableRendererRecursively(gameObject, isButtonOut);
 			ActivateToggleList(!isButtonOut);
-			m_powerupTutorialShown = GameProgress.GetBool("PowerupTutorialShown", false, GameProgress.Location.Local, null);
+			m_powerupTutorialShown = GameProgress.GetBool(ProgressKeys.PowerupTutorialShown, false, GameProgress.Location.Local, null);
 		}
 
 		private void Reset()

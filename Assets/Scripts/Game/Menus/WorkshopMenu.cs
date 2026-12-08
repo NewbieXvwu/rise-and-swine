@@ -21,11 +21,11 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return GameProgress.GetBool("CollectedFirstLootCrate", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.CollectedFirstLootCrate, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("CollectedFirstLootCrate", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CollectedFirstLootCrate, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -33,11 +33,11 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return GameProgress.GetBool("AnyLootCrateCollected", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.AnyLootCrateCollected, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("AnyLootCrateCollected", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.AnyLootCrateCollected, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -148,7 +148,7 @@ namespace RiseAndSwine.Menus
 				UpdateAlienPartSilhouette();
 				UpdateLiquidTank((float)currentMachineScrapAmount, (float)AlienCustomizationManager.GetPrice(), true);
 			}
-			SetMachineScrapAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			SetMachineScrapAmount(GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null));
 			currentMachineScrapAmount = targetMachineScrapAmount;
 			UpdateMachineScrapLabel();
 			pullChainButton.LockDragging(true);
@@ -165,7 +165,7 @@ namespace RiseAndSwine.Menus
 			}
 			machineAnimation.TimeScale = 1f;
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.machineIntro);
-			int idleAnimationIndex = (int)GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			int idleAnimationIndex = (int)GetPartTierFromAmount(GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null));
 			SetMachineAnimation(idleAnimationNames[idleAnimationIndex], true, true, true);
 			if (collectRewardButton != null)
 			{
@@ -216,7 +216,7 @@ namespace RiseAndSwine.Menus
 
 		private void OnCraftingMachineEvent(CraftingMachineEvent data)
 		{
-			SetMachineScrapAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			SetMachineScrapAmount(GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null));
 		}
 
 		private void UpdateMachineScrapLabel()
@@ -380,7 +380,7 @@ namespace RiseAndSwine.Menus
 			}
 			queuedAddScrapActions--;
 			int totalScrap = GameProgress.ScrapCount();
-			int loadedScrap = GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null);
+			int loadedScrap = GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null);
 			int availableScrap = totalScrap - loadedScrap;
 			int commonCraftCost = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Common.ToString());
 			int rareCraftCost = Singleton<GameConfigurationManager>.Instance.GetValue<int>(WorkshopMenu.CRAFT_PRICE_CONFIG_KEY, BasePart.PartTier.Rare.ToString());
@@ -462,8 +462,8 @@ namespace RiseAndSwine.Menus
 				}
 				int previousAnimationIndex = (int)GetPartTierFromAmount(loadedScrap);
 				loadedScrap += scrapToLoad;
-				GameProgress.SetInt("Machine_scrap_amount", loadedScrap, GameProgress.Location.Local);
-				EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.AddScrap, GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null)));
+				GameProgress.SetInt(ProgressKeys.MachineScrapAmount, loadedScrap, GameProgress.Location.Local);
+				EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.AddScrap, GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null)));
 				machineAnimationIndex = (int)GetPartTierFromAmount(loadedScrap);
 				if (machineAnimationIndex >= 0)
 				{
@@ -585,11 +585,11 @@ namespace RiseAndSwine.Menus
 
 		private void RemoveScrap(int removeAmount)
 		{
-			int loadedScrap = GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null);
+			int loadedScrap = GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null);
 			if (loadedScrap >= removeAmount)
 			{
-				GameProgress.SetInt("Machine_scrap_amount", loadedScrap - removeAmount, GameProgress.Location.Local);
-				EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.RemoveScrap, GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null)));
+				GameProgress.SetInt(ProgressKeys.MachineScrapAmount, loadedScrap - removeAmount, GameProgress.Location.Local);
+				EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.RemoveScrap, GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null)));
 			}
 			else
 			{
@@ -606,7 +606,7 @@ namespace RiseAndSwine.Menus
 			queuedAddScrapActions = 0;
 			if (playAnimation)
 			{
-				int loadedScrap = GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null);
+				int loadedScrap = GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null);
 				if (loadedScrap > 0)
 				{
 					SetMachineAnimation(resetAnimationName, false, false, true);
@@ -615,7 +615,7 @@ namespace RiseAndSwine.Menus
 					Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.ejectScrap);
 				}
 			}
-			GameProgress.SetInt("Machine_scrap_amount", 0, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local);
 			EventManager.Send(new CraftingMachineEvent(WorkshopMenu.CraftingMachineAction.ResetScrap, 0));
 			SetMachineIdleSound(0);
 		}
@@ -646,7 +646,7 @@ namespace RiseAndSwine.Menus
 				return;
 			}
 			queuedAddScrapActions = 0;
-			BasePart.PartTier selectedTier = GetPartTierFromAmount(GameProgress.GetInt("Machine_scrap_amount", 0, GameProgress.Location.Local, null));
+			BasePart.PartTier selectedTier = GetPartTierFromAmount(GameProgress.GetInt(ProgressKeys.MachineScrapAmount, 0, GameProgress.Location.Local, null));
 			Singleton<AudioManager>.Instance.Spawn2dOneShotEffect(gameData.commonAudioCollection.craftLeverCrank);
 			if (selectedTier == BasePart.PartTier.Regular)
 			{

@@ -128,6 +128,206 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(row[4], "2")
 
 
+class CompareWithBaseTests(unittest.TestCase):
+    """Each run against the same run on the merge base (RS_REPLAY_BASE_EVIDENCE, compare-base)."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.head = self.root / "head"
+        self.base = self.root / "base"
+        for root in (self.head, self.base):
+            for run in ("editor", "IL2CPP", "Mono2x"):
+                self.write(root, run, report(KEYS))
+            (root / "machine.txt").write_text("Apple M1 (Virtual)\n")
+        patcher = mock.patch.object(compare, "BACKENDS", ["IL2CPP", "Mono2x"])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write(self, root, run, content, scope="pilot"):
+        (root / scope).mkdir(parents=True, exist_ok=True)
+        (root / scope / f"{run}.json").write_text(json.dumps(content))
+
+    def changed(self, key, **fields):
+        content = report(KEYS)
+        for row in content["results"]:
+            if row["key"] == key:
+                row.update(fields)
+        return content
+
+    def compare(self):
+        errors = []
+        lines = compare.compare_with_base("pilot", self.head / "pilot", self.base, errors)
+        return errors, "\n".join(lines)
+
+    def row(self, text, name):
+        line = next(line for line in text.splitlines() if line.startswith(f"| {name} |"))
+        return [cell.strip() for cell in line.strip("|").split("|")]
+
+    def test_identical_runs_pass(self):
+        errors, text = self.compare()
+        self.assertEqual(errors, [])
+        self.assertEqual(self.row(text, "IL2CPP player")[1:5], ["2", "0", "0", "0"])
+        self.assertEqual(self.row(text, "Editor")[1], "2")
+
+    def test_a_changed_hash_in_one_backend_fails_for_that_backend_only(self):
+        self.write(self.head, "Mono2x", self.changed(KEYS[1], hash="other"))
+        errors, text = self.compare()
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("pilot Mono2x: differs from the merge base: 1 differing row(s)"))
+        self.assertIn(f"first {KEYS[1]}", errors[0])
+        self.assertEqual(self.row(text, "Mono2x player")[2], "1")
+        self.assertEqual(self.row(text, "IL2CPP player")[2], "0")
+
+    def test_changed_steps_or_result_fail_too(self):
+        self.write(self.head, "IL2CPP", self.changed(KEYS[0], simulatedSteps=119))
+        self.write(self.head, "editor", self.changed(KEYS[0], passes=0))
+        errors, _ = self.compare()
+        self.assertEqual(sorted(error.split(":")[0] for error in errors), ["pilot IL2CPP", "pilot editor"])
+
+    def test_a_player_that_differs_from_the_editor_as_on_the_merge_base_passes(self):
+        # The reason for the comparison: the players already differ from the
+        # Editor, so only the comparison with the same backend sees a change.
+        for root in (self.head, self.base):
+            self.write(root, "IL2CPP", self.changed(KEYS[0], hash="player-hash"))
+        errors, _ = self.compare()
+        self.assertEqual(errors, [])
+        self.write(self.head, "IL2CPP", self.changed(KEYS[0], hash="new-player-hash"))
+        errors, _ = self.compare()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("pilot IL2CPP: differs from the merge base", errors[0])
+
+    def test_the_first_differing_step_comes_from_the_step_hashes(self):
+        self.write(self.head, "IL2CPP", self.changed(KEYS[0], hash="other"))
+        (self.base / "pilot" / "IL2CPP.steps.tsv").write_text(f"{KEYS[0]}\ta,b,c\n")
+        (self.head / "pilot" / "IL2CPP.steps.tsv").write_text(f"{KEYS[0]}\ta,x,c\n")
+        errors, _ = self.compare()
+        self.assertIn(f"first {KEYS[0]} (step 2)", errors[0])
+
+    def test_rows_only_on_one_side_fail(self):
+        extra = "episode_2/scenario_69/one-star"
+        self.write(self.head, "IL2CPP", report([KEYS[0], extra]))
+        errors, text = self.compare()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("1 only on the merge base, 1 only here", errors[0])
+        self.assertEqual(self.row(text, "IL2CPP player")[3:5], ["1", "1"])
+
+    def test_another_engine_selection_or_timestep_is_not_compared(self):
+        self.write(self.base, "IL2CPP", report(KEYS, steps=1000))
+        self.write(self.base, "Mono2x", report(KEYS, unity="6000.7.0b12"))
+        errors, _ = self.compare()
+        self.assertEqual(errors, ["pilot IL2CPP: the merge base's report has another steps",
+                                  "pilot Mono2x: the merge base's report has another unity"])
+
+    def test_a_missing_report_on_either_side_fails(self):
+        (self.base / "pilot" / "IL2CPP.json").unlink()
+        (self.head / "pilot" / "Mono2x.json").unlink()
+        errors, _ = self.compare()
+        self.assertEqual(errors, ["pilot IL2CPP: no report on the merge base to compare with the merge base",
+                                  "pilot Mono2x: no report here to compare with the merge base"])
+
+    def test_a_merge_base_without_the_scope_fails(self):
+        errors = []
+        compare.compare_with_base("full", self.head / "pilot", self.base, errors)
+        self.assertEqual(errors, [f"full merge base: no full evidence in {self.base}"])
+
+    def test_an_unfinished_merge_base_run_is_not_compared(self):
+        (self.base / "errors.txt").write_text("Incomplete measurement:\n- full IL2CPP: batch 3/14 timed out\n")
+        errors, text = self.compare()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("its own run did not finish cleanly (full IL2CPP: batch 3/14 timed out)", errors[0])
+        self.assertNotIn("| IL2CPP player |", text)
+
+    def test_another_cpu_is_not_compared(self):
+        (self.head / "machine.txt").write_text("Apple M2\n")
+        (self.base / "machine.txt").write_text("Apple M1 (Virtual)\n")
+        errors, _ = self.compare()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("another CPU (Apple M1 (Virtual), here Apple M2)", errors[0])
+        (self.base / "machine.txt").write_text("Apple M2\n")
+        self.assertEqual(self.compare()[0], [])
+
+    def test_a_run_that_recorded_no_cpu_is_not_compared(self):
+        # Without machine.txt on both sides the CPU check would pass unchecked.
+        for root, side in ((self.base, "the merge base's run"), (self.head, "this run")):
+            (root / "machine.txt").unlink()
+            errors, text = self.compare()
+            self.assertEqual(len(errors), 1)
+            self.assertIn(f"{side} recorded no CPU (machine.txt)", errors[0])
+            self.assertNotIn("| IL2CPP player |", text)
+
+    def test_the_recording_compares_with_the_merge_base_when_given_one(self):
+        evidence = self.head / "pilot"
+        self.write(self.head, "IL2CPP", self.changed(KEYS[0], hash="other"))
+        errors = []
+        with mock.patch.object(compare, "BASELINE", evidence / "editor.json"), \
+                mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "RS_REPLAY_BASE_EVIDENCE": str(self.base)}), \
+                redirect_stdout(io.StringIO()):
+            compare.compare("pilot", evidence, errors)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("pilot IL2CPP: differs from the merge base", errors[0])
+        self.assertIn("#### pilot: against the merge base", (evidence / "summary.md").read_text())
+
+    def test_the_recording_without_a_merge_base_does_not_compare(self):
+        evidence = self.head / "pilot"
+        errors = []
+        with mock.patch.object(compare, "BASELINE", evidence / "editor.json"), \
+                mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "RS_REPLAY_BASE_EVIDENCE": ""}), \
+                redirect_stdout(io.StringIO()):
+            compare.compare("pilot", evidence, errors)
+        self.assertEqual(errors, [])
+        self.assertNotIn("merge base", (evidence / "summary.md").read_text())
+
+    def run_cli(self, *argv):
+        with redirect_stdout(io.StringIO()) as output, mock.patch("sys.stderr", io.StringIO()):
+            code = compare.compare_base_main(list(argv))
+        return code, output.getvalue()
+
+    def write_full(self):
+        for root in (self.head, self.base):
+            for run in ("editor", "IL2CPP", "Mono2x"):
+                self.write(root, run, report(KEYS), scope="full")
+
+    def test_compare_base_on_downloaded_folders(self):
+        self.write_full()
+        (self.head / "commit.txt").write_text("head-sha\n")
+        (self.base / "commit.txt").write_text("base-sha\n")
+        code, output = self.run_cli(str(self.head), str(self.base))
+        self.assertEqual(code, 0)
+        self.assertIn("Comparing head-sha with its merge base base-sha.", output)
+        self.write(self.head, "IL2CPP", self.changed(KEYS[0], hash="other"))
+        code, output = self.run_cli(str(self.head), str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn("- pilot IL2CPP: differs from the merge base", output)
+
+    def test_compare_base_compares_every_scope(self):
+        self.write_full()
+        self.write(self.head, "Mono2x", self.changed(KEYS[1], hash="other"), scope="full")
+        code, output = self.run_cli(str(self.head), str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn("- full Mono2x: differs from the merge base", output)
+        self.assertNotIn("- pilot", output)
+
+    def test_compare_base_rejects_an_unfinished_run_or_missing_evidence(self):
+        (self.head / "errors.txt").write_text("Incomplete measurement:\n- full Editor: not started\n")
+        code, output = self.run_cli(str(self.head), str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn("this run did not finish cleanly (full Editor: not started)", output)
+        code, output = self.run_cli(str(self.root / "nothing"), str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn("pilot: no pilot evidence", output)
+        self.assertEqual(self.run_cli(str(self.head))[0], 2)
+
+    def test_compare_base_rejects_a_run_without_every_scope(self):
+        # A run stopped before it wrote errors.txt may have only the pilot;
+        # passing on the pilot alone would hide the full scope.
+        code, output = self.run_cli(str(self.head), str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn("- full: no full evidence", output)
+        self.assertNotIn("- pilot", output)
+
+
 class RunPlayerTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
