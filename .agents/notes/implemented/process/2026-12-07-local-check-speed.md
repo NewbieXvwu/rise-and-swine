@@ -43,9 +43,11 @@ Status: implemented
 
 **同样的关卡输入跑了两遍。** 用集成 worktree 的 `passed-trees.txt` 里每个通过的 tree 算出它的关卡输入（下面的 key）后，同一个 key 在一夜里反复出现：#397 单独跑（04:20，parity 592 秒、重烘 82 秒）的关卡输入和 03:19 已通过的 #394 #397 #401 那一批完全相同；#395 #372 #366 那一批（23:22，863 + 105 秒）和 21:53 已通过的 #378 #371 那一批相同。原因是 PR 在批量里通过后合并时冲突、catch-up 之后单独重跑，或者 main 只在关卡输入之外动过：整棵 tree 不同（已通过的 tree 那条捷径用不上），关卡输入却没变。只这两处就是约 27 分钟。
 
-**决定。** `affected.py level-inputs-key` 给出被测 tree（HEAD）里所有被 `level-bake` 和 `level-parity` 规则选中的文件（用 tree 自己的 `level-bake-inputs.txt`）的路径和内容的哈希。检查通过时，`passed-level-inputs.txt`（和 `passed-trees.txt` 在同一个 `Logs/` 目录，保留最新 500 行）记一行 `<关卡输入 key> <checks key> <时间> <跑了哪几项> <什么通过了>`，只记真的跑了的那几项（`bake`、`parity`）。之后的检查即便按规则要跑重烘或 parity，只要同一个 checks key 下这组关卡输入已经通过了这一项，就不再跑，日志和状态写明沿用的是哪一次；parity 没跑时，它覆盖的 `Strict` 和试点 parity 照常在 Edit Mode 里跑，和任何不需要 parity 的检查一样。`LOCAL_UNITY_CHECK_FORCE=1` 照常全跑。
+**决定。** `affected.py unity-inputs-key` 给出被测 tree（HEAD）里所有 Unity 会读的文件（`unity` 规则选中的，即除笔记、文档和大部分 `tools/` 以外的一切）的路径和内容的哈希。检查通过时，`passed-level-inputs.txt`（和 `passed-trees.txt` 在同一个 `Logs/` 目录，保留最新 500 行）记一行 `<Unity 输入 key> <checks key> <时间> <跑了哪几项> <什么通过了>`，只记真的跑了的那几项（`bake`、`parity`）。之后的检查即便按规则要跑重烘或 parity，只要同一个 checks key 下这组 Unity 输入已经通过了这一项，就不再跑，日志和状态写明沿用的是哪一次；parity 没跑时，它覆盖的 `Strict` 和试点 parity 照常在 Edit Mode 里跑，和任何不需要 parity 的检查一样。`LOCAL_UNITY_CHECK_FORCE=1` 不沿用任何记录，跑按规则选中的那几项；它不会额外加上 PR 的文件没选中的项。
 
-**为什么安全。** 重烘和 parity 本来就只在 PR 改了这些文件时才跑：`affected.py` 的规则是"这些文件以外的改动不改变它们的结果"，一个不碰它们的 PR 今天就不跑它们。这里用的是同一条规则：关卡输入逐字节相同、检查脚本和 Editor、macOS、存档基线（checks key）相同，结果就相同；规则本身若漏了某个输入，今天的跳过会同样漏掉它，这里不新增假设。key 由被测 tree 自己的 `affected.py` 算，规则变了（这个文件也在 checks key 里）旧记录就不再命中。parity 里"二进制加载与基线相同"那一半依赖全部游戏代码，但它就是 `Strict`，parity 不跑时 `Strict` 照跑，所以不会少测。
+**checks key 里的 Editor。** 原来从进程命令行里截 Hub 的版本目录名（`/Editor/<版本>/Unity.app`），而 `RS_UNITY_EDITOR` 可以是任意位置的 Editor，两个不同版本的自装 Editor 会得到同一个 key（GPT 审 #442 时用假 `ps` 复现）。现在找到打开集成 worktree 的那个 Editor 进程（不算资源导入进程）的可执行文件，记下它 `Info.plist` 里的 `CFBundleVersion`、`UnityBuildNumber` 和可执行文件的哈希（约 0.4 秒）；找不到这个进程时，key 里放一个每次都不同的值，这次检查什么也不沿用（已通过的 tree 那条捷径也一样）。
+
+**为什么安全，以及为什么不用更窄的 key。** 第一版的 key 只覆盖 `level-bake` 和 `level-parity` 规则选中的文件，理由是这两条规则决定这两项什么时候跑。GPT 审 #442 指出这不够：这两项还读回放测试程序集（它的 `.asmdef` 一改，`BakedLevelsMatchBytes` 可能根本不被发现，而沿用记录会把"必须请求到它"这一步也省掉）、借来的沙盒蓝图、`SingletonSpawner.prefab`、二进制读取器调用的地形工具、`DynamicsManager.asset`（物理设置）和 `TagManager.asset`，改了这些 key 却不变。"什么时候要跑"可以窄，"结果是否相同"必须覆盖结果依赖的全部输入，而关卡加载几乎依赖整个游戏，所以 key 取 Unity 的全部输入：逐字节相同，checks key（检查脚本、Editor、macOS、存档基线）也相同，结果就相同。代价是只有在两棵 tree 只差 Unity 不读的文件时才沿用（PR 通过后 main 只动了笔记、文档或工具，再合并），批次成员单独重跑那种情况不再沿用。`passed-trees.txt` 要求整棵 tree 相同，这里放宽到 Unity 不读的文件可以不同。
 
 
 
@@ -66,7 +68,7 @@ Status: implemented
 
 ## Consequences
 
-- **12-09 的相同关卡输入复用**：按 12-09 夜里的记录估算，每晚少跑约 25–30 分钟（两次 parity 加重烘）；命中时检查从约 25 分钟降到约 14 分钟。代价是又一个记录文件，以及"关卡输入相同"这条和已有跳过规则同样的信任。
+- **12-09 的相同 Unity 输入复用**：命中时检查从约 25 分钟降到约 14 分钟。key 放宽到 Unity 的全部输入以后，12-09 夜里那两次（批次成员单独重跑）不再命中，只剩"main 只动了 Unity 不读的文件"那种情况，省下的时间比最初估算的每晚 25–30 分钟少。代价是又一个记录文件，以及每次检查读一遍 Editor 可执行文件。
 
 - **收益**：
   - reload：按 12-06 两个 Editor 的曲线，第 1 次检查的 125 次 reload 约 2.5 分钟，之后依次约 5、10、23、52 分钟；6 小时重启一次时，每次检查平均约 18 分钟花在 reload 上，每次检查前换新 Editor 后约 2.5 分钟，并消掉 104 分钟那种长尾。

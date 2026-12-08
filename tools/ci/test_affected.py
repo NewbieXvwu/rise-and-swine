@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from affected import affected, level_inputs_key  # noqa: E402
+from affected import affected, unity_inputs_key  # noqa: E402
 import subprocess  # noqa: E402
 
 
@@ -169,7 +169,7 @@ class SafetyTests(unittest.TestCase):
 
 
 class LevelInputsKeyTests(unittest.TestCase):
-    """The key changes with the level inputs and with nothing else."""
+    """The key changes with every file Unity reads and with nothing else."""
 
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix="rs-affected-test-")
@@ -193,28 +193,44 @@ class LevelInputsKeyTests(unittest.TestCase):
     def commit(self):
         self.git("add", "-A")
         self.git("-c", "user.name=t", "-c", "user.email=t@l", "-c", "commit.gpgsign=false", "commit", "-qm", "x", "--allow-empty")
-        return level_inputs_key(self.root)[0]
+        return unity_inputs_key(self.root)[0]
 
-    def test_other_files_leave_the_key(self):
-        before = level_inputs_key(self.root)[0]
-        self.write("Assets/Prefab/Menu.prefab", "changed\n")
-        self.write("Assets/Scripts/Game/Ui/Menu.cs", "changed\n")
+    def test_files_unity_does_not_read_leave_the_key(self):
+        before = unity_inputs_key(self.root)[0]
+        self.write("docs/plan.md", "changed\n")
+        self.write(".agents/notes/implemented/process/note.md", "note\n")
+        self.write("tools/screenshots/capture.py", "tool\n")
+        self.write("README.md", "readme\n")
         self.assertEqual(self.commit(), before)
 
-    def test_a_listed_input_a_parity_file_or_the_list_changes_it(self):
-        keys = {level_inputs_key(self.root)[0]}
+    def test_every_file_unity_reads_changes_it(self):
+        # GPT's review of #442: the level-bake and level-parity selections
+        # left out what the phases also read, among them the replay test
+        # assembly, physics and tag settings, a loaded prefab and a helper the
+        # binary reader calls.
+        keys = {unity_inputs_key(self.root)[0]}
         for path, text in (("Assets/Prefab/Bird.prefab", "changed\n"),
+                           ("Assets/Prefab/Menu.prefab", "changed\n"),
+                           ("Assets/Scripts/Game/Ui/Menu.cs", "changed\n"),
                            ("Assets/Scripts/Game/Core/PhysicsReplay.cs", "changed\n"),
+                           ("Assets/Tests/PhysicsReplay/RiseAndSwine.PhysicsReplayTests.asmdef", "{}\n"),
+                           ("Assets/Resources/menucontraptions/sandbox.bytes", "blueprint\n"),
+                           ("Assets/Resources/Utility/SingletonSpawner.prefab", "spawner\n"),
+                           ("Assets/Scripts/Game/Levels/TerrainColliderCooking.cs", "cooking\n"),
+                           ("ProjectSettings/DynamicsManager.asset", "physics\n"),
+                           ("ProjectSettings/TagManager.asset", "tags\n"),
+                           ("Packages/manifest.json", "{}\n"),
                            ("tools/ci/level-bake-inputs.txt", "# list\nAssets/Prefab/Bird.prefab\nAssets/Prefab/Menu.prefab\n"),
+                           ("tools/ci/unity-test-run.sh", "run\n"),
                            ("Assets/LevelBaked/episode_1/level_1.prefab", "baked\n")):
             self.write(path, text)
             keys.add(self.commit())
-        self.assertEqual(len(keys), 5)
+        self.assertEqual(len(keys), 15)
 
     def test_only_the_committed_tree_counts(self):
-        before = level_inputs_key(self.root)[0]
+        before = unity_inputs_key(self.root)[0]
         self.write("Assets/Prefab/Bird.prefab", "not committed\n")
-        self.assertEqual(level_inputs_key(self.root)[0], before)
+        self.assertEqual(unity_inputs_key(self.root)[0], before)
 
 
 if __name__ == "__main__":

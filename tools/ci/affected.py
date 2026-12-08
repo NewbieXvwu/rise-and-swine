@@ -3,7 +3,7 @@
 
 Usage:
     affected.py <check> [--files-from FILE]   (file list on stdin by default)
-    affected.py level-inputs-key [ROOT]
+    affected.py unity-inputs-key [ROOT]
 
 <check> is unity, level-bake, level-parity, namecheck-selftest,
 format-selftests, actionlint, or any.
@@ -11,12 +11,15 @@ format-selftests, actionlint, or any.
 a pull request repeats exactly what a local `python3 -I tools/check.py` ran,
 so the PR can merge after the local run without waiting for it.
 
-level-inputs-key prints a hash of the paths and contents of every file of the
-tree checked out in ROOT (HEAD; default: the current directory) that the
-level-bake and level-parity rules select, with the tree's own
-level-bake-inputs.txt. Two trees with the same key give the full level rebake
-and the full parity check the same inputs, by the same rules that let a
-change to none of them skip both (local-unity-check.sh reuses a pass).
+unity-inputs-key prints a hash of the paths and contents of every file of the
+tree checked out in ROOT (HEAD; default: the current directory) that Unity
+reads (the unity rule). Two trees with the same key give every Unity check
+the same inputs, so local-unity-check.sh reuses a full level rebake or parity
+check that passed on one for the other. It is deliberately the whole Unity
+side, not the narrower level-bake and level-parity selections: those choose
+when a PR needs the phases, but the phases also read the replay test
+assemblies, project settings (physics, tags), packages and whatever a level
+loads, which those lists do not name.
 
 Prints "yes" when the check must run and "no" when it may be skipped, with
 the reason on stderr. A check is skipped only when every changed path is on
@@ -188,8 +191,8 @@ def affected(check, paths, inputs_path=None):
     return False, f"none of the {len(paths)} changed file(s) can affect {check}"
 
 
-def level_inputs_key(root):
-    """(key, file count) of the level inputs of the tree at HEAD in root; see the module docstring."""
+def unity_inputs_key(root):
+    """(key, file count) of the Unity inputs of the tree at HEAD in root; see the module docstring."""
     listing = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", "--full-tree", "HEAD"],
                              capture_output=True, check=True).stdout.decode("utf-8")
     blobs = {}
@@ -197,26 +200,20 @@ def level_inputs_key(root):
         if item:
             meta, path = item.split("\t", 1)
             blobs[path] = meta.split()[2]
-    inputs = None
-    if "tools/ci/level-bake-inputs.txt" in blobs:
-        text = subprocess.run(["git", "-C", root, "cat-file", "blob", blobs["tools/ci/level-bake-inputs.txt"]],
-                              capture_output=True, check=True).stdout.decode("utf-8")
-        inputs = {line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")}
-    selected = sorted(path for path in blobs if level_bake_affected(path, inputs)
-                      or (path[: -len(".meta")] if path.endswith(".meta") else path) in LEVEL_PARITY_FILES)
+    selected = sorted(path for path in blobs if unity_affected(path))
     digest = hashlib.sha256("".join(f"{path} {blobs[path]}\n" for path in selected).encode("utf-8")).hexdigest()
     return digest[:16], len(selected)
 
 
 def main(argv):
-    if len(argv) in (2, 3) and argv[1] == "level-inputs-key":
+    if len(argv) in (2, 3) and argv[1] == "unity-inputs-key":
         try:
-            key, count = level_inputs_key(argv[2] if len(argv) == 3 else ".")
+            key, count = unity_inputs_key(argv[2] if len(argv) == 3 else ".")
         except (OSError, subprocess.CalledProcessError) as error:
-            print(f"level-inputs-key: {error}", file=sys.stderr)
+            print(f"unity-inputs-key: {error}", file=sys.stderr)
             return 2
         print(key)
-        print(f"level-inputs-key: {count} files", file=sys.stderr)
+        print(f"unity-inputs-key: {count} files", file=sys.stderr)
         return 0
     if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--files-from"):
         print(__doc__.strip(), file=sys.stderr)

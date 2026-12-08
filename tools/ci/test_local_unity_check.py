@@ -7,9 +7,11 @@ network.
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "format"))
@@ -396,7 +398,61 @@ class WorktreeTests(unittest.TestCase):
         # A commit that is not there.
         self.assertEqual(self.passed_trees(f"head_passed {'0' * 40} key1")[0], 1)
 
+    def fake_editor(self, version, binary="/bin/bash"):
+        """An Editor with the test's worktree open: a copy of a shell in an app
+        whose Info.plist says version, waiting in `-c`."""
+        app = os.path.join(tempfile.mkdtemp(prefix="rs-local-check-editor-"), "Unity.app")
+        self.addCleanup(shutil.rmtree, os.path.dirname(app))
+        os.makedirs(os.path.join(app, "Contents", "MacOS"))
+        executable = os.path.join(app, "Contents", "MacOS", "Unity")
+        shutil.copyfile(binary, executable)
+        os.chmod(executable, 0o755)
+        with open(os.path.join(app, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>'
+                    f'<key>CFBundleVersion</key><string>{version}</string>'
+                    '<key>UnityBuildNumber</key><string>abc</string></dict></plist>\n')
+        editor = subprocess.Popen([executable, "-c", "sleep 300; :", "-projectPath", self.root, "-logFile", "/dev/null"], start_new_session=True)
+        def stop():
+            try:
+                os.killpg(editor.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            editor.wait()
+        self.addCleanup(stop)
+        deadline = time.monotonic() + 10
+        while self.bash("editor_identity")[0] != 0:
+            self.assertLess(time.monotonic(), deadline, "the fake Editor never showed up")
+            time.sleep(0.05)
+        return stop
+
+    def checks_key(self, scripts):
+        code, out, err = self.bash(f'checks_key "{scripts}"')
+        self.assertEqual(code, 0, err)
+        return out
+
+    def test_the_checks_key_names_the_editor_by_its_version_and_executable(self):
+        # GPT's review of #442: the key took the version from a Hub folder
+        # name, so two custom installs of different versions shared it.
+        scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
+        self.addCleanup(shutil.rmtree, scripts)
+        for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",
+                     "explicit-tests.eval", "staged_bundles.py", "affected.py", "editor_reset.py", "unity_audio.py"):
+            with open(os.path.join(scripts, name), "w", encoding="utf-8") as f:
+                f.write(name)
+        # No Editor: a key that matches no other, so nothing is reused.
+        self.assertNotEqual(self.checks_key(scripts), self.checks_key(scripts))
+        stop = self.fake_editor("6000.7.0b11")
+        first = self.checks_key(scripts)
+        self.assertEqual(self.checks_key(scripts), first)
+        stop()
+        stop = self.fake_editor("6000.7.0b12")
+        self.assertNotEqual(self.checks_key(scripts), first, "another version at another path")
+        stop()
+        self.fake_editor("6000.7.0b11", "/bin/zsh")
+        self.assertNotEqual(self.checks_key(scripts), first, "the same version, another executable")
+
     def test_the_checks_key_follows_the_scripts_and_the_save_baseline(self):
+        self.fake_editor("6000.7.0b11")
         scripts = tempfile.mkdtemp(prefix="rs-local-check-scripts-")
         self.addCleanup(shutil.rmtree, scripts)
         for name in ("local-unity-check.sh", "local-unity-check-worktree.sh", "unity-test-run.sh", "unity_test_plan.py",

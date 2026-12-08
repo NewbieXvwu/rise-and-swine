@@ -586,23 +586,25 @@ for i in "${!check_prs[@]}"; do
         parity=yes
     fi
 done
-# A rebake or parity check that passed on the same level inputs, under the
+# A rebake or parity check that passed on the same Unity inputs, under the
 # same checks key, is not run again (record_passed_level_inputs explains
 # why that is safe). With the parity check left out, the replays it covers
 # run in the Edit Mode tests, as for any check that does not need it. The
 # tree's own affected.py computes the key; a tree without the command
-# gives none and runs both as chosen. LOCAL_UNITY_CHECK_FORCE=1 runs them.
-level_key="$(python3 -I "$project/tools/ci/affected.py" level-inputs-key "$project" 2>/dev/null || true)"
+# gives none and runs both as chosen. LOCAL_UNITY_CHECK_FORCE=1 reuses no
+# earlier pass: it runs the phases chosen above, and does not add one that
+# the PR's files do not select.
+level_key="$(python3 -I "$project/tools/ci/affected.py" unity-inputs-key "$project" 2>/dev/null || true)"
 checks="$(checks_key "$(dirname "$0")")"
 bake_reused="" parity_reused=""
 if [[ "${LOCAL_UNITY_CHECK_FORCE:-0}" != 1 && -n "$level_key" ]]; then
     if [[ "$bake" == yes ]] && bake_reused="$(passed_level_inputs "$level_key" "$checks" bake)"; then
         bake=no
-        echo "Full level rebake: not run, the same level inputs passed it in $bake_reused"
+        echo "Full level rebake: not run, the same Unity inputs passed it in $bake_reused"
     fi
     if [[ "$parity" == yes ]] && parity_reused="$(passed_level_inputs "$level_key" "$checks" parity)"; then
         parity=no
-        echo "Full baked level parity check: not run, the same level inputs passed it in $parity_reused"
+        echo "Full baked level parity check: not run, the same Unity inputs passed it in $parity_reused"
     fi
 fi
 
@@ -767,7 +769,7 @@ else
 fi
 summary="$summary, $playmode_passed playmode tests passed"
 [[ "$bake" == no ]] || summary="$summary, every level rebaked to the same bytes"
-[[ -z "$bake_reused" ]] || summary="$summary, level inputs rebaked as in $bake_reused"
+[[ -z "$bake_reused" ]] || summary="$summary, the same Unity inputs rebaked as in $bake_reused"
 [[ "$parity" == no ]] || summary="$summary, every baked level loads as its binary data"
 [[ -z "$parity_reused" ]] || summary="$summary, level parity as in $parity_reused"
 [[ "$save_dir_set" == false ]] || summary="$summary (with the maintainer's save)"
