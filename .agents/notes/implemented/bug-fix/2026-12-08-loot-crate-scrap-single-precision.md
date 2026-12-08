@@ -15,14 +15,14 @@ Status: implemented
 
 奖励配置里能出现的 7 种废料数（5、10、12、16、20、35、75）与 `Random.Range(-20, 20)` 的 40 种浮动组成 280 对，只有 2 对两边不同：75 在 +6 %（79 对 80）和 +18 %（89 对 88），都只出现在第 7 槽。
 
-发行版的值是 79：7.0 canary run [47793300926](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47793300926) 的 `AppConfigTests.SeededSlotRewardsMatchCapturedRandomState` 实测第 7 槽第 110 项为 79，而 6.7 Editor 录的 `slot-rewards.txt` 是 80，其余 2,199 项和每行的 `Random.state` 都相同（[#358](https://github.com/NewbieXvwu/rise-and-swine/pull/358)）；[桌面脚本后端](../../proposed/architecture/2026-12-05-desktop-scripting-backend.md)的浮点探针也测到 CoreCLR 与 IL2CPP 的加减乘逐位相同，Mono 不同。结果是 Editor 里的测试和试玩看到的奖励与玩家拿到的不同。
+发行版的值是 79：[#358](https://github.com/NewbieXvwu/rise-and-swine/pull/358) 为单精度运行时录的 `slot-rewards-single-precision.txt` 里，第 7 槽第 110 项是 79，与本篇的新夹具逐字节相同；6.7 Editor 录的 `slot-rewards.txt` 在同一项是 80，新旧夹具其余 2,199 项和每行的 `Random.state` 都相同。7.0 canary run [47793300926](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/47793300926) 的 `AppConfigTests.SeededSlotRewardsMatchCapturedRandomState` 在索引 22058 报出的差异（期望 80）印证了同一项，但日志只打印期望值，79 本身来自 #358 的夹具。[桌面脚本后端](../../proposed/architecture/2026-12-05-desktop-scripting-backend.md)的浮点探针也测到 CoreCLR 与 IL2CPP 的加减乘逐位相同，Mono 不同。结果是 Editor 里的测试和试玩看到的奖励与玩家拿到的不同。
 
 ## Decision
 
-- 这个表达式的每一步都显式转成 float：`Mathf.RoundToInt((float)((float)rewardValue * (float)(1f + (float)(variationPercent / percentScale))))`。运算顺序和常量不变。C# 规定对浮点表达式的显式 `(float)` 会把值舍入到 float，编译器为它生成 `conv.r4`，Mono 在这一步舍入，所以 Editor 得到与 IL2CPP 相同的 79 和 89。双精度有 53 位，大于 2 × 24 + 2，float 操作数的加减乘除先按双精度精确算再舍入成 float，等于直接按 float 算，所以每步加 `conv.r4` 后与单精度逐位相同，不只是这 280 对。
+- 这个表达式的每一步都显式转成 float：`Mathf.RoundToInt((float)((float)rewardValue * (float)(1f + (float)(variationPercent / percentScale))))`。运算顺序和常量不变。C# 规定对浮点表达式的显式 `(float)` 会把值舍入到 float，编译器为它生成 `conv.r4`，Mono 在这一步舍入，所以 Editor 得到与 IL2CPP 相同的 79 和 89。双精度有 53 位，满足双舍入定理的条件 53 ≥ 2 × 24 + 2：float 操作数先按双精度计算、再舍入成 float，与直接按 float 计算逐位相同，加、减、乘、除都是如此，所以每步加 `conv.r4` 后与单精度逐位相同，不只是这 280 对。
 - IL2CPP 和 CoreCLR 的结果不变：两者的值本来就是 float，`conv.r4` 是恒等转换。
 - 本文件里这是唯一一处由 float 运算得到整数的地方（其余 `Convert.ToInt32` 读的是配置整数），没有别的地方需要改。
-- `Assets/Tests/AppConfig/Fixtures/slot-rewards.txt` 第 7 槽第 110 项从 80 改成 79，与 7.0 canary 的实测逐字节相同，所有运行时都对照这一份。`AppConfigTests.SeededScrapVariationRoundsInSinglePrecision` 单独断言这一项是 79，失败信息直接说明原因。[#358](https://github.com/NewbieXvwu/rise-and-swine/pull/358) 按运行时分两份夹具的做法由本篇取代。
+- `Assets/Tests/AppConfig/Fixtures/slot-rewards.txt` 第 7 槽第 110 项从 80 改成 79，与 7.0 canary 的实测逐字节相同，所有运行时都对照这一份。`AppConfigTests.SeededScrapVariationRoundsInSinglePrecision` 单独断言这一项是 79，失败信息直接说明原因；`ScrapVariationAtPlusEighteenPercentRoundsInSinglePrecision` 用只出 75 废料的合成槽位找到种子序列从不抽到的 +18 %，直接调用 `GetRewards` 断言 89。[#358](https://github.com/NewbieXvwu/rise-and-swine/pull/358) 按运行时分两份夹具的做法由本篇取代。
 
 ## Alternatives considered
 

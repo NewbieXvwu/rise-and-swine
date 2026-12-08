@@ -183,7 +183,7 @@ namespace RiseAndSwine.Menus
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Wait(0.75f));
 			m_tutorialTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPartTimeline = new PointerTimeLine(m_pointer);
-			ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc(BasePart.PartType.WoodenFrame);
+			ConstructionUI.PartDesc partDesc = m_constructionUI.FindPartDesc(PartIds.WoodenFrame);
 			GameObject partButton = m_partselector.FindPartButton(partDesc);
 			Vector3 partButtonPosition = partButton.transform.position;
 			Vector3 dropPosition = m_constructionUI.GridPositionToGuiPosition(m_dragTargetX, m_dragTargetY);
@@ -203,7 +203,7 @@ namespace RiseAndSwine.Menus
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(0.5f));
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Hide());
 			m_dragPartTimeline.AddEvent(new PointerTimeLine.Wait(2f));
-			ConstructionUI.PartDesc pigPartDesc = m_constructionUI.FindPartDesc(BasePart.PartType.Pig);
+			ConstructionUI.PartDesc pigPartDesc = m_constructionUI.FindPartDesc(PartIds.Pig);
 			GameObject pigButton = m_partselector.FindPartButton(pigPartDesc);
 			Vector3 pigButtonPosition = pigButton.transform.position;
 			Vector3 pigDropPosition = m_constructionUI.GridPositionToGuiPosition(m_pigTargetX, m_pigTargetY);

@@ -501,7 +501,7 @@ namespace RiseAndSwine.Online
 			Dictionary<string, string> result = new Dictionary<string, string>();
 			for (int i = 0; i < 7; i++)
 			{
-				string localKey = string.Format("cake_race_track_{0}_pb_replay", i);
+				string localKey = ProgressKeys.CakeRacePersonalBestReplay(i);
 				if (GameProgress.HasKey(localKey, GameProgress.Location.Local, null))
 				{
 					result[string.Format("replay_track_{0}", i)] = GameProgress.GetString(localKey, string.Empty, GameProgress.Location.Local, null);
