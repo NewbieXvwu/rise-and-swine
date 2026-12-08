@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -196,6 +196,7 @@ public static class LevelBaker
 	public static string CheckDataSources()
 	{
 		var problems = new List<string>();
+		var badFolders = new List<string>();
 		string[] loaders = AllLoaders();
 		foreach (string path in loaders)
 		{
@@ -209,9 +210,13 @@ public static class LevelBaker
 		}
 		foreach (string folder in BakedFolders.Where(folder => !loaders.Any(path => LoaderFolder(path) == folder)))
 		{
-			problems.Add("LevelBaker.BakedFolders names " + folder + ", which has no level loader.");
+			badFolders.Add("LevelBaker.BakedFolders names " + folder + ", which has no level loader: correct the list.");
 		}
-		return problems.Count == 0 ? null : "Run LevelBaker.ApplyDataSources():\n" + string.Join("\n", problems);
+		if (problems.Count != 0)
+		{
+			badFolders.Add("Run LevelBaker.ApplyDataSources():\n" + string.Join("\n", problems));
+		}
+		return badFolders.Count == 0 ? null : string.Join("\n", badFolders);
 	}
 
 	private static LevelLoader.DataSource DataSourceFor(string loaderPath) =>
