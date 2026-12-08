@@ -45,9 +45,9 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - 每个 attempt 都断言 `LoadedDataSource` 等于 loader 序列化的数据源（Editor 的 `Strict` 和 player 回放都加），回退到 `.bytes` 不会被当成通过。
 - 实现（第 3 步，`feat/player-level-source-check`，#388）：
   - 比较放在 C# 里，Python 只编排。Editor 测试和 player 用同一个 `PhysicsReplay.CompleteLevelSourceCheck`（原来在 `#if UNITY_EDITOR` 下，现在随 `RS_PLAYER_REPLAY` 编进回放 player），player 在计划的最后一批结束时调用它，Editor 测试在最后一批之后调用。这样两边的判据只有一份；`compare_macos_players.py level-source` 负责导出计划（`MacReplayBuild.ExportLevelSourcePlan`，只列 loader、排时钟，不回放）、逐批起新进程、扫 player 日志里的 "did not load its baked level" / "stopped loading its baked level"，再把表格写进作业摘要。
-  - 加载后的快照：带 `levelSource` 的批次里，每关第一次加载后都写 `<level>.scene.txt`。Editor 里是 `LevelSceneSnapshot` 加 `PhysicsTrace` 快照，player 里只有后者。比较按计划里的 loader 列关卡，不按结果行列，所以没有蓝图的关卡（沙盒）也必须两边都有这份文件，缺一边就算失败。
+  - 加载后的快照：带 `levelSource` 的批次里，每关第一次加载后都写 `<level>.scene.txt`。Editor 里是 `LevelSceneSnapshot` 加 `PhysicsTrace` 快照，player 里只有后者，也就只覆盖 PhysX 看得到的状态：每个刚体、碰撞体的参数，关节的通用参数，以及铰链、弹簧（`SpringJoint` 的弹力、阻尼、距离区间、容差，GPT 审 #388 时补上）和可配置关节各自的参数；不进 PhysX 的组件状态（脚本字段、渲染、音频）player 看不到，只能靠 Editor 的场景快照。比较按计划里的 loader 列关卡，不按结果行列，所以没有蓝图的关卡（沙盒）也必须两边都有这份文件，缺一边就算失败。
   - `LoadedDataSource`：`InstantiateLoader` 对每次实例化 loader（包括 `Strict`、统计层和重载）都要求 `LoadedDataSource` 等于要测的来源，没指定来源时等于 loader 自己选的（`ActiveDataSource`）。另外每关每遍记一条 `LevelLoad`，表格里写出两遍各从哪里加载，少一条也算失败。
-  - 借用蓝图：计划里存它的字节（Base64，`BorrowedBlueprintData`），Editor 和 player 都在第一次需要时用 `new TextAsset(bytes)` 建一个，批次结束销毁。Editor 不再走 `AssetDatabase`，两边回放的是同一份字节。
+  - 借用蓝图：计划里每个没有自己蓝图的关卡（全部沙盒和 `episode_mm`，不只暗沙盒）都回放它。计划里存它的字节（Base64，`BorrowedBlueprintData`），Editor 和 player 都在第一次需要时用 `new TextAsset(bytes)` 建一个，批次结束销毁。Editor 不再走 `AssetDatabase`，两边回放的是同一份字节。
   - 计划的 `record` 为真，player 不和 Editor 基线比，"Baseline" 一列写 "not compared"。
   - 顺带修正：第二遍的键和文件前缀原来只在 `Baked` 时加 `baked:`，`BytesLevelsMatchBytes`（第二遍也是 `Bytes`）两遍的键会撞在一起、文件互相覆盖；现在按"是不是第二遍"加前缀。
   - 工作流：`macOS Release` 加了 `level_source_replay`（与另外两种回放互斥）和 `level_source_levels`（默认试点六关加 E1）。只建 IL2CPP 一个 player，作业超时 150 分钟。
@@ -134,7 +134,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 - **过渡期体积。** player 同时带 `.bytes` 和烘焙数据，直到第 (d) 步；`.bytes` 版本的关卡也随 loader 加载自己的烘焙 prefab（每关最多约 1 MB 内存，离开关卡即释放）。
 - **改 loader 的序列化字段。** 属于名字是数据的第 6 类：一个 loader 没被重写，它的烘焙关卡就是空引用，`LoadBakedLevel` 记错误后回退 `.bytes`。名字守护与全量重烘比对都会拦住；仍按规则由主代理批准、另一家模型评审。
 - **player 证据只有 macOS IL2CPP。** iOS、Android、Web、Windows、Linux player 的两源一致没有直接测；它们与 macOS 走同一份 C# 和同一个序列化引用，差别只可能来自各平台的资源加载，Linux 每日构建的 Play 模式与回放能看到一部分。
-- **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照，只有暗沙盒在 player 里跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。
+- **沙盒证据最弱。** 沙盒没有自己的蓝图，切换靠加载后的场景与 PhysX 快照（player 里只有后者），加上一份借用蓝图的回放：计划里每个没有自己蓝图的关卡都回放它，所以选中的沙盒在 player 里都会跑借用蓝图；它们排在最后。#278 里借用蓝图的回放在两次二进制加载之间会分开，切换前要确认 #280（回放不用 job worker）之后不再分开；仍会分开，借用回放就只用来证明"跑进了 `Running`"，不比哈希。
 - **灯池排序改变画面，也改变光照触发器进 PhysX 的先后。** 120 步回放对池顺序不敏感已有实测；更长的影响由统计层看，超出容差就停下来查，不改基线了事。`fix/light-pool-order`（`#305`）与跟进 PR `fix/light-batch-order` 按 `CreationKey` 覆盖全部加载池、批间先后与 `LightManager` 批内顺序，A0 采样的六个目标（含多灯批次与暗沙盒）均与原版逐项一致。
 - **烘焙关卡运行时不查值的漂移。** 过期的 player 数据或改了值的模组仍会让关卡带着错值加载（试点笔记"未做与后续"），本方案不改变这一点；仓库里的改动由全量重烘拦住。
 - **终态仍要重做一次放置。** 第七节进 bundle 时，loader 的直接引用会变成 `LevelDefinition` 的引用、模板要离开 Resources；那一步的成本没有因为本方案减少，只是推迟到它不再需要两份模板的时候。

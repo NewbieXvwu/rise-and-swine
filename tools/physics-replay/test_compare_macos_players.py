@@ -223,6 +223,15 @@ class RunPlayerTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(json.loads(copy.read_text())["traceFolder"], "/traces")
 
+    def test_a_stale_report_and_logs_from_an_earlier_run_do_not_count(self):
+        report = self.evidence / "IL2CPP.json"
+        report.write_text("{}")
+        stale_log = self.evidence / "IL2CPP-07.log"
+        stale_log.write_text("did not load its baked level\n")
+        self.make_app("exit 0\n")
+        self.assertEqual(self.run_player(), "finished every batch but wrote no report")
+        self.assertFalse(stale_log.exists())
+
 
 class LevelSourceTests(unittest.TestCase):
     def setUp(self):

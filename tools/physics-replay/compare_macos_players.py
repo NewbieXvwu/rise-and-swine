@@ -160,6 +160,15 @@ def run_player(backend, scope, evidence, plan, env, overrides=None, report=None)
         return "did not build"
     with (app / "Contents/Info.plist").open("rb") as info:
         executable = app / "Contents/MacOS" / plistlib.load(info)["CFBundleExecutable"]
+    report = report or evidence / f"{backend}.json"
+    # What an earlier run left in the folder must not stand for this one: a
+    # report it wrote would hide a missing one, and its logs would be read
+    # as this run's.
+    report.unlink(missing_ok=True)
+    (evidence / f"{backend}.steps.tsv").unlink(missing_ok=True)
+    for stale in evidence.glob(f"{backend}-[0-9]*"):
+        if stale.is_file():
+            stale.unlink()
     session_path = OUTPUT / f"{scope}-{backend}-session.json"
     session = dict(plan, platform=f"osxplayer-arm64-{backend.lower()}", outputPath=str(evidence / f"{backend}.json"),
                    profileRoot=str(OUTPUT / f"{scope}-{backend}-profiles"), **(overrides or {}))
@@ -195,7 +204,7 @@ def run_player(backend, scope, evidence, plan, env, overrides=None, report=None)
             time.sleep(CRASH_REPORT_DELAY)  # ReportCrash writes its report after the process has gone.
             collect_crash_reports(started - 1, evidence / f"{backend}-crash")
             return f"batch {index + 1}/{batches} {problem}"
-    if not (report or evidence / f"{backend}.json").exists():
+    if not report.exists():
         return "finished every batch but wrote no report"
     return None
 
@@ -357,8 +366,10 @@ def level_source(selection, editor, env):
     sections = [f"### Level source check in the players: {selection}", "",
                 f"{len(plan['batches'])} batches, each level loaded from its binary data and then from its baked level.", ""]
     for backend in BACKENDS:
+        # A fresh folder: the comparison, logs and traces are this run's only.
         folder = evidence / backend
-        folder.mkdir(exist_ok=True)
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
         table = folder / "level-source-check.md"
         if error := run_player(backend, "level-source", folder, plan, env,
                                overrides={"traceFolder": str(folder / "traces")}, report=table):
