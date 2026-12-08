@@ -1,0 +1,2174 @@
+## Assets/TextAsset/scenario_15_contraption_01.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:balloons_2 Balloon 0,5 Deg_0 False None
+1 rs:balloons_3 Balloon 1,5 Deg_0 False None
+2 rs:metal_frame Frame 2,1 Deg_0 False None
+3 rs:engine_small Engine 2,1 Deg_0 False None
+4 rs:metal_frame Frame 1,1 Deg_0 False None
+5 rs:metal_frame Frame 0,1 Deg_0 False None
+6 rs:motor_wheel MotorWheel 2,0 Deg_0 False None
+7 rs:normal_wheel CartWheel 0,0 Deg_0 False None
+8 rs:rope Rope 0,2 Deg_270 False UpAndDown
+9 rs:wooden_frame Frame 1,3 Deg_0 False None
+10 rs:pig Pig 1,3 Deg_0 False None
+11 rs:wooden_frame Frame 0,3 Deg_0 False None
+12 rs:egg Egg 0,3 Deg_0 False None
+13 rs:tailplane Tail -1,3 Deg_0 False None
+14 rs:wings Wings 1,4 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 True Regular 1 0 0
+rs:balloons_3 True Regular 1 1 1
+rs:fan False none 0 none none
+rs:wooden_frame True Regular 2 9 9
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 10 10
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings True Regular 1 14 14
+rs:tailplane True Regular 1 13 13
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame True Regular 3 2 2
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel True Regular 1 6 6
+rs:tnt False none 0 none none
+rs:engine_small True Regular 1 3 3
+rs:engine_big False none 0 none none
+rs:normal_wheel True Regular 1 7 7
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope True Regular 1 8 8
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg True Regular 1 12 12
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-1,3 rs:tailplane@Deg_0
+0,0 rs:normal_wheel@Deg_0
+0,1 rs:metal_frame@Deg_0
+0,2 rs:rope@Deg_270
+0,3 rs:wooden_frame@Deg_0
+0,5 rs:balloons_2@Deg_0
+1,1 rs:metal_frame@Deg_0
+1,3 rs:wooden_frame@Deg_0
+1,4 rs:wings@Deg_0
+1,5 rs:balloons_3@Deg_0
+2,0 rs:motor_wheel@Deg_0
+2,1 rs:metal_frame@Deg_0
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="5" partType="2" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="5" partType="3" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="3" partType="36" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="25" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="23" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="27" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="3" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="30" customPartIndex="0" rot="3" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="3" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="3" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="3" partType="15" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="4" partType="14" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:balloon Balloon 0,5
+1 rs:balloon Balloon 1,5
+2 rs:egg Egg 0,3
+3 rs:engine_small Engine 2,1
+4 rs:metal_frame Frame 2,1
+5 rs:metal_frame Frame 1,1
+6 rs:metal_frame Frame 0,1
+7 rs:motor_wheel MotorWheel 2,0
+8 rs:normal_wheel CartWheel 0,0
+9 rs:pig Pig 1,3
+10 rs:rope Rope 0,2
+11 rs:wooden_frame Frame 1,3
+12 rs:wooden_frame Frame 0,3
+13 rs:tailplane Tail -1,3
+14 rs:wings Wings 1,4
+15 rs:balloon Balloon 0,5
+16 rs:balloon Balloon 1,5
+17 rs:balloon Balloon 1,5
+# pig, camera target: 9 9
+# joints: part A, part B, joint
+4 7 HingeJoint
+5 4 FixedJoint
+6 5 FixedJoint
+6 8 HingeJoint
+12 11 FixedJoint
+13 12 FixedJoint
+14 11 FixedJoint
+0 12 SpringJoint
+1 11 SpringJoint
+4 3 FixedJoint
+11 9 FixedJoint
+12 2 FixedJoint
+15 12 SpringJoint
+16 11 SpringJoint
+17 11 SpringJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+11 False False 0 20 0
+6 True False 1 50 100
+1 False False 0 0 0
+# components connected by rope: 0,1
+# connected to the pig: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
+# bounding box: -31.1444168,6.46418476,-27.1444168,12.4641848
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:balloon 5,0,0,0,0,0,0,0
+rs:rope 1,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:motor_wheel 1,0,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:balloon Right 5 -29.0817719,11.9641848,0.449231774
+rs:tailplane Right 1 -30.6444168,9.964185,-0.10005
+rs:egg Right 1 -29.6444168,9.964185,-0.0800600052
+rs:normal_wheel Right 1 -29.6444168,6.96418476,-0.1
+rs:rope Right 1 -29.6444168,8.964185,-0.10004
+rs:wooden_frame Right 2 -29.1444168,9.964185,-0.100065
+rs:metal_frame Right 3 -28.6444168,7.964185,-0.100030005
+rs:pig Right 1 -28.6444168,9.964185,-0.09007
+rs:wings Right 1 -28.6444168,10.9641848,-0.100090005
+rs:engine Right 1 -27.6444168,7.96418476,-0.11004
+rs:motor_wheel Right 1 -27.6444168,6.96418476,-0.10002
+# engine powered part type count: 1
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; Right; Right; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; Right; none; Right; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; Right; Right; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 15 p->--; counts m_oneShotPartAmount rs:balloon 5/0/0/0/0/0/0/0>4/0/0/0/0/0/0/0
+rs:balloon Up: 16 p->--; counts m_oneShotPartAmount rs:balloon 4/0/0/0/0/0/0/0>3/0/0/0/0/0/0/0
+rs:balloon Left: 1 p->--; counts m_oneShotPartAmount rs:balloon 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:balloon Down: 17 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon UpRight: 0 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:engine Right: 3 p->pe,7 p->pe
+rs:engine Up: 3 pe>p-,7 pe>p-
+rs:engine Left: 3 p->pe,7 p->pe
+rs:engine Down: 3 pe>p-,7 pe>p-
+rs:engine UpRight: 3 p->pe,7 p->pe
+rs:engine UpLeft: 3 pe>p-,7 pe>p-
+rs:engine DownLeft: 3 p->pe,7 p->pe
+rs:engine DownRight: 3 pe>p-,7 pe>p-
+rs:motor_wheel Right: 3 p->pe,7 p->pe
+rs:engine_small Right: 3 pe>p-,7 pe>p-
+rs:rope Right: none threw NullReferenceException; counts m_oneShotPartAmount rs:rope 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_0
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_0
+8 Deg_270
+9 Deg_0
+10 Deg_0
+11 Deg_0
+12 Deg_0
+13 Deg_0
+14 Deg_0
+## Assets/TextAsset/scenario_02_contraption_01.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:metal_frame Frame -1,1 Deg_0 False None
+1 rs:pumpkin Pumpkin -1,1 Deg_0 False None
+2 rs:metal_frame Frame 1,1 Deg_0 False None
+3 rs:engine_big Engine 1,1 Deg_0 False None
+4 rs:metal_tail Tail -2,1 Deg_0 False None
+5 rs:metal_wing Wings 1,2 Deg_0 False None
+6 rs:normal_wheel CartWheel 1,0 Deg_0 False None
+7 rs:pig Pig 0,1 Deg_0 False None
+8 rs:metal_frame Frame 0,1 Deg_0 False None
+9 rs:propeller FanPropeller 2,1 Deg_0 False None
+10 rs:rocket Rocket 0,0 Deg_0 False None
+11 rs:small_wheel CartWheel -1,0 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 False none 0 none none
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame False none 0 none none
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 7 7
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller True Regular 1 9 9
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket True Regular 1 10 10
+rs:metal_frame True Regular 3 0 0
+rs:small_wheel True Regular 1 11 11
+rs:metal_wing True Regular 1 5 5
+rs:metal_tail True Regular 1 4 4
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt False none 0 none none
+rs:engine_small False none 0 none none
+rs:engine_big True Regular 1 3 3
+rs:normal_wheel True Regular 1 6 6
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin True Regular 1 1 1
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-2,1 rs:metal_tail@Deg_0
+-1,0 rs:small_wheel@Deg_0
+-1,1 rs:metal_frame@Deg_0
+0,0 rs:rocket@Deg_0
+0,1 rs:metal_frame@Deg_0
+1,0 rs:normal_wheel@Deg_0
+1,1 rs:metal_frame@Deg_0
+1,2 rs:metal_wing@Deg_0
+2,1 rs:propeller@Deg_0
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="-1" y="1" partType="42" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="26" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="1" partType="21" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="2" partType="20" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="27" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="13" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="17" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="0" partType="19" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:pumpkin Pumpkin -1,1
+1 rs:engine_big Engine 1,1
+2 rs:metal_frame Frame -1,1
+3 rs:metal_frame Frame 0,1
+4 rs:metal_frame Frame 1,1
+5 rs:metal_tail Tail -2,1
+6 rs:metal_wing Wings 1,2
+7 rs:normal_wheel CartWheel 1,0
+8 rs:pig Pig 0,1
+9 rs:propeller FanPropeller 2,1
+10 rs:rocket Rocket 0,0
+11 rs:small_wheel CartWheel -1,0
+# pig, camera target: 8 8
+# joints: part A, part B, joint
+2 3 FixedJoint
+2 11 HingeJoint
+3 4 FixedJoint
+3 10 FixedJoint
+4 9 FixedJoint
+4 7 HingeJoint
+5 2 FixedJoint
+6 4 FixedJoint
+2 0 FixedJoint
+3 8 FixedJoint
+4 1 FixedJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+12 True False 0 270 100
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,5,6,7,8,9,10,11
+# bounding box: -32.1444168,6.46418476,-27.1444168,9.464185
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:rocket 1,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:propeller 1,0,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:metal_tail Right 1 -31.6444168,7.96418476,-0.1
+rs:pumpkin Right 1 -30.6444168,7.96418476,-0.0800100043
+rs:small_wheel Right 1 -30.6444168,6.96418476,-0.09999
+rs:metal_frame Right 3 -29.6444168,7.964185,-0.10002
+rs:pig Right 1 -29.6444168,7.96418476,-0.09002
+rs:rocket Right 1 -29.6444168,6.96418476,-0.1
+rs:engine Right 1 -28.6444168,7.96418476,-0.11003
+rs:metal_wing Right 1 -28.6444168,8.964185,-0.10005
+rs:normal_wheel Right 1 -28.6444168,6.96418476,-0.10001
+rs:propeller Right 1 -27.6444168,7.96418476,-0.10004
+# engine powered part type count: 1
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; none; none; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; Right; none; Right; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; Right; Right; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:pig Right: 1 p->pe,9 p->pe
+rs:propeller Right: 1 pe>p-,9 pe>p-
+rs:engine Right: 1 p->pe,9 p->pe
+rs:engine Up: 1 pe>p-,9 pe>p-
+rs:engine Left: 1 p->pe,9 p->pe
+rs:engine Down: 1 pe>p-,9 pe>p-
+rs:engine UpRight: 1 p->pe,9 p->pe
+rs:engine UpLeft: 1 pe>p-,9 pe>p-
+rs:engine DownLeft: 1 p->pe,9 p->pe
+rs:engine DownRight: 1 pe>p-,9 pe>p-
+rs:rocket Right: 10 p->pe; counts m_oneShotPartAmount rs:rocket 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:engine_big Right: 1 p->pe,9 p->pe
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_0
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_0
+8 Deg_0
+9 Deg_0
+10 Deg_0
+11 Deg_0
+## Assets/TextAsset/episode_6_level_17_contraption_01.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:sticky_wheel StickyWheel -2,3 Deg_180 False None
+1 rs:sticky_wheel StickyWheel 0,3 Deg_180 False None
+2 rs:spot_light SpotLight 0,1 Deg_180 False None
+3 rs:grappling_hook GrapplingHook 1,2 Deg_270 False None
+4 rs:golden_pig GoldenPig 2,0 Deg_0 False None
+5 rs:pig Pig 0,2 Deg_0 False None
+6 rs:metal_frame Frame 0,2 Deg_0 False None
+7 rs:engine Engine -2,2 Deg_0 False None
+8 rs:metal_frame Frame -2,2 Deg_0 False None
+9 rs:gearbox Gearbox -1,2 Deg_0 False None
+10 rs:metal_frame Frame -1,2 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 False none 0 none none
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame False none 0 none none
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 5 5
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine True Regular 1 7 7
+rs:rocket False none 0 none none
+rs:metal_frame True Regular 3 6 6
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt False none 0 none none
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel True Regular 2 0 0
+rs:grappling_hook True Regular 1 3 3
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox True Regular 1 9 9
+rs:golden_pig True Regular 1 4 4
+rs:point_light False none 0 none none
+rs:spot_light True Regular 1 2 2
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-2,2 rs:metal_frame@Deg_0
+-2,3 rs:sticky_wheel@Deg_180
+-1,2 rs:metal_frame@Deg_0
+0,1 rs:spot_light@Deg_180
+0,2 rs:metal_frame@Deg_0
+0,3 rs:sticky_wheel@Deg_180
+1,2 rs:grappling_hook@Deg_270
+2,0 rs:golden_pig@Deg_0
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="-2" y="2" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="2" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="18" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="3" partType="40" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="3" partType="40" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="47" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="2" partType="41" customPartIndex="0" rot="3" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="45" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="2" partType="16" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="2" partType="44" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:metal_frame Frame -2,2
+1 rs:metal_frame Frame -1,2
+2 rs:metal_frame Frame 0,2
+3 rs:sticky_wheel StickyWheel -2,3
+4 rs:sticky_wheel StickyWheel 0,3
+5 rs:spot_light SpotLight 0,1
+6 rs:grappling_hook GrapplingHook 1,2
+7 rs:golden_pig GoldenPig 2,0
+8 rs:pig Pig 0,2
+9 rs:engine Engine -2,2
+10 rs:gearbox Gearbox -1,2
+# pig, camera target: 8 8
+# joints: part A, part B, joint
+0 1 FixedJoint
+1 2 FixedJoint
+2 6 FixedJoint
+2 5 FixedJoint
+3 0 HingeJoint
+4 2 HingeJoint
+10 2 FixedJoint
+0 9 FixedJoint
+1 10 FixedJoint
+2 8 FixedJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+10 True True 0 170 210
+1 False False 0 0 0
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,5,6,8,9,10
+# bounding box: -32.1444168,7.46418476,-28.1444168,10.4641848
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:sticky_wheel 2,0,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+rs:spot_light 1,0,0,0,0,0,0,0
+rs:grappling_hook 0,0,0,1,0,0,0,0
+rs:gearbox 1,0,0,0,0,0,0,0
+# gadget placements: ID direction count average position
+rs:engine Right 1 -31.6444168,8.964185,-0.110020004
+rs:metal_frame Right 3 -30.6444168,8.964185,-0.100030005
+rs:sticky_wheel Right 2 -30.6444168,9.964185,-0.10005
+rs:gearbox Right 1 -30.6444168,8.964185,-0.60003
+rs:spot_light Right 1 -29.6444168,7.96418476,-0.110020004
+rs:pig Right 1 -29.6444168,8.964185,-0.09004
+rs:grappling_hook Down 1 -28.6444168,8.964185,-0.10005
+rs:golden_pig Right 1 -27.6444168,6.96418476,-0.09002
+# engine powered part type count: 1
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; none; none; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; Right; none; Right; none; none; none
+rs:grappling_hook; Down; none; none; Down; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; Right; none; none; Right; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; Right; none; none; Right; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:pig Right: 3 p->pe,4 p->pe,9 p->pe
+rs:engine Right: 3 pe>p-,4 pe>p-,9 pe>p-
+rs:engine Up: 3 p->pe,4 p->pe,9 p->pe
+rs:engine Left: 3 pe>p-,4 pe>p-,9 pe>p-
+rs:engine Down: 3 p->pe,4 p->pe,9 p->pe
+rs:engine UpRight: 3 pe>p-,4 pe>p-,9 pe>p-
+rs:engine UpLeft: 3 p->pe,4 p->pe,9 p->pe
+rs:engine DownLeft: 3 pe>p-,4 pe>p-,9 pe>p-
+rs:engine DownRight: 3 p->pe,4 p->pe,9 p->pe
+rs:sticky_wheel Right: 3 pe>p-,4 pe>p-,9 pe>p-
+rs:grappling_hook Down: 6 p->pe
+rs:gearbox Right: 10 p->pe
+rs:spot_light Right: 5 p->pe
+# AutoAlign: blueprint part index rotation
+0 Deg_180
+1 Deg_180
+2 Deg_180
+3 Deg_0
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_0
+8 Deg_0
+9 Deg_0
+10 Deg_0
+## Assets/TextAsset/test17_contraption.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:balloon Balloon 1,2 Deg_0 False None
+1 rs:balloons_2 Balloon -1,2 Deg_0 False None
+2 rs:balloons_3 Balloon 0,2 Deg_0 False None
+3 rs:cart_wheel CartWheel -1,0 Deg_0 False None
+4 rs:cart_wheel CartWheel 1,0 Deg_0 False None
+5 rs:coke_bottle Rocket 2,1 Deg_180 False None
+6 rs:fan FanPropeller -2,1 Deg_180 False None
+7 rs:sandbag Sandbag 0,0 Deg_0 False None
+8 rs:wooden_frame Frame -1,1 Deg_0 False None
+9 rs:wooden_frame Frame 1,1 Deg_0 False None
+10 rs:wooden_frame Frame 0,1 Deg_0 False None
+11 rs:pig Pig 0,1 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon True Regular 1 0 0
+rs:balloons_2 True Regular 1 1 1
+rs:balloons_3 True Regular 1 2 2
+rs:fan True Regular 1 6 6
+rs:wooden_frame True Regular 3 8 8
+rs:bellows False none 0 none none
+rs:cart_wheel True Regular 2 3 3
+rs:basket False none 0 none none
+rs:sandbag True Regular 1 7 7
+rs:pig True Regular 1 11 11
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt False none 0 none none
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle True Regular 1 5 5
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-2,1 rs:fan@Deg_180
+-1,0 rs:cart_wheel@Deg_0
+-1,1 rs:wooden_frame@Deg_0
+-1,2 rs:balloons_2@Deg_0
+0,0 rs:sandbag@Deg_0
+0,1 rs:wooden_frame@Deg_0
+0,2 rs:balloons_3@Deg_0
+1,0 rs:cart_wheel@Deg_0
+1,1 rs:wooden_frame@Deg_0
+1,2 rs:balloon@Deg_0
+2,1 rs:coke_bottle@Deg_180
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="1" y="2" partType="1" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="2" partType="2" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="3" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="0" partType="7" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="7" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="31" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="1" partType="4" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="9" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:balloon Balloon 1,2
+1 rs:balloon Balloon -1,2
+2 rs:balloon Balloon 0,2
+3 rs:cart_wheel CartWheel -1,0
+4 rs:cart_wheel CartWheel 1,0
+5 rs:coke_bottle Rocket 2,1
+6 rs:fan FanPropeller -2,1
+7 rs:pig Pig 0,1
+8 rs:sandbag Sandbag 0,0
+9 rs:wooden_frame Frame -1,1
+10 rs:wooden_frame Frame 1,1
+11 rs:wooden_frame Frame 0,1
+12 rs:balloon Balloon -1,2
+13 rs:balloon Balloon 0,2
+14 rs:balloon Balloon 0,2
+# pig, camera target: 7 7
+# joints: part A, part B, joint
+6 9 FixedJoint
+9 11 FixedJoint
+9 3 FixedJoint
+10 5 FixedJoint
+10 4 FixedJoint
+11 10 FixedJoint
+0 10 SpringJoint
+1 9 SpringJoint
+2 11 SpringJoint
+11 7 FixedJoint
+12 9 SpringJoint
+13 11 SpringJoint
+14 11 SpringJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+14 False False 0 20 30
+1 False False 0 0 0
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,5,6,7,9,10,11,12,13,14
+# bounding box: -32.1444168,6.46418476,-27.1444168,9.464185
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:balloon 6,0,0,0,0,0,0,0
+rs:coke_bottle 0,0,1,0,0,0,0,0
+rs:sandbag 1,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:fan 1,0,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:balloon Right 6 -29.7646122,8.964185,0.197951272
+rs:fan Right 1 -31.6444168,7.96418476,-0.1
+rs:sandbag Right 1 -29.7944164,6.81418467,-0.11
+rs:cart_wheel Right 2 -29.6444168,6.96418476,-0.1
+rs:pig Right 1 -29.6444168,7.96418476,-0.09002
+rs:wooden_frame Right 3 -29.6444168,7.964185,-0.10002
+rs:coke_bottle Left 1 -27.6444168,7.96418476,-0.10004
+# engine powered part type count: 1
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; Right; Right; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; Right; none; Right; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; Right; Right; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; Left; Left; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 12 p->--; counts m_oneShotPartAmount rs:balloon 6/0/0/0/0/0/0/0>5/0/0/0/0/0/0/0
+rs:balloon Up: 0 p->--; counts m_oneShotPartAmount rs:balloon 5/0/0/0/0/0/0/0>4/0/0/0/0/0/0/0
+rs:balloon Left: 1 p->--; counts m_oneShotPartAmount rs:balloon 4/0/0/0/0/0/0/0>3/0/0/0/0/0/0/0
+rs:balloon Down: 14 p->--; counts m_oneShotPartAmount rs:balloon 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:balloon UpRight: 2 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon UpLeft: 13 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:fan Right: 6 p->pe
+rs:sandbag Right: 8 p-a>p--; counts m_oneShotPartAmount rs:sandbag 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:pig Right: 6 pe>p-
+rs:engine Right: 6 p->pe
+rs:engine Up: 6 pe>p-
+rs:engine Left: 6 p->pe
+rs:engine Down: 6 pe>p-
+rs:engine UpRight: 6 p->pe
+rs:engine UpLeft: 6 pe>p-
+rs:engine DownLeft: 6 p->pe
+rs:engine DownRight: 6 pe>p-
+rs:coke_bottle Left: 5 p->pe; counts m_oneShotPartAmount rs:coke_bottle 0/0/1/0/0/0/0/0>0/0/0/0/0/0/0/0
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_0
+4 Deg_0
+5 Deg_90
+6 Deg_180
+7 Deg_0
+8 Deg_0
+9 Deg_0
+10 Deg_0
+11 Deg_0
+## Assets/TextAsset/episode_6_level_VI_contraption_01.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:tnt TNT 0,0 Deg_0 False None
+1 rs:spring_boxing_glove SpringBoxingGlove -2,0 Deg_0 False None
+2 rs:pig Pig -1,0 Deg_0 False None
+3 rs:kicker Kicker -2,2 Deg_270 False None
+4 rs:red_rocket Rocket -2,3 Deg_90 False None
+5 rs:kicker Kicker 2,0 Deg_0 False None
+6 rs:grappling_hook GrapplingHook 2,1 Deg_45 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 False none 0 none none
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame False none 0 none none
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 2 2
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt True Regular 1 0 0
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket True Regular 1 4 4
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove True Regular 1 1 1
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook True Regular 1 6 6
+rs:pumpkin False none 0 none none
+rs:kicker True Regular 2 3 3
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-2,0 rs:spring_boxing_glove@Deg_0
+-2,2 rs:kicker@Deg_270
+-2,3 rs:red_rocket@Deg_90
+-1,0 rs:pig@Deg_0
+0,0 rs:tnt@Deg_0
+2,0 rs:kicker@Deg_0
+2,1 rs:grappling_hook@Deg_45
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="0" partType="24" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="0" partType="39" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="0" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="2" partType="43" customPartIndex="0" rot="3" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="3" partType="33" customPartIndex="0" rot="1" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="43" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="41" customPartIndex="0" rot="4" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:tnt TNT 0,0
+1 rs:spring_boxing_glove SpringBoxingGlove -2,0
+2 rs:pig Pig -1,0
+3 rs:kicker Kicker -2,2
+4 rs:red_rocket Rocket -2,3
+5 rs:kicker Kicker 2,0
+6 rs:grappling_hook GrapplingHook 2,1
+# pig, camera target: 2 2
+# joints: part A, part B, joint
+4 3 FixedJoint
+6 5 FixedJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+1 False False 0 0 0
+1 False False 0 0 0
+1 False False 0 20 0
+2 False False 0 0 0
+2 False False 0 0 0
+# components connected by rope: 2
+# connected to the pig: 2
+# bounding box: -31.1444168,6.46418476,-30.1444168,7.46418476
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:tnt 1,0,0,0,0,0,0,0
+rs:kicker 1,0,0,1,0,0,0,0
+rs:red_rocket 0,1,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+# m_pushablePartAmount in enumeration order: ID counts by direction
+rs:spring_boxing_glove 0,0,0,1,0,0,0,0
+rs:grappling_hook 0,0,0,0,1,0,0,0
+# gadget placements: ID direction count average position
+rs:spring_boxing_glove Down 1 -31.6444168,6.96418476,-0.0999800041
+rs:kicker Down 1 -31.6444168,8.964185,-0.10002
+rs:red_rocket Up 1 -31.6444168,9.964185,-0.10004
+rs:pig Right 1 -30.6444168,6.96418476,-0.0899900049
+rs:tnt Right 1 -29.6444168,6.96418476,-0.1
+rs:kicker Right 1 -27.6444168,6.96418476,-0.10002
+rs:grappling_hook UpRight 1 -27.6444168,7.96418476,-0.10004
+# engine powered part type count: 0
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; none; none; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; Right; Right; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; Up; Up; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; Down; none; none; Down; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; UpRight; none; none; UpRight; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; Right,Down; Right,Down; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:tnt Right: 0 p->--; counts m_oneShotPartAmount rs:tnt 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:red_rocket Up: 4 p->pe; counts m_oneShotPartAmount rs:red_rocket 0/1/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:spring_boxing_glove Down: 1 p->pe
+rs:grappling_hook UpRight: 6 p->pe
+rs:kicker Right: none; counts m_oneShotPartAmount rs:kicker 1/0/0/1/0/0/0/0>0/0/0/1/0/0/0/0
+rs:kicker Down: none; counts m_oneShotPartAmount rs:kicker 0/0/0/1/0/0/0/0>0/0/0/0/0/0/0/0
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_270
+4 Deg_0
+5 Deg_0
+6 Deg_90
+## Assets/TextAsset/episode_6_level_8_contraption.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:pig Pig 0,4 Deg_0 False None
+1 rs:wooden_frame Frame 0,4 Deg_0 False None
+2 rs:bellows Bellows -1,4 Deg_0 False None
+3 rs:bellows Bellows 1,4 Deg_180 False None
+4 rs:tnt TNT 0,0 Deg_0 False None
+5 rs:umbrella Umbrella 0,5 Deg_0 False None
+6 rs:balloons_2 Balloon 0,6 Deg_0 False None
+7 rs:rope Rope 0,3 Deg_270 False UpAndDown
+8 rs:point_light PointLight 0,2 Deg_0 False None
+9 rs:wooden_frame Frame 0,2 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 True Regular 1 6 6
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame True Regular 2 1 1
+rs:bellows True Regular 2 2 2
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 0 0
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt True Regular 1 4 4
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring False none 0 none none
+rs:umbrella True Regular 1 5 5
+rs:rope True Regular 1 7 7
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light True Regular 1 8 8
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-1,4 rs:bellows@Deg_0
+0,0 rs:tnt@Deg_0
+0,2 rs:wooden_frame@Deg_0
+0,3 rs:rope@Deg_270
+0,4 rs:wooden_frame@Deg_0
+0,5 rs:umbrella@Deg_0
+0,6 rs:balloons_2@Deg_0
+1,4 rs:bellows@Deg_180
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="4" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="4" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="4" partType="6" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="4" partType="6" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="24" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="5" partType="29" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="6" partType="2" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="3" partType="30" customPartIndex="0" rot="3" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="46" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:wooden_frame Frame 0,4
+1 rs:pig Pig 0,4
+2 rs:bellows Bellows -1,4
+3 rs:bellows Bellows 1,4
+4 rs:tnt TNT 0,0
+5 rs:umbrella Umbrella 0,5
+6 rs:balloon Balloon 0,6
+7 rs:rope Rope 0,3
+8 rs:wooden_frame Frame 0,2
+9 rs:point_light PointLight 0,2
+10 rs:balloon Balloon 0,6
+# pig, camera target: 1 1
+# joints: part A, part B, joint
+0 3 FixedJoint
+2 0 FixedJoint
+5 0 FixedJoint
+0 1 FixedJoint
+6 0 SpringJoint
+8 9 FixedJoint
+10 0 SpringJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+7 False False 0 20 0
+1 False False 0 0 0
+1 False False 0 0 0
+2 False False 0 0 0
+# components connected by rope: 0,3
+# connected to the pig: 0,1,2,3,5,6,7,8,9,10
+# bounding box: -31.1444168,8.464185,-28.1444168,13.4641848
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:tnt 1,0,0,0,0,0,0,0
+rs:balloon 2,0,0,0,0,0,0,0
+rs:rope 1,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+# m_pushablePartAmount in enumeration order: ID counts by direction
+rs:bellows 1,0,1,0,0,0,0,0
+rs:umbrella 0,1,0,0,0,0,0,0
+rs:point_light 1,0,0,0,0,0,0,0
+# gadget placements: ID direction count average position
+rs:bellows Right 1 -30.6444168,10.9641848,-0.10007
+rs:wooden_frame Right 2 -29.6444168,9.964185,-0.10006
+rs:pig Right 1 -29.6444168,10.9641848,-0.09008
+rs:tnt Right 1 -29.6444168,6.96418476,-0.1
+rs:umbrella Up 1 -29.6444168,11.9641848,-0.1001
+rs:bellows Left 1 -28.6444168,10.9641848,-0.100090005
+rs:balloon Right 2 -29.5886421,12.9641848,0.505945265
+rs:rope Right 1 -29.6444168,9.964185,-0.10006
+rs:point_light Right 1 -29.6444168,8.964185,-0.11004
+# engine powered part type count: 0
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; Right; Right; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; Right,Left; none; none; Right,Left; Right,Left; Regular/Right,Regular/Left
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; Right; Right; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; Up; none; none; Up; none; none
+rs:rope; Right; Right; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; Right; none; none; Right; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 10 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon Up: 6 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:tnt Right: 4 p->--; counts m_oneShotPartAmount rs:tnt 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:umbrella Up: 5 p->pe
+rs:rope Right: none threw NullReferenceException; counts m_oneShotPartAmount rs:rope 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:point_light Right: 9 p->pe
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_180
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_270
+8 Deg_0
+9 Deg_0
+## Assets/Resources/menucontraptions/flying_2xrotor_umbrella_tnt_king.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:normal_wheel CartWheel 2,0 Deg_0 False None
+1 rs:normal_wheel CartWheel 0,0 Deg_0 False None
+2 rs:powered_umbrella PoweredUmbrella 4,2 Deg_270 False None
+3 rs:rotor FanPropeller -1,5 Deg_0 False None
+4 rs:rotor FanPropeller 3,5 Deg_0 False None
+5 rs:wooden_frame Frame -1,1 Deg_0 False None
+6 rs:wooden_frame Frame -1,2 Deg_0 False None
+7 rs:wooden_frame Frame -1,3 Deg_0 False None
+8 rs:wooden_frame Frame -1,4 Deg_0 False None
+9 rs:engine Engine -1,4 Deg_0 False None
+10 rs:wooden_frame Frame 0,4 Deg_0 False None
+11 rs:wooden_frame Frame 1,4 Deg_0 False None
+12 rs:pig Pig 1,4 Deg_0 False None
+13 rs:wooden_frame Frame 3,1 Deg_0 False None
+14 rs:tnt TNT 3,1 Deg_0 False None
+15 rs:wooden_frame Frame 3,2 Deg_0 False None
+16 rs:wooden_frame Frame 3,3 Deg_0 False None
+17 rs:wooden_frame Frame 2,4 Deg_0 False None
+18 rs:wooden_frame Frame 3,4 Deg_0 False None
+19 rs:engine Engine 3,4 Deg_0 False None
+20 rs:wooden_frame Frame 0,1 Deg_0 False None
+21 rs:wooden_frame Frame 1,1 Deg_0 False None
+22 rs:king_pig KingPig 1,1 Deg_0 False None
+23 rs:wooden_frame Frame 2,1 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 False none 0 none none
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame True Regular 14 5 5
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 12 12
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine True Regular 2 9 9
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor True Regular 2 3 3
+rs:motor_wheel False none 0 none none
+rs:tnt True Regular 1 14 14
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel True Regular 2 0 0
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle False none 0 none none
+rs:king_pig True Regular 1 22 22
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella True Regular 1 2 2
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-1,1 rs:wooden_frame@Deg_0
+-1,2 rs:wooden_frame@Deg_0
+-1,3 rs:wooden_frame@Deg_0
+-1,4 rs:wooden_frame@Deg_0
+-1,5 rs:rotor@Deg_0
+0,0 rs:normal_wheel@Deg_0
+0,1 rs:wooden_frame@Deg_0
+0,4 rs:wooden_frame@Deg_0
+1,1 rs:wooden_frame@Deg_0
+1,4 rs:wooden_frame@Deg_0
+2,0 rs:normal_wheel@Deg_0
+2,1 rs:wooden_frame@Deg_0
+2,4 rs:wooden_frame@Deg_0
+3,1 rs:wooden_frame@Deg_0
+3,2 rs:wooden_frame@Deg_0
+3,3 rs:wooden_frame@Deg_0
+3,4 rs:wooden_frame@Deg_0
+3,5 rs:rotor@Deg_0
+4,2 rs:powered_umbrella@Deg_270
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="-1" y="4" partType="16" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="4" partType="16" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="32" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="27" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="0" partType="27" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="4" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="4" y="2" partType="35" customPartIndex="0" rot="3" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="5" partType="22" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="5" partType="22" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="1" partType="24" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="2" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="3" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="4" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="4" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="4" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="2" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="3" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="4" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="4" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:engine Engine -1,4
+1 rs:engine Engine 3,4
+2 rs:king_pig KingPig 1,1
+3 rs:normal_wheel CartWheel 2,0
+4 rs:normal_wheel CartWheel 0,0
+5 rs:pig Pig 1,4
+6 rs:powered_umbrella PoweredUmbrella 4,2
+7 rs:rotor FanPropeller -1,5
+8 rs:rotor FanPropeller 3,5
+9 rs:tnt TNT 3,1
+10 rs:wooden_frame Frame -1,1
+11 rs:wooden_frame Frame -1,2
+12 rs:wooden_frame Frame -1,3
+13 rs:wooden_frame Frame -1,4
+14 rs:wooden_frame Frame 0,4
+15 rs:wooden_frame Frame 1,4
+16 rs:wooden_frame Frame 3,1
+17 rs:wooden_frame Frame 3,2
+18 rs:wooden_frame Frame 3,3
+19 rs:wooden_frame Frame 2,4
+20 rs:wooden_frame Frame 3,4
+21 rs:wooden_frame Frame 0,1
+22 rs:wooden_frame Frame 1,1
+23 rs:wooden_frame Frame 2,1
+# pig, camera target: 5 5
+# joints: part A, part B, joint
+2 21 FixedJoint
+2 23 FixedJoint
+7 13 FixedJoint
+8 20 FixedJoint
+10 21 FixedJoint
+11 10 FixedJoint
+12 11 FixedJoint
+13 14 FixedJoint
+13 12 FixedJoint
+14 15 FixedJoint
+15 19 FixedJoint
+17 6 FixedJoint
+17 16 FixedJoint
+18 17 FixedJoint
+19 20 FixedJoint
+20 18 FixedJoint
+21 22 FixedJoint
+21 4 HingeJoint
+22 23 FixedJoint
+23 16 FixedJoint
+23 3 HingeJoint
+13 0 FixedJoint
+15 5 FixedJoint
+16 9 FixedJoint
+20 1 FixedJoint
+22 2 FixedJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+24 True False 0 320 500
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+# bounding box: -31.1444168,6.46418476,-25.1444168,12.4641848
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:tnt 1,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:powered_umbrella 1,0,0,0,0,0,0,0
+rs:rotor 0,2,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:engine Right 2 -28.6444168,10.9641848,-0.11009
+rs:king_pig Right 1 -28.6444168,7.96418476,-0.09003
+rs:normal_wheel Right 2 -28.6444168,6.96418476,-0.10001
+rs:pig Right 1 -28.6444168,10.9641848,-0.09009
+rs:rotor Up 2 -28.6444168,11.9641848,-0.10011
+rs:wooden_frame Right 14 -28.6444111,9.464186,-0.100060023
+rs:tnt Right 1 -26.6444168,7.96418476,-0.10005
+rs:powered_umbrella Right 1 -25.6444168,8.964185,-0.10008
+# engine powered part type count: 2
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; none; none; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; Up; none; Up; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; Right; Right; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; Right; none; Right; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:pig Right: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
+rs:engine Right: 0 pe>p-,1 pe>p-,6 pe>p-,7 pe>p-,8 pe>p-
+rs:engine Up: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
+rs:engine Left: 0 pe>p-,1 pe>p-,6 pe>p-,7 pe>p-,8 pe>p-
+rs:engine Down: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
+rs:engine UpRight: 0 pe>p-,1 pe>p-,6 pe>p-,7 pe>p-,8 pe>p-
+rs:engine UpLeft: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
+rs:engine DownLeft: 0 pe>p-,1 pe>p-,6 pe>p-,7 pe>p-,8 pe>p-
+rs:engine DownRight: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
+rs:rotor Up: 7 pe>p-,8 pe>p-
+rs:tnt Right: 9 p->--; counts m_oneShotPartAmount rs:tnt 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:powered_umbrella Right: 0 pe>p-,1 pe>p-,6 pe>p-
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_270
+3 Deg_0
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_0
+8 Deg_0
+9 Deg_0
+10 Deg_0
+11 Deg_0
+12 Deg_0
+13 Deg_0
+14 Deg_0
+15 Deg_0
+16 Deg_0
+17 Deg_0
+18 Deg_0
+19 Deg_0
+20 Deg_0
+21 Deg_0
+22 Deg_0
+23 Deg_0
+## Assets/TextAsset/test41_contraption_01.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:coke_bottle Rocket 2,1 Deg_0 False None
+1 rs:motor_wheel MotorWheel 1,0 Deg_0 False None
+2 rs:motor_wheel MotorWheel -1,0 Deg_0 False None
+3 rs:soda_bottle Rocket -2,1 Deg_0 False None
+4 rs:spring Spring 0,1 Deg_90 False Right
+5 rs:wooden_frame Frame 1,1 Deg_0 False None
+6 rs:wooden_frame Frame -1,1 Deg_0 False None
+7 rs:pig Pig -1,1 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 False none 0 none none
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame True Regular 2 5 5
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 7 7
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel True Regular 2 1 1
+rs:tnt False none 0 none none
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring True Regular 1 4 4
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle True Regular 1 0 0
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle True Regular 1 3 3
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-2,1 rs:soda_bottle@Deg_0
+-1,0 rs:motor_wheel@Deg_0
+-1,1 rs:wooden_frame@Deg_0
+0,1 rs:spring@Deg_90
+1,0 rs:motor_wheel@Deg_0
+1,1 rs:wooden_frame@Deg_0
+2,1 rs:coke_bottle@Deg_0
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="2" y="1" partType="31" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="23" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="0" partType="23" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-2" y="1" partType="34" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="28" customPartIndex="0" rot="1" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:coke_bottle Rocket 2,1
+1 rs:motor_wheel MotorWheel 1,0
+2 rs:motor_wheel MotorWheel -1,0
+3 rs:pig Pig -1,1
+4 rs:soda_bottle Rocket -2,1
+5 rs:spring Spring 0,1
+6 rs:wooden_frame Frame 1,1
+7 rs:wooden_frame Frame -1,1
+# pig, camera target: 3 3
+# joints: part A, part B, joint
+4 7 FixedJoint
+5 6 ConfigurableJoint
+6 0 FixedJoint
+6 1 HingeJoint
+7 5 FixedJoint
+7 2 HingeJoint
+7 3 FixedJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+8 False False 2 20 200
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,5,6,7
+# bounding box: -32.1444168,6.46418476,-27.1444168,8.464185
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:coke_bottle 1,0,0,0,0,0,0,0
+rs:soda_bottle 1,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:motor_wheel 2,0,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:soda_bottle Right 1 -31.6444168,7.96418476,-0.1
+rs:pig Right 1 -30.6444168,7.96418476,-0.09001
+rs:motor_wheel Right 2 -29.6444168,6.96418476,-0.1
+rs:spring Right 1 -29.6444168,7.96418476,-0.10002
+rs:wooden_frame Right 2 -29.6444168,7.96418476,-0.100020006
+rs:coke_bottle Right 1 -27.6444168,7.96418476,-0.10004
+# engine powered part type count: 1
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; none; none; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; none; none; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; Right; none; Right; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; Right; Right; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; Right; Right; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:pig Right: 1 p->pe,2 p->pe
+rs:engine Right: 1 pe>p-,2 pe>p-
+rs:engine Up: 1 p->pe,2 p->pe
+rs:engine Left: 1 pe>p-,2 pe>p-
+rs:engine Down: 1 p->pe,2 p->pe
+rs:engine UpRight: 1 pe>p-,2 pe>p-
+rs:engine UpLeft: 1 p->pe,2 p->pe
+rs:engine DownLeft: 1 pe>p-,2 pe>p-
+rs:engine DownRight: 1 p->pe,2 p->pe
+rs:motor_wheel Right: 1 pe>p-,2 pe>p-
+rs:coke_bottle Right: 0 p->pe; counts m_oneShotPartAmount rs:coke_bottle 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:soda_bottle Right: 4 p->pe; counts m_oneShotPartAmount rs:soda_bottle 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+# AutoAlign: blueprint part index rotation
+0 Deg_90
+1 Deg_0
+2 Deg_0
+3 Deg_90
+4 Deg_90
+5 Deg_0
+6 Deg_0
+7 Deg_0
+## Assets/TextAsset/Level_36_contraption.bytes
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:balloons_2 Balloon 1,2 Deg_0 False None
+1 rs:balloons_2 Balloon 2,2 Deg_0 False None
+2 rs:balloons_2 Balloon 0,2 Deg_0 False None
+3 rs:fan FanPropeller -1,1 Deg_180 False None
+4 rs:sandbag_2 Sandbag 1,0 Deg_0 False None
+5 rs:wooden_frame Frame 0,1 Deg_0 False None
+6 rs:wooden_frame Frame 2,1 Deg_0 False None
+7 rs:wooden_frame Frame 1,1 Deg_0 False None
+8 rs:pig Pig 1,1 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 True Regular 3 0 0
+rs:balloons_3 False none 0 none none
+rs:fan True Regular 1 3 3
+rs:wooden_frame True Regular 3 5 5
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 8 8
+rs:sandbag_2 True Regular 1 4 4
+rs:sandbag_3 False none 0 none none
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt False none 0 none none
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel False none 0 none none
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb False none 0 none none
+# IsPartTypeAt: x,y ID@rotation
+-1,1 rs:fan@Deg_180
+0,1 rs:wooden_frame@Deg_0
+0,2 rs:balloons_2@Deg_0
+1,0 rs:sandbag_2@Deg_0
+1,1 rs:wooden_frame@Deg_0
+1,2 rs:balloons_2@Deg_0
+2,1 rs:wooden_frame@Deg_0
+2,2 rs:balloons_2@Deg_0
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="1" y="2" partType="2" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="2" partType="2" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="2" partType="2" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="-1" y="1" partType="4" customPartIndex="0" rot="2" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="11" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="1" partType="5" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:balloon Balloon 1,2
+1 rs:balloon Balloon 2,2
+2 rs:balloon Balloon 0,2
+3 rs:fan FanPropeller -1,1
+4 rs:pig Pig 1,1
+5 rs:sandbag Sandbag 1,0
+6 rs:wooden_frame Frame 0,1
+7 rs:wooden_frame Frame 2,1
+8 rs:wooden_frame Frame 1,1
+9 rs:balloon Balloon 1,2
+10 rs:balloon Balloon 2,2
+11 rs:balloon Balloon 0,2
+12 rs:sandbag Sandbag 1,0
+# pig, camera target: 4 4
+# joints: part A, part B, joint
+3 6 FixedJoint
+6 8 FixedJoint
+8 7 FixedJoint
+0 8 SpringJoint
+1 7 SpringJoint
+2 6 SpringJoint
+8 4 FixedJoint
+9 8 SpringJoint
+10 7 SpringJoint
+11 6 SpringJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+11 False False 0 20 30
+1 False False 0 0 0
+1 False False 0 0 0
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,6,7,8,9,10,11
+# bounding box: -31.1444168,7.46418476,-27.0954342,9.464185
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:balloon 6,0,0,0,0,0,0,0
+rs:sandbag 2,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+rs:fan 1,0,0,0,0,0,0,0
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:balloon Right 6 -28.5979462,8.964185,0.197939634
+rs:fan Right 1 -30.6444168,7.96418476,-0.10001
+rs:pig Right 1 -28.6444168,7.96418476,-0.09003
+rs:wooden_frame Right 3 -28.6444168,7.964185,-0.100030005
+rs:sandbag Right 2 -28.5444164,6.73918438,-0.11501
+# engine powered part type count: 1
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; Right; Right; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; Right; none; Right; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; Right; Right; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; none; none; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 2 p->--; counts m_oneShotPartAmount rs:balloon 6/0/0/0/0/0/0/0>5/0/0/0/0/0/0/0
+rs:balloon Up: 11 p->--; counts m_oneShotPartAmount rs:balloon 5/0/0/0/0/0/0/0>4/0/0/0/0/0/0/0
+rs:balloon Left: 10 p->--; counts m_oneShotPartAmount rs:balloon 4/0/0/0/0/0/0/0>3/0/0/0/0/0/0/0
+rs:balloon Down: 1 p->--; counts m_oneShotPartAmount rs:balloon 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:balloon UpRight: 9 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon UpLeft: 0 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:fan Right: 3 p->pe
+rs:sandbag Right: 5 p-a>p--; counts m_oneShotPartAmount rs:sandbag 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:sandbag Up: 12 p-a>p--; counts m_oneShotPartAmount rs:sandbag 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:pig Right: 3 pe>p-
+rs:engine Right: 3 p->pe
+rs:engine Up: 3 pe>p-
+rs:engine Left: 3 p->pe
+rs:engine Down: 3 pe>p-
+rs:engine UpRight: 3 p->pe
+rs:engine UpLeft: 3 pe>p-
+rs:engine DownLeft: 3 p->pe
+rs:engine DownRight: 3 pe>p-
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_180
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_0
+8 Deg_0
+## sandbag3, obsolete wheel and time bomb
+# blueprint parts: index ID class x,y rotation flipped joint direction
+0 rs:wooden_frame Frame 0,0 Deg_0 False None
+1 rs:pig Pig 1,0 Deg_0 False None
+2 rs:wooden_frame Frame 1,0 Deg_0 False None
+3 rs:wooden_frame Frame 2,0 Deg_0 False None
+4 rs:wooden_frame Frame 3,0 Deg_0 False None
+5 rs:obsolete_wheel CartWheel 0,-1 Deg_0 False None
+6 rs:time_bomb TimeBomb 2,1 Deg_0 False None
+7 rs:sandbag_3 Sandbag 3,-1 Deg_0 False None
+# blueprint valid: True
+# blueprint by part: ID HasPart tiers GetPartCount FindPart FindPartOfType
+none False none 0 none none
+rs:balloon False none 0 none none
+rs:balloons_2 False none 0 none none
+rs:balloons_3 False none 0 none none
+rs:fan False none 0 none none
+rs:wooden_frame True Regular 4 0 0
+rs:bellows False none 0 none none
+rs:cart_wheel False none 0 none none
+rs:basket False none 0 none none
+rs:sandbag False none 0 none none
+rs:pig True Regular 1 1 1
+rs:sandbag_2 False none 0 none none
+rs:sandbag_3 True Regular 1 7 7
+rs:propeller False none 0 none none
+rs:wings False none 0 none none
+rs:tailplane False none 0 none none
+rs:engine False none 0 none none
+rs:rocket False none 0 none none
+rs:metal_frame False none 0 none none
+rs:small_wheel False none 0 none none
+rs:metal_wing False none 0 none none
+rs:metal_tail False none 0 none none
+rs:rotor False none 0 none none
+rs:motor_wheel False none 0 none none
+rs:tnt False none 0 none none
+rs:engine_small False none 0 none none
+rs:engine_big False none 0 none none
+rs:normal_wheel False none 0 none none
+rs:spring False none 0 none none
+rs:umbrella False none 0 none none
+rs:rope False none 0 none none
+rs:coke_bottle False none 0 none none
+rs:king_pig False none 0 none none
+rs:red_rocket False none 0 none none
+rs:soda_bottle False none 0 none none
+rs:powered_umbrella False none 0 none none
+rs:egg False none 0 none none
+rs:jet_engine False none 0 none none
+rs:obsolete_wheel True Regular 1 5 5
+rs:spring_boxing_glove False none 0 none none
+rs:sticky_wheel False none 0 none none
+rs:grappling_hook False none 0 none none
+rs:pumpkin False none 0 none none
+rs:kicker False none 0 none none
+rs:gearbox False none 0 none none
+rs:golden_pig False none 0 none none
+rs:point_light False none 0 none none
+rs:spot_light False none 0 none none
+rs:time_bomb True Regular 1 6 6
+# IsPartTypeAt: x,y ID@rotation
+0,-1 rs:obsolete_wheel@Deg_0
+0,0 rs:wooden_frame@Deg_0
+1,0 rs:wooden_frame@Deg_0
+2,0 rs:wooden_frame@Deg_0
+2,1 rs:time_bomb@Deg_0
+3,-1 rs:sandbag_3@Deg_0
+3,0 rs:wooden_frame@Deg_0
+# contraption data
+<?xml version="1.0" encoding="utf-16"?>
+<ContraptionDataset xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ContraptionDatasetList>
+    <ContraptionDatasetUnit x="0" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="1" y="0" partType="10" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="0" partType="5" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="0" y="-1" partType="38" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="2" y="1" partType="48" customPartIndex="0" rot="0" flipped="false" />
+    <ContraptionDatasetUnit x="3" y="-1" partType="12" customPartIndex="0" rot="0" flipped="false" />
+  </ContraptionDatasetList>
+</ContraptionDataset>
+# running parts: index ID class x,y
+0 rs:wooden_frame Frame 0,0
+1 rs:wooden_frame Frame 1,0
+2 rs:pig Pig 1,0
+3 rs:wooden_frame Frame 2,0
+4 rs:wooden_frame Frame 3,0
+5 rs:obsolete_wheel CartWheel 0,-1
+6 rs:time_bomb TimeBomb 2,1
+7 rs:sandbag Sandbag 3,-1
+8 rs:sandbag Sandbag 3,-1
+9 rs:sandbag Sandbag 3,-1
+# pig, camera target: 2 2
+# joints: part A, part B, joint
+0 1 FixedJoint
+0 5 FixedJoint
+1 3 FixedJoint
+3 4 FixedJoint
+6 3 FixedJoint
+1 2 FixedJoint
+# connected components: parts, engine, gearbox, motor wheels, engine power, power consumption
+7 False False 0 20 0
+1 False False 0 0 0
+1 False False 0 0 0
+1 False False 0 0 0
+# components connected by rope: 0
+# connected to the pig: 0,1,2,3,4,5,6
+# bounding box: -30.1444168,5.46418476,-26.1444168,8.464185
+# m_oneShotPartAmount in enumeration order: ID counts by direction
+rs:time_bomb 1,0,0,0,0,0,0,0
+rs:sandbag 3,0,0,0,0,0,0,0
+# m_poweredPartAmount in enumeration order: ID counts by direction
+# m_pushablePartAmount in enumeration order: ID counts by direction
+# gadget placements: ID direction count average position
+rs:obsolete_wheel Right 1 -29.6444168,5.96418476,-0.0999800041
+rs:pig Right 1 -28.6444168,6.96418476,-0.09001
+rs:wooden_frame Right 4 -28.1444168,6.96418476,-0.100015
+rs:time_bomb Right 1 -27.6444168,7.96418476,-0.10004
+rs:sandbag Right 3 -26.5777512,5.697518,-0.120009996
+# engine powered part type count: 0
+# gadget button queries by part: ID; HasActiveParts; HasOneShotParts; HasPoweredParts; HasPushableParts; AnyPartsEnabled; AnyPartsEnabled by tier
+none; none; none; none; none; none; none
+rs:balloon; none; none; none; none; none; none
+rs:balloons_2; none; none; none; none; none; none
+rs:balloons_3; none; none; none; none; none; none
+rs:fan; none; none; none; none; none; none
+rs:wooden_frame; none; none; none; none; none; none
+rs:bellows; none; none; none; none; none; none
+rs:cart_wheel; none; none; none; none; none; none
+rs:basket; none; none; none; none; none; none
+rs:sandbag; Right; Right; none; none; none; none
+rs:pig; none; none; none; none; none; none
+rs:sandbag_2; none; none; none; none; none; none
+rs:sandbag_3; none; none; none; none; none; none
+rs:propeller; none; none; none; none; none; none
+rs:wings; none; none; none; none; none; none
+rs:tailplane; none; none; none; none; none; none
+rs:engine; none; none; none; none; none; none
+rs:rocket; none; none; none; none; none; none
+rs:metal_frame; none; none; none; none; none; none
+rs:small_wheel; none; none; none; none; none; none
+rs:metal_wing; none; none; none; none; none; none
+rs:metal_tail; none; none; none; none; none; none
+rs:rotor; none; none; none; none; none; none
+rs:motor_wheel; none; none; none; none; none; none
+rs:tnt; none; none; none; none; none; none
+rs:engine_small; none; none; none; none; none; none
+rs:engine_big; none; none; none; none; none; none
+rs:normal_wheel; none; none; none; none; none; none
+rs:spring; none; none; none; none; none; none
+rs:umbrella; none; none; none; none; none; none
+rs:rope; none; none; none; none; none; none
+rs:coke_bottle; none; none; none; none; none; none
+rs:king_pig; none; none; none; none; none; none
+rs:red_rocket; none; none; none; none; none; none
+rs:soda_bottle; none; none; none; none; none; none
+rs:powered_umbrella; none; none; none; none; none; none
+rs:egg; none; none; none; none; none; none
+rs:jet_engine; none; none; none; none; none; none
+rs:obsolete_wheel; none; none; none; none; none; none
+rs:spring_boxing_glove; none; none; none; none; none; none
+rs:sticky_wheel; none; none; none; none; none; none
+rs:grappling_hook; none; none; none; none; none; none
+rs:pumpkin; none; none; none; none; none; none
+rs:kicker; none; none; none; none; none; none
+rs:gearbox; none; none; none; none; none; none
+rs:golden_pig; none; none; none; none; none; none
+rs:point_light; none; none; none; none; none; none
+rs:spot_light; none; none; none; none; none; none
+rs:time_bomb; Right; Right; none; none; none; none
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:sandbag Right: 8 p-a>p--; counts m_oneShotPartAmount rs:sandbag 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:sandbag Up: 7 p-a>p--; counts m_oneShotPartAmount rs:sandbag 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:sandbag Left: 9 p-a>p--; counts m_oneShotPartAmount rs:sandbag 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:time_bomb Right: 6 p->--; counts m_oneShotPartAmount rs:time_bomb 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+# AutoAlign: blueprint part index rotation
+0 Deg_0
+1 Deg_0
+2 Deg_0
+3 Deg_0
+4 Deg_0
+5 Deg_0
+6 Deg_0
+7 Deg_0

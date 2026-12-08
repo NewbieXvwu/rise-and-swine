@@ -162,6 +162,34 @@ BalloonSandbagSampleTestSupport.s_balancerJoint	const	A reflection lookup of Bal
 BalloonSandbagSampleTestSupport.s_balancerCount	const	A reflection lookup of BalloonBalancer.m_balloonCount, which does not change while the domain lives.
 BalloonSandbagSampleTestSupport.s_blueprint	const	The fixed blueprint of the sample contraption, only enumerated.
 
+[Assets/Scripts/Game/TestSupport/ContraptionSampleTestSupport.cs]
+ContraptionSampleTestSupport.s_enableAutoSave	const	A reflection lookup of GameProgress.EnableAutoSave, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_progressData	const	A reflection lookup of GameProgress.m_data, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_currentPlayer	const	A reflection lookup of GameProgress.m_currentPlayer, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_saveNamespaces	const	A reflection lookup of WPFPrefs.SaveNamespaces, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_pig	const	A reflection lookup of Contraption.m_pig, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_cameraTarget	const	A reflection lookup of Contraption.m_cameraTarget, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_jointMap	const	A reflection lookup of Contraption.m_jointMap, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_connectedComponents	const	A reflection lookup of Contraption.m_connectedComponents, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_componentsConnectedByRope	const	A reflection lookup of Contraption.m_componentsConnectedByRope, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_countFields	const	A fixed list of reflection lookups of Contraption's count dictionaries, only enumerated.
+ContraptionSampleTestSupport.s_partEnum	const	A reflection lookup of BasePart.PartType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPart	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPartOfTier	const	A reflection lookup of Contraption.HasPart, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_getPartCount	const	A reflection lookup of Contraption.GetPartCount, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_findPart	const	A reflection lookup of Contraption.FindPart, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_findPartOfType	const	A reflection lookup of Contraption.FindPartOfType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_isPartTypeAt	const	A reflection lookup of Contraption.IsPartTypeAt, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasActiveParts	const	A reflection lookup of Contraption.HasActiveParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasOneShotParts	const	A reflection lookup of Contraption.HasOneShotParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPoweredParts	const	A reflection lookup of Contraption.HasPoweredParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_hasPushableParts	const	A reflection lookup of Contraption.HasPushableParts, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_anyPartsEnabled	const	A reflection lookup of Contraption.AnyPartsEnabled, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_anyPartsOfTierEnabled	const	A reflection lookup of Contraption.AnyPartsEnabled, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_activatePartType	const	A reflection lookup of Contraption.ActivatePartType, which does not change while the domain lives.
+ContraptionSampleTestSupport.s_blueprints	const	A fixed list of blueprint paths that is only enumerated.
+ContraptionSampleTestSupport.s_extraBlueprint	const	The fixed extra blueprint, only enumerated.
+
 [Assets/Scripts/Game/TestSupport/PartSampleTestSupport.cs]
 PartSampleTestSupport.s_restoredSlotValues	const	A fixed list of saved slot values that is only enumerated.
 PartSampleTestSupport.s_hintSlotValues	const	A fixed list of saved slot values that is only enumerated.
