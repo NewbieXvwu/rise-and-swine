@@ -63,6 +63,16 @@ The replay sets `Application.targetFrameRate` to `PhysicsReplay.UncappedFrameRat
 
 To check the player configuration's C# without Unity: `python3 -I tools/ci/compile-check.py`. It compiles the player with `RS_PLAYER_REPLAY` too (`player+RS_PLAYER_REPLAY`), because the name checker snapshots `MacReplayBuild`'s `extraScriptingDefines`.
 
+### Comparing with the merge base
+
+A refactor that must not change behaviour (the X slices of the H3g class-split note) must give every backend the rows it gave before the change. The table above cannot show that: it compares each player with this run's Editor, and where a player already differs from the Editor, a new difference in that row looks the same as the old one. So compare each run with the same run on the merge base:
+
+1. Find a `strict_replay` run on the merge base of the branch with `main` (`git merge-base origin/main HEAD`). Without one, push that commit to a temporary branch, dispatch `strict_replay=true` on it and delete the branch when the run has finished.
+2. Dispatch the branch with `strict_replay=true -f strict_replay_base=<run ID>`. Before the build, the workflow checks that the run replayed exactly the merge base (GitHub's compare API, `main...<commit>`) and downloads its `macos-strict-replay` artifact.
+3. `compare_macos_players.py` (`RS_REPLAY_BASE_EVIDENCE`) then also compares, for each scope, the Editor and every backend row by row with the same run on the merge base: hash, steps and result. Any differing row, a row on only one side, a report missing on either side, a report of another engine, selection, step count or timestep, a merge-base run that wrote `errors.txt`, or another CPU (`machine.txt`, which the workflow writes with the commit in `commit.txt`) fails the step. The summary gets a "against the merge base" table per scope with the first differing row and step.
+
+To compare two downloaded artifacts without running anything: `python3 -I tools/physics-replay/compare_macos_players.py compare-base <head evidence> <merge-base evidence>`; it exits with 1 on any of the failures above, and also when the head run itself wrote `errors.txt`.
+
 ## Statistical layer in the players
 
 The statistical layer measures feel: per-blueprint pass rates and completion times over many seeds. In the Editor it runs on the Editor's Mono runtime, which no shipped build uses, and the Editor and the players part within the strict window (with the fully loaded players, the 6.7 Editor replays exactly as the Mono player, the 7.0 Editor exactly as the CoreCLR players, and the IL2CPP player that ships differs from the 6.7 Editor on 552 of 607 rows within 120 steps; [results](../../.agents/notes/proposed/testing/2026-11-30-headless-player-replay.md)). So a backend or engine change is judged player against player, with the 6.7 IL2CPP player as the baseline. Dispatch `macOS Release` with `statistical_replay=true`:

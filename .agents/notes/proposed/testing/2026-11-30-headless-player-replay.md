@@ -29,6 +29,8 @@ Status: proposed
 
 同一次运行的步骤日志在约 9 MB 处断了，看着像 IL2CPP 之后的构建挂住，其实三个播放器都已构建并跑完试跑，产物齐全。现在每个后端用一个 Editor 进程单独构建，日志写进产物，由看门狗每分钟打一行心跳；15 分钟无输出就记下进程树、磁盘、内存和各进程的栈采样，再停掉构建。往进程组发 TERM 后要等整组退出，仍在跑的再发 KILL，不能只等组长。两次构建之间删掉 IL2CPP 中间产物。超时的播放器批次停掉前先做栈采样，`sample` 有自己的超时，播放器无论如何都会终止并回收；对照脚本有 80 分钟预算，到点不再开新任务，保证总结能在步骤超时前写出来。播放器报告的行集合与 Editor 计划双向核对，缺行或多出的行都记为该后端不完整，并在总结的 Not run 和 Extra 列计数；`build-failed.txt` 无论是否留下可运行的 app 都算构建失败。三个后端的构建步骤限时 140 分钟，覆盖三个 40 分钟看门狗和收尾。 [命令与产物](../../../../tools/physics-replay/README.md#macos-player-comparison)
 
+后端对照的表只拿每个播放器和同一次运行的 Editor 比：播放器本来就和 Editor 不同的行，再变一次也看不出来，所以它判断不了"重构没有改变任何后端的行为"。为此 `strict_replay_base` 填一次合并基点上的 `strict_replay` 运行号：工作流在构建之前用 GitHub 的 compare API 核对那次运行回放的正是合并基点，下载它的 `macos-strict-replay` 产物；对照脚本（`RS_REPLAY_BASE_EVIDENCE`）再把每个范围的 Editor 和每个后端逐行与合并基点上的同一个运行比较哈希、步数和结果。任何一行不同、只在一边有的行、任一边缺报告、引擎/选关/步数/步长不同、基点那次运行写了 `errors.txt`、两次运行的 CPU 不同（工作流把 `sysctl` 的 CPU 名写进 `machine.txt`，提交写进 `commit.txt`），都让步骤失败；这里的差异就是失败，不是测量结果。两份下载好的产物用 `compare_macos_players.py compare-base` 离线比较，规则相同。 [与合并基点比较](../../../../tools/physics-replay/README.md#comparing-with-the-merge-base)
+
 严格逐行相同只是细节。换引擎或后端是否通过，看统计层各蓝图的通关率、完成时间在容差内，以及肉眼无差别。
 
 ## 播放器统计层
