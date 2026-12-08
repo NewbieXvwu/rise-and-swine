@@ -17,6 +17,13 @@ namespace RiseAndSwine.Cameras
 			}
 		}
 
+		// Level data sets it; IngameCamera raises it to the level's preview time.
+		public float AnimationTime
+		{
+			get => m_animationTime;
+			set => m_animationTime = value;
+		}
+
 		public List<CameraControlPoint> ControlPoints
 		{
 			get
@@ -118,12 +125,14 @@ namespace RiseAndSwine.Cameras
 			cameraOrtoSize = interpolatedZoom;
 		}
 
-		public EasingAnimation m_easing;
+		[SerializeField]
+		private EasingAnimation m_easing;
 
 		[SerializeField]
 		private List<CameraControlPoint> m_controlPoints = new List<CameraControlPoint>();
 
-		public float m_animationTime;
+		[SerializeField]
+		private float m_animationTime;
 
 		private int m_currentControlPointIndex = 1;
 

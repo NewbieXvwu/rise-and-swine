@@ -74,15 +74,15 @@ namespace RiseAndSwine.Cameras
 				constructionPoint.Zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
-				m_cameraPreview.m_animationTime = WPFMonoBehaviour.levelManager.PreviewMoveTime;
-				if (m_cameraPreview.m_animationTime < 1f)
+				m_cameraPreview.AnimationTime = WPFMonoBehaviour.levelManager.PreviewMoveTime;
+				if (m_cameraPreview.AnimationTime < 1f)
 				{
-					m_cameraPreview.m_animationTime = 1f;
+					m_cameraPreview.AnimationTime = 1f;
 				}
 			}
 			if (m_cameraPreview != null)
 			{
-				WPFMonoBehaviour.levelManager.PreviewMoveTime = m_cameraPreview.m_animationTime;
+				WPFMonoBehaviour.levelManager.PreviewMoveTime = m_cameraPreview.AnimationTime;
 			}
 			m_cameraBuildZoom = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Zoom;
 			gameObject.SetActive(true);
