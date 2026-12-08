@@ -172,6 +172,13 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LootWheelPopup.s_instance = null;
+		}
+
 		private static LootWheelPopup s_instance;
 
 		private Dictionary<MeshRenderer, Material[]> m_rendererMaterials;

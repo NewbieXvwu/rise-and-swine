@@ -32,6 +32,13 @@ namespace RiseAndSwine.Presentation
 	// 1510c0ec). The renderer feature never draws to the screen itself.
 	public class DesktopGraphicsPipeline : MonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			DesktopGraphicsPipeline.Instance = null;
+		}
+
 		public static DesktopGraphicsPipeline Instance { get; private set; }
 
 		// True while frames go through the RCAS pass.

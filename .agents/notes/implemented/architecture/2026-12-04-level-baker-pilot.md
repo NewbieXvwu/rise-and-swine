@@ -186,7 +186,7 @@ player 里的体积（bundle，macOS，`BuildPipeline.BuildAssetBundles` 在批�
 - `ScanTerrain` 是照 `ReadTerrain` 手写的一份读法，两者之间只靠"读到同一个段尾"相连（烘焙时读取器、加载前扫描都必须停在段尾）。以后 `ReadTerrain` 加一项不改变读取字节数的校验（今天的例子是控制纹理不能为空），扫描不会自动跟上，失败就落到建了对象之后。可以做成两者共用一个段遍历器，或加一个测试让两者走遍 277 关的每段并比较结果；这一轮没做。
 - 运行时不查值的漂移：烘焙关卡里某条引擎值或记录位置被改了而表的结构没变，`Validate` 照样通过，关卡带着错的值加载。仓库里的改动由全量重烘拦住；过期的 bundle 或改了值的 mod 拦不住。这是不在运行时比对 `.bytes` 的代价，全量切换前要再定。
 - `LevelInitReads` 只把数据设置的属性的 setter 经 `this` 写到自己对象上的字段算作数据设置的成员；setter 写到别的对象或静态状态的不算，审计在那里看不到。今天关卡数据设置的属性没有一个带自定义 setter（快照里没有 `set` 行），以后有了要先扩展 `SetterEffects`。
-- `tools/screenshots/compare.py --noise` 按整张图比较差异量（不超过噪声的两倍加余量），不是逐像素掩码；按掩码判定要在全量转换做截图对比之前加到 `compare.py`。
+- 逐像素掩码已加到 `compare.py`（`--noise-runs`，见[截图对比](../testing/2026-11-30-screenshot-comparison.md)）。实测一次噪声运行给出的掩码不够全，至少要四次；`--noise` 仍按整张图比较差异量。
 - 暗关灯池的顺序：已由[暗关灯池恢复原版顺序](../bug-fix/2026-12-06-light-pool-creation-order.md)排成原版的创建逆序，快照不再把灯池当集合。
 - 快照的边界见"两源对比"的"快照看不见的"。
 

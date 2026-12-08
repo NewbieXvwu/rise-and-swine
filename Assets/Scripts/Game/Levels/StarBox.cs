@@ -8,6 +8,14 @@ namespace RiseAndSwine.Levels
 {
 	public class StarBox : OneTimeCollectable
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			StarBox.onCollected = null;
+			StarBox.starBoxes = new List<StarBox>();
+		}
+
 		public static event Collected onCollected;
 
 		public event Collected onCollect;

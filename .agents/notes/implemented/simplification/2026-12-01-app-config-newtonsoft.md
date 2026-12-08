@@ -25,7 +25,7 @@ Status: implemented
 ## Consequences
 
 - **收益**：应用配置不再经过“解析 → 编码 → 再解析”，消费者拿到的顺序和值类型由显式两遍构造保证；五个真实 section、转盘 float 位、箱子阈值、目录顺序和 200 次/槽的随机序列都有快照测试。顺序由 `MonoOrderedTable` 计算，不再依赖运行时的 `Hashtable`，6.7 和 7.0 使用同一顺序。
-- **代价与已知上限**：`MonoOrderedTable` 只处理 string 键（配置和回放只有 string 键）；它复刻的是 Unity 6.7 Mono 的桶布局，所以 7.0 上也按 6.7 的顺序比较，而不是按 CoreCLR 的顺序。`Slot.GetRewards` 的 seed 测试不包含 `LootCrateOpenDialog` 的重复零件重试，因为那需要已解锁零件和场景状态，重复重试仍靠结构化的阈值序列覆盖。
+- **代价与已知上限**：`MonoOrderedTable` 只处理 string 键（配置和回放只有 string 键）；它复刻的是 Unity 6.7 Mono 的桶布局，所以 7.0 上也按 6.7 的顺序比较，而不是按 CoreCLR 的顺序。`Slot.GetRewards` 的 seed 测试不包含 `LootCrateOpenDialog` 的重复零件重试，因为那需要已解锁零件和场景状态，重复重试仍靠结构化的阈值序列覆盖。`slot-rewards.txt` 是 6.7 Mono 录的，第 7 槽第 110 项后来改成发行版 IL2CPP 的 79，见[废料奖励按单精度取整](../bug-fix/2026-12-08-loot-crate-scrap-single-precision.md)。
 - **没有行为变化**：shipped 配置的五个 section 与旧管线逐项相同；没有改存档、关卡数据或 prefab。
 - **删除的代码**：`DailyChallengeProgram.LoadData` 和两个文件名常量在树里没有调用方。
 

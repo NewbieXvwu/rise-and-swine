@@ -43,8 +43,9 @@ namespace RiseAndSwine.TestSupport
 		private const BindingFlags PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
 		private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-		// The install ID AutoBuildSampleTestSupport uses, so a fresh Editor
-		// does not make one up.
+		// The test runs as an Automation session (PlayModeSmokeAutomationSetup),
+		// whose install ID is in memory only; a fixed one keeps the run the same
+		// as the next, as in AutoBuildSampleTestSupport.
 		private const string TestInstallId = "a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5";
 
 		// Contraption.GameplayRandom offsets each balloon by a draw, and the
@@ -90,6 +91,31 @@ namespace RiseAndSwine.TestSupport
 			(PartIds.Sandbag2, 3, -1),
 			(PartIds.Sandbag, 7, -3),
 		};
+
+		// Without a domain reload, put back what the type initializer set. The
+		// blueprint above reads PartIds, so the reset is registered once this
+		// type is initialized instead of initializing it when Play mode starts.
+		static BalloonSandbagSampleTestSupport()
+		{
+			StaticState.ResetOnPlay(() =>
+			{
+				s_runner = null;
+				s_active = false;
+				s_previousMute = false;
+				s_previousSilentMode = false;
+				s_previousProfile = null;
+				s_previousSkipLogin = false;
+				s_previousAutoSave = false;
+				s_previousProgress = null;
+				s_previousPlayer = null;
+				s_previousAttemptSeed = null;
+				s_previousRandom = default;
+				s_onSceneLoaded = null;
+				Finished = false;
+				Failure = null;
+				Sample = null;
+			});
+		}
 
 		private static Runner s_runner;
 		private static bool s_active;

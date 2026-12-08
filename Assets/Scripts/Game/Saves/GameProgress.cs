@@ -14,6 +14,17 @@ namespace RiseAndSwine.Saves
 {
 	public class GameProgress : MonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			GameProgress.EnableAutoSave = false;
+			GameProgress.instance = null;
+			GameProgress.m_data = null;
+			GameProgress.m_currentPlayer = null;
+			GameProgress.m_lastSaveOk = true;
+		}
+
 		private static bool EnableAutoSave { get; set; }
 
 		public static bool Initialized

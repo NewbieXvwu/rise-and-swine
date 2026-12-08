@@ -87,6 +87,16 @@ namespace RiseAndSwine.Presentation
 			return host;
 		}
 
-		private static Camera[] s_cameras = new Camera[8];
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			OverlayCameraStacking.s_cameras = new Camera[InitialCameraCapacity];
+		}
+
+		// Grown to twice the camera count when a scene has more cameras.
+		private const int InitialCameraCapacity = 8;
+
+		private static Camera[] s_cameras = new Camera[InitialCameraCapacity];
 	}
 }

@@ -12,6 +12,17 @@ namespace RiseAndSwine.Core
 	{
 		public const int CreatedAfterLoad = int.MaxValue;
 
+		// Without a domain reload, put back what the type initializer set. A
+		// struct cannot hold a [RuntimeInitializeOnLoadMethod] reset.
+		static CreationKey()
+		{
+			StaticState.ResetOnPlay(() =>
+			{
+				s_created = 0;
+				RecordBeingLoaded = CreatedAfterLoad;
+			});
+		}
+
 		private static long s_created;
 
 		internal static int RecordBeingLoaded { get; set; } = CreatedAfterLoad;

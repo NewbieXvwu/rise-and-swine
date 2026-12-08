@@ -312,6 +312,13 @@ namespace RiseAndSwine.Presentation
 
 		private List<PointLightSource> lightSources;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			PointLightContainer.instance = null;
+		}
+
 		private static PointLightContainer instance;
 	}
 }

@@ -35,6 +35,13 @@ namespace RiseAndSwine.Presentation
 
 		public List<GameObject> children;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			RandomChildActivator.indexToActivate = 0;
+		}
+
 		public static int indexToActivate;
 	}
 }
