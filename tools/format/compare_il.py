@@ -557,20 +557,25 @@ def git_blobs(rev, paths):
     return blobs
 
 
-def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=None):
-    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
+def plan(unity_project, dag, players, moves=None, added=(), revs=()):
+    """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly.
+
+    The first-party set, the asmdefs and the DAG's file list come from the
+    compared revisions (revs), not the checkout, which may be on another
+    branch or lack files."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
     first_party = {back.get(f, f) for f in (first_party_at(revs) if revs else first_party_files.classify(ROOT)[0])}
     # The asmdefs of a compared revision, which check_compile_inputs keeps the
     # snapshot's, not of the checkout.
-    definitions = asmdefs(rev)
+    definitions = asmdefs(revs[0] if revs else "HEAD")
     nodes = csc_nodes(unity_project, dag)
     # A DAG from a revision with fewer files still compiles, without them.
     compiled = {a for name in nodes for a in read_rsp(rsp_path(unity_project, dag, name)) if is_source(a)}
     compiled |= {moves[a] for a in compiled if a in moves}
-    tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
-                             capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    files = {rev: {p for p in tree_files(rev) if p.endswith(".cs") and not unity_ignores(p)} for rev in revs}
+    tracked = set().union(*files.values()) if files else set(subprocess.run(
+        ["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8").split("\0"))
     missing = sorted(p for p in tracked if p and p not in compiled and p not in added)
     if missing:
         sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
@@ -581,9 +586,10 @@ def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=Non
         sources = [a for a in args if is_source(a)]
         if not first_party.intersection(sources):
             continue
-        if any(not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))
-               for s in sources):
-            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files this checkout does not have; "
+        absent = [s for s in sources for rev, have in files.items() if s not in have and moves.get(s, s) not in have] if files else \
+            [s for s in sources if not os.path.isfile(os.path.join(ROOT, s)) and not os.path.isfile(os.path.join(ROOT, moves.get(s, s)))]
+        if absent:
+            sys.exit(f"compare_il.py: {dag}/{name}.rsp lists files a compared revision does not have (first: {absent[0]}); "
                      "let Unity compile this revision there first")
         jobs.append(("editor", name, node, args, sources))
         for configuration, defines in players.items():
@@ -726,7 +732,7 @@ def main():
         check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves, added_paths, args.base, (args.base, args.head))
+    jobs = plan(unity_project, args.dag, players, moves, added_paths, (args.base, args.head))
     unknown = sorted(set(head_extra) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")

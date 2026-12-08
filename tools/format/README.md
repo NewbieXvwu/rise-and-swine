@@ -790,7 +790,17 @@ python3 -I tools/format/compare_il.py --player-dag 200000P --partial-split \
 ```
 
 Every C# file the head adds is compiled into the assembly Unity compiles it
-into (see "New files"), sorted into its sources by path. A head that
+into (see "New files"), sorted into its sources by path.
+
+A slice stacked on another split that has not merged yet is proved against
+its own parent, though that parent has part files the compile-input snapshot
+does not list. A base file the snapshot's DAG lacks is accepted only when it
+is a part file, `<Type>.<Part>.cs` beside a `<Type>.cs` the DAG compiles; it
+is compiled on both sides into the assembly Unity compiles it into, and the
+script prints it as "In the base but not in the snapshot". Any other file
+the DAG lacks, or a DAG file the base lacks, means the snapshot is from
+another revision and is refused. The DAG's file list is checked against the
+two revisions compared, not the checkout, so the proof runs from any branch. A head that
 deletes a C# file or changes or deletes a script's `.meta` is refused: the
 `.meta` holds the GUID prefabs and scenes bind the component by and its
 execution order (`LevelManager.cs.meta` sets -190), which the IL does not
