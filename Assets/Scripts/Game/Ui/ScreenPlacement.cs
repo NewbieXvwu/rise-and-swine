@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseAndSwine.Ui
 {
@@ -10,8 +10,8 @@ namespace RiseAndSwine.Ui
 		// The safe area may inset this fraction of the screen at most.
 		private const float MaximumSafeAreaInsetFraction = 0.25f;
 
-		// Offsets that are measured from the centre of the screen.
-		private const float ScreenCenterOffset = -0.5f;
+		// The left screen edge, as a fraction of the screen width from its centre.
+		private const float LeftEdgeFraction = -0.5f;
 
 		public static bool IsAspectRatioNarrowerThan(float width, float height)
 		{
@@ -78,7 +78,7 @@ namespace RiseAndSwine.Ui
 			{
 				float cameraWidth = DefaultCameraSize * (float)lastScreenWidth / (float)lastScreenHeight;
 				float pixelScale = (float)lastScreenHeight / DefaultScreenHeight;
-				float leftEdge = ScreenCenterOffset * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
+				float leftEdge = LeftEdgeFraction * (float)lastScreenWidth + ((relativePosition < 0f) ? 0f : leftInset);
 				Vector3 newPosition = transform.position;
 				newPosition.x = (leftEdge + pixelScale * relativePosition) / (0.5f * (float)lastScreenWidth) * cameraWidth + cameraX;
 				transform.position = newPosition;

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RiseAndSwine.Ui
 {
@@ -24,16 +24,17 @@ namespace RiseAndSwine.Ui
 
 		private const int BottomRightVertex = 3;
 
-		// Triangle slots within a tile, in draw order.
-		private const int SecondTriangle = 1;
+		// Index slots within a tile: two triangles of three corners each, in draw
+		// order (slot 0 starts the first triangle).
+		private const int FirstTriangleMiddle = 1;
 
-		private const int ThirdTriangle = 2;
+		private const int FirstTriangleEnd = 2;
 
-		private const int FourthTriangle = 3;
+		private const int SecondTriangleStart = 3;
 
-		private const int FifthTriangle = 4;
+		private const int SecondTriangleMiddle = 4;
 
-		private const int SixthTriangle = 5;
+		private const int SecondTriangleEnd = 5;
 
 		// The panel grid is centred on the origin, and pivot offsets are measured
 		// in the same 20-unit-tall camera space as the tiles.
@@ -139,11 +140,11 @@ namespace RiseAndSwine.Ui
 					vertices[vertexIndex * VerticesPerTile + TopRightVertex] = new Vector3(tileX + pivotOffsetX + tileWorldWidth, tileY + pivotOffsetY + tileWorldHeight, 0f);
 					vertices[vertexIndex * VerticesPerTile + BottomRightVertex] = new Vector3(tileX + pivotOffsetX + tileWorldWidth, tileY + pivotOffsetY, 0f);
 					triangles[vertexIndex * IndicesPerTile] = vertexIndex * VerticesPerTile;
-					triangles[vertexIndex * IndicesPerTile + SecondTriangle] = vertexIndex * VerticesPerTile + TopLeftVertex;
-					triangles[vertexIndex * IndicesPerTile + ThirdTriangle] = vertexIndex * VerticesPerTile + TopRightVertex;
-					triangles[vertexIndex * IndicesPerTile + FourthTriangle] = vertexIndex * VerticesPerTile + TopRightVertex;
-					triangles[vertexIndex * IndicesPerTile + FifthTriangle] = vertexIndex * VerticesPerTile + BottomRightVertex;
-					triangles[vertexIndex * IndicesPerTile + SixthTriangle] = vertexIndex * VerticesPerTile;
+					triangles[vertexIndex * IndicesPerTile + FirstTriangleMiddle] = vertexIndex * VerticesPerTile + TopLeftVertex;
+					triangles[vertexIndex * IndicesPerTile + FirstTriangleEnd] = vertexIndex * VerticesPerTile + TopRightVertex;
+					triangles[vertexIndex * IndicesPerTile + SecondTriangleStart] = vertexIndex * VerticesPerTile + TopRightVertex;
+					triangles[vertexIndex * IndicesPerTile + SecondTriangleMiddle] = vertexIndex * VerticesPerTile + BottomRightVertex;
+					triangles[vertexIndex * IndicesPerTile + SecondTriangleEnd] = vertexIndex * VerticesPerTile;
 					Rect uvRect = GetUvs(j, i, data);
 					uvCoordinates[vertexIndex * VerticesPerTile].x = uvRect.x;
 					uvCoordinates[vertexIndex * VerticesPerTile].y = uvRect.y;

@@ -8,11 +8,11 @@ namespace RiseAndSwine.Ui
 {
 	public class SliderToggle : Widget
 	{
-		// The selected icon is drawn larger; both icons lerp towards their target
-		// at this speed (per second).
+		// The selected icon is drawn larger; both icons and the slider lerp towards
+		// their target at this speed (per second).
 		private const float SelectedIconScale = 1.2f;
 
-		private const float IconAnimationSpeed = 20f;
+		private const float ToggleAnimationSpeed = 20f;
 
 		// A toggle sound may restart once this fraction of the clip has played.
 		private const float ToggleSoundRestartFraction = 0.3f;
@@ -54,11 +54,11 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_leftIcon != null)
 			{
-				m_leftIcon.localScale = Vector3.Lerp(m_leftIcon.localScale, (!IsToggled) ? (Vector3.one * SelectedIconScale) : Vector3.one, Time.deltaTime * IconAnimationSpeed);
+				m_leftIcon.localScale = Vector3.Lerp(m_leftIcon.localScale, (!IsToggled) ? (Vector3.one * SelectedIconScale) : Vector3.one, Time.deltaTime * ToggleAnimationSpeed);
 			}
 			if (m_rightIcon != null)
 			{
-				m_rightIcon.localScale = Vector3.Lerp(m_rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * SelectedIconScale), Time.deltaTime * IconAnimationSpeed);
+				m_rightIcon.localScale = Vector3.Lerp(m_rightIcon.localScale, (!IsToggled) ? Vector3.one : (Vector3.one * SelectedIconScale), Time.deltaTime * ToggleAnimationSpeed);
 			}
 			if (m_isDragging)
 			{
@@ -81,7 +81,7 @@ namespace RiseAndSwine.Ui
 				m_freezeFrames--;
 				return;
 			}
-			m_slider.localPosition = Vector3.Lerp(m_slider.localPosition, (!IsToggled) ? m_sliderLeftPosition : m_sliderRightPosition, Time.deltaTime * IconAnimationSpeed);
+			m_slider.localPosition = Vector3.Lerp(m_slider.localPosition, (!IsToggled) ? m_sliderLeftPosition : m_sliderRightPosition, Time.deltaTime * ToggleAnimationSpeed);
 		}
 
 		protected override void OnInput(InputEvent input)
