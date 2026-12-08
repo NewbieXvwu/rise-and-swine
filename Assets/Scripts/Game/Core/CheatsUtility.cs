@@ -92,8 +92,6 @@ namespace RiseAndSwine.Core
 
 			public bool danger;
 
-			public Func<bool> visible;
-
 			// For toggles and choices.
 			public Func<bool> isOn;
 
@@ -501,7 +499,7 @@ namespace RiseAndSwine.Core
 					GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, 7, GameProgress.Location.Local);
 				}
 			});
-			CheatsUtility.Item cupItem = Add("cakerace", "Cup", "奖杯", "Resetting sets the cup from the player's level", "重置后按玩家等级设定奖杯档位");
+			CheatsUtility.Item cupItem = Add("cakerace", "Cup", "奖杯", null, null);
 			cupItem.status = (() => CakeRaceMenu.GetCurrentLeaderboardCup().ToString());
 			CheatsUtility.Button(cupItem, "Reset", "重置", delegate ()
 			{
@@ -998,13 +996,6 @@ namespace RiseAndSwine.Core
 						UiControls.SetPillText(controlButton, controlLabel);
 						controlButton.style.backgroundColor = CheatsUtility.DangerFace;
 					}
-				});
-			}
-			if (control.visible != null)
-			{
-				item.refreshers.Add(delegate ()
-				{
-					RuntimeUi.SetVisible(controlButton, control.visible());
 				});
 			}
 			return controlButton;
