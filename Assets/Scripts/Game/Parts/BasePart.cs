@@ -97,9 +97,8 @@ namespace RiseAndSwine.Parts
 
 		/// <summary>
 		/// <see cref="BaseType(ResourceId)" /> for the callers that still hold a
-		/// part type until their I2-5 step of the resource IDs note: the
-		/// one-shot counts Balloon, Sandbag and Rope pass to Contraption, and
-		/// the menu contraption.
+		/// part type until their I2-5 step of the resource IDs note: the menu
+		/// contraption, and the I2-1b per-value sample (PartSampleTestSupport).
 		/// </summary>
 		public static BasePart.PartType BaseType(BasePart.PartType type)
 		{

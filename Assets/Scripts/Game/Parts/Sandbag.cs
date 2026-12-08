@@ -41,7 +41,7 @@ namespace RiseAndSwine.Parts
 			if (m_connectedPart)
 			{
 				m_dropped = false;
-				contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), 1);
+				contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), 1);
 			}
 			else
 			{
@@ -151,7 +151,7 @@ namespace RiseAndSwine.Parts
 			{
 				m_dropped = true;
 				SpringJoint joint = GetComponent<SpringJoint>();
-				contraption.ChangeOneShotPartAmount(BasePart.BaseType(m_partType), EffectDirection(), -1);
+				contraption.ChangeOneShotPartAmount(BasePart.BaseType(Id), EffectDirection(), -1);
 				gameObject.layer = LayerMask.NameToLayer("DroppedSandbag");
 				if (joint && joint.connectedBody)
 				{
