@@ -21,8 +21,8 @@ namespace RiseAndSwine.Core
 	// The debug menu (CheatsPanel scene). Built with UI Toolkit in code: entries
 	// grouped by topic, a search box, each entry's current value, two taps for
 	// destructive actions and a short confirmation after each action. Entries
-	// for mobile-era services (IAP, app updates, notifications) sit in a
-	// collapsed "Legacy" group.
+	// for mobile-era behaviour (the install version) sit in a collapsed
+	// "Legacy" group.
 	public class CheatsUtility : WPFMonoBehaviour
 	{
 		private void Start()
@@ -501,102 +501,20 @@ namespace RiseAndSwine.Core
 					GameProgress.SetInt(ProgressKeys.CakeRaceTotalWins, 7, GameProgress.Location.Local);
 				}
 			});
-			CheatsUtility.Item cupItem = Add("cakerace", "Cup", "奖杯", "Advancing sets the cup used at the next Cake Race", "提升后，下一场蛋糕赛使用新的奖杯档位");
-			cupItem.status = delegate ()
-			{
-				string cupName = CakeRaceMenu.GetCurrentLeaderboardCup().ToString();
-				if (GameProgress.HasKey(ProgressKeys.CupAdvanceCheat, GameProgress.Location.Local, null))
-				{
-					cupName = cupName + " → " + ((PlayFabLeaderboard.Leaderboard)GameProgress.GetInt(ProgressKeys.CupAdvanceCheat, 1, GameProgress.Location.Local, null)).ToString();
-				}
-				return cupName;
-			};
-			cupItem.controls.Add(new CheatsUtility.Control
-			{
-				en = "Advance",
-				zh = "升到下一档",
-				visible = (() => !GameProgress.HasKey(ProgressKeys.CupAdvanceCheat, GameProgress.Location.Local, null)),
-				action = delegate ()
-				{
-					int nextCup = (int)(1 + CakeRaceMenu.GetCurrentLeaderboardCup());
-					nextCup = Mathf.Clamp(nextCup, (int)PlayFabLeaderboard.LowestCup(), (int)PlayFabLeaderboard.HighestCup());
-					GameProgress.SetInt(ProgressKeys.CupAdvanceCheat, nextCup, GameProgress.Location.Local);
-					CheatsUtility.ResetKey(ProgressKeys.CupRankCheat);
-				}
-			});
+			CheatsUtility.Item cupItem = Add("cakerace", "Cup", "奖杯", "Resetting sets the cup from the player's level", "重置后按玩家等级设定奖杯档位");
+			cupItem.status = (() => CakeRaceMenu.GetCurrentLeaderboardCup().ToString());
 			CheatsUtility.Button(cupItem, "Reset", "重置", delegate ()
 			{
-				CheatsUtility.ResetKey(ProgressKeys.CupAdvanceCheat);
-				CheatsUtility.ResetKey(ProgressKeys.CupRankCheat);
 				GameProgress.SetInt(ProgressKeys.CakeRaceCurrentCup, CakeRaceMenu.GetCupIndexFromPlayerLevel(), GameProgress.Location.Local);
-			});
-			CheatsUtility.Item cupRankItem = Add("cakerace", "Cup rank", "奖杯排名", "Pretends to finish the cup at this rank", "假定以这个排名结束本档奖杯");
-			cupRankItem.visible = (() => GameProgress.HasKey(ProgressKeys.CupAdvanceCheat, GameProgress.Location.Local, null));
-			cupRankItem.status = (() => (!GameProgress.HasKey(ProgressKeys.CupRankCheat, GameProgress.Location.Local, null)) ? CheatsUtility.T("Off", "未启用") : GameProgress.GetInt(ProgressKeys.CupRankCheat, 0, GameProgress.Location.Local, null).ToString());
-			CheatsUtility.Button(cupRankItem, "Lower", "降低排名", delegate ()
-			{
-				GameProgress.SetInt(ProgressKeys.CupRankCheat, CheatsUtility.NextCupRank(GameProgress.GetInt(ProgressKeys.CupRankCheat, 0, GameProgress.Location.Local, null)), GameProgress.Location.Local);
-			});
-			CheatsUtility.Item leaderboardItem = Add("cakerace", "Test leaderboard", "测试排行榜", "Fills the leaderboard with fake entries", "用假数据填充排行榜");
-			leaderboardItem.status = delegate ()
-			{
-				int entryCount = GameProgress.GetInt(ProgressKeys.LeaderboardTestCheat, -1, GameProgress.Location.Local, null);
-				return (entryCount >= 0) ? CheatsUtility.T(entryCount + " entries", entryCount + " 条") : CheatsUtility.T("Off", "未生成");
-			};
-			leaderboardItem.controls.Add(new CheatsUtility.Control
-			{
-				en = "Generate",
-				zh = "生成",
-				visible = (() => GameProgress.GetInt(ProgressKeys.LeaderboardTestCheat, -1, GameProgress.Location.Local, null) < 0),
-				action = delegate ()
-				{
-					GameProgress.SetInt(ProgressKeys.LeaderboardTestCheat, 0, GameProgress.Location.Local);
-				}
-			});
-			leaderboardItem.controls.Add(new CheatsUtility.Control
-			{
-				en = "More",
-				zh = "增加",
-				visible = (() => GameProgress.GetInt(ProgressKeys.LeaderboardTestCheat, -1, GameProgress.Location.Local, null) >= 0),
-				action = delegate ()
-				{
-					GameProgress.SetInt(ProgressKeys.LeaderboardTestCheat, CheatsUtility.NextLeaderboardAmount(GameProgress.GetInt(ProgressKeys.LeaderboardTestCheat, -1, GameProgress.Location.Local, null)), GameProgress.Location.Local);
-				}
-			});
-			leaderboardItem.controls.Add(new CheatsUtility.Control
-			{
-				en = "Clear",
-				zh = "清除",
-				visible = (() => GameProgress.GetInt(ProgressKeys.LeaderboardTestCheat, -1, GameProgress.Location.Local, null) >= 0),
-				action = delegate ()
-				{
-					GameProgress.DeleteKey(ProgressKeys.LeaderboardTestCheat, GameProgress.Location.Local);
-					GameProgress.DeleteKey(ProgressKeys.LeaderboardTestLocalRankCheat, GameProgress.Location.Local);
-				}
-			});
-			CheatsUtility.Item leaderboardRankItem = Add("cakerace", "Your test leaderboard rank", "测试排行榜中的名次", null, null);
-			leaderboardRankItem.visible = (() => GameProgress.GetInt(ProgressKeys.LeaderboardTestCheat, -1, GameProgress.Location.Local, null) >= 0);
-			leaderboardRankItem.status = (() => (GameProgress.GetInt(ProgressKeys.LeaderboardTestLocalRankCheat, -1, GameProgress.Location.Local, null) + 1).ToString());
-			CheatsUtility.Button(leaderboardRankItem, "Next", "切换", delegate ()
-			{
-				GameProgress.SetInt(ProgressKeys.LeaderboardTestLocalRankCheat, CheatsUtility.NextLeaderboardRank(GameProgress.GetInt(ProgressKeys.LeaderboardTestLocalRankCheat, -1, GameProgress.Location.Local, null)), GameProgress.Location.Local);
 			});
 			// Tutorials & popups
 			CheatsUtility.Button(Add("intros", "Workshop tutorial", "工坊教程", null, null), "Show again", "重新显示", delegate ()
 			{
 				GameProgress.DeleteKey(ProgressKeys.WorkshopTutorial, GameProgress.Location.Local);
 			});
-			CheatsUtility.Button(Add("intros", "Snout coin intro", "猪鼻币介绍", null, null), "Show again", "重新显示", delegate ()
-			{
-				GameProgress.SetInt(ProgressKeys.SnoutCoinIntroShowCount, 0, GameProgress.Location.Local);
-			});
 			CheatsUtility.Button(Add("intros", "Alien crafting machine intro", "外星合成机介绍", null, null), "Show again", "重新显示", delegate ()
 			{
 				CheatsUtility.ResetKey(ProgressKeys.AlienCraftingMachineShown);
-			});
-			CheatsUtility.Button(Add("intros", "Crate Craze sale popup", "Crate Craze 促销弹窗", null, null), "Show again", "重新显示", delegate ()
-			{
-				CheatsUtility.SetLocalBool(ProgressKeys.CrateCrazeSaleShown, false);
 			});
 			CheatsUtility.Button(Add("intros", "Cake Race unlock", "蛋糕赛解锁动画", null, null), "Show again", "重新显示", delegate ()
 			{
@@ -656,24 +574,6 @@ namespace RiseAndSwine.Core
 				GameProgress.SetString(ProgressKeys.InstallVersion, "1.8.0", GameProgress.Location.Local);
 				GameProgress.DeleteKey(ProgressKeys.LastKnownVersion, GameProgress.Location.Local);
 			});
-			CheatsUtility.Item appUpdateItem = Add("legacy", "App update prompt", "应用更新提示", "Takes effect after restarting the game", "重启游戏后生效");
-			CheatsUtility.Button(appUpdateItem, "Forced", "强制更新", delegate ()
-			{
-				GameProgress.SetInt(ProgressKeys.MimicOlderVersionCheat, 3, GameProgress.Location.Local);
-			});
-			CheatsUtility.Button(appUpdateItem, "Optional", "可选更新", delegate ()
-			{
-				GameProgress.SetInt(ProgressKeys.MimicOlderVersionCheat, 1, GameProgress.Location.Local);
-			});
-			CheatsUtility.Toggle(Add("legacy", "Fast notification schedule", "通知加速", "Schedules local notifications much sooner than in real time", "本地通知按加速后的时间表发出"), () => CheatsUtility.LocalBool(ProgressKeys.FastNotifications, false), delegate (bool on)
-			{
-				CheatsUtility.SetLocalBool(ProgressKeys.FastNotifications, on);
-			});
-			CheatsUtility.Item notificationItem = Add("legacy", "Last tapped notification", "最近点开的通知", null, null);
-			notificationItem.visible = (() => GameProgress.HasKey(ProgressKeys.NotificationClicked, GameProgress.Location.Local, null));
-			notificationItem.status = (() => GameProgress.GetString(ProgressKeys.NotificationClicked, "null", GameProgress.Location.Local, null));
-			CheatsUtility.Item forceLocalConfigItem = Add("legacy", "Force local game configuration", "强制使用本地游戏配置", "Read-only; set elsewhere, takes effect after a restart", "只读；在别处设置，重启后生效");
-			forceLocalConfigItem.status = (() => CheatsUtility.OnOff(CheatsUtility.LocalBool(ProgressKeys.ForceLocalGameConfiguration, false)));
 		}
 
 		private void ForAllLevels(Action<Episode, int> action)
@@ -692,106 +592,6 @@ namespace RiseAndSwine.Core
 			GameProgress.SetInt(ProgressKeys.PlayerLevel, level, GameProgress.Location.Local);
 			GameProgress.SetInt(ProgressKeys.PlayerExperience, 0, GameProgress.Location.Local);
 			GameProgress.SetInt(ProgressKeys.PlayerPendingExperience, -1, GameProgress.Location.Local);
-		}
-
-		// The same sequences the old buttons stepped through.
-		private static int NextCupRank(int rank)
-		{
-			switch (rank)
-			{
-				case 3:
-					return 5;
-				case 5:
-					return 10;
-				case 10:
-					return 50;
-				case 50:
-					return 100;
-				case 100:
-					return 250;
-				case 250:
-					return 500;
-				case 1:
-				case 2:
-				case 500:
-					return rank + 1;
-			}
-			return 1;
-		}
-
-		private static int NextLeaderboardAmount(int amount)
-		{
-			if (amount >= 0 && amount <= 4)
-			{
-				return amount + 1;
-			}
-			if (amount >= 500 && amount <= 502)
-			{
-				return amount + 1;
-			}
-			switch (amount)
-			{
-				case 5:
-					return 8;
-				case 8:
-					return 10;
-				case 10:
-					return 25;
-				case 25:
-					return 50;
-				case 50:
-					return 75;
-				case 75:
-					return 100;
-				case 100:
-					return 175;
-				case 175:
-					return 250;
-				case 250:
-					return 425;
-				case 425:
-					return 500;
-			}
-			return 0;
-		}
-
-		private static int NextLeaderboardRank(int rank)
-		{
-			switch (rank + 1)
-			{
-				case 0:
-					return 0;
-				case 1:
-					return 1;
-				case 2:
-					return 2;
-				case 3:
-					return 3;
-				case 4:
-					return 4;
-				case 5:
-					return 9;
-				case 10:
-					return 24;
-			}
-			switch (rank)
-			{
-				case 24:
-					return 49;
-				case 49:
-					return 149;
-				case 149:
-					return 499;
-				case 499:
-					return 999;
-				case 999:
-					return 9999;
-				case 9999:
-					return 99999;
-				case 99999:
-					return -1;
-			}
-			return rank;
 		}
 
 		// --- look ------------------------------------------------------------------

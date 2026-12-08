@@ -145,19 +145,6 @@
 		// UnlockShown of the main menu's cake race button (the GameObject
 		// CakeRaceButton), which the debug menu resets by name.
 		public const string CakeRaceButtonUnlockShown = "UnlockShown_CakeRaceButton";
-		// Only the debug menu (CheatsUtility) uses these: the game code that
-		// read them was not in the shipped game, so setting them changes
-		// nothing outside the debug menu.
-		public const string CupAdvanceCheat = "cup_advance_cheat";
-		public const string CupRankCheat = "cup_rank_cheat";
-		public const string LeaderboardTestCheat = "cheat_leaderboard_test";
-		public const string LeaderboardTestLocalRankCheat = "cheat_leaderboard_test_local_rank";
-		public const string MimicOlderVersionCheat = "cheatMimicOlderVersion";
-		public const string FastNotifications = "fast_notifications";
-		public const string NotificationClicked = "notification_clicked";
-		public const string ForceLocalGameConfiguration = "ForceLocalGameConfiguration";
-		public const string SnoutCoinIntroShowCount = "show_count_snout_intro";
-		public const string CrateCrazeSaleShown = "CrateCrazeSale_shown";
 
 		public static string LevelCompleted(string levelName) => levelName + "_completed";
 
