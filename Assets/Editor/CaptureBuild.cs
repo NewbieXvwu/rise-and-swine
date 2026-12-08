@@ -50,7 +50,11 @@ public static class CaptureBuild
 		{
 			PlayerSettings.productName = ProductName;
 			PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, identifier + IdentifierSuffix);
-			PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+			// Mono by default; RS_CAPTURE_BACKEND names another ScriptingImplementation
+			// (Unity 7.0 has no Mono player, so its captures use IL2CPP or CoreCLR).
+			string backend = System.Environment.GetEnvironmentVariable("RS_CAPTURE_BACKEND");
+			PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, string.IsNullOrEmpty(backend)
+				? ScriptingImplementation.Mono2x : System.Enum.Parse<ScriptingImplementation>(backend));
 			// Keep running while the window is in the background or covered.
 			PlayerSettings.runInBackground = true;
 #if !UNITY_7000_0_OR_NEWER // 7.0 builds Apple silicon only and made the setting an error
