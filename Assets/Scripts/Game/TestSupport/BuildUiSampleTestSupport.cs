@@ -161,6 +161,33 @@ namespace RiseAndSwine.TestSupport
 			(PartIds.Engine, 4, 0),
 		};
 
+		// Without a domain reload, put back what the type initializer set. The
+		// placements above read PartIds, so the reset is registered once this
+		// type is initialized instead of initializing it when Play mode starts.
+		static BuildUiSampleTestSupport()
+		{
+			StaticState.ResetOnPlay(() =>
+			{
+				s_runner = null;
+				s_active = false;
+				s_previousMute = false;
+				s_previousSilentMode = false;
+				s_previousProfile = null;
+				s_previousSkipLogin = false;
+				s_previousAutoSave = false;
+				s_previousProgress = null;
+				s_previousPlayer = null;
+				s_previousAttemptSeed = null;
+				s_previousRandom = default;
+				s_onSceneLoaded = null;
+				s_events = new List<string>();
+				s_listening = false;
+				Finished = false;
+				Failure = null;
+				Sample = null;
+			});
+		}
+
 		private static Runner s_runner;
 		private static bool s_active;
 		private static bool s_previousMute;
@@ -173,7 +200,7 @@ namespace RiseAndSwine.TestSupport
 		private static int? s_previousAttemptSeed;
 		private static UnityEngine.Random.State s_previousRandom;
 		private static UnityEngine.Events.UnityAction<Scene, LoadSceneMode> s_onSceneLoaded;
-		private static readonly List<string> s_events = new List<string>();
+		private static List<string> s_events = new List<string>();
 		private static readonly EventManager.OnEvent<CustomizePartUI.PartCustomizationEvent> s_onCustomized = OnCustomized;
 		private static readonly EventManager.OnEvent<PartCountChanged> s_onCountChanged = OnCountChanged;
 		private static readonly EventManager.OnEvent<PartRemovedEvent> s_onRemoved = OnRemoved;
