@@ -421,7 +421,7 @@ namespace RiseAndSwine.Rewards
 				Transform rewardTf = null;
 				if (isBundle)
 				{
-					GameObject gameObject = Instantiate<GameObject>(reward.GetRewardPrefab(rew.prize), reward.RewardIcon.transform.position, Quaternion.identity);
+					GameObject gameObject = Instantiate<GameObject>(reward.GetRewardPrefab(rew.Prize), reward.RewardIcon.transform.position, Quaternion.identity);
 					rewardTf = gameObject.transform;
 				}
 				else
@@ -434,7 +434,7 @@ namespace RiseAndSwine.Rewards
 				float startYIcon = originalIconPosition.y;
 				Vector3 originalCountPosition = reward.RewardCount.transform.localPosition;
 				float startYCount = originalCountPosition.y;
-				reward.SetRewardCount(rew.prizeCount, "+");
+				reward.SetRewardCount(rew.PrizeCount, "+");
 				float fade = 0f;
 				while (fade < 1f)
 				{
@@ -529,7 +529,7 @@ namespace RiseAndSwine.Rewards
 			component.SetState(RewardSystem.GetRewardStateForDay(currentLevel));
 			List<DailyReward> rewards = Singleton<RewardSystem>.Instance.Rewards[currentLevel].GetRewards(currentLevel);
 			bool isBundle = rewards.Count > 1;
-			SetInfoText(rewards[0].prize, isBundle);
+			SetInfoText(rewards[0].Prize, isBundle);
 		}
 
 		private void HandleKeyReleased(KeyCode obj)

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -10,7 +11,7 @@ namespace RiseAndSwine.Rewards
 	{
 		public List<DailyReward> GetRewards(int level)
 		{
-			if (isBundle)
+			if (m_isBundle)
 			{
 				return rewards;
 			}
@@ -23,8 +24,9 @@ namespace RiseAndSwine.Rewards
 			};
 		}
 
+		[FormerlySerializedAs("isBundle")]
 		[SerializeField]
-		private bool isBundle;
+		private bool m_isBundle;
 
 		[SerializeField]
 		private List<DailyReward> rewards;
