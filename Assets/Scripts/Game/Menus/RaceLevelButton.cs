@@ -71,7 +71,7 @@ namespace RiseAndSwine.Menus
 			{
 				Button button = GetComponent<Button>();
 				button.MethodToCall.SetMethod(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), m_raceLevelIdentifier);
-				string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(m_raceLevelIdentifier).SceneName;
+				string sceneName = WPFMonoBehaviour.gameData.m_raceLevels.GetRequiredLevelData(m_raceLevelIdentifier).SceneName;
 				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
 				bool secondCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 1);

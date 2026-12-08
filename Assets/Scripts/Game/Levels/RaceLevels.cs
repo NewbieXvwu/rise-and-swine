@@ -65,6 +65,18 @@ namespace RiseAndSwine.Levels
 			return null;
 		}
 
+		// For callers that cannot do without the level: a miss is logged, and
+		// the null still goes back, so the caller fails the way it always did.
+		public LevelData GetRequiredLevelData(string identifier)
+		{
+			LevelData levelData = GetLevelData(identifier);
+			if (levelData == null)
+			{
+				Debug.LogError($"RaceLevels has no level with the identifier '{identifier}'.", this);
+			}
+			return levelData;
+		}
+
 		public List<LevelUnlockablePartsData> LevelUnlockables
 		{
 			get

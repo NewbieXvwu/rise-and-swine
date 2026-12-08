@@ -15,11 +15,6 @@ namespace RiseAndSwine.Menus
 			}
 		}
 
-		public RaceLevels.LevelData FindLevel(string identifier)
-		{
-			return m_raceLevels.GetLevelData(identifier);
-		}
-
 		public string FindLevelFile(string identifier)
 		{
 			RaceLevels.LevelData levelData = m_raceLevels.GetLevelData(identifier);
