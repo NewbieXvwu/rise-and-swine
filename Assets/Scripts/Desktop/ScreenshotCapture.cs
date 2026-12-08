@@ -2873,6 +2873,12 @@ namespace RiseAndSwine.Desktop
 		// other camera nothing is pinned. Not moved, and so left to the
 		// pipeline among themselves: renderers whose materials use more than one
 		// queue, skinned meshes, and text, whose bounds WorldTextLayout sets.
+		// The most a tied renderer moves, in world units, and the smallest step
+		// still above float rounding, relative to the sort distance.
+		private const float MaxTieNudge = 1e-4f;
+
+		private const float TieNudgeResolution = 1e-6f;
+
 		private List<Renderer> PinLevelSortTies()
 		{
 			List<Renderer> nudged = new List<Renderer>();
@@ -2931,8 +2937,8 @@ namespace RiseAndSwine.Desktop
 					// the next nearer distance of the bucket.
 					int index = depths.IndexOf(tie.Key);
 					float gap = index > 0 ? tie.Key - depths[index - 1] : 1f;
-					float step = Mathf.Min(1e-4f, gap / (2 * (movers.Count + 1)));
-					if (step < Mathf.Max(1f, Mathf.Abs(tie.Key)) * 1e-6f)
+					float step = Mathf.Min(MaxTieNudge, gap / (2 * (movers.Count + 1)));
+					if (step < Mathf.Max(1f, Mathf.Abs(tie.Key)) * TieNudgeResolution)
 					{
 						Log("sort tie at distance " + tie.Key + " not pinned: the next distance is too close");
 						continue;

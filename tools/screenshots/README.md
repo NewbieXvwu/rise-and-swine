@@ -84,17 +84,25 @@ cutscenes, and only a few dozen of 263 `/run` frames. What still varies:
 - Coplanar translucent meshes tie in the pipeline's sort, which breaks the
   tie by EntityId. Unity 6.7 reuses freed EntityId slots, so for objects
   made at run time the order depends on what the session allocated before.
-  The harness breaks these ties in hierarchy order in the main menu, the
-  Cake Race menu and every level (a scene with a `LevelManager`, whose
-  objects are all made at run time, so the game itself draws them either
-  way). The dark levels showed it most: the background fills of two
-  parallax layers at the same depth swapped over 6 to 20 % of the frame
-  (6-22, 6-25, the dark sandbox). It was taken for a realtime flicker of the
-  darkness mask; the mask and its lights hold still in every shot, and no
-  lantern is lit in any of them. Hierarchy order is not the game's order in
-  the other menus: their ties come from the scene and draw the same way every
-  run, and hierarchy or sibling order would hide the episode cards'
-  pictures on the episode selection, so they keep the pipeline's order.
+  The dark levels showed it most: the background fills of two parallax
+  layers at the same depth swapped over 6 to 20 % of the frame (6-22, 6-25,
+  the dark sandbox). It was taken for a realtime flicker of the darkness
+  mask; the mask and its lights hold still in every shot, and no lantern is
+  lit in any of them. In every level (a scene with a `LevelManager`, whose
+  objects are all made at run time, so the game itself draws its ties either
+  way) the harness decides the exact ties in hierarchy order and nothing
+  else: it moves the world bounds of the tied renderers towards the camera
+  by a fraction of the gap to the next sort distance, and puts them back
+  after the shot. A tie is equal sorting layer, order, queue and bounds
+  centre depth, which is the pipeline's sort distance while every camera is
+  orthographic and looks along +z (with any other camera nothing is pinned
+  and the log says so). Renderers whose materials use more than one queue,
+  skinned meshes and text are not moved, so their ties among themselves
+  stay open. The main menu and Cake Race menu rank all their transparent
+  renderers in hierarchy order instead (below). The other menus keep the
+  pipeline's order: hierarchy or sibling order would hide the episode cards'
+  pictures on the episode selection, and their tie noise (sprite seams,
+  below) keeps their masks under the 2 % limit.
 - `ui/credits` frames the list from its text bounds and differs by a few
   hundred faint pixels between Editor processes, so the credits entry of
   `baselines/menus.json` does not reproduce.
@@ -108,7 +116,7 @@ exists or the loading overlay clears. The main menu, its dialogs and credits
 hold the decorative contraption at its spawn pose so its physics cannot move
 the backdrop camera. The credits settle from the scroller's first active frame.
 The offscreen renderer breaks coplanar transparent draw ties in hierarchy
-order for these menus and for the levels. Compare consecutive Play sessions on the same compiled
+order for these menus. Compare consecutive Play sessions on the same compiled
 Editor build with a zero pixel threshold. Credits can differ by a few hundred
 faint pixels across separate Editor processes.
 The Editor's offline option skips login and live network checks so the free
