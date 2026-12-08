@@ -134,23 +134,23 @@ namespace RiseAndSwine.Levels
 			if (component)
 			{
 				PointLightSource lightSource = component.LightSource;
-				if (!lightSource.isEnabled)
+				if (!lightSource.IsEnabled)
 				{
 					return;
 				}
-				if (lightSource && lightSource.lightType == PointLightMask.LightType.PointLight)
+				if (lightSource && lightSource.m_lightType == PointLightMask.LightType.PointLight)
 				{
 					Disappear();
 				}
-				else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
+				else if (lightSource.m_lightType == PointLightMask.LightType.BeamLight)
 				{
-					if (Vector3.Distance(transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
+					if (Vector3.Distance(transform.position, lightSource.m_beamArcCenter) < lightSource.m_colliderSize)
 					{
 						Disappear();
 					}
 					else
 					{
-						float beamAngle = lightSource.beamAngle;
+						float beamAngle = lightSource.m_beamAngle;
 						Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 						if (m_collisionPoints != null && m_collisionPoints.Count > 0)
 						{
@@ -159,7 +159,7 @@ namespace RiseAndSwine.Levels
 								Vector3 from = a - b;
 								float num = Vector3.Angle(from, lightSource.transform.up);
 								float num2 = Vector3.Distance(a, b);
-								if (num2 <= lightSource.baseLightSize + lightSource.borderWidth || num < beamAngle * 0.5f)
+								if (num2 <= lightSource.m_baseLightSize + lightSource.m_borderWidth || num < beamAngle * 0.5f)
 								{
 									Disappear();
 								}
@@ -171,7 +171,7 @@ namespace RiseAndSwine.Levels
 							Vector3 from2 = a2 - b;
 							float num = Vector3.Angle(from2, lightSource.transform.up);
 							float num2 = Vector3.Distance(a2, b);
-							if (num2 <= lightSource.baseLightSize + lightSource.borderWidth || num < beamAngle * 0.5f)
+							if (num2 <= lightSource.m_baseLightSize + lightSource.m_borderWidth || num < beamAngle * 0.5f)
 							{
 								Disappear();
 							}

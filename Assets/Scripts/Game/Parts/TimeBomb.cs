@@ -175,9 +175,9 @@ namespace RiseAndSwine.Parts
 				{
 					Destroy(gameObject);
 				});
-				light.isEnabled = true;
-				yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
-				light.isEnabled = false;
+				light.IsEnabled = true;
+				yield return new WaitForSeconds(light.m_turnOnCurve[light.m_turnOnCurve.length - 1].time);
+				light.IsEnabled = false;
 			}
 			else
 			{

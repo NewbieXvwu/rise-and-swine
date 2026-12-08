@@ -278,9 +278,9 @@ namespace RiseAndSwine.Parts
 			if (m_rocketLight)
 			{
 				yield return new WaitForSeconds(m_ignitionTime);
-				m_rocketLight.isEnabled = true;
+				m_rocketLight.IsEnabled = true;
 				yield return new WaitForSeconds(m_boostDuration + m_boostEndDuration);
-				m_rocketLight.isEnabled = false;
+				m_rocketLight.IsEnabled = false;
 			}
 			yield break;
 		}
@@ -371,9 +371,9 @@ namespace RiseAndSwine.Parts
 				{
 					Destroy(gameObject);
 				});
-				light.isEnabled = true;
-				yield return new WaitForSeconds(light.turnOnCurve[light.turnOnCurve.length - 1].time);
-				light.isEnabled = false;
+				light.IsEnabled = true;
+				yield return new WaitForSeconds(light.m_turnOnCurve[light.m_turnOnCurve.length - 1].time);
+				light.IsEnabled = false;
 			}
 			else
 			{

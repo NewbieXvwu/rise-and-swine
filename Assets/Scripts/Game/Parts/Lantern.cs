@@ -39,7 +39,7 @@ namespace RiseAndSwine.Parts
 			originalSize = lightSource.size;
 			if (lightTransform == null)
 			{
-				lightTransform = lightSource.lightTransform;
+				lightTransform = lightSource.m_lightTransform;
 			}
 			if (lightCollider == null)
 			{

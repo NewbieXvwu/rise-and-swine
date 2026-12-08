@@ -51,7 +51,7 @@ namespace RiseAndSwine.Parts
 			inactiveSprite.SetActive(!activated);
 			if (lightSource)
 			{
-				lightSource.isEnabled = activated;
+				lightSource.IsEnabled = activated;
 			}
 			if (CachedRigidbody)
 			{

@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using RiseAndSwine.Core;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Presentation
 {
@@ -8,132 +9,139 @@ namespace RiseAndSwine.Presentation
 	{
 		protected void Awake()
 		{
-			meshFilter = GetComponent<MeshFilter>();
-			mesh = meshFilter.mesh;
+			m_meshFilter = GetComponent<MeshFilter>();
+			mesh = m_meshFilter.mesh;
 		}
 
 		public virtual void UpdateMesh()
 		{
 			radius = 1f;
-			if (border != null)
+			if (m_border != null)
 			{
-				borderMesh = border.GetComponent<MeshFilter>().mesh;
+				m_borderMesh = m_border.GetComponent<MeshFilter>().mesh;
 			}
-			if (mesh.vertices.Length != vertexCount + 1 || radius != lastRadius)
+			if (mesh.vertices.Length != m_vertexCount + 1 || radius != m_lastRadius)
 			{
 				mesh.Clear();
-				newVertices = new Vector3[vertexCount + 1];
-				newVertices[0] = Vector3.zero;
-				newTriangles = new int[(vertexCount - 1) * 3 + 3];
+				m_vertices = new Vector3[m_vertexCount + 1];
+				m_vertices[0] = Vector3.zero;
+				m_triangles = new int[(m_vertexCount - 1) * 3 + 3];
 				int num = 1;
-				for (int i = 0; i < newTriangles.Length; i += 3)
+				for (int i = 0; i < m_triangles.Length; i += 3)
 				{
-					newTriangles[i] = 0;
-					newTriangles[i + 1] = num + 1;
-					newTriangles[i + 2] = num;
-					if (i >= (vertexCount - 1) * 3)
+					m_triangles[i] = 0;
+					m_triangles[i + 1] = num + 1;
+					m_triangles[i + 2] = num;
+					if (i >= (m_vertexCount - 1) * 3)
 					{
-						newTriangles[i] = 0;
-						newTriangles[i + 1] = 1;
-						newTriangles[i + 2] = num;
+						m_triangles[i] = 0;
+						m_triangles[i + 1] = 1;
+						m_triangles[i + 2] = num;
 					}
 					else
 					{
 						num++;
 					}
 				}
-				for (int j = 0; j < vertexCount; j++)
+				for (int j = 0; j < m_vertexCount; j++)
 				{
-					float f = 6.28318548f / (float)vertexCount * (float)j;
-					float x = newVertices[0].x + radius * FloatMath.Cos(f);
-					float y = newVertices[0].y + radius * FloatMath.Sin(f);
-					newVertices[j + 1] = new Vector3(x, y);
+					float f = 6.28318548f / (float)m_vertexCount * (float)j;
+					float x = m_vertices[0].x + radius * FloatMath.Cos(f);
+					float y = m_vertices[0].y + radius * FloatMath.Sin(f);
+					m_vertices[j + 1] = new Vector3(x, y);
 				}
-				newUV = new Vector2[newVertices.Length];
-				for (int k = 0; k < newUV.Length; k++)
+				m_uv = new Vector2[m_vertices.Length];
+				for (int k = 0; k < m_uv.Length; k++)
 				{
-					newUV[k] = new Vector2(newVertices[k].x, newVertices[k].y);
+					m_uv[k] = new Vector2(m_vertices[k].x, m_vertices[k].y);
 				}
-				if (border != null)
+				if (m_border != null)
 				{
-					borderVertices = new Vector3[vertexCount + 1];
-					borderTriangles = new int[(vertexCount - 1) * 3 + 3];
+					m_borderVertices = new Vector3[m_vertexCount + 1];
+					m_borderTriangles = new int[(m_vertexCount - 1) * 3 + 3];
 					num = 1;
-					for (int l = 0; l < borderTriangles.Length; l += 3)
+					for (int l = 0; l < m_borderTriangles.Length; l += 3)
 					{
-						borderTriangles[l] = 0;
-						borderTriangles[l + 1] = num + 1;
-						borderTriangles[l + 2] = num;
-						if (l >= (vertexCount - 1) * 3)
+						m_borderTriangles[l] = 0;
+						m_borderTriangles[l + 1] = num + 1;
+						m_borderTriangles[l + 2] = num;
+						if (l >= (m_vertexCount - 1) * 3)
 						{
-							borderTriangles[l] = 0;
-							borderTriangles[l + 1] = 1;
-							borderTriangles[l + 2] = num;
+							m_borderTriangles[l] = 0;
+							m_borderTriangles[l + 1] = 1;
+							m_borderTriangles[l + 2] = num;
 						}
 						else
 						{
 							num++;
 						}
 					}
-					for (int m = 0; m < borderVertices.Length; m++)
+					for (int m = 0; m < m_borderVertices.Length; m++)
 					{
-						borderVertices[m] = newVertices[m];
+						m_borderVertices[m] = m_vertices[m];
 					}
-					borderUV = new Vector2[borderVertices.Length];
-					for (int n = 0; n < borderUV.Length; n++)
+					m_borderUV = new Vector2[m_borderVertices.Length];
+					for (int n = 0; n < m_borderUV.Length; n++)
 					{
-						borderUV[n] = new Vector2(borderVertices[n].x, borderVertices[n].y);
+						m_borderUV[n] = new Vector2(m_borderVertices[n].x, m_borderVertices[n].y);
 					}
-					borderMesh.vertices = borderVertices;
-					borderMesh.uv = borderUV;
-					borderMesh.triangles = borderTriangles;
-					borderMesh.RecalculateNormals();
-					borderMesh.RecalculateBounds();
+					m_borderMesh.vertices = m_borderVertices;
+					m_borderMesh.uv = m_borderUV;
+					m_borderMesh.triangles = m_borderTriangles;
+					m_borderMesh.RecalculateNormals();
+					m_borderMesh.RecalculateBounds();
 				}
-				mesh.vertices = newVertices;
-				mesh.uv = newUV;
-				mesh.triangles = newTriangles;
+				mesh.vertices = m_vertices;
+				mesh.uv = m_uv;
+				mesh.triangles = m_triangles;
 				mesh.RecalculateNormals();
 				mesh.RecalculateBounds();
-				lastRadius = radius;
+				m_lastRadius = radius;
 			}
 		}
 
-		public LightType lightType;
+		[FormerlySerializedAs("lightType")]
+		public LightType m_lightType;
 
-		public Transform lightSource;
+		[FormerlySerializedAs("lightSource")]
+		public Transform m_lightSource;
 
-		public GameObject border;
+		[FormerlySerializedAs("border")]
+		public GameObject m_border;
 
 		public float radius = 1f;
 
-		public int vertexCount = 100;
+		[FormerlySerializedAs("vertexCount")]
+		public int m_vertexCount = 100;
 
-		public float borderWidth = 0.3f;
+		[FormerlySerializedAs("borderWidth")]
+		public float m_borderWidth = 0.3f;
 
+		[FormerlySerializedAs("meshFilter")]
 		[HideInInspector]
-		public MeshFilter meshFilter;
+		public MeshFilter m_meshFilter;
 
+		[FormerlySerializedAs("colliderSize")]
 		[HideInInspector]
-		public float colliderSize;
+		public float m_colliderSize;
 
-		protected float lastRadius;
+		protected float m_lastRadius;
 
 		protected Mesh mesh;
 
-		protected Mesh borderMesh;
+		protected Mesh m_borderMesh;
 
-		protected Vector3[] newVertices;
+		protected Vector3[] m_vertices;
 
-		protected Vector2[] newUV;
+		protected Vector2[] m_uv;
 
-		protected int[] newTriangles;
+		protected int[] m_triangles;
 
-		protected Vector3[] borderVertices;
+		protected Vector3[] m_borderVertices;
 
-		protected Vector2[] borderUV;
+		protected Vector2[] m_borderUV;
 
-		protected int[] borderTriangles;
+		protected int[] m_borderTriangles;
 
 		public enum LightType
 		{

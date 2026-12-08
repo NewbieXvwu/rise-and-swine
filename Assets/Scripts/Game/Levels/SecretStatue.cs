@@ -40,19 +40,19 @@ namespace RiseAndSwine.Levels
 			if (component)
 			{
 				PointLightSource lightSource = component.LightSource;
-				if (lightSource && lightSource.lightType == PointLightMask.LightType.PointLight)
+				if (lightSource && lightSource.m_lightType == PointLightMask.LightType.PointLight)
 				{
 					Collect();
 				}
-				else if (lightSource.lightType == PointLightMask.LightType.BeamLight)
+				else if (lightSource.m_lightType == PointLightMask.LightType.BeamLight)
 				{
-					if (Vector3.Distance(transform.position, lightSource.beamArcCenter) < lightSource.colliderSize)
+					if (Vector3.Distance(transform.position, lightSource.m_beamArcCenter) < lightSource.m_colliderSize)
 					{
 						Collect();
 					}
 					else
 					{
-						float beamAngle = lightSource.beamAngle;
+						float beamAngle = lightSource.m_beamAngle;
 						Vector3 a = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 						Vector3 b = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 						Vector3 from = a - b;
@@ -76,8 +76,8 @@ namespace RiseAndSwine.Levels
 					(components[i] as Collider).enabled = !disable;
 				}
 			}
-			pls.usesCurves = !disable;
-			pls.isEnabled = disable;
+			pls.m_usesCurves = !disable;
+			pls.IsEnabled = disable;
 		}
 
 		public override void Collect()
@@ -98,7 +98,7 @@ namespace RiseAndSwine.Levels
 				Singleton<PlayerProgress>.Instance.AddExperience(PlayerProgress.ExperienceType.AllHiddenStatuesFound);
 			}
 			collected = true;
-			pls.isEnabled = collected;
+			pls.IsEnabled = collected;
 			OnCollected();
 		}
 

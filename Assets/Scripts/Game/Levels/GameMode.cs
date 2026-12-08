@@ -152,13 +152,13 @@ namespace RiseAndSwine.Levels
 					levelManager.SetGameState(LevelManager.GameState.Undefined);
 					if (levelManager.IsDarkLevel)
 					{
-						LightManager.enabledLightPositions = new List<Vector3>();
+						LightManager.EnabledLightPositions = new List<Vector3>();
 						PointLightSource[] lightSources = UnityEngine.Object.FindObjectsByType<PointLightSource>();
 						for (int lightIndex = 0; lightIndex < lightSources.Length; lightIndex++)
 						{
-							if (lightSources[lightIndex].isEnabled)
+							if (lightSources[lightIndex].IsEnabled)
 							{
-								LightManager.enabledLightPositions.Add(lightSources[lightIndex].transform.position);
+								LightManager.EnabledLightPositions.Add(lightSources[lightIndex].transform.position);
 							}
 						}
 					}

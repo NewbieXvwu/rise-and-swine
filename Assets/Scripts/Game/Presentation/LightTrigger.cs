@@ -9,32 +9,32 @@ namespace RiseAndSwine.Presentation
 		{
 			get
 			{
-				return pls;
+				return m_lightSource;
 			}
 		}
 
 		public void Init(PointLightSource pls)
 		{
-			this.pls = pls;
+			this.m_lightSource = pls;
 		}
 
 		private void Start()
 		{
-			cachedTransform = transform;
+			m_cachedTransform = transform;
 		}
 
 		private void Update()
 		{
-			cachedTransform.position += Vector3.zero;
+			m_cachedTransform.position += Vector3.zero;
 		}
 
 		private void OnTriggerEnter(Collider c)
 		{
-			if (pls == null)
+			if (m_lightSource == null)
 			{
 				return;
 			}
-			if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
+			if (m_lightSource.m_lightType == PointLightMask.LightType.PointLight && m_lightSource.m_canLightObjects && m_lightSource.IsEnabled)
 			{
 				MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 			}
@@ -42,23 +42,23 @@ namespace RiseAndSwine.Presentation
 
 		private void OnTriggerStay(Collider c)
 		{
-			if (pls == null)
+			if (m_lightSource == null)
 			{
 				return;
 			}
-			if (pls.lightType == PointLightMask.LightType.PointLight && pls.canLitObjects && pls.isEnabled)
+			if (m_lightSource.m_lightType == PointLightMask.LightType.PointLight && m_lightSource.m_canLightObjects && m_lightSource.IsEnabled)
 			{
 				MessageDispatch.Send<ILightReceiver>(c, r => r.Lit());
 			}
-			else if (pls.lightType == PointLightMask.LightType.BeamLight && pls.canLitObjects && pls.isEnabled)
+			else if (m_lightSource.m_lightType == PointLightMask.LightType.BeamLight && m_lightSource.m_canLightObjects && m_lightSource.IsEnabled)
 			{
-				float beamAngle = pls.beamAngle;
+				float beamAngle = m_lightSource.m_beamAngle;
 				Vector3 a = Vector3.up * c.transform.position.y + Vector3.right * c.transform.position.x;
 				Vector3 b = Vector3.up * transform.position.y + Vector3.right * transform.position.x;
 				Vector3 from = a - b;
-				float num = Vector3.Angle(from, pls.transform.up);
+				float num = Vector3.Angle(from, m_lightSource.transform.up);
 				float num2 = Vector3.Distance(a, b);
-				if (num2 <= pls.baseLightSize + pls.borderWidth || num < beamAngle * 0.5f)
+				if (num2 <= m_lightSource.m_baseLightSize + m_lightSource.m_borderWidth || num < beamAngle * 0.5f)
 				{
 					MessageDispatch.SendUpwards<ILightReceiver>(c, r => r.Lit());
 				}
@@ -67,14 +67,14 @@ namespace RiseAndSwine.Presentation
 
 		public void Lit()
 		{
-			if (pls != null && !pls.isEnabled && pls.canBeLit)
+			if (m_lightSource != null && !m_lightSource.IsEnabled && m_lightSource.m_canBeLit)
 			{
-				pls.isEnabled = true;
+				m_lightSource.IsEnabled = true;
 			}
 		}
 
-		private PointLightSource pls;
+		private PointLightSource m_lightSource;
 
-		private Transform cachedTransform;
+		private Transform m_cachedTransform;
 	}
 }

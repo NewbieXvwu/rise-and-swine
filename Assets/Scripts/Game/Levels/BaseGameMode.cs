@@ -276,14 +276,14 @@ namespace RiseAndSwine.Levels
 					{
 						levelManager.ConstructionUI.SetEnabled(true, true);
 					}
-					if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.enabledLightPositions != null && LightManager.enabledLightPositions.Count > 0)
+					if (GameProgress.GetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local, null) == SceneManager.GetActiveScene().name && LightManager.EnabledLightPositions != null && LightManager.EnabledLightPositions.Count > 0)
 					{
 						PointLightSource[] lightSources = UnityEngine.Object.FindObjectsByType<PointLightSource>();
 						for (int i = 0; i < lightSources.Length; i++)
 						{
-							if (LightManager.enabledLightPositions.Contains(lightSources[i].transform.position))
+							if (LightManager.EnabledLightPositions.Contains(lightSources[i].transform.position))
 							{
-								lightSources[i].isEnabled = true;
+								lightSources[i].IsEnabled = true;
 							}
 						}
 						GameProgress.SetString("REPLAY_LEVEL", string.Empty, GameProgress.Location.Local);

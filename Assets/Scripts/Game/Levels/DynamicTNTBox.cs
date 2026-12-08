@@ -116,9 +116,9 @@ namespace RiseAndSwine.Levels
 				{
 					Destroy(gameObject);
 				});
-				pls.isEnabled = true;
-				yield return new WaitForSeconds(pls.turnOnCurve[pls.turnOnCurve.length - 1].time);
-				pls.isEnabled = false;
+				pls.IsEnabled = true;
+				yield return new WaitForSeconds(pls.m_turnOnCurve[pls.m_turnOnCurve.length - 1].time);
+				pls.IsEnabled = false;
 			}
 			else
 			{
