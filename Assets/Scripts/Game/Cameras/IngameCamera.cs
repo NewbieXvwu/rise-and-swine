@@ -27,7 +27,7 @@ namespace RiseAndSwine.Cameras
 		{
 			if (m_state == IngameCamera.CameraState.Building)
 			{
-				Vector3 previewPosition = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position;
+				Vector3 previewPosition = m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Position;
 				float cameraBuildZoom = m_cameraBuildZoom;
 				EnforceCameraLimits(ref previewPosition, ref cameraBuildZoom);
 				Vector2 positionOffset = previewPosition - m_currentPosition;
@@ -61,16 +61,16 @@ namespace RiseAndSwine.Cameras
 			{
 				m_cameraPreview = gameObject.AddComponent<CameraPreview>();
 				CameraPreview.CameraControlPoint goalPoint = new CameraPreview.CameraControlPoint();
-				goalPoint.position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
+				goalPoint.Position = WPFMonoBehaviour.levelManager.GoalPosition.transform.position + WPFMonoBehaviour.levelManager.PreviewOffset;
 				goalPoint.Zoom = WPFMonoBehaviour.levelManager.PreviewOffset.z / 2f;
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				m_cameraPreview.ControlPoints.Add(goalPoint);
 				CameraPreview.CameraControlPoint overviewPoint = new CameraPreview.CameraControlPoint();
-				overviewPoint.position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y / 2f);
+				overviewPoint.Position = new Vector2(m_cameraLimits.TopLeft.x + m_cameraLimits.Size.x / 2f, m_cameraLimits.TopLeft.y - m_cameraLimits.Size.y / 2f);
 				overviewPoint.Zoom = m_cameraMaxZoom;
 				m_cameraPreview.ControlPoints.Add(overviewPoint);
 				CameraPreview.CameraControlPoint constructionPoint = new CameraPreview.CameraControlPoint();
-				constructionPoint.position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
+				constructionPoint.Position = WPFMonoBehaviour.levelManager.StartingPosition + WPFMonoBehaviour.levelManager.ConstructionOffset;
 				constructionPoint.Zoom = WPFMonoBehaviour.levelManager.ConstructionOffset.z;
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
 				m_cameraPreview.ControlPoints.Add(constructionPoint);
@@ -273,7 +273,7 @@ namespace RiseAndSwine.Cameras
 					UpdateGameCamera(ref m_currentPosition, ref m_currentFov);
 					break;
 				case LevelManager.GameState.Preview:
-					m_currentPosition = m_cameraPreview.ControlPoints[0].position;
+					m_currentPosition = m_cameraPreview.ControlPoints[0].Position;
 					m_currentFov = m_cameraPreview.ControlPoints[0].Zoom;
 					break;
 				case LevelManager.GameState.PreviewMoving:
@@ -352,7 +352,7 @@ namespace RiseAndSwine.Cameras
 
 		private void UpdateCameraBuilding(ref Vector3 currentPos, ref float currentFOV)
 		{
-			Vector3 positionDelta = (Vector3)m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].position - currentPos;
+			Vector3 positionDelta = (Vector3)m_cameraPreview.ControlPoints[m_cameraPreview.ControlPoints.Count - 1].Position - currentPos;
 			currentPos += positionDelta * GameTime.DeltaTime * 4f;
 			float zoomDelta = m_cameraBuildZoom - currentFOV;
 			currentFOV += zoomDelta * GameTime.DeltaTime * 4f;
@@ -710,18 +710,18 @@ namespace RiseAndSwine.Cameras
 
 		private void CalculatePanningSpeed(Vector3 newDelta)
 		{
-			while (m_panningHistory.Count > 0 && m_panningHistory.Peek().time < Time.time - 0.1f)
+			while (m_panningHistory.Count > 0 && m_panningHistory.Peek().Time < Time.time - 0.1f)
 			{
 				m_panningHistory.Dequeue();
 			}
 			m_panningHistory.Enqueue(new IngameCamera.PanningData(Time.time, newDelta));
 			Vector3 panDeltaSum = Vector3.zero;
-			float oldestTime = m_panningHistory.Peek().time;
+			float oldestTime = m_panningHistory.Peek().Time;
 			float historyElapsed = 0f;
 			foreach (IngameCamera.PanningData panSample in m_panningHistory)
 			{
-				panDeltaSum += panSample.delta;
-				historyElapsed = panSample.time - oldestTime;
+				panDeltaSum += panSample.Delta;
+				historyElapsed = panSample.Time - oldestTime;
 			}
 			if (historyElapsed > 0f)
 			{
@@ -1035,13 +1035,13 @@ namespace RiseAndSwine.Cameras
 		{
 			public PanningData(float time, Vector3 delta)
 			{
-				this.time = time;
-				this.delta = delta;
+				Time = time;
+				Delta = delta;
 			}
 
-			public float time;
+			public float Time;
 
-			public Vector3 delta;
+			public Vector3 Delta;
 		}
 	}
 }
