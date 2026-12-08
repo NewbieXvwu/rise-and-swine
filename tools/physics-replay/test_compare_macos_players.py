@@ -140,6 +140,7 @@ class CompareWithBaseTests(unittest.TestCase):
         for root in (self.head, self.base):
             for run in ("editor", "IL2CPP", "Mono2x"):
                 self.write(root, run, report(KEYS))
+            (root / "machine.txt").write_text("Apple M1 (Virtual)\n")
         patcher = mock.patch.object(compare, "BACKENDS", ["IL2CPP", "Mono2x"])
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -247,6 +248,15 @@ class CompareWithBaseTests(unittest.TestCase):
         (self.base / "machine.txt").write_text("Apple M2\n")
         self.assertEqual(self.compare()[0], [])
 
+    def test_a_run_that_recorded_no_cpu_is_not_compared(self):
+        # Without machine.txt on both sides the CPU check would pass unchecked.
+        for root, side in ((self.base, "the merge base's run"), (self.head, "this run")):
+            (root / "machine.txt").unlink()
+            errors, text = self.compare()
+            self.assertEqual(len(errors), 1)
+            self.assertIn(f"{side} recorded no CPU (machine.txt)", errors[0])
+            self.assertNotIn("| IL2CPP player |", text)
+
     def test_the_recording_compares_with_the_merge_base_when_given_one(self):
         evidence = self.head / "pilot"
         self.write(self.head, "IL2CPP", self.changed(KEYS[0], hash="other"))
@@ -274,7 +284,13 @@ class CompareWithBaseTests(unittest.TestCase):
             code = compare.compare_base_main(list(argv))
         return code, output.getvalue()
 
+    def write_full(self):
+        for root in (self.head, self.base):
+            for run in ("editor", "IL2CPP", "Mono2x"):
+                self.write(root, run, report(KEYS), scope="full")
+
     def test_compare_base_on_downloaded_folders(self):
+        self.write_full()
         (self.head / "commit.txt").write_text("head-sha\n")
         (self.base / "commit.txt").write_text("base-sha\n")
         code, output = self.run_cli(str(self.head), str(self.base))
@@ -285,10 +301,8 @@ class CompareWithBaseTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("- pilot IL2CPP: differs from the merge base", output)
 
-    def test_compare_base_compares_every_scope_the_run_has(self):
-        for root in (self.head, self.base):
-            for run in ("editor", "IL2CPP", "Mono2x"):
-                self.write(root, run, report(KEYS), scope="full")
+    def test_compare_base_compares_every_scope(self):
+        self.write_full()
         self.write(self.head, "Mono2x", self.changed(KEYS[1], hash="other"), scope="full")
         code, output = self.run_cli(str(self.head), str(self.base))
         self.assertEqual(code, 1)
@@ -304,6 +318,14 @@ class CompareWithBaseTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("pilot: no pilot evidence", output)
         self.assertEqual(self.run_cli(str(self.head))[0], 2)
+
+    def test_compare_base_rejects_a_run_without_every_scope(self):
+        # A run stopped before it wrote errors.txt may have only the pilot;
+        # passing on the pilot alone would hide the full scope.
+        code, output = self.run_cli(str(self.head), str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn("- full: no full evidence", output)
+        self.assertNotIn("- pilot", output)
 
 
 class RunPlayerTests(unittest.TestCase):

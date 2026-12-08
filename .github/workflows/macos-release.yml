@@ -107,6 +107,33 @@ jobs:
         with:
           persist-credentials: false
 
+      # Before Unity is installed and the license taken, so a wrong run fails
+      # at once. The run must have replayed exactly the merge base: an older
+      # or newer main would count its own changes as this commit's.
+      - name: Fetch the merge base's strict replay
+        if: ${{ inputs.strict_replay_base != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_RUN: ${{ inputs.strict_replay_base }}
+          STRICT_REPLAY: ${{ inputs.strict_replay }}
+        run: |
+          set -euo pipefail
+          if [[ "$STRICT_REPLAY" != true ]]; then
+            echo "::error::strict_replay_base needs strict_replay."
+            exit 1
+          fi
+          if [[ ! "$BASE_RUN" =~ ^[0-9]+$ ]]; then
+            echo "::error::strict_replay_base must be a run ID, not $BASE_RUN."
+            exit 1
+          fi
+          merge_base="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .merge_base_commit.sha)"
+          replayed="$(gh run view "$BASE_RUN" --repo "$GITHUB_REPOSITORY" --json headSha --jq .headSha)"
+          if [[ "$replayed" != "$merge_base" ]]; then
+            echo "::error::Run $BASE_RUN replayed $replayed, but the merge base of $GITHUB_SHA with main is $merge_base."
+            exit 1
+          fi
+          gh run download "$BASE_RUN" --repo "$GITHUB_REPOSITORY" --name macos-strict-replay --dir "$RUNNER_TEMP/strict-replay-base"
+
       - name: Select Unity import cache
         id: import-key
         shell: bash
@@ -155,28 +182,6 @@ jobs:
       # watchdog; the build logs go to the macos-strict-replay artifact.
       # The limit covers three 40 min build watchdogs plus setup and cleanup,
       # so every backend can record its outcome before the comparison runs.
-      # Before the two-hour build, so a wrong run fails at once. The run must
-      # have replayed exactly the merge base: an older or newer main would
-      # count its own changes as this commit's.
-      - name: Fetch the merge base's strict replay
-        if: ${{ inputs.strict_replay && inputs.strict_replay_base != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_RUN: ${{ inputs.strict_replay_base }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$BASE_RUN" =~ ^[0-9]+$ ]]; then
-            echo "::error::strict_replay_base must be a run ID, not $BASE_RUN."
-            exit 1
-          fi
-          merge_base="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .merge_base_commit.sha)"
-          replayed="$(gh run view "$BASE_RUN" --repo "$GITHUB_REPOSITORY" --json headSha --jq .headSha)"
-          if [[ "$replayed" != "$merge_base" ]]; then
-            echo "::error::Run $BASE_RUN replayed $replayed, but the merge base of $GITHUB_SHA with main is $merge_base."
-            exit 1
-          fi
-          gh run download "$BASE_RUN" --repo "$GITHUB_REPOSITORY" --name macos-strict-replay --dir "$RUNNER_TEMP/strict-replay-base"
-
       - name: Build the replay players
         if: inputs.strict_replay
         timeout-minutes: 140

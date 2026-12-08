@@ -356,9 +356,13 @@ def base_problem(evidence_root, base_root):
         first = next(iter((base_root / "errors.txt").read_text().splitlines()[1:2]), "").lstrip("- ")
         return "its own run did not finish cleanly" + (f" ({first})" if first else "")
     # Strict hashes can depend on the CPU (README, Linux baselines), so both
-    # runs must have had the same one.
+    # runs must have had the same one. A run that did not record its CPU (one
+    # from before the workflow wrote machine.txt) cannot show that.
     machine, base_machine = evidence_root / "machine.txt", base_root / "machine.txt"
-    if machine.exists() and base_machine.exists() and machine.read_text().strip() != base_machine.read_text().strip():
+    for path, side in ((machine, "this run"), (base_machine, "the merge base's run")):
+        if not path.exists():
+            return f"{side} recorded no CPU ({path.name}); rerun it with the current workflow"
+    if machine.read_text().strip() != base_machine.read_text().strip():
         return (f"it ran on another CPU ({base_machine.read_text().strip()}, here {machine.read_text().strip()}); "
                 "run both on the same runner type")
     return None
@@ -375,9 +379,10 @@ def compare_base(head_root, base_root):
     sections = [f"Comparing {commits[0]} with its merge base {commits[1]}.", ""]
     for scope, _ in SCOPES:
         evidence = head_root / scope
+        # A run that finished cleanly recorded every scope; one that lacks a
+        # scope was stopped before writing errors.txt.
         if not (evidence / "editor.json").exists():
-            if scope == SCOPES[0][0]:
-                errors.append(f"{scope}: no {scope} evidence in {head_root}")
+            errors.append(f"{scope}: no {scope} evidence in {head_root}")
             continue
         sections += [*compare_with_base(scope, evidence, base_root, errors), ""]
     summary = "\n".join(sections) + "\n"
