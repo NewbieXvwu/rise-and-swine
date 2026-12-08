@@ -6,7 +6,7 @@ Status: proposed
 
 [可模组化架构](2026-11-29-modding-architecture.md)（`docs/architecture/modding.md` 的 I5 节）定下了加载器的方向：`mod.json` 清单、按依赖拓扑排序、独立的模组存档档案、UI Toolkit 的模组界面、SDK 模板工程。那份设计写于两件事之前：
 
-- [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)（#262 已合并为 proposed）改成 **6.7 期间桌面发行版继续用 IL2CPP，代码模组以 7.0 CoreCLR 为目标**。`modding.md` 的"桌面先换 Mono、纯数据模组以后再说"因此倒了过来：6.7 期间所有发行平台都是 IL2CPP，能交付给玩家的只有数据模组。#264 的证据也说明代码模组还没有可用的后端：6.7 实验 CoreCLR 上 Harmony 先因裁剪掉 `OperatingSystem.get_Platform` 失败，保留 CoreLib 后又在 `HarmonySharedState..cctor` 抛 `NullReferenceException`；7.0 的结果未出。
+- [桌面脚本后端](2026-12-05-desktop-scripting-backend.md)（#262 已合并为 proposed）改成 **6.7 期间桌面发行版继续用 IL2CPP，代码模组以 7.0 CoreCLR 为目标**。`modding.md` 的"桌面先换 Mono、纯数据模组以后再说"因此倒了过来：6.7 期间所有发行平台都是 IL2CPP，能交付给玩家的只有数据模组。#264 的证据也说明代码模组还没有可用的后端：6.7 实验 CoreCLR 上 Harmony 先因裁剪掉 `OperatingSystem.get_Platform` 失败，保留 CoreLib 后又在 `HarmonySharedState..cctor` 抛 `NullReferenceException`。后来查清第二个故障是 Harmony 用 Cecil 生成的共享状态程序集引用了播放器没带的 `mscorlib 4.0.0.0` 门面：保留 CoreLib、经 `AppDomain.AssemblyResolve` 解析门面之后，6.7 与 7.0 的 CoreCLR 探针播放器四个用例全过，临时签名不需要 `allow-jit`（[Unity 7.0 主线](2026-12-05-unity7-mainline.md) 的 Harmony 一节）。加载器要把这两步做进去。
 - [I2 资源 ID](2026-12-05-resource-ids.md) 把装置 XML 的 `part` 属性、模组档案里的零件存档键、`Registry.Override` 明确推给 I5。
 
 所以 I5 缺一份能按今天的代码落地的方案：清单的确切格式，哪些部分现在就能在 IL2CPP 主线上做，哪些要等 I6，以及按什么顺序拆成能单独合并、单独证明无回归的小 PR。
