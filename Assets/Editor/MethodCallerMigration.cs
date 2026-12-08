@@ -711,7 +711,7 @@ namespace RiseAndSwine.EditorTools
 					SerializedProperty method = new SerializedObject(behaviour).FindProperty("methodToCall");
 					if (method != null && !string.IsNullOrEmpty(method.stringValue))
 					{
-						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 8");
+						errors.Add(owner + ": PullButton.methodToCall is migrated with batch 9");
 					}
 					continue;
 				}
