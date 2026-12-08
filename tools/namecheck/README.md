@@ -27,10 +27,14 @@ they look at nor what they report; a dry run of the H3 pass on `main` showed
 it (see the decision note), but a check added later has to follow the same
 rules:
 
-- **Scope.** "Game code" is what Assembly-CSharp compiles under
+- **Scope.** "Game code" is what the game's assemblies compile under
   `Assets/Scripts` (`GameCode.cs`): Git's tracked and untracked, not ignored
   files that `ScriptAssemblies` (`ThirdPartyAssemblies.cs`) puts in
-  Assembly-CSharp, and no `Editor` folder on their path. `ScriptAssemblies`
+  Assembly-CSharp, or in `RiseAndSwine.Game` or `RiseAndSwine.Desktop` after
+  the H4d split (`GameCode.Assemblies`; the same files on both sides, so the
+  split keeps every check's scope). A game code without `BasePart.cs` is a
+  problem, so an assembly of another name over the game's folders cannot
+  leave the checks on game code passing on nothing. `ScriptAssemblies`
   follows Unity's rules: the nearest folder at or above the file with an
   `.asmdef` or an `.asmref` (by name or `GUID:`) decides, and an `Editor`
   folder inside it changes nothing; a file with neither goes into
@@ -943,6 +947,10 @@ the expected problem:
     `.asmdef`; against a Git base, lists a new MentalTools file (passing: a
     moved e2d file keeps its line). A vendored MentalTools file that the
     list names stays in the physics query check and out of the audio check.
+    Compiles the game's folder into an assembly of another name (the scope
+    problem, and every exemption's class goes missing too; passing:
+    the game's and desktop folders in `RiseAndSwine.Game` and
+    `RiseAndSwine.Desktop`, with the same game code files as before).
 
 CI runs it on every pull request.
 

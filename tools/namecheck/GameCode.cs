@@ -7,10 +7,11 @@ namespace NameCheck;
 /// <summary>
 /// Which C# files are the game's own code, decided by what Unity compiles
 /// them into and not by folder names, so a check keeps its scope when files
-/// move (H3 folders and namespaces): a file under Assets/Scripts that
-/// Assembly-CSharp compiles (ScriptAssemblies: no .asmdef or .asmref decides
-/// otherwise, and no Editor folder puts it in Assembly-CSharp-Editor) and
-/// that is first-party code. First-party code is decided by the rules of
+/// move (H3 folders and namespaces) and when the game gets its own
+/// assemblies (H4d): a file under Assets/Scripts that one of the game's
+/// assemblies compiles (Assemblies; ScriptAssemblies says which, so no
+/// Editor folder outside an .asmdef, which puts a file in
+/// Assembly-CSharp-Editor) and that is first-party code. First-party code is decided by the rules of
 /// tools/format/first_party_files.py, ported here rule for rule (the
 /// self-test runs both on the same cases): Git's tracked
 /// and untracked, not ignored files; not vendored, which is what a section of
@@ -24,6 +25,16 @@ namespace NameCheck;
 internal static class GameCode
 {
 	private const int HeaderBytes = 2048;
+
+	/// <summary>The assemblies the game's own code is compiled into:
+	/// Assembly-CSharp until the H4d split, RiseAndSwine.Game and
+	/// RiseAndSwine.Desktop after it
+	/// (.agents/notes/proposed/architecture/2026-12-05-assembly-split.md).
+	/// Both sides count the same files, so the split keeps every check's scope.</summary>
+	public static readonly IReadOnlyList<string> Assemblies = new[] { ScriptAssemblies.Predefined, "RiseAndSwine.Game", "RiseAndSwine.Desktop" };
+
+	/// <summary>A file the game code always has (CheckScope).</summary>
+	public const string AnchorFile = "BasePart.cs";
 
 	public static List<string> Files(string root, List<string> problems, bool includeVendored = false)
 	{
@@ -43,7 +54,7 @@ internal static class GameCode
 		bool Compiled(string relative)
 		{
 			var assembly = assemblies.Of(relative);
-			return assembly == ScriptAssemblies.Predefined || (includeVendored && ThirdPartyAssemblies.Names.Contains(assembly, StringComparer.Ordinal));
+			return Assemblies.Contains(assembly, StringComparer.Ordinal) || (includeVendored && ThirdPartyAssemblies.Names.Contains(assembly, StringComparer.Ordinal));
 		}
 		return files
 			.Where(relative => relative.StartsWith("Assets/Scripts/", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)
@@ -52,6 +63,23 @@ internal static class GameCode
 			.Select(relative => Path.Combine(root, relative))
 			.Where(File.Exists)
 			.ToList();
+	}
+
+	/// <summary>
+	/// A problem when the game code has no file called AnchorFile, so no
+	/// check on game code silently checks nothing: an .asmdef or .asmref
+	/// that puts the game's scripts in an assembly Assemblies does not name
+	/// leaves GameCode.Files without them, and every check that reads it
+	/// would pass on an empty scope.
+	/// </summary>
+	public static void CheckScope(string root, List<string> problems)
+	{
+		var files = Files(root, problems);
+		if (!files.Any(file => Path.GetFileName(file) == AnchorFile))
+		{
+			problems.Add($"Assets/Scripts: the game code (GameCode) is {files.Count} file(s), without {AnchorFile}: the game's scripts are compiled "
+				+ $"into an assembly it does not count ({string.Join(", ", Assemblies)}); if that assembly is the game's, add it to GameCode.Assemblies");
+		}
 	}
 
 	/// <summary>Whether a file is in a folder named TestSupport: code compiled into

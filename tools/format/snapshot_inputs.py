@@ -19,7 +19,8 @@ RenameLocals read from a Unity checkout (normally the integration worktree,
 which is only read) into the store, `~/rs-logs/compile-inputs` or
 $RS_COMPILE_INPUTS: the Bee response files of the Editor DAG for every
 assembly that compiles files under Assets/, the matching `csc` command lines
-from its dag.json, the define set of the player DAG's Assembly-CSharp, and
+from its dag.json, the define set of the player DAG's game assembly
+(Assembly-CSharp, or RiseAndSwine.Game after the H4d split), and
 every file those response files name (references, analyzers, source
 generators, additional files), with the paths in the copied response files
 pointing at the copies. Source files are not copied: they come from the
@@ -55,6 +56,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 
 import unity_audio  # noqa: E402
+from game_assembly import game_rsp  # noqa: E402
 
 EDITOR_DAG = "200b0aE"
 PLAYER_DAG = "200000P"
@@ -221,11 +223,11 @@ def create(unity_project, rev):
     with open(os.path.join(temporary, "Library", "Bee", EDITOR_DAG + ".dag.json"), "w", encoding="utf-8") as f:
         json.dump({"Nodes": [csc[name] for name in assemblies]}, f, indent=1)
 
-    player = os.path.join(unity_project, "Library", "Bee", "artifacts", PLAYER_DAG + ".dag", "Assembly-CSharp.rsp")
-    if os.path.isfile(player):
+    player = game_rsp(os.path.join(unity_project, "Library", "Bee", "artifacts", PLAYER_DAG + ".dag"))
+    if player:
         out_player = os.path.join(temporary, "Library", "Bee", "artifacts", PLAYER_DAG + ".dag")
         os.makedirs(out_player)
-        with open(os.path.join(out_player, "Assembly-CSharp.rsp"), "w", encoding="utf-8") as f:
+        with open(os.path.join(out_player, os.path.basename(player)), "w", encoding="utf-8") as f:
             f.write("".join(a + "\n" for a in read_rsp(player) if a.lstrip("-/").lower().startswith(("define:", "d:"))))
 
     # The compiler is not copied; record which one the command lines run.
@@ -234,7 +236,7 @@ def create(unity_project, rev):
     manifest = {
         "key": key, "rev": git("rev-parse", rev).strip(), "trees": wanted,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "source": unity_project,
-        "editor_dag": EDITOR_DAG, "player_dag": PLAYER_DAG if os.path.isfile(player) else None,
+        "editor_dag": EDITOR_DAG, "player_dag": PLAYER_DAG if player else None,
         "assemblies": sorted(assemblies), "files": len(copied), "bytes": size, "unity": unity,
     }
     with open(os.path.join(temporary, "manifest.json"), "w", encoding="utf-8") as f:

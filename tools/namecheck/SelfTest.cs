@@ -351,6 +351,52 @@ internal static class SelfTest
 				"0 assembly definitions are named RiseAndSwine.ThirdParty.E2d",
 				"for RiseAndSwine.ThirdParty.E2d, which does not compile it");
 
+			// The game code follows the game's assemblies across the H4d split:
+			// the game's folders compiled into RiseAndSwine.Game and
+			// RiseAndSwine.Desktop are the same files, and compiled into an
+			// assembly of another name they are a problem, not an empty scope.
+			var gameDefinition = Path.Combine(fixture, "Assets/Scripts/Game/RiseAndSwine.Game.asmdef");
+			var desktopDefinition = Path.Combine(fixture, "Assets/Scripts/Desktop/RiseAndSwine.Desktop.asmdef");
+			void WriteDefinition(string path, string name, string guid)
+			{
+				File.WriteAllText(path, $"{{\n    \"name\": \"{name}\"\n}}\n", new UTF8Encoding(false));
+				File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\nAssemblyDefinitionImporter:\n  externalObjects: {{}}\n", new UTF8Encoding(false));
+			}
+			void DeleteDefinitions()
+			{
+				foreach (var path in new[] { gameDefinition, desktopDefinition })
+				{
+					File.Delete(path);
+					File.Delete(path + ".meta");
+				}
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"compile the game's folders into RiseAndSwine.Game and RiseAndSwine.Desktop",
+				() =>
+				{
+					var before = GameCode.Files(fixture, new List<string>());
+					WriteDefinition(gameDefinition, "RiseAndSwine.Game", "5e1f7e57c0de4e5a9d0e0000000000a1");
+					WriteDefinition(desktopDefinition, "RiseAndSwine.Desktop", "5e1f7e57c0de4e5a9d0e0000000000a2");
+					var after = GameCode.Files(fixture, new List<string>());
+					if (before.Count == 0 || !after.SequenceEqual(before))
+					{
+						failures.Add($"GameCode across the split: {before.Count} file(s) before, {after.Count} after, {after.Except(before).Concat(before.Except(after)).Count()} different");
+					}
+				},
+				DeleteDefinitions);
+			Check(
+				fixture,
+				failures,
+				"compile the game's folder into an assembly GameCode does not count",
+				() => WriteDefinition(gameDefinition, "RiseAndSwine.SelfTestOther", "5e1f7e57c0de4e5a9d0e0000000000a3"),
+				DeleteDefinitions,
+				$"the game code (GameCode) is", $"without {GameCode.AnchorFile}",
+				// The checks with exemptions miss their classes too; only the
+				// scope check says why.
+				"which the game code does not declare");
+
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
 				fixture,

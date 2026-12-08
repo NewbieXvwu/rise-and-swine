@@ -136,9 +136,13 @@ public sealed class Workspace
 
 	private static IEnumerable<Configuration> Players(string root, string snapshot, string playerDag, List<ProjectInput> projects)
 	{
-		var rsp = Path.Combine(snapshot, "Library", "Bee", "artifacts", playerDag + ".dag", "Assembly-CSharp.rsp");
-		if (!File.Exists(rsp))
-			throw new InvalidDataException($"the compile-input snapshot has no player DAG ({rsp})");
+		// The game's response file: Assembly-CSharp's, or RiseAndSwine.Game's
+		// after the H4d split; a DAG folder keeps the file of an assembly Unity
+		// no longer compiles, so the newer one (tools/ci/game_assembly.py).
+		var dag = Path.Combine(snapshot, "Library", "Bee", "artifacts", playerDag + ".dag");
+		var rsp = new[] { "RiseAndSwine.Game", "Assembly-CSharp" }.Select(n => Path.Combine(dag, n + ".rsp")).Where(File.Exists)
+			.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
+			?? throw new InvalidDataException($"the compile-input snapshot has no player DAG ({dag} has no response file of the game's assembly)");
 		var defines = File.ReadAllLines(rsp).Select(l => l.Trim())
 			.Where(l => l.StartsWith("-define:", StringComparison.OrdinalIgnoreCase) || l.StartsWith("/define:", StringComparison.OrdinalIgnoreCase)
 				|| l.StartsWith("-d:", StringComparison.OrdinalIgnoreCase) || l.StartsWith("/d:", StringComparison.OrdinalIgnoreCase))
