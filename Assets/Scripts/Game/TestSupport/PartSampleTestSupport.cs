@@ -16,6 +16,7 @@ using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
@@ -50,6 +51,21 @@ namespace RiseAndSwine.TestSupport
 
 		// A level name only labels the save keys and the contraption file it saves.
 		private const string SampleLevel = "Level_22";
+
+		// A race level identifier only labels the race level part keys.
+		private const string SampleRaceLevel = "R-1";
+
+		// A part number no member of the enum has.
+		private const int UndefinedPart = 99;
+
+		// Which parts the progress sample marks: unlocked globally and in the
+		// level, shown with the unlock animation when added to the level, and
+		// given as a predefined reward. Each key family is then written for
+		// some parts and not for others.
+		private const int UnlockedEvery = 4;
+		private const int LevelUnlockedEvery = 5;
+		private const int LevelAnimatedEvery = 3;
+		private const int GivenEvery = 3;
 
 		// The blueprint the save operations store as a contraption: all part
 		// kinds of the sandbox menu contraption.
@@ -105,17 +121,47 @@ namespace RiseAndSwine.TestSupport
 		private static readonly Type s_partType = s_partTypeField.FieldType;
 		private static readonly MethodInfo s_baseType = typeof(BasePart).GetMethod(nameof(BasePart.BaseType), new[] { s_partType });
 		private static readonly MethodInfo s_gadgetOrderType = typeof(InGameFlightMenu).GetMethod(nameof(InGameFlightMenu.CombinedTypeForGadgetButtonOrdering), new[] { s_partType });
-		private static readonly MethodInfo s_addSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.AddSandboxParts), new[] { s_partType, typeof(int), typeof(bool) });
-		private static readonly MethodInfo s_addLevelSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.AddSandboxParts), new[] { typeof(string), s_partType, typeof(int), typeof(bool) });
-		private static readonly MethodInfo s_setUnlockedSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.SetUnlockedSandboxPartCount), new[] { s_partType, typeof(int) });
-		private static readonly MethodInfo s_setLevelUnlockedSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.SetUnlockedSandboxPartCount), new[] { typeof(string), s_partType, typeof(int) });
-		private static readonly MethodInfo s_sandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.GetSandboxPartCount), new[] { s_partType });
-		private static readonly MethodInfo s_levelSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.GetSandboxPartCount), new[] { typeof(string), s_partType });
-		private static readonly MethodInfo s_unlockedSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.GetUnlockedSandboxPartCount), new[] { s_partType });
-		private static readonly MethodInfo s_levelUnlockedSandboxParts = typeof(GameProgress).GetMethod(nameof(GameProgress.GetUnlockedSandboxPartCount), new[] { typeof(string), s_partType });
-		private static readonly MethodInfo s_setLastUsed = typeof(CustomizationManager).GetMethod(nameof(CustomizationManager.SetLastUsedPartIndex), new[] { s_partType, typeof(int) });
-		private static readonly MethodInfo s_getLastUsed = typeof(CustomizationManager).GetMethod(nameof(CustomizationManager.GetLastUsedPartIndex), new[] { s_partType });
 		private static readonly FieldInfo s_partBoxType = typeof(PartBox).GetField(nameof(PartBox.partType));
+
+		// The part key methods of progress and rewards (I2-5d) take a
+		// ResourceId; a few keep an overload that takes the enum, for MAX (the
+		// cheat menu's part_MAX), which has no ID. Each is called through
+		// PartCall: the ID overload for a value with an ID (Unknown is None),
+		// otherwise the overload that takes the enum or, for the race level
+		// keys, the member name. Before I2-5d only the second exists, so the
+		// samples call the same keys before and after.
+		private static readonly PartMethod s_addSandboxParts = new PartMethod("GameProgress.AddSandboxParts(part, int, bool)", 0,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.AddSandboxParts), new[] { part, typeof(int), typeof(bool) }));
+		private static readonly PartMethod s_addLevelSandboxParts = new PartMethod("GameProgress.AddSandboxParts(string, part, int, bool)", 1,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.AddSandboxParts), new[] { typeof(string), part, typeof(int), typeof(bool) }));
+		private static readonly PartMethod s_setUnlockedSandboxParts = new PartMethod("GameProgress.SetUnlockedSandboxPartCount(part, int)", 0,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.SetUnlockedSandboxPartCount), new[] { part, typeof(int) }));
+		private static readonly PartMethod s_setLevelUnlockedSandboxParts = new PartMethod("GameProgress.SetUnlockedSandboxPartCount(string, part, int)", 1,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.SetUnlockedSandboxPartCount), new[] { typeof(string), part, typeof(int) }));
+		private static readonly PartMethod s_sandboxParts = new PartMethod("GameProgress.GetSandboxPartCount(part)", 0,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.GetSandboxPartCount), new[] { part }));
+		private static readonly PartMethod s_levelSandboxParts = new PartMethod("GameProgress.GetSandboxPartCount(string, part)", 1,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.GetSandboxPartCount), new[] { typeof(string), part }));
+		private static readonly PartMethod s_unlockedSandboxParts = new PartMethod("GameProgress.GetUnlockedSandboxPartCount(part)", 0,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.GetUnlockedSandboxPartCount), new[] { part }));
+		private static readonly PartMethod s_levelUnlockedSandboxParts = new PartMethod("GameProgress.GetUnlockedSandboxPartCount(string, part)", 1,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.GetUnlockedSandboxPartCount), new[] { typeof(string), part }));
+		private static readonly PartMethod s_setRaceLevelPart = new PartMethod("GameProgress.SetRaceLevelPartUnlocked", 1,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.SetRaceLevelPartUnlocked), new[] { typeof(string), part, typeof(bool) }));
+		private static readonly PartMethod s_raceLevelPart = new PartMethod("GameProgress.GetRaceLevelPartUnlocked", 1,
+			part => typeof(GameProgress).GetMethod(nameof(GameProgress.GetRaceLevelPartUnlocked), new[] { typeof(string), part }));
+		private static readonly PartMethod s_setLastUsed = new PartMethod("CustomizationManager.SetLastUsedPartIndex", 0,
+			part => typeof(CustomizationManager).GetMethod(nameof(CustomizationManager.SetLastUsedPartIndex), new[] { part, typeof(int) }));
+		private static readonly PartMethod s_getLastUsed = new PartMethod("CustomizationManager.GetLastUsedPartIndex", 0,
+			part => typeof(CustomizationManager).GetMethod(nameof(CustomizationManager.GetLastUsedPartIndex), new[] { part }));
+		private static readonly PartMethod s_customPartsOfTier = new PartMethod("CustomizationManager.GetCustomParts(part, tier, bool)", 0,
+			part => typeof(CustomizationManager).GetMethod(nameof(CustomizationManager.GetCustomParts), new[] { part, typeof(BasePart.PartTier), typeof(bool) }));
+		private static readonly PartMethod s_customParts = new PartMethod("CustomizationManager.GetCustomParts(part, bool)", 0,
+			part => typeof(CustomizationManager).GetMethod(nameof(CustomizationManager.GetCustomParts), new[] { part, typeof(bool) }));
+		private static readonly PartMethod s_rewardGiven = new PartMethod("PredefinedRewards.GetRewardGiven", 0,
+			part => typeof(PredefinedRewards).GetMethod("GetRewardGiven", Private, null, new[] { part }, null));
+		private static readonly PartMethod s_setRewardGiven = new PartMethod("PredefinedRewards.SetRewardGiven", 0,
+			part => typeof(PredefinedRewards).GetMethod("SetRewardGiven", Private, null, new[] { part, typeof(bool) }, null));
 
 		private static Sandbox s_sandbox;
 
@@ -123,23 +169,20 @@ namespace RiseAndSwine.TestSupport
 		// nothing, before a sample calls one of them.
 		private static void RequirePartApi()
 		{
-			var lookups = new (MemberInfo Member, string Name)[]
+			var lookups = new (bool Found, string Name)[]
 			{
-				(s_baseType, "BasePart.BaseType"),
-				(s_gadgetOrderType, "InGameFlightMenu.CombinedTypeForGadgetButtonOrdering"),
-				(s_addSandboxParts, "GameProgress.AddSandboxParts(part, int, bool)"),
-				(s_addLevelSandboxParts, "GameProgress.AddSandboxParts(string, part, int, bool)"),
-				(s_setUnlockedSandboxParts, "GameProgress.SetUnlockedSandboxPartCount(part, int)"),
-				(s_setLevelUnlockedSandboxParts, "GameProgress.SetUnlockedSandboxPartCount(string, part, int)"),
-				(s_sandboxParts, "GameProgress.GetSandboxPartCount(part)"),
-				(s_levelSandboxParts, "GameProgress.GetSandboxPartCount(string, part)"),
-				(s_unlockedSandboxParts, "GameProgress.GetUnlockedSandboxPartCount(part)"),
-				(s_levelUnlockedSandboxParts, "GameProgress.GetUnlockedSandboxPartCount(string, part)"),
-				(s_setLastUsed, "CustomizationManager.SetLastUsedPartIndex"),
-				(s_getLastUsed, "CustomizationManager.GetLastUsedPartIndex"),
-				(s_partBoxType, "PartBox.partType"),
+				(s_baseType != null, "BasePart.BaseType"),
+				(s_gadgetOrderType != null, "InGameFlightMenu.CombinedTypeForGadgetButtonOrdering"),
+				(s_partBoxType != null, "PartBox.partType"),
 			};
-			string[] missing = lookups.Where(lookup => lookup.Member == null).Select(lookup => lookup.Name).ToArray();
+			string[] missing = lookups.Where(lookup => !lookup.Found).Select(lookup => lookup.Name)
+				.Concat(new[]
+				{
+					s_addSandboxParts, s_addLevelSandboxParts, s_setUnlockedSandboxParts, s_setLevelUnlockedSandboxParts, s_sandboxParts, s_levelSandboxParts,
+					s_unlockedSandboxParts, s_levelUnlockedSandboxParts, s_setRaceLevelPart, s_raceLevelPart, s_setLastUsed, s_getLastUsed, s_customPartsOfTier,
+					s_customParts, s_rewardGiven, s_setRewardGiven,
+				}.Where(method => !method.Exists).Select(method => method.Name))
+				.ToArray();
 			Require(missing.Length == 0, "Not found: " + string.Join(", ", missing) + "; update the lookups in PartSampleTestSupport");
 		}
 
@@ -297,12 +340,12 @@ namespace RiseAndSwine.TestSupport
 			text.Append("== sandbox parts\n");
 			foreach (string type in new[] { "Balloon", "WoodenFrame", "Pig", "TimeBomb", "MAX" })
 			{
-				text.Append("AddSandboxParts ").Append(type).Append(' ').Append(SandboxPartsAdded).Append(" -> ").Append(Call(s_addSandboxParts, Part(type), SandboxPartsAdded, true)).Append('\n');
+				text.Append("AddSandboxParts ").Append(type).Append(' ').Append(SandboxPartsAdded).Append(" -> ").Append(s_addSandboxParts.Call(null, PartValue(type), SandboxPartsAdded, true)).Append('\n');
 				text.Append("AddSandboxParts ").Append(SampleLevel).Append(' ').Append(type).Append(" 2 -> ")
-					.Append(Call(s_addLevelSandboxParts, SampleLevel, Part(type), 2, false)).Append('\n');
+					.Append(s_addLevelSandboxParts.Call(null, PartValue(type), SampleLevel, 2, false)).Append('\n');
 			}
-			Call(s_setUnlockedSandboxParts, Part("Rope"), RopesUnlocked);
-			Call(s_setLevelUnlockedSandboxParts, SampleLevel, Part("Rope"), LevelRopesUnlocked);
+			s_setUnlockedSandboxParts.Call(null, PartValue("Rope"), RopesUnlocked);
+			s_setLevelUnlockedSandboxParts.Call(null, PartValue("Rope"), SampleLevel, LevelRopesUnlocked);
 
 			text.Append("== cheat: unlimited sandbox parts\n");
 			RunCheat("Unlimited sandbox parts");
@@ -311,7 +354,7 @@ namespace RiseAndSwine.TestSupport
 			string[] skinned = { "WoodenFrame", "Balloon", "Engine", "Pig" };
 			for (int i = 0; i < skinned.Length; i++)
 			{
-				Call(s_setLastUsed, Part(skinned[i]), i);
+				s_setLastUsed.Call(null, PartValue(skinned[i]), i);
 			}
 
 			text.Append("== part tutorials\n");
@@ -373,11 +416,11 @@ namespace RiseAndSwine.TestSupport
 			foreach (int type in PartValues())
 			{
 				text.Append(type).Append(' ').Append(PartName(type))
-					.Append(" part ").Append(Call(s_sandboxParts, Part(type)))
-					.Append(" unlocked ").Append(Call(s_unlockedSandboxParts, Part(type)))
-					.Append(" level ").Append(Call(s_levelSandboxParts, SampleLevel, Part(type)))
-					.Append(" level-unlocked ").Append(Call(s_levelUnlockedSandboxParts, SampleLevel, Part(type)))
-					.Append(" last-used ").Append(Call(s_getLastUsed, Part(type)))
+					.Append(" part ").Append(s_sandboxParts.Call(null, type))
+					.Append(" unlocked ").Append(s_unlockedSandboxParts.Call(null, type))
+					.Append(" level ").Append(s_levelSandboxParts.Call(null, type, SampleLevel))
+					.Append(" level-unlocked ").Append(s_levelUnlockedSandboxParts.Call(null, type, SampleLevel))
+					.Append(" last-used ").Append(s_getLastUsed.Call(null, type))
 					.Append('\n');
 			}
 
@@ -385,6 +428,225 @@ namespace RiseAndSwine.TestSupport
 			UserSettings.Save();
 			text.Append(ProfileFiles(sandbox.Profile));
 			return text.ToString();
+		}
+
+		// The part keys and part lookups of progress and rewards (the resource
+		// IDs note, I2-5d), from a new save. For Unknown and every table row (0
+		// to 48): each part key method of GameProgress and CustomizationManager,
+		// the part box tutorial key and the predefined reward keys, each written
+		// with values that differ by part, and what reading them gives; the
+		// skins CustomizationManager.GetCustomParts finds for every tier, with
+		// and without onlyLocked; and the overloads that still take the enum,
+		// with MAX and a number no member has. Then what PredefinedRewards
+		// reads from a set of app configurations, and the files of the profile,
+		// decrypted, which hold every key in the order it was first written.
+		public static string ProgressRewardSamples()
+		{
+			Sandbox sandbox = RequireSandbox();
+			RequirePartApi();
+			var text = new StringBuilder();
+			PredefinedRewards rewards = Singleton<PredefinedRewards>.Instance;
+
+			text.Append("== part keys\n");
+			text.Append("# value name | add, level add | set unlocked, level set unlocked | part, unlocked, level part, level unlocked | race before > after | last used before > after | tutorial key | reward given before > after\n");
+			foreach (int value in IdValues())
+			{
+				text.Append(value).Append(' ').Append(PartName(value))
+					.Append(" | ").Append(s_addSandboxParts.Call(null, value, value + 1, value % 2 == 0))
+					.Append(", ").Append(s_addLevelSandboxParts.Call(null, value, SampleLevel, value + 2, value % LevelAnimatedEvery == 0));
+				text.Append(" | ");
+				if (value % UnlockedEvery == 0)
+				{
+					s_setUnlockedSandboxParts.Call(null, value, value * 2);
+					text.Append("set");
+				}
+				text.Append(", ");
+				if (value % LevelUnlockedEvery == 0)
+				{
+					s_setLevelUnlockedSandboxParts.Call(null, value, SampleLevel, value * 2 + 1);
+					text.Append("set");
+				}
+				text.Append(" | ").Append(s_sandboxParts.Call(null, value))
+					.Append(", ").Append(s_unlockedSandboxParts.Call(null, value))
+					.Append(", ").Append(s_levelSandboxParts.Call(null, value, SampleLevel))
+					.Append(", ").Append(s_levelUnlockedSandboxParts.Call(null, value, SampleLevel));
+				text.Append(" | ").Append(s_raceLevelPart.Call(null, value, SampleRaceLevel));
+				s_setRaceLevelPart.Call(null, value, SampleRaceLevel, value % 2 == 1);
+				text.Append(" > ").Append(s_raceLevelPart.Call(null, value, SampleRaceLevel));
+				text.Append(" | ").Append(s_getLastUsed.Call(null, value));
+				s_setLastUsed.Call(null, value, value % SavedSkinCycle);
+				text.Append(" > ").Append(s_getLastUsed.Call(null, value));
+				var host = new GameObject("Part box sample") { hideFlags = HideFlags.HideAndDontSave };
+				try
+				{
+					PartBox box = host.AddComponent<PartBox>();
+					s_partBoxType.SetValue(box, Part(value));
+					text.Append(" | ").Append(box.TutorialShownKey);
+				}
+				finally
+				{
+					UnityEngine.Object.DestroyImmediate(host);
+				}
+				text.Append(" | ").Append(s_rewardGiven.Call(rewards, value));
+				s_setRewardGiven.Call(rewards, value, value % GivenEvery == 0);
+				text.Append(" > ").Append(s_rewardGiven.Call(rewards, value)).Append('\n');
+			}
+			text.Append("predefined rewards: given ").Append(Found(typeof(PredefinedRewards).GetProperty("RewardsGiven", Private), "PredefinedRewards.RewardsGiven").GetValue(rewards))
+				.Append(", left ").Append(PartLabels((IEnumerable)Found(typeof(PredefinedRewards).GetField("rewards", Private), "PredefinedRewards.rewards").GetValue(rewards))).Append('\n');
+
+			// MAX, the cheat menu's part_MAX, and an undefined number go only
+			// through the overloads that take the enum.
+			text.Append("== part keys of the enum overloads\n");
+			foreach (int value in new[] { PartValues().Max(), UndefinedPart })
+			{
+				text.Append(value).Append(' ').Append(PartName(value))
+					.Append(" | ").Append(s_addSandboxParts.Call(null, value, value, true))
+					.Append(", ").Append(s_addLevelSandboxParts.Call(null, value, SampleLevel, value + 1, true))
+					.Append(" | ").Append(s_sandboxParts.Call(null, value))
+					.Append(", ").Append(s_unlockedSandboxParts.Call(null, value))
+					.Append(", ").Append(s_levelSandboxParts.Call(null, value, SampleLevel))
+					.Append(", ").Append(s_levelUnlockedSandboxParts.Call(null, value, SampleLevel))
+					.Append(" | ").Append(s_getLastUsed.Call(null, value)).Append('\n');
+			}
+
+			text.Append("== custom parts\n");
+			text.Append("# value name onlyLocked | the skins of each tier, then of every tier\n");
+			int index = 0;
+			foreach (CustomPartInfo info in WPFMonoBehaviour.gameData.m_customParts)
+			{
+				foreach (BasePart part in info?.PartList ?? new List<BasePart>())
+				{
+					if (index++ % UnlockEvery == 0)
+					{
+						GameProgress.SetBool(ProgressKeys.CustomPartUnlocked(part.name), true, GameProgress.Location.Local);
+					}
+				}
+			}
+			foreach (int value in IdValues())
+			{
+				foreach (bool onlyLocked in new[] { false, true })
+				{
+					text.Append(value).Append(' ').Append(PartName(value)).Append(' ').Append(onlyLocked ? "locked" : "any");
+					foreach (BasePart.PartTier tier in Tiers())
+					{
+						text.Append(" | ").Append(tier).Append(':').Append(PartNames((IEnumerable)s_customPartsOfTier.Call(null, value, tier, onlyLocked)));
+					}
+					text.Append(" | all:").Append(PartNames((IEnumerable)s_customParts.Call(null, value, onlyLocked))).Append('\n');
+				}
+			}
+
+			text.Append("== predefined reward configurations\n");
+			text.Append(PredefinedRewardConfigurations(sandbox));
+
+			Require(GameProgressData().Save(), "Could not save the sample progress");
+			UserSettings.Save();
+			text.Append(ProfileFiles(sandbox.Profile));
+			return text.ToString();
+		}
+
+		// PredefinedRewards.Initialize on app configurations that differ in the
+		// two sections it reads: each time a new component, never awake, reads
+		// the configuration manager the sandbox holds, which gets the shipped
+		// configuration back at the end. Each line is whether it initialized,
+		// the first reward, the amount and the rewards it kept. Every reward
+		// named here exists; a number no member has, or MAX, is left out: it
+		// has no ID, so I2-5d reads its given mark under Unknown and logs an
+		// error (the resource IDs note).
+		private static string PredefinedRewardConfigurations(Sandbox sandbox)
+		{
+			GameConfigurationManager configuration = Singleton<GameConfigurationManager>.Instance;
+			MethodInfo load = Found(typeof(GameConfigurationManager).GetMethod("OnDataLoaded", Private), "GameConfigurationManager.OnDataLoaded");
+			MethodInfo initialize = Found(typeof(PredefinedRewards).GetMethod("Initialize", Private), "PredefinedRewards.Initialize");
+			FieldInfo firstReward = Found(typeof(PredefinedRewards).GetField("firstReward", Private), "PredefinedRewards.firstReward");
+			FieldInfo rewardList = Found(typeof(PredefinedRewards).GetField("rewards", Private), "PredefinedRewards.rewards");
+			FieldInfo amount = Found(typeof(PredefinedRewards).GetField("rewardsAmount", Private), "PredefinedRewards.rewardsAmount");
+			var text = new StringBuilder();
+			try
+			{
+				foreach ((string label, string first, string[] list, string listAmount) in s_rewardConfigurations)
+				{
+					// Both sections are always there: Initialize reads a missing one
+					// as null and throws.
+					var firstSection = new Dictionary<string, object>();
+					if (first != null)
+					{
+						firstSection["reward"] = first;
+					}
+					var sections = new Dictionary<string, object> { ["first_predefined_reward"] = firstSection };
+					var listSection = new Dictionary<string, object>();
+					for (int i = 0; i < list.Length; i++)
+					{
+						if (list[i] != null)
+						{
+							listSection["reward_" + i.ToString(CultureInfo.InvariantCulture)] = list[i];
+						}
+					}
+					if (listAmount != null)
+					{
+						listSection["amount"] = listAmount;
+					}
+					sections["predefined_rewards"] = listSection;
+					load.Invoke(configuration, new object[] { sections });
+					var host = new GameObject("Predefined rewards sample") { hideFlags = HideFlags.HideAndDontSave };
+					try
+					{
+						PredefinedRewards rewards = host.AddComponent<PredefinedRewards>();
+						initialize.Invoke(rewards, null);
+						text.Append(label).Append(" -> initialized ").Append(rewards.Initialized)
+							.Append(", first ").Append(PartLabel(firstReward.GetValue(rewards)))
+							.Append(", amount ").Append(amount.GetValue(rewards))
+							.Append(", rewards ").Append(PartLabels((IEnumerable)rewardList.GetValue(rewards))).Append('\n');
+					}
+					finally
+					{
+						UnityEngine.Object.DestroyImmediate(host);
+					}
+				}
+			}
+			finally
+			{
+				string rawConfig = Resources.Load<TextAsset>("rawAppConfig").text;
+				Require(AppConfigJson.TryReadSection(rawConfig, "gameconfiguration", out object section), "rawAppConfig has no gameconfiguration section");
+				load.Invoke(configuration, new[] { section });
+			}
+			return text.ToString();
+		}
+
+		// The predefined reward configurations: a label, the first reward (null
+		// for none), the rewards (null for a missing one) and the amount (null
+		// for none).
+		private static readonly (string Label, string First, string[] Rewards, string Amount)[] s_rewardConfigurations =
+		{
+			("shipped", "Pig", new[] { "WoodenFrame", "MetalFrame", "CartWheel", "StickyWheel", "MotorWheel", "EngineSmall", "Engine", "EngineBig", "Balloon", "Egg" }, "10"),
+			("numbers and spaces", "10", new[] { " Egg ", "27", "+5", "TimeBomb" }, "4"),
+			("a list of names", "Pig, Egg", new[] { "Balloon, Fan", "Rope" }, "2"),
+			("given rewards", "Unknown", new[] { "Balloon", "Engine", "Unknown", "Rope", "Pumpkin" }, "5"),
+			("lower case", "pig", new[] { "Balloon" }, "1"),
+			("unknown name", "Pig", new[] { "Balloon", "Bogus", "Engine" }, "3"),
+			("missing reward", "Pig", new[] { "Balloon", null, "Engine" }, "3"),
+			("no first reward", null, new[] { "Balloon", "Engine" }, "2"),
+			("bad amount", "Pig", new[] { "Balloon" }, "x"),
+			("no amount", "Pig", new[] { "Balloon" }, null),
+		};
+
+		// The name of a part value: an enum value or (from I2-5d) a ResourceId.
+		private static string PartLabel(object value)
+		{
+			if (value is ResourceId id)
+			{
+				return PartName(LegacyPartIds.ToInteger(id));
+			}
+			return PartName(Convert.ToInt32(value, CultureInfo.InvariantCulture));
+		}
+
+		private static string PartLabels(IEnumerable values)
+		{
+			return "[" + string.Join(",", values.Cast<object>().Select(PartLabel)) + "]";
+		}
+
+		private static string PartNames(IEnumerable parts)
+		{
+			return string.Join(",", parts.Cast<BasePart>().Select(part => part.name));
 		}
 
 		// The two paths that read a loot crate slot's value back (the save DTOs
@@ -788,6 +1050,24 @@ namespace RiseAndSwine.TestSupport
 			return Enum.GetValues(s_partType).Cast<object>().Select(value => Convert.ToInt32(value, CultureInfo.InvariantCulture)).OrderBy(value => value);
 		}
 
+		private static int PartValue(string name)
+		{
+			return Convert.ToInt32(Part(name), CultureInfo.InvariantCulture);
+		}
+
+		// Whether a part value has a resource ID: Unknown (None) and every row
+		// of LegacyPartIds; not MAX or a number no member has.
+		private static bool HasId(int value)
+		{
+			return value == PartValue("Unknown") || LegacyPartIds.InLegacyOrder.Any(row => row.Integer == value);
+		}
+
+		// The values of the enum that have a resource ID, in numeric order.
+		private static IEnumerable<int> IdValues()
+		{
+			return PartValues().Where(HasId);
+		}
+
 		// A static method of the part type API, found by its signature above.
 		private static object Call(MethodInfo method, params object[] arguments)
 		{
@@ -858,6 +1138,53 @@ namespace RiseAndSwine.TestSupport
 			if (!condition)
 			{
 				throw new InvalidOperationException(message);
+			}
+		}
+
+		// A part method of the game, found with each part parameter type: the
+		// overload that takes a ResourceId and the one that takes the enum or,
+		// as the race level keys did before I2-5d, the member name. Call passes
+		// a part value to the ID overload when the value has an ID and the
+		// method that overload, and otherwise to the other one, so MAX keeps
+		// its enum overloads.
+		private sealed class PartMethod
+		{
+			public readonly string Name;
+
+			private readonly MethodInfo m_byId;
+
+			private readonly MethodInfo m_byLegacy;
+
+			private readonly int m_partIndex;
+
+			public PartMethod(string name, int partIndex, Func<Type, MethodInfo> find)
+			{
+				Name = name;
+				m_partIndex = partIndex;
+				m_byId = find(typeof(ResourceId));
+				m_byLegacy = find(s_partType) ?? find(typeof(string));
+			}
+
+			public bool Exists => m_byId != null || m_byLegacy != null;
+
+			// Calls the method on target (null for a static one) with the part
+			// value and the other arguments in their order.
+			public object Call(object target, int value, params object[] others)
+			{
+				MethodInfo method = HasId(value) && m_byId != null ? m_byId : m_byLegacy;
+				Require(method != null, Name + " has no overload for " + PartName(value) + "; update its lookup in PartSampleTestSupport");
+				Type part = method.GetParameters()[m_partIndex].ParameterType;
+				var arguments = new List<object>(others);
+				arguments.Insert(m_partIndex, part == typeof(ResourceId) ? LegacyPartIds.ToId(value) : part == typeof(string) ? PartName(value) : Part(value));
+				try
+				{
+					return method.Invoke(target, arguments.ToArray());
+				}
+				catch (TargetInvocationException exception) when (exception.InnerException != null)
+				{
+					System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+					throw;
+				}
 			}
 		}
 

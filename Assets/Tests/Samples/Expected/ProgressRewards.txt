@@ -1,0 +1,557 @@
+== part keys
+# value name | add, level add | set unlocked, level set unlocked | part, unlocked, level part, level unlocked | race before > after | last used before > after | tutorial key | reward given before > after
+0 Unknown | 1, 2 | set, set | 1, 0, 2, 1 | False > False | 0 > 0 | IsPartTutorialShown_Unknown | False > True
+1 Balloon | 2, 3 | ,  | 2, 0, 3, 0 | False > True | 0 > 1 | IsPartTutorialShown_Balloon | False > False
+2 Balloons2 | 3, 4 | ,  | 3, 3, 4, 0 | False > False | 0 > 2 | IsPartTutorialShown_Balloons2 | False > False
+3 Balloons3 | 4, 5 | ,  | 4, 0, 5, 5 | False > True | 0 > 0 | IsPartTutorialShown_Balloons3 | False > True
+4 Fan | 5, 6 | set,  | 5, 8, 6, 0 | False > False | 0 > 1 | IsPartTutorialShown_Fan | False > False
+5 WoodenFrame | 6, 7 | , set | 6, 0, 7, 11 | False > True | 0 > 2 | IsPartTutorialShown_WoodenFrame | False > False
+6 Bellows | 7, 8 | ,  | 7, 7, 8, 8 | False > False | 0 > 0 | IsPartTutorialShown_Bellows | False > True
+7 CartWheel | 8, 9 | ,  | 8, 0, 9, 0 | False > True | 0 > 1 | IsPartTutorialShown_CartWheel | False > False
+8 Basket | 9, 10 | set,  | 9, 16, 10, 0 | False > False | 0 > 2 | IsPartTutorialShown_Basket | False > False
+9 Sandbag | 10, 11 | ,  | 10, 0, 11, 11 | False > True | 0 > 0 | IsPartTutorialShown_Sandbag | False > True
+10 Pig | 11, 12 | , set | 11, 11, 12, 21 | False > False | 0 > 1 | IsPartTutorialShown_Pig | False > False
+11 Sandbag2 | 12, 13 | ,  | 12, 0, 13, 0 | False > True | 0 > 2 | IsPartTutorialShown_Sandbag2 | False > False
+12 Sandbag3 | 13, 14 | set,  | 13, 24, 14, 14 | False > False | 0 > 0 | IsPartTutorialShown_Sandbag3 | False > True
+13 Propeller | 14, 15 | ,  | 14, 0, 15, 0 | False > True | 0 > 1 | IsPartTutorialShown_Propeller | False > False
+14 Wings | 15, 16 | ,  | 15, 15, 16, 0 | False > False | 0 > 2 | IsPartTutorialShown_Wings | False > False
+15 Tailplane | 16, 17 | , set | 16, 0, 17, 31 | False > True | 0 > 0 | IsPartTutorialShown_Tailplane | False > True
+16 Engine | 17, 18 | set,  | 17, 32, 18, 0 | False > False | 0 > 1 | IsPartTutorialShown_Engine | False > False
+17 Rocket | 18, 19 | ,  | 18, 0, 19, 0 | False > True | 0 > 2 | IsPartTutorialShown_Rocket | False > False
+18 MetalFrame | 19, 20 | ,  | 19, 19, 20, 20 | False > False | 0 > 0 | IsPartTutorialShown_MetalFrame | False > True
+19 SmallWheel | 20, 21 | ,  | 20, 0, 21, 0 | False > True | 0 > 1 | IsPartTutorialShown_SmallWheel | False > False
+20 MetalWing | 21, 22 | set, set | 21, 40, 22, 41 | False > False | 0 > 2 | IsPartTutorialShown_MetalWing | False > False
+21 MetalTail | 22, 23 | ,  | 22, 0, 23, 23 | False > True | 0 > 0 | IsPartTutorialShown_MetalTail | False > True
+22 Rotor | 23, 24 | ,  | 23, 23, 24, 0 | False > False | 0 > 1 | IsPartTutorialShown_Rotor | False > False
+23 MotorWheel | 24, 25 | ,  | 24, 0, 25, 0 | False > True | 0 > 2 | IsPartTutorialShown_MotorWheel | False > False
+24 TNT | 25, 26 | set,  | 25, 48, 26, 26 | False > False | 0 > 0 | IsPartTutorialShown_TNT | False > True
+25 EngineSmall | 26, 27 | , set | 26, 0, 27, 51 | False > True | 0 > 1 | IsPartTutorialShown_EngineSmall | False > False
+26 EngineBig | 27, 28 | ,  | 27, 27, 28, 0 | False > False | 0 > 2 | IsPartTutorialShown_EngineBig | False > False
+27 NormalWheel | 28, 29 | ,  | 28, 0, 29, 29 | False > True | 0 > 0 | IsPartTutorialShown_NormalWheel | False > True
+28 Spring | 29, 30 | set,  | 29, 56, 30, 0 | False > False | 0 > 1 | IsPartTutorialShown_Spring | False > False
+29 Umbrella | 30, 31 | ,  | 30, 0, 31, 0 | False > True | 0 > 2 | IsPartTutorialShown_Umbrella | False > False
+30 Rope | 31, 32 | , set | 31, 31, 32, 61 | False > False | 0 > 0 | IsPartTutorialShown_Rope | False > True
+31 CokeBottle | 32, 33 | ,  | 32, 0, 33, 0 | False > True | 0 > 1 | IsPartTutorialShown_CokeBottle | False > False
+32 KingPig | 33, 34 | set,  | 33, 64, 34, 0 | False > False | 0 > 2 | IsPartTutorialShown_KingPig | False > False
+33 RedRocket | 34, 35 | ,  | 34, 0, 35, 35 | False > True | 0 > 0 | IsPartTutorialShown_RedRocket | False > True
+34 SodaBottle | 35, 36 | ,  | 35, 35, 36, 0 | False > False | 0 > 1 | IsPartTutorialShown_SodaBottle | False > False
+35 PoweredUmbrella | 36, 37 | , set | 36, 0, 37, 71 | False > True | 0 > 2 | IsPartTutorialShown_PoweredUmbrella | False > False
+36 Egg | 37, 38 | set,  | 37, 72, 38, 38 | False > False | 0 > 0 | IsPartTutorialShown_Egg | False > True
+37 JetEngine | 38, 39 | ,  | 38, 0, 39, 0 | False > True | 0 > 1 | IsPartTutorialShown_JetEngine | False > False
+38 ObsoleteWheel | 39, 40 | ,  | 39, 39, 40, 0 | False > False | 0 > 2 | IsPartTutorialShown_ObsoleteWheel | False > False
+39 SpringBoxingGlove | 40, 41 | ,  | 40, 0, 41, 41 | False > True | 0 > 0 | IsPartTutorialShown_SpringBoxingGlove | False > True
+40 StickyWheel | 41, 42 | set, set | 41, 80, 42, 81 | False > False | 0 > 1 | IsPartTutorialShown_StickyWheel | False > False
+41 GrapplingHook | 42, 43 | ,  | 42, 0, 43, 0 | False > True | 0 > 2 | IsPartTutorialShown_GrapplingHook | False > False
+42 Pumpkin | 43, 44 | ,  | 43, 43, 44, 44 | False > False | 0 > 0 | IsPartTutorialShown_Pumpkin | False > True
+43 Kicker | 44, 45 | ,  | 44, 0, 45, 0 | False > True | 0 > 1 | IsPartTutorialShown_Kicker | False > False
+44 Gearbox | 45, 46 | set,  | 45, 88, 46, 0 | False > False | 0 > 2 | IsPartTutorialShown_Gearbox | False > False
+45 GoldenPig | 46, 47 | , set | 46, 0, 47, 91 | False > True | 0 > 0 | IsPartTutorialShown_GoldenPig | False > True
+46 PointLight | 47, 48 | ,  | 47, 47, 48, 0 | False > False | 0 > 1 | IsPartTutorialShown_PointLight | False > False
+47 SpotLight | 48, 49 | ,  | 48, 0, 49, 0 | False > True | 0 > 2 | IsPartTutorialShown_SpotLight | False > False
+48 TimeBomb | 49, 50 | set,  | 49, 96, 50, 50 | False > False | 0 > 0 | IsPartTutorialShown_TimeBomb | False > True
+predefined rewards: given 17, left [WoodenFrame,CartWheel,StickyWheel,MotorWheel,EngineSmall,Engine,EngineBig,Balloon]
+== part keys of the enum overloads
+49 MAX | 49, 50 | 49, 49, 50, 50 | 0
+99 99 | 99, 100 | 99, 99, 100, 100 | 0
+== custom parts
+# value name onlyLocked | the skins of each tier, then of every tier
+0 Unknown any | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+0 Unknown locked | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+1 Balloon any | Regular: | Common:Part_Balloon_02_SET,Part_Balloon_03_SET | Rare:Part_Balloon_04_SET,Part_Balloon_06_SET | Epic:Part_Balloon_05_SET,Part_Balloon_07_SET,Part_Balloon_08_SET | Legendary: | all:Part_Balloon_02_SET,Part_Balloon_03_SET,Part_Balloon_04_SET,Part_Balloon_05_SET,Part_Balloon_06_SET,Part_Balloon_07_SET,Part_Balloon_08_SET
+1 Balloon locked | Regular: | Common:Part_Balloon_02_SET,Part_Balloon_03_SET | Rare:Part_Balloon_06_SET | Epic:Part_Balloon_05_SET,Part_Balloon_08_SET | Legendary: | all:Part_Balloon_02_SET,Part_Balloon_03_SET,Part_Balloon_05_SET,Part_Balloon_06_SET,Part_Balloon_08_SET
+2 Balloons2 any | Regular: | Common:Part_Balloons2_02_SET,Part_Balloons2_03_SET | Rare:Part_Balloons2_04_SET,Part_Balloons2_06_SET | Epic:Part_Balloons2_05_SET,Part_Balloons2_07_SET,Part_Balloons2_08_SET | Legendary: | all:Part_Balloons2_02_SET,Part_Balloons2_03_SET,Part_Balloons2_04_SET,Part_Balloons2_05_SET,Part_Balloons2_06_SET,Part_Balloons2_07_SET,Part_Balloons2_08_SET
+2 Balloons2 locked | Regular: | Common:Part_Balloons2_02_SET | Rare:Part_Balloons2_04_SET | Epic:Part_Balloons2_05_SET,Part_Balloons2_07_SET,Part_Balloons2_08_SET | Legendary: | all:Part_Balloons2_02_SET,Part_Balloons2_04_SET,Part_Balloons2_05_SET,Part_Balloons2_07_SET,Part_Balloons2_08_SET
+3 Balloons3 any | Regular: | Common:Part_Balloons3_02_SET,Part_Balloons3_03_SET | Rare:Part_Balloons3_04_SET,Part_Balloons3_06_SET | Epic:Part_Balloons3_05_SET,Part_Balloons3_07_SET,Part_Balloons3_08_SET | Legendary: | all:Part_Balloons3_02_SET,Part_Balloons3_03_SET,Part_Balloons3_04_SET,Part_Balloons3_05_SET,Part_Balloons3_06_SET,Part_Balloons3_07_SET,Part_Balloons3_08_SET
+3 Balloons3 locked | Regular: | Common:Part_Balloons3_02_SET,Part_Balloons3_03_SET | Rare:Part_Balloons3_06_SET | Epic:Part_Balloons3_05_SET,Part_Balloons3_08_SET | Legendary: | all:Part_Balloons3_02_SET,Part_Balloons3_03_SET,Part_Balloons3_05_SET,Part_Balloons3_06_SET,Part_Balloons3_08_SET
+4 Fan any | Regular: | Common:Part_Fan_02_SET | Rare:Part_Fan_03_SET,Part_Fan_05_SET | Epic:Part_Fan_04_SET | Legendary:Part_Fan_06_SET | all:Part_Fan_02_SET,Part_Fan_03_SET,Part_Fan_04_SET,Part_Fan_05_SET,Part_Fan_06_SET
+4 Fan locked | Regular: | Common: | Rare:Part_Fan_03_SET | Epic:Part_Fan_04_SET | Legendary:Part_Fan_06_SET | all:Part_Fan_03_SET,Part_Fan_04_SET,Part_Fan_06_SET
+5 WoodenFrame any | Regular: | Common:Part_WoodenFrame_02_SET,Part_WoodenFrame_03_SET,Part_WoodenFrame_10_SET | Rare:Part_WoodenFrame_04_SET,Part_WoodenFrame_07_SET,Part_WoodenFrame_08_SET | Epic:Part_WoodenFrame_05_SET,Part_WoodenFrame_06_SET,Part_WoodenFrame_09_SET | Legendary: | all:Part_WoodenFrame_02_SET,Part_WoodenFrame_03_SET,Part_WoodenFrame_04_SET,Part_WoodenFrame_05_SET,Part_WoodenFrame_06_SET,Part_WoodenFrame_07_SET,Part_WoodenFrame_08_SET,Part_WoodenFrame_09_SET,Part_WoodenFrame_10_SET
+5 WoodenFrame locked | Regular: | Common:Part_WoodenFrame_03_SET,Part_WoodenFrame_10_SET | Rare:Part_WoodenFrame_04_SET,Part_WoodenFrame_07_SET | Epic:Part_WoodenFrame_06_SET,Part_WoodenFrame_09_SET | Legendary: | all:Part_WoodenFrame_03_SET,Part_WoodenFrame_04_SET,Part_WoodenFrame_06_SET,Part_WoodenFrame_07_SET,Part_WoodenFrame_09_SET,Part_WoodenFrame_10_SET
+6 Bellows any | Regular: | Common:Part_Bellows_02_SET,Part_Bellows_03_SET | Rare:Part_Bellows_04_SET,Part_Bellows_08_SET | Epic:Part_Bellows_05_SET,Part_Bellows_06_SET | Legendary:Part_Bellows_07_SET | all:Part_Bellows_02_SET,Part_Bellows_03_SET,Part_Bellows_04_SET,Part_Bellows_05_SET,Part_Bellows_06_SET,Part_Bellows_07_SET,Part_Bellows_08_SET
+6 Bellows locked | Regular: | Common:Part_Bellows_02_SET | Rare:Part_Bellows_04_SET,Part_Bellows_08_SET | Epic:Part_Bellows_05_SET | Legendary:Part_Bellows_07_SET | all:Part_Bellows_02_SET,Part_Bellows_04_SET,Part_Bellows_05_SET,Part_Bellows_07_SET,Part_Bellows_08_SET
+7 CartWheel any | Regular: | Common:Part_CartWheel_02_SET,Part_CartWheel_03_SET,Part_CartWheel_04_SET | Rare:Part_CartWheel_05_SET,Part_CartWheel_08_SET,Part_CartWheel_09_SET,Part_CartWheel_11_SET | Epic:Part_CartWheel_06_SET,Part_CartWheel_07_SET,Part_CartWheel_10_SET | Legendary: | all:Part_CartWheel_02_SET,Part_CartWheel_03_SET,Part_CartWheel_04_SET,Part_CartWheel_05_SET,Part_CartWheel_06_SET,Part_CartWheel_07_SET,Part_CartWheel_08_SET,Part_CartWheel_09_SET,Part_CartWheel_10_SET,Part_CartWheel_11_SET
+7 CartWheel locked | Regular: | Common:Part_CartWheel_03_SET,Part_CartWheel_04_SET | Rare:Part_CartWheel_09_SET | Epic:Part_CartWheel_06_SET,Part_CartWheel_07_SET,Part_CartWheel_10_SET | Legendary: | all:Part_CartWheel_03_SET,Part_CartWheel_04_SET,Part_CartWheel_06_SET,Part_CartWheel_07_SET,Part_CartWheel_09_SET,Part_CartWheel_10_SET
+8 Basket any | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+8 Basket locked | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+9 Sandbag any | Regular: | Common:Part_Sandbag_02_SET | Rare:Part_Sandbag_03_SET,Part_Sandbag_06_SET | Epic:Part_Sandbag_04_SET,Part_Sandbag_05_SET | Legendary: | all:Part_Sandbag_02_SET,Part_Sandbag_03_SET,Part_Sandbag_04_SET,Part_Sandbag_05_SET,Part_Sandbag_06_SET
+9 Sandbag locked | Regular: | Common: | Rare:Part_Sandbag_03_SET,Part_Sandbag_06_SET | Epic:Part_Sandbag_04_SET | Legendary: | all:Part_Sandbag_03_SET,Part_Sandbag_04_SET,Part_Sandbag_06_SET
+10 Pig any | Regular: | Common:Part_Pig_02_SET,Part_Pig_03_SET,Part_Pig_04_SET,Part_Pig_11_SET 1,Part_Pig_12_SET 2,Part_Pig_19_SET | Rare:Part_Pig_05_SET,Part_Pig_06_SET,Part_Pig_07_SET,Part_Pig_13_SET 3,Part_Pig_16_SET,Part_Pig_14_SET 4 | Epic:Part_Pig_08_SET,Part_Pig_09_SET,Part_Pig_10_SET,Part_Pig_15_SET 5,Part_Pig_17_SET,Part_Pig_20_SET | Legendary:Part_Pig_18_SET | all:Part_Pig_02_SET,Part_Pig_03_SET,Part_Pig_04_SET,Part_Pig_05_SET,Part_Pig_06_SET,Part_Pig_07_SET,Part_Pig_08_SET,Part_Pig_09_SET,Part_Pig_10_SET,Part_Pig_11_SET 1,Part_Pig_13_SET 3,Part_Pig_15_SET 5,Part_Pig_12_SET 2,Part_Pig_16_SET,Part_Pig_17_SET,Part_Pig_18_SET,Part_Pig_19_SET,Part_Pig_14_SET 4,Part_Pig_20_SET
+10 Pig locked | Regular: | Common:Part_Pig_03_SET,Part_Pig_04_SET,Part_Pig_19_SET | Rare:Part_Pig_06_SET,Part_Pig_07_SET,Part_Pig_13_SET 3,Part_Pig_16_SET,Part_Pig_14_SET 4 | Epic:Part_Pig_09_SET,Part_Pig_10_SET,Part_Pig_15_SET 5,Part_Pig_17_SET | Legendary: | all:Part_Pig_03_SET,Part_Pig_04_SET,Part_Pig_06_SET,Part_Pig_07_SET,Part_Pig_09_SET,Part_Pig_10_SET,Part_Pig_13_SET 3,Part_Pig_15_SET 5,Part_Pig_16_SET,Part_Pig_17_SET,Part_Pig_19_SET,Part_Pig_14_SET 4
+11 Sandbag2 any | Regular: | Common:Part_Sandbags2_02_SET | Rare:Part_Sandbags2_03_SET | Epic:Part_Sandbags2_04_SET | Legendary: | all:Part_Sandbags2_02_SET,Part_Sandbags2_03_SET,Part_Sandbags2_04_SET
+11 Sandbag2 locked | Regular: | Common:Part_Sandbags2_02_SET | Rare: | Epic:Part_Sandbags2_04_SET | Legendary: | all:Part_Sandbags2_02_SET,Part_Sandbags2_04_SET
+12 Sandbag3 any | Regular: | Common:Part_Sandbags3_02_SET | Rare:Part_Sandbags3_03_SET | Epic:Part_Sandbags3_04_SET | Legendary: | all:Part_Sandbags3_02_SET,Part_Sandbags3_03_SET,Part_Sandbags3_04_SET
+12 Sandbag3 locked | Regular: | Common:Part_Sandbags3_02_SET | Rare: | Epic:Part_Sandbags3_04_SET | Legendary: | all:Part_Sandbags3_02_SET,Part_Sandbags3_04_SET
+13 Propeller any | Regular: | Common:Part_PlanePropeller_02_SET,Part_PlanePropeller_05_SET,Part_PlanePropeller_09_SET | Rare:Part_PlanePropeller_03_SET,Part_PlanePropeller_06_SET,Part_PlanePropeller_08_SET | Epic:Part_PlanePropeller_04_SET,Part_PlanePropeller_07_SET | Legendary:Part_PlanePropeller_10_SET | all:Part_PlanePropeller_02_SET,Part_PlanePropeller_03_SET,Part_PlanePropeller_04_SET,Part_PlanePropeller_05_SET,Part_PlanePropeller_06_SET,Part_PlanePropeller_07_SET,Part_PlanePropeller_08_SET,Part_PlanePropeller_09_SET,Part_PlanePropeller_10_SET
+13 Propeller locked | Regular: | Common:Part_PlanePropeller_02_SET,Part_PlanePropeller_05_SET | Rare:Part_PlanePropeller_08_SET | Epic:Part_PlanePropeller_04_SET,Part_PlanePropeller_07_SET | Legendary:Part_PlanePropeller_10_SET | all:Part_PlanePropeller_02_SET,Part_PlanePropeller_04_SET,Part_PlanePropeller_05_SET,Part_PlanePropeller_07_SET,Part_PlanePropeller_08_SET,Part_PlanePropeller_10_SET
+14 Wings any | Regular: | Common:Part_WoodenWings_02_SET | Rare:Part_WoodenWings_03_SET | Epic:Part_WoodenWings_04_SET,Part_WoodenWings_05_SET | Legendary: | all:Part_WoodenWings_02_SET,Part_WoodenWings_03_SET,Part_WoodenWings_04_SET,Part_WoodenWings_05_SET
+14 Wings locked | Regular: | Common:Part_WoodenWings_02_SET | Rare: | Epic:Part_WoodenWings_04_SET,Part_WoodenWings_05_SET | Legendary: | all:Part_WoodenWings_02_SET,Part_WoodenWings_04_SET,Part_WoodenWings_05_SET
+15 Tailplane any | Regular: | Common:Part_WoodenTail_02_SET | Rare:Part_WoodenTail_03_SET | Epic:Part_WoodenTail_04_SET | Legendary: | all:Part_WoodenTail_02_SET,Part_WoodenTail_03_SET,Part_WoodenTail_04_SET
+15 Tailplane locked | Regular: | Common: | Rare:Part_WoodenTail_03_SET | Epic:Part_WoodenTail_04_SET | Legendary: | all:Part_WoodenTail_03_SET,Part_WoodenTail_04_SET
+16 Engine any | Regular: | Common:Part_Engine_02_SET,Part_Engine_07_SET | Rare:Part_Engine_03_SET,Part_Engine_05_SET | Epic:Part_Engine_04_SET,Part_Engine_06_SET | Legendary: | all:Part_Engine_02_SET,Part_Engine_03_SET,Part_Engine_04_SET,Part_Engine_05_SET,Part_Engine_06_SET,Part_Engine_07_SET
+16 Engine locked | Regular: | Common:Part_Engine_07_SET | Rare:Part_Engine_03_SET | Epic:Part_Engine_04_SET,Part_Engine_06_SET | Legendary: | all:Part_Engine_03_SET,Part_Engine_04_SET,Part_Engine_06_SET,Part_Engine_07_SET
+17 Rocket any | Regular: | Common:Part_Rocket_02_SET | Rare:Part_Rocket_03_SET | Epic:Part_Rocket_04_SET | Legendary: | all:Part_Rocket_02_SET,Part_Rocket_03_SET,Part_Rocket_04_SET
+17 Rocket locked | Regular: | Common: | Rare:Part_Rocket_03_SET | Epic:Part_Rocket_04_SET | Legendary: | all:Part_Rocket_03_SET,Part_Rocket_04_SET
+18 MetalFrame any | Regular: | Common:Part_MetalFrame_02_SET,Part_MetalFrame_06_SET,Part_MetalFrame_08_SET | Rare:Part_MetalFrame_03_SET,Part_MetalFrame_04_SET,Part_MetalFrame_09_SET,Part_MetalFrame_11_SET | Epic:Part_MetalFrame_05_SET,Part_MetalFrame_07_SET,Part_MetalFrame_10_SET | Legendary:Part_MetalFrame_12_SET | all:Part_MetalFrame_02_SET,Part_MetalFrame_03_SET,Part_MetalFrame_04_SET,Part_MetalFrame_05_SET,Part_MetalFrame_06_SET,Part_MetalFrame_07_SET,Part_MetalFrame_08_SET,Part_MetalFrame_09_SET,Part_MetalFrame_10_SET,Part_MetalFrame_11_SET,Part_MetalFrame_12_SET
+18 MetalFrame locked | Regular: | Common:Part_MetalFrame_06_SET | Rare:Part_MetalFrame_03_SET,Part_MetalFrame_04_SET,Part_MetalFrame_09_SET | Epic:Part_MetalFrame_07_SET,Part_MetalFrame_10_SET | Legendary:Part_MetalFrame_12_SET | all:Part_MetalFrame_03_SET,Part_MetalFrame_04_SET,Part_MetalFrame_06_SET,Part_MetalFrame_07_SET,Part_MetalFrame_09_SET,Part_MetalFrame_10_SET,Part_MetalFrame_12_SET
+19 SmallWheel any | Regular: | Common:Part_SmallWheel_02_SET,Part_SmallWheel_03_SET | Rare:Part_SmallWheel_04_SET,Part_SmallWheel_06_SET | Epic:Part_SmallWheel_05_SET,Part_SmallWheel_07_SET | Legendary:Part_SmallWheel_08_SET | all:Part_SmallWheel_02_SET,Part_SmallWheel_03_SET,Part_SmallWheel_04_SET,Part_SmallWheel_05_SET,Part_SmallWheel_06_SET,Part_SmallWheel_07_SET,Part_SmallWheel_08_SET
+19 SmallWheel locked | Regular: | Common:Part_SmallWheel_02_SET | Rare:Part_SmallWheel_04_SET | Epic:Part_SmallWheel_05_SET,Part_SmallWheel_07_SET | Legendary:Part_SmallWheel_08_SET | all:Part_SmallWheel_02_SET,Part_SmallWheel_04_SET,Part_SmallWheel_05_SET,Part_SmallWheel_07_SET,Part_SmallWheel_08_SET
+20 MetalWing any | Regular: | Common:Part_MetalWings_02_SET | Rare:Part_MetalWings_03_SET | Epic:Part_MetalWings_04_SET | Legendary: | all:Part_MetalWings_02_SET,Part_MetalWings_03_SET,Part_MetalWings_04_SET
+20 MetalWing locked | Regular: | Common: | Rare:Part_MetalWings_03_SET | Epic:Part_MetalWings_04_SET | Legendary: | all:Part_MetalWings_03_SET,Part_MetalWings_04_SET
+21 MetalTail any | Regular: | Common:Part_MetalTail_02_SET | Rare:Part_MetalTail_03_SET | Epic:Part_MetalTail_04_SET | Legendary: | all:Part_MetalTail_02_SET,Part_MetalTail_03_SET,Part_MetalTail_04_SET
+21 MetalTail locked | Regular: | Common: | Rare:Part_MetalTail_03_SET | Epic:Part_MetalTail_04_SET | Legendary: | all:Part_MetalTail_03_SET,Part_MetalTail_04_SET
+22 Rotor any | Regular: | Common:Part_Rotor_02_SET,Part_Rotor_05_SET,Part_Rotor_10_SET | Rare:Part_Rotor_03_SET,Part_Rotor_06_SET,Part_Rotor_08_SET | Epic:Part_Rotor_04_SET,Part_Rotor_07_SET | Legendary:Part_Rotor_09_SET | all:Part_Rotor_02_SET,Part_Rotor_03_SET,Part_Rotor_04_SET,Part_Rotor_05_SET,Part_Rotor_06_SET,Part_Rotor_07_SET,Part_Rotor_08_SET,Part_Rotor_09_SET,Part_Rotor_10_SET
+22 Rotor locked | Regular: | Common:Part_Rotor_10_SET | Rare:Part_Rotor_03_SET,Part_Rotor_06_SET | Epic:Part_Rotor_04_SET,Part_Rotor_07_SET | Legendary:Part_Rotor_09_SET | all:Part_Rotor_03_SET,Part_Rotor_04_SET,Part_Rotor_06_SET,Part_Rotor_07_SET,Part_Rotor_09_SET,Part_Rotor_10_SET
+23 MotorWheel any | Regular: | Common:Part_MotorWheel_02_SET,Part_MotorWheel_06_SET | Rare:Part_MotorWheel_03_SET,Part_MotorWheel_04_SET | Epic:Part_MotorWheel_05_SET,Part_MotorWheel_07_SET | Legendary: | all:Part_MotorWheel_02_SET,Part_MotorWheel_03_SET,Part_MotorWheel_04_SET,Part_MotorWheel_05_SET,Part_MotorWheel_06_SET,Part_MotorWheel_07_SET
+23 MotorWheel locked | Regular: | Common:Part_MotorWheel_06_SET | Rare:Part_MotorWheel_03_SET,Part_MotorWheel_04_SET | Epic:Part_MotorWheel_07_SET | Legendary: | all:Part_MotorWheel_03_SET,Part_MotorWheel_04_SET,Part_MotorWheel_06_SET,Part_MotorWheel_07_SET
+24 TNT any | Regular: | Common:Part_TNT_02_SET | Rare:Part_TNT_03_SET | Epic:Part_TNT_04_SET,Part_TNT_05_SET | Legendary:Part_TNT_06_SET | all:Part_TNT_02_SET,Part_TNT_03_SET,Part_TNT_04_SET,Part_TNT_05_SET,Part_TNT_06_SET
+24 TNT locked | Regular: | Common: | Rare:Part_TNT_03_SET | Epic:Part_TNT_04_SET | Legendary:Part_TNT_06_SET | all:Part_TNT_03_SET,Part_TNT_04_SET,Part_TNT_06_SET
+25 EngineSmall any | Regular: | Common:Part_EngineSmall_02_SET,Part_EngineSmall_07_SET,Part_EngineSmall_10_SET | Rare:Part_EngineSmall_03_SET,Part_EngineSmall_06_SET,Part_EngineSmall_08_SET | Epic:Part_EngineSmall_04_SET,Part_EngineSmall_09_SET | Legendary:Part_EngineSmall_05_SET | all:Part_EngineSmall_02_SET,Part_EngineSmall_03_SET,Part_EngineSmall_04_SET,Part_EngineSmall_05_SET,Part_EngineSmall_06_SET,Part_EngineSmall_07_SET,Part_EngineSmall_08_SET,Part_EngineSmall_09_SET,Part_EngineSmall_10_SET
+25 EngineSmall locked | Regular: | Common:Part_EngineSmall_02_SET,Part_EngineSmall_07_SET,Part_EngineSmall_10_SET | Rare:Part_EngineSmall_08_SET | Epic:Part_EngineSmall_04_SET | Legendary:Part_EngineSmall_05_SET | all:Part_EngineSmall_02_SET,Part_EngineSmall_04_SET,Part_EngineSmall_05_SET,Part_EngineSmall_07_SET,Part_EngineSmall_08_SET,Part_EngineSmall_10_SET
+26 EngineBig any | Regular: | Common:Part_EngineBig_02_SET,Part_EngineBig_07_SET | Rare:Part_EngineBig_03_SET,Part_EngineBig_05_SET | Epic:Part_EngineBig_04_SET,Part_EngineBig_06_SET | Legendary: | all:Part_EngineBig_02_SET,Part_EngineBig_03_SET,Part_EngineBig_04_SET,Part_EngineBig_05_SET,Part_EngineBig_06_SET,Part_EngineBig_07_SET
+26 EngineBig locked | Regular: | Common:Part_EngineBig_02_SET,Part_EngineBig_07_SET | Rare:Part_EngineBig_05_SET | Epic:Part_EngineBig_04_SET | Legendary: | all:Part_EngineBig_02_SET,Part_EngineBig_04_SET,Part_EngineBig_05_SET,Part_EngineBig_07_SET
+27 NormalWheel any | Regular: | Common:Part_NormalWheel_02_SET,Part_NormalWheel_06_SET | Rare:Part_NormalWheel_03_SET,Part_NormalWheel_04_SET | Epic:Part_NormalWheel_05_SET,Part_NormalWheel_07_SET | Legendary: | all:Part_NormalWheel_02_SET,Part_NormalWheel_03_SET,Part_NormalWheel_04_SET,Part_NormalWheel_05_SET,Part_NormalWheel_06_SET,Part_NormalWheel_07_SET
+27 NormalWheel locked | Regular: | Common:Part_NormalWheel_02_SET | Rare:Part_NormalWheel_04_SET | Epic:Part_NormalWheel_05_SET,Part_NormalWheel_07_SET | Legendary: | all:Part_NormalWheel_02_SET,Part_NormalWheel_04_SET,Part_NormalWheel_05_SET,Part_NormalWheel_07_SET
+28 Spring any | Regular: | Common:Part_Spring_02_SET | Rare:Part_Spring_03_SET | Epic:Part_Spring_04_SET | Legendary: | all:Part_Spring_02_SET,Part_Spring_03_SET,Part_Spring_04_SET
+28 Spring locked | Regular: | Common:Part_Spring_02_SET | Rare: | Epic:Part_Spring_04_SET | Legendary: | all:Part_Spring_02_SET,Part_Spring_04_SET
+29 Umbrella any | Regular: | Common:Part_Umbrella_02_SET,Part_Umbrella_07_SET | Rare:Part_Umbrella_03_SET,Part_Umbrella_05_SET | Epic:Part_Umbrella_04_SET,Part_Umbrella_06_SET | Legendary: | all:Part_Umbrella_02_SET,Part_Umbrella_03_SET,Part_Umbrella_04_SET,Part_Umbrella_05_SET,Part_Umbrella_06_SET,Part_Umbrella_07_SET
+29 Umbrella locked | Regular: | Common:Part_Umbrella_02_SET,Part_Umbrella_07_SET | Rare:Part_Umbrella_05_SET | Epic:Part_Umbrella_04_SET | Legendary: | all:Part_Umbrella_02_SET,Part_Umbrella_04_SET,Part_Umbrella_05_SET,Part_Umbrella_07_SET
+30 Rope any | Regular: | Common:Part_Rope_02_SET | Rare:Part_Rope_03_SET | Epic:Part_Rope_04_SET | Legendary: | all:Part_Rope_02_SET,Part_Rope_03_SET,Part_Rope_04_SET
+30 Rope locked | Regular: | Common:Part_Rope_02_SET | Rare: | Epic:Part_Rope_04_SET | Legendary: | all:Part_Rope_02_SET,Part_Rope_04_SET
+31 CokeBottle any | Regular: | Common:Part_CokeBottle_02_SET | Rare:Part_CokeBottle_03_SET | Epic:Part_CokeBottle_04_SET | Legendary:Part_CokeBottle_05_SET | all:Part_CokeBottle_02_SET,Part_CokeBottle_03_SET,Part_CokeBottle_04_SET,Part_CokeBottle_05_SET
+31 CokeBottle locked | Regular: | Common:Part_CokeBottle_02_SET | Rare: | Epic:Part_CokeBottle_04_SET | Legendary:Part_CokeBottle_05_SET | all:Part_CokeBottle_02_SET,Part_CokeBottle_04_SET,Part_CokeBottle_05_SET
+32 KingPig any | Regular: | Common:Part_KingPig_02_SET,Part_KingPig_07_SET | Rare:Part_KingPig_03_SET,Part_KingPig_05_SET | Epic:Part_KingPig_04_SET,Part_KingPig_06_SET | Legendary: | all:Part_KingPig_02_SET,Part_KingPig_03_SET,Part_KingPig_04_SET,Part_KingPig_05_SET,Part_KingPig_06_SET,Part_KingPig_07_SET
+32 KingPig locked | Regular: | Common:Part_KingPig_07_SET | Rare:Part_KingPig_03_SET | Epic:Part_KingPig_04_SET,Part_KingPig_06_SET | Legendary: | all:Part_KingPig_03_SET,Part_KingPig_04_SET,Part_KingPig_06_SET,Part_KingPig_07_SET
+33 RedRocket any | Regular: | Common:Part_RedRocket_02_SET | Rare:Part_RedRocket_03_SET | Epic:Part_RedRocket_04_SET | Legendary: | all:Part_RedRocket_02_SET,Part_RedRocket_03_SET,Part_RedRocket_04_SET
+33 RedRocket locked | Regular: | Common: | Rare:Part_RedRocket_03_SET | Epic:Part_RedRocket_04_SET | Legendary: | all:Part_RedRocket_03_SET,Part_RedRocket_04_SET
+34 SodaBottle any | Regular: | Common:Part_SodaBottle_02_SET | Rare:Part_SodaBottle_03_SET | Epic:Part_SodaBottle_04_SET | Legendary:Part_SodaBottle_05_SET | all:Part_SodaBottle_02_SET,Part_SodaBottle_03_SET,Part_SodaBottle_04_SET,Part_SodaBottle_05_SET
+34 SodaBottle locked | Regular: | Common: | Rare:Part_SodaBottle_03_SET | Epic:Part_SodaBottle_04_SET | Legendary: | all:Part_SodaBottle_03_SET,Part_SodaBottle_04_SET
+35 PoweredUmbrella any | Regular: | Common:Part_PoweredUmbrella_02_SET | Rare:Part_PoweredUmbrella_03_SET | Epic:Part_PoweredUmbrella_04_SET | Legendary: | all:Part_PoweredUmbrella_02_SET,Part_PoweredUmbrella_03_SET,Part_PoweredUmbrella_04_SET
+35 PoweredUmbrella locked | Regular: | Common:Part_PoweredUmbrella_02_SET | Rare:Part_PoweredUmbrella_03_SET | Epic: | Legendary: | all:Part_PoweredUmbrella_02_SET,Part_PoweredUmbrella_03_SET
+36 Egg any | Regular: | Common:Part_Egg_02_SET | Rare:Part_Egg_03_SET | Epic:Part_Egg_04_SET,Part_Egg_05_SET | Legendary:Part_Egg_06_SET | all:Part_Egg_02_SET,Part_Egg_03_SET,Part_Egg_04_SET,Part_Egg_05_SET,Part_Egg_06_SET
+36 Egg locked | Regular: | Common:Part_Egg_02_SET | Rare:Part_Egg_03_SET | Epic:Part_Egg_05_SET | Legendary:Part_Egg_06_SET | all:Part_Egg_02_SET,Part_Egg_03_SET,Part_Egg_05_SET,Part_Egg_06_SET
+37 JetEngine any | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+37 JetEngine locked | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+38 ObsoleteWheel any | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+38 ObsoleteWheel locked | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+39 SpringBoxingGlove any | Regular: | Common:Part_SpringBoxingGlove_02_SET | Rare:Part_SpringBoxingGlove_03_SET | Epic:Part_SpringBoxingGlove_04_SET | Legendary:Part_SpringBoxingGlove_05_SET | all:Part_SpringBoxingGlove_02_SET,Part_SpringBoxingGlove_03_SET,Part_SpringBoxingGlove_04_SET,Part_SpringBoxingGlove_05_SET
+39 SpringBoxingGlove locked | Regular: | Common: | Rare:Part_SpringBoxingGlove_03_SET | Epic:Part_SpringBoxingGlove_04_SET | Legendary: | all:Part_SpringBoxingGlove_03_SET,Part_SpringBoxingGlove_04_SET
+40 StickyWheel any | Regular: | Common:Part_StickyWheel_02_SET | Rare:Part_StickyWheel_03_SET | Epic:Part_StickyWheel_04_SET | Legendary: | all:Part_StickyWheel_02_SET,Part_StickyWheel_03_SET,Part_StickyWheel_04_SET
+40 StickyWheel locked | Regular: | Common:Part_StickyWheel_02_SET | Rare:Part_StickyWheel_03_SET | Epic: | Legendary: | all:Part_StickyWheel_02_SET,Part_StickyWheel_03_SET
+41 GrapplingHook any | Regular: | Common:Part_GrapplingHook_02_SET | Rare:Part_GrapplingHook_03_SET,Part_GrapplingHook_04_SET | Epic:Part_GrapplingHook_05_SET | Legendary:Part_GrapplingHook_06_SET | all:Part_GrapplingHook_02_SET,Part_GrapplingHook_03_SET,Part_GrapplingHook_04_SET,Part_GrapplingHook_05_SET,Part_GrapplingHook_06_SET
+41 GrapplingHook locked | Regular: | Common:Part_GrapplingHook_02_SET | Rare:Part_GrapplingHook_03_SET | Epic:Part_GrapplingHook_05_SET | Legendary:Part_GrapplingHook_06_SET | all:Part_GrapplingHook_02_SET,Part_GrapplingHook_03_SET,Part_GrapplingHook_05_SET,Part_GrapplingHook_06_SET
+42 Pumpkin any | Regular: | Common:Part_Pumpkin_02_SET | Rare: | Epic: | Legendary: | all:Part_Pumpkin_02_SET
+42 Pumpkin locked | Regular: | Common:Part_Pumpkin_02_SET | Rare: | Epic: | Legendary: | all:Part_Pumpkin_02_SET
+43 Kicker any | Regular: | Common:Part_Kicker_2 | Rare:Part_Kicker_3,Part_Kicker_5 | Epic:Part_Kicker_4 | Legendary: | all:Part_Kicker_2,Part_Kicker_3,Part_Kicker_4,Part_Kicker_5
+43 Kicker locked | Regular: | Common: | Rare:Part_Kicker_3 | Epic:Part_Kicker_4 | Legendary: | all:Part_Kicker_3,Part_Kicker_4
+44 Gearbox any | Regular: | Common:Part_Gearbox_02_SET,Part_Gearbox_03_SET | Rare:Part_Gearbox_04_SET,Part_Gearbox_06_SET | Epic:Part_Gearbox_05_SET | Legendary: | all:Part_Gearbox_02_SET,Part_Gearbox_03_SET,Part_Gearbox_04_SET,Part_Gearbox_05_SET,Part_Gearbox_06_SET
+44 Gearbox locked | Regular: | Common:Part_Gearbox_02_SET,Part_Gearbox_03_SET | Rare:Part_Gearbox_06_SET | Epic:Part_Gearbox_05_SET | Legendary: | all:Part_Gearbox_02_SET,Part_Gearbox_03_SET,Part_Gearbox_05_SET,Part_Gearbox_06_SET
+45 GoldenPig any | Regular: | Common:Part_GoldenPig_02_SET | Rare:Part_GoldenPig_03_SET | Epic:Part_GoldenPig_04_SET | Legendary: | all:Part_GoldenPig_02_SET,Part_GoldenPig_03_SET,Part_GoldenPig_04_SET
+45 GoldenPig locked | Regular: | Common: | Rare:Part_GoldenPig_03_SET | Epic:Part_GoldenPig_04_SET | Legendary: | all:Part_GoldenPig_03_SET,Part_GoldenPig_04_SET
+46 PointLight any | Regular: | Common:Part_PointLight_02_SET | Rare:Part_PointLight_03_SET | Epic:Part_PointLight_04_SET | Legendary:Part_PointLight_05_SET | all:Part_PointLight_02_SET,Part_PointLight_03_SET,Part_PointLight_04_SET,Part_PointLight_05_SET
+46 PointLight locked | Regular: | Common: | Rare:Part_PointLight_03_SET | Epic:Part_PointLight_04_SET | Legendary: | all:Part_PointLight_03_SET,Part_PointLight_04_SET
+47 SpotLight any | Regular: | Common:Part_SpotLight_02_SET | Rare:Part_SpotLight_03_SET | Epic:Part_SpotLight_04_SET | Legendary: | all:Part_SpotLight_02_SET,Part_SpotLight_03_SET,Part_SpotLight_04_SET
+47 SpotLight locked | Regular: | Common:Part_SpotLight_02_SET | Rare:Part_SpotLight_03_SET | Epic: | Legendary: | all:Part_SpotLight_02_SET,Part_SpotLight_03_SET
+48 TimeBomb any | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+48 TimeBomb locked | Regular: | Common: | Rare: | Epic: | Legendary: | all:
+== predefined reward configurations
+shipped -> initialized True, first Pig, amount 10, rewards [WoodenFrame,CartWheel,StickyWheel,MotorWheel,EngineSmall,Engine,EngineBig,Balloon]
+numbers and spaces -> initialized True, first Pig, amount 4, rewards [WoodenFrame]
+a list of names -> initialized True, first PointLight, amount 2, rewards [WoodenFrame]
+given rewards -> initialized True, first Unknown, amount 5, rewards [Balloon,Engine]
+lower case -> initialized False, first Unknown, amount 0, rewards []
+unknown name -> initialized False, first Pig, amount 3, rewards [Balloon]
+missing reward -> initialized False, first Pig, amount 3, rewards [Balloon]
+no first reward -> initialized True, first Unknown, amount 2, rewards [Balloon,Engine]
+bad amount -> initialized True, first Pig, amount 0, rewards []
+no amount -> initialized True, first Pig, amount 0, rewards []
+== Progress.dat 745416103271d3b37ce61c7988c8294ff2de178a53bf7c5a73ba6feec5d041f1
+<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Int32 key="part_unlocked_Unknown" value="0" />
+  <Int32 key="part_Unknown" value="1" />
+  <Int32 key="Level_22_part_unlocked_Unknown" value="1" />
+  <Int32 key="Level_22_part_Unknown" value="2" />
+  <Boolean key="race_level_part_unlocked_R-1_Unknown" value="False" />
+  <Int32 key="Pre_RewardsGiven" value="17" />
+  <Boolean key="Pre_RewardGiven_Unknown" value="True" />
+  <Int32 key="part_Balloon" value="2" />
+  <Int32 key="Level_22_part_Balloon" value="3" />
+  <Boolean key="race_level_part_unlocked_R-1_Balloon" value="True" />
+  <Boolean key="Pre_RewardGiven_Balloon" value="False" />
+  <Int32 key="part_unlocked_Balloons2" value="3" />
+  <Int32 key="part_Balloons2" value="3" />
+  <Int32 key="Level_22_part_Balloons2" value="4" />
+  <Boolean key="race_level_part_unlocked_R-1_Balloons2" value="False" />
+  <Boolean key="Pre_RewardGiven_Balloons2" value="False" />
+  <Int32 key="part_Balloons3" value="4" />
+  <Int32 key="Level_22_part_unlocked_Balloons3" value="5" />
+  <Int32 key="Level_22_part_Balloons3" value="5" />
+  <Boolean key="race_level_part_unlocked_R-1_Balloons3" value="True" />
+  <Boolean key="Pre_RewardGiven_Balloons3" value="True" />
+  <Int32 key="part_unlocked_Fan" value="8" />
+  <Int32 key="part_Fan" value="5" />
+  <Int32 key="Level_22_part_Fan" value="6" />
+  <Boolean key="race_level_part_unlocked_R-1_Fan" value="False" />
+  <Boolean key="Pre_RewardGiven_Fan" value="False" />
+  <Int32 key="part_WoodenFrame" value="6" />
+  <Int32 key="Level_22_part_WoodenFrame" value="7" />
+  <Int32 key="Level_22_part_unlocked_WoodenFrame" value="11" />
+  <Boolean key="race_level_part_unlocked_R-1_WoodenFrame" value="True" />
+  <Boolean key="Pre_RewardGiven_WoodenFrame" value="False" />
+  <Int32 key="part_unlocked_Bellows" value="7" />
+  <Int32 key="part_Bellows" value="7" />
+  <Int32 key="Level_22_part_unlocked_Bellows" value="8" />
+  <Int32 key="Level_22_part_Bellows" value="8" />
+  <Boolean key="race_level_part_unlocked_R-1_Bellows" value="False" />
+  <Boolean key="Pre_RewardGiven_Bellows" value="True" />
+  <Int32 key="part_CartWheel" value="8" />
+  <Int32 key="Level_22_part_CartWheel" value="9" />
+  <Boolean key="race_level_part_unlocked_R-1_CartWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_CartWheel" value="False" />
+  <Int32 key="part_unlocked_Basket" value="16" />
+  <Int32 key="part_Basket" value="9" />
+  <Int32 key="Level_22_part_Basket" value="10" />
+  <Boolean key="race_level_part_unlocked_R-1_Basket" value="False" />
+  <Boolean key="Pre_RewardGiven_Basket" value="False" />
+  <Int32 key="part_Sandbag" value="10" />
+  <Int32 key="Level_22_part_unlocked_Sandbag" value="11" />
+  <Int32 key="Level_22_part_Sandbag" value="11" />
+  <Boolean key="race_level_part_unlocked_R-1_Sandbag" value="True" />
+  <Boolean key="Pre_RewardGiven_Sandbag" value="True" />
+  <Int32 key="part_unlocked_Pig" value="11" />
+  <Int32 key="part_Pig" value="11" />
+  <Int32 key="Level_22_part_Pig" value="12" />
+  <Int32 key="Level_22_part_unlocked_Pig" value="21" />
+  <Boolean key="race_level_part_unlocked_R-1_Pig" value="False" />
+  <Boolean key="Pre_RewardGiven_Pig" value="False" />
+  <Int32 key="part_Sandbag2" value="12" />
+  <Int32 key="Level_22_part_Sandbag2" value="13" />
+  <Boolean key="race_level_part_unlocked_R-1_Sandbag2" value="True" />
+  <Boolean key="Pre_RewardGiven_Sandbag2" value="False" />
+  <Int32 key="part_unlocked_Sandbag3" value="24" />
+  <Int32 key="part_Sandbag3" value="13" />
+  <Int32 key="Level_22_part_unlocked_Sandbag3" value="14" />
+  <Int32 key="Level_22_part_Sandbag3" value="14" />
+  <Boolean key="race_level_part_unlocked_R-1_Sandbag3" value="False" />
+  <Boolean key="Pre_RewardGiven_Sandbag3" value="True" />
+  <Int32 key="part_Propeller" value="14" />
+  <Int32 key="Level_22_part_Propeller" value="15" />
+  <Boolean key="race_level_part_unlocked_R-1_Propeller" value="True" />
+  <Boolean key="Pre_RewardGiven_Propeller" value="False" />
+  <Int32 key="part_unlocked_Wings" value="15" />
+  <Int32 key="part_Wings" value="15" />
+  <Int32 key="Level_22_part_Wings" value="16" />
+  <Boolean key="race_level_part_unlocked_R-1_Wings" value="False" />
+  <Boolean key="Pre_RewardGiven_Wings" value="False" />
+  <Int32 key="part_Tailplane" value="16" />
+  <Int32 key="Level_22_part_unlocked_Tailplane" value="31" />
+  <Int32 key="Level_22_part_Tailplane" value="17" />
+  <Boolean key="race_level_part_unlocked_R-1_Tailplane" value="True" />
+  <Boolean key="Pre_RewardGiven_Tailplane" value="True" />
+  <Int32 key="part_unlocked_Engine" value="32" />
+  <Int32 key="part_Engine" value="17" />
+  <Int32 key="Level_22_part_Engine" value="18" />
+  <Boolean key="race_level_part_unlocked_R-1_Engine" value="False" />
+  <Boolean key="Pre_RewardGiven_Engine" value="False" />
+  <Int32 key="part_Rocket" value="18" />
+  <Int32 key="Level_22_part_Rocket" value="19" />
+  <Boolean key="race_level_part_unlocked_R-1_Rocket" value="True" />
+  <Boolean key="Pre_RewardGiven_Rocket" value="False" />
+  <Int32 key="part_unlocked_MetalFrame" value="19" />
+  <Int32 key="part_MetalFrame" value="19" />
+  <Int32 key="Level_22_part_unlocked_MetalFrame" value="20" />
+  <Int32 key="Level_22_part_MetalFrame" value="20" />
+  <Boolean key="race_level_part_unlocked_R-1_MetalFrame" value="False" />
+  <Boolean key="Pre_RewardGiven_MetalFrame" value="True" />
+  <Int32 key="part_SmallWheel" value="20" />
+  <Int32 key="Level_22_part_SmallWheel" value="21" />
+  <Boolean key="race_level_part_unlocked_R-1_SmallWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_SmallWheel" value="False" />
+  <Int32 key="part_unlocked_MetalWing" value="40" />
+  <Int32 key="part_MetalWing" value="21" />
+  <Int32 key="Level_22_part_MetalWing" value="22" />
+  <Int32 key="Level_22_part_unlocked_MetalWing" value="41" />
+  <Boolean key="race_level_part_unlocked_R-1_MetalWing" value="False" />
+  <Boolean key="Pre_RewardGiven_MetalWing" value="False" />
+  <Int32 key="part_MetalTail" value="22" />
+  <Int32 key="Level_22_part_unlocked_MetalTail" value="23" />
+  <Int32 key="Level_22_part_MetalTail" value="23" />
+  <Boolean key="race_level_part_unlocked_R-1_MetalTail" value="True" />
+  <Boolean key="Pre_RewardGiven_MetalTail" value="True" />
+  <Int32 key="part_unlocked_Rotor" value="23" />
+  <Int32 key="part_Rotor" value="23" />
+  <Int32 key="Level_22_part_Rotor" value="24" />
+  <Boolean key="race_level_part_unlocked_R-1_Rotor" value="False" />
+  <Boolean key="Pre_RewardGiven_Rotor" value="False" />
+  <Int32 key="part_MotorWheel" value="24" />
+  <Int32 key="Level_22_part_MotorWheel" value="25" />
+  <Boolean key="race_level_part_unlocked_R-1_MotorWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_MotorWheel" value="False" />
+  <Int32 key="part_unlocked_TNT" value="48" />
+  <Int32 key="part_TNT" value="25" />
+  <Int32 key="Level_22_part_unlocked_TNT" value="26" />
+  <Int32 key="Level_22_part_TNT" value="26" />
+  <Boolean key="race_level_part_unlocked_R-1_TNT" value="False" />
+  <Boolean key="Pre_RewardGiven_TNT" value="True" />
+  <Int32 key="part_EngineSmall" value="26" />
+  <Int32 key="Level_22_part_EngineSmall" value="27" />
+  <Int32 key="Level_22_part_unlocked_EngineSmall" value="51" />
+  <Boolean key="race_level_part_unlocked_R-1_EngineSmall" value="True" />
+  <Boolean key="Pre_RewardGiven_EngineSmall" value="False" />
+  <Int32 key="part_unlocked_EngineBig" value="27" />
+  <Int32 key="part_EngineBig" value="27" />
+  <Int32 key="Level_22_part_EngineBig" value="28" />
+  <Boolean key="race_level_part_unlocked_R-1_EngineBig" value="False" />
+  <Boolean key="Pre_RewardGiven_EngineBig" value="False" />
+  <Int32 key="part_NormalWheel" value="28" />
+  <Int32 key="Level_22_part_unlocked_NormalWheel" value="29" />
+  <Int32 key="Level_22_part_NormalWheel" value="29" />
+  <Boolean key="race_level_part_unlocked_R-1_NormalWheel" value="True" />
+  <Boolean key="Pre_RewardGiven_NormalWheel" value="True" />
+  <Int32 key="part_unlocked_Spring" value="56" />
+  <Int32 key="part_Spring" value="29" />
+  <Int32 key="Level_22_part_Spring" value="30" />
+  <Boolean key="race_level_part_unlocked_R-1_Spring" value="False" />
+  <Boolean key="Pre_RewardGiven_Spring" value="False" />
+  <Int32 key="part_Umbrella" value="30" />
+  <Int32 key="Level_22_part_Umbrella" value="31" />
+  <Boolean key="race_level_part_unlocked_R-1_Umbrella" value="True" />
+  <Boolean key="Pre_RewardGiven_Umbrella" value="False" />
+  <Int32 key="part_unlocked_Rope" value="31" />
+  <Int32 key="part_Rope" value="31" />
+  <Int32 key="Level_22_part_unlocked_Rope" value="61" />
+  <Int32 key="Level_22_part_Rope" value="32" />
+  <Boolean key="race_level_part_unlocked_R-1_Rope" value="False" />
+  <Boolean key="Pre_RewardGiven_Rope" value="True" />
+  <Int32 key="part_CokeBottle" value="32" />
+  <Int32 key="Level_22_part_CokeBottle" value="33" />
+  <Boolean key="race_level_part_unlocked_R-1_CokeBottle" value="True" />
+  <Boolean key="Pre_RewardGiven_CokeBottle" value="False" />
+  <Int32 key="part_unlocked_KingPig" value="64" />
+  <Int32 key="part_KingPig" value="33" />
+  <Int32 key="Level_22_part_KingPig" value="34" />
+  <Boolean key="race_level_part_unlocked_R-1_KingPig" value="False" />
+  <Boolean key="Pre_RewardGiven_KingPig" value="False" />
+  <Int32 key="part_RedRocket" value="34" />
+  <Int32 key="Level_22_part_unlocked_RedRocket" value="35" />
+  <Int32 key="Level_22_part_RedRocket" value="35" />
+  <Boolean key="race_level_part_unlocked_R-1_RedRocket" value="True" />
+  <Boolean key="Pre_RewardGiven_RedRocket" value="True" />
+  <Int32 key="part_unlocked_SodaBottle" value="35" />
+  <Int32 key="part_SodaBottle" value="35" />
+  <Int32 key="Level_22_part_SodaBottle" value="36" />
+  <Boolean key="race_level_part_unlocked_R-1_SodaBottle" value="False" />
+  <Boolean key="Pre_RewardGiven_SodaBottle" value="False" />
+  <Int32 key="part_PoweredUmbrella" value="36" />
+  <Int32 key="Level_22_part_PoweredUmbrella" value="37" />
+  <Int32 key="Level_22_part_unlocked_PoweredUmbrella" value="71" />
+  <Boolean key="race_level_part_unlocked_R-1_PoweredUmbrella" value="True" />
+  <Boolean key="Pre_RewardGiven_PoweredUmbrella" value="False" />
+  <Int32 key="part_unlocked_Egg" value="72" />
+  <Int32 key="part_Egg" value="37" />
+  <Int32 key="Level_22_part_unlocked_Egg" value="38" />
+  <Int32 key="Level_22_part_Egg" value="38" />
+  <Boolean key="race_level_part_unlocked_R-1_Egg" value="False" />
+  <Boolean key="Pre_RewardGiven_Egg" value="True" />
+  <Int32 key="part_JetEngine" value="38" />
+  <Int32 key="Level_22_part_JetEngine" value="39" />
+  <Boolean key="race_level_part_unlocked_R-1_JetEngine" value="True" />
+  <Boolean key="Pre_RewardGiven_JetEngine" value="False" />
+  <Int32 key="part_unlocked_ObsoleteWheel" value="39" />
+  <Int32 key="part_ObsoleteWheel" value="39" />
+  <Int32 key="Level_22_part_ObsoleteWheel" value="40" />
+  <Boolean key="race_level_part_unlocked_R-1_ObsoleteWheel" value="False" />
+  <Boolean key="Pre_RewardGiven_ObsoleteWheel" value="False" />
+  <Int32 key="part_SpringBoxingGlove" value="40" />
+  <Int32 key="Level_22_part_unlocked_SpringBoxingGlove" value="41" />
+  <Int32 key="Level_22_part_SpringBoxingGlove" value="41" />
+  <Boolean key="race_level_part_unlocked_R-1_SpringBoxingGlove" value="True" />
+  <Boolean key="Pre_RewardGiven_SpringBoxingGlove" value="True" />
+  <Int32 key="part_unlocked_StickyWheel" value="80" />
+  <Int32 key="part_StickyWheel" value="41" />
+  <Int32 key="Level_22_part_StickyWheel" value="42" />
+  <Int32 key="Level_22_part_unlocked_StickyWheel" value="81" />
+  <Boolean key="race_level_part_unlocked_R-1_StickyWheel" value="False" />
+  <Boolean key="Pre_RewardGiven_StickyWheel" value="False" />
+  <Int32 key="part_GrapplingHook" value="42" />
+  <Int32 key="Level_22_part_GrapplingHook" value="43" />
+  <Boolean key="race_level_part_unlocked_R-1_GrapplingHook" value="True" />
+  <Boolean key="Pre_RewardGiven_GrapplingHook" value="False" />
+  <Int32 key="part_unlocked_Pumpkin" value="43" />
+  <Int32 key="part_Pumpkin" value="43" />
+  <Int32 key="Level_22_part_unlocked_Pumpkin" value="44" />
+  <Int32 key="Level_22_part_Pumpkin" value="44" />
+  <Boolean key="race_level_part_unlocked_R-1_Pumpkin" value="False" />
+  <Boolean key="Pre_RewardGiven_Pumpkin" value="True" />
+  <Int32 key="part_Kicker" value="44" />
+  <Int32 key="Level_22_part_Kicker" value="45" />
+  <Boolean key="race_level_part_unlocked_R-1_Kicker" value="True" />
+  <Boolean key="Pre_RewardGiven_Kicker" value="False" />
+  <Int32 key="part_unlocked_Gearbox" value="88" />
+  <Int32 key="part_Gearbox" value="45" />
+  <Int32 key="Level_22_part_Gearbox" value="46" />
+  <Boolean key="race_level_part_unlocked_R-1_Gearbox" value="False" />
+  <Boolean key="Pre_RewardGiven_Gearbox" value="False" />
+  <Int32 key="part_GoldenPig" value="46" />
+  <Int32 key="Level_22_part_unlocked_GoldenPig" value="91" />
+  <Int32 key="Level_22_part_GoldenPig" value="47" />
+  <Boolean key="race_level_part_unlocked_R-1_GoldenPig" value="True" />
+  <Boolean key="Pre_RewardGiven_GoldenPig" value="True" />
+  <Int32 key="part_unlocked_PointLight" value="47" />
+  <Int32 key="part_PointLight" value="47" />
+  <Int32 key="Level_22_part_PointLight" value="48" />
+  <Boolean key="race_level_part_unlocked_R-1_PointLight" value="False" />
+  <Boolean key="Pre_RewardGiven_PointLight" value="False" />
+  <Int32 key="part_SpotLight" value="48" />
+  <Int32 key="Level_22_part_SpotLight" value="49" />
+  <Boolean key="race_level_part_unlocked_R-1_SpotLight" value="True" />
+  <Boolean key="Pre_RewardGiven_SpotLight" value="False" />
+  <Int32 key="part_unlocked_TimeBomb" value="96" />
+  <Int32 key="part_TimeBomb" value="49" />
+  <Int32 key="Level_22_part_unlocked_TimeBomb" value="50" />
+  <Int32 key="Level_22_part_TimeBomb" value="50" />
+  <Boolean key="race_level_part_unlocked_R-1_TimeBomb" value="False" />
+  <Boolean key="Pre_RewardGiven_TimeBomb" value="True" />
+  <Int32 key="part_unlocked_MAX" value="49" />
+  <Int32 key="part_MAX" value="49" />
+  <Int32 key="Level_22_part_unlocked_MAX" value="50" />
+  <Int32 key="Level_22_part_MAX" value="50" />
+  <Int32 key="part_unlocked_99" value="99" />
+  <Int32 key="part_99" value="99" />
+  <Int32 key="Level_22_part_unlocked_99" value="100" />
+  <Int32 key="Level_22_part_99" value="100" />
+  <Boolean key="Part_CartWheel_02_SET" value="True" />
+  <Boolean key="Part_CartWheel_05_SET" value="True" />
+  <Boolean key="Part_CartWheel_08_SET" value="True" />
+  <Boolean key="Part_CartWheel_11_SET" value="True" />
+  <Boolean key="Part_Balloon_04_SET" value="True" />
+  <Boolean key="Part_Balloon_07_SET" value="True" />
+  <Boolean key="Part_Balloons2_03_SET" value="True" />
+  <Boolean key="Part_Balloons2_06_SET" value="True" />
+  <Boolean key="Part_WoodenFrame_02_SET" value="True" />
+  <Boolean key="Part_WoodenFrame_05_SET" value="True" />
+  <Boolean key="Part_WoodenFrame_08_SET" value="True" />
+  <Boolean key="Part_Fan_02_SET" value="True" />
+  <Boolean key="Part_Fan_05_SET" value="True" />
+  <Boolean key="Part_Bellows_03_SET" value="True" />
+  <Boolean key="Part_Bellows_06_SET" value="True" />
+  <Boolean key="Part_Sandbag_02_SET" value="True" />
+  <Boolean key="Part_Sandbag_05_SET" value="True" />
+  <Boolean key="Part_Sandbags2_03_SET" value="True" />
+  <Boolean key="Part_Sandbags3_03_SET" value="True" />
+  <Boolean key="Part_PlanePropeller_03_SET" value="True" />
+  <Boolean key="Part_PlanePropeller_06_SET" value="True" />
+  <Boolean key="Part_PlanePropeller_09_SET" value="True" />
+  <Boolean key="Part_WoodenWings_03_SET" value="True" />
+  <Boolean key="Part_WoodenTail_02_SET" value="True" />
+  <Boolean key="Part_Engine_02_SET" value="True" />
+  <Boolean key="Part_Engine_05_SET" value="True" />
+  <Boolean key="Part_Rocket_02_SET" value="True" />
+  <Boolean key="Part_MetalFrame_02_SET" value="True" />
+  <Boolean key="Part_MetalFrame_05_SET" value="True" />
+  <Boolean key="Part_MetalFrame_08_SET" value="True" />
+  <Boolean key="Part_MetalFrame_11_SET" value="True" />
+  <Boolean key="Part_SmallWheel_03_SET" value="True" />
+  <Boolean key="Part_SmallWheel_06_SET" value="True" />
+  <Boolean key="Part_MetalWings_02_SET" value="True" />
+  <Boolean key="Part_MetalTail_02_SET" value="True" />
+  <Boolean key="Part_Rotor_02_SET" value="True" />
+  <Boolean key="Part_Rotor_05_SET" value="True" />
+  <Boolean key="Part_Rotor_08_SET" value="True" />
+  <Boolean key="Part_MotorWheel_02_SET" value="True" />
+  <Boolean key="Part_MotorWheel_05_SET" value="True" />
+  <Boolean key="Part_TNT_02_SET" value="True" />
+  <Boolean key="Part_TNT_05_SET" value="True" />
+  <Boolean key="Part_EngineSmall_03_SET" value="True" />
+  <Boolean key="Part_EngineSmall_06_SET" value="True" />
+  <Boolean key="Part_EngineSmall_09_SET" value="True" />
+  <Boolean key="Part_EngineBig_03_SET" value="True" />
+  <Boolean key="Part_EngineBig_06_SET" value="True" />
+  <Boolean key="Part_NormalWheel_03_SET" value="True" />
+  <Boolean key="Part_NormalWheel_06_SET" value="True" />
+  <Boolean key="Part_Spring_03_SET" value="True" />
+  <Boolean key="Part_Umbrella_03_SET" value="True" />
+  <Boolean key="Part_Umbrella_06_SET" value="True" />
+  <Boolean key="Part_Rope_03_SET" value="True" />
+  <Boolean key="Part_CokeBottle_03_SET" value="True" />
+  <Boolean key="Part_KingPig_02_SET" value="True" />
+  <Boolean key="Part_KingPig_05_SET" value="True" />
+  <Boolean key="Part_RedRocket_02_SET" value="True" />
+  <Boolean key="Part_SodaBottle_02_SET" value="True" />
+  <Boolean key="Part_SodaBottle_05_SET" value="True" />
+  <Boolean key="Part_PoweredUmbrella_04_SET" value="True" />
+  <Boolean key="Part_Egg_04_SET" value="True" />
+  <Boolean key="Part_SpringBoxingGlove_02_SET" value="True" />
+  <Boolean key="Part_SpringBoxingGlove_05_SET" value="True" />
+  <Boolean key="Part_StickyWheel_04_SET" value="True" />
+  <Boolean key="Part_GrapplingHook_04_SET" value="True" />
+  <Boolean key="Part_Kicker_2" value="True" />
+  <Boolean key="Part_Kicker_5" value="True" />
+  <Boolean key="Part_Gearbox_04_SET" value="True" />
+  <Boolean key="Part_GoldenPig_02_SET" value="True" />
+  <Boolean key="Part_PointLight_02_SET" value="True" />
+  <Boolean key="Part_PointLight_05_SET" value="True" />
+  <Boolean key="Part_SpotLight_04_SET" value="True" />
+  <Boolean key="Part_Balloons3_04_SET" value="True" />
+  <Boolean key="Part_Balloons3_07_SET" value="True" />
+  <Boolean key="Part_Pig_02_SET" value="True" />
+  <Boolean key="Part_Pig_05_SET" value="True" />
+  <Boolean key="Part_Pig_08_SET" value="True" />
+  <Boolean key="Part_Pig_11_SET 1" value="True" />
+  <Boolean key="Part_Pig_12_SET 2" value="True" />
+  <Boolean key="Part_Pig_18_SET" value="True" />
+  <Boolean key="Part_Pig_20_SET" value="True" />
+</data>
+== Settings.xml 04acc54b7ca2bb4401da9aaaf39a9b3b8906f9c6f799be4665a4f944e0e10424
+<?xml version="1.0" encoding="utf-8"?>
+<data>
+  <Int32 key="LastUsed_Unknown" value="0" />
+  <Int32 key="LastUsed_Balloon" value="1" />
+  <Int32 key="LastUsed_Balloons2" value="2" />
+  <Int32 key="LastUsed_Balloons3" value="0" />
+  <Int32 key="LastUsed_Fan" value="1" />
+  <Int32 key="LastUsed_WoodenFrame" value="2" />
+  <Int32 key="LastUsed_Bellows" value="0" />
+  <Int32 key="LastUsed_CartWheel" value="1" />
+  <Int32 key="LastUsed_Basket" value="2" />
+  <Int32 key="LastUsed_Sandbag" value="0" />
+  <Int32 key="LastUsed_Pig" value="1" />
+  <Int32 key="LastUsed_Sandbag2" value="2" />
+  <Int32 key="LastUsed_Sandbag3" value="0" />
+  <Int32 key="LastUsed_Propeller" value="1" />
+  <Int32 key="LastUsed_Wings" value="2" />
+  <Int32 key="LastUsed_Tailplane" value="0" />
+  <Int32 key="LastUsed_Engine" value="1" />
+  <Int32 key="LastUsed_Rocket" value="2" />
+  <Int32 key="LastUsed_MetalFrame" value="0" />
+  <Int32 key="LastUsed_SmallWheel" value="1" />
+  <Int32 key="LastUsed_MetalWing" value="2" />
+  <Int32 key="LastUsed_MetalTail" value="0" />
+  <Int32 key="LastUsed_Rotor" value="1" />
+  <Int32 key="LastUsed_MotorWheel" value="2" />
+  <Int32 key="LastUsed_TNT" value="0" />
+  <Int32 key="LastUsed_EngineSmall" value="1" />
+  <Int32 key="LastUsed_EngineBig" value="2" />
+  <Int32 key="LastUsed_NormalWheel" value="0" />
+  <Int32 key="LastUsed_Spring" value="1" />
+  <Int32 key="LastUsed_Umbrella" value="2" />
+  <Int32 key="LastUsed_Rope" value="0" />
+  <Int32 key="LastUsed_CokeBottle" value="1" />
+  <Int32 key="LastUsed_KingPig" value="2" />
+  <Int32 key="LastUsed_RedRocket" value="0" />
+  <Int32 key="LastUsed_SodaBottle" value="1" />
+  <Int32 key="LastUsed_PoweredUmbrella" value="2" />
+  <Int32 key="LastUsed_Egg" value="0" />
+  <Int32 key="LastUsed_JetEngine" value="1" />
+  <Int32 key="LastUsed_ObsoleteWheel" value="2" />
+  <Int32 key="LastUsed_SpringBoxingGlove" value="0" />
+  <Int32 key="LastUsed_StickyWheel" value="1" />
+  <Int32 key="LastUsed_GrapplingHook" value="2" />
+  <Int32 key="LastUsed_Pumpkin" value="0" />
+  <Int32 key="LastUsed_Kicker" value="1" />
+  <Int32 key="LastUsed_Gearbox" value="2" />
+  <Int32 key="LastUsed_GoldenPig" value="0" />
+  <Int32 key="LastUsed_PointLight" value="1" />
+  <Int32 key="LastUsed_SpotLight" value="2" />
+  <Int32 key="LastUsed_TimeBomb" value="0" />
+</data>
