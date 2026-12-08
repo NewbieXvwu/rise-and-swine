@@ -22,13 +22,13 @@ namespace RiseAndSwine.Presentation
 		{
 			get
 			{
-				return LightManager.instance;
+				return LightManager.s_instance;
 			}
 		}
 
 		private void Awake()
 		{
-			LightManager.instance = this;
+			LightManager.s_instance = this;
 			m_nightVisionMask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuadNightVision"));
 			m_nightVisionMask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
 			m_nightVisionMask.transform.localPosition = Vector3.forward * 0.5f;
@@ -44,9 +44,9 @@ namespace RiseAndSwine.Presentation
 		public void Init(LevelManager _levelManager)
 		{
 			m_levelManager = _levelManager;
-			mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
-			mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
-			mask.transform.localPosition = Vector3.forward * 2.5f;
+			m_mask = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/MaskQuad"));
+			m_mask.transform.parent = WPFMonoBehaviour.ingameCamera.transform;
+			m_mask.transform.localPosition = Vector3.forward * 2.5f;
 			m_pointLightPrefab = Resources.Load<GameObject>("Prefabs/Lights/PointLight");
 			GameObject gameObject = Instantiate<GameObject>(Resources.Load<GameObject>("Prefabs/Lights/PointLightContainer"));
 			if (gameObject != null)
@@ -88,7 +88,7 @@ namespace RiseAndSwine.Presentation
 			}
 			m_nightVisionOn = !m_nightVisionOn;
 			m_nightVisionMask.SetActive(m_nightVisionOn);
-			Renderer component = mask.GetComponent<Renderer>();
+			Renderer component = m_mask.GetComponent<Renderer>();
 			component.sharedMaterial = ((!m_nightVisionOn) ? m_maskNormalMaterial : m_maskNightVisionMaterial);
 			m_container.BorderMaterial = ((!m_nightVisionOn) ? m_lightBorderNormalMaterial : m_lightBorderNightVisionMaterial);
 			UpdateLights(true);
@@ -275,12 +275,12 @@ namespace RiseAndSwine.Presentation
 		private static void ResetStatics()
 		{
 			LightManager.EnabledLightPositions = null;
-			LightManager.instance = null;
+			LightManager.s_instance = null;
 		}
 
 		public static List<Vector3> EnabledLightPositions;
 
-		private static LightManager instance;
+		private static LightManager s_instance;
 
 		[FormerlySerializedAs("maskNormalMaterial")]
 		[SerializeField]
@@ -312,7 +312,7 @@ namespace RiseAndSwine.Presentation
 
 		private PointLightSource m_startLight;
 
-		private GameObject mask;
+		private GameObject m_mask;
 
 		private GameObject m_nightVisionMask;
 	}

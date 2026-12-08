@@ -11,9 +11,9 @@ namespace RiseAndSwine.Presentation
 	{
 		private void Awake()
 		{
-			if (PointLightContainer.instance == null)
+			if (PointLightContainer.s_instance == null)
 			{
-				PointLightContainer.instance = this;
+				PointLightContainer.s_instance = this;
 				return;
 			}
 			Destroy(gameObject);
@@ -21,7 +21,7 @@ namespace RiseAndSwine.Presentation
 
 		private void Start()
 		{
-			root = transform;
+			m_root = transform;
 			UpdateMeshes();
 		}
 
@@ -36,7 +36,7 @@ namespace RiseAndSwine.Presentation
 				}
 				m_lights[i].Border.transform.position = m_lights[i].transform.position + Vector3.forward * 0.5f;
 				m_lights[i].Border.transform.rotation = Quaternion.AngleAxis(m_lights[i].transform.rotation.eulerAngles.z, Vector3.forward);
-				if (m_lights[i].Type == PointLightMask.LightType.PointLight)
+				if (m_lights[i].LightKind == PointLightMask.LightType.PointLight)
 				{
 					Vector3 localScale = m_lights[i].transform.localScale;
 					m_lights[i].Border.transform.localScale = new Vector3(localScale.x + m_lights[i].BorderWidth, localScale.y + m_lights[i].BorderWidth, 1f);
@@ -53,7 +53,7 @@ namespace RiseAndSwine.Presentation
 			if (m_lightContainer == null)
 			{
 				m_lightContainer = new GameObject("LightMeshes");
-				m_lightContainer.transform.parent = root;
+				m_lightContainer.transform.parent = m_root;
 				m_lightContainer.transform.localPosition = Vector3.zero;
 				m_lightContainer.transform.localScale = Vector3.one;
 				m_lightContainer.transform.localRotation = Quaternion.identity;
@@ -80,7 +80,7 @@ namespace RiseAndSwine.Presentation
 			if (m_lightSkinMesh == null)
 			{
 				m_lightSkinMesh = new GameObject("LightSkinnedMesh");
-				m_lightSkinMesh.transform.parent = root;
+				m_lightSkinMesh.transform.parent = m_root;
 				m_lightSkinMesh.transform.localPosition = Vector3.zero;
 				m_lightSkinMesh.transform.localRotation = Quaternion.identity;
 				m_lightRenderer = m_lightSkinMesh.AddComponent<SkinnedMeshRenderer>();
@@ -119,8 +119,8 @@ namespace RiseAndSwine.Presentation
 			component.LightSource = _lightSource.transform;
 			component.VertexCount = _lightSource.VertexCount;
 			_lightSource.LightTransform = component.transform;
-			component.Type = _lightSource.LightType;
-			if (component.Type == PointLightMask.LightType.BeamLight)
+			component.LightKind = _lightSource.LightType;
+			if (component.LightKind == PointLightMask.LightType.BeamLight)
 			{
 				BeamLightMask beamLightMask = component as BeamLightMask;
 				beamLightMask.Angle = _lightSource.BeamAngle;
@@ -143,13 +143,13 @@ namespace RiseAndSwine.Presentation
 				component2.LightSource = _lightSource.transform;
 				component2.VertexCount = _lightSource.VertexCount;
 				_lightSource.BaseLightTransform = component2.transform;
-				component2.Type = PointLightMask.LightType.PointLight;
+				component2.LightKind = PointLightMask.LightType.PointLight;
 				component2.UpdateMesh();
 				_lightSource.ColliderSize = component2.Radius + component2.BorderWidth;
 				m_lights.Add(component2);
 			}
 			component.UpdateMesh();
-			if (component.Type == PointLightMask.LightType.BeamLight)
+			if (component.LightKind == PointLightMask.LightType.BeamLight)
 			{
 				BeamLightMask beamLightMask2 = (BeamLightMask)component;
 				_lightSource.ColliderSize = beamLightMask2.ColliderSize;
@@ -180,7 +180,7 @@ namespace RiseAndSwine.Presentation
 				MeshFilter meshFilter = pointLightMask.MeshFilter;
 				Transform transform = pointLightMask.transform;
 				array[num2] = transform;
-				list2.Add(array[num2].worldToLocalMatrix * root.localToWorldMatrix);
+				list2.Add(array[num2].worldToLocalMatrix * m_root.localToWorldMatrix);
 				for (int j = 0; j < meshFilter.sharedMesh.vertexCount; j++)
 				{
 					list3.Add(transform.localPosition + meshFilter.sharedMesh.vertices[j]);
@@ -206,7 +206,7 @@ namespace RiseAndSwine.Presentation
 					MeshFilter component = pointLightMask2.Border.GetComponent<MeshFilter>();
 					Transform transform2 = pointLightMask2.Border.transform;
 					array[num2] = transform2;
-					list2.Add(array[num2].worldToLocalMatrix * root.localToWorldMatrix);
+					list2.Add(array[num2].worldToLocalMatrix * m_root.localToWorldMatrix);
 					for (int m = 0; m < component.sharedMesh.vertexCount; m++)
 					{
 						list3.Add(transform2.localPosition + component.sharedMesh.vertices[m]);
@@ -322,7 +322,7 @@ namespace RiseAndSwine.Presentation
 
 		private GameObject m_lightSkinMesh;
 
-		private Transform root;
+		private Transform m_root;
 
 		private SkinnedMeshRenderer m_lightRenderer;
 
@@ -334,9 +334,9 @@ namespace RiseAndSwine.Presentation
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			PointLightContainer.instance = null;
+			PointLightContainer.s_instance = null;
 		}
 
-		private static PointLightContainer instance;
+		private static PointLightContainer s_instance;
 	}
 }

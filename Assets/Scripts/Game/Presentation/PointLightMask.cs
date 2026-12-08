@@ -100,7 +100,7 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
-		public LightType Type
+		public LightType LightKind
 		{
 			get => m_lightType;
 			set => m_lightType = value;
