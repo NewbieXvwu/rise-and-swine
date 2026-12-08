@@ -33,6 +33,19 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		// The scale the sprite's size in the atlas is drawn at; RebuildMesh shows a change.
+		public float ScaleX
+		{
+			get => m_scaleX;
+			set => m_scaleX = value;
+		}
+
+		public float ScaleY
+		{
+			get => m_scaleY;
+			set => m_scaleY = value;
+		}
+
 		public Vector2 Size
 		{
 			get
@@ -262,9 +275,11 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private string m_id = string.Empty;
 
-		public float m_scaleX = 1f;
+		[SerializeField]
+		private float m_scaleX = 1f;
 
-		public float m_scaleY = 1f;
+		[SerializeField]
+		private float m_scaleY = 1f;
 
 		[SerializeField]
 		private int m_pivotX;

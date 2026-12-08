@@ -92,8 +92,8 @@ namespace RiseAndSwine.Ui
 
 		private void Rebuild(SpriteData spriteData)
 		{
-			float scaleX = GetComponent<SpriteReference>().m_scaleX;
-			float scaleY = GetComponent<SpriteReference>().m_scaleY;
+			float scaleX = GetComponent<SpriteReference>().ScaleX;
+			float scaleY = GetComponent<SpriteReference>().ScaleY;
 			int tileWidth = (int)(scaleX * (float)spriteData.Width / SpriteTilesPerAxis);
 			int tileHeight = (int)(scaleY * (float)spriteData.Height / SpriteTilesPerAxis);
 			int meshWidth = tileWidth * m_width;
