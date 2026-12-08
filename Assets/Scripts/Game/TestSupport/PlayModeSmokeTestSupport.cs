@@ -133,9 +133,9 @@ namespace RiseAndSwine.TestSupport
 		// SandboxSelector above its button, so the action's Set throws on the
 		// missing target, as MethodCaller.SetMethod did. Each is matched by
 		// its exception's exact text and the game method it is thrown from
-		// (the first frame of the game's own code: Unity's checks for an
-		// unassigned field come first), so another exception, even from the
-		// same method, still fails the run.
+		// (the first frame of the game's own code: Unity's checks for a
+		// destroyed object come first in the MissingReferenceException), so
+		// another exception, even from the same method, still fails the run.
 		private static bool LegacySandboxSceneError(LogType type, string message, string stackTrace)
 		{
 			if (type != LogType.Exception)
@@ -145,9 +145,9 @@ namespace RiseAndSwine.TestSupport
 			string firstFrame = stackTrace.Split('\n').FirstOrDefault(frame => frame.StartsWith("RiseAndSwine.", StringComparison.Ordinal)) ?? string.Empty;
 			switch (message)
 			{
-				case "NullReferenceException: Object reference not set to an instance of an object":
+				case "MissingReferenceException: The object of type 'RiseAndSwine.Menus.CompactEpisodeSelector' has been destroyed but you are still trying to access it.\nYour script should either check if it is null or you should not destroy the object. Parameter name: obj":
 					return firstFrame.StartsWith("RiseAndSwine.Menus.UnlockSandboxSequence.Awake ", StringComparison.Ordinal);
-				case "UnassignedReferenceException: The variable m_Text of SandboxSkullLevelButton has not been assigned.\nYou probably need to assign the m_Text variable of the SandboxSkullLevelButton script in the inspector.":
+				case "NullReferenceException: Object reference not set to an instance of an object":
 					return firstFrame.StartsWith("RiseAndSwine.Menus.SandboxSkullLevelButton.Start ", StringComparison.Ordinal);
 				case "NullReferenceException: A press action was given no target.":
 					return firstFrame.StartsWith("RiseAndSwine.Ui.PressAction.RequireTarget ", StringComparison.Ordinal) &&
