@@ -533,7 +533,8 @@ action of the same file on the same GameObject; every action is referenced by
 exactly one; `m_target` references a component of the same file that the
 action's `m_target` can hold; `m_kind` is a defined value other than `None`.
 An asset listed in `migrated-press-actions.txt` must not set a `MethodCaller`
-(target, component or method). The `Kind` numbers, and the members and
+(target, component or method), nor a `PullButton`'s `methodToCall` or
+`callObject`. The `Kind` numbers, and the members and
 numbers of every other enum an action serializes (an argument such as
 `CrossPromotionOverlayAction.m_linkType`), are the snapshot
 `expected/press-actions.txt`. Prefab instance overrides of these fields are

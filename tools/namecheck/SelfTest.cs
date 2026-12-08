@@ -987,16 +987,26 @@ internal static class SelfTest
 				Restorer(Script(fixture, "Button.cs")),
 				"Button.methodToCall is not a serialized field");
 
+			// Batch 9 gave the workshop's pull chains press actions, so these
+			// cases put a method name back on the scrap chain.
+			var workshopScene = Path.Combine(fixture, "Assets/Scene/Scenes/UI/Workshop.unity");
+			const string MigratedScrapChain = "  callObject: {fileID: 0}\n  methodToCall: \n  m_action: {fileID: 360}\n";
 			Check(
 				fixture,
 				failures,
-				"rename a PullButton receiver",
-				() => Replace(
-					Script(fixture, "WorkshopMenu.cs"),
-					"public void ChainPulled()",
-					"public void ChainPulledRenamed()"),
-				Restorer(Script(fixture, "WorkshopMenu.cs")),
-				"PullButton.methodToCall \"ChainPulled\" has no receiver");
+				"name a missing PullButton receiver",
+				() => Replace(workshopScene, MigratedScrapChain, "  callObject: {fileID: 77}\n  methodToCall: ChainPulledRenamed\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"PullButton.methodToCall \"ChainPulledRenamed\" has no receiver",
+				"a PullButton's methodToCall or callObject is set in an asset");
+
+			Check(
+				fixture,
+				failures,
+				"set a PullButton's method name in a migrated asset",
+				() => Replace(workshopScene, MigratedScrapChain, "  callObject: {fileID: 77}\n  methodToCall: ChainPulled\n  m_action: {fileID: 360}\n"),
+				Restorer(workshopScene),
+				"Assets/Scene/Scenes/UI/Workshop.unity: a PullButton's methodToCall or callObject is set in an asset tools/namecheck/migrated-press-actions.txt lists as migrated");
 
 			CheckPressActions(fixture, failures);
 			CheckKeySiteListing(fixture, failures);

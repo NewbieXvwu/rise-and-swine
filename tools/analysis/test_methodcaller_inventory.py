@@ -771,6 +771,27 @@ class ArgumentOrderTests(unittest.TestCase):
         problems = self.problems(first_name="second")
         self.assertTrue(any("stored parameter 0 was saved for 'second'; Pair's parameter 0 is 'first'" in problem for problem in problems), problems)
 
+    def test_a_lone_parameter_of_its_type_may_keep_a_stale_name(self):
+        # GetParameters reads by position; with one string parameter no
+        # other position can take its value (the workshop's CollectReward).
+        target = PAIR_TARGET.replace("string first, string second", "string first, int second")
+        yaml = PAIR_YAML.replace("FIRST_NAME", "stale").replace(
+            "    - typeName: System.String\n      name: second\n      stringValue: same\n      intValue: 0",
+            "    - typeName: System.Int32\n      name: second\n      stringValue:\n      intValue: 3",
+        ).replace("  m_second: same", "  m_second: 3")
+        with tempfile.TemporaryDirectory() as root:
+            scripts = os.path.join(root, "Assets", "Scripts")
+            write(os.path.join(scripts, "PressAction.cs"), PRESS_ACTION)
+            write(os.path.join(scripts, "PairTarget.cs"), target)
+            write(os.path.join(scripts, "PairTargetAction.cs"), PAIR_ACTION.replace("INVOKE_ARGUMENTS", "m_first, m_second"))
+            code = csharp_index.CodeIndex(root, ["Assets/Scripts/" + name for name in ("PressAction.cs", "PairTarget.cs", "PairTargetAction.cs")])
+            action_info = next(info for info in methodcaller_inventory.press_actions(code) if info.declaration.simple == "PairTargetAction")
+            documents = unity_yaml.parse_text(yaml)
+            problems = methodcaller_inventory._argument_problems(
+                code, action_info, "PairTarget", "Pair", documents[0].child("methodToCall"), documents[1], ["same", "3"], ["m_first", "m_second"],
+            )
+        self.assertEqual([], problems)
+
 
 
 def migrated_pull(text, target="32", kind="1", method=""):

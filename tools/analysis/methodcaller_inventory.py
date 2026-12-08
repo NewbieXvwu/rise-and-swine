@@ -816,7 +816,8 @@ def inventory(root: str) -> Inventory:
                     receivers=", ".join(receivers),
                     state="active" if call_id and method else ("runtime" if method else "empty"),
                     trigger="PullButton.Activate (tap after ActivateSequence or drag)",
-                    resolution="ok" if len(receivers) == 1 else ("multiple" if receivers else "missing"),
+                    # A migrated pull button sends nothing: no receiver to find.
+                    resolution="ok" if len(receivers) == 1 else ("multiple" if receivers else ("missing" if method else "")),
                 )
                 if len(receivers) > 1:
                     result.warnings.append(f"{asset}:{site.line}: PullButton methodToCall \"{method}\" has {len(receivers)} receivers")
@@ -1368,9 +1369,10 @@ def _argument_problems(
     equal, so each position is also matched by identity: the field Invoke
     passes at a position must declare the parameter's type and be the field
     the migration wrote that position to (the manifest's ArgumentFields, from
-    MethodCallerMigration's mapping), and a stored entry's parameter name,
-    which GetParameters wrote from the method when the data was saved, must
-    be the name of the parameter at its position now.
+    MethodCallerMigration's mapping), and where another parameter has the
+    same type, a stored entry's parameter name, which GetParameters wrote
+    from the method when the data was saved, must be the name of the
+    parameter at its position now.
     """
     declarations = code.by_simple.get(component, [])
     methods = code.find_methods(declarations[0], method) if len(declarations) == 1 else []
@@ -1397,7 +1399,14 @@ def _argument_problems(
             if not same_type(stored[index].type_name, parameter, code, declarations[0]):
                 problems.append(f"stored parameter {index} is a {stored[index].type_name}, {method} takes a {parameter.canonical}")
                 continue
-            if stored[index].name and parameter.name and stored[index].name != parameter.name:
+            # GetParameters takes a stored entry by position and only
+            # rewrites its name, so the saved name tells positions apart
+            # only where another parameter has the same type (two fields
+            # swapped). A lone parameter of its type can keep a stale name:
+            # the workshop's CollectReward button stores its bool as
+            # "playAnimation", ResetScrap's parameter, since Rovio's data.
+            same_type_parameters = sum(1 for other in parameters if other.canonical == parameter.canonical)
+            if same_type_parameters > 1 and stored[index].name and parameter.name and stored[index].name != parameter.name:
                 problems.append(f"stored parameter {index} was saved for {stored[index].name!r}; {method}'s parameter {index} is {parameter.name!r}")
             raw = {"System.Int32": stored[index].int_value, "System.Boolean": stored[index].bool_value}.get(parameter.canonical, stored[index].string_value)
         else:
