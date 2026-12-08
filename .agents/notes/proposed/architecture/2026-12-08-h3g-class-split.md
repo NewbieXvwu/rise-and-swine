@@ -79,6 +79,8 @@ H3 把名字改成了统一风格，H3f 把文件放进了目录和 namespace，
 | H3g-6 `BasePart` P | 主文件留字段、自动属性、嵌套类型（`PartType`、`PartTier`、`JointType` 等枚举，`BasePart.cs:1070` 起）、Unity 消息和虚方法；`BasePart.Connections.cs`（方向、旋转、连接判断）、`BasePart.Effects.cs`（碰撞音效、碎裂效果、闪光）。`BasePart` 不做 X：它有 29 个直接子类，除 `Empty` 外都重写了虚方法，这个虚方法面就是 Harmony 和子类的约定 | H3g-T |
 | H3g-7 起 X（按需） | 候选：`Contraption` 的连通分量搜索（`m_connectedComponents`、`m_componentsConnectedByRope`、`m_connectionSearchState` 及其方法，都是私有、不序列化的状态）拆成 `ContraptionConnectivity`；`LevelManager` 的自动搭建拆成 `AutoBuilder`。每个候选在对应 P 切片合并后重新评估：拆完文件已经好读的，不再拆类型 | 对应的 P |
 | 之后（按需） | `ConstructionUI`、`PartListing`、`WorkshopMenu`、`CakeRaceMenu`、`LevelComplete`、`GameManager` 的 P 切片。都是界面或流程代码，P 的 IL 证明足够，可交给其他代理 | H3g-T |
+| H3g-LootWheel P | `LootWheel.Rewards.cs`（选奖、发奖、奖励动画、统计事件）、`LootWheel.Display.cs`（奖励图、价格、星星、勾、排序层）；主文件留字段、嵌套类型 `WheelSlot`/`WheelSlotType`、生命周期和转盘流程（`Initialize`、`Spin`、`OnSpinEnd`、`CalculateSpinPrice`）。纯界面代码，当时没有开着的 PR 改它，计划里其他类都被占着 | H3g-T |
+| 之后（按需） | `IngameCamera` 的 P 切片：在相机渲染路径上，除 IL 证明外还要做一次截图对比 | H3g-T |
 
 谁来做：H3g-T、H3g-1、H3g-2 和全部 X 切片由 Claude 做或批准，跨提供方审查（G2 改的是全局访问，X 改的是物理路径上的 IL）；P 切片是可证明的机械移动，其他代理可以接。
 
