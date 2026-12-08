@@ -1,4 +1,5 @@
-using System.Globalization;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace NameCheck;
 
@@ -8,34 +9,39 @@ namespace NameCheck;
 /// readable. The attributes may be deleted only when this finds nothing and
 /// reports no problem.
 ///
+/// The code is all C# under Assets (LoadModel: game, Editor and test code,
+/// as the Editor compiles it), bound with the semantic model
+/// (CodeModel.SymbolCompilation), so types, base classes, partial parts,
+/// using aliases and generic arguments resolve as the compiler resolves them.
+/// A field is serialized as Unity decides it: an instance field that is not
+/// const, readonly or [NonSerialized], and is public or has [SerializeField]
+/// or [SerializeReference] (an auto-property's backing field with
+/// [field: SerializeField] too); the fields of every base class count.
+///
 /// Every file under Assets with an extension Unity writes as a serialized
-/// asset (`.prefab`, `.unity`, `.asset`, `.anim`, `.mat` and the others in
-/// SerializedExtensions) must be text YAML (a UTF-8 byte order mark is
+/// asset (SerializedExtensions) must be text YAML (a UTF-8 byte order mark is
 /// allowed), else it is a problem; any other file that starts with `%YAML` is
-/// read too. Test fixtures are read as well. Each is read structurally
-/// (UnityYaml):
-/// - a MonoBehaviour document's m_Script must be a script the model knows
-///   (LoadModel: all C# under Assets, game, Editor and test code, as the
-///   Editor compiles it) or a package script (package-scripts.txt); a GUID
-///   that is neither, or no GUID, is a problem, except in a test fixture that
-///   breaks it on purpose. Its keys are matched to the fields of the script's
-///   type, in every partial part of it and of each base class, and into nested
-///   serializable classes, structs and lists of them, by the type the field's
-///   declaration binds to (a using alias too); Unity's own keys are skipped at
-///   the document's root only. [SerializeReference] values are read from
-///   references.RefIds with their stored concrete type;
-/// - a PrefabInstance's m_Modifications are resolved to the type of the
-///   object they override: the target's fileID in the source prefab (its
-///   GUID through the .meta files), through stripped objects
-///   (m_CorrespondingSourceObject) and objects of prefabs nested in the source
-///   (Unity's fileID of an object in a nested prefab instance is the
-///   instance's fileID XOR the object's fileID in that prefab; tried with and
-///   without the sign bit), and the propertyPath is walked field by field
-///   (`a.b.Array.data[2].c`).
+/// read too, test fixtures included. In each (UnityYaml):
+/// - a MonoBehaviour document's m_Script must be a script the model knows or
+///   a package script (package-scripts.txt), else it is a problem (except in
+///   a test fixture that breaks it on purpose). Its keys are matched to the
+///   serialized fields of the script's type, by current or former name, and
+///   into a field's value: an array or List&lt;T&gt; holds T, any other type
+///   holds itself (a generic one with its arguments). Unity's own keys are
+///   skipped at the document's root only; a key that matches no field of a
+///   type the code declares is a problem unless known-unresolved.txt lists it.
+///   Values of engine and library types are Unity's and not read. A field
+///   whose value type the model cannot resolve (an open type parameter) is a
+///   problem when its value has keys;
+/// - [SerializeReference] values are read from references.RefIds with their
+///   stored concrete type; a type the code does not declare, from an
+///   assembly this tree defines, is a problem;
+/// - a PrefabInstance's m_Modifications are resolved to the object they
+///   override (Resolve) and their (unquoted) propertyPath walked field by
+///   field; a target or segment that cannot be resolved is unresolved and
+///   fails the run.
 /// A key or a path segment that is not the field's name but one of its
-/// former names is a hit. A modification whose target or path cannot be
-/// resolved is unresolved, and fails the run. A key that matches no field is
-/// counted but does not fail: YamlChecks reports it in every run.
+/// former names is a hit.
 ///
 /// Not covered here: AssetBundles are built from these sources (rebuild them
 /// after the reserialization); animation curves bind the current names and
@@ -45,6 +51,9 @@ internal static class FormerNames
 {
 	public sealed record Hit(string Asset, int Line, string Owner, string Field, string Old, bool Override);
 
+	/// <summary>One [FormerlySerializedAs] as written: where (file, line) and the name.</summary>
+	public sealed record Attribute(string File, int Line, string Owner, string Field, string Old);
+
 	public sealed class Result
 	{
 		public List<Hit> Hits { get; } = new();
@@ -52,7 +61,6 @@ internal static class FormerNames
 		public int Files { get; set; }
 		public int Documents { get; set; }
 		public int Modifications { get; set; }
-		public int UnmatchedKeys { get; set; }
 		public int OtherScripts { get; set; }
 	}
 
@@ -64,8 +72,8 @@ internal static class FormerNames
 		".renderTexture", ".flare", ".guiskin", ".fontsettings", ".terrainlayer", ".brush",
 	};
 
-	// The keys of a MonoBehaviour document and the paths of a modification
-	// that are Unity's, not the script's fields.
+	// The keys at the root of a MonoBehaviour document, and the first segment
+	// of a modification's path, that are Unity's, not the script's fields.
 	private static readonly HashSet<string> HeaderKeys = new(StringComparer.Ordinal)
 	{
 		"m_ObjectHideFlags", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset", "m_PrefabParentObject",
@@ -82,26 +90,24 @@ internal static class FormerNames
 		{
 			output.WriteLine($"problem: {problem}");
 		}
-		var attributes = model.Types.SelectMany(t => t.Fields).Where(f => f.FormerNames.Count > 0)
-			.SelectMany(f => f.FormerNames.Select(old => (Owner: f.DeclaringType!.NameWithoutNamespace, Field: f.Name, Old: old)))
-			.Distinct()
+		var attributes = Attributes(root, model).Select(a => (a.Owner, a.Field, a.Old)).Distinct()
 			.OrderBy(a => a.Owner, StringComparer.Ordinal).ThenBy(a => a.Field, StringComparer.Ordinal).ToList();
 		var byAttribute = result.Hits.ToLookup(h => (h.Owner, h.Field, h.Old));
 		output.WriteLine($"# Former serialized names still in Unity data");
 		output.WriteLine();
 		output.WriteLine($"{attributes.Count} [FormerlySerializedAs] names on {attributes.Select(a => (a.Owner, a.Field)).Distinct().Count()} fields; "
 			+ $"{result.Files} YAML files, {result.Documents} script documents, {result.Modifications} prefab modifications read; "
-			+ $"{result.OtherScripts} documents of package scripts and of scripts a test fixture breaks on purpose and {result.UnmatchedKeys} keys that match no field not compared.");
-		if (problems.Count > 0)
+			+ $"{result.OtherScripts} documents of package scripts and of scripts a test fixture breaks on purpose not compared.");
+		if (problems.Count > 0 || result.Unresolved.Count > 0)
 		{
-			output.WriteLine($"Cannot tell whether old keys remain: {problems.Count} problems (above). "
-				+ $"So far {result.Hits.Count} old keys, {result.Unresolved.Count} modifications unresolved.");
+			output.WriteLine($"Cannot tell whether old keys remain: {problems.Count} problems and {result.Unresolved.Count} unresolved modifications (listed). "
+				+ $"So far {result.Hits.Count} old keys.");
 		}
 		else
 		{
 			output.WriteLine($"{result.Hits.Count} old keys remain ({result.Hits.Count(h => h.Override)} in prefab modifications) for "
 				+ $"{byAttribute.Count} names in {result.Hits.Select(h => h.Asset).Distinct().Count()} files; "
-				+ $"{attributes.Count(a => !byAttribute.Contains(a))} names have none; {result.Unresolved.Count} modifications unresolved.");
+				+ $"{attributes.Count(a => !byAttribute.Contains(a))} names have none.");
 		}
 		output.WriteLine();
 		output.WriteLine("| Field | Former name | Keys | Overrides | Files |");
@@ -153,13 +159,132 @@ internal static class FormerNames
 		model.Types.Select(t => CodeModel.Relative(root, Path.IsPathRooted(t.FilePath) ? t.FilePath : Path.Combine(root, t.FilePath)))
 			.ToHashSet(StringComparer.Ordinal);
 
+	/// <summary>Every [FormerlySerializedAs] the code applies to a field (an
+	/// auto-property's backing field included), once per place it is written:
+	/// the list the stripper must agree with.</summary>
+	public static List<Attribute> Attributes(string root, CodeModel model)
+	{
+		var list = new List<Attribute>();
+		if (model.SymbolCompilation is not { } compilation)
+		{
+			return list;
+		}
+		foreach (var type in SourceTypes(compilation.Assembly.GlobalNamespace))
+		{
+			foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
+			{
+				foreach (var attribute in field.GetAttributes().Where(IsFormerlySerializedAs))
+				{
+					var location = attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation().GetLineSpan();
+					if (location == null || attribute.ConstructorArguments.FirstOrDefault().Value is not string old)
+					{
+						continue;
+					}
+					list.Add(new Attribute(CodeModel.Relative(root, location.Value.Path), location.Value.StartLinePosition.Line + 1,
+						OwnerName(field.ContainingType), FieldName(field), old));
+				}
+			}
+		}
+		// Once per place: two variables of one declaration share an attribute.
+		return list.GroupBy(a => (a.File, a.Line, a.Old)).Select(g => g.First()).ToList();
+	}
+
+	private static IEnumerable<INamedTypeSymbol> SourceTypes(INamespaceSymbol ns)
+	{
+		foreach (var member in ns.GetMembers())
+		{
+			if (member is INamespaceSymbol inner)
+			{
+				foreach (var type in SourceTypes(inner))
+				{
+					yield return type;
+				}
+			}
+			else if (member is INamedTypeSymbol type && type.Locations.Any(l => l.IsInSource))
+			{
+				foreach (var nested in WithNested(type))
+				{
+					yield return nested;
+				}
+			}
+		}
+	}
+
+	private static IEnumerable<INamedTypeSymbol> WithNested(INamedTypeSymbol type)
+	{
+		yield return type;
+		foreach (var nested in type.GetTypeMembers().SelectMany(WithNested))
+		{
+			yield return nested;
+		}
+	}
+
+	private static bool IsFormerlySerializedAs(AttributeData attribute) =>
+		attribute.AttributeClass?.ToDisplayString() == CodeModel.FormerlySerializedAsType;
+
+	private static bool Has(ISymbol symbol, string name) =>
+		symbol.GetAttributes().Any(a => a.AttributeClass?.Name == name || a.AttributeClass?.Name == name + "Attribute");
+
+	// Unity's rule for a field it serializes.
+	private static bool Serialized(IFieldSymbol field) =>
+		!field.IsStatic && !field.IsConst && !field.IsReadOnly && !Has(field, "NonSerialized")
+		&& (field.DeclaredAccessibility == Accessibility.Public || Has(field, "SerializeField") || Has(field, "SerializeReference"));
+
+	private static IEnumerable<string> FormerNamesOf(IFieldSymbol field) =>
+		field.GetAttributes().Where(IsFormerlySerializedAs).Select(a => a.ConstructorArguments.FirstOrDefault().Value as string).OfType<string>();
+
+	// A type without its namespace, nested types joined with '+' (Thing+Inner).
+	private static string OwnerName(INamedTypeSymbol type) =>
+		type.ContainingType != null ? OwnerName(type.ContainingType) + "+" + type.Name : type.Name;
+
+	// A field's name as code reads it: an auto-property's backing field is
+	// its property.
+	private static string FieldName(IFieldSymbol field) => field.AssociatedSymbol?.Name ?? field.Name;
+
+	// The serialized field of a type (or a base class) that Unity stores
+	// under key: its name, or one of its former names.
+	private static IFieldSymbol? Field(INamedTypeSymbol type, string key)
+	{
+		for (var current = type; current != null && current.TypeKind != TypeKind.Error; current = current.BaseType)
+		{
+			foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
+			{
+				if (Serialized(field) && (field.Name == key || FormerNamesOf(field).Contains(key, StringComparer.Ordinal)))
+				{
+					return field;
+				}
+			}
+		}
+		return null;
+	}
+
+	// The type a field's value holds: T for an array or List<T>, else the
+	// field's type, substituted when it is a member of a constructed generic.
+	private static ITypeSymbol ValueType(ITypeSymbol type) => type switch
+	{
+		IArrayTypeSymbol array => array.ElementType,
+		INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => named.TypeArguments[0],
+		_ => type,
+	};
+
+	// A type whose fields this code declares (not an engine or library type,
+	// not an enum).
+	private static bool Declared(ITypeSymbol type) =>
+		type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named && named.Locations.Any(l => l.IsInSource);
+
 	public static Result Find(string root, CodeModel model, List<string> problems)
 	{
 		var result = new Result();
 		problems.AddRange(model.FormerNameProblems);
 		var configProblems = new List<string>();
-		var packageScripts = Config.Load(root, configProblems).PackageScripts;
-		problems.AddRange(configProblems.Where(p => p.Contains("package-scripts.txt", StringComparison.Ordinal)));
+		var config = Config.Load(root, configProblems);
+		problems.AddRange(configProblems.Where(p => p.Contains("package-scripts.txt", StringComparison.Ordinal) || p.Contains("known-unresolved.txt", StringComparison.Ordinal)));
+		var compilation = model.SymbolCompilation;
+		if (compilation == null)
+		{
+			problems.Add("Assets: no C# to model");
+			return result;
+		}
 		var assets = Path.Combine(root, "Assets");
 		var files = new List<string>();
 		foreach (var path in Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
@@ -183,6 +308,27 @@ internal static class FormerNames
 			}
 		}
 		var assetPaths = AssetGuids(assets);
+		// The assemblies this tree defines: Unity's predefined ones and every
+		// assembly definition under Assets.
+		var ownAssemblies = new HashSet<string>(StringComparer.Ordinal)
+		{
+			"Assembly-CSharp", "Assembly-CSharp-firstpass", "Assembly-CSharp-Editor", "Assembly-CSharp-Editor-firstpass",
+		};
+		foreach (var asmdef in Directory.EnumerateFiles(assets, "*.asmdef", SearchOption.AllDirectories))
+		{
+			try
+			{
+				using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(asmdef));
+				if (document.RootElement.TryGetProperty("name", out var name) && name.GetString() is { } text)
+				{
+					ownAssemblies.Add(text);
+				}
+			}
+			catch (Exception e) when (e is IOException or System.Text.Json.JsonException)
+			{
+				problems.Add($"{CodeModel.Relative(root, asmdef)}: cannot read it: {e.Message}");
+			}
+		}
 		var cache = new Dictionary<string, List<YamlDocument>?>(StringComparer.Ordinal);
 		List<YamlDocument>? Documents(string path)
 		{
@@ -201,8 +347,9 @@ internal static class FormerNames
 			}
 			return documents;
 		}
-		ModelType? Script(YamlDocument document, string where)
+		INamedTypeSymbol? Script(YamlDocument document, string where)
 		{
+			var fixture = YamlChecks.IsTestFixture(root, Path.Combine(root, where[..where.IndexOf(':')]));
 			var value = document.Child("m_Script")?.Value;
 			var guid = value == null ? null : UnityYaml.ScriptGuid(value);
 			if (guid == null)
@@ -212,34 +359,159 @@ internal static class FormerNames
 				problems.Add($"{where}: a MonoBehaviour without a script ({value?.Trim() ?? "no m_Script"})");
 				return null;
 			}
-			if (packageScripts.ContainsKey(guid))
+			if (config.PackageScripts.ContainsKey(guid))
 			{
 				result.OtherScripts++;
 				return null;
 			}
-			if (!model.GuidToScript.TryGetValue(guid, out var path) && YamlChecks.IsTestFixture(root, Path.Combine(root, where[..where.IndexOf(':')])))
+			var known = model.GuidToScript.TryGetValue(guid, out var path);
+			var type = known ? model.TypeForScript(path!) : null;
+			var symbol = type == null ? null : compilation.GetTypeByMetadataName(type.FullName);
+			if (symbol != null)
+			{
+				return symbol;
+			}
+			if (fixture)
 			{
 				// A test fixture that is broken on purpose (the NameGuards tests
 				// prove a missing script is found).
 				result.OtherScripts++;
 				return null;
 			}
-			if (path == null)
+			problems.Add(known
+				? $"{where}: m_Script {path} declares no type the model knows"
+				: $"{where}: m_Script {guid} is no script under Assets and no package script; the component's script is missing");
+			return null;
+		}
+
+		// A key of a value of type owner (root: a document, where Unity's own
+		// keys are skipped).
+		void Visit(string relative, INamedTypeSymbol owner, YamlNode node, bool root = false)
+		{
+			if (node.Key.Length == 0 || root && HeaderKeys.Contains(node.Key))
 			{
-				problems.Add($"{where}: m_Script {guid} is no script under Assets and no package script; the component's script is missing");
-				return null;
+				return;
 			}
-			var type = model.TypeForScript(path);
-			if (type == null && YamlChecks.IsTestFixture(root, Path.Combine(root, where[..where.IndexOf(':')])))
+			var field = Field(owner, node.Key);
+			if (field == null)
 			{
-				result.OtherScripts++;
-				return null;
+				if (!config.KnownUnresolved.ContainsKey((owner.Name, node.Key)))
+				{
+					problems.Add($"{relative}:{node.Line}: {OwnerName(owner)} has no serialized field {node.Key}; "
+						+ "list it in tools/namecheck/known-unresolved.txt if Unity keeps a key no field reads");
+				}
+				return;
 			}
-			if (type == null)
+			if (node.Key != field.Name && FormerNamesOf(field).Contains(node.Key, StringComparer.Ordinal))
 			{
-				problems.Add($"{where}: m_Script {path} declares no type the model knows");
+				result.Hits.Add(new Hit(relative, node.Line, OwnerName(field.ContainingType), FieldName(field), node.Key, Override: false));
 			}
-			return type;
+			var children = node.Items.Count > 0 ? node.Items.SelectMany(i => i.Children).ToList() : node.Children;
+			if (children.Count == 0 || Has(field, "SerializeReference"))
+			{
+				return; // A scalar, or a managed reference's {rid}, read with references.
+			}
+			var value = ValueType(field.Type);
+			if (value is ITypeParameterSymbol)
+			{
+				problems.Add($"{relative}:{node.Line}: {OwnerName(owner)}.{FieldName(field)} holds {value.Name}, a type the model cannot resolve here");
+				return;
+			}
+			if (!Declared(value))
+			{
+				return; // An engine or library type: its keys are Unity's.
+			}
+			foreach (var child in children)
+			{
+				Visit(relative, (INamedTypeSymbol)value, child);
+			}
+		}
+
+		// [SerializeReference] values: Unity writes each object once, under
+		// references.RefIds, with its concrete type ({class: Outer/Inner, ns:
+		// Ns, asm: Assembly}) and its fields under data.
+		void ManagedReferences(string relative, YamlNode references)
+		{
+			var ids = references.Child("RefIds");
+			if (ids == null)
+			{
+				if (references.Children.Count > 0 || references.Items.Count > 0)
+				{
+					problems.Add($"{relative}:{references.Line}: managed references in a format other than version 2 (RefIds)");
+				}
+				return;
+			}
+			foreach (var item in ids.Items)
+			{
+				var type = Flow(item.ChildValue("type") ?? "");
+				var name = type.GetValueOrDefault("class", "");
+				if (name.Length == 0)
+				{
+					continue; // A null reference.
+				}
+				var ns = type.GetValueOrDefault("ns", "");
+				var full = (ns.Length == 0 ? "" : ns + ".") + name.Replace('/', '+');
+				var assembly = type.GetValueOrDefault("asm", "");
+				var owner = compilation.GetTypeByMetadataName(full);
+				if (owner == null || !owner.Locations.Any(l => l.IsInSource))
+				{
+					if (ownAssemblies.Contains(assembly))
+					{
+						problems.Add($"{relative}:{item.Line}: managed reference of type {full} ({assembly}), which the model does not know");
+					}
+					else
+					{
+						result.OtherScripts++;
+					}
+					continue;
+				}
+				foreach (var node in item.Child("data")?.Children ?? new List<YamlNode>())
+				{
+					Visit(relative, owner, node);
+				}
+			}
+		}
+
+		// A propertyPath: field names, with "Array" "size" and "Array" "data[i]"
+		// for list elements. A segment that is no field of a type the code
+		// declares is unresolved.
+		void WalkPath(string relative, int line, INamedTypeSymbol owner, string path)
+		{
+			var segments = path.Split('.');
+			ITypeSymbol? type = owner;
+			for (var i = 0; i < segments.Length; i++)
+			{
+				var segment = segments[i];
+				if (segment == "Array")
+				{
+					i++; // "size" or "data[i]": the value type is already current.
+					continue;
+				}
+				if (i == 0 && HeaderKeys.Contains(segment))
+				{
+					return;
+				}
+				if (type is ITypeParameterSymbol)
+				{
+					result.Unresolved.Add($"{relative}:{line}: {path}: a value of a type the model cannot resolve");
+					return;
+				}
+				if (!Declared(type!))
+				{
+					return; // Into an engine or library value: Unity's keys.
+				}
+				var field = Field((INamedTypeSymbol)type!, segment);
+				if (field == null)
+				{
+					result.Unresolved.Add($"{relative}:{line}: {path}: {OwnerName((INamedTypeSymbol)type!)} has no serialized field {segment}");
+					return;
+				}
+				if (segment != field.Name && FormerNamesOf(field).Contains(segment, StringComparer.Ordinal))
+				{
+					result.Hits.Add(new Hit(relative, line, OwnerName(field.ContainingType), FieldName(field), segment, Override: true));
+				}
+				type = ValueType(field.Type);
+			}
 		}
 
 		foreach (var file in files)
@@ -269,11 +541,11 @@ internal static class FormerNames
 					{
 						if (node.Key == "references")
 						{
-							ManagedReferences(relative, model, node, result, problems);
+							ManagedReferences(relative, node);
 						}
 						else
 						{
-							Visit(relative, model, type, node, result, root: true);
+							Visit(relative, type, node, root: true);
 						}
 					}
 				}
@@ -307,7 +579,7 @@ internal static class FormerNames
 						}
 						if (Script(resolved, $"{relative}:{item.Line} (the target of {path})") is { } owner)
 						{
-							WalkPath(relative, item.Line, model, owner, path, result);
+							WalkPath(relative, item.Line, owner, path);
 						}
 					}
 				}
@@ -403,122 +675,6 @@ internal static class FormerNames
 		return null;
 	}
 
-	// A serialized field of a type: in every partial part of it and of each
-	// base class (a base's parts can declare more bases), as Unity serializes
-	// the fields of all of them.
-	private static ModelField? Field(CodeModel model, ModelType type, string name)
-	{
-		var visited = new HashSet<string>(StringComparer.Ordinal);
-		var pending = new Queue<ModelType>();
-		pending.Enqueue(type);
-		while (pending.Count > 0)
-		{
-			var current = pending.Dequeue();
-			if (!visited.Add(current.FullName))
-			{
-				continue;
-			}
-			var parts = model.Types.Where(t => t.FullName == current.FullName).ToList();
-			var field = parts.SelectMany(p => p.Fields)
-				.FirstOrDefault(f => f.IsSerializedField && (f.Name == name || f.FormerNames.Contains(name, StringComparer.Ordinal)));
-			if (field != null)
-			{
-				return field;
-			}
-			foreach (var part in parts)
-			{
-				foreach (var baseName in part.BaseTypeNames)
-				{
-					if (model.ResolveTypeName(baseName, part) is { } baseType)
-					{
-						pending.Enqueue(baseType);
-					}
-				}
-			}
-		}
-		return null;
-	}
-
-	// The type of a field's value, or of its elements: bound like the
-	// compiler binds it (a using alias, a nested type), else by name.
-	private static ModelType? ElementType(CodeModel model, ModelField field) =>
-		model.FieldType(field, element: true, out var bound) ?? (bound ? null : model.ResolveTypeName(model.ElementTypeName(field.TypeName), field.DeclaringType));
-
-	// A key of a document (root: Unity's own keys are not fields there) or of
-	// a nested serializable value (where any key can be a field's).
-	private static void Visit(string relative, CodeModel model, ModelType owner, YamlNode node, Result result, bool root = false)
-	{
-		if (node.Key.Length == 0 || root && HeaderKeys.Contains(node.Key))
-		{
-			return;
-		}
-		var field = Field(model, owner, node.Key);
-		if (field == null)
-		{
-			result.UnmatchedKeys++;
-			return;
-		}
-		if (node.Key != field.Name && field.FormerNames.Contains(node.Key, StringComparer.Ordinal))
-		{
-			result.Hits.Add(new Hit(relative, node.Line, field.DeclaringType!.NameWithoutNamespace, field.Name, node.Key, Override: false));
-		}
-		var element = ElementType(model, field);
-		if (element == null)
-		{
-			return;
-		}
-		foreach (var child in node.Items.Count > 0 ? node.Items.SelectMany(i => i.Children) : node.Children)
-		{
-			Visit(relative, model, element, child, result);
-		}
-	}
-
-	// [SerializeReference] values: Unity writes each object once, under
-	// references.RefIds, with its concrete type ({class: Outer/Inner, ns:
-	// Ns, asm: Assembly}) and its fields under data. A first-party type the
-	// model does not know is a problem: its keys cannot be checked.
-	private static void ManagedReferences(string relative, CodeModel model, YamlNode references, Result result, List<string> problems)
-	{
-		var ids = references.Child("RefIds");
-		if (ids == null)
-		{
-			if (references.Children.Count > 0 || references.Items.Count > 0)
-			{
-				problems.Add($"{relative}:{references.Line}: managed references in a format other than version 2 (RefIds)");
-			}
-			return;
-		}
-		foreach (var item in ids.Items)
-		{
-			var type = Flow(item.ChildValue("type") ?? "");
-			var name = type.GetValueOrDefault("class", "");
-			if (name.Length == 0)
-			{
-				continue; // A null reference.
-			}
-			var ns = type.GetValueOrDefault("ns", "");
-			var full = (ns.Length == 0 ? "" : ns + ".") + name.Replace('/', '+');
-			var owner = model.Types.FirstOrDefault(t => t.FullName == full);
-			if (owner == null)
-			{
-				var assembly = type.GetValueOrDefault("asm", "");
-				if (assembly.StartsWith("Assembly-CSharp", StringComparison.Ordinal) || assembly.StartsWith("RiseAndSwine", StringComparison.Ordinal))
-				{
-					problems.Add($"{relative}:{item.Line}: managed reference of type {full} ({assembly}), which the model does not know");
-				}
-				else
-				{
-					result.OtherScripts++;
-				}
-				continue;
-			}
-			foreach (var node in item.Child("data")?.Children ?? new List<YamlNode>())
-			{
-				Visit(relative, model, owner, node, result);
-			}
-		}
-	}
-
 	// A flow mapping of plain scalars ({class: Entry, ns: Data, asm: A}).
 	private static Dictionary<string, string> Flow(string text)
 	{
@@ -537,38 +693,5 @@ internal static class FormerNames
 			}
 		}
 		return values;
-	}
-
-	// A propertyPath: field names, with "Array" "size" and "Array" "data[i]"
-	// for list elements. A segment that is no field of a first-party type the
-	// path reached is unresolved.
-	private static void WalkPath(string relative, int line, CodeModel model, ModelType owner, string path, Result result)
-	{
-		var segments = path.Split('.');
-		ModelType? type = owner;
-		for (var i = 0; i < segments.Length && type != null; i++)
-		{
-			var segment = segments[i];
-			if (segment == "Array")
-			{
-				i++; // "size" or "data[i]": the element type is already current.
-				continue;
-			}
-			if (i == 0 && HeaderKeys.Contains(segment))
-			{
-				return;
-			}
-			var field = Field(model, type, segment);
-			if (field == null)
-			{
-				result.Unresolved.Add($"{relative}:{line}: {path}: {type.NameWithoutNamespace} has no serialized field {segment}");
-				return;
-			}
-			if (segment != field.Name && field.FormerNames.Contains(segment, StringComparer.Ordinal))
-			{
-				result.Hits.Add(new Hit(relative, line, field.DeclaringType!.NameWithoutNamespace, field.Name, segment, Override: true));
-			}
-			type = ElementType(model, field);
-		}
 	}
 }

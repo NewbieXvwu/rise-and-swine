@@ -349,6 +349,16 @@ internal static class SelfTest
 			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: an attribute in a file the verifier does not model{(ok ? "" : ": " + string.Join("; ", result.Problems))}");
 			failures += ok ? 0 : 1;
 		}
+		{
+			// Equal totals are not agreement: one attribute on two variables
+			// counted twice must not cover an attribute the verifier missed.
+			var verified = new[] { ("A.cs", 3, "pair"), ("A.cs", 3, "pair") };
+			var found = new[] { ("A.cs", 3, "pair"), ("A.cs", 7, "oldProp") };
+			var problems = AttributeStripper.Disagreements(verified, found);
+			var ok = problems.Count == 1 && problems[0].StartsWith("A.cs:7:", StringComparison.Ordinal);
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: the verifier and the stripper compared attribute by attribute{(ok ? "" : ": " + string.Join("; ", problems))}");
+			failures += ok ? 0 : 1;
+		}
 		return failures;
 	}
 

@@ -3902,6 +3902,7 @@ internal static class SelfTest
 				}
 			}
 			Write("tools/namecheck/package-scripts.txt", $"# Format: <guid><TAB><package path>\n{packageGuid}\tPackages/com.example/Runtime/Thing.cs\n");
+			Write("tools/namecheck/known-unresolved.txt", "# Format: <type><TAB><member><TAB><reason>\n");
 			Write("Assets/Scripts/Thing.cs", """
 				using System;
 				using System.Collections.Generic;
@@ -3966,6 +3967,23 @@ internal static class SelfTest
 						[FormerlySerializedAs("oldEntry")]
 						public int Value;
 					}
+					[Serializable]
+					public class Wrapper<T>
+					{
+						[FormerlySerializedAs("oldValue")]
+						public T Value;
+					}
+					[Serializable]
+					public class Box<T, U>
+					{
+						public T Value;
+						public U Other;
+					}
+					public class Base2 : MonoBehaviour
+					{
+						[FormerlySerializedAs("oldBase2")]
+						public int B2;
+					}
 				}
 				""");
 			Write("Assets/Scripts/Holder.cs", """
@@ -3978,8 +3996,23 @@ internal static class SelfTest
 					public List<Data.Item> Items;
 					[SerializeReference]
 					public object Reference;
+					public Data.Wrapper<Data.Record> W;
+					public Data.Box<Data.Record, int> B;
+					[SerializeReference, UnityEngine.Serialization.FormerlySerializedAs("oldRef")]
+					private Data.Entry m_ref;
+					[field: SerializeField, UnityEngine.Serialization.FormerlySerializedAs("oldProp")]
+					public int Prop { get; set; }
+					[UnityEngine.Serialization.FormerlySerializedAs("oldPair")]
+					public int PairA, PairB;
 				}
 				""", "5e1f7e57c0de4e5a9d0e0000000000c2");
+			// A base class through a using alias, in an enclosing namespace
+			// beside a decoy of the same name, and a generic base.
+			Write("Assets/Scripts/Host2.cs", "using BaseAlias = Data.Base2;\npublic class Host2 : BaseAlias\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c4");
+			Write("Assets/Scripts/Base3.cs", "using UnityEngine.Serialization;\nnamespace RiseAndSwine\n{\n\tpublic class Base3 : UnityEngine.MonoBehaviour\n\t{\n\t\t[FormerlySerializedAs(\"oldBase3\")]\n\t\tpublic int B3;\n\t}\n}\n");
+			Write("Assets/Scripts/Host3.cs", "namespace RiseAndSwine.Desktop\n{\n\tpublic class Host3 : Base3\n\t{\n\t}\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c5");
+			Write("Assets/Tests/Decoy.cs", "namespace Aaa\n{\n\tpublic class Base3 : UnityEngine.MonoBehaviour\n\t{\n\t}\n}\n");
+			Write("Assets/Scripts/Host4.cs", "using UnityEngine;\nusing UnityEngine.Serialization;\npublic class GenBase<T> : MonoBehaviour\n{\n\t[FormerlySerializedAs(\"oldGen\")]\n\tpublic int G;\n}\npublic class Host4 : GenBase<Host4>\n{\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c6");
 			Write("Assets/Editor/EditorHolder.cs", "using UnityEngine;\npublic class EditorHolder : ScriptableObject\n{\n\tpublic Data.Record Record;\n}\n", "5e1f7e57c0de4e5a9d0e0000000000c3");
 			const string header = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n";
 			string Behaviour(long id, string guid, string body) => $"--- !u!114 &{id}\nMonoBehaviour:\n  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n{body}";
@@ -4042,7 +4075,11 @@ internal static class SelfTest
 			Write("Assets/Host.prefab", header + Behaviour(61, "5e1f7e57c0de4e5a9d0e0000000000c1", "  oldBase: 1\n"));
 			Write("Assets/Holder.asset", header + Behaviour(71, "5e1f7e57c0de4e5a9d0e0000000000c2",
 				"  Value:\n    old: 2\n  Items:\n  - m_Name: x\n  Reference:\n    rid: 5\n  references:\n    version: 2\n    RefIds:\n"
-				+ "    - rid: 5\n      type: {class: Entry, ns: Data, asm: Assembly-CSharp}\n      data:\n        oldEntry: 3\n"));
+				+ "    - rid: 5\n      type: {class: Entry, ns: Data, asm: Assembly-CSharp}\n      data:\n        oldEntry: 3\n"
+				+ "  W:\n    oldValue:\n      Current: 1\n  B:\n    Value:\n      old: 2\n    Other: 3\n  oldRef:\n    rid: 5\n  oldProp: 4\n  oldPair: 5\n"));
+			Write("Assets/Hosts.prefab", header + Behaviour(101, "5e1f7e57c0de4e5a9d0e0000000000c4", "  oldBase2: 1\n")
+				+ Behaviour(102, "5e1f7e57c0de4e5a9d0e0000000000c5", "  oldBase3: 1\n")
+				+ Behaviour(103, "5e1f7e57c0de4e5a9d0e0000000000c6", "  oldGen: 1\n"));
 			Write("Assets/EditorHolder.asset", header + Behaviour(81, "5e1f7e57c0de4e5a9d0e0000000000c3", "  Record:\n    old: 4\n"));
 			var problems = new List<string>();
 			var model = FormerNames.LoadModel(root, problems);
@@ -4051,10 +4088,18 @@ internal static class SelfTest
 			var expected = new[]
 			{
 				"Assets/EditorHolder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Holder.PairA:oldPair:key",
+				"Assets/Holder.asset:Holder.Prop:oldProp:key",
+				"Assets/Holder.asset:Holder.m_ref:oldRef:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Wrapper.Value:oldValue:key",
 				"Assets/Holder.asset:Entry.Value:oldEntry:key",
 				"Assets/Holder.asset:Item.Label:m_Name:key",
 				"Assets/Holder.asset:Record.Current:old:key",
 				"Assets/Host.prefab:Base.BaseField:oldBase:key",
+				"Assets/Hosts.prefab:Base2.B2:oldBase2:key",
+				"Assets/Hosts.prefab:Base3.B3:oldBase3:key",
+				"Assets/Hosts.prefab:GenBase.G:oldGen:key",
 				"Assets/Marked.prefab:Thing.NewName:oldName:key",
 				"Assets/Source.prefab:PartialThing.PartialField:oldPartial:key",
 				"Assets/Source.prefab:Thing+Inner.X:x:key",
@@ -4068,7 +4113,7 @@ internal static class SelfTest
 				"Assets/Variant.prefab:Thing.NewName:oldName:override",
 				"Assets/Variant.prefab:Thing.NewName:oldName:override",
 			};
-			if (!found.SequenceEqual(expected))
+			if (!found.SequenceEqual(expected.OrderBy(e => e, StringComparer.Ordinal)))
 			{
 				failures.Add($"former names: found [{string.Join(", ", found)}], expected [{string.Join(", ", expected)}]");
 			}
@@ -4076,11 +4121,36 @@ internal static class SelfTest
 			{
 				failures.Add($"former names: the modification of a missing object is not the one unresolved: [{string.Join(", ", result.Unresolved)}]");
 			}
-			var expectedProblems = new[] { "Assets/Binary.asset: not text YAML" };
+			// Another namespace's attribute is no alias, so its key is one no
+			// field reads.
+			var expectedProblems = new[] { "Assets/Binary.asset: not text YAML", "Assets/Source.prefab:14: Thing has no serialized field otherNamespace" };
 			if (problems.Count != expectedProblems.Length || !expectedProblems.All(e => problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
 			{
 				failures.Add($"former names: problems [{string.Join(", ", problems)}], expected [{string.Join(", ", expectedProblems)}]");
 			}
+			// Each attribute once, where it is written: one for two variables,
+			// one on an auto-property's backing field.
+			var attributes = FormerNames.Attributes(root, model);
+			if (attributes.Count(a => a.Old == "oldPair") != 1 || attributes.Count(a => a.Old == "oldProp" && a.Field == "Prop") != 1)
+			{
+				failures.Add($"former names: the attribute list [{string.Join(", ", attributes.Select(a => $"{a.File}:{a.Line} {a.Old}"))}]");
+			}
+			// A key that matches no field is a problem, unless known-unresolved.txt lists it.
+			Write("Assets/Stray.asset", header + Behaviour(111, "5e1f7e57c0de4e5a9d0e0000000000c2", "  nothing: 1\n"));
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (!problems.Any(p => p.Contains("Assets/Stray.asset", StringComparison.Ordinal) && p.Contains("no serialized field nothing", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a key that matches no field is not a problem: [{string.Join(", ", problems)}]");
+			}
+			Write("tools/namecheck/known-unresolved.txt", "# Format: <type><TAB><member><TAB><reason>\nHolder\tnothing\ta self-test entry\n");
+			problems.Clear();
+			FormerNames.Find(root, model, problems);
+			if (problems.Any(p => p.Contains("Assets/Stray.asset", StringComparison.Ordinal)))
+			{
+				failures.Add($"former names: a listed key that matches no field is a problem: [{string.Join(", ", problems)}]");
+			}
+			File.Delete(Path.Combine(root, "Assets/Stray.asset"));
 			// A managed reference of a first-party type the model does not know
 			// is a problem.
 			Write("Assets/Unknown.asset", header + Behaviour(91, "5e1f7e57c0de4e5a9d0e0000000000c2",

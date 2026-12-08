@@ -22,7 +22,10 @@ internal static class AttributeStripper
 {
 	public const string AttributeType = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
 
-	public sealed record Result(Dictionary<string, string> Outputs, int Attributes, int Usings, List<string> Problems);
+	// Found: each attribute deleted, as (file, line, name), to compare with
+	// the verifier's list (NameCheck.FormerNames.Attributes).
+	public sealed record Result(Dictionary<string, string> Outputs, int Attributes, int Usings, List<string> Problems,
+		List<(string File, int Line, string Old)> Found);
 
 	// verified says which files NameCheck --former-names vouches for (the
 	// game code it models); an attribute anywhere else is refused, so the
@@ -33,6 +36,7 @@ internal static class AttributeStripper
 		var outputs = new Dictionary<string, string>(StringComparer.Ordinal);
 		var problems = new List<string>();
 		int attributes = 0, usings = 0;
+		var found = new List<(string File, int Line, string Old)>();
 		foreach (var project in projects)
 		{
 			var compilation = compilations[project.Name];
@@ -57,6 +61,12 @@ internal static class AttributeStripper
 					continue;
 				}
 				attributes += targets.Count;
+				foreach (var target in targets)
+				{
+					var argument = target.ArgumentList?.Arguments.FirstOrDefault();
+					var value = argument == null ? default : model.GetConstantValue(argument.Expression);
+					found.Add((tree.FilePath, target.GetLocation().GetLineSpan().StartLinePosition.Line + 1, value.HasValue ? value.Value as string ?? "" : ""));
+				}
 				var owners = targets.Select(a => a.Parent!.Parent!).Distinct().ToList();
 				var rewritten = root.ReplaceNodes(owners, (original, _) => WithoutTargets(original, targets));
 				var newTree = tree.WithRootAndOptions(rewritten, tree.Options);
@@ -78,7 +88,20 @@ internal static class AttributeStripper
 				outputs[tree.FilePath] = newRoot.ToFullString();
 			}
 		}
-		return new Result(outputs, attributes, usings, problems);
+		return new Result(outputs, attributes, usings, problems, found);
+	}
+
+	// Where the verifier's list of attributes and the ones found here differ,
+	// each as (file relative to the repository, line, name).
+	public static List<string> Disagreements(IEnumerable<(string File, int Line, string Old)> verified, IEnumerable<(string File, int Line, string Old)> found)
+	{
+		var checkedSet = verified.ToHashSet();
+		var foundSet = found.ToHashSet();
+		return foundSet.Except(checkedSet).OrderBy(a => a.File, StringComparer.Ordinal).ThenBy(a => a.Line)
+			.Select(a => $"{a.File}:{a.Line}: [FormerlySerializedAs(\"{a.Old}\")] is one NameCheck --former-names does not check")
+			.Concat(checkedSet.Except(foundSet).OrderBy(a => a.File, StringComparer.Ordinal).ThenBy(a => a.Line)
+				.Select(a => $"{a.File}:{a.Line}: [FormerlySerializedAs(\"{a.Old}\")] that NameCheck --former-names checks, this tool does not find"))
+			.ToList();
 	}
 
 	// A declaration's attribute lists without the targets.

@@ -33,7 +33,7 @@ internal sealed class ModelField
 	public ModelType? DeclaringType { get; init; }
 	public TypeSyntax? TypeSyntax { get; init; }
 
-	public bool IsSerializedField => IsSerialized(IsStatic, IsConst, IsReadOnly, HasNonSerialized, Access == "public", HasSerializeField);
+	public bool IsSerializedField => IsSerialized(IsStatic, IsConst, IsReadOnly, HasNonSerialized, Access == "public", HasSerializeField || HasSerializeReference);
 
 	/// <summary>Unity's rule for a field it serializes; the modding API snapshot uses it too.</summary>
 	public static bool IsSerialized(bool isStatic, bool isConst, bool isReadOnly, bool nonSerialized, bool isPublic, bool serializeField) =>
@@ -146,6 +146,18 @@ internal sealed class CodeModel
 	public IReadOnlyList<string> FormerNameProblems => _formerNameProblems;
 
 	public const string FormerlySerializedAsType = "UnityEngine.Serialization.FormerlySerializedAsAttribute";
+
+	/// <summary>
+	/// The code's compilation with stand-ins for the Unity attributes that
+	/// decide what Unity serializes ([SerializeField], [SerializeReference],
+	/// [FormerlySerializedAs]), so their uses bind as the compiler binds them;
+	/// other Unity types stay error types. Null without code.
+	/// </summary>
+	public CSharpCompilation? SymbolCompilation => _formerNameCompilation ??= _compilation?.AddSyntaxTrees(CSharpSyntaxTree.ParseText(
+		"namespace UnityEngine.Serialization { [System.AttributeUsage(System.AttributeTargets.Field, AllowMultiple = true)] "
+		+ "public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string oldName) { } } }\n"
+		+ "namespace UnityEngine { public sealed class SerializeField : System.Attribute { } public sealed class SerializeReference : System.Attribute { } }",
+		path: "UnityAttributeStandIns.cs"));
 	public IReadOnlyDictionary<string, string> GuidToScript => _guidToScript;
 
 	/// <summary>
@@ -1488,13 +1500,9 @@ internal sealed class CodeModel
 			{
 				continue;
 			}
-			_formerNameCompilation ??= _compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(
-				"namespace UnityEngine.Serialization { [System.AttributeUsage(System.AttributeTargets.Field, AllowMultiple = true)] "
-				+ "public sealed class FormerlySerializedAsAttribute : System.Attribute { public FormerlySerializedAsAttribute(string oldName) { } } }",
-				path: "FormerlySerializedAsStandIn.cs"));
 			if (!_formerNameModels.TryGetValue(attribute.SyntaxTree, out var semantic))
 			{
-				semantic = _formerNameCompilation.GetSemanticModel(attribute.SyntaxTree);
+				semantic = SymbolCompilation!.GetSemanticModel(attribute.SyntaxTree);
 				_formerNameModels[attribute.SyntaxTree] = semantic;
 			}
 			var info = semantic.GetSymbolInfo(attribute);

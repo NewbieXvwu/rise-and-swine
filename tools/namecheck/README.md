@@ -740,32 +740,34 @@ checks:
 ### Former serialized names (`--former-names`, H3c)
 
 Not part of the normal run: `--former-names` is the gate before H3c deletes
-the `[FormerlySerializedAs]` attributes (H3c note). The attributes are bound
-with the semantic model (aliases, constant arguments; another namespace's
-attribute of the same name is not one), and a type's fields are searched in
-all its partial parts. It reads every file under `Assets` (test fixtures
-included) with an extension Unity writes as a serialized asset, which must be
-text YAML (a byte order mark is allowed; anything else is a problem), and any
-other file that starts with `%YAML`. In them it reports each place that still
-stores a serialized field under a name only its `[FormerlySerializedAs]`
-keeps readable: keys of MonoBehaviour and ScriptableObject documents, by the
-type of their `m_Script` and into nested serializable classes and lists by
-the declared element types, and the (unquoted) `propertyPath` of prefab
-modifications, whose target is resolved in the source prefab through
-stripped objects and nested prefab instances, and `[SerializeReference]`
-values (`references.RefIds`, by their stored type). It models all C# under
-`Assets` (game, Editor and test code, with `UNITY_EDITOR`), so an Editor or
-test object that holds a game type is checked too; fields are found in every
-partial part of a type and of its base classes, and a field's type is bound
-like the compiler binds it (using aliases). A missing script is a problem
-(outside test fixtures); package scripts (`package-scripts.txt`) are counted
-and skipped, and `RenameMembers strip-formerly-serialized-as` refuses
-attributes in files this does not model. A modification whose target or path segment cannot be
-resolved fails the run; a key that matches no field is counted only, because
-`YamlChecks` reports it in every run. It prints one Markdown table and exits
-1 while anything remains or any problem was found ("cannot tell" in the
-summary); `NAMECHECK_VERBOSE=1` lists every place. `FormerNameCases` in the
-self-test covers it on a small project of its own.
+the `[FormerlySerializedAs]` attributes (H3c note). It models all C# under
+`Assets` (game, Editor and test code, with `UNITY_EDITOR`) and walks types
+with the semantic model (stand-ins for `[SerializeField]`,
+`[SerializeReference]` and `[FormerlySerializedAs]`), so base classes,
+partial parts, using aliases and generic arguments resolve as the compiler
+resolves them, and a field is serialized by Unity's rule (public,
+`[SerializeField]` or `[SerializeReference]`; an auto-property's backing
+field with `[field: SerializeField]`). It reads every file under `Assets`
+(test fixtures included) with an extension Unity writes as a serialized
+asset, which must be text YAML (a byte order mark is allowed; anything else
+is a problem), and any other file that starts with `%YAML`. In them it
+reports each place that still stores a serialized field under a name only
+its `[FormerlySerializedAs]` keeps readable: keys of MonoBehaviour and
+ScriptableObject documents and of the values they hold (an array or
+`List<T>` holds `T`, any other type holds itself), `[SerializeReference]`
+values (`references.RefIds`, by their stored type), and the (unquoted)
+`propertyPath` of prefab modifications, whose target is resolved through
+stripped objects and nested prefab instances. A key that matches no
+serialized field of a type the code declares is a problem unless
+`known-unresolved.txt` lists it; so is a missing script (outside test
+fixtures), a value of a type parameter it cannot resolve, and a managed
+reference of an unknown type from an assembly this tree defines. A target or
+path segment that cannot be resolved fails the run. With any problem or
+unresolved modification the summary says "cannot tell" and the exit code is
+1. `RenameMembers strip-formerly-serialized-as` refuses unless its
+attributes are exactly the ones this lists (`FormerNames.Attributes`, file,
+line and name). `FormerNameCases` in the self-test covers it on a small
+project of its own.
 
 ## Files to update deliberately
 

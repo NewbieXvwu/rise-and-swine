@@ -169,10 +169,11 @@ internal static class Program
 		}
 		var modelled = NameCheck.FormerNames.ModelledSources(root, model);
 		var result = AttributeStripper.Strip(projects, path => modelled.Contains(NameCheck.CodeModel.Relative(root, path)));
-		// The verifier and this tool must agree on which attributes there are.
-		var verifierCount = model.Types.SelectMany(t => t.Fields).Sum(f => f.FormerNames.Count);
-		if (verifierCount != result.Attributes)
-			result.Problems.Add($"NameCheck --former-names knows {verifierCount} [FormerlySerializedAs] names, this tool found {result.Attributes} attributes");
+		// The verifier and this tool must agree on each attribute (file, line,
+		// name), not only on how many there are.
+		result.Problems.AddRange(AttributeStripper.Disagreements(
+			NameCheck.FormerNames.Attributes(root, model).Select(a => (a.File, a.Line, a.Old)),
+			result.Found.Select(f => (NameCheck.CodeModel.Relative(root, f.File), f.Line, f.Old))));
 		foreach (var problem in result.Problems)
 			Console.WriteLine("refused: " + problem);
 		Console.WriteLine($"{result.Attributes} attributes and {result.Usings} usings in {result.Outputs.Count} files.");

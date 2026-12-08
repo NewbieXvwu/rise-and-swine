@@ -18,11 +18,11 @@ Status: proposed
 
 - **`NameCheck --former-names`**（`tools/namecheck/FormerNames.cs`）：复用 namecheck 的 `UnityYaml` 读取器和 `CodeModel`，结构化地找旧键：
   - 读哪些文件：`Assets` 下（测试 fixture 也算）所有 Unity 序列化资产的扩展名（`.prefab`、`.unity`、`.asset`、`.anim`、`.mat` 等）都必须是文本 YAML（允许 UTF-8 BOM，不是就报问题），其他以 `%YAML` 开头的文件也读。只认 `%YAML 1.1` 开头的第一版会悄悄跳过 14 个带 BOM 的文件（审阅指出）。
-  - 什么是 `[FormerlySerializedAs]`：`CodeModel` 用语义模型绑定（加一个 Unity 特性的替身），别名、常量参数都认，别的命名空间里同名的特性不算；名字不是常量字符串就报问题。删除工具用的是 Unity 的编译输入，两边对特性数不一致时删除工具拒绝。
-  - 模型：`Assets` 下全部 C#（游戏、Editor 和测试代码，按 Editor 编译的方式带 `UNITY_EDITOR`），因为资产由 Editor 写，Editor 或测试的对象也可能装着游戏类型（GPT 复查找到的绕过之一）。删除工具只删这个模型覆盖的文件里的特性。
-  - MonoBehaviour 文档：`m_Script` 必须是模型里的脚本，`package-scripts.txt` 里的包脚本只计数跳过；GUID 哪里都找不到就是脚本丢了，报问题（故意坏掉的测试 fixture 除外）。键在该类型和每个基类的所有 partial 部分的字段里找（基类的字段写在另一个 partial 部分里也能找到），再按字段声明绑定到的类型（含 using 别名）进入嵌套的可序列化类、结构体和它们的列表；`m_Name` 这类 Unity 自己的键只在文档根上跳过，嵌套类里叫这个名字的旧字段照样算。`[SerializeReference]` 的值按 `references.RefIds` 里记的具体类型读 `data`，一方程序集里模型不认识的类型报问题。键不是字段的现名而是它的某个旧名，就是一处命中。
+  - 什么是 `[FormerlySerializedAs]`：`CodeModel` 用语义模型绑定（加一个 Unity 特性的替身），别名、常量参数都认，别的命名空间里同名的特性不算；名字不是常量字符串就报问题。删除工具用的是 Unity 的编译输入，删除工具要求它找到的特性和验证工具列出的（`FormerNames.Attributes`：文件、行、名字）逐个相同，只比总数会让"两个变量共用的一个特性"和"漏看的一个特性"互相抵消。
+  - 模型：`Assets` 下全部 C#（游戏、Editor 和测试代码，按 Editor 编译的方式带 `UNITY_EDITOR`），因为资产由 Editor 写，Editor 或测试的对象也可能装着游戏类型。类型一律用语义模型走（`CodeModel.SymbolCompilation`，给 `[SerializeField]`、`[SerializeReference]`、`[FormerlySerializedAs]` 加替身）：基类、partial 部分、using 别名、外层命名空间里的同名类型、泛型基类和泛型字段类型都按编译器的方式解析，不再按名字猜（两轮复查里找到的十种绕过大多出在按名字解析上）。字段是否序列化按 Unity 的规则：public、`[SerializeField]` 或 `[SerializeReference]`，自动属性带 `[field: SerializeField]` 的支持字段也算。删除工具只删这个模型覆盖的文件里的特性。
+  - MonoBehaviour 文档：`m_Script` 必须是模型里的脚本，`package-scripts.txt` 里的包脚本只计数跳过；GUID 哪里都找不到就是脚本丢了，报问题（故意坏掉的测试 fixture 除外）。键按现名或旧名对到该类型（含基类）的序列化字段，再进入字段值：数组和 `List<T>` 装的是 `T`，其他类型（含泛型类型）装的是它自己。`m_Name` 这类 Unity 自己的键只在文档根上跳过。**对不上任何字段的键是问题**（`known-unresolved.txt` 里列出的除外），所以旧键无论因为什么没被认出，最后都会落到这条上；引擎和库类型的值是 Unity 的键，不读；值的类型是解析不出的类型参数时也是问题。`[SerializeReference]` 的值按 `references.RefIds` 里记的具体类型读 `data`，本仓库定义的程序集（预定义的 `Assembly-CSharp*` 加上 `Assets` 下每个 asmdef）里模型不认识的类型报问题。键不是字段的现名而是它的某个旧名，就是一处命中。
   - PrefabInstance 的 `m_Modifications`：按 `target` 的 GUID（来自 `.meta`）找到源 prefab 里的对象，经过 stripped 对象（`m_CorrespondingSourceObject`）和源 prefab 里嵌套的 prefab 实例（嵌套实例里对象的 fileID 是实例的 fileID 与对象在那个 prefab 里的 fileID 的异或，带符号和清掉符号位两种都试）解析到真正的组件，再沿去掉引号的 `propertyPath`（`a.b.Array.data[2].c`，带方括号时 Unity 加单引号）逐段对字段。目标或某一段解析不出来都算未解析，有一个就不通过；对不上任何字段的键只计数（`YamlChecks` 每次都报）。
-  - 输出一张 Markdown 表；有命中、未解析或任何问题时退出码为 1，有问题时摘要写"无法判断"，不写 0。`NAMECHECK_VERBOSE=1` 时逐条列出位置。参数读完才运行，`--root` 写在后面也生效。
+  - 输出一张 Markdown 表；有命中、未解析或任何问题时退出码为 1，有问题或未解析的覆盖项时摘要写"无法判断"，不写 0。`NAMECHECK_VERBOSE=1` 时逐条列出位置。参数读完才运行，`--root` 写在后面也生效。
   - 不覆盖：AssetBundle 是这些源文件构建出来的，重建即可；动画曲线绑定现名、不认这个特性（`AnimationChecks` 管）；关卡数据用 `[LevelDataName]`。
 - **`RenameMembers strip-formerly-serialized-as`**（`tools/format/RenameMembers/AttributeStripper.cs`）：用快照里 Unity 的编译输入建所有程序集的语义模型，删除绑定到 `UnityEngine.Serialization.FormerlySerializedAsAttribute` 的特性。只含这类特性的列表连同它那一行删掉，列表上方的注释（列表在最前时就是文档注释）挪到后面的内容上，写在声明同一行的列表保留缩进；和别的特性同列表时只删它和它的逗号；之后编译器报 CS8019（未使用）的 `using UnityEngine.Serialization;` 一起删。非活动 `#if` 分支里的特性绑定不到，报出来，什么都不写。它先跑 `FormerNames`，数据里还有旧键就拒绝；`--skip-data-check` 只做演练，不能和 `--write` 一起用。
 - **`SourceProof il --drop-attribute TYPE` / `compare_il.py --drop-attribute TYPE`**：两边都不输出这种特性，其余逐字节比较。删除提交的 IL 证明就是"去掉这一种特性后全部相同"。
@@ -76,7 +76,7 @@ Status: proposed
 
 ## Acceptance criteria
 
-- 工具：`NameCheck --self-test` 里 `FormerNameCases` 通过（组件、嵌套类、列表里的旧键，带 BOM 的文件和测试 fixture 里的旧键；源 prefab 对象（含带引号的路径）、stripped 对象、嵌套 prefab 里对象的覆盖项；别名、常量写的特性和另一个 partial 部分里的字段；现名、别的类型的同名字段、别的命名空间的同名特性、引擎组件、测试脚本和包脚本不算；目标不存在的覆盖项算作未解析；丢了脚本的组件和不是 YAML 的序列化资产是问题，fixture 里丢的脚本除外）；`RenameMembers --self-test` 的四个 strip 用例通过（含"验证工具不建模的文件拒绝删"）；`FormerNameCases` 还覆盖 GPT 复查的五种绕过（`[SerializeReference]`、Editor 对象里的游戏类型、写在另一个 partial 部分的基类字段、using 别名的字段类型、嵌套类里叫 `m_Name` 的旧字段）；`SourceProof self-test` 的四个 drop-attribute 用例通过。
+- 工具：`NameCheck --self-test` 里 `FormerNameCases` 通过（组件、嵌套类、列表里的旧键，带 BOM 的文件和测试 fixture 里的旧键；源 prefab 对象（含带引号的路径）、stripped 对象、嵌套 prefab 里对象的覆盖项；别名、常量写的特性和另一个 partial 部分里的字段；现名、别的类型的同名字段、别的命名空间的同名特性、引擎组件、测试脚本和包脚本不算；目标不存在的覆盖项算作未解析；丢了脚本的组件和不是 YAML 的序列化资产是问题，fixture 里丢的脚本除外）；`RenameMembers --self-test` 的四个 strip 用例通过（含"验证工具不建模的文件拒绝删"）；`FormerNameCases` 还覆盖 GPT 复查的五种绕过（`[SerializeReference]`、Editor 对象里的游戏类型、写在另一个 partial 部分的基类字段、using 别名的字段类型、嵌套类里叫 `m_Name` 的旧字段）和 Claude 复查的六种（泛型包装类型、类型参数字段、using 别名的基类、外层命名空间里有同名诱饵的基类、泛型基类、只带 `[SerializeReference]` 的私有字段），外加对不上字段的键算问题、特性逐个比对；`SourceProof self-test` 的四个 drop-attribute 用例通过。
 - H3c 完成时：`NameCheck --former-names` 为 0；源码里没有 `[FormerlySerializedAs]`，namecheck 对它是硬性 0 检查；删除提交的 IL 证明（`--drop-attribute`）全部相同；本地检查和截图对比不变。
 
 ## Risks
