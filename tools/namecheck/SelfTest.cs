@@ -541,8 +541,16 @@ internal static class SelfTest
 			var unityFields = Path.Combine(fixture, SerializedPropertyPaths.UnityFieldsPath);
 			void WritePropertyProbe(string body, string members = "", string editorBody = "") =>
 				File.WriteAllText(propertyProbe, PropertyProbe(body, members, editorBody), new UTF8Encoding(false));
+			// An object of the first-party RcasRendererFeature, whose asset shows
+			// the m_Active its URP base class serializes (the real one is in
+			// Assets/Settings/Rendering/UniversalRenderer.asset).
+			var rcasAsset = Path.Combine(fixture, ProbeFolder, "SelfTestRcas.asset");
+			void WriteRcasAsset() => File.WriteAllText(rcasAsset, "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!114 &11400000\nMonoBehaviour:\n"
+				+ "  m_ObjectHideFlags: 0\n  m_Script: {fileID: 11500000, guid: e3cda8c9b71343cd9d4116dcf7065b9f, type: 3}\n  m_Name: RCAS\n"
+				+ "  m_Active: 1\n", new UTF8Encoding(false));
 			void DeletePropertyProbe()
 			{
+				File.Delete(rcasAsset);
 				File.Delete(propertyProbe);
 				File.Delete(knownPaths);
 				File.Delete(unityFields);
@@ -583,8 +591,14 @@ internal static class SelfTest
 				+ "public class SelfTestReferenceHolder : MonoBehaviour\n{\n"
 				+ "\t[SerializeReference] public ISelfTestPayload m_interface;\n\t[SerializeReference] public object m_object;\n"
 				+ "\t[SerializeReference] public SelfTestBasePayload[] m_payloads;\n\t[SerializeField] private SelfTestDerivedPayload m_inline;\n"
-				+ "\t[SerializeField] private SelfTestBasePayload m_inlineBase;\n\t[SerializeReference] private SelfTestBasePayload m_privateReference;\n}\n";
-			void WriteReferenceProbe(string body) => File.WriteAllText(propertyProbe,
+				+ "\t[SerializeField] private SelfTestBasePayload m_inlineBase;\n\t[SerializeReference] private SelfTestBasePayload m_privateReference;\n"
+				+ "\t[field: SerializeReference] public ISelfTestPayload Managed { get; set; }\n}\n";
+			void WriteReferenceProbe(string body)
+			{
+				WriteRcasAsset();
+				WriteReferenceProbeSource(body);
+			}
+			void WriteReferenceProbeSource(string body) => File.WriteAllText(propertyProbe,
 				PropertyProbe("var holder = new SerializedObject(owner.GetComponent<SelfTestReferenceHolder>());\n"
 					+ "SerializedProperty it = holder.GetIterator();\n" + body) + referenceTypes, new UTF8Encoding(false));
 			CheckClean(
@@ -598,20 +612,32 @@ internal static class SelfTest
 					+ "holder.FindProperty(\"m_inline.m_baseSecret\");\n"
 					+ "if (it.propertyPath == \"m_payloads\") { }\n"
 					+ "switch (owner.name, it.propertyPath)\n{\n\tcase (\"a\", \"m_interface\"):\n\t\tbreak;\n"
-					+ "\tcase (\"b\", \"m_object\" or \"m_inline\"):\n\t\tbreak;\n}\n"),
+					+ "\tcase (\"b\", \"m_object\" or \"m_inline\"):\n\t\tbreak;\n}\n"
+					// Unity serializes a private [SerializeReference] and a
+					// [field: SerializeReference] auto-property's backing field.
+					+ "holder.FindProperty(\"m_privateReference\");\n"
+					+ "holder.FindProperty(\"m_privateReference.m_baseSecret\");\n"
+					+ "holder.FindProperty(\"<Managed>k__BackingField.m_payloadField\");\n"
+					+ "_ = (owner.name, it.propertyPath) switch\n{\n\t(_, \"m_interface\") or (_, \"m_object\") => 1,\n\t_ => 0,\n};\n"
+					// A field of the URP base class, which RCAS's asset shows.
+					+ "new SerializedObject((RiseAndSwine.Presentation.RcasRendererFeature)null).FindProperty(\"m_Active\");\n"),
 				DeletePropertyProbe);
 			Check(
 				fixture,
 				failures,
 				"look up a private [SerializeReference], a derived field inline, bad propertyPath cases and Array on a value",
 				() => WriteReferenceProbe(
-					"holder.FindProperty(\"m_privateReference\");\n"
-					+ "holder.FindProperty(\"m_inlineBase.m_derivedOnly\");\n"
+					"holder.FindProperty(\"m_inlineBase.m_derivedOnly\");\n"
 					+ "if (it.propertyPath == \"m_nothere\") { }\n"
 					+ "switch (owner.name, it.propertyPath)\n{\n\tcase (\"c\", \"m_interfaceX\"):\n\t\tbreak;\n}\n"
-					+ "new SerializedObject(probe).FindProperty(\"offsetZ.Array.size\");\n"),
+					+ "new SerializedObject(probe).FindProperty(\"offsetZ.Array.size\");\n"
+					+ "_ = (owner.name, it.propertyPath) switch\n{\n\t(_, \"m_interface\") or (_, \"m_orTupleMissing\") => 1,\n\t_ => 0,\n};\n"
+					+ "new SerializedObject((RiseAndSwine.Presentation.RcasRendererFeature)null).FindProperty(\"m_Active.Array.size\");\n"
+					+ "new SerializedObject((RiseAndSwine.Presentation.RcasRendererFeature)null).FindProperty(\"m_NotInTheAsset\");\n"),
 				DeletePropertyProbe,
-				"names SelfTestReferenceHolder.m_privateReference, which Unity does not serialize (not public and without [SerializeField])",
+				"names \"m_orTupleMissing\"",
+				"FindProperty(\"m_Active.Array.size\") steps into \"Array\" of Unity's ScriptableRendererFeature.m_Active, which is not an array",
+				"FindProperty(\"m_NotInTheAsset\") names \"m_NotInTheAsset\", which RcasRendererFeature does not declare and its base class ScriptableRendererFeature does not serialize",
 				"holder.FindProperty(\"m_inlineBase.m_derivedOnly\") names \"m_derivedOnly\", which is no serialized field of SelfTestBasePayload (in",
 				"it.propertyPath == \"m_nothere\" names \"m_nothere\", which is no serialized field of SelfTestReferenceHolder or of a class derived from it",
 				"switch (owner.name, it.propertyPath) case (\"c\", \"m_interfaceX\"): names \"m_interfaceX\"",
@@ -638,7 +664,7 @@ internal static class SelfTest
 					+ "serialized.FindProperty(\"m_hidden\");\nserialized.FindProperty(\"skipped\");\nserialized.FindProperty(\"s_shared\");\n"
 					+ "serialized.FindProperty(\"Count\");\n"),
 				DeletePropertyProbe,
-				"names SelfTestPropertyProbe.m_hidden, which Unity does not serialize (not public and without [SerializeField])",
+				"names SelfTestPropertyProbe.m_hidden, which Unity does not serialize (not public and without [SerializeField] or [SerializeReference])",
 				"names SelfTestPropertyProbe.skipped, which Unity does not serialize ([NonSerialized])",
 				"names SelfTestPropertyProbe.s_shared, which Unity does not serialize (static)",
 				"names the property SelfTestPropertyProbe.Count; Unity serializes fields");
@@ -3315,6 +3341,16 @@ internal static class SelfTest
 		if (problems.Count != 0)
 		{
 			failures.Add($"serialized paths base: a line the base had must pass; got {string.Join(" | ", problems)}");
+		}
+		// A base without the list (before the check came in) allowed nothing.
+		StyleChecks.Git(root, "rm", "-q", "--cached", SerializedPropertyPaths.KnownPath);
+		StyleChecks.Git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "no list");
+		problems.Clear();
+		SerializedPropertyPaths.Run(root, "HEAD", problems);
+		s_breakages++;
+		if (!problems.Any(problem => problem.Contains("the list grew for Probe.Find(UnityEditor.SerializedObject)\tany.FindProperty(\"m_noSuchFieldAnywhere\") (0 → 1)", StringComparison.Ordinal)))
+		{
+			failures.Add($"serialized paths base: a line must fail against a base without the list; got {string.Join(" | ", problems)}");
 		}
 	}
 

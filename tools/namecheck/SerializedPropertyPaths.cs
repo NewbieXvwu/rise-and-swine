@@ -314,9 +314,11 @@ internal static class SerializedPropertyPaths
 			}
 		}
 		// The list may only shrink: no call may be listed more often than the
-		// base listed it. Without a list in the base there is nothing to compare.
-		if (baseRef != null && StyleChecks.ReadGitBaseline(root, baseRef, KnownPath) is { } baseLines)
+		// base listed it. A base without the list allowed nothing, so the
+		// commit that brings the check in cannot list a call either.
+		if (baseRef != null)
 		{
+			var baseLines = StyleChecks.ReadGitBaseline(root, baseRef, KnownPath) ?? Array.Empty<string>();
 			var previous = ParseKnown(baseLines, $"{baseRef}:{KnownPath}", problems).GroupBy(k => (k.Member, k.Call)).ToDictionary(g => g.Key, g => g.Count());
 			foreach (var ((member, call), count) in listed.OrderBy(entry => entry.Key.Member, StringComparer.Ordinal).ThenBy(entry => entry.Key.Call, StringComparer.Ordinal))
 			{
@@ -405,6 +407,10 @@ internal static class SerializedPropertyPaths
 		private readonly SyntaxTree m_stub;
 		private readonly Dictionary<SyntaxTree, SemanticModel> m_models = new();
 		private readonly Dictionary<string, KeyNode> m_unityClasses = new(StringComparer.Ordinal);
+		// The keys first-party scripts' objects have in the project's assets,
+		// by class (the script file's name): only for the fields a Unity or
+		// package base class serializes, which the code cannot show.
+		private readonly Dictionary<string, KeyNode> m_scriptKeys = new(StringComparer.Ordinal);
 		private readonly HashSet<string> m_unityKeys = new(StringComparer.Ordinal);
 		private readonly HashSet<string> m_sourceFields = new(StringComparer.Ordinal);
 		private readonly ILookup<string, INamedTypeSymbol> m_sourceTypes;
@@ -533,13 +539,13 @@ internal static class SerializedPropertyPaths
 		// First-party scripts' objects are left out: their fields are the code's.
 		private void ReadUnityKeys(string root, List<string> projectFiles, List<string> problems)
 		{
-			var firstPartyScripts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var firstPartyScripts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 			foreach (var meta in projectFiles.Where(path => path.StartsWith("Assets/", StringComparison.Ordinal) && path.EndsWith(".cs.meta", StringComparison.Ordinal)))
 			{
 				var full = Path.Combine(root, meta);
 				if (File.Exists(full) && MetaGuid.Match(File.ReadAllText(full)) is { Success: true } match)
 				{
-					firstPartyScripts.Add(match.Groups["guid"].Value);
+					firstPartyScripts[match.Groups["guid"].Value] = Path.GetFileNameWithoutExtension(meta[..^".meta".Length]);
 				}
 			}
 			var packageScripts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -571,7 +577,17 @@ internal static class SerializedPropertyPaths
 					if (key.StartsWith(ScriptPrefix, StringComparison.Ordinal))
 					{
 						var guid = key[ScriptPrefix.Length..];
-						if (firstPartyScripts.Contains(guid) || !packageScripts.TryGetValue(guid, out var script))
+						if (firstPartyScripts.TryGetValue(guid, out var own))
+						{
+							if (!m_scriptKeys.TryGetValue(own, out var ownNode))
+							{
+								ownNode = new KeyNode();
+								m_scriptKeys[own] = ownNode;
+							}
+							ownNode.Merge(keys);
+							continue;
+						}
+						if (!packageScripts.TryGetValue(guid, out var script))
 						{
 							continue;
 						}
@@ -754,10 +770,8 @@ internal static class SerializedPropertyPaths
 			var root = RootOfPath(path);
 			foreach (var (label, value) in labels)
 			{
-				var part = index < 0 ? value
-					: value is RecursivePatternSyntax { PositionalPatternClause.Subpatterns: var subpatterns } && index < subpatterns.Count
-						? subpatterns[index].Pattern : null;
-				foreach (var text in Strings(part, model))
+				var parts = index < 0 ? new[] { value } : TupleElements(value, index);
+				foreach (var text in parts.SelectMany(part => Strings(part, model)))
 				{
 					if (Walk(root, text) is { } problem)
 					{
@@ -766,6 +780,31 @@ internal static class SerializedPropertyPaths
 								+ ReflectionSites.Compact(label.ToString()), problem);
 					}
 				}
+			}
+		}
+
+		// The element at index of each tuple pattern a case matches: a
+		// positional pattern, or such patterns joined by `or`
+		// (`(_, "a") or (_, "b")`) or in parentheses.
+		private static IEnumerable<SyntaxNode?> TupleElements(SyntaxNode? node, int index)
+		{
+			switch (node)
+			{
+				case RecursivePatternSyntax { PositionalPatternClause.Subpatterns: var subpatterns } when index < subpatterns.Count:
+					yield return subpatterns[index].Pattern;
+					break;
+				case BinaryPatternSyntax binary when binary.IsKind(SyntaxKind.OrPattern):
+					foreach (var element in TupleElements(binary.Left, index).Concat(TupleElements(binary.Right, index)))
+					{
+						yield return element;
+					}
+					break;
+				case ParenthesizedPatternSyntax parenthesized:
+					foreach (var element in TupleElements(parenthesized.Pattern, index))
+					{
+						yield return element;
+					}
+					break;
 			}
 		}
 
@@ -981,10 +1020,23 @@ internal static class SerializedPropertyPaths
 					if (current.TypeKind == TypeKind.Error)
 					{
 						// A Unity or package base class the check cannot see:
-						// its fields are known only by name.
-						return m_unityClasses.TryGetValue(current.Name, out var baseKeys) && baseKeys.Children.ContainsKey(name)
-							? (OpaqueCtx.Instance, null)
-							: (null, $"names \"{name}\", which {Display(type)}{NotInBase}{current.Name} does not serialize in any of the project's assets");
+						// its fields are known from the assets, as keys of the
+						// class itself or of an object of a first-party class
+						// between it and type (RcasRendererFeature's asset
+						// shows ScriptableRendererFeature's m_Active). The key
+						// found is followed, so a scalar is not an array.
+						if (m_unityClasses.TryGetValue(current.Name, out var baseKeys) && baseKeys.Children.TryGetValue(name, out var baseKey))
+						{
+							return (new UnityCtx($"{current.Name}.{name}", baseKey), null);
+						}
+						for (var own = type; own != null && !SymbolEqualityComparer.Default.Equals(own, current); own = own.BaseType)
+						{
+							if (m_scriptKeys.TryGetValue(own.Name, out var ownKeys) && ownKeys.Children.TryGetValue(name, out var ownKey))
+							{
+								return (new UnityCtx($"{current.Name}.{name}", ownKey), null);
+							}
+						}
+						return (null, $"names \"{name}\", which {Display(type)}{NotInBase}{current.Name} does not serialize in any of the project's assets");
 					}
 					break;
 				}
@@ -1000,7 +1052,7 @@ internal static class SerializedPropertyPaths
 				{
 					if (BackingFieldName(property.Name) == name)
 					{
-						return (TypeOf(property.Type, false), null);
+						return (TypeOf(property.Type, IsReferenceBackingField(property)), null);
 					}
 				}
 				if (current.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { } named)
@@ -1018,7 +1070,7 @@ internal static class SerializedPropertyPaths
 
 		private static string NotSerializedBecause(IFieldSymbol field) =>
 			field.IsConst ? "const" : field.IsStatic ? "static" : field.IsReadOnly ? "readonly" : HasAttribute(field, "NonSerialized") ? "[NonSerialized]"
-			: "not public and without [SerializeField]";
+			: "not public and without [SerializeField] or [SerializeReference]";
 
 		// A type as the code writes it, with the types it is nested in.
 		private static readonly SymbolDisplayFormat s_display = new(
@@ -1039,14 +1091,23 @@ internal static class SerializedPropertyPaths
 
 		private static string BackingFieldName(string property) => $"<{property}>k__BackingField";
 
+		// Unity serializes a public field, and a private one marked
+		// [SerializeField] or [SerializeReference] (a [field: SerializeReference]
+		// auto-property's backing field is one: Unity's own
+		// VisualElementAsset.m_SerializedData carries [SerializeReference] alone).
 		private static bool IsSerialized(IFieldSymbol field) =>
 			!field.IsStatic && !field.IsConst && !field.IsReadOnly && !HasAttribute(field, "NonSerialized")
-			&& (field.DeclaredAccessibility == Accessibility.Public || HasAttribute(field, "SerializeField"));
+			&& (field.DeclaredAccessibility == Accessibility.Public || HasAttribute(field, "SerializeField") || HasAttribute(field, "SerializeReference"));
 
 		private static bool HasSerializedBackingField(IPropertySymbol property) =>
 			!property.IsStatic && property.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()).OfType<PropertyDeclarationSyntax>()
 				.Any(declaration => declaration.AttributeLists.Any(list => list.Target?.Identifier.ValueText == "field"
 					&& list.Attributes.Any(attribute => CodeModel.IsAttribute(attribute, "SerializeField") || CodeModel.IsAttribute(attribute, "SerializeReference"))));
+
+		private static bool IsReferenceBackingField(IPropertySymbol property) =>
+			property.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax()).OfType<PropertyDeclarationSyntax>()
+				.Any(declaration => declaration.AttributeLists.Any(list => list.Target?.Identifier.ValueText == "field"
+					&& list.Attributes.Any(attribute => CodeModel.IsAttribute(attribute, "SerializeReference"))));
 
 		private static bool HasAttribute(ISymbol symbol, string name) =>
 			symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is { } attributeName
