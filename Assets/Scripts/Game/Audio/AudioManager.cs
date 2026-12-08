@@ -680,7 +680,7 @@ namespace RiseAndSwine.Audio
 		{
 			public CombinedLoopingEffect(AudioSource prefab)
 			{
-				this.Prefab = prefab;
+				Prefab = prefab;
 			}
 
 			public GameObject AddLoop(Transform soundHost)
