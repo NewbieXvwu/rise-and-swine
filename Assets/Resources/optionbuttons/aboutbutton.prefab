@@ -130,9 +130,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   methodToCall:
     m_targetObject: {fileID: 0}
-    m_targetComponent: KingPigFeedLevel
-    m_methodToInvoke: ShowTutorialScreen
+    m_targetComponent: 
+    m_methodToInvoke: 
     m_parameters: []
+  m_action: {fileID: 0}
   messageTargetObject: {fileID: 0}
   targetComponent: MainMenu
   methodToInvoke: OpenRovioProductsOverlay

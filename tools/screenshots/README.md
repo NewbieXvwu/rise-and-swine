@@ -81,15 +81,28 @@ cutscenes, and only a few dozen of 263 `/run` frames. What still varies:
   reset it. Once one level's run diverges, the runs after it differ too, and
   so do construction screens where something moves during the preview (the
   6-15 bridge rebuilds its joints then).
-- In dark levels the darkness mask and the lanterns flicker with
-  `Time.realtimeSinceStartup`, which the harness does not pin (6-22, 6-25, the
-  dark sandbox).
-- Coplanar translucent sprites that tie in the pipeline's sort (overlapping
-  ground pieces and props) do not always draw in the same order: a few pixel
-  levels at their seams, more of them later in a run. The menus below pin
-  these ties in hierarchy order, but neither that order nor sibling order is
-  the game's elsewhere: applied to every scene, both hide the episode cards'
-  pictures on the episode selection.
+- Coplanar translucent meshes tie in the pipeline's sort, which breaks the
+  tie by EntityId. Unity 6.7 reuses freed EntityId slots, so for objects
+  made at run time the order depends on what the session allocated before.
+  The dark levels showed it most: the background fills of two parallax
+  layers at the same depth swapped over 6 to 20 % of the frame (6-22, 6-25,
+  the dark sandbox). It was taken for a realtime flicker of the darkness
+  mask; the mask and its lights hold still in every shot, and no lantern is
+  lit in any of them. In every level (a scene with a `LevelManager`, whose
+  objects are all made at run time, so the game itself draws its ties either
+  way) the harness decides the exact ties in hierarchy order and nothing
+  else: it moves the world bounds of the tied renderers towards the camera
+  by a fraction of the gap to the next sort distance, and puts them back
+  after the shot. A tie is equal sorting layer, order, queue and bounds
+  centre depth, which is the pipeline's sort distance while every camera is
+  orthographic and looks along +z (with any other camera nothing is pinned
+  and the log says so). Renderers whose materials use more than one queue,
+  skinned meshes and text are not moved, so their ties among themselves
+  stay open. The main menu and Cake Race menu rank all their transparent
+  renderers in hierarchy order instead (below). The other menus keep the
+  pipeline's order: hierarchy or sibling order would hide the episode cards'
+  pictures on the episode selection, and their tie noise (sprite seams,
+  below) keeps their masks under the 2 % limit.
 - `ui/credits` frames the list from its text bounds and differs by a few
   hundred faint pixels between Editor processes, so the credits entry of
   `baselines/menus.json` does not reproduce.
@@ -263,11 +276,22 @@ the six into baseline, k noise runs and candidate):
   grown by 16 px still left 551 pixels of the episode selection outside).
   The masks themselves stay small: at most 1.32 % (E6 level selection),
   0.22 % for the other menus, 0.05 % for 1-41.
-- The dark levels (6-22 to 6-25, the dark sandbox) flip their darkness tint
-  with `Time.realtimeSinceStartup`: a run is in one of two states over 7 to
-  31 % of the frame. Their masks are over the limit, so a pair of them that
-  differs fails as "noise mask too large" and is judged by eye until the
-  harness pins that clock.
+- The dark levels (6-22 to 6-25, the dark sandbox) were in one of a few
+  states over 7 to 31 % of the frame: sort ties between background fills,
+  not a clock (see "Determinism"). Since the harness decides the exact ties
+  of level scenes (measured 2026-12-08 on `6cc6d0d9d` and on `bdac481da`,
+  six runs each of the 22 shots of
+  `^level/(Episode6LevelSelection/2[2-5]|sandbox/)`: one baseline, four
+  noise runs, one candidate), every construction screen of 6-22 to 6-25,
+  all 14 sandboxes and 6-22's `/run` frame are bit-identical in all six
+  runs; before, the masks were 13.3 % (6-22), 10.3 % (6-25), 9.6 % (dark
+  sandbox) and 7.5 % (6-22 `/run`), and 0.04 % at most for S-1, S-2, S-6 and
+  S-F. Against three runs from before the change, the construction screens
+  of 6-22, 6-25 and the dark sandbox differ only inside the earlier runs'
+  own noise mask. The `/run` frames of 6-23 to 6-25 still differ by 13 to
+  24 % of the frame: the physics of the session diverges at 6-23 (the
+  contraption stands about 0.005 units apart), the camera follows it and
+  every edge moves by a fraction of a pixel. Those pairs are judged by eye.
 
 So take at least four noise runs. When a pair fails with a few pixels
 outside the mask, take another noise run and compare again with it added:

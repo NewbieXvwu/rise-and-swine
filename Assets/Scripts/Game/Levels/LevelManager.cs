@@ -878,10 +878,7 @@ namespace RiseAndSwine.Levels
 
 		public void ReceiveGadgetControlEvent(GadgetControlEvent data)
 		{
-			// Contraption still activates parts by type until I2-5b of the
-			// resource IDs note; an ID without one (a mod's part) is Unknown.
-			LegacyPartIds.TryToLegacy(data.partId, out BasePart.PartType partType);
-			ContraptionRunning.ActivatePartType(partType, data.direction);
+			ContraptionRunning.ActivatePartType(data.partId, data.direction);
 		}
 
 		public void PlaceBuildArea()
@@ -1116,7 +1113,7 @@ namespace RiseAndSwine.Levels
 		public bool IsPartTransported(BasePart.PartType partType)
 		{
 			const float transportedPartProximityDistance = 2.5f;
-			BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(partType);
+			BasePart transportedPart = m_gameMode.ContraptionRunning.FindPart(LegacyPartIds.ToId(partType));
 			if (transportedPart == null)
 			{
 				return false;
@@ -1365,7 +1362,7 @@ namespace RiseAndSwine.Levels
 				if (m_partShowTimer > 0.75f)
 				{
 					Vector3 iconStart = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
-					GameObject partButton = m_constructionUI.FindPartButton(partDesc.part.m_partType);
+					GameObject partButton = m_constructionUI.FindPartButton(partDesc.part.Id);
 					if (partButton == null)
 					{
 						return;
@@ -1387,7 +1384,7 @@ namespace RiseAndSwine.Levels
 				if (m_unlockedPartIndex < m_unlockedParts.Count)
 				{
 					ConstructionUI.PartDesc partDesc2 = m_unlockedParts[m_unlockedPartIndex];
-					m_constructionUI.AddUnlockedPart(partDesc2.part.m_partType, partDesc2.maxCount);
+					m_constructionUI.AddUnlockedPart(partDesc2.part.Id, partDesc2.maxCount);
 				}
 				m_partShowTimer = 0f;
 				m_unlockedPartIndex++;

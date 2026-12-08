@@ -17,3 +17,13 @@ Assets/Prefab/PurchaseLootcrateConfirmation.prefab
 Assets/Prefab/PurchaseProductConfirmation.prefab
 Assets/Prefab/ResourceBar.prefab
 Assets/Prefab/Shop.prefab
+Assets/Prefab/CreditsMenu.prefab
+Assets/Resources/optionbuttons/aboutbutton.prefab
+Assets/Resources/optionbuttons/moregamesbutton.prefab
+Assets/Scene/Scenes/UI/MainMenu.unity
+Assets/Scene/Scenes/UI/LevelSelection/Episode1LevelSelection.unity
+Assets/Scene/Scenes/UI/LevelSelection/Episode2LevelSelection.unity
+Assets/Scene/Scenes/UI/LevelSelection/Episode3LevelSelection.unity
+Assets/Scene/Scenes/UI/LevelSelection/Episode4LevelSelection.unity
+Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity
+Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity
