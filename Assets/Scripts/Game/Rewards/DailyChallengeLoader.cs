@@ -222,9 +222,9 @@ namespace RiseAndSwine.Rewards
 			yield break;
 		}
 
-		public Action OnImageReady;
+		public Action OnImageReady { get; set; }
 
-		public Action OnImageLoading;
+		public Action OnImageLoading { get; set; }
 
 		[FormerlySerializedAs("errorImage")]
 		[SerializeField]

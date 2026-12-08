@@ -604,9 +604,9 @@ namespace RiseAndSwine.Rewards
 			yield break;
 		}
 
-		public Action OnInitialize;
+		public Action OnInitialize { get; set; }
 
-		public Action OnDailyChallengeChanged;
+		public Action OnDailyChallengeChanged { get; set; }
 
 		private bool m_initialized;
 
