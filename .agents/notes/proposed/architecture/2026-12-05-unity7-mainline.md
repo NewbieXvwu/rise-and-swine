@@ -171,7 +171,7 @@ run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/4757
 
 ### 7.0 迁移必做清单（已在 spike 里暴露）
 
-- `UserBuildSettings.architecture` 在 7.0 是编译错误（只剩 Apple 芯片）：`MacReleaseBuild`、`CaptureBuild`、`MacReplayBuild` 都要去掉或加 `#if !UNITY_7000_0_OR_NEWER`。Linux canary 编译不到这些 macOS 专用代码，发现不了。已由 #422 在主线上加守卫。
+- `UserBuildSettings.architecture` 在 7.0 是编译错误（只剩 Apple 芯片）：`MacReleaseBuild`、`CaptureBuild`、`MacReplayBuild` 都要去掉或加 `#if !UNITY_7000_0_OR_NEWER`。Linux canary 编译不到这些 macOS 专用代码，发现不了。守卫在 #422 里。
 - `DEVELOPMENT_BUILD` 宏被移除：`ScreenshotCapture.cs`、`GameTime.cs` 的守卫要换成构建脚本传入的宏。#422 让截图构建加上 `RS_CAPTURE`，两处守卫也认它。
 - Editor 从 Mono 换成 CoreCLR：`osxeditor-arm64` 严格基线 551/607 行要重录；`AppConfigTests.SeededSlotRewardsMatchCapturedRandomState` 的一个废料奖励因单精度舍入从 80 变成 79，`SpineBakeParityTests` 差 1 ULP（Linux canary run 47179056581），这两个夹具要按新运行时重录或放宽。木箱奖励已按运行时分两份夹具（#358）：79 是 IL2CPP 发行版给的值，Mono 的 80 来自双精度中间值。
 - 7000.0.0a23 金丝雀（定时运行 47716278739）的其余失败及处理：SaveCompat 蓝图测试是连锁失败（副本没打包资源包 → `WheelTeardownTests` 失败 → `WPFPrefs.TestProfilePath` 没还原），不是 `XmlSerializer` 差异，#357 让金丝雀打包资源包、SaveCompat 自己设 `TestProfilePath`；`RuntimeUi` 的 TextCore 字体资源在 7.0 代码重载后仍被引用、卸不掉，#356 回到 Edit 模式时显式销毁；`LevelBakeTests` 的 3 关是平台浮点差异，由 `fix/linux-editmode-level-bake` 处理。#356、#357 合在一起的金丝雀 run 47793300926 里只剩木箱奖励和 `LevelBakeTests` 两个失败（318 个测试，312 个通过）。
@@ -180,7 +180,7 @@ run [47570250919](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/4757
 
 ## 与原版的关系
 
-原版 2.3.6 的 Android 是 Unity 2017 的 Mono（armeabi-v7a），iOS 是 IL2CPP，物理是 PhysX 3.4（见 [原版物理调研](../../../docs/research/physics-vs-original.md)）。本篇不改变与原版的关系：7.0 和 6.7 用同一个 PhysX 4.1.2，玩家后端不变时轨迹逐位相同。
+原版 2.3.6 的 Android 是 Unity 2017 的 Mono（armeabi-v7a），iOS 是 IL2CPP，物理是 PhysX 3.3.3（Android 零售包实测；PhysX 3.4 是后来社区的 Unity 2018 移植版，见 [原版物理调研](../../../../docs/research/physics-vs-original.md)）。本篇不改变与原版的关系：7.0 和 6.7 用同一个 PhysX 4.1.2，玩家后端不变时轨迹逐位相同。
 
 ## Alternatives considered
 

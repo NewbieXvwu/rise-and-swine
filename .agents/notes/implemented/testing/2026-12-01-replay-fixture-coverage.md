@@ -26,7 +26,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 
 ## Consequences
 
-- 严格基线 698 行里有 4 行变化（`episode_6_level_24` 一星/三星、`episode_6_level_ix` 一星/三星），通关数仍为 2。
+- 严格基线：最初的实现只有 4 行变化（`episode_6_level_24` 一星/三星、`episode_6_level_ix` 一星/三星）；改成在输入阶段（`GuiManager.Update`）发 Play 之后重录，698 行里有 128 行变化，通关数仍为 2。
 - 统计基线重录：30,350 次尝试，38 份蓝图的通关率变化；总通关数 7,773 → 7,814。最大变化是 `episode_2/course_04/one-star` 9/50 → 48/50、`episode_6/episode_6_level_30/one-star` 45/50 → 6/50。
 - Linux 按 CPU 的严格基线由 CI 重录；旧报告对新夹具无效。
 - 每次尝试多了存档目录重建、`GameProgress` 重载和音频清理，统计全量会更慢，但换来可重复的声音和存档状态。
