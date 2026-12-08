@@ -19,7 +19,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass; `--added PATH=ASSEMBLY` for a C# file the head adds, which the DAG cannot compile yet; `--split FROM=TO,...` with `--base-inputs`, `--head-inputs` and `--strings` for the H4d assembly split, `--synthesize-split PLAN` for its dry run). |
 
 The formatter settings live in `/.editorconfig`. Its sections with
 `generated_code = true` are the list of vendored C#: Roslyn analyzers, code

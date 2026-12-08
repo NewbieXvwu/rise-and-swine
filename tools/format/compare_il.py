@@ -56,6 +56,12 @@ still name FROM, which the proof otherwise rejects), FROM's files
 divided by the folders of PLAN's asmdefs (tools/analysis/AssemblySplit/
 plan.json) and each part given the references its asmdef names, the way
 Unity derives an asmdef's command line from Assembly-CSharp's.
+
+With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
+the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
+every configuration that has ASSEMBLY, in Unity's source order. The base must
+not have the file and the head must, and nothing else about the DAG's file
+list may differ.
 """
 import argparse
 import json
@@ -211,7 +217,22 @@ def moved(sources, moves):
     return sorted((moves.get(s, s) for s in sources), key=lambda s: s.encode("utf-8"))
 
 
-def check_snapshot(snapshot, revs, moves=None):
+def load_added(values, base, head):
+    """assembly -> [path] from --added PATH=ASSEMBLY, each checked against the two revisions."""
+    added = {}
+    for value in values:
+        path, sep, assembly = value.partition("=")
+        if not sep or not path.endswith(".cs") or not assembly:
+            sys.exit(f"compare_il.py: --added {value}: expected PATH.cs=ASSEMBLY")
+        for rev, wanted in ((base, False), (head, True)):
+            present = subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], cwd=ROOT, capture_output=True).returncode == 0
+            if present != wanted:
+                sys.exit(f"compare_il.py: --added {path}: {rev} {'does not have' if wanted else 'already has'} it")
+        added.setdefault(assembly, []).append(path)
+    return added
+
+
+def check_snapshot(snapshot, revs, moves=None, added=()):
     """Explain a stale snapshot before csc fails with a wall of missing types."""
     if not os.path.isfile(os.path.join(snapshot, "manifest.json")):
         return
@@ -228,7 +249,7 @@ def check_snapshot(snapshot, revs, moves=None):
         tracked = {p for p in subprocess.run(
             ["git", "ls-tree", "-r", "--name-only", rev, "--", "Assets"],
             cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines() if p.endswith(".cs")}
-        missing = sorted(tracked - sources)
+        missing = sorted(tracked - sources - set(added))
         if missing:
             sys.exit(
                 f"compare_il.py: the compile-input snapshot {snapshot} is stale for {rev}: it does not "
@@ -236,7 +257,7 @@ def check_snapshot(snapshot, revs, moves=None):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players, moves=None):
+def plan(unity_project, dag, players, moves=None, added=()):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
@@ -248,7 +269,7 @@ def plan(unity_project, dag, players, moves=None):
     compiled |= {moves[a] for a in compiled if a in moves}
     tracked = subprocess.run(["git", "ls-files", "-z", "--", "Assets/*.cs"], cwd=ROOT,
                              capture_output=True, check=True).stdout.decode("utf-8").split("\0")
-    missing = sorted(p for p in tracked if p and p not in compiled)
+    missing = sorted(p for p in tracked if p and p not in compiled and p not in added)
     if missing:
         sys.exit(f"compare_il.py: the {dag} DAG compiles none of these files, so it is from another revision; "
                  "let Unity compile this revision there first:\n  " + "\n  ".join(missing))
@@ -376,11 +397,13 @@ def synthesize(jobs, source, parts, plan_path):
     return head
 
 
-def build(jobs, unity_project, tree, out_root, moves=None):
+def build(jobs, unity_project, tree, out_root, moves=None, added=None):
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
         if moves:
             sources = moved(sources, moves)
+        if added and name in added:
+            sources = sorted(sources + added[name], key=lambda s: s.encode("utf-8"))
         out_dir = os.path.join(out_root, configuration)
         os.makedirs(out_dir, exist_ok=True)
         rsp = os.path.join(out_dir, name + ".rsp")
@@ -479,6 +502,8 @@ def main():
     parser.add_argument("--strings", help="with --split, the string changes the split makes on purpose (SourceProof il --strings)")
     parser.add_argument("--synthesize-split", metavar="PLAN",
                         help="with --split, a dry run: the head is built from the base's inputs, divided as PLAN's asmdefs say")
+    parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
+                        help="a C# file the head adds, compiled into the head build of ASSEMBLY (repeatable)")
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
     parser.add_argument("--work", required=True, help="scratch folder outside the repository")
@@ -491,11 +516,14 @@ def main():
     split = load_split(args.split) if args.split else None
     if not split and (args.base_inputs or args.head_inputs or args.strings or args.synthesize_split):
         sys.exit("compare_il.py: --base-inputs, --head-inputs, --strings and --synthesize-split go with --split")
-    if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths):
+    if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
+                  or args.added):
         sys.exit("compare_il.py: --split is a proof of its own")
     if args.synthesize_split and args.head_inputs:
         sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
+    added = load_added(args.added, args.base, args.head)
+    added_paths = {path for paths in added.values() for path in paths}
     if split:
         base_project = snapshot_inputs.resolve(args.base_inputs or args.inputs, args.unity_project, (args.base,))
         head_project = base_project if args.synthesize_split else snapshot_inputs.resolve(
@@ -504,13 +532,16 @@ def main():
         base_project = head_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
     if not args.unity_project:
         if base_project == head_project:
-            check_snapshot(base_project, (args.base, args.head), moves)
+            check_snapshot(base_project, (args.base, args.head), moves, added_paths)
         else:
             check_snapshot(base_project, (args.base,))
             check_snapshot(head_project, (args.head,))
 
     players = player_defines(base_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(base_project, args.dag, players, moves)
+    jobs = plan(base_project, args.dag, players, moves, added_paths)
+    unknown = sorted(set(added) - {job[1] for job in jobs})
+    if unknown:
+        sys.exit(f"compare_il.py: --added names assemblies the DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
@@ -528,7 +559,8 @@ def main():
     for side, rev, side_jobs, project in (("base", args.base, jobs, base_project), ("head", args.head, head_jobs, head_project)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None)
+        build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None,
+              added if side == "head" else None)
     shutil.rmtree(tree)
 
     def search_of(side_jobs, project, configuration):
