@@ -368,6 +368,13 @@ namespace RiseAndSwine.Menus
 			return WPFMonoBehaviour.gameData.commonAudioCollection.nutFly;
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			PlayerProgressBar.instance = null;
+		}
+
 		private static PlayerProgressBar instance;
 
 		[SerializeField]

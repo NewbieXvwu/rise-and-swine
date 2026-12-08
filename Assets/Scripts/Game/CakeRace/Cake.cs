@@ -73,6 +73,13 @@ namespace RiseAndSwine.CakeRace
 			DisableGoal(false);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Cake.s_cakeCount = 0;
+		}
+
 		private static int s_cakeCount;
 
 		private int m_cakeIndex;

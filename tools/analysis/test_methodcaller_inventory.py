@@ -549,7 +549,7 @@ class VerifyTests(unittest.TestCase):
             "Asset": "Assets/Test.prefab", "Owner": "Root", "OwnerFileId": 3, "Component": "TestTarget",
             "Method": "ChangePage", "StoredParameters": 2, "EffectiveParameters": 0, "State": "migrated",
             "ActionType": "RiseAndSwine.Ui.TestTargetAction", "ActionScriptGuid": SCRIPT_D, "ActionFileId": 4,
-            "TargetFileId": 12, "Kind": 2, "Arguments": ["Shop", "true"],
+            "TargetFileId": 12, "Kind": 2, "Arguments": ["Shop", "true"], "ArgumentFields": ["m_page", "m_immediately"],
         }
         with open(self.manifest, "w", encoding="utf-8") as handle:
             json.dump({"Batch": 1, "Sites": [entry]}, handle)
@@ -607,6 +607,25 @@ class VerifyTests(unittest.TestCase):
         problems = self.verify()
         self.assertTrue(any("the manifest says arguments ['Shop', 'false']" in problem for problem in problems), problems)
 
+    def test_manifest_argument_fields_that_disagree_fail(self):
+        with open(self.manifest, encoding="utf-8") as handle:
+            manifest = json.load(handle)
+        manifest["Sites"][0]["ArgumentFields"] = ["m_immediately", "m_page"]
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle)
+        problems = self.verify()
+        self.assertTrue(any("TestTargetAction.Invoke passes ['m_page', 'm_immediately'] to ChangePage, but the migration wrote its arguments to "
+                            "['m_immediately', 'm_page']" in problem for problem in problems), problems)
+
+    def test_a_manifest_without_argument_fields_fails(self):
+        with open(self.manifest, encoding="utf-8") as handle:
+            manifest = json.load(handle)
+        del manifest["Sites"][0]["ArgumentFields"]
+        with open(self.manifest, "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle)
+        problems = self.verify()
+        self.assertTrue(any("the manifest has no ArgumentFields for ChangePage's 2 parameter(s)" in problem for problem in problems), problems)
+
     def test_the_action_of_the_nearest_target_type_is_expected(self):
         scripts = os.path.join(self.fixture.root, "Assets", "Scripts")
         write(os.path.join(scripts, "TestDerivedTargetAction.cs"), DERIVED_ACTION)
@@ -656,6 +675,101 @@ class VerifyTests(unittest.TestCase):
                                               "Component": "", "Method": "", "State": "cleared", "Kind": -1}]}, handle)
         problems = self.verify()
         self.assertTrue(any("the MethodCaller of 3 at HEAD is not in the manifest" in problem for problem in problems), problems)
+
+
+# A method with two string parameters, and an action whose Invoke passes its
+# fields swapped. With equal stored values, the values alone cannot show it.
+PAIR_TARGET = """
+using UnityEngine;
+
+public class PairTarget : MonoBehaviour
+{
+    public void Pair(string first, string second)
+    {
+    }
+}
+"""
+
+
+PAIR_ACTION = """
+using UnityEngine;
+
+public sealed class PairTargetAction : PressAction
+{
+    [SerializeField]
+    private PairTarget m_target;
+
+    [SerializeField]
+    private string m_first;
+
+    [SerializeField]
+    private int m_second;
+
+    public override void Invoke()
+    {
+        m_target.Pair(INVOKE_ARGUMENTS);
+    }
+}
+"""
+
+
+PAIR_YAML = """
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  methodToCall:
+    m_parameters:
+    - typeName: System.String
+      name: FIRST_NAME
+      stringValue: same
+      intValue: 0
+      boolValue: 0
+    - typeName: System.String
+      name: second
+      stringValue: same
+      intValue: 0
+      boolValue: 0
+--- !u!114 &2
+MonoBehaviour:
+  m_first: same
+  m_second: same
+"""
+
+
+class ArgumentOrderTests(unittest.TestCase):
+    """_argument_problems matches each position by identity, not only by value."""
+
+    def problems(self, invoke_arguments="m_first, m_second", first_name="first", manifest_fields=None, second_type="string"):
+        with tempfile.TemporaryDirectory() as root:
+            scripts = os.path.join(root, "Assets", "Scripts")
+            write(os.path.join(scripts, "PressAction.cs"), PRESS_ACTION)
+            write(os.path.join(scripts, "PairTarget.cs"), PAIR_TARGET)
+            write(os.path.join(scripts, "PairTargetAction.cs"),
+                  PAIR_ACTION.replace("INVOKE_ARGUMENTS", invoke_arguments).replace("private int m_second", f"private {second_type} m_second"))
+            code = csharp_index.CodeIndex(root, ["Assets/Scripts/" + name for name in ("PressAction.cs", "PairTarget.cs", "PairTargetAction.cs")])
+            action_info = next(info for info in methodcaller_inventory.press_actions(code) if info.declaration.simple == "PairTargetAction")
+            documents = unity_yaml.parse_text(PAIR_YAML.replace("FIRST_NAME", first_name))
+            return methodcaller_inventory._argument_problems(
+                code, action_info, "PairTarget", "Pair", documents[0].child("methodToCall"), documents[1], ["same", "same"],
+                manifest_fields if manifest_fields is not None else ["m_first", "m_second"],
+            )
+
+    def test_the_order_the_migration_wrote_passes(self):
+        self.assertEqual([], self.problems())
+
+    def test_fields_swapped_in_invoke_fail_although_their_values_are_equal(self):
+        problems = self.problems(invoke_arguments="m_second, m_first")
+        self.assertTrue(any("PairTargetAction.Invoke passes ['m_second', 'm_first'] to Pair, but the migration wrote its arguments to "
+                            "['m_first', 'm_second']" in problem for problem in problems), problems)
+
+    def test_a_field_of_another_type_fails(self):
+        problems = self.problems(second_type="int")
+        self.assertTrue(any("m_second is a int; Pair's parameter 1 is a string" in problem for problem in problems), problems)
+
+    def test_a_stored_entry_saved_for_another_parameter_fails(self):
+        problems = self.problems(first_name="second")
+        self.assertTrue(any("stored parameter 0 was saved for 'second'; Pair's parameter 0 is 'first'" in problem for problem in problems), problems)
 
 
 if __name__ == "__main__":

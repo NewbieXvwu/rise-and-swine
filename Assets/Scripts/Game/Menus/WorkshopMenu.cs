@@ -694,7 +694,7 @@ namespace RiseAndSwine.Menus
 				PlayerProgressBar.Instance.DelayUpdate();
 				int awardedExperience = Singleton<PlayerProgress>.Instance.AddExperience(experienceType);
 				ShowReward(craftedPart, awardedExperience);
-				string craftedCountKey = "CraftCount" + craftedPart.m_partTier.ToString();
+				string craftedCountKey = ProgressKeys.CraftCount(PartTierSaveNames.Of(craftedPart.m_partTier));
 				int craftedCount = GameProgress.GetInt(craftedCountKey, 0, GameProgress.Location.Local, null);
 				GameProgress.SetInt(craftedCountKey, craftedCount + 1, GameProgress.Location.Local);
 				partsCraftedWhileInScreen++;
@@ -981,6 +981,13 @@ namespace RiseAndSwine.Menus
 		public static string CRAFT_PRICE_CONFIG_KEY = "part_crafting_prices";
 
 		public static string SALVAGE_PRICE_CONFIG_KEY = "part_salvage_rewards";
+
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			WorkshopMenu.isDestroyed = true;
+		}
 
 		public static bool isDestroyed = true;
 

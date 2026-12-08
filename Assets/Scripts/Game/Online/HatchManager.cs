@@ -6,6 +6,23 @@ namespace RiseAndSwine.Online
 {
 	public class HatchManager : Singleton<HatchManager>
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR || RS_PLAYER_REPLAY
+			HatchManager.SkipOnlineLoginForTests = false;
+#endif
+			HatchManager.CurrentPlayer = null;
+			HatchManager.m_initialized = false;
+			HatchManager.m_isLoggedIn = false;
+			HatchManager.m_hasLoginError = false;
+			HatchManager.onLoginSuccess = null;
+			HatchManager.onLoginFailed = null;
+			HatchManager.onLogout = null;
+			HatchManager.onPlayFabLoginSuccess = null;
+		}
+
 #if UNITY_EDITOR || RS_PLAYER_REPLAY
 		// The PlayMode smoke test must never touch the network. It sets this before
 		// the splash screen creates the manager, so Start takes the offline path.

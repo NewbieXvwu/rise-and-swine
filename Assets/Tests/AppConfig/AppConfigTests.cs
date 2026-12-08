@@ -70,6 +70,47 @@ public sealed class AppConfigTests
 			"The seeded crate-slot reward sequence or Random.state changed.");
 	}
 
+	// This reward of the seeded sequence is 75 scrap at +6 %. The shipped IL2CPP
+	// game gives 79; Mono's double-precision float steps gave 80 until GetRewards
+	// cast each step back to float. Every runtime must give 79.
+	[Test]
+	public void SeededScrapVariationRoundsInSinglePrecision()
+	{
+		const int slotIndex = 7;
+		const int rewardIndex = 110;
+		string[] slots = ReadString("SlotRewards").Split('\n');
+		Assert.That(
+			slots.Length,
+			Is.GreaterThan(slotIndex),
+			"The seeded reward snapshot has no slot " + slotIndex + ".");
+		string slot = slots[slotIndex];
+		Assert.That(
+			slot,
+			Does.StartWith("slot " + slotIndex + ":"),
+			"Line " + slotIndex + " of the seeded reward snapshot is not slot " + slotIndex + ".");
+		string[] rewards = slot.Substring(slot.IndexOf(':') + 1).Split(';');
+		Assert.That(
+			rewards.Length,
+			Is.GreaterThan(rewardIndex),
+			"Slot " + slotIndex + " has only " + rewards.Length + " rewards; index " + rewardIndex + " is missing.");
+		Assert.That(rewards[rewardIndex], Is.EqualTo("4,0,0,0,79,0,0"), "75 scrap at +6 % must round in single precision, as IL2CPP does.");
+	}
+
+	// 75 scrap at +18 % is 88.5 in double, which rounds to even 88, but
+	// 88.5000076f in single, which rounds to 89. The seeded sequence above never
+	// draws +18 %, so the support helper finds that draw and runs the production
+	// reward path with it.
+	[Test]
+	public void ScrapVariationAtPlusEighteenPercentRoundsInSinglePrecision()
+	{
+		const int scrapReward = 75;
+		const int variationPercent = 18;
+		const int singlePrecisionReward = 89;
+		int scrap = ReadInt("ScrapRewardForVariation", scrapReward, variationPercent);
+		Assert.That(scrap, Is.Not.EqualTo(-1), "No seed in the first 1000 draws +18 % for 75 scrap.");
+		Assert.That(scrap, Is.EqualTo(singlePrecisionReward), "75 scrap at +18 % must round to 89 in single precision; a double-precision step gives 88.");
+	}
+
 	private static string Fixture(string name)
 	{
 		string path = Path.Combine(FixtureDirectory, name);

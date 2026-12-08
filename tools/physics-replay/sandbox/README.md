@@ -267,10 +267,10 @@ only if it reaches `MIN_PASS` (8 of 10; a header may ask for more, not less) und
 jitter, which an open-loop sequence timed to one trajectory does not. A guide
 that never observes may pass too, but only with `OPEN_LOOP = True` in its
 header; each attempt reports its `observations`. Each
-report entry also says `deliverable`: one pass more than `MIN_PASS` asks (9 of
-10 by default), which the Pro task requires before it delivers a guide, since
-the maintainer's CI grades on its own CPU and seeds; the log marks a guide
-that passes without that margin `MARG`. Each
+report entry also says `deliverable`: every seed passed (10 of 10), which the
+Pro task requires before it delivers a guide, since the maintainer's CI grades
+on its own CPU, seeds and start lags and still accepts at `MIN_PASS`; the log
+marks a guide that passes `MIN_PASS` but misses a seed `MARG`. Each
 attempt's report records its `perturbation`.
 
 ## Coverage

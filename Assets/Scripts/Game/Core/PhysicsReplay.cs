@@ -58,6 +58,23 @@ namespace RiseAndSwine.Core
 		private const int UncappedFrameRate = 1000000;
 		// Real-time limit for an asset bundle to load before a replay gives up on it.
 		private const double BundleLoadTimeoutSeconds = 30;
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			attempt = null;
+			stepFailure = null;
+			stagingScene = default;
+			ProfilePath = null;
+			AttemptSeed = null;
+			Finished = false;
+			previousSilentMode = false;
+			Failure = null;
+#if UNITY_EDITOR
+			ReadsEpisodeAssets = false;
+#endif
+		}
+
 		private static Attempt attempt;
 		private static Exception stepFailure;
 		private static Scene stagingScene;
@@ -878,7 +895,7 @@ namespace RiseAndSwine.Core
 						}
 						Require(Bundle.IsBundleLoaded(episodeBundle), $"Failed to load {episodeBundle} for {path}.");
 					}
-					Require(levelSource != LevelLoader.DataSource.Baked || BakedLevelLoader.LoadAsset(loader.BakedLevel) != null,
+					Require(levelSource != LevelLoader.DataSource.Baked || loader.BakedLevel != null,
 						$"{path} has no baked level to load.");
 					string level = path.Substring(LevelDirectory.Length, path.Length - LevelDirectory.Length - LoaderSuffix.Length);
 					// Each attempt begins with freshly instantiated level objects and joints.

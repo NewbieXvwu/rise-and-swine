@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
 using UnityEngine;
@@ -27,10 +28,10 @@ namespace RiseAndSwine.Menus
 			SetRenderQueue(m_clickIndicator, 3002);
 			SetRenderQueue(m_rotationIcon, 3002);
 			m_pointer = new Pointer(m_pointerVisual, m_clickIndicator, m_rotationIcon);
-			m_acceptablePartsList = new List<BasePart.PartType>();
-			m_acceptablePartsList.Add(BasePart.PartType.CokeBottle);
-			m_acceptablePartsList.Add(BasePart.PartType.SpringBoxingGlove);
-			m_acceptablePartsList.Add(BasePart.PartType.GrapplingHook);
+			m_acceptablePartsList = new List<ResourceId>();
+			m_acceptablePartsList.Add(PartIds.CokeBottle);
+			m_acceptablePartsList.Add(PartIds.SpringBoxingGlove);
+			m_acceptablePartsList.Add(PartIds.GrapplingHook);
 		}
 
 		private void SetRenderQueue(GameObject parent, int queue)
@@ -66,9 +67,9 @@ namespace RiseAndSwine.Menus
 		{
 			if (m_state == RotationTutorial.State.Waiting)
 			{
-				foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
+				foreach (ResourceId acceptablePartId in m_acceptablePartsList)
 				{
-					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(LegacyPartIds.ToId(acceptablePartType)))
+					if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartId))
 					{
 						m_startTimer -= Time.deltaTime;
 						if (m_startTimer <= 0f)
@@ -102,9 +103,9 @@ namespace RiseAndSwine.Menus
 				}
 				else
 				{
-					foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
+					foreach (ResourceId acceptablePartId in m_acceptablePartsList)
 					{
-						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(LegacyPartIds.ToId(acceptablePartType)))
+						if (WPFMonoBehaviour.levelManager.ContraptionProto.HasPart(acceptablePartId))
 						{
 							m_startTimer -= Time.deltaTime;
 							if (m_startTimer <= 0f)
@@ -124,9 +125,9 @@ namespace RiseAndSwine.Menus
 
 		private void SetupTutorial()
 		{
-			foreach (BasePart.PartType acceptablePartType in m_acceptablePartsList)
+			foreach (ResourceId acceptablePartId in m_acceptablePartsList)
 			{
-				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(LegacyPartIds.ToId(acceptablePartType));
+				m_targetPart = WPFMonoBehaviour.levelManager.ContraptionProto.FindPart(acceptablePartId);
 				if (m_targetPart != null)
 				{
 					break;
@@ -216,7 +217,7 @@ namespace RiseAndSwine.Menus
 
 		private const string m_rotationTutorialKey = "_Rotation_Tutorial_Completed";
 
-		private List<BasePart.PartType> m_acceptablePartsList;
+		private List<ResourceId> m_acceptablePartsList;
 
 		private enum State
 		{

@@ -212,12 +212,12 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
-rs:balloon Right: 15 p->--
-rs:balloon Up: 16 p->--
-rs:balloon Left: 1 p->--
-rs:balloon Down: 17 p->--
-rs:balloon UpRight: 0 p->--
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 15 p->--; counts m_oneShotPartAmount rs:balloon 5/0/0/0/0/0/0/0>4/0/0/0/0/0/0/0
+rs:balloon Up: 16 p->--; counts m_oneShotPartAmount rs:balloon 4/0/0/0/0/0/0/0>3/0/0/0/0/0/0/0
+rs:balloon Left: 1 p->--; counts m_oneShotPartAmount rs:balloon 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:balloon Down: 17 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon UpRight: 0 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:engine Right: 3 p->pe,7 p->pe
 rs:engine Up: 3 pe>p-,7 pe>p-
 rs:engine Left: 3 p->pe,7 p->pe
@@ -228,7 +228,7 @@ rs:engine DownLeft: 3 p->pe,7 p->pe
 rs:engine DownRight: 3 pe>p-,7 pe>p-
 rs:motor_wheel Right: 3 p->pe,7 p->pe
 rs:engine_small Right: 3 pe>p-,7 pe>p-
-rs:rope Right: none threw NullReferenceException
+rs:rope Right: none threw NullReferenceException; counts m_oneShotPartAmount rs:rope 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 # AutoAlign: blueprint part index rotation
 0 Deg_0
 1 Deg_0
@@ -436,7 +436,7 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
 rs:pig Right: 1 p->pe,9 p->pe
 rs:propeller Right: 1 pe>p-,9 pe>p-
 rs:engine Right: 1 p->pe,9 p->pe
@@ -447,7 +447,7 @@ rs:engine UpRight: 1 p->pe,9 p->pe
 rs:engine UpLeft: 1 pe>p-,9 pe>p-
 rs:engine DownLeft: 1 p->pe,9 p->pe
 rs:engine DownRight: 1 pe>p-,9 pe>p-
-rs:rocket Right: 10 p->pe
+rs:rocket Right: 10 p->pe; counts m_oneShotPartAmount rs:rocket 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:engine_big Right: 1 p->pe,9 p->pe
 # AutoAlign: blueprint part index rotation
 0 Deg_0
@@ -649,7 +649,7 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; Right; none; none; Right; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
 rs:pig Right: 3 p->pe,4 p->pe,9 p->pe
 rs:engine Right: 3 pe>p-,4 pe>p-,9 pe>p-
 rs:engine Up: 3 p->pe,4 p->pe,9 p->pe
@@ -873,15 +873,15 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
-rs:balloon Right: 12 p->--
-rs:balloon Up: 0 p->--
-rs:balloon Left: 1 p->--
-rs:balloon Down: 14 p->--
-rs:balloon UpRight: 2 p->--
-rs:balloon UpLeft: 13 p->--
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 12 p->--; counts m_oneShotPartAmount rs:balloon 6/0/0/0/0/0/0/0>5/0/0/0/0/0/0/0
+rs:balloon Up: 0 p->--; counts m_oneShotPartAmount rs:balloon 5/0/0/0/0/0/0/0>4/0/0/0/0/0/0/0
+rs:balloon Left: 1 p->--; counts m_oneShotPartAmount rs:balloon 4/0/0/0/0/0/0/0>3/0/0/0/0/0/0/0
+rs:balloon Down: 14 p->--; counts m_oneShotPartAmount rs:balloon 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:balloon UpRight: 2 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon UpLeft: 13 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:fan Right: 6 p->pe
-rs:sandbag Right: 8 p-a>p--
+rs:sandbag Right: 8 p-a>p--; counts m_oneShotPartAmount rs:sandbag 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:pig Right: 6 pe>p-
 rs:engine Right: 6 p->pe
 rs:engine Up: 6 pe>p-
@@ -891,7 +891,7 @@ rs:engine UpRight: 6 p->pe
 rs:engine UpLeft: 6 pe>p-
 rs:engine DownLeft: 6 p->pe
 rs:engine DownRight: 6 pe>p-
-rs:coke_bottle Left: 5 p->pe
+rs:coke_bottle Left: 5 p->pe; counts m_oneShotPartAmount rs:coke_bottle 0/0/1/0/0/0/0/0>0/0/0/0/0/0/0/0
 # AutoAlign: blueprint part index rotation
 0 Deg_0
 1 Deg_0
@@ -1074,11 +1074,13 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
-rs:tnt Right: 0 p->--
-rs:red_rocket Up: 4 p->pe
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:tnt Right: 0 p->--; counts m_oneShotPartAmount rs:tnt 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:red_rocket Up: 4 p->pe; counts m_oneShotPartAmount rs:red_rocket 0/1/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:spring_boxing_glove Down: 1 p->pe
 rs:grappling_hook UpRight: 6 p->pe
+rs:kicker Right: none; counts m_oneShotPartAmount rs:kicker 1/0/0/1/0/0/0/0>0/0/0/1/0/0/0/0
+rs:kicker Down: none; counts m_oneShotPartAmount rs:kicker 0/0/0/1/0/0/0/0>0/0/0/0/0/0/0/0
 # AutoAlign: blueprint part index rotation
 0 Deg_0
 1 Deg_0
@@ -1231,7 +1233,7 @@ rs:balloons_2; none; none; none; none; none; none
 rs:balloons_3; none; none; none; none; none; none
 rs:fan; none; none; none; none; none; none
 rs:wooden_frame; none; none; none; none; none; none
-rs:bellows; Right,Left; none; none; Right,Left; Right,Left; Regular/Right,Regular/Left
+rs:bellows; Right,Left; none; none; Right,Left; none; none
 rs:cart_wheel; none; none; none; none; none; none
 rs:basket; none; none; none; none; none; none
 rs:sandbag; none; none; none; none; none; none
@@ -1274,12 +1276,12 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; Right; none; none; Right; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
-rs:balloon Right: 10 p->--
-rs:balloon Up: 6 p->--
-rs:tnt Right: 4 p->--
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 10 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon Up: 6 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:tnt Right: 4 p->--; counts m_oneShotPartAmount rs:tnt 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:umbrella Up: 5 p->pe
-rs:rope Right: none threw NullReferenceException
+rs:rope Right: none threw NullReferenceException; counts m_oneShotPartAmount rs:rope 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:point_light Right: 9 p->pe
 # AutoAlign: blueprint part index rotation
 0 Deg_0
@@ -1543,7 +1545,7 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
 rs:pig Right: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
 rs:engine Right: 0 pe>p-,1 pe>p-,6 pe>p-,7 pe>p-,8 pe>p-
 rs:engine Up: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
@@ -1554,7 +1556,7 @@ rs:engine UpLeft: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
 rs:engine DownLeft: 0 pe>p-,1 pe>p-,6 pe>p-,7 pe>p-,8 pe>p-
 rs:engine DownRight: 0 p->pe,1 p->pe,6 p->pe,7 p->pe,8 p->pe
 rs:rotor Up: 7 pe>p-,8 pe>p-
-rs:tnt Right: 9 p->--
+rs:tnt Right: 9 p->--; counts m_oneShotPartAmount rs:tnt 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:powered_umbrella Right: 0 pe>p-,1 pe>p-,6 pe>p-
 # AutoAlign: blueprint part index rotation
 0 Deg_0
@@ -1751,7 +1753,7 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
 rs:pig Right: 1 p->pe,2 p->pe
 rs:engine Right: 1 pe>p-,2 pe>p-
 rs:engine Up: 1 p->pe,2 p->pe
@@ -1762,8 +1764,8 @@ rs:engine UpLeft: 1 p->pe,2 p->pe
 rs:engine DownLeft: 1 pe>p-,2 pe>p-
 rs:engine DownRight: 1 p->pe,2 p->pe
 rs:motor_wheel Right: 1 pe>p-,2 pe>p-
-rs:coke_bottle Right: 0 p->pe
-rs:soda_bottle Right: 4 p->pe
+rs:coke_bottle Right: 0 p->pe; counts m_oneShotPartAmount rs:coke_bottle 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:soda_bottle Right: 4 p->pe; counts m_oneShotPartAmount rs:soda_bottle 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 # AutoAlign: blueprint part index rotation
 0 Deg_90
 1 Deg_0
@@ -1955,16 +1957,16 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; none; none; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
-rs:balloon Right: 2 p->--
-rs:balloon Up: 11 p->--
-rs:balloon Left: 10 p->--
-rs:balloon Down: 1 p->--
-rs:balloon UpRight: 9 p->--
-rs:balloon UpLeft: 0 p->--
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:balloon Right: 2 p->--; counts m_oneShotPartAmount rs:balloon 6/0/0/0/0/0/0/0>5/0/0/0/0/0/0/0
+rs:balloon Up: 11 p->--; counts m_oneShotPartAmount rs:balloon 5/0/0/0/0/0/0/0>4/0/0/0/0/0/0/0
+rs:balloon Left: 10 p->--; counts m_oneShotPartAmount rs:balloon 4/0/0/0/0/0/0/0>3/0/0/0/0/0/0/0
+rs:balloon Down: 1 p->--; counts m_oneShotPartAmount rs:balloon 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:balloon UpRight: 9 p->--; counts m_oneShotPartAmount rs:balloon 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:balloon UpLeft: 0 p->--; counts m_oneShotPartAmount rs:balloon 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:fan Right: 3 p->pe
-rs:sandbag Right: 5 p-a>p--
-rs:sandbag Up: 12 p-a>p--
+rs:sandbag Right: 5 p-a>p--; counts m_oneShotPartAmount rs:sandbag 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:sandbag Up: 12 p-a>p--; counts m_oneShotPartAmount rs:sandbag 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 rs:pig Right: 3 pe>p-
 rs:engine Right: 3 p->pe
 rs:engine Up: 3 pe>p-
@@ -2156,11 +2158,11 @@ rs:golden_pig; none; none; none; none; none; none
 rs:point_light; none; none; none; none; none; none
 rs:spot_light; none; none; none; none; none; none
 rs:time_bomb; Right; Right; none; none; none; none
-# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached)
-rs:sandbag Right: 8 p-a>p--
-rs:sandbag Up: 7 p-a>p--
-rs:sandbag Left: 9 p-a>p--
-rs:time_bomb Right: 6 p->--
+# ActivatePartType: ID direction, then index before>after for each part that changed (p in the contraption, e enabled, a attached), then count field ID before>after for each count that changed
+rs:sandbag Right: 8 p-a>p--; counts m_oneShotPartAmount rs:sandbag 3/0/0/0/0/0/0/0>2/0/0/0/0/0/0/0
+rs:sandbag Up: 7 p-a>p--; counts m_oneShotPartAmount rs:sandbag 2/0/0/0/0/0/0/0>1/0/0/0/0/0/0/0
+rs:sandbag Left: 9 p-a>p--; counts m_oneShotPartAmount rs:sandbag 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
+rs:time_bomb Right: 6 p->--; counts m_oneShotPartAmount rs:time_bomb 1/0/0/0/0/0/0/0>0/0/0/0/0/0/0/0
 # AutoAlign: blueprint part index rotation
 0 Deg_0
 1 Deg_0

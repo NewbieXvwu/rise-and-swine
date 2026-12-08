@@ -36,6 +36,24 @@ namespace RiseAndSwine.TestSupport
 		private const string LevelSelectionScene = "Episode1LevelSelection";
 		private const string ExpectedLevel = "Level_21";
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_runner = null;
+			s_previousMute = false;
+			s_previousSilentMode = false;
+			s_previousTestProfile = null;
+			s_previousVanillaInstallId = null;
+			s_previousSkipLogin = false;
+			Finished = false;
+			Failure = null;
+			SavedLevel = null;
+			SavedCompleted = false;
+			SavedStars = 0;
+			NoLoaderPathsAtMainMenu = false;
+		}
+
 		private static Runner s_runner;
 		private static bool s_previousMute;
 		private static bool s_previousSilentMode;
@@ -179,8 +197,7 @@ namespace RiseAndSwine.TestSupport
 				}
 
 				Button playButton = FindButton(button =>
-					button.MethodToCall.TargetComponent == "MainMenu" &&
-					button.MethodToCall.MethodToInvoke == nameof(MainMenu.OpenLevelMenu));
+					button.Action is MainMenuAction action && action.CurrentKind == MainMenuAction.Kind.OpenLevelMenu);
 				Require(playButton != null, "Could not find the main menu button that opens the episode selection.");
 				playButton.Activate();
 

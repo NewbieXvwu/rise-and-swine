@@ -25,6 +25,13 @@ namespace RiseAndSwine.Levels
 {
 	public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LevelManager.GameModeIndex = 0;
+		}
+
 		public static int GameModeIndex { get; set; }
 
 		public int LevelDessertsCount
@@ -1355,7 +1362,7 @@ namespace RiseAndSwine.Levels
 				if (m_partShowTimer > 0.75f)
 				{
 					Vector3 iconStart = new Vector3(WPFMonoBehaviour.hudCamera.transform.position.x, WPFMonoBehaviour.hudCamera.transform.position.y, WPFMonoBehaviour.hudCamera.transform.position.z + 1f);
-					GameObject partButton = m_constructionUI.FindPartButton(partDesc.part.m_partType);
+					GameObject partButton = m_constructionUI.FindPartButton(partDesc.part.Id);
 					if (partButton == null)
 					{
 						return;
@@ -1377,7 +1384,7 @@ namespace RiseAndSwine.Levels
 				if (m_unlockedPartIndex < m_unlockedParts.Count)
 				{
 					ConstructionUI.PartDesc partDesc2 = m_unlockedParts[m_unlockedPartIndex];
-					m_constructionUI.AddUnlockedPart(partDesc2.part.m_partType, partDesc2.maxCount);
+					m_constructionUI.AddUnlockedPart(partDesc2.part.Id, partDesc2.maxCount);
 				}
 				m_partShowTimer = 0f;
 				m_unlockedPartIndex++;

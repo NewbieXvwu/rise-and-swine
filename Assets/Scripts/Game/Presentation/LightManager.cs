@@ -269,6 +269,14 @@ namespace RiseAndSwine.Presentation
 			}
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LightManager.enabledLightPositions = null;
+			LightManager.instance = null;
+		}
+
 		public static List<Vector3> enabledLightPositions;
 
 		private static LightManager instance;
