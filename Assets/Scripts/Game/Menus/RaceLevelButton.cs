@@ -25,7 +25,7 @@ namespace RiseAndSwine.Menus
 			if (levelIndex > 0)
 			{
 				RaceLevels.LevelData levelData = m_raceLevelSelector.m_raceLevels.Levels[levelIndex - 1];
-				int previousLevelStars = GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				int previousLevelStars = GameProgress.GetInt(ProgressKeys.LevelStars(levelData.SceneName), 0, GameProgress.Location.Local, null);
 				if (GameProgress.GetRaceLevelUnlocked(levelData.m_identifier) && previousLevelStars > 0)
 				{
 					previousLevelCleared = true;
@@ -72,7 +72,7 @@ namespace RiseAndSwine.Menus
 				Button button = GetComponent<Button>();
 				button.MethodToCall.SetMethod(m_raceLevelSelector.gameObject.GetComponent<RaceLevelSelector>(), nameof(RaceLevelSelector.LoadRaceLevel), m_raceLevelIdentifier);
 				string sceneName = WPFMonoBehaviour.gameData.FindRaceLevel(m_raceLevelIdentifier).SceneName;
-				int collectedStars = GameProgress.GetInt(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier) + "_stars", 0, GameProgress.Location.Local, null);
+				int collectedStars = GameProgress.GetInt(ProgressKeys.LevelStars(m_raceLevelSelector.FindLevelFile(m_raceLevelIdentifier)), 0, GameProgress.Location.Local, null);
 				bool firstCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 0);
 				bool secondCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 1);
 				bool thirdCoinCollected = GameProgress.HasCollectedSnoutCoins(sceneName, 2);

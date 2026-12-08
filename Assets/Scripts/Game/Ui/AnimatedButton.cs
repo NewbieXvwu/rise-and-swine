@@ -91,7 +91,7 @@ namespace RiseAndSwine.Ui
 
 		public void UnlockSequence(bool forcePlayUnlock = false)
 		{
-			string key = string.Format("UnlockShown_{0}", gameObject.name);
+			string key = ProgressKeys.UnlockShown(gameObject.name);
 			if (!string.IsNullOrEmpty(unlock) && (forcePlayUnlock || !GameProgress.GetBool(key, false, GameProgress.Location.Local, null)))
 			{
 				skeletonAnimation.State.ClearTracks();

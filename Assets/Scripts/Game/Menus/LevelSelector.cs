@@ -172,9 +172,9 @@ namespace RiseAndSwine.Menus
 				GameTime.Pause(false);
 			}
 			m_page = UserSettings.GetInt(SettingsKeys.ActivePage(Singleton<GameManager>.Instance.CurrentSceneName), 0);
-			if (GameProgress.GetBool("show_content_limit_popup", false, GameProgress.Location.Local, null))
+			if (GameProgress.GetBool(ProgressKeys.ShowContentLimitPopup, false, GameProgress.Location.Local, null))
 			{
-				GameProgress.DeleteKey("show_content_limit_popup", GameProgress.Location.Local);
+				GameProgress.DeleteKey(ProgressKeys.ShowContentLimitPopup, GameProgress.Location.Local);
 				if (Singleton<BuildCustomizationLoader>.Instance.IsContentLimited)
 				{
 					if (m_page == 0)
@@ -251,10 +251,10 @@ namespace RiseAndSwine.Menus
 			int levelNumber = int.Parse(levelIndex);
 			if (levelNumber >= 0)
 			{
-				if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
+				if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), false, GameProgress.Location.Local, null))
 				{
 					Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[levelNumber], m_oneTimeCutscene.cutScene);
-					GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+					GameProgress.SetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), true, GameProgress.Location.Local);
 				}
 				else
 				{
@@ -271,10 +271,10 @@ namespace RiseAndSwine.Menus
 			{
 				yield return null;
 			}
-			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
+			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), false, GameProgress.Location.Local, null))
 			{
 				Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[levelIndex], m_oneTimeCutscene.cutScene);
-				GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), true, GameProgress.Location.Local);
 			}
 			else
 			{
@@ -286,10 +286,10 @@ namespace RiseAndSwine.Menus
 		public void LoadStarLevel(string levelIndex)
 		{
 			SendStandardFlurryEvent("Select Level", levelIndex);
-			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(m_oneTimeCutscene.saveId, false, GameProgress.Location.Local, null))
+			if (m_oneTimeCutscene.enabled && !GameProgress.GetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), false, GameProgress.Location.Local, null))
 			{
 				Singleton<GameManager>.Instance.LoadLevelAfterCutScene(m_levels[int.Parse(levelIndex)], m_oneTimeCutscene.cutScene);
-				GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), true, GameProgress.Location.Local);
 			}
 			else
 			{
@@ -302,7 +302,7 @@ namespace RiseAndSwine.Menus
 			Singleton<GameManager>.Instance.LoadOpeningCutscene();
 			if (m_oneTimeCutscene.enabled)
 			{
-				GameProgress.SetBool(m_oneTimeCutscene.saveId, true, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.OneTimeCutsceneShown(m_oneTimeCutscene.saveId), true, GameProgress.Location.Local);
 			}
 		}
 
@@ -407,11 +407,11 @@ namespace RiseAndSwine.Menus
 					ShowStarEffect();
 					GameProgress.SetShowRowUnlockStarEffect(EpisodeIndex, levelRow, false);
 				}
-				if (levelIndex == 0 && GameProgress.GetInt(OpeningCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+				if (levelIndex == 0 && GameProgress.GetInt(ProgressKeys.CutscenePlayed(OpeningCutscene), 0, GameProgress.Location.Local, null) == 0)
 				{
 					levelButton.MethodToCall.SetMethod(levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent), nameof(LevelSelector.LoadOpeningCutscene));
 				}
-				if (MidCutscene != null && levelIndex == 15 && LevelInfo.IsLevelUnlocked(EpisodeIndex, levelIndex) && GameProgress.GetInt(MidCutscene + "_played", 0, GameProgress.Location.Local, null) == 0)
+				if (MidCutscene != null && levelIndex == 15 && LevelInfo.IsLevelUnlocked(EpisodeIndex, levelIndex) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(MidCutscene), 0, GameProgress.Location.Local, null) == 0)
 				{
 					levelButton.MethodToCall.SetMethod(levelButton.MethodToCall.TargetObject.GetComponent(levelButton.MethodToCall.TargetComponent), nameof(LevelSelector.LoadMidCutscene));
 				}
@@ -480,9 +480,9 @@ namespace RiseAndSwine.Menus
 				thirdPageDarkLayer.transform.localPosition = thirdPageDarkLayerPosition;
 				m_extraDarkLayerRight = thirdPageDarkLayer.gameObject;
 			}
-			m_startingCutsceneButton.gameObject.SetActive(GameProgress.GetInt(m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1);
-			bool midCutsceneButtonVisible = lastUnlockedLevel >= m_midCutsceneButtonPage * 15 && m_levels.Count > 15 && !string.IsNullOrEmpty(MidCutscene) && GameProgress.GetInt(m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1;
-			bool endingCutsceneButtonVisible = m_levels.Count > 15 && !string.IsNullOrEmpty(EndingCutscene) && GameProgress.GetInt(m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0) + "_played", 0, GameProgress.Location.Local, null) == 1;
+			m_startingCutsceneButton.gameObject.SetActive(GameProgress.GetInt(ProgressKeys.CutscenePlayed(m_startingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0)), 0, GameProgress.Location.Local, null) == 1);
+			bool midCutsceneButtonVisible = lastUnlockedLevel >= m_midCutsceneButtonPage * 15 && m_levels.Count > 15 && !string.IsNullOrEmpty(MidCutscene) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(m_midCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0)), 0, GameProgress.Location.Local, null) == 1;
+			bool endingCutsceneButtonVisible = m_levels.Count > 15 && !string.IsNullOrEmpty(EndingCutscene) && GameProgress.GetInt(ProgressKeys.CutscenePlayed(m_endingCutsceneButton.GetComponent<Button>().MethodToCall.GetParameter<string>(0)), 0, GameProgress.Location.Local, null) == 1;
 			if (m_midCutsceneButton)
 			{
 				m_midCutsceneButton.gameObject.SetActive(midCutsceneButtonVisible);
@@ -778,7 +778,7 @@ namespace RiseAndSwine.Menus
 				buttonAnimation.RemoveInputListener();
 			}
 			string levelSceneName = Levels[index].sceneName;
-			int starCount = GameProgress.GetInt(levelSceneName + "_stars", 0, GameProgress.Location.Local, null);
+			int starCount = GameProgress.GetInt(ProgressKeys.LevelStars(levelSceneName), 0, GameProgress.Location.Local, null);
 			bool hasSnoutCoin1 = GameProgress.HasCollectedSnoutCoins(levelSceneName, 0);
 			bool hasSnoutCoin2 = GameProgress.HasCollectedSnoutCoins(levelSceneName, 1);
 			bool hasSnoutCoin3 = GameProgress.HasCollectedSnoutCoins(levelSceneName, 2);

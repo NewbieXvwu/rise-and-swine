@@ -30,7 +30,7 @@ namespace RiseAndSwine.Menus
 			m_kingPig = (FindAnyObjectByType(typeof(KingPig)) as KingPig).gameObject;
 			CapsuleCollider component = GameObject.FindGameObjectWithTag("KingPigMouth").GetComponent<CapsuleCollider>();
 			component.enabled = true;
-			m_CurGrowScale = GameProgress.GetFloat("KingPigFeedScale", m_InitialScale, GameProgress.Location.Local, null);
+			m_CurGrowScale = GameProgress.GetFloat(ProgressKeys.KingPigFeedScale, m_InitialScale, GameProgress.Location.Local, null);
 			m_kingPig.transform.parent.localScale = m_CurGrowScale * Vector3.one;
 			int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("king_pig_prize_probabilities", "Prize");
 			if (value > 0)
@@ -503,7 +503,7 @@ namespace RiseAndSwine.Menus
 				}
 				scaleAnimTime = 0f;
 			}
-			GameProgress.SetFloat("KingPigFeedScale", m_CurGrowScale, GameProgress.Location.Local);
+			GameProgress.SetFloat(ProgressKeys.KingPigFeedScale, m_CurGrowScale, GameProgress.Location.Local);
 			scaleStart = m_kingPig.transform.parent.localScale;
 		}
 

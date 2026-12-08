@@ -121,6 +121,16 @@ namespace RiseAndSwine.SaveCompatTests
 			// CustomizationManager's new and used marks, by the skin's prefab name.
 			CompareNames("ProgressKeys", "CustomPartNew", partName => string.Format("{0}_isNew", partName));
 			CompareNames("ProgressKeys", "CustomPartUsed", partName => string.Format("{0}_isUsed", partName));
+			// The campaign and menu keys of H3e-4's UI batch.
+			CompareNames("ProgressKeys", "DessertPlacement", sceneName => sceneName + "_dessert_placement");
+			CompareNames("ProgressKeys", "SecretPlaceDiscovered", sceneName => "SECRET_DISCOVERED_" + sceneName);
+			CompareNames("ProgressKeys", "SecretStatueDiscovered", sceneName => "SECRET_DISCOVERED_" + sceneName + "_statue");
+			CompareNames("ProgressKeys", "RotationTutorialCompleted", sceneName => sceneName + "_Rotation_Tutorial_Completed");
+			CompareNames("ProgressKeys", "CutscenePlayed", sceneName => sceneName + "_played");
+			CompareNames("ProgressKeys", "EpisodeNewContent", episodeBundleName => episodeBundleName + "_new_content");
+			CompareNames("ProgressKeys", "UnlockShown", name => string.Format("UnlockShown_{0}", name));
+			CompareNames("ProgressKeys", "PartSecretFound", key => key);
+			CompareNames("ProgressKeys", "OneTimeCutsceneShown", saveId => saveId);
 		}
 
 		[Test]
@@ -155,6 +165,9 @@ namespace RiseAndSwine.SaveCompatTests
 				{
 					Assert.That(Family("ProgressKeys", "SandboxStar", s_twoNames, levelName, second), Is.EqualTo(levelName + "_star_" + second));
 					Assert.That(Family("ProgressKeys", "PartBoxCollected", s_twoNames, levelName, second), Is.EqualTo(levelName + "_part_" + second));
+					// PartBox.OnDataLoaded built the same two keys with string.Format.
+					Assert.That(Family("ProgressKeys", "SandboxStar", s_twoNames, levelName, second), Is.EqualTo(string.Format("{0}_star_{1}", levelName, second)));
+					Assert.That(Family("ProgressKeys", "PartBoxCollected", s_twoNames, levelName, second), Is.EqualTo(string.Format("{0}_part_{1}", levelName, second)));
 				}
 				foreach (int challengeNumber in s_numbers)
 				{

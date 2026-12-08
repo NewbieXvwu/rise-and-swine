@@ -21,11 +21,11 @@ namespace RiseAndSwine.Menus
 		{
 			get
 			{
-				return GameProgress.GetBool("CakeRaceIntroShown", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.CakeRaceIntroShown, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("CakeRaceIntroShown", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.CakeRaceIntroShown, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -79,7 +79,7 @@ namespace RiseAndSwine.Menus
 		private void OnEnable()
 		{
 			KeyListener.keyReleased += HandleKeyListenerKeyReleased;
-			if (GameProgress.HasKey("CakeRaceUnlockShown", GameProgress.Location.Local, null) && !GameProgress.GetBool("CakeRaceUnlockShown", false, GameProgress.Location.Local, null))
+			if (GameProgress.HasKey(ProgressKeys.CakeRaceUnlockShown, GameProgress.Location.Local, null) && !GameProgress.GetBool(ProgressKeys.CakeRaceUnlockShown, false, GameProgress.Location.Local, null))
 			{
 				ForceCakeRaceButton();
 			}

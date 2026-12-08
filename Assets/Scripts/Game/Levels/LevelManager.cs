@@ -748,7 +748,7 @@ namespace RiseAndSwine.Levels
 			{
 				backgroundName = worldRoot.name;
 			}
-			GameProgress.SetString("MenuBackground", backgroundName, GameProgress.Location.Local);
+			GameProgress.SetString(ProgressKeys.MenuBackground, backgroundName, GameProgress.Location.Local);
 			KeyListener.keyReleased += HandleKeyReleased;
 			GameObject ambientClip = null;
 			if (GameObject.Find("Background_Jungle_01_SET"))
@@ -1022,7 +1022,7 @@ namespace RiseAndSwine.Levels
 		{
 			GameProgress.AddDesserts(eventData.dessert.saveId, 1);
 			m_collectedDessertsCount++;
-			string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
+			string placementKey = ProgressKeys.DessertPlacement(Singleton<GameManager>.Instance.CurrentSceneName);
 			if (m_usedDessertPlaces.Remove(eventData.dessert.place.name))
 			{
 				string placementValue = string.Empty;
@@ -1047,7 +1047,7 @@ namespace RiseAndSwine.Levels
 			{
 				return false;
 			}
-			string placementKey = Singleton<GameManager>.Instance.CurrentSceneName + "_dessert_placement";
+			string placementKey = ProgressKeys.DessertPlacement(Singleton<GameManager>.Instance.CurrentSceneName);
 			m_usedDessertPlaces.Clear();
 			string storedPlacements = GameProgress.GetString(placementKey, null, GameProgress.Location.Local, null);
 			if (string.IsNullOrEmpty(storedPlacements))
