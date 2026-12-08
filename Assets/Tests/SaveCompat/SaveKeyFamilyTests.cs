@@ -186,6 +186,55 @@ namespace RiseAndSwine.SaveCompatTests
 			}
 		}
 
+		private static readonly Type s_legacyPartIds = Type.GetType("RiseAndSwine.Parts.LegacyPartIds, Assembly-CSharp", throwOnError: true);
+		private static readonly Type s_partType = Type.GetType("RiseAndSwine.Parts.BasePart+PartType, Assembly-CSharp", throwOnError: true);
+
+		// Every value of BasePart.PartType, MAX included, and two undefined
+		// ones, each with a save name from LegacyPartIds: the enum overload's,
+		// and for a value with an ID (Unknown is None) also the ID overload's.
+		// The call sites built the part keys from the enum value's ToString().
+		private static IEnumerable<(object Value, object SaveName)> PartSaveNames()
+		{
+			MethodInfo toId = s_legacyPartIds.GetMethod("ToId", new[] { typeof(int) });
+			Assert.That(toId, Is.Not.Null, "LegacyPartIds.ToId(int) is missing");
+			MethodInfo byEnum = s_legacyPartIds.GetMethod("SaveName", new[] { s_partType });
+			MethodInfo byId = s_legacyPartIds.GetMethod("SaveName", new[] { toId.ReturnType });
+			Assert.That(byEnum, Is.Not.Null, "LegacyPartIds.SaveName(BasePart.PartType) is missing");
+			Assert.That(byId, Is.Not.Null, "LegacyPartIds.SaveName(ResourceId) is missing");
+			foreach (object value in EnumValues(s_partType))
+			{
+				yield return (value, byEnum.Invoke(null, new[] { value }));
+				// MAX and the undefined values have no ID; ToId would log an error.
+				if (Enum.IsDefined(s_partType, value) && value.ToString() != "MAX")
+				{
+					yield return (value, byId.Invoke(null, new[] { toId.Invoke(null, new object[] { Convert.ToInt32(value) }) }));
+				}
+			}
+		}
+
+		// The part key families of I2-5d (the resource IDs note), each with the
+		// expression of its call sites, in which the part's save name stands
+		// for the enum's ToString().
+		[Test]
+		public void PartFamiliesMatchTheirCallSites()
+		{
+			foreach ((object value, object saveName) in PartSaveNames())
+			{
+				string part = value.ToString();
+				Assert.That(Family("ProgressKeys", "SandboxParts", s_oneSaveName, saveName), Is.EqualTo("part_" + part), "SandboxParts " + part);
+				Assert.That(Family("ProgressKeys", "SandboxPartsUnlocked", s_oneSaveName, saveName), Is.EqualTo("part_unlocked_" + part), "SandboxPartsUnlocked " + part);
+				Assert.That(Family("ProgressKeys", "PredefinedRewardGiven", s_oneSaveName, saveName), Is.EqualTo("Pre_RewardGiven_" + part), "PredefinedRewardGiven " + part);
+				Assert.That(Family("ProgressKeys", "PartTutorialShown", s_oneSaveName, saveName), Is.EqualTo("IsPartTutorialShown_" + part), "PartTutorialShown " + part);
+				Assert.That(Family("SettingsKeys", "LastUsedCustomPart", s_oneSaveName, saveName), Is.EqualTo("LastUsed_" + part), "LastUsedCustomPart " + part);
+				foreach (string name in s_names)
+				{
+					Assert.That(Family("ProgressKeys", "LevelSandboxParts", s_nameAndSaveName, name, saveName), Is.EqualTo(name + "_part_" + part));
+					Assert.That(Family("ProgressKeys", "LevelSandboxPartsUnlocked", s_nameAndSaveName, name, saveName), Is.EqualTo(name + "_part_unlocked_" + part));
+					Assert.That(Family("ProgressKeys", "RaceLevelPartUnlocked", s_nameAndSaveName, name, saveName), Is.EqualTo("race_level_part_unlocked_" + name + "_" + part));
+				}
+			}
+		}
+
 		// The loot crate slot values: the two the slots wrote with the enums'
 		// ToString(), and the restored value written back from the parts read.
 		[Test]
@@ -219,6 +268,7 @@ namespace RiseAndSwine.SaveCompatTests
 			NumberedFamiliesMatchTheirCallSites();
 			TwoPartFamiliesMatchTheirCallSites();
 			EnumNameFamiliesMatchTheirCallSites();
+			PartFamiliesMatchTheirCallSites();
 			SlotValuesMatchTheirCallSites();
 			List<string> families = s_catalogues
 				.SelectMany(catalogue => CatalogueType(catalogue).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)

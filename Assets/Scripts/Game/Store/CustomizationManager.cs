@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
 using RiseAndSwine.Saves;
@@ -191,13 +192,13 @@ namespace RiseAndSwine.Store
 			return parts;
 		}
 
-		public static List<BasePart> GetCustomParts(BasePart.PartType type, BasePart.PartTier tier, bool onlyLocked = false)
+		public static List<BasePart> GetCustomParts(ResourceId part, BasePart.PartTier tier, bool onlyLocked = false)
 		{
 			List<BasePart> parts = new List<BasePart>();
 			List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
 			for (int i = 0; i < customParts.Count; i++)
 			{
-				if (customParts[i].PartType == type)
+				if (customParts[i].Id == part)
 				{
 					for (int j = 0; j < customParts[i].PartList.Count; j++)
 					{
@@ -219,13 +220,13 @@ namespace RiseAndSwine.Store
 			return parts;
 		}
 
-		public static List<BasePart> GetCustomParts(BasePart.PartType type, bool onlyLocked = false)
+		public static List<BasePart> GetCustomParts(ResourceId part, bool onlyLocked = false)
 		{
 			List<BasePart> parts = new List<BasePart>();
 			List<CustomPartInfo> customParts = WPFMonoBehaviour.gameData.m_customParts;
 			for (int i = 0; i < customParts.Count; i++)
 			{
-				if (customParts[i].PartType == type)
+				if (customParts[i].Id == part)
 				{
 					for (int j = 0; j < customParts[i].PartList.Count; j++)
 					{
@@ -333,14 +334,21 @@ namespace RiseAndSwine.Store
 			return allTierParts[index];
 		}
 
-		public static void SetLastUsedPartIndex(BasePart.PartType partType, int index)
+		public static void SetLastUsedPartIndex(ResourceId part, int index)
 		{
-			UserSettings.SetInt("LastUsed_" + partType.ToString(), index);
+			UserSettings.SetInt(SettingsKeys.LastUsedCustomPart(LegacyPartIds.SaveName(part)), index);
 		}
 
+		public static int GetLastUsedPartIndex(ResourceId part)
+		{
+			return UserSettings.GetInt(SettingsKeys.LastUsedCustomPart(LegacyPartIds.SaveName(part)), 0);
+		}
+
+		// The key of an enum value, for MAX, which has no ID: the save
+		// operation trace of the part samples reads it for every enum value.
 		public static int GetLastUsedPartIndex(BasePart.PartType partType)
 		{
-			return UserSettings.GetInt("LastUsed_" + partType.ToString(), 0);
+			return UserSettings.GetInt(SettingsKeys.LastUsedCustomPart(LegacyPartIds.SaveName(partType)), 0);
 		}
 
 		public static Action<BasePart> OnPartUnlocked;

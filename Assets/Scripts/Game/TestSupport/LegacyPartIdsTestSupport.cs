@@ -62,9 +62,13 @@ namespace RiseAndSwine.TestSupport
 				{
 					errors.Add($"{where}: ToInteger gives {LegacyPartIds.ToInteger(row.Id)}");
 				}
-				if (LegacyPartIds.SaveName(row.Id) != row.SaveName)
+				if (LegacyPartIds.SaveName(row.Id).ToString() != row.SaveName)
 				{
 					errors.Add($"{where}: SaveName gives {LegacyPartIds.SaveName(row.Id)}");
+				}
+				if (LegacyPartIds.SaveName(row.LegacyType).ToString() != row.SaveName)
+				{
+					errors.Add($"{where}: SaveName of the enum value gives {LegacyPartIds.SaveName(row.LegacyType)}");
 				}
 				if (LegacyPartIds.FromSaveName(row.SaveName) != row.Id)
 				{
@@ -80,6 +84,9 @@ namespace RiseAndSwine.TestSupport
 			}
 			return Report(errors);
 		}
+
+		// A part number no member of the enum has.
+		private const int UndefinedPart = 99;
 
 		/// <summary>Unknown (0) is ResourceId.None in both directions, without an error.</summary>
 		public static string CheckUnknown()
@@ -97,7 +104,7 @@ namespace RiseAndSwine.TestSupport
 			{
 				errors.Add($"ToInteger(None) gives {LegacyPartIds.ToInteger(ResourceId.None)}");
 			}
-			if (LegacyPartIds.SaveName(ResourceId.None) != BasePart.PartType.Unknown.ToString())
+			if (LegacyPartIds.SaveName(ResourceId.None).ToString() != BasePart.PartType.Unknown.ToString())
 			{
 				errors.Add($"SaveName(None) gives {LegacyPartIds.SaveName(ResourceId.None)}");
 			}
@@ -132,8 +139,17 @@ namespace RiseAndSwine.TestSupport
 					errors.Add($"FromSaveName({name ?? "null"}) is not None");
 				}
 			}
+			// The enum overload, for the keys of MAX (part_MAX), gives the text
+			// ToString() gave, without an error.
+			foreach (BasePart.PartType value in new[] { BasePart.PartType.Unknown, BasePart.PartType.MAX, (BasePart.PartType)(-1), (BasePart.PartType)UndefinedPart })
+			{
+				if (LegacyPartIds.SaveName(value).ToString() != value.ToString())
+				{
+					errors.Add($"SaveName of the enum value {value} gives {LegacyPartIds.SaveName(value)}");
+				}
+			}
 			ResourceId modPart = ResourceId.Parse("mod:part");
-			if (LegacyPartIds.SaveName(modPart) != string.Empty)
+			if (LegacyPartIds.SaveName(modPart).ToString() != string.Empty)
 			{
 				errors.Add($"SaveName(mod:part) gives {LegacyPartIds.SaveName(modPart)}");
 			}

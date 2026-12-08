@@ -25,16 +25,26 @@ namespace RiseAndSwine.Levels
 		{
 			get
 			{
-				return "IsPartTutorialShown_" + partType.ToString();
+				return ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(Id));
+			}
+		}
+
+		/// <summary>The resource ID of <see cref="partType" />, the part the box gives.</summary>
+		public ResourceId Id
+		{
+			get
+			{
+				return LegacyPartIds.ToId(partType);
 			}
 		}
 
 		public void OnDataLoaded()
 		{
+			ResourceId id = Id;
 			foreach (GameObject gameObject in WPFMonoBehaviour.gameData.m_parts)
 			{
 				BasePart component = gameObject.GetComponent<BasePart>();
-				if (component.m_partType == partType)
+				if (component.Id == id)
 				{
 					if (partSpriteParent == null)
 					{
@@ -59,7 +69,7 @@ namespace RiseAndSwine.Levels
 			if (GameProgress.HasKey(string.Format("{0}_star_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null) && !GameProgress.HasKey(string.Format("{0}_part_{1}", Singleton<GameManager>.Instance.CurrentSceneName, NameKey), GameProgress.Location.Local, null))
 			{
 				GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
-				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
+				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, Id, count, true);
 			}
 		}
 
@@ -112,7 +122,7 @@ namespace RiseAndSwine.Levels
 			if (!isGhost)
 			{
 				GameProgress.AddPartBox(Singleton<GameManager>.Instance.CurrentSceneName, NameKey);
-				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, partType, count, true);
+				GameProgress.AddSandboxParts(Singleton<GameManager>.Instance.CurrentSceneName, Id, count, true);
 				if (partSprite != null)
 				{
 					partSpriteParent.transform.position = transform.position - Vector3.forward * 2f;

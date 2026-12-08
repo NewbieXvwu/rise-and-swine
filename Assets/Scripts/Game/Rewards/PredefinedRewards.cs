@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using RiseAndSwine.Core;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Store;
@@ -66,9 +67,14 @@ namespace RiseAndSwine.Rewards
 
 		private void Initialize()
 		{
-			rewards = new List<BasePart.PartType>();
+			rewards = new List<ResourceId>();
 			Dictionary<string, string> values = Singleton<GameConfigurationManager>.Instance.GetValues("first_predefined_reward");
 			Dictionary<string, string> values2 = Singleton<GameConfigurationManager>.Instance.GetValues("predefined_rewards");
+			// The app config names the rewards as BasePart.PartType members,
+			// parsed as they always were (Enum.Parse also takes a number and a
+			// comma separated list), then turned into IDs. A value no table
+			// row has (MAX, an undefined number) has no ID: LegacyPartIds logs
+			// an error and gives None, which has no skins, so it is never given.
 			if (values.ContainsKey("reward"))
 			{
 				object obj;
@@ -76,7 +82,7 @@ namespace RiseAndSwine.Rewards
 				{
 					return;
 				}
-				firstReward = (BasePart.PartType)obj;
+				firstReward = LegacyPartIds.ToId((BasePart.PartType)obj);
 			}
 			if (values2.ContainsKey("amount") && int.TryParse(values2["amount"], out rewardsAmount))
 			{
@@ -91,10 +97,10 @@ namespace RiseAndSwine.Rewards
 					{
 						return;
 					}
-					BasePart.PartType type = (BasePart.PartType)obj2;
-					if (!GetRewardGiven(type))
+					ResourceId part = LegacyPartIds.ToId((BasePart.PartType)obj2);
+					if (!GetRewardGiven(part))
 					{
-						rewards.Add((BasePart.PartType)obj2);
+						rewards.Add(part);
 					}
 				}
 			}
@@ -132,8 +138,8 @@ namespace RiseAndSwine.Rewards
 					{
 						num = 0;
 					}
-					BasePart.PartType type = (!FirstRewardGiven) ? firstReward : rewards[num];
-					List<BasePart> customParts = CustomizationManager.GetCustomParts(type, tier, true);
+					ResourceId partId = (!FirstRewardGiven) ? firstReward : rewards[num];
+					List<BasePart> customParts = CustomizationManager.GetCustomParts(partId, tier, true);
 					if (customParts.Count > 0)
 					{
 						int num3 = UnityEngine.Random.Range(0, customParts.Count);
@@ -150,7 +156,7 @@ namespace RiseAndSwine.Rewards
 								part = customParts[num3];
 								if (FirstRewardGiven)
 								{
-									SetRewardGiven(type, true);
+									SetRewardGiven(partId, true);
 								}
 								else
 								{
@@ -178,27 +184,27 @@ namespace RiseAndSwine.Rewards
 			return Singleton<PredefinedRewards>.Instance;
 		}
 
-		private bool GetRewardGiven(BasePart.PartType type)
+		private bool GetRewardGiven(ResourceId part)
 		{
-			return GameProgress.GetBool("Pre_RewardGiven_" + type.ToString(), false, GameProgress.Location.Local, null);
+			return GameProgress.GetBool(ProgressKeys.PredefinedRewardGiven(LegacyPartIds.SaveName(part)), false, GameProgress.Location.Local, null);
 		}
 
-		private void SetRewardGiven(BasePart.PartType type, bool given)
+		private void SetRewardGiven(ResourceId part, bool given)
 		{
-			if (given && rewards.Contains(type))
+			if (given && rewards.Contains(part))
 			{
-				rewards.Remove(type);
+				rewards.Remove(part);
 			}
 			if (given)
 			{
 				RewardsGiven++;
 			}
-			GameProgress.SetBool("Pre_RewardGiven_" + type.ToString(), given, GameProgress.Location.Local);
+			GameProgress.SetBool(ProgressKeys.PredefinedRewardGiven(LegacyPartIds.SaveName(part)), given, GameProgress.Location.Local);
 		}
 
-		private BasePart.PartType firstReward;
+		private ResourceId firstReward;
 
-		private List<BasePart.PartType> rewards;
+		private List<ResourceId> rewards;
 
 		private bool initialized;
 

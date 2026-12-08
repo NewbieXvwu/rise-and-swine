@@ -491,8 +491,8 @@ namespace RiseAndSwine.Menus
 			m_jokerLevelUnlocked = (isRowThreeStarred && !wasRowThreeStarred);
 			StartCoroutine(StartMusic(thirdStarTime + 1f, WPFMonoBehaviour.gameData.commonAudioCollection.starLoops[totalStars - 1]));
 			StartCoroutine(ShowBackground(1.5f, thirdStarTime - 1.5f));
-			BasePart.PartType newRacePart = GetNewRacePart(newStarsThisRun);
-			if (newRacePart != BasePart.PartType.Unknown)
+			ResourceId newRacePart = GetNewRacePart(newStarsThisRun);
+			if (newRacePart != ResourceId.None)
 			{
 				m_unlockedRaceLevelPart = newRacePart;
 			}
@@ -577,10 +577,10 @@ namespace RiseAndSwine.Menus
 			PlayerProgressBar.Instance.AddParticles(target, count, delay, 0f, null);
 		}
 
-		private BasePart.PartType GetNewRacePart(int newStars)
+		private ResourceId GetNewRacePart(int newStars)
 		{
 			int num = GameProgress.GetAllStars() + GameProgress.GetRaceLevelUnlockedStars();
-			BasePart.PartType partType = BasePart.PartType.Unknown;
+			ResourceId partId = ResourceId.None;
 			int num2 = 0;
 			string race_level_id = string.Empty;
 			foreach (RaceLevels.LevelUnlockablePartsData levelUnlockablePartsData in WPFMonoBehaviour.gameData.m_raceLevels.LevelUnlockables)
@@ -591,7 +591,7 @@ namespace RiseAndSwine.Menus
 					{
 						if (levelUnlockablePartsData.m_tiers[i].m_starLimit > num - newStars && levelUnlockablePartsData.m_tiers[i].m_starLimit <= num && levelUnlockablePartsData.m_tiers[i].m_starLimit > num2)
 						{
-							partType = levelUnlockablePartsData.m_tiers[i].m_part;
+							partId = LegacyPartIds.ToId(levelUnlockablePartsData.m_tiers[i].m_part);
 							num2 = levelUnlockablePartsData.m_tiers[i].m_starLimit;
 							m_raceLevelNumber = levelUnlockablePartsData;
 							race_level_id = levelUnlockablePartsData.m_identifier;
@@ -599,11 +599,12 @@ namespace RiseAndSwine.Menus
 					}
 				}
 			}
-			if (partType != BasePart.PartType.Unknown)
+			if (partId != ResourceId.None)
 			{
-				SendUnlockedRaceLevelPartFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, race_level_id, partType.ToString());
+				// The analytics stub still takes the enum member name.
+				SendUnlockedRaceLevelPartFlurryEvent(Singleton<GameManager>.Instance.CurrentLevelIdentifier, race_level_id, LegacyPartIds.SaveName(partId).ToString());
 			}
-			return partType;
+			return partId;
 		}
 
 		private bool ShowRewards(ref float delay)
@@ -636,13 +637,13 @@ namespace RiseAndSwine.Menus
 				SendUnlockedBonusLevelFlurryEvent(currentLevelIdentifier, Singleton<GameManager>.Instance.CurrentEpisodeLabel + "-" + text);
 				StartCoroutine(ShowUnlockedLevel(delay, text2));
 			}
-			else if (m_unlockedRaceLevelPart != BasePart.PartType.Unknown)
+			else if (m_unlockedRaceLevelPart != ResourceId.None)
 			{
 				delay += 0.5f;
 				StartCoroutine(ShowUnlockedRaceLevelPart(delay + 1f));
 				delay += 0.5f;
 			}
-			else if (m_unlockedPart != BasePart.PartType.Unknown)
+			else if (m_unlockedPart != ResourceId.None)
 			{
 				delay += 0.5f;
 				StartCoroutine(ShowUnlockedPart(delay + 1f));
@@ -667,8 +668,9 @@ namespace RiseAndSwine.Menus
 			{
 				foreach (LevelManager.PartCount partCount in WPFMonoBehaviour.levelManager.PartsToUnlockOnCompletion)
 				{
-					GameProgress.AddSandboxParts(partCount.PartType, partCount.Count, true);
-					m_unlockedPart = partCount.PartType;
+					ResourceId partId = LegacyPartIds.ToId(partCount.PartType);
+					GameProgress.AddSandboxParts(partId, partCount.Count, true);
+					m_unlockedPart = partId;
 				}
 				string sandboxToOpenForCurrentLevel = Singleton<GameManager>.Instance.SandboxToOpenForCurrentLevel;
 				if (sandboxToOpenForCurrentLevel != string.Empty)
@@ -789,7 +791,7 @@ namespace RiseAndSwine.Menus
 			{
 				m_starThree.GetComponent<Renderer>().enabled = false;
 			}
-			if (!m_jokerLevelUnlocked && m_unlockedPart == BasePart.PartType.Unknown && m_unlockedRaceLevelPart == BasePart.PartType.Unknown && !m_sandboxUnlocked)
+			if (!m_jokerLevelUnlocked && m_unlockedPart == ResourceId.None && m_unlockedRaceLevelPart == ResourceId.None && !m_sandboxUnlocked)
 			{
 				StartCoroutine(ShowLonelyPig(0f, @int, false));
 			}
@@ -1207,9 +1209,9 @@ namespace RiseAndSwine.Menus
 
 		private Vector3 m_backgroundHidePosition;
 
-		private BasePart.PartType m_unlockedPart;
+		private ResourceId m_unlockedPart;
 
-		private BasePart.PartType m_unlockedRaceLevelPart;
+		private ResourceId m_unlockedRaceLevelPart;
 
 		private RaceLevels.LevelUnlockablePartsData m_raceLevelNumber;
 

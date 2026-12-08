@@ -1561,6 +1561,30 @@ internal static class SelfTest
 				() => Replace(crateNames, "SaveName.Parse<LootCrateType>(text, Of)", "SaveName.Parse<LootCrateType>(text, value => new SaveName(value.ToString()))"),
 				Restorer(crateNames),
 				"`new SaveName(value.ToString())` makes a SaveName outside a name table's Of");
+			// LegacyPartIds.SaveName may make a part's SaveName (I2-5d), and
+			// nothing else in the table may.
+			Check(
+				fixture,
+				failures,
+				"make a SaveName in LegacyPartIds outside its SaveName methods",
+				() => Replace(legacyPartIds, "\t\tpublic static SaveName SaveName(BasePart.PartType type)\n",
+					"\t\tprivate static SaveName Laundered() => new SaveName(\"part\");\n\n\t\tpublic static SaveName SaveName(BasePart.PartType type)\n"),
+				Restorer(legacyPartIds),
+				"`new SaveName(\"part\")` makes a SaveName outside a name table's Of or LegacyPartIds.SaveName");
+			// A part key's call sites pass LegacyPartIds.SaveName, which the
+			// snapshot follows as {LegacyPartType}: changing a part family's
+			// text changes the family's own pattern and every call site's.
+			var partKeyFamilies = Script(fixture, "ProgressKeys.cs");
+			Check(
+				fixture,
+				failures,
+				"change the text of a part key family",
+				() => Replace(partKeyFamilies, "=> \"part_\" + part;", "=> \"parts_\" + part;"),
+				Restorer(partKeyFamilies),
+				"gameprogress string \"parts_{SaveName}\" is new",
+				"gameprogress string \"parts_{LegacyPartType}\" is new",
+				"gameprogress.txt: \"part_{SaveName}\" is listed but no longer used",
+				"gameprogress.txt: \"part_{LegacyPartType}\" is listed but no longer used");
 			var stateNamesTable = Script(fixture, "LootCrateSlotStateSaveNames.cs");
 			Check(
 				fixture,
@@ -1599,11 +1623,11 @@ internal static class SelfTest
 			Check(
 				fixture,
 				failures,
-				"change the prefix of a save key family",
-				() => Replace(gameProgress, "\"part_unlocked_\" + part.ToString()", "\"part_unlock_\" + part.ToString()"),
+				"build a part key outside its family",
+				() => Replace(gameProgress, "ProgressKeys.SandboxPartsUnlocked(LegacyPartIds.SaveName(part))", "\"part_unlock_\" + LegacyPartIds.SaveName(part)"),
 				Restorer(gameProgress),
-				"gameprogress string \"part_unlock_{BasePart.PartType}\" is new",
-				"gameprogress.txt: \"part_unlocked_{BasePart.PartType}\" is listed but no longer used");
+				"gameprogress string \"part_unlock_{LegacyPartType}\" is new",
+				"gameprogress.txt: \"part_unlocked_{LegacyPartType}\" is listed but no longer used");
 
 			// PartBox builds its tutorial key in a property getter.
 			var partBox = Script(fixture, "PartBox.cs");
@@ -1611,10 +1635,10 @@ internal static class SelfTest
 				fixture,
 				failures,
 				"change the prefix of a save key a property getter builds",
-				() => Replace(partBox, "\"IsPartTutorialShown_\" + partType.ToString()", "\"IsPartTutorialSeen_\" + partType.ToString()"),
+				() => Replace(partBox, "ProgressKeys.PartTutorialShown(LegacyPartIds.SaveName(Id))", "\"IsPartTutorialSeen_\" + LegacyPartIds.SaveName(Id)"),
 				Restorer(partBox),
-				"gameprogress string \"IsPartTutorialSeen_{BasePart.PartType}\" is new",
-				"gameprogress.txt: \"IsPartTutorialShown_{BasePart.PartType}\" is listed but no longer used");
+				"gameprogress string \"IsPartTutorialSeen_{LegacyPartType}\" is new",
+				"gameprogress.txt: \"IsPartTutorialShown_{LegacyPartType}\" is listed but no longer used");
 
 			Check(
 				fixture,
