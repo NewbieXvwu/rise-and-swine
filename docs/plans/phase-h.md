@@ -123,7 +123,7 @@ Never add a line to `reflection-sites.txt` to get a rename through.
 
 ### H3g — large classes and global state
 
-`Contraption`, `LevelManager` and `BasePart` are split into `partial` files first (fields stay in the main file, in order; proved by IL with member order normalized), and only then, where a file still reads badly, into plain C# helper classes proved by strict replay. `Singleton<T>.Instance` is written `T.Instance` (byte-identical IL), the static accessors of `WPFMonoBehaviour` move to `SceneObjects` and `GameData.Current`, and `EventManager` stays as it is. Slices, proofs and constraints: [H3g note](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md).
+`Contraption`, `LevelManager` and `BasePart` are split into `partial` files first (fields, auto-properties and nested types stay in the main file, in order; proved by IL with only method and property order normalized), and only then, where a file still reads badly, into plain C# helper classes proved by strict replay. `Singleton<T>.Instance` is written `T.Instance` (byte-identical IL), the static accessors of `WPFMonoBehaviour` move to `SceneObjects` and `GameData.Current`, and `EventManager` stays as it is. Slices, proofs and constraints: [H3g note](../../.agents/notes/proposed/architecture/2026-12-08-h3g-class-split.md).
 
 ## H4 — structure and assembly preparation
 
