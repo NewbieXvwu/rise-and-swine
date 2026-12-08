@@ -15,7 +15,7 @@ GPT Pro 在离线沙箱（[Linux 离线 SimHost 包](../../proposed/architecture
 - **`rs_sim.py trial`**：在作者种子（1 到 2^20−1）上按验收的方式评一个指南（独立进程、扰动），只报告，不接受任何东西。原来作者试扰动只能靠交互式 `session start --perturb`，没法排进队列。
 - **槽位数按机器算**：`slots.slot_count()` = min(CPU 数（亲和性，再受 cgroup `cpu.max` 限制）, (内存 − 256 MiB) / 850 MiB, 8)，内存取 `MemTotal` 与 cgroup 上限的较小者；`RS_SIM_SLOTS` 覆盖但仍封顶 8。850 MiB 来自 CI 冒烟：四个各渲染一张 1280x720 的播放器 VmHWM 合计 3421 MiB（主线定时运行 47450843176）。4 核 4 GiB 的沙箱和 CI 容器都得 4，规则不变。`slots.py --count` 打印结果和依据；`RS_SIM_DATA` 可把槽位根目录移出 `/mnt/data`（单测用）。
 - **模拟播放器默认用 `small` 窗口**：`player.py --graphics small|full`，`small`（默认）是 640x360 窗口和 Xvfb，`full` 是原来的 1920x1080。`jobs runner --graphics`（`RS_SIM_JOB_GRAPHICS`）默认也是 `small`。截图把相机渲染进请求尺寸的纹理（最多 2048 像素），与窗口无关，仍经过两个 render slot。换默认的前提是同机严格哈希完全相同，判据由 `sandbox/bench.py` 给出（`linux-simhost-smoke.yml` 或 `linux-unity.yml` 的 `bench: true`）：`full`、再跑一次 `full`、`small` 同时各占一个播放器，之后 `full` 再单独跑一次，跑所有打包指南的同一组 10 个固定种子、每 15 个蓝图一次 fresh 加载、全部 607 个蓝图的连续非 fresh 加载（发射时按下所有可见 run-bar 按钮，同类多个按钮带方向），比较每个哈希、结束原因和完成情况；缺失、出错或没有哈希的用例都算不同，任一 `full` 对照不同就失败。运行 47491114674（头 91a79216）四者 708 个用例 0 处不同。
-- **交付要多一次通过的余量**：上一次会话沙箱里 8/10 或 9/10 通过的 35 个指南中，有 5 个在维护者 CI 的验收里只有 5–7/10（CPU 不同、种子重抽）。`guides` 报告的每个指南条目多一个 `deliverable`：比 `MIN_PASS` 要求多通过一次（默认 9/10，`DELIVERY_MARGIN = 1`），日志行在刚好达标时标 `MARG`；遥测的指南行和 `stats --blueprint` 的思路也带这个字段。`PRO_TASK.md` 只把 `deliverable` 的指南记为 `accepted`，刚好达标的记 `marginal` 并留在工作列表上。`MIN_PASS`、`accepted` 字段和 CI 的验收门槛都不变。
+- **交付要 10/10**：上一次会话沙箱里 8/10 或 9/10 通过的 35 个指南中，有 5 个在维护者 CI 的验收里只有 5–7/10（CPU 不同、种子重抽）。`guides` 报告的每个指南条目多一个 `deliverable`：这次运行的每个种子都通过（默认 10/10，`rs_sim.deliverable`），日志行在过了 `MIN_PASS` 但有种子没过时标 `MARG`；遥测的指南行和 `stats --blueprint` 的思路也带这个字段。`PRO_TASK.md` 只把 `deliverable` 的指南记为 `accepted`，其余过了门槛的记 `marginal` 并留在工作列表上。`MIN_PASS`、`accepted` 字段和 CI 的验收门槛（8/10，`smoke.py` 看的是 `accepted`）都不变：沙箱里的余量就是为了吸收 CI 每次重抽种子和起跑滞后带来的波动。2026-12-08 前余量只是多一次通过（9/10，`DELIVERY_MARGIN = 1`）；起跑滞后（[起跑滞后](../../implemented/testing/2026-12-07-acceptance-start-lag.md)）之后，CI 已接受的指南里 `episode_2/scenario_71/three-star-primary` 在 Linux Unity 运行 47901100358 是 9/10、在 main 的 47924322673 掉到 7/10，让 main 的 SimHost 冒烟变红；同两次运行里 `scenario_73/three-star-primary` 两次 9/10、`scenario_90/one-star-primary` 8/10 和 9/10，其余指南都是 10/10。离门槛一两次通过的指南在 CI 里会来回翻，这三个移到 `guides-unaccepted/`，交付门槛提到 10/10。
 - **每目标预算**：`PRO_TASK.md` 不再要求一批里每个目标都 accepted 或 infeasible 才能关闭。每个目标最多 3 种实质不同的控制思路或 45 分钟有效时间（先到为准），两者都由遥测度量（`rs_sim.py stats --blueprint`，`telemetry.blueprint_budget`）：有效时间是该蓝图上每条命令、trial 和被评指南的区间并集，每段从它之前的停顿（agent 思考；作业不算）到结束，别的蓝图上的时间不算，重叠只算一次；一种思路是在该蓝图上被 `trial` 或 `guides` 评过的一个指南文件，同一文件的修订（不同 SHA-256）不算新思路。只有 `budgetSpent` 为真才能记 `unsolved`，记录里附 `stats --blueprint` 输出和每种思路的指南哈希与最新报告。用完就带证据记为 `unsolved`，继续下一个；一批在每个目标 accepted、coverage infeasible 或 unsolved 且预算用完时关闭；所有批次后用剩余时间对 `unsolved` 做第二轮。批内从易到难（一星先于三星，`MAX_FRAMES` 短的先）。模拟跑着时不许闲着：验收和 trial 都走 `jobs`，让每个槽位都忙，同时写下一个目标。所有禁止捷径原样保留。
 
 ## 时间花在哪里
@@ -33,6 +33,8 @@ GPT Pro 在离线沙箱（[Linux 离线 SimHost 包](../../proposed/architecture
 - **用 `MemAvailable` 算槽位** — 能反映当下的空闲内存，但已在跑的播放器会让后来的进程算出更少的槽位，各进程的上限互相打架；`MemTotal` 加 cgroup 上限是稳定的。
 - **无图形的播放器（`-batchmode -nographics`）** — 启动更快、内存只有约 368 MiB，但首次 bench 里它连一个装置都建不出来，且帧末逻辑永不运行；156 处游戏代码读 `Screen.width/height`，屏幕尺寸也无从谈起。档位已删除。
 - **保留 `full` 为默认** — 与原配置一字不差，不需要证明；但 `small` 在同机严格哈希完全相同（47491114674）的前提下一次请求快约 2.1 倍、少约 150 MiB，没有理由让每个模拟播放器多付这笔开销。`full` 仍可用。
+- **交付只要 9/10（多一次通过）** — 原来的规则，沙箱里少返工；但 CI 每次都重抽种子和起跑滞后，9/10 的指南单次跌到 7/10 的概率不小（上面的 `scenario_71`），一次就让 main 变红。10/10 也不保证 CI 永远过，但把真实通过率低于约 0.9 的指南大多挡在沙箱里。
+- **把 CI 门槛降到 7/10 或按多次运行累计** — 能止住翻红，但就是把门槛往下放，接受更多靠运气的指南；门槛不动，余量放在交付这一侧。
 - **继续要求每批全部 accepted 才关闭** — 保证不漏难目标，但上次会话把几个小时耗在少数三星目标上；预算加第二轮同样不丢目标，只是把难的推后。
 
 ## Consequences
@@ -44,4 +46,5 @@ GPT Pro 在离线沙箱（[Linux 离线 SimHost 包](../../proposed/architecture
 ## Verification
 
 - `python3 -B tools/physics-replay/sim/test_rs_sim.py`（`tools/check.py` 现在也跑 `tools/physics-replay/sim/` 的测试）：槽位数推导与覆盖封顶、`free()`；遥测的空闲间隔、并发时为 0、守护进程不遮空闲、改行和删行破坏哈希链、帧数和局数计入命令、`summarize` 的忙闲/直方图/每槽帧率/蓝图排行；`trial` 只收作者种子；作业校验；runner 端到端：用 `fake_host.py` 假播放器，一个槽位被“agent”占着时 4 个作业全部在另一个槽位跑完，取消的作业不跑，结束后槽位全部释放，每个作业的遥测行带槽位和排队等待。
+- `test_rs_sim.py` 的 `DeliveryTest` 用假连接和假评分跑 `guides` 命令：10/10 才 `deliverable`，9/10 和 8/10 只是 `accepted`（命令仍成功），7/10 失败。
 - bench：`gh workflow run linux-simhost-smoke.yml --ref <branch> -f run_id=<linux-unity run> -f bench=true`，结果在 `simhost-bench` artifact 的 `bench-summary.md` 和运行摘要里。首次运行：47466962032（主线定时运行 47450843176 的播放器）。

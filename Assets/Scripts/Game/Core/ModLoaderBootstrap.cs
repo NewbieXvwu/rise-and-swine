@@ -17,6 +17,18 @@ namespace RiseAndSwine.Core
 	/// </summary>
 	internal static class ModLoaderBootstrap
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR
+			s_initialized = false;
+			s_initializing = false;
+#endif
+			s_loggedPrematureRead = false;
+			s_editorRootOverride = null;
+		}
+
 #if UNITY_EDITOR
 		private static bool s_initialized;
 		private static bool s_initializing;

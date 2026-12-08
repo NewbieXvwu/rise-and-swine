@@ -10,6 +10,13 @@ namespace RiseAndSwine.Audio
 	// source from native play-on-awake to the stand-in clock.
 	public sealed class SilentAudioWatcher : MonoBehaviour
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			s_instance = null;
+		}
+
 		private static SilentAudioWatcher s_instance;
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

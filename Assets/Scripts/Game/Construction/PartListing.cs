@@ -1102,6 +1102,13 @@ namespace RiseAndSwine.Construction
 		[SerializeField]
 		private string sortingLayer;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			PartListing.instance = null;
+		}
+
 		private static PartListing instance;
 
 		private Dictionary<string, Material> darkMaterials;
@@ -1399,6 +1406,13 @@ namespace RiseAndSwine.Construction
 				{
 					tierInstances.Value.Clear();
 				}
+			}
+
+			// Without a domain reload, put back what the type initializer set.
+			[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+			private static void ResetStatics()
+			{
+				PartListing.PartData.partList = null;
 			}
 
 			private static PartListing partList;

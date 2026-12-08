@@ -982,6 +982,13 @@ namespace RiseAndSwine.Menus
 
 		public static string SALVAGE_PRICE_CONFIG_KEY = "part_salvage_rewards";
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			WorkshopMenu.isDestroyed = true;
+		}
+
 		public static bool isDestroyed = true;
 
 		[SerializeField]

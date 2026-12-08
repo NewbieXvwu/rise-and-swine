@@ -25,6 +25,13 @@ namespace RiseAndSwine.Levels
 {
 	public sealed class LevelManager : WPFMonoBehaviour, IDataLoadedReceiver
 	{
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			LevelManager.GameModeIndex = 0;
+		}
+
 		public static int GameModeIndex { get; set; }
 
 		public int LevelDessertsCount

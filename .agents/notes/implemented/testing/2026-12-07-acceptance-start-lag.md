@@ -42,7 +42,7 @@ Status: implemented
 
 - 收益：按帧计时的开环序列在每个种子上落到运行的不同位置；闭环指南只受 0–3 帧延迟影响。扰动的两个维度都真正进入物理（见 Verification）。头部不能再自行降低门槛。
 - 代价：每次尝试多跑最多 15 帧（0.3 s 游戏时间），并占用 `MAX_FRAMES` 的预算；需要在起跑后几帧内按键的关卡更难（#297 的 `scenario_85` 在延迟 3 帧时就已经失败）。指南不再能读关卡计时，时间挑战只能靠自己数帧估计，最多差 0.3 s。
-- 已接受的指南按新扰动重新验收，结果和移走的指南见 Verification 和 `tools/physics-replay/guides-unaccepted/README.md`。
+- 已接受的指南按新扰动重新验收，结果和移走的指南见 Verification 和 `tools/physics-replay/guides-unaccepted/README.md`。之后的 CI 运行里，离门槛近的已接受指南在 8/10 上下来回翻（47901100358 与 47924322673，`scenario_71/three-star-primary` 从 9/10 掉到 7/10）；这三个也移走，沙箱交付门槛提到 10/10，见[沙箱吞吐](../../implemented/process/2026-12-05-sandbox-throughput.md)。
 - 沙箱包里的 `rs_sim.py` 和主机要一起更新：新的 `rs_sim.py` 不发 `launchOffset`，可以用旧主机；旧的 `rs_sim.py` 发 `launchOffset` 给新主机会被拒绝。下一次 Pro 会话必须用重新打包的沙箱。
 - 指南可以从状态反推滞后（见“已知并接受的泄漏”），这是闭环行为，接受。若以后出现靠反推滞后、按绝对帧执行固定时间表刷过验收的指南，需要重访：要么给指南更粗的观察，要么加物理微扰。
 - 开环指南可以被接受，但报告和头部都写明它开环；评审据 `openLoop` 和 `observations` 判断它的分量。

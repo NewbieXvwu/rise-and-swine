@@ -67,9 +67,6 @@ DEFAULT_HOST = "127.0.0.1:47610"
 # them in the report, so nobody can know them while writing a guide. Authoring
 # uses small seeds (1, 2, 3, ...), below the acceptance range.
 ACCEPTANCE_SEEDS = 10
-# Passes above MIN_PASS's bar a sandbox report needs before its guide is
-# delivered (`deliverable`); MIN_PASS and the CI bar stay as they are.
-DELIVERY_MARGIN = 1
 MIN_ACCEPTANCE_SEED = 1 << 20
 # The selftest's fixed seed: it compares runs with each other, not with a bar.
 SELFTEST_SEED = 20261201
@@ -1242,6 +1239,17 @@ def observation_summary(entry):
             + (" (OPEN_LOOP)" if entry["openLoop"] else ""))
 
 
+def deliverable(passes, runs):
+    """Whether a sandbox report delivers its guide: every acceptance seed passed.
+
+    MIN_PASS and the CI bar (8 of 10) stay as they are; the margin above
+    them absorbs CI's own seeds and CPU. Guides accepted at 8 or 9 of 10
+    flapped across CI runs under the start lag, one down to 7 of 10
+    (guides-unaccepted/README.md, sandbox/PRO_TASK.md).
+    """
+    return runs > 0 and passes >= runs
+
+
 def trajectories(attempts):
     """How many different trajectories the attempts took (distinct final hashes).
 
@@ -1376,10 +1384,7 @@ def command_guides(args):
                 entry["attempts"].append(run)
                 entry["passes"] = sum(attempt["reached"] for attempt in entry["attempts"])
                 entry["accepted"] = entry["passes"] >= needed
-                # The sandbox delivers only with one pass to spare: physics
-                # differs across CPUs, and the maintainer's CI grades on its
-                # own seeds and CPU (sandbox/PRO_TASK.md).
-                entry["deliverable"] = entry["passes"] >= needed + DELIVERY_MARGIN
+                entry["deliverable"] = deliverable(entry["passes"], len(seeds))
                 entry["passRate"] = round(entry["passes"] / len(entry["attempts"]), 3)
                 entry["trajectories"] = trajectories(entry["attempts"])
                 entry["observations"] = [attempt.get("observations") for attempt in entry["attempts"]]
@@ -1405,7 +1410,7 @@ def command_guides(args):
             times = [run["completionTime"] for run in runs if run["reached"]]
             label = ("ok  " if entry["deliverable"] else "MARG") if accepted else "FAIL"
             print(f"{label} {header.key}: target {header.target} reached {entry['passes']}/{len(runs)} "
-                  f"(needs {needed}, {needed + DELIVERY_MARGIN} to deliver) on {entry['trajectories']} trajectories; "
+                  f"(needs {needed}, {len(seeds)} to deliver) on {entry['trajectories']} trajectories; "
                   f"completion {min(times) if times else '-'}-{max(times) if times else '-'} s; "
                   f"ends {sorted({run['ended'] for run in runs})}; {observation_summary(entry)}; "
                   f"{sum(run['seconds'] for run in runs):.1f} s wall")

@@ -45,6 +45,13 @@ namespace RiseAndSwine.Core
 
 		private class EventTypeManager<T> where T : Event
 		{
+			// Without a domain reload the handlers the last Play session
+			// connected and never disconnected would still be called.
+			static EventTypeManager()
+			{
+				StaticState.ResetOnPlay(() => EventManager.EventTypeManager<T>.handler = null);
+			}
+
 			public static OnEvent<T> handler;
 		}
 	}

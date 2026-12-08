@@ -38,6 +38,13 @@ namespace RiseAndSwine.Levels
 			void EngineSet(Component component, string name, object value);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			ObjectDeserializer.Observer = null;
+		}
+
 		public static IObserver Observer { get; set; }
 
 		public static void ReadFile(GameObject obj, ObjectDeserializer.ObjectReader reader)

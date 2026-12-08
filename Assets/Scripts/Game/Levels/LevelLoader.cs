@@ -52,6 +52,16 @@ namespace RiseAndSwine.Levels
 			void PrefabRead(int record, GameObject obj, GameObject template, DataType dataType, Vector3 position, Vector3 euler, Vector3 localScale, int dataStart, int dataEnd, string unread);
 		}
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+#if UNITY_EDITOR
+			LevelLoader.EditorDataSourceOverride = null;
+#endif
+			LevelLoader.m_isLoadingLevel = false;
+		}
+
 #if UNITY_EDITOR
 		// Tests and screenshot captures load every level from this source instead
 		// of the loader's own setting.

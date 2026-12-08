@@ -834,6 +834,13 @@ namespace RiseAndSwine.Menus
 
 		private bool m_focusIsReset;
 
+		// Without a domain reload, put back what the type initializer set.
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			CompactEpisodeSelector.instance = null;
+		}
+
 		private static CompactEpisodeSelector instance;
 
 		private bool m_isRotated;
