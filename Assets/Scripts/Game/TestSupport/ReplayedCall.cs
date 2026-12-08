@@ -68,11 +68,14 @@ namespace RiseAndSwine.TestSupport
 		/// <summary>The method name SetMethod was given; null until then, and after Reset.</summary>
 		public string MethodName { get; private set; }
 
+		// Like MethodCaller.SetMethod, a null target throws before anything
+		// changes, and the replay keeps what it had.
 		public void SetMethod(Component target, string method)
 		{
+			MethodInfo found = target.GetType().GetMethod(method);
 			Target = target;
 			MethodName = method;
-			Method = target.GetType().GetMethod(method);
+			Method = found;
 			Entries();
 		}
 
