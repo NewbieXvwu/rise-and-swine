@@ -21,7 +21,6 @@ AudioOutput.s_silentMode	domain	Mirrors the SilentAudioMode SessionState key, wh
 
 [Assets/Scripts/Game/Core/CheatsUtility.cs]
 CheatsUtility.Categories	const	A fixed table of cheat menu category ids and labels that the menu only reads.
-CheatsUtility.versionStatusCheat	const	The progress key of the older-version cheat; nothing assigns it.
 
 [Assets/Scripts/Game/Core/GamePhysics.cs]
 GamePhysics.overlapSphere	cache	A delegate bound by reflection to the engine's OverlapSphere_Internal, which is the same method in every Play session.
