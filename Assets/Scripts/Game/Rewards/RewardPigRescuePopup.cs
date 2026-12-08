@@ -12,7 +12,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return (RewardType)GameProgress.GetInt("PigRescueRewardType", -1, GameProgress.Location.Local, null);
+				return (RewardType)GameProgress.GetInt(ProgressKeys.PigRescueRewardType, -1, GameProgress.Location.Local, null);
 			}
 		}
 
@@ -20,7 +20,7 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetInt("PigRescueRewardCount", -1, GameProgress.Location.Local, null);
+				return GameProgress.GetInt(ProgressKeys.PigRescueRewardCount, -1, GameProgress.Location.Local, null);
 			}
 		}
 
@@ -34,8 +34,8 @@ namespace RiseAndSwine.Rewards
 
 		public static void SetRewardData(RewardType rewardType, int rewardCount)
 		{
-			GameProgress.SetInt("PigRescueRewardType", (int)rewardType, GameProgress.Location.Local);
-			GameProgress.SetInt("PigRescueRewardCount", rewardCount, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.PigRescueRewardType, (int)rewardType, GameProgress.Location.Local);
+			GameProgress.SetInt(ProgressKeys.PigRescueRewardCount, rewardCount, GameProgress.Location.Local);
 		}
 
 		public static void CheckReward(GameObject go, string callbackMethodName)
@@ -96,8 +96,8 @@ namespace RiseAndSwine.Rewards
 		{
 			RewardType currentRewardType = RewardPigRescuePopup.CurrentRewardType;
 			int currentRewardCount = RewardPigRescuePopup.CurrentRewardCount;
-			GameProgress.DeleteKey("PigRescueRewardType", GameProgress.Location.Local);
-			GameProgress.DeleteKey("PigRescueRewardCount", GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.PigRescueRewardType, GameProgress.Location.Local);
+			GameProgress.DeleteKey(ProgressKeys.PigRescueRewardCount, GameProgress.Location.Local);
 			if (currentRewardType == RewardPigRescuePopup.RewardType.None || currentRewardCount <= 0)
 			{
 				return;

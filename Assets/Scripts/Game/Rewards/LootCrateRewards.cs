@@ -317,7 +317,7 @@ namespace RiseAndSwine.Rewards
 				{
 					if (Application.isPlaying)
 					{
-						return (!GameProgress.GetBool("ChiefPigExploded", false, GameProgress.Location.Local, null)) ? noDessertChances : chances;
+						return (!GameProgress.GetBool(ProgressKeys.ChiefPigExploded, false, GameProgress.Location.Local, null)) ? noDessertChances : chances;
 					}
 					return chances;
 				}
