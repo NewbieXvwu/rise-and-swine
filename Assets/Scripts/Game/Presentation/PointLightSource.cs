@@ -305,9 +305,9 @@ namespace RiseAndSwine.Presentation
 				Gizmos.DrawLine(transform.position, transform.position + a * size);
 				Gizmos.DrawLine(transform.position, transform.position + a2 * size);
 				Gizmos.color = Color.green;
-				float num = beamAngle * 0.6f;
-				a = Quaternion.AngleAxis(0f - num, transform.forward) * transform.up;
-				a2 = Quaternion.AngleAxis(num * 2f - num, transform.forward) * transform.up;
+				float innerBeamAngle = beamAngle * 0.6f;
+				a = Quaternion.AngleAxis(0f - innerBeamAngle, transform.forward) * transform.up;
+				a2 = Quaternion.AngleAxis(innerBeamAngle * 2f - innerBeamAngle, transform.forward) * transform.up;
 				Gizmos.DrawLine(transform.position, transform.position + a * size);
 				Gizmos.DrawLine(transform.position, transform.position + a2 * size);
 			}

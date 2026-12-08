@@ -17,6 +17,50 @@ internal static class Program
 		}
 	}
 
+	/// <summary>
+	/// The save key site listing (`--save-key-sites`, StringChecks.KeySites):
+	/// true with the sites, or false with the problems. The listing is a
+	/// before/after proof, so a root it cannot load fails rather than giving
+	/// an empty listing that compares equal. The code is read twice, as the
+	/// player build sees it and with `UNITY_EDITOR` defined: a file's player
+	/// rows come first, then, when the Editor's view of it differs (Editor-only
+	/// code such as TestSupport, or an `#if UNITY_EDITOR` branch), its Editor
+	/// rows marked `[UNITY_EDITOR]`.
+	/// </summary>
+	internal static bool SaveKeySites(string root, out List<string> lines)
+	{
+		var problems = new List<string>();
+		var config = Config.Load(root, problems);
+		var player = CodeModel.Load(root, problems);
+		var editor = CodeModel.Load(root, problems, ["UNITY_EDITOR"]);
+		if (problems.Count > 0)
+		{
+			lines = problems.Distinct().ToList();
+			return false;
+		}
+		static string PathOf(string site) => site[..site.IndexOf('|')];
+		var playerSites = StringChecks.KeySites(root, player, config);
+		var editorSites = StringChecks.KeySites(root, editor, config);
+		var playerByPath = playerSites.ToLookup(PathOf);
+		var editorByPath = editorSites.ToLookup(PathOf);
+		var sites = new List<string>();
+		foreach (var path in playerSites.Concat(editorSites).Select(PathOf).Distinct())
+		{
+			sites.AddRange(playerByPath[path]);
+			if (!playerByPath[path].SequenceEqual(editorByPath[path]))
+			{
+				sites.AddRange(editorByPath[path].Select(site => "[UNITY_EDITOR] " + site));
+			}
+		}
+		if (sites.Count == 0)
+		{
+			lines = ["Assets/Scripts: no save key site found"];
+			return false;
+		}
+		lines = sites;
+		return true;
+	}
+
 	private static int Run(string[] args)
 	{
 		var root = FindRoot();
@@ -136,14 +180,12 @@ internal static class Program
 		}
 		if (saveKeySites)
 		{
-			var siteProblems = new List<string>();
-			var config = Config.Load(root, siteProblems);
-			var model = CodeModel.Load(root, siteProblems);
-			foreach (var site in StringChecks.KeySites(root, model, config))
+			var listed = SaveKeySites(root, out var sites);
+			foreach (var line in listed ? sites : sites.Select(problem => $"namecheck: {problem}"))
 			{
-				Console.WriteLine(site);
+				(listed ? Console.Out : Console.Error).WriteLine(line);
 			}
-			return 0;
+			return listed ? 0 : 1;
 		}
 
 		var problems = writeStyleBaseline ? new List<string>() : CheckAll(root, updateSnapshots, levelInitReport: levelInitReport, baseRef: styleBase);
@@ -215,6 +257,8 @@ internal static class Program
 		SaveDirectoryChecks.Run(root, problems);
 		PlayerPrefsChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
+		ThirdPartyAssemblies.Run(root, baseRef, updateSnapshots, problems);
+		GameCode.CheckScope(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
 		FloatMathChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);

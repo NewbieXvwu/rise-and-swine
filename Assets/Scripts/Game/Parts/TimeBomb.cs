@@ -34,7 +34,7 @@ namespace RiseAndSwine.Parts
 
 		public override void Initialize()
 		{
-			contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), 1);
+			contraption.ChangeOneShotPartAmount(Id, EffectDirection(), 1);
 			EventManager.Connect<GameStateChanged>(new EventManager.OnEvent<GameStateChanged>(OnGameStateChanged));
 			CheckRotations();
 		}
@@ -62,7 +62,7 @@ namespace RiseAndSwine.Parts
 			if (!m_triggered)
 			{
 				m_triggered = true;
-				contraption.ChangeOneShotPartAmount(m_partType, EffectDirection(), -1);
+				contraption.ChangeOneShotPartAmount(Id, EffectDirection(), -1);
 				Collider[] overlaps = GamePhysics.OverlapSphere(transform.position, m_explosionRadius);
 				foreach (Collider hitCollider in overlaps)
 				{

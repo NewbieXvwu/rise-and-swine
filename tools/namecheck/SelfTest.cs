@@ -214,21 +214,208 @@ internal static class SelfTest
 				"AudioOutput.cs:", "AudioSource.Play bypasses AudioOutput");
 
 			// Vendored code (the .editorconfig's generated_code sections) is out
-			// of the audio check but inside the physics check, as before.
-			var vendorProbe = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestVendorProbe.cs");
+			// of the audio check but inside the physics check, as before. The
+			// probe is a new file of a third-party assembly, so the third-party
+			// file list names it too.
+			const string vendorProbeFile = "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestVendorProbe.cs";
+			var vendorProbe = Path.Combine(fixture, vendorProbeFile);
+			var thirdPartyList = Path.Combine(fixture, ThirdPartyAssemblies.ListPath);
+			var restoreThirdPartyList = Restorer(thirdPartyList);
+			void ListVendorProbe() => File.AppendAllText(thirdPartyList, "RiseAndSwine.ThirdParty.MentalTools|" + vendorProbeFile + "\n");
 			CheckClean(
 				fixture,
 				failures,
 				"play an AudioSource in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
-				() => File.Delete(vendorProbe));
+				() =>
+				{
+					File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe : UnityEngine.MonoBehaviour\n\t{\n\t\tprivate UnityEngine.AudioSource m_source;\n\t\tprivate void Probe()\n\t\t{\n\t\t\tm_source.Play();\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					ListVendorProbe();
+				},
+				() =>
+				{
+					File.Delete(vendorProbe);
+					restoreThirdPartyList();
+				});
 			Check(
 				fixture,
 				failures,
 				"query Physics in vendored code",
-				() => File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false)),
-				() => File.Delete(vendorProbe),
+				() =>
+				{
+					File.WriteAllText(vendorProbe, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					ListVendorProbe();
+				},
+				() =>
+				{
+					File.Delete(vendorProbe);
+					restoreThirdPartyList();
+				},
 				"MentalTools/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+			// An Editor folder inside a third-party assembly is still that
+			// assembly, built into players, so it stays in the physics check.
+			const string vendorEditorFile = "Assets/Scripts/Assembly-CSharp/MentalTools/Editor/SelfTestVendorProbe.cs";
+			var vendorEditor = Path.Combine(fixture, vendorEditorFile);
+			Check(
+				fixture,
+				failures,
+				"query Physics in a listed vendored file in an Editor folder",
+				() =>
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(vendorEditor)!);
+					File.WriteAllText(vendorEditor, "namespace MentalTools\n{\n\tpublic class SelfTestVendorProbe\n\t{\n\t\tprivate bool Probe()\n\t\t{\n\t\t\treturn UnityEngine.Physics.CheckSphere(UnityEngine.Vector3.zero, 1f);\n\t\t}\n\t}\n}\n", new UTF8Encoding(false));
+					File.AppendAllText(thirdPartyList, "RiseAndSwine.ThirdParty.MentalTools|" + vendorEditorFile + "\n");
+				},
+				() =>
+				{
+					Directory.Delete(Path.GetDirectoryName(vendorEditor)!, recursive: true);
+					restoreThirdPartyList();
+				},
+				"MentalTools/Editor/SelfTestVendorProbe.cs:7: Physics.CheckSphere queries the default physics scene");
+
+			// The third-party assemblies compile exactly the listed files, by
+			// whatever name or folder, and depend on no first-party assembly.
+			var e2dFolder = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp");
+			foreach (var (where, file) in new[]
+					 {
+						 ("a game file", "SelfTestGameInVendor.cs"),
+						 ("a game file named like the terrain", "e2dSelfTestGame.cs"),
+						 ("a game file in a MentalTools subfolder", "MentalTools/Game/SelfTestGame.cs"),
+						 ("an Editor folder", "Editor/e2dSelfTestTool.cs"),
+					 })
+			{
+				var path = Path.Combine(e2dFolder, file);
+				var assembly = file.StartsWith("MentalTools/", StringComparison.Ordinal) ? "RiseAndSwine.ThirdParty.MentalTools" : "RiseAndSwine.ThirdParty.E2d";
+				Check(
+					fixture,
+					failures,
+					$"put {where} in a third-party assembly",
+					() =>
+					{
+						Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+						File.WriteAllText(path, "public class SelfTestGameInVendor\n{\n}\n", new UTF8Encoding(false));
+					},
+					() =>
+					{
+						File.Delete(path);
+						if (file.Contains("/Game/", StringComparison.Ordinal) || file.StartsWith("Editor/", StringComparison.Ordinal))
+						{
+							Directory.Delete(Path.GetDirectoryName(path)!);
+						}
+					},
+					$"Assets/Scripts/Assembly-CSharp/{file}: {assembly} compiles it, but {ThirdPartyAssemblies.ListPath} does not list it");
+			}
+			var mentalDefinition = Path.Combine(e2dFolder, "MentalTools/RiseAndSwine.ThirdParty.MentalTools.asmdef");
+			var messagesGuid = File.ReadLines(Path.Combine(fixture, "Assets/Scripts/Messages/RiseAndSwine.Messages.asmdef.meta"))
+				.First(line => line.StartsWith("guid: ", StringComparison.Ordinal))[6..].Trim();
+			foreach (var reference in new[] { "RiseAndSwine.Messages", "GUID:" + messagesGuid })
+			{
+				Check(
+					fixture,
+					failures,
+					$"make MentalTools reference {reference}",
+					() => Replace(mentalDefinition, "\"references\": []", $"\"references\": [\"{reference}\"]"),
+					Restorer(mentalDefinition),
+					"RiseAndSwine.ThirdParty.MentalTools.asmdef: references RiseAndSwine.Messages; third-party code must not depend on first-party code");
+			}
+			// A package's assembly, by name or by a GUID of no .asmdef under Assets.
+			CheckClean(
+				fixture,
+				failures,
+				"make MentalTools reference package assemblies",
+				() => Replace(mentalDefinition, "\"references\": []", "\"references\": [\"Unity.TextMeshPro\", \"GUID:6055be8ebefd69e48b49212b09b47b2f\"]"),
+				Restorer(mentalDefinition));
+			foreach (var (where, folder) in new[] { ("a game folder", ProbeFolder + "/IntoVendor"), ("a MentalTools subfolder", "Assets/Scripts/Assembly-CSharp/MentalTools/Game") })
+			{
+				var referenceFolder = Path.Combine(fixture, folder);
+				Check(
+					fixture,
+					failures,
+					$"compile game code in {where} into MentalTools with an assembly reference",
+					() =>
+					{
+						Directory.CreateDirectory(referenceFolder);
+						File.WriteAllText(Path.Combine(referenceFolder, "Into.asmref"), "{\n    \"reference\": \"RiseAndSwine.ThirdParty.MentalTools\"\n}\n", new UTF8Encoding(false));
+						File.WriteAllText(Path.Combine(referenceFolder, "SelfTestInto.cs"), "public class SelfTestInto\n{\n}\n", new UTF8Encoding(false));
+					},
+					() => Directory.Delete(referenceFolder, recursive: true),
+					$"{folder}/SelfTestInto.cs: RiseAndSwine.ThirdParty.MentalTools compiles it, but {ThirdPartyAssemblies.ListPath} does not list it");
+			}
+			var e2dDefinition = Path.Combine(e2dFolder, "RiseAndSwine.ThirdParty.E2d.asmdef");
+			var e2dText = File.ReadAllText(e2dDefinition);
+			Check(
+				fixture,
+				failures,
+				"remove the e2d terrain's assembly definition",
+				() => File.Delete(e2dDefinition),
+				() => File.WriteAllText(e2dDefinition, e2dText, new UTF8Encoding(false)),
+				"0 assembly definitions are named RiseAndSwine.ThirdParty.E2d",
+				"for RiseAndSwine.ThirdParty.E2d, which does not compile it");
+
+			// The game code follows the game's assemblies across the H4d split:
+			// the game's folders compiled into RiseAndSwine.Game and
+			// RiseAndSwine.Desktop are the same files, and compiled into an
+			// assembly of another name they are a problem, not an empty scope.
+			var gameDefinition = Path.Combine(fixture, "Assets/Scripts/Game/RiseAndSwine.Game.asmdef");
+			var desktopDefinition = Path.Combine(fixture, "Assets/Scripts/Desktop/RiseAndSwine.Desktop.asmdef");
+			void WriteDefinition(string path, string name, string guid)
+			{
+				File.WriteAllText(path, $"{{\n    \"name\": \"{name}\"\n}}\n", new UTF8Encoding(false));
+				File.WriteAllText(path + ".meta", $"fileFormatVersion: 2\nguid: {guid}\nAssemblyDefinitionImporter:\n  externalObjects: {{}}\n", new UTF8Encoding(false));
+			}
+			void DeleteDefinitions()
+			{
+				foreach (var path in new[] { gameDefinition, desktopDefinition })
+				{
+					File.Delete(path);
+					File.Delete(path + ".meta");
+				}
+			}
+			CheckClean(
+				fixture,
+				failures,
+				"compile the game's folders into RiseAndSwine.Game and RiseAndSwine.Desktop",
+				() =>
+				{
+					var before = GameCode.Files(fixture, new List<string>());
+					WriteDefinition(gameDefinition, "RiseAndSwine.Game", "5e1f7e57c0de4e5a9d0e0000000000a1");
+					WriteDefinition(desktopDefinition, "RiseAndSwine.Desktop", "5e1f7e57c0de4e5a9d0e0000000000a2");
+					var after = GameCode.Files(fixture, new List<string>());
+					if (before.Count == 0 || !after.SequenceEqual(before))
+					{
+						failures.Add($"GameCode across the split: {before.Count} file(s) before, {after.Count} after, {after.Except(before).Concat(before.Except(after)).Count()} different");
+					}
+				},
+				DeleteDefinitions);
+			Check(
+				fixture,
+				failures,
+				"compile the game's folder into an assembly GameCode does not count",
+				() => WriteDefinition(gameDefinition, "RiseAndSwine.SelfTestOther", "5e1f7e57c0de4e5a9d0e0000000000a3"),
+				DeleteDefinitions,
+				$"the game code (GameCode) is", $"without {GameCode.AnchorFile}", "RiseAndSwine.SelfTestOther compiles it",
+				// The checks with exemptions miss their classes too; only the
+				// scope check says why.
+				"which the game code does not declare");
+			// Any of the game's folders: the desktop one, or one folder of the
+			// game's, which leaves BasePart.cs in place.
+			foreach (var (folder, assembly) in new[] { ("Assets/Scripts/Desktop", "RiseAndSwine.SelfTestDesk"), ("Assets/Scripts/Game/Ui", "RiseAndSwine.SelfTestUi") })
+			{
+				var definition = Path.Combine(fixture, folder, assembly + ".asmdef");
+				Check(
+					fixture,
+					failures,
+					$"compile {folder} into an assembly GameCode does not count",
+					() => WriteDefinition(definition, assembly, "5e1f7e57c0de4e5a9d0e0000000000a4"),
+					() =>
+					{
+						File.Delete(definition);
+						File.Delete(definition + ".meta");
+					},
+					// ScreenshotCapture's PlayerPrefs exemption goes missing with Desktop.
+					folder.EndsWith("Desktop", StringComparison.Ordinal)
+						? new[] { $"{assembly} compiles it", "exempts the class ScreenshotCapture" }
+						: new[] { $"{assembly} compiles it" });
+			}
 
 			var legacyAnimationProbe = Path.Combine(fixture, ProbeFolder, "SelfTestLegacyAnimationProbe.cs");
 			Check(
@@ -461,7 +648,7 @@ internal static class SelfTest
 				() => RemoveLevel(fixture),
 				$"level-init-reads: template {SelfTestTemplateGuid} is no prefab under Assets");
 
-			var unseenBase = Path.Combine(fixture, "Assets/Scripts/Assembly-CSharp/SelfTestUnseenBase.cs");
+			var unseenBase = Path.Combine(fixture, ProbeFolder, "SelfTestUnseenBase.cs");
 			Check(
 				fixture,
 				failures,
@@ -997,6 +1184,7 @@ internal static class SelfTest
 				"PullButton.methodToCall \"ChainPulled\" has no receiver");
 
 			CheckPressActions(fixture, failures);
+			CheckKeySiteListing(fixture, failures);
 
 			var probe = Path.Combine(fixture, ProbeFolder, "SelfTestProbe.cs");
 			Check(
@@ -1686,6 +1874,7 @@ internal static class SelfTest
 				"known-part-type-uses.txt: Assets/Scripts/", $"GameData.cs {gameDataUses} → {gameDataUses - 1}; update the list");
 			CheckPartTypeUsesAgainstBase(fixture, failures, partTypeProbe, NamespacePrefix(basePart).TrimEnd('.'));
 			CheckModdingApi(fixture, failures);
+			CheckThirdPartyFilesAgainstBase(fixture, failures);
 
 			var progressKeys = Script(fixture, "ProgressKeys.cs");
 			Check(
@@ -2014,7 +2203,9 @@ internal static class SelfTest
 
 	private const string ModdingApiGroup = "modding API versions against a Git base";
 
-	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup };
+	private const string ThirdPartyGroup = "third-party files against a Git base";
+
+	internal static readonly string[] FirstWorkerGroups = { PartTypeGroup, ModdingApiGroup, ThirdPartyGroup };
 
 	private static readonly List<string> s_groupsRun = new();
 
@@ -2353,6 +2544,7 @@ internal static class SelfTest
 	private static void CheckSaveKeySources(string root, List<string> failures)
 	{
 		var source = """
+			using System.Linq;
 			using UnityEngine;
 			using Prefs = UnityEngine.PlayerPrefs;
 			namespace RiseAndSwine.Saves
@@ -2463,6 +2655,48 @@ internal static class SelfTest
 					}
 					private string InitOnly { get; init; } = "Level_01";
 					private string PrivateSet { get; private set; } = "Level_01";
+					// A getter or method whose every return is a key gives a key;
+					// one whose body the check cannot read in full does not.
+					private static bool s_cakeRace;
+					public static string SlotKey
+					{
+						get
+						{
+							if (s_cakeRace)
+							{
+								return ProgressKeys.Scrap;
+							}
+							return ProgressKeys.Row(1, 2);
+						}
+					}
+					private static string KeyOf(string key) => key;
+					private static string SlotOf(int slot) => ProgressKeys.Row(slot, 2);
+					// Only returns that are keys themselves: a wrapper's text
+					// parameter, a rewritten parameter, `params`, a default, a
+					// recursive cycle or an iterator does not make a key.
+					private static string Wrap(string name) => ProgressKeys.Level(name);
+					private static string WrapAlias(string name)
+					{
+						var alias = name;
+						return ProgressKeys.Level(alias);
+					}
+					private string m_wrapped;
+					private string WrapField(string name) => (m_wrapped = name) != null ? ProgressKeys.Level(m_wrapped) : ProgressKeys.Scrap;
+					private static string Rewrite(string key)
+					{
+						key = "Wrong";
+						return key;
+					}
+					private static string First(params string[] keys) => keys[0];
+					private static string Fallback(string key = null) => key;
+					private static string Cycle(bool flag) => flag ? Cycled() : "Wrong";
+					private static string Cycled() => Cycle(false);
+					private static System.Collections.Generic.IEnumerable<string> Yielded()
+					{
+						yield return "Wrong";
+					}
+					public static string LiteralKey => "Scrap";
+					public static string AutoKey { get; } = ProgressKeys.Scrap;
 					// HOPS
 					public void Clean(string sceneName, int index)
 					{
@@ -2514,12 +2748,32 @@ internal static class SelfTest
 							Store.GetInt(counted);
 						}
 						Store.GetInt(ProgressKeys.Level(Hop0(sceneName)));
+						Store.GetInt(SlotKey);
+						Store.GetInt(SlotOf(index));
+						ProgressKeys.Scrap.SaveEntry();
 						string slot = LootCrateSlotValues.Restored(sceneName, m_episode);
 					}
 					public void Dirty(string sceneName, Crate crate, int index)
 					{
 						Store.GetInt("Scrap");
 						Store.SetInt(value: 1, key: "Scrap");
+						Store.GetInt(LiteralKey);
+						Store.GetInt(AutoKey);
+						Store.GetInt(new Keyed().VirtualKey);
+						Store.GetInt(KeyOf("Scrap"));
+						Store.GetInt(KeyOf(SlotKey));
+						Store.GetInt(Wrap("Wrong"));
+						Store.GetInt(Wrap(crate.ToString()));
+						Store.GetInt(WrapAlias(crate.ToString()));
+						Store.GetInt(WrapField("Wrong"));
+						Store.GetInt("Wrong".WrapExt());
+						"Wrong".SaveEntry();
+						Store.GetInt(Rewrite(ProgressKeys.Scrap));
+						Store.GetInt(First("Wrong", ProgressKeys.Scrap));
+						Store.GetInt(Fallback());
+						Store.GetInt(Cycle(true));
+						Store.GetInt(Cycled());
+						Store.SetIds(Yielded().ToArray());
 						new Option("rs_gfx_msaa");
 						new Timers().Create("daily_challenge_timer");
 						Store.GetInt(ProgressKeys.Timer("daily_challenge_timer"));
@@ -2621,6 +2875,15 @@ internal static class SelfTest
 						string pair = LootCrateSlotValues.Pair(sceneName, Missing.Value);
 					}
 				}
+				public static class KeyExtensions
+				{
+					public static string WrapExt(this string name) => ProgressKeys.Level(name);
+					public static void SaveEntry([SaveKey] this string key) { }
+				}
+				public class Keyed
+				{
+					public virtual string VirtualKey => ProgressKeys.Scrap;
+				}
 				public sealed class SettingsData
 				{
 					public void SetInt([SaveKey] string key, int value) { }
@@ -2676,6 +2939,11 @@ internal static class SelfTest
 				"save key `textKey`", "key family argument `Same(Same(\"Level_01\"))` of", "key family argument `bracedText[0]` of",
 				"key family argument `textList[0]` of", "save key `keyText[0]`", "key family argument `InitOnly` of",
 				"key family argument `PrivateSet` of", "save key `nestedKey`", "key family argument `Hop0(\"Level_01\")` of",
+				"save key `LiteralKey`", "save key `AutoKey`", "save key `new Keyed().VirtualKey`", "save key `KeyOf(\"Scrap\")`",
+				"save key `KeyOf(SlotKey)`", "save key `Wrap(\"Wrong\")`", "save key `Wrap(crate.ToString())`", "save key `Rewrite(ProgressKeys.Scrap)`",
+				"save key `First(\"Wrong\", ProgressKeys.Scrap)`", "save key `Fallback()`", "save key `Cycle(true)`", "save key `Cycled()`",
+				"save key `Yielded().ToArray()`",
+				"save key `WrapAlias(crate.ToString())`", "save key `WrapField(\"Wrong\")`", "save key `\"Wrong\".WrapExt()`", "save key `\"Wrong\"`",
 				// A value of the value catalogue is not a key, and its arguments
 				// are checked like a key family's.
 				"save key `LootCrateSlotValues.Restored(sceneName, sceneName)`", "key family argument `\"Inactive\"` of LootCrateSlotValues.Restored",
@@ -3400,6 +3668,70 @@ internal static class SelfTest
 		s_groupsRun.Add(PartTypeGroup);
 	}
 
+	// third-party-files.txt against a Git base: a line the base does not have
+	// fails even when the assembly compiles the file; a moved file keeps its
+	// line under the new path.
+	private static void CheckThirdPartyFilesAgainstBase(string fixture, List<string> failures)
+	{
+		if (!FirstWorker(ThirdPartyGroup))
+		{
+			return;
+		}
+		var list = Path.Combine(fixture, ThirdPartyAssemblies.ListPath);
+		const string utils = "Assets/Scripts/Assembly-CSharp/e2dUtils.cs";
+		const string moved = "Assets/Scripts/Assembly-CSharp/SelfTestMoved/e2dUtils.cs";
+		const string probe = "Assets/Scripts/Assembly-CSharp/MentalTools/SelfTestListed.cs";
+		var restoreList = Restorer(list);
+		RunGit(fixture, "add", ThirdPartyAssemblies.ListPath, utils, utils + ".meta");
+		RunGit(fixture, "-c", "user.name=Namecheck", "-c", "user.email=namecheck@example.invalid",
+			"-c", "commit.gpgsign=false", "commit", "-qm", "Third-party files");
+		List<string> Run(bool update = false)
+		{
+			var problems = new List<string>();
+			ThirdPartyAssemblies.Run(fixture, "HEAD", update, problems);
+			return problems;
+		}
+		void Expect(string name, List<string> problems, params string[] expected)
+		{
+			s_breakages++;
+			if (problems.Count != expected.Length || expected.Any(e => !problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
+			{
+				failures.Add($"third-party files: {name}: expected only {string.Join(" | ", expected)}; got: {string.Join(" | ", problems)}");
+			}
+		}
+		try
+		{
+			File.WriteAllText(Path.Combine(fixture, probe), "namespace MentalTools\n{\n\tpublic class SelfTestListed\n\t{\n\t}\n}\n", new UTF8Encoding(false));
+			Run(update: true);
+			Expect("list a new file of a third-party assembly", Run(),
+				$"{ThirdPartyAssemblies.ListPath}: RiseAndSwine.ThirdParty.MentalTools|{probe} is not in HEAD's list; it may only shrink");
+			File.Delete(Path.Combine(fixture, probe));
+			restoreList();
+
+			Directory.CreateDirectory(Path.Combine(fixture, Path.GetDirectoryName(moved)!));
+			RunGit(fixture, "mv", utils, moved);
+			RunGit(fixture, "mv", utils + ".meta", moved + ".meta");
+			Run(update: true);
+			s_cleanChanges++;
+			if (Run() is { Count: > 0 } afterMove)
+			{
+				failures.Add($"third-party files: a moved file should keep its line: {string.Join(" | ", afterMove)}");
+			}
+		}
+		finally
+		{
+			File.Delete(Path.Combine(fixture, probe));
+			RunGit(fixture, "reset", "-q", "--hard");
+			var movedFolder = Path.Combine(fixture, Path.GetDirectoryName(moved)!);
+			if (Directory.Exists(movedFolder))
+			{
+				Directory.Delete(movedFolder, recursive: true);
+			}
+			restoreList();
+		}
+		s_groupsRun.Add(ThirdPartyGroup);
+	}
+
 	// legacy-part-ids.txt against a Git base: a row of the base that is
 	// changed or deleted fails even when the table and the snapshot agree; a
 	// new row for a new part integer is accepted.
@@ -3921,14 +4253,17 @@ internal static class SelfTest
 			() => ReplaceOnce(playback, "public bool Resolved;", "public bool Resolved;\n\n\t\t\t[NonSerialized]\n\t\t\tpublic int SelfTestCache;"),
 			Restorer(playback));
 		var nested = Path.Combine(modding, "SelfTestNested");
-		CheckClean(fixture, failures, "keep a folder with its own assembly definition inside the modding folder",
+		// The modding API check leaves the nested assembly alone; only the
+		// game code scope check asks what the new assembly is.
+		Check(fixture, failures, "keep a folder with its own assembly definition inside the modding folder",
 			() =>
 			{
 				Directory.CreateDirectory(nested);
 				File.WriteAllText(Path.Combine(nested, "SelfTest.Nested.asmdef"), "{\n    \"name\": \"SelfTest.Nested\"\n}\n");
 				File.WriteAllText(Path.Combine(nested, "SelfTestNested.cs"), "namespace SelfTest\n{\n\tpublic static class SelfTestNested\n\t{\n\t}\n}\n");
 			},
-			() => Directory.Delete(nested, recursive: true));
+			() => Directory.Delete(nested, recursive: true),
+			"SelfTestNested.cs: SelfTest.Nested compiles it");
 
 		// The cases against a Git base build on one another and on the commit
 		// CheckPartTypeUsesAgainstBase makes, and they are quick: one worker
@@ -4184,6 +4519,129 @@ internal static class SelfTest
 			throw new InvalidOperationException($"{Path.GetFileName(path)} does not contain {text}");
 		}
 		return index + 1;
+	}
+
+	// The save key site listing is the before/after proof of a key migration
+	// (H3e-4): a change of a key's text, of an argument's order or value, or
+	// of a named key argument must change it, Editor-only code included, and
+	// spelling a catalogue key as its literal must not. A root it cannot load
+	// fails instead of listing nothing.
+	private static void CheckKeySiteListing(string fixture, List<string> failures)
+	{
+		List<string>? before = null;
+		void Case(string name, string file, string oldText, string newText, bool changes)
+		{
+			if (!Mine(name))
+			{
+				return;
+			}
+			s_breakages++;
+			if (before == null && !Program.SaveKeySites(fixture, out before))
+			{
+				failures.Add($"{name}: the fixture's listing fails: {string.Join(" | ", before)}");
+				before = null;
+				return;
+			}
+			var path = Script(fixture, file);
+			var restore = Restorer(path);
+			try
+			{
+				Replace(path, oldText, newText);
+				if (!Program.SaveKeySites(fixture, out var after))
+				{
+					failures.Add($"{name}: the listing fails: {string.Join(" | ", after)}");
+				}
+				else if (after.SequenceEqual(before!) == changes)
+				{
+					var moved = after.Except(before!).Concat(before!.Except(after)).Take(4);
+					failures.Add($"{name}: the save key site listing {(changes ? "did not change" : "changed: " + string.Join(" | ", moved))}");
+				}
+			}
+			finally
+			{
+				restore();
+			}
+		}
+		Case("swap the arguments of a season key", "CakeRaceMode.cs",
+			"ProgressKeys.CakeRaceSeasonId(week, year)", "ProgressKeys.CakeRaceSeasonId(year, week)", changes: true);
+		Case("change a key Editor-only code saves through a SettingsData", "CakeRaceReplayTestSupport.cs",
+			"const int trackIndex = 3;", "const int trackIndex = 4;", changes: true);
+		Case("name the key argument of a save call", "WorkshopTutorial.cs",
+			"GameProgress.SetBool(ProgressKeys.WorkshopVisited, true, GameProgress.Location.Local);",
+			"GameProgress.SetBool(value: true, location: GameProgress.Location.Local, key: ProgressKeys.WorkshopVisited);", changes: false);
+		Case("change a named key argument", "WorkshopTutorial.cs",
+			"GameProgress.SetBool(ProgressKeys.WorkshopVisited, true, GameProgress.Location.Local);",
+			"GameProgress.SetBool(value: true, location: GameProgress.Location.Local, key: ProgressKeys.WorkshopTutorial);", changes: true);
+		Case("spell a catalogue key as its literal", "WorkshopButton.cs",
+			"GameProgress.GetBool(ProgressKeys.WorkshopVisited,", "GameProgress.GetBool(\"Workshop_Visited\",", changes: false);
+		Case("change the argument of a key helper", "LootCrateSlots.cs",
+			"LootCrateSlot.GetSlotIdentifier(index);\n\t\t\tGameProgress.SetString(slotIdentifier, LootCrateSlotValues.NewSlot(",
+			"LootCrateSlot.GetSlotIdentifier(index + 1);\n\t\t\tGameProgress.SetString(slotIdentifier, LootCrateSlotValues.NewSlot(", changes: true);
+		// A probe file listed in two versions: only `version` differs.
+		void ProbeCase(string name, Func<string, string> probe)
+		{
+			if (!Mine(name))
+			{
+				return;
+			}
+			s_breakages++;
+			var path = Path.Combine(fixture, ProbeFolder, "KeySiteProbe.cs");
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			try
+			{
+				File.WriteAllText(path, probe("ProgressKeys.Scrap"));
+				var first = Program.SaveKeySites(fixture, out var one);
+				File.WriteAllText(path, probe("ProgressKeys.SnoutCoins"));
+				var second = Program.SaveKeySites(fixture, out var two);
+				if (!first || !second)
+				{
+					failures.Add($"{name}: the listing fails: {string.Join(" | ", first ? two : one)}");
+				}
+				else if (one.SequenceEqual(two))
+				{
+					failures.Add($"{name}: the save key site listing did not change");
+				}
+			}
+			finally
+			{
+				File.Delete(path);
+			}
+		}
+		ProbeCase("change the second key argument of a call", version => $$"""
+			using RiseAndSwine.Saves;
+			public static class KeySiteProbe
+			{
+				public static void Two([SaveKey] string first, [SaveKey] string second) { }
+				public static void Call() { Two(ProgressKeys.Scrap, {{version}}); }
+			}
+			""");
+		ProbeCase("change a key in a player-only branch", version => $$"""
+			using RiseAndSwine.Saves;
+			public static class KeySiteProbe
+			{
+			#if UNITY_EDITOR
+				public static int Read() => GameProgress.GetInt(ProgressKeys.Scrap, 0, GameProgress.Location.Local, null);
+			#else
+				public static int Read() => GameProgress.GetInt({{version}}, 0, GameProgress.Location.Local, null);
+			#endif
+			}
+			""");
+		if (Mine("list the save key sites of a root without scripts"))
+		{
+			s_breakages++;
+			var empty = Directory.CreateTempSubdirectory("namecheck-sites-").FullName;
+			try
+			{
+				if (Program.SaveKeySites(empty, out _))
+				{
+					failures.Add("list the save key sites of a root without scripts: the listing succeeded");
+				}
+			}
+			finally
+			{
+				Directory.Delete(empty, true);
+			}
+		}
 	}
 
 	// Probe files go in a folder of their own: game code (compiled into

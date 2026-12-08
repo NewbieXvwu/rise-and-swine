@@ -20,7 +20,7 @@ was allowed to. Each pass lands as its own commit, recorded in
 | `namespaces/` | The layout of the namespace pass: the folder and namespace of every first-party file. |
 | `namespace_pass.py` | The real namespace pass as one command: the moves, the rewrite with everything that depends on the old paths and names, the blame entry, and every check. See "Folders and namespaces". |
 | `snapshot_inputs.py` | Makes, finds and prunes compile-input snapshots, so the tools never need the integration worktree. See "Inputs". |
-| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g). |
+| `compare_il.py` | Compiles two revisions with the exact `csc` command and response files Unity used and runs `SourceProof il` on each assembly (`--namespace-map` for the namespace pass, `--partial-split` and `--member-moves` for H3g; a C# file the head adds goes to the assembly Unity compiles it into, see "New files"). |
 | `MoveStatics/` | H3g-2: moves static members to other types of the same namespace from a plan in `moves/`, points every use at them, splits the reset method, follows reflection by name, deletes dead members, and rebuilds every compilation before writing anything. Writes the `--member-moves` mapping. `--self-test` (CI runs it). See "Moving static members (H3g-2)". |
 | `moves/` | The H3g move plans, one per slice, kept as the input of each move commit. |
 | `dump_differences.py` | Lists every member (method, field, property, event, or the type itself) whose IL dump differs in a `compare_il.py` work folder, for a change that is meant to leave a few differences. |
@@ -840,8 +840,8 @@ python3 -I tools/format/compare_il.py --player-dag 200000P --partial-split \
     --base <parent> --head <split> --work /tmp/format-il
 ```
 
-The head's new C# files are compiled into the assembly that compiles the
-other files of their folder, sorted into its sources by path. A head that
+Every C# file the head adds is compiled into the assembly Unity compiles it
+into (see "New files"), sorted into its sources by path. A head that
 deletes a C# file or changes or deletes a script's `.meta` is refused: the
 `.meta` holds the GUID prefabs and scenes bind the component by and its
 execution order (`LevelManager.cs.meta` sets -190), which the IL does not
@@ -986,3 +986,18 @@ lines whole (a field, property or event by its own name). Only the differences t
 tool printed as `expected IL difference` may appear: the reset method that
 lost the statements of the fields that went elsewhere, a new reset method, a
 deleted member, and a method whose reflection by name was rewritten.
+
+## New files
+
+A head that adds C# files compiles them, which the compile-input snapshot
+cannot know about. `compare_il.py` puts each new file in the assembly Unity
+would compile it into: the nearest folder above it with an `.asmdef` names
+the assembly, and a file under no `.asmdef` goes to Assembly-CSharp, with
+`-Editor` under an `Editor` folder and `-firstpass` under `Assets/Plugins`,
+`Assets/Standard Assets` or `Assets/Pro Standard Assets` (an `.asmref` is
+refused: the game has none). `--partial-split` and `--member-moves` add every
+C# file the head adds that way. Any other comparison adds only the files
+`--added PATH=ASSEMBLY` names; `ASSEMBLY` is an assertion that must be the
+inferred one, so a wrong name fails instead of compiling the file into
+another assembly. The base must not have a new file and the head must.
+`tools/format/test_compare_il.py` tests the inference and the refusals.
