@@ -339,16 +339,37 @@ def layout_refusals(changes, read=None):
     return refused
 
 
-def resolve_added(values, new_files, folders, layout):
+def new_file_assembly(path, folders, owners):
+    """(assembly, problem) for a new C# file: the assembly the snapshot's DAG
+    compiles the other files of its folder into, which Unity chose (it
+    assigns whole folders), else the inference (unity_assembly). owners:
+    source path -> assembly, from the DAG."""
+    folder = os.path.dirname(path)
+    beside = sorted({assembly for source, assembly in (owners or {}).items() if os.path.dirname(source) == folder})
+    if len(beside) > 1:
+        return None, f"{path}: the snapshot compiles the files of its folder into several assemblies ({', '.join(beside)})"
+    return (beside[0] if beside else unity_assembly(path, folders)), None
+
+
+def resolve_added(values, new_files, folders, layout, owners=None):
     """(assembly -> [path], problems) for the C# files the head adds.
 
     values: the --added PATH=ASSEMBLY arguments; new_files: the C# files the
-    head adds; folders: asmdef_folders of the head. Every file is compiled
-    into the assembly Unity would compile it into (unity_assembly); an
-    --added assembly is an assertion that must agree. A layout change adds
-    every new file, any other comparison only the ones --added names."""
+    head adds; folders: asmdef_folders of the head; owners: source path ->
+    assembly from the snapshot's DAG. Every file is compiled into the
+    assembly Unity compiles it into (new_file_assembly); an --added assembly
+    is an assertion that must agree. A layout change adds every new file,
+    any other comparison only the ones --added names."""
     problems = [f"{path}: Unity does not compile it (a hidden or '~' folder or file)" for path in sorted(new_files) if unity_ignores(path)]
     new_files = [path for path in new_files if not unity_ignores(path)]
+    assemblies = {}
+    for path in new_files:
+        assembly, problem = new_file_assembly(path, folders, owners)
+        if problem:
+            problems.append(problem)
+        else:
+            assemblies[path] = assembly
+    new_files = [path for path in new_files if path in assemblies]
     named = []
     for value in values:
         path, sep, assembly = value.partition("=")
@@ -358,18 +379,24 @@ def resolve_added(values, new_files, folders, layout):
         if path not in new_files:
             problems.append(f"--added {path}: the head does not add it (the base has it, or the head does not)")
             continue
-        inferred = unity_assembly(path, folders)
-        if inferred != assembly:
-            problems.append(f"--added {path}={assembly}: Unity compiles it into {inferred} (the nearest .asmdef, or the folder rules)")
+        if assemblies[path] != assembly:
+            problems.append(f"--added {path}={assembly}: Unity compiles it into {assemblies[path]} "
+                            "(the assembly of the files beside it, or the nearest .asmdef and the folder rules)")
             continue
         named.append(path)
     added = {}
     for path in sorted(set(new_files) if layout else set(named)):
-        added.setdefault(unity_assembly(path, folders), []).append(path)
+        added.setdefault(assemblies[path], []).append(path)
     return added, problems
 
 
-def new_files(base, head, values, layout):
+def dag_owners(unity_project, dag):
+    """source path -> the assembly whose response file in the DAG lists it."""
+    return {source: name for name in csc_nodes(unity_project, dag)
+            for source in read_rsp(rsp_path(unity_project, dag, name)) if is_source(source)}
+
+
+def new_files(base, head, values, layout, owners=None):
     """assembly -> [path] of the C# files the head adds that the head build compiles (resolve_added)."""
     changes = name_status(base, head, "Assets")
     if layout:
@@ -377,7 +404,7 @@ def new_files(base, head, values, layout):
         if refused:
             sys.exit("compare_il.py: " + "; ".join(refused))
     added, problems = resolve_added(values, [path for status, path in changes if status == "A" and path.endswith(".cs")],
-                                    asmdef_folders(head), layout)
+                                    asmdef_folders(head), layout, owners)
     if problems:
         sys.exit("compare_il.py: " + "; ".join(problems))
     return added
@@ -432,11 +459,41 @@ def check_snapshot(snapshot, revs, moves=None, added=()):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD"):
+def first_party_at(revs):
+    """The first-party C# files of the compared revisions (first_party_files'
+    rules with each revision's .editorconfig and blobs), not the checkout's,
+    which may lack files and so drop an assembly from the plan."""
+    found = set()
+    for rev in revs:
+        paths = [p for p in tree_files(rev, "Assets") if p.endswith(".cs")]
+        blobs = git_blobs(rev, paths)
+        included, _ = first_party_files.classify_files(
+            paths, first_party_files.parse_vendored_globs(git_text(rev, ".editorconfig")), header=lambda path: blobs[path])
+        found.update(included)
+    return found
+
+
+def git_blobs(rev, paths):
+    """path -> the bytes of each file at a revision, read in one `git cat-file --batch`."""
+    request = "".join(f"{rev}:{path}\n" for path in paths).encode("utf-8")
+    output = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, input=request, capture_output=True, check=True).stdout
+    blobs, offset = {}, 0
+    for path in paths:
+        newline = output.index(b"\n", offset)
+        header = output[offset:newline].split()
+        if len(header) != 3 or header[1] != b"blob":
+            sys.exit(f"compare_il.py: git cat-file cannot read {rev}:{path}")
+        size = int(header[2])
+        blobs[path] = output[newline + 1:newline + 1 + size]
+        offset = newline + 1 + size + 1
+    return blobs
+
+
+def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=None):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
-    first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
+    first_party = {back.get(f, f) for f in (first_party_at(revs) if revs else first_party_files.classify(ROOT)[0])}
     # The asmdefs of a compared revision, which check_compile_inputs keeps the
     # snapshot's, not of the checkout.
     definitions = asmdefs(rev)
@@ -588,15 +645,15 @@ def main():
     if layout_change and (args.namespace_map or args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --partial-split and --member-moves are proofs of their own")
     moves = load_moves(args.namespace_map)
-    added = new_files(args.base, args.head, args.added, layout_change)
-    added_paths = {path for paths in added.values() for path in paths}
     unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    added = new_files(args.base, args.head, args.added, layout_change, dag_owners(unity_project, args.dag))
+    added_paths = {path for paths in added.values() for path in paths}
     if not args.unity_project:
         check_compile_inputs(unity_project, (args.base, args.head))
         check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
 
     players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves, added_paths, args.base)
+    jobs = plan(unity_project, args.dag, players, moves, added_paths, args.base, (args.base, args.head))
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
