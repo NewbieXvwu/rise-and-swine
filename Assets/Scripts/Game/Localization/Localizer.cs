@@ -71,15 +71,42 @@ namespace RiseAndSwine.Localization
 			return new string[] { "en-EN", "fr-FR", "it-IT", "de-DE", "es-ES", "zh-CN", "zh-TW", "ja-JP" };
 		}
 
-		// Every vanilla text ID, for checking a mod's localization tables before they are published.
-		public static HashSet<string> ReadVanillaTextIds()
+		// Every vanilla text by ID and then locale, for checking a mod's localization
+		// tables before they are published. Like PopulateTranslations, the first entry
+		// of a repeated ID wins.
+		public static Dictionary<string, Dictionary<string, string>> ReadVanillaTexts()
 		{
-			HashSet<string> textIds = new HashSet<string>(System.StringComparer.Ordinal);
+			Dictionary<string, Dictionary<string, string>> texts = new Dictionary<string, Dictionary<string, string>>(System.StringComparer.Ordinal);
 			foreach (XElement text in Localizer.LoadLocalizationFile().Element("texts").Elements("text"))
 			{
-				textIds.Add(text.Element("text_id").Value);
+				string textId = text.Element("text_id").Value;
+				if (texts.ContainsKey(textId))
+				{
+					continue;
+				}
+				Dictionary<string, string> byLocale = new Dictionary<string, string>(System.StringComparer.Ordinal);
+				foreach (XElement element in text.Elements())
+				{
+					byLocale[element.Name.LocalName] = element.Value;
+				}
+				texts.Add(textId, byLocale);
 			}
-			return textIds;
+			return texts;
+		}
+
+		// The vanilla text the game shows for a key in a locale, falling back to en-EN as
+		// PopulateTranslations does, or null when the key is not a vanilla text ID.
+		public static string VanillaText(Dictionary<string, Dictionary<string, string>> texts, string textId, string localeId)
+		{
+			if (!texts.TryGetValue(textId, out Dictionary<string, string> byLocale))
+			{
+				return null;
+			}
+			if (byLocale.TryGetValue(localeId, out string text))
+			{
+				return text;
+			}
+			return byLocale.TryGetValue(Localizer.FallbackLocale, out string fallback) ? fallback : string.Empty;
 		}
 
 		// Empty string = follow the system language.
@@ -401,6 +428,17 @@ namespace RiseAndSwine.Localization
 				}
 			}
 		}
+
+#if UNITY_EDITOR
+		// Rebuilds the active texts in the given locale, as a language change does, so a
+		// test can check a locale the Editor's system language does not pick.
+		internal void UseLocaleForTests(string localeId)
+		{
+			activeTranslations.Clear();
+			currentLocale = localeId;
+			PopulateTranslations(localeId);
+		}
+#endif
 
 		private void RefreshLocalization()
 		{

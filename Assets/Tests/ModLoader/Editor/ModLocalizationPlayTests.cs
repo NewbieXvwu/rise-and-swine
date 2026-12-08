@@ -29,8 +29,11 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		// The slice workspace's en-EN texts (Assets/Mods/slice/localization/en-EN.json).
 		private const string SliceGreeting = "Hello from the slice mod.";
 		private const string SliceLoading = "Loading the slice...";
-		// The vanilla en-EN text of MI_LOADING (Resources/localization/localization_data.bytes).
+		// The slice workspace's fr-FR text (Assets/Mods/slice/localization/fr-FR.json).
+		private const string SliceGreetingFrench = "Bonjour du mod slice.";
+		// The vanilla texts of MI_LOADING (Resources/localization/localization_data.bytes).
 		private const string VanillaLoading = "Loading...";
+		private const string VanillaLoadingFrench = "Chargement en cours\u2026";
 
 		[UnityTearDown]
 		public IEnumerator EnsureExitedPlayMode()
@@ -55,7 +58,9 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		public IEnumerator SliceTextsShowInItsProfileAndVanillaTextsOutsideIt()
 		{
 			string tempRoot = CreateTempRoot();
-			BuildSliceInto(ModProfileStore.GetModsDirectory(tempRoot));
+			string modDir = BuildSliceInto(ModProfileStore.GetModsDirectory(tempRoot));
+			Assert.That(File.Exists(Path.Combine(modDir, ModLocalizationLoader.FolderName, "en-EN.json")), Is.True);
+			Assert.That(File.Exists(Path.Combine(modDir, ModLocalizationLoader.FolderName, "fr-FR.json")), Is.True);
 			Assert.That(ModProfileStore.CreateProfile(tempRoot, ProfileName, ModProfileCreationMode.Blank, "slice-install-id", new[] { SliceId }).IsSuccess, Is.True);
 			Assert.That(ModProfileStore.SetActiveProfile(tempRoot, ProfileName).IsSuccess, Is.True);
 			ConfigureSession(tempRoot);
@@ -68,6 +73,11 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Assert.That(session.LoadedModIds, Is.EqualTo(new[] { SliceId }));
 			Assert.That(Resolve(NewKey, "en-EN"), Is.EqualTo(SliceGreeting));
 			Assert.That(Resolve(OverriddenKey, "en-EN"), Is.EqualTo(SliceLoading));
+			// French: the new key has French text; the override is English-only, so the
+			// vanilla French text stays; German falls back to the mod's English text.
+			Assert.That(ResolveIn(NewKey, "fr-FR"), Is.EqualTo(SliceGreetingFrench));
+			Assert.That(ResolveIn(OverriddenKey, "fr-FR"), Is.EqualTo(VanillaLoadingFrench));
+			Assert.That(ResolveIn(NewKey, "de-DE"), Is.EqualTo(SliceGreeting));
 			yield return new ExitPlayMode();
 
 			string activeRoot = SessionState.GetString(TempRootStateKey, string.Empty);
@@ -78,6 +88,8 @@ namespace RiseAndSwine.ModLoader.EditorTests
 			Assert.That(ModLoaderRuntime.Session.Kind, Is.EqualTo(ModSessionKind.Vanilla));
 			Assert.That(Resolve(NewKey, "en-EN"), Is.EqualTo(NewKey));
 			Assert.That(Resolve(OverriddenKey, "en-EN"), Is.EqualTo(VanillaLoading));
+			Assert.That(ResolveIn(NewKey, "fr-FR"), Is.EqualTo(NewKey));
+			Assert.That(ResolveIn(OverriddenKey, "fr-FR"), Is.EqualTo(VanillaLoadingFrench));
 			yield return new ExitPlayMode();
 		}
 
@@ -118,6 +130,12 @@ namespace RiseAndSwine.ModLoader.EditorTests
 		{
 			Type support = Type.GetType(SupportTypeName, throwOnError: true);
 			return (string)support.GetMethod("ResolveLocalizedText").Invoke(null, new object[] { textId, localeName });
+		}
+
+		private static string ResolveIn(string textId, string localeId)
+		{
+			Type support = Type.GetType(SupportTypeName, throwOnError: true);
+			return (string)support.GetMethod("ResolveLocalizedTextIn").Invoke(null, new object[] { textId, localeId });
 		}
 
 		private static string BuildSliceInto(string modsDirectory)

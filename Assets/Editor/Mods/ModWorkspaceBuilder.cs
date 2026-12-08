@@ -73,19 +73,37 @@ namespace RiseAndSwine.EditorTools
 
 			RejectUnknownContent(modId, source);
 
+			// Built and checked beside the target, which is replaced only once the new
+			// build passes: a failed build leaves the last good one in place.
+			Directory.CreateDirectory(modsDirectory);
 			string target = Path.Combine(modsDirectory, modId);
-			if (Directory.Exists(target))
+			// Outside modsDirectory, so the loader never discovers a half-built mod.
+			string staging = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(modsDirectory)), ".mod-build-" + modId + "-" + Guid.NewGuid().ToString("N"));
+			try
 			{
-				Directory.Delete(target, recursive: true);
-			}
-			Directory.CreateDirectory(target);
-			File.Copy(Path.Combine(source, ModManifest.ManifestFileName), Path.Combine(target, ModManifest.ManifestFileName));
-			CopyLocalization(modId, source, target);
+				Directory.CreateDirectory(staging);
+				File.Copy(Path.Combine(source, ModManifest.ManifestFileName), Path.Combine(staging, ModManifest.ManifestFileName));
+				CopyLocalization(modId, source, staging);
 
-			var rules = new ModLocalizationRules(Localizer.SupportedLocaleIds(), Localizer.FallbackLocale, Localizer.ReadVanillaTextIds().Contains);
-			if (!ModLocalizationLoader.TryLoad(modId, target, rules, out _, out string error))
+				Dictionary<string, Dictionary<string, string>> vanillaTexts = Localizer.ReadVanillaTexts();
+				var rules = new ModLocalizationRules(Localizer.SupportedLocaleIds(), Localizer.FallbackLocale, (textId, localeId) => Localizer.VanillaText(vanillaTexts, textId, localeId));
+				if (!ModLocalizationLoader.TryLoad(modId, staging, rules, out _, out string error))
+				{
+					throw new InvalidOperationException("Workspace mod '" + modId + "' has an invalid localization table: " + error);
+				}
+
+				if (Directory.Exists(target))
+				{
+					Directory.Delete(target, recursive: true);
+				}
+				Directory.Move(staging, target);
+			}
+			finally
 			{
-				throw new InvalidOperationException("Workspace mod '" + modId + "' has an invalid localization table: " + error);
+				if (Directory.Exists(staging))
+				{
+					Directory.Delete(staging, recursive: true);
+				}
 			}
 			return target;
 		}

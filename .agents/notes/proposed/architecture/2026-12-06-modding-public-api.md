@@ -79,7 +79,7 @@ namespace RiseAndSwine.Modding
 }
 ```
 
-- 入口用**抽象类 `Mod`**，不用 I5 草案里的 `IMod` 接口：往接口加方法会让所有实现方编译失败（破坏性改动），往抽象类加带空实现的虚方法只是次版本号的变化。加载器找程序集里唯一一个非抽象的 `Mod` 子类。
+- 入口用**抽象类 `Mod`**，不用 I5 草案里的 `IMod` 接口：往接口加方法会让所有实现方编译失败（破坏性改动），往抽象类加带空实现的虚方法只是新增（0.x 升修订号，1.0 以后升次版本号）。加载器找程序集里唯一一个非抽象的 `Mod` 子类。
 - `ModContext` 的构造函数是 `internal`，只有加载器能创建。`DataDirectory` 就是 I5 草案里的 `ctx.Storage`：只给一个目录路径，模组自己读写，不另设存储接口。
 
 ### 生命周期与服务就绪点
@@ -125,7 +125,7 @@ namespace RiseAndSwine.Modding
 - **异常隔离**：每个模组处理函数单独 `try/catch`。异常记一条带模组 ID 和事件类型的错误日志，按 I5 的规则这个模组本次会话停用（退订它的全部处理函数），其他模组和原版不受影响。原版处理函数抛异常仍然和今天一样中断 `Send`，模组也就收不到这一次。
 - **物理回调里的事件**：`LevelPhaseChanged(Completed)` 在 `OnTriggerEnter` 里同步发出。处理函数里调 `UnityEngine.Random`、改刚体或场景，都会改变原版结果；这由模组作者负责（`modding.md` 决策表"Mod events"一行），API 文档在这个事件上写明。不改成延迟到下一帧分发：`modding.md` 已经否掉了延迟分发（否决理由是做不了否决）。
 
-**第一版不开放的事件**（以后按需加，加事件是次版本号的变化）：
+**第一版不开放的事件**（以后按需加，加事件是新增：0.x 升修订号，1.0 以后升次版本号）：
 
 - `UIEvent`（62 处发送）：`UIEvent.Type` 以数字存在按钮数据里（"Names are data"第 3 条），开放它等于把 UI 管道的编号冻进 API。
 - `ObjectiveAchieved`：载荷为空，5 个发送点都在触发器回调里（`GoalBox`、`Collectable`、`Dessert`、`OneTimeCollectable`、`CakeRace/Cake`），含义不统一；过关已由 `LevelPhaseChanged` 覆盖。
@@ -133,7 +133,7 @@ namespace RiseAndSwine.Modding
 - 商店、宝箱、合成、经验、升级（`PurchaseEvent`、`LootCrateDelivered`、`CraftingMachineEvent`、`PlayerProgressEvent`、`LevelUpEvent`）：属于反编译来的变现和成长系统，先不让模组接进经济。
 - `PlayerChangedEvent`：玩家档案归 I5。
 - `LoadLevelEvent`、`LevelLoadedEvent`：场景级的切换，带 13 个值的 `GameManager.GameState`；`LevelLoadedEvent` 还要通过 `SendOnNextUpdate` 晚一帧发（`Loader.cs:105`）。"进关"只开放一个：`LevelLoaded`，它在关卡数据初始化完之后发。
-- 可否决的"之前"事件（`modding.md` 的 `PartPlacing`）：第一版没有消费者，以后加是次版本号的变化；按 `modding.md` 的约定，绝不放在物理代码里。
+- 可否决的"之前"事件（`modding.md` 的 `PartPlacing`）：第一版没有消费者，以后加是新增（0.x 升修订号）；按 `modding.md` 的约定，绝不放在物理代码里。
 - 关卡机关和物理相关的事件（`PigOutOfBounds`、`BombOutOfBounds`、`TimeBombExplodeEvent`、`BirdWakeUpEvent`、`PressureButton*`、`GameTimePaused` 等）。
 
 ### 原版这一侧怎么接（无模组时中立）
@@ -158,7 +158,7 @@ public sealed class ModServices
 }
 ```
 
-- **用带类型的属性，不按类型查找。** 编译期就知道有哪些服务、哪些能替换，没有"查不到"这条路（AGENTS.md：能写进代码的就不用运行时查找）。新增服务就是给 `ModServices` 加属性，属于次版本号的变化。模组之间互相提供服务不走服务表：依赖方直接引用被依赖模组的程序集（I5 C1 用 `AssemblyResolve` 把模组之间的引用映射到已加载的程序集）。
+- **用带类型的属性，不按类型查找。** 编译期就知道有哪些服务、哪些能替换，没有"查不到"这条路（AGENTS.md：能写进代码的就不用运行时查找）。新增服务就是给 `ModServices` 加属性，属于新增（0.x 升修订号，1.0 以后升次版本号）。模组之间互相提供服务不走服务表：依赖方直接引用被依赖模组的程序集（I5 C1 用 `AssemblyResolve` 把模组之间的引用映射到已加载的程序集）。
 - **第一版的两个服务都不能替换。** `ILocalization` 包一层 `Localizer`（原版代码仍直接调用 `Singleton<Localizer>.Instance`，`Resolve` 23 处、`CurrentLocale` 17 处，不改道）；数据模组的翻译走 I5 L4 的本地化表，不靠替换服务。`ISettingsUi` 在 `DesktopSettingsPanel` 原有的 6 节（`DesktopSettingsPanel.cs:337-503`：graphics、smooth、audio、general、controls、developer）之后，按加载顺序追加模组的节。H4d 把这个面板移进 Game（`RiseAndSwine.Menus`），所以这个服务要等 H4d。
 - **查询**：服务表在服务就绪点 S 建好（见"生命周期与服务就绪点"），早于第一个模组的 `OnRegister`，此后一直可读；`ILocalization` 背后的 `Localizer` 在 S 时已经 `Awake`、翻译表已填好。服务表只在有代码模组的会话里建；建表时不调 `Random`、不实例化对象、不触发组件回调（与 I2 注册表的不变量 6 相同）。
 - **替换（定下语义，第一版不提供）**。等第一个确有需要的可替换服务出现时按这些规则加：
@@ -198,7 +198,7 @@ public sealed class ModServices
 - 把存档 DTO（`ContraptionDataset` 等，H3e）、`UIEvent`、`RiseAndSwine.Messages` 放进稳定 API。
 - `Registry.Override`、`Localizer.RegisterTable`、清单和加载顺序：它们属于 I5（L4–L6、L1）。
 
-第一版之后按这个顺序加（维护者 2026-12-08 同意）。全部等代码模组能运行（I6 之后）再做，每一项都是 0.x 规则下的一次次版本号新增：
+第一版之后按这个顺序加（维护者 2026-12-08 同意）。全部等代码模组能运行（I6 之后）再做，每一项都是 0.x 规则下的一次纯新增，只升修订号：
 
 1. 先加一个只读的装置查询服务（零件和它们的位置）。
 2. 可替换的服务，按上文"服务表"已定的规则；只在某个真实模组需要时才挑出具体是哪个服务。

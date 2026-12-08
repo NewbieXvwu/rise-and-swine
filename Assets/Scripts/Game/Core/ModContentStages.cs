@@ -15,7 +15,7 @@ namespace RiseAndSwine.Core
 	{
 		private readonly Dictionary<string, ModLocalizationTable> m_localizationTables = new Dictionary<string, ModLocalizationTable>(System.StringComparer.Ordinal);
 		private ModLocalizationRules m_localizationRules;
-		private HashSet<string> m_vanillaTextIds;
+		private Dictionary<string, Dictionary<string, string>> m_vanillaTexts;
 
 		public bool ValidateStageOne(ModSessionStageContext context, ResolvedMod mod, out string failureReason)
 		{
@@ -41,20 +41,20 @@ namespace RiseAndSwine.Core
 		{
 			if (m_localizationRules == null)
 			{
-				m_localizationRules = new ModLocalizationRules(Localizer.SupportedLocaleIds(), Localizer.FallbackLocale, IsVanillaTextId);
+				m_localizationRules = new ModLocalizationRules(Localizer.SupportedLocaleIds(), Localizer.FallbackLocale, VanillaText);
 			}
 			return m_localizationRules;
 		}
 
 		// Read on the first key that needs it, once per session: only a mod that overrides
 		// vanilla text pays for parsing the vanilla localization file here.
-		private bool IsVanillaTextId(string key)
+		private string VanillaText(string textId, string localeId)
 		{
-			if (m_vanillaTextIds == null)
+			if (m_vanillaTexts == null)
 			{
-				m_vanillaTextIds = Localizer.ReadVanillaTextIds();
+				m_vanillaTexts = Localizer.ReadVanillaTexts();
 			}
-			return m_vanillaTextIds.Contains(key);
+			return Localizer.VanillaText(m_vanillaTexts, textId, localeId);
 		}
 	}
 }

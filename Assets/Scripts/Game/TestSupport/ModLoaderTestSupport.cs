@@ -78,6 +78,17 @@ namespace RiseAndSwine.TestSupport
 			return Singleton<Localizer>.Instance.Resolve(textId, localeName).translation;
 		}
 
+		/// <summary>
+		/// Resolves <paramref name="textId" /> with the session's <see cref="Localizer" /> switched
+		/// to <paramref name="localeId" />, through the same path a language change takes.
+		/// </summary>
+		public static string ResolveLocalizedTextIn(string textId, string localeId)
+		{
+			ResolveLocalizedText(textId, Localizer.FallbackLocale);
+			Singleton<Localizer>.Instance.UseLocaleForTests(localeId);
+			return Singleton<Localizer>.Instance.Resolve(textId).translation;
+		}
+
 		/// <summary>Simulates reaching the main menu, clearing the active profile's <c>loading.marker</c>.</summary>
 		public static void NotifyMainMenuReached()
 		{

@@ -18,7 +18,14 @@ namespace RiseAndSwine.ModLoaderTests
 		private const string ModId = "slice";
 		private const string Fallback = "en-EN";
 		private static readonly string[] s_locales = { "en-EN", "fr-FR", "de-DE" };
-		private static readonly HashSet<string> s_vanillaKeys = new HashSet<string>(StringComparer.Ordinal) { "MI_LOADING", "TEXT_OK" };
+		// key → locale → vanilla text; a locale without an entry falls back to en-EN, as in the game.
+		private static readonly Dictionary<string, Dictionary<string, string>> s_vanillaTexts = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal)
+		{
+			{ "MI_LOADING", new Dictionary<string, string> { { "en-EN", "Loading..." }, { "fr-FR", "Chargement..." } } },
+			{ "TEXT_OK", new Dictionary<string, string> { { "en-EN", "OK" } } },
+			{ "RESET_IN", new Dictionary<string, string> { { "en-EN", "Resets in {0}" }, { "de-DE", "{0} bis zum Reset" } } },
+			{ "BRACE_TEXT", new Dictionary<string, string> { { "en-EN", "a { b" } } },
+		};
 
 		private ModLoaderTestTempDir m_temp;
 
@@ -265,7 +272,47 @@ namespace RiseAndSwine.ModLoaderTests
 		[Test]
 		public void RulesRejectAFallbackOutsideTheSupportedLocales()
 		{
-			Assert.Throws<ArgumentException>(() => new ModLocalizationRules(new[] { "fr-FR" }, "en-EN", key => false));
+			Assert.Throws<ArgumentException>(() => new ModLocalizationRules(new[] { "fr-FR" }, "en-EN", (key, locale) => null));
+		}
+
+		[TestCase("en-EN", "RESET_IN", "{0} left", true)]
+		[TestCase("en-EN", "RESET_IN", "Resets {{soon}} in {0}", true)]
+		[TestCase("en-EN", "RESET_IN", "Resets in {0,5:mm}", true)]
+		[TestCase("en-EN", "RESET_IN", "Resets in {1}", false)]
+		[TestCase("en-EN", "RESET_IN", "Resets in {0} {1}", false)]
+		[TestCase("en-EN", "RESET_IN", "Resets soon", false)]
+		[TestCase("en-EN", "RESET_IN", "Resets in {0", false)]
+		[TestCase("en-EN", "RESET_IN", "Resets in {0}}", false)]
+		[TestCase("en-EN", "RESET_IN", "Resets in { 0}", false)]
+		[TestCase("en-EN", "RESET_IN", "Resets in {0:{x}}", false)]
+		[TestCase("en-EN", "MI_LOADING", "Loading {", false)]
+		[TestCase("en-EN", "MI_LOADING", "Loading {0}", false)]
+		[TestCase("en-EN", "MI_LOADING", "Loading {{", true)]
+		[TestCase("en-EN", "BRACE_TEXT", "x { y", true)]
+		[TestCase("de-DE", "RESET_IN", "Noch {0}", true)]
+		[TestCase("fr-FR", "RESET_IN", "Encore {1}", false)]
+		public void VanillaOverrideKeepsTheVanillaFormatPlaceholders(string locale, string key, string text, bool valid)
+		{
+			// fr-FR has no RESET_IN text, so it is checked against the en-EN text the game falls back to.
+			WriteTable(locale, "{\"" + key + "\": \"" + text + "\"}");
+
+			if (valid)
+			{
+				Assert.That(TryLoad(out _, out string error), Is.True, error);
+			}
+			else
+			{
+				AssertLoadFails("must keep the vanilla text's placeholders");
+			}
+		}
+
+		private static string VanillaText(string key, string locale)
+		{
+			if (!s_vanillaTexts.TryGetValue(key, out Dictionary<string, string> byLocale))
+			{
+				return null;
+			}
+			return byLocale.TryGetValue(locale, out string text) ? text : byLocale["en-EN"];
 		}
 
 		private string ModDirectory()
@@ -287,7 +334,7 @@ namespace RiseAndSwine.ModLoaderTests
 
 		private bool TryLoad(out ModLocalizationTable table, out string error)
 		{
-			var rules = new ModLocalizationRules(s_locales, Fallback, s_vanillaKeys.Contains);
+			var rules = new ModLocalizationRules(s_locales, Fallback, VanillaText);
 			return ModLocalizationLoader.TryLoad(ModId, ModDirectory(), rules, out table, out error);
 		}
 

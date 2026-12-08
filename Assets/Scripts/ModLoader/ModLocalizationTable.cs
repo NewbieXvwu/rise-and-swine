@@ -7,15 +7,19 @@ namespace RiseAndSwine.ModLoader
 {
 	/// <summary>
 	/// What a mod's localization tables are checked against: the locales the game ships,
-	/// the locale every new key must have, and the vanilla text IDs a mod may override.
+	/// the locale every new key must have, and the vanilla texts a mod may override.
 	/// The game supplies them, so this assembly does not need to know the vanilla tables.
 	/// </summary>
 	public sealed class ModLocalizationRules
 	{
+		/// <param name="vanillaText">
+		/// The vanilla text of a key in a locale, as the game shows it (falling back the
+		/// way the game does), or null when the key is not a vanilla text ID.
+		/// </param>
 		public ModLocalizationRules(
 			IReadOnlyCollection<string> supportedLocales,
 			string fallbackLocale,
-			Func<string, bool> isVanillaKey)
+			Func<string, string, string> vanillaText)
 		{
 			if (supportedLocales == null)
 			{
@@ -31,7 +35,7 @@ namespace RiseAndSwine.ModLoader
 				throw new ArgumentException("The fallback locale must be a supported locale.", nameof(fallbackLocale));
 			}
 			FallbackLocale = fallbackLocale;
-			IsVanillaKey = isVanillaKey ?? throw new ArgumentNullException(nameof(isVanillaKey));
+			VanillaText = vanillaText ?? throw new ArgumentNullException(nameof(vanillaText));
 		}
 
 		private readonly HashSet<string> m_supportedLocales;
@@ -42,8 +46,14 @@ namespace RiseAndSwine.ModLoader
 		/// <summary>Locale whose text stands in for a new key in a locale the mod does not translate.</summary>
 		public string FallbackLocale { get; }
 
+		/// <summary>(key, locale) → the vanilla text the game shows, or null for a key that is not vanilla.</summary>
+		public Func<string, string, string> VanillaText { get; }
+
 		/// <summary>True when the key is a vanilla text ID, which a mod overrides by naming it.</summary>
-		public Func<string, bool> IsVanillaKey { get; }
+		public bool IsVanillaKey(string key)
+		{
+			return VanillaText(key, FallbackLocale) != null;
+		}
 
 		/// <summary>True when <paramref name="locale" /> is one of <see cref="SupportedLocales" />.</summary>
 		public bool IsSupportedLocale(string locale)
@@ -180,7 +190,7 @@ namespace RiseAndSwine.ModLoader
 				{
 					return false;
 				}
-				if (!TryReadTableFile(modId, filePath, relativePath, rules, out Dictionary<string, string> localeTexts, out error))
+				if (!TryReadTableFile(modId, locale, filePath, relativePath, rules, out Dictionary<string, string> localeTexts, out error))
 				{
 					return false;
 				}
@@ -224,6 +234,7 @@ namespace RiseAndSwine.ModLoader
 
 		private static bool TryReadTableFile(
 			string modId,
+			string locale,
 			string filePath,
 			string relativePath,
 			ModLocalizationRules rules,
@@ -262,10 +273,39 @@ namespace RiseAndSwine.ModLoader
 					error = keyError + " (in '" + relativePath + "')";
 					return false;
 				}
+				if (!HasModPrefix(key, modId) && !TryValidateOverrideFormat(key, text, rules.VanillaText(key, locale), out string formatError))
+				{
+					error = formatError + " (in '" + relativePath + "')";
+					return false;
+				}
 				texts.Add(key, text);
 			}
 			error = null;
 			return true;
+		}
+
+		// The game passes some vanilla texts to string.Format (RefreshLocalizer gets its
+		// text ID from prefab data, so code alone cannot say which). Any vanilla text that
+		// is a well-formed format string is treated as one: its override must be well formed
+		// too and use exactly the same argument indices, or a countdown or price label
+		// would throw where vanilla does not. A vanilla text that is not well formed can
+		// never be a format string, so its override is free.
+		private static bool TryValidateOverrideFormat(string key, string text, string vanillaText, out string error)
+		{
+			if (vanillaText == null || !ModCompositeFormat.TryGetIndices(vanillaText, out SortedSet<int> vanillaIndices))
+			{
+				error = null;
+				return true;
+			}
+			if (ModCompositeFormat.TryGetIndices(text, out SortedSet<int> indices) && indices.SetEquals(vanillaIndices))
+			{
+				error = null;
+				return true;
+			}
+			error = "Key '" + key + "' must keep the vanilla text's placeholders ("
+				+ (vanillaIndices.Count == 0 ? "none" : "{" + string.Join("}, {", vanillaIndices) + "}")
+				+ ") and be a valid format string, writing a literal brace as '{{' or '}}': the game may pass it to string.Format";
+			return false;
 		}
 
 		private static bool TryValidateKey(string modId, string key, ModLocalizationRules rules, out string error)
