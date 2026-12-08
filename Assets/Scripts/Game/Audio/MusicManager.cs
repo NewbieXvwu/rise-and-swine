@@ -86,7 +86,7 @@ namespace RiseAndSwine.Audio
 				m_musicPrefab = data.music.gameObject;
 				m_musicPrefabInstanceID = m_musicPrefab.GetEntityId();
 				float resumeTime;
-				if (data.option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
+				if (data.Option == MusicManager.MusicStartOption.StartFromPreviousPosition && m_musicPositions.TryGetValue(m_musicPrefabInstanceID, out resumeTime))
 				{
 					AudioOutput.SetTime(m_music.GetComponent<AudioSource>(), resumeTime);
 				}
@@ -362,17 +362,17 @@ namespace RiseAndSwine.Audio
 			{
 				this.time = time;
 				this.music = music;
-				this.fadeInTime = fadeInTime;
-				this.option = option;
+				this.FadeInTime = fadeInTime;
+				this.Option = option;
 			}
 
 			public float time;
 
 			public AudioSource music;
 
-			public float fadeInTime;
+			public float FadeInTime;
 
-			public MusicStartOption option;
+			public MusicStartOption Option;
 		}
 	}
 }
