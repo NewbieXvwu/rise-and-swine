@@ -28,6 +28,9 @@ namespace RiseAndSwine.Menus
 			{
 				return levelData.SceneName;
 			}
+			// The original returns a placeholder scene name; callers build save
+			// keys and level loads from it, so it stays, but the miss is logged.
+			Debug.LogError($"SandboxSelector has no sandbox level with the identifier '{identifier}'.", this);
 			return "UndefinedSandboxFile";
 		}
 
