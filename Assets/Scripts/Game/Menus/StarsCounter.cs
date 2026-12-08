@@ -62,6 +62,7 @@ namespace RiseAndSwine.Menus
 		private void PlayAnimationNode()
 		{
 			Transform node = transform.Find("AnimationNode");
+			// A missing node is reported below, with the clip that cannot play.
 			AnimationPlayback playback = node ? node.GetComponent<AnimationPlayback>() : null;
 			if (!node || !playback || !playback.Play())
 			{

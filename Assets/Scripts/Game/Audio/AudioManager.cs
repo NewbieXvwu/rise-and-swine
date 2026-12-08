@@ -227,6 +227,7 @@ namespace RiseAndSwine.Audio
 		{
 			Transform existingLoop = soundHost.Find("LoopingSound-" + effectSource.GetComponent<AudioSource>().clip.name);
 			AudioSource loopingSource;
+			// The host has no loop of this clip yet: one is made.
 			if (existingLoop == null)
 			{
 				loopingSource = InstantiateSource(effectSource);
