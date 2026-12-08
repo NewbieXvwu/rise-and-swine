@@ -307,6 +307,30 @@ public PressAction Action => m_action;
 1. `SelectionButtonsMatchTheirOldSetMethodCalls` 用新存档，只走到新存档下的分支；Odyssey 构建的 `TooltipInfo.Show`、内容受限时的 `ContentLock`、竞速关在 `Start` 里被解锁的那种历史等只由同一份比较代码覆盖，没有在 Play mode 里跑到。
 2. 本批场景按钮没有在 Play mode 里逐个按过。
 
+## 批次 6（游戏内菜单）
+
+`Prefab/InGameLevelCompleteMenu`（10）、`InGameBuildMenu`（5）、`InGamePreviewMenu`（4）、`InGamePauseMenu`（3）、`InGameFlightMenu`（3）、`InGameCakeRaceCompleteMenu`（2 个目标为 null）和 `EpisodeLootCrate`（2）共 7 个 prefab 的 29 个站点，由 `MethodCallerMigration.Apply(6)` 在集成 Editor 里改写（同样的锁、reset、分离检出到代码提交），结果单独成一个提交，没有手改 YAML。27 个站点得到动作；`InGameCakeRaceCompleteMenu` 的重试和下一关按钮存着 `RewardVideoButton.AddRewardOnRetryLevel` 但没有目标，清空、不生成动作（没有代码在运行时给它们填目标）。这些菜单都是普通 prefab：`InGameGUI.prefab` 和 `EpisodeSelection.unity` 只按引用持有它们（运行时 `Instantiate`），没有嵌套实例。
+
+新增动作：`LevelCompleteAction`（`OpenObjectiveTutorial = 1`、`LoadEndingCutscene = 2`、`LoadMidCutscene = 3`、`LoadRaceLevel = 4`、`LoadSandboxLevelSelection = 5`、`LoadJokerLevel = 6`：基线 inventory 的 4 个数据方法加运行时 `SetMethod` 的 `LoadMidCutscene`、`LoadJokerLevel`，一次列全）、`DailyChallengeButtonAction`（`OnPress`、`CreateNewChallenge`）、`RewardVideoButtonAction`（`StartRewardVideo`、`AddRewardOnRetryLevel`）、`ExtendedScrollListAction`（`ScrollLeft`、`ScrollRight`）、`InGameFlightMenuAction`（`CompleteLevelWithOneStar`、`CompleteLevelWithThreeStars`，两个作弊按钮，方法体本来就是空的），以及单方法的 `PreviewMenuAction`（参数字段 `m_slot`）、`ToolboxButtonAction`、`SchematicButtonAction`、`CustomizePartWidgetAction`、`ExtraCoinsRewardButtonAction`、`DoubleRewardButtonAction`。复用 `AudioButtonAction`。分批表写的 `ScrollListAction` 不在本批：`ScrollList` 的站点都在 `KingPigFeed.unity`（批次 8），`ExtendedScrollList` 不是它的子类。`DoubleRewardButton` 在 `KingPigFeed.unity` 里还有一个同方法站点，到时复用单方法动作。
+
+这批验证并修正了什么：
+
+- **运行时调用方**：只有 `LevelComplete`。`ShowRewards` 给奖励里的按钮 `SetMethod`：三关全三星解锁隐藏关时，本章节那一份 `BonusLevelUnlock*/Open/JokerLevelButton` 设成 `LoadJokerLevel(sceneName)`；解锁沙盒时 `SandboxUnlock/Open/Sandbox` 设成 `LoadSandboxLevelSelection`（不传参数）。这两个按钮在数据里是空槽，改成 `button.SetAction(button.ActionOf<LevelCompleteAction>().Set(...))`，与批次 5 相同。`SetNextLevelButtons` 把过场按钮（数据里是 `LoadEndingCutscene`）按情况再设成 `LoadEndingCutscene` 或 `LoadMidCutscene`，`ActionOf` 找到的是迁移后已在按钮上的那个动作，`Set(this, kind)` 只改目标和 kind。`ShowUnlockedRaceLevelPart` 对竞速关按钮（数据里是 `LoadRaceLevel("")`）调 `SetParameter(identifier)`：迁移后 MethodCaller 已清空，旧代码会在 `GetParameters` 里对空目标抛异常，所以同批改成 `((LevelCompleteAction)button.Action).SetArgument(identifier)`；按钮没有这个动作时同样抛异常。
+- **一个参数字段**：`LevelCompleteAction` 所有带字符串参数的 kind 共用 `m_argument`，理由同 `LevelSelectorAction`：旧 MethodCaller 只有一份参数表，`SetMethod(target, name)` 保留同下标的旧值，`SetParameter` 只改第 0 个，与方法无关。字段初值是空串：运行时新加的沙盒按钮动作没有被 `Set` 写参数，旧代码对空槽 `GetParameters` 补的是 `Parameter` 构造函数里的 `string.Empty`，`LoadSandboxLevelSelection` 不读它，但运行时检查逐个比较实参。
+- **`BasePart.PartType` 用量不增加**：检查要知道 `ShowRewards` 走了哪一支，`LevelComplete` 新加的只读属性 `PartUnlocked`、`RaceLevelPartUnlocked` 各含一次 `PartType`；`ShowRewards` 和 `ResumeAnimations` 里原来的 4 处 `!= / == BasePart.PartType.Unknown` 改用这两个属性（同一个比较），文件的用量 12 → 10，`known-part-type-uses.txt` 随之收紧。
+- **运行时检查**：新的 `TestSupport/LevelCompleteButtonActionCheck` 在 PlayMode 冒烟测试（`MainMenuToLevelCompleteAndSave`）的结算界面出现“继续”按钮之后、按下它之前运行。“prefab 存的是什么”取 `InGameGUI.levelCompleteMenuPrefab` 资产里对应按钮（按子物体下标和名字逐级对应）的动作，用 `PressActionDispatch` 从 `Invoke` 读出调用，目标换成界面上的对应组件；它由 `--verify` 对照旧数据验证过。`LevelComplete` 改过的按钮：在自己的 `MethodCaller` 上先按 prefab 存的调用 `SetMethod`（重放事先用 `nameof` 写明它期望 prefab 存的方法，两者不符即报错），再按旧代码的条件重放 `SetMethod`/`SetParameter`，用 `PressActionDispatch.Compare` 比较；竞速关按钮以奖励上关卡号文字是否已写入区分协程是否已运行（同一帧里先写文字再 `SetParameter`）。其余按钮要求与 prefab 对应按钮调用同一方法、同样实参、目标是界面上的对应组件，prefab 里没有动作的按钮必须没有动作。新存档下 1-1 首通不解锁隐藏关、竞速零件或沙盒，也没有过场，所以本地检查里改动分支一个都没有走到，比较的全是“没有改动”的按钮；四个改动分支只由同一份比较代码覆盖，没有在 Play mode 里跑到。
+- **批次 5 测试支持的收紧**（GPT 对 #370 的 P3）：`PressActionDispatch.Compare` 原来把实参拼成字符串再比较，字符串 `"1"` 和整数 `1`、含分隔符的字符串都可能混过去，现在逐个比较类型和值（`SameArguments`）。`SelectionButtonActionCheck` 原来按克隆名（`<prefab>(Clone)`）认解锁对话框，另一个按钮的同 prefab 对话框也能通过；现在 `SandboxLevelButton`、`SandboxSkullLevelButton`、`RaceLevelButton` 把自己实例化的对话框记在新字段 `m_unlockDialog`（只读属性 `UnlockDialog`，不序列化），重放用这个对象本身，`Compare` 按引用要求动作的目标正是它。沙盒选关场景自带的三种异常原来按抛出的方法放行，同一方法里的别的异常也会被放过；现在按异常的完整文本（类型和消息）加抛出它的游戏方法逐条匹配，任何别的异常都让测试失败。
+- **prefab 保存**：7 个 prefab 与迁移前逐文档比较（按 fileID，结构化解析）：除了 27 个新增动作组件、29 个按钮的 `m_action`/`methodToCall` 和 27 个 GameObject 组件列表末尾追加的一项之外，只有三类变化：108 个未迁移的空槽按钮（`InGameFlightMenu` 的 74 个零件按钮最多）写出了默认的 `m_action: {fileID: 0}`，2 个 `AnimationPlayback` 写出了默认的 `m_PlaybackCurves: []`，`InGameBuildMenu` 里 Unity 按 `[FormerlySerializedAs]` 把 `ExtendedScrollList` 的 10 个字段（`leftButton` → `m_leftButton` 等）和两个 `SliderButton` 的 `ButtonOrder` 写成新名字，值相同。`InGameFlightMenu` 和 `InGameLevelCompleteMenu` 的 diff 各一两千行，大头是 Unity 保存时给空的 `m_Name:` 等加的尾随空格，与批次 2 相同，没有改回。
+- 重跑 inventory：active 站点 136 → 109，空槽 345 → 374，目标为 null 2 → 0，不同调用对 81 → 63，已知陈旧参数 6 → 4（`DailyChallengeButton.OnPress` 的 2 个被丢掉的存储项随迁移消失）；代码里的 `SetMethod` 调用点 24 → 26（`LevelComplete` 的 4 处删掉，`LevelCompleteButtonActionCheck` 的 6 处是对照用的）；`--strict` 只剩 2 个 `LootWheel_Baked`。`--verify tools/analysis/press-action-manifests/batch-6.json --base <迁移前提交>` 通过；把建造界面左滚按钮的 `m_kind` 临时改成 2 时它报 `m_kind is 2; ExtendedScrollList.ScrollLeft maps to 1`。
+- 测试：`InGameMenuBatchCanBeMigrated`（`CheckPrefabs(6)`）、`MigratingCopiesOfTheInGameMenuBatchLeavesBoundActions`（7 个 prefab）。
+
+截图（离屏 Editor 截图，1920x1080，`--filter` 取章节选择和 12 个游戏内界面，共 13 张）：迁移前（批次 5 的提交）截两次、迁移后截一次。迁移前的两次之间 `text/ingame/Completed`、`RaceResult`、`text/cakerace/Complete` 已经超出阈值（平均差 0.750、1.304、0.402），迁移前与迁移后正是这三张（1.017、1.273、0.407），第二次迁移前与迁移后只剩 `Completed`（1.537）。差异图里变化的全是菜单背后关卡场景的轮廓（整幅背景的亚像素位移），结算界面的按钮、星星和面板没有差异；其余 10 张（建造、预览、暂停、飞行、竞速、蛋糕赛、章节选择等）在三次之间都在阈值内，建造、预览、暂停、飞行逐像素相同或最大差不超过 4。所以这些差异是截图本身的噪声，不是迁移引起的。
+
+还剩什么（在前几批的清单之外）：
+
+1. `LevelComplete` 的四个运行时分支（隐藏关、沙盒、竞速零件、过场）没有在 Play mode 里跑到，只由同一份比较代码覆盖。
+2. 本批按钮没有在 Play mode 里逐个按过；结算界面的“继续”由冒烟测试按（它不是 MethodCaller 按钮），其余只由 `--verify`、namecheck 的 YAML 检查、结算界面的运行时检查和截图覆盖。
+
 ## 未决问题
 
 - `LootWheel_Baked.prefab` 没有被任何场景或 Prefab 引用（只有 bake Editor 常量和注释提到它），但它的两个 active 目标组件缺失。迁移前要么补上组件，要么单独删掉这个试点；不要把它算进正常批次。
