@@ -15,11 +15,11 @@ namespace RiseAndSwine.Levels
 				for (int i = 0; i < prefab.transform.childCount; i++)
 				{
 					GameObject gameObject = prefab.transform.GetChild(i).gameObject;
-					GameObject gameObject2 = Instantiate<GameObject>(gameObject);
-					gameObject2.transform.parent = transform;
+					GameObject childInstance = Instantiate<GameObject>(gameObject);
+					childInstance.transform.parent = transform;
 					if (childLocalPositions.Count >= prefab.transform.childCount)
 					{
-						gameObject2.transform.localPosition = childLocalPositions[i];
+						childInstance.transform.localPosition = childLocalPositions[i];
 					}
 				}
 			}
