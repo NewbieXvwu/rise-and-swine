@@ -27,7 +27,7 @@ namespace RiseAndSwine.Presentation
 		{
 			if (m_spriteAnimation)
 			{
-				m_spriteAnimation.onPlay = new SpriteAnimation.OnPlay(OnPlay);
+				m_spriteAnimation.PlayCallback = new SpriteAnimation.OnPlay(OnPlay);
 				m_spriteAnimation.Play(name);
 			}
 			else
@@ -47,7 +47,7 @@ namespace RiseAndSwine.Presentation
 			if (m_spriteAnimation)
 			{
 				SpriteAnimation spriteAnimation = m_spriteAnimation;
-				spriteAnimation.onPlay -= new SpriteAnimation.OnPlay(OnPlay);
+				spriteAnimation.PlayCallback -= new SpriteAnimation.OnPlay(OnPlay);
 			}
 			if (m_currentState != null)
 			{

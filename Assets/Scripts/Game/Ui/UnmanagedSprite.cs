@@ -194,35 +194,48 @@ namespace RiseAndSwine.Ui
 		private Renderer m_cachedRenderer;
 
 		[HideInInspector]
-		public int m_textureWidth;
+		[SerializeField]
+		private int m_textureWidth;
 
 		[HideInInspector]
-		public int m_textureHeight;
+		[SerializeField]
+		private int m_textureHeight;
 
-		public float m_scale = 1f;
+		[SerializeField]
+		private float m_scale = 1f;
 
-		public int m_spriteWidth;
+		[SerializeField]
+		private int m_spriteWidth;
 
-		public int m_spriteHeight;
+		[SerializeField]
+		private int m_spriteHeight;
 
 		[FormerlySerializedAs("m_UVx")]
-		public int m_uvX;
+		[SerializeField]
+		private int m_uvX;
 
 		[FormerlySerializedAs("m_UVy")]
-		public int m_uvY;
+		[SerializeField]
+		private int m_uvY;
 
-		public int m_width = 16;
+		[SerializeField]
+		private int m_width = 16;
 
-		public int m_height = 16;
+		[SerializeField]
+		private int m_height = 16;
 
-		public int m_atlasGridSubdivisions = 16;
+		[SerializeField]
+		private int m_atlasGridSubdivisions = 16;
 
-		public int m_border;
+		[SerializeField]
+		private int m_border;
 
-		public bool m_updateCollider;
+		[SerializeField]
+		private bool m_updateCollider;
 
 		[HideInInspector]
-		public Rect m_uvRect;
+		[SerializeField]
+		private Rect m_uvRect;
 
 		public const float DefaultCameraSize = 10f;
 

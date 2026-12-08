@@ -20,11 +20,16 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		// Setting it only names another sprite; RebuildMesh shows it.
 		public string Id
 		{
 			get
 			{
 				return m_id;
+			}
+			set
+			{
+				m_id = value;
 			}
 		}
 
@@ -254,17 +259,21 @@ namespace RiseAndSwine.Ui
 
 		private Renderer m_cachedRenderer;
 
-		public string m_id = string.Empty;
+		[SerializeField]
+		private string m_id = string.Empty;
 
 		public float m_scaleX = 1f;
 
 		public float m_scaleY = 1f;
 
-		public int m_pivotX;
+		[SerializeField]
+		private int m_pivotX;
 
-		public int m_pivotY;
+		[SerializeField]
+		private int m_pivotY;
 
-		public bool m_updateCollider = true;
+		[SerializeField]
+		private bool m_updateCollider = true;
 
 		public const float DefaultCameraSize = 10f;
 

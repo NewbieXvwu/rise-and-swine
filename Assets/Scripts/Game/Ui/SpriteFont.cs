@@ -42,9 +42,10 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public Dictionary<char, SpriteSymbol> m_charToSpriteSymbol = new Dictionary<char, SpriteSymbol>();
+		private Dictionary<char, SpriteSymbol> m_charToSpriteSymbol = new Dictionary<char, SpriteSymbol>();
 
-		public List<SpriteSymbol> m_symbols = new List<SpriteSymbol>();
+		[SerializeField]
+		private List<SpriteSymbol> m_symbols = new List<SpriteSymbol>();
 
 		[Serializable]
 		public class SpriteSymbol

@@ -137,23 +137,28 @@ namespace RiseAndSwine.Ui
 
 		private const float CameraScale = 0.026041666f;
 
-		public SpriteFont m_font;
+		[SerializeField]
+		private SpriteFont m_font;
 
 		[FormerlySerializedAs("text")]
 		[SerializeField]
 		private string m_text;
 
 		[FormerlySerializedAs("vAlign")]
-		public VerticalAlignment m_verticalAlignment;
+		[SerializeField]
+		private VerticalAlignment m_verticalAlignment;
 
 		[FormerlySerializedAs("hAlign")]
-		public HorizontalAlignment m_horizontalAlignment;
+		[SerializeField]
+		private HorizontalAlignment m_horizontalAlignment;
 
 		[FormerlySerializedAs("letterVAlign")]
-		public VerticalAlignment m_letterVerticalAlignment;
+		[SerializeField]
+		private VerticalAlignment m_letterVerticalAlignment;
 
 		[FormerlySerializedAs("letterInterval")]
-		public float m_letterInterval;
+		[SerializeField]
+		private float m_letterInterval;
 
 		private RuntimeSpriteDatabase m_spriteDatabase;
 

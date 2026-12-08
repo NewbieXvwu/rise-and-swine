@@ -93,20 +93,27 @@ namespace RiseAndSwine.Ui
 		}
 
 		[FormerlySerializedAs("m_UVx")]
-		public int m_uvX;
+		[SerializeField]
+		private int m_uvX;
 
 		[FormerlySerializedAs("m_UVy")]
-		public int m_uvY;
+		[SerializeField]
+		private int m_uvY;
 
-		public int m_width = 1;
+		[SerializeField]
+		private int m_width = 1;
 
-		public int m_height = 1;
+		[SerializeField]
+		private int m_height = 1;
 
-		public int m_atlasGridSubdivisions = 8;
+		[SerializeField]
+		private int m_atlasGridSubdivisions = 8;
 
-		public int m_zOrder;
+		[SerializeField]
+		private int m_zOrder;
 
-		public bool m_meshCreated;
+		[SerializeField]
+		private bool m_meshCreated;
 
 		protected Mesh m_spriteMesh;
 	}

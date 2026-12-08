@@ -229,7 +229,7 @@ namespace RiseAndSwine.Rewards
 			if (Singleton<RewardSystem>.Instance.IsRewardReady())
 			{
 				claimBtnTxt.text = string.Empty;
-				claimButtonSprite.m_id = claimButtonInactiveSprite;
+				claimButtonSprite.Id = claimButtonInactiveSprite;
 				claimButtonSprite.RebuildMesh();
 				claimButtonRenderer.gameObject.SetActive(false);
 				SetDayActive(RewardSystem.CurrentLevel, false);
@@ -502,7 +502,7 @@ namespace RiseAndSwine.Rewards
 				}
 				claimBtnTxt.transform.localScale = Vector3.one * 0.16f;
 				claimBtnTxt.text = sb.ToString();
-				claimButtonSprite.m_id = claimButtonInactiveSprite;
+				claimButtonSprite.Id = claimButtonInactiveSprite;
 				claimButtonSprite.RebuildMesh();
 			}
 			else
@@ -515,7 +515,7 @@ namespace RiseAndSwine.Rewards
 		{
 			waitingToClaimReward = true;
 			closeButton.gameObject.SetActive(false);
-			claimButtonSprite.m_id = claimButtonActiveSprite;
+			claimButtonSprite.Id = claimButtonActiveSprite;
 			claimButtonSprite.RebuildMesh();
 			claimBtnTxt.gameObject.SetActive(true);
 			UpdateTextMeshLocale(claimBtnTxt, "REWARD_CLAIM", -1, string.Empty);

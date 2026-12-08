@@ -81,9 +81,9 @@ namespace RiseAndSwine.Ui
 			{
 				m_childAnimations[index].PlayImmediately(animation.Name);
 			}
-			if (onPlay != null)
+			if (PlayCallback != null)
 			{
-				onPlay(animation.Name);
+				PlayCallback(animation.Name);
 			}
 		}
 
@@ -169,7 +169,7 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
-		public OnPlay onPlay;
+		public OnPlay PlayCallback { get; set; }
 
 		[SerializeField]
 		private List<Animation> m_animations = new List<Animation>();
