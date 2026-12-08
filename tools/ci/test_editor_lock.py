@@ -7,7 +7,9 @@ under the lock append "start <name> <time>" and "end <name> <time>" to a
 journal, so a test can check that no two of them held the lock at once.
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -17,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOCK = os.path.join(HERE, "editor_lock.py")
@@ -40,10 +43,23 @@ class EditorLockTests(unittest.TestCase):
         self.processes = []
 
     def tearDown(self):
+        # A test that failed early leaves holders behind: their commands run
+        # in process groups of their own (editor_lock.py starts them so) and
+        # would go on polling for the release file after the folder is gone.
+        if os.path.isdir(self.root):
+            with open(self.release, "w", encoding="utf-8"):
+                pass
         for process in self.processes:
             if process.poll() is None:
+                children = subprocess.run(["pgrep", "-P", str(process.pid)], capture_output=True,
+                                          text=True).stdout.split()
                 process.kill()
                 process.wait()
+                for child in children:
+                    try:
+                        os.killpg(int(child), signal.SIGKILL)
+                    except (ProcessLookupError, PermissionError):
+                        pass
             for stream in (process.stdout, process.stderr):
                 if stream:
                     stream.close()
@@ -325,7 +341,7 @@ class EditorLockTests(unittest.TestCase):
     def fake_ticket(self, pid, start, rank=0):
         """A ticket as a waiter with this PID and start time would write it."""
         os.makedirs(self.queue, exist_ok=True)
-        name = f"{rank}-{time.time_ns()}-{pid}"
+        name = f"{rank}-{time.monotonic_ns()}-{pid}"
         with open(os.path.join(self.queue, name), "w", encoding="utf-8") as f:
             json.dump({"pid": pid, "start": start, "priority": "high", "arrived": time.time(), "cwd": "/",
                        "command": ["fake"]}, f)
@@ -487,6 +503,97 @@ class EditorLockTests(unittest.TestCase):
         idle = subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
                               timeout=30)
         self.assertEqual(idle.stdout.splitlines(), ["holder: none", "waiting: nobody"])
+    def in_process(self):
+        """Points this process's editor_lock module at the test's paths."""
+        stack = contextlib.ExitStack()
+        stack.enter_context(mock.patch.dict(os.environ, {"RS_EDITOR_LOCK_FILE": self.env["RS_EDITOR_LOCK_FILE"],
+                                                         "RS_EDITOR_LEGACY_LOCK": self.legacy}))
+        stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+        return stack
+
+    def test_a_waiter_whose_turn_passed_while_it_took_the_flock_lets_it_go(self):
+        # GPT's review: a normal waiter that saw nobody ahead, then a
+        # high-priority ticket arrives and the holder lets go before the
+        # normal one calls flock: it must not keep the lock. The first look
+        # at the queue is made stale here (the high ticket is left out of it).
+        ahead = subprocess.Popen(["sleep", "30"])
+        self.processes.append(ahead)
+        self.fake_ticket(ahead.pid, editor_lock.start_time(ahead.pid), rank=0)
+        real = editor_lock.read_queue
+        looks = []
+
+        def stale_first_look(directory):
+            looks.append(directory)
+            tickets = real(directory)
+            return [t for t in tickets if t[0][2] == os.getpid()] if len(looks) == 1 else tickets
+
+        with self.in_process(), mock.patch.object(editor_lock, "read_queue", stale_first_look):
+            fd = editor_lock.take_flock(editor_lock.lock_path(), time.monotonic() + 1.5, "normal", ["true"])
+            self.assertIsNone(fd, "the normal waiter kept the lock ahead of a high-priority one")
+            self.assertGreaterEqual(len(looks), 2)
+            self.assertFalse(editor_lock.lock_is_held(editor_lock.lock_path()))
+        os.kill(ahead.pid, signal.SIGKILL)
+        ahead.wait()
+        with self.in_process():
+            fd = editor_lock.take_flock(editor_lock.lock_path(), time.monotonic() + 5, "normal", ["true"])
+            self.assertIsNotNone(fd, "the dead waiter's ticket still held up the queue")
+            os.close(fd)
+        self.assertEqual(self.tickets(), [])
+
+    def test_waiters_with_other_time_zones_and_locales_do_not_judge_each_other_dead(self):
+        # GPT's review: ps prints start times in the caller's zone, so a
+        # --status run with another TZ removed a live high-priority ticket.
+        holder = self.hold()
+        waiter = self.start(*self.work("tokyo", 0), options=("--priority", "high"),
+                            env={"TZ": "Asia/Tokyo", "LC_ALL": "de_DE.UTF-8"})
+        self.wait_for_tickets(1)
+        later = self.start(*self.work("la", 0), env={"TZ": "America/Los_Angeles", "LC_ALL": "C"})
+        self.wait_for_tickets(2)
+        result = subprocess.run([sys.executable, "-I", LOCK, "--status"], capture_output=True, text=True, timeout=30,
+                                env=dict(self.env, TZ="America/New_York", LC_ALL="fr_FR.UTF-8"))
+        self.assertNotIn("removed the ticket", result.stderr)
+        self.assertEqual(len(self.tickets()), 2, result.stdout)
+        self.let_go()
+        for process in (holder, waiter, later):
+            self.assertEqual(process.wait(timeout=30), 0)
+        _, err = later.communicate()
+        self.assertNotIn("removed the ticket", err)
+        self.assertEqual(self.order(), ["tokyo", "la"])
+
+    def test_arrival_is_on_the_system_wide_monotonic_clock(self):
+        # Not the wall clock, which can step back between two arrivals.
+        holder = self.hold()
+        before = time.monotonic_ns()
+        waiter = self.start(*self.work("waiter", 0))
+        self.wait_for_tickets(1)
+        after = time.monotonic_ns()
+        _, arrived, pid = editor_lock.ticket_key(self.tickets()[0])
+        self.assertEqual(pid, waiter.pid)
+        self.assertTrue(before <= arrived <= after, (before, arrived, after))
+        self.let_go()
+        self.assertEqual(holder.wait(timeout=30), 0)
+        self.assertEqual(waiter.wait(timeout=30), 0)
+
+    def test_a_signal_while_writing_a_ticket_leaves_no_hidden_file(self):
+        with self.in_process(), mock.patch.object(editor_lock.os, "replace",
+                                                  side_effect=editor_lock.Interrupted(signal.SIGTERM)):
+            with self.assertRaises(editor_lock.Interrupted):
+                editor_lock.write_ticket(self.queue, f"1-1-{os.getpid()}", {"pid": os.getpid()})
+        self.assertEqual(os.listdir(self.queue), [])
+
+    def test_hidden_tickets_left_by_killed_writers_are_removed(self):
+        os.makedirs(self.queue)
+        old = os.path.join(self.queue, ".1-5-99999")
+        fresh = os.path.join(self.queue, f".1-6-{os.getpid()}")
+        other = os.path.join(self.queue, ".DS_Store")
+        for path in (old, fresh, other):
+            with open(path, "w", encoding="utf-8"):
+                pass
+        hour_ago = time.time() - 3600
+        os.utime(old, (hour_ago, hour_ago))
+        os.utime(other, (hour_ago, hour_ago))
+        subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, timeout=30)
+        self.assertEqual(sorted(os.listdir(self.queue)), sorted([".DS_Store", os.path.basename(fresh)]))
 
 
 if __name__ == "__main__":

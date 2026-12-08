@@ -15,18 +15,23 @@ read, no stale lock to take over and no reused PID to wait on.
 
 Waiters take turns. On arrival a waiter writes a ticket into the directory
 /tmp/rs-local-check.flock.queue (written to a hidden file first and renamed,
-so nobody reads half a ticket), named by its priority, its arrival time and
-its PID, and holding its PID and its process start time. Only the waiter
-whose ticket comes first may try the flock: high-priority tickets come before
-normal ones, and arrival order decides within a priority. A waiter gives its
+so nobody reads half a ticket), named by its priority, its arrival time on
+the system-wide monotonic clock and its PID, and holding its PID and its
+process start time (from ps, in UTC and the C locale whatever the caller's
+TZ). Only the waiter whose ticket comes first may try the flock: high-
+priority tickets come before normal ones, and arrival order decides within a
+priority. Having taken the flock, a waiter reads the queue again and lets the
+flock go if a ticket that comes first has appeared meanwhile; a ticket
+written after that look comes after the new holder. A waiter gives its
 ticket back once it has the flock, when --wait runs out, and when SIGTERM,
 SIGINT, SIGHUP or SIGALRM ends its wait (it then exits 128 + the signal, as
 for SIGTERM after SIGALRM, without running COMMAND). A ticket whose process
 is gone, is a zombie, or started at another time than the ticket says (its
 PID was reused) is removed by whoever sees it; a waiter that finds its own
-ticket gone writes it again. A stopped waiter (kill -STOP) keeps its ticket
-but is passed over until it continues. The queue only orders waiters: a high-
-priority one never takes the lock from its holder. An editor_lock.py older
+ticket gone writes it again. A hidden ticket left by a waiter killed while
+writing it is removed after a minute. A stopped waiter (kill -STOP) keeps
+its ticket but is passed over until it continues. The queue only orders
+waiters: a high-priority one never takes the lock from its holder. An editor_lock.py older
 than the queue (another checkout) takes no ticket and tries the flock
 directly, racing only the first ticket.
 
@@ -96,9 +101,13 @@ WAIT_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGALRM)
 # A legacy lock directory whose owner has not written its PID yet is being
 # taken; it is stale only when it has had no PID for this long.
 LEGACY_NO_PID_SECONDS = 10
-# ps prints start times in the C locale for every caller, so the time a
-# waiter records and the one another waiter reads compare equal.
-PS_ENV = dict(os.environ, LC_ALL="C")
+# A hidden ticket (one being written) is left over after this long.
+HIDDEN_TICKET_SECONDS = 60
+# ps prints start times in local time and the caller's locale. Every caller
+# runs it with the same zone and locale, whatever it inherited, so the time a
+# waiter records and the one another waiter reads compare equal (a waiter
+# with another TZ once took a live ticket for a reused PID and removed it).
+PS_ENV = {"PATH": os.environ.get("PATH", os.defpath), "TZ": "UTC0", "LC_ALL": "C"}
 
 
 def lock_path():
@@ -235,9 +244,37 @@ def ticket_key(name):
 def write_ticket(directory, name, record):
     os.makedirs(directory, exist_ok=True)
     hidden = os.path.join(directory, f".{name}")
-    with open(hidden, "w", encoding="utf-8") as f:
-        json.dump(record, f)
-    os.replace(hidden, os.path.join(directory, name))
+    try:
+        with open(hidden, "w", encoding="utf-8") as f:
+            json.dump(record, f)
+        os.replace(hidden, os.path.join(directory, name))
+    except BaseException:
+        # A signal between the two leaves no half-made ticket behind.
+        try:
+            os.remove(hidden)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def remove_stale_hidden(directory):
+    """Removes hidden tickets nobody finished writing: a waiter renames its
+    own within milliseconds, so one this old belongs to a waiter that died
+    (SIGKILL) while writing it."""
+    try:
+        names = os.listdir(directory)
+    except FileNotFoundError:
+        return
+    now = time.time()
+    for name in names:
+        if not name.startswith(".") or ticket_key(name[1:]) is None:
+            continue
+        path = os.path.join(directory, name)
+        try:
+            if now - os.stat(path).st_mtime > HIDDEN_TICKET_SECONDS:
+                os.remove(path)
+        except FileNotFoundError:
+            continue
 
 
 def read_queue(directory):
@@ -280,6 +317,7 @@ def remove_dead(directory, tickets, own=None):
     """Removes the tickets of dead waiters and returns the rest, each with its
     state. The tickets were read before the processes are listed: a waiter
     writes its ticket while it runs, so one that is still running shows up."""
+    remove_stale_hidden(directory)
     table = processes()
     if table is None:
         return [(ticket, "live") for ticket in tickets]
@@ -298,33 +336,51 @@ def remove_dead(directory, tickets, own=None):
     return kept
 
 
+def live_ahead(directory, tickets, key):
+    """The live tickets that come before key, after removing dead ones."""
+    ahead = [ticket for ticket in tickets if ticket[0] < key]
+    if not ahead:
+        return []
+    return [ticket for ticket, state in remove_dead(directory, ahead) if state == "live"]
+
+
 def take_flock(path, deadline, priority, command):
     """Waits for this ticket's turn and takes the flock; None on timeout. The
     ticket is gone again when this returns or raises."""
     directory = queue_path()
     pid = os.getpid()
-    key = (RANKS[priority], time.time_ns(), pid)
+    # The system-wide monotonic clock (mach_absolute_time on macOS,
+    # CLOCK_MONOTONIC on Linux) orders arrivals across processes, and does
+    # not step back with the wall clock.
+    key = (RANKS[priority], time.monotonic_ns(), pid)
     name = "-".join(str(part) for part in key)
     record = {"pid": pid, "start": start_time(pid), "priority": priority, "arrived": time.time(),
               "cwd": os.getcwd(), "command": command}
     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o666)
     told = None
     try:
+        remove_stale_hidden(directory)
         write_ticket(directory, name, record)
         while True:
             tickets = read_queue(directory)
             if name not in (ticket[1] for ticket in tickets):
                 write_ticket(directory, name, record)
                 continue
-            ahead = [ticket for ticket in tickets if ticket[0] < key]
-            if ahead:
-                ahead = [ticket for ticket, state in remove_dead(directory, ahead) if state == "live"]
+            ahead = live_ahead(directory, tickets, key)
             if not ahead:
                 try:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
                 except BlockingIOError:
                     pass
+                else:
+                    # The queue was read before the flock: a waiter that came
+                    # first since then (a high-priority one) goes first. With
+                    # the flock held, whoever writes a ticket after this look
+                    # comes after this holder.
+                    ahead = live_ahead(directory, read_queue(directory), key)
+                    if not ahead:
+                        break
+                    fcntl.flock(fd, fcntl.LOCK_UN)
             if told != len(ahead):
                 where = "next in line" if not ahead else f"{len(ahead)} waiting ahead"
                 print(f"editor_lock: waiting for {path} ({priority} priority, {where})", file=sys.stderr, flush=True)
