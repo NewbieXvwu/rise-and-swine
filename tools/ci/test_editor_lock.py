@@ -1,11 +1,14 @@
 """Tests of tools/ci/editor_lock.py with real processes.
 
-Each test moves the flock file and the legacy lock directory into its own
-temporary folder (RS_EDITOR_LOCK_FILE, RS_EDITOR_LEGACY_LOCK). The commands
+Each test moves the flock file, its ticket directory and the legacy lock
+directory into its own temporary folder (RS_EDITOR_LOCK_FILE,
+RS_EDITOR_LEGACY_LOCK). The commands
 under the lock append "start <name> <time>" and "end <name> <time>" to a
 journal, so a test can check that no two of them held the lock at once.
 """
 
+import importlib.util
+import json
 import os
 import shutil
 import signal
@@ -17,6 +20,9 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOCK = os.path.join(HERE, "editor_lock.py")
+_spec = importlib.util.spec_from_file_location("editor_lock", LOCK)
+editor_lock = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(editor_lock)
 
 
 class EditorLockTests(unittest.TestCase):
@@ -28,6 +34,9 @@ class EditorLockTests(unittest.TestCase):
         self.env = dict(os.environ, RS_EDITOR_LOCK_FILE=os.path.join(self.root, "rs-local-check.flock"),
                         RS_EDITOR_LEGACY_LOCK=self.legacy, JOURNAL=self.journal)
         self.env.pop("RS_EDITOR_LOCK_HELD", None)
+        self.env.pop("RS_EDITOR_LOCK_PRIORITY", None)
+        self.queue = os.path.realpath(self.env["RS_EDITOR_LOCK_FILE"]) + ".queue"
+        self.release = os.path.join(self.root, "release")
         self.processes = []
 
     def tearDown(self):
@@ -39,10 +48,10 @@ class EditorLockTests(unittest.TestCase):
                 if stream:
                     stream.close()
 
-    def start(self, *command, wait=None):
-        args = [sys.executable, "-I", LOCK] + (["--wait", str(wait)] if wait is not None else []) + ["--", *command]
-        process = subprocess.Popen(args, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                   start_new_session=True)
+    def start(self, *command, wait=None, options=(), env=None):
+        args = [sys.executable, "-I", LOCK] + (["--wait", str(wait)] if wait is not None else []) + [*options, "--", *command]
+        process = subprocess.Popen(args, env=dict(self.env, **(env or {})), stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, text=True, start_new_session=True)
         self.processes.append(process)
         return process
 
@@ -162,6 +171,7 @@ class EditorLockTests(unittest.TestCase):
         waiter = self.start(*self.work("late", 0), wait=0.5)
         self.assertEqual(waiter.wait(timeout=30), 75)
         self.assertFalse(os.path.exists(self.journal))
+        self.assertEqual(self.tickets(), [], "a waiter that gives up gives its ticket back")
         holder.kill()
 
     def test_two_waiters_on_a_holder_killed_outright(self):
@@ -272,6 +282,211 @@ class EditorLockTests(unittest.TestCase):
                 self.assertEqual(next_one.wait(timeout=30), 0)
                 spans = self.spans()
                 self.assertLessEqual(spans["cleanup"]["end"], spans["next"]["start"])
+
+    # The queue: waiters take turns, the merge queue first.
+
+    def hold(self):
+        """A holder that keeps the lock until the test lets it go (release())."""
+        holder = self.start("bash", "-c", f'while [ ! -e "{self.release}" ]; do sleep 0.05; done')
+        self.wait_for_lock_file()
+        return holder
+
+    def let_go(self):
+        with open(self.release, "w", encoding="utf-8"):
+            pass
+
+    def tickets(self):
+        try:
+            return sorted((name for name in os.listdir(self.queue) if not name.startswith(".")),
+                          key=editor_lock.ticket_key)
+        except FileNotFoundError:
+            return []
+
+    def wait_for_tickets(self, count, timeout=10):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if len(self.tickets()) == count:
+                return
+            time.sleep(0.05)
+        self.fail(f"expected {count} tickets, found {self.tickets()}")
+
+    def queue_in_turn(self, *waiters):
+        """Starts (name, options, env) waiters one after the other, each once
+        the one before has its ticket, behind a holder."""
+        started = []
+        for name, options, env in waiters:
+            started.append(self.start(*self.work(name, 0.1), options=options, env=env))
+            self.wait_for_tickets(len(started))
+        return started
+
+    def order(self):
+        return [name for name, _ in sorted(self.spans().items(), key=lambda item: item[1]["start"])]
+
+    def fake_ticket(self, pid, start, rank=0):
+        """A ticket as a waiter with this PID and start time would write it."""
+        os.makedirs(self.queue, exist_ok=True)
+        name = f"{rank}-{time.time_ns()}-{pid}"
+        with open(os.path.join(self.queue, name), "w", encoding="utf-8") as f:
+            json.dump({"pid": pid, "start": start, "priority": "high", "arrived": time.time(), "cwd": "/",
+                       "command": ["fake"]}, f)
+        return name
+
+    def test_waiters_get_the_lock_in_the_order_they_came(self):
+        holder = self.hold()
+        waiters = self.queue_in_turn(*((name, (), None) for name in ("a", "b", "c", "d")))
+        self.let_go()
+        self.assertEqual(holder.wait(timeout=30), 0)
+        for waiter in waiters:
+            self.assertEqual(waiter.wait(timeout=30), 0)
+        self.assertEqual(self.order(), ["a", "b", "c", "d"])
+        self.assert_one_at_a_time(["a", "b", "c", "d"])
+        self.assertEqual(self.tickets(), [])
+
+    def test_high_priority_waiters_go_first_in_the_order_they_came(self):
+        holder = self.hold()
+        waiters = self.queue_in_turn(("a", (), None), ("b", (), None),
+                                     ("h1", ("--priority", "high"), None),
+                                     ("c", (), None),
+                                     ("h2", (), {"RS_EDITOR_LOCK_PRIORITY": "high"}))
+        self.let_go()
+        self.assertEqual(holder.wait(timeout=30), 0)
+        for waiter in waiters:
+            self.assertEqual(waiter.wait(timeout=30), 0)
+        self.assertEqual(self.order(), ["h1", "h2", "a", "b", "c"])
+
+    def test_a_high_priority_waiter_does_not_take_the_lock_from_its_holder(self):
+        holder = self.start(*self.work("holder", 1.0))
+        self.wait_for_journal("start holder")
+        high = self.start(*self.work("high", 0), options=("--priority", "high"))
+        self.assertEqual(high.wait(timeout=30), 0)
+        self.assertEqual(holder.wait(timeout=30), 0)
+        self.assert_one_at_a_time(["holder", "high"])
+
+    def test_the_priority_is_checked_and_not_passed_on(self):
+        bad = self.start(*self.work("bad", 0), env={"RS_EDITOR_LOCK_PRIORITY": "queue"})
+        _, err = bad.communicate(timeout=30)
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("unknown priority 'queue'", err)
+        self.assertFalse(os.path.exists(self.journal))
+        seen = self.start("bash", "-c", 'echo "${RS_EDITOR_LOCK_PRIORITY-unset}"', env={"RS_EDITOR_LOCK_PRIORITY": "high"})
+        out, _ = seen.communicate(timeout=30)
+        self.assertEqual(out.strip(), "unset")
+
+    def test_tickets_of_dead_waiters_are_removed(self):
+        # One whose process has exited, one left by a zombie, and one whose
+        # PID now belongs to another process (a start time that is not the
+        # process's): all three come first, none of them holds up a waiter.
+        dead = subprocess.Popen(["true"])
+        dead.wait()
+        zombie = subprocess.Popen(["true"])
+        self.addCleanup(zombie.wait)
+        reused = subprocess.Popen(["sleep", "30"])
+        self.processes.append(reused)
+        deadline = time.monotonic() + 10
+        while editor_lock.alive(zombie.pid) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        stale = [self.fake_ticket(dead.pid, editor_lock.start_time(os.getpid())),
+                 self.fake_ticket(zombie.pid, None),
+                 self.fake_ticket(reused.pid, "Thu Jan  1 00:00:00 1970")]
+        started = time.monotonic()
+        waiter = self.start(*self.work("after", 0), wait=10)
+        self.assertEqual(waiter.wait(timeout=30), 0)
+        self.assertLess(time.monotonic() - started, 8)
+        self.assertEqual(self.tickets(), [])
+        _, err = waiter.communicate()
+        for name in stale:
+            self.assertIn(f"removed the ticket {name}", err)
+        self.assertIsNone(reused.poll(), "the process that reused the PID is left alone")
+
+    def test_a_live_waiter_ahead_is_waited_for_and_a_stopped_one_passed_over(self):
+        # A ticket of a live process with its real start time is a waiter
+        # ahead: it keeps its place until it goes. Stopped, it is passed over.
+        ahead = subprocess.Popen(["sleep", "30"])
+        self.processes.append(ahead)
+        name = self.fake_ticket(ahead.pid, editor_lock.start_time(ahead.pid))
+        waiter = self.start(*self.work("behind", 0), wait=1.5)
+        self.assertEqual(waiter.wait(timeout=30), 75)
+        self.assertFalse(os.path.exists(self.journal))
+        self.assertEqual(self.tickets(), [name])
+        os.kill(ahead.pid, signal.SIGSTOP)
+        waiter = self.start(*self.work("behind", 0), wait=5)
+        self.assertEqual(waiter.wait(timeout=30), 0)
+        self.assertEqual(self.tickets(), [name], "a stopped waiter keeps its ticket")
+        os.kill(ahead.pid, signal.SIGKILL)
+        ahead.wait()
+
+    def test_a_waiter_signalled_while_waiting_gives_its_ticket_back_and_runs_nothing(self):
+        holder = self.hold()
+        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGALRM):
+            with self.subTest(signal=signum):
+                waiter = self.start(*self.work("never", 0))
+                self.wait_for_tickets(1)
+                waiter.send_signal(signum)
+                expected = 128 + (signal.SIGTERM if signum == signal.SIGALRM else signum)
+                self.assertEqual(waiter.wait(timeout=10), expected)
+                self.assertEqual(self.tickets(), [])
+        self.let_go()
+        self.assertEqual(holder.wait(timeout=30), 0)
+        self.assertFalse(os.path.exists(self.journal))
+
+    def test_a_waiter_killed_outright_does_not_hold_up_those_behind_it(self):
+        holder = self.hold()
+        first, second = self.queue_in_turn(("first", (), None), ("second", (), None))
+        os.kill(first.pid, signal.SIGKILL)
+        first.wait()
+        self.let_go()
+        self.assertEqual(holder.wait(timeout=30), 0)
+        self.assertEqual(second.wait(timeout=30), 0)
+        self.assertEqual(self.order(), ["second"])
+        self.assertEqual(self.tickets(), [])
+
+    def test_a_lost_ticket_is_written_again(self):
+        holder = self.hold()
+        waiter = self.start(*self.work("waiter", 0))
+        self.wait_for_tickets(1)
+        shutil.rmtree(self.queue)
+        self.wait_for_tickets(1)
+        self.let_go()
+        self.assertEqual(holder.wait(timeout=30), 0)
+        self.assertEqual(waiter.wait(timeout=30), 0)
+
+    def test_a_nested_call_does_not_queue_behind_waiters(self):
+        # The holder's own nested call runs at once even with a waiter in
+        # line, and takes no ticket.
+        script = (f'while [ -z "$(ls "{self.queue}" 2>/dev/null)" ]; do sleep 0.05; done; '
+                  f'ls "{self.queue}" | wc -l | tr -d " "; '
+                  f'"{sys.executable}" -I "{LOCK}" --wait 1 --priority high -- bash -c "ls \\"{self.queue}\\" | wc -l | tr -d \\" \\"; exit 3"; '
+                  'echo "nested exit $?"')
+        holder = self.start("bash", "-c", script)
+        self.wait_for_lock_file()
+        waiter = self.start(*self.work("waiter", 0))
+        out, _ = holder.communicate(timeout=30)
+        self.assertEqual(out.split(), ["1", "1", "nested", "exit", "3"])
+        self.assertEqual(waiter.wait(timeout=30), 0)
+
+    def test_status_lists_the_holder_and_the_waiters_in_order(self):
+        holder = self.hold()
+        waiters = self.queue_in_turn(("a", (), None), ("h", ("--priority", "high"), None))
+        dead = subprocess.Popen(["true"])
+        dead.wait()
+        self.fake_ticket(dead.pid, None, rank=1)
+        result = subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
+                                timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertTrue(lines[0].startswith(f"holder: pid {holder.pid}, running"), lines)
+        self.assertEqual(lines[1], "waiting, in the order they get the lock:")
+        self.assertTrue(lines[2].startswith(f"1. high pid {waiters[1].pid}, waiting"), lines)
+        self.assertTrue(lines[3].startswith(f"2. normal pid {waiters[0].pid}, waiting"), lines)
+        self.assertIn("start a", lines[3], "the waiter's command")
+        self.assertEqual(len(lines), 4, lines)
+        self.assertEqual(len(self.tickets()), 2, "status removed the dead waiter's ticket")
+        self.let_go()
+        for process in (holder, *waiters):
+            self.assertEqual(process.wait(timeout=30), 0)
+        idle = subprocess.run([sys.executable, "-I", LOCK, "--status"], env=self.env, capture_output=True, text=True,
+                              timeout=30)
+        self.assertEqual(idle.stdout.splitlines(), ["holder: none", "waiting: nobody"])
 
 
 if __name__ == "__main__":

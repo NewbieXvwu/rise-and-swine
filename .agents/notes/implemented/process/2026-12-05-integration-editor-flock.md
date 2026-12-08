@@ -19,6 +19,18 @@ Status: implemented
 - 命令跑在自己的进程组里。SIGTERM、SIGINT、SIGHUP 和 SIGALRM（`perl alarm` 的超时）转给整个进程组（SIGALRM 转成 SIGTERM），所以收到信号就立刻死掉的外层脚本（`run-check.sh`）和它启动的检查都收到。锁一直持有到命令退出；收到过信号时，还等进程组里其余进程退出，最多 `RS_EDITOR_LOCK_DRAIN` 秒（默认 120），让检查的退出处理（把工作区放回去）独自跑完。持锁进程自己被 SIGKILL 时锁会在命令还在跑时释放：要停就停命令，不停持锁进程。
 - 过渡：`run-check.sh` 在本 PR 合并时改用这个锁（PR 描述里写了它怎么调用）。在那之前，持锁进程还按旧规矩建 `/tmp/rs-local-check.lock/pid`（写自己的 PID，命令结束时删掉）：活着的旧式主人（不是自己的祖先）就等它，死掉的（包括没人收尸的僵尸进程）只由持 `flock` 的那一个进程删掉；旧式主人是自己的祖先（还没改的 `run-check.sh`）就不碰它。`run-check.sh` 改完后这段可以删掉。
 
+### 排队与合并队列优先（2026-12-08）
+
+事故：12-08 晚上同时有 8 个进程等这把锁（合并队列 `~/rs-logs/queue.sh` → `snapshot-main.sh`、几个 agent 的 `local-unity-check.sh`、重烘焙、迁移会话）。原来的等待是每 `POLL_SECONDS` 试一次非阻塞 `flock`，锁一放谁先试到就是谁，合并队列等了 3 个多小时，一个 PR 都没合进去。
+
+- **排号**：等待者一来就在锁文件旁的目录（`/tmp/rs-local-check.flock.queue`，即锁文件路径加 `.queue`）里写一张票，文件名是"优先级-到达时间（纳秒）-PID"，内容是 JSON：PID、进程启动时间（`LC_ALL=C ps -o lstart=`）、优先级、到达时间、工作目录和命令。先写隐藏文件再 `os.replace` 改名，读的一方看不到写了一半的票。只有排在最前面的活票可以去试 `flock`；拿到锁就把票删掉，下一张票成为队首、在 `flock` 上等。`--wait` 到时、或者等待中收到 SIGTERM/SIGINT/SIGHUP/SIGALRM 时也删票，以 75 或 128+信号退出（SIGALRM 按 SIGTERM 算），命令不运行。从拿到锁到命令启动之间收到信号同样不运行命令、放锁退出。
+- **死票谁都能清**：排在后面的等待者每次轮询先列目录、读票，再用一次 `ps -A -o pid=,stat=,lstart=` 列所有进程；PID 不在、是僵尸、或启动时间与票上记的不同（PID 被复用）的票就删掉，并在 stderr 记一行。先读票再列进程，所以一张被列出的票，其主人只要还活着就一定在进程表里，不会被误删。`ps` 失败（或输出里没有自己）时谁的票都不算死。自己的票不见了（有人手工删了目录）就按原名重写，不丢位置。被 `kill -STOP` 冻住的等待者（离电时会这样冻进程）保留票，但不挡后面的人，继续之后如果还排在最前就照常拿锁。SIGKILL 掉的等待者留下的票由后面的人清。
+- **优先级**：`--priority high` 或 `RS_EDITOR_LOCK_PRIORITY=high` 的票排在所有普通票前面，同为高优先级的按到达顺序。只给合并队列用（`queue.sh` 经 `run-check.sh` 和 `snapshot-main.sh`）：它合并的东西正是其他检查在等的，它排在后面时整个流水线都停。高优先级只插队，不抢锁：持锁者照常跑完。脚本里用环境变量而不是参数，是因为队列的 `"<pr> own"` 会用 PR 检出里的 `editor_lock.py` 运行，旧版本不认识 `--priority` 会以 2 退出，而多一个它不读的变量无害。未知的值以 2 退出、什么都不运行。这个变量不传给命令：嵌套调用本来就不排队，变量也不该漏到命令起的 Editor 等进程里。
+- **`--status`**：打印持锁者（锁文件里记的 PID，加 `ps` 的运行时长和命令行）、持有旧式目录的另一个主人（与持锁者相同时不打印），以及按拿锁顺序排列的等待者，顺手清掉死票。不取锁。
+- **嵌套和 `--check` 不变**：已在锁下的嵌套调用直接运行命令，不写票；锁文件里仍然只有持锁者的 PID，旧版本的 `--check` 照样认得新版本的持锁者。
+- **过渡**：其他检出里还没有排队的旧 `editor_lock.py` 不写票，直接试 `flock`，只与队首竞争，不会被饿死，也挡不住队首太久；等各检出都更新到 main 后就没有了。
+- 轮询：队首每 `POLL_SECONDS`（0.5 秒）试一次 `flock`，后面的人每 `QUEUE_POLL_SECONDS`（1 秒）读一次目录、列一次进程（几十毫秒），8 个等待者每秒约 8 次 `ps`，可以接受。
+
 ### 谁在锁下
 
 - `local-unity-check.sh` 和 `capture.py --editor` 不在锁下时就在锁下重新运行自己（`exec`，PID 不变），于是它们是持锁进程的子进程，"命令退出前不放锁"对它们成立。按 PR 描述改过的 `run-check.sh` 持锁并把检查作为子进程启动，检查用 `--check` 认出祖先的锁，不再取一次。
@@ -63,10 +75,18 @@ Status: implemented
 - **拿锁时只取消、不换 Editor。** 不必重启 Editor；但挂住或不回答的 Editor 取消不了，只能换。
 - **截图的锁由 `capture.py` 自己用 `fcntl` 取。** 少一个进程；但锁和信号处理就有了两份，超时和信号走的放锁路径与检查不同。改为截图在 `editor_lock.py` 下重新运行自己，共用一条路径。
 
+- **用阻塞的 `flock(LOCK_EX)` 代替轮询。** 不用自己写队列；但内核不保证 `flock` 的唤醒顺序（macOS 上被唤醒的等待者照样抢），也没有优先级。
+- **票号用一个共享计数器文件（取票时加锁自增）。** 号码紧凑；但多一把锁、多一个要恢复的文件，计数器坏了所有人都停。到达时间加 PID 已经唯一且有序，改名写入就是原子的。
+- **只按 PID 判断死票。** 简单；但 PID 被复用后，一个无关的进程会让整个队列永远等下去。票上记启动时间，与进程表对照。
+- **冻住（`T` 状态）的等待者也当死票删掉。** 队列里不留它；但离电时冻住的进程继续后会发现自己被删、重写到队尾，失去原来的位置。改为保留但跳过。
+- **高优先级抢占持锁者（发信号让它退出）。** 合并队列等得最短；但会让正在跑的检查中途失败、白跑一次，而一次检查最多不过几十分钟到两小时。只插队、不抢锁。
+- **高优先级用参数写在脚本里。** 更显式；但队列的 `"<pr> own"` 运行 PR 检出里的旧 `editor_lock.py` 时，未知参数会让它以 2 退出。改用环境变量。
+
 ## Consequences
 
 - **收益**：两个检查不会再同时驱动集成 Editor，测试结果不会贴错提交；锁不需要任何"过期判断"；不管上一个持锁者怎么结束，下一个开始干活时 Editor 都是空闲的。
 - **代价**：每次轮询多起一次 `python3 -I editor_reset.py --alive`（列一次进程，几十毫秒）；每次要输出的 CLI 调用多写读一个临时文件。Editor 一直活着却不回答时，测试请求要等满 `UNITY_TEST_TIMEOUT` 或 `UNITY_NAMED_TEST_TIMEOUT` 才失败，并按 PR 失败处理，和以前一样。Editor 退出后单个 PR 上的 `pending` 留到重跑为止。上一个持锁者留下停不掉的活时，下一个检查要多等一次 Editor 启动。放锁时只是尽力：提前结束的检查在极端情况下可能在测试还没完全停下时就把工作区放回 `origin/main`，那次检查本身已经失败，下一个持锁者会先重置 Editor。持锁进程被 SIGKILL 仍会提前放锁（威胁模型之外，文档里写明）。`run-check.sh` 改用新锁之前，新旧两种锁并存，由持 `flock` 的进程维护旧目录。
+- **排队（12-08）的收益与代价**：等待者按到达顺序拿锁，合并队列排在所有普通等待者前面；`--status` 能看到谁在等、排第几。代价是 `/tmp` 下多一个票目录，后面的等待者每秒多一次 `ps`；SIGKILL 掉的等待者的票要等后面的人或 `--status` 来清；被冻住的等待者继续后仍排在原来的位置，被越过的轮次不补；旧版本的 `editor_lock.py` 仍可能抢在队首之前拿到锁。
 
 ## Verification
 
@@ -76,3 +96,4 @@ Status: implemented
 - `tools/ci/test_local_unity_check_editor_exit.py`（端到端：裸仓库当 origin、集成工作区是它的克隆，替身 `gh` 记录贴出的状态，替身 `unity` 在替身 Editor 进程死后以 12 拒绝）：重编译时 Editor 崩溃，检查以 4 退出、最后一行是 `Unity Editor exited during the recompile (see …)`、只贴过 `pending`、工作区回到 `origin/main`；`status --until-ready` 谎报就绪、下一条命令在 `fail` 之外失败时同样如此；Editor 活着时的编译错误仍贴 `failure`、以 1 退出。同一份测试对 origin/main 的脚本运行：两个崩溃场景都以 12 退出、没有消息，每个还在收尾里对死 Editor 轮询约一分钟。第二轮：替身 CLI 像真的一样，在 Editor 不在时把 `status --until-ready` 的 `--timeout` 等满，重编译时崩溃的检查仍在一分钟内以 4 结束（就绪等待按切片问）；测试列表请求以 102 失败、或者列表为空，检查贴 `failure`、以 1 退出，没有发出任何 `test run`；列表时 Editor 崩溃以 4 结束；重编译要一分钟时，只发给检查 PID 的 SIGTERM 在 15 秒内让检查以 143 退出，重编译进程不再运行，只贴过 `pending`，工作区回到 `origin/main`。第三轮：替身能走完一次通过的检查（一个 Edit Mode、一个 Play Mode 测试，冒烟测试到主菜单和 1-1），作为下面几条的对照；Play Mode 请求 `completed` 却没跑测试、或者跑的比列表少，检查贴 `failure`；替身 CLI 不守自己的 `--timeout` 时，就绪等待在 `EDITOR_READY_SECONDS` 到时结束、冒烟测试在 `SMOKE_WAIT_SECONDS` 之后不久结束；`git fetch` 卡住时只发给检查 PID 的 SIGTERM 在 10 秒内让检查以 143 退出、fetch 不再运行；重置正在等新 Editor 就绪时停下检查，新 Editor 活下来（`--alive` 为 0）。这些新测试对上一个提交的脚本全部失败。检查脚本的两处 5 秒停顿可以用 `SETTLE_SECONDS` 调短，测试里设为 0，这个文件从约 130 秒降到约 47 秒。第四轮：夹具级 `[Explicit]` 的测试在 Editor 报出夹具名时不算"planned but not run"、检查通过，Editor 没报时检查照旧失败；第一次就绪询问立刻失败、截止时间 1 秒时检查失败；冒烟测试 1 秒窗口内不发轮询、检查失败。`test_unity_test_run.py`：截止后不发轮询、过期的"通过"不收；`test_unity_test_plan.py`：`--resolve` 的匹配规则；`test_editor_reset.py`：可执行文件不存在时 5 秒内失败且不动项目，启动即退出的 Editor 结束等待。这些测试对 #352 的脚本全部失败。
 - `tools/ci/test_editor_reset.py`：`--alive` 对有进程打开（经符号链接也算）、没有进程、说不清三种情况分别退出 0、1、2，不发任何 CLI 请求。`tools/screenshots/test_capture_lock.py`：截图中 Editor 退出时 10 秒内以 `Unity Editor exited during the capture` 失败。只剩导入子进程（`-name AssetImportWorker0 … -parentPid`）时 `--alive` 退出 1，重置的 `editor_processes` 仍然算上它；`ps` 失败时退出 2。`capture.json` 写好之后 Editor 退出，截图同样 10 秒内失败。第三轮：`start` 启动的 Editor 的父进程是 1（launchd）；`PATH` 里没有 `ps` 时 `--alive` 退出 2。`test_unity_test_run.py`：轮询间隔 30 秒、上限 1 秒时 10 秒内结束。
 - `tools/screenshots/test_capture_lock.py`：对截图的持锁进程发 SIGTERM、或截图超时，Play 模式先停，等着的下一个用户才拿到锁；上一个持锁者留下的 Play 模式在截图开始前被停掉。
+- `tools/ci/test_editor_lock.py`（12-08，排队）：四个先后到达的等待者按到达顺序拿锁、互不重叠、最后票目录为空；普通、普通、高（参数）、普通、高（环境变量）的到达顺序拿锁顺序是两个高优先级在前（按到达）、普通的随后（按到达）；高优先级不抢持锁者；未知优先级以 2 退出、不运行命令，变量不传给命令；已退出的进程、僵尸、PID 被复用（启动时间不符）的三张排在最前的票被删掉、stderr 点名、等待者 8 秒内拿到锁，复用了 PID 的进程不受影响；活进程以真实启动时间写的票挡住后面的人（`--wait` 到时 75、票还在），这个进程被 `SIGSTOP` 后后面的人越过它、它的票保留；等待中收到 SIGTERM、SIGINT、SIGHUP、SIGALRM 分别以 143、130、129、143 退出、票被删、命令没运行；排在前面的等待者被 SIGKILL 后，后面的人在持锁者放锁后拿到锁并清掉死票；票目录被删掉后等待者重写自己的票；持锁者的嵌套调用在有人排队时直接运行、不写票；`--status` 按顺序列出持锁者、高优先级等待者、普通等待者，清掉死票，空闲时只打印两行；`--wait` 放弃后不留票。这些测试对 main 上的 `editor_lock.py` 有 14 个失败或出错。
