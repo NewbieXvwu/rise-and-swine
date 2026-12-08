@@ -306,12 +306,17 @@ internal static class IlNamespaces
 		{
 			var typeName = text[..comma];
 			var assembly = text[(comma + 2)..].Split(',')[0];
-			// The longest leading part that is a moved type: a top-level type
-			// ("Outer+Inner" of a moved Outer), or a nested one moved to the top
-			// level ("Ns.Outer+Kind", in the map as "Ns.Outer.Kind").
+			// The longest leading part that is a moved type as Type.GetType names
+			// it: a top-level type ("Outer+Inner" of a moved Outer), or a nested
+			// one moved to the top level ("Ns.Outer+Kind"). The dotted
+			// "Ns.Outer.Kind" names no type, so it is not the nested one's.
+			var names = s_reflectionNames.TryGetValue(map, out var cached) ? cached : s_reflectionNames[map] = map.Types
+				.Where(t => !map.Nested.Any(n => n.Assembly == t.Key.Assembly && n.Old.Replace('/', '.') == t.Key.Name))
+				.Concat(map.Nested.Select(n => KeyValuePair.Create((n.Assembly, n.Old.Replace('/', '+')), n.New)))
+				.ToDictionary(t => t.Key, t => t.Value);
 			for (var end = typeName.Length; end > 0; end = typeName.LastIndexOf('+', end - 1))
 			{
-				if (map.Types.TryGetValue((assembly, typeName[..end].Replace('+', '.')), out var renamed))
+				if (names.TryGetValue((assembly, typeName[..end]), out var renamed))
 					return renamed + typeName[end..] + text[comma..];
 			}
 			return text;
@@ -381,6 +386,8 @@ internal static class IlNamespaces
 	}
 
 	private static readonly Dictionary<object, Dictionary<string, string>> s_olds = new(ReferenceEqualityComparer.Instance);
+
+	private static readonly Dictionary<Map, Dictionary<(string, string), string>> s_reflectionNames = new(ReferenceEqualityComparer.Instance);
 
 	// A string that names a moved type as Type.GetType reads it
 	// ("PhysicsReplay, Assembly-CSharp"), which the pass rewrites (test

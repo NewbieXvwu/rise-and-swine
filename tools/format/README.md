@@ -743,6 +743,14 @@ like a moved top-level type's. The type then counts among the "types under
 their new names". With no file moved, the head compiles the base's file list,
 so the type is declared at the top level of the file it was nested in.
 
+A string is mapped only where `Type.GetType` would find the nested type
+(`Ns.Outer+Kind`); the dotted `"Ns.Outer.Kind, Assembly"` names no type, so a
+base string written that way stays a difference. Code that reads the type's
+name at run time compiles to the same IL before and after, yet sees another
+name: `Type.Name` and `FullName` (`PartType` becomes `LegacyPartType`),
+`GetNestedType("PartType")`, a type name string without its assembly or built
+by concatenation. The proof cannot see those; find them before the rename.
+
 The rename itself has no tool: the IL proof is what makes it safe. A trial on
 `0f5f860b` (`BasePart.PartType` replaced by `LegacyPartType` in 43 files, the
 enum moved below `BasePart` in `BasePart.cs`, and three message strings that

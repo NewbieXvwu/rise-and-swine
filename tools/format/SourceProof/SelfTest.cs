@@ -916,6 +916,11 @@ internal static class SelfTest
 			Check("a signature in another assembly that changed", Difference("signature", before, (Client(nested: false), User(nested: false, returns: "int")), map), same: false);
 			Check("a type name string left for the nested type",
 				Difference("string", before, (Client(nested: false, typeString: "Game.Outer+Kind, Client"), User(nested: false)), map), same: false);
+			// Type.GetType finds no type by the dotted name, so the base's string
+			// must not be read as the moved nested type's.
+			Check("a dotted type name string in the base, which named no type",
+				Difference("dotted", (Client(nested: true, typeString: "Game.Outer.Kind, Client"), User(nested: true)), (Client(nested: false), User(nested: false)), map),
+				same: false);
 			Check("a MonoScript table that still lists the type under Outer",
 				Difference("table", before, (Client(nested: false, table: "Game|Outer;Game|Holder;Game|Tag;Game.Outer|Kind"), User(nested: false)), map), same: false);
 			Check("the map names another new name", Difference("name", before, (Client(nested: false), User(nested: false)), Map("Kinds")), same: false);
