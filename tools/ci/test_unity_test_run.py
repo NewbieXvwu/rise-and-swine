@@ -38,6 +38,16 @@ status="$FAKE_PROJECT/Temp/pipeline_test_status.json"
 # one of a run of these tests in another checkout at the same time.
 if [[ "$1 $2" == "command slow" ]]; then exec sleep "63.25$FAKE_TAG"; fi
 if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_STALL" ]]; then exec sleep "64.75$FAKE_TAG"; fi
+# A call that dies of SIGTERM before the check has the same signal, as when
+# editor_lock.py signals the group and the CLI gets it first. With
+# FAKE_SHELL_SIGNAL_DELAY, the check's own SIGTERM follows that many seconds
+# later: the check started the call (interruptibly), so it is the parent.
+if [[ "$1 $2" == "command dies-first" ]]; then
+    if [[ -n "$FAKE_SHELL_SIGNAL_DELAY" ]]; then
+        (sleep "$FAKE_SHELL_SIGNAL_DELAY"; kill -TERM "$PPID") </dev/null >/dev/null 2>&1 &
+    fi
+    kill -TERM $$
+fi
 # A status request that takes FAKE_SLOW_STATUS seconds and then answers.
 if [[ "$1 $2 $3" == "command test status" && -n "$FAKE_SLOW_STATUS" ]]; then
     sleep "$FAKE_SLOW_STATUS"
@@ -494,6 +504,43 @@ class NamedTestTests(unittest.TestCase):
         self.assertEqual(check.returncode, 143, err)
         self.assertNotIn("not reached", out)
         self.assert_nothing_left(self.sleep("63.25"))
+
+    def test_a_signal_that_reaches_the_check_after_its_call_died_of_it_still_stops_the_check(self):
+        # 12-09: editor_lock.py signals the whole group, and the CLI can die
+        # of the TERM before the check's shell has it. bash 3.2's `wait` then
+        # returned the CLI's 143 with no trap pending, and the check went on
+        # as if the call had failed. Here the shell's TERM comes 0.5 s after
+        # the CLI died: the check waits for it and stops then, long before
+        # its 30 s grace is up, and runs nothing after the call.
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            "trap 'end_descendants TERM' EXIT\n"
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'unity_within 120 command dies-first >/dev/null\n'
+            'echo "not reached"\n'
+        )
+        start = time.monotonic()
+        result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60,
+                                env=self.env(FAKE_SHELL_SIGNAL_DELAY="0.5", UNITY_SIGNAL_GRACE_SECONDS="30"))
+        self.assertEqual(result.returncode, 143, result.stderr)
+        self.assertNotIn("not reached", result.stdout)
+        self.assertLess(time.monotonic() - start, 20)
+
+    def test_a_call_killed_alone_is_returned_once_no_signal_follows(self):
+        # Nothing in the check kills a call by itself, but one that dies of a
+        # TERM the check never gets costs only the grace.
+        script = (
+            f'source "{HELPER}"\n'
+            "trap 'exit 143' TERM\n"
+            'target=(--project-path "$FAKE_PROJECT" --no-banner)\n'
+            'unity_within 120 command dies-first >/dev/null\n'
+            'echo "status $?"\n'
+        )
+        result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60,
+                                env=self.env(UNITY_SIGNAL_GRACE_SECONDS="0.5"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split("\n")[0], "status 143")
 
     def test_stopping_an_editor_whose_calls_stall_ends_at_its_time_limit(self):
         # Each call gets no more than the time left, not its own limit.

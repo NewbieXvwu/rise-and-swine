@@ -69,6 +69,14 @@ passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
 if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep "66.5$FAKE_TAG"; fi
+# A recompile that dies of SIGTERM before the check has it, as when
+# editor_lock.py signals the group and the CLI gets it first; the check's own
+# SIGTERM follows FAKE_RECOMPILE_DIES_FIRST seconds later. The check started
+# the call (interruptibly), so it is the parent.
+if [[ "$1" == recompile && -n "$FAKE_RECOMPILE_DIES_FIRST" ]]; then
+    (sleep "$FAKE_RECOMPILE_DIES_FIRST"; kill -TERM "$PPID") </dev/null >/dev/null 2>&1 &
+    kill -TERM $$
+fi
 # The reset's wait for the Editor it started.
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep "67.5$FAKE_TAG"; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
@@ -351,6 +359,29 @@ class EditorExitTests(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 15, out)
         self.assertEqual(check.returncode, 143, out)
         self.assertFalse(self.running(self.sleep("66.5")), "the recompile still runs after the check exited")
+        self.assertEqual([state for state, _ in self.statuses()], ["pending"])
+        self.assert_worktree_back_on_main()
+
+    def test_a_signal_that_reaches_the_check_after_the_recompile_died_of_it_stops_the_check(self):
+        # 12-09: editor_lock.py signals the whole group, and the CLI can die
+        # of the TERM before the check's shell has it. bash 3.2's `wait` then
+        # returned the recompile's 143 with no trap pending, and the check
+        # went on to its next steps until the signal landed. Here the
+        # check's TERM comes 1 s after the recompile died. Before the fix the
+        # check asked for the compile result and started the Edit Mode tests
+        # in that second; now nothing more is asked of the Editor than the
+        # exit handler's requests, no failure is posted, and the worktree is
+        # put back.
+        code, lines = self.check(FAKE_RECOMPILE_DIES_FIRST="1", UNITY_SIGNAL_GRACE_SECONDS="30")
+        self.assertEqual(code, 143, "\n".join(lines))
+        with open(os.path.join(self.root, "requests.txt"), encoding="utf-8") as f:
+            requests = f.read().splitlines()
+        recompile = next(i for i, request in enumerate(requests) if request.startswith("recompile "))
+        exit_handler = ("command test status", "command test cancel", "command editor.playmode stop",
+                        "command editor status",
+                        'command script eval System.Environment.SetEnvironmentVariable("RS_SAVE_DIR", null);')
+        after = [request for request in requests[recompile + 1:] if not request.startswith(exit_handler)]
+        self.assertEqual(after, [], "the check went on after the recompile")
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
         self.assert_worktree_back_on_main()
 
