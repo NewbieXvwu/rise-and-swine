@@ -34,9 +34,9 @@ into the release configurations: `macos-il2cpp` (ENABLE_IL2CPP instead of
 ENABLE_MONO) and `ios-il2cpp` (also iOS instead of standalone macOS platform
 symbols). The macOS player is built once more for each set of scripting
 defines a player build script adds (tools/namecheck/expected/player-defines.txt,
-as tools/ci/compile-check.py reads it): `macos-il2cpp+RS_PLAYER_REPLAY` for
-the replay player and `macos-il2cpp+DEVELOPMENT_BUILD` for the capture
-player, so code only those players compile is compared too. The script prints every symbol the sources test with `#if` and its
+as tools/ci/compile-check.py reads it): such as
+`macos-il2cpp+RS_PLAYER_REPLAY` for the replay player, so code only those
+players compile is compared too. The script prints every symbol the sources test with `#if` and its
 value in each configuration: only those symbols can change what compiles, and
 the table is how to check the edited define sets are right for them. The
 player configurations use the Editor's references.
