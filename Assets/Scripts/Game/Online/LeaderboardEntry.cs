@@ -19,8 +19,8 @@ namespace RiseAndSwine.Online
 			Transform transform = base.transform.Find("PlayerLabel");
 			if (transform != null)
 			{
-				nameLabel = transform.GetComponentsInChildren<TMP_Text>();
-				WorldText.DisableRichText(nameLabel);
+				m_nameLabel = transform.GetComponentsInChildren<TMP_Text>();
+				WorldText.DisableRichText(m_nameLabel);
 			}
 			transform = base.transform.Find("ScoreLabel");
 			if (transform != null)
@@ -80,8 +80,8 @@ namespace RiseAndSwine.Online
 
 		public void SetInfo(string playFabId, string name, int score, int rank)
 		{
-			this.m_playFabId = playFabId;
-			playerName = name;
+			m_playFabId = playFabId;
+			m_playerName = name;
 			m_playerScore = score;
 			m_playerRank = rank;
 			if (string.IsNullOrEmpty(playFabId))
@@ -102,13 +102,13 @@ namespace RiseAndSwine.Online
 			});
 			if (array != null && array.Length > 0)
 			{
-				playerName = string.Format(format, array[0]);
+				m_playerName = string.Format(format, array[0]);
 			}
 			else
 			{
-				playerName = string.Format(format, name);
+				m_playerName = string.Format(format, name);
 			}
-			TextMeshHelper.UpdateTextMeshes(nameLabel, playerName, false);
+			TextMeshHelper.UpdateTextMeshes(m_nameLabel, m_playerName, false);
 			TextMeshHelper.UpdateTextMeshes(m_scoreLabel, string.Format("{0:n0}", score), false);
 			if (rank >= 0)
 			{
@@ -182,7 +182,7 @@ namespace RiseAndSwine.Online
 		{
 			if (m_dialog != null && !string.IsNullOrEmpty(m_playFabId))
 			{
-				m_dialog.ShowPlayerInfo(playerName, m_playerScore, m_playerRank, m_playFabId);
+				m_dialog.ShowPlayerInfo(m_playerName, m_playerScore, m_playerRank, m_playFabId);
 			}
 		}
 
@@ -200,13 +200,13 @@ namespace RiseAndSwine.Online
 
 		private string m_playFabId = string.Empty;
 
-		private string playerName = string.Empty;
+		private string m_playerName = string.Empty;
 
 		private int m_playerRank = int.MaxValue;
 
 		private int m_playerScore;
 
-		private TMP_Text[] nameLabel;
+		private TMP_Text[] m_nameLabel;
 
 		private TMP_Text[] m_scoreLabel;
 
