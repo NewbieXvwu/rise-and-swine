@@ -12,6 +12,26 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootCrateSlots : MonoBehaviour
 	{
+		// Default unlock times of each crate type, in hours, used when the
+		// app config sets none.
+		private const float WoodUnlockHours = 8f;
+
+		private const float MetalUnlockHours = 24f;
+
+		private const float GoldUnlockHours = 48f;
+
+		private const float GlassUnlockHours = 4f;
+
+		private const float BronzeUnlockHours = 16f;
+
+		private const float MarbleUnlockHours = 28f;
+
+		// Unlock time of any other crate type.
+		private const float OtherUnlockHours = 72f;
+
+		// Number of crate slots unless the prefab sets another.
+		private const int DefaultSlotCount = 4;
+
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
@@ -230,21 +250,21 @@ namespace RiseAndSwine.Rewards
 			switch (crateType)
 			{
 				case LootCrateType.Wood:
-					return LootCrateSlots.HoursToSeconds(8f);
+					return LootCrateSlots.HoursToSeconds(WoodUnlockHours);
 				case LootCrateType.Metal:
-					return LootCrateSlots.HoursToSeconds(24f);
+					return LootCrateSlots.HoursToSeconds(MetalUnlockHours);
 				case LootCrateType.Gold:
-					return LootCrateSlots.HoursToSeconds(48f);
+					return LootCrateSlots.HoursToSeconds(GoldUnlockHours);
 				case LootCrateType.Cardboard:
 					return LootCrateSlots.HoursToSeconds(2f);
 				case LootCrateType.Glass:
-					return LootCrateSlots.HoursToSeconds(4f);
+					return LootCrateSlots.HoursToSeconds(GlassUnlockHours);
 				case LootCrateType.Bronze:
-					return LootCrateSlots.HoursToSeconds(16f);
+					return LootCrateSlots.HoursToSeconds(BronzeUnlockHours);
 				case LootCrateType.Marble:
-					return LootCrateSlots.HoursToSeconds(28f);
+					return LootCrateSlots.HoursToSeconds(MarbleUnlockHours);
 				default:
-					return LootCrateSlots.HoursToSeconds(72f);
+					return LootCrateSlots.HoursToSeconds(OtherUnlockHours);
 			}
 		}
 
@@ -266,7 +286,7 @@ namespace RiseAndSwine.Rewards
 
 		[FormerlySerializedAs("slotCount")]
 		[SerializeField]
-		private int m_slotCount = 4;
+		private int m_slotCount = DefaultSlotCount;
 
 		[FormerlySerializedAs("unlockCrateSlotDialogPrefab")]
 		[SerializeField]

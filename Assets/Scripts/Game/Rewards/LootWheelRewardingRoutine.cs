@@ -14,6 +14,18 @@ namespace RiseAndSwine.Rewards
 {
 	public class LootWheelRewardingRoutine : WPFMonoBehaviour
 	{
+		// The two confetti emitters sit at one third and two thirds of a unit
+		// to the right of the reward.
+		private const float Confetti1OffsetX = 0.333333343f;
+
+		private const float Confetti2OffsetX = 0.6666667f;
+
+		// The background mask is placed just behind the reward.
+		private const float BackgroundMaskDepth = 0.1f;
+
+		// The reward icon is placed just in front of its background.
+		private const float IconDepth = 0.1f;
+
 		private void Awake()
 		{
 			m_horns = transform.Find("Horns");
@@ -33,11 +45,11 @@ namespace RiseAndSwine.Rewards
 			m_rewardParticleSystem.Stop();
 			ParticleSystem.MainModule rewardMain = m_rewardParticleSystem.main;
 			rewardMain.playOnAwake = false;
-			m_confetti1ParticleSystem = CreateParticles(m_confettiParticles, new Vector3(0.333333343f, 0f), transform);
+			m_confetti1ParticleSystem = CreateParticles(m_confettiParticles, new Vector3(Confetti1OffsetX, 0f), transform);
 			ParticleSystem.MainModule confetti1Main = m_confetti1ParticleSystem.main;
 			confetti1Main.playOnAwake = false;
 			m_confetti1ParticleSystem.Stop();
-			m_confetti2ParticleSystem = CreateParticles(m_confettiParticles, new Vector3(0.6666667f, 0f), transform);
+			m_confetti2ParticleSystem = CreateParticles(m_confettiParticles, new Vector3(Confetti2OffsetX, 0f), transform);
 			ParticleSystem.MainModule confetti2Main = m_confetti2ParticleSystem.main;
 			confetti2Main.playOnAwake = false;
 			m_confetti2ParticleSystem.Stop();
@@ -140,7 +152,7 @@ namespace RiseAndSwine.Rewards
 		{
 			gameObject.SetActive(true);
 			ShowHorns(showHorns);
-			BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward * 0.1f, false);
+			BackgroundMask.Show(true, this, "Popup", transform, Vector3.forward * BackgroundMaskDepth, false);
 			m_icon = ConstructIcon(target, bgType, rewardAmount);
 			m_icon.transform.parent = m_targetPosition;
 			m_icon.transform.localPosition = Vector3.zero;
@@ -155,7 +167,7 @@ namespace RiseAndSwine.Rewards
 			GameObject background = new GameObject();
 			background = Instantiate<GameObject>(m_backgroundDictionary[bgType]);
 			target.transform.parent = background.transform;
-			target.transform.localPosition = Vector3.back * 0.1f;
+			target.transform.localPosition = Vector3.back * IconDepth;
 			target.transform.localRotation = Quaternion.identity;
 			target.transform.localScale = Vector3.one;
 			if (bgType == LootWheelRewardingRoutine.BackgroundType.Regular)

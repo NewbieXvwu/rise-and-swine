@@ -491,7 +491,8 @@ def main():
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--generated-names", action="store_true",
-                        help="ignore the compiler's ordinal in compiler-generated type names, for a deleted method that renumbers them")
+                        help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
+                             "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
     parser.add_argument("--namespace-map",
@@ -501,6 +502,9 @@ def main():
                         help="a method of the game's assembly rewritten for control flow (H4): its body is left out of "
                              "that assembly's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
+    parser.add_argument("--drop-attribute", action="append", default=[], metavar="TYPE",
+                        help="leave the custom attributes of this type (full name) out of both builds, for a change that "
+                             "deletes them (H3c: UnityEngine.Serialization.FormerlySerializedAsAttribute; repeatable)")
     parser.add_argument("--split", metavar="FROM=TO,...",
                         help="the H4d assembly split: FROM's files are compiled into the TO assemblies in the head")
     parser.add_argument("--base-inputs", help="with --split, the compile-input snapshot of the base (default: --inputs)")
@@ -602,6 +606,7 @@ def main():
              *(["--generated-names"] if args.generated_names else []),
              *(["--member-renames", os.path.abspath(args.member_renames)] if args.member_renames else []),
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
+             *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.
              *[a for method in (args.paths if name == game else []) for a in ("--skip-body", method)],
