@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 4973497942754461}
   - component: {fileID: 65400865020002336}
   - component: {fileID: 114788338455781948}
-  - component: {fileID: 114079564906688663}
   - component: {fileID: 23363223454383262}
   - component: {fileID: 33570866710433795}
   - component: {fileID: 114722813888811398}
@@ -107,18 +106,6 @@ MonoBehaviour:
   m_brokenTextures:
   - {fileID: 0}
   - {fileID: 0}
---- !u!114 &114079564906688663
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1894964521474721}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ba8e06e9ea2bb8c49f219784a5ff3d8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!23 &23363223454383262
 MeshRenderer:
   m_ObjectHideFlags: 0
