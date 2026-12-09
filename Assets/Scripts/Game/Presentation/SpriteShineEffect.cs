@@ -20,7 +20,7 @@ namespace RiseAndSwine.Presentation
 				shineMaterials = new Material[sprites.Length];
 				for (int i = 0; i < sprites.Length; i++)
 				{
-					originalMaterials[i] = sprites[i].renderer.sharedMaterial;
+					originalMaterials[i] = sprites[i].Renderer.sharedMaterial;
 					shineMaterials[i] = AtlasMaterials.Instance.GetCachedMaterialInstance(originalMaterials[i], AtlasMaterials.MaterialType.Shiny);
 					if (shineMaterials[i] == null)
 					{
@@ -33,7 +33,7 @@ namespace RiseAndSwine.Presentation
 			}
 			for (int j = 0; j < sprites.Length; j++)
 			{
-				sprites[j].renderer.sharedMaterial = shineMaterials[j];
+				sprites[j].Renderer.sharedMaterial = shineMaterials[j];
 				SetCenter(shineMaterials[j]);
 			}
 			shineFade = 0f;
@@ -59,7 +59,7 @@ namespace RiseAndSwine.Presentation
 					SetCenter(shineMaterials[i]);
 					if (shineFade >= 1f)
 					{
-						sprites[i].renderer.sharedMaterial = originalMaterials[i];
+						sprites[i].Renderer.sharedMaterial = originalMaterials[i];
 					}
 				}
 				if (shineFade >= 1f)

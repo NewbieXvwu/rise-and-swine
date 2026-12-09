@@ -87,7 +87,7 @@ namespace RiseAndSwine.Parts
 			if (!string.IsNullOrEmpty(animName))
 			{
 				SpriteAnimation.Animation animation = m_faceAnimation.GetAnimation(animName);
-				float animationTime = animation.frames[animation.frames.Count - 1].endTime;
+				float animationTime = animation.Frames[animation.Frames.Count - 1].EndTime;
 				m_isPlayingAnimation = true;
 				SetExpression(exp);
 				yield return new WaitForSeconds(animationTime);

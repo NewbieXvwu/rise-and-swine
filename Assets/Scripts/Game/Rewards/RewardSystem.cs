@@ -268,22 +268,22 @@ namespace RiseAndSwine.Rewards
 			{
 				DailyReward dailyReward = list[i];
 				string customTypeOfGain = "Odyssey daily reward";
-				switch (dailyReward.prize)
+				switch (dailyReward.Prize)
 				{
 					case PrizeType.SuperGlue:
-						GameProgress.AddSuperGlue(dailyReward.prizeCount);
+						GameProgress.AddSuperGlue(dailyReward.PrizeCount);
 						break;
 					case PrizeType.SuperMagnet:
-						GameProgress.AddSuperMagnet(dailyReward.prizeCount);
+						GameProgress.AddSuperMagnet(dailyReward.PrizeCount);
 						break;
 					case PrizeType.TurboCharge:
-						GameProgress.AddTurboCharge(dailyReward.prizeCount);
+						GameProgress.AddTurboCharge(dailyReward.PrizeCount);
 						break;
 					case PrizeType.SuperMechanic:
-						GameProgress.AddBluePrints(dailyReward.prizeCount);
+						GameProgress.AddBluePrints(dailyReward.PrizeCount);
 						break;
 					case PrizeType.NightVision:
-						GameProgress.AddNightVision(dailyReward.prizeCount);
+						GameProgress.AddNightVision(dailyReward.PrizeCount);
 						break;
 				}
 			}

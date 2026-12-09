@@ -45,7 +45,7 @@ namespace RiseAndSwine.Core
 		{
 			foreach (CustomPartInfo customPartInfo in m_customParts)
 			{
-				if (id != PartIds.Pumpkin || GameProgress.HasKey("SecretPumpkin", GameProgress.Location.Local, null))
+				if (id != PartIds.Pumpkin || GameProgress.HasKey(ProgressKeys.SecretPumpkin, GameProgress.Location.Local, null))
 				{
 					if (customPartInfo.Id == id)
 					{
@@ -131,6 +131,13 @@ namespace RiseAndSwine.Core
 		public RaceLevels.LevelData FindRaceLevel(string identifier)
 		{
 			return m_raceLevels.GetLevelData(identifier);
+		}
+
+		// FindRaceLevel for callers that cannot do without the level: a miss is
+		// logged (RaceLevels.GetRequiredLevelData) and still returns null.
+		public RaceLevels.LevelData GetRequiredRaceLevel(string identifier)
+		{
+			return m_raceLevels.GetRequiredLevelData(identifier);
 		}
 
 		private void ReadPartReactions()
