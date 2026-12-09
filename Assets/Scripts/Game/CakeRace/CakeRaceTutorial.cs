@@ -3,6 +3,7 @@ using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Saves;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.CakeRace
 {
@@ -59,7 +60,7 @@ namespace RiseAndSwine.CakeRace
 				LayerHelper.SetSortingLayer(clickObject, "Popup", true);
 				LayerHelper.SetOrderInLayer(clickObject, 0, true);
 				clickObject.SetActive(false);
-				pointer = new Tutorial.Pointer(pointerObject, clickObject);
+				m_pointer = new Tutorial.Pointer(pointerObject, clickObject);
 				SetActive(false);
 			}
 		}
@@ -80,12 +81,12 @@ namespace RiseAndSwine.CakeRace
 
 		private void Update()
 		{
-			if (active && currentTutorial != null)
+			if (active && m_currentTutorial != null)
 			{
-				currentTutorial.Update();
-				if (currentTutorial.IsFinished())
+				m_currentTutorial.Update();
+				if (m_currentTutorial.IsFinished())
 				{
-					currentTutorial.Start();
+					m_currentTutorial.Start();
 				}
 			}
 		}
@@ -96,8 +97,8 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			currentTutorial = CreateStartTutorial();
-			currentTutorial.Start();
+			m_currentTutorial = CreateStartTutorial();
+			m_currentTutorial.Start();
 			SetActive(true);
 		}
 
@@ -107,8 +108,8 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			currentTutorial = CreateLootCrateTutorial(lootCrateSlots.FindChildRecursively("Slot1"));
-			currentTutorial.Start();
+			m_currentTutorial = CreateLootCrateTutorial(m_lootCrateSlots.FindChildRecursively("Slot1"));
+			m_currentTutorial.Start();
 			SetActive(true);
 		}
 
@@ -118,23 +119,23 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			currentTutorial = CreateOpeningTutorial(buttonTf);
-			currentTutorial.Start();
+			m_currentTutorial = CreateOpeningTutorial(buttonTf);
+			m_currentTutorial.Start();
 			SetActive(true);
 		}
 
 		public void SetActive(bool active)
 		{
 			this.active = active;
-			pointer.Show(active);
+			m_pointer.Show(active);
 		}
 
 		private Tutorial.PointerTimeLine CreateStartTutorial()
 		{
-			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
+			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(m_pointer);
 			List<Vector3> waypoints = new List<Vector3>();
-			waypoints.Add(findOpponentButton.position + 15f * Vector3.down + Vector3.back);
-			waypoints.Add(findOpponentButton.position + Vector3.back);
+			waypoints.Add(m_findOpponentButton.position + 15f * Vector3.down + Vector3.back);
+			waypoints.Add(m_findOpponentButton.position + Vector3.back);
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Wait(0.1f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Move(waypoints, 2.5f));
 			pointerTimeLine.AddEvent(new Tutorial.PointerTimeLine.Press());
@@ -147,7 +148,7 @@ namespace RiseAndSwine.CakeRace
 
 		private Tutorial.PointerTimeLine CreateLootCrateTutorial(Transform slotTf)
 		{
-			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
+			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(m_pointer);
 			List<Vector3> waypoints = new List<Vector3>();
 			waypoints.Add(slotTf.position + 10f * Vector3.down + Vector3.back);
 			waypoints.Add(slotTf.position + Vector3.back);
@@ -163,7 +164,7 @@ namespace RiseAndSwine.CakeRace
 
 		private Tutorial.PointerTimeLine CreateOpeningTutorial(Transform buttonTf)
 		{
-			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(pointer);
+			Tutorial.PointerTimeLine pointerTimeLine = new Tutorial.PointerTimeLine(m_pointer);
 			List<Vector3> waypoints = new List<Vector3>();
 			waypoints.Add(buttonTf.position + 15f * Vector3.down + Vector3.back);
 			waypoints.Add(buttonTf.position + Vector3.back);
@@ -183,16 +184,18 @@ namespace RiseAndSwine.CakeRace
 		[SerializeField]
 		private GameObject clickPrefab;
 
+		[FormerlySerializedAs("findOpponentButton")]
 		[SerializeField]
-		private Transform findOpponentButton;
+		private Transform m_findOpponentButton;
 
+		[FormerlySerializedAs("lootCrateSlots")]
 		[SerializeField]
-		private Transform lootCrateSlots;
+		private Transform m_lootCrateSlots;
 
-		private Tutorial.Pointer pointer;
+		private Tutorial.Pointer m_pointer;
 
 		private bool active;
 
-		private Tutorial.PointerTimeLine currentTutorial;
+		private Tutorial.PointerTimeLine m_currentTutorial;
 	}
 }

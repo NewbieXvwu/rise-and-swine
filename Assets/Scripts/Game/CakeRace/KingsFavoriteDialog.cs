@@ -4,6 +4,7 @@ using RiseAndSwine.Parts;
 using RiseAndSwine.Ui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.CakeRace
 {
@@ -12,7 +13,7 @@ namespace RiseAndSwine.CakeRace
 		protected override void Awake()
 		{
 			base.Awake();
-			foreach (TMP_Text text in descriptionText.GetComponentsInChildren<TMP_Text>(true))
+			foreach (TMP_Text text in m_descriptionText.GetComponentsInChildren<TMP_Text>(true))
 			{
 				ApplyBonus(text.gameObject, text);
 			}
@@ -66,37 +67,40 @@ namespace RiseAndSwine.CakeRace
 
 		private void UpdatePart()
 		{
-			if (favoritePart != null)
+			if (m_favoritePart != null)
 			{
-				Destroy(favoritePart);
+				Destroy(m_favoritePart);
 			}
 			if (Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite == null)
 			{
 				Close();
 			}
 			BasePart currentFavorite = Singleton<CakeRaceKingsFavorite>.Instance.CurrentFavorite;
-			favoritePart = Instantiate<GameObject>(partTierBackgrounds[(int)currentFavorite.m_partTier]);
-			favoritePart.transform.parent = partRoot;
-			favoritePart.transform.localScale = Vector3.one * 0.7f;
-			favoritePart.transform.localPosition = Vector3.zero;
+			m_favoritePart = Instantiate<GameObject>(m_partTierBackgrounds[(int)currentFavorite.m_partTier]);
+			m_favoritePart.transform.parent = m_partRoot;
+			m_favoritePart.transform.localScale = Vector3.one * 0.7f;
+			m_favoritePart.transform.localPosition = Vector3.zero;
 			GameObject partIcon = Instantiate<GameObject>(currentFavorite.m_constructionIconSprite.gameObject);
 			partIcon.transform.localScale = Vector3.one;
-			partIcon.transform.parent = favoritePart.transform;
+			partIcon.transform.parent = m_favoritePart.transform;
 			partIcon.transform.localPosition = Vector3.back * 0.1f;
 			partIcon.transform.localRotation = Quaternion.identity;
-			LayerHelper.SetLayer(favoritePart, base.gameObject.layer, true);
-			LayerHelper.SetSortingLayer(favoritePart, "Popup", true);
+			LayerHelper.SetLayer(m_favoritePart, base.gameObject.layer, true);
+			LayerHelper.SetSortingLayer(m_favoritePart, "Popup", true);
 		}
 
+		[FormerlySerializedAs("partRoot")]
 		[SerializeField]
-		private Transform partRoot;
+		private Transform m_partRoot;
 
+		[FormerlySerializedAs("partTierBackgrounds")]
 		[SerializeField]
-		private GameObject[] partTierBackgrounds;
+		private GameObject[] m_partTierBackgrounds;
 
+		[FormerlySerializedAs("descriptionText")]
 		[SerializeField]
-		private GameObject descriptionText;
+		private GameObject m_descriptionText;
 
-		private GameObject favoritePart;
+		private GameObject m_favoritePart;
 	}
 }

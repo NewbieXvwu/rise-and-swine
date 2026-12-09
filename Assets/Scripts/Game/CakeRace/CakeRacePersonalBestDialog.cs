@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.CakeRace
 {
@@ -32,7 +33,7 @@ namespace RiseAndSwine.CakeRace
 				{
 					cakes[i].SetActive(false);
 				}
-				score.text = "-";
+				m_score.text = "-";
 				kingsFavorite.SetActive(false);
 			}
 			else
@@ -41,7 +42,7 @@ namespace RiseAndSwine.CakeRace
 				{
 					cakes[j].SetActive(replay.CakesCollected > j);
 				}
-				score.text = string.Format("{0:N0}", CakeRaceReplay.TotalScore(replay));
+				m_score.text = string.Format("{0:N0}", CakeRaceReplay.TotalScore(replay));
 				kingsFavorite.SetActive(replay.HasKingsFavoritePart);
 			}
 		}
@@ -69,8 +70,9 @@ namespace RiseAndSwine.CakeRace
 		[SerializeField]
 		private GameObject[] cakes;
 
+		[FormerlySerializedAs("score")]
 		[SerializeField]
-		private TextMeshPro score;
+		private TextMeshPro m_score;
 
 		[SerializeField]
 		private GameObject kingsFavorite;
