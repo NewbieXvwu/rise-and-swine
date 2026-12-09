@@ -288,16 +288,7 @@ internal static class IlProof
 		foreach (var exported in module.ExportedTypes)
 			lines.Add($"exported {exported.FullName} {exported.Attributes} from {Scope(exported.Scope)}");
 		foreach (var resource in module.Resources)
-		{
-			var detail = resource switch
-			{
-				EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
-				LinkedResource linked => "file " + linked.File,
-				AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
-				_ => "",
-			};
-			lines.Add($"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}");
-		}
+			lines.Add(ResourceLine(resource));
 		if (s_layout != null)
 		{
 			// Top-level types in definition order, a type the head adds (a
@@ -343,6 +334,20 @@ internal static class IlProof
 
 	private static bool IsCompilerGenerated(TypeDefinition type) =>
 		type.Name.StartsWith('<') && type.CustomAttributes.Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
+
+	// A resource with its contents (an embedded one's SHA-256), so a changed
+	// resource is a difference even where its name and type are the same.
+	internal static string ResourceLine(Resource resource)
+	{
+		var detail = resource switch
+		{
+			EmbeddedResource embedded => Convert.ToHexString(SHA256.HashData(embedded.GetResourceData())),
+			LinkedResource linked => "file " + linked.File,
+			AssemblyLinkedResource linked => "assembly " + linked.Assembly.FullName,
+			_ => "",
+		};
+		return $"resource {resource.Name} {resource.ResourceType} {resource.Attributes} {detail}";
+	}
 
 	internal static void AddType(List<string> lines, TypeDefinition type)
 	{
