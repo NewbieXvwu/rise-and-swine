@@ -13,16 +13,16 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return DoubleRewardIcon.instance;
+				return DoubleRewardIcon.s_instance;
 			}
 		}
 
 		private void Awake()
 		{
-			if (DoubleRewardIcon.instance == null || DoubleRewardIcon.instance == this)
+			if (DoubleRewardIcon.s_instance == null || DoubleRewardIcon.s_instance == this)
 			{
-				renderers = GetComponentsInChildren<MeshRenderer>();
-				DoubleRewardIcon.instance = this;
+				m_renderers = GetComponentsInChildren<MeshRenderer>();
+				DoubleRewardIcon.s_instance = this;
 			}
 			else
 			{
@@ -87,9 +87,9 @@ namespace RiseAndSwine.Rewards
 
 		public void SetSortingLayer(string layer)
 		{
-			for (int i = 0; i < renderers.Length; i++)
+			for (int i = 0; i < m_renderers.Length; i++)
 			{
-				renderers[i].sortingLayerName = layer;
+				m_renderers[i].sortingLayerName = layer;
 			}
 		}
 
@@ -97,8 +97,9 @@ namespace RiseAndSwine.Rewards
 		[SerializeField]
 		private TextMeshPro[] m_timeFields;
 
+		[FormerlySerializedAs("renderers")]
 		[SerializeField]
-		private MeshRenderer[] renderers;
+		private MeshRenderer[] m_renderers;
 
 		private int m_previousHours;
 
@@ -110,9 +111,9 @@ namespace RiseAndSwine.Rewards
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 		private static void ResetStatics()
 		{
-			DoubleRewardIcon.instance = null;
+			DoubleRewardIcon.s_instance = null;
 		}
 
-		private static DoubleRewardIcon instance;
+		private static DoubleRewardIcon s_instance;
 	}
 }

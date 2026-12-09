@@ -23,9 +23,9 @@ namespace RiseAndSwine.Store
 
 		private void OnPurchase(ShopProduct item)
 		{
-			for (int i = 0; i < items.Length; i++)
+			for (int i = 0; i < m_items.Length; i++)
 			{
-				if (items[i] == item)
+				if (m_items[i] == item)
 				{
 					m_particles.transform.position = transform.position;
 					m_particles.Play();
@@ -41,8 +41,9 @@ namespace RiseAndSwine.Store
 
 		public InGameBuildMenu buildMenu;
 
+		[FormerlySerializedAs("items")]
 		[SerializeField]
-		private ShopProduct[] items;
+		private ShopProduct[] m_items;
 
 		[FormerlySerializedAs("particlesPrefab")]
 		[SerializeField]

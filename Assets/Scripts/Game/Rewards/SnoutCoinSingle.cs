@@ -10,11 +10,11 @@ namespace RiseAndSwine.Rewards
 	{
 		public static void Spawn(Vector3 position, float delay = 0f)
 		{
-			if (SnoutCoinSingle.snoutCoinSinglePrefab == null)
+			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
 			{
-				SnoutCoinSingle.snoutCoinSinglePrefab = Resources.Load<GameObject>("UI/SnoutCoinSingle");
+				SnoutCoinSingle.s_snoutCoinSinglePrefab = Resources.Load<GameObject>("UI/SnoutCoinSingle");
 			}
-			if (SnoutCoinSingle.snoutCoinSinglePrefab == null)
+			if (SnoutCoinSingle.s_snoutCoinSinglePrefab == null)
 			{
 				return;
 			}
@@ -23,7 +23,7 @@ namespace RiseAndSwine.Rewards
 				CoroutineRunner.Instance.StartCoroutine(SnoutCoinSingle.SpawnDelay(position, delay));
 				return;
 			}
-			Instantiate<GameObject>(SnoutCoinSingle.snoutCoinSinglePrefab, position, Quaternion.identity);
+			Instantiate<GameObject>(SnoutCoinSingle.s_snoutCoinSinglePrefab, position, Quaternion.identity);
 		}
 
 		private static IEnumerator SpawnDelay(Vector3 position, float delay)
@@ -49,7 +49,7 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
-		private static GameObject snoutCoinSinglePrefab;
+		private static GameObject s_snoutCoinSinglePrefab;
 
 		[FormerlySerializedAs("lifeTime")]
 		[SerializeField]

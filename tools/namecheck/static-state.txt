@@ -123,7 +123,7 @@ LootCrateRewards.s_slots	cache	The reward slots the static constructor parses fr
 LootCrateRewards.s_secureJson	const	Holds only the config section name; never written.
 
 [Assets/Scripts/Game/Rewards/SnoutCoinSingle.cs]
-SnoutCoinSingle.snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
+SnoutCoinSingle.s_snoutCoinSinglePrefab	cache	The prefab asset Resources.Load returns; assets outlive Play mode and the load always returns the same one.
 
 [Assets/Scripts/Game/Saves/GameProgress.cs]
 GameProgress.OnScrapAmountChanged	const	Nothing assigns it, so it stays null; the scrap code only checks it before calling it.

@@ -29,7 +29,7 @@ namespace RiseAndSwine.Rewards
 		{
 			m_enabledIcon = transform.Find("Button/EnabledIcon").gameObject;
 			m_disabledIcon = transform.Find("Button/DisabledIcon").gameObject;
-			texts = transform.Find("Button/Texts").gameObject;
+			m_texts = transform.Find("Button/Texts").gameObject;
 			m_button = transform.Find("Button/Button").gameObject;
 			m_snoutCoins = transform.Find("Button/SnoutCoins").gameObject;
 			m_colliders = GetComponentsInChildren<Collider>();
@@ -39,7 +39,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Start()
 		{
-			Localize(texts.transform);
+			Localize(m_texts.transform);
 		}
 
 		private void Localize(Transform texts)
@@ -137,7 +137,7 @@ namespace RiseAndSwine.Rewards
 
 		private void Disable()
 		{
-			SetRenderers(texts, false);
+			SetRenderers(m_texts, false);
 			SetRenderers(m_enabledIcon, false);
 			SetRenderers(m_snoutCoins, false);
 			SetRenderers(m_disabledIcon, false);
@@ -168,7 +168,7 @@ namespace RiseAndSwine.Rewards
 				m_skeletonAnimation.State.SetAnimation(0, "Intro1", false);
 			}
 			yield return null;
-			SetRenderers(texts, true);
+			SetRenderers(m_texts, true);
 			SetRenderers(m_enabledIcon, true);
 			SetRenderers(m_snoutCoins, true);
 			SetRenderers(m_disabledIcon, false);
@@ -215,7 +215,7 @@ namespace RiseAndSwine.Rewards
 
 		private GameObject m_disabledIcon;
 
-		private GameObject texts;
+		private GameObject m_texts;
 
 		private GameObject m_button;
 
