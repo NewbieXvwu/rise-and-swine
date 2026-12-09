@@ -111,11 +111,11 @@ SimWorld.s_describedAssemblies	const	The fixed assemblies whose components repor
 SimWorld.s_mutatingProperties	const	A fixed set of engine property names that is only read with Contains.
 
 [Assets/Scripts/Game/Rewards/DailyChallenge.cs]
-DailyChallenge+ChallengeInfo.jokerLevelNames	const	The Roman numerals the joker level names index; never written.
-DailyChallenge+ChallengeInfo.episodes	const	The episode numbers the challenge names index; never written.
+DailyChallenge+ChallengeInfo.s_jokerLevelNames	const	The Roman numerals the joker level names index; never written.
+DailyChallenge+ChallengeInfo.s_episodes	const	The episode numbers the challenge names index; never written.
 
 [Assets/Scripts/Game/Rewards/DailyChallengeDialog.cs]
-DailyChallengeDialog.LevelSelectionPages	const	The level selection scene names indexed by episode; never written.
+DailyChallengeDialog.s_levelSelectionPages	const	The level selection scene names indexed by episode; never written.
 
 [Assets/Scripts/Game/Rewards/LootCrateRewards.cs]
 LootCrateRewards.s_initialized	cache	Set once the static constructor has parsed the loot crate reward table from Resources/rawAppConfig, which does not change between Play sessions; the constructor does not run again, so a reset would leave the table empty.

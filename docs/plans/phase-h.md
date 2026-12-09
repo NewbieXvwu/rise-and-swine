@@ -83,6 +83,8 @@ The member rename tool and its guards are in place (`tools/format/README.md`, "R
 3. A check confirms that no prefab, scene or asset still holds an old key, including the `propertyPath` of prefab overrides.
 4. One separate commit then deletes every `[FormerlySerializedAs]`. At this step, turn the style report into a hard zero check for the transition attributes after their owning migrations are complete.
 
+The tools and the exact runbook for steps 2 to 4 (the verifier `NameCheck --former-names`, the deletion `RenameMembers strip-formerly-serialized-as`, the IL proof with `--drop-attribute`) are in the [H3c note](../../.agents/notes/proposed/process/2026-12-09-h3c-transition-attribute-cleanup.md).
+
 `[LevelDataName]` is used as described above. The level baker (Phase I, `docs/architecture/modding.md` milestone 4) writes the new field names into the baked prefabs, so the attribute is deleted together with `ObjectDeserializer`. Renames therefore do not wait for the baker, and the two can run in parallel.
 
 **Fewer names in data.** `MethodCaller` and `PullButton.methodToCall` moved to typed calls (H3d, done): one small `PressAction` component per button, migrated batch by batch by an Editor script that was then removed ([typed method calls](../../.agents/notes/proposed/architecture/2026-12-04-typed-method-calls.md)). Not `UnityEvent`: it also stores the method name as a string (`m_MethodName`). Save files are read and written only through DTOs whose keys and XML tags are written explicitly on the DTO, so game classes can rename freely ([save key catalogues and DTOs](../../.agents/notes/proposed/architecture/2026-12-05-save-dtos.md)). Enum members that end up in save keys (`BasePart.PartType`) wait for the string IDs of I2.

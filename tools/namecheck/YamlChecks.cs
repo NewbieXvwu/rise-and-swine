@@ -5,7 +5,7 @@ namespace NameCheck;
 
 internal static class YamlChecks
 {
-	private static readonly HashSet<string> RootHeaderKeys = new(StringComparer.Ordinal)
+	internal static readonly HashSet<string> RootHeaderKeys = new(StringComparer.Ordinal)
 	{
 		// Unity's own MonoBehaviour / ScriptableObject header. These are not
 		// fields of the script class.
