@@ -50,6 +50,8 @@ class ToolTests(unittest.TestCase):
     def test_namecheck_selftest(self):
         self.assertFalse(needed("namecheck-selftest", "Assets/Scripts/A.cs", "docs/x.md"))
         self.assertTrue(needed("namecheck-selftest", "tools/namecheck/YamlChecks.cs"))
+        # GameCodeParity compares the checker with this script.
+        self.assertTrue(needed("namecheck-selftest", "tools/format/first_party_files.py"))
 
     def test_namecheck_selftest_skips_the_style_baselines_and_readme(self):
         self.assertFalse(needed("namecheck-selftest", "tools/namecheck/style-debt/Assets/Scripts/Game/A.cs.txt",

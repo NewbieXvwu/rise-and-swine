@@ -42,7 +42,10 @@ jobs:
             : >changed-files.txt
           fi
           for check in namecheck-selftest format-selftests actionlint; do
-            echo "$check=$(python3 -I tools/ci/affected.py "$check" --files-from changed-files.txt)" >>"$GITHUB_OUTPUT"
+            # Assigned first: a failure inside echo's argument would not stop the step.
+            needed=$(python3 -I tools/ci/affected.py "$check" --files-from changed-files.txt)
+            [[ "$needed" == yes || "$needed" == no ]]
+            echo "$check=$needed" >>"$GITHUB_OUTPUT"
           done
 
   check:
@@ -153,6 +156,10 @@ jobs:
           path: namecheck-selftest-part-${{ matrix.part }}.txt
           if-no-files-found: error
           retention-days: 1
+          # A re-run of the part (after a failure or a cancel) replaces the
+          # report of its earlier attempt; the reports of parts that are not
+          # re-run are from the same commit.
+          overwrite: true
 
   # The result the merge queue waits for (~/rs-logs/merge-h2.sh reads the
   # check named "Repository checks"): it passes only when the tools job

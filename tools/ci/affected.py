@@ -57,7 +57,9 @@ SELF = ("tools/ci/affected.py", ".github/workflows/checks.yml")
 # copies Assets/Scripts as its fixture, so a game change can break one of its
 # cases; that is fixture drift, caught by the full run on main.
 RULES = {
-    "namecheck-selftest": ("tools/namecheck/",),
+    # GameCodeParity runs tools/format/first_party_files.py against the
+    # checker's port of it.
+    "namecheck-selftest": ("tools/namecheck/", "tools/format/first_party_files.py"),
     # RenameMembers and NamespacePass compile tools/namecheck/*.cs into
     # themselves; namespace_pass.py reads assets with unity_yaml.py.
     "format-selftests": ("tools/format/", "tools/namecheck/", "tools/analysis/unity_yaml.py"),
