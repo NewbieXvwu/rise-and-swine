@@ -57,6 +57,8 @@ internal static class Sites
 			{
 				var path = Graph.Relative(workspace.Root, tree.FilePath);
 				var model = compilation.GetSemanticModel(tree);
+				foreach (var line in DisabledNames(tree.GetText().ToString(), ((CSharpParseOptions)tree.Options).PreprocessorSymbolNames))
+					problems.Add($"{path}:{line}: a string in an #if branch the Editor does not compile names {From}; the split cannot list it in the proof's allowlist, so rewrite it by hand first (typeof, or out of the #if)");
 				foreach (var node in tree.GetRoot().DescendantNodes())
 				{
 					var where = $"{path}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
@@ -105,21 +107,68 @@ internal static class Sites
 	}
 
 	// An entry for a whole type covers its members and nested types too: an
-	// entry for one of them with the same text would be counted twice, so it
-	// is widened to the type as well.
-	private static List<Dictionary<string, object>> Widen(List<Dictionary<string, object>> strings)
+	// entry inside it with the same text would be counted twice, so every
+	// entry is widened to the outermost type-level entry of the same text
+	// that contains it (a type-level entry for a nested type included), in
+	// whatever order the entries came.
+	internal static List<Dictionary<string, object>> Widen(List<Dictionary<string, object>> strings)
 	{
 		var wide = strings.Where(s => !((string)s["member"]).Contains("::", StringComparison.Ordinal))
-			.Select(s => ((string)s["assembly"], (string)s["member"], (string)s["old"])).ToHashSet();
+			.Select(s => ((string)s["assembly"], (string)s["member"], (string)s["old"])).Distinct().ToList();
 		foreach (var entry in strings)
 		{
 			var member = (string)entry["member"];
-			var owner = wide.FirstOrDefault(w => w.Item1 == (string)entry["assembly"] && w.Item3 == (string)entry["old"]
-				&& member != w.Item2 && (member.StartsWith(w.Item2 + "::", StringComparison.Ordinal) || member.StartsWith(w.Item2 + "/", StringComparison.Ordinal)));
-			if (owner.Item2 != null)
-				entry["member"] = owner.Item2;
+			var outermost = wide.Where(w => w.Item1 == (string)entry["assembly"] && w.Item3 == (string)entry["old"]
+					&& (member == w.Item2 || member.StartsWith(w.Item2 + "::", StringComparison.Ordinal) || member.StartsWith(w.Item2 + "/", StringComparison.Ordinal)))
+				.Select(w => w.Item2).OrderBy(w => w.Length).FirstOrDefault();
+			if (outermost != null)
+				entry["member"] = outermost;
 		}
 		return strings;
+	}
+
+	// The checks of Widen and the name rules that need no compilation
+	// (`AssemblySplit self-test`).
+	internal static int SelfTest()
+	{
+		var failures = 0;
+		void Check(string name, bool ok)
+		{
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} sites: {name}");
+			failures += ok ? 0 : 1;
+		}
+		Dictionary<string, object> E(string member) => new() { ["assembly"] = "A", ["member"] = member, ["old"] = "T, Assembly-CSharp", ["new"] = "T, RiseAndSwine.Game", ["where"] = "" };
+		var widened = Widen(new List<Dictionary<string, object>> { E("T/N"), E("T/N::F"), E("T"), E("T::G"), E("U::H") }).Select(e => (string)e["member"]).ToList();
+		Check("every entry is widened to the outermost type-level scope, whatever the order", widened.SequenceEqual(new[] { "T", "T", "T", "T", "U::H" }));
+		var other = Widen(new List<Dictionary<string, object>> { E("T"), new() { ["assembly"] = "A", ["member"] = "T::F", ["old"] = "X, Assembly-CSharp", ["new"] = "X, RiseAndSwine.Game", ["where"] = "" } });
+		Check("an entry of another text keeps its member", (string)other[1]["member"] == "T::F");
+		Check("a name without the space after the comma is qualified", Kind("Ns.T,Assembly-CSharp") == "qualified" && Kind("Ns.T ,  Assembly-CSharp, Version=1.0.0.0") == "qualified");
+		Check("Assembly-CSharp-Editor is not the split assembly", !Names("T, Assembly-CSharp-Editor") && Kind("T, Assembly-CSharp-Editor") == null);
+		Check("a disabled branch's string is found", DisabledNames("#if FOO\nvar t = System.Type.GetType(\"T,Assembly-CSharp\");\n#endif\n").Count == 1);
+		Check("a disabled branch without such a string is not", DisabledNames("#if FOO\nvar t = \"Assembly-CSharp-Editor\";\n#endif\n").Count == 0);
+		Console.WriteLine(failures == 0 ? "AssemblySplit self-test passed." : $"AssemblySplit self-test failed ({failures}).");
+		return failures == 0 ? 0 : 1;
+	}
+
+	// The lines of the #if branches a parse leaves out (disabled text) that
+	// hold a string naming Assembly-CSharp. The scan above binds strings with
+	// the Editor's symbols; one in a branch only a player compiles is never
+	// bound, so it is reported instead of being left as it is.
+	internal static List<int> DisabledNames(string source, IEnumerable<string>? symbols = null)
+	{
+		var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(preprocessorSymbols: symbols));
+		var lines = new List<int>();
+		foreach (var trivia in tree.GetRoot().DescendantTrivia(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia)))
+		{
+			var start = trivia.GetLocation().GetLineSpan().StartLinePosition.Line;
+			var text = trivia.ToFullString().Split('\n');
+			for (var i = 0; i < text.Length; i++)
+			{
+				if (text[i].Contains('"') && Names(text[i]))
+					lines.Add(start + i + 1);
+			}
+		}
+		return lines;
 	}
 
 	// The text names Assembly-CSharp itself, not Assembly-CSharp-Editor or

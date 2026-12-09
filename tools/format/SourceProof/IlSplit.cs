@@ -553,7 +553,7 @@ internal static class IlSplit
 
 		private void Check(string where, string text, List<string> problems)
 		{
-			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, ", " + Regex.Escape(m_from) + "(?=$|[,\\]])")))
+			if (!m_keepOldNames && (text == m_from || Regex.IsMatch(text, ",\\s*" + Regex.Escape(m_from) + "(?=\\s*(?:$|[,\\]]))")))
 				problems.Add($"{where}: \"{text}\" still names {m_from}, which the head does not have");
 			if (Qualified(text) is not { } name || !m_parts.ContainsKey(name.Assembly))
 				return;

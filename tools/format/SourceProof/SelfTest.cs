@@ -960,6 +960,10 @@ internal static class SelfTest
 			var none = Array.Empty<IlSplit.StringMigration>();
 			Check("a string that still names the split assembly", Prove("missed", strings: none,
 				userBase: Probe("Game.Widget, Client"), userHead: Probe("Game.Widget, Client")), same: false);
+			Check("a name with no space after the comma, as the CLR also reads it", Prove("missed-tight", strings: none,
+				userBase: Probe("Game.Widget,Client"), userHead: Probe("Game.Widget,Client")), same: false);
+			Check("a name with spaces around the assembly", Prove("missed-loose", strings: none,
+				userBase: Probe("Game.Widget ,  Client , Version=0.0.0.0"), userHead: Probe("Game.Widget ,  Client , Version=0.0.0.0")), same: false);
 			Check("a constant that is the split assembly's name", Prove("missed-name", strings: none,
 				userBase: Probe("Game.Widget, Game", "Client"), userHead: Probe("Game.Widget, Game", "Client")), same: false);
 			Check("the same, in a dry run that keeps the old names", Prove("dry-run", strings: none,

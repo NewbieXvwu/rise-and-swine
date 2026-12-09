@@ -84,7 +84,8 @@ LINK_LINES = "".join(f'    <assembly fullname="{part}" preserve="all"/>\n' for p
 # for the Editor to find (C# sent with `unity command script eval`); the
 # compiler never sees it.
 EVAL_FILES = ("tools/ci/local-unity-check.sh",)
-QUALIFIED = re.compile(r'"([A-Za-z_][\w.+`]*), Assembly-CSharp"')
+# The CLR reads "T,Assembly-CSharp" and "T , Assembly-CSharp" as well.
+QUALIFIED = re.compile(r'"([A-Za-z_][\w.+`]*)(\s*,\s*)Assembly-CSharp(\s*)"')
 
 # The local check keeps the compile inputs of the tree it compiled when asked:
 # S's own check (runbook step 3) makes the head's snapshot this way.
@@ -224,9 +225,9 @@ def rewrite_qualified(text, types, where, problems):
     def replace(match):
         part = part_of(types, match.group(1))
         if part is None:
-            problems.append(f"{where}: \"{match.group(1)}, {FROM}\" names no type of the split")
+            problems.append(f"{where}: {match.group(0)} names no type of the split")
             return match.group(0)
-        return f'"{match.group(1)}, {part}"'
+        return f'"{match.group(1)}{match.group(2)}{part}{match.group(3)}"'
     return QUALIFIED.sub(replace, text)
 
 
@@ -341,8 +342,8 @@ def self_test():
         failures.append(f"the asmdef's keys or values: {data}")
     types = {"Ns.A": {"group": GAME, "paths": []}, "Ns.B": {"group": DESKTOP, "paths": []}, "Ns.C": {"group": "RiseAndSwine.Modding", "paths": []}}
     problems = []
-    text = 'GetType("Ns.A, Assembly-CSharp") GetType("Ns.A+In, Assembly-CSharp") GetType("Ns.B, Assembly-CSharp") GetType("X, Assembly-CSharp-Editor")'
-    want = 'GetType("Ns.A, RiseAndSwine.Game") GetType("Ns.A+In, RiseAndSwine.Game") GetType("Ns.B, RiseAndSwine.Desktop") GetType("X, Assembly-CSharp-Editor")'
+    text = 'GetType("Ns.A, Assembly-CSharp") GetType("Ns.A+In, Assembly-CSharp") GetType("Ns.B,Assembly-CSharp") GetType("X, Assembly-CSharp-Editor")'
+    want = 'GetType("Ns.A, RiseAndSwine.Game") GetType("Ns.A+In, RiseAndSwine.Game") GetType("Ns.B,RiseAndSwine.Desktop") GetType("X, Assembly-CSharp-Editor")'
     if rewrite_qualified(text, types, "t", problems) != want or problems:
         failures.append(f"qualified names: {rewrite_qualified(text, types, 't', [])} {problems}")
     problems = []

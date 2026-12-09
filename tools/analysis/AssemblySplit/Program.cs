@@ -12,6 +12,7 @@ namespace AssemblySplit;
 //   AssemblySplit compile --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...]
 //   AssemblySplit runtime --root REPO [--inputs SNAPSHOT] [--layout JSON] [--place FILE.cs=ASSEMBLY ...]
 //   AssemblySplit sites   --root REPO [--inputs SNAPSHOT] --out JSON
+//   AssemblySplit self-test
 //
 // --place puts a file in another planned assembly than its layout entry or
 // folder says, to measure a proposed move before making it. --define adds a
@@ -53,6 +54,8 @@ internal static class Program
 
 	private static int Run(string[] args)
 	{
+		if (args is ["self-test"])
+			return Sites.SelfTest();
 		if (args.Length == 0 || args[0] is not ("graph" or "compile" or "runtime" or "sites"))
 			return Usage();
 		string? root = null, inputs = null, playerDag = null, layoutPath = null, output = null;
@@ -114,7 +117,8 @@ internal static class Program
 	private static int Usage()
 	{
 		Console.Error.WriteLine("usage: AssemblySplit graph|compile|runtime --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]\n"
-			+ "       AssemblySplit sites --root REPO [--inputs SNAPSHOT] --out JSON");
+			+ "       AssemblySplit sites --root REPO [--inputs SNAPSHOT] --out JSON\n"
+			+ "       AssemblySplit self-test");
 		return 2;
 	}
 }

@@ -167,6 +167,7 @@ S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 P
   - **白名单的类型级条目和成员级条目重叠**：`WorldTextLayoutTests` 里同一个字符串一处在静态字段初始化器（类型级条目），一处在普通方法（成员级条目）；类型级条目先把两处都改了，成员级条目就找不到。`sites` 现在把与类型级条目同文本的成员条目也放宽到类型级。
   - **const 字段的条目写错了新值**（写成了程序集名而不是改写后的整串），已改。
   - **namecheck 在 linked worktree 里认错了游戏代码**：`SaveDirectoryChecks` 用 `Directory.Exists(".git")` 判断是不是仓库，worktree 里 `.git` 是文件，于是退回"`Assets/Scripts` 下不在任何 asmdef 目录里的脚本"这个给自测用的近似；拆分以后 Game、Desktop 都有 asmdef，近似变成空集，存档目录和 PlayerPrefs 检查报"游戏代码不声明 `WPFPrefs`"等 5 条。改成 `.git` 是文件或目录都算仓库，于是走 `GameCode.Files`（按 `ScriptAssemblies`，拆分前后文件相同）。拆分前在 worktree 里结果不变（`Namecheck passed`）。
+  - 审阅（GPT）又查出两处，已改：(1) CLR 也接受逗号后没有空格或有多个空格的 `"T,Assembly-CSharp"`，T2 的头部检查和工具的 Editor 调用正则原来只认 `", "`，这样写的类型名在播放器里会悄悄查不到；现在都按 `,\s*` 认，SourceProof 自测加了两条。另外 `sites` 只用 Editor 的宏绑定字符串，只在播放器分支里的字符串（`#if !UNITY_EDITOR`）它看不见、改写也漏掉；现在扫描每个文件在 Editor 解析下被关掉的 `#if` 分支，里面有写着 `Assembly-CSharp` 的字符串就报问题（白名单表达不了只在播放器里出现的条目，只能先手工改掉）。今天没有这样的字符串。(2) `Widen` 原来按条目顺序放宽，`T/N`、`T/N::F`、`T` 这样的顺序会留下重叠的范围；现在每条都放宽到包含它的最外层类型级条目。新加 `AssemblySplit self-test`，CI 在 `format-selftests` 里跑。
   - 另外：`compile-check.py` 在拆分后的树上报 68 个错误，全是 `Assembly-CSharp-Editor` 找不到游戏类型，原因见第 2 步，所以工具不跑它。
 - 计数比上文（`9a763303`）多：字面量 79 → 102，标识 3658/402 → 3795/409（PressAction 批次的组件）。都由工具按当时的树算，不手数。
 
