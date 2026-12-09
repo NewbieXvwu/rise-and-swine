@@ -78,7 +78,7 @@ PREVIOUS_REBAKE = {
     "status": "completed",
     "duration": 87.28,
     "summary": {"total": 1, "passed": 1, "failed": 0, "skipped": 0, "inconclusive": 0},
-    "results": [{"fullName": "LevelBakeTests.RebakingEveryLevelChangesNoFile", "status": "Passed"}],
+    "results": [{"fullName": "RiseAndSwine.Tests.LevelBakeTests.RebakingEveryLevelChangesNoFile", "status": "Passed"}],
 }
 
 PARITY = "PhysicsReplayTests.BakedLevelsMatchBytes"

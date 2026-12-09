@@ -13,7 +13,7 @@ namespace RiseAndSwine.EditorTools
 	// capture composites offscreen there; see ScreenshotCapture for what that
 	// covers. tools/screenshots/capture.py drives it:
 	//
-	//   unity command script eval 'return CaptureInEditor.Start("/tmp/shots", "1920x1080", "^ui/", "");' --project-path <project>
+	//   unity command script eval 'return RiseAndSwine.EditorTools.CaptureInEditor.Start("/tmp/shots", "1920x1080", "^ui/", "");' --project-path <project>
 	//
 	// While it runs, the product name and bundle identifier are switched to ones
 	// of its own, so Play mode reads and writes its own save data, apart from the

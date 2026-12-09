@@ -14,7 +14,7 @@ namespace RiseAndSwine.EditorTools
 	// from a real install and ScreenshotCapture may wipe them. The project's
 	// player settings are restored afterwards.
 	//
-	//   Unity -batchmode -quit -projectPath . -executeMethod CaptureBuild.Build [-captureBuildPath <dir>]
+	//   Unity -batchmode -quit -projectPath . -executeMethod RiseAndSwine.EditorTools.CaptureBuild.Build [-captureBuildPath <dir>]
 	public static class CaptureBuild
 	{
 		public const string ProductName = "Rise and Swine Capture";

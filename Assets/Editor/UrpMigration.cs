@@ -15,7 +15,7 @@ namespace RiseAndSwine.EditorTools
 	// Moves the project from the Built-in Render Pipeline to URP, and can be run
 	// again at any time: it only changes what differs from the target state.
 	//
-	//   unity command script eval 'return UrpMigration.Run();' --project-path <project>
+	//   unity command script eval 'return RiseAndSwine.EditorTools.UrpMigration.Run();' --project-path <project>
 	//   (or Tools > Rise and Swine > Set Up URP)
 	//
 	// 1. Creates the URP asset and its Universal Renderer under

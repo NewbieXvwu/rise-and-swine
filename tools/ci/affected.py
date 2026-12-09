@@ -64,7 +64,7 @@ RULES = {
     "actionlint": (".github/",),
 }
 
-# The full level rebake (LevelBakeTests.RebakingEveryLevelChangesNoFile) is
+# The full level rebake (RiseAndSwine.Tests.LevelBakeTests.RebakingEveryLevelChangesNoFile) is
 # [Explicit] and takes minutes, so the Unity check runs it only when a change
 # can alter what LevelBaker.BakeAll() writes: a level's data, loader or
 # template prefabs and the scripts they are made of (the baker lists them in
