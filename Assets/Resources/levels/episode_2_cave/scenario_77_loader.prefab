@@ -172,5 +172,5 @@ MonoBehaviour:
   m_data:
     assetBundle: Episode_2_Levels
     assetName: scenario_77_data
-  m_dataSource: 0
+  m_dataSource: 1
   m_bakedLevel: {fileID: 4412678211706583086, guid: 0e4d283338d184be7b8eb6941034ce94, type: 3}
