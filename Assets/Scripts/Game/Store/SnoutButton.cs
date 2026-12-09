@@ -10,13 +10,7 @@ namespace RiseAndSwine.Store
 {
 	public class SnoutButton : SoftCurrencyButton, IShowButtonReceiver
 	{
-		public static SnoutButton Instance
-		{
-			get
-			{
-				return SnoutButton.instance;
-			}
-		}
+		public static SnoutButton Instance => SnoutButton.instance;
 
 		protected override void ButtonAwake()
 		{
