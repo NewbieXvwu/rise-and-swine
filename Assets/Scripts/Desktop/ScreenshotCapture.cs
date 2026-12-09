@@ -424,9 +424,9 @@ namespace RiseAndSwine.Desktop
 				list.Add(new Target("pilot/tile_open", () => TileNatural("pilot/tile_open", 1)));
 				list.Add(new Target("pilot/tile_1s", () => TileNatural("pilot/tile_1s", 50)));
 			}
-			for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
+			for (int i = 0; i < LevelRegistry.MainEpisodes.Count; i++)
 			{
-				string name = gameData.m_episodeLevels[i].Name;
+				string name = LevelRegistry.MainEpisodes[i].SceneName();
 				string id = "ui/level_selection/" + name;
 				list.Add(new Target(id, () => MenuScreen(id, name, () => gameManager.LoadLevelSelection(name, false))));
 			}
@@ -447,28 +447,28 @@ namespace RiseAndSwine.Desktop
 				list.Add(new Target("batch1/king_pig_feed_settled", () => SettledMenu("batch1/king_pig_feed_settled", "KingPigFeed", () => Singleton<GameManager>.Instance.LoadKingPigFeed(false))));
 			}
 			list.Add(new Target("ui/cheats_panel", () => MenuScreen("ui/cheats_panel", "CheatsPanel", () => gameManager.LoadCheatsPanel())));
-			for (int i = 0; i < gameData.m_episodeLevels.Count; i++)
+			for (int i = 0; i < LevelRegistry.MainEpisodes.Count; i++)
 			{
-				Episode episode = gameData.m_episodeLevels[i];
-				for (int j = 0; j < episode.LevelInfos.Count; j++)
+				EpisodeDefinition episode = LevelRegistry.MainEpisodes[i];
+				for (int j = 0; j < LevelRegistry.LevelsOf(episode).Count; j++)
 				{
-					string episodeName = episode.Name;
+					string episodeName = episode.SceneName();
 					int index = j;
-					string id = string.Format("level/{0}/{1:00}", episode.Name, j + 1);
+					string id = string.Format("level/{0}/{1:00}", episode.SceneName(), j + 1);
 					list.Add(new Target(id, id + "/run", () => Level(id, true, () => gameManager.LoadLevelSelectionAndLevel(episodeName, index))));
 				}
 			}
-			foreach (SandboxLevels.LevelData levelData in gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandboxLevel in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				string identifier = levelData.m_identifier;
+				string identifier = sandboxLevel.Identifier();
 				string id = "level/sandbox/" + identifier;
 				// Sandbox levels have no one-star blueprint, so there is nothing to
 				// start and no /run shot to ask for.
 				list.Add(new Target(id, () => Level(id, false, () => gameManager.LoadSandboxLevel(identifier, 0))));
 			}
-			foreach (RaceLevels.LevelData levelData in gameData.m_raceLevels.Levels)
+			foreach (LevelDefinition race in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				string identifier = levelData.m_identifier;
+				string identifier = race.Identifier();
 				string id = "level/race/" + identifier;
 				list.Add(new Target(id, id + "/run", () => Level(id, true, () => gameManager.LoadRaceLevel(identifier))));
 			}
@@ -487,7 +487,7 @@ namespace RiseAndSwine.Desktop
 			// World text, last for the same reason.
 			list.Add(new Target("text/tooltip", () => TooltipText("text/tooltip")));
 			list.Add(new Target("text/main_menu_relocalized", () => RelocalizedMenu("text/main_menu_relocalized")));
-			list.Add(new Target("text/part_buttons", () => PartButtonTexts("text/part_buttons", gameData.m_episodeLevels[0].Name)));
+			list.Add(new Target("text/part_buttons", () => PartButtonTexts("text/part_buttons", LevelRegistry.MainEpisodes[0].SceneName())));
 			list.Add(new Target("text/king_pig_desserts", () => DessertTexts("text/king_pig_desserts")));
 			list.Add(new Target("text/leaderboard", () => LeaderboardTexts("text/leaderboard", false)));
 			list.Add(new Target("text/leaderboard_player", () => LeaderboardTexts("text/leaderboard_player", true)));
@@ -522,8 +522,8 @@ namespace RiseAndSwine.Desktop
 			// put in the game state that shows them; and the workshop. (No race
 			// level's blueprint reaches its goal, so the race results are not
 			// among them; the level/race/<id>/run shots show the race HUD.)
-			string firstEpisode = gameData.m_episodeLevels[0].Name;
-			string firstRace = gameData.m_raceLevels.Levels[0].m_identifier;
+			string firstEpisode = LevelRegistry.MainEpisodes[0].SceneName();
+			string firstRace = LevelRegistry.LevelsOf(LevelRegistry.Race)[0].Identifier();
 			Action episodeLevel = () => gameManager.LoadLevelSelectionAndLevel(firstEpisode, 0);
 			Action raceLevel = () => gameManager.LoadRaceLevel(firstRace);
 			// The preview menu (the level's objectives), which the game shows while
@@ -938,8 +938,9 @@ namespace RiseAndSwine.Desktop
 		// seeded for the dessert reward, and the stars are put back afterwards.
 		private IEnumerator BonusCompleted(string id)
 		{
-			Episode episode = WPFMonoBehaviour.gameData.m_episodeLevels[0];
-			if (episode.LevelInfos.Count < 4)
+			EpisodeDefinition episode = LevelRegistry.MainEpisodes[0];
+			IReadOnlyList<LevelDefinition> levels = LevelRegistry.LevelsOf(episode);
+			if (levels.Count < 4)
 			{
 				Fail(id, "load", "episode 1 has no row of four levels");
 				yield break;
@@ -948,7 +949,7 @@ namespace RiseAndSwine.Desktop
 			var stars = new int[4];
 			for (int i = 0; i < 4; i++)
 			{
-				scenes[i] = episode.LevelInfos[i].sceneName;
+				scenes[i] = levels[i].SceneName();
 				stars[i] = GameProgress.GetInt(scenes[i] + "_stars", 0, GameProgress.Location.Local, null);
 				if (i < 3)
 				{
@@ -957,7 +958,7 @@ namespace RiseAndSwine.Desktop
 					GameProgress.SetInt(scenes[i] + "_stars", 3, GameProgress.Location.Local);
 				}
 			}
-			string episodeName = episode.Name;
+			string episodeName = episode.SceneName();
 			yield return LevelCompleted(id, () => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episodeName, 3), 3, ScreenFrames * 4);
 			for (int i = 0; i < 4; i++)
 			{
@@ -1447,16 +1448,17 @@ namespace RiseAndSwine.Desktop
 		{
 			Stage(id, "load");
 			Action load = null;
-			for (int i = 0; i < WPFMonoBehaviour.gameData.m_episodeLevels.Count && load == null; i++)
+			for (int i = 0; i < LevelRegistry.MainEpisodes.Count && load == null; i++)
 			{
-				Episode episode = WPFMonoBehaviour.gameData.m_episodeLevels[i];
-				for (int j = 0; j < episode.LevelInfos.Count; j++)
+				EpisodeDefinition episode = LevelRegistry.MainEpisodes[i];
+				IReadOnlyList<LevelDefinition> levels = LevelRegistry.LevelsOf(episode);
+				for (int j = 0; j < levels.Count; j++)
 				{
-					if (episode.LevelInfos[j].sceneName != sceneName)
+					if (levels[j].SceneName() != sceneName)
 					{
 						continue;
 					}
-					string episodeName = episode.Name;
+					string episodeName = episode.SceneName();
 					int index = j;
 					load = () => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(episodeName, index);
 					break;
@@ -1621,7 +1623,7 @@ namespace RiseAndSwine.Desktop
 			// main menu camera it sits too high and the reward labels fall off the
 			// bottom of the screen. Load the first episode level and leave it in
 			// the building state, where the game opens a crate.
-			yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(WPFMonoBehaviour.gameData.m_episodeLevels[0].Name, 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
+			yield return Load(() => Singleton<GameManager>.Instance.LoadLevelSelectionAndLevel(LevelRegistry.MainEpisodes[0].SceneName(), 0), () => SceneIs("LevelStub") && !Loader.isLoadingLevel && WPFMonoBehaviour.levelManager != null);
 			ScreenshotCapture.RemoveDailyLootCrates();
 			yield return WaitFor(() => WPFMonoBehaviour.levelManager != null && WPFMonoBehaviour.levelManager.gameState == LevelManager.GameState.Building, PreviewTimeoutFrames);
 			if (WPFMonoBehaviour.levelManager == null || WPFMonoBehaviour.levelManager.gameState != LevelManager.GameState.Building)
@@ -2161,11 +2163,11 @@ namespace RiseAndSwine.Desktop
 		// changed, so the targets after it start from the same save.
 		private static IEnumerator KeepSandboxUnlocks(IEnumerator target)
 		{
-			List<SandboxLevels.LevelData> levels = WPFMonoBehaviour.gameData.m_sandboxLevels.Levels;
+			IReadOnlyList<LevelDefinition> levels = LevelRegistry.LevelsOf(LevelRegistry.Sandbox);
 			var unlocked = new bool[levels.Count];
 			for (int i = 0; i < levels.Count; i++)
 			{
-				unlocked[i] = GameProgress.GetSandboxUnlocked(levels[i].m_identifier);
+				unlocked[i] = GameProgress.GetSandboxUnlocked(levels[i].Identifier());
 			}
 			try
 			{
@@ -2175,9 +2177,9 @@ namespace RiseAndSwine.Desktop
 			{
 				for (int i = 0; i < levels.Count; i++)
 				{
-					if (GameProgress.GetSandboxUnlocked(levels[i].m_identifier) != unlocked[i])
+					if (GameProgress.GetSandboxUnlocked(levels[i].Identifier()) != unlocked[i])
 					{
-						GameProgress.SetSandboxUnlocked(levels[i].m_identifier, unlocked[i]);
+						GameProgress.SetSandboxUnlocked(levels[i].Identifier(), unlocked[i]);
 					}
 				}
 			}

@@ -87,6 +87,7 @@ LegacyLevelIds.s_byId	const	Filled from s_rows by the static constructor and onl
 [Assets/Scripts/Game/Levels/LegacyEpisodeIds.cs]
 LegacyEpisodeIds.s_rows	const	The fixed table of the game's 8 episode rows, only read.
 LegacyEpisodeIds.s_inTableOrder	const	A read-only view of s_rows.
+LegacyEpisodeIds.s_mainEpisodes	const	A read-only list of the main episodes' IDs, made from s_rows by its initializer.
 LegacyEpisodeIds.s_byName	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 LegacyEpisodeIds.s_byId	const	Filled from s_rows by the static constructor and only read with TryGetValue afterwards.
 

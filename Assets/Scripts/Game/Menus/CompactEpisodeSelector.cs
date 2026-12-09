@@ -84,9 +84,9 @@ namespace RiseAndSwine.Menus
 					sideInset = EdgeMargin + m_episodeSize.x / 2f + m_scrollButtonMargin;
 					usableWidth = screenWidth - 2f * sideInset;
 					m_episodesPerPage = (int)(usableWidth / MinGap) + 1;
-					if (m_episodesPerPage < EpisodeCount && gameData != null && m_episodesPerPage > gameData.m_episodeLevels.Count)
+					if (m_episodesPerPage < EpisodeCount && gameData != null && m_episodesPerPage > LevelRegistry.MainEpisodes.Count)
 					{
-						m_episodesPerPage = gameData.m_episodeLevels.Count;
+						m_episodesPerPage = LevelRegistry.MainEpisodes.Count;
 					}
 					gap = MinGap;
 				}

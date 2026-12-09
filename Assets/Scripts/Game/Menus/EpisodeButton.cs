@@ -1,5 +1,6 @@
 ﻿using RiseAndSwine.Core;
 using RiseAndSwine.Levels;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Saves;
 using RiseAndSwine.Ui;
@@ -96,20 +97,20 @@ namespace RiseAndSwine.Menus
 			if (m_type == GameManager.EpisodeType.Sandbox)
 			{
 				starCount = CalculateSandboxStars();
-				foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+				foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
-					maxStarCount += levelData.m_starBoxCount;
+					maxStarCount += sandbox.StarBoxCount;
 				}
 			}
 			else if (m_type == GameManager.EpisodeType.Race)
 			{
 				starCount = CalculateRaceLevelStars();
-				maxStarCount = 3 * WPFMonoBehaviour.gameData.m_raceLevels.Levels.Count;
+				maxStarCount = 3 * LevelRegistry.LevelsOf(LevelRegistry.Race).Count;
 			}
 			else
 			{
 				starCount = CalculateEpisodeStars();
-				maxStarCount = 3 * WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos.Count;
+				maxStarCount = 3 * LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[m_episodeLevelsGameDataIndex]).Count;
 				if ((pageTwoComingSoon || pageThreeComingSoon) && maxStarCount >= 90)
 				{
 					maxStarCount -= 45 * ((!pageTwoComingSoon || !pageThreeComingSoon || maxStarCount < 135) ? 1 : 2);
@@ -154,9 +155,9 @@ namespace RiseAndSwine.Menus
 		private int CalculateEpisodeStars()
 		{
 			int starCount = 0;
-			foreach (EpisodeLevelInfo episodeLevelInfo in WPFMonoBehaviour.gameData.m_episodeLevels[m_episodeLevelsGameDataIndex].LevelInfos)
+			foreach (LevelDefinition level in LevelRegistry.LevelsOf(LevelRegistry.MainEpisodes[m_episodeLevelsGameDataIndex]))
 			{
-				starCount += GameProgress.GetInt(episodeLevelInfo.sceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(level.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -164,9 +165,9 @@ namespace RiseAndSwine.Menus
 		private int CalculateSandboxStars()
 		{
 			int starCount = 0;
-			foreach (SandboxLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+			foreach (LevelDefinition sandbox in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 			{
-				starCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(sandbox.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}
@@ -174,9 +175,9 @@ namespace RiseAndSwine.Menus
 		private int CalculateRaceLevelStars()
 		{
 			int starCount = 0;
-			foreach (RaceLevels.LevelData levelData in WPFMonoBehaviour.gameData.m_raceLevels.Levels)
+			foreach (LevelDefinition raceLevel in LevelRegistry.LevelsOf(LevelRegistry.Race))
 			{
-				starCount += GameProgress.GetInt(levelData.SceneName + "_stars", 0, GameProgress.Location.Local, null);
+				starCount += GameProgress.GetInt(raceLevel.SceneName() + "_stars", 0, GameProgress.Location.Local, null);
 			}
 			return starCount;
 		}

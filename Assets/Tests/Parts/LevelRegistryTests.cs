@@ -40,6 +40,12 @@ namespace RiseAndSwine.Tests.Parts
 			LevelRegistryTests.Check(s_support.GetMethod("CheckRegistries"), LevelRegistryTests.GameData());
 		}
 
+		[Test]
+		public void DefinitionsHoldTheEpisodePrefabsData()
+		{
+			LevelRegistryTests.Check(s_support.GetMethod("CheckDefinitionData"), LevelRegistryTests.GameData());
+		}
+
 		// A scene or episode name without a row logs an error once each.
 		[Test]
 		public void LookupsFindTheirRowsAndLogMisses()

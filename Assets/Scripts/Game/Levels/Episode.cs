@@ -86,6 +86,11 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
+		// The music without loading it, for LevelRegistry.
+		public BundleDataObject InFlightMusicAsset => inFlightMusic;
+
+		public BundleDataObject BuildingMusicAsset => buildingMusic;
+
 		public List<EpisodeLevelInfo> LevelInfos
 		{
 			get

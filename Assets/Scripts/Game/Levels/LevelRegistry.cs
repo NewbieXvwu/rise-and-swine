@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using RiseAndSwine.Core;
 using RiseAndSwine.Menus;
 using RiseAndSwine.Modding;
+using RiseAndSwine.Parts;
 using UnityEngine;
 
 namespace RiseAndSwine.Levels
@@ -24,6 +26,10 @@ namespace RiseAndSwine.Levels
 	/// <see cref="LegacyEpisodeIds" />); a name without a row logs an error
 	/// and is left out. The definitions are in memory until the definition
 	/// assets replace the episode prefabs (D2); their order stays the lists'.
+	/// The game reads episodes and levels only through here: the main
+	/// episodes by their index (<see cref="MainEpisodes" />), the race levels
+	/// and sandboxes by their episodes, and each episode's levels resolved
+	/// once, after the registries are frozen (<see cref="LevelsOf" />).
 	/// </remarks>
 	public static class LevelRegistry
 	{
@@ -34,11 +40,19 @@ namespace RiseAndSwine.Levels
 			s_source = null;
 			s_episodes = null;
 			s_levels = null;
+			s_mainEpisodes = null;
+			s_episodeLevels = null;
 		}
+
+		// Every row of five levels of a main episode ends in its star level.
+		private const int LevelsPerRow = 5;
 
 		private static GameData s_source;
 		private static Registry<EpisodeDefinition> s_episodes;
 		private static Registry<LevelDefinition> s_levels;
+		private static ReadOnlyCollection<EpisodeDefinition> s_mainEpisodes;
+		// Lookups only: nothing enumerates it, so no order depends on a hash.
+		private static Dictionary<ResourceId, ReadOnlyCollection<LevelDefinition>> s_episodeLevels;
 
 		/// <summary>
 		/// The episodes: the main episodes in <see cref="GameData.m_episodeLevels" />
@@ -74,9 +88,120 @@ namespace RiseAndSwine.Levels
 		}
 
 		/// <summary>
+		/// The main episodes by their index (<see cref="LegacyEpisodeIds" />),
+		/// which save keys and saved values use: <c>[3]</c> is episode 2.
+		/// Null, with an error, before <see cref="Initialize" /> has run.
+		/// </summary>
+		public static IReadOnlyList<EpisodeDefinition> MainEpisodes
+		{
+			get
+			{
+				if (s_mainEpisodes == null)
+				{
+					Debug.LogError($"{nameof(LevelRegistry)}: the main episodes were read before {nameof(GameManager)} registered them.");
+				}
+				return s_mainEpisodes;
+			}
+		}
+
+		/// <summary>The race levels' episode.</summary>
+		public static EpisodeDefinition Race => Episodes.Get(LegacyEpisodeIds.Race);
+
+		/// <summary>The sandboxes' episode.</summary>
+		public static EpisodeDefinition Sandbox => Episodes.Get(LegacyEpisodeIds.Sandbox);
+
+		/// <summary>
+		/// The levels of <paramref name="episode" />, in its order, resolved
+		/// through <see cref="Levels" /> when the registries were built. An
+		/// episode that was not registered logs an error and has none.
+		/// </summary>
+		public static IReadOnlyList<LevelDefinition> LevelsOf(EpisodeDefinition episode)
+		{
+			if (s_episodeLevels == null)
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: the levels were read before {nameof(GameManager)} registered them.");
+				return Array.Empty<LevelDefinition>();
+			}
+			if (episode == null || !s_episodeLevels.TryGetValue(episode.Id, out ReadOnlyCollection<LevelDefinition> levels))
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: '{(episode != null ? episode.Id.ToString() : "null")}' is not a registered episode.");
+				return Array.Empty<LevelDefinition>();
+			}
+			return levels;
+		}
+
+		/// <summary>
+		/// The level of <paramref name="episode" /> with the sandbox or race
+		/// identifier <paramref name="identifier" /> (<c>S-1</c>, <c>R-1</c>),
+		/// or null without logging: a miss is normal for some callers.
+		/// </summary>
+		public static LevelDefinition FindByIdentifier(EpisodeDefinition episode, string identifier)
+		{
+			int index = IndexOfIdentifier(episode, identifier);
+			return index < 0 ? null : LevelsOf(episode)[index];
+		}
+
+		/// <summary>
+		/// <see cref="FindByIdentifier" /> for callers that cannot do without
+		/// the level: a miss logs an error and returns null, so the caller
+		/// fails the way it always did.
+		/// </summary>
+		public static LevelDefinition GetRequiredByIdentifier(EpisodeDefinition episode, string identifier)
+		{
+			LevelDefinition level = FindByIdentifier(episode, identifier);
+			if (level == null)
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: '{(episode != null ? episode.Id.ToString() : "null")}' has no level with the identifier '{identifier}'.");
+			}
+			return level;
+		}
+
+		/// <summary>
+		/// The index in <paramref name="episode" /> of the level with the
+		/// identifier <paramref name="identifier" />, or -1 without logging.
+		/// </summary>
+		public static int IndexOfIdentifier(EpisodeDefinition episode, string identifier)
+		{
+			IReadOnlyList<LevelDefinition> levels = LevelsOf(episode);
+			for (int i = 0; i < levels.Count; i++)
+			{
+				if (levels[i].Identifier() == identifier)
+				{
+					return i;
+				}
+			}
+			return -1;
+		}
+
+		/// <summary>
+		/// Loads the content of <paramref name="level" /> (<see cref="LevelDefinition.Content" />),
+		/// the level's loader prefab in <c>Resources</c>. A level whose content
+		/// is not there logs an error and returns null.
+		/// </summary>
+		public static GameObject LoadContent(LevelDefinition level)
+		{
+			const string resources = "Assets/Resources/";
+			string path = level.Content;
+			if (path == null || !path.StartsWith(resources, StringComparison.OrdinalIgnoreCase) || path.LastIndexOf('.') < resources.Length)
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: the content of '{level.Id}', '{path}', is not an asset in Resources.");
+				return null;
+			}
+			path = path.Remove(0, resources.Length);
+			path = path.Remove(path.LastIndexOf('.'));
+			GameObject content = (GameObject)Resources.Load(path, typeof(GameObject));
+			if (content == null)
+			{
+				Debug.LogError($"{nameof(LevelRegistry)}: the content of '{level.Id}', '{level.Content}', is not in Resources.");
+			}
+			return content;
+		}
+
+		/// <summary>
 		/// Registers the episodes and levels of <paramref name="gameData" />,
 		/// once; a second call with the same data does nothing.
-		/// <see cref="GameManager" /> calls it.
+		/// <see cref="GameManager" /> calls it, and so does
+		/// <see cref="Saves.GameProgress" />, which can wake first.
 		/// </summary>
 		public static void Initialize(GameData gameData)
 		{
@@ -90,6 +215,36 @@ namespace RiseAndSwine.Levels
 				return;
 			}
 			(s_episodes, s_levels) = Build(gameData);
+			List<EpisodeDefinition> mainEpisodes = new List<EpisodeDefinition>();
+			foreach (ResourceId id in LegacyEpisodeIds.MainEpisodes)
+			{
+				if (s_episodes.TryGet(id, out EpisodeDefinition episode))
+				{
+					mainEpisodes.Add(episode);
+				}
+				else
+				{
+					Debug.LogError($"{nameof(LevelRegistry)}: the main episode '{id}' is not registered.");
+				}
+			}
+			s_mainEpisodes = new ReadOnlyCollection<EpisodeDefinition>(mainEpisodes);
+			s_episodeLevels = new Dictionary<ResourceId, ReadOnlyCollection<LevelDefinition>>();
+			foreach (EpisodeDefinition episode in s_episodes.All)
+			{
+				List<LevelDefinition> levels = new List<LevelDefinition>();
+				foreach (ResourceId id in episode.Levels)
+				{
+					if (s_levels.TryGet(id, out LevelDefinition level))
+					{
+						levels.Add(level);
+					}
+					else
+					{
+						Debug.LogError($"{nameof(LevelRegistry)}: the episode '{episode.Id}' lists '{id}', which is not a registered level.");
+					}
+				}
+				s_episodeLevels.Add(episode.Id, new ReadOnlyCollection<LevelDefinition>(levels));
+			}
 			s_source = gameData;
 		}
 
@@ -115,20 +270,37 @@ namespace RiseAndSwine.Levels
 					continue;
 				}
 				List<ResourceId> levelIds = new List<ResourceId>();
-				foreach (EpisodeLevelInfo level in episode.LevelInfos)
+				for (int i = 0; i < episode.LevelInfos.Count; i++)
 				{
-					Add(levels, levelIds, level.sceneName, level.levelLoaderPath);
+					// Every fifth level is a star level, unlocked by the stars of
+					// the four before it; the limits are in star level order.
+					// Episode 5 lists 9 limits for its 6 star levels: the last
+					// three were never read.
+					int starLevel = i / LevelsPerRow;
+					int starsToUnlock = i % LevelsPerRow == LevelsPerRow - 1 && starLevel < episode.StarLevelLimits.Count ? episode.StarLevelLimits[starLevel] : 0;
+					EpisodeLevelInfo level = episode.LevelInfos[i];
+					Add(levels, levelIds, level.sceneName, LevelDefinition.Create(LegacyLevelIds.FromSceneName(level.sceneName), level.levelLoaderPath, string.Empty, starsToUnlock, 0, string.Empty, null));
 				}
-				Add(episodes, episode.Name, EpisodeKind.Normal, episode.Label, levelIds);
+				Add(episodes, episode.Name, LegacyEpisodeIds.FromName(episode.Name), id => EpisodeDefinition.Create(id, EpisodeKind.Normal, episode.Label, levelIds, string.Empty, episode.TotalLevelCount, episode.m_showStarLevelTransition,
+					Music(episode.OverrideInFlightMusic, episode.InFlightMusicAsset), Music(episode.OverrideBuildMusic, episode.BuildingMusicAsset)));
 			}
 			if (gameData.m_raceLevels != null)
 			{
 				List<ResourceId> levelIds = new List<ResourceId>();
 				foreach (RaceLevels.LevelData level in gameData.m_raceLevels.Levels)
 				{
-					Add(levels, levelIds, level.SceneName, level.m_levelLoaderPath);
+					List<PartUnlock> parts = new List<PartUnlock>();
+					RaceLevels.LevelUnlockablePartsData unlockables = gameData.m_raceLevels.GetLevelUnlockableData(level.m_identifier);
+					if (unlockables != null)
+					{
+						foreach (RaceLevels.UnlockableTier tier in unlockables.m_tiers)
+						{
+							parts.Add(new PartUnlock(LegacyPartIds.ToId(tier.m_part), tier.m_starLimit));
+						}
+					}
+					Add(levels, levelIds, level.SceneName, LevelDefinition.Create(LegacyLevelIds.FromSceneName(level.SceneName), level.m_levelLoaderPath, string.Empty, 0, 0, level.m_leaderboardId, parts));
 				}
-				Add(episodes, gameData.m_raceLevels.Name, EpisodeKind.Race, gameData.m_raceLevels.Label, levelIds);
+				Add(episodes, gameData.m_raceLevels.Name, LegacyEpisodeIds.FromName(gameData.m_raceLevels.Name), id => EpisodeDefinition.Create(id, EpisodeKind.Race, gameData.m_raceLevels.Label, levelIds));
 			}
 			else
 			{
@@ -139,9 +311,9 @@ namespace RiseAndSwine.Levels
 				List<ResourceId> levelIds = new List<ResourceId>();
 				foreach (SandboxLevels.LevelData level in gameData.m_sandboxLevels.Levels)
 				{
-					Add(levels, levelIds, level.SceneName, level.m_levelLoaderPath);
+					Add(levels, levelIds, level.SceneName, LevelDefinition.Create(LegacyLevelIds.FromSceneName(level.SceneName), level.m_levelLoaderPath, string.Empty, 0, level.m_starBoxCount, string.Empty, null));
 				}
-				Add(episodes, gameData.m_sandboxLevels.Name, EpisodeKind.Sandbox, gameData.m_sandboxLevels.Label, levelIds);
+				Add(episodes, gameData.m_sandboxLevels.Name, LegacyEpisodeIds.FromName(gameData.m_sandboxLevels.Name), id => EpisodeDefinition.Create(id, EpisodeKind.Sandbox, gameData.m_sandboxLevels.Label, levelIds));
 			}
 			else
 			{
@@ -152,9 +324,14 @@ namespace RiseAndSwine.Levels
 			return (episodes, levels);
 		}
 
-		private static void Add(Registry<LevelDefinition> levels, List<ResourceId> levelIds, string sceneName, string loaderPath)
+		private static BundledAsset Music(bool overridden, BundleDataObject music)
 		{
-			ResourceId id = LegacyLevelIds.FromSceneName(sceneName);
+			return overridden ? new BundledAsset(music.AssetBundle, music.AssetName) : default;
+		}
+
+		private static void Add(Registry<LevelDefinition> levels, List<ResourceId> levelIds, string sceneName, LevelDefinition definition)
+		{
+			ResourceId id = definition.Id;
 			if (!id.IsValid)
 			{
 				return;
@@ -164,15 +341,13 @@ namespace RiseAndSwine.Levels
 				Debug.LogError($"{nameof(LevelRegistry)}: the level '{id}' ({sceneName}) is listed twice; the first one counts.");
 				return;
 			}
-			LevelDefinition definition = LevelDefinition.Create(id, loaderPath);
 			definition.name = sceneName;
 			levels.Register(definition);
 			levelIds.Add(id);
 		}
 
-		private static void Add(Registry<EpisodeDefinition> episodes, string name, EpisodeKind kind, string label, List<ResourceId> levelIds)
+		private static void Add(Registry<EpisodeDefinition> episodes, string name, ResourceId id, Func<ResourceId, EpisodeDefinition> create)
 		{
-			ResourceId id = LegacyEpisodeIds.FromName(name);
 			if (!id.IsValid)
 			{
 				return;
@@ -182,7 +357,7 @@ namespace RiseAndSwine.Levels
 				Debug.LogError($"{nameof(LevelRegistry)}: the episode '{id}' ({name}) is listed twice; the first one counts.");
 				return;
 			}
-			EpisodeDefinition definition = EpisodeDefinition.Create(id, kind, label, levelIds);
+			EpisodeDefinition definition = create(id);
 			definition.name = name;
 			episodes.Register(definition);
 		}

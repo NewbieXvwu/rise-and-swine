@@ -44,6 +44,10 @@ namespace RiseAndSwine.Levels
 		private static readonly Dictionary<string, Row> s_byName = new Dictionary<string, Row>(StringComparer.Ordinal);
 		private static readonly Dictionary<ResourceId, Row> s_byId = new Dictionary<ResourceId, Row>();
 
+		// The rows of the main episodes come first, in index order.
+		private static readonly ReadOnlyCollection<ResourceId> s_mainEpisodes =
+			new ReadOnlyCollection<ResourceId>(Array.ConvertAll(Array.FindAll(s_rows, row => row.Index != NoIndex), row => row.Id));
+
 		static LegacyEpisodeIds()
 		{
 			// Lookups only: nothing enumerates these dictionaries.
@@ -72,6 +76,18 @@ namespace RiseAndSwine.Levels
 			return ResourceId.None;
 		}
 
+		/// <summary>The race levels' episode.</summary>
+		public static readonly ResourceId Race = ResourceId.Parse("rs:race");
+
+		/// <summary>The sandboxes' episode.</summary>
+		public static readonly ResourceId Sandbox = ResourceId.Parse("rs:sandbox");
+
+		/// <summary>
+		/// The IDs of the main episodes, by their index: <c>[3]</c> is
+		/// <c>rs:episode_2</c>.
+		/// </summary>
+		public static IReadOnlyList<ResourceId> MainEpisodes => s_mainEpisodes;
+
 		/// <summary>
 		/// The row of <paramref name="id" />. An ID without a row, such as a
 		/// mod's episode, returns false without logging.
@@ -79,6 +95,26 @@ namespace RiseAndSwine.Levels
 		public static bool TryGetRow(ResourceId id, out Row row)
 		{
 			return s_byId.TryGetValue(id, out row);
+		}
+
+		/// <summary>
+		/// The name of <paramref name="episode" />: its level selection scene,
+		/// which its save keys are built from. An episode without a row, such
+		/// as a mod's, logs an error and returns null.
+		/// </summary>
+		public static string SceneName(this EpisodeDefinition episode)
+		{
+			return GetRow(episode).Name;
+		}
+
+		private static Row GetRow(EpisodeDefinition episode)
+		{
+			if (episode != null && s_byId.TryGetValue(episode.Id, out Row row))
+			{
+				return row;
+			}
+			Debug.LogError($"{nameof(LegacyEpisodeIds)}: '{(episode != null ? episode.Id.ToString() : "null")}' is not one of the game's own episodes.");
+			return default;
 		}
 
 		/// <summary>One row of the table.</summary>

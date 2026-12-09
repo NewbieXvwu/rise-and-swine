@@ -128,18 +128,6 @@ namespace RiseAndSwine.Core
 			return result;
 		}
 
-		public RaceLevels.LevelData FindRaceLevel(string identifier)
-		{
-			return m_raceLevels.GetLevelData(identifier);
-		}
-
-		// FindRaceLevel for callers that cannot do without the level: a miss is
-		// logged (RaceLevels.GetRequiredLevelData) and still returns null.
-		public RaceLevels.LevelData GetRequiredRaceLevel(string identifier)
-		{
-			return m_raceLevels.GetRequiredLevelData(identifier);
-		}
-
 		private void ReadPartReactions()
 		{
 			m_partReactions = new Dictionary<ResourceId, PartReaction>();

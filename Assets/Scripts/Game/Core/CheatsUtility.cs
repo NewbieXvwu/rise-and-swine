@@ -5,6 +5,7 @@ using RiseAndSwine.CakeRace;
 using RiseAndSwine.Levels;
 using RiseAndSwine.Localization;
 using RiseAndSwine.Menus;
+using RiseAndSwine.Modding;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
 using RiseAndSwine.Rewards;
@@ -262,30 +263,31 @@ namespace RiseAndSwine.Core
 			CheatsUtility.Item starItem = Add("progress", "Level stars", "关卡星数", "Marks episode levels as completed with that many stars", "把章节关卡标记为已完成，并给出对应星数");
 			CheatsUtility.Button(starItem, "1 star on all", "全部 1 星", delegate ()
 			{
-				ForAllLevels(delegate (Episode episode, int i)
+				ForAllLevels(delegate (IReadOnlyList<LevelDefinition> levels, int i)
 				{
-					SetStarsCompletion(episode.LevelInfos[i], 1);
+					SetStarsCompletion(levels[i], 1);
 				});
 			});
 			CheatsUtility.Button(starItem, "3 stars on all but one", "除一关外 3 星", delegate ()
 			{
-				foreach (Episode episode in WPFMonoBehaviour.gameData.m_episodeLevels)
+				foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 				{
-					int skipLevelIndex = UnityEngine.Random.Range(0, episode.LevelInfos.Count - 3);
-					for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count - 2; levelIndex++)
+					IReadOnlyList<LevelDefinition> levels = LevelRegistry.LevelsOf(episode);
+					int skipLevelIndex = UnityEngine.Random.Range(0, levels.Count - 3);
+					for (int levelIndex = 0; levelIndex < levels.Count - 2; levelIndex++)
 					{
 						if (levelIndex != skipLevelIndex)
 						{
-							SetStarsCompletion(episode.LevelInfos[levelIndex], 3);
+							SetStarsCompletion(levels[levelIndex], 3);
 						}
 					}
 				}
 			});
 			CheatsUtility.Button(starItem, "3 stars on all", "全部 3 星", delegate ()
 			{
-				ForAllLevels(delegate (Episode episode, int i)
+				ForAllLevels(delegate (IReadOnlyList<LevelDefinition> levels, int i)
 				{
-					SetStarsCompletion(episode.LevelInfos[i], 3);
+					SetStarsCompletion(levels[i], 3);
 				});
 			});
 			CheatsUtility.Item playerLevelItem = Add("progress", "Player level", "玩家等级", null, null);
@@ -430,11 +432,11 @@ namespace RiseAndSwine.Core
 			CheatsUtility.Button(Add("sandbox", "Unlock all sandboxes", "解锁全部沙盒", "Except Field of Dreams and Little Pig Adventure", "不含 Field of Dreams 和 Little Pig Adventure"), "Unlock", "解锁", delegate ()
 			{
 				GameProgress.UnlockButton("EpisodeButtonSandbox");
-				foreach (SandboxLevels.LevelData sandboxLevel in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+				foreach (LevelDefinition sandboxLevel in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
-					if (sandboxLevel.m_identifier != "S-F" && sandboxLevel.m_identifier != "S-M")
+					if (sandboxLevel.Identifier() != "S-F" && sandboxLevel.Identifier() != "S-M")
 					{
-						GameProgress.SetSandboxUnlocked(sandboxLevel.m_identifier, true);
+						GameProgress.SetSandboxUnlocked(sandboxLevel.Identifier(), true);
 					}
 				}
 			});
@@ -449,11 +451,11 @@ namespace RiseAndSwine.Core
 			});
 			CheatsUtility.Button(Add("sandbox", "All star boxes", "全部星星箱", "Collects every star box in every sandbox", "收集所有沙盒里的全部星星箱"), "Collect", "收集", delegate ()
 			{
-				foreach (SandboxLevels.LevelData sandboxLevel in WPFMonoBehaviour.gameData.m_sandboxLevels.Levels)
+				foreach (LevelDefinition sandboxLevel in LevelRegistry.LevelsOf(LevelRegistry.Sandbox))
 				{
-					for (int starBoxIndex = 0; starBoxIndex < sandboxLevel.m_starBoxCount; starBoxIndex++)
+					for (int starBoxIndex = 0; starBoxIndex < sandboxLevel.StarBoxCount; starBoxIndex++)
 					{
-						GameProgress.AddSandboxStar(sandboxLevel.SceneName, ((starBoxIndex >= 10) ? "StarBox" : "StarBox0") + starBoxIndex, false);
+						GameProgress.AddSandboxStar(sandboxLevel.SceneName(), ((starBoxIndex >= 10) ? "StarBox" : "StarBox0") + starBoxIndex, false);
 					}
 				}
 			});
@@ -486,12 +488,12 @@ namespace RiseAndSwine.Core
 			});
 			CheatsUtility.Button(Add("cakerace", "Race levels", "竞速关卡", "Unlocks and 3-stars every race level but the last", "解锁除最后一关外的全部竞速关卡并给 3 星"), "Unlock", "解锁", delegate ()
 			{
-				List<RaceLevels.LevelData> raceLevels = WPFMonoBehaviour.gameData.m_raceLevels.Levels;
+				IReadOnlyList<LevelDefinition> raceLevels = LevelRegistry.LevelsOf(LevelRegistry.Race);
 				for (int raceLevelIndex = 0; raceLevelIndex < raceLevels.Count - 1; raceLevelIndex++)
 				{
-					GameProgress.SetInt(raceLevels[raceLevelIndex].m_identifier + "_stars", 3, GameProgress.Location.Local);
-					GameProgress.SetBestTime(raceLevels[raceLevelIndex].SceneName, 10f);
-					GameProgress.SetRaceLevelUnlocked(raceLevels[raceLevelIndex].m_identifier, true);
+					GameProgress.SetInt(raceLevels[raceLevelIndex].Identifier() + "_stars", 3, GameProgress.Location.Local);
+					GameProgress.SetBestTime(raceLevels[raceLevelIndex].SceneName(), 10f);
+					GameProgress.SetRaceLevelUnlocked(raceLevels[raceLevelIndex].Identifier(), true);
 				}
 			});
 			CheatsUtility.Button(Add("cakerace", "Skip the Cake Race tutorial", "跳过蛋糕赛教程", null, null), "Skip", "跳过", delegate ()
@@ -676,13 +678,14 @@ namespace RiseAndSwine.Core
 			forceLocalConfigItem.status = (() => CheatsUtility.OnOff(CheatsUtility.LocalBool("ForceLocalGameConfiguration", false)));
 		}
 
-		private void ForAllLevels(Action<Episode, int> action)
+		private void ForAllLevels(Action<IReadOnlyList<LevelDefinition>, int> action)
 		{
-			foreach (Episode episode in WPFMonoBehaviour.gameData.m_episodeLevels)
+			foreach (EpisodeDefinition episode in LevelRegistry.MainEpisodes)
 			{
-				for (int levelIndex = 0; levelIndex < episode.LevelInfos.Count; levelIndex++)
+				IReadOnlyList<LevelDefinition> levels = LevelRegistry.LevelsOf(episode);
+				for (int levelIndex = 0; levelIndex < levels.Count; levelIndex++)
 				{
-					action(episode, levelIndex);
+					action(levels, levelIndex);
 				}
 			}
 		}
@@ -1353,14 +1356,14 @@ namespace RiseAndSwine.Core
 			}
 		}
 
-		private void SetStarsCompletion(EpisodeLevelInfo level, int starCount)
+		private void SetStarsCompletion(LevelDefinition level, int starCount)
 		{
 			int clampedStars = Mathf.Clamp(starCount, 0, 3);
-			GameProgress.SetInt(level.sceneName + "_stars", clampedStars, GameProgress.Location.Local);
-			GameProgress.SetLevelCompleted(level.sceneName);
+			GameProgress.SetInt(level.SceneName() + "_stars", clampedStars, GameProgress.Location.Local);
+			GameProgress.SetLevelCompleted(level.SceneName());
 			for (int starIndex = 0; starIndex < clampedStars; starIndex++)
 			{
-				GameProgress.SetChallengeCompleted(level.sceneName, starIndex, true, true);
+				GameProgress.SetChallengeCompleted(level.SceneName(), starIndex, true, true);
 			}
 		}
 
