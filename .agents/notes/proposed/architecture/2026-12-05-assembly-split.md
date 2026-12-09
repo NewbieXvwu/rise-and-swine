@@ -159,7 +159,7 @@ S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 P
 4. 证明：`compare_il.py --player-dag 200000P --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop --base-inputs <main 的快照> --head-inputs <第 3 步的快照> --strings <白名单> --base <S 的父提交> --head <S 的拆分提交> --work /private/tmp/rs-assembly-split/il`，必须全部相同、白名单每条都用上（编辑器配置恰好、玩家配置至多）。本地检查本身（编译、NameGuards、PlayMode 冒烟、回放严格哈希、整关重烘焙无差异）、CI 的 iOS 构建和 IL2CPP 回放播放器、另一家模型审阅都过了才合并。
 5. 合并后：namecheck 加一条规则，资源标识和 C# 字符串里不许再出现指向游戏类型的 `Assembly-CSharp`（开着的 PR 合并前要重跑改写，这条规则让漏掉的 PR 过不了检查）；删掉 ModLoader 的 `InternalsVisibleTo("Assembly-CSharp")`；本 note 移到 `implemented/`。
 
-**12-09 在最新 `main`（`d0e87ec1`）上的演练与试跑**（工具 PR 里做，未应用）：
+**12-09 在最新 `main`（`d0e87ec1`，`Assets` 与 `a61aa675` 相同）上的演练与试跑**（工具 PR 里做，未应用）：
 
 - 第 1 步：证明演练 36 个程序集全部相同（editor 673 个顶层类型、642 个 MonoScript 文件、547 个注册；macOS IL2CPP 643/527、iOS IL2CPP 641/525）；`AssemblySplit compile` 三种宏组合都是 `no errors`；`graph` 一开始报了一条 `NOT ALLOWED`：`Game → (unplaced)`，是 ModLoader 的 26 个类型。`Groups` 认得 Messages、Modding，不认得后来才有的 ModLoader，补上之后没有不允许的边（`plan.json` 早已给 Game 列了 ModLoader，所以 `compile` 一直是对的，只有 `graph` 的归属错了）。
 - 第 2 步在一个丢弃的分支上从头跑了三遍，第三遍全部通过、`36 assemblies compared as a split, 0 different`：102 个字面量（55 个文件），113 条 IL 字符串变化，`m_EditorClassIdentifier` 3795 处（409 个文件、37 个类型，全在 Game；Desktop 的类型没有资源），保留 3 处（`GameTypeByName` 的两条信息由跟进提交改，ModLoader 的 `InternalsVisibleTo`）。拆分提交 470 个文件。前两遍查出并修好四件事：
