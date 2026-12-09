@@ -883,6 +883,8 @@ namespace RiseAndSwine.Core
 			int oldRenderInterval = OnDemandRendering.renderFrameInterval;
 			int oldFrameRate = Application.targetFrameRate;
 			bool oldBackground = Application.runInBackground;
+			// Set once PrepareAttempt has (re)made the attempt save folder.
+			bool attemptProfileMade = false;
 			bool oldDeterministicAudioClock = AudioManager.ReplayDeterministicAudioClock;
 			bool oldSkipNetwork = NetworkManager.SkipNetworkChecksForTests;
 			bool oldSkipOnlineLogin = HatchManager.SkipOnlineLoginForTests;
@@ -1000,6 +1002,7 @@ namespace RiseAndSwine.Core
 							}
 							long startTicks = Time.timeAsRational.Count;
 							Require(startTicks == targetTicks, $"Expected startTicks {targetTicks}, got {startTicks} in {level}.");
+							attemptProfileMade = true;
 							PrepareAttempt(session.profileRoot);
 							int seed = statistical ? StrictSeed + sample : StrictSeed;
 							Random.InitState(seed);
@@ -1264,14 +1267,6 @@ namespace RiseAndSwine.Core
 				attempt = null;
 				stepFailure = null;
 				ReplayFixture.Scene = null;
-				// The attempt's save folder. A player whose batch fails quits
-				// without CompleteSession, which deletes the rest of the
-				// session's profile root.
-				string attemptProfile = Path.Combine(session.profileRoot, "attempt");
-				if (Directory.Exists(attemptProfile))
-				{
-					Directory.Delete(attemptProfile, true);
-				}
 				AudioManager.ReplayDeterministicAudioClock = oldDeterministicAudioClock;
 				if (Singleton<AudioManager>.Instance)
 				{
@@ -1298,6 +1293,26 @@ namespace RiseAndSwine.Core
 				if (borrowed)
 				{
 					Object.Destroy(borrowed);
+				}
+				// The attempt's save folder, last and only if this batch made it
+				// (not some older folder of that name). A player whose batch fails
+				// quits without CompleteSession, which deletes the rest of the
+				// session's profile root; a failed delete must not hide the batch's
+				// own failure.
+				string attemptProfile = Path.Combine(session.profileRoot, "attempt");
+				if (attemptProfileMade)
+				{
+					try
+					{
+						if (Directory.Exists(attemptProfile))
+						{
+							Directory.Delete(attemptProfile, true);
+						}
+					}
+					catch (Exception error)
+					{
+						Debug.LogException(error);
+					}
 				}
 			}
 
