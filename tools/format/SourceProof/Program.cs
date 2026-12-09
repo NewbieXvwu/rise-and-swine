@@ -5,6 +5,7 @@ namespace SourceProof;
 //   SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define SYMBOLS] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] FILE...
 //   SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...
 //   SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...]
+//   SourceProof il --split-names FROM,TO,... --base DLL --head DLL [--head DLL ...] [--strings JSON [--strings-at-most]] [--keep-old-names] [--search DIR ...] [--dump DIR]
 //   SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]
 //   SourceProof generated --root DIR FILE...
 //   SourceProof symbols --root DIR FILE...
@@ -30,7 +31,11 @@ namespace SourceProof;
 // RenameMembers mapping says
 // and lets the head add the attributes it asks for (see IlRenames);
 // --namespace-map compares the base under the new full names of a
-// NamespacePass map, with the MonoScript tables decoded (see IlNamespaces). Both exit 0 when there is no difference, 1 when there
+// NamespacePass map, with the MonoScript tables decoded (see IlNamespaces);
+// --split-names compares a build of the H4d assembly split: the split
+// assembly with its parts (several --head), or any other assembly with the
+// split assemblies' scopes merged, and --strings lists the string changes it
+// makes on purpose (see IlSplit). Both exit 0 when there is no difference, 1 when there
 // is one, 2 on bad arguments. `generated` prints the files that Roslyn reads
 // as `generated_code = true` from the .editorconfig files under DIR.
 // `symbols` prints the preprocessor symbols that `#if` and `#elif` test.
@@ -73,13 +78,22 @@ internal static class Program
 		var print = false;
 		var skipBodies = new List<string>();
 		string? inputs = null;
+		var heads = new List<string>();
+		List<string>? splitNames = null;
+		List<IlSplit.StringMigration>? strings = null;
+		var stringsAtMost = false;
+		var keepOldNames = false;
 		for (var i = 1; i < args.Length; i++)
 		{
 			string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
 			switch (args[i])
 			{
 				case "--base": baseArg = Next(); break;
-				case "--head": headArg = Next(); break;
+				case "--head": headArg = Next(); heads.Add(headArg); break;
+				case "--split-names": splitNames = Next().Split(',', StringSplitOptions.RemoveEmptyEntries).ToList(); break;
+				case "--strings": strings = IlSplit.LoadStrings(Next()); break;
+				case "--strings-at-most": stringsAtMost = true; break;
+				case "--keep-old-names": keepOldNames = true; break;
 				case "--dump": dump = Next(); break;
 				case "--define": defines = Next(); break;
 				case "--search": search.Add(Next()); break;
@@ -121,6 +135,12 @@ internal static class Program
 				return TokenProof.Run(baseArg, headArg, files, symbols, rsps, prefixes, allowDelegates, renames, allowedMemberRenames);
 			case "keep-only":
 				return prefixes.Count == 0 ? Usage() : KeepOnly.Run(baseArg, headArg, files, (defines ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries), rsps, prefixes, keep);
+			case "il" when splitNames != null:
+				if (localNames || generatedNames || memberRenames != null || namespaceMap != null || skipBodies.Count > 0)
+					throw new ArgumentException("--split-names is a proof of its own; run it without the other mappings");
+				return IlSplit.Run(baseArg, heads, splitNames, strings ?? new List<IlSplit.StringMigration>(), stringsAtMost, keepOldNames, dump, search);
+			case "il" when heads.Count > 1 || strings != null || keepOldNames:
+				return Usage();
 			case "il":
 				return IlProof.Run(baseArg, headArg, dump, search, localNames, memberRenames, skipBodies, generatedNames, namespaceMap);
 			case "paths":
@@ -135,6 +155,7 @@ internal static class Program
 		Console.Error.WriteLine("usage: SourceProof tokens --base DIR --head DIR [--inputs SNAPSHOT | --rsp FILE ...] [--define A;B] [--allow-prefix P ...] [--allow-delegate-assignment] [--allow-local-renames JSON] [--allow-member-renames JSON] [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof keep-only --base DIR --head DIR [--rsp FILE ...] --allow-prefix P ... [--keep FILE:LINE ...] FILE...");
 		Console.Error.WriteLine("       SourceProof il --base DLL --head DLL [--search DIR ...] [--dump DIR] [--local-names] [--generated-names] [--member-renames JSON] [--namespace-map JSON] [--skip-body TYPE::NAME ...]");
+		Console.Error.WriteLine("       SourceProof il --split-names FROM,TO,... --base DLL --head DLL [--head DLL ...] [--strings JSON [--strings-at-most]] [--keep-old-names] [--search DIR ...] [--dump DIR]");
 		Console.Error.WriteLine("       SourceProof paths --base DLL --head DLL --method TYPE::NAME [--head-method TYPE::NAME] [--search DIR ...] [--print]");
 		Console.Error.WriteLine("       SourceProof generated --root DIR [--files-from LIST] FILE...");
 		Console.Error.WriteLine("       SourceProof symbols --root DIR [--files-from LIST] FILE...");

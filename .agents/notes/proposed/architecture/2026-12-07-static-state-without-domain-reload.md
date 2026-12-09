@@ -4,7 +4,7 @@ Status: proposed
 
 ## Problem
 
-Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity 的 CoreCLR 升级指南；`spike/unity7-evidence` 分支上的 Unity 7.0 主线笔记 `2026-12-05-unity7-mainline.md` 记了这一点）。静态字段从此不会在两次 Play 之间自动清空。游戏靠域重载清静态状态：[Unity 6.7 下进入 Play 模式必须重载脚本域](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)记录过，不重载时 `SingletonSpawner.spawnDone` 留着上一轮的 `true`，单例不再生成，第二次进 Play 模式卡在开屏。
+Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity 的 CoreCLR 升级指南；[Unity 7.0 主线](2026-12-05-unity7-mainline.md)记了这一点）。静态字段从此不会在两次 Play 之间自动清空。游戏靠域重载清静态状态：[Unity 6.7 下进入 Play 模式必须重载脚本域](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)记录过，不重载时 `SingletonSpawner.spawnDone` 留着上一轮的 `true`，单例不再生成，第二次进 Play 模式卡在开屏。
 
 实测范围（Roslyn，按 Editor 的编译符号解析 `Assets/Scripts` 下 `Editor` 文件夹以外的第一方代码，不含 vendored）：121 个文件里有 418 个可变静态成员。可变静态成员指非 `const` 的静态字段、静态自动属性和静态字段式事件；值类型、字符串、委托的 readonly 字段（及只读自动属性）初始化后改不了，不算。Project Auditor 报的 233 个只数字段，不数自动属性、事件和 `TestSupport`。
 

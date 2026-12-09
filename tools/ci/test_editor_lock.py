@@ -3,8 +3,11 @@
 Each test moves the flock file, its ticket directory and the legacy lock
 directory into its own temporary folder (RS_EDITOR_LOCK_FILE,
 RS_EDITOR_LEGACY_LOCK). The commands
-under the lock append "start <name> <time>" and "end <name> <time>" to a
-journal, so a test can check that no two of them held the lock at once.
+under the lock append "start <name>" and "end <name>" to a journal, so a
+test can check that no two of them held the lock at once. Each line is one
+append, so the journal's order is the order they happened in; the lines
+carry no time, which a `$(python3 -c ...)` would have read in a process the
+signal under test could reach.
 """
 
 import contextlib
@@ -33,6 +36,33 @@ _spec.loader.exec_module(editor_lock)
 APPLE_PYTHON = "/usr/bin/python3"
 OTHER_PYTHON = (APPLE_PYTHON if os.path.exists(APPLE_PYTHON) and
                 os.path.realpath(APPLE_PYTHON) != os.path.realpath(sys.executable) else None)
+
+# A command with an exit handler that takes a while, as the check's. It is
+# Python rather than a bash trap: bash 3.2 (macOS's) may let `sleep & wait`
+# return when the group's signal kills the sleep, and then runs the trap late
+# (after the next command, and in 12-09's runs twice) or not at all when the
+# script ends there. The handler is in place before the command
+# journals its start, which the tests wait for before they signal it.
+CHECK_WITH_HANDLER = """\
+import os, signal, sys, time
+
+name, cleanup = sys.argv[1], float(sys.argv[2])
+
+def journal(line):
+    with open(os.environ["JOURNAL"], "a", encoding="utf-8") as f:
+        f.write(line + "\\n")
+
+def clean_up(signum, frame):
+    journal("start cleanup")
+    time.sleep(cleanup)
+    journal("end cleanup")
+    sys.exit(143)
+
+signal.signal(signal.SIGTERM, clean_up)
+journal("start " + name)
+time.sleep(30)
+journal("end " + name)
+"""
 
 
 class EditorLockTests(unittest.TestCase):
@@ -83,16 +113,23 @@ class EditorLockTests(unittest.TestCase):
 
     def work(self, name, seconds):
         """A command that journals its start and end around a sleep."""
-        return ("bash", "-c", f'echo "start {name} $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; '
-                              f'sleep {seconds}; '
-                              f'echo "end {name} $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"')
+        return ("bash", "-c", f'echo "start {name}" >>"$JOURNAL"; sleep {seconds}; echo "end {name}" >>"$JOURNAL"')
+
+    def with_handler(self, name, cleanup):
+        """A command that journals its start and, on SIGTERM, a cleanup of
+        `cleanup` seconds before it exits 143 (CHECK_WITH_HANDLER)."""
+        script = os.path.join(self.root, "check.py")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write(CHECK_WITH_HANDLER)
+        return (sys.executable, "-I", script, name, str(cleanup))
 
     def spans(self):
+        """Each command's start and end, as their places in the journal."""
         with open(self.journal, encoding="utf-8") as f:
             events = [line.split() for line in f if line.strip()]
         spans = {}
-        for kind, name, at in events:
-            spans.setdefault(name, {})[kind] = float(at)
+        for at, (kind, name) in enumerate(events):
+            spans.setdefault(name, {})[kind] = at
         return spans
 
     def assert_one_at_a_time(self, names):
@@ -273,15 +310,8 @@ class EditorLockTests(unittest.TestCase):
         # run-check.sh is a bash wrapper: SIGTERM ends it at once, while the
         # check it runs is still in its exit handler. The whole group gets
         # the signal, and the lock is held until the check is done.
-        inner = ('trap \'echo "start cleanup $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; '
-                 'kill $! 2>/dev/null; sleep 0.8; '
-                 'echo "end cleanup $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; exit 143\' TERM; '
-                 'echo "start check $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; sleep 30 & wait')
-        script = os.path.join(self.root, "check.sh")
-        with open(script, "w", encoding="utf-8") as f:
-            f.write("#!/usr/bin/env bash\n" + inner + "\n")
-        os.chmod(script, 0o755)
-        holder = self.start("bash", "-c", f'"{script}"; echo "wrapper done"')
+        check = " ".join(f'"{arg}"' for arg in self.with_handler("check", 0.8))
+        holder = self.start("bash", "-c", f'{check}; echo "wrapper done"')
         self.wait_for_journal("start check")
         next_one = self.start(*self.work("next", 0))
         time.sleep(0.3)
@@ -294,10 +324,7 @@ class EditorLockTests(unittest.TestCase):
     def test_a_terminated_holder_keeps_the_lock_until_its_command_has_cleaned_up(self):
         # SIGTERM and SIGALRM (run-check.sh's timeout) reach the command,
         # whose exit handler still runs alone before the next holder starts.
-        command = ("bash", "-c", 'trap \'echo "start cleanup $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; '
-                                 'kill $! 2>/dev/null; sleep 0.5; echo "end cleanup $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; exit 143\' TERM; '
-                                 'echo "start holder $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"; '
-                                 'sleep 30 & wait; echo "end holder $(python3 -c "import time; print(time.time())")" >>"$JOURNAL"')
+        command = self.with_handler("holder", 0.5)
         for signum, code in ((signal.SIGTERM, 143), (signal.SIGALRM, 143)):
             with self.subTest(signal=signum):
                 if os.path.exists(self.journal):
