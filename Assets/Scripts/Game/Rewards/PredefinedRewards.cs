@@ -30,11 +30,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetBool("Pre_FirstRewardGiven", false, GameProgress.Location.Local, null);
+				return GameProgress.GetBool(ProgressKeys.PredefinedFirstRewardGiven, false, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetBool("Pre_FirstRewardGiven", value, GameProgress.Location.Local);
+				GameProgress.SetBool(ProgressKeys.PredefinedFirstRewardGiven, value, GameProgress.Location.Local);
 			}
 		}
 
@@ -42,11 +42,11 @@ namespace RiseAndSwine.Rewards
 		{
 			get
 			{
-				return GameProgress.GetInt("Pre_RewardsGiven", 0, GameProgress.Location.Local, null);
+				return GameProgress.GetInt(ProgressKeys.PredefinedRewardsGiven, 0, GameProgress.Location.Local, null);
 			}
 			set
 			{
-				GameProgress.SetInt("Pre_RewardsGiven", value, GameProgress.Location.Local);
+				GameProgress.SetInt(ProgressKeys.PredefinedRewardsGiven, value, GameProgress.Location.Local);
 			}
 		}
 

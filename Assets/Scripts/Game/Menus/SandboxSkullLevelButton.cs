@@ -61,7 +61,7 @@ namespace RiseAndSwine.Menus
 				{
 					starSet.gameObject.SetActive(true);
 				}
-				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
+				string starBoxCount = WPFMonoBehaviour.gameData.m_sandboxLevels.GetRequiredLevelData(m_sandboxIdentifier).m_starBoxCount.ToString();
 				m_starsText.text = GameProgress.SandboxStarCount(m_sandboxSelector.FindLevelFile(m_sandboxIdentifier)).ToString() + "/" + starBoxCount;
 			}
 			else

@@ -54,4 +54,7 @@ and is an upper bound; `compile` decides.
 `MacReplayBuild`). `compile` is the gate before the asmdef PR:
 `tools/ci/compile-check.py` cannot compile an assembly Unity has not compiled
 once. It runs only while Unity still compiles an `Assembly-CSharp`; after the
-split the compiler enforces the graph.
+split the compiler enforces the graph. A planned assembly that is already
+split out (the two third-party assemblies, H4f) has no sources left in
+`Assembly-CSharp`; `compile` uses Unity's own compilation of it from the
+snapshot, which the others then reference.

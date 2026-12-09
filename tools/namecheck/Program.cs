@@ -241,6 +241,8 @@ internal static class Program
 		SaveDirectoryChecks.Run(root, problems);
 		PlayerPrefsChecks.Run(root, problems);
 		RenderingChecks.Run(root, problems);
+		ThirdPartyAssemblies.Run(root, baseRef, updateSnapshots, problems);
+		GameCode.CheckScope(root, problems);
 		PhysicsQueryChecks.Run(root, problems);
 		FloatMathChecks.Run(root, problems);
 		AudioOutputChecks.Run(root, problems);
