@@ -16,6 +16,26 @@ namespace RiseAndSwine.Core
 {
 	public class GameData : ScriptableObject
 	{
+		// The episode and level definition assets (the level and episode
+		// definitions note, D2), in registration order: the main episodes in
+		// m_episodeLevels order, then the race levels and the sandboxes; the
+		// levels episode by episode. LevelDefinitionMigration writes them.
+		[SerializeField] private List<EpisodeDefinition> m_episodes = new List<EpisodeDefinition>();
+		[SerializeField] private List<LevelDefinition> m_levels = new List<LevelDefinition>();
+
+		public IReadOnlyList<EpisodeDefinition> Episodes => m_episodes;
+
+		public IReadOnlyList<LevelDefinition> Levels => m_levels;
+
+#if UNITY_EDITOR
+		/// <summary>Points GameData at the definition assets; LevelDefinitionMigration saves it.</summary>
+		public void SetDefinitions(List<EpisodeDefinition> episodes, List<LevelDefinition> levels)
+		{
+			m_episodes = new List<EpisodeDefinition>(episodes);
+			m_levels = new List<LevelDefinition>(levels);
+		}
+#endif
+
 		public GameObject GetPart(BasePart.PartType type)
 		{
 			return GetPart(LegacyPartIds.ToId(type));

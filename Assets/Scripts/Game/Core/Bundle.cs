@@ -186,20 +186,27 @@ namespace RiseAndSwine.Core
 
 		public static string GetAssetBundleID(int episodeIndex)
 		{
+			return Bundle.GetAssetBundleID(Bundle.instance.assetBundles, episodeIndex);
+		}
+
+		// The table of GetAssetBundleID over a Bundle's list, which
+		// LevelDefinitionMigration reads from the Bundle prefab.
+		public static string GetAssetBundleID(List<LoadObject> assetBundles, int episodeIndex)
+		{
 			switch (episodeIndex)
 			{
 				default:
-					return Bundle.instance.assetBundles[0].assetBundleId;
+					return assetBundles[0].assetBundleId;
 				case 1:
-					return Bundle.instance.assetBundles[2].assetBundleId;
+					return assetBundles[2].assetBundleId;
 				case 2:
-					return Bundle.instance.assetBundles[3].assetBundleId;
+					return assetBundles[3].assetBundleId;
 				case 3:
-					return Bundle.instance.assetBundles[1].assetBundleId;
+					return assetBundles[1].assetBundleId;
 				case 4:
-					return Bundle.instance.assetBundles[4].assetBundleId;
+					return assetBundles[4].assetBundleId;
 				case 5:
-					return Bundle.instance.assetBundles[5].assetBundleId;
+					return assetBundles[5].assetBundleId;
 			}
 		}
 
