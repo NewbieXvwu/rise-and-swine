@@ -80,7 +80,16 @@ namespace RiseAndSwine.Core
 				{
 					faultHookForTests();
 				}
-				ModLoaderRuntime.BeginStartup(resolvedRoot, startMode);
+				// The handler is created only once a profile session reaches stage 1; a forced
+				// vanilla or automation start does not even build the (cached) factory delegate.
+				if (startMode == ModSessionStartMode.AutoFromSaveRoot)
+				{
+					ModLoaderRuntime.BeginStartup(resolvedRoot, startMode, () => new ModContentStages());
+				}
+				else
+				{
+					ModLoaderRuntime.BeginStartup(resolvedRoot, startMode);
+				}
 			}
 			catch (Exception ex)
 			{

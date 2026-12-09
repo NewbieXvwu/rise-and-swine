@@ -83,6 +83,13 @@ class LevelBakeTests(unittest.TestCase):
                      "Assets/Scripts/Game/Levels/ObjectDeserializer.cs", "tools/ci/level-bake-inputs.txt"):
             self.assertTrue(self.bake(path), path)
 
+    def test_script_assembly_definitions_run(self):
+        for path in ("Assets/Scripts/Assembly-CSharp/RiseAndSwine.ThirdParty.E2d.asmdef",
+                     "Assets/Scripts/Assembly-CSharp/RiseAndSwine.ThirdParty.E2d.asmdef.meta",
+                     "Assets/Scripts/Game/Levels/RiseAndSwine.Levels.asmref"):
+            self.assertTrue(self.bake(path), path)
+        self.assertFalse(self.bake("Assets/Tests/LevelData/RiseAndSwine.LevelDataTests.asmdef"))
+
     def test_unity_version_and_packages_run(self):
         for path in ("Packages/manifest.json", "Packages/packages-lock.json", "ProjectSettings/ProjectVersion.txt"):
             self.assertTrue(self.bake(path), path)
