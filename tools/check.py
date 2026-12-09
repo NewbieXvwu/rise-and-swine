@@ -490,6 +490,10 @@ def run_child(command, **kwargs):
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
+def _interrupted(signum, frame):
+    raise KeyboardInterrupt
+
+
 def stop_children():
     """Starts no more child processes and kills the running ones."""
     with _children_lock:
@@ -522,6 +526,10 @@ def main():
     parser.add_argument("--base", default=default_base(), help="ref to diff against (default: origin/main)")
     args = parser.parse_args()
 
+    # SIGTERM (timeout, a cancelled CI job) stops the child processes too:
+    # they run in process groups of their own, which a signal to this
+    # process alone no longer reaches.
+    signal.signal(signal.SIGTERM, _interrupted)
     files = project_files()
     problems = []
     # The tool tests, the name checker and the note verifiers are separate
