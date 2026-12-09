@@ -8,6 +8,9 @@ namespace RiseAndSwine.Parts
 {
 	public class Kicker : BasePart
 	{
+		// HandleJointBreak does not use the force; this is the value the original passed.
+		private const float ReportedBreakForce = 1000f;
+
 		public override BasePart.Direction EffectDirection()
 		{
 			return BasePart.Rotate(BasePart.Direction.Right, m_gridRotation);
@@ -38,10 +41,10 @@ namespace RiseAndSwine.Parts
 		public override void Awake()
 		{
 			base.Awake();
-			m_colorMarks[0] = transform.Find("Deg0").gameObject;
-			m_colorMarks[1] = transform.Find("Deg90").gameObject;
-			m_colorMarks[2] = transform.Find("Deg180").gameObject;
-			m_colorMarks[3] = transform.Find("Deg270").gameObject;
+			m_colorMarks[(int)BasePart.GridRotation.Deg_0] = transform.Find("Deg0").gameObject;
+			m_colorMarks[(int)BasePart.GridRotation.Deg_90] = transform.Find("Deg90").gameObject;
+			m_colorMarks[(int)BasePart.GridRotation.Deg_180] = transform.Find("Deg180").gameObject;
+			m_colorMarks[(int)BasePart.GridRotation.Deg_270] = transform.Find("Deg270").gameObject;
 			SetColorMark();
 		}
 
@@ -70,7 +73,7 @@ namespace RiseAndSwine.Parts
 						BasePart jointPart = m_jointsToBreak[jointIndex].gameObject.GetComponent<BasePart>();
 						if (jointPart)
 						{
-							jointPart.HandleJointBreak(1000f, false);
+							jointPart.HandleJointBreak(ReportedBreakForce, false);
 						}
 					}
 					m_jointsToBreak[jointIndex] = null;
@@ -83,6 +86,6 @@ namespace RiseAndSwine.Parts
 
 		private List<Joint> m_jointsToBreak;
 
-		private GameObject[] m_colorMarks = new GameObject[8];
+		private GameObject[] m_colorMarks = new GameObject[(int)BasePart.GridRotation.Deg_Max];
 	}
 }

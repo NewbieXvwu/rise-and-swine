@@ -6,6 +6,21 @@ namespace RiseAndSwine.Presentation
 {
 	public class CloudGenerator : WPFMonoBehaviour
 	{
+		// Opacity of the filled box that shows the cloud area in the Scene view.
+		private const float GizmoFillAlpha = 0.2f;
+
+		// Defaults for a new generator: how many clouds it spawns and how fast they drift.
+		private const int DefaultMaxClouds = 10;
+
+		private const float DefaultCloudVelocity = 10f;
+
+		// Defaults for the cloud area: half its width, its depth and half its height.
+		private const float DefaultCloudLimits = 1000f;
+
+		private const float DefaultFarPlane = 100f;
+
+		private const float DefaultHeight = 100f;
+
 		private void Start()
 		{
 			if (useCustomParallax)
@@ -38,7 +53,7 @@ namespace RiseAndSwine.Presentation
 		public void OnDrawGizmosSelected()
 		{
 			Color blue = Color.blue;
-			blue.a = 0.2f;
+			blue.a = GizmoFillAlpha;
 			Gizmos.color = blue;
 			Vector3 center = transform.position + Vector3.forward * m_farPlane * 0.5f;
 			Vector3 size = new Vector3(m_cloudLimits * 2f, m_height * 2f, m_farPlane);
@@ -49,15 +64,15 @@ namespace RiseAndSwine.Presentation
 
 		public List<Transform> m_cloudSet = new List<Transform>();
 
-		public int m_maxClouds = 10;
+		public int m_maxClouds = DefaultMaxClouds;
 
-		public float m_cloudVelocity = 10f;
+		public float m_cloudVelocity = DefaultCloudVelocity;
 
-		public float m_cloudLimits = 1000f;
+		public float m_cloudLimits = DefaultCloudLimits;
 
-		public float m_farPlane = 100f;
+		public float m_farPlane = DefaultFarPlane;
 
-		public float m_height = 100f;
+		public float m_height = DefaultHeight;
 
 		public bool useCustomParallax = true;
 
