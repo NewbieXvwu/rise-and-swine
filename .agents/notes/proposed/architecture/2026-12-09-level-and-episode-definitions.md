@@ -8,8 +8,10 @@ I3（`docs/architecture/modding.md` 的 I3 节）要用 `LevelDefinition`/`Episo
 
 - **章节是三种不同的类。** 主线 6 章各是一个 `Episode` 组件（`Assets/Prefab/Episode1Levels.prefab` 到 `Episode6Levels.prefab`，`Game/Levels/Episode.cs`）：`m_name`（等于这一章关卡选择场景名，如 `Episode1LevelSelection`）、`m_label`（`1`）、`m_flurryID`、三个成就名、两段可覆盖的音乐（`BundleDataObject`）、`totalLevelCount`（"敬请期待"页用）、`m_showStarLevelTransition`、`m_starLimits`（每个星级关的解锁星数，按星级关序号排），以及按关卡顺序的 `m_levelInfos`（`EpisodeLevelInfo`：`sceneName`、`levelLoaderGUID`、`levelLoaderPath` 三个字符串）。沙盒是一个 `SandboxLevels`（`EpisodeSandboxLevels.prefab`，14 项：标识符 `S-1`…、`m_starBoxCount`、loader 路径），竞速是一个 `RaceLevels`（`EpisodeRaceLevels.prefab`，8 项：`R-1`…、排行榜 ID、可解锁零件、loader 路径）。`GameData` 用 `m_episodeLevels`（列表）、`m_sandboxLevels`、`m_raceLevels` 三个字段引用它们（`Game/Core/GameData.cs:267-271`）。`GameManager.EpisodeType`（`Undefined/Normal/Sandbox/Race`）在三者之间分支。
 - **关卡靠字符串和下标找。** `GameManager.CurrentLevelLoader()`（`Game/Core/GameManager.cs:474`）把三类数据里的 `levelLoaderPath` 去掉 `Assets/Resources/` 和扩展名后 `Resources.Load`；路径大小写与磁盘不一致（数据里是 `Levels/Episode_1/Level_21_loader.prefab`，磁盘是 `levels/episode_1/level_21_loader.prefab`），能用只因为 macOS 文件系统和 Resources 不分大小写。主线关卡按 `m_levelInfos` 的下标加载（`LoadLevel(int)`），关卡号标签由下标算出：每第 5 关是星级关，标罗马数字，其余是 `n - n/5`（`LevelSelector.DifferentiatedLevelLabel`），所以 `1-I`、`1-5` 这些标签只是位置的函数；"特殊关"判断也是 `index % 5 == 4`（`GameManager.cs:762`）。沙盒标签是标识符去掉 `S-`，竞速去掉 `R-`。
-- **章节的包和下标硬连。** `Bundle.GetAssetBundleID(int episodeIndex)`（`Game/Core/Bundle.cs:187`）是手写的下标到包序号映射（第 0 章用 0 号包，第 1 章用 2 号包……）；进关时 `Loader` 却从 loader 的 `m_data.AssetBundle` 读包名（`Loader.cs:43`）。第 (d) 步删掉 `m_data` 以后，这个包名就没有来源了。
-- **存档键是旧名拼出来的**（`Game/Saves/ProgressKeys.cs`）：关卡用场景名（`<场景名>_stars`、`_completed`、`_challenge_<n>`、`<场景名>_part_unlocked_<零件>`），章节用关卡选择场景名（`<章节名>_3starred`）和**章节下标**（`MinimumLockedLevel<下标>`），沙盒用标识符（`sandbox_unlocked_S-1`，旧格式还有按数字的 `S-<n>`），竞速用标识符（`race_level_unlocked_R-1`、`race_level_part_unlocked_<R-n>_<零件>`），包名还拼出 `<包名>_new_content`。277 个场景名大小写不敏感地唯一，loader 文件名等于场景名的小写；其中 3 个沙盒的场景名带空格（`Episode_6_Dark Sandbox` 等）。
+- **包按关卡选，不按章节选。** 进关时 `Loader` 从 loader 的 `m_data.AssetBundle` 读包名（`Loader.cs:43`），是每关自己的：主线一章一个包，但 14 个沙盒分在两个包里（10 个在 `Episode_Sandbox_Levels`，如 `level_sandbox_04_loader.prefab:231`；4 个在 `Episode_Sandbox_Levels_2`，第 1、4、6 章的沙盒各一个（第 6 章的是暗沙盒，`episode_6_dark sandbox_loader.prefab:705`）和 `episode_mm`）。另有 `Bundle.GetAssetBundleID(int episodeIndex)`（`Game/Core/Bundle.cs:187`）给主线章节一个手写的下标到包序号映射，供章节按钮判断"内容不可用"和截图工具用。第 (d) 步删掉 `m_data` 以后，每关的包名就没有来源了。
+- **章节下标是存档数据。** `GameData.m_episodeLevels` 的顺序是第 1、3、4、2、5、6 章（`GameData.asset:496-502`），下标 0 到 5 按这个顺序，不是按章节号。它进了存档键（`MinimumLockedLevel<下标>`、`RowUnlockStarEffect(下标, 行)`），也作为值存进存档（每日挑战的 `DailyChallenge_<n>_EpisodeIndex` 和 `_LevelIndex`），还拼进蛋糕赛道的标识（`CakeRaceInfo.UniqueIdentifier`，`"{章节下标}-{关卡下标}_{赛道}"`，离线对手的基线和随机种子由它决定）。关卡选择场景里的 `LevelSelector` 也只存一个章节下标，打开时从 `GameData.m_episodeLevels[下标]` 读关卡列表（`LevelSelector.cs:198`）。
+- **场景直接引用旧数据。** `RaceLevelSelection.unity` 引用 `EpisodeRaceLevels.prefab`，`SandboxLevelSelection.unity` 和 `EpisodeSelection.unity` 引用 `EpisodeSandboxLevels.prefab`（序列化字段 `m_raceLevels`、`m_sandboxLevels`）。
+- **存档键是旧名拼出来的**（`Game/Saves/ProgressKeys.cs`）：关卡用场景名（`<场景名>_stars`、`_completed`、`_challenge_<n>`、`<场景名>_part_unlocked_<零件>`），章节用关卡选择场景名（`<章节名>_3starred`）和**章节下标**（见上条），沙盒用标识符（`sandbox_unlocked_S-1`，旧格式还有按数字的 `S-<n>`），竞速用标识符（`race_level_unlocked_R-1`、`race_level_part_unlocked_<R-n>_<零件>`），包名还拼出 `<包名>_new_content`。277 个场景名大小写不敏感地唯一，loader 文件名等于场景名的小写；其中 3 个沙盒的场景名带空格（`Episode_6_Dark Sandbox` 等）。
 - **关卡内容不在这些数据里。** 一星、三星蓝图、时间目标、零件数这些都是 `LevelManager` 等组件上的关卡数据字段，已经烘焙进关卡 prefab；`GameData` 一启动就加载，章节数据里只存 loader 路径字符串，所以加载章节列表不会把 277 关和它们的模板拉进内存。
 
 约束：
@@ -22,14 +24,14 @@ I3（`docs/architecture/modding.md` 的 I3 节）要用 `LevelDefinition`/`Episo
 
 ### 一、ID
 
-- 章节：`rs:episode_1` 到 `rs:episode_6`、`rs:race`、`rs:sandbox`。洞穴关不是一章，它们是主线章节里的星级关（数据上已经是：`Episode1Levels` 的 45 项里混着 `Episode_1_Cave` 的 9 个 loader）。
+- 章节：`rs:episode_1` 到 `rs:episode_6`（按章节号，也就是 `m_label`，不按 `m_episodeLevels` 的下标；下标只在旧名表里）、`rs:race`、`rs:sandbox`。洞穴关不是一章，它们是主线章节里的星级关（数据上已经是：`Episode1Levels` 的 45 项里混着 `Episode_1_Cave` 的 9 个 loader）。
 - 关卡：`<章节 ID>/<场景名小写，空格换成下划线>`，例如 `rs:episode_1/level_05`、`rs:episode_1/level_23`（洞穴关，loader 在 `episode_1_cave` 文件夹，但属于第 1 章）、`rs:episode_1/test28`、`rs:race/level_race_02`、`rs:sandbox/level_sandbox_04`、`rs:sandbox/episode_6_dark_sandbox`。场景名已经是存档键、全局唯一、不随关卡顺序变，是最稳的来源；嵌在章节下是 I2 给出的写法，也让模组关卡天然分组。
 - 和零件一样，原版 ID 写死在表里，不在运行时由场景名推导；推导规则只用来生成这张表一次，之后只能加，不能改。
 
 ### 二、冻结的旧名表（Game 程序集，不进公开 API）
 
-- `LegacyLevelIds`：277 行 `(关卡 ID, 场景名, 沙盒或竞速标识符)`。存档键全部经它拼：`ProgressKeys.LevelStars(LegacyLevelIds.SceneName(id))` 得到的仍是 `Level_05_stars`。
-- `LegacyEpisodeIds`：8 行 `(章节 ID, 章节名即关卡选择场景名, 旧章节下标, 旧包名)`。`MinimumLockedLevel<下标>`、`<章节名>_3starred`、`<包名>_new_content` 经它拼。
+- `LegacyLevelIds`：277 行 `(关卡 ID, 场景名, 沙盒或竞速标识符, 旧章内下标)`。存档键全部经它拼：`ProgressKeys.LevelStars(LegacyLevelIds.SceneName(id))` 得到的仍是 `Level_05_stars`；每日挑战存的关卡下标和蛋糕赛道标识里的关卡下标也经它得到。
+- `LegacyEpisodeIds`：8 行 `(章节 ID, 章节名即关卡选择场景名, 旧章节下标, 旧包名)`。旧章节下标就是今天 `m_episodeLevels` 的下标，按第 1、3、4、2、5、6 章的顺序是 0 到 5（`rs:episode_2` 的下标是 3，`rs:episode_3` 是 1），竞速和沙盒没有。凡是今天用章节下标的地方（`MinimumLockedLevel<下标>`、`RowUnlockStarEffect`、每日挑战存的下标、蛋糕赛道标识、`LevelSelector`）都经这张表取下标，不用注册顺序或章节号；`<章节名>_3starred`、`<包名>_new_content` 也经它拼。
 - 两张表与 `LegacyPartIds` 同法：是旧拼写唯一的真相，`LevelDefinition`/`EpisodeDefinition` 不带 `legacyName` 字段；模组关卡和章节没有旧名，它们的存档键由 I5 在模组档案里定。资源 ID 笔记说"`LegacySaveName` 随 `LevelDefinition` 落地"，本篇把它落成表而不是字段，理由同零件（一处真相、公开 API 不暴露原版兼容细节）。
 - `tools/namecheck` 给两张表各存一份快照（像 `save-enum-names.txt`），行只能追加；EditMode 测试核对每个场景名、标识符都对得上一个 loader。
 
@@ -39,11 +41,12 @@ I3（`docs/architecture/modding.md` 的 I3 节）要用 `LevelDefinition`/`Episo
 
 - `Kind`：`Normal`、`Sandbox`、`Race`，对应 `GameManager.EpisodeType` 的三个有效值；三类章节合成一个类型，种类决定标签和解锁规则走哪条代码路径，规则本身留在游戏代码里不动。
 - `Levels`：按顺序的 `LevelDefinition` 列表。顺序就是今天 `m_levelInfos`/`Levels` 的顺序，关卡下标、星级关位置和标签都由它推出，标签不存。
-- `Label`（`1`）、`ContentBundle`（这一章的资源包名，取代 `Bundle.GetAssetBundleID` 的下标映射和 loader 的 `m_data.AssetBundle`）、`TotalLevelCount`、`ShowStarLevelTransition`、两段音乐覆盖（照旧延迟引用）。成就名和 Flurry ID 是死数据，不搬，随旧组件一起删：成就名除了这三个类自己的属性没人读（项目里没有成就系统），Flurry ID 只被 `GameManager.ScreenFlurryIdentifier` 读，而它没有调用方。
+- `Label`（`1`）、`DefaultBundle`（这一章关卡默认的资源包，也是章节按钮判断"内容不可用"的包，取代 `Bundle.GetAssetBundleID`）、`TotalLevelCount`、`ShowStarLevelTransition`、两段音乐覆盖（照旧延迟引用）。成就名和 Flurry ID 是死数据，不搬，随旧组件一起删：成就名除了这三个类自己的属性没人读（项目里没有成就系统），Flurry ID 只被 `GameManager.ScreenFlurryIdentifier` 读，而它没有调用方。
 
 `LevelDefinition`：
 
 - `Content`：关卡内容的**延迟引用**，不是对 prefab 的直接引用。今天指向 Resources 里的 loader（路径由生成器从真实资产路径写入，大小写与磁盘一致），第 (d) 步之后指向烘焙关卡，第七节之后指向章节包里的烘焙关卡（包名来自章节的 `ContentBundle`）。直接引用会让 `GameData` 一加载就把全部关卡和它们的模板拉进内存，今天的字符串路径正是为了避开这一点。延迟引用是字符串，所以有检查：EditMode 测试解析每个定义的 `Content`，必须正好找到一个对应的资产。
+- `Bundle`：这一关进关前要加载的资源包，空就用章节的 `DefaultBundle`。今天每关的包名来自 loader 的 `m_data.AssetBundle`，生成器照抄：主线和竞速与章节默认相同，留空；10 个沙盒是默认的 `Episode_Sandbox_Levels`，另外 4 个（含暗沙盒和 `episode_mm`）填 `Episode_Sandbox_Levels_2`。这样第 (d) 步删掉 `m_data` 之后包名仍有来源，第七节换包布局时也只改这两个字段。
 - 只在某类章节里有意义的数据：`StarsToUnlock`（主线星级关，来自今天 `m_starLimits` 的对应项，非星级关为 0）、`StarBoxCount`（沙盒）、`LeaderboardId` 与可解锁零件（竞速，零件用 I2 的 `ResourceId`）。
 - 关卡内容不搬：蓝图、时间目标、零件数、关卡物件都留在关卡 prefab 里（今天就在，已烘焙）。`modding.md` 列的"bundled contraptions"不进定义：它们是关卡数据设置的 `LevelManager` 字段，进关时随关卡加载；放进定义就有两份，还会让元数据引用蓝图资产。
 
@@ -55,22 +58,30 @@ I3（`docs/architecture/modding.md` 的 I3 节）要用 `LevelDefinition`/`Episo
 
 ### 五、运行时
 
+进关的路径，今天和每一步之后：
+
+1. 今天：`GameManager.CurrentLevelLoader()` 拼出 Resources 路径加载 loader prefab；`Loader.LoadLevelAsync` 加载 loader 的 `m_data.AssetBundle`，等它就位，再加载 `LevelStub` 场景；`LevelStub` 实例化 loader，`LevelLoader.Awake` 按 `m_dataSource` 读 `.bytes`，或把烘焙关卡（`m_bakedLevel`）交给 `BakedLevelLoader.TryLoad`。
+2. D1、D2 之后：同一条路，只是 loader 路径和包名改从当前关卡定义取（`Content`、`Bundle`）。loader prefab 和它对烘焙关卡的直接引用都不变，所以 D1、D2 不动加载本身。
+3. 第 (d) 步之后：loader prefab 和 `.bytes` 删掉，`Content` 改成对烘焙关卡的延迟引用（Resources 路径）；`LevelStub` 里一个通用的加载组件取 `Content` 解析出的 `BakedLevel`，照旧交给 `BakedLevelLoader`，加载过程本身（逐条记录、同一个加载标志、同样的 `OnDataLoaded`）不变；loader 上今天的 `m_singletonSpawner` 搬到这个组件上。
+4. 第七节之后：`Content` 改指包内的烘焙关卡，先加载依赖（共享的模板包），再加载关卡的包，从包里取烘焙关卡。
+
+
 - `GameManager` 记当前关卡的 `ResourceId`（在 `LoadLevel`/`LoadSandboxLevel`/`LoadRaceLevel` 设定），`CurrentLevelLoader()` 改成解析当前定义的 `Content`；下标、场景名、标识符仍可从定义和旧名表得到，调用它们的代码一处一处换，不改行为。
-- `Loader.LoadLevelAsync` 从当前章节定义的 `ContentBundle` 取包名；`EpisodeButton` 的"内容不可用"判断也改读它（今天读 `Bundle.GetAssetBundleID`）。
+- `Loader.LoadLevelAsync` 加载当前关卡定义的包（`Bundle`，空则章节的 `DefaultBundle`）；`EpisodeButton` 的"内容不可用"判断改读章节的 `DefaultBundle`（今天读 `Bundle.GetAssetBundleID`）。
 - I4 的 `LevelLoaded` 用当前关卡 ID 填 `Level`。
 
 ### 六、模组（I5 的事，这里只定接口）
 
 - 数据模组在资源包的目录资产里列出自己的 `EpisodeDefinition`/`LevelDefinition`，关卡内容在同一个包里；`Content` 的延迟引用指向模组自己的包。
-- 覆盖原版关卡就是 `Registry.Override(rs:episode_1/level_05, 新定义)`：换的是整个定义（元数据和内容引用），ID 不变，所以原版旧名表仍把它映射到 `Level_05` 的键；但模组玩法用自己的存档档案（I5），原版存档不会见到被覆盖的关卡。
-- 模组关卡能否引用原版模板包，留给第七节的笔记：[模组加载器](2026-12-05-mod-loader.md) 说模组包自带它用到的原版资产，[烘焙关卡进 player](2026-12-05-baked-levels-in-bundles.md) 第七节说复制进包的资产会变成两份对象，两篇的说法要在那里统一。
+- 覆盖原版关卡就是 `Registry.Override(rs:episode_1/level_05, 新定义)`：换的是整个定义（元数据、`Content` 和 `Bundle`），ID 不变。被覆盖的关卡从**新定义的包**加载，也就是模组自己的包，不加载原版章节的包；原版旧名表仍把这个 ID 映射到 `Level_05` 的键，但模组玩法用自己的存档档案（I5），原版存档不会见到被覆盖的关卡。
+- 第一版里模组关卡的包自带它用到的模板和资产（与[模组加载器](2026-12-05-mod-loader.md)一致），不依赖原版包的布局；原版章节的包可以共用一个原版模板包（[烘焙关卡进 player](2026-12-05-baked-levels-in-bundles.md) 第七节）。两条不冲突：复制进模组包的模板是那个模组自己的一份对象，只被它的关卡用，不会和原版关卡的模板混用。以后若让模组包依赖原版模板包，要在第七节的笔记里另定依赖加载和版本规则。
 
 ### 七、PR 顺序
 
 | 顺序 | 分支 | 内容 | 依赖 |
 |---|---|---|---|
 | D1 | `refactor/i3-level-registries` | 两种类型进 Modding；`LegacyLevelIds`/`LegacyEpisodeIds` 与快照；`Episodes`/`Levels` 注册表在内存里从今天的三类数据建（像 I2-4 的 `PartRegistry`），`Content` 先取今天的 loader 路径；`GameManager` 记当前关卡 ID。不改任何资产和落盘格式 | 无 |
-| D2 | `refactor/i3-definition-assets` | 生成器写出 8 个章节、277 个关卡定义资产；`GameData` 改引用章节定义；导航、包名、解锁和星数统计改读定义，存档键经旧名表；删 `Episode*Levels.prefab`、`Episode`、`SandboxLevels`、`RaceLevels`、`EpisodeLevelInfo` 和 `Bundle.GetAssetBundleID`（名字是数据第 6、7 类：prefab 序列化字段和脚本 GUID，按规则由主代理批准、另一家模型评审） | D1 |
+| D2 | `refactor/i3-definition-assets` | 生成器写出 8 个章节、277 个关卡定义资产；`GameData` 改引用章节定义；导航、包名、解锁和星数统计改读定义，存档键经旧名表；先用 Unity 的序列化把 `RaceLevelSelection.unity`、`SandboxLevelSelection.unity`、`EpisodeSelection.unity` 里对旧 prefab 的引用（`m_raceLevels`、`m_sandboxLevels`）和 `LevelSelector` 的章节下标换成章节定义，再删 `Episode*Levels.prefab`、`Episode`、`SandboxLevels`、`RaceLevels`、`EpisodeLevelInfo` 和 `Bundle.GetAssetBundleID`（名字是数据第 6、7 类：prefab 序列化字段和脚本 GUID，按规则由主代理批准、另一家模型评审） | D1 |
 | (d) | 烘焙笔记的第 (d) 步 | 删 `ObjectDeserializer`、`.bytes` 和 loader 的读取器；`Content` 改指烘焙关卡；loader prefab 由 `LevelStub` 里一个通用的加载组件取代 | 全部单位切到 `Baked`（#459–#463、#485、#486）、I2-7、D2 |
 | 七 | 另写笔记 | 烘焙关卡与模板进包；`Content` 改指包内资产；依赖加载 | (d) |
 
@@ -86,17 +97,18 @@ D1、D2 不依赖第 (d) 步，可以先做；第 (d) 步因此只删旧路径�
 - **定义直接引用关卡 prefab。** 类型安全、不需要路径检查；但定义随 `GameData` 一启动就加载，直接引用会把 277 关连同模板全部拉进内存（今天的章节数据只存路径就是为此），终态里关卡还要进包，player 里的定义不能直接引用包里的资产。
 - **标签存在关卡定义上。** 模组可以自定标签；但原版标签完全由位置算出，存一份就会和顺序漂移；模组章节需要自定标签时再给 `EpisodeDefinition` 加一种标签规则，不在每关上存。
 - **蓝图与时间目标也搬进定义（`modding.md` 的设想）。** 关卡选择界面可以不进关就显示它们；但它们是关卡数据字段、已经烘焙进关卡 prefab，搬出来就是两份；今天的关卡选择也不显示它们。
+- **一章一个包，包名只放在章节定义上（本篇初稿的写法）。** 字段最少，章节按钮和进关读同一个值；但沙盒分在两个包里（GPT 审 #493 指出），一章一个包会让 4 个沙盒进关时加载错包、找不到数据。按关卡存包名、章节给默认值，原版数据照抄就对。
 - **现在就把定义放进章节包。** 一步到终态；但章节选择和关卡选择在进关之前就要读全部元数据，定义进包就得在启动时加载所有章节包；而且第七节的包布局（共享模板包、依赖加载）还没定。
 
 ## Acceptance criteria
 
-- D1：每个关卡和章节都有 ID，注册表的顺序与今天的列表逐项相同；两张旧名表的快照覆盖 277 关和 8 章，由旧名拼出的每个存档键与今天逐字节相同（对维护者存档的存档操作追踪 `PartSampleTests` 不变）；`Strict` 基线一字不改。
-- D2：所有关卡定义的 `Content` 都能解析到唯一资产（EditMode 测试）；章节选择、关卡选择、解锁、星数统计、进关、下一关、重玩在 Play 模式冒烟和截图对比里与改动前相同；`Episode*Levels.prefab` 与三个旧类删除后没有残留引用（名字守护）。
+- D1：每个关卡和章节都有 ID，注册表的顺序与今天的列表逐项相同；两张旧名表的快照覆盖 277 关和 8 章，由旧名拼出的每个存档键与今天逐字节相同，旧章节下标与 `GameData.m_episodeLevels` 的顺序（第 1、3、4、2、5、6 章）逐项相同（测试直接读 `GameData.asset`）（对维护者存档的存档操作追踪 `PartSampleTests` 不变）；`Strict` 基线一字不改。
+- D2：所有关卡定义的 `Content` 都能解析到唯一资产，每关的有效包名（`Bundle` 或章节默认）与它 loader 的 `m_data.AssetBundle` 相同（EditMode 测试）；三个场景不再引用旧 prefab；章节选择、关卡选择、解锁、星数统计、进关、下一关、重玩在 Play 模式冒烟和截图对比里与改动前相同；`Episode*Levels.prefab` 与三个旧类删除后没有残留引用（名字守护）。
 - 公开 API 快照（`tools/namecheck/expected/modding-api.txt`）只增不改，`ModdingApi.Version` 补丁号加一。
 
 ## Risks
 
-- **删旧 prefab 和类属于名字是数据。** `Episode` 等组件的脚本 GUID 和序列化字段被场景、prefab 引用；D2 要先确认没有场景直接引用它们（`GameData` 之外），由名字守护测试兜住。
-- **章节下标是存档键的一部分。** `MinimumLockedLevel<下标>` 用 `m_episodeLevels` 的下标；章节注册顺序或旧名表里的下标一变，玩家的解锁进度就读错。快照和存档追踪测试守着它。
+- **删旧 prefab 和类属于名字是数据。** `Episode` 等组件的脚本 GUID 和序列化字段被 `GameData.asset` 和三个场景引用（见 Problem）；D2 先迁移这些引用再删，名字守护测试兜住残留。
+- **章节下标是存档数据。** 它按 `m_episodeLevels` 的顺序（第 1、3、4、2、5、6 章），进了存档键、每日挑战存的值和蛋糕赛道标识；任何地方改用章节号或注册顺序代替它，玩家的解锁、每日挑战和离线对手就会读错。旧名表的快照、读 `GameData.asset` 的测试和存档追踪测试守着它。
 - **路径大小写。** 今天能用靠的是不分大小写；生成器写真实路径以后，任何区分大小写的平台（Linux player、未来的 Android 文件系统）反而更安全，但写错一次就是关卡加载失败，由解析测试兜住。
 - **与在途 PR 的先后。** D1 改 `GameManager` 的关卡导航，与 I2-5d 到 I2-7、H3 的命名空间与字段改名可能冲突；按惯例排在它们之后开分支，冲突时以它们为准。
