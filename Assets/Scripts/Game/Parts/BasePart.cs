@@ -1022,6 +1022,11 @@ namespace RiseAndSwine.Parts
 
 		public BasePart.PartType m_partType;
 
+		// The part's resource ID (I2-7a of the resource IDs note). Filled from
+		// m_partType by PartIdMigration; the next commit removes m_partType.
+		[SerializeField]
+		private ResourceId m_partId;
+
 		public BasePart.AutoAlignType m_autoAlign;
 
 		public bool m_flipped;
