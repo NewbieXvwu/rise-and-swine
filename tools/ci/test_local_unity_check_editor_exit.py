@@ -356,7 +356,9 @@ class EditorExitTests(unittest.TestCase):
         start = time.monotonic()
         os.kill(int(inner[0]), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
-        self.assertLess(time.monotonic() - start, 15, out)
+        # Waiting for the recompile would take most of its 66.5 s. The bound
+        # leaves room for the exit handler, slow on a loaded machine.
+        self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
         self.assertFalse(self.running(self.sleep("66.5")), "the recompile still runs after the check exited")
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
@@ -411,26 +413,43 @@ class EditorExitTests(unittest.TestCase):
         self.assertEqual(state, "failure")
         self.assertIn("The Play Mode requests did not run the listed tests: planned but not run: B.NeverRuns", description)
 
+    def requested_timeout(self, request):
+        """The --timeout of the one request that starts with request."""
+        asked = [line for line in self.requests() if line.startswith(request)]
+        self.assertEqual(len(asked), 1, asked)
+        return int(asked[0].rsplit("--timeout ", 1)[1].split()[0])
+
     def test_a_ready_wait_ends_at_its_deadline_whatever_the_cli_does(self):
-        # The call is cut at the time left, not 30 s past it.
+        # The call is cut at the time left, not 30 s past it. The stand-in
+        # hangs past its own --timeout, so only the check's watchdog ends it.
+        check = self.start_check_and_wait_for("sleep 69.5", FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
         start = time.monotonic()
-        code, lines = self.check(FAKE_READY_HANGS="1", EDITOR_READY_SECONDS="3")
-        self.assertLess(time.monotonic() - start, 25, "\n".join(lines))
-        self.assertEqual(code, 1, "\n".join(lines))
+        out, _ = check.communicate(timeout=120)
+        # Timed from the hang, which starts the 3 s wait: a call given the
+        # slice's 30 s would take at least 30 s from here (less only the
+        # time pgrep took to see it). The bound leaves room for the exit
+        # handler on a loaded machine.
+        self.assertLess(time.monotonic() - start, 20, out)
+        self.assertEqual(check.returncode, 1, out)
         self.assertIn("The Editor was not ready after the start of the check within 3 s", self.statuses()[-1][1])
+        self.assertLessEqual(self.requested_timeout("status --until-ready"), 3)
 
     def test_a_smoke_test_wait_ends_at_its_deadline_whatever_the_cli_does(self):
+        # Each eval gets the time left of the 5 s, not 30 s and a minute. A
+        # 5 s wait leaves time for the eval after the first 2 s pause; the
+        # stand-in hangs past its --timeout, so only the watchdog ends it.
+        check = self.start_check_and_wait_for("sleep 70.5", FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="5",
+                                              LOCAL_UNITY_CHECK_FORCE="1")
         start = time.monotonic()
-        code, lines = self.check()
-        passing = time.monotonic() - start
-        self.assertEqual(code, 0, "\n".join(lines))
-        os.remove(os.path.join(self.root, "statuses.txt"))
-        start = time.monotonic()
-        code, lines = self.check(FAKE_SMOKE_HANGS="1", SMOKE_WAIT_SECONDS="2", LOCAL_UNITY_CHECK_FORCE="1")
-        # Each eval gets the time left of the 2 s, not 30 s and a minute.
-        self.assertLess(time.monotonic() - start, passing + 10, "\n".join(lines))
-        self.assertEqual(code, 1, "\n".join(lines))
+        out, _ = check.communicate(timeout=120)
+        # A call given 30 s would take at least 30 s from here (less only the
+        # time pgrep took to see it); the bound leaves room for the exit
+        # handler on a loaded machine.
+        self.assertLess(time.monotonic() - start, 20, out)
+        self.assertEqual(check.returncode, 1, out)
         self.assertIn("Play mode did not reach the main menu", self.statuses()[-1][1])
+        # The pause took 2 of the 5 s.
+        self.assertLessEqual(self.requested_timeout("command script eval return UnityEngine.SceneManagement.SceneManager.GetActiveScene"), 3)
 
     def test_a_fixture_with_explicit_is_not_expected_to_run(self):
         # GPT's third review of #352: test list reports a test of an
@@ -529,7 +548,9 @@ class EditorExitTests(unittest.TestCase):
         start = time.monotonic()
         os.kill(self.inner_check(check), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
-        self.assertLess(time.monotonic() - start, 10, out)
+        # Waiting for the fetch would take most of its 68.5 s. The bound
+        # leaves room for the exit handler, slow on a loaded machine.
+        self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
         self.assertFalse(self.running(self.sleep("68.5")), "the fetch still runs after the check exited")
 

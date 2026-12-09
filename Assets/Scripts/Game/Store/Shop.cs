@@ -66,7 +66,7 @@ namespace RiseAndSwine.Store
 			}
 			KeyListener.keyReleased += HandleKeyReleased;
 			Singleton<KeyListener>.Instance.GrabFocus(this);
-			UpdateLowerButtons(GameProgress.GetInt("LastShopPage", 0, GameProgress.Location.Local, null));
+			UpdateLowerButtons(GameProgress.GetInt(ProgressKeys.LastShopPage, 0, GameProgress.Location.Local, null));
 			UpdateBestPrices();
 		}
 

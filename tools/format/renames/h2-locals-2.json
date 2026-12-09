@@ -1,0 +1,485 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Construction/Glue.cs",
+    "member": "RiseAndSwine.Construction.Glue.CheckSideAndAppendGlue(BasePart,BasePart,Direction,Type)",
+    "old": "flag",
+    "new": "isVerticalSide",
+    "line": 106
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/Glue.cs",
+    "member": "RiseAndSwine.Construction.Glue.CheckSideAndAppendGlue(BasePart,BasePart,Direction,Type)",
+    "old": "flag2",
+    "new": "isHorizontalSide",
+    "line": 107
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/Glue.cs",
+    "member": "RiseAndSwine.Construction.Glue.CheckSideAndAppendGlue(BasePart,BasePart,Direction,Type)",
+    "old": "component2",
+    "new": "anotherGlue",
+    "line": 111
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/Glue.cs",
+    "member": "RiseAndSwine.Construction.Glue.CheckSideAndAppendGlue(BasePart,BasePart,Direction,Type)",
+    "old": "flag3",
+    "new": "hasCardinalDirection",
+    "line": 113
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/Glue.cs",
+    "member": "RiseAndSwine.Construction.Glue.CheckSideAndAppendGlue(BasePart,BasePart,Direction,Type)",
+    "old": "flag4",
+    "new": "connectsOnSameSide",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/PartCounter.cs",
+    "member": "RiseAndSwine.Construction.PartCounter.GetAtlasMaterial(Material,int)",
+    "old": "num",
+    "new": "atlasIndex",
+    "line": 46
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/SuperMagnet.cs",
+    "member": "RiseAndSwine.Construction.SuperMagnet.FixedUpdate()",
+    "old": "num",
+    "new": "distance",
+    "line": 61
+  },
+  {
+    "file": "Assets/Scripts/Game/Construction/SuperMagnet.cs",
+    "member": "RiseAndSwine.Construction.SuperMagnet.FixedUpdate()",
+    "old": "num2",
+    "new": "speed",
+    "line": 62
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/FaceRotation.cs",
+    "member": "RiseAndSwine.Parts.FaceRotation.Update()",
+    "old": "vector2",
+    "new": "rotationAxis",
+    "line": 73
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/FaceRotation.cs",
+    "member": "RiseAndSwine.Parts.FaceRotation.RotateTarget(TargetInfo,Quaternion)",
+    "old": "vector2",
+    "new": "rotatedRight",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/FaceRotation.cs",
+    "member": "RiseAndSwine.Parts.FaceRotation.RotateTarget(TargetInfo,Quaternion)",
+    "old": "vector3",
+    "new": "rotatedUp",
+    "line": 93
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/Fan.cs",
+    "member": "RiseAndSwine.Parts.Fan.FanTop.set",
+    "old": "num",
+    "new": "tiltAngle",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/Fan.cs",
+    "member": "RiseAndSwine.Parts.Fan.CalculateForce(Vector3)",
+    "old": "num",
+    "new": "verticalRampValue",
+    "line": 223
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/Fan.cs",
+    "member": "RiseAndSwine.Parts.Fan.CalculateForce(Vector3)",
+    "old": "num2",
+    "new": "horizontalRampValue",
+    "line": 224
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/Fan.cs",
+    "member": "RiseAndSwine.Parts.Fan.SpinUp()",
+    "old": "num",
+    "new": "spinProgress",
+    "line": 348
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/Fan.cs",
+    "member": "RiseAndSwine.Parts.Fan.SpinDown()",
+    "old": "num",
+    "new": "rotationStep",
+    "line": 367
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/Hook.cs",
+    "member": "RiseAndSwine.Parts.Hook.FixedUpdate()",
+    "old": "num",
+    "new": "travelDistance",
+    "line": 25
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/PigHat.cs",
+    "member": "RiseAndSwine.Parts.PigHat.Start()",
+    "old": "num",
+    "new": "hatIndex",
+    "line": 21
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/PigHat.cs",
+    "member": "RiseAndSwine.Parts.PigHat.Moving()",
+    "old": "num",
+    "new": "elapsed",
+    "line": 79
+  },
+  {
+    "file": "Assets/Scripts/Game/Parts/PigHat.cs",
+    "member": "RiseAndSwine.Parts.PigHat.Moving()",
+    "old": "num2",
+    "new": "speed",
+    "line": 80
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/AnimationHandler.cs",
+    "member": "RiseAndSwine.Presentation.AnimationHandler.OnPlay(string)",
+    "old": "flag",
+    "new": "shouldStop",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/AtlasMaterials.cs",
+    "member": "RiseAndSwine.Presentation.AtlasMaterials.Instance.get",
+    "old": "gameObject2",
+    "new": "instanceObject",
+    "line": 19
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/AtlasMaterials.cs",
+    "member": "RiseAndSwine.Presentation.AtlasMaterials.GetMaterial(Material,MaterialType)",
+    "old": "num",
+    "new": "materialIndex",
+    "line": 98
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BackgroundMask.cs",
+    "member": "RiseAndSwine.Presentation.BackgroundMask.Instance.get",
+    "old": "gameObject2",
+    "new": "instantiatedMask",
+    "line": 23
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/BackgroundMask.cs",
+    "member": "RiseAndSwine.Presentation.BackgroundMask.Instance.get",
+    "old": "gameObject3",
+    "new": "fallbackMask",
+    "line": 30
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.Init(LevelManager)",
+    "old": "gameObject2",
+    "new": "startLightObject",
+    "line": 57
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "gameObject2",
+    "new": "goldenPigLightObject",
+    "line": 142
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "component2",
+    "new": "goldenPigLight",
+    "line": 143
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "item2",
+    "new": "tntBox",
+    "line": 168
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "item3",
+    "new": "dynamicTntBox",
+    "line": 172
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "gameObject3",
+    "new": "tntLightObject",
+    "line": 178
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "component3",
+    "new": "tntLight",
+    "line": 179
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "array4",
+    "new": "rockets",
+    "line": 187
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "gameObject4",
+    "new": "rocketLightObject",
+    "line": 190
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightManager.cs",
+    "member": "RiseAndSwine.Presentation.LightManager.OnGameStateChanged(GameStateChanged)",
+    "old": "component4",
+    "new": "rocketLight",
+    "line": 191
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightTrigger.cs",
+    "member": "RiseAndSwine.Presentation.LightTrigger.OnTriggerStay(Collider)",
+    "old": "num",
+    "new": "angle",
+    "line": 59
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/LightTrigger.cs",
+    "member": "RiseAndSwine.Presentation.LightTrigger.OnTriggerStay(Collider)",
+    "old": "num2",
+    "new": "distance",
+    "line": 60
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CreateLight(int,PointLightSource)",
+    "old": "gameObject2",
+    "new": "baseLightObject",
+    "line": 127
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CreateLight(int,PointLightSource)",
+    "old": "component2",
+    "new": "baseLight",
+    "line": 133
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "list2",
+    "new": "bindPoses",
+    "line": 169
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "list3",
+    "new": "vertices",
+    "line": 170
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "list4",
+    "new": "lightTriangles",
+    "line": 171
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "list5",
+    "new": "borderTriangles",
+    "line": 172
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "list6",
+    "new": "uvs",
+    "line": 173
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "num",
+    "new": "vertexOffset",
+    "line": 174
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "num2",
+    "new": "lightIndex",
+    "line": 175
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightContainer.cs",
+    "member": "RiseAndSwine.Presentation.PointLightContainer.CollectMeshes()",
+    "old": "transform2",
+    "new": "borderTransform",
+    "line": 206
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/PointLightSource.cs",
+    "member": "RiseAndSwine.Presentation.PointLightSource.OnDrawGizmos()",
+    "old": "num",
+    "new": "innerBeamAngle",
+    "line": 308
+  },
+  {
+    "file": "Assets/Scripts/Game/Presentation/RotateAnimation.cs",
+    "member": "RiseAndSwine.Presentation.RotateAnimation.Update()",
+    "old": "num",
+    "new": "deltaTime",
+    "line": 10
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/DoubleRewardButton.cs",
+    "member": "RiseAndSwine.Rewards.DoubleRewardButton.ClaimDoubleReward()",
+    "old": "value2",
+    "new": "challengeTwoReward",
+    "line": 114
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/DoubleRewardButton.cs",
+    "member": "RiseAndSwine.Rewards.DoubleRewardButton.ClaimDoubleReward()",
+    "old": "value3",
+    "new": "challengeThreeReward",
+    "line": 115
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/DoubleRewardButton.cs",
+    "member": "RiseAndSwine.Rewards.DoubleRewardButton.ClaimDoubleReward()",
+    "old": "num",
+    "new": "totalCoins",
+    "line": 116
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardDialog.cs",
+    "member": "RiseAndSwine.Rewards.RewardDialog.SetDayTexts(int)",
+    "old": "num",
+    "new": "dayNumber",
+    "line": 349
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardDialog.cs",
+    "member": "RiseAndSwine.Rewards.RewardDialog.UpdateScales()",
+    "old": "num",
+    "new": "scale",
+    "line": 466
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardDialog.cs",
+    "member": "RiseAndSwine.Rewards.RewardDialog.UpdateClaimText()",
+    "old": "num",
+    "new": "secondsToNextReward",
+    "line": 478
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardDialog.cs",
+    "member": "RiseAndSwine.Rewards.RewardDialog.UpdateClaimText()",
+    "old": "num2",
+    "new": "hours",
+    "line": 488
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardTimeCounter.cs",
+    "member": "RiseAndSwine.Rewards.RewardTimeCounter.UpdateText(float)",
+    "old": "num",
+    "new": "seconds",
+    "line": 147
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardTimeCounter.cs",
+    "member": "RiseAndSwine.Rewards.RewardTimeCounter.UpdateText(float)",
+    "old": "num2",
+    "new": "centiseconds",
+    "line": 148
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardVideoButton.cs",
+    "member": "RiseAndSwine.Rewards.RewardVideoButton.Update()",
+    "old": "num",
+    "new": "timeLeft",
+    "line": 24
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardVideoButton.cs",
+    "member": "RiseAndSwine.Rewards.RewardVideoButton.SetTimeToButton()",
+    "old": "transform2",
+    "new": "shadowTransform",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/RewardVideoButton.cs",
+    "member": "RiseAndSwine.Rewards.RewardVideoButton.SetTimeToButton()",
+    "old": "component2",
+    "new": "shadowText",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/CurrencyParticleEffect.cs",
+    "member": "RiseAndSwine.Store.CurrencyParticleEffect.Update()",
+    "old": "num",
+    "new": "finishedCount",
+    "line": 106
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/CurrencyParticleEffect.cs",
+    "member": "RiseAndSwine.Store.CurrencyParticleEffect.Update()",
+    "old": "num2",
+    "new": "distance",
+    "line": 112
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/CurrencyParticleEffect.cs",
+    "member": "RiseAndSwine.Store.CurrencyParticleEffect.PlayRandomCurrencyHitSound(System.Random)",
+    "old": "num",
+    "new": "activeSoundCount",
+    "line": 148
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/CurrencyParticleEffect.cs",
+    "member": "RiseAndSwine.Store.CurrencyParticleEffect.PlayRandomParticleFlySound(System.Random)",
+    "old": "num",
+    "new": "activeSoundCount",
+    "line": 175
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/CurrencyParticleEffect.cs",
+    "member": "RiseAndSwine.Store.CurrencyParticleEffect.PlayRandomSound(AudioSource[],System.Random)",
+    "old": "num",
+    "new": "soundIndex",
+    "line": 201
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/SoftCurrencyButton.cs",
+    "member": "RiseAndSwine.Store.SoftCurrencyButton.PlayLoopSound()",
+    "old": "num",
+    "new": "amountDifference",
+    "line": 174
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/SoftCurrencyButton.cs",
+    "member": "RiseAndSwine.Store.SoftCurrencyButton.GetDeltaAmount(int,int)",
+    "old": "num",
+    "new": "difference",
+    "line": 203
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/SoftCurrencyButton.cs",
+    "member": "RiseAndSwine.Store.SoftCurrencyButton.AddParticles(GameObject,int,float,float,System.Random)",
+    "old": "num",
+    "new": "delayOffset",
+    "line": 270
+  }
+]

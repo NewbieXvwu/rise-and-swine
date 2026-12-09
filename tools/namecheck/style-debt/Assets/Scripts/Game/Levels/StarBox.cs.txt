@@ -1,4 +1,3 @@
-decompiler-local|1
 event-name|2
 field-name|1
 missing-summary|2

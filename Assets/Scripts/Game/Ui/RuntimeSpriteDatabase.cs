@@ -28,7 +28,7 @@ namespace RiseAndSwine.Ui
 			}
 			foreach (SpriteData spriteData in data)
 			{
-				m_data[spriteData.id] = spriteData;
+				m_data[spriteData.Id] = spriteData;
 			}
 		}
 
@@ -115,7 +115,7 @@ namespace RiseAndSwine.Ui
 							Rect uv = new Rect(u, v, uvWidth, uvHeight);
 							for (int spriteIndex = 0; spriteIndex < data.Count; spriteIndex++)
 							{
-								if (data[spriteIndex].id == spriteId)
+								if (data[spriteIndex].Id == spriteId)
 								{
 									data[spriteIndex].uv = uv;
 									break;
