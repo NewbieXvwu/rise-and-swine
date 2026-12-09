@@ -990,6 +990,12 @@ internal static class SelfTest
 			const string described = "[System.ComponentModel.Description(\"Game.Widget, Client\")]\n";
 			Check("an attribute argument that still names the split assembly", Prove("attribute", strings: none,
 				userBase: described + Probe("Game.Widget, Game"), userHead: described + Probe("Game.Widget, Game")), same: false);
+			const string granted = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Client\")]\n";
+			Check("an assembly that still grants its internals to the split assembly", Prove("granted", strings: none,
+				userBase: granted + Probe("Game.Widget, Game"), userHead: granted + Probe("Game.Widget, Game")), same: true);
+			const string typeGranted = "[System.ComponentModel.Description(\"Client\")]\n";
+			Check("a type attribute that is the split assembly's name", Prove("type-attribute", strings: none,
+				userBase: typeGranted + Probe("Game.Widget, Game"), userHead: typeGranted + Probe("Game.Widget, Game")), same: false);
 			string? extra;
 			try
 			{

@@ -51,11 +51,14 @@ union of the TO assemblies and every other assembly with the one of the same
 name (see IlSplit); --strings lists the string changes the split makes on
 purpose, each to be found exactly once (at most once in a player
 configuration). --synthesize-split PLAN is a dry run before any Editor has
-compiled the split: the head is built from the base's inputs (its strings
-still name FROM, which the proof otherwise rejects), FROM's files
+compiled the split: the head is built from the base's inputs, FROM's files
 divided by the folders of PLAN's asmdefs (tools/analysis/AssemblySplit/
 plan.json) and each part given the references its asmdef names, the way
-Unity derives an asmdef's command line from Assembly-CSharp's.
+Unity derives an asmdef's command line from Assembly-CSharp's. Without
+--strings the head is the base's tree, whose strings still name FROM, so
+the proof lets them pass; with --strings the head is the split's own
+rewrite (tools/format/assembly_split.py), and they are checked as in the
+real proof, before any Editor has compiled it.
 
 With --added PATH=ASSEMBLY (repeatable), the head adds the C# file PATH, which
 the DAG cannot compile yet: the head build of ASSEMBLY compiles it too, in
@@ -469,8 +472,9 @@ def compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head
             [dotnet, PROOF_DLL, "il", "--split-names", names, *[a for f in search for a in ("--search", f)],
              *(["--strings", os.path.abspath(args.strings)] if args.strings else []),
              *(["--strings-at-most"] if args.strings and configuration != "editor" else []),
-             # The dry run leaves the strings that name FROM as they are.
-             *(["--keep-old-names"] if args.synthesize_split else []),
+             # The dry run of the base's tree leaves the strings that name FROM
+             # as they are; one of the rewrite (--strings) has changed them.
+             *(["--keep-old-names"] if args.synthesize_split and not args.strings else []),
              "--base", os.path.join(work, "base", configuration, name + ".dll"),
              *[a for head in heads for a in ("--head", os.path.join(work, "head", configuration, head + ".dll"))],
              "--dump", os.path.join(work, "dump", configuration)],

@@ -11,6 +11,7 @@ namespace AssemblySplit;
 //   AssemblySplit graph   --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]
 //   AssemblySplit compile --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...]
 //   AssemblySplit runtime --root REPO [--inputs SNAPSHOT] [--layout JSON] [--place FILE.cs=ASSEMBLY ...]
+//   AssemblySplit sites   --root REPO [--inputs SNAPSHOT] --out JSON
 //
 // --place puts a file in another planned assembly than its layout entry or
 // folder says, to measure a proposed move before making it. --define adds a
@@ -32,6 +33,9 @@ namespace AssemblySplit;
 // or an assembly at run time (Type.GetType, Assembly.GetType, Type.Assembly,
 // GetAssemblies) and, for a constant type name, the planned assembly the type
 // is in: the sites a split can break without a compile error.
+// `sites` writes what the split step itself rewrites in C# (Sites): the
+// literals that name Assembly-CSharp, their new text, and the string changes
+// in the IL, for tools/format/assembly_split.py.
 internal static class Program
 {
 	private static int Main(string[] args)
@@ -49,9 +53,9 @@ internal static class Program
 
 	private static int Run(string[] args)
 	{
-		if (args.Length == 0 || args[0] is not ("graph" or "compile" or "runtime"))
+		if (args.Length == 0 || args[0] is not ("graph" or "compile" or "runtime" or "sites"))
 			return Usage();
-		string? root = null, inputs = null, playerDag = null, layoutPath = null;
+		string? root = null, inputs = null, playerDag = null, layoutPath = null, output = null;
 		var detail = false;
 		var overrides = new Dictionary<string, string>(StringComparer.Ordinal);
 		var playerDefines = new List<string>();
@@ -64,6 +68,7 @@ internal static class Program
 				case "--inputs": inputs = Next(); break;
 				case "--player-dag": playerDag = Next(); break;
 				case "--layout": layoutPath = Next(); break;
+				case "--out": output = Next(); break;
 				case "--detail": detail = true; break;
 				case "--define": playerDefines.Add(Next()); break;
 				case "--place":
@@ -75,14 +80,14 @@ internal static class Program
 				default: return Usage();
 			}
 		}
-		if (root == null)
+		if (root == null || (args[0] == "sites") != (output != null))
 			return Usage();
 		var snapshot = CompileInputs.Resolve(inputs)
 			?? throw new InvalidDataException("no compile-input snapshot for this checkout: create one (tools/format/snapshot_inputs.py) or pass --inputs");
 		var layout = Layout.Load(layoutPath ?? Path.Combine(root, "tools/format/namespaces/layout.json"));
 		var plan = Plan.Load(root, Path.Combine(root, "tools/analysis/AssemblySplit/plan.json"));
 		var groups = new Groups(layout, plan, overrides);
-		var workspace = Workspace.Load(root, snapshot, args[0] == "runtime" ? null : playerDag);
+		var workspace = Workspace.Load(root, snapshot, args[0] is "runtime" or "sites" ? null : playerDag);
 		if (playerDefines.Count > 0)
 			workspace = WithPlayerDefines(workspace, playerDefines);
 		var texts = workspace.AllSources.ToDictionary(f => f, f => File.ReadAllText(Path.Combine(root, f), Encoding.UTF8), StringComparer.Ordinal);
@@ -90,6 +95,7 @@ internal static class Program
 		{
 			"graph" => Graph.Run(workspace, groups, texts, detail),
 			"compile" => SplitCompile.Run(workspace, groups, texts),
+			"sites" => Sites.Run(workspace, groups, texts, Path.GetFullPath(output!)),
 			_ => Runtime.Run(workspace, groups, texts),
 		};
 	}
@@ -107,7 +113,8 @@ internal static class Program
 
 	private static int Usage()
 	{
-		Console.Error.WriteLine("usage: AssemblySplit graph|compile|runtime --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]");
+		Console.Error.WriteLine("usage: AssemblySplit graph|compile|runtime --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]\n"
+			+ "       AssemblySplit sites --root REPO [--inputs SNAPSHOT] --out JSON");
 		return 2;
 	}
 }
