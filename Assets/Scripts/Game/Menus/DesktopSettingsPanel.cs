@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RiseAndSwine.Core;
 using RiseAndSwine.Localization;
+using RiseAndSwine.ModLoader;
 using RiseAndSwine.Presentation;
 using RiseAndSwine.Ui;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace RiseAndSwine.Menus
 			DesktopSettingsPanel.IsOpen = false;
 			DesktopSettingsPanel.s_instance = null;
 			DesktopSettingsPanel.s_entryVisible = false;
+			DesktopSettingsPanel.s_scrollToMods = false;
+			DesktopSettingsPanel.s_showedBlockedMods = false;
 		}
 
 		public static bool IsOpen { get; private set; }
@@ -50,6 +53,26 @@ namespace RiseAndSwine.Menus
 			{
 				DesktopSettingsPanel.s_instance.m_dirty = true;
 			}
+		}
+
+		// Opens the panel scrolled to the Mods page; the main menu does this once when
+		// the mod loader blocked the session, so the player sees why.
+		public static void OpenMods()
+		{
+			DesktopSettingsPanel.s_scrollToMods = true;
+			DesktopSettingsPanel.Open();
+		}
+
+		// Once per run: a session the mod loader blocked opens on the Mods page at
+		// the first main menu, so the player learns why nothing is saved.
+		public static void ShowModsIfBlocked()
+		{
+			if (DesktopSettingsPanel.s_showedBlockedMods || !ModLoaderRuntime.Session.IsBlocked)
+			{
+				return;
+			}
+			DesktopSettingsPanel.s_showedBlockedMods = true;
+			DesktopSettingsPanel.OpenMods();
 		}
 
 		public static void Close()
@@ -303,6 +326,7 @@ namespace RiseAndSwine.Menus
 			AddSmoothness(scrollView, theme);
 			AddAudio(scrollView, theme);
 			AddGeneral(scrollView, theme);
+			AddMods(scrollView, theme);
 			AddControls(scrollView, theme);
 			AddDeveloper(scrollView, theme);
 			// Reset sits at the end of the list; closing is the red button (or a
@@ -322,7 +346,32 @@ namespace RiseAndSwine.Menus
 			resetButton.style.marginBottom = resetBottomMargin;
 			scrollView.Add(resetButton);
 			face.Add(scrollView);
+			m_scrollView = scrollView;
+			if (DesktopSettingsPanel.s_scrollToMods && DesktopSettingsPanel.IsOpen)
+			{
+				DesktopSettingsPanel.s_scrollToMods = false;
+				m_keptScroll = float.NaN;
+				ScrollToOnLayout(scrollView, m_modsTitle, () => m_modsTitle.layout.y);
+			}
+			else if (!float.IsNaN(m_keptScroll))
+			{
+				float keptScroll = m_keptScroll;
+				m_keptScroll = float.NaN;
+				ScrollToOnLayout(scrollView, scrollView.contentContainer, () => keptScroll);
+			}
 			return panel;
+		}
+
+		// Positions and the scroll range are known only after the first layout pass.
+		private static void ScrollToOnLayout(ScrollView scrollView, VisualElement target, Func<float> offset)
+		{
+			EventCallback<GeometryChangedEvent> onLayout = null;
+			onLayout = delegate (GeometryChangedEvent e)
+			{
+				target.UnregisterCallback(onLayout);
+				RuntimeUi.ScrollTo(scrollView, offset());
+			};
+			target.RegisterCallback(onLayout);
 		}
 
 		// Red round button with a white cross, as on the game's popups.
@@ -377,7 +426,7 @@ namespace RiseAndSwine.Menus
 			return entryButton;
 		}
 
-		private void Section(VisualElement parent, UiTheme theme, string key)
+		private Label Section(VisualElement parent, UiTheme theme, string key)
 		{
 			const float titleSize = 21f;
 			const float outlineWidth = 0.22f;
@@ -391,6 +440,7 @@ namespace RiseAndSwine.Menus
 			label.style.flexShrink = 0f;
 			label.style.marginLeft = leftMargin;
 			parent.Add(label);
+			return label;
 		}
 
 		private VisualElement Row(UiTheme theme, string key, VisualElement control)
@@ -530,6 +580,28 @@ namespace RiseAndSwine.Menus
 					GraphicsOptions.CartoonCursor = on;
 				})));
 			}
+		}
+
+		// Mods are read only while the panel is open: the entry button builds the panel
+		// too, and a vanilla session must not scan mods/ until the player looks.
+		private void AddMods(VisualElement parent, UiTheme theme)
+		{
+			m_modsTitle = Section(parent, theme, "mods");
+			if (!DesktopSettingsPanel.IsOpen)
+			{
+				return;
+			}
+			if (m_mods == null)
+			{
+				// A switch on the page rebuilds the whole panel; keep the player where
+				// they were instead of jumping back to the top.
+				m_mods = new ModsSection(delegate ()
+				{
+					m_keptScroll = m_scrollView != null ? m_scrollView.scrollOffset.y : float.NaN;
+					m_dirty = true;
+				});
+			}
+			m_mods.Build(parent, theme, m_lang);
 		}
 
 		// Keyboard and trackpad shortcuts; touch devices have none to show.
@@ -701,6 +773,7 @@ namespace RiseAndSwine.Menus
 			{ "cursor", new string[] { "Cartoon cursor", "卡通光标", "卡通游標", "カートゥーンカーソル", "Curseur cartoon", "Cartoon-Mauszeiger", "Cursore cartoon", "Cursor de dibujos" } },
 			{ "cursor_d", new string[] { "Use the game's hand pointer instead of the system cursor", "用游戏里的手形光标代替系统光标", "用遊戲裡的手形游標代替系統游標", "システムのカーソルの代わりにゲームの手のカーソルを使います", "Utilise la main du jeu à la place du curseur système", "Nutzt die Hand aus dem Spiel statt des System-Mauszeigers", "Usa la mano del gioco al posto del cursore di sistema", "Usa la mano del juego en lugar del cursor del sistema" } },
 			{ "controls", new string[] { "Controls", "快捷操作", "快捷操作", "操作", "Commandes", "Steuerung", "Comandi", "Controles" } },
+			{ "mods", new string[] { "Mods", "模组", "模組", "MOD", "Mods", "Mods", "Mod", "Mods" } },
 			{ "developer", new string[] { "Developer", "开发者", "開發者", "開発者", "Développeur", "Entwickler", "Sviluppatore", "Desarrollador" } },
 			{ "debug", new string[] { "Debug menu", "调试菜单", "偵錯選單", "デバッグメニュー", "Menu de débogage", "Debug-Menü", "Menu di debug", "Menú de depuración" } },
 			{ "debug_d", new string[] { "Cheats and diagnostics for testing", "测试用的作弊和诊断工具", "測試用的作弊與診斷工具", "テスト用のチートと診断ツール", "Triches et diagnostics pour les tests", "Cheats und Diagnose zum Testen", "Trucchi e diagnostica per i test", "Trucos y diagnóstico para pruebas" } },
@@ -736,6 +809,10 @@ namespace RiseAndSwine.Menus
 
 		private static bool s_entryVisible;
 
+		private static bool s_scrollToMods;
+
+		private static bool s_showedBlockedMods;
+
 		private UIDocument m_document;
 
 		private VisualElement m_root;
@@ -753,5 +830,13 @@ namespace RiseAndSwine.Menus
 		private int m_lang;
 
 		private bool m_dirty = true;
+
+		private ModsSection m_mods;
+
+		private Label m_modsTitle;
+
+		private ScrollView m_scrollView;
+
+		private float m_keptScroll = float.NaN;
 	}
 }

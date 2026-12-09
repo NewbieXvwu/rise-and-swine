@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -9,21 +10,21 @@ namespace RiseAndSwine.Rewards
 	{
 		public DailyLevel(int episodeIndex, int levelIndex)
 		{
-			this.episodeIndex = episodeIndex;
-			this.levelIndex = levelIndex;
+			this.m_episodeIndex = episodeIndex;
+			this.m_levelIndex = levelIndex;
 		}
 
 		public int Count
 		{
 			get
 			{
-				return (collectablePositions != null) ? collectablePositions.Count : 0;
+				return (m_collectablePositions != null) ? m_collectablePositions.Count : 0;
 			}
 		}
 
 		public string GetKey()
 		{
-			return episodeIndex.ToString() + "-" + levelIndex.ToString();
+			return m_episodeIndex.ToString() + "-" + m_levelIndex.ToString();
 		}
 
 		public void AddPosition(Vector3 position)
@@ -33,9 +34,9 @@ namespace RiseAndSwine.Rewards
 
 		public void DeletePosition(int index)
 		{
-			if (index >= 0 && index < collectablePositions.Count)
+			if (index >= 0 && index < m_collectablePositions.Count)
 			{
-				collectablePositions.RemoveAt(index);
+				m_collectablePositions.RemoveAt(index);
 			}
 		}
 
@@ -45,43 +46,46 @@ namespace RiseAndSwine.Rewards
 			{
 				return;
 			}
-			if (collectablePositions == null)
+			if (m_collectablePositions == null)
 			{
-				collectablePositions = new List<Vector3>();
+				m_collectablePositions = new List<Vector3>();
 			}
-			if (index < collectablePositions.Count)
+			if (index < m_collectablePositions.Count)
 			{
-				collectablePositions[index] = position;
+				m_collectablePositions[index] = position;
 			}
 			else
 			{
-				collectablePositions.Add(position);
+				m_collectablePositions.Add(position);
 			}
 		}
 
 		public bool GetPosition(int index, out Vector3 position)
 		{
 			position = Vector3.zero;
-			if (collectablePositions == null || index < 0 || index >= collectablePositions.Count)
+			if (m_collectablePositions == null || index < 0 || index >= m_collectablePositions.Count)
 			{
 				return false;
 			}
-			position = collectablePositions[index];
+			position = m_collectablePositions[index];
 			return true;
 		}
 
 		public bool ValidPositionIndex(int index)
 		{
-			return collectablePositions != null && index >= 0 && index < collectablePositions.Count;
+			return m_collectablePositions != null && index >= 0 && index < m_collectablePositions.Count;
 		}
 
+		[FormerlySerializedAs("episodeIndex")]
 		[SerializeField]
-		private int episodeIndex;
+		private int m_episodeIndex;
 
+		[FormerlySerializedAs("levelIndex")]
 		[SerializeField]
-		private int levelIndex;
+		private int m_levelIndex;
 
+		[FormerlySerializedAs("collectablePositions")]
 		[SerializeField]
-		private List<Vector3> collectablePositions;
+		private List<Vector3> m_collectablePositions;
 	}
 }

@@ -1,4 +1,4 @@
-﻿#if DEVELOPMENT_BUILD || UNITY_EDITOR
+﻿#if DEVELOPMENT_BUILD || UNITY_EDITOR || RS_CAPTURE
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -355,6 +355,12 @@ namespace RiseAndSwine.Desktop
 			list.Add(new Target("ui/main_menu", () => MenuScreen("ui/main_menu", "MainMenu", () => gameManager.LoadMainMenu(false))));
 			list.Add(new Target("ui/settings_panel", () => SettingsPanel("ui/settings_panel")));
 			list.Add(new Target("ui/episode_selection", () => MenuScreen("ui/episode_selection", "EpisodeSelection", () => gameManager.LoadEpisodeSelection(false))));
+			if (ScreenshotCapture.HasFlag("-rs-capture-mods"))
+			{
+				list.Add(new Target("mods/settings_profile", () => ModsPage("mods/settings_profile", ModsSection.CaptureSample.Profile)));
+				list.Add(new Target("mods/settings_blocked", () => ModsPage("mods/settings_blocked", ModsSection.CaptureSample.Blocked)));
+				list.Add(new Target("mods/settings_web", () => ModsPage("mods/settings_web", ModsSection.CaptureSample.Web)));
+			}
 			if (ScreenshotCapture.HasFlag("-rs-capture-hardcases"))
 			{
 				list.Add(new Target("hardcases/episode_selection_mid_toggle", () => EpisodeSelectionMidToggle()));
@@ -2236,6 +2242,26 @@ namespace RiseAndSwine.Desktop
 			yield return Settle(3);
 			Stage(id, "mid");
 			yield return Capture(id);
+		}
+
+		// The Mods page of the settings panel with a fixed sample state (ModsSection.CaptureSample).
+		private IEnumerator ModsPage(string id, ModsSection.CaptureSample sample)
+		{
+			yield return ShowMainMenu(id);
+			Stage(id, "open");
+			ModsSection.UseCaptureSample(sample);
+			try
+			{
+				DesktopSettingsPanel.OpenMods();
+				yield return Settle(PanelFrames);
+				yield return Capture(id);
+			}
+			finally
+			{
+				DesktopSettingsPanel.Close();
+				ModsSection.UseCaptureSample(ModsSection.CaptureSample.None);
+			}
+			yield return Settle(2);
 		}
 
 		private IEnumerator SettingsPanel(string id)
