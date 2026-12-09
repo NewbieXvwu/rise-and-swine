@@ -3984,6 +3984,24 @@ internal static class SelfTest
 						[FormerlySerializedAs("oldBase2")]
 						public int B2;
 					}
+					[Serializable]
+					public class Step
+					{
+						[FormerlySerializedAs("oldStep")]
+						public int S;
+					}
+					[Serializable]
+					public class Phase
+					{
+						public System.Collections.Generic.List<Step> Steps;
+						public int After;
+					}
+					[Serializable]
+					public class Slot
+					{
+						public Record First;
+						public int old;
+					}
 				}
 				""");
 			Write("Assets/Scripts/Holder.cs", """
@@ -4004,6 +4022,8 @@ internal static class SelfTest
 					public int Prop { get; set; }
 					[UnityEngine.Serialization.FormerlySerializedAs("oldPair")]
 					public int PairA, PairB;
+					public List<Data.Phase> Phases;
+					public List<Data.Slot> Slots;
 				}
 				""", "5e1f7e57c0de4e5a9d0e0000000000c2");
 			// A base class through a using alias, in an enclosing namespace
@@ -4076,7 +4096,10 @@ internal static class SelfTest
 			Write("Assets/Holder.asset", header + Behaviour(71, "5e1f7e57c0de4e5a9d0e0000000000c2",
 				"  Value:\n    old: 2\n  Items:\n  - m_Name: x\n  Reference:\n    rid: 5\n  references:\n    version: 2\n    RefIds:\n"
 				+ "    - rid: 5\n      type: {class: Entry, ns: Data, asm: Assembly-CSharp}\n      data:\n        oldEntry: 3\n"
-				+ "  W:\n    oldValue:\n      Current: 1\n  B:\n    Value:\n      old: 2\n    Other: 3\n  oldRef:\n    rid: 5\n  oldProp: 4\n  oldPair: 5\n"));
+				+ "  W:\n    oldValue:\n      Current: 1\n  B:\n    Value:\n      old: 2\n    Other: 3\n  oldRef:\n    rid: 5\n  oldProp: 4\n  oldPair: 5\n"
+				// A list or a nested mapping under an element's first key belongs
+				// to that key; Slot's own field old is no hit.
+				+ "  Phases:\n  - Steps:\n    - oldStep: 1\n    After: 2\n  Slots:\n  - First:\n      old: 3\n    old: 4\n"));
 			Write("Assets/Hosts.prefab", header + Behaviour(101, "5e1f7e57c0de4e5a9d0e0000000000c4", "  oldBase2: 1\n")
 				+ Behaviour(102, "5e1f7e57c0de4e5a9d0e0000000000c5", "  oldBase3: 1\n")
 				+ Behaviour(103, "5e1f7e57c0de4e5a9d0e0000000000c6", "  oldGen: 1\n"));
@@ -4096,6 +4119,8 @@ internal static class SelfTest
 				"Assets/Holder.asset:Entry.Value:oldEntry:key",
 				"Assets/Holder.asset:Item.Label:m_Name:key",
 				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Record.Current:old:key",
+				"Assets/Holder.asset:Step.S:oldStep:key",
 				"Assets/Host.prefab:Base.BaseField:oldBase:key",
 				"Assets/Hosts.prefab:Base2.B2:oldBase2:key",
 				"Assets/Hosts.prefab:Base3.B3:oldBase3:key",
@@ -4127,6 +4152,19 @@ internal static class SelfTest
 			if (problems.Count != expectedProblems.Length || !expectedProblems.All(e => problems.Any(p => p.Contains(e, StringComparison.Ordinal))))
 			{
 				failures.Add($"former names: problems [{string.Join(", ", problems)}], expected [{string.Join(", ", expectedProblems)}]");
+			}
+			// The reader itself: what follows "- key:" belongs to that key, and the
+			// element's next key comes back to the element.
+			var shapes = Path.Combine(root, "shapes.yaml");
+			File.WriteAllText(shapes, "--- !u!114 &1\nMonoBehaviour:\n  Phases:\n  - Steps:\n    - a: 1\n    After: 2\n  - First:\n      b: 3\n    c: 4\n");
+			var phases = UnityYaml.Read(shapes)[0].Child("Phases");
+			var first = phases?.Items.ElementAtOrDefault(0);
+			var second = phases?.Items.ElementAtOrDefault(1);
+			if (phases?.Items.Count != 2
+				|| first?.Child("Steps")?.Items.SingleOrDefault()?.ChildValue("a") != "1" || first.Items.Count != 0 || first.ChildValue("After") != "2"
+				|| second?.Child("First")?.ChildValue("b") != "3" || second.Child("b") != null || second.ChildValue("c") != "4")
+			{
+				failures.Add("former names: the YAML reader does not give an element's first key what follows it");
 			}
 			// Each attribute once, where it is written: one for two variables,
 			// one on an auto-property's backing field.
