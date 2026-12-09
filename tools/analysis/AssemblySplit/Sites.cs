@@ -41,7 +41,7 @@ internal static class Sites
 	private const string From = "Assembly-CSharp";
 	private const string InternalsVisibleTo = "System.Runtime.CompilerServices.InternalsVisibleToAttribute";
 
-	public static int Run(Workspace workspace, Groups groups, IReadOnlyDictionary<string, string> texts, string output)
+	public static int Run(Workspace workspace, Groups groups, IReadOnlyDictionary<string, string> texts, string output, bool afterSplit = false)
 	{
 		var configuration = workspace.Configurations[0];
 		var compilations = workspace.Compile(configuration, texts);
@@ -81,7 +81,10 @@ internal static class Sites
 				}
 			}
 		}
-		foreach (var (path, count) in s_bareSites)
+		// The decided counts describe the tree before the split; after it
+		// (assembly_split.py's check of what is left) the same sites hold
+		// the parts' names, and any bare name still there is an edit above.
+		foreach (var (path, count) in afterSplit ? new Dictionary<string, int>() : s_bareSites)
 		{
 			if (!bareCounts.TryGetValue(path, out var seen) || seen != count)
 				problems.Add($"{path}: Sites.s_bareSites decided {count} bare \"{From}\" there, the code has {seen}; decide the change by hand and update the table");

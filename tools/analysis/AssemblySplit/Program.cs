@@ -11,7 +11,7 @@ namespace AssemblySplit;
 //   AssemblySplit graph   --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]
 //   AssemblySplit compile --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...]
 //   AssemblySplit runtime --root REPO [--inputs SNAPSHOT] [--layout JSON] [--place FILE.cs=ASSEMBLY ...]
-//   AssemblySplit sites   --root REPO [--inputs SNAPSHOT] --out JSON
+//   AssemblySplit sites   --root REPO [--inputs SNAPSHOT] --out JSON [--after-split]
 //   AssemblySplit self-test
 //
 // --place puts a file in another planned assembly than its layout entry or
@@ -60,6 +60,7 @@ internal static class Program
 			return Usage();
 		string? root = null, inputs = null, playerDag = null, layoutPath = null, output = null;
 		var detail = false;
+		var after = false;
 		var overrides = new Dictionary<string, string>(StringComparer.Ordinal);
 		var playerDefines = new List<string>();
 		for (var i = 1; i < args.Length; i++)
@@ -72,6 +73,7 @@ internal static class Program
 				case "--player-dag": playerDag = Next(); break;
 				case "--layout": layoutPath = Next(); break;
 				case "--out": output = Next(); break;
+				case "--after-split": after = true; break;
 				case "--detail": detail = true; break;
 				case "--define": playerDefines.Add(Next()); break;
 				case "--place":
@@ -98,7 +100,7 @@ internal static class Program
 		{
 			"graph" => Graph.Run(workspace, groups, texts, detail),
 			"compile" => SplitCompile.Run(workspace, groups, texts),
-			"sites" => Sites.Run(workspace, groups, texts, Path.GetFullPath(output!)),
+			"sites" => Sites.Run(workspace, groups, texts, Path.GetFullPath(output!), after),
 			_ => Runtime.Run(workspace, groups, texts),
 		};
 	}
@@ -117,7 +119,7 @@ internal static class Program
 	private static int Usage()
 	{
 		Console.Error.WriteLine("usage: AssemblySplit graph|compile|runtime --root REPO [--inputs SNAPSHOT] [--player-dag 200000P] [--layout JSON] [--place FILE.cs=ASSEMBLY ...] [--define SYMBOL ...] [--detail]\n"
-			+ "       AssemblySplit sites --root REPO [--inputs SNAPSHOT] --out JSON\n"
+			+ "       AssemblySplit sites --root REPO [--inputs SNAPSHOT] --out JSON [--after-split]\n"
 			+ "       AssemblySplit self-test");
 		return 2;
 	}

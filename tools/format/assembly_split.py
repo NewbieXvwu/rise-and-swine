@@ -321,9 +321,9 @@ def follow_ups():
         write_text(path, text.replace(old, new), bom)
 
 
-def sites(dotnet, inputs, out):
+def sites(dotnet, inputs, out, after_split=False):
     code = run([dotnet, "run", "--project", SPLIT_TOOL, "-c", "Release", "--", "sites", "--root", ROOT,
-                "--inputs", inputs, "--out", out])
+                "--inputs", inputs, "--out", out, *(["--after-split"] if after_split else [])])
     if code != 0:
         fail(f"AssemblySplit sites found problems (see above); {out}")
     with open(out, encoding="utf-8") as f:
@@ -338,7 +338,7 @@ def leftovers(dotnet, inputs, work, kept):
     found = git("grep", "-l", "-z", FROM + "::", "--", "Assets").split("\0") if subprocess.run(
         ["git", "grep", "-q", FROM + "::", "--", "Assets"], cwd=ROOT).returncode == 0 else []
     problems += [f"{p}: still has an {FROM}:: identifier" for p in found if p]
-    after = sites(dotnet, inputs, os.path.join(work, "sites-after.json"))
+    after = sites(dotnet, inputs, os.path.join(work, "sites-after.json"), after_split=True)
     problems += [f"{e['path']}:{e['line']}: {e['old']} still names {FROM}" for e in after["edits"]]
     problems += [f"kept after the split but not before: {k}" for k in after["kept"] if k not in kept]
     types = {t["name"]: t for t in after["types"]}
