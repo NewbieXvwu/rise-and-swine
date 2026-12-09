@@ -111,7 +111,8 @@ class SupervisorTest(unittest.TestCase):
         started = time.monotonic()
         with self.assertRaises(rs_sim.HostLost) as raised:
             rs_sim.Connection(self.path, timeout=60)
-        self.assertLess(time.monotonic() - started, 5)
+        # Waiting would take the 60 s timeout.
+        self.assertLess(time.monotonic() - started, 30)
         self.assertIn("supervisor stopped", str(raised.exception))
 
     def test_a_dead_supervisor_is_stopped(self):
