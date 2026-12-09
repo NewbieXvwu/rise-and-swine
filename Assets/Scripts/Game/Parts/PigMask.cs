@@ -8,6 +8,12 @@ namespace RiseAndSwine.Parts
 {
 	public class PigMask : MonoBehaviour
 	{
+		// How often the mask checks whether its pig has started moving.
+		private const float PollSeconds = 0.1f;
+
+		// Time the fly-away animation plays before the mask is destroyed.
+		private const float FlyAwaySeconds = 1.2f;
+
 		private void Start()
 		{
 			if (transform.childCount > 0)
@@ -29,13 +35,13 @@ namespace RiseAndSwine.Parts
 		{
 			while (WPFMonoBehaviour.levelManager.TimeElapsed <= 0f)
 			{
-				yield return new WaitForSeconds(0.1f);
+				yield return new WaitForSeconds(PollSeconds);
 			}
 			Vector3 lastPos = transform.position;
 			float lastTime = Time.time;
 			for (; ; )
 			{
-				yield return new WaitForSeconds(0.1f);
+				yield return new WaitForSeconds(PollSeconds);
 				float now = Time.time;
 				float delta = now - lastTime;
 				float curSpeed = Vector3.Distance(transform.position, lastPos) / delta;
@@ -56,7 +62,7 @@ namespace RiseAndSwine.Parts
 			{
 				playback.Play();
 			}
-			yield return new WaitForSeconds(1.2f);
+			yield return new WaitForSeconds(FlyAwaySeconds);
 			Destroy(gameObject);
 			yield break;
 		}

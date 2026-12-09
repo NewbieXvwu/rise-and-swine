@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Audio
 {
@@ -8,46 +9,49 @@ namespace RiseAndSwine.Audio
 	{
 		private void Start()
 		{
-			baseAudioSource = GetComponent<AudioSource>();
-			audioManager = Singleton<AudioManager>.Instance;
+			m_baseAudioSource = GetComponent<AudioSource>();
+			m_audioManager = Singleton<AudioManager>.Instance;
 			StartCoroutine(SpawnAudios());
 		}
 
 		private void OnDestroy()
 		{
-			doRandomize = false;
+			m_doRandomize = false;
 		}
 
 		private IEnumerator SpawnAudios()
 		{
-			while (doRandomize)
+			while (m_doRandomize)
 			{
-				yield return new WaitForSeconds(UnityEngine.Random.Range(minDelay, maxDelay));
-				if (is3DSound)
+				yield return new WaitForSeconds(UnityEngine.Random.Range(m_minDelay, m_maxDelay));
+				if (m_is3DSound)
 				{
-					audioManager.SpawnOneShotEffect(baseAudioSource, transform);
+					m_audioManager.SpawnOneShotEffect(m_baseAudioSource, transform);
 				}
 				else
 				{
-					audioManager.Play2dEffect(baseAudioSource);
+					m_audioManager.Play2dEffect(m_baseAudioSource);
 				}
 			}
 			yield break;
 		}
 
+		[FormerlySerializedAs("minDelay")]
 		[SerializeField]
-		private float minDelay = 1f;
+		private float m_minDelay = 1f;
 
+		[FormerlySerializedAs("maxDelay")]
 		[SerializeField]
-		private float maxDelay = 2f;
+		private float m_maxDelay = 2f;
 
+		[FormerlySerializedAs("is3DSound")]
 		[SerializeField]
-		private bool is3DSound;
+		private bool m_is3DSound;
 
-		private AudioSource baseAudioSource;
+		private AudioSource m_baseAudioSource;
 
-		private AudioManager audioManager;
+		private AudioManager m_audioManager;
 
-		private bool doRandomize = true;
+		private bool m_doRandomize = true;
 	}
 }

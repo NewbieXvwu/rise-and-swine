@@ -7,20 +7,20 @@ namespace RiseAndSwine.Audio
 	{
 		private void OnEnable()
 		{
-			AudioManager.onAudioMuted += HandleAudioManageronAudioMuted;
-			audioOffButton = transform.Find("AudioOffButton").gameObject;
-			audioOnButton = transform.Find("AudioOnButton").gameObject;
-			audioOnButton.SetActive(false);
-			audioOffButton.SetActive(false);
+			AudioManager.AudioMuteChanged += HandleAudioMuteChanged;
+			m_audioOffButton = transform.Find("AudioOffButton").gameObject;
+			m_audioOnButton = transform.Find("AudioOnButton").gameObject;
+			m_audioOnButton.SetActive(false);
+			m_audioOffButton.SetActive(false);
 			RefreshAudioButtonState();
 		}
 
 		private void OnDisable()
 		{
-			AudioManager.onAudioMuted -= HandleAudioManageronAudioMuted;
+			AudioManager.AudioMuteChanged -= HandleAudioMuteChanged;
 		}
 
-		private void HandleAudioManageronAudioMuted(bool muted)
+		private void HandleAudioMuteChanged(bool muted)
 		{
 			RefreshAudioButtonState();
 		}
@@ -29,13 +29,13 @@ namespace RiseAndSwine.Audio
 		{
 			if (Singleton<AudioManager>.IsInstantiated() && Singleton<AudioManager>.Instance.AudioMuted)
 			{
-				audioOnButton.SetActive(false);
-				audioOffButton.SetActive(true);
+				m_audioOnButton.SetActive(false);
+				m_audioOffButton.SetActive(true);
 			}
 			else
 			{
-				audioOffButton.SetActive(false);
-				audioOnButton.SetActive(true);
+				m_audioOffButton.SetActive(false);
+				m_audioOnButton.SetActive(true);
 			}
 		}
 
@@ -45,8 +45,8 @@ namespace RiseAndSwine.Audio
 			RefreshAudioButtonState();
 		}
 
-		private GameObject audioOffButton;
+		private GameObject m_audioOffButton;
 
-		private GameObject audioOnButton;
+		private GameObject m_audioOnButton;
 	}
 }
