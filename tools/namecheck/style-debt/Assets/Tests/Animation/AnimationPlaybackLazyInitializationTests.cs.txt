@@ -1,3 +1,2 @@
-global-type|2
 magic-number|5
 public-unity-field|2

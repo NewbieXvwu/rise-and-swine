@@ -4,38 +4,41 @@ using RiseAndSwine.Modding;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Checks the batch 3 cutover: owners use playbacks, and the clips are not legacy.</summary>
-public sealed class LegacyBatch3CutoverTests
+namespace RiseAndSwine.AnimationEditorTests
 {
-	private static readonly string[] Owners =
+	/// <summary>Checks the batch 3 cutover: owners use playbacks, and the clips are not legacy.</summary>
+	public sealed class LegacyBatch3CutoverTests
 	{
-		"Assets/Resources/prefabs/pigduo.prefab",
-		"Assets/Prefab/Bird_Black_01.prefab",
-		"Assets/Prefab/Bird_Blue_01.prefab",
-		"Assets/Prefab/Bird_Red_01.prefab",
-		"Assets/Prefab/Bird_Yellow_01.prefab",
-	};
-
-	[Test]
-	public void OwnersUsePlaybackAndHaveNoLegacyAnimation()
-	{
-		foreach (string path in Owners)
+		private static readonly string[] Owners =
 		{
-			GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-			Assert.IsNotNull(prefab, path);
-			Assert.IsNull(prefab.GetComponentInChildren<Animation>(true), path);
-			Assert.IsNotEmpty(prefab.GetComponentsInChildren<AnimationPlayback>(true), path);
+			"Assets/Resources/prefabs/pigduo.prefab",
+			"Assets/Prefab/Bird_Black_01.prefab",
+			"Assets/Prefab/Bird_Blue_01.prefab",
+			"Assets/Prefab/Bird_Red_01.prefab",
+			"Assets/Prefab/Bird_Yellow_01.prefab",
+		};
+
+		[Test]
+		public void OwnersUsePlaybackAndHaveNoLegacyAnimation()
+		{
+			foreach (string path in Owners)
+			{
+				GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+				Assert.IsNotNull(prefab, path);
+				Assert.IsNull(prefab.GetComponentInChildren<Animation>(true), path);
+				Assert.IsNotEmpty(prefab.GetComponentsInChildren<AnimationPlayback>(true), path);
+			}
 		}
-	}
 
-	[Test]
-	public void ClipsAreNotLegacy()
-	{
-		foreach (string name in new[] { "BirdSleep", "PigDuoError" })
+		[Test]
+		public void ClipsAreNotLegacy()
 		{
-			AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + name + ".anim");
-			Assert.IsNotNull(clip, name);
-			Assert.IsFalse(clip.legacy, name);
+			foreach (string name in new[] { "BirdSleep", "PigDuoError" })
+			{
+				AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/AnimationClip/" + name + ".anim");
+				Assert.IsNotNull(clip, name);
+				Assert.IsFalse(clip.legacy, name);
+			}
 		}
 	}
 }
