@@ -1876,7 +1876,18 @@ internal static class SelfTest
 				"write GameManager's current level outside its writers",
 				() => Replace(gameManager, "\t\t\tSetCurrentLevelIndex(index);\n", "\t\t\tm_currentLevel = index;\n"),
 				Restorer(gameManager),
-				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it");
+				"GameManager.m_currentLevel is written here; only GameManager.SetCurrentLevelIndex writes it",
+				// The entry point no longer calls the index's writer.
+				"current-level-writers.txt: GameManager.LoadLevel(int)\tSetCurrentLevelName is not listed",
+				"\"LoadLevel(int)\tSetCurrentLevelIndex, SetCurrentLevelName\" is listed but GameManager no longer calls those writers so");
+			Check(
+				fixture,
+				failures,
+				"make a sandbox entry point write the current level's index",
+				() => Replace(gameManager, "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n", "\t\t\tSetCurrentSandboxIdentifier(sandboxIdentifier);\n\t\t\tSetCurrentLevelIndex(0);\n"),
+				Restorer(gameManager),
+				"current-level-writers.txt: GameManager.LoadSandboxLevel(string, int)",
+				"is listed but GameManager no longer calls those writers so");
 			// A save key built from a field that a private setter writes takes
 			// the setter's arguments (SaveKeys.SetterArguments).
 			var sandboxSelector = Script(fixture, "SandboxSelector.cs");

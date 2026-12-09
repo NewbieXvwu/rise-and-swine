@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using UnityEngine;
 
 namespace RiseAndSwine.Modding
@@ -24,6 +26,9 @@ namespace RiseAndSwine.Modding
 		[SerializeField] private int m_starBoxCount;
 		[SerializeField] private string m_leaderboardId;
 		[SerializeField] private List<PartUnlock> m_unlockableParts = new List<PartUnlock>();
+		// A read-only view of m_unlockableParts, made again when Unity replaces the list.
+		[NonSerialized] private ReadOnlyCollection<PartUnlock> m_unlockablePartsView;
+		[NonSerialized] private List<PartUnlock> m_unlockablePartsViewSource;
 
 		/// <summary>
 		/// Where the level's content is: the asset path of the level's loader
@@ -54,7 +59,18 @@ namespace RiseAndSwine.Modding
 		/// The parts a race level unlocks as the player collects stars, in the
 		/// order the game checks them; empty for every other level.
 		/// </summary>
-		public IReadOnlyList<PartUnlock> UnlockableParts => m_unlockableParts;
+		public IReadOnlyList<PartUnlock> UnlockableParts
+		{
+			get
+			{
+				if (!ReferenceEquals(m_unlockablePartsViewSource, m_unlockableParts))
+				{
+					m_unlockablePartsView = m_unlockableParts.AsReadOnly();
+					m_unlockablePartsViewSource = m_unlockableParts;
+				}
+				return m_unlockablePartsView;
+			}
+		}
 
 		/// <summary>
 		/// Creates a definition in memory, not as an asset, for

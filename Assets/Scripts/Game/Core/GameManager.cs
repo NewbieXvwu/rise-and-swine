@@ -525,7 +525,8 @@ namespace RiseAndSwine.Core
 			}
 			else
 			{
-				SetCurrentLevelName(m_sandboxSelector.FindLevelFile(sandboxIdentifier));
+				// FindLevelFile has logged a missing sandbox behind its placeholder.
+				SetCurrentLevelName(m_sandboxSelector.FindLevelFile(sandboxIdentifier), SandboxSelector.UndefinedLevelFile);
 			}
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
 		}
@@ -773,12 +774,12 @@ namespace RiseAndSwine.Core
 			m_currentLevel = index;
 		}
 
-		private void SetCurrentLevelName(string sceneName)
+		// A name without a level logs an error and leaves no ID, unless it is
+		// the placeholder of a miss the caller's source has already logged.
+		private void SetCurrentLevelName(string sceneName, string loggedPlaceholder = null)
 		{
 			m_currentLevelName = sceneName;
-			// SandboxSelector has already logged the missing sandbox behind its
-			// placeholder name.
-			m_currentLevelId = sceneName == SandboxSelector.UndefinedLevelFile ? ResourceId.None : LegacyLevelIds.FromSceneName(sceneName);
+			m_currentLevelId = loggedPlaceholder != null && sceneName == loggedPlaceholder ? ResourceId.None : LegacyLevelIds.FromSceneName(sceneName);
 		}
 
 		private void SetCurrentSandboxIdentifier(string identifier)

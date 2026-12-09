@@ -675,8 +675,9 @@ table is made anywhere else. Then:
   `--update-snapshots` rewrites;
 - with a base, every row of the base's snapshots is still there unchanged.
 
-That the tables describe `GameData.asset` (names, indices, identifiers, 277
-levels and 8 episodes) needs Unity: `LevelRegistryTests` checks it.
+That the tables describe `GameData.asset`'s definitions (names, indices,
+each episode's levels, 277 levels and 8 episodes) needs Unity:
+`LevelRegistryTests` checks it.
 
 The check also keeps `GameManager`'s current level in one place: only
 `SetCurrentLevelIndex`, `SetCurrentLevelName` (which also sets the level ID),
@@ -685,6 +686,15 @@ The check also keeps `GameManager`'s current level in one place: only
 `m_currentSandboxIdentifier` and `m_currentRaceLevelIdentifier` (bound with
 Roslyn, by assignment, increment and `ref`/`out`; a field of the same name in
 another class does not count).
+
+Which of those writers each `GameManager` method calls is pinned in
+`expected/current-level-writers.txt` (`Method(parameter types)`, a tab, the
+writers; sorted; `--update-snapshots` rewrites it). An entry point keeps the
+fields it does not write from the last one, and readers depend on that: a
+sandbox or race level leaves the index of the last main-episode level, which
+`DailyChallengeDialog` and the episode cutscenes' bundle lookup read. A line
+that appears, changes or goes is a problem until the snapshot is updated, so
+such a change is reviewed against the note.
 
 ### 21. Static state without a domain reload
 

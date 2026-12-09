@@ -70,7 +70,7 @@ I3（`docs/architecture/modding.md` 的 I3 节）要用 `LevelDefinition`/`Episo
 - `LoadUnlockedLevelFromLevelCompleteMenu` 在代码和数据里都没有调用方（`Assets/`、`tools/` 都查过），D1 删掉，不迁移。
 - `OpenEpisode` 系列只写章节层面的状态（种类、章节名、章节下标、关卡列表），不算写当前关卡，照旧。
 
-读旧值的地方照旧：沙盒和竞速关卡里下标是上一次的值，`DailyChallengeDialog.cs:131` 和章节过场（下一条）都会读到它。D1 由 `tools/namecheck`（Roslyn，按字段找赋值）守着：除这组写入方法外，没有代码写下标、场景名、沙盒和竞速标识符这四个字段和 ID。存档键检查（`SaveKeys`）原来从字段的赋值读出键的拼法，现在跟着私有写入方法的调用处读参数，所以 `UndefinedSandboxFile_stars` 这类键仍在快照里。
+读旧值的地方照旧：沙盒和竞速关卡里下标是上一次的值，`DailyChallengeDialog.cs:131` 和章节过场（下一条）都会读到它。D1 由 `tools/namecheck`（Roslyn，按字段找赋值）守着：除这组写入方法外，没有代码写下标、场景名、沙盒和竞速标识符这四个字段和 ID。存档键检查（`SaveKeys`）原来从字段的赋值读出键的拼法，现在跟着私有写入方法的调用处读参数，所以 `UndefinedSandboxFile_stars` 这类键仍在快照里。D2 再把"每个入口调哪几个写入方法"存成 namecheck 快照（`expected/current-level-writers.txt`）：哪个沙盒或竞速入口多写了下标，`DailyChallengeDialog` 和章节过场读到的旧值就变了，快照一变就要对照本节评审。`SetCurrentLevelName` 查不到关卡一律记错误，只有调用方传入"来源已记过错"的占位名（`SandboxSelector.FindLevelFile` 的 `UndefinedSandboxFile`）时不再重复记；从关卡场景直接开 Play 时撞上这个名字也照样记错误。
 
 **章节过场仍按"打开的章节 + 旧下标"找包。** 章节的开场、中场、结尾过场（`LoadOpeningCutscene`/`LoadMidCutscene`/`LoadEndingCutscene`）不设当前关卡。`Loader` 进过场前调 `CurrentLevelLoader()`，它返回 `m_levels[m_currentLevel]`：`m_levels` 是**刚打开的这一章**的关卡列表（`OpenEpisode` 换掉了它），`m_currentLevel` 是上一次留下的下标；下标越界就返回空，不加载包。所以加载的是这一章的包，而过场的漫画页（`BundleTexture`，例如 `Episode2a_Start.unity:902` 的 `Episode_2_Levels`，14 个章节过场都有）正是从这个包里取的；回到章节选择时所有章节包都被卸掉（`Bundle.cs:279-288`），正常路线上只有这一次查找会把漫画的包加载回来。设计照此分开：
 - 章节过场：照旧用打开的章节的关卡 ID 列表在旧下标处的那一关，取它的包；越界不加载。不用当前关卡 ID（那会是另一章、沙盒或竞速的关卡，新档上则没有）。

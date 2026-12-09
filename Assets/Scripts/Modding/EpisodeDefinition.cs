@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using UnityEngine;
 
 namespace RiseAndSwine.Modding
@@ -19,6 +21,9 @@ namespace RiseAndSwine.Modding
 		[SerializeField] private bool m_showStarLevelTransition;
 		[SerializeField] private BundledAsset m_inFlightMusic;
 		[SerializeField] private BundledAsset m_buildingMusic;
+		// A read-only view of m_levels, made again when Unity replaces the list.
+		[NonSerialized] private ReadOnlyCollection<ResourceId> m_levelsView;
+		[NonSerialized] private List<ResourceId> m_levelsViewSource;
 
 		/// <summary>How the game labels, unlocks and lists the episode's levels.</summary>
 		public EpisodeKind Kind => m_kind;
@@ -32,7 +37,18 @@ namespace RiseAndSwine.Modding
 		/// game derives its label (<c>1-5</c>, <c>1-I</c>) and whether it is a
 		/// star level.
 		/// </summary>
-		public IReadOnlyList<ResourceId> Levels => m_levels;
+		public IReadOnlyList<ResourceId> Levels
+		{
+			get
+			{
+				if (!ReferenceEquals(m_levelsViewSource, m_levels))
+				{
+					m_levelsView = m_levels.AsReadOnly();
+					m_levelsViewSource = m_levels;
+				}
+				return m_levelsView;
+			}
+		}
 
 		/// <summary>
 		/// The asset bundle of the episode's levels, unless a level names its
