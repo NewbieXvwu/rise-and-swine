@@ -101,7 +101,15 @@ and so is a head assembly whose compiler arguments differ from its base
 assembly's (FROM's for a part) beyond its sources, outputs and references
 among the split assemblies: other options or defines, or a file option
 (plugin, engine or package assembly, analyzer) the base does not read with
-the same contents. Each side's source list is checked against its own
+the same contents. Unity's per-assembly <Assembly>.UnityAdditionalFile.txt is
+matched by that role and its contents; the Csc node's own command line (the
+Action, with its .rsp and .rsp2 by role) must match too, and an @file other
+than the assembly's own response files is refused. --synthesize-split builds
+each part from FROM's arguments, so it also refuses a head whose new asmdefs
+are not exactly the plan's (a head that adds none is the dry run before the
+split exists): one per part in its folder, with the plan's
+references by name and no key but name, rootNamespace, references and an
+empty includePlatforms. Each side's source list is checked against its own
 revision's tree.
 """
 import argparse
@@ -457,7 +465,7 @@ def compile_input_changes(paths):
     symbols)."""
     return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
                   or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
-                  or p.startswith("Packages/") or p == "ProjectSettings/ProjectSettings.asset")
+                  or p.startswith("Packages/") or p in ("ProjectSettings/ProjectSettings.asset", "ProjectSettings/ProjectVersion.txt"))
 
 
 def compile_input_diff(old, new):
@@ -479,6 +487,57 @@ def split_input_refusals(base, head):
                   if path in changed and not (status == "A" and path.endswith(".asmdef")))
 
 
+SYNTHESIZED_ASMDEF_KEYS = {"name", "rootNamespace", "references", "includePlatforms"}
+
+
+def synthesized_asmdef_refusals(base, head, split, plan_path):
+    """Why the head's new asmdefs are not the ones --synthesize-split builds:
+    one per part, in the plan's folder, with the plan's references (by name)
+    and nothing else that changes the compiler's arguments. The dry run
+    builds each part from FROM's arguments, so an asmdef with defines,
+    version defines, constraints, platforms, unsafe code or precompiled
+    references would compile differently from what it compares."""
+    source, parts = split
+    with open(plan_path, encoding="utf-8") as f:
+        planned = {a["name"]: a for a in json.load(f)["assemblies"]}
+    problems, found = [], {}
+    for status, path in name_status(base, head, "Assets"):
+        if status != "A" or not path.endswith(".asmdef"):
+            continue
+        try:
+            data = json.loads(git_text(head, path).lstrip("\ufeff"))
+        except ValueError as e:
+            problems.append(f"{path}: not JSON ({e})")
+            continue
+        name = data.get("name")
+        if name not in parts:
+            problems.append(f"{path}: adds {name}, which the split does not make")
+            continue
+        if name in found:
+            problems.append(f"{path}: a second asmdef for {name} ({found[name]})")
+            continue
+        found[name] = path
+        folder = planned.get(name, {}).get("folder", "").rstrip("/")
+        if os.path.dirname(path) != folder:
+            problems.append(f"{path}: {name} is planned in {folder}")
+        other = sorted(set(data) - SYNTHESIZED_ASMDEF_KEYS)
+        if other:
+            problems.append(f"{path}: {', '.join(other)} would change {name}'s arguments; the dry run cannot build that")
+        if data.get("includePlatforms"):
+            problems.append(f"{path}: includePlatforms {data['includePlatforms']}; the dry run builds {name} for every platform")
+        references = data.get("references", [])
+        if any(not isinstance(r, str) or r.startswith("GUID:") for r in references):
+            problems.append(f"{path}: references by GUID; the dry run compares them by name")
+        elif sorted(references) != sorted(planned.get(name, {}).get("references", [])):
+            problems.append(f"{path}: references {sorted(references)}, the plan {sorted(planned.get(name, {}).get('references', []))}")
+    # A head that adds no asmdef is the dry run before the split's asmdefs
+    # exist (the runbook's first step, base and head the same tree); once it
+    # adds them, it must add every part's.
+    if found:
+        problems += [f"the head has no asmdef for {part}" for part in parts if part not in found]
+    return problems
+
+
 def file_digest(path):
     """The SHA-256 of a file, or None when the snapshot does not have it."""
     try:
@@ -488,7 +547,7 @@ def file_digest(path):
         return None
 
 
-def split_arg_view(args, project, split_names, built):
+def split_arg_view(args, project, split_names, built, own=None):
     """A csc command line without what an assembly split changes on purpose:
     (the other options, sorted; the define symbols; {(option, file name):
     content digest} for every file option). Sources, outputs and the
@@ -515,12 +574,49 @@ def split_arg_view(args, project, split_names, built):
                 continue
             if option == "reference" and assembly_of(value) in built:
                 files[(option, assembly_of(value))] = "built"
+            elif option == "additionalfile" and own and os.path.basename(value) in {
+                    n + UNITY_ADDITIONAL_FILE for n in {own} | (split_names if own in split_names else set())}:
+                # Unity writes one per assembly, named after it (a synthesized
+                # part still reads FROM's): matched by that role, and by content.
+                files[(option, "<assembly>" + UNITY_ADDITIONAL_FILE)] = file_digest(
+                    value if os.path.isabs(value) else os.path.join(project, value))
             else:
                 files[(option, os.path.basename(value))] = file_digest(
                     value if os.path.isabs(value) else os.path.join(project, value))
             continue
         options.append(arg)
     return sorted(options), defines, files
+
+
+UNITY_ADDITIONAL_FILE = ".UnityAdditionalFile.txt"
+
+
+def action_view(job, project, problems, where):
+    """The Csc node's command line with its response files by role: the
+    job's own .rsp and .rsp2 (whose arguments are returned, for comparison
+    like the .rsp's), any other @file refused; every other token as it is,
+    since it reaches the compiler too."""
+    tokens, extra = [], []
+    # The node's own assembly (a synthesized part runs FROM's node).
+    name = os.path.basename(job[2].get("Annotation", "")).split(".dll")[0]
+    for token in shlex.split(job[2]["Action"]):
+        if not token.startswith("@"):
+            tokens.append(token)
+            continue
+        path = token[1:]
+        base = os.path.basename(path)
+        if base == name + ".rsp":
+            tokens.append("@<rsp>")
+        elif base == name + ".rsp2":
+            tokens.append("@<rsp2>")
+            full = path if os.path.isabs(path) else os.path.join(project, path)
+            if os.path.isfile(full):
+                extra += read_rsp(full)
+            else:
+                problems.append(f"{where}: its compiler command reads {token}, which the snapshot does not have")
+        else:
+            problems.append(f"{where}: its compiler command reads {token}, which the proof does not compare")
+    return tokens, extra
 
 
 def split_arg_refusals(jobs, head_jobs, split, base_project, head_project):
@@ -537,12 +633,17 @@ def split_arg_refusals(jobs, head_jobs, split, base_project, head_project):
     for job in jobs:
         configuration, name = job[0], job[1]
         others = [p for p in parts if (configuration, p) in heads] if name == source else [name]
-        options, defines, files = split_arg_view(job[3], base_project, split_names, built)
+        base_action, base_extra = action_view(job, base_project, problems, f"{configuration}: {name} (base)")
+        options, defines, files = split_arg_view(job[3] + base_extra, base_project, split_names, built, name)
         for other in others:
             if (configuration, other) not in heads:
                 continue
-            o, d, f = split_arg_view(heads[(configuration, other)][3], head_project, split_names, built)
             where = f"{configuration}: {other}" + (f" (from {name})" if other != name else "")
+            head_job = heads[(configuration, other)]
+            action, extra = action_view(head_job, head_project, problems, where)
+            if action != base_action:
+                problems.append(f"{where}: another compiler command: {' '.join(action)} (base: {' '.join(base_action)})")
+            o, d, f = split_arg_view(head_job[3] + extra, head_project, split_names, built, other)
             if o != options:
                 problems.append(f"{where}: other options: {sorted(set(o) ^ set(options)) or 'their order or count'}")
             if d != defines:
@@ -1048,6 +1149,9 @@ def main():
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
     if args.synthesize_split:
+        refused = synthesized_asmdef_refusals(args.base, args.head, split, args.synthesize_split)
+        if refused:
+            sys.exit("compare_il.py: the head's asmdefs are not the split --synthesize-split builds:\n  " + "\n  ".join(refused))
         head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
     elif head_project != base_project:
         head_players = player_defines(head_project, args.player_dag) if args.player_dag else {}
