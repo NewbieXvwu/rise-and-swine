@@ -9,6 +9,18 @@ namespace RiseAndSwine.Parts
 {
 	public class SpringBoxingGlove : BasePart
 	{
+		// Scale of the glove's drive while it winds back.
+		private const float WindingDriveScale = 10f;
+
+		// Defaults of the serialized tuning; the prefab's values take precedence.
+		private const float DefaultTargetDistanceY = 2.5f;
+
+		private const float DefaultTargetDeviationX = 0.01f;
+
+		private const float DefaultSpringYDrive = 60f;
+
+		private const float DefaultSpringYDriveDamper = 3f;
+
 		public override bool CanBeEnabled()
 		{
 			return m_canPunch;
@@ -320,7 +332,7 @@ namespace RiseAndSwine.Parts
 				ConfigurableJoint joint = m_gloveObject.GetComponent<ConfigurableJoint>();
 				joint.targetPosition = Vector3.zero;
 				JointDrive yDrive = joint.yDrive;
-				float damperScale = 10f;
+				float damperScale = WindingDriveScale;
 				const float windingDampingFraction = 0.25f;
 				yDrive.positionDamper = damperScale * windingDampingFraction;
 				yDrive.positionSpring = damperScale * m_targetDistanceY;
@@ -374,17 +386,17 @@ namespace RiseAndSwine.Parts
 
 		private SpringBoxingGlove.State m_state;
 
-		public float m_targetDistanceY = 2.5f;
+		public float m_targetDistanceY = DefaultTargetDistanceY;
 
-		public float m_targetDeviationX = 0.01f;
+		public float m_targetDeviationX = DefaultTargetDeviationX;
 
 		public float m_WindingTime = 1f;
 
 		public float m_ShootTime = 1f;
 
-		public float m_SpringYDrive = 60f;
+		public float m_SpringYDrive = DefaultSpringYDrive;
 
-		public float m_SpringYDriveDamper = 3f;
+		public float m_SpringYDriveDamper = DefaultSpringYDriveDamper;
 
 		public bool m_checkRotation;
 
