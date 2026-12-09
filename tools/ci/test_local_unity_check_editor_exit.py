@@ -14,10 +14,13 @@ for a dead Editor, as the CLI does. With no FAKE_* switch the stand-ins
 answer a whole passing check: one Edit Mode and one Play Mode test, listed
 and run, and a smoke test that reaches the main menu and level 1-1. The
 switches each break one step (see the stand-in), the slow ones with a sleep
-of an odd length that a test can look for.
+of an odd length that a test can look for. FAKE_TAG's digits end each such
+length, so a test finds its own sleep and not one of a run of these tests
+in another checkout at the same time.
 """
 
 import os
+import random
 import shutil
 import signal
 import subprocess
@@ -65,9 +68,9 @@ mode() { while [[ $# -gt 0 && "$1" != --mode ]]; do shift; done; echo "${2:-}"; 
 passed() { printf '{"status":"completed","summary":{"total":1,"passed":1,"failed":0,"skipped":0,"inconclusive":0},"results":[{"fullName":"%s","status":"Passed","duration":0.1}]}\n' "$1"; }
 if [[ "$1" == recompile && "$FAKE_CRASH_AT" == recompile ]]; then crash; fi
 if [[ "$1 $2 $3" == "command test list" && "$FAKE_CRASH_AT" == list ]]; then crash; fi
-if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep 66.5; fi
+if [[ "$1" == recompile && -n "$FAKE_SLOW_RECOMPILE" ]]; then exec sleep "66.5$FAKE_TAG"; fi
 # The reset's wait for the Editor it started.
-if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep 67.5; fi
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_SLOW_START" ]]; then exec sleep "67.5$FAKE_TAG"; fi
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LIES" ]]; then exit 0; fi
 # A "ready" that comes after the call's time is up (SIGALRM ignored).
 if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_LATE" ]]; then
@@ -81,7 +84,7 @@ if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_FIRST_FAILS" && ! -f 
 fi
 # A live Editor that never gets ready, and a CLI that does not keep to its
 # own --timeout: only the check's watchdog ends the call.
-if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep 69.5; fi
+if [[ "$1 $2" == "status --until-ready" && -n "$FAKE_READY_HANGS" ]] && alive; then exec sleep "69.5$FAKE_TAG"; fi
 # Like the real CLI, `status --until-ready` waits its whole --timeout for an
 # Editor that is not there.
 if [[ "$1 $2" == "status --until-ready" ]] && ! alive; then
@@ -128,7 +131,7 @@ case "$1 $2 $3" in
                 echo bundle >"$FAKE_INT/Assets/StreamingAssets/AssetBundles/levels"
                 echo ok ;;
             *GetActiveScene*)
-                [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep 70.5
+                [[ -z "$FAKE_SMOKE_HANGS" ]] || exec sleep "70.5$FAKE_TAG"
                 # An answer that comes after the call's time is up.
                 [[ -z "$FAKE_SMOKE_LATE" ]] || sleep "$FAKE_SMOKE_LATE"
                 echo MainMenu ;;
@@ -163,7 +166,7 @@ esac
 
 # git, slow to fetch with FAKE_SLOW_FETCH.
 FAKE_GIT = r"""#!/usr/bin/env bash
-if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep 68.5; fi
+if [[ -n "$FAKE_SLOW_FETCH" && " $* " == *" fetch "* ]]; then exec sleep "68.5$FAKE_TAG"; fi
 exec "$FAKE_REAL_GIT" "$@"
 """
 
@@ -198,7 +201,8 @@ class EditorExitTests(unittest.TestCase):
                         RS_SAVE_BASELINE=os.path.join(self.root, "no-save-baseline"),
                         HOME=self.root, FAKE_REAL_GIT=real_git, SETTLE_SECONDS="0",
                         UNITY_TEST_FAST_POLL_SECONDS="0.1",
-                        RS_UNITY_EDITOR=os.path.join(bin_dir, "fake-editor"))
+                        RS_UNITY_EDITOR=os.path.join(bin_dir, "fake-editor"),
+                        FAKE_TAG="%09d" % random.randrange(10 ** 9))
         for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
                      "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "RS_EDITOR_LOCK_HELD", "LOCAL_UNITY_CHECK_FORCE"):
             self.env.pop(name, None)
@@ -248,6 +252,13 @@ class EditorExitTests(unittest.TestCase):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
+
+    def sleep(self, seconds):
+        """The command line of the stand-ins' sleep of that odd length."""
+        return "sleep %s%s" % (seconds, self.env["FAKE_TAG"])
+
+    def running(self, command):
+        return subprocess.run(["pgrep", "-f", command], capture_output=True).returncode == 0
 
     def check(self, **extra):
         """Runs the check on PR 7 as run-check.sh does (output and errors in
@@ -328,7 +339,7 @@ class EditorExitTests(unittest.TestCase):
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
         deadline = time.monotonic() + 60
-        while subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode != 0:
+        while not self.running(self.sleep("66.5")):
             self.assertLess(time.monotonic(), deadline, "the recompile never started")
             time.sleep(0.1)
         # The check runs as editor_lock.py's child (it took the lock itself).
@@ -341,8 +352,7 @@ class EditorExitTests(unittest.TestCase):
         # leaves room for the exit handler, slow on a loaded machine.
         self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
-        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 66.5"], capture_output=True).returncode, 1,
-                         "the recompile still runs after the check exited")
+        self.assertFalse(self.running(self.sleep("66.5")), "the recompile still runs after the check exited")
         self.assertEqual([state for state, _ in self.statuses()], ["pending"])
         self.assert_worktree_back_on_main()
 
@@ -495,7 +505,7 @@ class EditorExitTests(unittest.TestCase):
         self.addCleanup(check.wait)
         self.addCleanup(check.kill)
         deadline = time.monotonic() + 60
-        while subprocess.run(["pgrep", "-f", pattern], capture_output=True).returncode != 0:
+        while not self.running(pattern):
             self.assertLess(time.monotonic(), deadline, "%s never started" % pattern)
             self.assertIsNone(check.poll(), "the check ended before %s started" % pattern)
             time.sleep(0.1)
@@ -503,7 +513,7 @@ class EditorExitTests(unittest.TestCase):
 
     def test_a_signal_to_the_check_during_a_slow_fetch_is_handled_at_once(self):
         # GPT's review: a git fetch that stalls held the lock past a TERM.
-        check = self.start_check_and_wait_for("sleep 68.5", FAKE_SLOW_FETCH="1")
+        check = self.start_check_and_wait_for(self.sleep("68.5"), FAKE_SLOW_FETCH="1")
         start = time.monotonic()
         os.kill(self.inner_check(check), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
@@ -511,8 +521,7 @@ class EditorExitTests(unittest.TestCase):
         # leaves room for the exit handler, slow on a loaded machine.
         self.assertLess(time.monotonic() - start, 30, out)
         self.assertEqual(check.returncode, 143, out)
-        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 68.5"], capture_output=True).returncode, 1,
-                         "the fetch still runs after the check exited")
+        self.assertFalse(self.running(self.sleep("68.5")), "the fetch still runs after the check exited")
 
     def test_a_check_stopped_while_the_reset_starts_an_editor_leaves_that_editor_running(self):
         # GPT's review: the Editor was still the reset's child while the
@@ -520,12 +529,11 @@ class EditorExitTests(unittest.TestCase):
         # reset, so the next holder had to start one again.
         self.stop_editor()
         os.remove(os.path.join(self.root, "editor.pid"))
-        check = self.start_check_and_wait_for("sleep 67.5", FAKE_SLOW_START="1")
+        check = self.start_check_and_wait_for(self.sleep("67.5"), FAKE_SLOW_START="1")
         os.kill(self.inner_check(check), signal.SIGTERM)
         out, _ = check.communicate(timeout=60)
         self.assertEqual(check.returncode, 143, out)
-        self.assertEqual(subprocess.run(["pgrep", "-f", "sleep 67.5"], capture_output=True).returncode, 1,
-                         "the reset still waits after the check exited")
+        self.assertFalse(self.running(self.sleep("67.5")), "the reset still waits after the check exited")
         alive = subprocess.run([sys.executable, "-I", os.path.join(DIRECTORY, "editor_reset.py"), "--alive", self.project],
                                env=self.env, capture_output=True, text=True)
         self.assertEqual(alive.returncode, 0, "the Editor the reset started did not survive the check: %s" % out)
