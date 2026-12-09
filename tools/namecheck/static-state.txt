@@ -14,7 +14,7 @@
 #   cleared  put back before any read in a session by code the checker cannot
 #            follow; the reason names it;
 #   domain   must outlive Play mode, like the domain it describes.
-# See .agents/notes/proposed/architecture/2026-12-07-static-state-without-domain-reload.md.
+# See .agents/notes/implemented/architecture/2026-12-07-static-state-without-domain-reload.md.
 
 [Assets/Scripts/Game/Audio/AudioOutput.cs]
 AudioOutput.s_silentMode	domain	Mirrors the SilentAudioMode SessionState key, which its setter writes too and which outlives a domain reload, so it holds the same value with or without one.

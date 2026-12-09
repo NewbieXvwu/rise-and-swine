@@ -8,6 +8,20 @@ Input System [#36](https://github.com/NewbieXvwu/rise-and-swine/pull/36), typed 
 
 As of 2026-11-30, [#48](https://github.com/NewbieXvwu/rise-and-swine/pull/48) is open and conflicts with `main`. H1 and H2 can start using the checked-in strict baseline. If #48 lands during H, rebase code PRs and use the baseline and recipe from the merged revision. The candidate isolates each attempt in a fresh physics scene and covers 277 levels and 607 blueprints in about 2.5 minutes. Confirm the merged coverage before quoting it. The `chore/guard-names-before-h` work was local when checked and gates the relevant H3 renames below.
 
+## Status (2026-12-09)
+
+Measured on `main` at `d0e87ec1` from the style baseline (`tools/namecheck/style-debt/`, summed per category) and namecheck's own report. The figures in the sections below are from when each section was written.
+
+| Layer | Status | Left on `main` |
+|---|---|---|
+| H1 | Complete. | — |
+| H2 locals | Nearly complete: every subsystem has had its batch, and the last free files are in one open PR. | 115 `decompiler-local` in 27 files, almost all in files that open PRs touch. |
+| H3 names | Rules and ratchet complete. Subsystem batches are under way. The folder layout and namespaces are complete for `Assets/Scripts` ([note](../../.agents/notes/implemented/architecture/2026-12-04-folders-and-namespaces.md)). The typed press actions and the save key catalogues have their last batches in open PRs. | 2,988 `field-name`, 836 `public-unity-field`, 880 `missing-summary`, 210 `save-key-source`, 126 `global-type` (all in `Assets/Tests` and `Assets/Editor`), 32 `property-name`, 20 `event-name`, 13 `method-name`, 13 `type-name`; 0 `unity-null`, `struct-property-mutation`, `numeric-readonly`. Transition attributes: 279 `[FormerlySerializedAs]`, 11 `[LevelDataName]`. |
+| H3g | Proof tools and the first `partial` slices are in open PRs, as are the prepared singleton and scene-object passes. | `Singleton<T>.Instance` about 1,260 uses, `WPFMonoBehaviour` static accessors about 960. |
+| H4 | `goto` (0 left), the WPF component caches and the namespaces are complete; e2d and MentalTools have their own read-only assemblies. The Game/Desktop assembly split has its tools and proof merged and is applied as one serial PR ([note](../../.agents/notes/proposed/architecture/2026-12-05-assembly-split.md)). | 3,220 `magic-number` (2,765 in game code, 381 in tests, 74 in Editor code). |
+
+Not measured yet: the IL-neutral syntax items of the subsystem rule below. Rough counts in game code: about 1,700 `get { return … }` accessors, 166 `string.Format` against 318 `$""`, 163 anonymous `delegate`s. Comment lines are 3.2 % of the game code (0.75 % at `b7cbbcf3`).
+
 ## PR order and acceptance
 
 Use one PR per slice, with roughly 1,500 added plus deleted lines as the review limit for H2 and H3. Assign shared declarations and their callers to one PR at a time. Parallel work requires disjoint files and serialized data. Schedule repository-wide formatter, API updater and reserialization passes one at a time with all other source/asset work paused. Keep each mechanical commit separate, then record its final landed SHA in `.git-blame-ignore-revs` in a follow-up commit. Use the single integration Editor for validation.

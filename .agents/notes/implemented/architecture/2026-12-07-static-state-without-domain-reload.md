@@ -1,10 +1,10 @@
 # Agent Note: 不重载脚本域也能进 Play 模式：静态状态逐个重置
 
-Status: proposed
+Status: implemented
 
 ## Problem
 
-Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity 的 CoreCLR 升级指南；[Unity 7.0 主线](2026-12-05-unity7-mainline.md)记了这一点）。静态字段从此不会在两次 Play 之间自动清空。游戏靠域重载清静态状态：[Unity 6.7 下进入 Play 模式必须重载脚本域](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)记录过，不重载时 `SingletonSpawner.spawnDone` 留着上一轮的 `true`，单例不再生成，第二次进 Play 模式卡在开屏。
+Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity 的 CoreCLR 升级指南；[Unity 7.0 主线](../../proposed/architecture/2026-12-05-unity7-mainline.md)记了这一点）。静态字段从此不会在两次 Play 之间自动清空。游戏靠域重载清静态状态：[Unity 6.7 下进入 Play 模式必须重载脚本域](../../implemented/bug-fix/2026-11-29-unity67-domain-reload.md)记录过，不重载时 `SingletonSpawner.spawnDone` 留着上一轮的 `true`，单例不再生成，第二次进 Play 模式卡在开屏。
 
 实测范围（Roslyn，按 Editor 的编译符号解析 `Assets/Scripts` 下 `Editor` 文件夹以外的第一方代码，不含 vendored）：121 个文件里有 418 个可变静态成员。可变静态成员指非 `const` 的静态字段、静态自动属性和静态字段式事件；值类型、字符串、委托的 readonly 字段（及只读自动属性）初始化后改不了，不算。Project Auditor 报的 233 个只数字段，不数自动属性、事件和 `TestSupport`。
 
@@ -14,7 +14,7 @@ Unity 6.8 起进 Play 模式不再重载脚本域，这是唯一选项（Unity �
 
 约束：主线还是 6.7，工程设置照旧每次重载（`m_EnterPlayModeOptions: 0`），播放器每次启动也是新域。重置在这两种情况下必须没有效果：不多调一次 `UnityEngine.Random`，不改游戏代码的执行顺序，严格回放逐位相同。
 
-## Proposal
+## Decision
 
 ### 每个类型一个重置方法
 
@@ -73,7 +73,7 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 ### 不改的东西
 
 - `UnityEngine.Random` 的状态在引擎原生层，域重载本来就不重置它；严格回放和统计回放每次尝试都 `Random.InitState`，与域重载无关。
-- `ProjectSettings/EditorSettings.asset` 照旧每次重载；关掉域重载留到升级 6.8，那时这篇转 implemented。
+- `ProjectSettings/EditorSettings.asset` 照旧每次重载；关掉域重载留到升级 6.8（见 Consequences）。
 
 ## Alternatives considered
 
@@ -83,14 +83,12 @@ Unity 可能在加载线程上运行 MonoBehaviour 的静态构造函数，所�
 - **把初始化器有副作用的类型里的可变状态挪进嵌套类** — 这样嵌套类可以用特性重置，不必加静态构造函数。但要改动反编译代码里所有读写这些字段的地方，改动面比登记大得多；目前只有三个非泛型类型需要登记。
 - **不列清单，所有可变静态成员一律重置** — 规则最简单。但 `StaticState.s_resets` 清掉就再也没有登记，`RcasRendererFeature.Available` 清掉会关掉 RCAS（渲染器特性的 `Create` 不会再跑），静态构造函数填的表清掉不会再填。这些必须列出来。
 
-## Acceptance criteria
+## Consequences
 
-- `python3 -I tools/check.py` 通过，namecheck 自测里第 21 项的用例（缺重置、写错值、初始化器调代码、有静态构造函数、订阅 lambda、未先退订、Editor 钩子写入、写 `const` 成员、列出不存在的成员）都失败在预期位置，正确的写法不报。
-- `tools/ci/compile-check.py` 在 Editor、播放器和各构建脚本的符号下都没有错误。
-- 本地 Unity 检查通过，`StaticStateResetTests` 通过；现有测试和严格回放逐位相同。
-- 升级 6.8 时：关掉域重载后，第二次进 Play 模式能到主菜单；严格回放在关掉域重载时与开着时逐位相同。
+由 #361 落地：重置方法、`StaticState` 登记、namecheck 第 21 项（`tools/namecheck/StaticStateChecks.cs`，不重置的成员连同理由列在 `tools/namecheck/static-state.txt`）和 `StaticStateResetTests`。验收时 `tools/check.py`、`compile-check.py`、本地 Unity 检查（含 `StaticStateResetTests`）都通过，严格回放逐位相同，namecheck 自测里第 21 项的破坏用例（缺重置、写错值、初始化器调代码、有静态构造函数、订阅 lambda、未先退订、Editor 钩子写入、写 `const` 成员、列出不存在的成员）都报在预期位置。
 
-## Risks
+还没做的一步：升级 6.8 时关掉域重载，要求第二次进 Play 模式能到主菜单，且严格回放在关掉域重载时与开着时逐位相同。
+
 
 - 检查只认直接写入。Editor 钩子调用的方法里再写静态字段，或者游戏代码在实例方法里订阅引擎静态事件却不退订，都看不出来；后者不重载时同样会累积。
 - `cache`、`cleared`、`domain` 的理由靠人审；运行时测试跳过这些成员，只证明没列出的都清掉了。
