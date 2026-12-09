@@ -697,10 +697,13 @@ constants), and compares the tables Unity's source generators compile into
 each assembly decoded: the MonoScript table (each source file and its types)
 and the `TypeManagerV2` factory registrations (`*__SFR`, named by what they do
 and for which type, and their calls as one sorted list; in an assembly with
-few types `Register` calls them itself and they are put in name order there;
-an assembly's name in a key has `_` for `-` and `__` for `.`; the table
-arrays' lengths are blanked and the offsets recomputed, so a table that grows
-past 127 bytes compares the same). Top-level types and
+few types `Register` calls them itself and they are put in name order there
+when they are a straight run, with no branch or exception boundary into it;
+a key, with `_` for `-` and `__` for `.` in the assembly's name, is written
+for the new name only when it is exactly the key of the type its method
+registers; a table array's allocation must be its data's length, then the
+lengths are blanked and the offsets recomputed, so a table that grows past
+127 bytes compares the same). Top-level types and
 assembly references are compared in name order, because moves change the
 order they are defined in; the proof prints how many moved. Constants passed
 to `[CallerFilePath]` and `[CallerLineNumber]` parameters are where a call is

@@ -79,6 +79,14 @@ internal static class IlNamespaces
 			var length = newarr?.Previous;
 			if (store?.Operand is not FieldReference target || length == null || length.OpCode.Name is not ("ldc.i4" or "ldc.i4.s"))
 				continue;
+			// The allocation decides how much of the data the array gets: a
+			// length that is not the data's is not a table this proof reads.
+			var allocated = length.Operand switch { int n => n, sbyte n => n, _ => -1 };
+			if (allocated != data.InitialValue.Length)
+			{
+				problems.Add($"{MonoScriptType}.Get allocates {allocated} bytes for {target.Name}, whose data has {data.InitialValue.Length}");
+				continue;
+			}
 			arrays[target.Name] = data.InitialValue;
 			instructions[i].Operand = $"<monoscript {target.Name}>";
 			length.OpCode = OpCodes.Ldc_I4;
@@ -173,10 +181,21 @@ internal static class IlNamespaces
 		var assembly = module.Assembly.Name.Name;
 		if (map != null)
 		{
-			foreach (var instruction in type.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions))
+			foreach (var method in type.Methods.Where(m => m.HasBody))
 			{
-				if (instruction.OpCode == OpCodes.Ldstr && instruction.Operand is string text)
-					instruction.Operand = MapTypeString(text, map);
+				// A key is written for the new name only when it is the key of
+				// the type this method registers: a key is a flat string, so
+				// "Probe__Child" is not Probe's nested type just because it
+				// starts like Probe's key.
+				var registered = method.Body.Instructions.Select(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t ? TypeKeyName(t)
+					: i.OpCode == OpCodes.Ldstr && i.Operand is string s && s.Contains(", ", StringComparison.Ordinal) ? QualifiedKeyName(s) : null)
+					.FirstOrDefault(n => n != null);
+				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr && i.Operand is string))
+				{
+					var text = (string)instruction.Operand;
+					instruction.Operand = text.Contains(", ", StringComparison.Ordinal) ? MapTypeString(text, map)
+						: registered != null ? MapKey(text, assembly, registered.Value.Outer, registered.Value.Nested, map) : text;
+				}
 			}
 		}
 		string? Subject(MethodDefinition method)
@@ -236,12 +255,19 @@ internal static class IlNamespaces
 					&& callee.StartsWith("register ", StringComparison.Ordinal)).ToList();
 			if (calls.Count == 0)
 				continue;
-			var between = Enumerable.Range(calls[0].index, calls[^1].index - calls[0].index + 1).Select(i => code[i]);
-			if (!between.All(i => i.OpCode == OpCodes.Nop || calls.Any(c => c.instruction == i)))
-			{
-				problems.Add($"{type.Name}::Register does something between its registrations");
+			// Only a straight run: nothing but the calls (and nops) in it, and
+			// no branch or exception boundary into it after its start. A
+			// branch to the second call would make the order decide which
+			// type registers on that path; then the calls stay in order.
+			var first = calls[0].index;
+			var last = calls[^1].index;
+			var run = code.Skip(first).Take(last - first + 1).ToHashSet();
+			var inside = run.Where(i => i != code[first]).ToHashSet();
+			var targets = code.SelectMany(i => i.Operand switch { Instruction t => new[] { t }, Instruction[] ts => ts, _ => Array.Empty<Instruction>() });
+			var boundaries = method.Body.ExceptionHandlers.SelectMany(h => new[] { h.TryStart, h.TryEnd, h.HandlerStart, h.HandlerEnd, h.FilterStart });
+			if (!run.All(i => i.OpCode == OpCodes.Nop || calls.Any(c => c.instruction == i))
+				|| targets.Concat(boundaries).Any(t => t != null && inside.Contains(t)))
 				continue;
-			}
 			var sorted = calls.Select(c => c.instruction.Operand).Cast<MethodDefinition>().OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
 			for (var i = 0; i < calls.Count; i++)
 				calls[i].instruction.Operand = sorted[i];
@@ -254,11 +280,42 @@ internal static class IlNamespaces
 		return new List<string> { $"factory registrations ({chunks.Count}): {string.Join("; ", chunks)}" };
 	}
 
-	// A string that names a moved type, written for its new name: an
-	// assembly-qualified name ("CakeRaceHUD+TimerModePair, Assembly-CSharp")
-	// or a TypeManagerV2 key ("Assembly_CSharp____CakeRaceHUD__TimerModePair":
-	// the assembly with '_' for '-' and "__" for '.', four underscores, then the full
-	// name with "__" for each '.' and each nesting).
+	// The top-level type's full name and the nested rest ("/Inner") of a type
+	// a registration names by token or by "Outer+Inner, Assembly".
+	private static (string Outer, string Nested)? TypeKeyName(TypeReference type)
+	{
+		var rest = "";
+		while (type.DeclaringType != null)
+		{
+			rest = "/" + type.Name + rest;
+			type = type.DeclaringType;
+		}
+		return (type.FullName, rest);
+	}
+
+	private static (string Outer, string Nested)? QualifiedKeyName(string text)
+	{
+		var typeName = text[..text.IndexOf(", ", StringComparison.Ordinal)];
+		var plus = typeName.IndexOf('+');
+		return plus < 0 ? (typeName, "") : (typeName[..plus], "/" + typeName[(plus + 1)..].Replace('+', '/'));
+	}
+
+	// A TypeManagerV2 key ("Assembly_CSharp____CakeRaceHUD__TimerModePair":
+	// the assembly with '_' for '-' and "__" for '.', four underscores, then the
+	// full name with "__" for each '.' and each nesting), written for the new
+	// name when it is exactly the key of the registered type and that type
+	// moved.
+	private static string MapKey(string text, string assembly, string outer, string rest, Map map)
+	{
+		static string Key(string assembly, string fullName) =>
+			assembly.Replace("-", "_").Replace(".", "__") + "____" + fullName.Replace(".", "__").Replace("/", "__");
+		if (text != Key(assembly, outer + rest) || !map.Types.TryGetValue((assembly, outer), out var renamed))
+			return text;
+		return Key(assembly, renamed + rest);
+	}
+
+	// A string that names a moved type as Type.GetType reads it, written for
+	// its new name ("CakeRaceHUD+TimerModePair, Assembly-CSharp").
 	private static string MapTypeString(string text, Map map)
 	{
 		var comma = text.IndexOf(", ", StringComparison.Ordinal);
@@ -270,24 +327,7 @@ internal static class IlNamespaces
 			var assembly = text[(comma + 2)..].Split(',')[0];
 			return map.Types.TryGetValue((assembly, outer), out var renamed) ? renamed + typeName[outer.Length..] + text[comma..] : text;
 		}
-		var separator = text.IndexOf("____", StringComparison.Ordinal);
-		if (separator < 0)
-			return text;
-		var prefix = text[..separator];
-		string? best = null, replacement = null;
-		foreach (var ((assembly, old), renamedType) in map.Types)
-		{
-			// '-' becomes "_" and '.' "__" (Assembly_CSharp, RiseAndSwine__AnimationTests).
-			if (assembly.Replace("-", "_").Replace(".", "__") != prefix)
-				continue;
-			var key = prefix + "____" + old.Replace(".", "__");
-			if ((text == key || text.StartsWith(key + "__", StringComparison.Ordinal)) && (best == null || key.Length > best.Length))
-			{
-				best = key;
-				replacement = prefix + "____" + renamedType.Replace(".", "__");
-			}
-		}
-		return best == null ? text : replacement + text[best.Length..];
+		return text;
 	}
 
 	// Each run of dotted names in a name whose longest leading part is a moved

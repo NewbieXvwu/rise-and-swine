@@ -802,6 +802,23 @@ internal static class SelfTest
 				var a = IlProof.Dump(Path.Combine(folder, "base", "Client.dll"), search, namespaceMap: longMap, problems: problems);
 				var b = IlProof.Dump(Path.Combine(folder, "head", "Client.dll"), search, namespaceMap: longMap, mapBase: false, problems: problems);
 				Check("a MonoScript table that grew past 127 bytes", problems.Count > 0 ? string.Join("; ", problems) : IlProof.FirstDifference(a, b), same: true);
+				// The same head with TypesData allocated shorter than its data:
+				// the array gets only the first 127 bytes (GPT on #489).
+				var truncated = Path.Combine(folder, "truncated");
+				Directory.CreateDirectory(truncated);
+				using (var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(folder, "head", "Client.dll")))
+				{
+					var get = module.Types.Single(t => t.Name == "UnitySourceGeneratedAssemblyMonoScriptTypes_v1").Methods.Single(m => m.Name == "Get");
+					var code = get.Body.Instructions;
+					var store = code.First(i => i.OpCode == Mono.Cecil.Cil.OpCodes.Stfld && ((Mono.Cecil.FieldReference)i.Operand).Name == "TypesData");
+					var length = code.Take(code.IndexOf(store)).Last(i => i.OpCode == Mono.Cecil.Cil.OpCodes.Newarr).Previous;
+					length.OpCode = Mono.Cecil.Cil.OpCodes.Ldc_I4;
+					length.Operand = 127;
+					module.Write(Path.Combine(truncated, "Client.dll"));
+				}
+				var truncatedProblems = new List<string>();
+				IlProof.Dump(Path.Combine(truncated, "Client.dll"), search, namespaceMap: longMap, mapBase: false, problems: truncatedProblems);
+				Check("a MonoScript table allocated shorter than its data", truncatedProblems.Count > 0 ? string.Join("; ", truncatedProblems) : null, same: false);
 			}
 
 			// An assembly whose name has a dot (a test assembly): its keys write
@@ -813,18 +830,19 @@ internal static class SelfTest
 				{ "types": [ { "assembly": "My.Client", "old": "Probe", "new": "My.Tests.Probe" } ], "files": [] }
 				""");
 			var dottedMap = IlNamespaces.Load(dottedMapPath);
-			string Dotted(string probeNs, string probeKey, bool probeFirst) => $$"""
+			string Dotted(string probeNs, string probeKey, bool probeFirst, string other = "Other", string? register = null) => $$"""
 				using System;
 				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, bool b) { } } }
 				namespace {{probeNs}} { public class Probe { } }
-				public class Other { }
+				public class {{other}} { }
 				internal static unsafe class My__Client__SFR
 				{
+					public static bool Both;
 					private static object FP() => new {{probeNs}}.Probe();
 					private static void RP() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{probeNs}}.Probe).TypeHandle, "{{probeKey}}", (IntPtr)(delegate*<object>)&FP, false);
-					private static object FO() => new Other();
-					private static void RO() => UnityEngine.TypeManagerV2.RegisterFactory(typeof(Other).TypeHandle, "My__Client____Other", (IntPtr)(delegate*<object>)&FO, false);
-					internal static void Register() { {{(probeFirst ? "RP(); RO();" : "RO(); RP();")}} }
+					private static object FO() => new {{other}}();
+					private static void RO() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{other}}).TypeHandle, "My__Client____{{other}}", (IntPtr)(delegate*<object>)&FO, false);
+					internal static void Register() { {{register ?? (probeFirst ? "RP(); RO();" : "RO(); RP();")}} }
 				}
 				""".Replace("namespace  { public class Probe { } }", "public class Probe { }").Replace(" .Probe", " Probe").Replace("(.Probe)", "(Probe)");
 			string? DottedDifference(string name, string before, string after)
@@ -844,6 +862,21 @@ internal static class SelfTest
 				DottedDifference("dotted", dottedBefore, Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true)), same: true);
 			Check("a dotted assembly's key for another type",
 				DottedDifference("dotted-key", dottedBefore, Dotted("My.Tests", "My__Client____My__Tests__Other", probeFirst: true)), same: false);
+			// GPT's counterexamples on #489. A branch into the run of calls
+			// makes their order decide which type a path registers: the calls
+			// stay in order there.
+			Check("registrations a branch enters in the middle, in another order",
+				DottedDifference("dotted-branch", Dotted("", "My__Client____Probe", probeFirst: false, register: "if (Both) RO(); RP();"),
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, register: "if (Both) RP(); RO();")), same: false);
+			// A key is a flat string: an unmoved type whose name starts like a
+			// moved type's key keeps its key.
+			var childBefore = Dotted("", "My__Client____Probe", probeFirst: false, other: "Probe__Child");
+			Check("an unmoved type whose key starts like a moved type's",
+				DottedDifference("dotted-child", childBefore, Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, other: "Probe__Child")), same: true);
+			Check("an unmoved type's key written as if it had moved",
+				DottedDifference("dotted-child-moved", childBefore,
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, other: "Probe__Child")
+						.Replace("\"My__Client____Probe__Child\"", "\"My__Client____My__Tests__Probe__Child\"")), same: false);
 			return failures;
 		}
 		finally
