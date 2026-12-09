@@ -18,8 +18,10 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 import unittest.loader
 from concurrent.futures import ThreadPoolExecutor
 
@@ -212,7 +214,7 @@ def check_namecheck(base):
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1",
     )
     if needs_build:
-        build = subprocess.run(
+        build = run_child(
             [dotnet, "build", NAME_CHECK_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
             cwd=ROOT, env=env, capture_output=True, text=True,
         )
@@ -224,7 +226,7 @@ def check_namecheck(base):
     command = [dotnet, NAME_CHECK_DLL, "--root", ROOT]
     if base is not None:
         command += ["--style-base", git("merge-base", base, "HEAD").strip()]
-    result = subprocess.run(
+    result = run_child(
         command,
         cwd=ROOT, env=env, capture_output=True, text=True,
     )
@@ -320,7 +322,7 @@ def check_decision_notes():
         return []
     problems = []
     for script in ("verify-agent-note-tree.ts", "verify-agent-note-format.ts", "verify-archived-agent-notes.ts"):
-        result = subprocess.run(
+        result = run_child(
             [npx, "-y", "tsx", os.path.join(NOTES_SCRIPTS, script)],
             cwd=ROOT, capture_output=True, text=True,
         )
@@ -362,36 +364,63 @@ def check_replay_guides(files):
 def tool_test_runs():
     """(folder, pattern) per unittest process: one per test file.
 
-    The folders have no __init__.py, so discovery in a folder finds exactly
-    its own test_*.py files that are module names; one process per file runs
-    the same tests. Most of their time is waiting on the subprocesses and
-    clocks they test (tools/ci alone took about 290 of check.py's 370 s run
-    one after another), so the files run side by side. A folder without such
-    files, or one that is missing, keeps its one discovery run, which then
-    fails as it did before.
+    Most of the tool tests' time is waiting on the subprocesses and clocks
+    they test (tools/ci alone took about 290 of check.py's 370 s run one
+    after another), so the files run side by side. One process per file runs
+    exactly the tests discovery in the folder would, as long as discovery
+    finds nothing but the folder's own test_*.py files that are module names:
+    it also enters subfolders that are packages, and a folder that is itself
+    a package can load its tests its own way. Such a folder, one without test
+    files, and a missing one keep their single discovery run, as before.
     """
     runs = []
     for directory in TOOL_TEST_DIRS:
+        folder = os.path.join(ROOT, directory)
         try:
-            names = sorted(name for name in os.listdir(os.path.join(ROOT, directory))
-                           if fnmatch.fnmatchcase(name, "test_*.py") and unittest.loader.VALID_MODULE_NAME.match(name)
-                           and os.path.isfile(os.path.join(ROOT, directory, name)))
+            entries = sorted(os.listdir(folder))
         except OSError:
-            names = []
+            entries = []
+        packages = os.path.exists(os.path.join(folder, "__init__.py")) or any(
+            os.path.exists(os.path.join(folder, entry, "__init__.py")) for entry in entries)
+        names = [] if packages else [
+            entry for entry in entries
+            if fnmatch.fnmatchcase(entry, "test_*.py") and unittest.loader.VALID_MODULE_NAME.match(entry)
+            and os.path.isfile(os.path.join(folder, entry))]
         runs += [(directory, name) for name in names] or [(directory, "test_*.py")]
     return runs
 
 
+# unittest's summary: "Ran <n> test(s) in <t>s", then "OK" or "OK (...)", or
+# "NO TESTS RAN" (exit 5) when it found none.
+RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
+
+
 def run_tool_tests(directory, pattern):
-    result = subprocess.run(
+    """(problems, tests run) of one unittest process.
+
+    A process that exits 0 must also have printed unittest's summary: one
+    that a test ends with sys.exit(0) or os._exit(0) before the summary has
+    not run its tests. One file without tests is not a failure, as it was
+    not when its folder ran as one process; a folder where none ran is
+    (check_tool_tests).
+    """
+    result = run_child(
         [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern],
         cwd=ROOT, capture_output=True, text=True,
     )
-    if result.returncode == 0:
-        return []
-    lines = result.stderr.strip().splitlines()
+    output = result.stderr or ""
+    lines = output.strip().splitlines()
+    ran = RAN_RE.findall(output)
+    count = int(ran[-1]) if ran else None
+    if result.returncode == 0 and count is not None and lines and lines[-1].startswith("OK"):
+        return [], count
+    if result.returncode == 5 and count == 0 and pattern != "test_*.py":
+        return [], 0
     failed = [line for line in lines if line.startswith(("FAIL:", "ERROR:"))]
-    return [f"{directory}: {line}" for line in failed + lines[-1:]] or [f"{directory}: {pattern} exited with {result.returncode}"]
+    problems = [f"{directory}: {line}" for line in failed]
+    problems.append(f"{directory}: {pattern}: " + (lines[-1] if lines and result.returncode in (1, 5) else
+                    f"exited with {result.returncode} without unittest's summary of a passing run"))
+    return problems, count or 0
 
 
 def check_tool_tests(files, pool=None):
@@ -399,13 +428,78 @@ def check_tool_tests(files, pool=None):
     if pool is None:
         with ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS) as own:
             return check_tool_tests(files, own)
-    futures = [pool.submit(run_tool_tests, directory, pattern) for directory, pattern in tool_test_runs()]
-    return [problem for future in futures for problem in future.result()]
+    runs = tool_test_runs()
+    futures = [pool.submit(run_tool_tests, directory, pattern) for directory, pattern in runs]
+    problems = []
+    ran = {}
+    for (directory, _), future in zip(runs, futures):
+        found, count = future.result()
+        problems += found
+        ran[directory] = ran.get(directory, 0) + count
+    # As when the folder ran as one process: discovery that finds no test
+    # in the whole folder fails.
+    problems += [f"{directory}: NO TESTS RAN" for directory, count in ran.items()
+                 if count == 0 and not any(p.startswith(f"{directory}: ") for p in problems)]
+    return problems
 
 
 # The test processes mostly wait, so more of them than cores is fine; the
 # limit keeps a small CI runner from starting every file at once.
 TOOL_TEST_WORKERS = max(8, os.cpu_count() or 1)
+
+# The child processes the parallel checks run, so that an interrupt can stop
+# them instead of waiting for each one to finish.
+_children = set()
+_children_lock = threading.Lock()
+_stopping = threading.Event()
+
+
+def run_child(command, **kwargs):
+    """subprocess.run, with the process registered for stop_children."""
+    capture = kwargs.pop("capture_output", False)
+    if capture:
+        kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    with _children_lock:
+        if _stopping.is_set():
+            raise KeyboardInterrupt
+        # A group of its own, so that stop_children also reaches what the
+        # child started: the tool tests start processes that keep its output
+        # pipes open, and killing only the child would leave communicate()
+        # waiting for them.
+        process = subprocess.Popen(command, start_new_session=True, **kwargs)
+        _children.add(process)
+    stdout = stderr = None
+    try:
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=0.5)
+                break
+            except subprocess.TimeoutExpired:
+                if _stopping.is_set():
+                    # Killed by stop_children; something outside its group
+                    # may still hold the pipes, so wait only briefly.
+                    try:
+                        stdout, stderr = process.communicate(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+                    break
+    finally:
+        with _children_lock:
+            _children.discard(process)
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def stop_children():
+    """Starts no more child processes and kills the running ones."""
+    with _children_lock:
+        _stopping.set()
+        for process in _children:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (OSError, AttributeError):
+                pass
+            process.kill()
 
 
 CHECKS = [check_meta_files, check_duplicate_guids, check_offline_cake_race, check_blame_ignore, check_replay_guides, check_tool_tests]
@@ -433,7 +527,9 @@ def main():
     # The tool tests, the name checker and the note verifiers are separate
     # processes that share nothing; they run while the quick checks do, and
     # the problems are listed in the same order as when they ran in turn.
-    with ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS) as tests, ThreadPoolExecutor(max_workers=3) as others:
+    tests = ThreadPoolExecutor(max_workers=TOOL_TEST_WORKERS)
+    others = ThreadPoolExecutor(max_workers=3)
+    try:
         tool_tests = others.submit(check_tool_tests, files, tests)
         namecheck = others.submit(check_namecheck, args.base)
         notes = others.submit(check_decision_notes)
@@ -442,6 +538,16 @@ def main():
         problems += check_whitespace(args.base)
         problems += namecheck.result()
         problems += notes.result()
+    except KeyboardInterrupt:
+        # Stop at once, as the serial runs did: subprocess.run killed its
+        # child when interrupted, but the workers' children would run on.
+        stop_children()
+        for pool in (others, tests):
+            pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    finally:
+        for pool in (others, tests):
+            pool.shutdown(wait=True)
 
     for p in problems:
         print(p)
