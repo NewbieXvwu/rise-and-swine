@@ -919,16 +919,18 @@ internal static partial class SelfTest
 
 			string? Prove(string name, string clientExtra = "", string gameExtra = "", string desktopBody = "w.Size() + Bytes.Length", string desktopExtra = "",
 				string? gameKey = null, string userAssembly = "Game", string userLabel = "x", IlSplit.StringMigration[]? strings = null, string? userBase = null,
-				string? userHead = null, bool keepOldNames = false)
+				string? userHead = null, bool keepOldNames = false, string? clientResource = null, string? gameResource = null)
 			{
 				var folder = Path.Combine(directory, name);
 				var before = Path.Combine(folder, "base");
 				var after = Path.Combine(folder, "head");
 				Directory.CreateDirectory(before);
 				Directory.CreateDirectory(after);
-				var client = Compile(before, "Client", game + Desktop() + clientExtra + Generated("Client", new[] { widgetFile, captureFile }), references, unsafeCode: true, optimize: true);
+				var client = Compile(before, "Client", game + Desktop() + clientExtra + Generated("Client", new[] { widgetFile, captureFile }), references, unsafeCode: true, optimize: true,
+					resource: clientResource);
 				Compile(before, "User", userBase ?? user.Replace("ASSEMBLY", "Client").Replace("LABEL", "x"), references.Append(client).ToList(), optimize: true);
-				var gamePart = Compile(after, "Game", game + gameExtra + Generated("Game", new[] { widgetFile }, gameKey), references, unsafeCode: true, optimize: true);
+				var gamePart = Compile(after, "Game", game + gameExtra + Generated("Game", new[] { widgetFile }, gameKey), references, unsafeCode: true, optimize: true,
+					resource: gameResource);
 				Compile(after, "Desktop", Desktop(desktopBody) + desktopExtra + Generated("Desktop", new[] { captureFile }, chunked: false), references.Append(gamePart).ToList(), unsafeCode: true, optimize: true);
 				Compile(after, "User", userHead ?? user.Replace("ASSEMBLY", userAssembly).Replace("LABEL", userLabel), references.Append(gamePart).ToList(), optimize: true);
 				var search = new List<string> { directory, Path.GetDirectoryName(typeof(object).Assembly.Location)! };
@@ -955,6 +957,9 @@ internal static partial class SelfTest
 				gameExtra: "namespace Shared { public class Dup { } }\n", desktopExtra: "namespace Shared { public class Dup { } }\n"), same: false);
 			Check("a type left out of the parts", Prove("missing", clientExtra: "namespace Desk { public class Extra { } }\n"), same: false);
 			Check("a factory key for another type", Prove("key", gameKey: "Game____Game__Other"), same: false);
+			// An embedded resource is compared by its contents, not only its name.
+			Check("an embedded resource moved to a part as it was", Prove("resource", clientResource: "motion 10", gameResource: "motion 10"), same: true);
+			Check("an embedded resource with other contents", Prove("resource-changed", clientResource: "motion 10", gameResource: "motion 20"), same: false);
 			// Strings that name the split assemblies read the same in both dumps
 			// when the rewrite missed them or sent them to the wrong part.
 			const string probe = "public class Probe { public object Find() => System.Type.GetType(\"NAME\"); public const string Name = \"CONST\"; }\n";
@@ -1014,7 +1019,7 @@ internal static partial class SelfTest
 	}
 
 	private static MetadataReference Compile(string directory, string name, string source, List<MetadataReference> references, bool unsafeCode = false,
-		bool optimize = false)
+		bool optimize = false, string? resource = null)
 	{
 		var compilation = CSharpCompilation.Create(name,
 			new[] { CSharpSyntaxTree.ParseText(source) },
@@ -1022,7 +1027,10 @@ internal static partial class SelfTest
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, deterministic: true, allowUnsafe: unsafeCode,
 				optimizationLevel: optimize ? OptimizationLevel.Release : OptimizationLevel.Debug));
 		var path = Path.Combine(directory, name + ".dll");
-		var result = compilation.Emit(path);
+		// An embedded resource "data.txt" with the given text.
+		var resources = resource == null ? null
+			: new[] { new ResourceDescription("data.txt", () => new MemoryStream(Encoding.UTF8.GetBytes(resource)), isPublic: true) };
+		var result = compilation.Emit(path, manifestResources: resources);
 		if (!result.Success)
 			throw new InvalidOperationException($"self-test source {name} does not compile: {string.Join("; ", result.Diagnostics)}");
 		return MetadataReference.CreateFromFile(path);
