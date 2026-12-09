@@ -117,7 +117,7 @@ namespace RiseAndSwine.Ui
 							{
 								if (data[spriteIndex].Id == spriteId)
 								{
-									data[spriteIndex].uv = uv;
+									data[spriteIndex].UV = uv;
 									break;
 								}
 							}

@@ -7,6 +7,65 @@ namespace RiseAndSwine.Ui
 {
 	public class ScrollList : Widget, WidgetListener
 	{
+		// Content is centred on the list, so its left edge is minus half its width.
+		private const float ContentLeftEdgeFactor = -0.5f;
+
+		// Within this distance of a scroll limit, a scroll button scrolls this
+		// much further, so a nearly finished page does not stop just short.
+		private const float EdgeSnapMargin = 3f;
+
+		// A scroll that would pass a limit stops this far inside it.
+		private const float EdgeClearance = 0.01f;
+
+		// The camera shows this many world units vertically; with the aspect
+		// ratio it gives the width of a list that fills the screen.
+		private const float ReferenceScreenHeight = 20f;
+
+		private const float HalfReferenceScreenHeight = 10f;
+
+		// The scroll area is the screen less two and a half scroll button widths.
+		private const float ScrollButtonsWidthFactor = 2.5f;
+
+		// A page scroll takes at least this fraction of its full duration, and
+		// covers a page at this rate per second.
+		private const float MinimumScrollProgress = 0.1f;
+
+		private const float ScrollTargetSpeed = 4f;
+
+		// Drag samples older than this are dropped from the release velocity.
+		private const float ScrollHistorySeconds = 0.1f;
+
+		// A drag that moves less sideways than this times its vertical movement
+		// is a vertical drag and does not scroll the list.
+		private const float VerticalDragRatio = 2.5f;
+
+		// Inertia stops below this speed; above it the speed keeps this
+		// fraction per 60 Hz frame (Time.deltaTime / ReferenceFrameSeconds frames).
+		private const float MinimumInertiaVelocity = 0.01f;
+
+		private const float InertiaDampingPerFrame = 0.9f;
+
+		private const float ReferenceFrameSeconds = 0.0166666675f;
+
+		// Half the width of a 4:3 screen in world units, for the editor gizmo.
+		private const float ReferenceHalfScreenWidth = 13.333333f;
+
+		// How far the content may sit past a limit before it is clamped back.
+		private const float BorderTolerance = 0.001f;
+
+		// Columns of the scroll area kept free before the list wraps into rows.
+		private const int ReservedColumns = 3;
+
+		// Buttons beyond the used rows are parked this far off screen.
+		private const float OffscreenX = 100000f;
+
+		// Serialized defaults.
+		private const int DefaultHorizontalCount = 10;
+
+		private const float DefaultButtonSpacing = 10f;
+
+		private const int DefaultCount = 20;
+
 		public int UsedRows
 		{
 			get
@@ -31,17 +90,17 @@ namespace RiseAndSwine.Ui
 			m_scrollTargetOffset = m_scrollOffset - 0.5f * m_scrollAreaWidth;
 			m_updatePlacement = true;
 			m_onRightBorder = false;
-			float contentLeftEdge = -0.5f * (float)m_horizontalCount * m_offset.x;
+			float contentLeftEdge = ContentLeftEdgeFactor * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
 			float targetLeftEdge = contentLeftEdge - m_scrollTargetOffset;
 			float leftScrollLimit = -halfViewportWidth + m_scrollButtonWidth;
-			if (Mathf.Abs(targetLeftEdge - leftScrollLimit) < 3f)
+			if (Mathf.Abs(targetLeftEdge - leftScrollLimit) < EdgeSnapMargin)
 			{
-				m_scrollTargetOffset -= 3f;
+				m_scrollTargetOffset -= EdgeSnapMargin;
 			}
 			if (targetLeftEdge > leftScrollLimit)
 			{
-				m_scrollTargetOffset = contentLeftEdge - leftScrollLimit - 0.01f;
+				m_scrollTargetOffset = contentLeftEdge - leftScrollLimit - EdgeClearance;
 			}
 			m_scrollTargetSet = true;
 			m_scrollTargetStart = m_scrollOffset;
@@ -57,13 +116,13 @@ namespace RiseAndSwine.Ui
 			float halfViewportWidth = ScreenWidth() * 0.5f;
 			float targetRightEdge = contentRightEdge - m_scrollTargetOffset;
 			float rightScrollLimit = halfViewportWidth - m_scrollButtonWidth;
-			if (Mathf.Abs(targetRightEdge - rightScrollLimit) < 3f)
+			if (Mathf.Abs(targetRightEdge - rightScrollLimit) < EdgeSnapMargin)
 			{
-				m_scrollTargetOffset += 3f;
+				m_scrollTargetOffset += EdgeSnapMargin;
 			}
 			if (targetRightEdge < rightScrollLimit)
 			{
-				m_scrollTargetOffset = contentRightEdge - rightScrollLimit + 0.01f;
+				m_scrollTargetOffset = contentRightEdge - rightScrollLimit + EdgeClearance;
 			}
 			m_scrollTargetSet = true;
 			m_scrollTargetStart = m_scrollOffset;
@@ -185,7 +244,7 @@ namespace RiseAndSwine.Ui
 		{
 			if (m_fillScreenWidth)
 			{
-				return 20f * (float)Screen.width / (float)Screen.height - m_leftMargin;
+				return ReferenceScreenHeight * (float)Screen.width / (float)Screen.height - m_leftMargin;
 			}
 			if (m_screenWidth <= 0f)
 			{
@@ -203,7 +262,7 @@ namespace RiseAndSwine.Ui
 			if (m_fillScreenWidth)
 			{
 				float halfContentWidth = (float)m_horizontalCount * m_offset.x * 0.5f;
-				if (halfContentWidth > 10f * (float)Screen.width / (float)Screen.height - m_leftMargin)
+				if (halfContentWidth > HalfReferenceScreenHeight * (float)Screen.width / (float)Screen.height - m_leftMargin)
 				{
 					m_marginShiftApplied = true;
 					Vector3 layoutPosition = transform.localPosition;
@@ -214,11 +273,11 @@ namespace RiseAndSwine.Ui
 					m_scrollButtonOffset.transform.localPosition = layoutPosition;
 				}
 			}
-			m_scrollAreaWidth = ScreenWidth() - 2.5f * m_scrollButtonWidth;
-			float contentLeftEdge = -0.5f * (float)m_horizontalCount * m_offset.x;
+			m_scrollAreaWidth = ScreenWidth() - ScrollButtonsWidthFactor * m_scrollButtonWidth;
+			float contentLeftEdge = ContentLeftEdgeFactor * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
 			float leftScrollLimit = -halfViewportWidth + m_scrollButtonWidth;
-			m_scrollOffset = contentLeftEdge - leftScrollLimit - 0.01f;
+			m_scrollOffset = contentLeftEdge - leftScrollLimit - EdgeClearance;
 			SetBorderStates();
 			m_lastScreenWidth = Screen.width;
 			m_lastScreenHeight = Screen.height;
@@ -233,7 +292,7 @@ namespace RiseAndSwine.Ui
 			if (m_fillScreenWidth)
 			{
 				float halfContentWidth = (float)m_horizontalCount * m_offset.x * 0.5f;
-				bool needsMarginShift = halfContentWidth > 10f * (float)Screen.width / (float)Screen.height - m_leftMargin;
+				bool needsMarginShift = halfContentWidth > HalfReferenceScreenHeight * (float)Screen.width / (float)Screen.height - m_leftMargin;
 				if (needsMarginShift != m_marginShiftApplied)
 				{
 					float marginShift = (!needsMarginShift) ? (-(0.5f * m_leftMargin)) : (0.5f * m_leftMargin);
@@ -246,7 +305,7 @@ namespace RiseAndSwine.Ui
 					m_marginShiftApplied = needsMarginShift;
 				}
 			}
-			m_scrollAreaWidth = ScreenWidth() - 2.5f * m_scrollButtonWidth;
+			m_scrollAreaWidth = ScreenWidth() - ScrollButtonsWidthFactor * m_scrollButtonWidth;
 			m_scrollTargetSet = false;
 			m_scrollVelocity = 0f;
 			m_onLeftBorder = false;
@@ -311,11 +370,11 @@ namespace RiseAndSwine.Ui
 			if (m_scrollTargetSet)
 			{
 				float targetProgress = Mathf.Abs(m_scrollTargetStart - m_scrollTargetOffset) / (0.5f * m_scrollAreaWidth);
-				if (targetProgress < 0.1f)
+				if (targetProgress < MinimumScrollProgress)
 				{
-					targetProgress = 0.1f;
+					targetProgress = MinimumScrollProgress;
 				}
-				float easedProgress = 4f * (Time.time - m_scrollTargetSetTime) / targetProgress;
+				float easedProgress = ScrollTargetSpeed * (Time.time - m_scrollTargetSetTime) / targetProgress;
 				if (easedProgress > 1f)
 				{
 					easedProgress = 1f;
@@ -339,7 +398,7 @@ namespace RiseAndSwine.Ui
 					while (m_scrollHistory.Count > 0)
 					{
 						ScrollInfo historyEntry = m_scrollHistory.Peek();
-						if (historyEntry.time >= Time.time - 0.1f)
+						if (historyEntry.time >= Time.time - ScrollHistorySeconds)
 						{
 							float historyAge = Time.time - historyEntry.time;
 							if (historyAge > 0f)
@@ -356,7 +415,7 @@ namespace RiseAndSwine.Ui
 				if (!m_dragDirectionDetected && Vector3.Distance(m_dragStart, pointerWorldPosition) > 0.5f)
 				{
 					m_dragDirectionDetected = true;
-					bool isVerticalDrag = Mathf.Abs(m_dragStart.x - pointerWorldPosition.x) < 2.5f * (pointerWorldPosition.y - m_dragStart.y);
+					bool isVerticalDrag = Mathf.Abs(m_dragStart.x - pointerWorldPosition.x) < VerticalDragRatio * (pointerWorldPosition.y - m_dragStart.y);
 					if (isVerticalDrag)
 					{
 						m_dragging = false;
@@ -371,7 +430,7 @@ namespace RiseAndSwine.Ui
 					m_dragging = false;
 				}
 			}
-			else if (Mathf.Abs(m_scrollVelocity) > 0.01f)
+			else if (Mathf.Abs(m_scrollVelocity) > MinimumInertiaVelocity)
 			{
 				float inertiaDelta = Time.deltaTime * m_scrollVelocity;
 				if (inertiaDelta != 0f)
@@ -380,7 +439,7 @@ namespace RiseAndSwine.Ui
 					m_onRightBorder = false;
 				}
 				m_scrollOffset += inertiaDelta;
-				m_scrollVelocity *= FloatMath.Pow(0.9f, Time.deltaTime / 0.0166666675f);
+				m_scrollVelocity *= FloatMath.Pow(InertiaDampingPerFrame, Time.deltaTime / ReferenceFrameSeconds);
 				PlaceButtons(ScrollList.Action.Place);
 			}
 			SetBorderStates();
@@ -413,8 +472,8 @@ namespace RiseAndSwine.Ui
 				{
 					boundsHeight = m_leftButton.transform.Find("Button").GetComponent<Collider>().bounds.size.y;
 				}
-				float screenLeftEdge = -13.333333f + m_leftMargin;
-				float screenRightEdge = 13.333333f;
+				float screenLeftEdge = -ReferenceHalfScreenWidth + m_leftMargin;
+				float screenRightEdge = ReferenceHalfScreenWidth;
 				Vector3 boundsCenter = transform.position;
 				boundsCenter.x = 0.5f * (screenLeftEdge + screenRightEdge);
 				Gizmos.DrawWireCube(boundsCenter, new Vector3(screenRightEdge - screenLeftEdge, boundsHeight, 0f));
@@ -423,7 +482,7 @@ namespace RiseAndSwine.Ui
 
 		private void SetBorderStates()
 		{
-			float contentLeftEdge = -0.5f * (float)m_horizontalCount * m_offset.x;
+			float contentLeftEdge = ContentLeftEdgeFactor * (float)m_horizontalCount * m_offset.x;
 			float halfViewportWidth = ScreenWidth() * 0.5f;
 			if (contentLeftEdge > -halfViewportWidth)
 			{
@@ -452,7 +511,7 @@ namespace RiseAndSwine.Ui
 			{
 				float currentLeftEdge = contentLeftEdge - m_scrollOffset;
 				float leftScrollLimit = -halfViewportWidth + m_scrollButtonWidth;
-				if (currentLeftEdge - leftScrollLimit > 0.001f)
+				if (currentLeftEdge - leftScrollLimit > BorderTolerance)
 				{
 					m_scrollOffset = contentLeftEdge - leftScrollLimit;
 					m_scrollVelocity = 0f;
@@ -467,7 +526,7 @@ namespace RiseAndSwine.Ui
 				float contentRightEdge = -contentLeftEdge;
 				float currentRightEdge = contentRightEdge - m_scrollOffset;
 				float rightScrollLimit = halfViewportWidth - m_scrollButtonWidth;
-				if (currentRightEdge - rightScrollLimit < -0.001f)
+				if (currentRightEdge - rightScrollLimit < -BorderTolerance)
 				{
 					m_scrollOffset = contentRightEdge - rightScrollLimit;
 					m_scrollVelocity = 0f;
@@ -548,8 +607,8 @@ namespace RiseAndSwine.Ui
 			if (action == ScrollList.Action.Place)
 			{
 				m_horizontalCount = m_buttons.Count;
-				m_scrollAreaWidth = ScreenWidth() - 2.5f * m_scrollButtonWidth;
-				int visibleColumns = (int)m_scrollAreaWidth / (int)m_offset.x - 3;
+				m_scrollAreaWidth = ScreenWidth() - ScrollButtonsWidthFactor * m_scrollButtonWidth;
+				int visibleColumns = (int)m_scrollAreaWidth / (int)m_offset.x - ReservedColumns;
 				if (m_horizontalCount > visibleColumns)
 				{
 					m_usedRows = m_maxRows;
@@ -593,7 +652,7 @@ namespace RiseAndSwine.Ui
 					rowIndex++;
 					if (rowIndex >= m_usedRows)
 					{
-						buttonPosition = new Vector3(100000f, 0f, 0f);
+						buttonPosition = new Vector3(OffscreenX, 0f, 0f);
 					}
 				}
 			}
@@ -626,14 +685,14 @@ namespace RiseAndSwine.Ui
 
 		[FormerlySerializedAs("horizontalCount")]
 		[SerializeField]
-		private int m_horizontalCount = 10;
+		private int m_horizontalCount = DefaultHorizontalCount;
 
 		[FormerlySerializedAs("offset")]
 		[SerializeField]
-		private Vector2 m_offset = new Vector2(10f, 10f);
+		private Vector2 m_offset = new Vector2(DefaultButtonSpacing, DefaultButtonSpacing);
 
 		[SerializeField]
-		private int count = 20;
+		private int count = DefaultCount;
 
 		[FormerlySerializedAs("maxRows")]
 		[SerializeField]
