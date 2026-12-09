@@ -2,6 +2,7 @@
 using RiseAndSwine.Core;
 using RiseAndSwine.Parts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Levels
 {
@@ -26,11 +27,11 @@ namespace RiseAndSwine.Levels
 		{
 			if (newState.state == LevelManager.GameState.Running)
 			{
-				windEnabled = true;
+				m_windEnabled = true;
 			}
 			else
 			{
-				windEnabled = false;
+				m_windEnabled = false;
 			}
 			if (newState.state == LevelManager.GameState.Building)
 			{
@@ -43,7 +44,7 @@ namespace RiseAndSwine.Levels
 			BasePart component = other.GetComponent<BasePart>();
 			if (component)
 			{
-				affectedParts.Add(component);
+				m_affectedParts.Add(component);
 			}
 		}
 
@@ -52,16 +53,16 @@ namespace RiseAndSwine.Levels
 			BasePart component = other.GetComponent<BasePart>();
 			if (component)
 			{
-				affectedParts.Remove(component);
+				m_affectedParts.Remove(component);
 			}
 		}
 
 		private void FixedUpdate()
 		{
-			if (windEnabled)
+			if (m_windEnabled)
 			{
 				Vector3 a = WindDirection();
-				foreach (BasePart basePart in affectedParts)
+				foreach (BasePart basePart in m_affectedParts)
 				{
 					if (basePart)
 					{
@@ -78,12 +79,12 @@ namespace RiseAndSwine.Levels
 
 		private void ResetToInitialState()
 		{
-			affectedParts.Clear();
+			m_affectedParts.Clear();
 		}
 
 		private Vector3 WindDirection()
 		{
-			return windDirectionHandle - transform.position;
+			return m_windDirectionHandle - transform.position;
 		}
 
 		private void OnDrawGizmos()
@@ -98,15 +99,17 @@ namespace RiseAndSwine.Levels
 			}
 		}
 
+		[FormerlySerializedAs("windDirectionHandle")]
+		[LevelDataName("windDirectionHandle")]
 		[SerializeField]
-		public Vector3 windDirectionHandle = Vector3.up;
+		public Vector3 m_windDirectionHandle = Vector3.up;
 
 		public float m_windPowerFactor = 1f;
 
 		public bool m_calculateParticleValues = true;
 
-		private List<BasePart> affectedParts = new List<BasePart>();
+		private List<BasePart> m_affectedParts = new List<BasePart>();
 
-		private bool windEnabled;
+		private bool m_windEnabled;
 	}
 }
