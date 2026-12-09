@@ -1,0 +1,219 @@
+[
+  {
+    "file": "Assets/Scripts/Game/Core/Bundle.cs",
+    "member": "RiseAndSwine.Core.Bundle.BundleLoaded(string)",
+    "old": "num",
+    "new": "loadAtStartCount",
+    "line": 254
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/Bundle.cs",
+    "member": "RiseAndSwine.Core.Bundle.BundleLoaded(string)",
+    "old": "num2",
+    "new": "inMemoryCount",
+    "line": 255
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/DisjointSet.cs",
+    "member": "RiseAndSwine.Core.DisjointSet.FindSet(int)",
+    "old": "num",
+    "new": "parent",
+    "line": 16
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/GameConfigurationManager.cs",
+    "member": "RiseAndSwine.Core.GameConfigurationManager.GetValue<T>(string,string)",
+    "old": "num",
+    "new": "intValue",
+    "line": 69
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/GameConfigurationManager.cs",
+    "member": "RiseAndSwine.Core.GameConfigurationManager.GetValue<T>(string,string)",
+    "old": "num2",
+    "new": "floatValue",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/GizmoUtils.cs",
+    "member": "RiseAndSwine.Core.GizmoUtils.DrawArrow(Vector3,Vector3)",
+    "old": "num",
+    "new": "arrowAngle",
+    "line": 12
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/MethodCaller.cs",
+    "member": "RiseAndSwine.Core.MethodCaller.CreateParameterObjects()",
+    "old": "num",
+    "new": "typedParameterCount",
+    "line": 190
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/SingletonSpawner.cs",
+    "member": "RiseAndSwine.Core.SingletonSpawner.Initialize()",
+    "old": "gameObject2",
+    "new": "singletonInstance",
+    "line": 40
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/TimeManager.cs",
+    "member": "RiseAndSwine.Core.TimeManager.SaveTimers()",
+    "old": "list2",
+    "new": "savedTimerIds",
+    "line": 163
+  },
+  {
+    "file": "Assets/Scripts/Game/Core/TimeManager.cs",
+    "member": "RiseAndSwine.Core.TimeManager.GetTimeOffset()",
+    "old": "num",
+    "new": "timeOffsetSeconds",
+    "line": 255
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/ActivatedHingeDoor.cs",
+    "member": "RiseAndSwine.Levels.ActivatedHingeDoor.FixedUpdate()",
+    "old": "num",
+    "new": "angleDelta",
+    "line": 81
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/AncestorPig.cs",
+    "member": "RiseAndSwine.Levels.AncestorPig.CheckIfSeen(Collider)",
+    "old": "num",
+    "new": "pointAngle",
+    "line": 160
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/AncestorPig.cs",
+    "member": "RiseAndSwine.Levels.AncestorPig.CheckIfSeen(Collider)",
+    "old": "num2",
+    "new": "pointDistance",
+    "line": 161
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/AncestorPig.cs",
+    "member": "RiseAndSwine.Levels.AncestorPig.CheckIfSeen(Collider)",
+    "old": "num",
+    "new": "pigAngle",
+    "line": 172
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/AncestorPig.cs",
+    "member": "RiseAndSwine.Levels.AncestorPig.CheckIfSeen(Collider)",
+    "old": "num2",
+    "new": "pigDistance",
+    "line": 173
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/DecorationBalloon.cs",
+    "member": "RiseAndSwine.Levels.DecorationBalloon.Update()",
+    "old": "flag",
+    "new": "touchBegan",
+    "line": 41
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/PositionSerializer.cs",
+    "member": "RiseAndSwine.Levels.PositionSerializer.OnDataLoaded()",
+    "old": "gameObject2",
+    "new": "childInstance",
+    "line": 18
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/StarBox.cs",
+    "member": "RiseAndSwine.Levels.StarBox.OnCollected()",
+    "old": "num",
+    "new": "snoutReward",
+    "line": 70
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/TimeChallenge.cs",
+    "member": "RiseAndSwine.Levels.TimeChallenge.IsCompleted()",
+    "old": "num",
+    "new": "completionTime",
+    "line": 20
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/WindArea.cs",
+    "member": "RiseAndSwine.Levels.WindArea.OnDrawGizmos()",
+    "old": "num",
+    "new": "gizmoY",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Levels/WindArea.cs",
+    "member": "RiseAndSwine.Levels.WindArea.OnDrawGizmos()",
+    "old": "num2",
+    "new": "gizmoX",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Localization/SpriteLocalizer.cs",
+    "member": "RiseAndSwine.Localization.SpriteLocalizer.RemoveLocalization(string)",
+    "old": "num",
+    "new": "entryIndex",
+    "line": 50
+  },
+  {
+    "file": "Assets/Scripts/Game/Localization/SpriteLocalizer.cs",
+    "member": "RiseAndSwine.Localization.SpriteLocalizer.GetSprite(string)",
+    "old": "num",
+    "new": "entryIndex",
+    "line": 74
+  },
+  {
+    "file": "Assets/Scripts/Game/Localization/SpriteLocalizer.cs",
+    "member": "RiseAndSwine.Localization.SpriteLocalizer.SetSprite(string,string)",
+    "old": "num",
+    "new": "entryIndex",
+    "line": 94
+  },
+  {
+    "file": "Assets/Scripts/Game/Localization/SpriteLocalizer.cs",
+    "member": "RiseAndSwine.Localization.SpriteLocalizer.LocaleToIndex(string)",
+    "old": "num",
+    "new": "searchIndex",
+    "line": 105
+  },
+  {
+    "file": "Assets/Scripts/Game/Online/LeaderboardCupInfo.cs",
+    "member": "RiseAndSwine.Online.LeaderboardCupInfo.EnableCup(PlayFabLeaderboard.Leaderboard,bool)",
+    "old": "num",
+    "new": "cupIndex",
+    "line": 118
+  },
+  {
+    "file": "Assets/Scripts/Game/Online/LeaderboardCupInfo.cs",
+    "member": "RiseAndSwine.Online.LeaderboardCupInfo.EnableCup(PlayFabLeaderboard.Leaderboard,bool)",
+    "old": "transform2",
+    "new": "shineTransform",
+    "line": 122
+  },
+  {
+    "file": "Assets/Scripts/Game/Online/LeaderboardEntry.cs",
+    "member": "RiseAndSwine.Online.LeaderboardEntry.SetInfo(string,string,int,int)",
+    "old": "flag",
+    "new": "isCurrentPlayer",
+    "line": 92
+  },
+  {
+    "file": "Assets/Scripts/Game/Rewards/LootWheelSpinner.cs",
+    "member": "RiseAndSwine.Rewards.LootWheelSpinner.SpinRoutine(float,float,float,float,float,Action)",
+    "old": "num",
+    "new": "extraTurns",
+    "line": 68
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/CurrencyParticleBurst.cs",
+    "member": "RiseAndSwine.Store.CurrencyParticleBurst.Burst()",
+    "old": "num",
+    "new": "delayOffset",
+    "line": 44
+  },
+  {
+    "file": "Assets/Scripts/Game/Store/PurchaseInfo.cs",
+    "member": "RiseAndSwine.Store.PurchaseInfo.Start()",
+    "old": "transform2",
+    "new": "decoTransform",
+    "line": 18
+  }
+]

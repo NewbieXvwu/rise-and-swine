@@ -47,8 +47,8 @@ namespace RiseAndSwine.Localization
 
 		public void RemoveLocalization(string locale)
 		{
-			int? num = LocaleToIndex(locale);
-			m_mapping.RemoveAt(num.Value);
+			int? entryIndex = LocaleToIndex(locale);
+			m_mapping.RemoveAt(entryIndex.Value);
 		}
 
 		public bool ContainsLocalization(string locale)
@@ -71,10 +71,10 @@ namespace RiseAndSwine.Localization
 			{
 				return GetDefaultSprite();
 			}
-			int? num = LocaleToIndex(locale);
-			if (num != null)
+			int? entryIndex = LocaleToIndex(locale);
+			if (entryIndex != null)
 			{
-				return m_mapping[num.Value].sprite;
+				return m_mapping[entryIndex.Value].sprite;
 			}
 			return null;
 		}
@@ -91,8 +91,8 @@ namespace RiseAndSwine.Localization
 
 		public void SetSprite(string locale, string sprite)
 		{
-			int? num = LocaleToIndex(locale);
-			m_mapping[num.Value].sprite = sprite;
+			int? entryIndex = LocaleToIndex(locale);
+			m_mapping[entryIndex.Value].sprite = sprite;
 		}
 
 		IEnumerator IEnumerable.GetEnumerator()
@@ -102,10 +102,10 @@ namespace RiseAndSwine.Localization
 
 		private int? LocaleToIndex(string locale)
 		{
-			int num = m_mapping.BinarySearch(new LocalizationEntry(locale, null));
-			if (num >= 0)
+			int searchIndex = m_mapping.BinarySearch(new LocalizationEntry(locale, null));
+			if (searchIndex >= 0)
 			{
-				return new int?(num);
+				return new int?(searchIndex);
 			}
 			return null;
 		}
