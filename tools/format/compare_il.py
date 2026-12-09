@@ -491,7 +491,8 @@ def main():
     parser.add_argument("--local-names", action="store_true",
                         help="ignore the names of compiler-generated fields made for hoisted and captured locals (H2)")
     parser.add_argument("--generated-names", action="store_true",
-                        help="ignore the compiler's ordinal in compiler-generated type names, for a deleted method that renumbers them")
+                        help="ignore the compiler's ordinal in compiler-generated type, method and lambda cache names and the order it "
+                             "puts in generated types, for a deleted method or an added field that renumbers them")
     parser.add_argument("--member-renames",
                         help="member rename mapping (RenameMembers, H3/H4): the base is compared under the new names, the head may add the attributes it asks for")
     parser.add_argument("--namespace-map",

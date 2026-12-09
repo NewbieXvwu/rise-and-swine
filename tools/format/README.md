@@ -163,16 +163,23 @@ Editor's inputs for the assemblies a player includes. The script first prints
 every symbol the sources test with `#if` and whether each configuration
 defines it; check that table when the code starts testing a new symbol.
 
-`--generated-names` handles the compiler's numbering of generated type names:
-deleting a private method that has no generated code moves the ordinal of
-every later iterator and lambda (`<M>d__5` becomes `<M>d__4`). The flag pairs
-the base's and head's generated types and methods by owner, kind, stable
+`--generated-names` handles the compiler's numbering of generated names:
+deleting a private method that has no generated code, or adding a field
+(H4a's constants), moves the method ordinal of every later iterator, lambda,
+lambda cache and closure (`<M>d__5` becomes `<M>d__4`, `<>9__5_0` and
+`<M>b__5_0` become `4_0`, `<>c__DisplayClass5_0` becomes `4_0`). The flag
+pairs the base's and head's generated types and methods by owner, kind, stable
 lambda/local-function ordinal and, when several share that key, signature and
-body fingerprint, then writes the paired member's canonical name at every
-type and member reference. It never rewrites text, so a string literal is
-still compared; `<M>b__0` and `<M>b__1` keep separate names; an ambiguous or
-unpaired pair fails instead of being merged. The removed method and its own
-generated types are still differences.
+body fingerprint, pairs a lambda's static delegate cache with the lambda, then
+writes the paired member's canonical name at every type, method and field
+reference. Roslyn lists a type's generated nested types by name, so an ordinal
+that gains a digit reorders them; the dump lists them in canonical order. It
+never rewrites text, so a string literal is still compared; `<M>b__0` and
+`<M>b__1` keep separate names; an ambiguous or unpaired pair fails instead of
+being merged, and a cache on one side only keeps its own name. The removed
+method and its own generated types are still differences, and a changed body
+in a lambda, closure or state machine still shows (the self-test shifts every
+kind with a constant and changes each one).
 
 `SourceProof self-test` builds small before/after cases with Roslyn and
 shows that each proof accepts what a whitespace pass may do and catches, among

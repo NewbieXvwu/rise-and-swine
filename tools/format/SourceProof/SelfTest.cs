@@ -261,6 +261,58 @@ internal static class SelfTest
 				"using System; class R { Func<int> M(bool b) { Func<int> a = () => 1; Func<int> c = () => 2; return b ? c : a; } }");
 			Check("--generated-names does not merge two lambdas in one method", retarget != null);
 
+			// A constant added at the top of a class moves the ordinal of every
+			// later member, and with it the names of the lambda caches
+			// (`<>9__5_0`), lambdas (`<A>b__5_0`), closures
+			// (`<>c__DisplayClass5_0`) and state machines (`<C>d__5`) the
+			// compiler generates for them. With the constants left out, the
+			// pairing must make the two builds the same; any change in a
+			// generated body must still show.
+			string? Shifted(string name, string before, string after)
+			{
+				var folder = Path.Combine(directory, name);
+				Directory.CreateDirectory(Path.Combine(folder, "base"));
+				Directory.CreateDirectory(Path.Combine(folder, "head"));
+				Compile(Path.Combine(folder, "base"), "Client", before, runtime, optimize: true);
+				Compile(Path.Combine(folder, "head"), "Client", after, runtime, optimize: true);
+				var baseDll = Path.Combine(folder, "base", "Client.dll");
+				var headDll = Path.Combine(folder, "head", "Client.dll");
+				var pairing = GeneratedNames.Pair(GeneratedNames.Build(baseDll, search), GeneratedNames.Build(headDll, search));
+				if (pairing.Problems.Count > 0)
+					return "problems: " + string.Join("; ", pairing.Problems);
+				static List<string> WithoutConstants(List<string> dump) =>
+					dump.Where(line => !(line.StartsWith("  field ", StringComparison.Ordinal) && line.Contains("Literal, HasDefault", StringComparison.Ordinal))).ToList();
+				return IlProof.FirstDifference(
+					WithoutConstants(IlProof.Dump(baseDll, search, generatedMap: pairing.Base)),
+					WithoutConstants(IlProof.Dump(headDll, search, generatedMap: pairing.Head)));
+			}
+			// Ten methods with a closure each, so that the shift takes one
+			// closure's ordinal from one digit to two and the compiler lists the
+			// closures in another order.
+			string Generated(string constant, string lambdaOp = "+", string closureOp = "+", string yielded = "1", string swap = "")
+			{
+				var members = new StringBuilder("using System; using System.Collections.Generic; class S { " + constant);
+				members.Append("int Get(Func<int, int> f) => f(1); ");
+				members.Append($"int A() => Get(x => x {lambdaOp} ONE); ");
+				members.Append("int Pick(bool b) { Func<int, int> p = x => x + 3; Func<int, int> q = x => x + 4; return b ? " + (swap == "" ? "Get(p) : Get(q)" : "Get(q) : Get(p)") + "; } ");
+				for (var i = 0; i < 10; i++)
+					members.Append($"int B{i}(int y) => Get(x => x {(i == 9 ? closureOp : "+")} y + {i}); ");
+				members.Append($"IEnumerable<int> C() {{ yield return {yielded}; }} }}");
+				return members.ToString().Replace("ONE", constant.Length == 0 ? "1" : "K");
+			}
+			var shiftedSame = Shifted("shifted", Generated(""), Generated("const int K = 1; "));
+			Check("--generated-names pairs lambda caches, lambdas, closures and state machines whose ordinals a constant moved", shiftedSame == null);
+			if (shiftedSame != null)
+				Console.WriteLine("      " + shiftedSame.Replace("\n", " "));
+			Check("--generated-names still sees a changed lambda body after the shift",
+				Shifted("shifted-lambda", Generated(""), Generated("const int K = 1; ", lambdaOp: "-")) != null);
+			Check("--generated-names still sees a changed closure body after the shift",
+				Shifted("shifted-closure", Generated(""), Generated("const int K = 1; ", closureOp: "-")) != null);
+			Check("--generated-names still sees a changed state machine after the shift",
+				Shifted("shifted-iterator", Generated(""), Generated("const int K = 1; ", yielded: "2")) != null);
+			Check("--generated-names still sees two cached lambdas swapped after the shift",
+				Shifted("shifted-swap", Generated(""), Generated("const int K = 1; ", swap: "swap")) != null);
+
 			// The same source through the pairing is still identical.
 			var same = Difference("same",
 				"using System; class S { Func<int> F() { return () => 1; } string M() { return \"text\"; } }",
