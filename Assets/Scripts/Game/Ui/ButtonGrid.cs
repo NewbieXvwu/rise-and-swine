@@ -5,6 +5,13 @@ namespace RiseAndSwine.Ui
 {
 	public class ButtonGrid : MonoBehaviour
 	{
+		// Serialized defaults: columns, spacing between cells and button count.
+		private const int DefaultHorizontalCount = 5;
+
+		private const float DefaultCellSpacing = 10f;
+
+		private const int DefaultCount = 20;
+
 		public void AddButton(Button button)
 		{
 			buttons.Add(button.gameObject);
@@ -62,11 +69,11 @@ namespace RiseAndSwine.Ui
 
 		public GameObject buttonPrefab;
 
-		public int horizontalCount = 5;
+		public int horizontalCount = DefaultHorizontalCount;
 
-		public Vector2 offset = new Vector2(10f, 10f);
+		public Vector2 offset = new Vector2(DefaultCellSpacing, DefaultCellSpacing);
 
-		public int count = 20;
+		public int count = DefaultCount;
 
 		private List<GameObject> buttons = new List<GameObject>();
 

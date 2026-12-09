@@ -167,8 +167,8 @@ namespace RiseAndSwine.Parts
 
 		private void Start()
 		{
-			m_traveledDistance = GameProgress.GetFloat("traveledDistance", 0f, GameProgress.Location.Local, null);
-			m_rolledDistance = GameProgress.GetFloat("rolledDistance", 0f, GameProgress.Location.Local, null);
+			m_traveledDistance = GameProgress.GetFloat(ProgressKeys.TraveledDistance, 0f, GameProgress.Location.Local, null);
+			m_rolledDistance = GameProgress.GetFloat(ProgressKeys.RolledDistance, 0f, GameProgress.Location.Local, null);
 		}
 
 		private void Update()

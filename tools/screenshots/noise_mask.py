@@ -13,6 +13,12 @@ alone (test_noise_mask.py).
 # looks at the pair, or raises the limit for the run on purpose.
 MAX_MASK_PERCENT = 2.0
 
+# The fewest noise runs a run envelope (compare.py --envelope) is drawn
+# from. The limits are the second largest of the noise runs' values, so that
+# one unusual run cannot set them; with fewer runs the second largest is too
+# often a quiet one (README.md, "Run frames").
+MIN_ENVELOPE_RUNS = 6
+
 # Capture entry fields that must match for a noise run's image to describe the
 # same frame as the baseline's.
 FRAME_KEYS = ("scene", "levelState")
@@ -50,3 +56,39 @@ def mask_status(differing, outside, mask_pixels, total, max_mask_percent=MAX_MAS
     if percent > max_mask_percent:
         return "noise mask too large (%.3f%% of the pixels, limit %s%%)" % (percent, max_mask_percent)
     return "ok (noise mask)"
+
+
+def second_largest(values):
+    """The second largest of values (the largest when there is only one)."""
+    ordered = sorted(values)
+    return ordered[-2] if len(ordered) > 1 else ordered[-1]
+
+
+def envelope_status(differing, outside, candidate_mean, noise_outside, pair_means, problem=None):
+    """The status of a pair judged by the run envelope (--envelope).
+
+    differing: pixels that differ between baseline and candidate; outside:
+    how many of them lie outside the mask of all the noise runs. Each noise
+    run k is left out in turn: noise_outside[k] is how many of its pixels
+    differ from the baseline outside the mask of the other noise runs.
+    candidate_mean is the candidate's mean absolute difference from the
+    baseline, pair_means those between every two runs of the baseline's
+    build (the baseline and the noise runs). The candidate passes when it
+    leaves no more pixels outside than the second largest of noise_outside
+    and its mean difference is no larger than the second largest of
+    pair_means: one unusual run cannot set either limit. problem: why there
+    is no envelope.
+    """
+    if differing == 0:
+        return "ok"
+    if problem:
+        return "no run envelope (%s)" % problem
+    if len(noise_outside) < MIN_ENVELOPE_RUNS or not pair_means:
+        return "no run envelope (%d noise runs, need %d)" % (len(noise_outside), MIN_ENVELOPE_RUNS)
+    limit = second_largest(noise_outside)
+    if outside > limit:
+        return "%d pixels outside the run envelope (limit %d)" % (outside, limit)
+    mean_limit = second_largest(pair_means)
+    if candidate_mean > mean_limit:
+        return "mean difference %.4f over the run envelope's %.4f" % (candidate_mean, mean_limit)
+    return "ok (run envelope)"

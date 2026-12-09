@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -6,15 +7,15 @@ namespace RiseAndSwine.Ui
 	[RequireComponent(typeof(MeshFilter))]
 	public class UnmanagedSprite : MonoBehaviour
 	{
-		public Renderer renderer
+		public Renderer Renderer
 		{
 			get
 			{
-				if (cachedRenderer == null)
+				if (m_cachedRenderer == null)
 				{
-					cachedRenderer = GetComponent<Renderer>();
+					m_cachedRenderer = GetComponent<Renderer>();
 				}
-				return cachedRenderer;
+				return m_cachedRenderer;
 			}
 		}
 
@@ -40,7 +41,7 @@ namespace RiseAndSwine.Ui
 			if (!meshFilter.sharedMesh)
 			{
 				CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
-				MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
+				MapUVToTexture(m_uvX, m_uvY, m_width, m_height);
 			}
 			m_meshFilter = meshFilter;
 		}
@@ -49,7 +50,7 @@ namespace RiseAndSwine.Ui
 		{
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
 			CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
-			MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
+			MapUVToTexture(m_uvX, m_uvY, m_width, m_height);
 			if (m_updateCollider)
 			{
 				UpdateCollider();
@@ -73,11 +74,11 @@ namespace RiseAndSwine.Ui
 			{
 				return;
 			}
-			m_UVx = UVx;
-			m_UVy = UVy;
+			m_uvX = UVx;
+			m_uvY = UVy;
 			m_width = width;
 			m_height = height;
-			Vector2[] uvs = CalculateUVs(m_UVx, m_UVy, m_width, m_height);
+			Vector2[] uvs = CalculateUVs(m_uvX, m_uvY, m_width, m_height);
 			m_uvRect = new Rect(uvs[0].x, uvs[0].y, uvs[2].x - uvs[0].x, uvs[2].y - uvs[0].y);
 			m_spriteMesh.uv = uvs;
 		}
@@ -184,42 +185,57 @@ namespace RiseAndSwine.Ui
 					if (!meshFilter.sharedMesh)
 					{
 						CreatePlane(meshFilter, m_spriteWidth, m_spriteHeight);
-						MapUVToTexture(m_UVx, m_UVy, m_width, m_height);
+						MapUVToTexture(m_uvX, m_uvY, m_width, m_height);
 					}
 				}
 			}
 		}
 
-		private Renderer cachedRenderer;
+		private Renderer m_cachedRenderer;
 
 		[HideInInspector]
-		public int m_textureWidth;
+		[SerializeField]
+		private int m_textureWidth;
 
 		[HideInInspector]
-		public int m_textureHeight;
+		[SerializeField]
+		private int m_textureHeight;
 
-		public float m_scale = 1f;
+		[SerializeField]
+		private float m_scale = 1f;
 
-		public int m_spriteWidth;
+		[SerializeField]
+		private int m_spriteWidth;
 
-		public int m_spriteHeight;
+		[SerializeField]
+		private int m_spriteHeight;
 
-		public int m_UVx;
+		[FormerlySerializedAs("m_UVx")]
+		[SerializeField]
+		private int m_uvX;
 
-		public int m_UVy;
+		[FormerlySerializedAs("m_UVy")]
+		[SerializeField]
+		private int m_uvY;
 
-		public int m_width = 16;
+		[SerializeField]
+		private int m_width = 16;
 
-		public int m_height = 16;
+		[SerializeField]
+		private int m_height = 16;
 
-		public int m_atlasGridSubdivisions = 16;
+		[SerializeField]
+		private int m_atlasGridSubdivisions = 16;
 
-		public int m_border;
+		[SerializeField]
+		private int m_border;
 
-		public bool m_updateCollider;
+		[SerializeField]
+		private bool m_updateCollider;
 
 		[HideInInspector]
-		public Rect m_uvRect;
+		[SerializeField]
+		private Rect m_uvRect;
 
 		public const float DefaultCameraSize = 10f;
 

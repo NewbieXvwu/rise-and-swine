@@ -286,6 +286,82 @@ internal static class SelfTest
 		}
 	}
 
+	// strip-formerly-serialized-as (AttributeStripper): the before and after
+	// texts of Game.cs, or part of the reason it is refused.
+	private static readonly (string Name, string Before, string? After, string? Refusal)[] StripCases_ =
+	{
+		("a list on its own line, a list with another attribute, a doc comment above a list, the using",
+			"using UnityEngine;\nusing UnityEngine.Serialization;\n\npublic class G : MonoBehaviour\n{\n"
+			+ "\t[SerializeField]\n\t[FormerlySerializedAs(\"a\")]\n\tprivate int m_a;\n\n"
+			+ "\t[SerializeField, FormerlySerializedAs(\"b\")]\n\tprivate int m_b;\n\n"
+			+ "\t[FormerlySerializedAs(\"c\"), SerializeField]\n\tprivate int m_c;\n\n"
+			+ "\t/// <summary>The d.</summary>\n\t[FormerlySerializedAs(\"d\")]\n\tpublic int D;\n\n"
+			+ "\t// A comment.\n\t[FormerlySerializedAs(\"e\")]\n\t[SerializeField]\n\tprivate int m_e;\n\n"
+			+ "\t[FormerlySerializedAs(\"f\")] public int F;\n}\n",
+			"using UnityEngine;\n\npublic class G : MonoBehaviour\n{\n"
+			+ "\t[SerializeField]\n\tprivate int m_a;\n\n"
+			+ "\t[SerializeField]\n\tprivate int m_b;\n\n"
+			+ "\t[SerializeField]\n\tprivate int m_c;\n\n"
+			+ "\t/// <summary>The d.</summary>\n\tpublic int D;\n\n"
+			+ "\t// A comment.\n\t[SerializeField]\n\tprivate int m_e;\n\n"
+			+ "\tpublic int F;\n}\n",
+			null),
+		("the using stays while the file uses the namespace otherwise; another namespace's attribute of the same name stays",
+			"using UnityEngine.Serialization;\nnamespace Other { public sealed class FormerlySerializedAsAttribute : System.Attribute "
+			+ "{ public FormerlySerializedAsAttribute(string o) { } } }\n"
+			+ "public class G\n{\n\t[FormerlySerializedAs(\"a\")]\n\tpublic int A;\n\t[Other.FormerlySerializedAs(\"b\")]\n\tpublic int B;\n"
+			+ "\tpublic Kept K;\n}\nnamespace UnityEngine.Serialization { public class Kept { } }\n",
+			"using UnityEngine.Serialization;\nnamespace Other { public sealed class FormerlySerializedAsAttribute : System.Attribute "
+			+ "{ public FormerlySerializedAsAttribute(string o) { } } }\n"
+			+ "public class G\n{\n\tpublic int A;\n\t[Other.FormerlySerializedAs(\"b\")]\n\tpublic int B;\n"
+			+ "\tpublic Kept K;\n}\nnamespace UnityEngine.Serialization { public class Kept { } }\n",
+			null),
+		("an attribute in an inactive #if branch",
+			"using UnityEngine.Serialization;\npublic class G\n{\n#if NEVER\n\t[FormerlySerializedAs(\"a\")]\n#endif\n\tpublic int A;\n"
+			+ "\t[FormerlySerializedAs(\"b\")]\n\tpublic int B;\n}\n",
+			null, "inactive #if branch"),
+	};
+
+	private static int StripCases()
+	{
+		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+			.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+		var failures = 0;
+		foreach (var (name, before, after, refusal) in StripCases_)
+		{
+			var parse = new CSharpParseOptions(LanguageVersion.CSharp10, DocumentationMode.Parse);
+			var trees = new[] { CSharpSyntaxTree.ParseText(Unity, parse, "Unity.cs"), CSharpSyntaxTree.ParseText(before, parse, "Game.cs") };
+			var result = AttributeStripper.Strip(new[] { new Project("Game", trees, references, Array.Empty<string>(),
+				new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)) });
+			var text = result.Outputs.GetValueOrDefault("Game.cs", before);
+			var ok = refusal == null ? result.Problems.Count == 0 && text == after : result.Problems.Any(p => p.Contains(refusal, StringComparison.Ordinal));
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: {name}{(ok ? "" : ": " + (result.Problems.Count > 0 ? string.Join("; ", result.Problems) : "got:\n" + text))}");
+			failures += ok ? 0 : 1;
+		}
+		{
+			// A file the verifier does not model is refused, not stripped.
+			var parse = new CSharpParseOptions(LanguageVersion.CSharp10, DocumentationMode.Parse);
+			var trees = new[] { CSharpSyntaxTree.ParseText(Unity, parse, "Unity.cs"),
+				CSharpSyntaxTree.ParseText("using UnityEngine.Serialization;\npublic class G\n{\n\t[FormerlySerializedAs(\"a\")]\n\tpublic int A;\n}\n", parse, "Tests/G.cs") };
+			var result = AttributeStripper.Strip(new[] { new Project("Game", trees, references, Array.Empty<string>(),
+				new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)) }, path => path != "Tests/G.cs");
+			var ok = result.Outputs.Count == 0 && result.Problems.Any(p => p.Contains("does not model", StringComparison.Ordinal));
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: an attribute in a file the verifier does not model{(ok ? "" : ": " + string.Join("; ", result.Problems))}");
+			failures += ok ? 0 : 1;
+		}
+		{
+			// Equal totals are not agreement: one attribute on two variables
+			// counted twice must not cover an attribute the verifier missed.
+			var verified = new[] { ("A.cs", 3, "pair"), ("A.cs", 3, "pair") };
+			var found = new[] { ("A.cs", 3, "pair"), ("A.cs", 7, "oldProp") };
+			var problems = AttributeStripper.Disagreements(verified, found);
+			var ok = problems.Count == 1 && problems[0].StartsWith("A.cs:7:", StringComparison.Ordinal);
+			Console.WriteLine($"{(ok ? "ok  " : "FAIL")} strip: the verifier and the stripper compared attribute by attribute{(ok ? "" : ": " + string.Join("; ", problems))}");
+			failures += ok ? 0 : 1;
+		}
+		return failures;
+	}
+
 	public static int Run()
 	{
 		var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -331,6 +407,7 @@ internal static class SelfTest
 		}
 		failures += Overlay();
 		failures += CurvePath();
+		failures += StripCases();
 		Console.WriteLine(failures == 0 ? "Self-test passed." : $"Self-test: {failures} cases failed.");
 		return failures == 0 ? 0 : 1;
 	}
