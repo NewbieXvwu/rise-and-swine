@@ -696,6 +696,17 @@ sandbox or race level leaves the index of the last main-episode level, which
 that appears, changes or goes is a problem until the snapshot is updated, so
 such a change is reviewed against the note.
 
+The definition assets themselves (`Assets/LevelDefinitions`, D2) are pinned
+too, because nothing else records their values since the episode prefabs
+they were migrated from were deleted (`LevelDefinitionData.cs`): each
+`.asset` is read with the YAML reader and written as one line, in path
+order, to `expected/level-definitions.txt` (an episode's kind, label,
+default bundle, total level count, star level transition, music and levels;
+a level's content, bundle, stars to unlock, star boxes, leaderboard and
+unlockable parts). A line that changes, appears or goes is a problem until
+`--update-snapshots` rewrites the file, so a drift in the unlock and reward
+data is reviewed.
+
 ### 21. Static state without a domain reload
 
 From Unity 6.8, entering Play mode does not reload the scripting domain, so
@@ -964,7 +975,8 @@ dotnet run --project tools/namecheck/NameCheck.csproj -c Release -- --root . --s
 ```
 
 It copies the game scripts, one level, `Shop.prefab`, `InGameFlightMenu.prefab`,
-`PartButton.prefab` and `Workshop.unity` to a temporary directory and
+`PartButton.prefab`, `Workshop.unity` and the level and episode definition
+assets to a temporary directory and
 asserts that the copy passes. It then checks that harmless changes still
 pass: moving `UIEvent` into a namespace, declaring a `ulong` enum with the
 high bit set, mentioning `Physics` queries only in comments, strings and

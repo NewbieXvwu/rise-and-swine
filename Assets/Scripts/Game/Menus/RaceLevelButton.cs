@@ -22,6 +22,11 @@ namespace RiseAndSwine.Menus
 			bool levelUnlocked = GameProgress.GetRaceLevelUnlocked(m_raceLevelIdentifier) || GameProgress.AllLevelsUnlocked();
 			bool contentLimited = LevelInfo.IsContentLimited(-1, m_levelNumber);
 			int levelIndex = LevelRegistry.IndexOfIdentifier(LevelRegistry.Race, m_raceLevelIdentifier);
+			if (levelIndex < 0)
+			{
+				// The button stays locked, as it always did; the miss is logged.
+				Debug.LogError($"{nameof(RaceLevelButton)}: '{m_raceLevelIdentifier}' is not a race level.", this);
+			}
 			if (levelIndex > 0)
 			{
 				LevelDefinition previousLevel = LevelRegistry.LevelsOf(LevelRegistry.Race)[levelIndex - 1];

@@ -472,8 +472,7 @@ namespace RiseAndSwine.Core
 		// A main episode's level is the opened episode's level at the current
 		// index, which an episode's own cutscenes leave from the last level
 		// played: Loader loads that level's bundle, the one their pages are in
-		// (the level and episode definitions note). A sandbox or race level
-		// that is not found is null, which its reader fails on as before.
+		// (the level and episode definitions note).
 		private bool TryGetCurrentLevel(out LevelDefinition level)
 		{
 			if (m_currentEpisodeType == GameManager.EpisodeType.Sandbox)
@@ -493,7 +492,8 @@ namespace RiseAndSwine.Core
 				}
 				level = m_levels[m_currentLevel];
 			}
-			return true;
+			// A sandbox or race level that is not found has been logged.
+			return level != null;
 		}
 
 		public void LoadLevel(int index)
@@ -520,7 +520,14 @@ namespace RiseAndSwine.Core
 			SetCurrentSandboxIdentifier(sandboxIdentifier);
 			if (m_sandboxSelector == null)
 			{
-				SetCurrentLevelName(LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, sandboxIdentifier).SceneName());
+				// An unknown sandbox has been logged; it stops here, before the
+				// load starts, as its lookup used to throw here.
+				LevelDefinition sandbox = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Sandbox, sandboxIdentifier);
+				if (sandbox == null)
+				{
+					return;
+				}
+				SetCurrentLevelName(sandbox.SceneName());
 				m_currentEpisodeType = GameManager.EpisodeType.Sandbox;
 			}
 			else
@@ -534,7 +541,14 @@ namespace RiseAndSwine.Core
 		public void LoadRaceLevel(string raceLevelIdentifier)
 		{
 			SetCurrentRaceLevelIdentifier(raceLevelIdentifier);
-			SetCurrentLevelName(LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, raceLevelIdentifier).SceneName());
+			// An unknown race level has been logged; it stops here, before the
+			// load starts, as its lookup used to throw here.
+			LevelDefinition raceLevel = LevelRegistry.GetRequiredByIdentifier(LevelRegistry.Race, raceLevelIdentifier);
+			if (raceLevel == null)
+			{
+				return;
+			}
+			SetCurrentLevelName(raceLevel.SceneName());
 			m_currentEpisodeType = GameManager.EpisodeType.Race;
 			Singleton<Loader>.Instance.LoadLevel("LevelStub", GameManager.GameState.Level, true, true);
 		}
@@ -551,6 +565,11 @@ namespace RiseAndSwine.Core
 			else
 			{
 				SetCurrentRaceLevelIdentifier(raceLevelIdentifier);
+				// An unknown race level has been logged: stop before the load.
+				if (raceLevel == null)
+				{
+					return;
+				}
 				SetCurrentLevelName(raceLevel.SceneName());
 				m_currentEpisode = "RaceLevelSelection";
 				m_currentEpisodeType = GameManager.EpisodeType.Race;

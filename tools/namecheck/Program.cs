@@ -245,6 +245,7 @@ internal static class Program
 		PartTypeUses.Run(root, model, baseRef, updateSnapshots, problems);
 		LegacyPartIdTable.Run(root, model, baseRef, updateSnapshots, problems);
 		LevelIdTables.Run(root, model, baseRef, updateSnapshots, problems);
+		LevelDefinitionData.Run(root, updateSnapshots, problems);
 		ContraptionBlueprints.Run(root, model, problems);
 		model.Check = "SetMethod calls";
 		MethodCallerCodeChecks.Run(root, model, problems);

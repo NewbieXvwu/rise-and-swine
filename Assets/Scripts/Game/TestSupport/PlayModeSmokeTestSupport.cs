@@ -396,7 +396,8 @@ namespace RiseAndSwine.TestSupport
 				string bundle = gameManager.CurrentLevelBundle();
 				Require(bundle == episode.DefaultBundle,
 					$"The opening cutscene of {levelSelection} loaded the bundle {bundle}, not its episode's {episode.DefaultBundle}.");
-				Require(!Bundle.HasBundle(bundle) || Bundle.IsBundleLoaded(bundle), $"The bundle {bundle} was not loaded for {cutscene}.");
+				Require(Bundle.HasBundle(bundle), $"The bundle {bundle} of {cutscene} is not registered, so the check would prove nothing.");
+				Require(Bundle.IsBundleLoaded(bundle), $"The bundle {bundle} was not loaded for {cutscene}.");
 			}
 
 			private static LevelManager ActiveLevelManager()
