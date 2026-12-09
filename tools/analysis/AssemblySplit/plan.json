@@ -9,6 +9,7 @@
       "references": [
         "RiseAndSwine.Messages",
         "RiseAndSwine.Modding",
+        "RiseAndSwine.ModLoader",
         "RiseAndSwine.ThirdParty.E2d",
         "RiseAndSwine.ThirdParty.MentalTools",
         "Unity.InputSystem",

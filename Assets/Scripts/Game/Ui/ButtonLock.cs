@@ -67,7 +67,7 @@ namespace RiseAndSwine.Ui
 			RaceLevelButton component = transform.parent.GetComponent<RaceLevelButton>();
 			if (m_raceLevelSelector != null)
 			{
-				string sceneName = m_raceLevelSelector.m_raceLevels.GetLevelData(component.m_raceLevelIdentifier).SceneName;
+				string sceneName = m_raceLevelSelector.m_raceLevels.GetRequiredLevelData(component.m_raceLevelIdentifier).SceneName;
 				if (GameProgress.IsLevelCompleted(sceneName))
 				{
 					gameObject.SetActive(false);
