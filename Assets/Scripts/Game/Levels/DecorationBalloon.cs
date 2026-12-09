@@ -38,17 +38,17 @@ namespace RiseAndSwine.Levels
 				return;
 			}
 			Vector3 position = Vector3.zero;
-			bool flag = false;
+			bool touchBegan = false;
 			for (int i = 0; i < Touch.activeTouches.Count; i++)
 			{
 				Touch touch = Touch.activeTouches[i];
 				if (touch.phase == TouchPhase.Began)
 				{
 					position = touch.screenPosition;
-					flag = true;
+					touchBegan = true;
 				}
 			}
-			if (!flag)
+			if (!touchBegan)
 			{
 				return;
 			}

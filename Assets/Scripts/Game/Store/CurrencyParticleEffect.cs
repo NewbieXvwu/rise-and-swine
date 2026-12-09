@@ -103,21 +103,21 @@ namespace RiseAndSwine.Store
 			{
 				return;
 			}
-			int num = 0;
+			int finishedCount = 0;
 			for (int i = 0; i < currencyParticles.Count; i++)
 			{
 				if (currencyParticles[i].tf != null)
 				{
 					Vector3 vector = moveTarget.position - currencyParticles[i].tf.position;
-					float num2 = Vector3.Distance(currencyParticles[i].tf.position, moveTarget.position);
+					float distance = Vector3.Distance(currencyParticles[i].tf.position, moveTarget.position);
 					float d = velocityCurve.Evaluate(currencyParticles[i].totalLifeTime);
 					currencyParticles[i].velocity = Vector3.Lerp(currencyParticles[i].velocity, vector.normalized * d, GameTime.RealTimeDelta * 4f);
 					currencyParticles[i].Update();
-					if (num2 < 1f)
+					if (distance < 1f)
 					{
 						PlayRandomCurrencyHitSound(currencyParticles[i].random);
 						currencyParticles[i].Destroy();
-						num++;
+						finishedCount++;
 						targetCurrencyButton.CurrencyParticleAdded(1);
 						moveTarget.localScale = originalMoveTargetSize * 1.3f;
 						if (collectParticleEffect != null)
@@ -128,10 +128,10 @@ namespace RiseAndSwine.Store
 				}
 				else
 				{
-					num++;
+					finishedCount++;
 				}
 			}
-			if (num == currencyParticles.Count)
+			if (finishedCount == currencyParticles.Count)
 			{
 				currencyParticles = null;
 				targetCurrencyButton.UpdateAmount(false);
@@ -145,7 +145,7 @@ namespace RiseAndSwine.Store
 				return;
 			}
 			lastPlayedHitSound = Time.realtimeSinceStartup;
-			int num = 0;
+			int activeSoundCount = 0;
 			if (hitAudioSources.Count > 0)
 			{
 				for (int i = hitAudioSources.Count - 1; i >= 0; i--)
@@ -156,10 +156,10 @@ namespace RiseAndSwine.Store
 						i++;
 						break;
 					}
-					num++;
+					activeSoundCount++;
 				}
 			}
-			if (num < 5)
+			if (activeSoundCount < 5)
 			{
 				hitAudioSources.Add(PlayRandomSound(targetCurrencyButton.GetHitSounds(), random));
 			}
@@ -172,7 +172,7 @@ namespace RiseAndSwine.Store
 				return;
 			}
 			lastPlayedFlySound = Time.realtimeSinceStartup;
-			int num = 0;
+			int activeSoundCount = 0;
 			if (flyAudioSources.Count > 0)
 			{
 				for (int i = flyAudioSources.Count - 1; i >= 0; i--)
@@ -183,10 +183,10 @@ namespace RiseAndSwine.Store
 						i++;
 						break;
 					}
-					num++;
+					activeSoundCount++;
 				}
 			}
-			if (num < 5)
+			if (activeSoundCount < 5)
 			{
 				flyAudioSources.Add(PlayRandomSound(targetCurrencyButton.GetFlySounds(), random));
 			}
@@ -198,8 +198,8 @@ namespace RiseAndSwine.Store
 			{
 				// A caller with its own generator keeps this cosmetic pick off the
 				// global sequence that the contraption seed comes from.
-				int num = (random != null) ? random.Next(0, audioSources.Length) : UnityEngine.Random.Range(0, audioSources.Length);
-				return Singleton<AudioManager>.Instance.Play2dEffect(audioSources[num]);
+				int soundIndex = (random != null) ? random.Next(0, audioSources.Length) : UnityEngine.Random.Range(0, audioSources.Length);
+				return Singleton<AudioManager>.Instance.Play2dEffect(audioSources[soundIndex]);
 			}
 			return null;
 		}
