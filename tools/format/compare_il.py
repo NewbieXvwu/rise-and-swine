@@ -65,10 +65,30 @@ script .meta an execution order, is refused.
 
 The compile plan is the snapshot's: its response files, and the asmdefs of
 the base for which assemblies a player includes (with Unity's `||` define
-constraints). A compared revision that changes what Unity compiles or how
-relative to the snapshot's revision (an .asmdef or .asmref, a response file
-under Assets, anything under Packages, the player settings) is refused.
+constraints). A head that changes what Unity compiles or how relative to the
+base (an .asmdef or .asmref, a response file or plugin .dll under Assets,
+anything under Packages, the player settings) is refused in every mode but
+--split (below), and with a snapshot so is a compared revision that changes them relative to the
+snapshot's revision.
 Paths are read from git NUL-separated, so non-ASCII folders are not quoted.
+
+With --split FROM=TO,... the head is the H4d assembly split
+(.agents/notes/proposed/architecture/2026-12-05-assembly-split.md): FROM's
+files are compiled into the TO assemblies. The two sides then have different
+assemblies and command lines, so each side is built from its own compile
+inputs (--base-inputs, --head-inputs: the snapshots of an Editor that
+compiled that tree), and SourceProof il --split-names compares FROM with the
+union of the TO assemblies and every other assembly with the one of the same
+name (see IlSplit); --strings lists the string changes the split makes on
+purpose, each to be found exactly once (at most once in a player
+configuration). --synthesize-split PLAN is a dry run before any Editor has
+compiled the split: the head is built from the base's inputs (its strings
+still name FROM, which the proof otherwise rejects), FROM's files
+divided by the folders of PLAN's asmdefs (tools/analysis/AssemblySplit/
+plan.json) and each part given the references its asmdef names, the way
+Unity derives an asmdef's command line from Assembly-CSharp's. A split
+changes what Unity compiles on purpose, so each side is only refused when its
+compile inputs differ from those of its own snapshot's revision.
 """
 import argparse
 import json
@@ -339,16 +359,37 @@ def layout_refusals(changes, read=None):
     return refused
 
 
-def resolve_added(values, new_files, folders, layout):
+def new_file_assembly(path, folders, owners):
+    """(assembly, problem) for a new C# file: the assembly the snapshot's DAG
+    compiles the other files of its folder into, which Unity chose (it
+    assigns whole folders), else the inference (unity_assembly). owners:
+    source path -> assembly, from the DAG."""
+    folder = os.path.dirname(path)
+    beside = sorted({assembly for source, assembly in (owners or {}).items() if os.path.dirname(source) == folder})
+    if len(beside) > 1:
+        return None, f"{path}: the snapshot compiles the files of its folder into several assemblies ({', '.join(beside)})"
+    return (beside[0] if beside else unity_assembly(path, folders)), None
+
+
+def resolve_added(values, new_files, folders, layout, owners=None):
     """(assembly -> [path], problems) for the C# files the head adds.
 
     values: the --added PATH=ASSEMBLY arguments; new_files: the C# files the
-    head adds; folders: asmdef_folders of the head. Every file is compiled
-    into the assembly Unity would compile it into (unity_assembly); an
-    --added assembly is an assertion that must agree. A layout change adds
-    every new file, any other comparison only the ones --added names."""
+    head adds; folders: asmdef_folders of the head; owners: source path ->
+    assembly from the snapshot's DAG. Every file is compiled into the
+    assembly Unity compiles it into (new_file_assembly); an --added assembly
+    is an assertion that must agree. A layout change adds every new file,
+    any other comparison only the ones --added names."""
     problems = [f"{path}: Unity does not compile it (a hidden or '~' folder or file)" for path in sorted(new_files) if unity_ignores(path)]
     new_files = [path for path in new_files if not unity_ignores(path)]
+    assemblies = {}
+    for path in new_files:
+        assembly, problem = new_file_assembly(path, folders, owners)
+        if problem:
+            problems.append(problem)
+        else:
+            assemblies[path] = assembly
+    new_files = [path for path in new_files if path in assemblies]
     named = []
     for value in values:
         path, sep, assembly = value.partition("=")
@@ -358,18 +399,24 @@ def resolve_added(values, new_files, folders, layout):
         if path not in new_files:
             problems.append(f"--added {path}: the head does not add it (the base has it, or the head does not)")
             continue
-        inferred = unity_assembly(path, folders)
-        if inferred != assembly:
-            problems.append(f"--added {path}={assembly}: Unity compiles it into {inferred} (the nearest .asmdef, or the folder rules)")
+        if assemblies[path] != assembly:
+            problems.append(f"--added {path}={assembly}: Unity compiles it into {assemblies[path]} "
+                            "(the assembly of the files beside it, or the nearest .asmdef and the folder rules)")
             continue
         named.append(path)
     added = {}
     for path in sorted(set(new_files) if layout else set(named)):
-        added.setdefault(unity_assembly(path, folders), []).append(path)
+        added.setdefault(assemblies[path], []).append(path)
     return added, problems
 
 
-def new_files(base, head, values, layout):
+def dag_owners(unity_project, dag):
+    """source path -> the assembly whose response file in the DAG lists it."""
+    return {source: name for name in csc_nodes(unity_project, dag)
+            for source in read_rsp(rsp_path(unity_project, dag, name)) if is_source(source)}
+
+
+def new_files(base, head, values, layout, owners=None):
     """assembly -> [path] of the C# files the head adds that the head build compiles (resolve_added)."""
     changes = name_status(base, head, "Assets")
     if layout:
@@ -377,7 +424,7 @@ def new_files(base, head, values, layout):
         if refused:
             sys.exit("compare_il.py: " + "; ".join(refused))
     added, problems = resolve_added(values, [path for status, path in changes if status == "A" and path.endswith(".cs")],
-                                    asmdef_folders(head), layout)
+                                    asmdef_folders(head), layout, owners)
     if problems:
         sys.exit("compare_il.py: " + "; ".join(problems))
     return added
@@ -387,22 +434,43 @@ def compile_input_changes(paths):
     """The changed paths that change what Unity compiles or how, which the
     snapshot's compile plan would not see: an .asmdef or .asmref (a new
     nested one, other references, platforms or define constraints), a
-    response file under Assets (csc.rsp), anything under Packages (the
-    manifest, the lock file, embedded packages) and the player settings
-    (scripting define symbols)."""
-    return sorted(p for p in paths if p.endswith((".asmdef", ".asmref")) or p.startswith("Assets/") and p.endswith(".rsp")
+    response file under Assets (csc.rsp), a plugin assembly under Assets
+    (a .dll, or its .meta: a reference, or a RoslynAnalyzer-labelled source
+    generator or analyzer), anything under Packages (the manifest, the lock
+    file, embedded packages) and the player settings (scripting define
+    symbols)."""
+    return sorted(p for p in paths if p.endswith((".asmdef", ".asmref"))
+                  or p.startswith("Assets/") and p.endswith((".rsp", ".dll", ".dll.meta"))
                   or p.startswith("Packages/") or p == "ProjectSettings/ProjectSettings.asset")
 
 
-def check_compile_inputs(snapshot, revs):
-    """Refuse a compared revision whose compile inputs differ from the snapshot's revision."""
+def compile_input_diff(old, new):
+    """compile_input_changes between two revisions."""
+    return compile_input_changes(git_z("diff", "--name-only", "-z", old, new, "--", "Assets", "Packages", "ProjectSettings"))
+
+
+def check_compile_inputs(snapshot, base, head):
+    """Refuse compile-input changes between the compared revisions, in every
+    mode (a live Unity project has no revision to compare with), and, for a
+    snapshot, between its revision and each compared one."""
+    changed = compile_input_diff(base, head)
+    if changed:
+        sys.exit(f"compare_il.py: {head} changes what Unity compiles or how, relative to {base} "
+                 f"({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); one compile plan cannot build both. "
+                 "Prove the code change and the compile-input change separately.")
+    check_snapshot_inputs(snapshot, (base, head))
+
+
+def check_snapshot_inputs(snapshot, revs):
+    """Refuse a compared revision whose compile inputs differ from those of the
+    snapshot's revision (a live Unity project has no revision)."""
     manifest = os.path.join(snapshot, "manifest.json")
     if not os.path.isfile(manifest):
         return
     with open(manifest, encoding="utf-8") as f:
         snapshot_rev = json.load(f)["rev"]
     for rev in revs:
-        changed = compile_input_changes(git_z("diff", "--name-only", "-z", snapshot_rev, rev, "--", "Assets", "Packages", "ProjectSettings"))
+        changed = compile_input_diff(snapshot_rev, rev)
         if changed:
             sys.exit(f"compare_il.py: {rev} changes what Unity compiles or how, relative to the compile-input snapshot's "
                      f"revision {snapshot_rev[:12]} ({', '.join(changed[:5])}{' ...' if len(changed) > 5 else ''}); the snapshot's "
@@ -432,11 +500,41 @@ def check_snapshot(snapshot, revs, moves=None, added=()):
                 f"Run:\n  python3 -I tools/format/snapshot_inputs.py refresh --unity-project <your worktree> --rev {rev}")
 
 
-def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD"):
+def first_party_at(revs):
+    """The first-party C# files of the compared revisions (first_party_files'
+    rules with each revision's .editorconfig and blobs), not the checkout's,
+    which may lack files and so drop an assembly from the plan."""
+    found = set()
+    for rev in revs:
+        paths = [p for p in tree_files(rev, "Assets") if p.endswith(".cs")]
+        blobs = git_blobs(rev, paths)
+        included, _ = first_party_files.classify_files(
+            paths, first_party_files.parse_vendored_globs(git_text(rev, ".editorconfig")), header=lambda path: blobs[path])
+        found.update(included)
+    return found
+
+
+def git_blobs(rev, paths):
+    """path -> the bytes of each file at a revision, read in one `git cat-file --batch`."""
+    request = "".join(f"{rev}:{path}\n" for path in paths).encode("utf-8")
+    output = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, input=request, capture_output=True, check=True).stdout
+    blobs, offset = {}, 0
+    for path in paths:
+        newline = output.index(b"\n", offset)
+        header = output[offset:newline].split()
+        if len(header) != 3 or header[1] != b"blob":
+            sys.exit(f"compare_il.py: git cat-file cannot read {rev}:{path}")
+        size = int(header[2])
+        blobs[path] = output[newline + 1:newline + 1 + size]
+        offset = newline + 1 + size + 1
+    return blobs
+
+
+def plan(unity_project, dag, players, moves=None, added=(), rev="HEAD", revs=None):
     """(configuration, assembly name, csc node, rsp args, sources) for each first-party assembly."""
     moves = moves or {}
     back = {new: old for old, new in moves.items()}
-    first_party = {back.get(f, f) for f in first_party_files.classify(ROOT)[0]}
+    first_party = {back.get(f, f) for f in (first_party_at(revs) if revs else first_party_files.classify(ROOT)[0])}
     # The asmdefs of a compared revision, which check_compile_inputs keeps the
     # snapshot's, not of the checkout.
     definitions = asmdefs(rev)
@@ -513,6 +611,68 @@ def build_order(jobs):
     return ordered
 
 
+def load_split(value):
+    """(FROM, [TO, ...]) from --split FROM=TO,..."""
+    source, sep, parts = (value or "").partition("=")
+    parts = [p for p in parts.split(",") if p]
+    if not sep or not source or not parts:
+        sys.exit(f"compare_il.py: --split {value}: expected FROM=TO,...")
+    return source, parts
+
+
+def synthesize(jobs, source, parts, plan_path):
+    """The head jobs of a dry run of the split (see the module docstring)."""
+    with open(plan_path, encoding="utf-8") as f:
+        planned = {a["name"]: a for a in json.load(f)["assemblies"]}
+    unknown = [p for p in parts if p not in planned]
+    if unknown:
+        sys.exit(f"compare_il.py: {plan_path} plans no {', '.join(unknown)}")
+    head = []
+    for configuration, name, node, args, sources in jobs:
+        if name != source:
+            # An assembly that referenced FROM (Assembly-CSharp-Editor) gets
+            # every part, as autoReferenced asmdefs.
+            edited = []
+            for arg in args:
+                key, sep, value = arg.partition(":")
+                if sep and key.lstrip("-/").lower() in ("r", "reference") and assembly_of(value) == source:
+                    folder = os.path.dirname(value.strip('"'))
+                    edited += [f'{key}:"{os.path.join(folder, part + ".ref.dll")}"' for part in parts]
+                else:
+                    edited.append(arg)
+            head.append((configuration, name, node, edited, sources))
+            continue
+        placed = set()
+        for part in parts:
+            folder = planned[part]["folder"].rstrip("/") + "/"
+            own = [s for s in sources if s.startswith(folder) and not any(
+                s.startswith(planned[other]["folder"].rstrip("/") + "/") and len(planned[other]["folder"]) > len(folder)
+                for other in parts if other != part)]
+            placed.update(own)
+            allowed = set(planned[part]["references"])
+            edited = []
+            for arg in args:
+                if is_source(arg):
+                    continue
+                key, sep, value = arg.partition(":")
+                option = key.lstrip("-/").lower()
+                if sep and option in ("out", "refout"):
+                    value = value.strip('"')
+                    edited.append(f'{key}:"{os.path.join(os.path.dirname(value), os.path.basename(value).replace(source, part, 1))}"')
+                elif sep and option in ("r", "reference") and value.strip('"').endswith(".ref.dll") and assembly_of(value) not in allowed:
+                    continue
+                else:
+                    edited.append(arg)
+            folder_of_refs = next((os.path.dirname(a.partition(":")[2].strip('"')) for a in args
+                                   if a.lstrip("-/").lower().startswith(("r:", "reference:")) and a.strip('"').endswith(".ref.dll")), "")
+            edited += [f'-r:"{os.path.join(folder_of_refs, dep + ".ref.dll")}"' for dep in planned[part]["references"] if dep in parts]
+            head.append((configuration, part, node, edited, own))
+        unplaced = sorted(set(sources) - placed)
+        if unplaced:
+            sys.exit(f"compare_il.py: no part of the split compiles {unplaced[0]} ({len(unplaced)} files)")
+    return head
+
+
 def build(jobs, unity_project, tree, out_root, moves=None, added=None):
     built = {}
     for configuration, name, node, args, sources in build_order(jobs):
@@ -537,13 +697,65 @@ def build(jobs, unity_project, tree, out_root, moves=None, added=None):
         env = dict(os.environ, **{e["Key"]: e["Value"] for e in node.get("Env", [])})
         result = subprocess.run(command, cwd=tree, env=env, capture_output=True, text=True)
         if result.returncode != 0:
-            print(result.stdout[-4000:], file=sys.stderr)
+            # The errors, not the analyzers' warnings around them.
+            errors = [line for line in result.stdout.splitlines() if ": error " in line]
+            print("\n".join(errors[:50]) if errors else result.stdout[-4000:], file=sys.stderr)
             sys.exit(f"compare_il.py: {configuration}/{name} does not compile")
         refout = [a.partition(":")[2].strip('"') for a in args if a.lstrip("-/").lower().startswith("refout:")]
         output = os.path.join(out_dir, os.path.basename(refout[0]) if refout else name + ".dll")
         if not os.path.isfile(output):
             sys.exit(f"compare_il.py: {configuration}/{name} wrote no {output}")
         built[configuration][name] = output
+
+
+def compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of):
+    """SourceProof il --split-names for every assembly of the base: FROM with the parts, the others one to one."""
+    source, parts = split
+    names = ",".join([source] + parts)
+    head_names = {(c, n) for c, n, *_ in head_jobs}
+    base_names = {(c, n) for c, n, *_ in jobs}
+    failed = 0
+    for configuration, name in sorted(head_names - base_names):
+        if name not in parts:
+            print(f"{configuration}: {name}.dll: only the head compiles it")
+            failed += 1
+    compared = 0
+    for configuration, name, *_ in jobs:
+        if name == source:
+            heads = [p for p in parts if (configuration, p) in head_names]
+            if (configuration, source) in head_names:
+                # The head still compiles FROM: some of its files stayed out of
+                # the parts, which a comparison with the parts alone misses.
+                print(f"{configuration}: {name}.dll: the head still compiles it")
+                failed += 1
+                continue
+            if not heads:
+                print(f"{configuration}: {name}.dll: the head compiles none of {', '.join(parts)}")
+                failed += 1
+                continue
+        elif (configuration, name) not in head_names:
+            print(f"{configuration}: {name}.dll: only the base compiles it")
+            failed += 1
+            continue
+        else:
+            heads = [name]
+        search = search_of(jobs, base_project, configuration)
+        search += [f for f in search_of(head_jobs, head_project, configuration) if f not in search]
+        result = subprocess.run(
+            [dotnet, PROOF_DLL, "il", "--split-names", names, *[a for f in search for a in ("--search", f)],
+             *(["--strings", os.path.abspath(args.strings)] if args.strings else []),
+             *(["--strings-at-most"] if args.strings and configuration != "editor" else []),
+             # The dry run leaves the strings that name FROM as they are.
+             *(["--keep-old-names"] if args.synthesize_split else []),
+             "--base", os.path.join(work, "base", configuration, name + ".dll"),
+             *[a for head in heads for a in ("--head", os.path.join(work, "head", configuration, head + ".dll"))],
+             "--dump", os.path.join(work, "dump", configuration)],
+            capture_output=True, text=True)
+        print(f"{configuration}: {result.stdout.strip()}{result.stderr.strip()}", flush=True)
+        failed += result.returncode != 0
+        compared += 1
+    print(f"{compared} assemblies compared as a split, {failed} different.")
+    return 1 if failed else 0
 
 
 def main():
@@ -565,6 +777,16 @@ def main():
                         help="a method of the game's assembly rewritten for control flow (H4): its body is left out of "
                              "that assembly's IL comparison and SourceProof paths compares its paths instead, "
                              "in every configuration (repeatable)")
+    parser.add_argument("--drop-attribute", action="append", default=[], metavar="TYPE",
+                        help="leave the custom attributes of this type (full name) out of both builds, for a change that "
+                             "deletes them (H3c: UnityEngine.Serialization.FormerlySerializedAsAttribute; repeatable)")
+    parser.add_argument("--split", metavar="FROM=TO,...",
+                        help="the H4d assembly split: FROM's files are compiled into the TO assemblies in the head")
+    parser.add_argument("--base-inputs", help="with --split, the compile-input snapshot of the base (default: --inputs)")
+    parser.add_argument("--head-inputs", help="with --split, the compile-input snapshot of the head (default: --inputs)")
+    parser.add_argument("--strings", help="with --split, the string changes the split makes on purpose (SourceProof il --strings)")
+    parser.add_argument("--synthesize-split", metavar="PLAN",
+                        help="with --split, a dry run: the head is built from the base's inputs, divided as PLAN's asmdefs say")
     parser.add_argument("--added", action="append", default=[], metavar="PATH=ASSEMBLY",
                         help="a C# file the head adds, compiled into the head build of ASSEMBLY, which must be the "
                              "assembly Unity compiles it into (repeatable)")
@@ -585,21 +807,53 @@ def main():
     if args.namespace_map and (args.member_renames or args.generated_names or args.paths):
         sys.exit("compare_il.py: --namespace-map is a proof of its own")
     layout_change = bool(args.partial_split or args.member_moves)
-    if layout_change and (args.namespace_map or args.member_renames or args.generated_names or args.paths):
+    if layout_change and (args.namespace_map or args.member_renames or args.generated_names or args.paths
+                          or args.drop_attribute):
         sys.exit("compare_il.py: --partial-split and --member-moves are proofs of their own")
+    split = load_split(args.split) if args.split else None
+    if not split and (args.base_inputs or args.head_inputs or args.strings or args.synthesize_split):
+        sys.exit("compare_il.py: --base-inputs, --head-inputs, --strings and --synthesize-split go with --split")
+    if split and (args.namespace_map or args.member_renames or args.generated_names or args.local_names or args.paths
+                  or args.added or layout_change):
+        sys.exit("compare_il.py: --split is a proof of its own")
+    if args.synthesize_split and args.head_inputs:
+        sys.exit("compare_il.py: --synthesize-split builds the head from the base's inputs; drop --head-inputs")
     moves = load_moves(args.namespace_map)
-    added = new_files(args.base, args.head, args.added, layout_change)
+    if split:
+        base_project = snapshot_inputs.resolve(args.base_inputs or args.inputs, args.unity_project, (args.base,))
+        head_project = base_project if args.synthesize_split else snapshot_inputs.resolve(
+            args.head_inputs or args.inputs, args.unity_project, (args.head,))
+    else:
+        base_project = head_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    added = new_files(args.base, args.head, args.added, layout_change, dag_owners(base_project, args.dag))
     added_paths = {path for paths in added.values() for path in paths}
-    unity_project = snapshot_inputs.resolve(args.inputs, args.unity_project, (args.base, args.head))
+    if split:
+        # The split changes what Unity compiles on purpose, so each side is
+        # held only to the snapshot it is built from.
+        check_snapshot_inputs(base_project, (args.base,))
+        if not args.synthesize_split:
+            check_snapshot_inputs(head_project, (args.head,))
+    else:
+        check_compile_inputs(base_project, args.base, args.head)
     if not args.unity_project:
-        check_compile_inputs(unity_project, (args.base, args.head))
-        check_snapshot(unity_project, (args.base, args.head), moves, added_paths)
+        if base_project == head_project:
+            check_snapshot(base_project, (args.base, args.head), moves, added_paths)
+        else:
+            check_snapshot(base_project, (args.base,))
+            check_snapshot(head_project, (args.head,))
 
-    players = player_defines(unity_project, args.player_dag) if args.player_dag else {}
-    jobs = plan(unity_project, args.dag, players, moves, added_paths, args.base)
+    players = player_defines(base_project, args.player_dag) if args.player_dag else {}
+    jobs = plan(base_project, args.dag, players, moves, added_paths, args.base, (args.base, args.head))
     unknown = sorted(set(added) - {job[1] for job in jobs})
     if unknown:
         sys.exit(f"compare_il.py: the head adds files to assemblies the DAG does not compile: {', '.join(unknown)}")
+    if args.synthesize_split:
+        head_jobs = synthesize(jobs, split[0], split[1], args.synthesize_split)
+    elif head_project != base_project:
+        head_players = player_defines(head_project, args.player_dag) if args.player_dag else {}
+        head_jobs = plan(head_project, args.dag, head_players, rev=args.head, revs=(args.head,))
+    else:
+        head_jobs = jobs
     dotnet = find_dotnet()
     subprocess.run([dotnet, "build", PROOF_PROJECT, "-c", "Release", "-v", "q", "--nologo"],
                    check=True, capture_output=True)
@@ -609,12 +863,30 @@ def main():
     for name, files in sorted(added.items()):
         print(f"New in the head, compiled into {name}: {', '.join(files)}")
     tree = os.path.join(work, "tree")
-    for side, rev in (("base", args.base), ("head", args.head)):
+    for side, rev, side_jobs, project in (("base", args.base, jobs, base_project), ("head", args.head, head_jobs, head_project)):
         print(f"Building {side} ({rev})", flush=True)
         export(rev, tree)
-        build(jobs, unity_project, tree, os.path.join(work, side), moves if side == "head" else None,
+        build(side_jobs, project, tree, os.path.join(work, side), moves if side == "head" else None,
               added if side == "head" else None)
     shutil.rmtree(tree)
+
+    def search_of(side_jobs, project, configuration):
+        """The folders of every reference of a configuration's assemblies on one side, and the side's outputs."""
+        search = [os.path.join(work, "base", configuration), os.path.join(work, "head", configuration)]
+        for job in side_jobs:
+            if job[0] != configuration:
+                continue
+            for arg in job[3]:
+                key, sep, value = arg.partition(":")
+                if sep and key.lstrip("-/").lower() in ("r", "reference"):
+                    value = value.strip('"')
+                    folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(project, value))
+                    if folder not in search:
+                        search.append(folder)
+        return search
+
+    if split:
+        return compare_split(args, dotnet, work, split, jobs, head_jobs, base_project, head_project, search_of)
 
     failed = 0
     for configuration, name, _, rsp_args, _ in jobs:
@@ -622,7 +894,7 @@ def main():
         for arg in rsp_args:
             key, sep, value = arg.partition(":")
             if sep and key.lstrip("-/").lower() in ("r", "reference"):
-                folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(unity_project, value))
+                folder = os.path.dirname(value if os.path.isabs(value) else os.path.join(base_project, value))
                 if folder not in search:
                     search += [folder]
         result = subprocess.run(
@@ -633,6 +905,7 @@ def main():
              *(["--namespace-map", os.path.abspath(args.namespace_map)] if args.namespace_map else []),
              *(["--partial-split"] if args.partial_split else []),
              *(["--member-moves", os.path.abspath(args.member_moves)] if args.member_moves else []),
+             *[a for attribute in args.drop_attribute for a in ("--drop-attribute", attribute)],
              # Only the game's assembly, where the paths are compared below;
              # every other assembly must stay identical.
              *[a for method in (args.paths if name == game else []) for a in ("--skip-body", method)],
