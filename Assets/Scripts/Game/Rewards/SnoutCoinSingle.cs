@@ -2,6 +2,7 @@
 using RiseAndSwine.Audio;
 using RiseAndSwine.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -39,10 +40,10 @@ namespace RiseAndSwine.Rewards
 
 		private void Update()
 		{
-			lifeTime -= Time.deltaTime;
-			transform.position += Vector3.up * speed * Time.deltaTime;
-			transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(lifeTime * 2f));
-			if (lifeTime <= 0f)
+			m_lifeTime -= Time.deltaTime;
+			transform.position += Vector3.up * m_speed * Time.deltaTime;
+			transform.localScale = Vector3.Lerp(Vector3.one * 0.01f, Vector3.one, Mathf.Clamp01(m_lifeTime * 2f));
+			if (m_lifeTime <= 0f)
 			{
 				Destroy(gameObject);
 			}
@@ -50,10 +51,12 @@ namespace RiseAndSwine.Rewards
 
 		private static GameObject snoutCoinSinglePrefab;
 
+		[FormerlySerializedAs("lifeTime")]
 		[SerializeField]
-		private float lifeTime = 2f;
+		private float m_lifeTime = 2f;
 
+		[FormerlySerializedAs("speed")]
 		[SerializeField]
-		private float speed = 2f;
+		private float m_speed = 2f;
 	}
 }

@@ -3,6 +3,7 @@ using System.Collections;
 using RiseAndSwine.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Rewards
 {
@@ -65,9 +66,9 @@ namespace RiseAndSwine.Rewards
 					{
 						text = string.Format("{0}s", time.Seconds);
 					}
-					for (int i = 0; i < timeFields.Length; i++)
+					for (int i = 0; i < m_timeFields.Length; i++)
 					{
-						timeFields[i].text = text;
+						m_timeFields[i].text = text;
 					}
 				}
 				yield return null;
@@ -77,10 +78,10 @@ namespace RiseAndSwine.Rewards
 
 		private bool NeedsUpdate(TimeSpan time)
 		{
-			bool result = time.Hours != prevHours || time.Minutes != prevMinutes || time.Seconds != prevSeconds;
-			prevHours = time.Hours;
-			prevMinutes = time.Minutes;
-			prevSeconds = time.Seconds;
+			bool result = time.Hours != m_previousHours || time.Minutes != m_previousMinutes || time.Seconds != m_previousSeconds;
+			m_previousHours = time.Hours;
+			m_previousMinutes = time.Minutes;
+			m_previousSeconds = time.Seconds;
 			return result;
 		}
 
@@ -92,17 +93,18 @@ namespace RiseAndSwine.Rewards
 			}
 		}
 
+		[FormerlySerializedAs("timeFields")]
 		[SerializeField]
-		private TextMeshPro[] timeFields;
+		private TextMeshPro[] m_timeFields;
 
 		[SerializeField]
 		private MeshRenderer[] renderers;
 
-		private int prevHours;
+		private int m_previousHours;
 
-		private int prevMinutes;
+		private int m_previousMinutes;
 
-		private int prevSeconds;
+		private int m_previousSeconds;
 
 		// Without a domain reload, put back what the type initializer set.
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
