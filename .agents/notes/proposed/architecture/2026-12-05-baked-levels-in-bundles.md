@@ -74,6 +74,12 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
      - 173 张开跑画面：26 张不过，其中 25 张是运行包络不过，1 张（`E3-13`）是有一遍二进制噪声运行在截图时关卡已经完成、帧状态对不上，没有包络可比；E2–E5 的开跑画面比 E1 乱得多（平均差最高 41 个灰度级）。逐张门槛在这里分不开烘焙和二进制，所以按同样的轮换看总数（这是对照测量，不是正式门槛：五遍噪声少于门槛要求的六遍，脚本里把 `MIN_ENVELOPE_RUNS` 临时设成 5）：基线固定、每遍二进制噪声轮流当候选、其余五遍当噪声，二进制候选有 35 到 68 张开跑画面不过；烘焙候选在同样的六种五遍噪声下有 41 到 52 张不过，落在二进制的范围里。
   5. Play 模式冒烟由合并队列跑。
   6. 同一 Editor 里五个单位按 `PHYSICS_REPLAY_STEPS=1000` 各录一遍烘焙（切换后）和二进制（只切 E1 的树）：440 行，384 行跑了蓝图，哈希、步数、结果、起始时钟全部相同。
+- 实现（第 11、12 步，E6 和 14 个沙盒，`feat/baked-episode-6`、`feat/baked-sandboxes`，叠在竞速上）：E6 加 `episode_6`（45 个 loader，含 15 个暗关），沙盒加 `episode_1_sandbox`、`episode_2_sandbox`、`episode_4_sandbox`、`episode_6_sandbox`、`episode_mm`（14 个）。Unity 一次写完 59 个 loader，按文件夹分进两个 PR，每个只有 `m_dataSource` 一行。这之后 277 关全部读烘焙关卡。证据在 `feat/baked-sandboxes` 上一次量完（2026-12-09）：
+  1. `PhysicsReplayTests.Strict` 在 277 关全部切换的树上通过，基线一字不改。
+  2. 全量 Editor 对比和 Play 模式冒烟由合并队列跑。
+  3. player 两源检查（E6 加 14 个沙盒，暗沙盒和其它沙盒都回放借用蓝图）：[48221909276](https://github.com/NewbieXvwu/rise-and-swine/actions/runs/48221909276)，结果见 PR。
+  4. 同一 Editor 里 1000 步，烘焙（切换后）对二进制（竞速为止的树）：136 行，108 行跑了蓝图（含 15 个暗关），哈希、步数、结果、起始时钟全部相同；沙盒没有自己的蓝图，这一条对它们只证明加载后能跑。
+  5. 截图：`^level/(Episode6LevelSelection/|sandbox/)`，104 张，二进制基线 1 遍、噪声 8 遍、烘焙 1 遍，`--envelope '/run$'`。14 个沙盒和 44 张 E6 构造界面全部过（暗关在 #380 之后不再闪）；`E6-15` 掩码外 9 个像素，二进制轮换里 8 次有 6 次同样不过，是噪声。7 张开跑画面不过运行包络；按同样的轮换（每遍噪声轮流当候选，其余 7 遍当噪声）二进制候选有 6 到 11 张不过，烘焙候选在同样的 8 种噪声组合下有 5 到 10 张，落在二进制的范围里。
 - 不做统计回放：同一引擎上的重构以逐位哈希为绊线，两条路径加载出逐字节相同的 PhysX 状态与随机数状态。
 - 实现（第 5 步，E1，`feat/baked-episode-1`，叠在 #388 上）：
   - 切换写在一处：`LevelBaker.BakedFolders`（这次是 `episode_1`、`episode_1_cave`）列出读烘焙关卡的 loader 文件夹，`LevelBaker.ApplyDataSources()` 用 `SerializedObject` 把每个 loader 的 `m_dataSource` 写成它该有的值。45 个 loader 的 diff 只有 `m_dataSource: 0` → `1` 这一行，没有手改 YAML。`LevelBakeTests.LoadersSelectTheSwitchedUnits`（每次 Unity 检查都跑）调用 `LevelBaker.CheckDataSources()`，要求每个 loader 选的来源与列表一致；名单里写了不存在的文件夹也算失败。下一个单位切换时只改列表，再跑一次 `ApplyDataSources()`。烘焙器照旧只写 `m_bakedLevel`，全量重烘比对仍会拦住改了 `m_dataSource` 的重烘。
