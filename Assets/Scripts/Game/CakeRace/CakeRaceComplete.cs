@@ -14,12 +14,35 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceComplete : WPFMonoBehaviour
 	{
+		// How far below its resting place the controls panel starts before it
+		// slides in.
+		private const float ControlsPanelDropDistance = 10f;
+
+		// Viewport x positions of the two confetti bursts: a third and two
+		// thirds of the way across the screen.
+		private const float FirstConfettiViewportX = 0.333333343f;
+
+		private const float SecondConfettiViewportX = 0.6666667f;
+
+		// The experience particles burst out over this many seconds.
+		private const float ExperienceBurstSeconds = 0.6f;
+
+		// Where the reward crate sits on the cake holder, its scale, and its
+		// roll in degrees.
+		private const float RewardCrateOffsetX = 0.6f;
+
+		private const float RewardCrateOffsetZ = -0.2f;
+
+		private const float RewardCrateScale = 0.65f;
+
+		private const float RewardCrateRoll = -90f;
+
 		private void Awake()
 		{
 			// The opponent's name comes from a replay (the server or a mod).
 			WorldText.DisableRichText(m_rightName);
 			m_originalControlsPanelPosition = m_controlsPanel.localPosition;
-			m_controlsPanel.localPosition = m_originalControlsPanelPosition - Vector3.up * 10f;
+			m_controlsPanel.localPosition = m_originalControlsPanelPosition - Vector3.up * ControlsPanelDropDistance;
 		}
 
 		private void Start()
@@ -116,7 +139,7 @@ namespace RiseAndSwine.CakeRace
 						GameObject confetti = Instantiate<GameObject>(m_confettiParticlesPrefab);
 						LayerHelper.SetSortingLayer(confetti, "Popup", true);
 						LayerHelper.SetLayer(confetti, base.gameObject.layer, true);
-						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.333333343f, 0f));
+						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(FirstConfettiViewportX, 0f));
 						break;
 					}
 				case "confetti2":
@@ -124,7 +147,7 @@ namespace RiseAndSwine.CakeRace
 						GameObject confetti = Instantiate<GameObject>(m_confettiParticlesPrefab);
 						LayerHelper.SetSortingLayer(confetti, "Popup", true);
 						LayerHelper.SetLayer(confetti, gameObject.layer, true);
-						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(0.6666667f, 0f));
+						confetti.transform.position = WPFMonoBehaviour.hudCamera.ViewportToWorldPoint(new Vector3(SecondConfettiViewportX, 0f));
 						break;
 					}
 			}
@@ -189,7 +212,7 @@ namespace RiseAndSwine.CakeRace
 			m_controlsPanel.localPosition = m_originalControlsPanelPosition;
 			if (PlayerProgressBar.Instance)
 			{
-				float burstRate = (float)m_cakeRaceMode.GainedXP / 0.6f;
+				float burstRate = (float)m_cakeRaceMode.GainedXP / ExperienceBurstSeconds;
 				PlayerProgressBar.Instance.AddParticles(m_scoreAnimation.gameObject, m_cakeRaceMode.GainedXP, 0f, burstRate, null);
 			}
 			SpawnReward();
@@ -228,7 +251,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				return;
 			}
-			GameObject crate = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, m_cakeHolder, new Vector3(0.6f, 0f, -0.2f), Vector3.one * 0.65f, Quaternion.Euler(new Vector3(0f, 0f, -90f)));
+			GameObject crate = LootCrateGraphicSpawner.CreateCrate(CakeRaceMode.CurrentRewardCrate, m_cakeHolder, new Vector3(RewardCrateOffsetX, 0f, RewardCrateOffsetZ), Vector3.one * RewardCrateScale, Quaternion.Euler(new Vector3(0f, 0f, RewardCrateRoll)));
 			LayerHelper.SetLayer(crate, gameObject.layer, true);
 		}
 

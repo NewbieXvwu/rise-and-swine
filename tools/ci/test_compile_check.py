@@ -1,4 +1,4 @@
-"""Tests for compile-check.py's player configurations and asmdef references, read without Unity.
+"""Tests for compile-check.py's player configurations, asmdef references and inputs, read without Unity.
 
 The compile itself needs the integration worktree's Library; these cover how
 the script turns the name checker's player-defines snapshot into the player
@@ -135,6 +135,93 @@ class AsmdefReferenceTests(unittest.TestCase):
         lines = jobs["Tests"].lines
         self.assertIn(f'-r:"{scratch / "player" / "Other.ref.dll"}"', lines)
         self.assertEqual(jobs["Tests"].deps, ["Runtime", "Other"])
+
+
+class SnapshotInputTests(unittest.TestCase):
+    """Editor command lines from a compile-input snapshot (snapshot_inputs.py), not the live worktree."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="rs-compile-check-test-"))
+        self.addCleanup(shutil.rmtree, self.root)
+        for name in ("find_snapshot", "find_project"):
+            self.addCleanup(setattr, compile_check, name, getattr(compile_check, name))
+        compile_check.find_project = lambda explicit: Path(explicit) if explicit else self.root / "live"
+
+    def snapshot(self, assemblies):
+        path = self.root / "store" / "aa2a33f2c0faff20cca31fe9413913759761bca6"
+        manifest = {"rev": "b18479f548e1b0a35823e76b6599980ab61e1c08", "assemblies": assemblies,
+                    "source": "/Users/someone/rise-and-swine-int", "unity": [str(self.root / "unity" / "DotNetSdk" / "dotnet")]}
+        compile_check.find_snapshot = lambda: (path, manifest)
+        return path, manifest
+
+    def test_a_snapshot_with_every_assembly_is_used(self):
+        path, manifest = self.snapshot(["Assembly-CSharp", "RiseAndSwine.ThirdParty.E2d"])
+        project, label, chosen = compile_check.choose_editor_inputs(None, {"Assembly-CSharp": ["Assets/A.cs"], "RiseAndSwine.ThirdParty.E2d": ["Assets/E.cs"]})
+        self.assertEqual((project, chosen), (path, manifest))
+        self.assertIn("compile-input snapshot aa2a33f2c0fa of b18479f54", label)
+
+    def test_a_snapshot_without_an_assembly_falls_back_to_the_live_worktree(self):
+        self.snapshot(["Assembly-CSharp"])
+        project, label, chosen = compile_check.choose_editor_inputs(None, {"Assembly-CSharp": ["Assets/A.cs"], "RiseAndSwine.New": ["Assets/N.cs"]})
+        self.assertEqual((project, chosen), (self.root / "live", None))
+        self.assertIn("live integration worktree", label)
+
+    def test_no_snapshot_or_an_explicit_project_reads_that_project(self):
+        compile_check.find_snapshot = lambda: None
+        self.assertEqual(compile_check.choose_editor_inputs(None, {})[0], self.root / "live")
+        self.snapshot(["Assembly-CSharp"])
+        explicit = compile_check.choose_editor_inputs(str(self.root / "elsewhere"), {"Assembly-CSharp": ["Assets/A.cs"]})
+        self.assertEqual((explicit[0], explicit[2]), (self.root / "elsewhere", None))
+
+    def test_a_snapshot_copy_of_a_first_party_output_is_this_runs_output(self):
+        copy = f"{self.root}/store/key/files/project/Library/Bee/artifacts/200b0aE.dag/Runtime.dll"
+        self.assertEqual(compile_check.ref_key(copy), ("bee", "Runtime"))
+        self.assertEqual(compile_check.ref_key("Library/Bee/artifacts/200b0aE.dag/Runtime.ref.dll"), ("bee", "Runtime"))
+        self.assertEqual(compile_check.ref_key("/Applications/Unity/Managed/UnityEngine.dll")[0], "file")
+        rsps = {}
+        for name, source, refs in (("Runtime", "Assets/Runtime/Runtime.cs", ()), ("Tests", "Assets/Tests/Tests.cs", (copy,))):
+            text = f'-target:library\n-out:"Library/Bee/artifacts/200b0aE.dag/{name}.dll"\n-define:UNITY_EDITOR\n'
+            text += "".join(f'-r:"{ref}"\n' for ref in refs) + f'"{source}"\n'
+            path = self.root / "store" / "key" / f"{name}.rsp"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            rsps[name] = compile_check.Rsp(path)
+        sources = {"Runtime": ["Assets/Runtime/Runtime.cs"], "Tests": ["Assets/Tests/Tests.cs"]}
+        scratch = self.root / "scratch"
+        jobs = {job.name: job for job in compile_check.plan_editor(self.root / "store" / "key", rsps, sources, {}, scratch)}
+        self.assertIn(f'-r:"{scratch / "editor" / "Runtime.ref.dll"}"', jobs["Tests"].lines)
+        self.assertNotIn(f'-r:"{copy}"', jobs["Tests"].lines)
+        self.assertEqual(jobs["Tests"].deps, ["Runtime"])
+
+    def test_the_analyzers_project_root_is_this_checkout(self):
+        additional = self.root / "store" / "key" / "files" / "project" / "Library" / "Bee" / "root.txt"
+        additional.parent.mkdir(parents=True)
+        additional.write_text("/Users/someone/rise-and-swine-int\n", encoding="utf-8")
+        rsp_path = self.root / "store" / "key" / "Game.rsp"
+        rsp_path.write_text(f'-out:"Library/Bee/artifacts/200b0aE.dag/Game.dll"\n/additionalfile:"{additional}"\n"Assets/Game.cs"\n', encoding="utf-8")
+        out = self.root / "out"
+        out.mkdir()
+        compile_check.render(compile_check.Rsp(rsp_path), out, [], [], [], ["Assets/Game.cs"], self.root / "store" / "key",
+                             ("/Users/someone/rise-and-swine-int",))
+        self.assertEqual((out / "root.txt").read_text(encoding="utf-8"), f"{compile_check.ROOT}\n")
+
+    def test_no_integration_worktree_fails_the_player_configuration(self):
+        # DeepSeek's review of #452: it skipped the player and passed.
+        def missing(explicit):
+            raise SystemExit(2)
+        compile_check.find_project = missing
+        with self.assertRaises(SystemExit) as raised:
+            compile_check.live_player_dag()
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_the_compiler_is_the_snapshots_unity(self):
+        _, manifest = self.snapshot([])
+        scripting = self.root / "unity" / "DotNetSdk"
+        for relative in ("dotnet", "sdk/8.0.100/Roslyn/bincore/csc.dll", "sdk/10.0.1/Roslyn/bincore/csc.dll"):
+            (scripting / relative).parent.mkdir(parents=True, exist_ok=True)
+            (scripting / relative).write_text("", encoding="utf-8")
+        self.assertEqual(compile_check.compiler_of_snapshot(manifest),
+                         (scripting / "dotnet", scripting / "sdk" / "10.0.1" / "Roslyn" / "bincore" / "csc.dll"))
 
 
 class GameAssemblyTests(unittest.TestCase):

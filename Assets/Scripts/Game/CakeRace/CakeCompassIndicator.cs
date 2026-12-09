@@ -7,6 +7,25 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeCompassIndicator : MonoBehaviour
 	{
+		// Below this height the cake has fallen out of the level, so the compass gives up on it.
+		private const float FallenOutHeight = 20f;
+
+		// The meter is an arc drawn clockwise from the top of the dial, one point every
+		// 5 degrees (in radians), at this radius around the arrow.
+		private const float Pi = 3.14159274f;
+
+		private const float MeterStepRadians = 0.08726647f;
+
+		private const float MeterStartRadians = 1.57079637f;
+
+		private const float MeterRadius = 0.9f;
+
+		// The HUD camera's orthographic size: half the view height in world units.
+		public const float DefaultCameraSize = 10f;
+
+		// Distance beyond the view edge at which the meter is full.
+		private const float DefaultMaxDistanceToCake = 50f;
+
 		public bool Done
 		{
 			get
@@ -57,7 +76,7 @@ namespace RiseAndSwine.CakeRace
 
 		private void Update()
 		{
-			if (m_cake == null || m_cake.collected || m_cake.transform.position.y < -20f)
+			if (m_cake == null || m_cake.collected || m_cake.transform.position.y < -FallenOutHeight)
 			{
 				TurnOff();
 				return;
@@ -75,20 +94,20 @@ namespace RiseAndSwine.CakeRace
 
 		private void DrawMeter(float ratio)
 		{
-			int pointCount = (int)(ratio * 2f * 3.14159274f / 0.08726647f) + 1;
+			int pointCount = (int)(ratio * 2f * Pi / MeterStepRadians) + 1;
 			m_meter.positionCount = pointCount;
 			for (int i = 0; i < pointCount; i++)
 			{
-				float angle = 1.57079637f - (float)i * 0.08726647f;
-				float x = 0.9f * FloatMath.Cos(angle);
-				float y = 0.9f * FloatMath.Sin(angle);
+				float angle = MeterStartRadians - (float)i * MeterStepRadians;
+				float x = MeterRadius * FloatMath.Cos(angle);
+				float y = MeterRadius * FloatMath.Sin(angle);
 				m_meter.SetPosition(i, new Vector3(x, y));
 			}
 		}
 
 		private void UpdateViewExtents()
 		{
-			m_viewHalfWidth = 10f * (float)Screen.width / (float)Screen.height;
+			m_viewHalfWidth = DefaultCameraSize * (float)Screen.width / (float)Screen.height;
 			m_viewHalfHeight = m_viewHalfWidth * (float)Screen.height / (float)Screen.width;
 		}
 
@@ -140,8 +159,6 @@ namespace RiseAndSwine.CakeRace
 		[SerializeField]
 		private float m_offset;
 
-		public const float DefaultCameraSize = 10f;
-
 		private float m_viewHalfWidth;
 
 		private float m_viewHalfHeight;
@@ -156,6 +173,6 @@ namespace RiseAndSwine.CakeRace
 
 		private float m_normalizedDistanceToCake;
 
-		private float m_maxDistanceToCake = 50f;
+		private float m_maxDistanceToCake = DefaultMaxDistanceToCake;
 	}
 }

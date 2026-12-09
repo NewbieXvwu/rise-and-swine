@@ -14,6 +14,16 @@ namespace RiseAndSwine.CakeRace
 {
 	public class CakeRaceHUD : WPFMonoBehaviour
 	{
+		// The time bomb turns critical when this many seconds of the race are left.
+		private const float CriticalTimeLeftSeconds = 10f;
+
+		// Timer label arithmetic: seconds per minute, and hundredths per second.
+		private const float SecondsPerMinute = 60f;
+
+		private const int WholeSecondsPerMinute = 60;
+
+		private const float HundredthsPerSecond = 100f;
+
 		private void Awake()
 		{
 			if (m_timer != null)
@@ -95,7 +105,7 @@ namespace RiseAndSwine.CakeRace
 			{
 				SetTimeBombMode(CakeRaceHUD.TimerMode.Intermediate, false, true);
 			}, intermediateDelay, false));
-			float criticalDelay = m_cakeRaceMode.RaceTimeLeft - 10f;
+			float criticalDelay = m_cakeRaceMode.RaceTimeLeft - CriticalTimeLeftSeconds;
 			StartCoroutine(CoroutineRunner.DelayActionSequence(delegate
 			{
 				SetTimeBombMode(CakeRaceHUD.TimerMode.Critical, false, true);
@@ -197,9 +207,9 @@ namespace RiseAndSwine.CakeRace
 				return;
 			}
 			totalSeconds = Mathf.Clamp(totalSeconds, 0f, totalSeconds);
-			int minutes = Mathf.FloorToInt(totalSeconds / 60f);
-			int seconds = Mathf.FloorToInt(totalSeconds % 60f);
-			int hundredths = (int)(100f * (totalSeconds - (float)(minutes * 60 + seconds)));
+			int minutes = Mathf.FloorToInt(totalSeconds / SecondsPerMinute);
+			int seconds = Mathf.FloorToInt(totalSeconds % SecondsPerMinute);
+			int hundredths = (int)(HundredthsPerSecond * (totalSeconds - (float)(minutes * WholeSecondsPerMinute + seconds)));
 			m_timerLabel[0].text = string.Format("{0:00}:{1:00}:{2:00}", minutes, seconds, hundredths);
 			m_timerLabel[1].text = m_timerLabel[0].text;
 		}

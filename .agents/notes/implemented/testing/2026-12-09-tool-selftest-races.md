@@ -26,5 +26,5 @@ Status: implemented
 ## Consequences
 
 - **收益**：12-09 在 14 个占满 CPU 的进程下，`test_editor_lock` 两个信号测试各跑 50 遍（每遍两个解释器的测试类都跑），改前 `/usr/bin/python3` 和 mise 的 Python 3.14 各 4/50 失败，改后都是 0/50。同样负载下 6 个一起跑 30 遍：`test_local_unity_check_editor_exit` 的三个信号测试改前两个解释器都是 30/30 失败，改后 0/30；`test_unity_test_run` 的两个信号测试改前各 5/30，改后 0/30。
-- **代价与已知上限**：journal 不再有时间，以后要比较时长的测试得自己量。全机 `pgrep -f` 的写法没有检查拦着，新测试再写成不带 `FAKE_TAG` 的固定命令行，又会在多个检出并行时误报。
-- **遗留**：上面 bash 3.2 的行为对正式脚本同样成立。`local-unity-check.sh` 和 `unity-test-run.sh` 都靠 `cmd & wait $!` 让信号立即生效，editor_lock.py 又把信号发给整个组，所以约 1–2% 的次数 `wait` 先返回、trap 晚到下一条命令之后。实验里下一条若是 `cmd & wait $!`，trap 仍立即跑；若是前台命令，要等它结束（`sleep 3` 时晚了 3 s）。这里没有改正式脚本，只记下。
+- **代价与已知上限**：journal 不再有时间，以后要比较时长的测试得自己量。`tools/ci/test_process_lookups.py` 读 `tools/ci/test_*.py` 的语法树，凡是 `pgrep -f` / `pkill -f` 的模式不带本测试的标记（`self.tag`、`FAKE_TAG`，或返回它们的辅助函数、每个调用方都传标记的参数）就失败；拼成字符串交给 shell 的命令行它看不见。
+- 上面 bash 3.2 的行为对正式脚本同样成立：`local-unity-check.sh` 靠 `interruptibly`（`cmd & wait $!`）让信号立即生效，`editor_lock.py` 又把信号发给整个组。`interruptibly` 现在等命令死于信号之后随即到来的那个信号，见[集成 Editor 的锁](../process/2026-12-05-integration-editor-flock.md)的“信号”一条。

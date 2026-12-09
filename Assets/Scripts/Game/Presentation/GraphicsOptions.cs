@@ -13,6 +13,11 @@ namespace RiseAndSwine.Presentation
 	// apply it immediately (see GameOptionsRuntime).
 	public static class GraphicsOptions
 	{
+		// MSAA sample counts a stored value snaps down to (besides 2 and off).
+		private const int Msaa8x = 8;
+
+		private const int Msaa4x = 4;
+
 		public static event Action Changed;
 
 		public static readonly int[] MsaaChoices = new int[] { 0, 2, 4, 8 };
@@ -153,13 +158,13 @@ namespace RiseAndSwine.Presentation
 
 		private static int SnapMsaa(int value)
 		{
-			if (value >= 8)
+			if (value >= Msaa8x)
 			{
-				return 8;
+				return Msaa8x;
 			}
-			if (value >= 4)
+			if (value >= Msaa4x)
 			{
-				return 4;
+				return Msaa4x;
 			}
 			if (value >= 2)
 			{

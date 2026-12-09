@@ -17,7 +17,20 @@ namespace RiseAndSwine.Replay
 	// trajectory hash of the strict replay (tools/physics-replay/README.md).
 	internal sealed class ReplayAttempt
 	{
+		// The trajectory hash is 64-bit FNV-1a over the bytes of each value.
 		private const ulong OffsetBasis = 14695981039346656037UL;
+
+		private const ulong FnvPrime = 1099511628211UL;
+
+		private const int BitsPerByte = 8;
+
+		// A body digest is hashed as two ints, low word first, then the high word.
+		private const int HighWordShift = 32;
+
+		// Half extent of the box that looks for colliders in the default scene: large
+		// enough to cover any level.
+		private const float OutsideSearchHalfExtent = 1e6f;
+
 		private readonly Scene m_scene;
 		private readonly bool m_statistical;
 		private readonly float m_timestep;
@@ -170,7 +183,7 @@ namespace RiseAndSwine.Replay
 			foreach (ulong digest in m_bodyDigests)
 			{
 				Add(ref trajectory, unchecked((int)digest));
-				Add(ref trajectory, unchecked((int)(digest >> 32)));
+				Add(ref trajectory, unchecked((int)(digest >> HighWordShift)));
 			}
 			Hash = trajectory;
 		}
@@ -188,7 +201,7 @@ namespace RiseAndSwine.Replay
 					outside = body;
 				}
 			}
-			if (GamePhysics.DefaultSceneHasCollider(Vector3.zero, Vector3.one * 1e6f, m_outsideColliders))
+			if (GamePhysics.DefaultSceneHasCollider(Vector3.zero, Vector3.one * OutsideSearchHalfExtent, m_outsideColliders))
 			{
 				outside = m_outsideColliders[0];
 			}
@@ -214,8 +227,8 @@ namespace RiseAndSwine.Replay
 				var word = (uint)value;
 				for (int i = 0; i < sizeof(int); i++)
 				{
-					hash = (hash ^ (byte)word) * 1099511628211UL;
-					word >>= 8;
+					hash = (hash ^ (byte)word) * FnvPrime;
+					word >>= BitsPerByte;
 				}
 			}
 		}

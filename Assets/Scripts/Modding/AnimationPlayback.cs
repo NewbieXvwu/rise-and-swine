@@ -15,6 +15,10 @@ namespace RiseAndSwine.Modding
 	[DisallowMultipleComponent]
 	public sealed partial class AnimationPlayback : MonoBehaviour
 	{
+		// Unity's Animation.CrossFade and Blend fade over 0.3 seconds by default; the
+		// adapter keeps the same default.
+		private const float DefaultFadeSeconds = 0.3f;
+
 		public AnimationClip Clip
 		{
 			get => m_Clip;
@@ -224,7 +228,7 @@ namespace RiseAndSwine.Modding
 			return state != null && state.IsActive;
 		}
 
-		public void CrossFade(string name, float fadeLength = 0.3f, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
+		public void CrossFade(string name, float fadeLength = DefaultFadeSeconds, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
 		{
 			EnsureStates();
 			PlaybackState state = StateForName(name);
@@ -236,7 +240,7 @@ namespace RiseAndSwine.Modding
 			CrossFadeState(state, fadeLength, mode);
 		}
 
-		public void Blend(string name, float targetWeight = 1f, float fadeLength = 0.3f)
+		public void Blend(string name, float targetWeight = 1f, float fadeLength = DefaultFadeSeconds)
 		{
 			EnsureStates();
 			PlaybackState state = StateForName(name);
@@ -253,7 +257,7 @@ namespace RiseAndSwine.Modding
 			return QueueState(name, queue, mode, 0f, false);
 		}
 
-		public PlaybackState CrossFadeQueued(string name, float fadeLength = 0.3f, PlaybackQueueMode queue = PlaybackQueueMode.CompleteOthers, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
+		public PlaybackState CrossFadeQueued(string name, float fadeLength = DefaultFadeSeconds, PlaybackQueueMode queue = PlaybackQueueMode.CompleteOthers, PlaybackStopMode mode = PlaybackStopMode.SameLayer)
 		{
 			return QueueState(name, queue, mode, fadeLength, true);
 		}

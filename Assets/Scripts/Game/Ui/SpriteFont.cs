@@ -27,7 +27,7 @@ namespace RiseAndSwine.Ui
 					{
 					}
 					m_charToSpriteSymbol.Add(m_symbols[i].Symbol[0], m_symbols[i]);
-					Rect uv = spriteData.uv;
+					Rect uv = spriteData.UV;
 					Vector2[] array = new Vector2[4];
 					array[0].x = uv.x;
 					array[0].y = uv.y;

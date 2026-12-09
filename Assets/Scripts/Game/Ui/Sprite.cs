@@ -33,6 +33,19 @@ namespace RiseAndSwine.Ui
 			}
 		}
 
+		// The scale the sprite's size in the atlas is drawn at; RebuildMesh shows a change.
+		public float ScaleX
+		{
+			get => m_scaleX;
+			set => m_scaleX = value;
+		}
+
+		public float ScaleY
+		{
+			get => m_scaleY;
+			set => m_scaleY = value;
+		}
+
 		public Vector2 Size
 		{
 			get
@@ -62,15 +75,15 @@ namespace RiseAndSwine.Ui
 				SpriteData spriteData = database.Find(m_id);
 				if (spriteData != null)
 				{
-					if ((float)spriteData.height > 0f)
+					if ((float)spriteData.Height > 0f)
 					{
-						aspectRatio = (float)spriteData.width / (float)spriteData.height;
+						aspectRatio = (float)spriteData.Width / (float)spriteData.Height;
 					}
 					else
 					{
 						aspectRatio = 1f;
 					}
-					uvRect = spriteData.uv;
+					uvRect = spriteData.UV;
 				}
 				else
 				{
@@ -117,12 +130,12 @@ namespace RiseAndSwine.Ui
 		{
 			m_id = data.Id;
 			MeshFilter meshFilter = GetComponent(typeof(MeshFilter)) as MeshFilter;
-			int spriteWidth = (int)(m_scaleX * (float)data.width);
-			int spriteHeight = (int)(m_scaleY * (float)data.height);
+			int spriteWidth = (int)(m_scaleX * (float)data.Width);
+			int spriteHeight = (int)(m_scaleY * (float)data.Height);
 			int selectionCenterX = data.SelectionX + data.SelectionWidth / 2;
 			int selectionCenterY = data.SelectionY + data.SelectionHeight / 2;
-			int uvCenterX = data.UVx + data.width / 2;
-			int uvCenterY = data.UVy + data.height / 2;
+			int uvCenterX = data.UVx + data.Width / 2;
+			int uvCenterY = data.UVy + data.Height / 2;
 			int centerOffsetX = selectionCenterX - uvCenterX;
 			int centerOffsetY = selectionCenterY - uvCenterY;
 			int pivotX = (int)(m_scaleX * (float)(centerOffsetX + data.PivotX + m_pivotX));
@@ -140,7 +153,7 @@ namespace RiseAndSwine.Ui
 					UpdateCollider();
 				}
 			}
-			else if (m_uvRect != data.uv)
+			else if (m_uvRect != data.UV)
 			{
 				ResetUVs(data, meshFilter.sharedMesh);
 			}
@@ -148,24 +161,24 @@ namespace RiseAndSwine.Ui
 
 		private void ResetUVs(SpriteData data, Mesh mesh)
 		{
-			m_uvRect = data.uv;
+			m_uvRect = data.UV;
 			float borderInsetX = 0f;
 			float borderInsetY = 0f;
 			if (data.OpaqueBorderPixels > 0)
 			{
-				borderInsetX = (float)data.OpaqueBorderPixels * data.uv.width / (float)data.width;
-				borderInsetY = (float)data.OpaqueBorderPixels * data.uv.height / (float)data.height;
+				borderInsetX = (float)data.OpaqueBorderPixels * data.UV.width / (float)data.Width;
+				borderInsetY = (float)data.OpaqueBorderPixels * data.UV.height / (float)data.Height;
 			}
 			Vector2[] uvs = new Vector2[4];
-			uvs[0].x = data.uv.x + borderInsetX;
-			uvs[0].y = data.uv.y + borderInsetY;
-			uvs[1].x = data.uv.x + borderInsetX;
-			uvs[1].y = data.uv.y + data.uv.height - 1f * borderInsetY;
-			uvs[2].x = data.uv.x + data.uv.width - 1f * borderInsetX;
-			uvs[2].y = data.uv.y + data.uv.height - 1f * borderInsetY;
-			uvs[3].x = data.uv.x + data.uv.width - 1f * borderInsetX;
-			uvs[3].y = data.uv.y + borderInsetY;
-			m_uvRect = data.uv;
+			uvs[0].x = data.UV.x + borderInsetX;
+			uvs[0].y = data.UV.y + borderInsetY;
+			uvs[1].x = data.UV.x + borderInsetX;
+			uvs[1].y = data.UV.y + data.UV.height - 1f * borderInsetY;
+			uvs[2].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[2].y = data.UV.y + data.UV.height - 1f * borderInsetY;
+			uvs[3].x = data.UV.x + data.UV.width - 1f * borderInsetX;
+			uvs[3].y = data.UV.y + borderInsetY;
+			m_uvRect = data.UV;
 			if (RenderingEnabled())
 			{
 				mesh.uv = uvs;
@@ -262,9 +275,11 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private string m_id = string.Empty;
 
-		public float m_scaleX = 1f;
+		[SerializeField]
+		private float m_scaleX = 1f;
 
-		public float m_scaleY = 1f;
+		[SerializeField]
+		private float m_scaleY = 1f;
 
 		[SerializeField]
 		private int m_pivotX;

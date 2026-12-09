@@ -232,27 +232,36 @@ namespace RiseAndSwine.Ui
 		[Serializable]
 		public class FrameTiming
 		{
+			// A frame is a quad: its UV corners run bottom left, top left, top
+			// right, bottom right.
+			private const int QuadCornerCount = 4;
+
+			private const int BottomRightCorner = 3;
+
+			// How long a frame shows, in seconds, unless the animation sets it.
+			private const float DefaultFrameSeconds = 0.2f;
+
 			public FrameTiming(string id, float time, Rect uvRect)
 			{
 				Id = id;
 				Time = time;
 				TimeText = Time.ToString();
-				UV = new Vector2[4];
+				UV = new Vector2[QuadCornerCount];
 				UV[0].x = uvRect.x;
 				UV[0].y = uvRect.y;
 				UV[1].x = uvRect.x;
 				UV[1].y = uvRect.y + uvRect.height;
 				UV[2].x = uvRect.x + uvRect.width;
 				UV[2].y = uvRect.y + uvRect.height;
-				UV[3].x = uvRect.x + uvRect.width;
-				UV[3].y = uvRect.y;
+				UV[BottomRightCorner].x = uvRect.x + uvRect.width;
+				UV[BottomRightCorner].y = uvRect.y;
 			}
 
 			[FormerlySerializedAs("id")]
 			public string Id;
 
 			[FormerlySerializedAs("time")]
-			public float Time = 0.2f;
+			public float Time = DefaultFrameSeconds;
 
 			[NonSerialized]
 			public float EndTime;
