@@ -134,11 +134,10 @@ on a save that has one on screen.
 Startup stops with a manifest failure if the settings, initial main menu, or
 daily challenge do not load.
 
-Judge the `/run` frames against the noise floor (two runs of the same build,
-compare.py's `--noise`) and by eye, not against the plain threshold: when a
-contraption crashes or explodes, PhysX contact order amplifies the smallest
-difference, including the state carried over from earlier levels, within the
-0.5 s, and with it HUD state such as the gadget buttons.
+Do not judge the `/run` frames against the plain threshold or the per-pixel
+mask: they differ between runs of the same build (see "Run frames" under
+"Comparing"). With `--noise-runs`, judge them by the run envelope
+(`--envelope '/run$'`); with `--noise`, against the noise floor and by eye.
 
 Captures taken before the level teardown fix
 (`.agents/notes/implemented/bug-fix/2026-11-30-level-teardown-events.md`),
@@ -299,6 +298,66 @@ noise moves to the next run's sites and is covered, a real difference is
 there in every candidate run and stays outside. Do not raise
 `--max-mask-percent` to pass a pair; say in the PR which pairs were judged
 by eye and why.
+
+### Run frames
+
+No number of noise runs makes the `/run` frames (25 frames into the
+level's one-star blueprint) repeatable, so they are judged by the run
+envelope instead: `compare.py ... --noise-runs ... --envelope '/run$'`.
+
+Why they vary (measured 2026-12-09 on `9a763303b`, Editor capture of
+`^level/Episode1LevelSelection/(17|20|28|33|41|45)`, four runs per
+setting): right before Play, game time, the `UnityEngine.Random` state and
+every body's pose are the same in every run. One frame after Play, the
+contraption's bodies already differ by a few ulps, and 25 frames later the
+camera that follows them has moved by a fraction of a pixel, so every edge
+of the frame differs a little. What differs before that first step is the
+order the engine holds the contraption's objects in: the EntityId order of
+its parts and the order `FindObjectsByType<Joint>` returns its joints change
+from run to run, because loads take a different number of frames in every
+run and the engine reuses the slots of whatever was freed meanwhile (the
+same allocation history the dynamic object order fix was about, see
+`tools/physics-replay/README.md`, "Template order"). Pinning that needs the
+game to sort those objects, which a capture harness must not change.
+Neither of the harness-side suspects removed it: timing AudioManager's
+sound repeat limit on game time (the physics replay's
+`ReplayDeterministicAudioClock`) and running every job on the main thread
+(`ReplayJobWorkers`, which does make sandbox replays repeatable) left the
+same two or three states per shot.
+
+The envelope asks that the candidate look like another run of the
+baseline's build. Each noise run is left out in turn and compared with the
+baseline under the mask of the others: how many of its pixels lie outside
+that mask. The candidate passes when it leaves no more pixels outside the
+mask of all the noise runs than the second largest of those counts, and its
+mean difference is no larger than the second largest between two runs of
+the baseline's build (the baseline and the noise runs). Second largest, not
+largest, so that one unusual run cannot set the limit: an E1 run frame
+whose noise runs left out 0 to 673 pixels each could otherwise admit a
+change of any size up to the one odd run. The mask size limit does not apply.
+Take at least six noise runs; the comparison refuses fewer, an `--envelope`
+that matches no shot, and one that is not a regular expression.
+
+How it behaves, measured 2026-12-09 on the E1 captures of #418 (one
+binary baseline, six binary noise runs, two baked candidates, 45 `/run`
+frames):
+
+- Both baked candidates pass, and so would they with the old rule; with
+  four noise runs the comparison now refuses.
+- It is lenient. A 6x6 block one level brighter, added to two `/run`
+  frames of a candidate, fails on `41/run` (193 pixels outside, limit 180)
+  and passes on `33/run`, where the noise runs leave out up to 564 pixels
+  besides one odd run's 6887. A change smaller than what a shot's own runs
+  do among themselves passes; the envelope says a `/run` frame is not
+  obviously wrong. That a level plays the same is shown by the physics
+  replays (byte-for-byte traces and hashes), not by screenshots.
+- It fails some same-build runs. With the seven binary runs rotated (every
+  baseline and candidate pair, the other five as noise), a run of the
+  same build fails about 8 % of the `/run` shots, against about 5 % when
+  the largest count sets the limit; the failures sit on shots with one
+  unusual run. When a `/run` frame fails, take two more noise runs and
+  compare again: a real difference stays outside, noise moves. A shot that
+  still fails is judged by eye, and the PR says which.
 
 ### World text pairs
 

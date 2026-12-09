@@ -4,7 +4,7 @@
 Usage:
   python3 -I tools/screenshots/compare.py <baseline-dir> <candidate-dir> <report-dir>
       [--pixel-threshold 24] [--max-mean 1.0] [--max-percent 0.5] [--filter REGEX]
-      [--noise <metrics.json> ... | --noise-runs <run-dir> ... [--max-mask-percent 2.0]]
+      [--noise <metrics.json> ... | --noise-runs <run-dir> ... [--max-mask-percent 2.0] [--envelope REGEX]]
       [--allow-settings-mismatch]
 
 Both directories hold the PNGs and capture.json written by one capture run
@@ -47,6 +47,20 @@ cannot give a mask for it (no image, failed, timed out, another scene or
 level state). The masks are written to mask/ in the report directory.
 Take at least four noise runs (README.md, "Per-pixel noise mask").
 
+--envelope REGEX (with --noise-runs) judges the shots it matches by the run
+envelope instead of the mask: for shots that no number of runs makes
+repeatable, such as the /run frames, whose contraption's first physics step
+depends on the order earlier work left the engine's objects in (README.md,
+"Run frames"). Each noise run is left out in turn and compared with the
+baseline under the mask of the others. The candidate passes when it leaves
+no more pixels outside the mask of all the noise runs than the second
+largest of those left-out counts, and its mean difference is no larger than
+the second largest between two runs of the baseline's build (the baseline
+and the noise runs; noise_mask.envelope_status). The mask size limit does
+not apply to these shots. It needs at least six noise runs, and a regex that
+matches at least one shot. It is lenient by nature: a change smaller than
+what the shot's own runs do among themselves passes.
+
 The report directory gets report.md, report.html (baseline, candidate and
 diff side by side, worst first), metrics.json and one diff image per
 compared pair. The exit code is 1 if any image failed.
@@ -65,7 +79,7 @@ from PIL import Image
 
 # -I leaves the script's directory off the path.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noise_mask import MAX_MASK_PERCENT, mask_status, noise_run_problem  # noqa: E402
+from noise_mask import MAX_MASK_PERCENT, envelope_status, mask_status, noise_run_problem, second_largest  # noqa: E402
 from run_settings import settings_mismatch  # noqa: E402
 
 
@@ -165,10 +179,10 @@ def load_noise_runs(paths, baseline_info):
     return runs
 
 
-def noise_mask(capture_id, baseline_entry, baseline_rgb, runs):
-    """(mask, None): the pixels where any noise run differs from the baseline,
-    by any amount; or (None, why there is none)."""
-    mask = numpy.zeros(baseline_rgb.shape[:2], dtype=bool)
+def noise_differences(capture_id, baseline_entry, baseline_rgb, runs):
+    """([(differs, image)] per noise run: where it differs from the baseline,
+    by any amount, and its pixels), None; or (None, why there are none)."""
+    differences = []
     for directory, captures, failed in runs:
         entry = captures.get(capture_id)
         problem = noise_run_problem(capture_id, baseline_entry, entry, failed)
@@ -178,8 +192,25 @@ def noise_mask(capture_id, baseline_entry, baseline_rgb, runs):
                 problem = "size %dx%d" % (noise.shape[1], noise.shape[0])
         if problem:
             return None, "%s: %s" % (directory, problem)
-        mask |= (noise != baseline_rgb).any(axis=2)
-    return mask, None
+        differences.append(((noise != baseline_rgb).any(axis=2), noise))
+    return differences, None
+
+
+def run_envelope(baseline_rgb, differences):
+    """Each noise run left out in turn: how many of its differing pixels lie
+    outside the mask of the other noise runs; and the mean absolute
+    difference of every pair of runs of the baseline's build (the baseline
+    and the noise runs)."""
+    noise_outside = []
+    for k, (differs, _) in enumerate(differences):
+        others = numpy.zeros(differs.shape, dtype=bool)
+        for j, (other, _) in enumerate(differences):
+            if j != k:
+                others |= other
+        noise_outside.append(int((differs & ~others).sum()))
+    runs = [baseline_rgb] + [image for _, image in differences]
+    pair_means = [float(numpy.abs(runs[i] - runs[j]).mean()) for i in range(len(runs)) for j in range(i + 1, len(runs))]
+    return noise_outside, pair_means
 
 
 def load_noise(paths, pixel_threshold):
@@ -205,9 +236,19 @@ def load_noise(paths, pixel_threshold):
 
 
 def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, max_percent, pattern,
-            noise_paths=None, allow_settings_mismatch=False, noise_run_paths=None, max_mask_percent=MAX_MASK_PERCENT):
+            noise_paths=None, allow_settings_mismatch=False, noise_run_paths=None, max_mask_percent=MAX_MASK_PERCENT,
+            envelope=None):
     if noise_paths and noise_run_paths:
         raise SystemExit("--noise and --noise-runs do not go together: a pair is judged by one of them")
+    if envelope is not None:
+        if not noise_run_paths:
+            raise SystemExit("--envelope needs --noise-runs")
+        try:
+            envelope_pattern = re.compile(envelope)
+        except re.error as error:
+            raise SystemExit("--envelope %r is not a regular expression: %s" % (envelope, error))
+    else:
+        envelope_pattern = None
     noise = load_noise(noise_paths, pixel_threshold)
     baseline, baseline_info = load_captures(baseline_dir)
     candidate, candidate_info = load_captures(candidate_dir)
@@ -226,6 +267,8 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
     ids = sorted(set(baseline) | set(candidate) | expected | set(failed_a) | set(failed_b))
     if pattern:
         ids = [i for i in ids if re.search(pattern, i)]
+    if envelope_pattern and not any(envelope_pattern.search(i) for i in ids):
+        raise SystemExit("--envelope %r matches no shot" % envelope)
     os.makedirs(os.path.join(report_dir, "diff"), exist_ok=True)
     if noise_runs:
         os.makedirs(os.path.join(report_dir, "mask"), exist_ok=True)
@@ -269,10 +312,25 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         result["max"] = int(peak.max())
         diff_name = capture_id.replace("/", "__") + ".png"
         mask = mask_problem = None
+        in_envelope = bool(envelope_pattern and envelope_pattern.search(capture_id))
+        if in_envelope:
+            result["envelopeShot"] = True
         if noise_runs:
-            mask, mask_problem = noise_mask(capture_id, entry_a, a, noise_runs)
+            differences, mask_problem = noise_differences(capture_id, entry_a, a, noise_runs)
+            if differences is not None:
+                mask = numpy.zeros(peak.shape, dtype=bool)
+                for differs, _ in differences:
+                    mask |= differs
             differing = peak > 0
             result["differing"] = int(differing.sum())
+            if in_envelope and differences is not None:
+                noise_outside, pair_means = run_envelope(a, differences)
+                result["envelope"] = {
+                    "noiseOutside": noise_outside,
+                    "pairMeans": pair_means,
+                    "limit": second_largest(noise_outside) if noise_outside else None,
+                    "meanLimit": second_largest(pair_means) if pair_means else None,
+                }
             if mask is not None:
                 result["maskPercent"] = float(mask.mean() * 100.0)
                 result["outside"] = int((differing & ~mask).sum())
@@ -289,6 +347,12 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         ]
         if not_comparable:
             result["status"] = "not comparable (%s)" % "; ".join(not_comparable)
+        elif in_envelope:
+            envelope_result = result.get("envelope") or {}
+            result["status"] = envelope_status(
+                result["differing"], result.get("outside", 0), result["mean"],
+                envelope_result.get("noiseOutside", []), envelope_result.get("pairMeans", []), mask_problem,
+            )
         elif noise_runs:
             result["status"] = mask_status(
                 result["differing"], result.get("outside", 0), int(mask.sum()) if mask is not None else 0,
@@ -334,6 +398,7 @@ def compare(baseline_dir, candidate_dir, report_dir, pixel_threshold, max_mean, 
         "noise": [os.path.abspath(p) for p in noise_paths] if noise_paths else None,
         "noiseRuns": [os.path.abspath(p) for p in noise_run_paths] if noise_run_paths else None,
         "maxMaskPercent": max_mask_percent if noise_run_paths else None,
+        "envelope": envelope,
     }
     with open(os.path.join(report_dir, "metrics.json"), "w", encoding="utf-8") as stream:
         json.dump({"settings": settings, "results": results}, stream, indent=1)
@@ -369,6 +434,13 @@ def write_markdown(report_dir, settings, results):
             "- Noise mask from %s: a pixel that differs outside the mask fails, and so does a differing image whose"
             " mask covers more than %s%% of it" % (", ".join("`%s`" % p for p in settings["noiseRuns"]), settings["maxMaskPercent"])
         )
+        if settings.get("envelope"):
+            lines.append(
+                "- Shots matching `%s` are judged by the run envelope instead: with each noise run left out in turn,"
+                " the candidate may leave no more pixels outside the mask than the second largest count a noise run leaves"
+                " outside the mask of the others (Limit), and its mean difference may be no larger than the second largest"
+                " between two runs of the baseline's build" % settings["envelope"]
+            )
     else:
         lines.append(
             "- Thresholds: mean abs diff > %s or > %s%% of pixels differing by more than %d fails"
@@ -399,13 +471,15 @@ def write_markdown(report_dir, settings, results):
             % (len(noisy), ", ".join("`%s` %.3f%%" % (r["id"], r["maskPercent"]) for r in noisy[:5]) or "none")
         )
     header = "| Status | Image | Mean abs diff | % pixels over | Max |"
-    lines += ["", header + (" Mask % | Differing px | Outside mask |" if masked else ""),
-              "|---|---|---:|---:|---:|" + ("---:|---:|---:|" if masked else "")]
+    lines += ["", header + (" Mask % | Differing px | Outside mask | Limit |" if masked else ""),
+              "|---|---|---:|---:|---:|" + ("---:|---:|---:|---:|" if masked else "")]
     for r in results:
         row = "| %s | `%s` | %s | %s | %s |" % (
             r["status"], r["id"], fmt(r["mean"], 3), fmt(r["percent"], 3), "-" if r["max"] is None else r["max"])
         if masked:
-            row += " %s | %s | %s |" % (fmt(r.get("maskPercent"), 3), r.get("differing", "-"), r.get("outside", "-"))
+            limit = (r.get("envelope") or {}).get("limit")
+            row += " %s | %s | %s | %s |" % (fmt(r.get("maskPercent"), 3), r.get("differing", "-"), r.get("outside", "-"),
+                                             "-" if limit is None else limit)
         lines.append(row)
     with open(os.path.join(report_dir, "report.md"), "w", encoding="utf-8") as stream:
         stream.write("\n".join(lines) + "\n")
@@ -462,12 +536,14 @@ def main():
     parser.add_argument("--noise", nargs="+", default=None)
     parser.add_argument("--noise-runs", nargs="+", default=None)
     parser.add_argument("--max-mask-percent", type=float, default=MAX_MASK_PERCENT)
+    parser.add_argument("--envelope", default=None)
     parser.add_argument("--allow-settings-mismatch", action="store_true")
     args = parser.parse_args()
     try:
         results, failed = compare(
             args.baseline, args.candidate, args.report, args.pixel_threshold, args.max_mean, args.max_percent,
             args.filter, args.noise, args.allow_settings_mismatch, args.noise_runs, args.max_mask_percent,
+            args.envelope,
         )
     except SystemExit as error:
         print(error, file=sys.stderr)

@@ -9,30 +9,30 @@ namespace RiseAndSwine.Rewards
 	{
 		public DailyChallengeProgram()
 		{
-			specialDays = new Dictionary<DateTime, LootCrateType[]>();
-			defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
-			specialDaysJson = new SecureJsonManager("specialdays");
-			defaultProgramJson = new SecureJsonManager("defaultdailyprogram");
-			specialDaysJson.Initialize(new Action<object>(OnSpecialDaysLoaded));
-			defaultProgramJson.Initialize(new Action<object>(OnDefaultProgramLoaded));
+			m_specialDays = new Dictionary<DateTime, LootCrateType[]>();
+			m_defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
+			m_specialDaysJson = new SecureJsonManager("specialdays");
+			m_defaultProgramJson = new SecureJsonManager("defaultdailyprogram");
+			m_specialDaysJson.Initialize(new Action<object>(OnSpecialDaysLoaded));
+			m_defaultProgramJson.Initialize(new Action<object>(OnDefaultProgramLoaded));
 		}
 
 		public bool Initialized
 		{
 			get
 			{
-				return specialDaysInitialized && defaultProgramInitialized;
+				return m_specialDaysInitialized && m_defaultProgramInitialized;
 			}
 		}
 
 		private void OnSpecialDaysLoaded(object data)
 		{
-			specialDaysInitialized = LoadSpecialDays(data);
+			m_specialDaysInitialized = LoadSpecialDays(data);
 		}
 
 		private void OnDefaultProgramLoaded(object data)
 		{
-			defaultProgramInitialized = LoadDefaultProgram(data);
+			m_defaultProgramInitialized = LoadDefaultProgram(data);
 		}
 
 		private bool LoadSpecialDays(object rawData)
@@ -44,7 +44,7 @@ namespace RiseAndSwine.Rewards
 			Dictionary<string, object> data;
 			if (DecodeJson(rawData, out data))
 			{
-				specialDays = new Dictionary<DateTime, LootCrateType[]>();
+				m_specialDays = new Dictionary<DateTime, LootCrateType[]>();
 				foreach (KeyValuePair<string, object> dayEntry in data)
 				{
 					DateTime key = new DateTime(long.Parse(dayEntry.Key));
@@ -54,7 +54,7 @@ namespace RiseAndSwine.Rewards
 					{
 						crateTypes[i] = (LootCrateType)Convert.ChangeType(crateValues[i], typeof(int));
 					}
-					specialDays.Add(key, crateTypes);
+					m_specialDays.Add(key, crateTypes);
 				}
 				return true;
 			}
@@ -70,7 +70,7 @@ namespace RiseAndSwine.Rewards
 			Dictionary<string, object> data;
 			if (DecodeJson(rawData, out data))
 			{
-				defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
+				m_defaultProgram = new Dictionary<DayOfWeek, LootCrateType[]>();
 				foreach (KeyValuePair<string, object> dayEntry in data)
 				{
 					DayOfWeek key = (DayOfWeek)int.Parse(dayEntry.Key);
@@ -80,7 +80,7 @@ namespace RiseAndSwine.Rewards
 					{
 						crateTypes[i] = (LootCrateType)Convert.ChangeType(crateValues[i], typeof(int));
 					}
-					defaultProgram.Add(key, crateTypes);
+					m_defaultProgram.Add(key, crateTypes);
 				}
 				return true;
 			}
@@ -105,27 +105,27 @@ namespace RiseAndSwine.Rewards
 
 		public LootCrateType GetLootCrateType(DateTime date, int index)
 		{
-			if (specialDays.ContainsKey(date) && index >= 0 && index < specialDays[date].Length)
+			if (m_specialDays.ContainsKey(date) && index >= 0 && index < m_specialDays[date].Length)
 			{
-				return specialDays[date][index];
+				return m_specialDays[date][index];
 			}
-			if (defaultProgram.ContainsKey(date.DayOfWeek) && index >= 0 && index < defaultProgram[date.DayOfWeek].Length)
+			if (m_defaultProgram.ContainsKey(date.DayOfWeek) && index >= 0 && index < m_defaultProgram[date.DayOfWeek].Length)
 			{
-				return defaultProgram[date.DayOfWeek][index];
+				return m_defaultProgram[date.DayOfWeek][index];
 			}
 			return LootCrateType.Wood;
 		}
 
-		private SecureJsonManager specialDaysJson;
+		private SecureJsonManager m_specialDaysJson;
 
-		private SecureJsonManager defaultProgramJson;
+		private SecureJsonManager m_defaultProgramJson;
 
-		private Dictionary<DateTime, LootCrateType[]> specialDays;
+		private Dictionary<DateTime, LootCrateType[]> m_specialDays;
 
-		private Dictionary<DayOfWeek, LootCrateType[]> defaultProgram;
+		private Dictionary<DayOfWeek, LootCrateType[]> m_defaultProgram;
 
-		private bool specialDaysInitialized;
+		private bool m_specialDaysInitialized;
 
-		private bool defaultProgramInitialized;
+		private bool m_defaultProgramInitialized;
 	}
 }

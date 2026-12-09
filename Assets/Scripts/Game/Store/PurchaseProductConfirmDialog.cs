@@ -83,7 +83,7 @@ namespace RiseAndSwine.Store
 
 		protected override void Awake()
 		{
-			defaultScale = new Vector2(itemIcon.m_scaleX, itemIcon.m_scaleY);
+			defaultScale = new Vector2(itemIcon.ScaleX, itemIcon.ScaleY);
 			if (WPFMonoBehaviour.levelManager != null)
 			{
 				WPFMonoBehaviour.levelManager.ConstructionUI.DisableFunctionality = true;
@@ -132,13 +132,13 @@ namespace RiseAndSwine.Store
 				Vector2 vector;
 				if (TextDialog.SpriteScale.GetCustomScale(customScales, itemSpriteID, out vector))
 				{
-					itemIcon.m_scaleX = vector.x;
-					itemIcon.m_scaleY = vector.y;
+					itemIcon.ScaleX = vector.x;
+					itemIcon.ScaleY = vector.y;
 				}
 				else
 				{
-					itemIcon.m_scaleX = defaultScale.x;
-					itemIcon.m_scaleY = defaultScale.y;
+					itemIcon.ScaleX = defaultScale.x;
+					itemIcon.ScaleY = defaultScale.y;
 				}
 				SpriteData spriteData = Singleton<RuntimeSpriteDatabase>.Instance.Find(itemSpriteID);
 				if (spriteData != null)

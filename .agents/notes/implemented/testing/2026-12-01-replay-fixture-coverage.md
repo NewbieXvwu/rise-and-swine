@@ -26,7 +26,7 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 
 ## Consequences
 
-- 严格基线 698 行里有 4 行变化（`episode_6_level_24` 一星/三星、`episode_6_level_ix` 一星/三星），通关数仍为 2。
+- 严格基线：最初的实现只有 4 行变化（`episode_6_level_24` 一星/三星、`episode_6_level_ix` 一星/三星）；改成在输入阶段（`GuiManager.Update`）发 Play 之后重录，698 行里有 128 行变化，通关数仍为 2。
 - 统计基线重录：30,350 次尝试，38 份蓝图的通关率变化；总通关数 7,773 → 7,814。最大变化是 `episode_2/course_04/one-star` 9/50 → 48/50、`episode_6/episode_6_level_30/one-star` 45/50 → 6/50。
 - Linux 按 CPU 的严格基线由 CI 重录；旧报告对新夹具无效。
 - 每次尝试多了存档目录重建、`GameProgress` 重载和音频清理，统计全量会更慢，但换来可重复的声音和存档状态。
@@ -35,3 +35,9 @@ GPT 的确定性审计（`replay-determinism-audit.md`）发现现有严格/统�
 ## Verification
 
 `PhysicsReplayTests.Strict` 用新基线通过；`PhysicsReplayTests.Statistical` 以 50 种子重录并通过（4 小时 39 分）；全量 EditMode/PlayMode 套件；`python3 -I tools/check.py`。
+
+## 现状（2026-12-09）
+
+上面的决定是在 #177 自己的（批处理之前的）夹具上落地的。#179 的批量夹具（`PhysicsReplay` 的 `PrepareSession`、`BeginBatch`、`CompleteSession`）合并时丢了其中两项：Editor 的严格层和统计层现在仍直接设 `Running`，不发 `UIEvent.Play`；同一批的尝试共用一个存档目录，不在每次尝试前重载 `GameProgress`。计时和音频两项还在，只是换成批量夹具自己的做法：`AudioManager.ReplayDeterministicAudioClock` 读捕获的 `Time.time`，`ResetForReplay` 清音频。SimHost 和回放播放器（`SimAttempt`）四项都有。
+
+补回这两项的提交是已关闭的 #266 的 `a57e12a63`。它有意改变全部严格哈希和统计通过率，所以必须和 Editor 严格、统计基线的全量重录一起合并；#266 原计划等 Unity 7.0 主线决定时一起重录，而那个决定是暂不迁移（[Unity 7.0 主线](../../proposed/architecture/2026-12-05-unity7-mainline.md)），所以它没有落地。重新做时从那个提交移植到当前的 `PhysicsReplay.cs`（文件已从 `Assembly-CSharp/` 移到 `Game/Core/`），再按 `tools/physics-replay/README.md` 重录基线。上面"Consequences"里的数字属于 #177 的树，不是现在的基线。
