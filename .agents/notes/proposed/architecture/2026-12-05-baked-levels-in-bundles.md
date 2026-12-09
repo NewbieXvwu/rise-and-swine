@@ -110,7 +110,7 @@ I3（模组架构里程碑 4，见[关卡烘焙试点](../../implemented/archite
 | 3 | `feat/player-level-source-check` | 第三节：每关加载后的 PhysX 快照、暗沙盒的 player 借用蓝图、两源模式、`LoadedDataSource` 断言；先跑试点六关和 E1（已实现，#388） | 2 |
 | 4 | `feat/screenshot-noise-mask` | `compare.py` 的逐像素噪声掩码 `--noise-runs`（只动 `tools/screenshots/`，已实现） | 无，可与 1–3 并行 |
 | 5 | `feat/baked-episode-1` | E1 切换，第四节全部证据（已实现，见第四节） | 2、3、4 |
-| 6–10 | `feat/baked-episode-<n>` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑 | 5 |
+| 6–10 | `feat/baked-episode-<n>`，竞速是 `feat/baked-race` | E2、E3、E4、E5、竞速，各一个 PR；本机 Unity 检查可以把几个 PR 合成一批跑（已实现，见第四节） | 5 |
 | 11 | `feat/baked-episode-6` | E6，含 15 个暗关 | 1、5 |
 | 12 | `feat/baked-sandboxes` | 14 个沙盒 | 5 |
 
