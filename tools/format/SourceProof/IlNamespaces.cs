@@ -190,11 +190,14 @@ internal static class IlNamespaces
 				var registered = method.Body.Instructions.Select(i => i.OpCode == OpCodes.Ldtoken && i.Operand is TypeReference t ? TypeKeyName(t)
 					: i.OpCode == OpCodes.Ldstr && i.Operand is string s && s.Contains(", ", StringComparison.Ordinal) ? QualifiedKeyName(s) : null)
 					.FirstOrDefault(n => n != null);
+				var keys = registered != null ? KeyArguments(method) : new HashSet<Instruction>();
 				foreach (var instruction in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr && i.Operand is string))
 				{
 					var text = (string)instruction.Operand;
-					instruction.Operand = text.Contains(", ", StringComparison.Ordinal) ? MapTypeString(text, map)
-						: registered != null ? MapKey(text, assembly, registered.Value.Outer, registered.Value.Nested, map) : text;
+					if (text.Contains(", ", StringComparison.Ordinal))
+						instruction.Operand = MapTypeString(text, map);
+					else if (keys.Contains(instruction))
+						instruction.Operand = MapKey(text, assembly, registered!.Value.Outer, registered.Value.Nested, map);
 				}
 			}
 		}
@@ -279,6 +282,73 @@ internal static class IlNamespaces
 			type.Methods.Add(method);
 		return new List<string> { $"factory registrations ({chunks.Count}): {string.Join("; ", chunks)}" };
 	}
+
+	// The ldstr instructions whose string is the key argument of a
+	// TypeManagerV2.RegisterFactory or RegisterType call in the method (its
+	// first string parameter), found by following the evaluation stack
+	// through straight-line code. Any other string, such as one stored in a
+	// field, is not a key. A method with a branch, or an instruction this does
+	// not model, has none: its keys are then compared as written.
+	private static HashSet<Instruction> KeyArguments(MethodDefinition method)
+	{
+		var keys = new HashSet<Instruction>();
+		var stack = new List<Instruction?>();
+		foreach (var instruction in method.Body.Instructions)
+		{
+			if (instruction.Operand is Instruction or Instruction[] || instruction.OpCode == OpCodes.Calli
+				|| method.Body.ExceptionHandlers.Count > 0)
+				return new HashSet<Instruction>();
+			int pops, pushes;
+			if (instruction.Operand is MethodReference called && instruction.OpCode.StackBehaviourPop == StackBehaviour.Varpop)
+			{
+				var isNew = instruction.OpCode == OpCodes.Newobj;
+				pops = called.Parameters.Count + (called.HasThis && !isNew ? 1 : 0);
+				pushes = isNew || called.ReturnType.MetadataType != MetadataType.Void ? 1 : 0;
+				if (pops > stack.Count)
+					return new HashSet<Instruction>();
+				var arguments = stack.Skip(stack.Count - pops).ToList();
+				if (called.Name is "RegisterFactory" or "RegisterType" && called.DeclaringType.Name == "TypeManagerV2")
+				{
+					var offset = called.HasThis ? 1 : 0;
+					var index = called.Parameters.ToList().FindIndex(p => p.ParameterType.MetadataType == MetadataType.String);
+					if (index >= 0 && arguments[offset + index] is { OpCode.Code: Code.Ldstr } key)
+						keys.Add(key);
+				}
+			}
+			else if (instruction.OpCode == OpCodes.Ret)
+			{
+				pops = stack.Count;
+				pushes = 0;
+			}
+			else if (Count(instruction.OpCode.StackBehaviourPop) is int p && Count(instruction.OpCode.StackBehaviourPush) is int q)
+			{
+				pops = p;
+				pushes = q;
+			}
+			else
+				return new HashSet<Instruction>();
+			if (pops > stack.Count)
+				return new HashSet<Instruction>();
+			var top = stack.Count > 0 ? stack[^1] : null;
+			stack.RemoveRange(stack.Count - pops, pops);
+			for (var i = 0; i < pushes; i++)
+				stack.Add(instruction.OpCode == OpCodes.Dup ? top : instruction);
+		}
+		return keys;
+	}
+
+	private static int? Count(StackBehaviour behaviour) => behaviour switch
+	{
+		StackBehaviour.Pop0 or StackBehaviour.Push0 => 0,
+		StackBehaviour.Pop1 or StackBehaviour.Popi or StackBehaviour.Popref or StackBehaviour.Push1 or StackBehaviour.Pushi
+			or StackBehaviour.Pushi8 or StackBehaviour.Pushr4 or StackBehaviour.Pushr8 or StackBehaviour.Pushref => 1,
+		StackBehaviour.Pop1_pop1 or StackBehaviour.Popi_pop1 or StackBehaviour.Popi_popi or StackBehaviour.Popi_popi8
+			or StackBehaviour.Popi_popr4 or StackBehaviour.Popi_popr8 or StackBehaviour.Popref_pop1 or StackBehaviour.Popref_popi
+			or StackBehaviour.Push1_push1 => 2,
+		StackBehaviour.Popi_popi_popi or StackBehaviour.Popref_popi_popi or StackBehaviour.Popref_popi_popi8
+			or StackBehaviour.Popref_popi_popr4 or StackBehaviour.Popref_popi_popr8 or StackBehaviour.Popref_popi_popref => 3,
+		_ => null,
+	};
 
 	// The top-level type's full name and the nested rest ("/Inner") of a type
 	// a registration names by token or by "Outer+Inner, Assembly".

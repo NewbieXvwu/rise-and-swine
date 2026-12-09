@@ -830,7 +830,7 @@ internal static class SelfTest
 				{ "types": [ { "assembly": "My.Client", "old": "Probe", "new": "My.Tests.Probe" } ], "files": [] }
 				""");
 			var dottedMap = IlNamespaces.Load(dottedMapPath);
-			string Dotted(string probeNs, string probeKey, bool probeFirst, string other = "Other", string? register = null) => $$"""
+			string Dotted(string probeNs, string probeKey, bool probeFirst, string other = "Other", string? register = null, string? audit = null) => $$"""
 				using System;
 				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, bool b) { } } }
 				namespace {{probeNs}} { public class Probe { } }
@@ -838,8 +838,9 @@ internal static class SelfTest
 				internal static unsafe class My__Client__SFR
 				{
 					public static bool Both;
+					public static string AuditKey;
 					private static object FP() => new {{probeNs}}.Probe();
-					private static void RP() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{probeNs}}.Probe).TypeHandle, "{{probeKey}}", (IntPtr)(delegate*<object>)&FP, false);
+					private static void RP() { {{(audit == null ? "" : "AuditKey = \"" + audit + "\"; ")}}UnityEngine.TypeManagerV2.RegisterFactory(typeof({{probeNs}}.Probe).TypeHandle, "{{probeKey}}", (IntPtr)(delegate*<object>)&FP, false); }
 					private static object FO() => new {{other}}();
 					private static void RO() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{other}}).TypeHandle, "My__Client____{{other}}", (IntPtr)(delegate*<object>)&FO, false);
 					internal static void Register() { {{register ?? (probeFirst ? "RP(); RO();" : "RO(); RP();")}} }
@@ -868,6 +869,15 @@ internal static class SelfTest
 			Check("registrations a branch enters in the middle, in another order",
 				DottedDifference("dotted-branch", Dotted("", "My__Client____Probe", probeFirst: false, register: "if (Both) RO(); RP();"),
 					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, register: "if (Both) RP(); RO();")), same: false);
+			// Only the string passed as the key is a key: one the registration
+			// stores in a field must stay as it was (GPT on #489).
+			var auditBefore = Dotted("", "My__Client____Probe", probeFirst: false, audit: "My__Client____Probe");
+			Check("a key-shaped string stored in a field, written for the new name",
+				DottedDifference("dotted-audit-moved", auditBefore,
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, audit: "My__Client____My__Tests__Probe")), same: false);
+			Check("a key-shaped string stored in a field, kept as it was",
+				DottedDifference("dotted-audit-kept", auditBefore,
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, audit: "My__Client____Probe")), same: true);
 			// A key is a flat string: an unmoved type whose name starts like a
 			// moved type's key keeps its key.
 			var childBefore = Dotted("", "My__Client____Probe", probeFirst: false, other: "Probe__Child");
