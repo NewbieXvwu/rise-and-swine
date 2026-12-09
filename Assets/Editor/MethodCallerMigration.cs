@@ -103,6 +103,26 @@ namespace RiseAndSwine.EditorTools
 				"Assets/Scene/Scenes/UI/LevelSelection/Episode5LevelSelection.unity",
 				"Assets/Scene/Scenes/UI/LevelSelection/Episode6LevelSelection.unity",
 			},
+			// The sandbox, race and episode selections: their back, page,
+			// leaderboard, shop and sandbox toggle buttons, and the seven
+			// episode buttons, which the episode selection scene holds as
+			// prefab instances (so the prefabs go first). The sandbox and
+			// race level buttons, ContentLock and TooltipInfo give buttons
+			// their actions at run time, where they called
+			// MethodCaller.SetMethod before.
+			new[]
+			{
+				"Assets/Prefab/EpisodeButtonForest.prefab",
+				"Assets/Prefab/EpisodeButtonHalloween.prefab",
+				"Assets/Prefab/EpisodeButtonJungle.prefab",
+				"Assets/Prefab/EpisodeButtonMM.prefab",
+				"Assets/Prefab/EpisodeButtonNight.prefab",
+				"Assets/Prefab/EpisodeButtonPlateau.prefab",
+				"Assets/Prefab/EpisodeButtonRace.prefab",
+				"Assets/Scene/Scenes/UI/LevelSelection/RaceLevelSelection.unity",
+				"Assets/Scene/Scenes/UI/LevelSelection/SandboxLevelSelection.unity",
+				"Assets/Scene/Scenes/UI/Prefabs/EpisodeSelection.unity",
+			},
 		};
 
 		// Stored (component, method) pair → action. The types and method names are
@@ -169,6 +189,14 @@ namespace RiseAndSwine.EditorTools
 			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.PreviousPage), LevelSelectorAction.Kind.PreviousPage),
 			Mapping.Of<LevelSelector, LevelSelectorAction>(nameof(LevelSelector.GoToEpisodeSelection), LevelSelectorAction.Kind.GoToEpisodeSelection),
 			Mapping.Of<ShopOpener, ShopOpenerAction>(nameof(ShopOpener.OpenShop)),
+			Mapping.Of<EpisodeButton, EpisodeButtonAction>(nameof(EpisodeButton.GoToLevelSelection), "m_levelSelectionPage"),
+			Mapping.Of<CompactEpisodeSelector, CompactEpisodeSelectorAction>(nameof(CompactEpisodeSelector.GoToMainMenu), CompactEpisodeSelectorAction.Kind.GoToMainMenu),
+			Mapping.Of<CompactEpisodeSelector, CompactEpisodeSelectorAction>(nameof(CompactEpisodeSelector.ReleaseRotation), CompactEpisodeSelectorAction.Kind.ReleaseRotation, "m_toggleRotation"),
+			Mapping.Of<PageSelector, PageSelectorAction>(nameof(PageSelector.NextPage), PageSelectorAction.Kind.NextPage),
+			Mapping.Of<PageSelector, PageSelectorAction>(nameof(PageSelector.PreviousPage), PageSelectorAction.Kind.PreviousPage),
+			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.GoToEpisodeSelection), RaceLevelSelectorAction.Kind.GoToEpisodeSelection),
+			Mapping.Of<RaceLevelSelector, RaceLevelSelectorAction>(nameof(RaceLevelSelector.OpenLeaderboard), RaceLevelSelectorAction.Kind.OpenLeaderboard),
+			Mapping.Of<SandboxSelector, SandboxSelectorAction>(nameof(SandboxSelector.GoToEpisodeSelection), SandboxSelectorAction.Kind.GoToEpisodeSelection),
 		};
 
 		private sealed class Mapping
@@ -185,6 +213,14 @@ namespace RiseAndSwine.EditorTools
 			public static Mapping Of<TTarget, TAction>(string method) where TTarget : Component where TAction : PressAction
 			{
 				return new Mapping { TargetType = typeof(TTarget), ActionType = typeof(TAction), Method = method };
+			}
+
+			// An action without a Kind whose one method takes arguments.
+			public static Mapping Of<TTarget, TAction>(string method, string argument, params string[] arguments) where TTarget : Component where TAction : PressAction
+			{
+				Mapping mapping = Of<TTarget, TAction>(method);
+				mapping.Arguments = new[] { argument }.Concat(arguments).ToArray();
+				return mapping;
 			}
 
 			public static Mapping Of<TTarget, TAction>(string method, Enum kind, params string[] arguments) where TTarget : Component where TAction : PressAction
