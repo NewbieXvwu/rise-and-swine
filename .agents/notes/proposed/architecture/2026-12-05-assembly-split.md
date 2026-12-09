@@ -143,6 +143,7 @@ S 改所有 prefab、场景和测试里的程序集名，几乎每个开着的 P
 2. 写 S 的改写工具（复用 `namespace_pass.py` 的结构化改写）：两个 asmdef 和新 GUID 的 `.meta`；`link.xml`；所有 `"…, Assembly-CSharp"` 字符串（C# 里按语义找，指向 Game 还是 Desktop 的类型就写哪个）、`GameTypeByName`、`local-unity-check.sh` 的 `EVAL_SITES`；资源里的 `Assembly-CSharp::` 标识（`m_Script` 正是该类型脚本的那一处）。工具同时写出 `--strings` 白名单。在 `main` 上跑出 S，`check.py`、`compile-check.py`（新程序集它看不到，这一步只查其余部分）、`AssemblySplit compile`（读真实的 asmdef）。
 3. S 同时给 `local-unity-check.sh` 加捕获头部编译输入快照的选项（重编译成功后、测试改动 `Assets` 之前调 `snapshot_inputs.py create`）。S 本来就改这个脚本（`EVAL_SITES`），按脚本开头的规定要用 S 自己的副本跑一次本地检查，就在这一次带上这个选项，拿到头部快照。
 4. 证明：`compare_il.py --split Assembly-CSharp=RiseAndSwine.Game,RiseAndSwine.Desktop --base-inputs <main 的快照> --head-inputs <S 的快照> --strings <白名单> --player-dag 200000P --base main --head S`，必须全部相同、白名单每条都用上。本地检查本身（编译、NameGuards、PlayMode 冒烟、回放严格哈希、整关重烘焙无差异）、CI 的 iOS 构建和 IL2CPP 回放播放器、另一家模型审阅都过了才合并。
+   拆分证明只接受拆分本身带来的编译输入变化：base 和 head 之间除了新增的 `.asmdef` 以外，任何编译输入（改动的 asmdef、`.asmref`、插件 DLL、`csc.rsp`、`Packages`、ProjectSettings 里的宏）不同都拒绝；每个 head 程序集的编译参数与它在 base 里的对应程序集（零件对应 FROM）比较，除源文件、输出和拆分程序集之间的引用外，选项、宏、读取的插件/引擎/包程序集和分析器（按内容比较）都必须相同。这是 GPT 复审 #406/#444 合并时用反例找到的：之前两边各自的快照只和自己的修订比较，改宏、换插件 DLL 都会被当成拆分的一部分，报 0 处不同；main 上 #421 原本的 `--split` 同样有这个缺口。每侧的源文件清单也改为对照该侧修订的文件树，而不是检出目录。
 5. 合并后：namecheck 加一条规则，资源标识和 C# 字符串里不许再出现指向游戏类型的 `Assembly-CSharp`（开着的 PR 合并前要重跑改写工具，这条规则让漏掉的 PR 过不了检查）；删掉 ModLoader 的 `InternalsVisibleTo("Assembly-CSharp")`；本 note 移到 `implemented/`。
 
 
