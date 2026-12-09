@@ -169,19 +169,27 @@ PASSED_TREES_KEEP="${PASSED_TREES_KEEP:-500}"
 # the Hub's version-named folders (RS_UNITY_EDITOR), so the path says
 # nothing. Fails when no such Editor runs.
 editor_identity() {
-    local pid exe app version build
+    local pid exe app version
     pid="$(ps -A -ww -o pid=,command= | awk -v open="-projectPath $project " '
         !found && index($0, open) && $2 !~ /(^|\/)(awk|grep)$/ && $0 !~ /AssetImportWorker/ { print $1; found = 1 }')"
     [[ -n "$pid" ]] || return 1
-    exe="$(ps -p "$pid" -o comm=)"
+    # macOS gives the executable's path as the command name; Linux (the
+    # tests on GitHub's runners) only through /proc.
+    if [[ -e "/proc/$pid/exe" ]]; then
+        exe="$(readlink "/proc/$pid/exe")"
+    else
+        exe="$(ps -p "$pid" -o comm=)"
+    fi
     [[ -f "$exe" ]] || return 1
     app="${exe%%.app/*}.app"
-    version="" build=""
+    version=""
     if [[ -f "$app/Contents/Info.plist" ]]; then
-        version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist" 2>/dev/null || true)"
-        build="$(/usr/libexec/PlistBuddy -c 'Print :UnityBuildNumber' "$app/Contents/Info.plist" 2>/dev/null || true)"
+        version="$(python3 -I -c 'import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    info = plistlib.load(f)
+print(info.get("CFBundleVersion", ""), info.get("UnityBuildNumber", ""))' "$app/Contents/Info.plist" 2>/dev/null || true)"
     fi
-    printf '%s %s %s\n' "$version" "$build" "$(shasum -a 256 <"$exe" | cut -c1-64)"
+    printf '%s %s\n' "$version" "$(shasum -a 256 <"$exe" | cut -c1-64)"
 }
 
 # The checks key: what a check's result depends on besides the tree it

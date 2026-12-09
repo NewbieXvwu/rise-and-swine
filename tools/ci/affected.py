@@ -13,7 +13,7 @@ so the PR can merge after the local run without waiting for it.
 
 unity-inputs-key prints a hash of the paths and contents of every file of the
 tree checked out in ROOT (HEAD; default: the current directory) that Unity
-reads (the unity rule). Two trees with the same key give every Unity check
+reads (the unity rule), and of this file, whose rule picks them. Two trees with the same key give every Unity check
 the same inputs, so local-unity-check.sh reuses a full level rebake or parity
 check that passed on one for the other. It is deliberately the whole Unity
 side, not the narrower level-bake and level-parity selections: those choose
@@ -200,7 +200,9 @@ def unity_inputs_key(root):
         if item:
             meta, path = item.split("\t", 1)
             blobs[path] = meta.split()[2]
-    selected = sorted(path for path in blobs if unity_affected(path))
+    # The rule itself too: main may move it after a PR branched, and a pass
+    # recorded under one selection must not be reused under another.
+    selected = sorted(path for path in blobs if unity_affected(path) or path == "tools/ci/affected.py")
     digest = hashlib.sha256("".join(f"{path} {blobs[path]}\n" for path in selected).encode("utf-8")).hexdigest()
     return digest[:16], len(selected)
 

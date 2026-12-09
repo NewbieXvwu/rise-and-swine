@@ -222,10 +222,12 @@ class LevelInputsKeyTests(unittest.TestCase):
                            ("Packages/manifest.json", "{}\n"),
                            ("tools/ci/level-bake-inputs.txt", "# list\nAssets/Prefab/Bird.prefab\nAssets/Prefab/Menu.prefab\n"),
                            ("tools/ci/unity-test-run.sh", "run\n"),
+                           # The rule that selects the inputs (DeepSeek's re-check of #442).
+                           ("tools/ci/affected.py", "rule\n"),
                            ("Assets/LevelBaked/episode_1/level_1.prefab", "baked\n")):
             self.write(path, text)
             keys.add(self.commit())
-        self.assertEqual(len(keys), 15)
+        self.assertEqual(len(keys), 16)
 
     def test_only_the_committed_tree_counts(self):
         before = unity_inputs_key(self.root)[0]

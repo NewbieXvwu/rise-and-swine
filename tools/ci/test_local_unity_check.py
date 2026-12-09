@@ -448,7 +448,7 @@ class WorktreeTests(unittest.TestCase):
         stop = self.fake_editor("6000.7.0b12")
         self.assertNotEqual(self.checks_key(scripts), first, "another version at another path")
         stop()
-        self.fake_editor("6000.7.0b11", "/bin/zsh")
+        self.fake_editor("6000.7.0b11", "/bin/sh")
         self.assertNotEqual(self.checks_key(scripts), first, "the same version, another executable")
 
     def test_the_checks_key_follows_the_scripts_and_the_save_baseline(self):
