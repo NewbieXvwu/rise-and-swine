@@ -388,7 +388,9 @@ public static class WorldTextParity
 	// The largest difference of a red, green or blue value between two
 	// renders of the same size. Written out without Mathf.Max: its
 	// four-argument overload takes a params array, one allocation per pixel
-	// of every render compared.
+	// of every render compared, which was most of the time of
+	// WorldTextLayoutTests.TextMeshMatchesTheLayoutModel (12-09: 90 s with it,
+	// 15 s without).
 	private static int LargestChannelDifference(Color32[] first, Color32[] second)
 	{
 		int largest = 0;

@@ -47,10 +47,12 @@ internal static class NameGuardAssets
 	// The prefabs that use any of the given assets, directly or through
 	// another asset (a controller): the prefabs whose recursive dependencies
 	// (AssetDatabase.GetDependencies(path, true), which include the path
-	// itself) contain one of them. Asking that for each of the 2,456 prefabs
-	// walked the shared materials, textures and fonts again for every prefab;
-	// this reads each asset's direct dependencies once and walks the graph
-	// backwards from the given assets instead.
+	// itself) contain one of them. Asking that for each of the 2,455 prefabs
+	// walked the shared materials, textures and fonts again for every prefab
+	// (about 20 s per call on 12-09); this reads each asset's direct
+	// dependencies once and walks the graph backwards from the given assets
+	// instead (about 1 s, the same prefabs for every .anim and for the clips
+	// with events).
 	public static void ForEachPrefabUsing(ICollection<string> assetPaths, Action<string, GameObject> visit)
 	{
 		List<string> prefabs = NameGuardAssets.Paths(".prefab");
