@@ -89,8 +89,8 @@ namespace RiseAndSwine.Online
 				return;
 			}
 			Show(true);
-			bool flag = playFabId.Equals(HatchManager.CurrentPlayer.PlayFabID);
-			string format = (!flag) ? "{0}" : string.Format("{0} ({1})", GetLocalizedPlayerName(), "{0}");
+			bool isCurrentPlayer = playFabId.Equals(HatchManager.CurrentPlayer.PlayFabID);
+			string format = (!isCurrentPlayer) ? "{0}" : string.Format("{0} ({1})", GetLocalizedPlayerName(), "{0}");
 			if (name == null)
 			{
 				name = string.Empty;
@@ -119,15 +119,15 @@ namespace RiseAndSwine.Online
 			}
 			if (otherPlayerBackground != null)
 			{
-				otherPlayerBackground.enabled = !flag;
+				otherPlayerBackground.enabled = !isCurrentPlayer;
 			}
 			if (currentPlayerBackground != null)
 			{
-				currentPlayerBackground.enabled = flag;
+				currentPlayerBackground.enabled = isCurrentPlayer;
 			}
 			if (currentPlayerInfoButton != null)
 			{
-				currentPlayerInfoButton.enabled = flag;
+				currentPlayerInfoButton.enabled = isCurrentPlayer;
 			}
 		}
 

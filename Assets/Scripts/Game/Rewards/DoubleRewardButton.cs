@@ -111,27 +111,27 @@ namespace RiseAndSwine.Rewards
 				return;
 			}
 			int value = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "One");
-			int value2 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Two");
-			int value3 = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Three");
-			int num = 0;
-			num += Singleton<DoubleRewardManager>.Instance.RewardCoins;
+			int challengeTwoReward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Two");
+			int challengeThreeReward = Singleton<GameConfigurationManager>.Instance.GetValue<int>("level_complete_snout_reward", "Three");
+			int totalCoins = 0;
+			totalCoins += Singleton<DoubleRewardManager>.Instance.RewardCoins;
 			SnoutButton.Instance.AddParticles(gameObject, Singleton<DoubleRewardManager>.Instance.RewardCoins, 0f, 0f);
 			if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge1) == LevelComplete.CoinsCollected.Challenge1)
 			{
 				SnoutButton.Instance.AddParticles(starOne, value, 0f, 0f);
-				num += value;
+				totalCoins += value;
 			}
 			if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge2) == LevelComplete.CoinsCollected.Challenge2)
 			{
-				SnoutButton.Instance.AddParticles(starTwo, value2, 0f, 0f);
-				num += value2;
+				SnoutButton.Instance.AddParticles(starTwo, challengeTwoReward, 0f, 0f);
+				totalCoins += challengeTwoReward;
 			}
 			if (levelComplete && (levelComplete.CoinsCollectedNow & LevelComplete.CoinsCollected.Challenge3) == LevelComplete.CoinsCollected.Challenge3)
 			{
-				SnoutButton.Instance.AddParticles(starThree, value3, 0f, 0f);
-				num += value3;
+				SnoutButton.Instance.AddParticles(starThree, challengeThreeReward, 0f, 0f);
+				totalCoins += challengeThreeReward;
 			}
-			GameProgress.AddSnoutCoins(num);
+			GameProgress.AddSnoutCoins(totalCoins);
 			Disable();
 		}
 

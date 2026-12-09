@@ -65,8 +65,8 @@ namespace RiseAndSwine.Rewards
 			}
 			else
 			{
-				float num = Mathf.Ceil((targetRotation - decelerationDist) / -360f);
-				decelerationAngle = targetRotation - decelerationDist + num * 360f;
+				float extraTurns = Mathf.Ceil((targetRotation - decelerationDist) / -360f);
+				decelerationAngle = targetRotation - decelerationDist + extraTurns * 360f;
 			}
 			CoroutineRunner.Instance.StartCoroutine(PlayTickSounds(tickingRate));
 			CoroutineRunner.Instance.StartCoroutine(MoveNeedle());

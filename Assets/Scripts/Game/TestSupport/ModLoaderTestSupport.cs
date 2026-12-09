@@ -7,6 +7,7 @@ using System.Text;
 using RiseAndSwine.Audio;
 using RiseAndSwine.Construction;
 using RiseAndSwine.Core;
+using RiseAndSwine.Localization;
 using RiseAndSwine.ModLoader;
 using RiseAndSwine.Online;
 using RiseAndSwine.Parts;
@@ -62,6 +63,31 @@ namespace RiseAndSwine.TestSupport
 
 		/// <summary>Number of keys written into the mocked vanilla prefs dictionary during <see cref="BeginVanillaMainMenuCheck" />.</summary>
 		public static int MockedVanillaPrefsCount => s_mockVanillaPrefs != null ? s_mockVanillaPrefs.Count : 0;
+
+		/// <summary>
+		/// Resolves <paramref name="textId" /> in <paramref name="localeName" /> (null for the
+		/// active locale) through the session's <see cref="Localizer" />, creating one when the
+		/// scene has none, so a test sees the texts the game would show.
+		/// </summary>
+		public static string ResolveLocalizedText(string textId, string localeName)
+		{
+			if (!Singleton<Localizer>.IsInstantiated())
+			{
+				new UnityEngine.GameObject(nameof(Localizer)).AddComponent<Localizer>();
+			}
+			return Singleton<Localizer>.Instance.Resolve(textId, localeName).translation;
+		}
+
+		/// <summary>
+		/// Resolves <paramref name="textId" /> with the session's <see cref="Localizer" /> switched
+		/// to <paramref name="localeId" />, through the same path a language change takes.
+		/// </summary>
+		public static string ResolveLocalizedTextIn(string textId, string localeId)
+		{
+			ResolveLocalizedText(textId, Localizer.FallbackLocale);
+			Singleton<Localizer>.Instance.UseLocaleForTests(localeId);
+			return Singleton<Localizer>.Instance.Resolve(textId).translation;
+		}
 
 		/// <summary>Simulates reaching the main menu, clearing the active profile's <c>loading.marker</c>.</summary>
 		public static void NotifyMainMenuReached()
