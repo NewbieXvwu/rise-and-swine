@@ -705,7 +705,7 @@ internal static class SelfTest
 				using System.Collections;
 				using System.Collections.Generic;
 				using System.Runtime.CompilerServices;
-				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, bool b) { } } }
+				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, int b) { } public static void RegisterType(RuntimeTypeHandle t, string label, string key, int b) { } } }
 				namespace {{widgetNs}} { public class Widget : IEnumerable<Widget.Item> { public class Item { }
 					public IEnumerator<Item> GetEnumerator() { yield break; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } }
 				namespace {{helperNs}} { [AttributeUsage(AttributeTargets.All)] public class Helper : Attribute { public Helper(Type t) { }
@@ -730,9 +730,9 @@ internal static class SelfTest
 				internal static unsafe class Client__SFR
 				{
 					private static object {{hashes[0]}}() => new {{widgetNs}}.Widget();
-					private static void {{hashes[1]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{widgetNs}}.Widget).TypeHandle, "{{key}}", (IntPtr)(delegate*<object>)&{{hashes[0]}}, false);
+					private static void {{hashes[1]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{widgetNs}}.Widget).TypeHandle, "{{key}}", (IntPtr)(delegate*<object>)&{{hashes[0]}}, 0);
 					private static object {{hashes[2]}}() => new Caller();
-					private static void {{hashes[3]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof(Caller).TypeHandle, "Client____Caller", (IntPtr)(delegate*<object>)&{{hashes[2]}}, false);
+					private static void {{hashes[3]}}() => UnityEngine.TypeManagerV2.RegisterFactory(typeof(Caller).TypeHandle, "Client____Caller", (IntPtr)(delegate*<object>)&{{hashes[2]}}, 0);
 					private static void Register_0() { {{(hashes[1].CompareTo(hashes[3]) < 0 ? hashes[1] + "(); " + hashes[3] + "();" : hashes[3] + "(); " + hashes[1] + "();")}} }
 				}
 				""";
@@ -830,9 +830,9 @@ internal static class SelfTest
 				{ "types": [ { "assembly": "My.Client", "old": "Probe", "new": "My.Tests.Probe" } ], "files": [] }
 				""");
 			var dottedMap = IlNamespaces.Load(dottedMapPath);
-			string Dotted(string probeNs, string probeKey, bool probeFirst, string other = "Other", string? register = null, string? audit = null) => $$"""
+			string Dotted(string probeNs, string probeKey, bool probeFirst, string other = "Other", string? register = null, string? audit = null, string? rp = null) => $$"""
 				using System;
-				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, bool b) { } } }
+				namespace UnityEngine { public static class TypeManagerV2 { public static void RegisterFactory(RuntimeTypeHandle t, string key, IntPtr f, int b) { } public static void RegisterType(RuntimeTypeHandle t, string label, string key, int b) { } } }
 				namespace {{probeNs}} { public class Probe { } }
 				public class {{other}} { }
 				internal static unsafe class My__Client__SFR
@@ -840,9 +840,9 @@ internal static class SelfTest
 					public static bool Both;
 					public static string AuditKey;
 					private static object FP() => new {{probeNs}}.Probe();
-					private static void RP() { {{(audit == null ? "" : "AuditKey = \"" + audit + "\"; ")}}UnityEngine.TypeManagerV2.RegisterFactory(typeof({{probeNs}}.Probe).TypeHandle, "{{probeKey}}", (IntPtr)(delegate*<object>)&FP, false); }
+					private static void RP() { {{rp ?? ((audit == null ? "" : "AuditKey = \"" + audit + "\"; ") + "UnityEngine.TypeManagerV2.RegisterFactory(typeof(" + probeNs + ".Probe).TypeHandle, \"" + probeKey + "\", (IntPtr)(delegate*<object>)&FP, 0);")}} }
 					private static object FO() => new {{other}}();
-					private static void RO() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{other}}).TypeHandle, "My__Client____{{other}}", (IntPtr)(delegate*<object>)&FO, false);
+					private static void RO() => UnityEngine.TypeManagerV2.RegisterFactory(typeof({{other}}).TypeHandle, "My__Client____{{other}}", (IntPtr)(delegate*<object>)&FO, 0);
 					internal static void Register() { {{register ?? (probeFirst ? "RP(); RO();" : "RO(); RP();")}} }
 				}
 				""".Replace("namespace  { public class Probe { } }", "public class Probe { }").Replace(" .Probe", " Probe").Replace("(.Probe)", "(Probe)");
@@ -878,6 +878,18 @@ internal static class SelfTest
 			Check("a key-shaped string stored in a field, kept as it was",
 				DottedDifference("dotted-audit-kept", auditBefore,
 					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, audit: "My__Client____Probe")), same: true);
+			// A key string that a dup also hands to a field store is compared as
+			// written, and so is any string of a registration overload other
+			// than Unity's two (GPT's third pass on #489).
+			string Dup(string ns, string key) => $"UnityEngine.TypeManagerV2.RegisterFactory(typeof({ns}Probe).TypeHandle, AuditKey = \"{key}\", (IntPtr)(delegate*<object>)&FP, 0);";
+			Check("a key that a dup also stores in a field, written for the new name",
+				DottedDifference("dotted-dup", Dotted("", "My__Client____Probe", probeFirst: false, rp: Dup("", "My__Client____Probe")),
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true, rp: Dup("My.Tests.", "My__Client____My__Tests__Probe"))), same: false);
+			string TwoStrings(string ns, string label, string key) => $"UnityEngine.TypeManagerV2.RegisterType(typeof({ns}Probe).TypeHandle, \"{label}\", \"{key}\", 0);";
+			Check("another overload's first string written for the new name",
+				DottedDifference("dotted-overload", Dotted("", "My__Client____Probe", probeFirst: false, rp: TwoStrings("", "My__Client____Probe", "probe")),
+					Dotted("My.Tests", "My__Client____My__Tests__Probe", probeFirst: true,
+						rp: TwoStrings("My.Tests.", "My__Client____My__Tests__Probe", "probe"))), same: false);
 			// A key is a flat string: an unmoved type whose name starts like a
 			// moved type's key keeps its key.
 			var childBefore = Dotted("", "My__Client____Probe", probeFirst: false, other: "Probe__Child");

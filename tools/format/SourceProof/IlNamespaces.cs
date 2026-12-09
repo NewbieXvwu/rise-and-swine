@@ -289,9 +289,25 @@ internal static class IlNamespaces
 	// through straight-line code. Any other string, such as one stored in a
 	// field, is not a key. A method with a branch, or an instruction this does
 	// not model, has none: its keys are then compared as written.
+	// The two registration methods Unity 6.7's generator calls, and where
+	// their key is: RegisterFactory(RuntimeTypeHandle, string key, IntPtr,
+	// int) and RegisterType(RuntimeTypeHandle, string key, int). Any other
+	// overload's strings are compared as written.
+	private static readonly Dictionary<string, string[]> s_registrations = new(StringComparer.Ordinal)
+	{
+		["RegisterFactory"] = new[] { "System.RuntimeTypeHandle", "System.String", "System.IntPtr", "System.Int32" },
+		["RegisterType"] = new[] { "System.RuntimeTypeHandle", "System.String", "System.Int32" },
+	};
+
+	private const int KeyParameter = 1;
+
 	private static HashSet<Instruction> KeyArguments(MethodDefinition method)
 	{
 		var keys = new HashSet<Instruction>();
+		// A string that anything other than one registration's key parameter
+		// takes (a dup, a field store, another argument) is compared as
+		// written, even where it is also a key.
+		var elsewhere = new HashSet<Instruction>();
 		var stack = new List<Instruction?>();
 		foreach (var instruction in method.Body.Instructions)
 		{
@@ -307,13 +323,21 @@ internal static class IlNamespaces
 				if (pops > stack.Count)
 					return new HashSet<Instruction>();
 				var arguments = stack.Skip(stack.Count - pops).ToList();
-				if (called.Name is "RegisterFactory" or "RegisterType" && called.DeclaringType.Name == "TypeManagerV2")
+				Instruction? key = null;
+				if (called.DeclaringType.FullName == "UnityEngine.TypeManagerV2" && !called.HasThis
+					&& s_registrations.TryGetValue(called.Name, out var signature)
+					&& called.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(signature)
+					&& arguments[KeyParameter] is { OpCode.Code: Code.Ldstr } ldstr)
 				{
-					var offset = called.HasThis ? 1 : 0;
-					var index = called.Parameters.ToList().FindIndex(p => p.ParameterType.MetadataType == MetadataType.String);
-					if (index >= 0 && arguments[offset + index] is { OpCode.Code: Code.Ldstr } key)
-						keys.Add(key);
+					key = ldstr;
+					keys.Add(key);
 				}
+				foreach (var argument in arguments.Where(a => a != null && a != key))
+					elsewhere.Add(argument!);
+				stack.RemoveRange(stack.Count - pops, pops);
+				if (pushes > 0)
+					stack.Add(instruction);
+				continue;
 			}
 			else if (instruction.OpCode == OpCodes.Ret)
 			{
@@ -329,11 +353,16 @@ internal static class IlNamespaces
 				return new HashSet<Instruction>();
 			if (pops > stack.Count)
 				return new HashSet<Instruction>();
-			var top = stack.Count > 0 ? stack[^1] : null;
+			foreach (var popped in stack.Skip(stack.Count - pops))
+			{
+				if (popped != null)
+					elsewhere.Add(popped);
+			}
 			stack.RemoveRange(stack.Count - pops, pops);
 			for (var i = 0; i < pushes; i++)
-				stack.Add(instruction.OpCode == OpCodes.Dup ? top : instruction);
+				stack.Add(instruction);
 		}
+		keys.ExceptWith(elsewhere);
 		return keys;
 	}
 

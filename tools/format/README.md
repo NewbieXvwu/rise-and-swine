@@ -700,9 +700,11 @@ and for which type, and their calls as one sorted list; in an assembly with
 few types `Register` calls them itself and they are put in name order there
 when they are a straight run, with no branch or exception boundary into it;
 a key, with `_` for `-` and `__` for `.` in the assembly's name, is written
-for the new name only when it is the string passed as the key to
-`RegisterFactory`/`RegisterType` (followed on the evaluation stack) and
-exactly the key of the type its method registers; a table array's allocation must be its data's length, then the
+for the new name only when its `ldstr` goes to nothing but the key
+parameter of Unity's `RegisterFactory(RuntimeTypeHandle, string, IntPtr, int)`
+or `RegisterType(RuntimeTypeHandle, string, int)` (followed on the evaluation
+stack; a `dup`, any other use or any other overload leaves it as written)
+and is exactly the key of the type its method registers; a table array's allocation must be its data's length, then the
 lengths are blanked and the offsets recomputed, so a table that grows past
 127 bytes compares the same). Top-level types and
 assembly references are compared in name order, because moves change the
