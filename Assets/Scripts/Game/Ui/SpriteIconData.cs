@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RiseAndSwine.Ui
 {
@@ -36,7 +37,7 @@ namespace RiseAndSwine.Ui
 			}
 			foreach (SpriteIcon spriteIcon in icons)
 			{
-				if (spriteIcon.tag.Equals(tag))
+				if (spriteIcon.Tag.Equals(tag))
 				{
 					return spriteIcon;
 				}
@@ -46,15 +47,15 @@ namespace RiseAndSwine.Ui
 
 		public List<string> GetTags()
 		{
-			if (iconTags == null || iconTags.Count == 0)
+			if (m_iconTags == null || m_iconTags.Count == 0)
 			{
-				iconTags = new List<string>();
+				m_iconTags = new List<string>();
 				foreach (SpriteIcon spriteIcon in icons)
 				{
-					iconTags.Add(spriteIcon.tag);
+					m_iconTags.Add(spriteIcon.Tag);
 				}
 			}
-			return iconTags;
+			return m_iconTags;
 		}
 
 		// Without a domain reload, put back what the type initializer set.
@@ -69,29 +70,34 @@ namespace RiseAndSwine.Ui
 		[SerializeField]
 		private List<SpriteIcon> icons;
 
-		private List<string> iconTags;
+		private List<string> m_iconTags;
 
 		[Serializable]
 		public class SpriteIcon
 		{
 			public SpriteIcon()
 			{
-				tag = string.Empty;
-				spriteId = string.Empty;
-				scale = 1f;
-				atlasReference = null;
+				Tag = string.Empty;
+				SpriteId = string.Empty;
+				IconScale = 1f;
+				AtlasReference = null;
 			}
 
-			public string tag;
+			[FormerlySerializedAs("tag")]
+			public string Tag;
 
-			public string spriteId;
+			[FormerlySerializedAs("spriteId")]
+			public string SpriteId;
 
-			public float scale;
+			[FormerlySerializedAs("scale")]
+			public float IconScale;
 
-			public Material atlasReference;
+			[FormerlySerializedAs("atlasReference")]
+			public Material AtlasReference;
 
+			[FormerlySerializedAs("quad")]
 			[HideInInspector]
-			public string quad;
+			public string Quad;
 		}
 	}
 }
